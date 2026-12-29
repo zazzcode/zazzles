@@ -517,29 +517,39 @@ func TestOneProjectCostsNoOther(t *testing.T) {
 
 // The schema of the record is a draft until it is published. It says exactly
 // what the types say.
-func TestDraftSchemaHasTheFieldsOfTheTypes(t *testing.T) {
+// schemaNode is what the draft schema says of one value.
+type schemaNode struct {
+	Ref         string                 `json:"$ref"`
+	Description string                 `json:"description"`
+	Type        any                    `json:"type"`
+	Properties  map[string]*schemaNode `json:"properties"`
+	Required    []string               `json:"required"`
+	Additional  *bool                  `json:"additionalProperties"`
+	Items       *schemaNode            `json:"items"`
+	Enum        []string               `json:"enum"`
+	Const       string                 `json:"const"`
+}
+
+type draftSchema struct {
+	schemaNode
+	Defs map[string]*schemaNode `json:"$defs"`
+}
+
+func readDraftSchema(t *testing.T) draftSchema {
+	t.Helper()
 	data, err := os.ReadFile(filepath.Join("testdata", "zazzles.audit.remediation-plan.v1.schema.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	type node struct {
-		Ref         string           `json:"$ref"`
-		Description string           `json:"description"`
-		Type        any              `json:"type"`
-		Properties  map[string]*node `json:"properties"`
-		Required    []string         `json:"required"`
-		Additional  *bool            `json:"additionalProperties"`
-		Items       *node            `json:"items"`
-		Enum        []string         `json:"enum"`
-		Const       string           `json:"const"`
-	}
-	var schema struct {
-		node
-		Defs map[string]*node `json:"$defs"`
-	}
+	var schema draftSchema
 	if err := json.Unmarshal(data, &schema); err != nil {
 		t.Fatal(err)
 	}
+	return schema
+}
+
+func TestDraftSchemaHasTheFieldsOfTheTypes(t *testing.T) {
+	schema := readDraftSchema(t)
 	sets := map[string][]string{
 		"Project.source": sources, "Project.option_a": {OptionADerived, OptionAEvaluated, OptionANotStated},
 		"Project.shape": {ShapeFork, ShapeMigrationOnTop, ShapeMigrationAlone, ShapeOneStack, ShapeNone},
@@ -554,8 +564,8 @@ func TestDraftSchemaHasTheFieldsOfTheTypes(t *testing.T) {
 	used := map[string]bool{}
 	names := map[reflect.Kind]string{reflect.String: "string", reflect.Int: "integer", reflect.Bool: "boolean",
 		reflect.Slice: "array", reflect.Struct: "object"}
-	var check func(at string, n *node, typ reflect.Type, nullable bool)
-	check = func(at string, n *node, typ reflect.Type, nullable bool) {
+	var check func(at string, n *schemaNode, typ reflect.Type, nullable bool)
+	check = func(at string, n *schemaNode, typ reflect.Type, nullable bool) {
 		if n != nil && n.Ref != "" {
 			at = strings.TrimPrefix(n.Ref, "#/$defs/")
 			used[at] = true
@@ -603,7 +613,7 @@ func TestDraftSchemaHasTheFieldsOfTheTypes(t *testing.T) {
 			}
 		}
 	}
-	check("Record", &schema.node, reflect.TypeFor[Record](), false)
+	check("Record", &schema.schemaNode, reflect.TypeFor[Record](), false)
 	if got := schema.Properties["schema"].Const; got != Schema {
 		t.Errorf("schema %q", got)
 	}

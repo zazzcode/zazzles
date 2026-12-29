@@ -478,6 +478,22 @@ func TestEveryActionWordHasAnOutcome(t *testing.T) {
 		}
 	}
 
+	// What a next step becomes, word by word.
+	for word, want := range map[string]outcome{
+		"refresh":         refreshesCopy,
+		"override":        forcesCopy,
+		"owner-override":  forcesCopy,
+		"manifest-edit":   changesRow,
+		"parent-upgrade":  changesRow,
+		"owner-upgrade":   changesRow,
+		"replace":         namesNoStep,
+		"upgrade-blocked": namesNoStep,
+	} {
+		if stepWords[word] != want {
+			t.Errorf("the next step %s becomes %d, want %d", word, stepWords[word], want)
+		}
+	}
+
 	planOf := func(word string) *project {
 		p := &project{}
 		a := upgrade("x", "1.2.0", "r")
@@ -535,6 +551,15 @@ func TestOverrideIsRemovedOnce(t *testing.T) {
 	p.do(takeOut("held", "1.0.0@held", "r"))
 	if s := stepOf(t, planned(t, p.withoutRows()), "remove-override:1.0.0@held"); s.Kind != remediationplan.KindRemove || value(s.Clears) != "open" {
 		t.Errorf("%+v", s)
+	}
+	// The value is the name that is saved for the override. A resolution of Yarn has the declared name, which can be an
+	// alias of the package.
+	p = &project{}
+	alias := takeOut("held", "1.0.0@held", "r")
+	alias.ManifestEdits[0].Name = "held-alias"
+	p.do(upgrade("big", "2.0.0", "r"), alias)
+	if s := stepOf(t, planned(t, p.withoutRows()), "direct-upgrade:1.0.0@big"); len(s.Edits) != 2 || s.Edits[1].Value != "held-alias" {
+		t.Errorf("%+v", s.Edits)
 	}
 	// An action that does not say what it removes is lost.
 	p = &project{}

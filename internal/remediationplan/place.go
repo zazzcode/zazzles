@@ -116,8 +116,13 @@ func undecided(placed, a []Step) *Open {
 
 // writtenDifferently says whether two edits of one value are known to write it differently: with
 // another text when both texts are known, else with another release when both releases are. An
-// edit that removes has neither (removalProblem), so it is never known to write another one.
+// edit that removes has neither (removalProblem), so it is never known to write another one. A
+// lockfile can have one name in several versions: two edits that start from two known texts are
+// not two writes of one value.
 func writtenDifferently(a, b Edit) bool {
+	if a.Before != "" && b.Before != "" && a.Before != b.Before {
+		return false
+	}
 	if a.After != "" && b.After != "" {
 		return a.After != b.After
 	}

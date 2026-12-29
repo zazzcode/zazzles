@@ -85,7 +85,8 @@ func (p *planner) unknownWord() string {
 // Where no step does, the removal is a step of its own and needs nothing. One override can hold several
 // copies, each with an action, and is removed once. It returns false when the action names no value.
 //
-// Audit credits no step with moving the copy that the override holds, so no step needs the removal.
+// The upgrade that asks for the removal holds without it. Another step can change the declaration of the
+// held package, because Audit also offers that upgrade. It gets no need of the removal: D-4 names the limit.
 func (p *planner) removeValues(a action, at int) bool {
 	var edits []remediationplan.Edit
 	for _, e := range a.ManifestEdits {

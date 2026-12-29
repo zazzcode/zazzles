@@ -70,9 +70,6 @@ func (f flaw) at(i int) func(*Step) {
 
 func removesValue(e *Edit) { e.Removes, e.After, e.Target = true, "", "" }
 
-// removesForced removes an entry that forces a version.
-func removesForced(e *Edit) { removesValue(e); e.Forces = true }
-
 var flaws = []flaw{
 	{name: "no value in an edit", edit: func(e *Edit) { e.Value = "" }},
 	{name: "a text for an absent value", edit: func(e *Edit) { e.Absent = true }},
@@ -88,16 +85,17 @@ var flaws = []flaw{
 	{name: "a removal that writes a text", of: removes, edit: func(e *Edit) { e.After = "2.0.0" }},
 	{name: "a removal with a release", of: removes, edit: func(e *Edit) { e.Target = "2.0.0" }},
 	{name: "a removal with an edit that writes", of: removes, edit: func(e *Edit) { e.Removes, e.After, e.Target = false, "2.0.0", "2.0.0" }},
-	{name: "an entry that forces, in an ordinary step", edit: func(e *Edit) { e.Forces = true }},
-	{name: "a declaration in a forced version", of: forced, edit: func(e *Edit) { e.Forces = false }},
-	{name: "a declaration in a step that may be forced", of: notRead, edit: func(e *Edit) { e.Forces = false }},
-	{name: "a removed declaration in a forced version", of: forced, edit: func(e *Edit) { removesValue(e); e.Forces = false }},
 	{name: "no name of a move", move: func(m *Move) { m.Name = "" }},
 	{name: "line of a move", move: func(m *Move) { m.Line = "" }},
 	{name: "no version of a move", about: "moves", move: func(m *Move) { m.To = "" }},
 	{name: "no version of today of a move", about: "moves", move: func(m *Move) { m.From = "" }},
 	{name: "line of a move, not stated", about: "moves.line", move: func(m *Move) { m.Line = LineNotStated }},
 }
+
+// sound is an open entry that R1 accepts.
+var sound = Open{"moves", ReasonPackageManagerDecides, "row of second"}
+
+func opens(entries ...Open) func(*Step) { return func(s *Step) { s.Open = entries } }
 
 func TestBuildRefusesInput(t *testing.T) {
 	cases := map[string]func(*Step){
@@ -135,6 +133,14 @@ func TestBuildRefusesInput(t *testing.T) {
 	for _, f := range flaws {
 		cases[f.name+", in the first of two"], cases[f.name+", in the last of two"] = f.at(0), f.at(1)
 	}
+	reason, look := Open{"moves", "tired", "row of second"}, Open{"moves", ReasonListCut, ""}
+	for name, two := range map[string][2]func(*Step){
+		"a need that names no step":    {needs("nobody", "first"), needs("first", "nobody")},
+		"reason of an open entry":      {opens(reason, sound), opens(sound, reason)},
+		"an open entry without a look": {opens(look, sound), opens(sound, look)},
+	} {
+		cases[name+", in the first of two"], cases[name+", in the last of two"] = two[0], two[1]
+	}
 	for name, change := range cases {
 		t.Run(name, func(t *testing.T) {
 			second := step("second")
@@ -143,9 +149,11 @@ func TestBuildRefusesInput(t *testing.T) {
 			if second.ID != "second" {
 				look = "step " + second.ID
 			}
-			refused(t, withEngine(project(step("first"), second)), CheckInput, look)
-			// The steps of a given Option A are held to the same form.
-			refused(t, withEngine(withOptionA(project(step("own", leaves)), step("first"), second)), CheckInput, look)
+			// Every step is asked, wherever it stands. The steps of a given Option A are held to the same form.
+			for _, steps := range [][]Step{{step("first"), second}, {second, step("first")}} {
+				refused(t, withEngine(project(steps...)), CheckInput, look)
+				refused(t, withEngine(withOptionA(project(step("own", leaves)), steps...)), CheckInput, look)
+			}
 		})
 	}
 }
@@ -184,11 +192,16 @@ func TestMissingValueNeedsAnEntry(t *testing.T) {
 		if beside.Kind != KindChange || !beside.Edits[i].Removes || beside.Edits[1-i].Removes {
 			t.Errorf("a change that also removes a value: %+v", beside)
 		}
-		// An entry that forces a version can go in any step.
-		for _, sound := range []func(*Step){nil, removes, forced} {
-			s := planned(t, project(step("a", flaw{of: sound, edit: removesForced}.at(i)))).Steps[0]
-			if !s.Edits[i].Removes || !s.Edits[i].Forces {
-				t.Errorf("a step that also removes an entry that forces: %+v", s)
+	}
+	// The kind of value that an edit touches does not follow from the step's version. Any step can write or remove
+	// an entry that forces one, and a forced version can be written into a declaration.
+	for _, of := range []func(*Step){nil, removes, forced} {
+		for i := range 2 {
+			for _, edit := range []func(*Edit){func(e *Edit) { e.Forces = !e.Forces }, func(e *Edit) { removesValue(e); e.Forces = !e.Forces }} {
+				s := planned(t, project(step("a", flaw{of: of, edit: edit}.at(i)))).Steps[0]
+				if s.Edits[i].Forces == s.Edits[1-i].Forces {
+					t.Errorf("a step with two kinds of value: %+v", s)
+				}
 			}
 		}
 	}

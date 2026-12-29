@@ -426,7 +426,9 @@ func (c *account) replaced(name string, a facts.PlanAction) {
 	if !slices.ContainsFunc(c.records, removes) {
 		c.say("%s: nobody states it", name)
 	}
-	if r, asked := c.clearing(a); asked {
+	// The removed row was the step of the upgrade that is about its declaration. A joint recommendation is about others
+	// too, and the row of one of those can have the credit of the copy.
+	if r, asked := c.clearing(a); asked && !(a.Declaration != "" && c.movesRemoved(a)) {
 		c.say("%s: nobody states it, and %s clears the copy", name, r.ID)
 	}
 	for _, r := range *c.candidates.Recommendations {
@@ -635,6 +637,31 @@ func TestOverrideOfADeclaredPackageIsRemoved(t *testing.T) {
 		if s := stepOf(t, p, "dep:package.json:"+name); s.Kind != remediationplan.KindChange || !slices.Equal(s.Edits, want) {
 			t.Errorf("%s: %s, %+v", name, s.Kind, s.Edits)
 		}
+	}
+}
+
+// A LIMIT, and not what should be. Audit offers and credits an upgrade of held, which the project's own override
+// forbids (https://github.com/zazzcode/zazzles/issues/900), and the record states it as saved. Where owner leaves its
+// line, held stands below the step that removes the override. When Audit no longer offers it, this test fails, and the
+// limit in D-4 can go.
+func TestStepOfAHeldPackageCanStandBelowTheRemoval(t *testing.T) {
+	c := chainedOf(registry{
+		"owner": {"1.0.0": {"mid": "^1.0.0"}, "2.0.0": {"mid": "^1.0.5"}},
+		"mid":   {"1.0.0": {"held": "^1.0.0"}, "1.0.5": {"held": "^1.0.5"}},
+		"held":  {"1.0.0": {"kid": "1.0.0"}, "1.0.5": {"kid": "^1.0.5"}},
+		"kid":   {"1.0.0": {}, "1.0.5": {}},
+	}, map[string]string{"owner": "1.0.0", "held": ">=1.0.0"}, "owner", "held", "kid")
+	c.affected["owner"] = "<2.0.0"
+	c.hold("held", "1.0.0")
+	p := c.record(t, "the override goes with a migration")
+	held, owner := stepOf(t, p, "dep:package.json:held"), stepOf(t, p, "dep:package.json:owner")
+	if held.Place != remediationplan.PlaceCommon || held.Edits[0].Target != "1.0.5" || value(held.Clears) != "1" || len(held.Needs) != 0 ||
+		!says(held, "clears", remediationplan.ReasonJudgedWithWholePlan) {
+		t.Errorf("held in %s: %+v", held.Place, held)
+	}
+	if want := (remediationplan.Edit{File: "package.json", Value: "held", Before: "1.0.0", Removes: true, Forces: true}); owner.Place != remediationplan.PlaceOptionB ||
+		!slices.Contains(owner.Edits, want) {
+		t.Errorf("owner in %s: %+v", owner.Place, owner.Edits)
 	}
 }
 

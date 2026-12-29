@@ -396,9 +396,13 @@ func TestTwoPlansWriteOneValue(t *testing.T) {
 		{"nothing known on one side", edit("f", "x", "~2.0", "2.0.0"), edit("f", "x", "", ""), []Value{}},
 		{"the declaration and an entry that forces", edit("f", "x", "1.1.0", "1.1.0"), forces("f", "x", "2.0.0", "2.0.0"), []Value{}},
 		{"two releases of an entry that forces", forces("f", "x", "", "1.1.0"), forces("f", "x", "", "2.0.0"), []Value{{"f", "x", true}}},
+		{"an open text of today", Edit{File: "f", Value: "x", After: "~1.1", Target: "1.1.0"}, edit("f", "x", "~2.0", "2.0.0"), []Value{{"f", "x", false}}},
 		{"another file", edit("g", "x", "1.1.0", "1.1.0"), edit("f", "x", "2.0.0", "2.0.0"), []Value{}},
 	} {
-		release := says("edits.target", ReasonPackageManagerDecides)
+		release := func(s *Step) {
+			says("edits.target", ReasonPackageManagerDecides)(s)
+			says("edits.before", ReasonValueNotRead)(s)
+		}
 		for _, two := range [][2]Edit{{tc.a, tc.b}, {tc.b, tc.a}} {
 			p := planned(t, withOptionA(project(step("x", of(two[1]), leaves, open, release), step("own", leaves)), step("x", of(two[0]), open, release)))
 			if want := tc.want; !slices.Equal(p.WrittenByBoth, want) {
@@ -446,6 +450,37 @@ func TestWrittenByBothListsEachValueOnce(t *testing.T) {
 	p := planned(t, withOptionA(project(kinds("declared", "again", "2")...), kinds("declared", "again", "1")...))
 	if want := []Value{{"f", "x", false}, {"f", "x", true}}; !slices.Equal(p.WrittenByBoth, want) {
 		t.Errorf("two kinds of value under one name: %v, want %v", p.WrittenByBoth, want)
+	}
+
+	// An ordinary step raises an entry that forces x, to a release that the libraries accept. It is one where only
+	// this plan is given, and where Option B forces the same entry to another release.
+	raised := step("x", writes(forces("f", "x", "1.9.0", "1.9.0")))
+	wantPlaces(t, planned(t, project(raised)), "x common")
+	p = planned(t, withOptionA(project(step("own", leaves), step("x", of(forces("f", "x", "2.0.0", "2.0.0")))), raised))
+	if want := []Value{{"f", "x", true}}; p.Steps[2].Forced != ForcedNo || !slices.Equal(p.WrittenByBoth, want) {
+		t.Errorf("one entry, forced in one option: %+v, %v, want %v", p.Steps[2], p.WrittenByBoth, want)
+	}
+
+	// A lockfile has x in two versions, and both options move both alike. Only what differs is listed, also when it is
+	// one of the two, and whether the refresh is one step or two.
+	open := says("edits.after", ReasonPackageManagerDecides)
+	from := func(before, release string) Edit {
+		return Edit{File: "lock", Value: "x", Before: before, Target: release}
+	}
+	refresh := func(second string, split bool) []Step {
+		if split {
+			return []Step{step("x@6", needs("up"), open, writes(from("6.1", "6.2"))), step("x@8", needs("up"), open, writes(from("8.1", second)))}
+		}
+		return []Step{step("x", needs("up"), open, writes(from("6.1", "6.2"), from("8.1", second)))}
+	}
+	for _, split := range []bool{false, true} {
+		for second, want := range map[string][]Value{"8.2": {{"f", "up", false}}, "8.3": {{"f", "up", false}, {"lock", "x", false}}} {
+			up := func(release string) Step { return step("up", leaves, writes(edit("f", "up", release, release))) }
+			p := planned(t, withOptionA(project(append([]Step{up("2")}, refresh("8.2", split)...)...), append([]Step{up("1")}, refresh(second, split)...)...))
+			if len(p.Steps) < 4 || !slices.Equal(p.WrittenByBoth, want) {
+				t.Errorf("two installed versions, split %v, second to %s: %v, want %v", split, second, p.WrittenByBoth, want)
+			}
+		}
 	}
 
 	// A value whose file nobody read cannot be told to be the same one.

@@ -91,6 +91,8 @@ func writtenAgain(p Project) []Value {
 				for _, y := range b.Edits {
 					texts, releases := x.After != "" && y.After != "", x.Target != "" && y.Target != ""
 					differ := texts && x.After != y.After || !texts && releases && x.Target != y.Target
+					// Two edits that start from two known texts are of two values under one name.
+					differ = differ && (x.Before == y.Before || x.Before == "" || y.Before == "")
 					if x.File != "" && x.File == y.File && x.Value == y.Value && x.Forces == y.Forces && !x.Removes && !y.Removes && differ {
 						found[Value{x.File, x.Value, x.Forces}] = true
 					}
@@ -116,14 +118,14 @@ func randomProject(r *rand.Rand) ProjectInput {
 	rewrite := func(s *Step) {
 		s.Kind, s.Edits, s.Open = KindRemove, nil, nil
 		for range 1 + r.Intn(2) {
-			e := Edit{File: "wanted.txt", Value: s.ID, Removes: some(4), Before: "1.0.0"}
+			e := Edit{File: "wanted.txt", Value: s.ID, Removes: some(4), Before: []string{"1.0.0", "1.0.0", "0.9.0", ""}[r.Intn(4)]}
 			if some(3) {
 				e.Value = "shared"
 			}
 			if some(6) {
 				e.File = ""
 			}
-			e.Forces = s.Forced != ForcedNo || e.Removes && some(3)
+			e.Forces = (s.Forced != ForcedNo) != some(4)
 			if !e.Removes {
 				s.Kind = KindChange
 				e.After, e.Target = []string{"", "~1.1", "~2.0", "2.0.0"}[r.Intn(4)], []string{"", "1.1.0", "2.0.0"}[r.Intn(3)]
@@ -133,7 +135,7 @@ func randomProject(r *rand.Rand) ProjectInput {
 		if s.Kind == KindRemove {
 			s.Line = LineNoValue
 		}
-		for _, about := range []string{"edits.file", "edits.after", "edits.target"} {
+		for _, about := range []string{"edits.file", "edits.before", "edits.after", "edits.target"} {
 			says(about, ReasonPackageManagerDecides)(s)
 		}
 	}

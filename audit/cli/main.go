@@ -34,9 +34,11 @@ const defaultTimeout = 5 * time.Minute
 
 // Env holds the input, clock, and cancellation hooks used by the command.
 type Env struct {
-	Stdin              io.Reader
-	IsTerminal         func() bool
-	Now                func() time.Time
+	Stdin      io.Reader
+	IsTerminal func() bool
+	Now        func() time.Time
+	// NewID makes the ID of a run that collects data, a UUIDv7. Without it a run is saved without one.
+	NewID              func() string
 	Context            context.Context
 	advisoryTransport  http.RoundTripper
 	packageTransport   http.RoundTripper

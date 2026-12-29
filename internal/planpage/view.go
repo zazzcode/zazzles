@@ -15,6 +15,7 @@ import (
 type pageView struct {
 	Title    string
 	About    []string   // the line below the title
+	Run      []string   // the audit run, below that line. Empty for a run without an ID
 	Work     *topView   // nil on the page of a plan
 	Parts    *partsView // what the repository has, when that is more than one part
 	Projects []projectView
@@ -114,6 +115,9 @@ type stepsLike struct {
 func view(r plan.Record, work *plan.Work) (pageView, error) {
 	w := &words{}
 	v := pageView{Title: r.Identity.Target, About: aboutRun(r), Work: top(r, work), Source: w.source(r, work)}
+	if run := r.Identity.AuditRun; run != nil {
+		v.Run = []string{fmt.Sprintf(auditRun, code(run.ID)), fmt.Sprintf(runMade, moment(run.GeneratedAt)), w.checkout(run.Worktree)}
+	}
 	raising := map[string]int{}
 	for _, p := range r.Projects {
 		for _, rt := range p.Runtimes {
@@ -287,6 +291,16 @@ func aboutRun(r plan.Record) []string {
 	return append(about, assessed, fmt.Sprintf(scopeOf, r.Run.Scope))
 }
 
+// RunText says when an audit run was made and what state its checkout had, for another page that names the run. It
+// refuses a state that has no words.
+func RunText(r plan.AuditRun) (made, state string, err error) {
+	w := &words{}
+	made, state = fmt.Sprintf(runMade, moment(r.GeneratedAt)), w.checkout(r.Worktree)
+	return made, state, w.err
+}
+
+func (w *words) checkout(state string) string { return say(w, setCheckout, checkoutWords, state) }
+
 func (p *project) noPlan() *noPlanView {
 	nothing := p.Affected.Value != nil && *p.Affected.Value == 0
 	v := &noPlanView{Empty: (nothing || !p.audited()) && (p.Beside == nil || len(p.Beside.Pins) == 0)}
@@ -456,6 +470,9 @@ func (w *words) source(r plan.Record, work *plan.Work) sourceView {
 		{sourceRecord, []line{{Text: fmt.Sprintf(sourceRecordText, code(recordFile), build)}}},
 		{sourceRules, []line{{Text: fmt.Sprintf(sourceRulesText, evaluator)}}},
 	}}
+	if run := r.Identity.AuditRun; run != nil {
+		v.Settings = append(v.Settings, sourceRow{sourceData, []line{{Text: code(run.DataSHA256)}}})
+	}
 	if work != nil {
 		v.Settings[0].Lines[0].Text = sourceMadeAfter
 		v.Settings = slices.Insert(v.Settings, 2, sourceRow{sourceRequests, []line{{Text: fmt.Sprintf(sourceRequestsRead, moment(work.ReadAt))}}})

@@ -318,7 +318,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-12-29 · [Audit remediation planner 03f — Where Audit looks for the runtime version](initiatives/audit-remediation-planner/03f-runtime-sources.md) · Draft, not reviewed
 - 2026-12-29 · [Audit remediation planner 03c — One upgrade, one pull request](initiatives/audit-remediation-planner/03c-one-upgrade-one-request.md) · Draft, not reviewed
 - 2026-12-29 · [Audit remediation planner 03d — The facts that the page is missing](initiatives/audit-remediation-planner/03d-audit-data.md) · Draft, not reviewed
-- 2026-12-29 · [Audit remediation planner 03e — Which audit run a plan belongs to](initiatives/audit-remediation-planner/03e-audit-run-identity.md) · Draft, not reviewed
+- 2026-12-29 · [Audit remediation planner 03e — Which audit run a plan belongs to](initiatives/audit-remediation-planner/03e-audit-run-identity.md) · Built, not reviewed
 - 2026-12-29 · [Audit remediation planner 09a — The page after the work](initiatives/audit-remediation-planner/09a-page-after-the-work.md) · Built on `planner-page-after-work`, not reviewed
 - 2026-12-29 · [Audit remediation planner 03b — The page in the owner's form](initiatives/audit-remediation-planner/03b-page-form.md) · Being built on `planner-page-form`, on top of 03; it replaces the form that 03 describes
 - 2026-12-28 · [Audit remediation planner 01 — The record of a plan, and its order](initiatives/audit-remediation-planner/01-plan-record-and-order.md) · Built; merged with [#890](https://github.com/zazzcode/zazzles/pull/890) on 2026-12-29. Decisions that block it confirmed by the owner on 2026-12-28

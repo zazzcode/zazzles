@@ -126,6 +126,14 @@ var statusWords = map[string]string{
 	plan.StatusUnknown:   "support not known",
 }
 
+// checkoutWords is whether the revision is all that was audited, by the state that the run saved.
+var checkoutWords = map[string]string{
+	"clean":   "no uncommitted changes",
+	"dirty":   "with uncommitted changes, so the revision is not all that was audited",
+	"no_git":  "the folder has no Git",
+	"unknown": "not known whether there were uncommitted changes",
+}
+
 // exploitedWords is what becomes of an advisory that is known to be exploited.
 var exploitedWords = map[string]string{
 	plan.ExploitedCleared:  "cleared",
@@ -255,6 +263,8 @@ const (
 	assessedNotKnown = "evidence assessed: not known"
 	assessedAt       = "evidence assessed %s"
 	scopeOf          = "scope %s"
+	auditRun         = "Audit run %s"
+	runMade          = "made %s"
 	notAudited       = "not audited"
 	todayCount       = "%s today"
 	todaySeverities  = "%s today (%s)"
@@ -683,6 +693,7 @@ const (
 	sourceRecordText = "%s, written by Audit %s."
 	sourceRules      = "The plan's evaluator"
 	sourceRulesText  = "Version %s."
+	sourceData       = "Data hash"
 	sourceNoRun      = "The run: Audit's version, advisory sources, limits"
 	sourceRun        = "The run"
 	sourceRunText    = "Made by Audit %s."
@@ -704,6 +715,7 @@ const (
 
 	setUnit      = "unit of a count"
 	setShape     = "shape"
+	setCheckout  = "state of the checkout"
 	setNoPlan    = "reason for no plan"
 	setCheck     = "failed check"
 	setReason    = "reason"

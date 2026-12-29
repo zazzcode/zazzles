@@ -49,6 +49,9 @@ The page opens with two sentences:
 So read what each real pull request says it stands on before you merge it. The page is a file and does not change
 when you merge. It can [show the real pull requests](#after-the-work) once somebody recorded them. [Run Audit again](#get-the-page) to see what is still open.
 
+The header names the audit run that the plan is from: its ID, its time, and whether the checkout had uncommitted changes. The
+"Data hash" in "Where the plan came from" names the data. See [which run is it](saved-audits.md#which-run-is-it).
+
 ## Phases and options
 
 | The page says | What you decide |
@@ -154,7 +157,7 @@ At the end of each part, folded:
 | What was checked | What Audit compared, and what nobody tried |
 | References | The releases that the steps write, and the schedule of support of each runtime |
 
-"Where the plan came from" at the end of the page has the versions, the advisory sources and the limits of the run.
+"Where the plan came from" at the end of the page has the versions, the data hash, the advisory sources and the limits of the run.
 
 ### Words inside the folds
 

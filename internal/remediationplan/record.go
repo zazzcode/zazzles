@@ -181,10 +181,21 @@ type Record struct {
 type Identity struct {
 	Target      string      `json:"target"`
 	Revision    *string     `json:"revision"`
+	AuditRun    *AuditRun   `json:"audit_run,omitempty"`
 	Evaluator   *int        `json:"evaluator"`
 	Build       ToolBuild   `json:"build"`
 	Inputs      []InputFile `json:"inputs"`
 	FactsSHA256 string      `json:"facts_sha256"`
+}
+
+// AuditRun names the run that collected the data, when it was made, and whether the checkout had
+// changes that Revision does not have. DataSHA256 is the hash of the findings that the record was made
+// from. A run of an earlier build has no ID, and the record then has no AuditRun.
+type AuditRun struct {
+	ID          string `json:"id"`
+	GeneratedAt string `json:"generated_at"`
+	Worktree    string `json:"worktree"`
+	DataSHA256  string `json:"data_sha256"`
 }
 
 // ToolBuild is the build of the tool that wrote the record.

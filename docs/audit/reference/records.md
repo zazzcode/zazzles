@@ -149,6 +149,8 @@ none. Then use the page, `report.html` or the record. Both are made from the sam
 | `algorithm` | The number of the rules that made the record. It is now 2 |
 | `run` | What the page says about the run: the fields are [below](#run-and-beside) |
 | `identity` | What it was made from: `target`, `revision`, `evaluator`, the `build` that wrote it, `inputs` and `facts_sha256` |
+| `identity.audit_run` | The run that collected the data: its `id`, `generated_at` and `worktree` as in [`run`](../findings-schema.md#run-provenance), and `data_sha256`. Left out for a run of an earlier build |
+| `identity.audit_run.data_sha256` | The [hash of the audit data](#the-hash-of-the-audit-data) |
 | `identity.facts_sha256` | The digest of what was taken from `findings.json` and `raw/run.json`. It shows other evidence when the `inputs` are unchanged |
 | `projects[]` | `dir`, `ecosystem`, `affected` and, when there is one, the plan: `shape`, `steps` with their edits, `runtimes`, `units` (planned pull requests), `ends` and `parts` with their counts |
 | `source` | Where the steps come from: `rows` (the records of `dependencies.jsonl`), `plan_actions` (the saved plan in `remediation.json`), `planner` (a planner that gives steps itself; no command uses it yet) or `none` (no steps were made) |
@@ -278,6 +280,16 @@ Two limits come from Audit itself:
 
 - The file that an edit names for a project's own override is the one Audit saved. For a pnpm override in `pnpm-workspace.yaml` that is `package.json` today ([issue 893](https://github.com/zazzcode/zazzles/issues/893)).
 - A bundle written by an older build can be refused by the replay ([issue 889](https://github.com/zazzcode/zazzles/issues/889)).
+
+### The hash of the audit data
+
+`data_sha256` is the SHA-256 of `findings.json` without its top `generated_at`: the other top members, sorted by name, as
+compact JSON. Everything below the top level keeps its order and the spelling of its texts and numbers. `findings.json` names the digest of
+`remediation.json`, so the hash covers that file too. `identity.inputs` names the digest of `dependencies.jsonl`.
+
+- It stays equal after a replay of unchanged data and after `report`. It changes after `enrich`.
+- It has the ID and the time of the run in it. Two runs of one commit have two hashes, so do not compare runs with it.
+- It finds a change. It is no signature: a person who can write the folder can change the data and the hash.
 
 ### Can I trust a copy?
 

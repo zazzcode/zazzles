@@ -258,6 +258,7 @@ bytes differ.
 | Digest not written (`digest_unbalanced`) | No ordered plan for the rows' projects, with that reason. The smaller plan is not shown in its place | Planning held |
 | One project cannot be placed | Its part says `plan_not_placed`, with the failed check. The other projects keep their plans. One line on standard error; the exit code stays | No plan for that project |
 | The whole record, or the page, could not be written | It is missing. Everything else is published. One line on standard error, and exit 3 | Record: builds it in the replay, and fails with the same error. Page: not a reader |
+| The record names another audit run | `validate` fails: `plan_other_run`. `audit report` writes it new | Slice 04 decides |
 | Same build, algorithm and evidence, other bytes | `validate` fails: `plan_mismatch`, "differs from what this build writes from the same evidence" | Refused: `plan_record_mismatch` |
 | The record was written by another build, and its bytes are equal but for the build's name | Valid, no line | Uses the record that it built |
 | The record was written by another build, and its bytes differ | Valid with the notice `plan_other_build`, which names that build. `audit report` writes it new | Uses the record that it built, and names the difference |
@@ -423,7 +424,7 @@ on it](../../../standards/pr-process.md#review-before-stacking).
 | 03d-1 | `planner-audit-data-record` | the branch before it | 29 | 03b, 03d-2; the owner's go: given | Facts 1 to 4 of the samples in the record and on the page | Checkpoint 2 |
 | 03d-2 | `planner-audit-data-evaluator` | 03b | 13 | 03b; the owner's go: given. Built first | Fact 5 for npm, pnpm and Yarn; replays of the samples | Checkpoint 2 |
 | 03f-0 to 03f-5 | [six branches](03f-runtime-sources.md#the-slices) | the branch before each | 10 to 28 | 03d-2; for the page 03c; the owner's go | Old runs replay to the same bytes | Checkpoint 2 |
-| 03e | `planner-audit-run-identity` | the branch before it | 38, 1 fixture, 3 mirrors | 03b, the owner's go | A replay keeps ID and hash; old folders stay valid | Checkpoint 2 |
+| 03e | `planner-audit-run-identity` | the branch before it | 39, 1 fixture, 3 mirrors | 03b, the owner's go | A replay keeps ID and hash; old folders stay valid | Checkpoint 2 |
 | 04 | `planner-04-agent-reads` | `stage` | 30 | 03, card texts approved, the decisions that [block it](#the-list) | Consumers agree | Checkpoint 3 |
 | 05a | `planner-05a-report-html` | `stage` | 25 | 04, tests approved, the decisions that [block it](#the-list) | No plan section in `report.html` | The report links the page; `digest.md` still has rows |
 | 05b | `planner-05b-digest-summary` | `planner-05a-report-html` | 35 | 05a, tests approved | No action table in `digest.md` or `summary.md` | The move is complete in the product |

@@ -283,10 +283,13 @@ when the bytes differ.** This list is the one place that states the order. The f
 6. Build the record again, with the saved record's own `identity.build` in place of the build that runs
    (this program builds it; only that field is copied), and compare the bytes. Equal: **no line**, whichever
    build wrote it. When the building gives an error: invalid, `plan_not_rebuilt`.
-7. Different, and a digest in `identity.inputs` is not the folder's: valid, with the notice `plan_stale`.
-8. Different, and `identity.build` is not the build that runs: valid, with the notice `plan_other_build`.
-9. Different, and `identity.facts_sha256` differs: valid, with the notice `plan_stale`.
-10. Else: invalid, `plan_mismatch`.
+7. Different, and the IDs of the audit run differ, or only one side has one: invalid, `plan_other_run`
+   ([03e](03e-audit-run-identity.md#d-5--the-check)).
+8. Different, and a digest in `identity.inputs` or the `data_sha256` of the run is not the folder's: valid, with the notice
+   `plan_stale`.
+9. Different, and `identity.build` is not the build that runs: valid, with the notice `plan_other_build`.
+10. Different, and `identity.facts_sha256` differs: valid, with the notice `plan_stale`.
+11. Else: invalid, `plan_mismatch`.
 
 *Why this order.* The digests of files do not depend on code, so they are asked before the build. The facts do, so they are
 asked after it. *Why the build is not asked first:* no release number is set today, so two builds are the same only at the
@@ -430,12 +433,13 @@ an equal copy in `docs/audit/schema/`. `TestPublishedSchemasMatchEmbedded` keeps
 | Damaged JSON, or over the limit, or a link or a directory | `invalid`, `plan_invalid`, "is not one JSON document", "exceeds its … limit", "is not a regular file …" | 3 | Writes it new. A link or a directory is refused, as for every managed file | `damaged`, `too large`, `link` |
 | JSON in which an object has a key twice, whatever its version, algorithm and build | `invalid`, `plan_invalid`, "remediation-plan.json: "/algorithm" is given twice", with the place | 3 | Writes it new | `gives a key twice` |
 | JSON that fails the schema, such as an unknown field or a key in another case | `invalid`, `plan_invalid`, the pointer and the rule, such as `/projects/0/shape: …` | 3 | Writes it new | `breaks the schema` |
+| It names another audit run than the folder, or only one of the two names a run | `invalid`, `plan_other_run`, "remediation-plan.json belongs to another audit run" | 3 | Writes it new | `TestPlanOfAnotherRun` |
 | Same build, algorithm and evidence, other bytes | `invalid`, `plan_mismatch`, "remediation-plan.json differs from what this build writes from the same evidence" | 3 | Writes it new | `changed` |
 | Written by another build of the same algorithm, and equal but for the build that it names | No line | 0 | Writes it with its own build | `another build, equal bytes` |
 | Written by another build of the same algorithm, other bytes, also with a changed target | `valid`, notice `plan_other_build`, with `written_by` and `fix` | 0 | Writes it new | `another build, other bytes` |
 | Future version | `invalid`, `plan_version_unsupported`, "remediation-plan.json has schema zazzles.audit.remediation-plan/v2; this build reads zazzles.audit.remediation-plan/v1" | 3 | Writes it new, as `v1` | `future version` |
 | Another algorithm | `valid`, notice `plan_algorithm_differs` | 0 | Writes it new | `another algorithm` |
-| Made from other evidence: another digest in `inputs`, whichever build wrote it, or other facts with equal `inputs` and the same build | `valid`, notice `plan_stale` | 0 | Writes it new | `stale`, `stale, another build`, `stale facts` |
+| Made from other evidence: another digest in `inputs` or another `data_sha256`, whichever build wrote it, or other facts with equal `inputs` and the same build | `valid`, notice `plan_stale` | 0 | Writes it new | `stale`, `stale, another build`, `stale facts` |
 | Rebuilding gives an error | `invalid`, `plan_not_rebuilt`, the error | 3 | Takes it away, says why, and ends with 3 | `cannot be rebuilt` |
 | One project cannot be placed | No line. The record says `plan_not_placed` for it | 0 | Equal bytes | `TestOnePlanMissingIsSaid` |
 | No `raw/` | The error `missing` for `raw/run.json`, as today | 3 | Leaves it: "not checked against the evidence" | `TestPlanWithoutRawIsNotChecked` |
@@ -735,8 +739,8 @@ recommends. The question named three approvals:
 schema is added to that list, and nothing else in the test changes. *Approved* with row L.
 
 **OQ-2, answered: decision G of the plan.** The record is not named in `run.json`. Checked here (D-5). *Confirmed* with
-row G. Row R of the list says what a difference means and what guards the number. A digest there would have taken steps 7
-and 9 from D-4, and changed the run schema, both snapshot readers of the Agent and saved manifests.
+row G. Row R of the list says what a difference means and what guards the number. A digest there would have taken steps 8
+and 10 from D-4, and changed the run schema, both snapshot readers of the Agent and saved manifests.
 
 **One more approval, which this slice did not need.** Also on 2026-12-28 the owner approved, for 02 and 03, that a missing name
 may be added to a list that an existing test asserts ("Yes, names in lists"). It covers no other change of an existing test

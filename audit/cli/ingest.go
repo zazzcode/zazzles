@@ -213,6 +213,7 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 	if packageFreshness.enabled {
 		b.checkMaintenance(&f, target, detail, packageFreshness, env, rc, now)
 	}
+	b.nameRun(f, target, out, env, rc)
 	if err := b.publish(out, f, options.replace, rc); err != nil {
 		return operational(stderr, err)
 	}

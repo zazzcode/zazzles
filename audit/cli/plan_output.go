@@ -76,7 +76,7 @@ func (q *queryBundle) plan(rows []depdigest.Record, build model.RunBuild) ([]byt
 		return nil, err
 	}
 	in := remediationplan.Input{Identity: remediationplan.Identity{Target: evidence.Target, Evaluator: q.m.CandidateEvaluationVersion,
-		Build: remediationplan.ToolBuild(build), FactsSHA256: digest(append(encoded, '\n'))}}
+		AuditRun: q.auditRun, Build: remediationplan.ToolBuild(build), FactsSHA256: digest(append(encoded, '\n'))}}
 	if evidence.Revision != "" {
 		in.Identity.Revision = &evidence.Revision
 	}

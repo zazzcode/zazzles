@@ -497,6 +497,9 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 	if err != nil {
 		return err
 	}
+	if err := describeRun(&findings, encoded); err != nil {
+		return err
+	}
 	b.recordAdvisories(findings, encoded)
 	digestStart := rc.now()
 	built := b.buildDigest(findings, companion, out)

@@ -9,6 +9,8 @@
 ([#890](https://github.com/zazzcode/zazzles/pull/890), 2026-12-29). 02 is built, reviewed and marked ready on
 `planner-02-bundle-record` ([#903](https://github.com/zazzcode/zazzles/pull/903)); it is not merged. 03 is being built on
 `planner-03-page`, on top of 02: draft [#928](https://github.com/zazzcode/zazzles/pull/928).
+04 is specified, and not approved or built: it waits for the owner's approval of its [card texts](04-card-texts.md) and for
+[decision J](implementation-plan.md#the-list).
 For the other slices the plan and the [proposals](#where-the-design-is-today) are the source.
 **Branch:** `planner-03-page`, from 02's reviewed head.
 **Owner:** the project owner.
@@ -108,6 +110,7 @@ proposal. A Python version states no line, so a Python project gets one stack.
 | 01 | [The record of a plan, and its order](01-plan-record-and-order.md) | Built; merged with [#890](https://github.com/zazzcode/zazzles/pull/890) on 2026-12-29 |
 | 02 | [The record in the bundle](02-record-in-the-bundle.md) | Built and reviewed on `planner-02-bundle-record`; [#903](https://github.com/zazzcode/zazzles/pull/903) is marked ready and not merged |
 | 03 | [The plan's page, stage 1](03-page-stage-1.md) | Being built on `planner-03-page`, on top of 02; draft [#928](https://github.com/zazzcode/zazzles/pull/928) |
+| 04 | [The Agent reads the record](04-agent-reads-the-record.md), with [the proposed card texts](04-card-texts.md) | Specified on 2026-12-29; waits for the owner's approval of the card texts and for [decision J](implementation-plan.md#the-list). Not built |
 
 The [implementation plan](implementation-plan.md#the-specifications) lists twelve in the order to write
 them, with seven checkpoints. It replaces the order and the numbers of the [earlier outline](series-outline.md). The
@@ -124,6 +127,8 @@ Q6. Where it differs from 03, [03 decides](03-page-stage-1.md#is-a-mockup-needed
 
 | First recorded | Document |
 | --- | --- |
+| 2026-12-29 | [04 — The Agent reads the record](04-agent-reads-the-record.md) (specified; waits for the owner; not built) |
+| 2026-12-29 | [04 — The proposed text of the Agent's cards](04-card-texts.md) (proposed texts; not approved) |
 | 2026-12-28 | [01 — The record of a plan, and its order](01-plan-record-and-order.md) (merged with [#890](https://github.com/zazzcode/zazzles/pull/890) on 2026-12-29) |
 | 2026-12-28 | [02 — The record in the bundle](02-record-in-the-bundle.md) (built and reviewed; [#903](https://github.com/zazzcode/zazzles/pull/903) is marked ready and not merged) |
 | 2026-12-28 | [03 — The plan's page, stage 1](03-page-stage-1.md) (being built; draft [#928](https://github.com/zazzcode/zazzles/pull/928)) |

@@ -68,6 +68,8 @@ type phpFlow struct {
 	// capture, when set, keeps what each closure captures, and nothing else of the flow
 	// is wanted (enclosedValues).
 	capture map[string]map[string]phpValue
+	// logWrites are the fields of the request that the code of the entry wrote to.
+	logWrites *parse.LogWrites
 }
 
 func (f *phpFlow) gap(kind, detail string, n *sitter.Node) analysis.Gap {
@@ -373,6 +375,7 @@ func (f *phpFlow) assign(n *sitter.Node) phpValue {
 func (f *phpFlow) assignValue(n, left *sitter.Node, v phpValue) phpValue {
 	m := f.module
 	v = phpTransfer(v, m.evidence("assignment", n))
+	f.afterLogWrite(n, left, v)
 	if len(f.condition) > 0 && len(v.literals) > 0 {
 		lits := append([]phpLiteral{}, v.literals...)
 		for i := range lits {

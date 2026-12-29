@@ -159,6 +159,9 @@ func (f *phpFlow) boundHelper(call *sitter.Node, callable *phpBoundCallable, val
 	// caller (the DVWA connection idiom): propagate them back.
 	for g := range globalNames {
 		if v, ok := h.env[g]; ok {
+			if h.dirty[g] && phpOverwrite(f.env[g], nil) {
+				phpWrittenWith(v)
+			}
 			f.env[g] = v
 			f.markDirty(g)
 		}
@@ -175,6 +178,7 @@ func (f *phpFlow) boundHelper(call *sitter.Node, callable *phpBoundCallable, val
 		f.globals[k] = v
 		f.markDirty(phpGlobalsKeyPrefix + k)
 	}
+	f.noteLogReferences(call, fn)
 	if !terminated {
 		h.returns.gaps = append(h.returns.gaps, h.gaps...)
 	}

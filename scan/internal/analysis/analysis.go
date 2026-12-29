@@ -34,9 +34,19 @@ type Dependency struct {
 	// browser value was read from. Neither is serialized or sent to a model.
 	OutputContext string `json:"-"`
 	ResponseField string `json:"-"`
+	// Held is the name, field or expression that holds this value now. All copies of the value
+	// there share it, on every way through the code (parse/log_writes.go).
+	Held *Holder `json:"-"`
 	// Transforms are source-backed transforms on this chain that the scanner
 	// states exactly, such as a regular-expression capture.
 	Transforms []ValueTransform `json:"transforms,omitempty"`
+}
+
+// Holder says whether the reader met a write to the name or field that holds a value. From is
+// where the value came from.
+type Holder struct {
+	Written bool
+	From    *Holder
 }
 
 // ValueTransform is one exactly stated transform on a dependency chain. For

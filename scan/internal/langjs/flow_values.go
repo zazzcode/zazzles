@@ -41,6 +41,7 @@ func (f *flow) transfer(v value, kind string, n *sitter.Node) value {
 			continue
 		}
 		d.Transfers = append(append([]analysis.Evidence{}, d.Transfers...), f.module.evidence(kind, n))
+		parse.HoldValue(&d)
 		out.deps = append(out.deps, d)
 	}
 	return out

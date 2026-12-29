@@ -34,6 +34,7 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 			v := f.eval(expr)
 			f.readRest(since, before, expr)
 			f.markGuard(expr, v)
+			f.noteLogCall(expr)
 		}
 	case "return_statement":
 		if n.NamedChildCount() > 0 {
@@ -74,6 +75,7 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 		f.readRest(since, nil, n.ChildByFieldName("left"), n.ChildByFieldName("right"), n.ChildByFieldName("condition"))
 		b := f.clone()
 		b.gaps = append(b.gaps, f.gap("python_loop_unresolved", "loop execution and mutation are not fully modeled", n))
+		b.afterLogWrite(n, pythonValue{})
 		b.loopItems(n.ChildByFieldName("left"), items)
 		b.wsgiLoop(n)
 		b.block(n.ChildByFieldName("body"))
@@ -99,16 +101,22 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 			closure[k] = pyTransfer(v, f.module.evidence("closure_capture", n))
 		}
 		f.env[pyText(f.module, n.ChildByFieldName("name"))] = pythonValue{callable: &pythonBoundCallable{module: f.module, fn: n, closure: closure, made: made}}
+		f.noteLogWritesIn(n)
 		f.readRest(since, nil, n)
 		return false
 	case "decorated_definition":
 		fn := n.ChildByFieldName("definition")
+		f.noteLogWritesIn(n)
 		f.readHeader(fn)
 		if fn != nil && fn.Kind() == "function_definition" {
 			gap := f.gap("python_callback_unresolved", "Decorated local callback requires its wrapper contract", n)
 			f.env[pyText(f.module, fn.ChildByFieldName("name"))] = pythonValue{unknown: true, gaps: []analysis.Gap{gap}}
 			f.gaps = append(f.gaps, gap)
 		}
+		f.readRest(since, nil, n)
+	case "delete_statement":
+		f.evalChildren(n)
+		f.afterLogWrite(n, pythonValue{})
 		f.readRest(since, nil, n)
 	case "class_definition":
 		f.readHeader(n)
@@ -260,6 +268,7 @@ func (f *pythonFlow) withBlock(n *sitter.Node) bool {
 					value := f.eval(v.NamedChild(0))
 					alias := v.ChildByFieldName("alias")
 					if alias != nil {
+						f.noteLogWrite(alias)
 						f.env[pyText(f.module, alias)] = f.keepLate(value)
 					}
 				} else {

@@ -76,7 +76,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 		if f.parts[n.Utf8Text(src)] != "" && f.nodeFieldAvailable(n) {
 			source := f.module.evidence("input_source", n)
 			f.rememberInput(source)
-			return value{deps: []analysis.Dependency{{Source: source, Transfers: []analysis.Evidence{}}}}
+			return value{deps: []analysis.Dependency{{Source: source, Held: &analysis.Holder{}, Transfers: []analysis.Evidence{}}}}
 		}
 		return value{configuration: f.configurationRead(f.module, n, 0), outboundLiterals: f.outboundLiteral(f.module, n),
 			gaps: []analysis.Gap{f.gap("unknown_value", "unresolved local value: "+n.Utf8Text(src), n)}, routeResponse: f.responseName(n.Utf8Text(src))}
@@ -94,7 +94,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 			}
 			source := f.module.evidence("input_source", sourceNode)
 			f.rememberInput(source)
-			v := value{deps: []analysis.Dependency{{Source: source, Transfers: []analysis.Evidence{}}}}
+			v := value{deps: []analysis.Dependency{{Source: source, Held: &analysis.Holder{}, Transfers: []analysis.Evidence{}}}}
 			// A length read directly on the field is a derived fact, not its content.
 			if obj, prop := n.ChildByFieldName("object"), n.ChildByFieldName("property"); n.Kind() == "member_expression" && obj != nil && prop != nil &&
 				prop.Utf8Text(src) == "length" && obj.StartByte() == sourceNode.StartByte() && obj.EndByte() == sourceNode.EndByte() {
@@ -141,6 +141,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 		left := n.ChildByFieldName("left")
 		f.pollutionAssignment(n, left)
 		v := f.transfer(f.eval(n.ChildByFieldName("right")), "assignment", n)
+		f.afterLogWrite(n, v)
 		if f.client != nil {
 			text := left.Utf8Text(f.module.src)
 			if (text == "window.location" || text == "window.location.href" || text == "location.href") && browserGlobal(f.module, n, strings.Split(text, ".")[0]) && !bindingReassigned(f.module, strings.Split(text, ".")[0]) {
@@ -175,6 +176,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 			prior = f.eval(left)
 		}
 		v := f.transfer(combine(prior, f.eval(n.ChildByFieldName("right"))), "assignment", n)
+		f.afterLogWrite(n, v)
 		if f.client != nil && f.clientAssignment(n, left, v) {
 			return v
 		}
@@ -190,6 +192,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 		return v
 	case "update_expression":
 		v := f.transfer(f.children(n), "expression", n)
+		f.afterLogWrite(n, v)
 		if arg := n.ChildByFieldName("argument"); arg != nil && arg.Kind() != "identifier" {
 			v.gaps = append(v.gaps, f.heapWrite("heap/property update is not modeled", n))
 		}
@@ -197,6 +200,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 	case "unary_expression":
 		v := f.transfer(f.children(n), "expression", n)
 		if op := n.ChildByFieldName("operator"); op != nil && op.Utf8Text(src) == "delete" {
+			f.afterLogWrite(n, v)
 			v.gaps = append(v.gaps, f.heapWrite("heap/property delete is not modeled", n))
 		}
 		return v
@@ -214,8 +218,12 @@ func (f *flow) evalNode(n *sitter.Node) value {
 				v.model, v.read = "", nil
 				v.fields[key.Utf8Text(src)] = field
 				f.noteTrustedField(key.Utf8Text(src), field)
-			} else if p.Kind() == "method_definition" && f.outside != nil {
-				f.enterClosure(p, value{})
+			} else if p.Kind() == "method_definition" {
+				if f.outside != nil {
+					f.enterClosure(p, value{})
+				} else {
+					f.noteLogWritesIn(p)
+				}
 			} else if p.Kind() == "shorthand_property_identifier" {
 				field := f.eval(p)
 				part := field
@@ -304,6 +312,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 			return value{}
 		}
 		f.enterQueryCallback(n)
+		f.noteLogWritesIn(n)
 		return value{gaps: []analysis.Gap{f.gap("unsupported_callback", "callback/closure body not traversed", n)}}
 	case "string":
 		return value{outboundLiterals: f.outboundLiteral(f.module, n)}

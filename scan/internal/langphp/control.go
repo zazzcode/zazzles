@@ -184,6 +184,7 @@ func (f *phpFlow) stmt(n *sitter.Node) bool {
 		echo := phpShortEcho(f.module, n)
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			v := f.eval(n.NamedChild(i))
+			f.noteLogCall(n.NamedChild(i))
 			if echo {
 				f.render(n.NamedChild(i), v)
 			}
@@ -231,6 +232,11 @@ func (f *phpFlow) stmt(n *sitter.Node) bool {
 		return false
 	case "try_statement":
 		return f.tryStatement(n)
+	case "unset_statement":
+		f.evalChildren(n)
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			f.noteLogWrite(n.NamedChild(i))
+		}
 	default:
 		f.evalChildren(n)
 	}
@@ -383,7 +389,9 @@ func (f *phpFlow) foreachBindings(n, body *sitter.Node) {
 	f.noteArrayUse(n, v)
 	keyed := len(targets) == 2
 	for i, t := range targets {
+		f.noteLogWrite(t)
 		if t.Kind() == "by_ref" && t.NamedChildCount() == 1 {
+			f.noteLogWrite(collection) // the loop can write to its items
 			t = t.NamedChild(0)
 		}
 		if name := phpVarName(m, t); name != "" {

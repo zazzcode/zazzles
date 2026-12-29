@@ -170,6 +170,34 @@ The `Authorization`, `Proxy-Authorization` and `Cookie` headers and all cookies 
 | `LOG-R02` | Unverified masking | A custom masking helper runs before the log call | Review when the helper’s effect on content is unknown | Verify the redaction output and its enforcement on every path |
 | `LOG-R03` | Unresolved PHP sensitive-data class | A typed logger emits a whole request container | Review while the sensitive value within the container is unestablished | Trace the particular emitted field and any reduction |
 | `LOG-R04` | Configured outbound URL | An environment-supplied URL is used as an HTTP destination and written to a log | A destination can be an ordinary endpoint or a capability URL. This record stays in Review without a model call when the destination is the only evidenced role | Verify whether the integration URL grants access and which parts the log emits |
+| `LOG-R05` | Value written before the log | `if (h) h = "x"`, then `console.log(h)` | The code writes to the name or field that held the request value, so another value can be logged ([below](#written-before-the-log)) | Read which value reaches the log on each path |
+
+<a id="written-before-the-log"></a>
+
+### Values written before the log
+
+When the code writes to the name or field of a request value before it is logged, the record of that value stays in Review. Without a
+write, a credential header is a finding. The scanner does not look at what is written, so it neither calls a mask safe nor a masked value
+a leak.
+
+| Counts as a write to the value | Does not count |
+| --- | --- |
+| An assignment to the name, also under a condition, in a loop, in `try`, or of a part of itself: `h = h.slice(7)` | A write after the log |
+| An assignment to the field, to the whole part (`req.headers = {}`) or with a key in a variable (`req.headers[name] = "x"`) | A write to another name or field, also to a copy of the value |
+| `delete`, `del` and `unset` | An addition that keeps what was there: `line += h`, `$line .= $h` |
+| In JavaScript and TypeScript a write in a function inside the handler. In Python the same for a field and for a name declared `nonlocal` | A new variable with the same name in an inner block or function |
+| A call on the headers, query or body whose result is not used: `$request->headers->remove("Authorization")` | Such a call that names another field |
+
+A name that was assigned a fixed value on every path gives no record, because nothing of the request is left in it.
+
+**A real leak can be in Review for this reason**, for example `token = token.slice(7)` before the log, or a header that is copied, then
+deleted, and the copy logged. The scanner also does not tell apart the two branches of one `if`: a write in the first counts for a log in the second.
+
+**Not seen as a write:** a function that changes the headers it gets as an argument and that the scanner does not read, such as
+`Object.assign(req.headers, other)`, and code that runs before the handler, such as middleware. The value is then reported as the
+request's value.
+
+The Java reader follows a value only up to the first write or branch. After it there is no record.
 
 ## Not recorded
 

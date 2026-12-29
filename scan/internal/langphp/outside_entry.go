@@ -32,7 +32,7 @@ func (s *phpSet) outsideEntry(out *analysis.AnalysisReport, entry analysis.Entry
 	}
 	start := work
 	f := &phpFlow{
-		configuredLogs: &parse.ConfiguredLogging{}, set: s, module: m, entry: entry, invocation: invocation, report: out,
+		configuredLogs: &parse.ConfiguredLogging{}, logWrites: &parse.LogWrites{}, set: s, module: m, entry: entry, invocation: invocation, report: out,
 		env: map[string]phpValue{}, globals: map[string]phpValue{}, context: []analysis.Evidence{handler},
 		work: &work, stack: map[string]bool{}, constants: map[string]string{}, entryModule: m, entryModuleRoot: h.fn,
 		class: h.class, symfony: s.symfonyProjectOf(m.file), services: map[string]phpValue{}, general: true,
@@ -360,6 +360,9 @@ func phpCaptured(f *phpFlow, n *sitter.Node) map[string]phpValue {
 				}
 			}
 		})
+	}
+	for name, v := range captured {
+		captured[name] = phpHeldApart(v) // a later write to the name is not one to the captured value
 	}
 	if this, ok := f.env["this"]; ok {
 		captured["this"] = this

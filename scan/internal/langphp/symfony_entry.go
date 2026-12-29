@@ -28,8 +28,8 @@ func (s *phpSet) analyzeSymfonyEntry(out *analysis.AnalysisReport, p *symfonyPro
 	handler := m.evidence("invoked_callable", r.action)
 	work := 0
 	f := &phpFlow{
-		configuredLogs: &parse.ConfiguredLogging{},
-		set:            s, module: m, entry: entry, invocation: invocation, report: out,
+		configuredLogs: &parse.ConfiguredLogging{}, logWrites: &parse.LogWrites{},
+		set: s, module: m, entry: entry, invocation: invocation, report: out,
 		env: map[string]phpValue{}, globals: map[string]phpValue{},
 		context: []analysis.Evidence{handler, entry.Location}, work: &work, stack: map[string]bool{},
 		constants: map[string]string{}, entryModule: m, entryModuleRoot: r.action,

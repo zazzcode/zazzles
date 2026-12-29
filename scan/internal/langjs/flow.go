@@ -99,6 +99,8 @@ type flow struct {
 	// methodThis marks the flow of an entered object method, where this is the
 	// object it was called on and is not modeled.
 	methodThis bool
+	// around is the flow of the function around this one, whose names it can write to.
+	around *flow
 	// pageClasses are the classes of a Next.js page whose render method is read.
 	pageClasses []originRef
 	// outside, set for a function that the project does not call, reads also the closures
@@ -179,8 +181,13 @@ func (f *flow) statement(n *sitter.Node) bool {
 				continue
 			}
 			v := f.eval(d.ChildByFieldName("value"))
+			if n.Kind() == "variable_declaration" && d.ChildByFieldName("value") != nil && f.noteLogWrite(name) {
+				writtenWith(v) // var sets a name of the function again
+			}
 			if name.Kind() == "identifier" {
-				f.env[name.Utf8Text(f.module.src)] = f.transfer(v, "assignment", d)
+				v := f.transfer(v, "assignment", d)
+				f.writtenInside(name, v)
+				f.env[name.Utf8Text(f.module.src)] = v
 				if name.Utf8Text(f.module.src) == f.request {
 					f.request = ""
 				}
@@ -256,17 +263,23 @@ func (f *flow) statement(n *sitter.Node) bool {
 	case "expression_statement", "throw_statement":
 		if n.NamedChildCount() > 0 {
 			f.eval(n.NamedChild(0))
+			f.noteLogCall(n.NamedChild(0))
 		}
 		// The shared guard engine treats the Node global process.exit as an exit too.
 		return n.Kind() == "throw_statement" || (n.NamedChildCount() == 1 && (f.module.nodeProcessExit(n.NamedChild(0)) || nextNavigationExit(f.module, n.NamedChild(0))))
 	case "function_declaration", "generator_function_declaration", "comment", "empty_statement":
-		if f.outside != nil && aFunction(n) {
-			f.enterClosure(n, value{})
+		if aFunction(n) {
+			if f.outside != nil {
+				f.enterClosure(n, value{})
+			} else {
+				f.noteLogWritesIn(n)
+			}
 		}
 	case "for_in_statement":
 		if f.pathArchiveForOf(n) {
 			return false
 		}
+		f.afterLogWrite(n, value{})
 		if !f.clientForOf(n) {
 			f.storeIterable(n)
 			f.branches(n)

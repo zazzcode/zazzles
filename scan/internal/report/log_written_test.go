@@ -1,0 +1,256 @@
+package report
+
+import (
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/pipeline"
+)
+
+// writtenPlaces are the places of code in which the reader gives a logged credential header a
+// decided status, and that status. The body stands in %s.
+var writtenPlaces = map[string]struct{ file, code, decided string }{
+	"JavaScript, known route": {"depot.js", "const express = require('express');\nconst app = express();\n" + writtenJS + "app.post('/crates', (req, res) => {\n%s\n  res.end();\n});\n", "confirmed_data_exposure"},
+	"JavaScript, unread package": {"depot.js", "const { dock } = require('harbor-kit');\nconst app = dock();\n" + writtenJS +
+		"app.post('/crates', (req, reply) => {\n%s\n  reply.send('ok');\n});\n", "poor_practice"},
+	"JavaScript, function that nobody calls": {"depot.js", "const { Hook } = require('harbor-kit');\n" + writtenJS +
+		"class Guard extends Hook {\n  enter(req) {\n%s\n    return true;\n  }\n}\nmodule.exports = { Guard };\n", "poor_practice"},
+	"TypeScript": {"depot.ts", "import express from 'express';\nconst app = express();\n" + writtenJS + "app.post('/crates', (req: any, res: any) => {\n%s\n  res.end();\n});\n", "confirmed_data_exposure"},
+	"Flask": {"depot.py", "import logging\nfrom flask import Flask, request\napp = Flask(__name__)\nlog = logging.getLogger(__name__)\n" + writtenPython +
+		"@app.post('/crates')\ndef show():\n%s\n    return 'ok'\n", "confirmed_data_exposure"},
+	"Django": {"depot.py", "import logging\nfrom django.http import HttpResponse\nfrom django.urls import path\nlog = logging.getLogger(__name__)\n" + writtenPython +
+		"def show(request):\n%s\n    return HttpResponse('ok')\n\nurlpatterns = [path('crates', show)]\n", "confirmed_data_exposure"},
+	"PHP page": {"depot.php", "<?php\nfunction seal(&$v) { $v = 'x'; }\nfunction peek($v) { $v = 'x'; }\nfunction tidy($v) { if ($v) { $v = 'x'; } return $v; }\nfunction note($v) { error_log($v); return $v; }\n%s\n", "confirmed_data_exposure"},
+	"Symfony": {"src/Depot.php", "<?php\nnamespace App\\Controller;\nuse Symfony\\Component\\HttpFoundation\\Request;\nuse Symfony\\Component\\HttpFoundation\\Response;\n" +
+		"use Symfony\\Component\\Routing\\Attribute\\Route;\nuse Psr\\Log\\LoggerInterface;\nclass Depot {\n  public function __construct(private LoggerInterface $log) {}\n" +
+		"  #[Route('/crates')]\n  public function show(Request $request) {\n%s\n    return new Response('ok');\n  }\n}\n", "poor_practice"},
+	"Java": {"Depot.java", "import org.springframework.web.bind.annotation.RestController;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestHeader;\n" +
+		"import org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n@RestController class Depot {\n  private static final Logger LOG = LoggerFactory.getLogger(Depot.class);\n" +
+		"  @PostMapping(\"/crates\") public String show(@RequestHeader(\"Authorization\") String pass, @RequestHeader(\"Host\") String host) {\n%s\n    return \"ok\";\n  }\n}\n", "confirmed_data_exposure"},
+}
+
+const (
+	writtenJS     = "function seal(r) { r.headers.authorization = 'x'; }\nfunction tidy(v) { if (v) v = 'x'; console.log(v); }\nfunction note(v) { console.log(v); return v; }\n"
+	writtenPython = "def seal(r):\n    r.headers['Authorization'] = 'x'\n\ndef tidy(v):\n    if v:\n        v = 'x'\n    return v\n\ndef note(v):\n    log.info(v)\n    return v\n\n"
+)
+
+// writtenCases are bodies by language. In open a write to the name or field stands between the
+// request and the log, or can: the record stays and is open. In decided there is no such write.
+var writtenCases = []struct {
+	places        []string
+	open, decided map[string]string
+}{
+	{[]string{"JavaScript, known route", "JavaScript, unread package", "JavaScript, function that nobody calls", "TypeScript"}, map[string]string{
+		"branch":                    "let pass = req.headers.authorization;\nif (pass) pass = 'x';\nconsole.log(pass);",
+		"branch on another value":   "let pass = req.headers.cookie;\nif (req.ip) { pass = other; }\nconsole.log('p ' + pass);",
+		"loop":                      "let pass = req.headers.authorization;\nfor (const c of crates) { pass = c; }\nconsole.log(pass);",
+		"switch":                    "let pass = req.headers.authorization;\nswitch (size) { case 1: pass = ''; break; }\nconsole.log(pass);",
+		"try":                       "let pass = req.headers.authorization;\ntry { pass = weigh(); } catch (e) { stop(); }\nconsole.log(pass);",
+		"logical assignment":        "let pass = req.headers.authorization;\npass &&= 'set';\nconsole.log(pass);",
+		"part of itself":            "let pass = req.headers.authorization;\npass = pass.slice(7);\nconsole.log(pass);",
+		"through another name":      "let pass = req.headers.authorization;\nconst part = pass.trim();\npass = part;\nconsole.log(pass);",
+		"pattern":                   "let pass = req.headers.authorization;\nif (size) [pass] = ['x'];\nconsole.log(pass);",
+		"destructured name":         "let { authorization } = req.headers;\nif (authorization) authorization = 'x';\nconsole.log(authorization);",
+		"function inside":           "let pass = req.headers.authorization;\ncrates.forEach(() => { pass = 'x'; });\nconsole.log(pass);",
+		"function inside, before":   "let pass;\nconst seal2 = () => { pass = 'x'; };\npass = req.headers.authorization;\nseal2();\nconsole.log(pass);",
+		"function in a function":    "let pass = req.headers.authorization;\ncrates.forEach(() => { pass = 'x'; const g = () => { let pass = 1; }; });\nconsole.log(pass);",
+		"parameter of one inside":   "const wipe = (r) => { delete r.headers.authorization; };\nwipe(req);\nconsole.log(req.headers.authorization);",
+		"deleted field":             "delete req.headers.authorization;\nconsole.log(req.headers.authorization);",
+		"deleted under a condition": "if (size) delete req.headers.authorization;\nconsole.log(req.headers.authorization);",
+		"field of another name":     "const all = req.headers;\nall.authorization = 'x';\nconsole.log(req.headers.authorization);",
+		"copy, then deleted":        "const pass = req.headers.authorization;\ndelete req.headers.authorization;\nconsole.log(pass);",
+		"call on the headers":       "req.headers.set('authorization', 'x');\nconsole.log(req.headers.authorization);",
+		"field of an object":        "const crate = { pass: req.headers.authorization };\nif (size) crate.pass = 'x';\nconsole.log(crate.pass);",
+		"object with the field":     "const crate = { pass: req.headers.authorization };\ndelete crate.pass;\nconsole.log(crate);",
+		"in a helper":               "seal(req);\nconsole.log(req.headers.authorization);",
+	}, map[string]string{
+		"no write":              "const pass = req.headers.authorization;\nconsole.log(pass);",
+		"after the log":         "let pass = req.headers.authorization;\nconsole.log(pass);\npass = 'x';",
+		"after the log, loop":   "let pass = req.headers.authorization;\nfor (const c of crates) { console.log(pass); pass = 'x'; }",
+		"field, after the log":  "console.log(req.headers.authorization);\ndelete req.headers.authorization;",
+		"copy is written":       "const pass = req.headers.authorization;\nlet part = pass;\nif (part) part = 'x';\nconsole.log(pass);",
+		"copied before":         "let pass = req.headers.authorization;\nconst raw = pass;\nif (pass) pass = 'x';\nconsole.log(raw);",
+		"read again":            "let pass = req.headers.authorization;\npass = req.headers.cookie;\nconsole.log(pass);",
+		"name of an inner one":  "const pass = req.headers.authorization;\ncrates.forEach((c) => { let pass = 'a'; pass = c; });\nconsole.log(pass);",
+		"block of its own":      "const pass = req.headers.authorization;\n{ let pass = 'a'; pass = 'b'; }\nconsole.log(pass);",
+		"other object":          "options.headers.authorization = req.headers.authorization;\nconsole.log(req.headers.authorization);",
+		"other field of object": "const crate = { pass: req.headers.authorization };\ncrate.size = 1;\nconsole.log(crate.pass);",
+		"addition":              "let line = 'p ';\nline += req.headers.authorization;\nline += '.';\nconsole.log(line);",
+		"call for other field":  "req.headers.set('host', 'x');\nconsole.log(req.headers.authorization);",
+	}},
+	{[]string{"JavaScript, known route", "TypeScript"}, map[string]string{
+		"field":                   "req.headers.authorization = 'x';\nconsole.log(req.headers.authorization);",
+		"field, with a key":       "req.headers['authorization'] = 'x';\nconsole.log(req.headers['authorization']);",
+		"field under a condition": "if (size) req.headers.cookie = 'x';\nconsole.log(req.headers.cookie);",
+		"all headers":             "req.headers = {};\nconsole.log(req.headers.authorization);",
+		"key in a variable":       "req.headers[name] = 'x';\nconsole.log(req.headers.authorization);",
+		"parameter of a helper":   "tidy(req.headers.authorization);",
+	}, map[string]string{
+		"other field":     "req.headers.host = 'x';\nconsole.log(req.headers.authorization);",
+		"other part":      "req.body = {};\nconsole.log(req.headers.authorization);",
+		"logged by right": "let pass = req.headers.authorization;\npass = note(pass);",
+	}},
+	{[]string{"Flask", "Django"}, map[string]string{
+		"branch":                    "    key = request.headers['Authorization']\n    if key:\n        key = 'x'\n    log.info(key)",
+		"branch, not None":          "    key = request.headers.get('Cookie')\n    if key is not None:\n        key = '-'\n    log.info('k %s', key)",
+		"loop":                      "    key = request.headers['Authorization']\n    for crate in crates:\n        key = crate\n    log.info(key)",
+		"loop over the name":        "    key = request.headers['Authorization']\n    for key in crates:\n        pass\n    log.info(key)",
+		"try":                       "    key = request.headers['Authorization']\n    try:\n        key = weigh()\n    except ValueError:\n        pass\n    log.info(key)",
+		"unpacking":                 "    key = request.headers['Authorization']\n    if size:\n        key, rest = 'x', 1\n    log.info(key)",
+		"walrus":                    "    key = request.headers['Authorization']\n    if (key := 'x'):\n        pass\n    log.info(key)",
+		"with":                      "    key = request.headers['Authorization']\n    if size:\n        with crate() as key:\n            pass\n    log.info(key)",
+		"part of itself":            "    key = request.headers['Authorization']\n    key = key[7:]\n    log.info(key)",
+		"deleted name":              "    key = request.headers['Authorization']\n    if size:\n        del key\n    log.info(key)",
+		"function inside":           "    key = request.headers['Authorization']\n    def seal2():\n        nonlocal key\n        key = 'x'\n    seal2()\n    log.info(key)",
+		"field":                     "    request.headers['Authorization'] = 'x'\n    log.info(request.headers['Authorization'])",
+		"field, other way to read":  "    request.headers['authorization'] = 'x'\n    log.info(request.headers.get('Authorization'))",
+		"field under a condition":   "    if size:\n        request.headers['Cookie'] = 'x'\n    log.info(request.headers['Cookie'])",
+		"deleted field":             "    del request.headers['Authorization']\n    log.info(request.headers['Authorization'])",
+		"all headers":               "    request.headers = {}\n    log.info(request.headers['Authorization'])",
+		"key in a variable":         "    request.headers[name] = 'x'\n    log.info(request.headers['Authorization'])",
+		"call on the headers":       "    request.headers.pop('Authorization')\n    log.info(request.headers['Authorization'])",
+		"field of another name":     "    every = request.headers\n    every['Authorization'] = 'x'\n    log.info(request.headers['Authorization'])",
+		"field of a dictionary":     "    crate = {'key': request.headers['Authorization']}\n    crate['key'] = 'x'\n    log.info(crate['key'])",
+		"dictionary with the field": "    crate = {'key': request.headers['Authorization']}\n    del crate['key']\n    log.info(crate)",
+		"result of a helper":        "    log.info(tidy(request.headers['Authorization']))",
+		"in a helper":               "    seal(request)\n    log.info(request.headers['Authorization'])",
+	}, map[string]string{
+		"no write":               "    key = request.headers['Authorization']\n    log.info(key)",
+		"after the log":          "    key = request.headers['Authorization']\n    log.info(key)\n    key = 'x'",
+		"after the log, loop":    "    key = request.headers['Authorization']\n    for crate in crates:\n        log.info(key)\n        key = 'x'",
+		"field, after the log":   "    log.info(request.headers['Authorization'])\n    del request.headers['Authorization']",
+		"copy is written":        "    key = request.headers['Authorization']\n    part = key\n    if part:\n        part = 'x'\n    log.info(key)",
+		"copied before":          "    key = request.headers['Authorization']\n    raw = key\n    if key:\n        key = 'x'\n    log.info(raw)",
+		"local of an inner one":  "    key = request.headers['Authorization']\n    def other():\n        key = 'a'\n        return key\n    other()\n    log.info(key)",
+		"comprehension":          "    key = request.headers['Authorization']\n    sizes = [key for key in crates]\n    log.info(key)",
+		"other field":            "    request.headers['Host'] = 'x'\n    log.info(request.headers['Authorization'])",
+		"other field by a call":  "    request.headers.pop('Host')\n    log.info(request.headers['Authorization'])",
+		"other key of a mapping": "    crate = {'key': request.headers['Authorization']}\n    crate['size'] = 1\n    log.info(crate['key'])",
+		"addition":               "    line = 'k '\n    line += request.headers['Authorization']\n    line += '.'\n    log.info(line)",
+		"logged by right":        "    key = request.headers['Authorization']\n    key = note(key)",
+	}},
+	{[]string{"PHP page"}, map[string]string{
+		"branch":                  "$key = $_SERVER['HTTP_AUTHORIZATION'];\nif ($key) { $key = 'x'; }\nerror_log($key);",
+		"loop":                    "$key = $_SERVER['HTTP_COOKIE'];\nforeach ($crates as $c) { $key = $c; }\nerror_log('k ' . $key);",
+		"loop over the name":      "$key = $_SERVER['HTTP_AUTHORIZATION'];\nforeach ($crates as $key) { }\nerror_log($key);",
+		"switch":                  "$key = $_SERVER['HTTP_AUTHORIZATION'];\nswitch ($size) { case 1: $key = ''; break; }\nerror_log($key);",
+		"try":                     "$key = $_SERVER['HTTP_AUTHORIZATION'];\ntry { $key = weigh(); } catch (\\Exception $e) { }\nerror_log($key);",
+		"list":                    "$key = $_SERVER['HTTP_AUTHORIZATION'];\nif ($size) { [$key, $rest] = ['x', 1]; }\nerror_log($key);",
+		"unset name":              "$key = $_SERVER['HTTP_AUTHORIZATION'];\nif ($size) unset($key);\nerror_log($key);",
+		"null assignment":         "$key = $_SERVER['HTTP_AUTHORIZATION'];\n$key ??= 'x';\nerror_log($key);",
+		"reference":               "$key = $_SERVER['HTTP_AUTHORIZATION'];\n$other = &$key;\n$other = 'x';\nerror_log($key);",
+		"by reference":            "$key = $_SERVER['HTTP_AUTHORIZATION'];\nseal($key);\nerror_log($key);",
+		"field":                   "$_SERVER['HTTP_AUTHORIZATION'] = 'x';\nerror_log($_SERVER['HTTP_AUTHORIZATION']);",
+		"field under a condition": "if ($size) $_SERVER['HTTP_AUTHORIZATION'] = 'x';\nerror_log($_SERVER['HTTP_AUTHORIZATION']);",
+		"unset field":             "unset($rest, $_SERVER['HTTP_AUTHORIZATION']);\nerror_log($_SERVER['HTTP_AUTHORIZATION']);",
+		"all of it":               "$_SERVER = [];\nerror_log($_SERVER['HTTP_AUTHORIZATION']);",
+		"key in a variable":       "$_SERVER[$name] = 'x';\nerror_log($_SERVER['HTTP_AUTHORIZATION']);",
+		"unset key of an array":   "$crate = ['key' => $_SERVER['HTTP_AUTHORIZATION']];\nunset($crate['key']);\nerror_log($crate['key']);",
+		"result of a helper":      "error_log(tidy($_SERVER['HTTP_AUTHORIZATION']));",
+	}, map[string]string{
+		"no write":              "$key = $_SERVER['HTTP_AUTHORIZATION'];\nerror_log($key);",
+		"after the log":         "$key = $_SERVER['HTTP_AUTHORIZATION'];\nerror_log($key);\n$key = 'x';",
+		"after the log, loop":   "$key = $_SERVER['HTTP_AUTHORIZATION'];\nforeach ($crates as $c) { error_log($key); $key = 'x'; }",
+		"field, after the log":  "error_log($_SERVER['HTTP_AUTHORIZATION']);\nunset($_SERVER['HTTP_AUTHORIZATION']);",
+		"copy is written":       "$key = $_SERVER['HTTP_AUTHORIZATION'];\n$part = $key;\nif ($part) $part = 'x';\nerror_log($key);",
+		"copied before":         "$key = $_SERVER['HTTP_AUTHORIZATION'];\n$raw = $key;\nif ($key) $key = 'x';\nerror_log($raw);",
+		"other field":           "$_SERVER['HTTP_HOST'] = 'x';\nerror_log($_SERVER['HTTP_AUTHORIZATION']);",
+		"other key of an array": "$crate = ['key' => $_SERVER['HTTP_AUTHORIZATION']];\n$crate['size'] = 1;\nerror_log($crate['key']);",
+		"by value":              "$key = $_SERVER['HTTP_AUTHORIZATION'];\npeek($key);\nerror_log($key);",
+		"addition":              "$line = 'k ';\n$line .= $_SERVER['HTTP_AUTHORIZATION'];\n$line .= PHP_EOL;\nerror_log($line);",
+		"logged by right":       "$key = $_SERVER['HTTP_AUTHORIZATION'];\n$key = note($key);",
+	}},
+	{[]string{"Symfony"}, map[string]string{
+		"branch":                  "$key = $request->headers->get('Authorization');\nif ($key) { $key = 'x'; }\n$this->log->info($key);",
+		"field by a call":         "$request->headers->set('Authorization', 'x');\n$this->log->info($request->headers->get('Authorization'));",
+		"removed":                 "if ($size) $request->headers->remove('Cookie');\n$this->log->info($request->headers->get('Cookie'));",
+		"all headers":             "$request->headers->replace([]);\n$this->log->info($request->headers->get('Authorization'));",
+		"property under a branch": "$this->key = $request->headers->get('Authorization');\nif ($size) $this->key = 'x';\n$this->log->info($this->key);",
+	}, map[string]string{
+		"no write":       "$this->log->info($request->headers->get('Authorization'));",
+		"after the log":  "$this->log->info($request->headers->get('Authorization'));\n$request->headers->remove('Authorization');",
+		"other field":    "$request->headers->set('Host', 'x');\n$this->log->info($request->headers->get('Authorization'));",
+		"other property": "$this->key = $request->headers->get('Authorization');\nif ($size) $this->size = 'x';\n$this->log->info($this->key);",
+	}},
+	// The Java reader follows a value up to the first write or branch and records nothing after it.
+	{[]string{"Java"}, nil, map[string]string{
+		"no write":      "    LOG.info(pass);",
+		"after the log": "    LOG.info(pass);\n    pass = \"x\";",
+	}},
+}
+
+func TestLogAfterAWriteStaysOpen(t *testing.T) {
+	for _, group := range writtenCases {
+		for _, place := range group.places {
+			at := writtenPlaces[place]
+			for want, cases := range map[string]map[string]string{"needs_review": group.open, at.decided: group.decided} {
+				for name, body := range cases {
+					t.Run(place+"/"+want+"/"+name, func(t *testing.T) {
+						if got := writtenStatuses(t, at.file, strings.Replace(at.code, "%s", body, 1)); !slices.Equal(got, []string{want}) {
+							t.Errorf("%v, want %s", got, want)
+						}
+					})
+				}
+			}
+		}
+	}
+}
+
+// The value that reaches the log without a write decides, also beside one with a write.
+func TestLogOfAWrittenAndAnUnwrittenValue(t *testing.T) {
+	for place, body := range map[string]string{
+		"JavaScript, known route": "let pass = req.headers.authorization;\nif (pass) pass = 'x';\nconsole.log(pass, req.headers.cookie);",
+		"Flask":                   "    key = request.headers['Authorization']\n    if key:\n        key = 'x'\n    log.info('%s %s', key, request.headers['Cookie'])",
+		"PHP page":                "$key = $_SERVER['HTTP_AUTHORIZATION'];\n$raw = $key;\nif ($key) $key = 'x';\nerror_log($key . $raw);",
+	} {
+		at := writtenPlaces[place]
+		if got := writtenStatuses(t, at.file, strings.Replace(at.code, "%s", body, 1)); !slices.Equal(got, []string{at.decided}) {
+			t.Errorf("%s: %v, want %s", place, got, at.decided)
+		}
+	}
+}
+
+// Code that puts a value into itself doubles the parts of the value with each line. The walk
+// that marks them must not.
+func TestLogWriteIntoAValueThatHoldsItself(t *testing.T) {
+	for place, body := range map[string]string{
+		"JavaScript, known route": "let crate = { a: req.headers.authorization };\n" + strings.Repeat("crate = { a: crate, b: crate };\n", 60) + "console.log(crate);",
+		"Flask":                   "    crate = {'a': request.headers['Authorization']}\n" + strings.Repeat("    crate = {'a': crate, 'b': crate}\n", 60) + "    log.info(crate)",
+		"PHP page":                "$crate = ['a' => $_SERVER['HTTP_AUTHORIZATION']];\n" + strings.Repeat("$crate = ['a' => $crate, 'b' => $crate];\n", 60) + "error_log(implode($crate));",
+	} {
+		at := writtenPlaces[place]
+		if got := writtenStatuses(t, at.file, strings.Replace(at.code, "%s", body, 1)); !slices.Equal(got, []string{"needs_review"}) {
+			t.Errorf("%s: %v, want needs_review", place, got)
+		}
+	}
+}
+
+func writtenStatuses(t *testing.T, file, source string) []string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), file)
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(source), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	root := filepath.Dir(path)
+	if filepath.Dir(file) != "." {
+		root = filepath.Dir(root)
+	}
+	r, err := pipeline.Analyze(root, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	Enrich(r)
+	var got []string
+	for i, u := range r.Uses {
+		if u.Kind == "log_sink_candidate" && !slices.Contains(got, r.Findings[i].Status) {
+			got = append(got, r.Findings[i].Status)
+		}
+	}
+	return got
+}

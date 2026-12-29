@@ -143,6 +143,7 @@ type pythonFlow struct {
 	// that a function which is read on its own reads there.
 	read        *readCalls
 	aloneBudget *methodBudget
+	logWrites   *parse.LogWrites
 	// alone: this reads such a call. A lambda or a comprehension in it then has its own names.
 	alone  bool
 	budget *methodBudget // of the calls that followed_methods.go runs, else nil
@@ -211,7 +212,7 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	}
 	work, lateWork, headerWork := 0, 0, 0
 	followed := wsgiFollowed{}
-	f := &pythonFlow{set: s, module: m, route: r, followed: &followed, invocation: invocation, report: out, env: map[string]pythonValue{}, context: append(registered, r.receiver.evidence...), gaps: append([]analysis.Gap{}, r.gaps...), work: &work, lateWork: &lateWork, headerWork: &headerWork, entryGaps: &[]analysis.Gap{}, stack: map[string]bool{}, aloneBudget: &methodBudget{what: budgetAlone}}
+	f := &pythonFlow{set: s, module: m, route: r, followed: &followed, invocation: invocation, report: out, env: map[string]pythonValue{}, context: append(registered, r.receiver.evidence...), gaps: append([]analysis.Gap{}, r.gaps...), work: &work, lateWork: &lateWork, headerWork: &headerWork, entryGaps: &[]analysis.Gap{}, stack: map[string]bool{}, aloneBudget: &methodBudget{what: budgetAlone}, logWrites: &parse.LogWrites{}}
 	defer f.closeEntry()
 	defer func() {
 		if f.aloneBudget.cut != nil {

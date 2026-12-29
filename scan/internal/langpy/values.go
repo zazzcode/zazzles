@@ -131,6 +131,7 @@ func pyTransfer(v pythonValue, e analysis.Evidence) pythonValue {
 	v.deps = append([]pythonDep{}, v.deps...)
 	for i := range v.deps {
 		v.deps[i].dep.Transfers = append(append([]analysis.Evidence{}, v.deps[i].dep.Transfers...), e)
+		parse.HoldValue(&v.deps[i].dep)
 		if len(v.deps[i].dep.Transfers) > 48 {
 			v.deps[i].dep.Transfers = v.deps[i].dep.Transfers[:48]
 			// One gap says it: a gap for each further step made 'x' + a + a + ... quadratic.
@@ -241,6 +242,7 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 			f.readTarget(left)
 		}
 		v = pyTransfer(v, m.evidence("assignment", n))
+		f.afterLogWrite(n, v)
 		f.pageField(n, left, v)
 		if left != nil && left.Kind() == "identifier" {
 			f.env[pyText(m, left)] = f.keepLate(v)
@@ -255,9 +257,12 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		return v
 	case "named_expression":
 		if f.route.dispatch == nil {
-			return f.evalChildren(n)
+			v := f.evalChildren(n)
+			f.afterLogWrite(n, v)
+			return v
 		}
 		v := f.eval(n.ChildByFieldName("value"))
+		f.afterLogWrite(n, v)
 		f.env[pyText(m, n.ChildByFieldName("name"))] = v
 		return v
 	case "attribute", "subscript":

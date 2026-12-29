@@ -57,8 +57,9 @@ and shadow checks, argument precedence, saved labels and exact matches.
 
 1. Pin the 24 names, argument keywords, index membership and misses with
    independent expectations. Include the Flask response, prefix evidence and
-   the qualified client call omitted from the short-name index. Run the tests on the original reader and keep
-   them unchanged after the move. Check the existing call and redirect tests.
+   the qualified client call omitted from the short-name index. Run the tests
+   on the original reader and keep them unchanged after the move. Check the
+   existing call and redirect tests.
 2. Require the [scoped names check](22-js-module-operations.md#d-6--the-names-test-and-a-name-of-one-word),
    no new exceptions, the unchanged architecture golden and zero allocations
    on hits and misses. Record words added and removed.
@@ -70,3 +71,17 @@ and shadow checks, argument precedence, saved labels and exact matches.
    documentation. Preserve all scanner expectations and CI selection. Record
    results in the run log. Review both tables and every consumer independently
    under the [PR process](../../../standards/pr-process.md#review-passes-run-in-series).
+
+## Implementation and review change log
+
+The reader tests in `059911a3f` passed twice before and after the move.
+The startup index now derives all seven redirect spellings from the table.
+The word `redirect` still names the family in `code_redirect.go` and
+`named_responses.go`. The other six short names, the 24 qualified names
+and the keywords `uri` and `redirect_to` left the word inventory. No word
+or exception was added.
+
+The redirect reader now gets the keyword from the same lookup that identifies
+the call. The client reader checks the short-name index before looking up a
+qualified name, as on the original reader. The family tags refer to existing
+entries in `families.go`. Neither table changes which calls are recognized.

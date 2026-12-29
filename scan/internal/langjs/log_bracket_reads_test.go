@@ -33,9 +33,14 @@ func loggedClasses(t *testing.T, place, body string) string {
 func loggedClassesOf(t *testing.T, place, parameter, body string) string {
 	t.Helper()
 	source := strings.Replace(logPlaces[place], "(parcel", "("+parameter, 1)
-	name := "trace" + place[strings.LastIndexByte(place, '.'):]
+	return classesIn(t, "trace"+place[strings.LastIndexByte(place, '.'):], fmt.Sprintf(source, body))
+}
+
+// classesIn returns what the log records of one file say about the logged value.
+func classesIn(t *testing.T, name, source string) string {
+	t.Helper()
 	var out []string
-	for _, u := range scanAll(t, map[string]string{name: fmt.Sprintf(source, body)}).Uses {
+	for _, u := range scanAll(t, map[string]string{name: source}).Uses {
 		for _, g := range u.Gaps {
 			if u.Kind == "log_sink_candidate" && slices.Contains([]string{credential, fieldHint, container, nonContent, unresolved}, g.Kind) {
 				out = append(out, g.Kind)
@@ -139,8 +144,8 @@ func TestLoggedBracketControls(t *testing.T) {
 	}
 }
 
-// TestLoggedFieldOfAContainerParameter: a bracket read of a parameter that is itself named
-// like a container keeps the record of the whole container. A header below it is a header.
+// TestLoggedFieldOfAContainerParameter: a bracket read below a parameter that is itself
+// named like a container keeps the record of the whole container.
 func TestLoggedFieldOfAContainerParameter(t *testing.T) {
 	for _, tt := range []struct{ parameter, value, inRoute, uncalled string }{
 		{"{ headers }", "headers", container, ""},
@@ -155,8 +160,8 @@ func TestLoggedFieldOfAContainerParameter(t *testing.T) {
 		{"{ headers }", "headers['authorization'].length", nonContent, ""},
 		{"{ body }", "body?.['password'].length", nonContent, ""},
 		{"{ headers }", "cover(headers['authorization'])", unresolved, ""},
-		{"{ body }", "body.headers['cookie']", credential, credential},
-		{"body", "body.origin.headers['cookie']", credential, credential},
+		{"{ body }", "body.headers['cookie']", container, ""},
+		{"body", "body.origin.headers['cookie']", container, ""},
 	} {
 		for place := range logPlaces {
 			t.Run(tt.parameter+"/"+tt.value+"/"+place, func(t *testing.T) {
@@ -166,6 +171,33 @@ func TestLoggedFieldOfAContainerParameter(t *testing.T) {
 				}
 				if got := loggedClassesOf(t, place, tt.parameter, "console.log("+tt.value+")"); got != want {
 					t.Errorf("%q, want %q", got, want)
+				}
+			})
+		}
+	}
+}
+
+// TestLoggedBracketsInAKnownRoute: the reader of a known route says what is input, so a
+// bracket changes nothing there. A field with the name headers is no header.
+func TestLoggedBracketsInAKnownRoute(t *testing.T) {
+	routes := map[string]string{
+		"app.js": "const express = require('express');\nconst app = express();\napp.post('/parcels', (%s, res) => {\n  console.log(%s);\n  res.send('done');\n});\n",
+		"app.ts": "import express from 'express';\nconst app = express();\napp.post('/parcels', (%s: any, res: any) => {\n  console.log(%s);\n  res.send('done');\n});\n",
+	}
+	for _, tt := range []struct{ parameter, value, want string }{
+		{"{ session }", "session.headers['cookie']", ""},
+		{"{ session }", "session['headers']['cookie']", ""},
+		{"{ body: part }", "part.request.headers['cookie']", ""},
+		{"{ body }", "body.headers['cookie']", ""},
+		{"{ body }", "body.origin.headers['cookie']", ""},
+		{"{ cookies }", "cookies['length']", fieldHint},
+		{"{ body }", "body['password']", fieldHint},
+		{"{ headers }", "headers['cookie']", credential},
+	} {
+		for name, route := range routes {
+			t.Run(tt.parameter+"/"+tt.value+"/"+name, func(t *testing.T) {
+				if got := classesIn(t, name, fmt.Sprintf(route, tt.parameter, tt.value)); got != tt.want {
+					t.Errorf("%q, want %q", got, tt.want)
 				}
 			})
 		}

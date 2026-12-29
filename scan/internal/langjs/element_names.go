@@ -1,7 +1,6 @@
 package langjs
 
 import (
-	"fmt"
 	"maps"
 	"slices"
 
@@ -141,165 +140,136 @@ func (f *flow) bindPattern(p *sitter.Node, v value) {
 	}
 }
 
-// earlierRounds gives each name the values that an earlier round of a loop can leave in it.
-// The body is read on side copies, whose records and limits are dropped, until no name gets
-// a new source. A value moves on by one write in each round, so the number of writes bounds
-// the rounds, and a loop without one leaves nothing behind. A loop inside a side copy is
-// read once.
-func (f *flow) earlierRounds(loop *sitter.Node, items value) {
-	body := loop.ChildByFieldName("body")
+// loopValueGap is the limit on a value that an earlier round of a loop can have set.
+const loopValueGap = "loop_value_unresolved"
+
+// carriedNames marks each name that a loop writes: at the start of a round it can hold what an
+// earlier round left there, which a single reading of the body does not see. The limit goes
+// where the value goes, bars a protection and ends when the round gives the name a new value.
+func (f *flow) carriedNames(loop *sitter.Node) {
 	switch loop.Kind() {
 	case "for_statement", "for_in_statement", "while_statement", "do_statement":
 	default:
 		return
 	}
-	if body == nil || f.sideRound || f.set == nil {
-		return
-	}
-	writes, still := loopWrites(loop, f.module.src)
-	for range writes {
-		restore := f.set.sharedFlowState()
-		round := f.sideCopy()
-		round.sideRound, round.outside = true, nil
-		leave := round.loopNames(loop, items)
-		round.statement(body)
-		round.eval(loop.ChildByFieldName("increment"))
-		leave()
-		restore()
-		changed := false
-		for name, after := range round.env {
-			if before := f.env[name]; !still[name] && len(newSources(before, after)) > 0 {
-				f.env[name], changed = joinRounds(before, after), true
-			}
-		}
-		if !changed {
-			return
-		}
+	writes := loopWrites(loop, f.module.src)
+	for _, name := range slices.Sorted(maps.Keys(writes)) {
+		at := writes[name]
+		limit := f.gap(loopValueGap, "an earlier round of the loop can leave another value here", at)
+		f.env[name] = withLimit(f.eval(at), limit)
 	}
 }
 
-// loopWrites counts the writes of a loop that a later round can see, and lists the names
-// that carry nothing to it. There are two kinds of such names. The loop only collects into
-// one: every mention is the left side of name += part, and what an earlier round added, this
-// round adds in the same way. Of the other it only sets the element of the round, as in
-// list[i] = part, and the next round has another element.
-func loopWrites(loop *sitter.Node, src []byte) (writes int, still map[string]bool) {
-	mentions, collects, elements, others := map[string]int{}, map[string]int{}, map[string]int{}, map[string]int{}
+// withLimit adds a limit to a value and to each field of it.
+func withLimit(v value, limit analysis.Gap) value {
+	v.gaps = append(slices.Clip(v.gaps), limit)
+	if len(v.fields) > 0 {
+		v.fields = maps.Clone(v.fields)
+		for key, field := range v.fields {
+			v.fields[key] = withLimit(field, limit)
+		}
+	}
+	return v
+}
+
+// loopWrites maps each name that a loop writes, or writes a part of, to its first write. Two
+// kinds of names are left out because a later round learns nothing from them: one that only
+// ever gets constants, and one that the loop only adds to and does not read, as in
+// out += part. What an earlier round added there, this round adds in the same way.
+func loopWrites(loop *sitter.Node, src []byte) map[string]*sitter.Node {
+	mentions, adds := map[string]int{}, map[string]int{}
+	written, carries, varies := map[string]*sitter.Node{}, map[string]bool{}, map[string]bool{}
 	var walk func(n *sitter.Node)
 	walk = func(n *sitter.Node) {
-		left := n.ChildByFieldName("left")
 		switch n.Kind() {
 		case "identifier", "shorthand_property_identifier", "shorthand_property_identifier_pattern":
 			mentions[n.Utf8Text(src)]++
-		case "variable_declaration":
-			writes++
+		case "variable_declarator":
+			if p := n.Parent(); p.Kind() != "variable_declaration" || n.ChildByFieldName("value") == nil {
+				break // let and const are new in each round
+			}
+			for _, root := range writtenNames(n.ChildByFieldName("name")) {
+				name := root.Utf8Text(src)
+				if written[name] == nil {
+					written[name] = root
+				}
+				carries[name] = carries[name] || !constantNode(unwrapTS(n.ChildByFieldName("value")))
+			}
 		case "assignment_expression", "augmented_assignment_expression", "for_in_statement":
-			name, element := writtenElement(left, src)
-			switch {
-			case element:
-				elements[name]++
-			case left != nil && left.Kind() == "identifier" && n.Kind() == "augmented_assignment_expression":
-				collects[name]++
-			default:
-				others[name]++
-				writes++
+			if kind := n.ChildByFieldName("kind"); n.Kind() == "for_in_statement" && kind != nil && kind.Utf8Text(src) != "var" {
+				break // a name of its own in each round
+			}
+			left, right := n.ChildByFieldName("left"), unwrapTS(n.ChildByFieldName("right"))
+			for _, root := range writtenNames(left) {
+				name := root.Utf8Text(src)
+				if written[name] == nil {
+					written[name] = root
+				}
+				own, constant := addsTo(n, name, src), right != nil && constantNode(right)
+				adds[name] += own
+				varies[name] = varies[name] || own > 0 && !constant
+				carries[name] = carries[name] || own == 0 && !constant
 			}
 		}
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			walk(n.NamedChild(i))
 		}
 	}
-	for _, part := range []string{"body", "increment"} {
+	for _, part := range []string{"condition", "body", "increment"} {
 		if n := loop.ChildByFieldName(part); n != nil {
 			walk(n)
 		}
 	}
-	still = map[string]bool{}
-	for name, n := range collects {
-		if still[name] = n == mentions[name]; !still[name] {
-			writes += n
+	for name := range written {
+		if !carries[name] && (!varies[name] || adds[name] == mentions[name]) {
+			delete(written, name)
 		}
 	}
-	for name := range elements {
-		still[name] = others[name]+collects[name] == 0
-	}
-	return writes, still
+	return written
 }
 
-// writtenElement returns the name at the root of a written place, and whether the place is
-// an element that a name chooses: list[i], or a field of it.
-func writtenElement(place *sitter.Node, src []byte) (name string, element bool) {
+// addsTo returns how often a write that only adds to a plain name mentions it: once in
+// out += part, twice in out = out + part, and 0 for every other write.
+func addsTo(write *sitter.Node, name string, src []byte) int {
+	left, right := write.ChildByFieldName("left"), write.ChildByFieldName("right")
+	if left.Kind() != "identifier" {
+		return 0
+	}
+	if write.Kind() == "augmented_assignment_expression" {
+		if op := write.ChildByFieldName("operator"); op != nil && op.Utf8Text(src) == "+=" {
+			return 1
+		}
+		return 0
+	}
+	first := right
+	for first != nil && first.Kind() == "binary_expression" && first.ChildByFieldName("operator").Utf8Text(src) == "+" {
+		first = first.ChildByFieldName("left")
+	}
+	if first != nil && first != right && first.Kind() == "identifier" && first.Utf8Text(src) == name {
+		return 2
+	}
+	return 0
+}
+
+func constantNode(n *sitter.Node) bool {
+	return slices.Contains([]string{"string", "number", "true", "false", "null", "undefined"}, n.Kind())
+}
+
+// writtenNames lists the names at the root of a written place or of each place in a pattern.
+func writtenNames(place *sitter.Node) (names []*sitter.Node) {
 	for place != nil && (place.Kind() == "member_expression" || place.Kind() == "subscript_expression") {
-		if index := place.ChildByFieldName("index"); index != nil && index.Kind() == "identifier" {
-			element = true
-		}
-		place = place.ChildByFieldName("object")
+		place = unwrapTS(place.ChildByFieldName("object"))
 	}
-	if place == nil || place.Kind() != "identifier" {
-		return "", false
+	if place == nil {
+		return nil
 	}
-	return place.Utf8Text(src), element
-}
-
-// newSources lists the sources of b, each on its way through the code, that a does not have.
-// A way that only reads and assigns more often than a known one is not new.
-func newSources(a, b value) []analysis.Dependency {
-	known := map[analysis.Span][]map[string]bool{}
-	for _, d := range a.deps {
-		known[d.Source.Span] = append(known[d.Source.Span], waySteps(d))
-	}
-	var out []analysis.Dependency
-	for _, d := range b.deps {
-		way := waySteps(d)
-		if !slices.ContainsFunc(known[d.Source.Span], func(old map[string]bool) bool { return sameWay(old, way) }) {
-			known[d.Source.Span] = append(known[d.Source.Span], way)
-			out = append(out, d)
+	switch place.Kind() {
+	case "identifier", "shorthand_property_identifier_pattern":
+		return []*sitter.Node{place}
+	case "array_pattern", "object_pattern", "pair_pattern", "rest_pattern", "assignment_pattern", "object_assignment_pattern":
+		for i := uint(0); i < place.NamedChildCount(); i++ {
+			names = append(names, writtenNames(place.NamedChild(i))...)
 		}
 	}
-	return out
-}
-
-// waySteps lists the steps of a value from its source, each once. The value of a step says
-// that it can change the text. A read of a field and an assignment cannot.
-func waySteps(d analysis.Dependency) map[string]bool {
-	steps := map[string]bool{}
-	for _, e := range d.Transfers {
-		plain := slices.Contains([]string{"assignment", "collection_element", "property_read"}, e.Kind)
-		steps[fmt.Sprintf("%s:%s:%d:%d", e.Kind, e.Span.File, e.Span.StartByte, e.Span.EndByte)] = !plain
-	}
-	return steps
-}
-
-// sameWay reports that way has every changing step of old and no other one.
-func sameWay(old, way map[string]bool) bool {
-	for step, changes := range old {
-		if _, ok := way[step]; changes && !ok {
-			return false
-		}
-	}
-	for step, changes := range way {
-		if _, ok := old[step]; changes && !ok {
-			return false
-		}
-	}
-	return true
-}
-
-// joinRounds adds to the value a what is new in the value b of a later round, and the same
-// for each field of an object.
-func joinRounds(a, b value) value {
-	b.deps = newSources(a, b)
-	b.gaps = slices.DeleteFunc(slices.Clone(b.gaps), func(g analysis.Gap) bool { return slices.Contains(a.gaps, g) })
-	out := combine(a, b)
-	if len(b.fields) == 0 {
-		return out
-	}
-	out.fields = maps.Clone(a.fields)
-	if out.fields == nil {
-		out.fields = map[string]value{}
-	}
-	for key, field := range b.fields {
-		out.fields[key] = joinRounds(a.fields[key], field)
-	}
-	return out
+	return names
 }

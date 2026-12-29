@@ -96,8 +96,6 @@ type flow struct {
 	// conditions, when set, collects the modeled conditionals of a helper body so
 	// the helper keeps its precision policy for tests that may guard content.
 	conditions *[]modeledCondition
-	// sideRound marks a copy that reads a loop only for the values that a round leaves.
-	sideRound bool
 	// methodThis marks the flow of an entered object method, where this is the
 	// object it was called on and is not modeled.
 	methodThis bool
@@ -179,6 +177,9 @@ func (f *flow) statement(n *sitter.Node) bool {
 			}
 			if f.reactState(d, name) {
 				continue
+			}
+			if _, set := f.env[name.Utf8Text(f.module.src)]; set && n.Kind() == "variable_declaration" && d.ChildByFieldName("value") == nil {
+				continue // var a does not change an a that has a value
 			}
 			if name.Kind() == "array_pattern" {
 				if f.serverReactState(d, name) {
@@ -386,12 +387,12 @@ func (f *flow) branches(n *sitter.Node) {
 	// Preserve branch evidence without claiming a resolved control-flow path.
 	f.gaps = append(f.gaps, f.gap("unsupported_control_flow", "statement not traversed: "+n.Kind(), n))
 	f.context = append(f.context, f.module.evidence("control_statement", n))
+	f.carriedNames(n)
 	if condition := n.ChildByFieldName("condition"); condition != nil {
 		f.noteWeakCondition(condition)
 		f.eval(condition)
 	}
 	items := f.loopItems(n)
-	f.earlierRounds(n, items)
 	type exit struct {
 		env               map[string]value
 		branch            *analysis.Evidence

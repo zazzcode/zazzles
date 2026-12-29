@@ -96,7 +96,7 @@ func (s *moduleSet) linkCrossTierXSS(report *analysis.AnalysisReport) {
 				protection, reason, paths = f.angularPathProtection(value{deps: resolved}, x.OutputContext)
 			} else {
 				var protections []string
-				protection, reason, protections = f.xssPathProtection(value{deps: resolved}, x.OutputContext, false)
+				protection, reason, protections = f.xssPathProtection(value{deps: resolved, gaps: u.Gaps}, x.OutputContext, false)
 				paths = xssPaths(protections, nil)
 			}
 		}

@@ -116,7 +116,7 @@ func (s *moduleSet) linkStoredXSS(report *analysis.AnalysisReport) {
 		f := flow{set: s}
 		if u.XSS.Protection != "encoded" {
 			var protections []string
-			u.XSS.Protection, u.XSS.ProtectionReason, protections = f.xssPathProtection(value{deps: dependencies}, u.XSS.OutputContext, false)
+			u.XSS.Protection, u.XSS.ProtectionReason, protections = f.xssPathProtection(value{deps: dependencies, gaps: u.Gaps}, u.XSS.OutputContext, false)
 			dependencies, protections, entries = compactStoredPaths(u, dependencies, protections, entries)
 			u.Dependencies = dependencies
 			u.XSS.Paths = xssPaths(protections, entries)

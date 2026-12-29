@@ -2,7 +2,6 @@ package langjs
 
 import (
 	"fmt"
-	"maps"
 	"slices"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -26,9 +25,20 @@ func (f *flow) storeSide(run func(child *flow)) {
 		return
 	}
 	f.helpers.sideWalks++
-	child := f.sideCopy()
+	child := *f
+	child.report = nil
+	child.env = copyValues(f.env)
+	child.context = append([]analysis.Evidence{}, f.context...)
+	child.gaps = append([]analysis.Gap{}, f.gaps...)
+	child.uses, child.returns, child.heapWrites, child.conditions, child.witness, child.setterValue = nil, nil, nil, nil, nil, nil
+	child.facts = newInputFacts()
+	stack := map[string]bool{}
+	for key := range f.helpers.stack {
+		stack[key] = true
+	}
+	child.helpers = &helperExpansion{budget: 8, stack: stack, sideWalks: f.helpers.sideWalks, aliases: f.helpers.aliases, aliasWalk: f.helpers.aliasWalk}
 	restore := f.set.sharedFlowState()
-	run(child)
+	run(&child)
 	restore()
 	f.helpers.sideWalks = child.helpers.sideWalks
 	for _, u := range child.uses {
@@ -43,25 +53,6 @@ func (f *flow) storeSide(run func(child *flow)) {
 			f.uses = append(f.uses, u)
 		}
 	}
-}
-
-// sideCopy is a copy of the flow whose records, limits and names stay its own. What it
-// stores in the shared set has to be undone with sharedFlowState.
-func (f *flow) sideCopy() *flow {
-	child := *f
-	child.report = nil
-	child.env = copyValues(f.env)
-	child.context = append([]analysis.Evidence{}, f.context...)
-	child.gaps = append([]analysis.Gap{}, f.gaps...)
-	child.uses, child.returns, child.heapWrites, child.conditions, child.witness, child.setterValue = nil, nil, nil, nil, nil, nil
-	child.facts = newInputFacts()
-	helpers := helperExpansion{}
-	if f.helpers != nil { // the first look at a function has none
-		helpers = *f.helpers
-	}
-	child.helpers = &helperExpansion{budget: 8, stack: map[string]bool{}, sideWalks: helpers.sideWalks, aliases: helpers.aliases, aliasWalk: helpers.aliasWalk}
-	maps.Copy(child.helpers.stack, helpers.stack)
-	return &child
 }
 
 // storeKinds are the candidate kinds of the database packages.

@@ -152,6 +152,11 @@ An escaped or sanitized field without a placement keeps its input and its place 
 the limit `render_protection_unresolved`, and no escaping is credited. A raw field that nothing protects stays raw, because no
 place in a page protects it. Its context is then the one that the text of the page shows.
 
+In JavaScript, a name that a loop writes and reads can hold what an earlier round left there. One reading of the body does not show
+that value, so it has the limit `loop_value_unresolved`. An output with this limit and only encoded or sanitized values has the
+protection `unknown`: the model is asked what the output does, and the answer is never Protected. A name that the loop only adds to
+(`out += part`), that gets only constants, or that the round sets before it reads it has no such limit.
+
 The placement does not check the value itself: an escaped Handlebars field in a known place counts as encoded, also when its value
 comes from code that was not read and can be a SafeString ([issue 804](https://github.com/zazzcode/zazzles/issues/804)).
 

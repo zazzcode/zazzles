@@ -39,6 +39,9 @@ func (f *flow) xssPathProtection(v value, context string, escaped bool) (string,
 			hasIneffective = hasIneffective || paths[i] == "ineffective"
 		}
 	}
+	if allProtected && slices.ContainsFunc(v.gaps, func(g analysis.Gap) bool { return g.Kind == loopValueGap }) {
+		return "unknown", "Every value that this round of a loop writes is encoded or sanitized. What an earlier round left in a name that is read here is not established.", paths
+	}
 	if allProtected {
 		return "sanitized", "Every modeled source path passes through a verified encoder or sanitizer appropriate to this output context.", paths
 	}

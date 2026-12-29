@@ -452,7 +452,6 @@ func blank(text string) string {
 }
 
 // TestFile reports a file of the tests of a project by its name, for the search of pages and of
-// what sets them up: what a test sets up says nothing about the application. It is narrower than
-// lang.TestFile, which decides for the mentions of a function: a page of the application that is
-// left out here loses its record.
+// what sets them up: what a test sets up says nothing about the application. It takes only the
+// common names (lang.CommonTestFile says why), not the others of lang.TestFile.
 func TestFile(file string) bool { return lang.CommonTestFile(file) }

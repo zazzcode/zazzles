@@ -8,8 +8,9 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
-// Three kinds of files name the function, a deployment file among them, each once in the application and once among the tests. The Python reader records the call
-// on an object that is not known before the search.
+// The application and its tests both name the two functions: pack_box in Python files and in a
+// Dockerfile, and Press.fold in a call on an object that is not known. The Python reader records
+// that call before the search. Only the lines of the application stay.
 func TestPipelineLeavesTestsOutOfTheMentions(t *testing.T) {
 	root := writeFixture(t, map[string]string{
 		"box/pack.py":         "import os\n\ndef pack_box(size):\n    os.system('pack ' + size)\n\nclass Press:\n    def fold(self, size):\n        os.system('fold ' + size)\n",

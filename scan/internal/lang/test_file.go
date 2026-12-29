@@ -3,8 +3,9 @@ package lang
 import "regexp"
 
 // TestFile reports a file of the tests of a project by its path, with "/" between the
-// folders. It decides which lines are no mention of a function. Each reader has a list of its
-// own for the files that it reads. The names here are the same for a file of any language:
+// folders. It decides which lines are no mention of a function. The JavaScript, Python and PHP
+// readers have lists of their own for the files that they read. The names here are the same for
+// a file of any language:
 //
 //   - every name of CommonTestFile;
 //   - a file named tests.py;

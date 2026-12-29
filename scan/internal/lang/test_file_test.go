@@ -3,7 +3,7 @@ package lang
 import "testing"
 
 // The names on the list are the same for a file of any language, and names that only look
-// like them are not on it. The readers have lists of their own, which this does not test.
+// like them are not on it. Lists of the readers are not tested here.
 func TestTestFile(t *testing.T) {
 	for _, file := range []string{
 		"test/a.js", "tests/a.py", "Tests/A.php", "src/__tests__/a.ts", "src/__mocks__/a.js", "spec/a.php", "specs/a.ts", "e2e/a.py", "pkg/tests/deep/a.sql",

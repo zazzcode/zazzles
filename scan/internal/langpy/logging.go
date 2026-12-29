@@ -212,16 +212,78 @@ func pyWholePart(d pythonDep) string {
 	return ""
 }
 
-// pyLogContainer names the part of a request that a logged value comes from with
+// headerField reports a field that is read whole from the headers of a value from outside:
+// message.headers.get('Cookie') or ctx.request.headers['Cookie']. The first attribute on the
+// way that names a part decides, so message.data.headers['Cookie'] is a field of a body. A key
+// of plain data, as in event['headers'], and a CGI table, where the key is HTTP_COOKIE, show
+// no header. A piece of the field, or a field that the code sets first, is not known to be
+// the credential.
+func (f *pythonFlow) headerField(d pythonDep) bool {
+	var reads []analysis.Evidence // the expression of each step and, after it, the field it selects
+	for _, e := range d.dep.Transfers {
+		if e.Kind == "field_projection" {
+			reads = append(reads, e)
+		}
+	}
+	if len(reads) == 0 || d.key == "" || reads[len(reads)-1].Text != d.key {
+		return false
+	}
+	source := d.dep.Source.Text
+	names := []string{source[strings.LastIndex(source, ".")+1:]} // self.headers is a source as a whole
+	if names[0] == source {
+		names = nil // a name that the code chose
+	}
+	for i := 1; i < len(reads); i++ {
+		if reads[i].Span == reads[i-1].Span && strings.HasSuffix(strings.TrimSpace(reads[i-1].Text), "."+reads[i].Text) {
+			names = append(names, reads[i].Text)
+		}
+	}
+	part := slices.IndexFunc(names, func(name string) bool { return pyWholeRequestPart[strings.ToLower(name)] != "" })
+	return part >= 0 && strings.EqualFold(names[part], "headers") && !slices.ContainsFunc(reads, func(read analysis.Evidence) bool { return f.set.setBefore(read, d.key) })
+}
+
+// setBefore reports an assignment, earlier in the function of a read, to what is read or to
+// this key of it: message.headers = {...} or message.headers['Cookie'] = '***'.
+func (s *pythonSet) setBefore(read analysis.Evidence, key string) (found bool) {
+	m := s.modules[read.Span.File]
+	if m == nil {
+		return false
+	}
+	scope := m.tree.RootNode()
+	if n := scope.NamedDescendantForByteRange(uint(read.Span.StartByte), uint(read.Span.EndByte)); n != nil {
+		if around := scopeAround(n); around != nil {
+			scope = around
+		}
+	}
+	pyWalk(scope, func(n *sitter.Node) {
+		if found || n.Kind() != "assignment" || declaresOnly(n) || int(n.EndByte()) > read.Span.StartByte {
+			return
+		}
+		switch left := n.ChildByFieldName("left"); left.Kind() {
+		case "attribute":
+			found = pyText(m, left) == read.Text
+		case "subscript":
+			set, _ := pyLiteral(m, left.ChildByFieldName("subscript"))
+			object := pyText(m, left.ChildByFieldName("value"))
+			found = strings.EqualFold(set, key) && (read.Text == object || strings.HasPrefix(read.Text, object+".") || strings.HasPrefix(read.Text, object+"["))
+		}
+	})
+	return found
+}
+
+// logContainer names the part of a request that a logged value comes from with
 // the words of LogDataClass. A field with an unknown name is not the whole part;
 // only a header or cookie of unknown name is recorded like all of them, as before.
-func pyLogContainer(d pythonDep) string {
+func (f *pythonFlow) logContainer(d pythonDep) string {
 	switch d.container {
 	case "body", "query", "headers", "cookies":
 		return d.container
 	case generalContainer:
 		if part := pyWholePart(d); part != "" {
 			return part
+		}
+		if f.headerField(d) {
+			return "headers"
 		}
 	}
 	part := map[string]string{"http.query": "query", "http.form": "body", "http.body": "body", "http.query_or_form": "body", "http.headers": "headers"}[pythonInputOrigin(d.container, d.key)]
@@ -259,7 +321,7 @@ func (f *pythonFlow) log(n *sitter.Node, v pythonValue) {
 		if pyWholePart(d) != "" {
 			key = "" // the whole part, every field of it
 		}
-		class, hint, entry := parse.LogDataClass(f.set.sensitiveFields, pyLogContainer(d), key)
+		class, hint, entry := parse.LogDataClass(f.set.sensitiveFields, f.logContainer(d), key)
 		if d.container == "session" {
 			class = "container"
 		}

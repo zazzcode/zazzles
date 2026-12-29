@@ -10,16 +10,22 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
+// quotedName is a key in brackets that is a fixed text, which can have any character: ["member code"].
+const quotedName = `(?:\?\.)?\s*\[\s*(?:"([^"\\]+)"|'([^'\\]+)'|` + "`([^`$\\\\]+)`" + `)\s*\]`
+
 var (
-	keyToken = regexp.MustCompile(`[\p{L}\p{N}_$-]+`)
-	// quotedKey is a key that can have any character: body["member code"].
-	quotedKey = regexp.MustCompile(`^\s*(?:\?\.)?\s*\[\s*(?:"([^"\\]+)"|'([^'\\]+)'|` + "`([^`$\\\\]+)`" + `)\s*\]`)
+	keyToken  = regexp.MustCompile(`[\p{L}\p{N}_$-]+`)
+	quotedKey = regexp.MustCompile(`^\s*` + quotedName)
+	// namedRead is one read that names its field: .name, ?.name or a quotedName. A key
+	// from a variable or a number names none.
+	namedRead = regexp.MustCompile(`^\s*(?:\??\.\s*([\p{L}\p{N}_$]+)|` + quotedName + `)$`)
 )
 
 // classifyLogDeps turns the classified request dependencies of a logger call into
 // claim gaps, with the entries of the list that found a name. Each dependency is
 // judged on its own transfers.
 func (f *flow) classifyLogDeps(deps []analysis.Dependency, at *sitter.Node) (out []analysis.Gap, entries []string) {
+	brackets := f.wholeParameters()
 	seen := map[string]bool{}
 	add := func(kind, detail string) {
 		if seen[kind+"\x00"+detail] {
@@ -32,7 +38,7 @@ func (f *flow) classifyLogDeps(deps []analysis.Dependency, at *sitter.Node) (out
 		if d.Source.Kind != "input_source" {
 			continue
 		}
-		container, key := requestKey(d)
+		container, key := loggedKey(d, brackets)
 		class, hint, entry := parse.LogDataClass(f.sensitiveFields(), container, key)
 		if class == "" {
 			continue
@@ -44,7 +50,7 @@ func (f *flow) classifyLogDeps(deps []analysis.Dependency, at *sitter.Node) (out
 		}
 		state, call := "content", ""
 		if f.set != nil {
-			state, call = f.set.logContent(d)
+			state, call = f.set.logContent(d, brackets)
 		}
 		switch {
 		case state == "non_content":
@@ -75,22 +81,37 @@ func (f *flow) sensitiveFields() *sensitivefields.List {
 // destructured binding supplies the key through its field_projection transfer.
 var identifierText = regexp.MustCompile(`^[A-Za-z_$][A-Za-z0-9_$]*$`)
 
-func requestKey(d analysis.Dependency) (string, string) {
+func requestKey(d analysis.Dependency) (string, string) { return loggedKey(d, false) }
+
+// wholeParameters reports an entry whose parameters are sources as a whole: a route that is
+// known by its shape only, or a function that nobody calls, also while the search for such
+// functions has no entry yet. The reads after a parameter say there what is logged, so a
+// read in brackets counts like one after a dot.
+func (f *flow) wholeParameters() bool {
+	if f.outside != nil && f.outside.all || f.entry.Kind == analysis.FunctionEntryKind {
+		return true
+	}
+	return f.entry.HTTP != nil && f.entry.HTTP.Framework == generalFramework
+}
+
+// loggedKey is requestKey, with the reads in brackets when brackets is set.
+func loggedKey(d analysis.Dependency, brackets bool) (string, string) {
 	text := d.Source.Text
+	container, key := "", ""
 	if identifierText.MatchString(text) {
-		// A route that is known by its shape only has the whole parameter as its
-		// source; the reads after it name the field: ctx.query.password, c.req.query('password').
-		read := text
-		for _, t := range d.Transfers {
-			if (t.Kind != "property_read" && t.Kind != "request_call") || !strings.HasPrefix(t.Text, read+".") {
+		names := namesRead(text, d.Transfers, brackets)
+		for i, name := range names[:min(2, len(names))] {
+			if requestContainers[name] {
+				container = name
+				if i+1 < len(names) {
+					key = names[i+1]
+				}
 				break
 			}
-			read = t.Text
 		}
-		text = strings.TrimPrefix(read, text+".")
+		return container, projectedKey(key, d.Transfers)
 	}
 	places := keyToken.FindAllStringIndex(text, 3)
-	container, key := "", ""
 	for i, at := range places {
 		if i > 1 {
 			break
@@ -106,21 +127,55 @@ func requestKey(d analysis.Dependency) (string, string) {
 			break
 		}
 	}
-	if key == "" {
-		for _, t := range d.Transfers {
-			if t.Kind == "field_projection" {
-				key = t.Text
-				break
-			}
+	return container, projectedKey(key, d.Transfers)
+}
+
+// namesRead returns the names that the reads after a parameter select: ctx.query.password,
+// c.req.query('password') and, with brackets, ctx.query["password"]. Without such a read it
+// is the name of the parameter itself. Below a parameter that is itself named like a
+// container, only a dot counts: body.headers["cookie"] is a field of the body, no header.
+func namesRead(parameter string, transfers []analysis.Evidence, brackets bool) []string {
+	brackets = brackets && !requestContainers[parameter]
+	var names []string
+	read := parameter
+	for _, t := range transfers {
+		rest, ok := strings.CutPrefix(t.Text, read)
+		if !ok || t.Kind != "property_read" && t.Kind != "request_call" {
+			break
+		}
+		if strings.HasPrefix(rest, ".") {
+			names = append(names, keyToken.FindAllString(rest, -1)...)
+		} else if m := namedRead.FindStringSubmatch(rest); brackets && t.Kind == "property_read" && m != nil {
+			names = append(names, m[1]+m[2]+m[3]+m[4])
+		} else {
+			break
+		}
+		read = t.Text
+	}
+	if names == nil {
+		return []string{parameter}
+	}
+	return names
+}
+
+// projectedKey is the key, or the field that a destructured binding takes when no read names one.
+func projectedKey(key string, transfers []analysis.Evidence) string {
+	if key != "" {
+		return key
+	}
+	for _, t := range transfers {
+		if t.Kind == "field_projection" {
+			return t.Text
 		}
 	}
-	return container, key
+	return ""
 }
 
 // logContent reports whether a dependency reaches the logger as content, as a
 // derived non-content fact, or through an unmodeled transformation. Once a value
 // is reduced to a non-content fact, later transfers cannot restore its content.
-func (s *moduleSet) logContent(d analysis.Dependency) (string, string) {
+// With brackets, value["length"] is a length like value.length.
+func (s *moduleSet) logContent(d analysis.Dependency, brackets bool) (string, string) {
 	unresolved := ""
 	for _, t := range d.Transfers {
 		m := s.modules[t.Span.File]
@@ -131,7 +186,7 @@ func (s *moduleSet) logContent(d analysis.Dependency) (string, string) {
 		if n == nil {
 			continue
 		}
-		if nonContentNode(n, m.src) {
+		if nonContentNode(n, m.src) || brackets && lengthInBrackets(n, m.src) {
 			return "non_content", ""
 		}
 		if t.Kind == "call_argument_dependency" && unresolved == "" && !contentPreservingCall(n, m.src) {
@@ -142,6 +197,11 @@ func (s *moduleSet) logContent(d analysis.Dependency) (string, string) {
 		return "unresolved", unresolved
 	}
 	return "content", ""
+}
+
+func lengthInBrackets(n *sitter.Node, src []byte) bool {
+	key, _ := stringLiteral(n.ChildByFieldName("index"), src)
+	return n.Kind() == "subscript_expression" && key == "length"
 }
 
 func nonContentNode(n *sitter.Node, src []byte) bool {

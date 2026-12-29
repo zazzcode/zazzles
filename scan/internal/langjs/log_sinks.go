@@ -225,7 +225,7 @@ func (f *flow) recordLoggingPrivacy(n *sitter.Node, binding analysis.Evidence, a
 		if i < len(values) {
 			for _, d := range values[i].deps {
 				container, field := requestKey(d)
-				content, _ := f.set.logContent(d)
+				content, _ := f.set.logContent(d, false)
 				if d.Source.Kind == "input_source" && container != "" && field != "" && content == "content" && len(d.Transforms) == 0 {
 					sources = append(sources, parse.LoggingInput(field, d))
 				}

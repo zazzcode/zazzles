@@ -55,7 +55,7 @@ func (s *moduleSet) generatedStorageCall(m *sourceModule, call *sitter.Node) boo
 	}
 	name := receiver.Utf8Text(m.src)
 	return !shadowed(call, name, m.src) && contractBindingStable(m, name) &&
-		strings.HasPrefix(s.modelIdentity(m, name, 0), "sequelize:")
+		strings.HasPrefix(s.modelIdentity(m, name), "sequelize:")
 }
 
 // generatedResponseCall verifies a direct Express response or its status

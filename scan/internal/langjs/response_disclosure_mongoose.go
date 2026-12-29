@@ -19,7 +19,7 @@ func (s *moduleSet) disclosureMongooseModels() map[string]*disclosureModel {
 			continue
 		}
 		for _, name := range topVariableNames(m) {
-			id := s.modelIdentity(m, name, 0)
+			id := s.modelIdentity(m, name)
 			if !strings.HasPrefix(id, "mongoose:") {
 				continue
 			}

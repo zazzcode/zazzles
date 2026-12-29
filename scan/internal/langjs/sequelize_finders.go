@@ -27,7 +27,7 @@ func (s *moduleSet) sequelizeFinderBinding(use analysis.CandidateUse) []analysis
 	if obj == nil || obj.Kind() != "identifier" || shadowed(call, obj.Utf8Text(m.src), m.src) {
 		return nil
 	}
-	id := s.modelIdentity(m, obj.Utf8Text(m.src), 0)
+	id := s.modelIdentity(m, obj.Utf8Text(m.src))
 	if !strings.HasPrefix(id, "sequelize:") {
 		return nil
 	}

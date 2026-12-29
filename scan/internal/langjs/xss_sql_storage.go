@@ -216,7 +216,7 @@ func (s *moduleSet) sequelizeTable(table string) string {
 				if !ok || config == nil {
 					return
 				}
-				if key := s.modelIdentity(m, class, 0); key != "" {
+				if key := s.modelIdentity(m, class); key != "" {
 					s.tableModels[name] = key
 				}
 			})

@@ -110,7 +110,7 @@ func (s *moduleSet) finaleCall(m *sourceModule, call *sitter.Node) []restResourc
 		return nil
 	}
 	if model.Kind() != "shorthand_property_identifier" {
-		if key := s.modelIdentity(m, model.Utf8Text(m.src), 0); key != "" {
+		if key := s.modelIdentity(m, model.Utf8Text(m.src)); key != "" {
 			return []restResource{{key, finalePaths(m, config, nil), finaleExclude(m, property(config, "excludeAttributes", m.src)), m, call}}
 		}
 		return nil
@@ -141,7 +141,7 @@ func (s *moduleSet) finaleCall(m *sourceModule, call *sitter.Node) []restResourc
 		if row.Kind() != "object" || rowModel == nil {
 			continue
 		}
-		if key := s.modelIdentity(m, rowModel.Utf8Text(m.src), 0); key != "" {
+		if key := s.modelIdentity(m, rowModel.Utf8Text(m.src)); key != "" {
 			out = append(out, restResource{key, finalePaths(m, config, row), finaleExclude(m, property(row, "exclude", m.src)), m, call})
 		}
 	}

@@ -139,7 +139,7 @@ func (s *moduleSet) disclosureModelBinding(m *sourceModule, at, n *sitter.Node) 
 	if shadowed(at, name, m.src) {
 		return ""
 	}
-	return s.modelIdentity(m, name, 0)
+	return s.modelIdentity(m, name)
 }
 
 func (f *flow) disclosureFinder(call *sitter.Node, id string) []disclosureRow {

@@ -61,7 +61,7 @@ func (s *moduleSet) ownerKeys() map[string][]ownerRef {
 	for _, file := range files {
 		m := s.modules[file]
 		for _, name := range topVariableNames(m) {
-			if id := s.modelIdentity(m, name, 0); strings.HasPrefix(id, "mongoose:") {
+			if id := s.modelIdentity(m, name); strings.HasPrefix(id, "mongoose:") {
 				if _, seen := labels[id]; !seen {
 					labels[id] = labeled{m, name}
 				}
@@ -82,8 +82,8 @@ func (s *moduleSet) ownerKeys() map[string][]ownerRef {
 			if shadowed(call, owner.Utf8Text(m.src), m.src) || shadowed(call, account.Utf8Text(m.src), m.src) {
 				return
 			}
-			id := s.modelIdentity(m, owner.Utf8Text(m.src), 0)
-			accountID := s.modelIdentity(m, account.Utf8Text(m.src), 0)
+			id := s.modelIdentity(m, owner.Utf8Text(m.src))
+			accountID := s.modelIdentity(m, account.Utf8Text(m.src))
 			if !strings.HasPrefix(id, "sequelize:") || !strings.HasPrefix(accountID, "sequelize:") || !s.holdsCredential(m, account.Utf8Text(m.src)) {
 				return
 			}

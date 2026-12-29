@@ -89,7 +89,7 @@ func (s *moduleSet) resolveCallSite(m *sourceModule, call *sitter.Node) callReso
 	if writes.assigned[root] || writes.written[root] {
 		return callResolution{Reason: "dynamic_write"}
 	}
-	if s.modelIdentity(m, root, 0) != "" {
+	if s.modelIdentity(m, root) != "" {
 		return callResolution{Kind: callKnownClass, Receiver: "sequelize_model", Method: method}
 	}
 	if imp, ok := m.imports[root]; ok {

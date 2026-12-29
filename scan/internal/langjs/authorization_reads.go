@@ -70,7 +70,7 @@ func (s *moduleSet) authzReadOf(m *sourceModule, handler, call *sitter.Node, p h
 	if shadowed(call, name, m.src) {
 		return authzRead{}, false
 	}
-	id := s.modelIdentity(m, name, 0)
+	id := s.modelIdentity(m, name)
 	association, owned := s.ownedModels()[id]
 	if !owned {
 		return authzRead{}, false
@@ -313,7 +313,7 @@ func (s *moduleSet) ownedModels() map[string]analysis.Evidence {
 	for _, file := range files {
 		m := s.modules[file]
 		for _, name := range topVariableNames(m) {
-			if id := s.modelIdentity(m, name, 0); strings.HasPrefix(id, "mongoose:") {
+			if id := s.modelIdentity(m, name); strings.HasPrefix(id, "mongoose:") {
 				if _, seen := labels[id]; !seen {
 					labels[id] = labeled{m, name}
 				}
@@ -335,8 +335,8 @@ func (s *moduleSet) ownedModels() map[string]analysis.Evidence {
 			if shadowed(call, owner.Utf8Text(m.src), m.src) || shadowed(call, target.Utf8Text(m.src), m.src) {
 				return
 			}
-			id := s.modelIdentity(m, owner.Utf8Text(m.src), 0)
-			if !strings.HasPrefix(id, "sequelize:") || !strings.HasPrefix(s.modelIdentity(m, target.Utf8Text(m.src), 0), "sequelize:") {
+			id := s.modelIdentity(m, owner.Utf8Text(m.src))
+			if !strings.HasPrefix(id, "sequelize:") || !strings.HasPrefix(s.modelIdentity(m, target.Utf8Text(m.src)), "sequelize:") {
 				return
 			}
 			if _, seen := s.owned[id]; !seen && s.holdsCredential(m, target.Utf8Text(m.src)) {

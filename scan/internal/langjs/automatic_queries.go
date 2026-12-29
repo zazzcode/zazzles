@@ -100,7 +100,7 @@ func (s *moduleSet) collectionBinding(use analysis.CandidateUse) []analysis.Evid
 		return nil
 	}
 	if obj := fn.ChildByFieldName("object"); obj != nil && obj.Kind() == "identifier" && !shadowed(call, obj.Utf8Text(m.src), m.src) {
-		if id := s.modelIdentity(m, obj.Utf8Text(m.src), 0); strings.HasPrefix(id, "mongoose:") {
+		if id := s.modelIdentity(m, obj.Utf8Text(m.src)); strings.HasPrefix(id, "mongoose:") {
 			binding := append([]analysis.Evidence{}, s.modelEvidence[id]...)
 			for i := range binding {
 				binding[i].Kind = "sink_binding"

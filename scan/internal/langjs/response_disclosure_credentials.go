@@ -33,7 +33,7 @@ func (s *moduleSet) noteDisclosureDigest(op digestOp, site digestSite) {
 		if fields == nil || name == "" || shadowed(n, name, m.src) {
 			continue
 		}
-		id := s.modelIdentity(m, name, 0)
+		id := s.modelIdentity(m, name)
 		if !strings.HasPrefix(id, "sequelize:") {
 			continue
 		}

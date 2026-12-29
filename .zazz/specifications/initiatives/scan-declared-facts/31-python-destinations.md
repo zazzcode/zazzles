@@ -85,3 +85,10 @@ The redirect reader now gets the keyword from the same lookup that identifies
 the call. The client reader checks the short-name index before looking up a
 qualified name, as on the original reader. The family tags refer to existing
 entries in `families.go`. Neither table changes which calls are recognized.
+
+[Pass 1 of #964](https://github.com/zazzcode/zazzles/pull/964#issuecomment-8201759630) found two package-only
+tags with exported names and a long test. The tags are now private to
+`analysispacks`. The test indexes its results in a helper. The case matrix,
+indexing logic and assertions are unchanged. The revised tests passed twice
+on the original production sources from `059911a3f` with a Go overlay and
+twice on the current reader.

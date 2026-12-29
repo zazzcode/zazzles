@@ -121,7 +121,7 @@ type PythonNetworkClient struct {
 }
 
 // PythonNetworkClients holds standard library clients matched by the Python reader.
-var PythonNetworkClients = declare(lang.Python, TagSSRF, map[string]PythonNetworkClient{
+var PythonNetworkClients = declare(lang.Python, tagSSRF, map[string]PythonNetworkClient{
 	"ftplib.FTP":                         {Keyword: "host"},
 	"ftplib.FTP_TLS":                     {Keyword: "host"},
 	"smtplib.SMTP":                       {Keyword: "host"},
@@ -148,7 +148,7 @@ type PythonRedirect struct {
 }
 
 // PythonRedirects holds redirect functions and response classes by qualified name.
-var PythonRedirects = declare(lang.Python, TagRedirect, map[string]PythonRedirect{
+var PythonRedirects = declare(lang.Python, tagRedirect, map[string]PythonRedirect{
 	PythonFlaskRedirect:                         {Keyword: "location"},
 	"django.shortcuts.redirect":                 {Keyword: "to"},
 	"django.http.HttpResponseRedirect":          {Keyword: "redirect_to"},

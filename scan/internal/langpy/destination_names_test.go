@@ -58,21 +58,7 @@ func TestPythonDestinationNames(t *testing.T) {
 		fmt.Fprintf(&src, "\n@app.route('/case%d')\ndef case%d():\n    return %s(%s=%s)\n", i, i, c.name, c.keyword, arg)
 	}
 	report := pythonReport(t, map[string]string{"app.py": src.String()})
-	routes := make(map[string]string)
-	present := make(map[string]bool)
-	for _, e := range report.Entries {
-		if e.Function == nil {
-			routes[e.ID] = e.HTTPRoute().PathPattern
-			present[routes[e.ID]] = true
-		}
-	}
-	byRoute := make(map[string][]analysis.CandidateUse)
-	for _, u := range report.Uses {
-		if u.Redirect != nil || u.Outbound != nil {
-			route := routes[u.EntryID]
-			byRoute[route] = append(byRoute[route], u)
-		}
-	}
+	present, byRoute := destinationUsesByRoute(report)
 	for i, c := range cases {
 		t.Run(c.name+"-"+c.keyword, func(t *testing.T) {
 			path := fmt.Sprintf("/case%d", i)
@@ -111,6 +97,25 @@ func TestPythonDestinationNames(t *testing.T) {
 			t.Error("missing destination prefix")
 		})
 	}
+}
+
+func destinationUsesByRoute(report *analysis.AnalysisReport) (map[string]bool, map[string][]analysis.CandidateUse) {
+	routes := make(map[string]string)
+	present := make(map[string]bool)
+	for _, e := range report.Entries {
+		if e.Function == nil {
+			routes[e.ID] = e.HTTPRoute().PathPattern
+			present[routes[e.ID]] = true
+		}
+	}
+	byRoute := make(map[string][]analysis.CandidateUse)
+	for _, u := range report.Uses {
+		if u.Redirect != nil || u.Outbound != nil {
+			route := routes[u.EntryID]
+			byRoute[route] = append(byRoute[route], u)
+		}
+	}
+	return present, byRoute
 }
 
 func TestPythonDestinationConsumers(t *testing.T) {

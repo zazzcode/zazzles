@@ -26,10 +26,7 @@ var dangerousNames = func() map[string]bool {
 	for method := range pyPathlibOps {
 		last(method)
 	}
-	for q := range pyArchiveOpens {
-		last(q)
-	}
-	for q := range pyDirectoryOps {
+	for _, q := range analysispacks.PythonPathCalls.Names() {
 		last(q)
 	}
 	for q := range pyNetworkClients {

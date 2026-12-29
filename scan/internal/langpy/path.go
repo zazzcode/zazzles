@@ -31,22 +31,6 @@ var pyModeledPathCalls = map[string]bool{
 // pyPathMethods are pathlib receiver methods that return another path object.
 var pyPathMethods = map[string]bool{"resolve": true, "joinpath": true, "absolute": true, "with_name": true, "with_suffix": true, "expanduser": true, "relative_to": true, "is_relative_to": true}
 
-// pyArchiveOpens are the verified archive/compressed-file opens whose first
-// argument is the file name; the value is the keyword that names it.
-var pyArchiveOpens = map[string]string{
-	"tarfile.open": "name", "tarfile.TarFile": "name", "tarfile.TarFile.open": "name",
-	"bz2.open": "filename", "bz2.BZ2File": "filename", "gzip.open": "filename", "gzip.GzipFile": "filename",
-	"lzma.open": "filename", "lzma.LZMAFile": "filename",
-}
-
-// pyDirectoryOps are the operations on directories. Those with a destination take it second.
-var pyDirectoryOps = map[string]struct{ role, keyword, destination string }{
-	"os.listdir": {"read", "path", ""}, "os.scandir": {"read", "path", ""}, "os.walk": {"read", "top", ""},
-	"os.mkdir": {"write", "path", ""}, "os.makedirs": {"write", "name", ""},
-	"os.rmdir": {"delete", "path", ""}, "os.removedirs": {"delete", "name", ""}, "shutil.rmtree": {"delete", "path", ""},
-	"os.rename": {"write", "src", "dst"}, "os.replace": {"write", "src", "dst"}, "shutil.copytree": {"write", "src", "dst"},
-}
-
 func pyPathModule(q string) bool {
 	return strings.HasPrefix(q, "pathlib.") || strings.HasPrefix(q, "os.path.") || strings.HasPrefix(q, "posixpath.") || q == "io.open"
 }
@@ -186,25 +170,27 @@ func (f *pythonFlow) pathOperation(call, fn *sitter.Node, receiver pythonValue, 
 			return
 		}
 		return q, analysispacks.PythonShutilContract, "write", path, dest, nil, f.rootImportEvidence(name, fn), true
-	case pyDirectoryOps[q].role != "":
-		spec := pyDirectoryOps[q]
-		path = argument(0, spec.keyword)
-		if spec.destination != "" {
-			dest = argument(1, spec.destination)
+	}
+	if spec, known := analysispacks.PythonPathCalls.Get(q); known {
+		path = argument(0, spec.Keyword)
+		if spec.Destination != "" {
+			dest = argument(1, spec.Destination)
 		}
-		if path == nil || path.Kind() == "list_splat" || spec.destination != "" && dest == nil || f.set.commandTampered(m, strings.Split(q, ".")[0]) {
+		root, _, _ := strings.Cut(q, ".")
+		if path == nil || path.Kind() == "list_splat" || spec.Destination != "" && dest == nil || f.set.commandTampered(m, root) {
 			return
 		}
-		return q, analysispacks.PythonDirectoryContract, spec.role, path, dest, nil, f.rootImportEvidence(name, fn), true
-	case pyArchiveOpens[q] != "":
-		if path = argument(0, pyArchiveOpens[q]); path == nil || path.Kind() == "list_splat" || f.set.commandTampered(m, strings.Split(q, ".")[0]) {
-			return
+		role = spec.Role
+		if spec.Contract == analysispacks.PythonArchiveContract {
+			role = f.openRole(call, argument(1, "mode"))
 		}
-		return q, analysispacks.PythonArchiveContract, f.openRole(call, argument(1, "mode")), path, nil, nil, f.rootImportEvidence(name, fn), true
+		return q, spec.Contract, role, path, dest, nil, f.rootImportEvidence(name, fn), true
+	}
+	switch {
 	case method == "extractall" && object != nil && fn.Kind() == "attribute" && tarfileReceiver(receiver):
 		// path may be nil (defaults to '.'); archive members come from the TarFile receiver.
 		path = argument(0, "path")
-		return "tarfile.TarFile.extractall", analysispacks.PythonTarExtractContract, "write", path, nil, nil, []analysis.Evidence{m.evidence("sink_binding", object), m.evidence("sink_binding", fn)}, true
+		return analysispacks.PythonTarExtractOperation, analysispacks.PythonTarExtractContract, "write", path, nil, nil, []analysis.Evidence{m.evidence("sink_binding", object), m.evidence("sink_binding", fn)}, true
 	case method == "save" && object != nil && fn.Kind() == "attribute" && uploadReceiver(receiver):
 		if path = argument(0, "dst"); path == nil || path.Kind() == "list_splat" {
 			return

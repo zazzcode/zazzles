@@ -22,14 +22,21 @@ const (
 type PythonCommandCall struct {
 	Contract string // the operation contract
 	Shell    bool   // the first argument is always the text of a shell command
-	Param    string // the keyword name of the first argument
-	Args     PythonArguments
-	// ModeFirst: a mode stands before the program, as in os.spawnl(mode, file, ...).
+	// Param: the keyword name of the command text, the argument list or the program. It is
+	// read only when the call has no positional argument.
+	Param string
+	Args  PythonArguments
+	// ModeFirst: a mode stands before the program, as in os.spawnl(mode, file, ...). It is
+	// read only with the two layouts that hold a name.
 	ModeFirst bool
-	// EnvLast: the last argument is the environment, as in os.execle(path, arg0, ..., env).
+	// EnvLast: the last of the arguments given one by one is the environment, as in
+	// os.execle(path, arg0, ..., env). It is read only with PythonArgumentsNamedEach. With
+	// PythonArgumentsNamedList the reader takes nothing after the list, so os.execve(path,
+	// argv, env) and its like leave it false although they take an environment too.
 	EnvLast bool
 	// ExecutableAt and ShellAt are the positions at which the call also takes its options
-	// "executable" and "shell" without a keyword. Zero: only by keyword.
+	// "executable" and "shell" without a keyword. A row sets both or neither: the reader asks
+	// ShellAt whether there are any. Without them the call takes the options only by keyword.
 	ExecutableAt, ShellAt int
 	// Summarized: a helper function that makes this call can be summarized (nativeCall).
 	Summarized bool

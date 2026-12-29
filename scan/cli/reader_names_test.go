@@ -1,7 +1,9 @@
 package cli
 
 import (
+	"fmt"
 	"go/ast"
+	"go/build"
 	"go/parser"
 	"go/token"
 	"os"
@@ -31,7 +33,7 @@ const (
 // rows file whose tables each may ask. The shared syntax helpers of parse ask none.
 var readerPackages = []struct{ dir, rows string }{
 	{"langjava", "java"},
-	{"langjs", "js"},
+	{"langjs", "javascript"},
 	{"langphp", "php"},
 	{"langpy", "python"},
 	{"parse", ""},
@@ -225,7 +227,8 @@ func tablesOfOtherLanguages(dir, rows string, declared map[string]string) ([]str
 }
 
 // declaredIn maps each package-level variable of the rows files to the language part of
-// the name of its file.
+// the name of its file. It fails for a rows file that Go leaves out of the build, as it does
+// with a name that ends in _js.go.
 func declaredIn(dir string) (map[string]string, error) {
 	files, err := filepath.Glob(filepath.Join(dir, rowsFilePrefix+"*.go"))
 	if err != nil {
@@ -239,6 +242,11 @@ func declaredIn(dir string) (map[string]string, error) {
 		parsed, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
 		if err != nil {
 			return nil, err
+		}
+		if compiled, err := build.Default.MatchFile(dir, filepath.Base(path)); err != nil {
+			return nil, err
+		} else if !compiled {
+			return nil, fmt.Errorf("%s: Go leaves a file of this name out of the build. Give it another name", path)
 		}
 		language := strings.TrimSuffix(strings.TrimPrefix(filepath.Base(path), rowsFilePrefix), ".go")
 		for _, decl := range parsed.Decls {
@@ -254,8 +262,9 @@ func declaredIn(dir string) (map[string]string, error) {
 	return out, nil
 }
 
-// TestReaderNames keeps the name of a row out of the readers, and each reader to the tables
-// of its own language. It also prints, with -v, how many words each reader quotes. That count
+// TestReaderNames fails when one string literal of a reader holds the whole name of a row, and
+// when a reader names a table of another language. It does not see a name in a pattern, a
+// prefix, a name in parts or an import of analysispacks under another name. It also prints, with -v, how many words each reader quotes. That count
 // fails nothing: a library name that is no row yet passes when it is added to a reader. With
 // ZAZZLES_READER_WORDS=<absolute path> the test writes the counted words to that file, so
 // that two commits can be compared.

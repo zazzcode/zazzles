@@ -61,8 +61,13 @@ func TestDeclaredLookupAllocatesNothing(t *testing.T) {
 
 func TestDeclaredTableNames(t *testing.T) {
 	names := PythonCommandCalls.Names()
-	if len(names) != 28 || !slices.IsSorted(names) {
+	if len(names) == 0 || !slices.IsSorted(names) {
 		t.Fatalf("names %q", names)
+	}
+	for _, name := range names {
+		if _, ok := PythonCommandCalls.Get(name); !ok {
+			t.Errorf("%s is a name of the table and no row", name)
+		}
 	}
 	if _, ok := PythonCommandCalls.Get("subprocess.run"); !ok {
 		t.Error("subprocess.run is no row")

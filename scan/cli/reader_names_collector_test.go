@@ -8,8 +8,8 @@ import (
 	"testing"
 )
 
-// The collector must see a name wherever a literal can stand, so each form that could
-// hide one is a case here.
+// The collector must see a name wherever a literal can stand. It reads one literal at a time:
+// a name in parts, or a pattern that stands for a name, is not found.
 func TestReaderNamesCollector(t *testing.T) {
 	dir := t.TempDir()
 	write := func(name, text string) {
@@ -141,5 +141,19 @@ func TestReaderAsksOnlyItsOwnTables(t *testing.T) {
 	}
 	if want := []string{"f.go uses TwoCalls of declared_facts_two.go"}; !slices.Equal(uses, want) {
 		t.Errorf("uses %q, want %q", uses, want)
+	}
+}
+
+// Go compiles a file whose name ends in _js.go only for a browser, so a rows file of that
+// name would be left out of every build without a word.
+func TestRowsFileIsCompiled(t *testing.T) {
+	for name, compiled := range map[string]bool{"declared_facts_javascript.go": true, "declared_facts_js.go": false} {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("package analysispacks\n\nvar OneCalls = 1\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := declaredIn(dir); (err == nil) != compiled {
+			t.Errorf("%s: error %v, want a compiled file: %v", name, err, compiled)
+		}
 	}
 }

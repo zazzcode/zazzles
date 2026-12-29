@@ -76,6 +76,7 @@ type pythonModule struct {
 	certain map[string]bool
 }
 type pythonSet struct {
+	logLists parse.LogLists // the writes in each function (log_writes.go)
 	// defsIn keeps, while functionUses walks, what a name resolves to in a function
 	// (definitionIn). Nil outside that walk.
 	defsIn       map[defInKey]defInResult

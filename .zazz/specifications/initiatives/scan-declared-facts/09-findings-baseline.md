@@ -507,8 +507,8 @@ none.
 `declared-facts-census.py count` (**new**) reads report files that it is given by path, plain or gzip. It opens no
 other file but the two data files of this deliverable. It needs no source of a sample, no key and no network.
 
-**Which gaps name an unread callee.** The four kinds of [the plan's census](implementation-plan.md#the-gap-census)
-and, by the owner's decision of 2026-12-28, `input_helper_unresolved`: a call that receives the value before its use
+**Which gaps name an unread callee.** The five kinds of the table below. Four are those of the first census. The
+fifth, by the owner's decision of 2026-12-28, is `input_helper_unresolved`: a call that receives the value before its use
 and that the reader did not follow. Each has the start of the detail that the reader writes
 before the name. The table is data of the script and a part of the
 protocol.
@@ -744,8 +744,7 @@ scan/testdata/declared-fact-samples/
 `architectureFixtures` reads five named trees under `scan/internal/` and no path under `scan/testdata/`. So the
 golden file of `TestArchitectureBaseline` gets no new fixture, and a test of this deliverable asserts it.
 
-**Which cases 09 adds.** One for each language group, at most three
-([S12](implementation-plan.md#s12--sample-excerpts-as-regression-fixtures)). The choice is by a rule, so that it does
+**Which cases 09 adds.** One for each language group, at most three. The choice is by a rule, so that it does
 not rest on anybody's first numbers:
 
 1. Take the census of the **judged** baseline for the development samples of the group from which
@@ -760,7 +759,7 @@ not rest on anybody's first numbers:
 For PHP the one sample that may be copied is DVWA. A group for which the rule finds no callee and no candidate gets
 no case here, and the first change of track 2 in that language adds it.
 
-**What is cut, and how large.** As S12 says: the file or the route in which the name occurs, the files that the
+**What is cut, and how large.** The file or the route in which the name occurs, the files that the
 reader needs to follow it, and the manifest and the lock file cut down to the packages that `credit-names.json`
 names. At most 12 files and 600 lines for a case. A file is cut only by leaving out whole functions, whole routes or
 whole entries of a manifest, and the case file names what was left out. No line is rewritten.
@@ -971,8 +970,7 @@ one has another form:
 - the rows by table, which no output holds when `TestDeclaredFactsCount` passes. The builder copies them from the
   source of that test.
 
-**The three numbers of [the plan](implementation-plan.md#centralization), where each comes from, and what it
-decides.**
+**The three numbers of the names page, where each comes from, and what it decides.**
 
 | Number | Source | Decides |
 | --- | --- | --- |
@@ -998,8 +996,8 @@ its word file. It counts nothing itself.
 - It stops when a line of one of the five reader packages is missing, when a printed line has another form than
   `<package>: <n> words at <m> places`, or when a line of a word file is not a package, a tab and a word. So a
   change of what the test gives is seen at once and is repaired here, not guessed around.
-- It never turns a rise of C3 into a failure. Whether the count becomes a gate is
-  [a question of contract 20](20-python-command-calls.md#10-open-questions).
+- It never turns a rise of C3 into a failure. Whether the count becomes a gate is decided after the launch
+  ([contract 20](20-python-command-calls.md#10-open-questions)).
 - A failed test in either output is copied into the table as failed. The gate is the test in CI, not this script.
 
 **The baseline of the names.** The first line of the names section is the first commit that has the test. Before
@@ -1298,8 +1296,9 @@ four samples for cases, the one counter of names, and the decided share as the f
 2. **For the lead:** PHP has no held-out sample. A third PHP application would need a pin and a key.
 3. **For the owner:** the approval of this contract as a whole.
 
-A6 of the pass rule fails only on a row name until the printed count of the names test is a gate. That is
-[a question of contract 20](20-python-command-calls.md#10-open-questions), and it is not asked again here.
+A6 of the pass rule fails only on a row name until the printed count of the names test is a gate. Whether it
+becomes one is decided after the launch ([contract 20](20-python-command-calls.md#10-open-questions)), and it is
+not asked again here.
 
 ## 11. Run log
 
@@ -1369,3 +1368,4 @@ the folder of the reports. It is an Opus agent, and its description starts with 
 | 2026-12-28 | Review pass 1 of pull request #894, finding P1-Spec-1 | Brought into line with the second plan and the owner's answers of 2026-12-28. D-3: the list of judged scans without the first plan's deliverables, and what the fresh run gives. D-4 and D-11: the decided share first. D-5: the fourth gain, B4. D-12: no second counter of names; the page is made from the output of `TestReaderNames`. D-9: the four approved samples. Section 10: only what is open. |
 | 2026-12-28 | Review pass 2 of pull request #894, findings P2-Spec-1, P2-Spec-4, P2-Spec-5, P2-Spec-8, P2-Std-1 and P1-Std-4 | D-10: the short form of the checkpoint for track 1 has one list of commands and no script of this contract, and a seventh class of a moved record, "the request shows evidence". D-12 and criteria 41 to 43: what the two tests print and write, as they were run, and the rows copied from the source of the count test. D-3: the ceiling as a formula on the plan's count. D-4: the identity of a record. The heading of D-5 names no number of gains. The header holds no workflow state. |
 | 2026-12-28 | Review pass 3 of pull request #894, findings P3-Spec-1, P3-Spec-2 and P3-Std-1 | Whether a change waits for this contract is stated once, in the plan, and the header, the reason, invariant 1, section 3 and D-10 link to it: the rules bind every change of track 2, and the build comes before the first verdict for a language group. No acceptance criterion changes. Restatements of other documents are replaced by links: what the two tests do (contract 20), the totals of the fresh run and the trial (the plan), the plan's count of changes, and the question on the gate of the names test (contract 20). |
+| 2026-12-29 | Review pass 4 of pull request #894, the last, finding P4-Spec-5, and the owner's answers to the questions of contract 20 | D-6, D-9 and D-12 state their own rules without citing plan text that does not exist: the five gap kinds, at most three cases, what is cut, and the three numbers of the names page. The gate of the names test is named as decided after the launch. No criterion changes. |

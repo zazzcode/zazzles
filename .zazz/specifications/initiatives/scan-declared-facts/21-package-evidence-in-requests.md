@@ -225,7 +225,7 @@ packages of a record or for none, and only for the forms that [D-1](#d-1--the-ru
 | `.zazz/standards/decision-model-requests.md` | Modified | One sentence under "Origin of the receiver", with the date and the link to the learning |
 | `.zazz/learnings/detection-generalization/facts-in-requests.md` | Modified | The trial and the checkpoint, with their limits |
 | `.zazz/architecture/request-size-and-evidence-relevance.md` | Modified | The design and its measured result ([the rule](../../../standards/project-preferences.md#the-design-of-a-measured-detection-change)) |
-| This page, `index.md`, `implementation-plan.md` | Modified | The change log, the state, and the points of [section 10](#10-open-questions) that the owner answered |
+| This page, `implementation-plan.md`, and the root specifications index `.zazz/specifications/index.md` | Modified | The change log, here. The state, in the root index and nowhere else. The points of [section 10](#10-open-questions) that the owner answered, in the plan's lists of answered and open questions |
 
 **Strict scope.** Product code changes only in the six Go files above that are no test. Nothing under
 `scan/internal/judge`, `report` or `pipeline` changes outside a test. `xss_protection.go`, `next_pages.go`,
@@ -1204,8 +1204,8 @@ that nothing is added there. No test of Python or PHP.
 10. **The probes** of [D-6](#d-6--the-probes-before-the-checkpoint), in order, with the stop at twelve. Check each probe page offline first.
 11. **The checkpoint** of [D-8](#d-8--the-checkpoint-and-the-pass-rule): the judged scan of vuln-nextjs, the table,
     the headline number. Ask the lead of the initiative for the evaluator.
-12. **The pages:** the guide, the learning, the architecture page, the change log here, and the state in `index.md`
-    and the plan. The standard gains one sentence under "Origin of the receiver", only if the pass rule held:
+12. **The pages:** the guide, the learning, the architecture page, the change log here, and the state in the root
+    specifications index, which is its one place. The standard gains one sentence under "Origin of the receiver", only if the pass rule held:
     "Where the scanner credits a call into a package, the request shows the import and the exact version that the
     project resolves, both or neither (measured on `gemini-decision-1`, 2026-12-28, on two records of one
     application)", with the link to the learning.
@@ -1230,7 +1230,7 @@ only; of the reviewer's 60 programs, 48 have the digest of the base. The tests o
 - [ ] A verifier that did not write the code checked every criterion. No finding is open.
 - [ ] The evaluator's report is in the pull request, with totals and no content of a key.
 - [ ] The review passes ended as [review passes](../../../standards/pr-process.md#review-passes-run-in-series) says.
-- [ ] Both indexes name the state. The pull request is a draft and links this page.
+- [ ] The root specifications index names the state. The pull request is a draft and links this page.
 
 ## 10. Open questions
 
@@ -1470,3 +1470,11 @@ model: Fable, on the lead's instruction; no subagent). No decision, criterion or
 | P2-Spec-6 · "The second prototype" | [D-10](#d-10--the-launch) says "the last prototype" |
 | P3-Spec-1 · Whether 21 waits for contract 09 | Section 1 and D-8 link to the one rule of the plan |
 | P3-Spec-2 · Sentences about other documents | Removed: what the plan had to change, the state and the numbers of other contracts, and the totals of the fresh run, which are linked. [Section 0](#the-trial-of-2026-12-28) is the one record of the trial, and the plan links to it |
+
+**2026-12-29, review pass 4 of the same pull request, the last** (reviewer model: Opus; corrected by the fixer of the
+round, model: Fable, on the lead's instruction; the owner authorized the edits). No decision, criterion or test
+changes.
+
+| Finding | Answer |
+| --- | --- |
+| P4-Spec-2 · The builder was told to write the state in `index.md` and in the plan | [Section 3](#3-scope), step 12 of [section 8](#8-execution-sequence) and [the definition of done](#9-definition-of-done) name the root specifications index, which is the one place for the state and is now in scope |

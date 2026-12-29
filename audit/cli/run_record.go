@@ -98,8 +98,12 @@ func (b bundle) nameRun(f model.Findings, target, out string, env Env, rc *runCo
 
 // dataSHA256 is the hash of findings.json without its top generated_at, which a replay changes: the
 // other top members, sorted by name, as compact JSON. It is read from the bytes and not from the types
-// of this build, so a later build gets the same hash.
+// of this build, so a later build gets the same hash. A key that is given twice is refused: the hash
+// has the last value, and the types merge both.
 func dataSHA256(findings []byte) (string, error) {
+	if err := remediationplan.RefuseDoubledKey("findings.json", findings); err != nil {
+		return "", err
+	}
 	var members map[string]json.RawMessage
 	if err := json.Unmarshal(findings, &members); err != nil {
 		return "", err

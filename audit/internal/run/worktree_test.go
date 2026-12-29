@@ -78,6 +78,22 @@ func TestWorktreeState(t *testing.T) {
 		gitIn(t, dir, "submodule", "--quiet", "add", checkout(t, scratchDir(t)), "part")
 		gitIn(t, dir, "commit", "-q", "-m", "part")
 	}
+	// marked gives a file a mark of the index and changes the file.
+	marked := func(t *testing.T, dir, mark string) string {
+		t.Helper()
+		gitIn(t, dir, "update-index", mark, lock)
+		writeFile(t, filepath.Join(dir, lock), "{}\n")
+		return dir
+	}
+	// sparse leaves the folder docs and the files at the top in the checkout, without the lockfile.
+	sparse := func(t *testing.T, dir string) string {
+		t.Helper()
+		writeFile(t, filepath.Join(dir, "docs", "a.txt"), "1\n")
+		gitIn(t, dir, "add", "-A")
+		gitIn(t, dir, "commit", "-q", "-m", "docs")
+		gitIn(t, dir, "sparse-checkout", "set", "docs")
+		return dir
+	}
 	for _, tc := range []struct {
 		name, want string
 		init       []string
@@ -196,10 +212,50 @@ func TestWorktreeState(t *testing.T) {
 			}
 			return dir
 		}},
-		// Git hides the change of such a file, and Audit does not see it either.
-		{name: "changed, and marked with --skip-worktree", want: model.WorktreeClean, change: func(t *testing.T, dir string) string {
-			gitIn(t, dir, "update-index", "--skip-worktree", lock)
+		// Git does not look at a marked file, so no change of it is known.
+		{name: "marked with --skip-worktree", want: model.WorktreeUnknown, change: func(t *testing.T, dir string) string {
+			return marked(t, dir, "--skip-worktree")
+		}},
+		{name: "marked with --assume-unchanged", want: model.WorktreeUnknown, change: func(t *testing.T, dir string) string {
+			return marked(t, dir, "--assume-unchanged")
+		}},
+		{name: "marked with both", want: model.WorktreeUnknown, change: func(t *testing.T, dir string) string {
+			return marked(t, marked(t, dir, "--skip-worktree"), "--assume-unchanged")
+		}},
+		{name: "a marked file and another change", want: model.WorktreeDirty, change: func(t *testing.T, dir string) string {
+			writeFile(t, filepath.Join(dir, "app", "package.json"), "{}\n")
+			return marked(t, dir, "--skip-worktree")
+		}},
+		{name: "a marked file and an ignored lockfile", want: model.WorktreeDirty, files: []string{"ignored/package-lock.json"}, change: func(t *testing.T, dir string) string {
+			writeFile(t, filepath.Join(dir, "ignored", "package-lock.json"), "{}\n")
+			return marked(t, dir, "--skip-worktree")
+		}},
+		{name: "sparse checkout", want: model.WorktreeUnknown, change: sparse},
+		{name: "sparse checkout with a changed lockfile outside it", want: model.WorktreeUnknown, change: func(t *testing.T, dir string) string {
+			sparse(t, dir)
 			writeFile(t, filepath.Join(dir, lock), "{}\n")
+			return dir
+		}},
+		{name: "changed sparse checkout", want: model.WorktreeDirty, change: func(t *testing.T, dir string) string {
+			sparse(t, dir)
+			writeFile(t, filepath.Join(dir, "docs", "a.txt"), "2\n")
+			return dir
+		}},
+		{name: "sparse checkout with a sparse index", want: model.WorktreeUnknown, change: func(t *testing.T, dir string) string {
+			sparse(t, dir)
+			gitIn(t, dir, "sparse-checkout", "set", "--sparse-index", "docs")
+			writeFile(t, filepath.Join(dir, lock), "{}\n")
+			return dir
+		}},
+		{name: "merge with a conflict", want: model.WorktreeDirty, change: func(t *testing.T, dir string) string {
+			for _, side := range []string{"ours", "theirs"} {
+				gitIn(t, dir, "checkout", "-q", "-B", side, headOf(t, dir))
+				writeFile(t, filepath.Join(dir, lock), side+"\n")
+				gitIn(t, dir, "commit", "-q", "-a", "-m", side)
+			}
+			gitIn(t, dir, "rm", "-q", "--cached", lock)
+			gitIn(t, dir, "read-tree", "-i", "-m", "ours~1", "ours", "theirs")
+			gitIn(t, dir, "ls-files", "--error-unmatch", "--unmerged", lock)
 			return dir
 		}},
 		{name: "submodule", want: model.WorktreeUnknown, change: func(t *testing.T, dir string) string {

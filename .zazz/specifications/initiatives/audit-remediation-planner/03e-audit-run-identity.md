@@ -63,7 +63,7 @@ It covers every committed file, so no second hash of the repository is made.
 | `clean` | Git reports no change, and Git tracks each file that fixes the installed versions | "no uncommitted changes" |
 | `dirty` | A changed, staged, deleted or new file, or a lockfile that Git does not track, also an ignored one | "with uncommitted changes, so the revision is not all that was audited" |
 | `no_git` | No `.git` in the target or in a folder above it | "the folder has no Git" |
-| `unknown` | All else: no Git program, no commit yet, `.git` only in a folder above, a `.gitmodules` file or a repository inside this one and no other change, an error or a warning of Git, or 30 seconds are over | "not known whether there were uncommitted changes" |
+| `unknown` | All else: no Git program, no commit yet, `.git` only in a folder above, no change found but a `.gitmodules` file, a repository inside this one, a sparse checkout or a file marked in the index, an error or a warning of Git, or 30 seconds are over | "not known whether there were uncommitted changes" |
 
 A checkout that is not clean is audited as before. The state changes no finding, count or exit code.
 
@@ -75,8 +75,9 @@ A checkout that is not clean is audited as before. The state changes no finding,
 2. `git status --porcelain -z --untracked-files=normal --ignore-submodules=all`, with that folder as `--git-dir` and the
    target as `--work-tree`. Any output is `dirty`. The output folder of the run is left out. A warning without output is
    `unknown`: Git ends with 0 when it could not read a folder.
-3. `git ls-files --stage -z`, the whole index. A lockfile or requirements file of the run that is missing in it is `dirty`. An
-   entry that is a repository of its own is `unknown`, also without `.gitmodules`.
+3. `git ls-files --stage -v -z`, the whole index. A lockfile or requirements file of the run that is missing in it is `dirty`. After that
+   an entry that `git status` passes over is `unknown`: a repository of its own, also without `.gitmodules`, and each entry whose tag is not
+   `H`. A sparse checkout and `--skip-worktree` give `S`, `--assume-unchanged` gives `h`, both give `s`. A change that was found stays `dirty`.
 
 - **Safe:** a target can name programs in `.git/config` that `git status` starts. Switching off hooks and `fsmonitor` is not
   enough: a filter still runs ([proof 4](#proof-4--the-state-of-the-checkout)). With a private folder nothing of that configuration is read. Audit takes `git` from
@@ -84,8 +85,8 @@ A checkout that is not clean is audited as before. The state changes no finding,
   settings, prompts, lazy fetches and locks are off. Nothing in the target is written.
 - **Fixed settings:** `core.autocrlf=input` and `core.fileMode=false`, so that a checkout with other line ends or without
   the executable bit is not called changed.
-- **What it does not see:** a file that a person marked with `git update-index --assume-unchanged` or `--skip-worktree`, and an
-  ignored manifest.
+- **What it does not see:** an ignored manifest.
+- **No size limit for the copied index.** No existing limit is for a file of this kind, and Audit reads the lockfiles without one too.
 - **What it calls `dirty` too often:** a file that only a personal ignore list hides, because settings of the user are off. A lockfile
   inside a submodule, because the outer index does not have it. A touched file of Git LFS can read so. All else that is unsure reads as `dirty` or `unknown`, not `clean`.
 
@@ -105,6 +106,8 @@ JSON. It is made from the bytes of the file and not from Go's types, so a later 
 - `dependencies.jsonl` is not named by `findings.json`. The plan names its digest in `identity.inputs`, as today.
 - **`inputs` and `facts_sha256` stay as they are.** `validate` needs them to tell changed data from other code. *Rejected:* one combined
   hash of all files. It would repeat the two digests that already stand in the plan, and `findings.json` already covers one of them.
+- A key that one object has twice is refused, at any depth: a reader merges the two values, and the hash has only the last. `validate` and `report`
+  then name the key and exit 3. A folder without an ID is read as before.
 - The name is not `evidence_sha256` or `findings_sha256`. `evidence.json` is another file, and its `findings_sha256` is the digest of the whole
   file with the time, which differs after each replay.
 
@@ -249,7 +252,7 @@ Each criterion has a new test.
 | 1 | The real program gives each run a valid UUIDv7. Two runs of one target have different IDs, and sorting the IDs gives the order of the runs | `TestProgramNamesItsRuns` in `audit/cmd/audit`, with the environment that `main` uses |
 | 2 | `run` and `ingest` of tool files make an ID. A replay, also with `--reevaluate`, `report` and `enrich` keep the ID, the time and the state | `TestAuditRunIsKept` in `audit/cli` |
 | 3 | After a replay of unchanged data at a later time `data_sha256` and all bytes of the plan are equal | `TestAuditRunIsKept` |
-| 4 | Each value of `findings.json` that is changed alone changes the hash, except the top `generated_at` | `TestDataHashSeesEachValue` |
+| 4 | Each value of `findings.json` that is changed alone changes the hash, except the top `generated_at` | `TestDataHashSeesEachValue`; `TestFindingsOfARunHaveNoKeyTwice`; `TestRefuseDoubledKey` in `internal/remediationplan` |
 | 5 | Each row of the table in [proof 3](#proof-3--the-commands) gives its answer and exit code | `TestPlanOfAnotherRun` |
 | 6 | A folder without an ID stays valid. Its replay has no ID, and its plan and pages have no line about the run | `TestFolderWithoutRunID`; `TestPlanBytesChangeOnlyWithAlgorithm` passes unchanged |
 | 7 | Each row of the tables in [D-2](#d-2--the-commit-hash-names-the-repository-and-a-mark-says-when-it-is-not-enough) and [proof 4](#proof-4--the-state-of-the-checkout) gives its state. The filter, the monitor and a hook of the target do not run, and nothing in its `.git` changes | `TestWorktreeState`, `TestWorktreeRunsNothingOfTheTarget` in `audit/internal/run` |
@@ -260,7 +263,7 @@ Each criterion has a new test.
 
 ## Files and size
 
-One pull request: **39 counted files**, 1 fixture and 3 mirrors, below `warn_files_per_pr`. 434 added lines of product code, half of them in `worktree.go`. The
+One pull request: **41 counted files**, 1 fixture and 3 mirrors, below `warn_files_per_pr`. About 450 added lines of product code, half of them in `worktree.go`. The
 [plan](implementation-plan.md) guessed 25.
 
 | Part | Files |
@@ -268,10 +271,10 @@ One pull request: **39 counted files**, 1 fixture and 3 mirrors, below `warn_fil
 | The run | `audit/internal/model/run_record.go`, `audit/cli/main.go`, `run_record.go`, `run.go`, `ingest.go`; `audit/cmd/audit/main.go` |
 | The state | **New:** `audit/internal/run/worktree.go`. `audit/cli/revision.go`: finding the Git folder moves out of it into the new file, so that both use one function. What it answers stays |
 | The hash | `audit/internal/model/findings.go` (a field that is not saved, for the report); `audit/cli/query_bundle.go`, `output.go`, `manifest.go`, `enrich.go` |
-| The plan and the check | `internal/remediationplan/record.go`, `audit/cli/plan_output.go`, `query_plan.go` |
+| The plan and the check | `internal/remediationplan/record.go`, `saved.go` (its reader of doubled keys takes the name of the file), `audit/cli/plan_output.go`, `query_plan.go` |
 | The pages | `audit/internal/report/report.html`; `internal/planpage/words.go`, `view.go`, `page.html` |
 | Schemas | In `audit/schema`: findings, run, remediation plan. Copies in `docs/audit/schema`, and of the plan's schema in `internal/remediationplan/testdata` |
-| New tests | One file each in `audit/cli`, `audit/cmd/audit`, `audit/internal/run`, `audit/internal/model` and `internal/planpage` |
+| New tests | One file each in `audit/cli`, `audit/cmd/audit`, `audit/internal/run`, `audit/internal/model`, `internal/planpage` and `internal/remediationplan` |
 | Documents | `docs/audit/findings-schema.md`, `query.md`, `reference/records.md`, `guides/remediation-plan.md`, `guides/saved-audits.md`; the [standard of the page](../../../standards/remediation-plan-page.md) (its header); [02](02-record-in-the-bundle.md) (the order of the check); this file, the plan and the two indexes |
 
 - `recordOrigin` keeps its signature, because an existing test calls it. The ID is set by a function of its own after it.

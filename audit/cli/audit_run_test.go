@@ -429,3 +429,51 @@ func TestPagesNameTheRun(t *testing.T) {
 		}
 	})
 }
+
+// A reader merges two values of one key and the hash has only the last, so findings.json of a run with an ID
+// must not have a key twice, at any depth. A folder without an ID is read as before.
+func TestFindingsOfARunHaveNoKeyTwice(t *testing.T) {
+	parallel(t)
+	fakeTools(t, "npm")
+	dir := t.TempDir()
+	target := cloneFixture(t, dir, "npm/mixed")
+	named, none := filepath.Join(dir, "named"), filepath.Join(dir, "none")
+	expect(t, 0, numbered(testEnv()), "run", "--target", target, "--out", named)
+	expect(t, 0, testEnv(), "run", "--target", target, "--out", none)
+	for _, tc := range []struct{ name, before, doubled, place string }{
+		{"at the top", `"totals":{`, `"totals":{"records":99},"totals":{`, "/totals"},
+		{"the time of the file", `"generated_at":"`, `"generated_at":"2020-01-01T00:00:00Z","generated_at":"`, "/generated_at"},
+		{"in a nested object", `"totals":{`, `"totals":{"records":99,`, "/totals/records"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, from := range []string{named, none} {
+				out := filepath.Join(t.TempDir(), "out")
+				copyTree(t, from, out)
+				name := filepath.Join(out, "findings.json")
+				data := get(t, name)
+				put(t, name, bytes.Replace(data, []byte(tc.before), []byte(tc.doubled), 1))
+				if bytes.Equal(get(t, name), data) {
+					t.Fatal("nothing is doubled")
+				}
+				if from == none {
+					expect(t, 0, testEnv(), "query", "validate", "--bundle", out)
+					expect(t, 0, testEnv(), "report", "--out", out)
+					continue
+				}
+				refused := fmt.Sprintf("findings.json: %q is given twice", tc.place)
+				// validate gives the error as JSON inside JSON.
+				plain := func(text string) string { return strings.ReplaceAll(text, `\`, "") }
+				if got := expect(t, 3, testEnv(), "query", "validate", "--bundle", out); !strings.Contains(plain(got.stderr), refused) {
+					t.Errorf("validate says %s", got.stderr)
+				}
+				before := get(t, filepath.Join(out, "report.html"))
+				if got := expect(t, 3, testEnv(), "report", "--out", out); !strings.Contains(plain(got.stderr), refused) {
+					t.Errorf("report says %s", got.stderr)
+				}
+				if !bytes.Equal(get(t, filepath.Join(out, "report.html")), before) {
+					t.Error("report wrote the page of a file that it refused")
+				}
+			}
+		})
+	}
+}

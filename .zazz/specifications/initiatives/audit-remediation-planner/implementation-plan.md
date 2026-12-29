@@ -424,7 +424,7 @@ on it](../../../standards/pr-process.md#review-before-stacking).
 | 03d-1 | `planner-audit-data-record` | the branch before it | 29 | 03b, 03d-2; the owner's go: given | Facts 1 to 4 of the samples in the record and on the page | Checkpoint 2 |
 | 03d-2 | `planner-audit-data-evaluator` | 03b | 13 | 03b; the owner's go: given. Built first | Fact 5 for npm, pnpm and Yarn; replays of the samples | Checkpoint 2 |
 | 03f-0 to 03f-5 | [six branches](03f-runtime-sources.md#the-slices) | the branch before each | 10 to 28 | 03d-2; for the page 03c; the owner's go | Old runs replay to the same bytes | Checkpoint 2 |
-| 03e | `planner-audit-run-identity` | the branch before it | 39, 1 fixture, 3 mirrors | 03b, the owner's go | A replay keeps ID and hash; old folders stay valid | Checkpoint 2 |
+| 03e | `planner-audit-run-identity` | the branch before it | 41, 1 fixture, 3 mirrors | 03b, the owner's go | A replay keeps ID and hash; old folders stay valid | Checkpoint 2 |
 | 04 | `planner-04-agent-reads` | `stage` | 30 | 03, card texts approved, the decisions that [block it](#the-list) | Consumers agree | Checkpoint 3 |
 | 05a | `planner-05a-report-html` | `stage` | 25 | 04, tests approved, the decisions that [block it](#the-list) | No plan section in `report.html` | The report links the page; `digest.md` still has rows |
 | 05b | `planner-05b-digest-summary` | `planner-05a-report-html` | 35 | 05a, tests approved | No action table in `digest.md` or `summary.md` | The move is complete in the product |

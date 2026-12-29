@@ -25,7 +25,8 @@ the time of the run and the state of the checkout:
   run or from changed data.
 - **No such line?** The run was made by an earlier build, which saved no ID. No command adds one: run the audit again.
 
-An earlier build cannot read a folder with an ID. It exits 3 with "invalid or unsupported".
+An earlier build cannot read a folder with an ID. It exits 3 with "invalid or unsupported". Its `run --replace` onto such a folder
+exits 2 with "output does not contain recognized audit findings". Give it a new folder.
 
 ### The state of the checkout
 
@@ -37,15 +38,15 @@ finding and no exit code.
 | `clean` | "no uncommitted changes" | Git reports no change, and Git tracks every lockfile and requirements file that the run read |
 | `dirty` | "with uncommitted changes, so the revision is not all that was audited" | A file is changed, staged, deleted or new, or Git does not track such a lockfile, for example because `.gitignore` names it |
 | `no_git` | "the folder has no Git" | Neither the target nor a folder above it has a `.git` |
-| `unknown` | "not known whether there were uncommitted changes" | All else, such as no `git` on `PATH`, no commit yet, a folder inside a repository, submodules, or a question that took over 30 seconds |
+| `unknown` | "not known whether there were uncommitted changes" | All else, such as no `git` on `PATH`, no commit yet, a folder inside a repository, submodules, a sparse checkout, a file marked with `git update-index --assume-unchanged` or `--skip-worktree`, or a question that took over 30 seconds |
 
 Audit asks `git` for this, only to read. It uses no setting of the target, starts no program that the target names, and writes nothing into it. It
 also leaves out your own Git settings:
 
 - A file that only your personal ignore list hides makes the checkout `dirty`.
 - A lockfile inside a submodule makes it `dirty`, because the outer repository does not track that file.
-- Audit does not see a change in a file that somebody marked with `git update-index --assume-unchanged` or `--skip-worktree`, or an
-  ignored file that is no lockfile or requirements file.
+- A change of only the executable bit or of the line ends reads as `clean`.
+- Audit does not see an ignored file that is no lockfile or requirements file.
 - A touched file of Git LFS can read as `dirty`.
 
 ## Replay or render without a network

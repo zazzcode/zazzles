@@ -17,7 +17,7 @@ import (
 const worktreeLimit = 30 * time.Second
 
 // gitlink is the mode of an index entry that names a commit of another repository.
-const gitlink = "160000 "
+const gitlink = "H 160000 "
 
 // Worktree reports the state of the checkout at target, compared with the commit revision. A
 // change in out, the output folder of the run, does not count. versionFiles are the files that fix
@@ -56,34 +56,35 @@ func Worktree(parent context.Context, vars sysenv.Vars, target, out, revision st
 		// Git ends with 0 and a warning when it could not read a folder.
 		return model.WorktreeUnknown
 	}
-	index := git(ctx, "ls-files", "--stage", "-z")
+	index := git(ctx, "ls-files", "--stage", "-v", "-z")
 	if index.Exit != 0 || len(index.Stderr) > 0 {
 		return model.WorktreeUnknown
 	}
-	tracked, linked := indexEntries(string(index.Stdout))
+	tracked, unseen := indexEntries(string(index.Stdout))
 	for _, name := range versionFiles {
 		if !tracked[name] {
 			return model.WorktreeDirty
 		}
 	}
-	// The state of a repository inside this one was not asked for.
-	if _, err := os.Lstat(filepath.Join(target, ".gitmodules")); linked || !errors.Is(err, fs.ErrNotExist) {
+	// No change was found, but not every file was looked at.
+	if _, err := os.Lstat(filepath.Join(target, ".gitmodules")); unseen || !errors.Is(err, fs.ErrNotExist) {
 		return model.WorktreeUnknown
 	}
 	return model.WorktreeClean
 }
 
-// indexEntries reads the output of git ls-files --stage -z: the tracked paths, and whether one of
-// them is a repository of its own.
-func indexEntries(output string) (tracked map[string]bool, linked bool) {
+// indexEntries reads the output of git ls-files --stage -v -z: the tracked paths, and whether git
+// status passes over one of them. It does for a repository of its own, and for a file marked with
+// --skip-worktree, as in a sparse checkout, or with --assume-unchanged. Only H marks no such file.
+func indexEntries(output string) (tracked map[string]bool, unseen bool) {
 	tracked = map[string]bool{}
 	for entry := range strings.SplitSeq(output, "\x00") {
-		if _, name, ok := strings.Cut(entry, "\t"); ok {
+		if about, name, ok := strings.Cut(entry, "\t"); ok {
 			tracked[name] = true
-			linked = linked || strings.HasPrefix(entry, gitlink)
+			unseen = unseen || !strings.HasPrefix(about, "H ") || strings.HasPrefix(about, gitlink)
 		}
 	}
-	return tracked, linked
+	return tracked, unseen
 }
 
 // gitAbove reports whether a folder above target can hold a repository that target belongs to.

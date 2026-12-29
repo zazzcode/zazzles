@@ -8,6 +8,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -19,7 +20,7 @@ import (
 var dangerousNames = func() map[string]bool {
 	names := map[string]bool{}
 	last := func(q string) { names[q[strings.LastIndexByte(q, '.')+1:]] = true }
-	for q := range pythonCommandOps {
+	for _, q := range analysispacks.PythonCommandCalls.Names() {
 		last(q)
 	}
 	for method := range pyPathlibOps {

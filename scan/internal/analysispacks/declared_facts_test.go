@@ -11,7 +11,9 @@ import (
 // TestDeclaredFactsCount holds the number of rows of each table. A change that adds or
 // removes a row edits the number here, so that the growth of a table shows in review.
 func TestDeclaredFactsCount(t *testing.T) {
-	want := map[string]int{}
+	want := map[string]int{
+		"python/command/PythonCommandCall": 28,
+	}
 	got := map[string]int{}
 	for _, table := range DeclaredTables() {
 		key := fmt.Sprintf("%s/%s/%s", table.Language, table.Tag, table.Row)
@@ -34,5 +36,60 @@ func TestDeclaredFactsCount(t *testing.T) {
 	}
 	if !maps.Equal(got, want) {
 		t.Errorf("rows by table\n got: %v\nwant: %v\nA change of a table edits the number in this test.", got, want)
+	}
+}
+
+// TestDeclaredLookupAllocatesNothing fails when a lookup allocates: a reader asks for
+// every call of the scanned code.
+func TestDeclaredLookupAllocatesNothing(t *testing.T) {
+	names := []string{"subprocess.run", "os.spawnvpe", "no.such.name", ""}
+	found := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		for _, name := range names {
+			if row, ok := PythonCommandCalls.Get(name); ok && row.Contract != "" {
+				found++
+			}
+		}
+	})
+	if allocations != 0 {
+		t.Errorf("a lookup allocates %v times, want 0", allocations)
+	}
+	if found == 0 {
+		t.Error("no name was found")
+	}
+}
+
+func TestDeclaredTableNames(t *testing.T) {
+	names := PythonCommandCalls.Names()
+	if len(names) != 28 || !slices.IsSorted(names) {
+		t.Fatalf("names %q", names)
+	}
+	if _, ok := PythonCommandCalls.Get("subprocess.run"); !ok {
+		t.Error("subprocess.run is no row")
+	}
+	if _, ok := PythonCommandCalls.Get("run"); ok {
+		t.Error("a last name alone is a row")
+	}
+}
+
+// BenchmarkDeclaredLookup measures one lookup that finds a row and one that finds none.
+// BenchmarkReaderMapLookup is the same on a plain map, as the reader had it before.
+func BenchmarkDeclaredLookup(b *testing.B) {
+	b.ReportAllocs()
+	for b.Loop() {
+		PythonCommandCalls.Get("subprocess.check_output")
+		PythonCommandCalls.Get("requests.get")
+	}
+}
+
+func BenchmarkReaderMapLookup(b *testing.B) {
+	plain := map[string]PythonCommandCall{}
+	for _, name := range PythonCommandCalls.Names() {
+		plain[name], _ = PythonCommandCalls.Get(name)
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		_, _ = plain["subprocess.check_output"]
+		_, _ = plain["requests.get"]
 	}
 }

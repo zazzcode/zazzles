@@ -54,19 +54,23 @@ The path is a flowchart from today to the end of the plan, also for a simple seq
   equal the number of planned pull requests in the record, and a test compares them.
 - A box has its name, its state and what it changes. Before the work the name is "Pull request 3 of 16"
   and the state is "planned".
+- A change of the runtime that no step needs has a box too, marked "Optional".
 - "You can stop here" stands after a phase that can be merged alone.
 
 ## A decision
 
-"Decision required" marks a step that asks the owner something a normal update does not: a forced version
-or a change of the runtime. It MUST open and show:
+**The work does not wait for a decision** (owner, 2026-12-29). The remediation prepares and tests every planned
+pull request first, also forced versions, changes of the runtime and major upgrades. The owner then decides on the
+trade by merging the pull request or by closing it without a merge. The page MUST NOT say that work waits for an answer.
 
-1. The question, in one sentence.
-2. What "yes" means and what "no" means, with what stays open and which later step is lost.
-3. How to answer. Today that is merging or closing the pull request.
+"Decision required" marks a step with a trade that a normal update does not have: a forced version or a
+change of the runtime. It MUST open and show:
 
-The page takes no answer itself. It MUST NOT offer a way to answer that is not built. A major upgrade
-has no such mark, because the owner approves it by merging.
+1. The trade, in one sentence.
+2. What follows from a merge.
+3. What follows from closing it: what stays open, and which later pull requests must be closed with it.
+
+A major upgrade has no such mark. Its phase or option already states the trade.
 
 ## After the work
 
@@ -79,7 +83,8 @@ and not built.
 - The box shows the real number, such as `#103`, as a link to the pull request, and its state: open,
   merged, closed or not made.
 - Only a plain HTTPS address is a link. A number without a saved address is text.
-- A planned pull request that was not made keeps its box and says why. A pull request MUST NOT take the
+- A planned pull request can be "not made" only when the work itself failed, never for a missing answer. It keeps its box
+  and says why. A pull request MUST NOT take the
   box of another one.
 - The page says when the states were read, because a file does not follow the pull requests.
 

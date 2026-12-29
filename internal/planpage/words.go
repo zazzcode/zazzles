@@ -2,6 +2,7 @@ package planpage
 
 import (
 	"fmt"
+	"strings"
 
 	plan "github.com/zazzcode/zazzles/internal/remediationplan"
 )
@@ -25,19 +26,25 @@ const (
 	derivedStop = "These are the steps of Audit's plan that stay inside their line. Audit did not search again with that limit, " +
 		"so a smaller or a forced step inside a line can be missing."
 	onlyIfYouStop = "Only if you stop here. Leave it out if you go on to the major upgrade."
+	onlyIfYouGoOn = "Belongs to the second place to stop (Option B). Leave it out if you stop at the first."
+	affectedOpen  = "how many are affected today was not worked out"
 	mergeOnlyOne  = "Merge only one stack"
-	markOfRaise   = "The mark comes from the runtime raise that it stands on."
+	markOfRaise   = "The mark comes from the change of the runtime that it stands on."
 	markOfUpgrade = "The mark comes from the major upgrade that it stands on."
 	unstatedMajor = "Treated as a major upgrade: whether its steps leave their version line is not known from the versions. You approve it by merging its pull requests."
 	noStepNeedsIt = "No step is known to need it, so it stands beside the stack."
-	// Four values that can be open without an entry of their own, or that say more than their reason.
-	exploitedNotKnown = "Whether it is cleared is not known: the saved lists do not say whether this version stays open."
+	// listNotWhole holds when nobody asked the list, and when it answered for some advisories only.
+	listNotWhole = "The list of known-exploited advisories did not answer for every advisory of this project, so one that is not named here can still be on it."
+	// exploitedOtherName stands where section 5 has no package by the name that the advisory's report gave.
+	exploitedOtherName = "Section 5 has no package of this name and version. It can stand there under the name of the installed copy."
+	// Values that can be open without an entry of their own, or that say more than their reason.
+	exploitedNotKnown = "Where the state is not known, the saved data does not say whether that version stays open."
 	todayNotKnown     = "Whether that is the runtime that the project uses today is not known: which line it uses today is not in the saved data."
 	workedOutOnThat   = "What the plan clears was worked out on that line only."
 	notForToday       = "It was not worked out for the runtime of today."
 	judgedLineMissing = "on a line that is not known: Audit saved no version for it."
 	ageNotKnown       = "Whether Audit applied a minimum age is not known: nothing is saved about it."
-	staysOpenCut      = "The saved list of packages is cut. The counts are complete, but a package that stays open can be missing by name, with its advisories."
+	staysOpenCut      = "The counts are complete, but the list is not: a package that stays open can be missing by name, or without its advisories."
 )
 
 // openWords says why a value is not known.
@@ -72,7 +79,7 @@ var noPlanWords = map[string]string{
 		"What must move together is not known.",
 	plan.NoPlanNoStepFound: "Audit looked for repairs and found none.",
 	plan.NoPlanNotPlaced: "Audit found steps for this project and could not put them into an order that holds. " +
-		"No other project of this page is affected.",
+		"This concerns this project only.",
 	plan.NoPlanEvidenceIncomplete: "The saved data was not enough for a plan.",
 }
 
@@ -110,14 +117,13 @@ var formWords = map[string]string{
 	plan.ShapeNone:           "No plan.",
 }
 
-// decideWords says what is to decide. A stack with a mark that asks for a word has something to
+// decideWords says what is to decide where there is a plan. A stack with a mark that asks for a word has something to
 // answer, so it gets stackWithWord instead.
 var decideWords = map[string]string{
 	plan.ShapeOneStack:       "Nothing to decide: there is one stack.",
 	plan.ShapeMigrationAlone: "One decision: whether the major upgrade is merged.",
 	plan.ShapeMigrationOnTop: "No option to choose: you decide how far up to merge.",
 	plan.ShapeFork:           "One decision: which option stack is merged.",
-	plan.ShapeNone:           "There is no plan to decide on.",
 }
 
 const stackWithWord = "No option to choose: there is one stack."
@@ -125,10 +131,9 @@ const stackWithWord = "No option to choose: there is one stack."
 // lettersOfStops says what the two letters are where one stack has two places to stop.
 const lettersOfStops = "Option A and Option B name the two places to stop on this one stack, not two stacks."
 
-// ruleWords is the recommendation. Two rules give another sentence by what they found: majorAlone and
+// ruleWords is the recommendation. Without a plan there is none. Two rules give another sentence by what they found: majorAlone and
 // forkWords.
 var ruleWords = map[int]string{
-	plan.RuleNoPlan:          "No recommendation: there is no plan.",
 	plan.RuleOneStack:        "Merge the stack from the bottom, as far as its trials hold.",
 	plan.RuleGoUp:            "Go up as far as the trials hold: first the upgrades inside their line, then the major upgrade.",
 	plan.RuleStopFirst:       "Stop at the first place, if its trial holds. Audit credits the major upgrade with nothing.",
@@ -141,6 +146,11 @@ var majorAlone = map[string]string{
 	plan.PlaceOptionA: "Stop at the first place, if its trial holds. Audit credits the major upgrade with nothing.",
 	"":                "Do not merge the major upgrade. Audit credits it with nothing.",
 }
+
+// notJudged is the sentence of RuleNothingCompared for a fork with an end whose count adds up credits, or
+// is not known.
+const notJudged = "No recommendation at this stage. The rule for two plans compares two ends that were each judged with all their steps in place, " +
+	"and here at least one was not."
 
 // noSeverities is the sentence of RuleNothingCompared for a fork whose two ends were judged.
 const noSeverities = "No recommendation at this stage. The rule for two plans compares the severities of what stays open at the end of each, " +
@@ -217,6 +227,41 @@ type names struct {
 }
 
 func (n names) Title() string { return "All " + n.Of.count(len(n.Items)) }
+
+// identifierMark stands before and after each technical identifier in a text of the page: a path, a
+// version, a package, an ID. The template "text" sets what stands between two of them in code.
+const identifierMark = "\x01"
+
+func code(identifier string) string {
+	if identifier == "" {
+		return ""
+	}
+	return identifierMark + strings.ReplaceAll(identifier, identifierMark, "") + identifierMark
+}
+
+func codes(identifiers []string) []string {
+	var out []string
+	for _, identifier := range identifiers {
+		out = append(out, code(identifier))
+	}
+	return out
+}
+
+// span is a piece of a text, in code or not.
+type span struct {
+	Code bool
+	Text string
+}
+
+func spans(text string) []span {
+	var out []span
+	for i, piece := range strings.Split(text, identifierMark) {
+		if piece != "" {
+			out = append(out, span{i%2 == 1, piece})
+		}
+	}
+	return out
+}
 
 // projectAt names a project by its folder. The folder "." alone would read as a full stop.
 func projectAt(dir string) string {

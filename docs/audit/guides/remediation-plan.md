@@ -205,7 +205,7 @@ Each project's part shows the labels that apply to it.
 | Label | What it tells you |
 |---|---|
 | Across a line | Which steps and moved packages leave their version line |
-| Runtime | The runtime today, or that it is not in the saved data, the suggested line and when support ends |
+| Runtime | The runtime today, or that it is not in the saved data, the suggested line and when support ends. For a planned raise it names the raise and points to section 1, which has these facts |
 | Limits of this plan | Audit's search for repairs is partial, with its reasons |
 | What the plan cannot see | It does not say that the project installs, builds or runs |
 | Tests | Audit did not look for tests |

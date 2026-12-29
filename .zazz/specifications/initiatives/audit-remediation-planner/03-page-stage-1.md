@@ -99,9 +99,9 @@ Before writing code, look the file list of section 3 up in the [index](../../../
 4. **Nothing is cut, neither a list nor a text.** Long lists fold. When the saved data itself was cut, the page prints how
    many are missing, or that something is.
 5. **The page never says that the Agent prepares, opens or built something of this plan.** Everything is "planned". What
-   the Agent does today stands in two places only: the text of checkpoint 2, and the
+   the Agent does today stands in three places only: the text of checkpoint 2, the
    [sentence beside each of the two marks](#what-the-agent-does-with-a-mark-today) that ask for a word, `forced_version` and
-   `runtime`. Each is true while it stands there.
+   `runtime`, and the line below the tree that points to those sentences. Each is true while it stands there.
 6. **No ecosystem's name decides anything** in the page or in the shared package. The name is printed as a label.
 7. **No byte changes in `report.html`, `digest.md`, `summary.md` or `run.json`,** and none on the console, except when a
    page could not be drawn.
@@ -114,7 +114,11 @@ Before writing code, look the file list of section 3 up in the [index](../../../
 
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary checks | `stage` after its merge |
 |---|---|---|---:|---|---|---|
-| 03 | `planner-03-page` | `stage` | 46 | 02 merged; the decisions that [block 03](implementation-plan.md#answer-before) | Criteria 1 to 27 | Checkpoint 2: the plan in both places |
+| 03 | `planner-03-page` | `planner-02-bundle-record` | 46 | 02 reviewed, and not merged; the decisions that [block 03](implementation-plan.md#answer-before), all confirmed | Criteria 1 to 27 | Checkpoint 2: the plan in both places |
+
+**The stack is the owner's permission of 2026-12-28:** the owner does not merge during the run, so 02 stands on 01's reviewed branch
+and 03 on 02's (run log, "Owner's answers"). 01 is merged since ([#890](https://github.com/zazzcode/zazzles/pull/890)). When 02 is
+merged, the base of 03 becomes `stage`.
 
 The number is a sketch: `tools/prsize` counted a throwaway repository with the paths below, 38 counted, 13 fixtures and
 one mirror. Added by hand since: `audit/cli/plan_output.go` and three fixtures in review pass 1, `audit/cli/manifest.go` in
@@ -123,11 +127,11 @@ review pass 2, six guides in review pass 3. **46 counted, 16 fixtures, 1 mirror.
 | Path | | Reason |
 |---|---|---|
 | `internal/planpage/page.go`, `view.go`, `words.go`, `groups.go`, `decide.go`, `picture.go`, `rows.go`, `warnings.go`, `stays.go`, `page.html`, `page.css` | New | The page: `Write(w io.Writer, r remediationplan.Record) error`. `groups.go` names the pull requests; `decide.go`, `picture.go`, `rows.go` and `warnings.go` are sections 1 to 4; `stays.go` is section 5 and the references |
-| `internal/planpage/page_test.go`, `states_test.go`, `values_test.go`, `words_test.go`, `made_test.go`, `numbers_test.go`, `lists_test.go`, `recount_test.go`, `testdata/records/` | New | Section 7; one record for each sample. `made_test.go` has the made-up plans. `numbers_test.go` (sections 1 to 3) and `lists_test.go` (4 to 7) compare the page with `recount_test.go`, which works each number out a second time |
+| `internal/planpage/page_test.go`, `states_test.go`, `values_test.go`, `words_test.go`, `made_test.go`, `numbers_test.go`, `lists_test.go`, `recount_test.go`, `retell_test.go`, `random_test.go`, `testdata/records/` | New | Section 7; one record for each sample. `made_test.go` has the made-up plans. `numbers_test.go` (sections 1 to 3) and `lists_test.go` (4 to 7) compare the page with `recount_test.go`, which works each number out a second time. `retell_test.go` does so for whole texts and the tree; `random_test.go` makes records at random |
 | `internal/remediationplan/beside.go`, `beside_test.go` | New | The types of [D-2](#d-2--what-the-record-gets-for-the-page) and their check |
 | `internal/remediationplan/recommend.go`, `recommend_test.go` | New | The rule of [D-6](#d-6--the-recommendation) |
 | `internal/remediationplan/record.go`, `check.go` | Modified | The optional fields; `algorithm` 2; `Record.Check`, which the page asks before it draws |
-| `internal/remediationplan/testdata/records/` | Modified | One number in each of five files, only if [OQ-3](#10-open-questions) allows it and does not avoid it |
+| `internal/remediationplan/testdata/records/` | Modified | One number in each of five files, only if the owner approves it ([OQ-3](#10-open-questions)). Not changed |
 | `internal/remediationplan/build_test.go` | **Modified, existing test** | Thirteen names in the list of closed sets of `TestDraftSchemaHasTheFieldsOfTheTypes`; no expectation |
 | `internal/remediationplan/testdata/`, 01's draft schema | Modified | The optional fields. 02's `TestPublishedPlanSchemaIsTheDraft` keeps it equal to the published schema ([OQ-3](#10-open-questions)) |
 | `audit/testdata/remediation-plan/expected/2/` | New | The record's bytes under algorithm 2, beside those of 1 ([02, D-4](02-record-in-the-bundle.md#what-guards-the-number)). No file of 02 changes |
@@ -385,7 +389,16 @@ notice" and `audit report` writes it new, and it is not a `plan_mismatch`
 
 The header, the box and sections 6 and 7 stand once. Sections 1 to 5 stand in each project's part, under the heading
 "Project `dir` (ecosystem)" and the line "Every number in this part counts affected copies, where it names nothing else." (or "affected packages").
-With more than one project, a table under the box lists them: project, plan in words, affected, cleared. It has no sum.
+With more than one project, a table under the box lists them: project, plan in words, affected, cleared. It has no sum. The line on
+the unit stands in every part that has a number, also in one without a plan.
+
+**When a saved count of 0 is no zero.** Of the nine reasons for no plan only `project_not_audited` says that nobody counted. The table then
+says "not known: Audit did not audit this project", and the part has no count. For the other eight the project was audited, so its
+count is real: `nothing_affected` is a real zero, and with the rest something is affected. A count without a value prints "not worked out" in the table, and
+in the part "Not known: how many are affected today was not worked out."
+
+**A technical identifier stands in a `code` element:** a path, a version, a package, a step's identifier, an advisory's ID, the revision, a
+command. The planner's own sentences are printed as they are. With several projects the name of each region that scrolls ends with its project.
 
 **The folder of a project** stands in a `code` element, and no sentence of the page ends on it. A place to look says "the project at
 the top of the repository (.)" for the folder `.`. A place to look that the record names is printed unchanged, in a `code` element and
@@ -410,7 +423,8 @@ the page.
 #### What the Agent does with a mark today
 
 The record's `marks` say what kind of change is in a unit or below it: `runtime`, `forced_version` or `migration`. **Two of
-them ask for the owner's word, `forced_version` and `runtime`,** and the page tags such a unit "Needs your word". The contract of
+them ask for the owner's word, `forced_version` and `runtime`,** and the page tags such a unit "Needs your word". This is the lead's
+recommendation for [decision 2](use-cases-and-objectives.md#decisions-for-the-owner); not decided by the owner. The contract of
 that phrase is `owner-decisions.md`, which is not built. Until it is, the Agent does not ask. So wherever a unit has one of the
 two marks, the page prints beside it what is true today, one sentence for each:
 
@@ -423,7 +437,7 @@ two marks, the page prints beside it what is true today, one sentence for each:
   major upgrade: at least one step leaves its version line. You approve it by merging its pull requests." It has no sentence on
   what the Agent does today, because the Agent's cards and the page agree on it.
 - **A mark can come from below.** A unit that stands on a marked raise has the raise's mark, as the record says. The page tags it
-  "Needs your word" and adds: "The mark comes from the runtime raise that it stands on."
+  "Needs your word" and adds: "The mark comes from the change of the runtime that it stands on."
 - **Where:** in section 1 under each entry of "Needs your word", and in section 3 in the row of each unit with one of the two
   marks, under the tag. In section 1 the sentence of a major upgrade stands under the label "Major upgrade" only, and in section 3
   in the row of each unit with that mark. When a unit asks for a word, one line for the whole picture stands below the tree: "The remediation Agent does not know the mark "needs your word"
@@ -458,9 +472,9 @@ Then the sentence on what to decide, and the columns:
 |---|---|---|
 | `fork` | "One decision: which option stack is merged." | Option A, Option B |
 | `migration_on_top` | "No option to choose: you decide how far up to merge." | "First place to stop · Option A", with "(derived)" only when `option_a` is `derived`; "Second place to stop · Option B" |
-| `migration_alone` | "One decision: whether the major upgrade is merged." | One, Option B. With an evaluated Option A that has a forced version, two, as `migration_on_top` |
+| `migration_alone` | "One decision: whether the major upgrade is merged." | One, Option B. With an evaluated Option A, two, as `migration_on_top` |
 | `one_stack` | "Nothing to decide: there is one stack." With marked units: "No option to choose: there is one stack." | One, "One stack" |
-| `none` | "There is no plan to decide on." | None; the reason and what Audit has instead |
+| `none` | None: the first line says it | None; the reason and what Audit has instead |
 
 - A column has a large number and the lines Steps, Leaves open, Costs, Risks. The number is the count of an end:
   "10 of 10 affected copies cleared when every planned pull request is merged, with the 2 forced versions". An end always
@@ -480,9 +494,15 @@ Then the sentence on what to decide, and the columns:
   package without one is not in it, and it can be the most severe of all. Where to look: `findings.json`". The record has neither the
   names nor the number of the others.
 - Then the [recommendation](#d-6--the-recommendation).
+- **What belongs to one place says so in words,** in the box, in the row and under "Needs your word". A forced version of an option has
+  the title "1 forced version, only for Option B" (or A). Where one stack has two places to stop, a raise or a forced version of
+  Option A adds "Only if you stop here. Leave it out if you go on to the major upgrade.", and one of Option B that does not stand on
+  the major upgrade adds "Belongs to the second place to stop (Option B). Leave it out if you stop at the first." No two groups of a part have the same name and title.
+- **Risks:** a step of which the line is not known is counted apart from a forced version: "Whether 2 steps leave their version line is not
+  known." It says "2 more steps" only after a line that names others of its kind.
 - **"Needs your word"** lists each matter with the mark `runtime` or `forced_version`, each with its
   [sentence on today](#what-the-agent-does-with-a-mark-today): a runtime with its line, status, end and the steps that wait for
-  it, or "No step is known to need it, so it stands beside the stack"; the forced versions of each part, counted.
+  it, or "No step is known to need it, so it stands beside the stack". A raise that steps wait for has its pull request in brackets: "Raise node from 20 to 24 (PR 3)"; the forced versions of each part, counted.
   Its last line is "How to answer in a file, and what happens without an answer: not on this page yet."
 - **"Major upgrade"** stands beside it under its own label, when a unit has the mark `migration`: the steps that leave their
   version line, counted, and the [sentence of a major upgrade](#what-the-agent-does-with-a-mark-today).
@@ -495,7 +515,7 @@ size, state.
 - One row for each unit, in the record's order. **The forced versions of one part that stand on the same pull request share one row,** with a fold that lists
   each. The row says how many pull requests it stands for. This is always so, not above a number.
 - Names: "PR 1", "PR 2" on the common trunk; "A, 1 of 2" and "B, 1 of 2" in an option; "Beside" for a runtime on which
-  nothing stands. Each names what it stands on.
+  nothing stands, and "Beside PR 2" for the forced versions that stand on PR 2. Each names what it stands on.
 - The steps stand in a fold: the step's name with its identifier from the saved files in brackets, value, version before and after, file, credit, "leaves its line", what it also moves, the
   command as Audit prints it. `after` that is open prints the release and "the package manager writes the text".
 - Open reasons are grouped below the steps: "For 45 of 52 steps: …", with the names in a fold.
@@ -514,14 +534,14 @@ size, state.
 | Label | At stage 1 |
 |---|---|
 | Across a line | Steps with `line: leaves`, "so code changes are likely (a hint from the version numbers)", and moves across a line by another step, named apart |
-| Runtime | Each runtime: line, status in words, end, suggested line, and the files that name it ("2 files name python: …"). "The publisher of the build is not read" when open. When two projects raise the same runtime: "Two parts of this plan raise it. Whether that is one change is not in the saved data" |
+| Runtime | Each runtime: line, status in words, end, suggested line, and the files that name it ("2 files name python: …"). A planned change is named and points to its facts: "Raise php from 8.1.x to 8.6.x: see section 1." When the plans of more than one project raise the same runtime: "2 parts of this page raise it. Whether that is one change is not in the saved data", with their number; a change of the build is no raise. In a part without a plan: "Raise php from 8.1.x to 8.6.x: in no plan, so no pull request is planned for it.", with its facts |
 | Limits of this plan | `limits` is `partial`: the reasons in a fold |
 | What the plan cannot see | Always |
 | Tests | Always: "Audit did not look for tests" |
 | New advisories | Always: "Not known at this stage" (row 12) |
 | A does not lead to B | Only for a fork: "Not checked" (row 13) |
 | Forced versions | How many, and how much of the cleared count is credited to them |
-| Known to be exploited | Each entry, and whether it is cleared at each end. None: "None of this project's advisories is on the list". List not read: that |
+| Known to be exploited | Each entry, and whether it is cleared at each end. None: "None of this project's advisories is on the list". `not_read`, with or without entries: "The list of known-exploited advisories did not answer for every advisory of this project, so one that is not named here can still be on it." An entry that is open and that section 5 does not have by its name and version: "Section 5 has no package of this name and version. It can stand there under the name of the installed copy." |
 | Under the minimum age | Three results (row 10): releases passed over are named; none was; or "Audit applies no minimum age here. Nobody checked the age of a target" |
 | Size | Always: "not known at this stage" |
 | Other versions than asked for | For the forced versions that are `yes`: "Each gives at least one library another version than it asks for". For those that are `not_known`: "For N forced versions this is not known, because a library's range could not be read". Then the facts of `fit`. No sum across projects (row 11) |
@@ -529,12 +549,16 @@ size, state.
 **5 What stays open after everything, and why.** A table: package, count, worst severity, advisories with links in a fold,
 reason, what would go on. Then what is open at one end only. For a first place to stop that was not evaluated: "Not
 worked out for this part alone." Nothing open: "Nothing, when every planned pull request is merged and holds. Run Audit
-again after the work to confirm."
+again after the work to confirm." When the plan was worked out on the runtime of today and a package that stays open has a step that waits
+for a change of that runtime: "What stays open was worked out on python 3.9.x, the runtime of today. For these the plan also has a step
+that waits for the change of python: …"
 
 **6 Where it came from.** Stage; Audit's version and the plan's evaluator; the record's file name; advisory sources with
 their states; limits of the run; "What was checked" and "What was not checked" (row 14).
 
-**7 References** ([D-9](#d-9--references)).
+**7 References** ([D-9](#d-9--references)). "No step writes a release." stands only where the steps of a plan write none. Steps that write one
+which `targets` does not have are counted: "Steps that write a release which the list of this record does not have: 2 of 5." A
+project with nothing to print has no card.
 
 ### D-4 — What an open value prints
 
@@ -563,12 +587,12 @@ Some values can be open without an entry of their own, or say more than their re
 
 | Value | Sentence | Where to look |
 |---|---|---|
-| An exploited entry with the state `not_known` | Whether it is cleared is not known: the saved lists do not say whether this version stays open. | `dependencies.jsonl`, the rows of the package |
+| Exploited entries with the state `not_known`, once below them | Where the state is not known, the saved data does not say whether that version stays open. | The `look` of the entries about `beside.stays_open`; without one `dependencies.jsonl`, the rows of the packages |
 | `judged_on.is_today` is `not_known` | Worked out on *name line*. Whether that is the runtime that the project uses today is not known: which line it uses today is not in the saved data. What the plan clears was worked out on that line only. | `remediation.json`, the runtime of the project |
 | `support[].today` is `null` and no raise is planned | Which line of *name* the project uses today is not in the saved data. 2 files name *name*: … | The files that it names |
 | `judged_on.line` is `null` | Worked out on *name*, on a line that is not known: Audit saved no version for it. | The same |
 | `release_age.state` is `not_known` | Whether Audit applied a minimum age is not known: nothing is saved about it. | `remediation.json`, the release age of the project |
-| An entry about `beside.stays_open` with `list_cut` | The saved list of packages is cut. The counts are complete, but a package that stays open can be missing by name, with its advisories. | The entry's `look` |
+| An entry about `beside.stays_open` with `list_cut` | The counts are complete, but the list is not: a package that stays open can be missing by name, or without its advisories. | The `look` of each such entry, in one line |
 
 | `no_plan.reason` | Sentence |
 |---|---|
@@ -579,7 +603,7 @@ Some values can be open without an entry of their own, or say more than their re
 | `nothing_affected` | No affected dependency was found, so there is nothing to plan. |
 | `pins_without_order` | Audit found fixed releases for single pinned packages and no order for them. What must move together is not known. |
 | `no_step_found` | Audit looked for repairs and found none. |
-| `plan_not_placed` | Audit found steps for this project and could not put them into an order that holds. No other project of this page is affected. |
+| `plan_not_placed` | Audit found steps for this project and could not put them into an order that holds. This concerns this project only. |
 | `evidence_incomplete` | The saved data was not enough for a plan. |
 
 After `plan_not_placed` the page names the failed check: `input` "A step is not complete.", `runtime` "Steps need two
@@ -606,7 +630,7 @@ page: the page is then not written (D-1), and criterion 6 finds it before that.
 | S11 | An empty project | A made-up record with `nothing_affected` and one with `project_not_audited` | Heading, "No plan." and the reason with where to look; no section | `TestStateNoPlan` |
 | S12 | A very large plan | `capital` (74 steps); a made-up record with 400 steps, 200 of them forced | Every step is in the page once; steps are inside folds; the tree has one box for each trunk unit and one for each group | `TestLargePlanFoldsAndLosesNothing` |
 | S13 | One stack with a forced version that leaves its line | A made-up record; `vuln-yarn-berry` is one major version away from it | As S2: one column, one stack. The forced version is marked, on the common trunk, and a warning says that it crosses a line. The picture stands | `TestStateForcedLeavesItsLine` |
-| S14 | An evaluated Option A with a forced version of its own, below a migration | A made-up record; real ones come with 07 | Two columns, the first with its count and without "derived". The forced version stands beside the first place to stop, with "Only if you stop here. Leave it out if you go on to the major upgrade." The first column counts it, the second does not | `TestStateForcedOnlyInA` |
+| S14 | An evaluated Option A with a forced version of its own, below a migration | A made-up record; real ones come with 07 | Two columns, the first with its count and without "derived". The forced version stands before the first place to stop, with "Only if you stop here. Leave it out if you go on to the major upgrade." The first column counts it, the second does not | `TestStateForcedOnlyInA` |
 | S15 | One project that could not be placed, beside one with a plan | A made-up record with `plan_not_placed`, once for each check | The reason, the check and where to look. The other project's part is complete. The table of projects says "no plan: see below" for the first | `TestStateNotPlaced` |
 
 By [01's table of shapes and places](01-plan-record-and-order.md#the-shape-and-the-places-agree) there is no other
@@ -618,23 +642,23 @@ is no size limit and no "first 20 rows": a hidden step is a pull request that th
 
 ### D-6 — The recommendation
 
-**Decision** (question 9, to confirm). `remediationplan.Recommend(project)` gives the answer of the first rule that
+**Decision** (question 9, confirmed by the owner on 2026-12-28). `remediationplan.Recommend(project)` gives the answer of the first rule that
 fits. It is a function and not a field, so that 10 can use it and no saved value can differ from it.
 
 | # | When | The box says |
 |---:|---|---|
-| 1 | No ordered plan | "No recommendation: there is no plan." |
+| 1 | No ordered plan | Nothing. The part says "No plan." once, with its reason |
 | 2 | `one_stack` | "Merge the stack from the bottom, as far as its trials hold." |
 | 3 | `migration_on_top`, and Option B's ordinary steps are credited with at least one | "Go up as far as the trials hold: first the upgrades inside their line, then the major upgrade." |
 | 4 | The same with a credit of 0 | "Stop at the first place, if its trial holds. Audit credits the major upgrade with nothing." |
 | 5 | `migration_alone`, and the credit of Option B's ordinary steps is worked out (else rule 7) | "Merge the major upgrade, if its trial holds." With a credit of 0: "Do not merge the major upgrade. Audit credits it with nothing.", or the sentence of 4 when there is a first place to stop |
 | 6 | `fork`, with both ends evaluated and their severities known | The option that leaves fewer critical open; then fewer high; then fewer in all; else Option A, because it leaves no line. "Option B, if its trial holds. Option A if it does not.", or "Option A, if its trial holds." |
-| 7 | Anything else | "No recommendation at this stage. The rule compares what the parts clear, and Audit has not worked that out." For a fork with both ends evaluated and no severities: "No recommendation at this stage. The rule for two plans compares the severities of what stays open at the end of each, and this record does not hold them." |
+| 7 | Anything else | "No recommendation at this stage. The rule compares what the parts clear, and Audit has not worked that out." For a fork with an end that was not evaluated: "No recommendation at this stage. The rule for two plans compares two ends that were each judged with all their steps in place, and here at least one was not." For a fork with both ends evaluated and no severities: "No recommendation at this stage. The rule for two plans compares the severities of what stays open at the end of each, and this record does not hold them." |
 
 Under it stand the numbers that decided, and: "A fixed rule makes this sentence from the plan's numbers. It compares what
 clears advisories. It does not count being on a newer version as a benefit, it counts no forced version, and it does not know
-how much work a major upgrade is." Every sentence of 2 to 6 ends with "if its trial holds" or holds the same condition in its
-own words.
+how much work a major upgrade is." Every sentence of 2 to 6 that says to merge something ends with "if its trial holds" or
+holds the same condition in its own words.
 
 **For a fork the sentence is another,** with rule 6 and with rule 7, because an end includes its forced versions: "A fixed rule makes this sentence from the
 plan's numbers. It compares what stays open at the end of each plan, forced versions included. It does not count being on a
@@ -650,6 +674,11 @@ it, in Audit's order. It does not say how much is open at the first place, and t
 is in a second column, dashed, beside the unit it stands on. A fork is one list item with two lists side by side, green
 and violet, each with "Merge only one stack". Below 820 px everything is one column in reading order.
 
+- **The tree follows the order of the record:** the common units, then those of Option A, then those of Option B. A place to stop stands after
+  the last unit that is merged up to it, whatever stands on what. So a plan with two places to stop always shows both, and each
+  column counts what the picture has up to its place. In a fork each option has its own units and its end.
+- **A box says what it stands on when that is not the box above it:** "Stands on PR 2." What stands beside a unit of an earlier part has
+  no box to its left, and its name says it: "Beside PR 2".
 - **The tree stands for every ordered plan,** also for a simple sequence with one stack.
 - *Why not the SVG of the accepted page:* its positions were set by hand. Text in an SVG does not wrap, and a generated
   package name has any length. A list also is its own text equivalent: order, parent and mark are read as text.
@@ -671,7 +700,7 @@ browsers print its colors, and leave out CSS backgrounds unless told otherwise.
 the elements of the accepted page (box, options, tags, tree, bars, warnings). Nothing is taken from
 `audit/internal/report/report.css`, and neither shared file changes.
 
-**Colors** (question 10, to confirm): those of the accepted page. Severity is one blue from dark to light, and gray for
+**Colors** (question 10, confirmed by the owner on 2026-12-28): those of the accepted page. Severity is one blue from dark to light, and gray for
 unknown. Warnings are amber. Option A is green, Option B violet. Two values differ from the accepted page:
 
 | | Accepted | Generated | Why |
@@ -800,6 +829,8 @@ The full list, with the recommendations, is [in the plan](implementation-plan.md
 | 01's OQ-3, a forced version across a line on the common trunk | Its box moves; no code changes |
 | P, a page that cannot be drawn | It stops the command, as `report.html` does, or it keeps the exit code |
 | S, `owner-decisions.md` built before checkpoint 3 | The sentences on the marks go with it, earlier |
+| Decision 2 of [use cases](use-cases-and-objectives.md#decisions-for-the-owner), open: a forced version or a raise asks for no word | Its row in the table of marks, its tag and its entry under "Needs your word" leave; without both also the line below the tree |
+| Decision 4 of the same list, open: being on a newer version counts as a benefit | The rules of D-6 and the sentence below the box |
 | 5, units | The lines that name the unit; nothing else could replace them |
 | 6, what "the same page" means | The table above is the list to approve, with the first generated page |
 | 9, no recommendation at stage 1 | `recommend.go` is left out, and the box says that the Agent recommends at stage 2 |
@@ -830,11 +861,13 @@ The full list, with the recommendations, is [in the plan](implementation-plan.md
 
 **Halt, and tell the owner, when:**
 
-1. A decision that [blocks 03](implementation-plan.md#answer-before) has no answer, or 02 is not merged or has no strict
-   reader.
+1. A decision that [blocks 03](implementation-plan.md#answer-before) has no answer, or 02 is not reviewed or has no strict
+   reader. The owner allowed the stack on 02's branch (section 3).
 2. The page needs a value that the record does not have, or a condition on an ecosystem's name.
 3. The sums of D-2 do not hold for a saved sample. Do not add a case for the sample.
-4. An existing test or saved output changes, apart from what the answer to OQ-3 allows, or a file outside section 3 is needed.
+4. An existing test or saved output changes, apart from what the owner approved: the optional fields in
+   01's draft schema ([OQ-3](#10-open-questions)) and missing names in lists ("Yes, names in lists", 2026-12-28: `build_test.go` and
+   `safety_test.go`). Or a file outside section 3 is needed.
 5. The same test fails three times without a clear next step, or a standard matches that section 1 does not name.
 
 ## 6. Acceptance criteria
@@ -864,7 +897,7 @@ Tests are in `internal/planpage` unless a package is named.
 | 19 | — | The sums of D-2 hold. With a count raised by one, that project keeps its plan, has no `beside` and says `beside_not_balanced`; the other project keeps its own. **An exploited package that no step names, and one in a project without an order, keep their `beside`,** and the page shows the warning for both | `TestBesideAddsUp`, `TestExploitedNeedsNoStep` (`internal/remediationplan`); `TestStateNoPlan` |
 | 20 | — | The seven rows of D-6; a tie; a count that is open | `TestRecommend` (`internal/remediationplan`) |
 | 21 | — | Every text color of `page.css` has 4.5 to 1 on its background | `TestPageColorsAreReadable` |
-| 22 | — | `go test ./... -count=1` passes. `git diff --name-status` shows no existing `_test.go` and no existing file under `testdata/` but those that the answer to OQ-3 allows. Swapping the ecosystem label changes the label on the page and nothing else | Commands; `TestLabelDecidesNothing` |
+| 22 | — | `go test ./... -count=1` passes. `git diff --name-status` shows no existing `_test.go` and no existing file under `testdata/` but those that the owner approved: 01's draft schema (OQ-3), and one list each in `build_test.go` and `safety_test.go` ("Yes, names in lists"). Swapping the ecosystem label changes the label on the page and nothing else | Commands; `TestLabelDecidesNothing` |
 | 23 | — | **A rendered look** at one page for npm, pnpm, Yarn, PHP and Python, and at F1: 1280 px and 375 px wide, 200 % zoom, keyboard only, print preview, scripts off, network off. One release address of each registry opened | A table in the pull request, with pictures; who looked |
 | 24 | — | The [guide](#the-user-guide) followed step by step on a real page by somebody who did not write it | Each difference in the run log, repaired |
 | 25 | — | Every field, type, required key and closed set of D-2 is in the published schema and in the Go types, and nothing else is. The example of D-2 is valid. Each word of Audit that `way.action` is made from has its place | `TestBesideFitsTheSchema` (`internal/remediationplan`), `TestWayOfAnOpenEntry` (`plansteps`) |
@@ -883,8 +916,10 @@ and nobody reads such a difference. The rendered look covers what a test cannot.
 
 **Every number twice.** `recount_test.go` works each number and each list of a page out straight from the record, with no function of
 the view, and `numbers_test.go` and `lists_test.go` compare it with the whole text of its place: the columns, rows, steps and bars, the
-warnings with a list, what stays open, sections 6 and 7. They do so for every sample, hand record and made-up record. Two made-up
-records have a value in every field and another number in every part. A new number on the page gets its second computation there.
+warnings with a list, what stays open, sections 6 and 7. They do so for every sample, hand record and made-up record, **and for 400
+records that `random_test.go` makes at random, with values beside them.** Two made-up
+records have a value in every field and another number in every part. `retell_test.go` tells the texts of sections 1, 2 and 5 again as a whole,
+and the tree with its places to stop and colors. A new sentence that depends on a value, or a new number on the page gets its second computation there.
 
 **Mutation checks.** Each is switched off once, alone, and the named test must fail:
 
@@ -939,7 +974,7 @@ func Write(w io.Writer, r remediationplan.Record) error
 type Beside struct{ … } // the tables of D-2, with these JSON names, types and closed sets
 func (p Project) WithBeside(b Beside) Project // no Beside and an open entry when the sums do not hold
 func (r Record) Check() error                 // asked by planpage.Write
-func Recommend(p Project) Recommendation      // Rule, Place, Credit, OptionA, OptionB
+func Recommend(p Project) Recommendation      // Rule, Place, Credit, OptionA, OptionB, NotJudged, NoSeverities
 
 // audit/internal/plansteps
 func RunOf(f model.Findings, candidates []facts.ProjectCandidates, assessedAt string) remediationplan.Run
@@ -971,30 +1006,29 @@ func renderAt(…, said *digestSummary) error // calls it last, and adds the not
 The [list in the plan](implementation-plan.md#decisions-for-the-owner) has every decision for the owner once, and its column
 "Blocks" says [what must be answered before 03](implementation-plan.md#answer-before). OQ-1 is its rows
 Q5, Q6, Q9 and Q10, OQ-3 its row M, OQ-4 its row N, OQ-5 its row O. Its rows P (a failure costs only what it concerns) and
-S (the page says what the Agent does with a mark) are the lead's answers to review pass 1, built in here and to be
-confirmed.
+S (the page says what the Agent does with a mark) are the lead's answers to review pass 1, built in here. **The owner confirmed all of
+these rows on 2026-12-28, as recommended** (run log, "Owner's answers").
 
-**OQ-1, for the owner: questions 5, 6, 9 and 10 of the proposal.** The recommendations of the plan are built in here:
+**OQ-1, confirmed by the owner on 2026-12-28: questions 5, 6, 9 and 10 of the proposal.** The recommendations of the plan are built in here:
 units always named; "the same page" means sections, order, labels and colors with the list above; a fixed rule recommends;
-the accepted page's colors, with two values changed. *Recommendation:* confirm them. 6 is confirmed with the first page.
+the accepted page's colors, with two values changed. The owner sees the first generated page beside the list.
 
 **OQ-2, inherited from 01: its OQ-1 to OQ-3.** They do not stop this slice once 01 is built. The
 [table](#if-the-owner-decides-otherwise) says what changes.
 
-**OQ-3, for the owner: may 03 change files that 01 adds under `testdata/`?** The pull request then begins with the alert
-for changed tests. There are two cases:
+**OQ-3, answered by the owner on 2026-12-28: may 03 change files that 01 adds under `testdata/`?** The pull request begins with the
+alert for changed tests. There are two cases:
 
-1. *`algorithm` in the five hand records.* *Recommendation:* avoid it. 01 is not built: its test can compare every field
-   but `algorithm` with the file, and that one with the constant. Then no approval is needed for them, here or in 07.
-2. *The draft schema,* which must stay equal to the published one. *Recommendation* (of the editor of 2026-12-28): approve
-   it, because fields are only added. The other way is to keep the draft outside `testdata/`, which changes 01 and 02.
+1. *`algorithm` in the five hand records.* The recommendation was to avoid it in 01. 01 is built and merged, and its
+   tests hold the number, so this case has no approval yet: the files are not changed, and the request is in the pull request.
+2. *The draft schema,* which must stay equal to the published one. **Approved** (row M (2)): fields are only added.
 
-**OQ-4, for the owner: may the first place to stop be recommended without its true count?** Rule 3 rests on Audit's
-credit. *Recommendation:* yes, as the sentence promises no number. The other way is rule 7 for every project with two
+**OQ-4, confirmed by the owner on 2026-12-28 (yes): may the first place to stop be recommended without its true count?** Rule 3 rests on Audit's
+credit, and the sentence promises no number. The other way is rule 7 for every project with two
 places to stop, until 07.
 
-**OQ-5, for the owner: may 03 add the section of [D-8](#d-8--styling-and-accessibility) to the HTML standard?** A page
-without a view selector and without the two disclosures breaks the standard as it is. *Recommendation:* yes, in this pull
+**OQ-5, confirmed by the owner on 2026-12-28 (yes): may 03 add the section of [D-8](#d-8--styling-and-accessibility) to the HTML standard?** A page
+without a view selector and without the two disclosures breaks the standard as it was. The section is in this pull
 request, so that the rule and the page that needs it are judged together.
 
 ## 11. Run log
@@ -1007,14 +1041,15 @@ each agent with its model. A session starts by reading this page and that sectio
 
 ```text
 You are the lead (model: Opus) for slice 03 of the Audit remediation planner in the Zazzles repository.
-Worktree: audit-remediation-planner. Branch: planner-03-page, from stage after 02 merged. Verify both, and git status.
+Worktree: audit-remediation-planner. Branch: planner-03-page, from the reviewed head of
+planner-02-bundle-record, which is not merged (the owner allowed the stack). Verify both, and git status.
 
 Contract: .zazz/specifications/initiatives/audit-remediation-planner/03-page-stage-1.md. Read it end to end, then
 section "03" of .zazz/ephemeral/audit-remediation-planner-run-log.md, then what section 1 names. Open the accepted page
 and the mockup in a browser.
 
 1. Stop if a row of the plan's list whose column "Blocks" names 03 has no answer. Log the answers.
-2. Check what this page takes from 02 against the merged code. Report a difference before you write code.
+2. Check what this page takes from 02 against the code of its branch. Report a difference before you write code.
 3. Look the file list of section 3 up in .zazz/standards/index.yaml.
 4. Work through section 8 in order, test first. Tracking is the run log only.
 5. You may give the template and CSS, and later the guide, to one agent (model: Sonnet). Put the model in brackets at
@@ -1026,7 +1061,7 @@ and the mockup in a browser.
    "Verify slice 03 against its specification, section 6. Run the test or command of each criterion yourself. Open the
    pages of criterion 23. Compare each number of one npm and one PHP page with the record. Compare the diff with
    section 3. Change nothing. Return PASS or FAIL for each criterion with evidence."
-10. Open a draft pull request to stage with the evidence for each criterion and the count. Do not merge.
+10. Open a draft pull request to planner-02-bundle-record with the evidence for each criterion and the count. Do not merge.
 ```
 
 ## 13. Implementation and review change log
@@ -1099,7 +1134,7 @@ sentence above differs from a row below, the row holds.** The sections above wer
 | C-6 | **A fork names its question in plain words.** For each entry of `written_by_both`: the value, its file, what Option A writes and what Option B writes, and for an entry with `forces` that it is a forced version and not a declaration. Then what each plan has that the other lacks: the number of its own steps and their names in a fold. A fork without such an entry has the second part only | D-3, section 1; state S5 | The owner's example: the only big question was the line of the framework and of the runtime, and the rest were simple version changes |
 | C-7 | **The words on the page are "major upgrade"** wherever this page's sentences say "migration". The record's values `migration_on_top`, `migration_alone` and `migration` stay. The guide says once that the Agent's cards call a major upgrade a migration | D-3 to D-6, the guide | The owner's word for it, and that of the merged use cases page |
 | C-8 | **The picture stands for a simple sequence too.** D-7 already draws the tree for every ordered plan; the tests of S2, S3 and S13 now assert it, and the rendered look judges it | D-5, D-7, criterion 8 | The owner: "and still want the flow diagram for a simple sequence" |
-| C-9 | **The recommendation says what it is about.** D-6 keeps its seven rows. The sentence under the box becomes: "A fixed rule makes this sentence from the plan's numbers. It compares what clears advisories. It does not count being on a newer version as a benefit, it counts no forced version, and it does not know how much work a major upgrade is." For rule 6 it is the sentence of B-1 below | D-6 | Row 6 and [decision 4](use-cases-and-objectives.md#decisions-for-the-owner), which is the owner's: being more current is a benefit that this rule does not see, and the page must not hide that |
+| C-9 | **The recommendation says what it is about.** D-6 keeps its seven rows. The sentence under the box becomes: "A fixed rule makes this sentence from the plan's numbers. It compares what clears advisories. It does not count being on a newer version as a benefit, it counts no forced version, and it does not know how much work a major upgrade is." For rules 6 and 7 of a fork it is the sentence of B-1 below | D-6 | Row 6. Keeping the seven rules is the lead's recommendation for [decision 4](use-cases-and-objectives.md#decisions-for-the-owner); not decided by the owner. Being more current is a benefit that this rule does not see, and the page must not hide that |
 | C-10 | **The place of the links to the pull requests is named.** At stage 1 no pull request exists, and the page says so. The column "State" of section 3 is where slice 09 puts each pull request's link and state, and the box is where slice 10 puts the link to the plan's own pull request | D-10 | Objective 7 and row 10: the owner steps through the pull requests from the page. No link is drawn in this slice |
 
 Not changed: the invariants, the fields of D-2, the states of D-5 except S5's question, the order of the sections, the
@@ -1110,7 +1145,7 @@ corrections of the builder, model: Opus, where a sentence could not be built as 
 
 | # | Section | Change | Reason |
 |---:|---|---|---|
-| B-1 | D-6, C-9 | Rule 6 has its own sentence, which says that forced versions are included | A fork compares what is open at each end, and an end includes its forced versions |
+| B-1 | D-6, C-9 | A fork (rules 6 and 7) has its own sentence, which says that forced versions are included | A fork compares what is open at each end, and an end includes its forced versions |
 | B-2 | D-4 | Sentences for an exploited entry, `judged_on` and `release_age` that are not known, and for a cut list of what stays open | They had none |
 | B-3 | D-9 | An address is a link only when it is `https`, with a host and without a user name. Any other prints the ID or the name. No Python or PHP release has an address in today's records | Criterion 4; D-9 asks for a saved copy that says `public` |
 | B-4 | D-5 | `Write` refuses a record that `Record.Check` refuses, and writes nothing then. `Check` takes a record apart, builds it again with `Build` and compares, and asks `WithBeside` about the values beside the plan. It does not ask for the number of the algorithm, which `Decode` does | One rule for what holds, in the package that owns it |
@@ -1133,7 +1168,7 @@ corrections of the builder, model: Opus, where a sentence could not be built as 
 |---:|---|---|---|
 | K-1 | D-1 | The line about the page is the last on standard error, after the lines about the plan. Without a record only the record's line is said | The lead's choice. One cause has one line |
 | K-2 | D-1 | A page that the disk refuses while it is staged ends the command, and nothing is published. One that cannot be read back or drawn is a notice | The rule of 02 for every staged file |
-| K-3 | 3, 8 | `renderAt` calls `writePlanPage` for every command and gets the summary that the command prints. The notice joins the lines about the plan and sets the same mark for exit 3 | One call and one way to the console, so that no command can drop a notice. `main.go` and `digest_output.go` do not change |
+| K-3 | 3, 8 | `renderAt` calls `writePlanPage` for every command and gets the summary that the command prints. The notice joins the lines about the plan and sets the same mark for exit 3 | One call and one way to the console, so that no command can drop a notice. `main.go` does not change, and `digest_output.go` only in one comment |
 | K-4 | D-2, 3 | The severity of an advisory is `digest.NormalBand`, and `beside.go` has no mapping of its own. `TestSeveritiesAreThoseOfTheRows` holds the counts to those of the real digest | The two mappings differed for a word in capitals, such as "High": the counts then fell below 0 and the project lost its `beside` |
 | K-5 | 3 | The table names `severity_test.go` and the existing `build_test.go` | They are in the diff |
 
@@ -1171,3 +1206,36 @@ verifier, earlier fixer nor reviewer). No field, type, required key or closed se
 | 1a-6 | D-6, rule 5 | "and the credit … is worked out (else rule 7)" | The code and `TestRecommend` had it, the table did not |
 | 1a-7 | None | None | The existing test needs its entries, and the second comparison costs nothing |
 | 1a-8 | None | The rule "no severity grows from today to an end" is not added | It is not sound. A package without a sure finding counts as `unknown` at an end, also when none is `unknown` today, and the project would lose its `beside`. `Build` also takes ends from a planner whose step brings in a new affected version |
+
+**2026-12-29, review pass 1, parts b and c** (two reviewers, model: Opus; repaired by a fixer, model: Opus, that is neither
+builder, verifier, earlier fixer nor reviewer). The sections above say it already. No field and no byte of the record changed.
+
+| Finding | Section | Old words | New words, or what changed |
+|---|---|---|---|
+| 1b-1 | D-3, D-7 | Two entries "Beside PR 2 · 1 forced version" before the first place to stop, one of them Option B's | "1 forced version, only for Option B", drawn after the first place to stop, with "Belongs to the second place to stop (Option B). Leave it out if you stop at the first." One function says it in the box, the row and the matter. A raise under "Needs your word" has its pull request in brackets |
+| 1b-2 | D-7 | Two branches "Also on PR 2", and no first place to stop | One rule: the record's order, and each place to stop after its last unit. "Stands on PR 2." where the box above is another one. "Also on …" is gone |
+| 1b-3 | D-3 | "0 affected packages" for a project that was not audited | "not known: Audit did not audit this project" |
+| 1b-4 | 7 | The second computation ran on chosen records | It runs on 400 records made at random too, and tells whole texts again. All 22 surviving mutants fail a test; none is equivalent |
+| 1b-5 | D-6 | For a fork with credited ends: "The rule compares what the parts clear, and Audit has not worked that out." | "The rule for two plans compares two ends that were each judged with all their steps in place, and here at least one was not." `Recommendation` has the field `NotJudged`; it is not saved |
+| 1b-6 | D-3, section 4 | "Two parts of this plan raise it." | "3 parts of this page raise it.", counting planned raises only. Without a plan: "Raise kiln from 7 to 9: in no plan, so no pull request is planned for it." |
+| 1b-7 | D-4 | "No other project of this page is affected." | "This concerns this project only." |
+| 1b-8 | D-3, section 7 | "No step writes a release." for an empty list | The same only where no step writes one. Else "Steps that write a release which the list of this record does not have: 2 of 5." |
+| 1b-9, 1c-2 | D-3 | "Every number in this part counts affected packages." | "…, where it names nothing else." in every part with a number |
+| 1b-10 | D-3, section 1 | "Whether 2 steps more leave their version line is not known." | "Whether 2 more steps leave …", or "Whether 2 steps leave …" when none was named before. Forced versions apart |
+| 1b-11, 1c-8 | D-3 | Identifiers in prose type | In `code`, by one template |
+| 1b-12 | D-9 | `https://:443/x` was a link | Text: the host name is asked |
+| 1b-13 | None | The comment on `beside` | It says what the code does |
+| 1b-14 | D-3, D-6 | "There is no plan to decide on.", "No recommendation: there is no plan.", the facts of a raise in section 4, "No step writes a release." without a plan | Gone. Section 4: "Raise php from 8.1.x to 8.6.x: see section 1." D-3 and D-6 had asked for the repetition |
+| 1b-15 | None | None | Left: the Agent's cards speak of a runtime upgrade and say nothing of a change that keeps the line |
+| 1b-15, found beside it | D-3, marks | "The mark comes from the runtime raise that it stands on." | "The mark comes from the change of the runtime that it stands on." A change of the build is no raise |
+| 1b-16 | D-3 | "Each pull request" as the name of two regions | "Each pull request, project web (npm)" with several projects |
+| After 1a-1 | D-3, section 4 | "The list of known-exploited advisories was not read, so whether an advisory of this project is on it is not known.", and "… whether another one is on it …" beside entries | "The list of known-exploited advisories did not answer for every advisory of this project, so one that is not named here can still be on it." |
+| After 1a-2 | D-4 | "Whether it is cleared is not known: the saved lists do not say whether this version stays open." | "Where the state is not known, the saved data does not say whether that version stays open.", once, with the place to look from the record |
+| After 1a-2 | D-4 | "The saved list of packages is cut. The counts are complete, but a package that stays open can be missing by name, with its advisories." | "The counts are complete, but the list is not: a package that stays open can be missing by name, or without its advisories." |
+| After 1a-2 | D-3, section 4 | None | "Section 5 has no package of this name and version. It can stand there under the name of the installed copy." |
+| `python-eol-plan` | D-3, section 5 | None | "What stays open was worked out on python 3.9.x, the runtime of today. For these the plan also has a step that waits for the change of python: zz-tool 1.0.0, zz-web 1.0.0" |
+| Found by the random records | D-3, D-7 | A count of today that is not known: "Base: not worked out today" and "not worked out for this part alone"; an evaluated Option A without a step: two ends "everything"; no affected dependency: bars without a bar; entries of the exploited list lost when nothing is counted; "The planned build is from …" without a plan | "how many are affected today was not worked out"; two places to stop; "0 affected packages today, so there is no bar."; the entries are printed; "The new build is from …" |
+| 1c-1 | 3, 5, 6, 10, 12, D-6, D-8 | Questions "for the owner", "to confirm", "01 is not built", "02 merged" | The owner's answers of 2026-12-28, the real base and the approval for names in lists |
+| 1c-2 | Invariant 5, D-3, D-6, 8, K-3 | Sentences that differed from the page or the diff | Brought in line |
+| 1c-3 | D-3, C-9, the table of other decisions | The rules read as the owner's | "The lead's recommendation; not decided by the owner", and a row for decisions 2 and 4 |
+| 1c-9 | C-9, B-1 | Rule 6 | Rules 6 and 7 of a fork |

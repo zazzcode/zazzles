@@ -59,11 +59,11 @@ func TestRecommend(t *testing.T) {
 		"fork: more high, fewer in all":          {fork(a(1, 2, 5, 5), b(1, 3, 0, 0)), Recommendation{Rule: 6, Place: PlaceOptionA, OptionA: ptr(a(1, 2, 5, 5)), OptionB: ptr(b(1, 3, 0, 0))}},
 		"fork: fewer in all":                     {fork(a(1, 2, 0, 5), b(1, 2, 4, 0)), Recommendation{Rule: 6, Place: PlaceOptionB, OptionA: ptr(a(1, 2, 0, 5)), OptionB: ptr(b(1, 2, 4, 0))}},
 		"fork: a tie, moderate against low":      {fork(a(1, 2, 3, 0), b(1, 2, 0, 3)), Recommendation{Rule: 6, Place: PlaceOptionA, OptionA: ptr(a(1, 2, 3, 0)), OptionB: ptr(b(1, 2, 0, 3))}},
-		"fork: one end is a sum of credits":      {creditedOnly, Recommendation{Rule: 7}},
-		"fork: one end has an open count":        {countOpen, Recommendation{Rule: 7}},
+		"fork: one end is a sum of credits":      {creditedOnly, Recommendation{Rule: 7, NotJudged: true}},
+		"fork: one end has an open count":        {countOpen, Recommendation{Rule: 7, NotJudged: true}},
 		"fork: no severity":                      {noSeverity, Recommendation{Rule: 7, NoSeverities: true}},
 		"fork: one severity is missing":          {noRow, Recommendation{Rule: 7, NoSeverities: true}},
-		"fork: Option A was not evaluated":       {oneEnd, Recommendation{Rule: 7}},
+		"fork: Option A was not evaluated":       {oneEnd, Recommendation{Rule: 7, NotJudged: true}},
 	} {
 		if got := Recommend(tc.p); !reflect.DeepEqual(got, tc.want) {
 			t.Errorf("%s: %+v, want %+v", name, got, tc.want)

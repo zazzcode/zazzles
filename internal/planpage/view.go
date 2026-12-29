@@ -45,6 +45,7 @@ type tag struct{ Text, Class string }
 
 type projectView struct {
 	ID, Dir, Ecosystem string
+	In                 string // the project, for the names of the regions, when there are several
 	Unit               string // what every number of the part counts
 	Form               string // which form the plan has
 	Affected, Cleared  string // for the table of projects
@@ -59,8 +60,8 @@ type projectView struct {
 	References         referencesView
 }
 
-// noPlanView is a project without an ordered plan. Empty says that nothing is counted as affected, so
-// its reason is all that there is to say.
+// noPlanView is a project without an ordered plan. Empty says that nothing is counted as affected, or
+// that nobody counted, so its reason is all that there is to say.
 type noPlanView struct {
 	Empty  bool
 	Reason []line
@@ -135,10 +136,11 @@ type checksView struct {
 type project struct {
 	*words
 	plan.Project
-	noun   noun
-	steps  map[stepKey]plan.Step
-	groups []*group
-	twins  map[string]bool // the names of the runtimes that another project raises too
+	in      string
+	noun    noun
+	steps   map[stepKey]plan.Step
+	groups  []*group
+	raising map[string]int // how many projects have a planned raise of a runtime, by its name
 }
 
 type stepKey struct{ place, id string }
@@ -147,19 +149,21 @@ type stepKey struct{ place, id string }
 func view(r plan.Record) (pageView, error) {
 	w := &words{}
 	v := pageView{Title: r.Identity.Target, About: aboutRun(r), Agent: agentIsBehind, Several: len(r.Projects) > 1, Source: w.source(r)}
-	raised := map[string]int{}
+	raising := map[string]int{}
 	for _, p := range r.Projects {
 		for _, rt := range p.Runtimes {
-			raised[rt.Name]++
+			if _, counted := raising[rt.Name]; !counted {
+				raising[rt.Name] = len(slices.DeleteFunc(slices.Clone(r.Projects), func(o plan.Project) bool { return !raises(o, rt.Name) }))
+			}
 		}
 	}
 	for i, p := range r.Projects {
-		in := project{words: w, Project: p, noun: say(w, "unit of a count", countWords, p.Affected.Of), steps: map[stepKey]plan.Step{}, twins: map[string]bool{}}
+		in := project{words: w, Project: p, noun: say(w, "unit of a count", countWords, p.Affected.Of), steps: map[stepKey]plan.Step{}, raising: raising}
+		if v.Several {
+			in.in = fmt.Sprintf(", project %s (%s)", p.Dir, p.Ecosystem)
+		}
 		for _, s := range p.Steps {
 			in.steps[stepKey{s.Place, s.ID}] = s
-		}
-		for _, rt := range p.Runtimes {
-			in.twins[rt.Name] = raised[rt.Name] > 1
 		}
 		in.groups = in.group()
 		v.Projects = append(v.Projects, in.view(fmt.Sprintf("p%d", i+1)))
@@ -169,12 +173,14 @@ func view(r plan.Record) (pageView, error) {
 }
 
 func (p *project) view(id string) projectView {
-	v := projectView{ID: id, Dir: p.Dir, Ecosystem: p.Ecosystem, Unit: p.noun.many, Form: say(p.words, "shape", formWords, p.Shape),
+	v := projectView{ID: id, Dir: p.Dir, Ecosystem: p.Ecosystem, In: p.in, Unit: p.noun.many, Form: say(p.words, "shape", formWords, p.Shape),
 		Affected: p.counted(p.Affected), Checked: p.checks(), References: p.references(), Warnings: p.warnings()}
 	if p.NoPlan != nil {
 		v.InTable, v.Cleared = "no plan: see below", "no plan"
 		v.NoPlan = p.noPlan()
-		v.Decide = decideView{Sentence: say(p.words, "shape", decideWords, p.Shape), Recommend: p.recommend()}
+		if !p.audited() {
+			v.Affected = "not known: Audit did not audit this project"
+		}
 		return v
 	}
 	v.InTable = v.Form
@@ -231,14 +237,19 @@ func aboutRun(r plan.Record) []string {
 }
 
 func (p *project) noPlan() *noPlanView {
-	v := &noPlanView{Empty: (p.Affected.Value == nil || *p.Affected.Value == 0) && (p.Beside == nil || len(p.Beside.Pins) == 0)}
+	nothing := p.Affected.Value != nil && *p.Affected.Value == 0
+	v := &noPlanView{Empty: (nothing || !p.audited()) && (p.Beside == nil || len(p.Beside.Pins) == 0)}
 	reason := line{Text: say(p.words, "reason for no plan", noPlanWords, p.NoPlan.Reason)}
 	if p.NoPlan.Reason == plan.NoPlanNotPlaced {
 		reason.Text += " " + say(p.words, "failed check", checkWords, p.NoPlan.About)
 	}
 	reason.Look = p.NoPlan.Look
 	v.Reason = []line{reason}
-	if !v.Empty {
+	switch {
+	case v.Empty:
+	case p.Affected.Value == nil:
+		v.Today = "Not known: " + affectedOpen + "."
+	default:
 		v.Today = p.counted(p.Affected) + " today"
 		if row := p.severityAt(plan.AtToday); row != nil {
 			v.Today += ": " + severities(*row)
@@ -247,10 +258,17 @@ func (p *project) noPlan() *noPlanView {
 	}
 	if p.Beside != nil && len(p.Beside.Pins) > 0 {
 		v.Pins = p.Beside.Pins
-		v.Today += " This counts every " + p.noun.one + ", listed below or not."
+		if p.Affected.Value != nil {
+			v.Today += " This counts every " + p.noun.one + ", listed below or not."
+		}
 		v.Some = line{Text: pinsAreSome, Look: "findings.json"}
 	}
 	return v
+}
+
+// audited says whether anybody looked for affected packages. Without that a saved count of 0 is no zero.
+func (p *project) audited() bool {
+	return p.NoPlan == nil || p.NoPlan.Reason != plan.NoPlanProjectNotAudited
 }
 
 // besideMissing is what the page prints where a value beside the plan would stand, and nil when the
@@ -313,7 +331,7 @@ func (p *project) twoStops() bool {
 	case plan.ShapeMigrationOnTop:
 		return true
 	case plan.ShapeMigrationAlone:
-		return p.end(plan.PlaceOptionA) != nil && len(p.columnSteps(plan.PlaceOptionA)) > 0
+		return p.end(plan.PlaceOptionA) != nil
 	}
 	return false
 }
@@ -361,7 +379,7 @@ func orNotKnown(text *string) string {
 	if text == nil || *text == "" {
 		return "not known"
 	}
-	return *text
+	return code(*text)
 }
 
 // moment prints a saved time to the minute. A text in another form is printed as it is.
@@ -379,34 +397,34 @@ func linked(text string, address *string) ref {
 		return ref{Text: text}
 	}
 	at, err := url.Parse(*address)
-	if err != nil || at.Scheme != "https" || at.Host == "" || at.User != nil {
+	if err != nil || at.Scheme != "https" || at.Hostname() == "" || at.User != nil {
 		return ref{Text: text}
 	}
 	return ref{Text: text, URL: at.String()}
 }
 
 func (w *words) source(r plan.Record) sourceView {
-	build := cmp.Or(r.Identity.Build.AuditVersion, "not known")
+	build := cmp.Or(code(r.Identity.Build.AuditVersion), "not known")
 	if r.Identity.Build.VCSRevision != "" {
-		build += ", revision " + r.Identity.Build.VCSRevision
+		build += ", revision " + code(r.Identity.Build.VCSRevision)
 	}
 	if modified := r.Identity.Build.VCSModified; modified != nil && *modified {
 		build += ", with changes that are not in that revision"
 	}
 	evaluator := "not known"
 	if r.Identity.Evaluator != nil {
-		evaluator = fmt.Sprint(*r.Identity.Evaluator)
+		evaluator = code(fmt.Sprint(*r.Identity.Evaluator))
 	}
 	v := sourceView{Settings: []sourceRow{
 		{"Stage of this page", []line{{Text: "Stage 1: from Audit's data alone."}}},
-		{"The plan's record", []line{{Text: "remediation-plan.json, written by Audit " + build + "."}}},
+		{"The plan's record", []line{{Text: code("remediation-plan.json") + ", written by Audit " + build + "."}}},
 		{"The plan's evaluator", []line{{Text: "Version " + evaluator + "."}}},
 	}}
 	if r.Run == nil {
 		v.Settings = append(v.Settings, sourceRow{"The run: Audit's version, advisory sources, limits", []line{{Text: notInRecord}}})
 		return v
 	}
-	v.Settings = append(v.Settings, sourceRow{"The run", []line{{Text: "Made by Audit " + cmp.Or(r.Run.AuditVersion, "of a version that is not known") + "."}}})
+	v.Settings = append(v.Settings, sourceRow{"The run", []line{{Text: "Made by Audit " + cmp.Or(code(r.Run.AuditVersion), "of a version that is not known") + "."}}})
 	sources := sourceRow{What: "Advisory sources, with the states that Audit saved"}
 	for _, s := range r.Run.Sources {
 		sources.Lines = append(sources.Lines, line{Text: s.Name + ": " + cmp.Or(strings.Join(s.Statuses, ", "), "no state is saved")})

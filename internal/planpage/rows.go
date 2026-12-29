@@ -43,7 +43,7 @@ func (p *project) rows() []rowView {
 	var out []rowView
 	for _, g := range p.groups {
 		u := g.first()
-		r := rowView{Name: g.name, Title: g.title, Class: placeClass(u.Place), On: "on the base", Tags: p.tags(g), Sentences: p.sentences(g, everyMark)}
+		r := rowView{Name: g.name, Title: g.title, Class: placeClass(u.Place), Note: p.belongs(g), On: "on the base", Tags: p.tags(g), Sentences: p.sentences(g, everyMark)}
 		if g.on != nil {
 			r.On = "on " + g.on.name
 		}
@@ -70,9 +70,6 @@ func (p *project) rows() []rowView {
 				if len(g.units) > 1 {
 					r.On = "each " + r.On
 				}
-				if p.onlyIfStopped(g) {
-					r.Note = onlyIfYouStop
-				}
 			}
 			r.StepsTitle = what.count(len(steps))
 			for _, u := range g.units {
@@ -89,11 +86,6 @@ func (p *project) rows() []rowView {
 
 func placeClass(place string) string {
 	return map[string]string{plan.PlaceOptionA: "a", plan.PlaceOptionB: "b"}[place]
-}
-
-// onlyIfStopped says whether a group belongs to the first place to stop and not to the stack above it.
-func (p *project) onlyIfStopped(g *group) bool {
-	return g.first().Place == plan.PlaceOptionA && p.Shape != plan.ShapeFork
 }
 
 // clearsOf states what a group clears. The count of a part is the group's when the group has all of
@@ -133,7 +125,7 @@ func added(steps []plan.Step) plan.Count {
 }
 
 func (p *project) step(u plan.Unit, s plan.Step) stepView {
-	v := stepView{Name: s.Name, Source: s.Source, Leaves: s.Line == plan.LineLeaves, Commands: s.Commands}
+	v := stepView{Name: code(s.Name), Source: code(s.Source), Leaves: s.Line == plan.LineLeaves, Commands: s.Commands}
 	if s.Forced == plan.ForcedNotKnown {
 		v.NotKnown = openWords[plan.ReasonRangeNotRead]
 	}
@@ -149,7 +141,7 @@ func (p *project) step(u plan.Unit, s plan.Step) stepView {
 		if !ok {
 			need = p.steps[stepKey{plan.PlaceCommon, id}]
 		}
-		needs = append(needs, need.Name)
+		needs = append(needs, code(need.Name))
 	}
 	if len(needs) > 0 {
 		v.Needs = "Needs " + listed(needs) + "."
@@ -158,7 +150,7 @@ func (p *project) step(u plan.Unit, s plan.Step) stepView {
 		v.Runtime = "Needs the change of " + p.runtime(s.Runtime.Runtime).Name + " first."
 	}
 	if s.Runtime.Requires != "" {
-		v.Runtime = strings.TrimSpace(v.Runtime + " The release asks for the runtime " + s.Runtime.Requires + ".")
+		v.Runtime = strings.TrimSpace(v.Runtime + " The release asks for the runtime " + code(s.Runtime.Requires) + ".")
 	}
 	p.movesOf(s, &v)
 	if p.Beside != nil {
@@ -166,7 +158,7 @@ func (p *project) step(u plan.Unit, s plan.Step) stepView {
 			if t.Place != s.Place || t.Step != s.ID || t.Published == nil {
 				continue
 			}
-			v.Release = append(v.Release, line{Text: "Published " + moment(*t.Published) + ":", Links: []ref{linked(t.Package+" "+t.Version, t.URL)}})
+			v.Release = append(v.Release, line{Text: "Published " + moment(*t.Published) + ":", Links: []ref{linked(code(t.Package+" "+t.Version), t.URL)}})
 		}
 	}
 	return v
@@ -199,8 +191,9 @@ func moveText(m plan.Move) string {
 	if m.From != "" {
 		text += " " + m.From
 	}
+	text = code(text)
 	if m.To != "" {
-		text += " to " + m.To
+		text += " to " + code(m.To)
 	} else {
 		text += " to a version that is not known"
 	}
@@ -233,21 +226,21 @@ func editTexts(edits []plan.Edit) []string {
 func editText(e plan.Edit) string {
 	file := "a file that is not known"
 	if e.File != "" {
-		file = e.File
+		file = code(e.File)
 	}
-	what := e.Value
+	what := code(e.Value)
 	if e.Forces {
-		what = "the entry that forces " + e.Value
+		what = "the entry that forces " + code(e.Value)
 	}
 	switch {
 	case e.Removes && e.Before != "":
-		return fmt.Sprintf("Removes %s (today %s) from %s", what, e.Before, file)
+		return fmt.Sprintf("Removes %s (today %s) from %s", what, code(e.Before), file)
 	case e.Removes:
 		return fmt.Sprintf("Removes %s from %s", what, file)
 	case e.Absent:
 		return fmt.Sprintf("Adds %s to %s: %s", what, file, writtenText(e))
 	case e.Before != "":
-		return fmt.Sprintf("%s in %s: %s to %s", upperThe(what), file, e.Before, writtenText(e))
+		return fmt.Sprintf("%s in %s: %s to %s", upperThe(what), file, code(e.Before), writtenText(e))
 	}
 	return fmt.Sprintf("%s in %s: to %s", upperThe(what), file, writtenText(e))
 }
@@ -290,7 +283,7 @@ func (p *project) openOf(steps []plan.Step, what noun) []line {
 			if _, ok := found[e]; !ok {
 				order = append(order, e)
 			}
-			found[e] = append(found[e], place{s.Name, looks[reason]})
+			found[e] = append(found[e], place{code(s.Name), looks[reason]})
 		}
 	}
 	var out []line
@@ -310,7 +303,7 @@ func (p *project) openOf(steps []plan.Step, what noun) []line {
 			for _, at := range places {
 				name := at.step
 				if !same {
-					name += ": look at " + at.look
+					name += ": look at " + code(at.look)
 				}
 				l.Names.Items = append(l.Names.Items, name)
 			}

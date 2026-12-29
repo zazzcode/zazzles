@@ -57,12 +57,14 @@ func TestEveryOpenReasonHasWords(t *testing.T) {
 	checks := slices.DeleteFunc(closedSet(t, "NoPlan", "properties", "about"), func(word string) bool { return word == plan.AboutPlan })
 	covered("check", checks, in(checkWords))
 	covered("mark", closedSet(t, "Unit", "properties", "marks", "items"), func(word string) bool { return markWords[word].Sentence != "" && markWords[word].Tag != "" })
-	covered("shape", closedSet(t, "Project", "properties", "shape"), func(word string) bool { return formWords[word] != "" && decideWords[word] != "" })
+	covered("shape", closedSet(t, "Project", "properties", "shape"), func(word string) bool {
+		return formWords[word] != "" && (decideWords[word] != "" || word == plan.ShapeNone)
+	})
 	covered("unit", closedSet(t, "Count", "properties", "of"), func(word string) bool { return countWords[word] != noun{} })
 	covered("severity", closedSet(t, "StaysOpen", "properties", "severity"), in(severityWords))
 	covered("status", closedSet(t, "SupportLine", "properties", "status"), in(statusWords))
 	covered("state of an exploited advisory", closedSet(t, "StateAt", "properties", "state"), in(exploitedWords))
-	for rule := plan.RuleNoPlan; rule <= plan.RuleNothingCompared; rule++ {
+	for rule := plan.RuleOneStack; rule <= plan.RuleNothingCompared; rule++ {
 		if ruleWords[rule] == "" && rule != plan.RuleMigrationAlone && rule != plan.RuleFork {
 			t.Errorf("rule %d has no sentence", rule)
 		}
@@ -84,7 +86,12 @@ func TestAWordWithoutASentenceIsAnError(t *testing.T) {
 // rowOf cuts the row of a pull request out of section 3 by the ID of one of its units.
 func rowsOf(t *testing.T, r plan.Record, project int) []string {
 	t.Helper()
-	text := part(t, drawn(t, r), "p"+string(rune('1'+project))+"-requests")
+	return rowsIn(t, drawn(t, r), project)
+}
+
+func rowsIn(t *testing.T, doc string, project int) []string {
+	t.Helper()
+	text := part(t, doc, "p"+string(rune('1'+project))+"-requests")
 	rows := strings.Split(text, `<tr class="request">`)[1:]
 	for i := range rows {
 		rows[i] = plain(rows[i])
@@ -99,12 +106,12 @@ func TestMarksSayWhatTheAgentDoes(t *testing.T) {
 		plan.MarkMigration:     "A major upgrade: at least one step leaves its version line. You approve it by merging its pull requests.",
 	}
 	const (
-		fromRaise = "The mark comes from the runtime raise that it stands on."
+		fromRaise = "The mark comes from the change of the runtime that it stands on."
 		fromMajor = "The mark comes from the major upgrade that it stands on."
 	)
 	seen := map[string]bool{}
-	for name, r := range everyPage(t) {
-		doc := drawn(t, r)
+	for _, at := range chosenPages(t) {
+		name, r, doc := at.name, at.record, at.doc
 		for i, p := range r.Projects {
 			if p.NoPlan != nil {
 				continue
@@ -118,7 +125,7 @@ func TestMarksSayWhatTheAgentDoes(t *testing.T) {
 					units = append(units, u)
 				}
 			}
-			rows := rowsOf(t, r, i)
+			rows := rowsIn(t, doc, i)
 			if len(rows) != len(units) {
 				t.Fatalf("%s %s: %d rows for %d groups of units", name, p.Dir, len(rows), len(units))
 			}
@@ -223,8 +230,8 @@ func TestMajorUpgradeOfWhichTheLineIsNotKnown(t *testing.T) {
 }
 
 func TestPageSaysMajorUpgrade(t *testing.T) {
-	for name, r := range everyPage(t) {
-		lacks(t, name, strings.ToLower(plain(drawn(t, r))), "migration")
+	for _, at := range allPages(t) {
+		lacks(t, at.name, strings.ToLower(plain(at.doc)), "migration")
 	}
 }
 
@@ -232,8 +239,8 @@ func TestPageSaysMajorUpgrade(t *testing.T) {
 // its own, and a sentence of the page does not end on it.
 func TestAFolderDoesNotReadAsAFullStop(t *testing.T) {
 	bare := regexp.MustCompile(`\s\.\.?\s*</(p|li|td|th|span|h\d|a|dd)>`)
-	for name, r := range everyPage(t) {
-		doc := drawn(t, r)
+	for _, at := range allPages(t) {
+		name, r, doc := at.name, at.record, at.doc
 		if found := bare.FindString(doc); found != "" {
 			t.Errorf("%s ends a text on a folder: %q", name, found)
 		}
@@ -263,8 +270,8 @@ func TestAFolderDoesNotReadAsAFullStop(t *testing.T) {
 func TestTheLettersAreTwoPlacesOnOneStack(t *testing.T) {
 	const letters = "Option A and Option B name the two places to stop on this one stack, not two stacks."
 	seen := map[bool]int{}
-	for name, r := range everyPage(t) {
-		doc := drawn(t, r)
+	for _, at := range allPages(t) {
+		name, r, doc := at.name, at.record, at.doc
 		for i, p := range r.Projects {
 			text := plain(part(t, doc, fmt.Sprintf("p%d", i+1)))
 			two := p.Shape == plan.ShapeMigrationOnTop || p.Shape == plan.ShapeMigrationAlone && len(p.Ends) == 2
@@ -281,4 +288,43 @@ func TestTheLettersAreTwoPlacesOnOneStack(t *testing.T) {
 	if seen[true] < 3 || seen[false] < 3 {
 		t.Errorf("the records have the sentence %d times and lack it %d times", seen[true], seen[false])
 	}
+}
+
+// TestIdentifiersStandInCode: a path, a version, a package and an ID stand in an element for code, wherever
+// the page prints them. The planner's own sentences have none that a reader could find.
+func TestIdentifiersStandInCode(t *testing.T) {
+	inCode := regexp.MustCompile(`(?s)<code>.*?</code>`)
+	identifier := regexp.MustCompile(`\b(bead-\d|tar\b|grout|old-shard|chisel|wheel-\d|crust-\d|file-\d|(ledger|second|third|oven)\.toml|remediation(-plan)?\.json|\d+\.\d+\.\d+|SLATE-\d+|CHALK-\d|c0ffee|search:)`)
+	attribute := regexp.MustCompile(`="[^"]*"`)
+	for _, at := range allPages(t) {
+		if !strings.HasPrefix(at.name, "random-") {
+			continue
+		}
+		body := inCode.ReplaceAllString(attribute.ReplaceAllString(at.doc, `=""`), "")
+		for _, sentence := range noPlanWords {
+			body = strings.ReplaceAll(body, sentence, "") // one names a saved file in prose
+		}
+		if found := identifier.FindAllString(plain(body), -1); len(found) > 0 {
+			t.Errorf("%s has outside of code: %q", at.name, found)
+		}
+	}
+	if strings.Contains(allPages(t)[0].doc, identifierMark) {
+		t.Error("a mark of the view stands on the page")
+	}
+}
+
+// TestRegionsNameTheirProject: several projects have regions of one kind, and a list of them must tell which.
+func TestRegionsNameTheirProject(t *testing.T) {
+	region := regexp.MustCompile(`role="region" aria-label="([^"]*)"`)
+	for _, at := range allPages(t) {
+		seen := map[string]bool{}
+		for _, found := range region.FindAllStringSubmatch(at.doc, -1) {
+			if seen[found[1]] {
+				t.Errorf("%s has two regions %q", at.name, found[1])
+			}
+			seen[found[1]] = true
+		}
+	}
+	has(t, "juice-shop", drawn(t, saved(t, "juice-shop")), `aria-label="Each pull request, project frontend (npm)"`)
+	has(t, "vuln-nextjs", drawn(t, saved(t, "vuln-nextjs")), `aria-label="Each pull request"`)
 }

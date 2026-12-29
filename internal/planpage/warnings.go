@@ -39,7 +39,7 @@ func crossing(steps []plan.Step) names {
 	for _, s := range steps {
 		for _, m := range s.Moves {
 			if m.Line == plan.LineLeaves && (s.Line != plan.LineLeaves || m.Name != s.Name) {
-				out.Items = append(out.Items, strings.TrimSuffix(moveText(m), ", across a version line")+" (by "+s.Name+")")
+				out.Items = append(out.Items, strings.TrimSuffix(moveText(m), ", across a version line")+" (by "+code(s.Name)+")")
 			}
 		}
 	}
@@ -76,15 +76,25 @@ func (p *project) acrossLine() (warning, bool) {
 	return w, len(w.Lines) > 0
 }
 
-// runtimeWarning states each runtime: those that the plan changes, and those that it leaves.
+// raises says whether the plan of a project has a planned raise of a runtime. A project without a plan
+// has none, and a change of the build keeps the line.
+func raises(p plan.Project, name string) bool {
+	return p.NoPlan == nil && slices.ContainsFunc(p.Runtimes, func(r plan.Runtime) bool { return r.Name == name && r.Change == plan.ChangeRaise })
+}
+
+// runtimeWarning states each runtime: those that the plan changes, of which section 1 has the facts, and
+// those that it leaves.
 func (p *project) runtimeWarning() (warning, bool) {
 	w := warning{Label: "Runtime"}
 	for _, r := range p.Runtimes {
 		w.Amber = true
-		w.Lines = append(w.Lines, line{Text: runtimeTitle(r) + "."})
-		w.Lines = append(w.Lines, p.runtimeLines(r)...)
-		if p.twins[r.Name] {
-			w.Lines = append(w.Lines, line{Text: "Two parts of this plan raise it. Whether that is one change is not in the saved data."})
+		if p.NoPlan != nil {
+			w.Lines = append(append(w.Lines, line{Text: runtimeTitle(r) + ": in no plan, so no pull request is planned for it."}), p.runtimeLines(r)...)
+			continue
+		}
+		w.Lines = append(w.Lines, line{Text: runtimeTitle(r) + ": see section 1."})
+		if n := p.raising[r.Name]; n > 1 && r.Change == plan.ChangeRaise {
+			w.Lines = append(w.Lines, line{Text: fmt.Sprintf("%d parts of this page raise it. Whether that is one change is not in the saved data.", n)})
 		}
 	}
 	if p.Beside != nil {
@@ -103,7 +113,7 @@ func (p *project) runtimeWarning() (warning, bool) {
 func (p *project) runtimeLines(r plan.Runtime) []line {
 	var out []line
 	if r.Change == plan.ChangeBuild {
-		out = append(out, line{Text: "Change the build, keep the line: line " + r.Line + " of " + r.Name + " is " + say(p.words, "status", statusWords, r.LineStatus) + "."})
+		out = append(out, line{Text: "Change the build, keep the line: line " + code(r.Line) + " of " + r.Name + " is " + say(p.words, "status", statusWords, r.LineStatus) + "."})
 	}
 	supported := false
 	if p.Beside != nil {
@@ -116,7 +126,7 @@ func (p *project) runtimeLines(r plan.Runtime) []line {
 	}
 	if !supported && r.Change != plan.ChangeBuild {
 		if r.Line != "" {
-			out = append(out, line{Text: "Today: " + r.Line + ", " + say(p.words, "status", statusWords, r.LineStatus) + "."})
+			out = append(out, line{Text: "Today: " + code(r.Line) + ", " + say(p.words, "status", statusWords, r.LineStatus) + "."})
 		}
 		missing := p.besideMissing()
 		if missing == nil {
@@ -128,7 +138,7 @@ func (p *project) runtimeLines(r plan.Runtime) []line {
 		out = append(out, line{Text: "Its build today is from " + r.Publisher + ", " + say(p.words, "status", statusWords, r.PublisherStatus) + "."})
 	}
 	if r.TargetPublisher != "" {
-		out = append(out, line{Text: "The planned build is from " + r.TargetPublisher + "."})
+		out = append(out, line{Text: "The new build is from " + r.TargetPublisher + "."})
 	}
 	for _, o := range r.Open {
 		out = append(out, p.open(o))
@@ -146,7 +156,7 @@ func (p *project) supportLines(s plan.Support) []line {
 		if at.End != nil {
 			end = *at.End
 		}
-		out = append(out, line{Text: fmt.Sprintf("%s: %s, %s (end of support: %s).", label, at.Line, say(p.words, "status", statusWords, at.Status), end)})
+		out = append(out, line{Text: fmt.Sprintf("%s: %s, %s (end of support: %s).", label, code(at.Line), say(p.words, "status", statusWords, at.Status), end)})
 	}
 	add("Today", s.Today)
 	add("Suggested", s.Suggested)
@@ -166,7 +176,7 @@ func (p *project) supportLines(s plan.Support) []line {
 		said = append(said, fileNoun.count(n)+" "+verb+" "+s.Name+":")
 	}
 	if len(said) > 0 {
-		out = append(out, line{Text: strings.Join(said, " "), Names: names{fileNoun, s.DeclaredIn}})
+		out = append(out, line{Text: strings.Join(said, " "), Names: names{fileNoun, codes(s.DeclaredIn)}})
 	}
 	return out
 }
@@ -243,22 +253,34 @@ func (p *project) exploited() (warning, bool) {
 		return warning{Label: w.Label, Lines: []line{*missing}}, p.NoPlan == nil
 	}
 	e := p.Beside.Exploited
+	var notKnown []string
 	for _, entry := range e.Entries {
 		w.Amber = true
 		var at []string
-		unknown := false
+		is := func(state string) bool {
+			return slices.ContainsFunc(entry.At, func(at plan.StateAt) bool { return at.State == state })
+		}
 		for _, state := range entry.At {
 			at = append(at, "after "+p.stopName(state.Place)+": "+say(p.words, "state", exploitedWords, state.State))
-			unknown = unknown || state.State == plan.ExploitedNotKnown
 		}
-		text := entry.Package + " " + entry.Version
+		text := code(entry.Package + " " + entry.Version)
 		if len(at) > 0 {
 			text += ", " + strings.Join(at, "; ")
 		}
-		w.Lines = append(w.Lines, line{Text: text + ".", Links: []ref{linked(entry.ID, entry.URL)}})
-		if unknown {
-			w.Lines = append(w.Lines, line{Text: exploitedNotKnown, Look: "dependencies.jsonl, the rows of " + entry.Package})
+		w.Lines = append(w.Lines, line{Text: text + ".", Links: []ref{linked(code(entry.ID), entry.URL)}})
+		if is(plan.ExploitedNotKnown) && !slices.Contains(notKnown, entry.Package) {
+			notKnown = append(notKnown, entry.Package)
 		}
+		if is(plan.ExploitedOpen) && !p.staysOpenAs(entry.Package, entry.Version) {
+			w.Lines = append(w.Lines, line{Text: exploitedOtherName})
+		}
+	}
+	if len(notKnown) > 0 {
+		look := p.staysOpenLook()
+		if look == "" {
+			look = "dependencies.jsonl, the rows of " + listed(notKnown)
+		}
+		w.Lines = append(w.Lines, line{Text: exploitedNotKnown, Look: look})
 	}
 	if len(e.Entries) > 0 && p.twoStops() && p.end(plan.PlaceOptionA) == nil {
 		w.Lines = append(w.Lines, line{Text: "After the first place to stop: not worked out for this part alone."})
@@ -267,11 +289,8 @@ func (p *project) exploited() (warning, bool) {
 	switch {
 	case e.List == plan.ListNotRead:
 		w.Amber = true
-		w.Lines = append(w.Lines, line{Text: "The list of known-exploited advisories was not read, so whether another one is on it is not known."})
-		if len(e.Entries) == 0 {
-			w.Lines[0].Text = "The list of known-exploited advisories was not read, so whether an advisory of this project is on it is not known."
-		}
-		return w, p.NoPlan == nil || affected
+		w.Lines = append(w.Lines, line{Text: listNotWhole})
+		return w, p.NoPlan == nil || affected || len(e.Entries) > 0
 	case len(e.Entries) == 0:
 		w.Lines = []line{{Text: "None of this project's advisories is on the list."}}
 		return w, p.NoPlan == nil
@@ -302,7 +321,7 @@ func (p *project) youngReleases() (warning, bool) {
 	}
 	var passed []string
 	for _, r := range age.PassedOver {
-		passed = append(passed, r.Package+" "+r.Version)
+		passed = append(passed, code(r.Package+" "+r.Version))
 	}
 	switch {
 	case len(passed) > 0:

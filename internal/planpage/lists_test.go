@@ -56,8 +56,8 @@ func runtimeText(s plan.Support) string {
 
 func TestWarningsHaveTheListsOfTheRecord(t *testing.T) {
 	young := 0
-	for name, r := range everyPage(t) {
-		doc := drawn(t, r)
+	for _, at := range allPages(t) {
+		name, r, doc := at.name, at.record, at.doc
 		for i, p := range r.Projects {
 			id := fmt.Sprintf("p%d", i+1)
 			if !strings.Contains(doc, `id="`+id+`-warnings"`) || p.Beside == nil {
@@ -65,8 +65,10 @@ func TestWarningsHaveTheListsOfTheRecord(t *testing.T) {
 			}
 			t.Run(name+" "+p.Dir, func(t *testing.T) {
 				got := labelsOf(part(t, doc, id+"-warnings"))
-				for _, s := range p.Beside.Support {
-					has(t, "Runtime", got["Runtime"].text, runtimeText(s))
+				text, amber := runtimeWarningText(r, p)
+				is(t, "Runtime", got["Runtime"].text, text)
+				if got["Runtime"].amber != amber {
+					t.Errorf("the runtime needs the eye: %v, want %v", got["Runtime"].amber, amber)
 				}
 				is(t, "Limits of this plan", got["Limits of this plan"].text, limitsText(p))
 				if p.NoPlan == nil {
@@ -176,45 +178,198 @@ func youngLabel(t *testing.T, p plan.Project, got label) int {
 	if want := len(passed) > 0 || age.State != plan.AgeApplied || age.NewUnchecked; got.amber != want {
 		t.Errorf("the minimum age needs the eye: %v, want %v", got.amber, want)
 	}
-	if age.Minutes != nil {
-		has(t, "the minimum age", got.text, "The minimum age of a release is "+many(*age.Minutes, "minute", "minutes"))
+	text := ""
+	switch age.State {
+	case plan.AgeNotApplied:
+		text = "Audit applies no minimum age here. Nobody checked the age of a target."
+	case plan.AgeNotKnown:
+		at := map[bool]string{true: "the project at the top of the repository (.)", false: "project " + p.Dir}[p.Dir == "."]
+		text = "Whether Audit applied a minimum age is not known: nothing is saved about it." + lookText("remediation.json, the release age of "+at)
+	case plan.AgeApplied:
+		least := "not known"
+		if age.Minutes != nil {
+			least = many(*age.Minutes, "minute", "minutes")
+			if hours := *age.Minutes / 60; hours > 0 && *age.Minutes == hours*60 {
+				least += " (" + many(hours, "hour", "hours") + ")"
+			}
+		}
+		text = "The minimum age of a release is " + least + ". Its source: " + deref(age.Source, "not known") + "."
 	}
-	if len(passed) == 0 {
-		return 0
+	if len(passed) > 0 {
+		text += " " + many(len(passed), "release was", "releases were") + " passed over as too young: " + listText(passed, "release", "releases")
+	} else if age.State == plan.AgeApplied {
+		text += " No release was passed over as too young."
 	}
-	has(t, "the minimum age", got.text, many(len(passed), "release was", "releases were")+" passed over as too young: "+listText(passed, "release", "releases"))
-	return 1
+	if age.NewUnchecked {
+		text += " Nobody checked the age of the packages that an upgrade newly brings in."
+	}
+	is(t, "the minimum age", got.text, text)
+	return min(1, len(passed))
+}
+
+// runtimeWarningText names a planned change and points to section 1, which has its facts. A project
+// without a plan has no section 1 for them.
+func runtimeWarningText(r plan.Record, p plan.Project) (text string, amber bool) {
+	planned := func(o plan.Project, name string) bool {
+		return o.NoPlan == nil && slices.ContainsFunc(o.Runtimes, func(r plan.Runtime) bool { return r.Name == name && r.Change == plan.ChangeRaise })
+	}
+	for _, change := range p.Runtimes {
+		amber = true
+		if p.NoPlan != nil {
+			text += " " + raiseText(p, change.ID) + ": in no plan, so no pull request is planned for it. " + changeText(p, change)
+			continue
+		}
+		text += " " + raiseText(p, change.ID) + ": see section 1."
+		parts := 0
+		for _, o := range r.Projects {
+			if planned(o, change.Name) {
+				parts++
+			}
+		}
+		if parts > 1 && change.Change == plan.ChangeRaise {
+			text += fmt.Sprintf(" %d parts of this page raise it. Whether that is one change is not in the saved data.", parts)
+		}
+	}
+	for _, s := range p.Beside.Support {
+		if s.Runtime == nil {
+			text += " No change of " + s.Name + " is planned. " + runtimeText(s)
+			amber = amber || s.Today == nil || s.Today.Status != plan.StatusSupported
+		}
+	}
+	return text, amber
 }
 
 func exploitedLabel(t *testing.T, p plan.Project, got label) {
 	t.Helper()
+	entries := p.Beside.Exploited.Entries
 	text := ""
-	for _, e := range p.Beside.Exploited.Entries {
-		text += e.Package + " " + e.Version
+	var unknown []string
+	for _, e := range entries {
+		text += " " + e.Package + " " + e.Version
+		open, notKnown := false, false
 		for i, at := range e.At {
 			text += map[bool]string{true: ", ", false: "; "}[i == 0] + "after " + placeText(p, at.Place) + ": " +
 				map[string]string{plan.ExploitedCleared: "cleared", plan.ExploitedOpen: "still open", plan.ExploitedNotKnown: "not known"}[at.State]
+			open, notKnown = open || at.State == plan.ExploitedOpen, notKnown || at.State == plan.ExploitedNotKnown
 		}
-		text += ". " + e.ID + " "
-		for _, at := range e.At {
-			if at.State == plan.ExploitedNotKnown {
-				text += exploitedNotKnown + lookText("dependencies.jsonl, the rows of "+e.Package) + " "
-				break
+		text += ". " + e.ID
+		if notKnown && !slices.Contains(unknown, e.Package) {
+			unknown = append(unknown, e.Package)
+		}
+		listed := false
+		for _, left := range p.Beside.StaysOpen {
+			for _, o := range left.Packages {
+				listed = listed || o.Name == e.Package && o.Version == e.Version
 			}
 		}
+		if open && !listed {
+			text += " Section 5 has no package of this name and version. It can stand there under the name of the installed copy."
+		}
 	}
-	if text = flat(text); !strings.HasPrefix(got.text, text) || (text != "") != (got.amber && len(p.Beside.Exploited.Entries) > 0) {
-		t.Errorf("known to be exploited: amber %v, %q, want %q", got.amber, got.text, text)
+	if len(unknown) > 0 {
+		look := cmp.Or(strings.Join(cutLooks(p), "; "), "dependencies.jsonl, the rows of "+andText(unknown))
+		text += " Where the state is not known, the saved data does not say whether that version stays open." + lookText(look)
 	}
+	if len(entries) > 0 && hasTwoStops(p) && len(p.Ends) == 1 {
+		text += " After the first place to stop: not worked out for this part alone."
+	}
+	open := p.NoPlan == nil || p.Affected.Value == nil || *p.Affected.Value > 0
+	amber := len(entries) > 0
+	switch {
+	case p.Beside.Exploited.List == plan.ListNotRead && (open || amber):
+		amber = true
+		text += " The list of known-exploited advisories did not answer for every advisory of this project, so one that is not named here can still be on it."
+	case !amber && p.NoPlan == nil:
+		text = "None of this project's advisories is on the list."
+	}
+	is(t, "known to be exploited", got.text, text)
+	if got.amber != amber {
+		t.Errorf("known to be exploited needs the eye: %v, want %v", got.amber, amber)
+	}
+}
+
+// cutLooks says where to look for what the list of what stays open lacks.
+func cutLooks(p plan.Project) []string {
+	var looks []string
+	for _, o := range p.Open {
+		if o.About == "beside.stays_open" && !slices.Contains(looks, o.Look) {
+			looks = append(looks, o.Look)
+		}
+	}
+	return looks
+}
+
+// staysText is what section 5 says above its tables.
+func staysText(p plan.Project) string {
+	const alone = "not worked out for this part alone."
+	text, open := "", 0
+	for _, e := range p.Ends {
+		name := placeText(p, e.Place)
+		switch {
+		case p.Affected.Value == nil:
+			text += " After " + name + ": not known, because " + noCount
+			open++
+		case e.Cleared.Value == nil:
+			text += " After " + name + ": " + alone
+			open++
+		case *p.Affected.Value > *e.Cleared.Value:
+			left := *p.Affected.Value - *e.Cleared.Value
+			text += " After " + name + ", " + unitText(p, left) + map[bool]string{true: " stays open.", false: " stay open."}[left == 1]
+			open++
+		case len(p.Ends) > 1:
+			text += " After " + name + ": nothing."
+		}
+	}
+	if open == 0 {
+		text = "Nothing, when every planned pull request is merged and holds. Run Audit again after the work to confirm."
+	}
+	if hasTwoStops(p) && len(p.Ends) == 1 {
+		text += " What stays open after the first place to stop: " + alone
+	}
+	if p.Beside == nil {
+		return text + map[bool]string{true: " Which they are, and why: " + lowerNo(missingText(p))}[open > 0]
+	}
+	if looks := cutLooks(p); len(looks) > 0 {
+		text += " The counts are complete, but the list is not: a package that stays open can be missing by name, or without its advisories." + lookText(strings.Join(looks, "; "))
+	}
+	on := p.Beside.JudgedOn
+	if on == nil || on.Line == nil || on.IsToday != plan.IsTodayYes {
+		return text
+	}
+	for _, r := range p.Runtimes {
+		var moved []string
+		for _, e := range p.Beside.StaysOpen {
+			for _, o := range e.Packages {
+				for _, s := range p.Steps {
+					waits := s.Runtime.State == plan.RuntimeNeeded && s.Runtime.Runtime == r.ID && r.Name == on.Name
+					for _, m := range s.Moves {
+						if name := o.Name + " " + o.Version; waits && m.Name+" "+m.From == name && !slices.Contains(moved, name) &&
+							(s.Place == plan.PlaceCommon || slices.Contains(e.OpenAt, s.Place)) {
+							moved = append(moved, name)
+						}
+					}
+				}
+			}
+		}
+		if len(moved) > 0 {
+			text += " What stays open was worked out on " + on.Name + " " + *on.Line + ", the runtime of today. For these the plan also has a step that waits for the change of " +
+				on.Name + ": " + listText(moved, "package", "packages")
+		}
+	}
+	return text
 }
 
 func TestStaysOpenHasTheRowsOfTheRecord(t *testing.T) {
 	titles := map[string]int{}
+	waiting := 0
 	eachPlan(t, func(t *testing.T, p plan.Project, doc, id string) {
+		section := part(t, doc, id+"-open")
+		above, _, _ := strings.Cut(section, `<div class="scroll"`)
+		is(t, "what stays open", plain(above), staysText(p))
+		waiting += strings.Count(staysText(p), "that waits for the change of")
 		if p.Beside == nil {
 			return
 		}
-		section := part(t, doc, id+"-open")
 		got := map[string][]string{}
 		for _, table := range strings.Split(section, "<table")[1:] {
 			title := plain(table[strings.Index(table, "<caption>"):strings.Index(table, "</caption>")])
@@ -247,20 +402,12 @@ func TestStaysOpenHasTheRowsOfTheRecord(t *testing.T) {
 		if fmt.Sprint(got) != fmt.Sprint(want) {
 			t.Errorf("the tables are\n%v, want\n%v", got, want)
 		}
-		for i, end := range p.Ends {
-			sum := 0
-			for _, e := range p.Beside.StaysOpen {
-				if slices.Contains(e.OpenAt, end.Place) {
-					sum += e.Count
-				}
-			}
-			if sum > 0 {
-				has(t, "the end", plain(section), "After "+placeText(p, p.Ends[i].Place)+", "+unitText(p, sum)+map[bool]string{true: " stays open.", false: " stay open."}[sum == 1])
-			}
-		}
 	})
 	if titles["Open after each"] == 0 || titles["Open only after"] < 2 || titles["Open after everything"] == 0 {
 		t.Errorf("the records show only the tables %v", titles)
+	}
+	if waiting < 2 {
+		t.Errorf("%d records have a package that stays open and a step that waits", waiting)
 	}
 }
 
@@ -287,40 +434,9 @@ func openRow(p plan.Project, e plan.StaysOpen) []string {
 	return []string{flat(name), strconv.Itoa(e.Count), word, flat(title + " " + strings.Join(advisories, " ")), cmp.Or(e.Reason.Text, "Not known."), cmp.Or(e.Way.Text, "Not known.")}
 }
 
-// TestMattersListTheStepsOfTheRecord reads the two cards of section 1 that name steps.
-func TestMattersListTheStepsOfTheRecord(t *testing.T) {
+// TestMajorUpgradeListsTheStepsOfTheRecord reads that card of section 1. wordText retells the other one.
+func TestMajorUpgradeListsTheStepsOfTheRecord(t *testing.T) {
 	eachPlan(t, func(t *testing.T, p plan.Project, doc, id string) {
-		word := card(t, doc, id, "Needs your word")
-		for _, row := range rowsOfRecord(p) {
-			u, major := row.units[0], ""
-			for at := u; at.Parent != "" && major == ""; {
-				if at = unitAt(p, at.Parent); at.Kind == plan.UnitSteps && at.Place == plan.PlaceOptionB {
-					for _, below := range rowsOfRecord(p) {
-						if below.units[0].ID == at.ID {
-							major = below.name
-						}
-					}
-				}
-			}
-			it := map[bool]string{true: "it stands", false: "they stand"}[len(row.units) == 1]
-			switch u.Kind {
-			case plan.UnitForced:
-				want := namesText(unitSteps(p, row.units...))
-				if major != "" {
-					want += " Merged only with the major upgrade that " + it + " on: " + major + "."
-				}
-				has(t, row.name, word, strings.Replace(row.name, "Beside", "beside", 1)+" "+want+" Today the remediation Agent")
-			case plan.UnitRuntime:
-				has(t, row.name, word, raiseText(p, u.Runtime))
-				if waiting := unitSteps(p, over(p, u.ID)...); len(waiting) > 0 {
-					has(t, row.name, word, many(len(waiting), "step waits", "steps wait")+" for it: "+namesText(waiting))
-				}
-				if major != "" {
-					has(t, row.name, word, "Merged only with the major upgrade that it stands on: "+major+".")
-				}
-			}
-		}
-
 		text := ""
 		var ordinary []plan.Step
 		for _, u := range p.Units {
@@ -337,17 +453,18 @@ func TestMattersListTheStepsOfTheRecord(t *testing.T) {
 		add("of which it is not known whether it leaves its line:", "of which it is not known whether they leave their line:", func(line string) bool { return line == plan.LineNotStated })
 		add("that needs one of these, or that only Option B holds:", "that need one of these, or that only Option B holds:", func(line string) bool { return line != plan.LineLeaves && line != plan.LineNotStated })
 		major := card(t, doc, id, "Major upgrade")
-		if text = flat(text); (text == "") != (major == "") || !strings.HasPrefix(major, text) {
-			t.Errorf("the major upgrade is %q, want %q", major, text)
+		if text != "" {
+			text += " " + majorText(p)
 		}
+		is(t, "the major upgrade", major, text)
 	})
 }
 
 func TestSourceHasTheListsOfTheRecord(t *testing.T) {
 	seen := map[string]bool{}
-	for name, r := range everyPage(t) {
+	for _, at := range allPages(t) {
+		name, r, doc := at.name, at.record, at.doc
 		t.Run(name, func(t *testing.T) {
-			doc := drawn(t, r)
 			source := part(t, doc, "source")
 			got := map[string]string{}
 			for _, row := range strings.Split(source, "<tr>")[2:] {
@@ -388,22 +505,23 @@ func TestSourceHasTheListsOfTheRecord(t *testing.T) {
 			references := strings.Split(part(t, doc, "references"), `<section class="card">`)[1:]
 			for i, p := range r.Projects {
 				if p.Beside == nil {
+					has(t, "the checks", plain(cards[i]), missingText(p))
 					continue
 				}
 				nothing := func(list []string) string { return cmp.Or(strings.Join(list, " "), "Nothing.") }
 				has(t, "the checks", plain(cards[i]), flat("What was checked "+nothing(p.Beside.Checks.Done)+" What was not checked "+nothing(p.Beside.Checks.NotDone)))
-				referencesOf(t, p, references[i], seen)
+				referencesOf(t, p, references, seen)
 			}
 		})
 	}
-	for _, what := range []string{"modified", "limits", "schedule", "no address"} {
+	for _, what := range []string{"modified", "limits", "schedule", "no address", "no release"} {
 		if !seen[what] {
 			t.Errorf("no record shows: %s", what)
 		}
 	}
 }
 
-func referencesOf(t *testing.T, p plan.Project, section string, seen map[string]bool) {
+func referencesOf(t *testing.T, p plan.Project, cards []string, seen map[string]bool) {
 	t.Helper()
 	var rows []string
 	for _, target := range p.Beside.Targets {
@@ -415,9 +533,21 @@ func referencesOf(t *testing.T, p plan.Project, section string, seen map[string]
 			rows = append(rows, row)
 		}
 	}
-	text := "No step writes a release."
+	text := ""
 	if len(rows) > 0 {
 		text = fmt.Sprintf("The releases that the steps write: %d Release Published %s", len(rows), strings.Join(rows, " "))
+	}
+	writes := where(p.Steps, func(s plan.Step) bool {
+		return slices.ContainsFunc(s.Edits, func(e plan.Edit) bool { return !e.Removes })
+	})
+	lost := where(writes, func(s plan.Step) bool {
+		return !slices.ContainsFunc(p.Beside.Targets, func(o plan.TargetRelease) bool { return o.Place == s.Place && o.Step == s.ID })
+	})
+	if len(writes) == 0 && p.NoPlan == nil {
+		text += "No step writes a release."
+		seen["no release"] = true
+	} else if len(lost) > 0 {
+		text += fmt.Sprintf(" Steps that write a release which the list of this record does not have: %d of %d.", len(lost), len(writes))
 	}
 	for _, s := range p.Beside.Support {
 		text += " The schedule of support of " + s.Name + ", read on " + deref(s.ScheduleRead, "a day that is not known") + ":"
@@ -429,7 +559,14 @@ func referencesOf(t *testing.T, p plan.Project, section string, seen map[string]
 		text += " " + strings.TrimPrefix(*s.ScheduleURL, "https://")
 		seen["schedule"] = true
 	}
-	section, _, _ = strings.Cut(section, "</section>")
+	at := slices.IndexFunc(cards, func(card string) bool {
+		return strings.HasPrefix(plain(card), "References for project "+flat(p.Dir+" ("+p.Ecosystem+")"))
+	})
+	if at < 0 || text == "" {
+		is(t, "the references", map[bool]string{true: "", false: "a card"}[at < 0], text)
+		return
+	}
+	section, _, _ := strings.Cut(cards[at], "</section>")
 	is(t, "the references", plain(section[strings.Index(section, "</h3>"):]), text)
 }
 

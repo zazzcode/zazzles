@@ -3,11 +3,11 @@ package planpage
 import (
 	"cmp"
 	"fmt"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	plan "github.com/zazzcode/zazzles/internal/remediationplan"
 )
@@ -186,12 +186,16 @@ func carries(p plan.Project, id string) bool {
 	return slices.ContainsFunc(p.Units, func(u plan.Unit) bool { return u.Parent == id })
 }
 
-// over gives the units that stand on another one, also through others: each one, then what is on it.
+// over gives the units that stand on another one, also through others, in the order of the record.
 func over(p plan.Project, id string) []plan.Unit {
 	var out []plan.Unit
 	for _, u := range p.Units {
-		if u.Parent == id {
-			out = append(append(out, u), over(p, u.ID)...)
+		at := u
+		for at.Parent != "" && at.Parent != id {
+			at = unitAt(p, at.Parent)
+		}
+		if at.Parent == id {
+			out = append(out, u)
 		}
 	}
 	return out
@@ -235,7 +239,14 @@ func risksText(p plan.Project, place string) string {
 		return len(where(steps, func(s plan.Step) bool { return s.Line == line && fits(s) }))
 	}
 	var out []string
-	left, forcedLeft, unknown := at(plan.LineLeaves, ordinaryStep), at(plan.LineLeaves, forcedStep), at(plan.LineNotStated, func(plan.Step) bool { return true })
+	left, forcedLeft := at(plan.LineLeaves, ordinaryStep), at(plan.LineLeaves, forcedStep)
+	unknown, forcedUnknown := at(plan.LineNotStated, ordinaryStep), at(plan.LineNotStated, forcedStep)
+	whether := func(n int, one, more string, before int) string {
+		if before > 0 {
+			one, more = "more "+one, "more "+more
+		}
+		return "Whether " + many(n, one, more) + " " + leaveText(n) + " version line is not known."
+	}
 	moved := len(crossed(steps))
 	if !p.VersionsStateLines {
 		out = append(out, "The versions of this project state no line, so the plan cannot say which step is likely to need a code change.")
@@ -243,15 +254,18 @@ func risksText(p plan.Project, place string) string {
 		if left > 0 {
 			out = append(out, stepsText(left)+" "+leaveText(left)+" version line, so code changes are likely. That is a hint from the version numbers.")
 		}
+		if unknown > 0 {
+			out = append(out, whether(unknown, "step", "steps", left))
+		}
 		if forcedLeft > 0 {
 			out = append(out, forcedText(forcedLeft)+" "+leaveText(forcedLeft)+" version line.")
 		}
-		if unknown > 0 {
-			out = append(out, "Whether "+strings.Replace(stepsText(unknown), " ", " more ", 1)+" "+leaveText(unknown)+" version line is not known.")
+		if forcedUnknown > 0 {
+			out = append(out, whether(forcedUnknown, "forced version", "forced versions", forcedLeft))
 		}
-		if left+forcedLeft+unknown == 0 && moved > 0 {
+		if left+forcedLeft+unknown+forcedUnknown == 0 && moved > 0 {
 			out = append(out, "No step leaves its version line.")
-		} else if left+forcedLeft+unknown == 0 {
+		} else if left+forcedLeft+unknown+forcedUnknown == 0 {
 			out = append(out, "No step leaves its version line, so no code change is expected. That is a hint from the version numbers.")
 		}
 	}
@@ -439,12 +453,14 @@ func editSaid(e plan.Edit) string {
 	return strings.Replace(value, "the entry", "The entry", 1) + " in " + file + ": " + map[bool]string{true: e.Before + " "}[e.Before != ""] + "to " + writes
 }
 
-// timeSaid cuts a saved time to the minute.
+// timeSaid gives a saved time to the minute, in UTC.
 func timeSaid(saved string) string {
-	if form := regexp.MustCompile(`^(\d{4}-\d\d-\d\d)T(\d\d:\d\d):\d\d(\.\d+)?Z$`).FindStringSubmatch(saved); form != nil {
-		return form[1] + " " + form[2] + " UTC"
+	at, err := time.Parse("2006-01-02T15:04:05Z07:00", saved)
+	if err != nil {
+		return saved
 	}
-	return saved
+	y, m, d := at.UTC().Date()
+	return fmt.Sprintf("%04d-%02d-%02d %02d:%02d UTC", y, m, d, at.UTC().Hour(), at.UTC().Minute())
 }
 
 // placeText names an end in a sentence.

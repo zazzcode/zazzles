@@ -16,8 +16,8 @@ import (
 
 // eachPlan calls check for each project with a plan, with the page and the number of the project.
 func eachPlan(t *testing.T, check func(t *testing.T, p plan.Project, doc, id string)) {
-	for name, r := range everyPage(t) {
-		doc := drawn(t, r)
+	for _, at := range allPages(t) {
+		name, r, doc := at.name, at.record, at.doc
 		for i, p := range r.Projects {
 			if p.NoPlan == nil {
 				t.Run(name+" "+p.Dir, func(t *testing.T) { check(t, p, doc, fmt.Sprintf("p%d", i+1)) })
@@ -59,7 +59,7 @@ func TestColumnsHaveTheNumbersOfTheRecord(t *testing.T) {
 			at := slices.IndexFunc(p.Ends, func(e plan.End) bool { return e.Place == place })
 			before, _, _ := strings.Cut(column, "<dl>")
 			before = plain(before[strings.Index(before, "</h4>"):])
-			if at < 0 {
+			if at < 0 || p.Ends[at].Cleared.Value == nil {
 				is(t, place+", Leaves open", got["Leaves open"], "Not worked out for this part alone.")
 				want := "Not worked out for this part alone."
 				for _, of := range []string{plan.PlaceCommon, place} {
@@ -76,15 +76,20 @@ func TestColumnsHaveTheNumbersOfTheRecord(t *testing.T) {
 				is(t, place+", the count", before, want)
 				continue
 			}
-			cleared, affected := *p.Ends[at].Cleared.Value, *p.Affected.Value
+			cleared := *p.Ends[at].Cleared.Value
 			here := map[bool]string{true: " up to here"}[len(p.Ends) > 1]
-			is(t, place+", the count", before, fmt.Sprintf("%d of %s cleared when every planned pull request%s is merged%s", cleared, unitText(p, affected), here, withText(steps)))
+			is(t, place+", the count", before, ofText(p, cleared)+" cleared when every planned pull request"+here+" is merged"+withText(steps))
+			if p.Affected.Value == nil {
+				is(t, place+", Leaves open", got["Leaves open"], "Not known: "+noCount)
+				continue
+			}
+			affected := *p.Affected.Value
 			open := unitText(p, affected-cleared)
 			switch {
 			case affected == cleared:
 				open += "."
 			case p.Beside == nil:
-				open += ". By severity: Not in this record."
+				open += ". By severity: " + missingText(p)
 			default:
 				open += ": " + severityText(p.Beside.Severity[at+1]) + "."
 			}
@@ -118,24 +123,19 @@ func TestRowsHaveTheNumbersOfTheRecord(t *testing.T) {
 				if len(want.units) > 1 {
 					on = "each " + on
 				}
-				if u.Place == plan.PlaceOptionA && p.Shape != plan.ShapeFork {
-					stands += " Only if you stop here. Leave it out if you go on to the major upgrade."
-				}
 			}
-			name := plain(cells[0])
-			if !strings.HasPrefix(name, want.name+" ") || !strings.HasSuffix(name, " "+on+stands) {
-				t.Errorf("row %d is %q, want %q … %q", i, name, want.name, on+stands)
-			}
+			is(t, fmt.Sprintf("row %d, state", i), plain(cells[4]), stateText(p, u))
+			is(t, fmt.Sprintf("row %d", i), plain(cells[0]), want.name+" "+titleText(p, want)+" "+on+stands+placeNote(p, u))
 			switch u.Kind {
 			case plan.UnitTests:
 				is(t, want.name+", size", plain(cells[3]), "Not known until they are written.")
 			case plan.UnitRuntime:
 				is(t, want.name+", size", plain(cells[3]), "Not known at this stage.")
+				text := noneNeeds
 				if waiting := unitSteps(p, over(p, u.ID)...); len(waiting) > 0 {
-					has(t, want.name, plain(cells[1]), many(len(waiting), "step waits", "steps wait")+" for it: "+namesText(waiting))
-				} else {
-					has(t, want.name, plain(cells[1]), "No step is known to need it, so it stands beside the stack.")
+					text = many(len(waiting), "step waits", "steps wait") + " for it: " + namesText(waiting)
 				}
+				is(t, want.name, plain(cells[1]), changeText(p, runtimeOf(p, u.Runtime))+" "+text)
 			default:
 				rowOfSteps(t, p, want.name, cells, steps, u.Kind == plan.UnitForced, what)
 				continue
@@ -165,6 +165,9 @@ func rowOfSteps(t *testing.T, p plan.Project, name string, cells []string, steps
 	list, below, _ := strings.Cut(cells[1], "</ol></details>")
 	title, list, _ := strings.Cut(list, "</summary>")
 	is(t, name+", the fold", plain(title), many(len(steps), what, what+"s"))
+	if open := strings.Contains(cells[1], "<details open>"); open != (len(steps) <= 3) {
+		t.Errorf("%s: the fold of %d steps is open: %v", name, len(steps), open)
+	}
 	items := strings.Split(list, `<li class="step">`)[1:]
 	if len(items) != len(steps) {
 		t.Fatalf("%s: %d steps, want %d", name, len(items), len(steps))
@@ -172,73 +175,44 @@ func rowOfSteps(t *testing.T, p plan.Project, name string, cells []string, steps
 	for i, s := range steps {
 		is(t, name+", "+s.Name, plain(items[i]), stepText(p, s))
 	}
-	// Each reason is said once for the steps that have it, with their number.
-	open, said := map[string]int{}, map[string]int{}
-	for _, s := range steps {
-		reasons := map[string]bool{}
-		for _, o := range s.Open {
-			reasons[o.Reason] = true
-		}
-		for reason := range reasons {
-			open[openWords[reason]]++
-		}
-	}
-	for _, line := range regexp.MustCompile(`For (this|\d+ of (\d+)) [a-z ]+: (.*?) This concerns `).FindAllStringSubmatch(plain(below), -1) {
-		n := 1
-		if line[1] != "this" {
-			n, _ = strconv.Atoi(strings.Fields(line[1])[0])
-			if line[2] != strconv.Itoa(len(steps)) {
-				t.Errorf("%s: %q, and the row has %d", name, line[0], len(steps))
-			}
-		}
-		said[line[3]] += n
-	}
-	if fmt.Sprint(open) != fmt.Sprint(said) {
-		t.Errorf("%s: open are %v, and the page says %v", name, open, said)
-	}
+	is(t, name+", what is open", plain(below), openLines(steps, what))
 }
 
-func TestPictureHasTheNumbersOfTheRecord(t *testing.T) {
+func TestBarsHaveTheNumbersOfTheRecord(t *testing.T) {
 	eachPlan(t, func(t *testing.T, p plan.Project, doc, id string) {
 		picture := part(t, doc, id+"-picture")
-		for _, row := range rowsOfRecord(p) {
-			steps := unitSteps(p, row.units...)
-			text := ""
-			first := strings.Join(namesOf(steps[:min(len(steps), 4)]), ", ")
-			if len(steps) > 4 {
-				first += fmt.Sprintf(" and %d more", len(steps)-4)
-			}
-			switch row.units[0].Kind {
-			case plan.UnitSteps, plan.UnitRemovals:
-				text = stepsText(len(steps)) + ": " + first
-			case plan.UnitForced:
-				text = requestText(len(steps)) + ": " + first
-			default:
-				continue
-			}
-			found := false
-			for _, box := range strings.Split(picture, `<div class="unit`)[1:] {
-				box, _, _ = strings.Cut(box, "</div>")
-				lines := strings.Split(box, "<p")
-				found = found || strings.Contains(plain("<p"+lines[1]), row.name+" · ") && strings.HasSuffix(flat(plain("<p"+lines[2])), flat(text))
-			}
-			if !found {
-				t.Errorf("no box %s has %q", row.name, text)
-			}
+		_, bars, _ := strings.Cut(picture, "By severity, before and after")
+		if p.Beside == nil {
+			is(t, "without bars", plain(bars), missingText(p))
+			return
 		}
-		for _, end := range p.Ends {
-			has(t, "the end", plain(picture), fmt.Sprintf(": %d of %s cleared%s", *end.Cleared.Value, unitText(p, *p.Affected.Value), withText(upTo(p, end.Place))))
+		if len(p.Beside.Severity) == 0 {
+			is(t, "without bars", plain(bars), "0 "+unitText(p, 2)[2:]+" today, so there is no bar.")
+			return
 		}
-		if p.Beside != nil {
-			barsOf(t, p, picture)
-		}
+		barsOf(t, p, picture)
 	})
 }
 
 // barsOf compares each bar and each cell of the table behind the bars.
 func barsOf(t *testing.T, p plan.Project, picture string) {
 	t.Helper()
-	_, table, _ := strings.Cut(picture, "<tbody>")
+	kind := strings.ToUpper(unitText(p, 2)[2:3]) + unitText(p, 2)[3:]
+	name := kind + " by severity."
+	_, table, _ := strings.Cut(picture, "<table>")
+	caption := regexp.MustCompile(`(?s)<caption>(.*?)</caption>`).FindStringSubmatch(table)
+	is(t, "the caption", plain(caption[1]), "All numbers count "+unitText(p, 2)[2:]+".")
+	alone := ""
+	switch {
+	case hasTwoStops(p) && len(p.Ends) == 1:
+		alone = "After the first place to stop: not worked out for this part alone."
+	case p.Shape == plan.ShapeFork && len(where(p.Steps, func(s plan.Step) bool { return s.Place == plan.PlaceCommon })) > 0:
+		alone = "After the common pull requests: not worked out for this part alone."
+	}
+	_, below, _ := strings.Cut(picture, "</svg></div>")
+	below, _, _ = strings.Cut(below, "<details>")
+	is(t, "places without a bar", plain(below), alone)
+	_, table, _ = strings.Cut(table, "<tbody>")
 	rows := strings.Split(table, "<tr>")[1:]
 	_, drawing, _ := strings.Cut(picture, `<svg class="bars"`)
 	drawing, _, _ = strings.Cut(drawing, "</svg>")
@@ -301,34 +275,46 @@ func barsOf(t *testing.T, p plan.Project, picture string) {
 		if !strings.HasSuffix(plain(bars[i][strings.LastIndex(bars[i], "<text"):]), unitText(p, sum)) {
 			t.Errorf("%s does not end with %s", label, unitText(p, sum))
 		}
+		name += " " + label + " " + unitText(p, sum) + "."
 	}
+	has(t, "the bars", picture, `role="img" aria-label="`+name+`"`)
 }
 
 // TestTableOfProjectsHasTheNumbersOfTheRecord reads the table that stands once, above the projects.
 func TestTableOfProjectsHasTheNumbersOfTheRecord(t *testing.T) {
 	seen := 0
-	for name, r := range everyPage(t) {
+	for _, at := range allPages(t) {
+		name, r, doc := at.name, at.record, at.doc
 		if len(r.Projects) < 2 {
 			continue
 		}
-		doc := drawn(t, r)
 		table, _, _ := strings.Cut(doc[strings.Index(doc, "<caption>The projects"):], "</table>")
 		rows := strings.Split(table, "<tr>")[2:]
 		for i, p := range r.Projects {
 			cells := cellsOf(rows[i])
 			var cleared []string
 			for _, end := range p.Ends {
-				at := ""
+				at, count := "", "not worked out"
 				if len(p.Ends) > 1 {
 					at = placeText(p, end.Place) + ": "
 				}
-				cleared = append(cleared, at+unitText(p, *end.Cleared.Value)+withText(upTo(p, end.Place)))
+				if end.Cleared.Value != nil {
+					count = unitText(p, *end.Cleared.Value)
+				}
+				cleared = append(cleared, at+count+withText(upTo(p, end.Place)))
+			}
+			affected := "not worked out"
+			if p.Affected.Value != nil {
+				affected = unitText(p, *p.Affected.Value)
 			}
 			if p.NoPlan != nil {
 				cleared = []string{"no plan"}
+				if p.NoPlan.Reason == plan.NoPlanProjectNotAudited {
+					affected = "not known: Audit did not audit this project"
+				}
 			}
 			seen = max(seen, len(cleared))
-			is(t, name+", affected", plain(cells[2]), unitText(p, *p.Affected.Value))
+			is(t, name+", affected", plain(cells[2]), affected)
 			is(t, name+", cleared", plain(cells[3]), strings.Join(cleared, "; "))
 		}
 	}

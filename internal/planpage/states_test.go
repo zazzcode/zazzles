@@ -2,7 +2,6 @@ package planpage
 
 import (
 	"fmt"
-	"math/rand/v2"
 	"regexp"
 	"slices"
 	"strconv"
@@ -146,7 +145,7 @@ func TestStateNoPlan(t *testing.T) {
 		plan.NoPlanNothingAffected:            "No affected dependency was found, so there is nothing to plan.",
 		plan.NoPlanPinsWithoutOrder:           "Audit found fixed releases for single pinned packages and no order for them. What must move together is not known.",
 		plan.NoPlanNoStepFound:                "Audit looked for repairs and found none.",
-		plan.NoPlanNotPlaced:                  "Audit found steps for this project and could not put them into an order that holds. No other project of this page is affected.",
+		plan.NoPlanNotPlaced:                  "Audit found steps for this project and could not put them into an order that holds. This concerns this project only.",
 		plan.NoPlanEvidenceIncomplete:         "The saved data was not enough for a plan.",
 	}
 	if set := closedSet(t, "NoPlan", "properties", "reason"); len(set) != len(sentences) {
@@ -159,7 +158,12 @@ func TestStateNoPlan(t *testing.T) {
 		}
 		doc := part(t, drawn(t, made(t, without("quarry", about, reason))), "p1")
 		text := plain(doc)
-		has(t, reason, text, sentence, "Where to look: the saved reasons of quarry", "No plan.", "There is no plan to decide on.", "3 affected packages today: 3 high.", "No recommendation: there is no plan.")
+		want := "Every number in this part counts affected packages, where it names nothing else. 1 What you must decide No plan. " + sentence +
+			map[bool]string{true: " A step or a count is missing or was counted twice."}[about == plan.CheckBalance] + " Where to look: the saved reasons of quarry 3 affected packages today: 3 high."
+		if reason == plan.NoPlanProjectNotAudited { // nobody counted, so no number stands there
+			want = "No plan. " + sentence + " Where to look: the saved reasons of quarry"
+		}
+		is(t, reason, text, want)
 		for other, not := range sentences {
 			if other != reason && strings.Contains(text, not) {
 				t.Errorf("%s: the page also gives the reason %s", reason, other)
@@ -180,7 +184,7 @@ func TestStateNoPlan(t *testing.T) {
 	})
 	has(t, "an exploited package without a plan", firstPart(t, listed, "-warnings"), "Known to be exploited", "chisel 0.3. SLATE-77")
 	unread := changed(t, made(t, without("quarry", plan.AboutPlan, plan.NoPlanNoStepFound)), func(b *plan.Beside) { b.Exploited.List = plan.ListNotRead })
-	has(t, "a list that was not read", firstPart(t, unread, "-warnings"), "The list of known-exploited advisories was not read")
+	has(t, "a list that was not read", firstPart(t, unread, "-warnings"), "The list of known-exploited advisories did not answer for every advisory of this project")
 
 	for _, reason := range []string{plan.NoPlanNothingAffected, plan.NoPlanProjectNotAudited} {
 		empty := part(t, drawn(t, emptyProject(t, reason)), "p1")
@@ -198,6 +202,7 @@ func TestStateNotPlaced(t *testing.T) {
 		plan.CheckNeeds: "A step would stand where something that it needs is missing.", plan.CheckBalance: "A step or a count is missing or was counted twice."}
 	alone := made(t, madeProject("cellar", madeStep("shelf"), madeStep("lamp", leaves)))
 	complete := strings.ReplaceAll(part(t, drawn(t, alone), "p1"), `"p1-`, `"p2-`)
+	region := regexp.MustCompile(`(role="region" aria-label="[^"]*), project cellar \(made-up\)"`)
 	for check, sentence := range checks {
 		doc := drawn(t, notPlaced(t, check))
 		text := plain(part(t, doc, "p1"))
@@ -207,7 +212,7 @@ func TestStateNotPlaced(t *testing.T) {
 				t.Errorf("%s: the page also names the check %s", check, other)
 			}
 		}
-		if got := part(t, doc, "p2"); got != complete {
+		if got := region.ReplaceAllString(part(t, doc, "p2"), `$1"`); got != complete || !region.MatchString(doc) {
 			t.Errorf("%s: the other project's part is not the one that it has alone", check)
 		}
 		has(t, check, plain(doc), "attic (made-up) no plan: see below 3 affected packages no plan")
@@ -302,18 +307,19 @@ func TestStateMigrationAlone(t *testing.T) {
 }
 
 func TestEveryNumberNamesItsUnit(t *testing.T) {
-	for name, r := range everyPage(t) {
-		doc := drawn(t, r)
+	for _, at := range allPages(t) {
+		name, r, doc := at.name, at.record, at.doc
 		for i, p := range r.Projects {
 			text := plain(part(t, doc, fmt.Sprintf("p%d", i+1)))
 			other := map[string]string{"affected copies": "affected package", "affected packages": "affected cop"}[unitOf(p)]
 			lacks(t, name+" "+p.Dir, text, other)
-			if p.NoPlan != nil {
-				continue
+			if strings.Contains(doc, fmt.Sprintf(`id="p%d-decide"`, i+1)) {
+				has(t, name+" "+p.Dir, text, "Every number in this part counts "+unitOf(p)+", where it names nothing else.")
 			}
-			has(t, name+" "+p.Dir, text, "Base: "+unitText(p, *p.Affected.Value)+" today", "Every number in this part counts "+unitOf(p))
 			for _, end := range p.Ends {
-				has(t, name+" "+p.Dir, text, fmt.Sprintf("%d of %s cleared", *end.Cleared.Value, unitText(p, *p.Affected.Value)))
+				if end.Cleared.Value != nil {
+					has(t, name+" "+p.Dir, text, ofText(p, *end.Cleared.Value)+" cleared")
+				}
 			}
 			for _, credit := range regexp.MustCompile(`Audit credits [^.]*? with (\d+)([^,.]*)`).FindAllStringSubmatch(text, -1) {
 				if want := unitOf(p); credit[2] != " "+want && (credit[1] != "1" || credit[2] != " "+strings.Replace(strings.TrimSuffix(want, "s"), "copie", "copy", 1)) {
@@ -420,7 +426,7 @@ func TestLargePlanFoldsAndLosesNothing(t *testing.T) {
 				t.Errorf("%s: %d steps on the page, %d in the record", name, n, len(p.Steps))
 			}
 			for _, s := range p.Steps {
-				if n := strings.Count(requests, `<li class="step"><strong>`+s.Name+`</strong>`); n < 1 || name == "made-up" && n != 1 {
+				if n := strings.Count(requests, `<li class="step"><strong><code>`+s.Name+`</code></strong>`); n < 1 || name == "made-up" && n != 1 {
 					t.Errorf("%s: step %s stands %d times", name, s.Name, n)
 				}
 			}
@@ -483,8 +489,8 @@ func TestEachPartOpensWithItsForm(t *testing.T) {
 		plan.ShapeNone:           "No plan.",
 	}
 	seen := map[string]bool{}
-	for name, r := range everyPage(t) {
-		doc := drawn(t, r)
+	for _, at := range allPages(t) {
+		name, r, doc := at.name, at.record, at.doc
 		for i, p := range r.Projects {
 			id := fmt.Sprintf("p%d", i+1)
 			if strings.Contains(doc, `id="`+id+`-decide"`) {
@@ -502,8 +508,8 @@ func TestEachPartOpensWithItsForm(t *testing.T) {
 }
 
 func TestPlaceOfTheLinksIsNamed(t *testing.T) {
-	for name, r := range everyPage(t) {
-		doc := drawn(t, r)
+	for _, at := range allPages(t) {
+		name, r, doc := at.name, at.record, at.doc
 		has(t, name, plain(doc), "Nothing was installed, built or tested, and no pull request exists.")
 		for i, p := range r.Projects {
 			if p.NoPlan != nil {
@@ -522,56 +528,36 @@ func TestPlaceOfTheLinksIsNamed(t *testing.T) {
 	}
 }
 
-// TestEveryPlanThatBuildMakesIsDrawn makes plans at random: steps of every kind, with needs, a runtime
-// to wait for and a given Option A. Each is drawn, with every step, or has no plan and says why.
+// TestEveryPlanThatBuildMakesIsDrawn: the records that are made at random have every form of a plan and
+// every reason for none, and each is drawn with every step.
 func TestEveryPlanThatBuildMakesIsDrawn(t *testing.T) {
-	random := rand.New(rand.NewPCG(3, 28))
-	shapes := map[string]int{}
-	for range 600 {
-		steps := func(n int) []plan.Step {
-			var out []plan.Step
-			for i := range n {
-				s := madeStep(fmt.Sprintf("bead-%d", i))
-				for _, change := range []func(*plan.Step){leaves, forced, waits, notRead} {
-					if random.IntN(4) == 0 && s.Forced == plan.ForcedNo {
-						change(&s)
-					}
-				}
-				if i > 0 && random.IntN(3) == 0 {
-					s.Needs = []string{fmt.Sprintf("bead-%d", random.IntN(i))}
-				}
-				out = append(out, s)
+	shapes, reasons := map[string]int{}, map[string]int{}
+	for i := range randomPages {
+		at := allPages(t)[len(allPages(t))-randomPages+i]
+		steps := 0
+		for j, p := range at.record.Projects {
+			shapes[p.Shape]++
+			steps += len(p.Steps)
+			if p.NoPlan != nil {
+				reasons[p.NoPlan.Reason]++
+				continue
 			}
-			return out
+			id := fmt.Sprintf("p%d", j+1)
+			boxes := strings.Count(part(t, at.doc, id+"-picture"), `<div class="unit`)
+			if rows := strings.Count(part(t, at.doc, id+"-requests"), `<tr class="request">`); boxes != rows {
+				t.Errorf("%s: %d boxes and %d rows", at.name, boxes, rows)
+			}
 		}
-		in := madeProject("loom", steps(1+random.IntN(6))...)
-		in.Runtimes = []plan.Runtime{kiln()}
-		in.VersionsStateLines = random.IntN(5) > 0
-		if random.IntN(2) == 0 {
-			in.OptionA = ptr(planInput(steps(1 + random.IntN(6))...))
-			in.Affected = count(9, plan.BasisEvaluated)
-		}
-		r := made(t, in)
-		p := r.Projects[0]
-		shapes[p.Shape]++
-		doc := drawn(t, r)
-		if got := strings.Count(doc, `<li class="step">`); got != len(p.Steps) {
-			t.Fatalf("%d steps on the page, %d in the record: %+v", got, len(p.Steps), p)
-		}
-		if p.NoPlan == nil {
-			pictureHasEveryRow(t, doc)
+		if got := strings.Count(at.doc, `<li class="step">`); got != steps {
+			t.Errorf("%s: %d steps on the page, %d in the record", at.name, got, steps)
 		}
 	}
-	if len(shapes) != 5 {
-		t.Errorf("the plans have only the shapes %v", shapes)
+	if len(reasons) != 9 {
+		t.Errorf("the records have only the reasons %v", reasons)
 	}
-}
-
-// pictureHasEveryRow says that the tree and the table show the same groups.
-func pictureHasEveryRow(t *testing.T, doc string) {
-	t.Helper()
-	boxes := strings.Count(part(t, doc, "p1-picture"), `<div class="unit`)
-	if rows := strings.Count(part(t, doc, "p1-requests"), `<tr class="request">`); boxes != rows {
-		t.Fatalf("%d boxes and %d rows", boxes, rows)
+	for _, shape := range []string{plan.ShapeOneStack, plan.ShapeMigrationOnTop, plan.ShapeMigrationAlone, plan.ShapeFork, plan.ShapeNone} {
+		if shapes[shape] < 20 {
+			t.Errorf("the records have the shapes %v", shapes)
+		}
 	}
 }

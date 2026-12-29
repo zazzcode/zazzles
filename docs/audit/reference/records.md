@@ -183,7 +183,7 @@ A record can have these two optional objects. When the saved data does not have 
 |---|---|
 | `severity` | What is open today (`at` is `today`) and at each end, counted by severity, in the unit of `affected`. Empty without affected dependencies |
 | `stays_open` | What stays open and why, with its packages, advisories, what would go on and the ends at which it is open. Empty without a plan |
-| `exploited` | The advisories on the known-exploited list and their state at each end. `list` is `read` or `not_read` |
+| `exploited` | The advisories on the known-exploited list and their state at each end. `list` is `read` when the list answered for every advisory of the project, or the advisory's OSV record names no CVE to ask it for. Else it is `not_read`, also when it answered for some |
 | `limits` | Whether the planner reached a limit: `complete` or `partial`, with `reasons`. `null` when nothing was evaluated |
 | `judged_on` | The runtime on which the plan was worked out, and whether the project states it today (`yes`, `no` or `not_known`). `null` when no runtime was looked at |
 | `support` | For each runtime: today's, the suggested and the fallback line with the end of support, the files that name it and the schedule that was read |

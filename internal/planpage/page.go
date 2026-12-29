@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"html/template"
 	"io"
-	"strings"
 	"unicode"
 
 	"github.com/zazzcode/zazzles/internal/remediationplan"
@@ -23,7 +22,7 @@ var pageStyles string
 var page = template.Must(template.New("page").Funcs(template.FuncMap{
 	"styles": func() template.CSS { return reportview.Styles() + template.CSS(pageStyles) },
 	"add":    func(a, b int) int { return a + b },
-	"join":   strings.Join,
+	"spans":  spans,
 }).Parse(pageSource + reportview.Header))
 
 // Write draws the page of a record. It refuses a record that the rules of the plan did not make, and

@@ -22,9 +22,10 @@ type Recommendation struct {
 	Credit *Count
 	// OptionA and OptionB are what each option of a fork leaves open.
 	OptionA, OptionB *SeverityRow
-	// NoSeverities says why a fork has no answer although both options were judged: the severities of
-	// what each leaves open are not there.
-	NoSeverities bool
+	// NotJudged and NoSeverities say why a fork has no answer. NotJudged: an end was not judged with its
+	// whole plan in place, so its count adds up credits or is not known. NoSeverities: both were judged,
+	// and the severities of what each leaves open are not there.
+	NotJudged, NoSeverities bool
 }
 
 // Recommend says how far up to merge, or which option of a fork. It is worked out and never saved, so
@@ -60,7 +61,7 @@ func Recommend(p Project) Recommendation {
 // all. Option A is the answer to a tie, because it leaves no line.
 func recommendOption(p Project) Recommendation {
 	if !p.judgedAt(PlaceOptionA) || !p.judgedAt(PlaceOptionB) {
-		return Recommendation{Rule: RuleNothingCompared}
+		return Recommendation{Rule: RuleNothingCompared, NotJudged: true}
 	}
 	a, b := p.leftOpen(PlaceOptionA), p.leftOpen(PlaceOptionB)
 	if a == nil || b == nil {

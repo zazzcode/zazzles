@@ -21,8 +21,8 @@ func (g *group) first() plan.Unit { return g.units[0] }
 
 func (g *group) forced() bool { return g.first().Kind == plan.UnitForced }
 
-// beside says whether a group stands next to the stack: nothing stands on it that is no forced
-// version, and it is one or a runtime.
+// beside says whether a group stands next to the stack: it is one of forced versions, or a runtime on
+// which nothing stands, also no forced version.
 func (g *group) beside() bool {
 	return g.forced() || g.first().Kind == plan.UnitRuntime && len(g.above) == 0
 }
@@ -72,9 +72,10 @@ func (p *project) group() []*group {
 	return out
 }
 
+var optionLetters = map[string]string{plan.PlaceOptionA: "A", plan.PlaceOptionB: "B"}
+
 // nameGroups numbers the common trunk through, and the stack of each option by itself.
 func (p *project) nameGroups(groups []*group) {
-	letters := map[string]string{plan.PlaceOptionA: "A", plan.PlaceOptionB: "B"}
 	total, at := map[string]int{}, map[string]int{}
 	for _, g := range groups {
 		if !g.beside() {
@@ -90,7 +91,7 @@ func (p *project) nameGroups(groups []*group) {
 			g.name = "Beside"
 		default:
 			at[place]++
-			if letter := letters[place]; letter != "" {
+			if letter := optionLetters[place]; letter != "" {
 				g.name = fmt.Sprintf("%s, %d of %d", letter, at[place], total[place])
 			} else {
 				g.name = fmt.Sprintf("PR %d", at[place])
@@ -111,8 +112,8 @@ func (p *project) titleOf(g *group) string {
 		return runtimeTitle(p.runtime(u.Runtime))
 	case plan.UnitForced:
 		title := forcedNoun.count(len(g.units))
-		if u.Place == plan.PlaceOptionA {
-			title += ", only for Option A"
+		if letter := optionLetters[u.Place]; letter != "" {
+			title += ", only for Option " + letter
 		}
 		return title
 	case plan.UnitSteps:
@@ -145,11 +146,11 @@ func (p *project) runtime(id string) plan.Runtime {
 func runtimeTitle(r plan.Runtime) string {
 	switch {
 	case r.Change == plan.ChangeBuild:
-		return "Change the build of " + r.Name + ", keep the line" + spaced(r.Line)
+		return "Change the build of " + r.Name + ", keep the line" + spaced(code(r.Line))
 	case r.Line != "" && r.TargetLine != "":
-		return fmt.Sprintf("Raise %s from %s to %s", r.Name, r.Line, r.TargetLine)
+		return fmt.Sprintf("Raise %s from %s to %s", r.Name, code(r.Line), code(r.TargetLine))
 	case r.TargetLine != "":
-		return fmt.Sprintf("Raise %s to %s", r.Name, r.TargetLine)
+		return fmt.Sprintf("Raise %s to %s", r.Name, code(r.TargetLine))
 	}
 	return "Raise " + r.Name
 }
@@ -161,11 +162,18 @@ func spaced(text string) string {
 	return " " + text
 }
 
+// standsOn says whether a group stands on another one, also through others.
+func (g *group) standsOn(other *group) bool {
+	return g.on != nil && (g.on == other || g.on.standsOn(other))
+}
+
 // waitingFor gives the steps that stand above a runtime, in the order of the record.
 func (p *project) waitingFor(g *group) []plan.Step {
 	var out []plan.Step
-	for _, above := range g.above {
-		out = append(append(out, p.stepsOf(above)...), p.waitingFor(above)...)
+	for _, above := range p.groups {
+		if above.standsOn(g) {
+			out = append(out, p.stepsOf(above)...)
+		}
 	}
 	return out
 }
@@ -231,6 +239,20 @@ func (p *project) sentences(g *group, fits func(markText) bool) []string {
 func everyMark(markText) bool { return true }
 
 func asksForWord(m markText) bool { return m.AsksForWord }
+
+// belongs says with which place to stop a group is merged, where one stack has two. A pull request of the
+// major upgrade says it by its title, and what stands on one by its name.
+func (p *project) belongs(g *group) string {
+	u := g.first()
+	switch {
+	case !p.twoStops():
+	case u.Place == plan.PlaceOptionA:
+		return onlyIfYouStop
+	case u.Place == plan.PlaceOptionB && u.Kind != plan.UnitSteps && majorBelow(g) == nil:
+		return onlyIfYouGoOn
+	}
+	return ""
+}
 
 // majorBelow gives the major upgrade that a group stands on, or nil.
 func majorBelow(g *group) *group {

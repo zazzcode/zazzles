@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"html"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -58,16 +59,29 @@ func drawn(t *testing.T, r plan.Record) string {
 }
 
 var (
-	tagForm   = regexp.MustCompile(`<[^>]*>`)
 	spaceForm = regexp.MustCompile(`\s+`)
-	styleForm = regexp.MustCompile(`(?s)<style>.*?</style>`)
 	headForm  = regexp.MustCompile(`<h([1-6])[^>]*>`)
 )
 
-// plain gives what a person reads: the text without markup.
+// plain gives what a person reads: the text without markup. An element for code stands inside a word
+// or a sentence, so it leaves no space.
 func plain(doc string) string {
-	doc = tagForm.ReplaceAllString(styleForm.ReplaceAllString(doc, ""), " ")
-	return strings.TrimSpace(spaceForm.ReplaceAllString(html.UnescapeString(doc), " "))
+	if i := strings.Index(doc, "<style>"); i >= 0 {
+		doc = doc[:i] + doc[strings.Index(doc, "</style>"):]
+	}
+	var out strings.Builder
+	for doc != "" {
+		text, tag, more := strings.Cut(doc, "<")
+		out.WriteString(text)
+		if !more {
+			break
+		}
+		tag, doc, _ = strings.Cut(tag, ">")
+		if tag != "code" && tag != "/code" {
+			out.WriteByte(' ')
+		}
+	}
+	return strings.Join(strings.Fields(html.UnescapeString(out.String())), " ")
 }
 
 // part cuts out what stands below the heading with an ID, up to the next heading of its level or higher.
@@ -272,6 +286,28 @@ func emptyProject(t *testing.T, reason string) plan.Record {
 	return made(t, in)
 }
 
+// forcedOfB has a forced version of Option B on the common trunk, because the major upgrade waits for a
+// runtime and the forced version does not.
+func forcedOfB(t *testing.T) plan.Record {
+	in := madeProject("yard", madeStep("rope"), madeStep("nail", forced), madeStep("mast", leaves, waits), madeStep("hook", forced, leaves))
+	in.Runtimes = []plan.Runtime{kiln()}
+	return made(t, in)
+}
+
+// twoOnOne has a common step that waits for a runtime and a major upgrade that does not, so two pull
+// requests stand on one.
+func twoOnOne(t *testing.T) plan.Record {
+	in := madeProject("yard", madeStep("rope"), madeStep("wire", waits), madeStep("mast", leaves))
+	in.Runtimes = []plan.Runtime{kiln()}
+	return made(t, in)
+}
+
+func oneNotAudited(t *testing.T) plan.Record {
+	web := without("web", plan.AboutPlan, plan.NoPlanProjectNotAudited)
+	web.Affected = count(0, plan.BasisEvaluated)
+	return made(t, madeProject("api", madeStep("rope")), web)
+}
+
 func forkWithValues(t *testing.T) plan.Record {
 	t.Helper()
 	r := saved(t, "F1")
@@ -292,8 +328,9 @@ func forkWithValues(t *testing.T) plan.Record {
 func everyPage(t *testing.T) map[string]plan.Record {
 	out := map[string]plan.Record{"made-no-lines": noLines(t), "made-forced-leaves": forcedLeaves(t), "made-forced-only-in-A": forcedOnlyInA(t),
 		"made-400-steps": largePlan(t), "made-fork-with-values": forkWithValues(t), "made-nothing-affected": emptyProject(t, plan.NoPlanNothingAffected),
-		"made-not-audited": emptyProject(t, plan.NoPlanProjectNotAudited),
-		"made-rich-stack":  richStack(t), "made-rich-fork": richFork(t), "made-one-affected": oneAffected(t)}
+		"made-not-audited":              emptyProject(t, plan.NoPlanProjectNotAudited),
+		"made-forced-of-B-on-the-trunk": forcedOfB(t), "made-two-on-one": twoOnOne(t), "made-one-not-audited": oneNotAudited(t),
+		"made-rich-stack": richStack(t), "made-rich-fork": richFork(t), "made-one-affected": oneAffected(t)}
 	for _, check := range []string{plan.CheckInput, plan.CheckRuntime, plan.CheckUnits, plan.CheckNeeds, plan.CheckBalance} {
 		out["made-not-placed-"+check] = notPlaced(t, check)
 	}
@@ -301,6 +338,40 @@ func everyPage(t *testing.T) map[string]plan.Record {
 		out[name] = saved(t, name)
 	}
 	return out
+}
+
+// drawnPage is a record with its drawn page.
+type drawnPage struct {
+	name, doc string
+	record    plan.Record
+}
+
+var chosen, all []drawnPage
+
+// chosenPages has the pages of everyPage. They are drawn once for all tests, which only read them.
+func chosenPages(t *testing.T) []drawnPage {
+	t.Helper()
+	if chosen == nil {
+		records := everyPage(t)
+		for _, name := range slices.Sorted(maps.Keys(records)) {
+			chosen = append(chosen, drawnPage{name, drawn(t, records[name]), records[name]})
+		}
+	}
+	return chosen
+}
+
+// allPages adds those of the records that are made at random.
+func allPages(t *testing.T) []drawnPage {
+	t.Helper()
+	if all == nil {
+		out := slices.Clone(chosenPages(t))
+		for i := range randomPages {
+			r := randomRecord(t, uint64(i))
+			out = append(out, drawnPage{fmt.Sprintf("random-%03d", i), drawn(t, r), r})
+		}
+		all = out
+	}
+	return all
 }
 
 func forge() plan.Runtime {

@@ -15,8 +15,8 @@ type pictureView struct {
 	Bars    barsView
 }
 
-// treeItem is one place of the trunk: a box with what stands beside it, a place to stop, or branches
-// that stand side by side.
+// treeItem is one place of the trunk: a box with what stands beside it, a place to stop, or the two
+// options of a fork side by side. What stands beside a box of an earlier part has no box here.
 type treeItem struct {
 	Box       *box
 	Beside    []box
@@ -34,19 +34,38 @@ type box struct {
 	Name, Title, Class string
 	Tags               []tag
 	Text               string
+	On                 string // what it stands on, when that is not the box above it
 	Note               string
 }
 
 // namesInBox is how many names a box has. The table of pull requests has every one.
 const namesInBox = 4
 
+// picture draws the groups in the order of the record, which has the common ones first, then those of
+// Option A and then those of Option B. Each place to stop stands after the last group that is merged up
+// to it. So no place to stop depends on what stands on what: a box says that where the order does not.
 func (p *project) picture() *pictureView {
 	v := &pictureView{Base: "Base: " + p.counted(p.Affected) + " today", Bars: p.bars()}
-	v.Tree = p.chain(p.groups[0])
-	if p.Shape != plan.ShapeFork {
-		if end := p.end(p.lastPlace()); end != nil && end.Cleared.Value != nil {
-			v.Tree = append(v.Tree, p.stop(*end))
+	if p.Affected.Value == nil {
+		v.Base = "Base: " + affectedOpen
+	}
+	switch {
+	case p.Shape == plan.ShapeFork:
+		common, last := p.stretch(nil, plan.PlaceCommon)
+		var options treeItem
+		for _, place := range []string{plan.PlaceOptionA, plan.PlaceOptionB} {
+			items, _ := p.stretch(last, place)
+			options.Branches = append(options.Branches, branch{Class: placeClass(place), Title: p.stopName(place), Note: mergeOnlyOne,
+				Items: append(items, p.stop(place))})
 		}
+		v.Tree = append(common, options)
+	case p.twoStops():
+		first, last := p.stretch(nil, plan.PlaceCommon, plan.PlaceOptionA)
+		second, _ := p.stretch(last, plan.PlaceOptionB)
+		v.Tree = slices.Concat(first, []treeItem{p.stop(plan.PlaceOptionA)}, second, []treeItem{p.stop(plan.PlaceOptionB)})
+	default:
+		all, _ := p.stretch(nil, plan.PlaceCommon, plan.PlaceOptionB)
+		v.Tree = append(all, p.stop(p.Ends[len(p.Ends)-1].Place))
 	}
 	if p.asksForWord() {
 		v.Unasked = agentIgnoresMark
@@ -54,85 +73,53 @@ func (p *project) picture() *pictureView {
 	return v
 }
 
-func (p *project) lastPlace() string {
-	if len(p.Ends) == 0 {
-		return ""
+// stretch draws the groups of some places, above the last box that was drawn before them.
+func (p *project) stretch(last *group, places ...string) ([]treeItem, *group) {
+	var out []treeItem
+	at := map[*group]int{}
+	for _, g := range p.groups {
+		if !slices.Contains(places, g.first().Place) {
+			continue
+		}
+		b := p.box(g)
+		if g.beside() {
+			i, here := at[g.on]
+			if !here {
+				i, out = len(out), append(out, treeItem{})
+			}
+			out[i].Beside = append(out[i].Beside, *b)
+			continue
+		}
+		if g.on != last {
+			b.On = "Stands on " + g.on.name + "."
+		}
+		at[g], last = len(out), g
+		out = append(out, treeItem{Box: b})
 	}
-	return p.Ends[len(p.Ends)-1].Place
+	return out, last
 }
 
-// stop is the pill at an end, with its count.
-func (p *project) stop(end plan.End) treeItem {
-	number, unit := p.cleared(end)
-	name := p.stopName(end.Place)
+// stop is the pill at a place to stop, with its count when that was worked out.
+func (p *project) stop(place string) treeItem {
+	name := p.stopName(place)
 	if rest, ok := strings.CutPrefix(name, "the "); ok {
 		name = strings.ToUpper(rest[:1]) + rest[1:]
 	} else {
 		name = "After " + name
 	}
-	class := "a"
-	if end.Place == plan.PlaceOptionB {
-		class = "b"
+	item := treeItem{Stop: name, StopClass: "a"}
+	if place == plan.PlaceOptionB {
+		item.StopClass = "b"
 	}
-	return treeItem{Stop: fmt.Sprintf("%s: %s %s cleared%s", name, number, unit, p.withForced(p.columnSteps(end.Place))), StopClass: class}
-}
-
-// chain follows the trunk upwards from a group. Where more than one group goes on, each is a branch.
-func (p *project) chain(from *group) []treeItem {
-	var out []treeItem
-	for g := from; g != nil; {
-		item := treeItem{Box: p.box(g)}
-		var next []*group
-		for _, above := range g.above {
-			if above.beside() {
-				item.Beside = append(item.Beside, *p.box(above))
-			} else {
-				next = append(next, above)
-			}
-		}
-		out = append(out, item)
-		if len(next) == 1 {
-			if p.twoStops() && g.first().Place != plan.PlaceOptionB && next[0].first().Place == plan.PlaceOptionB {
-				out = append(out, p.firstStop())
-			}
-			g = next[0]
-			continue
-		}
-		if len(next) > 1 {
-			out = append(out, p.branches(g, next))
-		}
-		return out
-	}
-	return out
-}
-
-func (p *project) firstStop() treeItem {
-	if end := p.end(plan.PlaceOptionA); end != nil && end.Cleared.Value != nil {
-		return p.stop(*end)
-	}
-	return treeItem{Stop: "First place to stop", StopClass: "a"}
-}
-
-func (p *project) branches(below *group, next []*group) treeItem {
-	var item treeItem
-	for _, g := range next {
-		b := branch{Items: p.chain(g), Title: "Also on " + below.name}
-		if place := g.first().Place; p.Shape == plan.ShapeFork && place != plan.PlaceCommon {
-			b.Class, b.Title, b.Note = placeClass(place), p.stopName(place), mergeOnlyOne
-			last := !slices.ContainsFunc(p.groups[slices.Index(p.groups, g)+1:], func(o *group) bool {
-				return o.first().Place == place && !o.beside() && slices.Contains(next, o)
-			})
-			if end := p.end(place); last && end != nil && end.Cleared.Value != nil {
-				b.Items = append(b.Items, p.stop(*end))
-			}
-		}
-		item.Branches = append(item.Branches, b)
+	if end := p.end(place); end != nil && end.Cleared.Value != nil {
+		number, unit := p.cleared(*end)
+		item.Stop += fmt.Sprintf(": %s %s cleared%s", number, unit, p.withForced(p.columnSteps(place)))
 	}
 	return item
 }
 
 func (p *project) box(g *group) *box {
-	b := &box{Name: g.name, Title: g.title, Class: placeClass(g.first().Place), Tags: p.tags(g)}
+	b := &box{Name: g.name, Title: g.title, Class: placeClass(g.first().Place), Tags: p.tags(g), Note: p.belongs(g)}
 	steps := p.stepsOf(g)
 	switch kind := g.first().Kind; {
 	case kind == plan.UnitTests:
@@ -144,9 +131,6 @@ func (p *project) box(g *group) *box {
 		}
 	case g.forced():
 		b.Text = requestNoun.count(len(g.units)) + ": " + firstNames(steps)
-		if p.onlyIfStopped(g) {
-			b.Note = onlyIfYouStop
-		}
 	default:
 		b.Text = stepNoun.count(len(steps)) + ": " + firstNames(steps)
 	}
@@ -163,7 +147,8 @@ func firstNames(steps []plan.Step) string {
 
 // barsView has the bars by severity, one for each place that has a row, and the same numbers as a table.
 type barsView struct {
-	Missing *line // why there are no bars
+	In      string // the project, for the names of the regions
+	Missing *line  // why there are no bars
 	Name    string
 	Height  int
 	Bars    []bar
@@ -198,7 +183,10 @@ const (
 )
 
 func (p *project) bars() barsView {
-	v := barsView{Missing: p.besideMissing(), Unit: p.noun.many, One: p.noun.one}
+	v := barsView{In: p.in, Missing: p.besideMissing(), Unit: p.noun.many, One: p.noun.one}
+	if v.Missing == nil && len(p.Beside.Severity) == 0 {
+		v.Missing = &line{Text: p.counted(p.Affected) + " today, so there is no bar."}
+	}
 	if v.Missing != nil {
 		return v
 	}

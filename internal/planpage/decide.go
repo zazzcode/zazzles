@@ -111,19 +111,20 @@ func (p *project) result(end plan.End, steps []plan.Step) (number, rest string) 
 
 // cleared gives the count at an end beside that of today, and the noun of the two.
 func (p *project) cleared(end plan.End) (number, unit string) {
-	if p.Affected.Value == nil {
-		return fmt.Sprint(*end.Cleared.Value), p.noun.many
+	number, of := fmt.Sprint(*end.Cleared.Value), *end.Cleared.Value
+	if p.Affected.Value != nil {
+		of = *p.Affected.Value
+		number += fmt.Sprintf(" of %d", of)
 	}
-	unit = p.noun.many
-	if *p.Affected.Value == 1 {
-		unit = p.noun.one
+	if of == 1 {
+		return number, p.noun.one
 	}
-	return fmt.Sprintf("%d of %d", *end.Cleared.Value, *p.Affected.Value), unit
+	return number, p.noun.many
 }
 
 func (p *project) leavesOpen(end plan.End) []line {
 	if p.Affected.Value == nil {
-		return []line{{Text: "Not known: how many are affected today was not worked out."}}
+		return []line{{Text: "Not known: " + affectedOpen + "."}}
 	}
 	open := *p.Affected.Value - *end.Cleared.Value
 	text := p.noun.count(open)
@@ -223,18 +224,24 @@ func (p *project) risks(place string, steps []plan.Step) []line {
 	if !p.VersionsStateLines {
 		say(noStatedLines)
 	} else {
-		left, unknown := atLine(ordinary, plan.LineLeaves), atLine(steps, plan.LineNotStated)
-		if left > 0 {
-			say("%s %s version line%s", stepNoun.count(left), leaves(left), codeHint)
-		}
-		if n := atLine(forced, plan.LineLeaves); n > 0 {
-			say("%s %s version line.", forcedNoun.count(n), leaves(n))
-		}
-		if unknown > 0 {
-			say("Whether %s more %s version line is not known.", stepNoun.count(unknown), leaves(unknown))
+		none := true
+		for _, kind := range []struct {
+			steps     []plan.Step
+			one, more noun
+			hint      string
+		}{{ordinary, stepNoun, noun{"more step", "more steps"}, codeHint}, {forced, forcedNoun, noun{"more forced version", "more forced versions"}, "."}} {
+			left, unknown, what := atLine(kind.steps, plan.LineLeaves), atLine(kind.steps, plan.LineNotStated), kind.one
+			if left > 0 {
+				say("%s %s version line%s", kind.one.count(left), leaves(left), kind.hint)
+				what = kind.more
+			}
+			if unknown > 0 {
+				say("Whether %s %s version line is not known.", what.count(unknown), leaves(unknown))
+			}
+			none = none && left+unknown == 0
 		}
 		switch {
-		case left+unknown+atLine(forced, plan.LineLeaves) > 0:
+		case !none:
 		case moved > 0:
 			say("No step leaves its version line.")
 		default:
@@ -276,12 +283,12 @@ func (p *project) risks(place string, steps []plan.Step) []line {
 func (p *project) question() *questionView {
 	v := &questionView{}
 	for _, value := range p.WrittenByBoth {
-		written := valueView{Value: value.Value, File: value.File, ForcedNotDeclaration: value.Forces,
+		written := valueView{Value: code(value.Value), File: code(value.File), ForcedNotDeclaration: value.Forces,
 			OptionA: p.written(plan.PlaceOptionA, value), OptionB: p.written(plan.PlaceOptionB, value)}
 		for _, s := range p.Steps {
 			for _, e := range s.Edits {
 				if s.Place != plan.PlaceCommon && writes(e, value) && e.Before != "" {
-					written.Today = e.Before
+					written.Today = code(e.Before)
 				}
 			}
 		}
@@ -323,11 +330,11 @@ func (p *project) written(place string, value plan.Value) string {
 func writtenText(e plan.Edit) string {
 	switch {
 	case e.After != "" && (e.Target == "" || e.Target == e.After):
-		return e.After
+		return code(e.After)
 	case e.After != "":
-		return e.After + " (release " + e.Target + ")"
+		return code(e.After) + " (release " + code(e.Target) + ")"
 	case e.Target != "":
-		return "release " + e.Target + "; the package manager writes the text"
+		return "release " + code(e.Target) + "; the package manager writes the text"
 	}
 	return "a release that is not known"
 }
@@ -342,9 +349,9 @@ func (p *project) judgedOn() []line {
 	case on.Line == nil:
 		return []line{{Text: "Worked out on " + on.Name + ", " + judgedLineMissing, Look: look}}
 	case on.IsToday == plan.IsTodayNo:
-		return []line{{Text: "Worked out on " + on.Name + " " + *on.Line + ", not on the runtime that the project states today. " + workedOutOnThat + " " + notForToday}}
+		return []line{{Text: "Worked out on " + on.Name + " " + code(*on.Line) + ", not on the runtime that the project states today. " + workedOutOnThat + " " + notForToday}}
 	case on.IsToday == plan.IsTodayNotKnown:
-		return []line{{Text: "Worked out on " + on.Name + " " + *on.Line + ". " + todayNotKnown + " " + workedOutOnThat, Look: look}}
+		return []line{{Text: "Worked out on " + on.Name + " " + code(*on.Line) + ". " + todayNotKnown + " " + workedOutOnThat, Look: look}}
 	}
 	return nil
 }
@@ -356,8 +363,6 @@ func (p *project) recommend() recommendView {
 		v.Rule = ruleOfFork
 	}
 	switch r.Rule {
-	case plan.RuleNoPlan:
-		v.Rule = ""
 	case plan.RuleMigrationAlone:
 		v.Sentence = say(p.words, "place of the recommendation", majorAlone, r.Place)
 	case plan.RuleFork:
@@ -373,7 +378,10 @@ func (p *project) recommend() recommendView {
 			v.Numbers = append(v.Numbers, option.name+" leaves open "+open+".")
 		}
 	}
-	if r.NoSeverities {
+	switch {
+	case r.NotJudged:
+		v.Sentence = notJudged
+	case r.NoSeverities:
 		v.Sentence = noSeverities
 	}
 	if v.Sentence == "" {
@@ -397,8 +405,9 @@ func (p *project) needsWord() []matter {
 		if u.Kind != plan.UnitRuntime {
 			continue
 		}
-		m := matter{Title: runtimeTitle(p.runtime(u.Runtime)), Lines: p.runtimeLines(p.runtime(u.Runtime)), Sentences: p.sentences(g, asksForWord)}
+		m := matter{Title: g.title, Lines: p.runtimeLines(p.runtime(u.Runtime)), Sentences: p.sentences(g, asksForWord)}
 		if waiting := p.waitingFor(g); len(waiting) > 0 {
+			m.Title += " (" + g.name + ")"
 			m.Lines = append(m.Lines, line{Text: waitFor(len(waiting)), Names: stepNames(waiting)})
 			var above []string
 			for _, other := range p.groups {
@@ -410,23 +419,26 @@ func (p *project) needsWord() []matter {
 		} else {
 			m.Lines = append(m.Lines, line{Text: noStepNeedsIt})
 		}
-		m.Lines = append(m.Lines, onlyWithMajor(g)...)
+		m.Lines = append(m.Lines, p.mergedWith(g)...)
 		out = append(out, m)
 	}
 	for _, g := range p.groups {
 		if g.forced() {
 			steps := p.stepsOf(g)
 			out = append(out, matter{Title: g.title + ", " + strings.Replace(g.name, "Beside", "beside", 1), Sentences: p.sentences(g, asksForWord),
-				Lines: append([]line{{Names: stepNames(steps)}}, onlyWithMajor(g)...)})
+				Lines: append([]line{{Names: stepNames(steps)}}, p.mergedWith(g)...)})
 		}
 	}
 	return out
 }
 
-// onlyWithMajor says that a matter which stands on a major upgrade is not merged without it.
-func onlyWithMajor(g *group) []line {
+// mergedWith says without which pull request or place to stop a matter is not merged.
+func (p *project) mergedWith(g *group) []line {
 	major := majorBelow(g)
 	if major == nil {
+		if text := p.belongs(g); text != "" {
+			return []line{{Text: text}}
+		}
 		return nil
 	}
 	it := "it stands"
@@ -452,7 +464,7 @@ func stepNames(steps []plan.Step) names {
 		out.Of = everyStep
 	}
 	for _, s := range steps {
-		out.Items = append(out.Items, s.Name)
+		out.Items = append(out.Items, code(s.Name))
 	}
 	return out
 }
@@ -469,11 +481,11 @@ func (p *project) majorUpgrades() []matter {
 		for _, s := range p.stepsOf(g) {
 			switch s.Line {
 			case plan.LineLeaves:
-				leaves = append(leaves, s.Name)
+				leaves = append(leaves, code(s.Name))
 			case plan.LineNotStated:
-				notKnown = append(notKnown, s.Name)
+				notKnown = append(notKnown, code(s.Name))
 			default:
-				with = append(with, s.Name)
+				with = append(with, code(s.Name))
 			}
 		}
 	}

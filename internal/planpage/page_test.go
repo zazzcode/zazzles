@@ -21,6 +21,7 @@ var (
 	iconForm   = regexp.MustCompile(`<link rel="icon" href="data:image/svg\+xml,[^"]+">`)
 	policyForm = regexp.MustCompile(`<meta http-equiv="Content-Security-Policy" content="([^"]*)">`)
 	hrefForm   = regexp.MustCompile(`\shref="([^"]*)"`)
+	valueForm  = regexp.MustCompile(`="[^"]*"`) // a value of an attribute cannot add another one: its quotes are escaped
 	idForm     = regexp.MustCompile(`\sid="([^"]*)"`)
 )
 
@@ -35,7 +36,7 @@ func inert(t *testing.T, name, doc string) {
 		t.Errorf("%s has the policy %q", name, policy)
 	}
 	rest := iconForm.ReplaceAllString(doc, "")
-	if found := regexp.MustCompile(`(?i)<(script|iframe|link|img|object|embed|base|form)\b|<[^>]*\s(src|srcset|style|on[a-z]+)\s*=|@import|url\(`).FindString(rest); found != "" {
+	if found := regexp.MustCompile(`(?i)<(script|iframe|link|img|object|embed|base|form)\b|<[^>]*\s(src|srcset|style|on[a-z]+)\s*=|@import|url\(`).FindString(valueForm.ReplaceAllString(rest, `=""`)); found != "" {
 		t.Errorf("%s has %q", name, found)
 	}
 	for _, href := range hrefForm.FindAllStringSubmatch(rest, -1) {
@@ -46,14 +47,14 @@ func inert(t *testing.T, name, doc string) {
 }
 
 func TestPageLoadsNothing(t *testing.T) {
-	for name, r := range everyPage(t) {
-		inert(t, name, drawn(t, r))
+	for _, at := range allPages(t) {
+		inert(t, at.name, at.doc)
 	}
 }
 
 func TestOnlyAPlainHTTPSAddressIsLinked(t *testing.T) {
 	for address, want := range map[string]bool{"https://registry.example/a/1": true, "http://registry.example/a/1": false, "javascript:alert(1)": false,
-		"https://name:word@registry.example/": false, "//registry.example/a": false, "https:///a": false, "data:text/html,x": false, "": false} {
+		"https://name:word@registry.example/": false, "//registry.example/a": false, "https:///a": false, "https://:443/x": false, "data:text/html,x": false, "": false} {
 		if got := linked("a 1", &address); (got.URL != "") != want || got.Text != "a 1" {
 			t.Errorf("%q gives %+v", address, got)
 		}
@@ -133,8 +134,8 @@ func TestPageHostileText(t *testing.T) {
 }
 
 func TestPageStructure(t *testing.T) {
-	for name, r := range everyPage(t) {
-		doc := drawn(t, r)
+	for _, at := range allPages(t) {
+		name, r, doc := at.name, at.record, at.doc
 		levels := headForm.FindAllStringSubmatch(doc, -1)
 		if len(levels) == 0 || levels[0][1] != "1" {
 			t.Fatalf("%s does not begin with its title", name)
@@ -186,8 +187,8 @@ func TestPageStructure(t *testing.T) {
 func TestPageSaysAgentIsBehind(t *testing.T) {
 	const text = "The remediation Agent does not work from this page yet. It takes its steps and their order from Audit's other files, so " +
 		"its pull requests can be grouped and ordered in another way than here. Read what each one says it stands on before you merge it."
-	for name, r := range everyPage(t) {
-		doc := drawn(t, r)
+	for _, at := range allPages(t) {
+		name, doc := at.name, at.doc
 		if n := strings.Count(plain(doc), text); n != 1 {
 			t.Errorf("%s has the text %d times", name, n)
 		}
@@ -199,8 +200,8 @@ func TestPageSaysAgentIsBehind(t *testing.T) {
 }
 
 func TestPageClaimsNoWorkOfTheAgent(t *testing.T) {
-	for name, r := range everyPage(t) {
-		text := plain(drawn(t, r))
+	for _, at := range allPages(t) {
+		name, text := at.name, plain(at.doc)
 		text = strings.ReplaceAll(text, agentIsBehind, "")
 		text = strings.ReplaceAll(text, agentIgnoresMark, "")
 		for _, mark := range markWords {
@@ -380,8 +381,8 @@ func TestPagesForALook(t *testing.T) {
 	if folder == "" {
 		t.Skip("PLANPAGE_OUT names no folder")
 	}
-	for name, r := range everyPage(t) {
-		if err := os.WriteFile(filepath.Join(folder, name+".html"), []byte(drawn(t, r)), 0o644); err != nil {
+	for _, at := range chosenPages(t) {
+		if err := os.WriteFile(filepath.Join(folder, at.name+".html"), []byte(at.doc), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -238,8 +238,9 @@ func (s *moduleSet) registerRESTWrites(r restResource) {
 }
 
 // fieldOrigins resolves a response path in a value. When the path reaches a storage
-// row, the remaining segment is a column and its origins are that column's writes.
-func (s *moduleSet) fieldOrigins(v value, path string) []analysis.Dependency {
+// row, the remaining segment is a column and its origins are that column's writes. The
+// limits are those that a loop left on the value, see loopLimits.
+func (s *moduleSet) fieldOrigins(v value, path string) (out []analysis.Dependency, limits []analysis.Gap) {
 	segments := strings.Split(strings.ReplaceAll(path, "[]", ".[]"), ".")
 	for _, segment := range segments {
 		if segment == "" {
@@ -250,44 +251,43 @@ func (s *moduleSet) fieldOrigins(v value, path string) []analysis.Dependency {
 			continue
 		}
 		if v.model == "" {
-			return nil
+			return nil, nil
 		}
 		if segment == "[]" {
 			continue
 		}
 		return s.columnOrigins(v.storageKey(segment))
 	}
-	var out []analysis.Dependency
+	limits = loopLimits(v)
 	for _, d := range v.deps {
 		if d.StorageKey != "" {
-			out = append(out, s.columnOrigins(d.StorageKey)...)
+			origins, stored := s.columnOrigins(d.StorageKey)
+			out, limits = append(out, origins...), append(limits, stored...)
 		} else {
 			out = append(out, d)
 		}
 	}
-	return out
+	return out, limits
 }
 
-func (s *moduleSet) columnOrigins(key string) []analysis.Dependency {
-	var out []analysis.Dependency
+func (s *moduleSet) columnOrigins(key string) (out []analysis.Dependency, limits []analysis.Gap) {
 	for _, w := range s.writesTo(key) {
+		limits = append(limits, loopLimits(w.value)...)
 		for _, d := range w.value.deps {
 			d.Transfers = append(append([]analysis.Evidence{}, d.Transfers...), w.sink)
 			out = append(out, d)
 		}
 	}
 	if len(out) > 0 {
-		for _, w := range s.wholeWritesTo(key) {
-			unread := w.sink
-			unread.Kind = "unresolved_source"
-			out = append(out, analysis.Dependency{Source: unread, Transfers: []analysis.Evidence{w.sink}})
+		for _, unread := range s.unreadWritesTo(key, "html_text") {
+			out = append(out, analysis.Dependency{Source: unread, Transfers: []analysis.Evidence{unread}})
 		}
 	}
-	return out
+	return out, limits
 }
 
 // restOrigins resolves a GET of a finale resource; responses wrap rows in `data`.
-func (s *moduleSet) restOrigins(path, field string) ([]analysis.Dependency, bool) {
+func (s *moduleSet) restOrigins(path, field string) (origins []analysis.Dependency, limits []analysis.Gap, known bool) {
 	for _, r := range s.restResources {
 		for _, p := range r.paths {
 			if !routePatternMatch(p, path) {
@@ -296,10 +296,11 @@ func (s *moduleSet) restOrigins(path, field string) ([]analysis.Dependency, bool
 			column := strings.TrimPrefix(strings.TrimPrefix(field, "data"), "[]")
 			column = strings.TrimPrefix(column, ".")
 			if column == "" || strings.ContainsAny(column, ".[") || r.exclude[column] {
-				return nil, true
+				return nil, nil, true
 			}
-			return s.columnOrigins(r.model + "." + column), true
+			origins, limits = s.columnOrigins(r.model + "." + column)
+			return origins, limits, true
 		}
 	}
-	return nil, false
+	return nil, nil, false
 }

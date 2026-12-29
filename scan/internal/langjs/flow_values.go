@@ -2,6 +2,7 @@ package langjs
 
 import (
 	"fmt"
+	"reflect"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -46,28 +47,56 @@ func (f *flow) transfer(v value, kind string, n *sitter.Node) value {
 	return out
 }
 
-// openFields corrects the fields of a join of two alternatives when one of them
-// is a request value with no known fields: a property read from the join may be
-// that value's property, so each field keeps its dependencies.
-func openFields(fields map[string]value, a, b value) map[string]value {
-	open := a
-	if a.fields != nil {
-		open = b
+// either is a value that can be a or b: an alternative of a condition, or a member of a list.
+// Each field can come from both sides, so neither side decides a field alone.
+func (f *flow) either(a, b value, at *sitter.Node) value {
+	out := combine(a, b)
+	if a.fields == nil && b.fields == nil {
+		return out
 	}
-	if len(fields) == 0 || (a.fields == nil) == (b.fields == nil) || len(open.deps) == 0 {
-		return fields
+	out.fields = make(map[string]value, len(a.fields)+len(b.fields))
+	for _, side := range []map[string]value{a.fields, b.fields} {
+		for name := range side {
+			if _, done := out.fields[name]; !done {
+				x, y := f.fieldOf(a, name, at), f.fieldOf(b, name, at)
+				if reflect.DeepEqual(x, y) {
+					out.fields[name] = x
+				} else {
+					out.fields[name] = f.either(x, y, at)
+				}
+			}
+		}
 	}
-	out := make(map[string]value, len(fields))
-	for name, field := range fields {
-		out[name] = combine(field, value{deps: open.deps})
-	}
+	out.allFields = a.allFields && b.allFields
 	return out
+}
+
+// fieldOf is a field of one side: its known value, a read of the stored row, nothing when all
+// fields of the object are known, and otherwise all that the side can hold.
+func (f *flow) fieldOf(v value, name string, at *sitter.Node) value {
+	field, known := v.fields[name]
+	switch {
+	case known:
+		return field
+	case v.model != "" && v.read != nil:
+		if !v.open() {
+			return f.storedField(v, name, at)
+		}
+		if p, _ := f.xssProtection(originsOf(v), "html_text", false); p != "sanitized" {
+			return originsOf(v) // the stored value adds nothing to one that is not protected
+		}
+		return f.either(f.storedField(v, name, at), originsOf(v), at)
+	case v.allFields:
+		return field
+	}
+	return originsOf(v)
 }
 
 func combine(a, b value) value {
 	if len(b.disclosureRows) > 0 {
 		a.disclosureRows = joinDisclosureRows(a.disclosureRows, b.disclosureRows)
 	}
+	a.allFields = false // only a join that looks at the fields can say so, see either
 	// An expression may transform a literal. Only a direct alias or a modeled
 	// value-selection join can carry an exact literal into its result.
 	a.outboundLiterals = nil
@@ -80,7 +109,7 @@ func combine(a, b value) value {
 		a.pathArchiveBinding = b.pathArchiveBinding
 	}
 	if a.model == "" {
-		a.model, a.modelAt, a.read = b.model, b.modelAt, b.read
+		a.takeModel(b)
 		a.readAlternatives = append([]analysis.Evidence{}, b.readAlternatives...)
 	}
 	if a.fields == nil && b.fields != nil {
@@ -137,6 +166,9 @@ func combine(a, b value) value {
 		a.gaps = uniqueGaps(a.gaps)
 	}
 	if len(a.gaps) > 64 {
+		if limits := loopLimits(a); len(limits) > 0 {
+			a.gaps[0] = limits[0] // this limit bars a protection, so it stays
+		}
 		a.gaps = append(a.gaps[:63], analysis.Gap{Kind: "gap_limit", Detail: "additional uncertainty reasons omitted", At: a.gaps[0].At})
 	}
 	return a
@@ -218,13 +250,9 @@ func (f *flow) assignLocalField(left *sitter.Node, v value) bool {
 	var path []string
 	n := left
 	for n != nil && (n.Kind() == "member_expression" || n.Kind() == "subscript_expression") {
-		segment := "[]"
-		if n.Kind() == "member_expression" {
-			prop := n.ChildByFieldName("property")
-			if prop == nil {
-				return false
-			}
-			segment = prop.Utf8Text(f.module.src)
+		segment := writtenKey(n, f.module.src)
+		if segment == "" {
+			segment = "[]"
 		}
 		path = append([]string{segment}, path...)
 		n = n.ChildByFieldName("object")
@@ -237,25 +265,28 @@ func (f *flow) assignLocalField(left *sitter.Node, v value) bool {
 	if !ok || base.model != "" || base.domNode || f.client != nil {
 		return false
 	}
-	f.env[name] = withField(base, path, v)
+	f.env[name] = f.withField(base, path, v, left)
 	return true
 }
 
-func withField(base value, path []string, v value) value {
+func (f *flow) withField(base value, path []string, v value, at *sitter.Node) value {
 	fields := map[string]value{}
 	for k, old := range base.fields {
 		fields[k] = old
+		if path[0] == "[]" {
+			fields[k] = f.either(old, originsOf(v), at) // the key can be any of them
+		}
 	}
 	child := v
 	if len(path) > 1 {
-		child = withField(fields[path[0]], path[1:], v)
+		child = f.withField(fields[path[0]], path[1:], v, at)
 	}
 	if fieldTree(child, maxFieldTree) >= maxFieldTree {
 		child.fields = nil // its sources stay in child.deps
 	}
 	fields[path[0]] = child
 	out := combine(base, v)
-	out.fields = fields
+	out.fields, out.allFields = fields, base.allFields && path[0] != "[]"
 	return out
 }
 
@@ -313,7 +344,7 @@ func (f *flow) defaultProjection(binding *sitter.Node, v value) bool {
 		}
 	}
 	projected := v
-	if field, ok := v.fields[name]; ok && v.model == "" && len(v.deps) == 0 {
+	if field, ok := v.fields[name]; ok && (v.model != "" || len(v.deps) == 0) {
 		projected = field
 	}
 	f.env[name] = combine(f.transfer(projected, "field_projection", left), f.transfer(fallback, "assignment", right))

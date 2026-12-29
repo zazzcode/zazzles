@@ -40,6 +40,11 @@ func (f *flow) storedProperty(n *sitter.Node) (value, bool) {
 	if field == "dataValues" {
 		return v, true // Sequelize's plain row view has the same columns.
 	}
+	return f.fieldOf(v, field, n), true
+}
+
+// storedField reads a column of a stored row at n.
+func (f *flow) storedField(v value, field string, n *sitter.Node) value {
 	source := f.module.evidence("storage_read", n)
 	reads := v.readAlternatives
 	if len(reads) == 0 {
@@ -54,15 +59,15 @@ func (f *flow) storedProperty(n *sitter.Node) (value, bool) {
 		seen[read] = true
 		deps = append(deps, analysis.Dependency{StorageKey: v.storageKey(field), Source: source, Transfers: []analysis.Evidence{read}})
 	}
-	return value{deps: deps, disclosureRows: f.disclosureProperty(n, v.disclosureRows)}, true
+	return value{deps: deps, gaps: loopLimits(v), disclosureRows: f.disclosureProperty(n, v.disclosureRows)}
 }
 
 func (f *flow) assignStoredField(left *sitter.Node, v value) {
-	if left == nil || left.Kind() != "member_expression" {
+	if left == nil || left.Kind() != "member_expression" && left.Kind() != "subscript_expression" {
 		return
 	}
-	obj, prop := left.ChildByFieldName("object"), left.ChildByFieldName("property")
-	if obj == nil || prop == nil || obj.Kind() != "identifier" {
+	obj := left.ChildByFieldName("object")
+	if obj == nil || obj.Kind() != "identifier" {
 		return
 	}
 	name := obj.Utf8Text(f.module.src)
@@ -70,13 +75,7 @@ func (f *flow) assignStoredField(left *sitter.Node, v value) {
 	if instance.model == "" {
 		return
 	}
-	fields := map[string]value{}
-	for key, old := range instance.fields {
-		fields[key] = old
-	}
-	fields[prop.Utf8Text(f.module.src)] = v
-	instance.fields = fields
-	f.env[name] = instance
+	f.env[name] = f.withKey(instance, writtenKey(left, f.module.src), v, left)
 }
 
 func (f *flow) xssConstructor(n *sitter.Node) (value, bool) {
@@ -139,6 +138,12 @@ func (f *flow) modelCallValue(call, fn *sitter.Node, receiver value) (value, boo
 		if f.useDisclosure() && len(receiver.disclosureRows) > 0 && strings.HasPrefix(receiver.model, "mongoose:") {
 			receiver.disclosureRows = f.disclosurePopulate(call, receiver)
 			return receiver, true
+		}
+	case "get", "getDataValue":
+		if args := namedArgs(call.ChildByFieldName("arguments")); len(args) == 1 {
+			if field, ok := stringLiteral(args[0], f.module.src); ok {
+				return f.fieldOf(receiver, field, call), true
+			}
 		}
 	case "toJSON":
 		if f.useDisclosure() && len(receiver.disclosureRows) > 0 && len(namedArgs(call.ChildByFieldName("arguments"))) == 0 {
@@ -229,31 +234,38 @@ func (f *flow) recordStorageWrite(call, fn, args *sitter.Node, values []value, r
 		sent = []value{values[0].fields["data"]}
 	case prisma && method == "upsert":
 		sent = []value{values[0].fields["create"], values[0].fields["update"]}
-	case !prisma && slices.Contains([]string{"create", "update", "updateOne"}, method):
+	case !prisma && slices.Contains([]string{"create", "insertMany", "update", "updateOne"}, method):
 		sent = values[:1]
-	}
-	note := func(field string, v value) {
-		if len(v.deps) == 0 {
-			return
-		}
-		if f.set.storageWrites == nil {
-			f.set.storageWrites = map[string][]storageWrite{}
-		}
-		key := receiver.storageKey(field)
-		f.set.storageWrites[key] = append(f.set.storageWrites[key], storageWrite{f.entry.ID, v, f.module.evidence("storage_write", call)})
 	}
 	fields := map[string]value{}
 	for _, record := range sent {
-		if !record.pathObjectClosed {
-			note(anyField, record)
+		if record.open() {
+			f.noteWrite(receiver.storageKey(anyField), record, call)
 		}
 		for field, v := range record.fields {
 			fields[field] = combine(fields[field], v)
 		}
 	}
 	for field, v := range fields {
-		note(field, f.applyModelSetter(receiver.model, field, v))
+		if !withoutOrigin(v) {
+			f.storeWrite(receiver.storageKey(field), f.applyModelSetter(receiver.model, field, v), call)
+		}
 	}
+}
+
+// storeWrite notes a value that is stored, for the outputs that read it back. Every kind of
+// storage notes it here.
+func (f *flow) storeWrite(key string, v value, at *sitter.Node) {
+	if !withoutOrigin(v) {
+		f.noteWrite(key, v, at)
+	}
+}
+
+func (f *flow) noteWrite(key string, v value, at *sitter.Node) {
+	if f.set.storageWrites == nil {
+		f.set.storageWrites = map[string][]storageWrite{}
+	}
+	f.set.storageWrites[key] = append(f.set.storageWrites[key], storageWrite{f.entry.ID, v, f.module.evidence("storage_write", at)})
 }
 
 // modelIdentity is the identity of the database model that a name of a file stands for, or

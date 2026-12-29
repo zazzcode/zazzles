@@ -2,6 +2,7 @@ package langjs
 
 import (
 	"reflect"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -332,12 +333,7 @@ func (f *flow) joinConditionalValues(values []value, conditions []analysis.Evide
 				fields := make([]value, len(values))
 				same := true
 				for i, v := range values {
-					fields[i] = v.fields[name]
-					if v.fields == nil && len(v.deps) > 0 {
-						// An alternative with no known fields is read whole: a property
-						// of a request value depends on that value.
-						fields[i] = value{deps: v.deps}
-					}
+					fields[i] = f.fieldOf(v, name, at)
 					_, ok := v.fields[name]
 					_, first := values[0].fields[name]
 					same = same && ok == first && reflect.DeepEqual(fields[i], fields[0])
@@ -358,19 +354,20 @@ func (f *flow) joinConditionalValues(values []value, conditions []analysis.Evide
 			defined = append(defined, v)
 		}
 	}
-	out.model, out.read = "", nil
+	out.takeModel(value{})
 	out.graphqlArgs, out.graphqlTransfers = nil, nil
 	out.grpcInput, out.grpcTransfers = nil, nil
 	out.trustedContext, out.templateFile, out.outputContext = "", "", ""
 	out.apiPath, out.apiMethod, out.responseField = "", "", ""
 	out.pathArchive, out.pathArchiveBinding = "", nil
 	out.pathObjectClosed = true
+	out.allFields = !slices.ContainsFunc(values, func(v value) bool { return !v.allFields })
 	if len(defined) == 0 {
 		out.gaps = uniqueGaps(out.gaps)
 		return out
 	}
 	first := defined[0]
-	out.model, out.read = first.model, first.read
+	out.takeModel(first)
 	out.readAlternatives = append([]analysis.Evidence{}, first.readAlternatives...)
 	out.graphqlArgs, out.graphqlTransfers = first.graphqlArgs, append([]analysis.Evidence{}, first.graphqlTransfers...)
 	out.grpcInput, out.grpcTransfers = first.grpcInput, append([]analysis.Evidence{}, first.grpcTransfers...)
@@ -386,14 +383,14 @@ func (f *flow) joinConditionalValues(values []value, conditions []analysis.Evide
 		out.pathObjectClosed = false
 	}
 	for _, v := range defined[1:] {
-		if v.model != first.model || v.read != first.read {
+		if v.model != first.model || v.modelAt.store != first.modelAt.store || v.read != first.read {
 			if v.model == first.model && strings.HasPrefix(v.model, "prisma:") && v.read != nil && first.read != nil && f.set != nil && f.set.nextProjectFor(f.module.file) != nil {
 				// Same-model read alternatives retain the physical column identity; every
 				// query witness stays separate when that column is projected.
 				out.readAlternatives = append(out.readAlternatives, *first.read, *v.read)
 				out.readAlternatives = append(out.readAlternatives, v.readAlternatives...)
 			} else {
-				out.model, out.read = "", nil
+				out.takeModel(value{})
 				out.readAlternatives = nil
 				uncertain = true
 			}

@@ -482,7 +482,8 @@ func TestStoredOutputOfTwoServices(t *testing.T) {
 			{"alpha safe, beta whole", safe, whole, "raw", false},
 			{"alpha safe, beta raw", safe, raw, "raw", true},
 			{"alpha raw, beta fixed", raw, fixed, "raw", false},
-			{"alpha raw, beta safe", raw, safe, "sanitized", true},
+			{"alpha raw, beta safe", raw, safe, "raw", false},
+			{"alpha safe, beta safe", safe, safe, "sanitized", true},
 		} {
 			files := map[string]string{"package.json": `{"type":"module","dependencies":{"express":"4.19.0","mongoose":"8.0.0","escape-html":"1.0.3"}}`}
 			for service, write := range map[string]string{"alpha": tc.alpha, "beta": tc.beta} {

@@ -1,6 +1,10 @@
 package langjs
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
+)
 
 // sanitizerAdvisory is a published bypass of a sanitizer's default configuration.
 // It applies only to an exact resolved version in [introduced, fixed); a version
@@ -12,9 +16,9 @@ type sanitizerAdvisory struct {
 }
 
 var sanitizerAdvisories = []sanitizerAdvisory{
-	{"marked", "CVE-2016-10531", [3]int{0, 0, 0}, [3]int{0, 3, 6}, "https://github.com/advisories/GHSA-vfvf-mqq8-rwqc", "sanitize: true lets entity-encoded javascript: link URIs through"},
-	{"sanitize-html", "CVE-2016-1000237", [3]int{0, 0, 0}, [3]int{1, 4, 3}, "https://advisories.gitlab.com/pkg/npm/sanitize-html/CVE-2016-1000237", "sanitization is not applied recursively"},
-	{"sanitize-html", "CVE-2026-44990", [3]int{2, 17, 3}, [3]int{2, 17, 4}, "https://github.com/advisories/GHSA-rpr9-rxv7-x643", "default options pass xmp raw text through as live markup"},
+	{analysispacks.NodeMarked, "CVE-2016-10531", [3]int{0, 0, 0}, [3]int{0, 3, 6}, "https://github.com/advisories/GHSA-vfvf-mqq8-rwqc", "sanitize: true lets entity-encoded javascript: link URIs through"},
+	{analysispacks.NodeSanitizeHTML, "CVE-2016-1000237", [3]int{0, 0, 0}, [3]int{1, 4, 3}, "https://advisories.gitlab.com/pkg/npm/sanitize-html/CVE-2016-1000237", "sanitization is not applied recursively"},
+	{analysispacks.NodeSanitizeHTML, "CVE-2026-44990", [3]int{2, 17, 3}, [3]int{2, 17, 4}, "https://github.com/advisories/GHSA-rpr9-rxv7-x643", "default options pass xmp raw text through as live markup"},
 }
 
 // bypassAdvisory returns the advisory affecting the version of a library that

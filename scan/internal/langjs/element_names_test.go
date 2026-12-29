@@ -277,6 +277,133 @@ func TestLoopLimitMeetsACleanValue(t *testing.T) {
 	}
 }
 
+// TestFieldsOfAlternatives: where two objects meet, a field can come from each of them. CLEAN is
+// protected, OTHER is a raw object, the request itself, a spread of it or a stored row. The order
+// of the two must not decide the output.
+func TestFieldsOfAlternatives(t *testing.T) {
+	const head = "const express = require('express')\nconst esc = require('escape-html')\nconst mongoose = require('mongoose')\nconst app = express()\napp.use(express.json())\nconst N = mongoose.model('N', new mongoose.Schema({ t: String, s: String }))\nfunction pick(a, b) { return a || b }\n"
+	const clean = "{ t: esc(req.query.a) }"
+	others := []string{"{ t: req.query.b }", "{ 't': req.query.b }", "{ ['t']: req.query.b }", "req.query", "{ ...req.query }", "{ t: esc(req.query.c), ...req.query }", "{ s: req.query.b, get t() { return this.s } }", "(await N.findOne({ s: 'x' }))"}
+	meets := []string{
+		"for (const r of [A, B]) { USE }",
+		"const l = [A, B]; for (const r of l) { USE }",
+		"for (const { t } of [A, B]) { const r = { t }; USE }",
+		"for (const { t: q } of [A, B]) { const r = { t: q }; USE }",
+		"for (const r of [...[A], B]) { USE }",
+		"for (const r of [A].concat([B])) { USE }",
+		"for (const r of [A].slice(0).concat([B])) { USE }",
+		"const l = [A, B]; const [r, z] = l; USE",
+		"const l = [A, B]; const [z, r] = l; USE",
+		"const l = [A, B]; const r = l[1]; USE",
+		"for (const w of [{ r: A }, { r: B }]) { const r = w.r; USE }",
+		"const r = A || B; USE",
+		"const r = A ?? B; USE",
+		"let r = A; r ??= B; USE",
+		"let r = A; r ||= B; USE",
+		"const r = req.query.z ? A : B; USE",
+		"let r = A; if (req.query.z) { r = B } USE",
+		"let r = A; switch (req.query.z) { case '1': r = B; break } USE",
+		"let r = A; try { r = B; f() } catch (e) { } USE",
+		"const r = Object.assign({}, A, B); USE",
+		"const r = pick(A, B); USE",
+		"const r = { ...A, ...(req.query.z && B) }; USE",
+	}
+	uses := [][3]string{
+		{"o += r.t;", "res.send('<b>' + o)", ""},
+		{"await N.create({ t: r.t });", "res.end()", "app.get('/r', async (req, res) => { const x = await N.findOne({}); res.send('<b>' + x.t) })\n"},
+	}
+	for _, meet := range meets {
+		for _, use := range uses {
+			t.Run(meet+use[0], func(t *testing.T) {
+				t.Parallel()
+				protected := func(a, b string) bool {
+					body := strings.NewReplacer("USE", use[0], "A", a, "B", b).Replace(meet)
+					found := xssUses(analyzeFiles(t, map[string]string{"package.json": `{"dependencies":{"express":"4.19.0","escape-html":"1.0.3","mongoose":"8.0.0"}}`,
+						"server.js": head + "app.get('/w', async (req, res) => { let o = ''; " + body + " " + use[1] + " })\n" + use[2]}))
+					if len(found) != 1 {
+						t.Errorf("%s: want one output; got %+v", body, found)
+						return false
+					}
+					return found[0].XSS.Protection == "sanitized"
+				}
+				if !protected(clean, "{ t: esc(req.query.b) }") {
+					t.Errorf("%s %s: two protected objects are not protected", meet, use[0])
+				}
+				for _, other := range others {
+					if protected(clean, other) || protected(other, clean) {
+						t.Errorf("%s %s: protected beside %s", meet, use[0], other)
+					}
+				}
+			})
+		}
+	}
+}
+
+// TestFieldsStayApart: a field that a list or a condition does not mix keeps its own value.
+func TestFieldsStayApart(t *testing.T) {
+	for body, want := range map[string]string{
+		"for (const r of [{ label: 'Name', v: req.query.a }, { label: 'Bio', v: req.query.b }]) { o += r.label + esc(r.v) }":        "sanitized",
+		"for (const { label, v } of [{ label: 'Name', v: req.query.a }, { label: 'Bio', v: req.query.b }]) { o += label + esc(v) }": "sanitized",
+		"const x = { n: { k: 's' } }; if (req.query.z) { x.n.a = req.query.a } else { x.n.b = esc(req.query.b) } o += x.n.b":        "sanitized",
+		"const r = { ...{ a: req.query.a }, b: esc(req.query.b) }; o += r.b":                                                        "sanitized",
+		"const r = { t: esc(req.query.t), ...(req.query.z && { s: req.query.s }) }; o += r.t":                                       "sanitized",
+		"const w = {}; w[req.query.k] = req.query.v; for (const r of [w, { t: esc(req.query.t) }]) { o += r.t }":                    "raw",
+		"const r = { ...req.query, ...({ t: esc(req.query.t) }) }; o += r.s":                                                        "raw",
+	} {
+		uses := xssUses(analyzeFiles(t, map[string]string{"package.json": `{"dependencies":{"express":"4.19.0","escape-html":"1.0.3"}}`,
+			"server.js": "const express = require('express')\nconst esc = require('escape-html')\nconst app = express()\napp.get('/x', (req, res) => { let o = ''; " + body + "; res.send('<b>' + o) })\n"}))
+		if len(uses) != 1 || uses[0].XSS.Protection != want {
+			t.Errorf("%s: want one output, %s; got %+v", body, want, uses)
+		}
+	}
+}
+
+// TestLimitIsKept: a stored row that an earlier round replaces, a value with more notes than are
+// kept, and a loop over fetched rows in a browser.
+func TestLimitIsKept(t *testing.T) {
+	const head = "const express = require('express')\nconst esc = require('escape-html')\nconst mongoose = require('mongoose')\nconst app = express()\nconst N = mongoose.model('N', new mongoose.Schema({ t: String }))\n"
+	many := ""
+	for i := range 70 {
+		many += fmt.Sprintf("o += mk%d(); ", i)
+	}
+	for name, server := range map[string]string{
+		"row":        "app.get('/s', async (req, res) => { await N.create({ t: esc(req.query.t) }); res.end() })\napp.get('/w', async (req, res) => { let o = '', r = await N.findOne({}); for (const n of req.query.l) { o += r.t; r = { t: n } } res.send('<b>' + o) })\n",
+		"many notes": "app.get('/w', async (req, res) => { let o = ''; " + many + "let last = ''; for (const n of req.query.l) { o += esc(n); o += last; last = n } await N.create({ t: o }); res.end() })\napp.get('/r', async (req, res) => { const r = await N.findOne({}); res.send('<b>' + r.t) })\n",
+		"browser":    "app.get('/w', async (req, res) => { res.json(await N.find({})) })\napp.post('/n', async (req, res) => { await N.create({ t: req.body.t }); res.end() })\n",
+	} {
+		files := map[string]string{"package.json": `{"dependencies":{"express":"4.19.0","escape-html":"1.0.3","mongoose":"8.0.0","dompurify":"3.0.0"}}`, "server.js": head + server}
+		if name == "browser" {
+			files["public/a.js"] = "import DOMPurify from 'dompurify'\nfetch('/w').then(r => r.json()).then(d => { const el = document.getElementById('x'); let o = '', last = ''; for (const n of d) { o += last + DOMPurify.sanitize(n.t); last = n.t } el.innerHTML = o })\n"
+		}
+		uses := xssUses(analyzeFiles(t, files))
+		if len(uses) != 1 || uses[0].XSS.Protection == "sanitized" {
+			t.Errorf("%s: want one output, not protected; got %+v", name, uses)
+		}
+	}
+}
+
+// TestFieldsAfterCatch: in a Next project try and catch are separate paths that meet.
+func TestFieldsAfterCatch(t *testing.T) {
+	for body, want := range map[string]string{
+		"let r = { t: esc(q.get('a')) }; try { r = { t: q.get('b') }; f() } catch (e) { }":      "raw",
+		"let r = { t: esc(q.get('a')) }; try { r = { t: esc(q.get('b')) }; f() } catch (e) { }": "sanitized",
+	} {
+		uses := xssUses(analyzeFiles(t, map[string]string{"package.json": `{"dependencies":{"next":"14.2.0","escape-html":"1.0.3"}}`,
+			"app/api/x/route.js": "import esc from 'escape-html'\nexport async function GET(request) { const q = new URL(request.url).searchParams; " + body + " return new Response('<b>' + r.t, { headers: { 'Content-Type': 'text/html' } }) }\n"}))
+		if len(uses) != 1 || uses[0].XSS.Protection != want {
+			t.Errorf("%s: want one output, %s; got %+v", body, want, uses)
+		}
+	}
+}
+
+// TestAllFields: only a join that looks at the fields can say that all of them are known.
+func TestAllFields(t *testing.T) {
+	object := value{fields: map[string]value{"t": {}}, allFields: true}
+	if combine(object, object).allFields || !(&flow{}).either(object, object, nil).allFields {
+		t.Error("want allFields after either, not after combine")
+	}
+}
+
 // TestOnlyLimitedWrites: when only values from an earlier round are stored, the output keeps the
 // read of the store, and no write counts as a fixed text.
 func TestOnlyLimitedWrites(t *testing.T) {
@@ -294,14 +421,18 @@ func TestOnlyLimitedWrites(t *testing.T) {
 // name in a function inside it.
 func TestVarWithoutAValue(t *testing.T) {
 	for body, sources := range map[string]int{
-		"var a = req.query.a; var a; res.send('<b>' + a)":                                                                             1,
-		"a = req.query.a; var a; res.send('<b>' + a)":                                                                                 1,
-		"var { a } = req.query; var a; res.send('<b>' + a)":                                                                           1,
-		"var a = req.query.a; if (req.query.z) { var a } res.send('<b>' + a)":                                                         1,
-		"var a = req.query.a; N.find({}).then(function () { var a; if (req.query.z) { a = 'x' } res.send('<b>' + a + req.query.t) })": 1,
-		"var a = req.query.a; setTimeout(() => { var a; if (req.query.z) { a = 'x' } res.send('<b>' + a + req.query.t) }, 1)":         1,
-		"var a = req.query.a; N.find({}).then(function () { if (req.query.z) { a = 'x' } res.send('<b>' + a + req.query.t) })":        2,
-		"var a = req.query.a; N.find({}).then(function () { const f = () => a; var a; res.send('<b>' + a + req.query.t) })":           1,
+		"var a = req.query.a; var a; res.send('<b>' + a)":                                                                                                                            1,
+		"a = req.query.a; var a; res.send('<b>' + a)":                                                                                                                                1,
+		"var { a } = req.query; var a; res.send('<b>' + a)":                                                                                                                          1,
+		"var a = req.query.a; if (req.query.z) { var a } res.send('<b>' + a)":                                                                                                        1,
+		"var a = req.query.a; N.find({}).then(function () { var a; if (req.query.z) { a = 'x' } res.send('<b>' + a + req.query.t) })":                                                1,
+		"var a = req.query.a; setTimeout(() => { var a; if (req.query.z) { a = 'x' } res.send('<b>' + a + req.query.t) }, 1)":                                                        1,
+		"var a = req.query.a; N.find({}).then(function () { if (req.query.z) { a = 'x' } res.send('<b>' + a + req.query.t) })":                                                       2,
+		"var a = req.query.a; N.find({}).then(function () { let o = ''; for (const n of [1, 2]) { var a; if (req.query.z) { a = 'x' } o += a } res.send('<b>' + o + req.query.t) })": 1,
+		"var a = req.query.a; N.find({}).then(function () { if (req.query.z) { a = 'x' } var a; res.send('<b>' + a + req.query.t) })":                                                1,
+		"var a = req.query.a; N.find({}).then(function () { for (var a of ['x']) { } res.send('<b>' + a + req.query.t) })":                                                           1,
+		"var a = req.query.a; N.find({}).then(function () { if (req.query.z) { const g = () => { var a } } res.send('<b>' + a + req.query.t) })":                                     2,
+		"var a = req.query.a; N.find({}).then(function () { const f = () => a; var a; res.send('<b>' + a + req.query.t) })":                                                          1,
 	} {
 		uses := xssUses(analyzeFiles(t, map[string]string{"package.json": `{"dependencies":{"express":"4.19.0","mongoose":"8.0.0"}}`,
 			"server.js": "const express = require('express')\nconst mongoose = require('mongoose')\nconst app = express()\nconst N = mongoose.model('N', new mongoose.Schema({ t: String }))\napp.get('/x', (req, res) => { " + body + " })\n"}))

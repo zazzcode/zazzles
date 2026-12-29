@@ -131,14 +131,37 @@ func (f *flow) bindPattern(p *sitter.Node, v value) {
 		}
 	case "assignment_pattern", "object_assignment_pattern":
 		fallback := p.ChildByFieldName("right")
-		f.bindPattern(p.ChildByFieldName("left"), combine(v, f.transfer(f.eval(fallback), "assignment", fallback)))
+		f.bindPattern(p.ChildByFieldName("left"), f.either(v, f.transfer(f.eval(fallback), "assignment", fallback), p))
+	case "object_pattern":
+		for i := uint(0); i < p.NamedChildCount(); i++ {
+			member, field := p.NamedChild(i), v
+			if name := propertyOf(member, f.module.src); name != "" && (v.fields != nil || v.model != "" && v.read != nil) {
+				field = f.fieldOf(v, name, member)
+			}
+			f.bindPattern(member, field)
+		}
 	case "pair_pattern":
 		f.bindPattern(p.ChildByFieldName("value"), v)
-	case "array_pattern", "object_pattern", "rest_pattern":
+	case "array_pattern", "rest_pattern":
 		for i := uint(0); i < p.NamedChildCount(); i++ {
 			f.bindPattern(p.NamedChild(i), v)
 		}
 	}
+}
+
+// propertyOf is the property that a member of an object pattern reads, or "".
+func propertyOf(member *sitter.Node, src []byte) string {
+	switch member.Kind() {
+	case "shorthand_property_identifier_pattern":
+		return member.Utf8Text(src)
+	case "object_assignment_pattern":
+		return propertyOf(member.ChildByFieldName("left"), src)
+	case "pair_pattern":
+		if key := member.ChildByFieldName("key"); key.Kind() == "property_identifier" {
+			return key.Utf8Text(src)
+		}
+	}
+	return ""
 }
 
 // loopValueGap is the limit on a value that an earlier round of a loop can have set.
@@ -295,32 +318,34 @@ func writtenNames(place *sitter.Node) (names []*sitter.Node) {
 	return names
 }
 
-// namedBefore reports whether the function of a declaration uses the declared name before it:
-// earlier in the text, or in the same loop, which runs again.
-func namedBefore(declaration, name *sitter.Node, src []byte) bool {
-	scope, from, to := enclosingFunction(declaration), name.StartByte(), name.StartByte()
-	for p := declaration.Parent(); p != nil && !sameNode(p, scope); p = p.Parent() {
-		switch p.Kind() {
-		case "for_statement", "for_in_statement", "while_statement", "do_statement":
-			to = p.EndByte()
-		case "program":
-			scope = p
-		}
+// hoist starts a function body: a name that it declares with var is its own from the first
+// statement on, wherever the declaration stands, and no longer the outer one.
+func (f *flow) hoist(body *sitter.Node) {
+	fn := body.Parent()
+	if fn == nil || !sameNode(fn, enclosingFunction(body)) {
+		return
 	}
-	var mentions func(n *sitter.Node) bool
-	mentions = func(n *sitter.Node) bool {
-		if n.StartByte() >= to {
-			return false
+	own := patternNames(fn.ChildByFieldName("parameters"), f.module.src)
+	own = append(own, patternNames(fn.ChildByFieldName("parameter"), f.module.src)...)
+	var walk func(n *sitter.Node)
+	walk = func(n *sitter.Node) {
+		if strings.Contains(n.Kind(), "function") || n.Kind() == "method_definition" {
+			return // its names are its own
 		}
-		if (n.Kind() == "identifier" || strings.HasPrefix(n.Kind(), "shorthand_property_identifier")) && n.StartByte() != from && n.Utf8Text(src) == name.Utf8Text(src) {
-			return true
-		}
-		for i := uint(0); i < n.NamedChildCount(); i++ {
-			if c := n.NamedChild(i); sameNode(enclosingFunction(c), enclosingFunction(name)) && mentions(c) {
-				return true
+		if kind := n.ChildByFieldName("kind"); n.Kind() == "variable_declaration" || n.Kind() == "for_in_statement" && kind != nil && kind.Utf8Text(f.module.src) == "var" {
+			names := patternNamesOfDecl(n, f.module.src)
+			if n.Kind() == "for_in_statement" {
+				names = patternNames(n.ChildByFieldName("left"), f.module.src)
+			}
+			for _, name := range names {
+				if _, set := f.env[name]; set && !slices.Contains(own, name) {
+					f.env[name] = value{}
+				}
 			}
 		}
-		return false
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			walk(n.NamedChild(i))
+		}
 	}
-	return scope != nil && mentions(scope)
+	walk(body)
 }

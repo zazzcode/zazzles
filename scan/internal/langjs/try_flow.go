@@ -19,7 +19,7 @@ func (f *flow) tryStatement(n *sitter.Node) bool {
 	if handler != nil {
 		f.env = copyValues(before)
 		for key, v := range normal {
-			f.env[key] = combine(f.env[key], v)
+			f.env[key] = f.either(f.env[key], v, n)
 		}
 		f.context = append([]analysis.Evidence{}, context...)
 		f.context = append(f.context, f.module.evidence("exception_precondition", handler))
@@ -30,7 +30,7 @@ func (f *flow) tryStatement(n *sitter.Node) bool {
 		catchExit = f.statements(handler.ChildByFieldName("body"))
 		if !normalExit {
 			for key, v := range normal {
-				f.env[key] = combine(f.env[key], v)
+				f.env[key] = f.either(f.env[key], v, n)
 			}
 		}
 	} else {

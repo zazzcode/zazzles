@@ -55,6 +55,7 @@ func (f *flow) clientForOf(n *sitter.Node) bool {
 	if v.apiPath == "" {
 		return false
 	}
+	f.carriedNames(n)
 	if v.responseField != "*" {
 		v.responseField = joinField(v.responseField, "[]")
 	}

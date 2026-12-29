@@ -2,6 +2,7 @@ package langjs
 
 import (
 	"fmt"
+	"reflect"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -46,28 +47,48 @@ func (f *flow) transfer(v value, kind string, n *sitter.Node) value {
 	return out
 }
 
-// openFields corrects the fields of a join of two alternatives when one of them
-// is a request value with no known fields: a property read from the join may be
-// that value's property, so each field keeps its dependencies.
-func openFields(fields map[string]value, a, b value) map[string]value {
-	open := a
-	if a.fields != nil {
-		open = b
+// either is a value that can be a or b: an alternative of a condition, or a member of a list.
+// Each field can come from both sides, so neither side decides a field alone.
+func (f *flow) either(a, b value, at *sitter.Node) value {
+	out := combine(a, b)
+	if a.fields == nil && b.fields == nil {
+		return out
 	}
-	if len(fields) == 0 || (a.fields == nil) == (b.fields == nil) || withoutOrigin(open) {
-		return fields
+	out.fields = make(map[string]value, len(a.fields)+len(b.fields))
+	for _, side := range []map[string]value{a.fields, b.fields} {
+		for name := range side {
+			if _, done := out.fields[name]; !done {
+				x, y := f.fieldOf(a, name, at), f.fieldOf(b, name, at)
+				if reflect.DeepEqual(x, y) {
+					out.fields[name] = x
+				} else {
+					out.fields[name] = f.either(x, y, at)
+				}
+			}
+		}
 	}
-	out := make(map[string]value, len(fields))
-	for name, field := range fields {
-		out[name] = combine(field, originsOf(open))
-	}
+	out.allFields = a.allFields && b.allFields
 	return out
+}
+
+// fieldOf is a field of one side: its known value, a read of the stored row, nothing when all
+// fields of the object are known, and otherwise all that the side can hold.
+func (f *flow) fieldOf(v value, name string, at *sitter.Node) value {
+	field, known := v.fields[name]
+	switch {
+	case known || v.allFields:
+		return field
+	case v.model != "" && v.read != nil:
+		return f.storedField(v, name, at)
+	}
+	return originsOf(v)
 }
 
 func combine(a, b value) value {
 	if len(b.disclosureRows) > 0 {
 		a.disclosureRows = joinDisclosureRows(a.disclosureRows, b.disclosureRows)
 	}
+	a.allFields = false // only a join that looks at the fields can say so, see either
 	// An expression may transform a literal. Only a direct alias or a modeled
 	// value-selection join can carry an exact literal into its result.
 	a.outboundLiterals = nil
@@ -137,6 +158,9 @@ func combine(a, b value) value {
 		a.gaps = uniqueGaps(a.gaps)
 	}
 	if len(a.gaps) > 64 {
+		if limits := loopLimits(a); len(limits) > 0 {
+			a.gaps[0] = limits[0] // this limit bars a protection, so it stays
+		}
 		a.gaps = append(a.gaps[:63], analysis.Gap{Kind: "gap_limit", Detail: "additional uncertainty reasons omitted", At: a.gaps[0].At})
 	}
 	return a
@@ -255,7 +279,7 @@ func withField(base value, path []string, v value) value {
 	}
 	fields[path[0]] = child
 	out := combine(base, v)
-	out.fields = fields
+	out.fields, out.allFields = fields, base.allFields && path[0] != "[]"
 	return out
 }
 

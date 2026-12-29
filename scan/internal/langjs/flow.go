@@ -15,6 +15,7 @@ type value struct {
 	pathArchive        string
 	pathArchiveBinding *analysis.Evidence
 	pathObjectClosed   bool
+	allFields          bool // fields has every field that this object can have
 	grpcInput          *grpcInput
 	grpcTransfers      []analysis.Evidence
 	graphqlArgs        *analysis.Evidence
@@ -138,6 +139,7 @@ func (f *flow) statements(body *sitter.Node) bool {
 		f.returns = append(f.returns, f.transfer(f.eval(body), "return_value", body))
 		return true
 	}
+	f.hoist(body)
 	for i := uint(0); i < body.NamedChildCount(); i++ {
 		if f.statement(body.NamedChild(i)) {
 			return true
@@ -178,8 +180,8 @@ func (f *flow) statement(n *sitter.Node) bool {
 			if f.reactState(d, name) {
 				continue
 			}
-			if _, set := f.env[name.Utf8Text(f.module.src)]; set && n.Kind() == "variable_declaration" && d.ChildByFieldName("value") == nil && namedBefore(d, name, f.module.src) {
-				continue // var a does not change an a that the function has already
+			if _, set := f.env[name.Utf8Text(f.module.src)]; set && n.Kind() == "variable_declaration" && d.ChildByFieldName("value") == nil {
+				continue // var a does not change an a that has a value
 			}
 			if name.Kind() == "array_pattern" {
 				if f.serverReactState(d, name) {
@@ -535,7 +537,7 @@ func (f *flow) branches(n *sitter.Node) {
 			if e.branch != nil {
 				branch = tagBranch(branch, *e.branch, func(d analysis.Dependency) bool { return count[dependencyKey(d)] < len(exits) }, 0)
 			}
-			v = combine(v, branch)
+			v = f.either(v, branch, n)
 			alternatives = append(alternatives, branch)
 		}
 		v.outboundLiterals, v.outboundUnresolved = destinationAlternatives(alternatives, nil)

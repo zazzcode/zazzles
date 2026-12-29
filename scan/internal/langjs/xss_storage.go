@@ -37,6 +37,11 @@ func (f *flow) storedProperty(n *sitter.Node) (value, bool) {
 	if field == "dataValues" {
 		return v, true // Sequelize's plain row view has the same columns.
 	}
+	return f.storedField(v, field, n), true
+}
+
+// storedField reads a column of a stored row at n.
+func (f *flow) storedField(v value, field string, n *sitter.Node) value {
 	source := f.module.evidence("storage_read", n)
 	reads := v.readAlternatives
 	if len(reads) == 0 {
@@ -51,7 +56,7 @@ func (f *flow) storedProperty(n *sitter.Node) (value, bool) {
 		seen[read] = true
 		deps = append(deps, analysis.Dependency{StorageKey: v.model + "." + field, Source: source, Transfers: []analysis.Evidence{read}})
 	}
-	return value{deps: deps, disclosureRows: f.disclosureProperty(n, v.disclosureRows)}, true
+	return value{deps: deps, gaps: loopLimits(v), disclosureRows: f.disclosureProperty(n, v.disclosureRows)}
 }
 
 func (f *flow) assignStoredField(left *sitter.Node, v value) {

@@ -365,8 +365,12 @@ func (f *flow) evalCall(n *sitter.Node) value {
 		}
 	}
 	v := value{}
-	for _, a := range values {
-		v = combine(v, a)
+	for i, a := range values {
+		if i == 0 {
+			v = combine(v, a)
+		} else {
+			v = f.either(v, a, n)
+		}
 	}
 	// Method results may depend on their receiver (for example input.trim()).
 	if fn.Kind() == "member_expression" {
@@ -375,9 +379,9 @@ func (f *flow) evalCall(n *sitter.Node) value {
 			// A function exported by a scanned module and called through a namespace
 			// import is a known callee, not a method of a value.
 		} else if obj != nil && obj.Kind() != "call_expression" {
-			v = combine(v, f.eval(obj))
+			v = f.either(v, f.eval(obj), n)
 		} else if obj != nil {
-			v = combine(v, chained)
+			v = f.either(v, chained, n)
 		}
 	}
 	if len(v.deps) > 0 {

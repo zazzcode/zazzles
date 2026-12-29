@@ -1,6 +1,7 @@
 package langjs
 
 import (
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -174,7 +175,12 @@ func (f *flow) evalNode(n *sitter.Node) value {
 		} else if left != nil {
 			prior = f.eval(left)
 		}
-		v := f.transfer(combine(prior, f.eval(n.ChildByFieldName("right"))), "assignment", n)
+		right := f.eval(n.ChildByFieldName("right"))
+		v := combine(prior, right)
+		if op := n.ChildByFieldName("operator"); op != nil && slices.Contains([]string{"||=", "??=", "&&="}, op.Utf8Text(src)) {
+			v = f.either(prior, right, n)
+		}
+		v = f.transfer(v, "assignment", n)
 		if f.client != nil && f.clientAssignment(n, left, v) {
 			return v
 		}
@@ -202,6 +208,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 		return v
 	case "object":
 		v := value{fields: map[string]value{}, pathObjectClosed: true}
+		all := true
 		var spread value
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			p := n.NamedChild(i)
@@ -212,10 +219,18 @@ func (f *flow) evalNode(n *sitter.Node) value {
 				part.disclosureRows = prefixDisclosureRows(field.disclosureRows, disclosureKey(key, src))
 				v = combine(v, part)
 				v.model, v.read = "", nil
-				v.fields[key.Utf8Text(src)] = field
-				f.noteTrustedField(key.Utf8Text(src), field)
-			} else if p.Kind() == "method_definition" && f.outside != nil {
-				f.enterClosure(p, value{})
+				name := key.Utf8Text(src)
+				if text, ok := stringLiteral(key, src); ok {
+					name = text
+				}
+				all = all && key.Kind() != "computed_property_name"
+				v.fields[name] = field
+				f.noteTrustedField(name, field)
+			} else if p.Kind() == "method_definition" {
+				all = false
+				if f.outside != nil {
+					f.enterClosure(p, value{})
+				}
 			} else if p.Kind() == "shorthand_property_identifier" {
 				field := f.eval(p)
 				part := field
@@ -224,20 +239,16 @@ func (f *flow) evalNode(n *sitter.Node) value {
 				v.fields[p.Utf8Text(src)] = field
 			} else if p.Kind() == "spread_element" && p.NamedChildCount() == 1 {
 				spread = f.eval(p.NamedChild(0))
-				if f.web != nil {
-					// `...(cond && { bio })` contributes its fields when present.
-					for k, fv := range spread.fields {
-						if _, set := v.fields[k]; !set {
-							v.fields[k] = fv
-						}
-					}
-				}
+				// `...(cond && { bio })` contributes its fields when present.
+				v.allFields = all
+				joined := f.either(v, spread, p)
 				v.pathObjectClosed = v.pathObjectClosed && spread.pathObjectClosed
 				v = combine(v, spread)
+				v.fields, all = joined.fields, joined.allFields
 			}
 		}
 		// A spread row keeps its columns readable beside the listed overrides.
-		v.model, v.read = spread.model, spread.read
+		v.model, v.read, v.allFields = spread.model, spread.read, all
 		return v
 	case "template_string":
 		v := f.templateString(n)
@@ -288,7 +299,18 @@ func (f *flow) evalNode(n *sitter.Node) value {
 				return f.transfer(v, "expression", n)
 			}
 		}
-		return f.transfer(combine(l, r), "expression", n)
+		v := combine(l, r)
+		if op := n.ChildByFieldName("operator"); op != nil {
+			switch op.Utf8Text(src) {
+			case "||", "??":
+				v = f.either(l, r, n)
+			case "&&":
+				v.allFields = r.allFields // a false left side has no fields
+			}
+		}
+		return f.transfer(v, "expression", n)
+	case "array":
+		return f.transfer(f.members(n), "expression", n)
 	case "pair":
 		// Same transfer as any expression; a credential-named property records where the value goes.
 		v := f.children(n)
@@ -320,11 +342,10 @@ func (f *flow) evalNode(n *sitter.Node) value {
 		}
 		a := f.eval(n.ChildByFieldName("consequence"))
 		b := f.eval(n.ChildByFieldName("alternative"))
-		v := combine(a, b)
+		v := f.either(a, b, n)
 		if test := n.ChildByFieldName("condition"); test != nil {
 			f.joinOutboundFallback(&v, a, b, f.module.evidence(branchTruePrecondition, test), f.module.evidence(branchFalsePrecondition, test))
 		}
-		v.fields = openFields(v.fields, a, b)
 		v.gaps = append(v.gaps, f.gap("conditional_merge", "branch feasibility is not modeled", n))
 		return f.transfer(v, "conditional_value", n)
 	case "await_expression":
@@ -366,11 +387,34 @@ func isRequestField(n *sitter.Node, src []byte, req string) bool {
 	return false
 }
 
-func (f *flow) children(n *sitter.Node) value {
+// members is any member of a list.
+func (f *flow) members(n *sitter.Node) value {
 	v := value{}
 	for i := uint(0); i < n.NamedChildCount(); i++ {
-		v = combine(v, f.eval(n.NamedChild(i)))
+		if member := f.eval(n.NamedChild(i)); i == 0 {
+			v = combine(v, member)
+			v.allFields = member.allFields
+		} else {
+			v = f.either(v, member, n)
+		}
 	}
+	return v
+}
+
+func (f *flow) children(n *sitter.Node) value {
+	v, all := value{}, false
+	var inner *sitter.Node // the object in ({ … }), in { … } as T and in key: { … }
+	if n.Kind() == "pair" {
+		inner = n.ChildByFieldName("value")
+	} else if !sameNode(unwrapTS(n), n) {
+		inner = n.NamedChild(0)
+	}
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		part := f.eval(n.NamedChild(i))
+		all = all || inner != nil && part.allFields && sameNode(n.NamedChild(i), inner)
+		v = combine(v, part)
+	}
+	v.allFields = all
 	return v
 }
 

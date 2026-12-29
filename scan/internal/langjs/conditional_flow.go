@@ -2,6 +2,7 @@ package langjs
 
 import (
 	"reflect"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -332,12 +333,7 @@ func (f *flow) joinConditionalValues(values []value, conditions []analysis.Evide
 				fields := make([]value, len(values))
 				same := true
 				for i, v := range values {
-					fields[i] = v.fields[name]
-					if v.fields == nil && !withoutOrigin(v) {
-						// An alternative with no known fields is read whole: a property
-						// of a request value depends on that value.
-						fields[i] = originsOf(v)
-					}
+					fields[i] = f.fieldOf(v, name, at)
 					_, ok := v.fields[name]
 					_, first := values[0].fields[name]
 					same = same && ok == first && reflect.DeepEqual(fields[i], fields[0])
@@ -365,6 +361,7 @@ func (f *flow) joinConditionalValues(values []value, conditions []analysis.Evide
 	out.apiPath, out.apiMethod, out.responseField = "", "", ""
 	out.pathArchive, out.pathArchiveBinding = "", nil
 	out.pathObjectClosed = true
+	out.allFields = !slices.ContainsFunc(values, func(v value) bool { return !v.allFields })
 	if len(defined) == 0 {
 		out.gaps = uniqueGaps(out.gaps)
 		return out

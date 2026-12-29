@@ -305,21 +305,7 @@ func (s *moduleSet) ownedModels() map[string]analysis.Evidence {
 		files = append(files, file)
 	}
 	sort.Strings(files)
-	type labeled struct {
-		module *sourceModule
-		name   string
-	}
-	labels := map[string]labeled{}
-	for _, file := range files {
-		m := s.modules[file]
-		for _, name := range topVariableNames(m) {
-			if id := s.modelIdentity(m, name); strings.HasPrefix(id, "mongoose:") {
-				if _, seen := labels[id]; !seen {
-					labels[id] = labeled{m, name}
-				}
-			}
-		}
-	}
+	labels := s.mongooseLabels(files)
 	for _, file := range files {
 		m := s.modules[file]
 		// Sequelize: Owned.belongsTo(Account, …).
@@ -351,8 +337,7 @@ func (s *moduleSet) ownedModels() map[string]analysis.Evidence {
 	}
 	sort.Strings(ids)
 	for _, id := range ids {
-		l := labels[id]
-		info, ok := s.modelAttributes(l.module, l.name)
+		info, ok := s.attributesOf(id, labels[id])
 		if !ok {
 			continue
 		}
@@ -365,7 +350,7 @@ func (s *moduleSet) ownedModels() map[string]analysis.Evidence {
 			if !ok {
 				continue
 			}
-			if target, known := labels["mongoose:"+ref]; known && s.holdsCredential(target.module, target.name) {
+			if target, known := labels["mongoose:"+ref]; known && s.credentialModel("mongoose:"+ref, target) {
 				if _, seen := s.owned[id]; !seen {
 					s.owned[id] = info.module.evidence("owner_association", a.node)
 				}
@@ -378,7 +363,13 @@ func (s *moduleSet) ownedModels() map[string]analysis.Evidence {
 // holdsCredential reports a model with an attribute the account census named
 // a credential (account.go).
 func (s *moduleSet) holdsCredential(m *sourceModule, name string) bool {
-	info, ok := s.modelAttributes(m, name)
+	id, def := s.modelDefinition(m, name)
+	return s.credentialModel(id, def)
+}
+
+// credentialModel is holdsCredential for a model that is known by its definition.
+func (s *moduleSet) credentialModel(id string, def originRef) bool {
+	info, ok := s.attributesOf(id, def)
 	if !ok {
 		return false
 	}
@@ -388,26 +379,6 @@ func (s *moduleSet) holdsCredential(m *sourceModule, name string) bool {
 		}
 	}
 	return false
-}
-
-func topVariableNames(m *sourceModule) []string {
-	var names []string
-	root := m.tree.RootNode()
-	for i := uint(0); i < root.NamedChildCount(); i++ {
-		n := root.NamedChild(i)
-		if n.Kind() == "export_statement" {
-			n = n.ChildByFieldName("declaration")
-		}
-		if n == nil || (n.Kind() != "lexical_declaration" && n.Kind() != "variable_declaration") {
-			continue
-		}
-		for j := uint(0); j < n.NamedChildCount(); j++ {
-			if id := n.NamedChild(j).ChildByFieldName("name"); id != nil && id.Kind() == "identifier" {
-				names = append(names, id.Utf8Text(m.src))
-			}
-		}
-	}
-	return names
 }
 
 // verifiedClaim reports a selector value read from a request member that a

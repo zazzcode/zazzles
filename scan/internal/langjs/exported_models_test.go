@@ -1,8 +1,12 @@
 package langjs
 
 import (
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
 // TestExportedModels: a database model is known by its definition, however its file
@@ -34,6 +38,13 @@ func TestExportedModels(t *testing.T) {
 		{"sequelize, object of names", class + "module.exports = { Book }", "const { Book } = require('./book.js')", save, "mass_assignment_candidate"},
 		{"sequelize, property of exports", class + "exports.Book = Book", "const { Book } = require('./book.js')", save, "mass_assignment_candidate"},
 
+		{"mongoose, call after a declaration", mongo + "let B\nB = mongoose.model('Book', shape)\nmodule.exports = B", "const Book = require('./book.js')", find, "nosql_query_candidate"},
+		{"mongoose, one definition by two names", mongo + "const B = mongoose.model('Book', shape)\nmodule.exports = B\nmodule.exports.default = B", "import Book from './book.js'", find, "nosql_query_candidate"},
+
+		{"replaced by a package", mongo + "let B = mongoose.model('Book', shape)\nB = require('fake-store')\nmodule.exports = B", "const Book = require('./book.js')", find, ""},
+		{"export replaced by a package", mongo + "module.exports = mongoose.model('Book', shape)\nmodule.exports = require('fake-store')", "const Book = require('./book.js')", find, ""},
+		{"export chosen by a condition", mongo + "module.exports = mongoose.model('Book', shape)\nif (process.env.FAKE) { module.exports = require('./index.js') }", "const Book = require('./book.js')", find, ""},
+		{"set by a function", mongo + "let Book = mongoose.model('Book', shape)\nexports.swap = (x) => { Book = x }\nexports.Book = Book", "const { Book } = require('./book.js')", find, ""},
 		{"model of another library", "const cars = require('car-shop')\nmodule.exports = cars.model('Book', {})", "const Book = require('./book.js')", find, ""},
 		{"function that is called model", "const model = (name) => ({ find: () => [] })\nmodule.exports = model('Book')", "const Book = require('./book.js')", find, ""},
 		{"class of another Model", "class Model {}\nclass Book extends Model {}\nmodule.exports = Book", "const Book = require('./book.js')", save, ""},
@@ -72,6 +83,7 @@ func TestExportedModelSchema(t *testing.T) {
 		{"object with a call", "const mongoose = require('mongoose')\nmodule.exports = { Book: mongoose.model('Book', new mongoose.Schema({ title: String })) }\n", "const { Book } = require('./book.js')", 1},
 		{"named export, imported Schema", "import { Schema, model } from 'mongoose'\nconst shape = new Schema({ title: String })\nexport const Book = model('Book', shape)\n", "import { Book } from './book.js'", 1},
 		{"default export", "import mongoose from 'mongoose'\nexport default mongoose.model('Book', new mongoose.Schema({ title: String }))\n", "import Book from './book.js'", 1},
+		{"schema of another file, second model of the name", "const mongoose = require('mongoose')\nconst { shape } = require('./shape.js')\nmodule.exports = mongoose.model('Book', shape)\n", "const Book = require('./book.js')\nconst mongoose = require('mongoose')\nmongoose.model('Book', new mongoose.Schema({ title: Object }))", 0},
 		{"Schema of another library", "import { model } from 'mongoose'\nimport { Schema } from 'shapes'\nexport const Book = model('Book', new Schema({ title: String }))\n", "import { Book } from './book.js'", 0},
 		{"two models of one name", direct, "const Book = require('./book.js')\nconst mongoose = require('mongoose')\nmongoose.model('Book', new mongoose.Schema({ title: Object }))", 0},
 	} {
@@ -97,5 +109,78 @@ func TestExportedModelSchema(t *testing.T) {
 				t.Errorf("%d queries with %d schemas, want 1 with %d", queries, schemas, tc.schemas)
 			}
 		})
+	}
+}
+
+// TestExportedModelTypes: in TypeScript a type can have the name of the model, and a path can
+// be an alias of the project. Neither hides the model.
+func TestExportedModelTypes(t *testing.T) {
+	const mongo = "import mongoose from 'mongoose'\nconst shape = new mongoose.Schema({ title: String })\n"
+	const class = "import { Model, DataTypes } from 'sequelize'\nimport { db } from './db'\n"
+	const init = "Book.init({ title: DataTypes.STRING }, { sequelize: db })\n"
+	for _, tc := range []struct{ name, model, imported, use, want string }{
+		{"type of the name", mongo + "export type Book = mongoose.InferSchemaType<typeof shape>\nexport const Book = mongoose.model('Book', shape)\n", "import { Book } from './models/book'", "find({ title: req.body.title })", "nosql_query_candidate"},
+		{"interface of the name", mongo + "export interface Book { title: string }\nexport const Book = mongoose.model<Book>('Book', shape)\n", "import { Book } from './models/book'", "find({ title: req.body.title })", "nosql_query_candidate"},
+		{"interface of a class", class + "export interface Book { title: string }\nexport class Book extends Model {}\n" + init, "import { Book } from './models/book'", "create(req.body)", "mass_assignment_candidate"},
+		{"namespace of a class", class + "export class Book extends Model {}\nexport namespace Book { export type Row = string }\n" + init, "import { Book } from './models/book'", "create(req.body)", "mass_assignment_candidate"},
+		{"alias of a path", mongo + "export const Book = mongoose.model('Book', shape)\n", "import { Book } from '@/models/book'", "find({ title: req.body.title })", "nosql_query_candidate"},
+		{"two index files", mongo + "export const Book = mongoose.model('Book', shape)\n", "import { Book } from './models'", "find({ title: req.body.title })", "nosql_query_candidate"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := analyzeFiles(t, map[string]string{
+				"package.json":        `{"dependencies":{"express":"4.19.0","mongoose":"8.0.0","sequelize":"6.0.0"}}`,
+				"tsconfig.json":       `{"compilerOptions":{"baseUrl":".","paths":{"@/*":["src/*"]}}}`,
+				"src/models/book.ts":  tc.model,
+				"src/models/all.ts":   "export * from './book'\n",
+				"src/models/index.ts": "export * from './book'\nexport * from './all'\n",
+				"src/server.ts":       "import express from 'express'\n" + tc.imported + "\nconst app = express()\napp.use(express.json())\napp.post('/books', async (req, res) => { await Book." + tc.use + "; res.end() })\n",
+			})
+			if !slices.ContainsFunc(r.Uses, func(u analysis.CandidateUse) bool { return u.Kind == tc.want }) {
+				t.Errorf("no %s", tc.want)
+			}
+		})
+	}
+}
+
+// TestExportedModelTables: what the scanner knows of a model does not depend on how its file
+// exports it: which field holds a credential, and which model another one belongs to.
+func TestExportedModelTables(t *testing.T) {
+	const head = "import mongoose from 'mongoose'\nimport crypto from 'node:crypto'\n"
+	files := map[string]string{
+		"Member": head + "const shape = new mongoose.Schema({ label: String, proof: { type: String, set: (v) => crypto.createHash('sha256').update(v).digest('hex') } })\n",
+		"Book":   head + "const shape = new mongoose.Schema({ title: String, holder: { type: mongoose.Schema.Types.ObjectId, ref: 'Member' } })\n",
+	}
+	records := func(export, imported string) string {
+		program := map[string]string{"package.json": `{"type":"module","dependencies":{"express":"4.19.0","mongoose":"8.0.0"}}`}
+		imports := ""
+		for _, name := range []string{"Member", "Book"} {
+			program[name+".js"] = files[name] + strings.ReplaceAll(export, "NAME", name) + "\n"
+			imports += strings.ReplaceAll(imported, "NAME", name) + "\n"
+		}
+		program["server.js"] = "import express from 'express'\n" + imports + "const app = express()\napp.use(express.json())\n" +
+			"app.get('/all', async (req, res) => { res.json(await Book.find({}).populate('holder')) })\n" +
+			"app.get('/one/:id', async (req, res) => { const row = await Book.findById(req.params.id); res.json(row) })\n"
+		var out []string
+		for _, u := range analyzeFiles(t, program).Uses {
+			if u.Authorization != nil {
+				out = append(out, fmt.Sprintf("%v with %d fields at line %d", u.Authorization.Facets, len(u.Authorization.ResponseFields), u.Sink.Span.StartLine))
+			}
+		}
+		slices.Sort(out)
+		return strings.Join(out, ", ")
+	}
+	want := records("export const NAME = mongoose.model('NAME', shape)", "import { NAME } from './NAME.js'")
+	if strings.Count(want, "data_exposure") != 2 {
+		t.Fatalf("the control has the records %q", want)
+	}
+	for _, form := range [][2]string{
+		{"export default mongoose.model('NAME', shape)", "import NAME from './NAME.js'"},
+		{"const M = mongoose.model('NAME', shape)\nexport default M", "import NAME from './NAME.js'"},
+		{"exports.NAME = mongoose.model('NAME', shape)", "import { NAME } from './NAME.js'"},
+		{"module.exports = { NAME: mongoose.model('NAME', shape) }", "import { NAME } from './NAME.js'"},
+	} {
+		if got := records(form[0], form[1]); got != want {
+			t.Errorf("%s: got %q, want %q", form[0], got, want)
+		}
 	}
 }

@@ -259,6 +259,11 @@ func mongooseSchemaDefinitions(modules map[string]*sourceModule, label string, d
 	}
 	sort.Strings(keys)
 	definitions := [][]analysis.Evidence{}
+	if len(namedArgs(def.n.ChildByFieldName("arguments"))) > 1 {
+		if own, _ := mongooseSchemaRegistration(def.m, def.n, label); len(own) == 0 {
+			return nil // the model has a schema that is not read; another one of its name is not it
+		}
+	}
 	for _, key := range keys {
 		module := modules[key]
 		top := module.tree.RootNode()

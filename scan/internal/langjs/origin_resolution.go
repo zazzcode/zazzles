@@ -135,8 +135,15 @@ func (s *moduleSet) resolveRefs(m *sourceModule, n *sitter.Node, fields []string
 	s.resolveSteps++
 	var out []originRef
 	follow := func(refs []originRef) {
+		if len(refs) == 0 {
+			s.resolveOpen++
+		}
 		for _, r := range refs {
-			out = append(out, s.resolveRefs(r.m, r.n, r.fields, depth+1)...)
+			found := s.resolveRefs(r.m, r.n, r.fields, depth+1)
+			if len(found) == 0 {
+				s.resolveOpen++
+			}
+			out = append(out, found...)
 		}
 	}
 	switch n.Kind() {
@@ -151,6 +158,8 @@ func (s *moduleSet) resolveRefs(m *sourceModule, n *sitter.Node, fields []string
 				follow(s.importRefs(m, d.imp.module, d.imp.name, fields))
 			case d.param == nil && d.ref.n != nil && d.ref.n.Id() != n.Id():
 				follow([]originRef{{d.ref.m, d.ref.n, append(append([]string{}, d.ref.fields...), fields...)}})
+			case d.param != nil:
+				s.resolveOpen++
 			}
 		}
 		return out

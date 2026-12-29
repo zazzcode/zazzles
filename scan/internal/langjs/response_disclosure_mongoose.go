@@ -18,15 +18,9 @@ func (s *moduleSet) disclosureMongooseModels() map[string]*disclosureModel {
 		if err != nil {
 			continue
 		}
-		for _, name := range topVariableNames(m) {
-			id := s.modelIdentity(m, name)
-			if !strings.HasPrefix(id, "mongoose:") {
-				continue
-			}
-			call := topVariable(m, name)
-			if call == nil || call.Kind() != "call_expression" {
-				continue
-			}
+		for _, d := range mongooseDefinitions(m) {
+			id, call := d.id, d.def.n
+			name := boundName(d.def)
 			args := namedArgs(call.ChildByFieldName("arguments"))
 			if len(args) != 2 {
 				continue

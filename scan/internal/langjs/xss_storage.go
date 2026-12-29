@@ -272,19 +272,51 @@ func (s *moduleSet) modelIdentity(m *sourceModule, name string) string {
 	return id
 }
 
+// modelDef is a cached answer of modelDefinition, with the number of imports of the file
+// when it was found (functionTargets).
+type modelDef struct {
+	id      string
+	def     originRef
+	imports int
+}
+
 // modelDefinition returns the identity of a model and the expression or class that
-// defines it. A name with more than one definition has none.
+// defines it. A name has a model only when it has one definition and nothing else that it
+// could stand for: a value that cannot be followed counts as something else, a type does not.
 func (s *moduleSet) modelDefinition(m *sourceModule, name string) (string, originRef) {
+	key := [2]string{m.file, name}
+	if c, ok := s.modelDefs[key]; ok && c.imports == len(m.imports) {
+		return c.id, c.def
+	}
+	id, def := s.findModel(m, name)
+	if !s.summaryNoLoad {
+		if s.modelDefs == nil {
+			s.modelDefs = map[[2]string]modelDef{}
+		}
+		s.modelDefs[key] = modelDef{id, def, len(m.imports)}
+	}
+	return id, def
+}
+
+func (s *moduleSet) findModel(m *sourceModule, name string) (string, originRef) {
 	if name == "" || strings.Contains(name, ".") || bindingReassigned(m, name) {
 		return "", originRef{}
 	}
+	open := s.resolveOpen
+	defer func() { s.resolveOpen = open }()
+	s.resolveOpen = 0
 	var refs []originRef
 	if imp, ok := m.imports[name]; ok {
-		if !strings.HasPrefix(imp.module, ".") {
+		target := s.importModule(m, imp.module)
+		if target == nil || choosesExport(target) {
 			return "", originRef{}
 		}
 		for _, r := range s.importRefs(m, imp.module, imp.name, nil) {
-			refs = append(refs, s.resolveRefs(r.m, r.n, r.fields, 0)...)
+			found := s.resolveRefs(r.m, r.n, r.fields, 0)
+			if len(found) == 0 {
+				return "", originRef{}
+			}
+			refs = append(refs, found...)
 		}
 	} else if v := topVariable(m, name); v != nil {
 		refs = s.resolveRefs(m, v, nil, 0)
@@ -293,23 +325,108 @@ func (s *moduleSet) modelDefinition(m *sourceModule, name string) (string, origi
 			refs = append(refs, originRef{m: m, n: c})
 		}
 	}
-	if len(refs) != 1 {
+	var def originRef
+	for _, r := range refs {
+		switch r.n.Kind() {
+		case "interface_declaration", "type_alias_declaration", "internal_module", "ambient_declaration":
+			continue
+		}
+		if def.n != nil && (def.m != r.m || def.n.Id() != r.n.Id()) {
+			return "", originRef{}
+		}
+		def = r
+	}
+	if def.n == nil || s.resolveOpen > 0 || choosesExport(def.m) || bindingReassigned(def.m, boundName(def)) {
 		return "", originRef{}
 	}
-	def := refs[0]
-	var key string
+	var id string
 	var evidence []analysis.Evidence
 	switch def.n.Kind() {
 	case "call_expression":
-		key, evidence = mongooseModel(def.m, def.n)
+		id, evidence = mongooseModel(def.m, def.n)
 	case "class_declaration", "abstract_class_declaration", "class":
-		key, evidence = sequelizeModel(def.m, def.n)
+		id, evidence = sequelizeModel(def.m, def.n)
 	}
-	if key == "" {
+	if id == "" {
 		return "", originRef{}
 	}
-	s.rememberModel(key, evidence)
-	return key, def
+	s.rememberModel(id, evidence)
+	return id, def
+}
+
+// boundName is the name that a declaration gives to a class or a value, or "".
+func boundName(def originRef) string {
+	n := def.n
+	for p := n.Parent(); p != nil; p = p.Parent() {
+		switch p.Kind() {
+		case "as_expression", "satisfies_expression", "parenthesized_expression", "non_null_expression":
+			continue
+		case "variable_declarator":
+			n = p
+		}
+		break
+	}
+	if id := n.ChildByFieldName("name"); id != nil {
+		return id.Utf8Text(def.m.src)
+	}
+	return ""
+}
+
+// choosesExport reports a file that sets module.exports or a member of it inside a
+// condition or a function: which value it has is decided when the program runs.
+func choosesExport(m *sourceModule) bool {
+	if m.choosesExport == nil {
+		found := false
+		var walk func(n *sitter.Node, inside bool)
+		walk = func(n *sitter.Node, inside bool) {
+			if inside && n.Kind() == "assignment_expression" {
+				left := strings.Join(strings.Fields(n.ChildByFieldName("left").Utf8Text(m.src)), "")
+				found = found || left == "module.exports" || strings.HasPrefix(left, "module.exports.") || strings.HasPrefix(left, "exports.")
+			}
+			for i := uint(0); i < n.NamedChildCount() && !found; i++ {
+				c := n.NamedChild(i)
+				walk(c, inside || n.Kind() == "program" && c.Kind() != "expression_statement" || isFunction(c))
+			}
+		}
+		walk(m.tree.RootNode(), false)
+		m.choosesExport = &found
+	}
+	return *m.choosesExport
+}
+
+// mongooseDefinitions lists the calls in a file that define a Mongoose model with its schema
+// when the file is loaded, whatever the file does with them.
+func mongooseDefinitions(m *sourceModule) []modelDef {
+	var out []modelDef
+	var walk func(n *sitter.Node)
+	walk = func(n *sitter.Node) {
+		if isFunction(n) || n.Kind() == "function_declaration" || n.Kind() == "method_definition" {
+			return
+		}
+		if n.Kind() == "call_expression" && len(namedArgs(n.ChildByFieldName("arguments"))) > 1 {
+			if id, _ := mongooseModel(m, n); id != "" {
+				out = append(out, modelDef{id: id, def: originRef{m: m, n: n}})
+			}
+		}
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			walk(n.NamedChild(i))
+		}
+	}
+	walk(m.tree.RootNode())
+	return out
+}
+
+// mongooseLabels maps the identity of each Mongoose model of the files to its first definition.
+func (s *moduleSet) mongooseLabels(files []string) map[string]originRef {
+	labels := map[string]originRef{}
+	for _, file := range files {
+		for _, d := range mongooseDefinitions(s.modules[file]) {
+			if _, seen := labels[d.id]; !seen {
+				labels[d.id] = d.def
+			}
+		}
+	}
+	return labels
 }
 
 // mongooseModel reads mongoose.model('Label', ...) or model('Label', ...) with the

@@ -53,21 +53,7 @@ func (s *moduleSet) ownerKeys() map[string][]ownerRef {
 		}
 		s.owner[id] = append(s.owner[id], ref)
 	}
-	type labeled struct {
-		module *sourceModule
-		name   string
-	}
-	labels := map[string]labeled{}
-	for _, file := range files {
-		m := s.modules[file]
-		for _, name := range topVariableNames(m) {
-			if id := s.modelIdentity(m, name); strings.HasPrefix(id, "mongoose:") {
-				if _, seen := labels[id]; !seen {
-					labels[id] = labeled{m, name}
-				}
-			}
-		}
-	}
+	labels := s.mongooseLabels(files)
 	for _, file := range files {
 		m := s.modules[file]
 		walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
@@ -102,8 +88,7 @@ func (s *moduleSet) ownerKeys() map[string][]ownerRef {
 	}
 	sort.Strings(ids)
 	for _, id := range ids {
-		l := labels[id]
-		info, ok := s.modelAttributes(l.module, l.name)
+		info, ok := s.attributesOf(id, labels[id])
 		if !ok {
 			continue
 		}
@@ -116,7 +101,7 @@ func (s *moduleSet) ownerKeys() map[string][]ownerRef {
 			if !ok {
 				continue
 			}
-			if target, known := labels["mongoose:"+ref]; known && s.holdsCredential(target.module, target.name) {
+			if target, known := labels["mongoose:"+ref]; known && s.credentialModel("mongoose:"+ref, target) {
 				add(id, ownerRef{field: a.name, evidence: info.module.evidence("owner_association", a.node)})
 			}
 		}

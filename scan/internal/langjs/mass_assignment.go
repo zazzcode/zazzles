@@ -45,7 +45,11 @@ type modelInfo struct {
 // modelAttributes resolves a model identifier to its class, attribute list and
 // definition evidence.
 func (s *moduleSet) modelAttributes(m *sourceModule, name string) (modelInfo, bool) {
-	id, def := s.modelDefinition(m, name)
+	return s.attributesOf(s.modelDefinition(m, name))
+}
+
+// attributesOf is modelAttributes for a model that is known by its definition.
+func (s *moduleSet) attributesOf(id string, def originRef) (modelInfo, bool) {
 	switch {
 	case strings.HasPrefix(id, "sequelize:"):
 		rest := strings.TrimPrefix(id, "sequelize:")

@@ -267,6 +267,7 @@ func TestNoForbiddenImports(t *testing.T) {
 		switch line {
 		case "github.com/zazzcode/zazzles/internal/mavenlayout",
 			"github.com/zazzcode/zazzles/internal/nodelocal",
+			"github.com/zazzcode/zazzles/internal/planpage",
 			"github.com/zazzcode/zazzles/internal/projectsettings",
 			"github.com/zazzcode/zazzles/internal/remediationplan",
 			"github.com/zazzcode/zazzles/internal/reportview",

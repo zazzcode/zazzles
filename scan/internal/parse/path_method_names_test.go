@@ -21,3 +21,25 @@ func TestPathMethodNames(t *testing.T) {
 		t.Errorf("relative method pattern %q, want %q", got, original)
 	}
 }
+
+func TestPathRelativeMethodNames(t *testing.T) {
+	for _, tc := range []struct {
+		expr     string
+		polarity GuardPolarity
+		want     string
+	}{
+		{"p.is_relative_to(base)", GuardEnforcesWhenTrue, analysis.PathGuardRelative},
+		{"p.is_relative_to(base)", guardRejectsWhenTrue, analysis.PathGuardInverted},
+		{"p.relative_to(base)", GuardEnforcesWhenTrue, analysis.PathGuardUnclassified},
+	} {
+		file := relevantFile(t, tc.expr)
+		call := NodeAt(file.Root, 0, len(tc.expr))
+		if call == nil || call.Kind() != "call" {
+			t.Fatalf("expected a call in %s", tc.expr)
+		}
+		got, _ := ClassifyPathGuardAST(call, file.Src, tc.polarity, []string{"p"}, nil, nil, nil, nil)
+		if got != tc.want {
+			t.Errorf("%s with polarity %v gave %q, want %q", tc.expr, tc.polarity, got, tc.want)
+		}
+	}
+}

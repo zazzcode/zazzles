@@ -116,16 +116,26 @@ var PythonPathCalls = declare(lang.Python, TagPath, map[string]PythonPathCall{
 
 // The reader also uses these names in its existing switches and smaller sets.
 const (
-	PythonPathClass      = "pathlib.Path"
-	PythonPathJoin       = "os.path.join"
-	PythonPathDirname    = "os.path.dirname"
-	PythonPathBasename   = "os.path.basename"
-	PythonPathNormpath   = "os.path.normpath"
-	PythonPosixNormpath  = "posixpath.normpath"
-	PythonUnquote        = "urllib.parse.unquote"
-	PythonUnquotePlus    = "urllib.parse.unquote_plus"
+	// PythonPathClass names the Path constructor and the prefix of saved file operations.
+	PythonPathClass = "pathlib.Path"
+	// PythonPathJoin is also evaluated for statically known path components.
+	PythonPathJoin = "os.path.join"
+	// PythonPathDirname selects the directory part of a statically known path.
+	PythonPathDirname = "os.path.dirname"
+	// PythonPathBasename selects the last component of a statically known path.
+	PythonPathBasename = "os.path.basename"
+	// PythonPathNormpath also identifies path normalization in the WSGI reader.
+	PythonPathNormpath = "os.path.normpath"
+	// PythonPosixNormpath is the POSIX spelling used by the same WSGI reader.
+	PythonPosixNormpath = "posixpath.normpath"
+	// PythonUnquote identifies percent decoding in path, value and summary readers.
+	PythonUnquote = "urllib.parse.unquote"
+	// PythonUnquotePlus identifies the decoder that also treats plus as a space.
+	PythonUnquotePlus = "urllib.parse.unquote_plus"
+	// PythonSecureFilename is the file name transform used in path evidence.
 	PythonSecureFilename = "werkzeug.utils.secure_filename"
-	PythonOpen           = "open"
+	// PythonOpen names the builtin and the pathlib method. The HTTP method is independent.
+	PythonOpen = "open"
 )
 
 // PythonPathTransform describes a qualified path operation. Only constructors

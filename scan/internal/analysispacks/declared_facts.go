@@ -26,8 +26,11 @@ const TagPath Tag = "path"
 // These path member spellings are shared by language rows and the syntax
 // parser. Each consumer retains its own rules for matching a receiver.
 const (
-	PathResolveName      = "resolve"
-	PathRelativeToName   = "relative_to"
+	// PathResolveName is the resolve member shared by path expressions and method rows.
+	PathResolveName = "resolve"
+	// PathRelativeToName is the relative path operation in the shared pattern.
+	PathRelativeToName = "relative_to"
+	// PathIsRelativeToName is the boolean method distinguished within that pattern.
 	PathIsRelativeToName = "is_relative_to"
 )
 

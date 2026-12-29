@@ -167,3 +167,19 @@ func TestPythonPathNameConsumers(t *testing.T) {
 		t.Error("file name transform missing from the path reader")
 	}
 }
+
+func TestPythonOpenSummary(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		effectful bool
+	}{
+		{"open", true},
+		{"str", false},
+	} {
+		s, m, _, _ := pythonWitnessTestFixture(t, "def f(part):\n    return "+tc.name+"(part)\n")
+		plan := s.witnessPlan(m, m.funcs["f"])
+		if plan.reason != "" || plan.effectful != tc.effectful {
+			t.Errorf("%s: reason %q, effectful %t, want a compiled plan with effectful %t", tc.name, plan.reason, plan.effectful, tc.effectful)
+		}
+	}
+}

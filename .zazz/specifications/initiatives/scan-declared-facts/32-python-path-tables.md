@@ -98,3 +98,9 @@ and three shared parser words. The HTTP use of `open` remains at the one
 declaration listed above. No words were added. Michael asked how input
 validation and sanitization can reuse this design. The architecture example
 uses the existing input facts and decision process.
+
+[Pass 1 of #967](https://github.com/zazzcode/zazzles/pull/967#issuecomment-8203283440) identified two missing consumer checks.
+The added cases distinguish the two relative path methods with the same branch
+polarity, reverse the boolean case and check the effect of a builtin `open`
+call versus `str` in a compiled summary. They passed twice on the original
+production sources. The exported constants now document their consumers.

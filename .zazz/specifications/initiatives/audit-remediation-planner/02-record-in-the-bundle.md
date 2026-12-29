@@ -90,7 +90,8 @@ the file list of section 3 up in the [index](../../../standards/index.yaml) agai
 5. **No record is better than a doubtful one, and a failure costs only what it concerns.** A project that cannot be placed
    says so in the record, and the others keep their plans. When the whole record cannot be made, none is written, the
    console says why, and the exit code is 3.
-6. **No condition names an ecosystem.** This slice adds none.
+6. **No condition names an ecosystem.** This slice adds none. One branch asks for a field that only Python projects have;
+   [D-2 justifies it](#the-one-branch-on-a-field-of-one-ecosystem).
 
 ## 3. Scope
 
@@ -125,6 +126,7 @@ and the 11 files of a copied folder. **37 counted, 42 fixtures, 1 mirror.**
 | Ten guides | Modified | [User guides](#user-guides) |
 | `.zazz/architecture/README.md`, `sca-design.md` | Modified | The package map; the list of files of a run folder |
 | This page, [`index.md`](index.md), [the root index](../../index.md) | Modified | State |
+| [`01-plan-record-and-order.md`](01-plan-record-and-order.md) | Modified | Its state line only: 01 merged while 02 was built |
 
 The diff touches these paths and nothing else.
 
@@ -224,6 +226,24 @@ names. `revision` and `evaluator` are `null` when nothing was recorded.
 *Trial:* `ingest --raw` writes a new `generated_at`, so in four of four replays the digest of `findings.json` differed
 while the two files above were equal. Named there, no replay on another day could give equal bytes. *Rejected:* the
 form of `evidence.json`, which names it and therefore differs after each replay.
+
+#### The one branch on a field of one ecosystem
+
+`planEvidence` in `audit/cli/plan_output.go` names the file that fixes a project's installed versions. It takes
+`lockfile.path` of `findings.json`, and for a project without one the `source` of its only `python_inputs` entry. Only a
+Python project can have that list (`audit/internal/report/json.go` refuses it for any other), so this is a
+[conditional that needs a justification](../../../standards/spec-hygiene.md#justifying-a-language-specific-conditional-in-zazzles).
+
+- **The difference:** npm, pnpm, Yarn and Composer have one lockfile with one fixed name. In a Python project a requirements
+  file or one of several locks fixes the versions, and there can be more than one. Audit saves them as a list, with `lockfile` empty.
+- **Why shared code chooses:** the record has one place for the file, `installed_after.file`. A step of a Python plan would
+  otherwise have an open file although the saved data names it.
+- **Why no common fact does it:** none of the four files that the record is made from has one. `lockfile` is empty,
+  `inputs` names raw output and not a file of the project, and the table of ecosystems has no lockfile name for Python. A
+  common field would change `findings.json` and its published schema, which this slice must not do.
+- **What stays the same:** the branch gives a path and nothing else. It asks for the field, never for a name. With two or
+  more entries the file stays open, because the saved data does not say which one a step changes. For equal typed facts the
+  steps, places and counts are equal, whatever the ecosystem is called.
 
 ### D-3 — Equal bytes
 
@@ -403,7 +423,8 @@ A version is printed only when it has the form `zazzles.audit.remediation-plan/v
 2. **Which rule, and which three cases?** Build it again and compare the bytes. An npm folder with rows, a PHP folder
    with plan actions, a Python folder without an order.
 3. **Every language, and which package owns it?** Yes. `internal/remediationplan` owns the bytes, `audit/cli` the
-   reading. No form needs language-specific reading, and no conditional on a language is added.
+   reading. No condition on a name is added. One form needs its own reading: the list of Python inputs, which
+   takes the place of the one lockfile ([D-2](#the-one-branch-on-a-field-of-one-ecosystem)).
 4. **The simplest version?** Write it and check only the schema. Lost: a changed target would pass, and that is the case
    that the Agent must refuse.
 5. **How does it fail?** One project says in the record why it has no plan. A missing record is a line on the console and
@@ -435,7 +456,7 @@ A version is printed only when it has the form `zazzles.audit.remediation-plan/v
 |---:|---|---|
 | 1 | `run`, external `ingest`, `ingest --raw`, `enrich` and `report` each write a record that is valid against the published schema, before `renderAt`. `enrich` without `raw/` writes none and takes an older one away | `TestEveryCommandWritesThePlan` |
 | 2 | A run at one time and its `ingest --raw` at another give equal records, while `findings.json` differs. A moved folder and `report` give the same bytes | `TestPlanRecordReplays` |
-| 3 | The bytes follow D-3: compact, no HTML escape, one line feed, `[]` for an empty list. `--pretty` changes nothing. `Decode` of `Encode` gives the same record | `TestSavedForm` (shared package); case in `TestPlanRecordReplays` |
+| 3 | The bytes follow D-3: compact, no HTML escape, one line feed, `[]` for an empty list. `--pretty` does not change the form. It indents `remediation.json`, so the digest of that file in `inputs` is another one, and nothing else differs. `Decode` of `Encode` gives the same record | `TestSavedForm` (shared package); case in `TestPlanRecordReplays` |
 | 4 | Each state of [the table](#the-states-of-a-bundle) has the result, reason or notice, text and exit code that stand there. No changed value of a record passes for the record of the folder | `TestPlanStates` and the tests named there; `TestPlanDamageIsSeen`, `TestPlanRebuildNamesTheFile`, `TestPlanNoticeShowsNoOtherText`, `TestPlanAndEvidenceAreBothChecked`, `TestPlanIsReadByValidateOnly` |
 | 5 | An old folder prints the same `validate` output as before; `report` then gives it a record with the evaluator that it names (10 for `legacy10`, 11 for `pre-target`) and the build that runs, and changes no byte of `dependencies.jsonl` | `TestOldBundlesGetARecord` |
 | 6 | **Two consumers disagree.** One target is changed in the saved record: `validate` refuses it. One target is changed in a row, with its digest in `run.json` corrected and the old record kept: it is `plan_stale`. With the digest in `inputs` corrected too: `plan_mismatch`. The stale case holds also when another build wrote the record. `report` repairs each | `TestPlanReadersDisagree` |
@@ -449,7 +470,7 @@ A version is printed only when it has the form `zazzles.audit.remediation-plan/v
 | 14 | **Row 7.** DVWA counts 1 of `packages`. A repository made of an npm and a Python fixture has one record with two projects and a unit named at every count | `TestPlanOnRealBundles`, `TestTwoUnitsInOneRecord` |
 | 15 | **Row 8.** ThreatByte has no steps, shape `none`, the reason `pins_without_order` with its place to look, and `affected` 4 packages | `TestPlanOnRealBundles` |
 | 16 | On the full folders the facts of [the table below](#rows-4-7-and-8-on-real-folders) hold, and each replay gives equal records | `TestPlanOnSavedBundles`, run by the lead; its output in the pull request |
-| 17 | With the typed facts of [01, D-5](01-plan-record-and-order.md#d-5--where-versions-state-a-line-is-set) held constant, another ecosystem label changes only the label. `planFacts` is the one place that reads them by name, and has no condition on one | 01's test holds the function and the adapter. Review of the diff for a condition on a name |
+| 17 | With the typed facts of [01, D-5](01-plan-record-and-order.md#d-5--where-versions-state-a-line-is-set) held constant, another ecosystem label changes only the label. `planFacts` is the one place that reads them, and the manifest's name, by the ecosystem's name, and has no condition on one | 01's test holds the function and the adapter. Review of the diff for a condition on a name |
 | 18 | `git diff --name-status` against the base shows no existing file under a `testdata/` folder and one existing test file, `schema_test.go`, with one changed line | Command in the pull request |
 | 19 | The guides say what [the table](#user-guides) lists, and a reader who did not write them follows them on real output | The check described there |
 | 20 | `go test ./... -count=1`, `go test -race ./audit/cli ./internal/remediationplan`, vet, format, `docguard` and `mdlint` are clean | Commands |
@@ -532,7 +553,7 @@ skipped without it, as `TestSavedBundleDigests` is.
 
 | Page | What it will say |
 |---|---|
-| `docs/audit/reference/records.md` | New section "Remediation plan": what the file is, its parts, that it is built from two files and names them, the closed reasons, and "Can I trust a copy?": run `validate`; no line means proven, a notice means not proven, and without `raw/` nobody can check it |
+| `docs/audit/reference/records.md` | New section "Remediation plan": what the file is, its parts, that it is built from two files and names them, the closed reasons, and "Can I trust a copy?": run `validate`; exit 0 and no line means proven, a notice means not proven, exit 3 without a line for the record means not checked, and without `raw/` nobody can check it |
 | `docs/audit/findings-schema.md` | One row in the table of files and schemas |
 | `docs/audit/query.md` | `validate`: the reasons, the three notices and what to do. That a difference does not say that somebody changed the file. `schema`: the new kind |
 | `docs/audit/how-it-works.md` | One row in "Files in a run" |
@@ -544,7 +565,9 @@ skipped without it, as `TestSavedBundleDigests` is.
 | `docs/automation.md` | "When the job is red", the row of exit 3: also when the plan's file could not be written; the log then has the line `plan: not written`. A project that cannot be placed keeps exit 0, or 1 at the threshold |
 
 `guides/results.md` stays: it does not list the files of a folder, and 03 changes it with the page. Every page says that
-the plan is still in `report.html` and `digest.md`.
+the reports still show the plan. What is true of each: `report.html` shows it for every project that has one. `digest.md` lists
+steps only for a project whose installed copies Audit counts (npm, pnpm, Yarn), and says for a Composer or Python project
+that it has no step-by-step plan. `summary.md` follows the digest. `records.md` says this in full.
 
 **The check that follows a guide.** An agent (Sonnet) that did not write the guides gets the pages and the folders of
 capital and DVWA. It answers from them alone: which file holds the plan, which project has none and why, whether this
@@ -603,8 +626,8 @@ const planName = "remediation-plan.json"
 
 var buildPlan = remediationplan.Build // tests replace it to reach the failure
 
-// planFacts reads an ecosystem's typed facts for the adapter. It is the one lookup by name, and it has no condition.
-func planFacts(ecosystem string) (lines bool, versions *model.VersionScheme, ranges model.RangeMatcher)
+// planFacts reads an ecosystem's manifest name and typed facts. It is the one lookup by name, and it has no condition.
+func planFacts(ecosystem string) (manifest string, lines bool, versions *model.VersionScheme, ranges model.RangeMatcher)
 
 // plan makes the record from the saved files. rows are those that the manifest names.
 func (q *queryBundle) plan(rows []depdigest.Record, build model.RunBuild) ([]byte, error)
@@ -762,6 +785,28 @@ reason, notice, exit code or order of steps changed.
 | 7 | `vuln-symfony` counts 30 packages in the fresh run, and 29 in the older one | New advisories |
 | 7 | `README.md` also names the owner's approval for a changed fixture | The last review of this page asked for it |
 | 8 | `writePlan` is given the build. `reportCommand` is `reportWith` and has the environment, and `plan_output_test.go` keeps the old form | `report` needs the build, and an existing test calls the old form |
+
+**2026-12-29, verification and the guides followed** (verifier, model: Opus; guide follower, model: Sonnet; repaired by a
+fixer, model: Opus, that is neither a builder, the guide writer, the verifier nor the follower). No byte of a record changed.
+
+| Finding | Section | Change | Reason |
+|---|---|---|---|
+| V-1 | Invariant 6, D-2, the five questions | [The justification](#the-one-branch-on-a-field-of-one-ecosystem) of the branch on `python_inputs`. The branch stays | Only one ecosystem can set the field. No common fact in the saved files names the file |
+| V-2 | Criterion 3 | `--pretty` changes one digest in `inputs`, and nothing else | It indents `remediation.json`, whose digest D-2 puts into the record |
+| V-3 | 3 | `01-plan-record-and-order.md` is in the table | Its state line says that 01 merged |
+| V-4 | `index.md` | 01 is merged, and 02 has its draft, in "Documents by date" too | The rows were out of date |
+| V-5 | User guides, `query.md` | What each report shows, by ecosystem; one sentence in `query.md` | "Still in `digest.md`" is not true for Composer and Python |
+| V-6 | Criterion 17, section 8 | `planFacts` also gives the manifest's name | A second lookup by name stood beside "the one lookup" |
+| G-1 | User guides, `records.md`, `query.md` | "Proven" needs exit 0 too. Exit 3 without a line for the record means not checked | `validate` ends at an invalid file before it reaches the record. Only a fault of `evidence.json` does not stop it |
+| G-2 | `records.md`, `how-it-works.md` | Where the plan of a Composer or Python project is shown, and what to use when `digest.md` has none | No page said it |
+| G-3 | `query.md` | `report` refuses the folder for a directory or another special file too | The list named only a link |
+| G-4 | `query.md` | The example holds for a record of the running build; another build's gives `plan_other_build` | The condition was missing |
+| G-5 | `troubleshooting.md` | When `report` leaves an old record; nothing is printed for an absent one | The row did not say it |
+| G-6 | `records.md` | `source` and its values, `versions_state_lines`, `option_a`, `written_by_both`, `facts_sha256` | The example printed a field that the page did not explain |
+| G-7 | `records.md` | What to do after `plan_not_placed` and after `plan: not written` | The page named the lines only |
+| G-8 | `guides/ci.md` | "Exit 3 also covers" | It could be read as every exit 3 |
+| G-9 | `records.md` | The build that the record names may differ | The bytes are equal but for that field |
+| G-10 | None | None here. `docs/audit/README.md` gets its pointer in 03 | The plan gives that page to 03 |
 
 **Open, outside this slice's files:** `audit query validate --format table` has fixed columns (`audit/cli/query_table.go`) and
 shows no notice, neither these three nor those of `evidence.json`. Such a line says `valid` and nothing more.

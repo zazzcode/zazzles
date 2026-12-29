@@ -24,10 +24,11 @@ const planName = "remediation-plan.json"
 // buildPlan places the steps of every project; tests replace it to reach its failure.
 var buildPlan = remediationplan.Build
 
-// planFacts reads an ecosystem's typed facts for the steps of a plan. It is the one lookup by
-// name: it chooses data, and no step is made in another way because of a name.
-func planFacts(ecosystem string) (lines bool, versions *model.VersionScheme, ranges model.RangeMatcher) {
-	return model.EcosystemOf(ecosystem).VersionLine, model.VersionsOf(ecosystem), versionPolicy(ecosystem).Match
+// planFacts reads an ecosystem's manifest name and typed facts for the steps of a plan. It is the
+// one lookup by name: it chooses data, and no step is made in another way because of a name.
+func planFacts(ecosystem string) (manifest string, lines bool, versions *model.VersionScheme, ranges model.RangeMatcher) {
+	row := model.EcosystemOf(ecosystem)
+	return row.Manifest, row.VersionLine, model.VersionsOf(ecosystem), versionPolicy(ecosystem).Match
 }
 
 // planEvidence is what the record takes from findings.json and raw/run.json, apart from the
@@ -109,7 +110,8 @@ func (q *queryBundle) planEvidence(f model.Findings, companion copyCompanion) pl
 	out := planEvidence{Target: f.Target, Revision: f.TargetRevision, Limit: q.rowsLimit()}
 	in := depdigest.Input{Findings: f, Copies: companion.Projects, Candidates: companion.Candidates}
 	for _, p := range f.Projects {
-		s := planProject{Dir: p.Dir, Ecosystem: p.Ecosystem, Manifest: path.Join(p.Dir, model.EcosystemOf(p.Ecosystem).Manifest)}
+		manifest, _, _, _ := planFacts(p.Ecosystem)
+		s := planProject{Dir: p.Dir, Ecosystem: p.Ecosystem, Manifest: path.Join(p.Dir, manifest)}
 		if s.Affected, s.CopiesComputed = depdigest.AffectedCopies(in, p); !s.CopiesComputed {
 			s.Affected = affectedPackages(p)
 		}
@@ -120,6 +122,7 @@ func (q *queryBundle) planEvidence(f model.Findings, companion copyCompanion) pl
 		case p.Lockfile != nil:
 			s.Lockfile = p.Lockfile.Path
 		case len(p.PythonInputs) == 1:
+			// Several files can fix the versions of such a project, so it has a list and no Lockfile.
 			// With more inputs the saved data does not say which one a step changes.
 			s.Lockfile = path.Join(p.Dir, p.PythonInputs[0].Source)
 		}
@@ -162,7 +165,7 @@ func affectedPackages(p model.Project) int {
 func (p planProject) source(limit string, candidates []facts.ProjectCandidates, rows []depdigest.Record) plansteps.Source {
 	s := plansteps.Source{Dir: p.Dir, Ecosystem: p.Ecosystem, Manifest: p.Manifest, Lockfile: p.Lockfile, Audited: p.Audited,
 		CopiesComputed: p.CopiesComputed, Affected: p.Affected, Limit: limit}
-	s.VersionsStateLines, s.Versions, s.Ranges = planFacts(p.Ecosystem)
+	_, s.VersionsStateLines, s.Versions, s.Ranges = planFacts(p.Ecosystem)
 	for _, r := range rows {
 		if r.Project.Dir == p.Dir && r.Project.Ecosystem == p.Ecosystem {
 			s.Records = append(s.Records, r)

@@ -662,13 +662,18 @@ func TestPlanNamesTheLockfile(t *testing.T) {
 	}
 }
 
-// One name chooses the typed facts of an ecosystem. An unknown one has none.
+// One name chooses the manifest and the typed facts of an ecosystem. An unknown one has none.
 func TestPlanFacts(t *testing.T) {
-	for name, want := range map[string][3]bool{"npm": {true, true, true}, "pnpm": {true, true, true}, "yarn": {true, true, true},
-		"php": {true, true, true}, "python": {false, true, true}, "maven": {false, true, false}, "nobody": {}} {
-		lines, versions, ranges := planFacts(name)
-		if got := [3]bool{lines, versions != nil, ranges != nil}; got != want {
-			t.Errorf("%s: lines, versions and ranges %v, want %v", name, got, want)
+	type facts struct {
+		manifest                string
+		lines, versions, ranges bool
+	}
+	for name, want := range map[string]facts{"npm": {"package.json", true, true, true}, "pnpm": {"package.json", true, true, true},
+		"yarn": {"package.json", true, true, true}, "php": {"composer.json", true, true, true},
+		"python": {"requirements.txt", false, true, true}, "maven": {"pom.xml", false, true, false}, "nobody": {}} {
+		manifest, lines, versions, ranges := planFacts(name)
+		if got := (facts{manifest, lines, versions != nil, ranges != nil}); got != want {
+			t.Errorf("%s: facts %+v, want %+v", name, got, want)
 		}
 	}
 }

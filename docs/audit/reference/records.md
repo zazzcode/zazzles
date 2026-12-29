@@ -127,15 +127,27 @@ repository in one file, with a part for each project. It stands at the top of th
 beside `findings.json`. `run`, `ingest` (also `--raw`), `enrich` and `report` write it. `enrich`
 on a folder without `raw/` writes none and removes an older one.
 
-No report page is drawn from it, and the remediation Agent does not read it yet. `report.html`,
-`digest.md` and `summary.md` are as before, so read the plan there. `digest.md` has no
-step-by-step plan for a Composer or Python project, although the record can hold steps for it.
+No report page is drawn from it, and the remediation Agent does not read it yet. The reports are
+as before, so read the plan there:
+
+| File | Whose plan it shows |
+|---|---|
+| `report.html` | Every project that has a plan. For flat Python requirements it lists a recommendation for each package, without an order |
+| `digest.md`, `summary.md` | Only projects whose installed copies Audit counts: npm, pnpm and Yarn. For a Composer or Python project they say that there is no step-by-step plan |
+
+So the record can hold steps for a Composer or Python project while `digest.md` says that it has
+none. Then use `report.html` or the record. Both are made from the same saved data.
 
 | Part | Contents |
 |---|---|
 | `algorithm` | The number of the rules that made the record |
 | `identity` | What it was made from: `target`, `revision`, `evaluator`, the `build` that wrote it, `inputs` and `facts_sha256` |
+| `identity.facts_sha256` | The digest of what was taken from `findings.json` and `raw/run.json`. It shows other evidence when the `inputs` are unchanged |
 | `projects[]` | `dir`, `ecosystem`, `affected` and, when there is one, the plan: `shape`, `steps` with their edits, `runtimes`, `units` (planned pull requests), `ends` and `parts` with their counts |
+| `source` | Where the steps come from: `rows` (the records of `dependencies.jsonl`), `plan_actions` (the saved plan in `remediation.json`), `planner` (a planner that gives steps itself; no command uses it yet) or `none` (no steps were made) |
+| `versions_state_lines` | Whether version numbers in this ecosystem say which releases are compatible. For Python it is `false` |
+| `option_a` | How Option A, the plan that stays inside today's version lines, was found: `derived` from the plan, `evaluated` on its own, or `not_stated`. Left out without a plan |
+| `written_by_both` | The values in files that both options write, each differently |
 | `no_plan` | In a project without an ordered plan: the `reason`, what it is `about` and where to `look` |
 | `open` | A value that is not known: the field, why, and where to look |
 
@@ -167,8 +179,16 @@ A `no_plan.reason` is one of these. It is not an error of the run.
 
 For `plan_not_placed`, the writing command also prints
 `plan: project <dir>: not placed: <check>` on standard error. The exit code does not change,
-and the other projects keep their plans. When no record can be written at all, it prints
-`plan: not written: <reason>`, publishes everything else and ends with exit 3.
+and the other projects keep their plans. Writing the record again gives the same result. The
+reports still show what they have for that project, so work from them, and
+[report the line](https://github.com/zazzcode/zazzles/issues) with the `look` text as an issue,
+without private names or paths.
+
+When no record can be written at all, the command prints `plan: not written: <reason>`,
+publishes everything else and ends with exit 3. If the reason starts with a file name and a
+colon, such as `findings.json:`, that file could not be read back after it was written. Check the
+disk and its permissions, then run the command again. Any other reason, such as a project given
+twice or a record over its 16 MiB limit, comes back on each run: report it as an issue.
 
 Two limits come from Audit itself:
 
@@ -183,10 +203,10 @@ Check that the file is there, then run [`validate`](../query.md#validate):
 audit query validate --bundle <run folder>
 ```
 
-- **No line for `remediation-plan.json`.** This build made the record again from the folder's files and got the same bytes, whichever build wrote it. An absent file also prints no line.
-- **A line with a `notice`.** The record is not proven. The exit code stays 0, so read the line.
-- **A line with `"result":"invalid"`.** Do not use the record. The exit code is 3.
-- **No `raw/`.** Nobody can check it.
+- **Exit 0 and no line for `remediation-plan.json`.** The record is proven. This build made it again from the folder's files and got the same record. Only the build that the record names may be another one. An absent file also prints no line.
+- **A line with a `notice`.** The record is not proven. A notice does not change the exit code, so read the line.
+- **A line for it with `"result":"invalid"`.** Do not use the record. The exit code is 3.
+- **Exit 3 and no line for it.** Treat the record as not checked. Another file failed, such as `findings.json`, `remediation.json` or `dependencies.jsonl`, and `validate` can stop there. The output names that file. Without `raw/`, nobody can check the record.
 
 The proof says that the record follows from the saved rows and candidates. It is not a signature.
 `audit ingest --raw` shows that those follow from the raw evidence. See the

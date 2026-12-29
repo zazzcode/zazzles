@@ -275,9 +275,12 @@ derives the findings with this build's rules.
 #### Remediation plan record
 
 `validate` builds [`remediation-plan.json`](reference/records.md#remediation-plan) again from the
-folder's files and compares the bytes. A proven record, and an absent one, print no line. Any
-other line starts with `"file":"remediation-plan.json"`, the schema and `"mode":"current"`.
-For example, one target changed by hand:
+folder's files and compares the bytes. With exit 0, no line means that the record is proven or
+absent. With exit 3, read which file failed: when another file fails, such as `dependencies.jsonl`,
+`validate` can stop before the record and print nothing about it. The record is then not checked.
+
+A line about the record starts with `"file":"remediation-plan.json"`, the schema and
+`"mode":"current"`. For example, one target changed by hand in a record that the running build wrote:
 
 ```json
 {"file":"remediation-plan.json","schema":"zazzles.audit.remediation-plan/v1","mode":"current","result":"invalid","reason":"plan_mismatch","error":"remediation-plan.json differs from what this build writes from the same evidence"}
@@ -292,7 +295,9 @@ An `invalid` line exits 3, with the whole report on standard error.
 | `plan_mismatch` | This build writes other bytes from the same evidence. It does not say that somebody changed the file |
 | `plan_not_rebuilt` | The record could not be built again. `error` says why |
 
-A `notice` keeps `"result":"valid"` and exit 0, but the record is not proven. Each has `"fix":"audit report writes it again"`.
+A `notice` keeps `"result":"valid"` and does not change the exit code, but the record is not
+proven. Each has `"fix":"audit report writes it again"`. The change above, in a record that another
+build wrote, gives the notice `plan_other_build` and not `plan_mismatch`.
 
 | `notice` | What it means |
 |---|---|
@@ -307,13 +312,16 @@ A `notice` keeps `"result":"valid"` and exit 0, but the record is not proven. Ea
 To repair it, run `audit report --out <run folder>`. It changes the folder, so copy it first if
 you must keep the original. `report` writes the record new, except in these cases:
 
-- The file is a symbolic link. `report` refuses the folder.
+- The name belongs to a symbolic link, a directory or anything else that is not a regular file. `report` refuses the folder and exits 3. Remove that entry first.
 - `raw/run.json` is missing, or a saved file that the record is made from fails its digest. `report` leaves the record and prints `plan: remediation-plan.json was not checked against the evidence: <reason>`. Without `raw/`, `validate` prints only `{"error":"missing","file":"raw/run.json"}` and exits 3.
 - The record cannot be built (`plan_not_rebuilt`). `report` removes it, prints `plan: not written: <reason>` and exits 3.
 
 `--format table` has fixed columns. It shows a record with a notice as `valid` and leaves the
 notice out, as it does for `evidence.json`. Use the default format to see a notice.
 `audit compare` and `evidence --link` do not check the plan record.
+
+The reports still show the plan: `report.html` for every project that has one, `digest.md` only
+where Audit counts installed copies ([where to read it](reference/records.md#remediation-plan)).
 
 ## Older run folders
 

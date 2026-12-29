@@ -123,8 +123,8 @@ Q6. Where it differs from 03, [03 decides](03-page-stage-1.md#is-a-mockup-needed
 
 | First recorded | Document |
 | --- | --- |
-| 2026-12-28 | [01 — The record of a plan, and its order](01-plan-record-and-order.md) (built, [#890](https://github.com/zazzcode/zazzles/pull/890)) |
-| 2026-12-28 | [02 — The record in the bundle](02-record-in-the-bundle.md) (built; draft pull request to come) |
+| 2026-12-28 | [01 — The record of a plan, and its order](01-plan-record-and-order.md) (merged with [#890](https://github.com/zazzcode/zazzles/pull/890) on 2026-12-29) |
+| 2026-12-28 | [02 — The record in the bundle](02-record-in-the-bundle.md) (built; draft [#903](https://github.com/zazzcode/zazzles/pull/903)) |
 | 2026-12-28 | [03 — The plan's page, stage 1](03-page-stage-1.md) (specified; not built) |
 | 2026-12-28 | [Implementation plan](implementation-plan.md) (a plan; four review passes taken in) |
 | 2026-12-28 | [What the plan must hold for Java](java-requirements.md) (requirements; no contract) |

@@ -55,8 +55,8 @@ For `audit run`, use this table.
 | 2 | Invalid command or arguments |
 | 3 | Coverage was incomplete or an operation failed |
 
-Exit 3 also means that [`remediation-plan.json`](../reference/records.md#remediation-plan) could
-not be written, although the other files are published. Standard error then has
+Exit 3 also covers a run that published everything except
+[`remediation-plan.json`](../reference/records.md#remediation-plan). Standard error then has
 `plan: not written: <reason>`. `report.html` and `digest.md` show the plan as before.
 
 Exit 3 takes precedence over a threshold hit. To distinguish incomplete coverage from

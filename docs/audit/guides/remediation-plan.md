@@ -3,13 +3,27 @@
 [Dependency Audit](../README.md) · [Recommendations](recommendations.md) · [The plan's record](../reference/records.md#remediation-plan)
 
 `remediation-plan.html` shows the plan in pull requests: what to decide, what each pull
-request changes, where you can stop and what stays open. The examples here are from the
+request changes and what the plan leaves open. The examples here are mostly from the
 audit of [Vulnerable Next.js](https://github.com/zazzcode/vuln-nextjs), a pnpm project.
 
-[Get the page](#get-the-page) · [Stage 1](#what-stage-1-means) · [Forms of a plan](#the-forms-of-a-plan) ·
-[Sections](#the-seven-sections) · [Where to stop](#where-you-can-stop) · [Approvals](#approvals) ·
+[Words](#words-the-page-uses) · [Get the page](#get-the-page) · [Stage 1](#what-stage-1-means) ·
+[Forms of a plan](#the-forms-of-a-plan) · [Sections](#the-seven-sections) ·
+[Inside the folds](#inside-the-folds) · [Where to stop](#where-you-can-stop) ·
+[Runtime](#the-runtime-the-plan-was-worked-out-on) · [Approvals](#approvals) ·
 [Warnings](#warnings-that-need-your-eye) · [Recommendation](#the-recommendation) ·
 [Projects](#projects-without-a-plan-and-several-projects) · [Not there yet](#what-the-page-does-not-have-yet)
+
+## Words the page uses
+
+| Word | Meaning |
+|---|---|
+| Stack | Pull requests, each made on the one below. You merge from the bottom |
+| Place to stop | A point on the stack up to which you can merge and go no further |
+| End | Where the page counts what stays open: a place to stop, or after every planned pull request |
+| Version line | Releases with the same major number, and before 1.0 the same minor number too. For Python, version numbers do not say which releases are compatible |
+| Major upgrade | A pull request with a step that leaves its version line |
+| Forced version | A version that the project imposes on a library that does not ask for it |
+| Credit, "in Audit's own order" | Audit counts its steps one after another. A step's credit is what it clears after the steps before it. It is not what merging only that step would clear |
 
 ## Get the page
 
@@ -17,6 +31,10 @@ audit of [Vulnerable Next.js](https://github.com/zazzcode/vuln-nextjs), a pnpm p
 ./bin/audit run --target "$TARGET" --scope all --no-input \
   --remediation-facts --out ./audit-results
 ```
+
+[First steps](../README.md#first-steps) says how to set `$TARGET` and `./bin/audit`. `--out`
+must be new or an empty folder. A second run into the same folder stops with
+`audit: output directory is not empty; use --replace only for an audit run`.
 
 Open `audit-results/remediation-plan.html` in a browser. It is one file with no script.
 Without [`--remediation-facts`](recommendations.md#read-candidate-recommendations), the plan has no
@@ -47,7 +65,7 @@ The page opens with a box:
 
 ## The forms of a plan
 
-Each project's part says first which form its plan has.
+Under "What you must decide", each project's part says which form its plan has.
 
 | The page says | What you see |
 |---|---|
@@ -59,36 +77,66 @@ Each project's part says first which form its plan has.
 For two plans, the page names what the options decide differently and what each has that
 the other lacks.
 
+A plan with one option is one stack with two places to stop. The page says: "Option A and
+Option B name the two places to stop on this one stack, not two stacks." A plan without an
+option has one column, headed "One stack", and names no place to stop.
+
 ## The seven sections
 
-Sections 1 to 5 stand in each project's part. Sections 6 and 7 stand once, at the end.
+A project with a plan has sections 1 to 5 in its part. A project
+[without one](#projects-without-a-plan-and-several-projects) has no sections 2, 3 and 5.
+Sections 6 and 7 stand once, at the end.
 
-**1 What you must decide.** The form of the plan, a column for each place to stop, the
+**1 What you must decide.** The form of the plan, a column for each end, the
 [recommendation](#the-recommendation) and what [asks for your word](#approvals). A column lists
 Steps, Leaves open, Costs and Risks.
 
 **2 The picture of the plan.** A tree of the pull requests from the base up. A pull request
-on which nothing stands, such as a forced version, is drawn beside the one it stands on. Bars
-show the severities today and at each end. Each affected copy or package counts once.
+on which nothing stands is drawn beside the one it stands on. Bars show the severities today
+and at each end. Each affected copy or package counts once.
 
 **3 Each pull request.** A table of what each changes, what it clears, its size and its state.
 "PR 1" is for tests. A name such as "B, 1 of 1" belongs to one option. "Beside" is a runtime
-raise on which nothing stands. Open the fold to see the steps and the values they write.
+raise or forced versions on which nothing stands. Open the [fold](#inside-the-folds) to see
+the steps and the values they write.
 
 **4 Warnings that need your eye.** See [the list below](#warnings-that-need-your-eye).
 
 **5 What stays open after everything, and why.** The packages that no planned step clears,
-with their advisories, the reason and what would go on. `vuln-nextjs` says: "Nothing, when
-every planned pull request is merged and holds. Run Audit again after the work to confirm."
+with their advisories, the [reason](#inside-the-folds) and what would go on. `vuln-nextjs` says:
+"Nothing, when every planned pull request is merged and holds. Run Audit again after the work to
+confirm."
 
 **6 Where it came from.** The versions behind the page, the advisory sources, the limits of
 the run, and what was and was not checked.
 
 **7 References.** The releases that the steps write and the schedule of support of each runtime.
 
+## Inside the folds
+
+| You see | What it is |
+|---|---|
+| `(pkg:.:refresh:cross-spawn)` or `(dep:package.json:next)` after a step | The name of the step's row in `dependencies.jsonl` |
+| `(plan.actions[1])` after a step | The step's place in the plan in `remediation.json` |
+| "As Audit prints it:" | The commands that Audit gives for the step. The page says so when a command changes more than the step |
+| "For 2 of 2 steps:" before a note | A note that holds for that many steps. After "Where to look:" it names the place to check |
+| "Stands for 7 planned pull requests." | One row for several forced versions. Each is a pull request of its own on the same one below |
+| "peer context unbound", "alternate route" | Why Audit's search stopped or left something open |
+
+The last kind are Audit's [reason codes](../reference/rules/reasons.md) written as words: look a
+phrase up with underscores for spaces. A detail can follow a colon, as in
+"runtime unbound: composer-runtime-api". Four phrases have another code:
+
+| Phrase | Code |
+|---|---|
+| "candidate evidence incomplete" | `action_evidence_incomplete` |
+| "search limit reached" | `recommendation_limit` |
+| "becomes another installed copy once the plan is applied" | `becomes_locked_copy` |
+| "installed again by a planned upgrade" | `selected_again` |
+
 ## Where you can stop
 
-With one option, the page has two places to stop. In `vuln-nextjs` they are:
+`vuln-nextjs` has one option, so these two places to stop:
 
 | Place | What the page says |
 |---|---|
@@ -99,8 +147,19 @@ With one option, the page has two places to stop. In `vuln-nextjs` they are:
 did not search again with that limit, so a smaller or a forced step inside a line can be
 missing."
 
-**"In Audit's own order"** marks a credit: "Audit credits these steps with 4 affected copies,
-in Audit's own order." It is not a result. It does not say what stopping there would clear.
+A [credit](#words-the-page-uses) ends "in Audit's own order": "Audit credits these steps with 4
+affected copies, in Audit's own order." It does not say what stopping there would clear.
+
+## The runtime the plan was worked out on
+
+Where Audit looked at a runtime, the page can say on which line it worked out the plan.
+`vuln-symfony` says: "Worked out on php 8.6.x, not on the runtime that the project states today.
+What the plan clears was worked out on that line only. It was not worked out for the runtime of
+today." Where today's line is not known, it says for example: "Whether that is the runtime that
+the project uses today is not known: which line it uses today is not in the saved data."
+
+A raise can still be drawn beside the stack, with "No step is known to need it, so it stands
+beside the stack." This does not say that the cleared count holds without the raise.
 
 ## Approvals
 
@@ -109,30 +168,32 @@ in Audit's own order." It is not a result. It does not say what stopping there w
 A **major upgrade** takes at least one step out of its version line. The remediation Agent's
 cards call it a migration. It has its own tag, "Major upgrade", and the page says: "You approve
 it by merging its pull requests." In `vuln-nextjs` the two steps are `next` and
-`mongodb-memory-server`.
+`mongodb-memory-server`. Under "Risks" the page says: "2 steps leave their version line, so code
+changes are likely. That is a hint from the version numbers."
 
 ### Needs your word
 
-Only two changes ask for your word: a **forced version**, which gives a library a version it
-does not ask for, and a **runtime raise**. A pull request that stands on one carries the same
-tag. The page says what happens today:
+Only two changes ask for your word: a **forced version** and a **runtime raise**. A pull
+request that stands on one carries the same tag. Under "Needs your word", a forced version that
+stands on a major upgrade says, for example: "Merged only with the major upgrade that it stands
+on: B, 1 of 1." The page also says what happens today:
 
-- "Today the remediation Agent does not ask before it applies a forced version, and its pull
-  request does not carry this mark."
-- "Today the remediation Agent does not ask before it raises a runtime, and its pull request
-  does not carry this mark."
+- "Today the remediation Agent does not ask before it applies a forced version, unless stricter
+  instructions apply. Its pull request does not carry this mark."
+- "Today the remediation Agent does not ask before it raises a runtime, unless stricter
+  instructions apply. Its pull request does not carry this mark."
 
 There is no way to answer in a file yet: "How to answer in a file, and what happens without
 an answer: not on this page yet."
 
 ## Warnings that need your eye
 
-A part with a plan shows the labels that apply to it.
+Each project's part shows the labels that apply to it.
 
 | Label | What it tells you |
 |---|---|
 | Across a line | Which steps and moved packages leave their version line |
-| Runtime | The runtime today, the suggested line and when support ends |
+| Runtime | The runtime today, or that it is not in the saved data, the suggested line and when support ends |
 | Limits of this plan | Audit's search for repairs is partial, with its reasons |
 | What the plan cannot see | It does not say that the project installs, builds or runs |
 | Tests | Audit did not look for tests |
@@ -142,7 +203,7 @@ A part with a plan shows the labels that apply to it.
 | Known to be exploited | Advisories on the known-exploited list, and whether the plan clears them |
 | Under the minimum age | Which releases were passed over as too young, or whether an age was applied |
 | Size | The size of each pull request is not known at this stage |
-| Other versions than asked for | Where a library gets a version it does not ask for |
+| Other versions than asked for | How many forced versions there are, or "What Audit saved about versions that do not fit together:", which can stand without any forced version |
 
 ## The recommendation
 
@@ -154,15 +215,25 @@ Read the limits that the page prints under it:
 > advisories. It does not count being on a newer version as a benefit, it counts no forced
 > version, and it does not know how much work a major upgrade is.
 
-For two separate plans, the rule compares what stays open, forced versions included, and the
-sentence under the box says so.
+For two separate plans, the rule compares what stays open, forced versions included. The text
+under the recommendation says so, also when the page gives no recommendation.
 
 ## Projects without a plan, and several projects
 
 A project without a plan says "No plan." and why. For example: "Audit found fixed releases for
 single pinned packages and no order for them. What must move together is not known." It has no
-picture and no pull request table. It lists the pinned packages and releases with a fix.
-The [record's reasons](../reference/records.md#remediation-plan) explain each case.
+picture, no pull request table and no list of what stays open. The
+[record's reasons](../reference/records.md#remediation-plan) explain each case.
+
+In that example the page lists pinned packages and releases with a fix. **The list can be
+short of the count.** The page says "This counts every affected package, listed below or not."
+and, above the table: "This table lists only the affected packages for which Audit's search found
+a release with a fix. An affected package without one is not in it, and it can be the most
+severe of all." The page does not name such a package today. `findings.json` does: see each
+project's `libraries` and their advisories.
+
+Such a part can also show warnings, for example "Which line of python the project uses today is
+not in the saved data." under Runtime.
 
 A repository with several projects has one page. A table at the top lists each project's plan,
 affected count and cleared count. "The numbers of two projects are not added up."

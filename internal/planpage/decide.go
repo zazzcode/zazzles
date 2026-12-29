@@ -154,7 +154,11 @@ func (p *project) leavesOpen(end plan.End) []line {
 // is counted for itself, and ordinary steps and forced versions apart.
 func (p *project) credited(place string) []line {
 	out := []line{{Text: notWorkedOut + "."}}
-	for _, part := range p.byPart(p.columnSteps(place)) {
+	parts := p.byPart(p.columnSteps(place))
+	if len(parts) == 1 { // the column holds nothing else, so there is nothing to tell apart
+		parts[0].says = ""
+	}
+	for _, part := range parts {
 		counts, beside := p.part(part.place), ""
 		ordinary, forced := split(part.steps)
 		if counts.Clears.Value != nil && len(ordinary) > 0 {
@@ -304,7 +308,7 @@ func (p *project) question() *questionView {
 			OptionA: p.written(plan.PlaceOptionA, value), OptionB: p.written(plan.PlaceOptionB, value)}
 		for _, s := range p.Steps {
 			for _, e := range s.Edits {
-				if s.Place != plan.PlaceCommon && writes(e, value) && e.Before != "" {
+				if writes(e, value) && e.Before != "" {
 					written.Today = code(e.Before)
 				}
 			}
@@ -426,13 +430,15 @@ func (p *project) needsWord() []matter {
 		m.Lines = append(m.Lines, p.waitLines(g)...)
 		if !g.beside() {
 			m.Title += " (" + g.name + ")"
-			var above []string
-			for _, other := range p.groups {
-				if other != g && slices.Contains(other.first().Marks, plan.MarkRuntime) && !own(other, plan.MarkRuntime) {
-					above = append(above, other.name)
+			for _, part := range p.byPart(p.waitingFor(g)) {
+				var above []string
+				for _, other := range p.groups {
+					if other.first().Place == part.place && other.standsOn(g) {
+						above = append(above, other.name)
+					}
 				}
+				m.Lines = append(m.Lines, line{Text: part.says + listed(above) + ": " + markOfRaise})
 			}
-			m.Lines = append(m.Lines, line{Text: listed(above) + ": " + markOfRaise})
 		}
 		m.Lines = append(m.Lines, p.mergedWith(g)...)
 		out = append(out, m)
@@ -518,11 +524,12 @@ func (p *project) majorUpgrades() []matter {
 		return nil
 	}
 	m := matter{Title: "Only for Option B", Sentences: []string{p.majorSentence()}}
+	if m.Sentences[0] == insideMajor { // which names the option itself
+		m.Title = ""
+	}
 	add := func(steps []string, one, many string) {
-		if len(steps) == 1 {
-			m.Lines = append(m.Lines, line{Text: "1 step " + one, Names: names{stepNoun, steps}})
-		} else if len(steps) > 1 {
-			m.Lines = append(m.Lines, line{Text: fmt.Sprintf("%d steps %s", len(steps), many), Names: names{stepNoun, steps}})
+		if len(steps) > 0 {
+			m.Lines = append(m.Lines, line{Text: noun{"step " + one, "steps " + many}.count(len(steps)), Names: names{stepNoun, steps}})
 		}
 	}
 	add(leaves, "leaves its version line:", "leave their version line:")

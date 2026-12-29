@@ -20,6 +20,9 @@ type Found struct {
 	ExploitedRead bool `json:"exploited_read"`
 	// RuntimeFiles are the files of the repository that name a runtime.
 	RuntimeFiles []RuntimeFile `json:"runtime_files"`
+	// FailedInPart says that the project failed, so that its findings can be those of a part. It is left
+	// out for every other project.
+	FailedInPart bool `json:"failed_in_part,omitempty"`
 }
 
 // FoundPackage is an installed version with its advisories, and the worst severity of them.
@@ -64,6 +67,7 @@ func FoundIn(f model.Findings, p model.Project) Found {
 		out.Packages = append(out.Packages, found)
 	}
 	out.ExploitedRead = asked > 0 && read == asked
+	out.FailedInPart = p.Status == "failed" && len(out.Packages) > 0
 	if f.Runtimes != nil {
 		for _, d := range f.Runtimes.Declarations {
 			file := RuntimeFile{Runtime: d.Runtime, File: model.CleanTextUnbounded(d.File)}

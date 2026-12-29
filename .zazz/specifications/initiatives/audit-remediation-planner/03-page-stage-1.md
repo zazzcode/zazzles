@@ -45,7 +45,7 @@ Where the record has no value, the page says so and why. For `vuln-nextjs` it op
 
 ```text
 One recommended plan with one option: a place to stop below the major upgrades.
-No option to choose: you decide how far up to merge.
+You decide how far up to merge.
 First place to stop · Option A (derived)      Not worked out for this part alone. Audit credits 4 affected copies.
 Second place to stop · Option B               10 of 10 affected copies cleared, with the 2 forced versions
 Needs your word                               2 forced versions
@@ -131,12 +131,12 @@ review pass 2, six guides in review pass 3. **46 counted, 16 fixtures, 1 mirror.
 | `internal/remediationplan/beside.go`, `beside_test.go` | New | The types of [D-2](#d-2--what-the-record-gets-for-the-page) and their check |
 | `internal/remediationplan/recommend.go`, `recommend_test.go` | New | The rule of [D-6](#d-6--the-recommendation) |
 | `internal/remediationplan/record.go`, `check.go` | Modified | The optional fields; `algorithm` 2; `Record.Check`, which the page asks before it draws |
-| `internal/remediationplan/saved.go` | Modified | The strict reader refuses `null` for `run` and `beside`, as the published schema does (review pass 2, finding 2a-3). Nothing else of the reader changes |
+| `internal/remediationplan/saved.go` | Modified | The strict reader refuses `null` for `run` and `beside`, as the published schema does (review pass 2, finding 2a-3). Nothing else of the reader changes. Outside the first file table; [waits for the owner](#what-waits-for-the-owner) |
 | `internal/remediationplan/testdata/records/` | Modified | One number in each of five files, only if the owner approves it ([OQ-3](#10-open-questions)). Not changed |
 | `internal/remediationplan/build_test.go` | **Modified, existing test** | Thirteen names in the list of closed sets of `TestDraftSchemaHasTheFieldsOfTheTypes`; no expectation |
 | `internal/remediationplan/testdata/`, 01's draft schema | Modified | The optional fields. 02's `TestPublishedPlanSchemaIsTheDraft` keeps it equal to the published schema ([OQ-3](#10-open-questions)) |
 | `audit/testdata/remediation-plan/expected/2/` | New | The record's bytes under algorithm 2, beside those of 1 ([02, D-4](02-record-in-the-bundle.md#what-guards-the-number)). No file of 02 changes |
-| `audit/internal/plansteps/beside.go`, `found.go`, `beside_test.go`, `found_test.go`, `severity_test.go` | New | Fills the values from the rows, `remediation.json` and `findings.json`. `found.go` reads `findings.json` and has the one key by which a finding is joined. `severity_test.go` holds the record's severities to those of the rows |
+| `audit/internal/plansteps/beside.go`, `found.go`, `beside_test.go`, `found_test.go`, `severity_test.go`, `random_test.go` | New | Fills the values from the rows, `remediation.json` and `findings.json`. `found.go` reads `findings.json` and has the one key by which a finding is joined; it is a split of `beside.go` for its size. `severity_test.go` holds the record's severities to those of the rows. `random_test.go` makes projects at random and counts the adapter's values a second time, copy by copy |
 | `audit/internal/plansteps/plansteps.go`, `audit/cli/plan_output.go` | Modified | Calls it; one more typed fact of the ecosystem, `ReleasePage` |
 | `audit/internal/model/ecosystems.go` | Modified | One column, `ReleasePage` ([D-9](#d-9--references)) |
 | `audit/internal/model/reason_text.go`, `audit/internal/report/recommendations.go` | New, modified | `candidateReasonLabel` moves to `model`, so that the record and the report use one text. Same output |
@@ -150,7 +150,7 @@ review pass 2, six guides in review pass 3. **46 counted, 16 fixtures, 1 mirror.
 | `.zazz/architecture/sca-design.md`, `audit/cli/digest_output.go` | Modified | One line each: the list of a run's files gets the page, and a comment says that a missing page sets the same flag as a missing record. Found at the build and added by the lead; [waits for the owner](#what-waits-for-the-owner) |
 | `audit/cli/safety_test.go` | Modified | One added name, `internal/planpage`, in the list of packages that Audit may import (`TestNoForbiddenImports`), under the owner's approval of names in lists |
 
-The diff touches these paths and nothing else.
+The diff touches these paths and nothing else. Compare by full path: two packages have a `random_test.go` and a `beside_test.go`.
 
 **Guides on the files of a run.** Where a guide names `remediation-plan.json` as a file of the folder, as an output of a
 command, as a name that `--replace` owns or as a cause of exit 3, 03 adds the page there. These guides are among those that
@@ -226,7 +226,7 @@ or `https`, and without a user name. Any other is `null`. The page links only `h
 | `assessed_at` | Yes | Time, or `null` | `candidate_assessed_at` of `run.json`: when the evidence for the recommendations was assessed. `null` when the run had none |
 | `audit_version` | Yes | Text | The version of Audit that made the run. The build that wrote the record is `identity.build` |
 | `scope` | Yes | `all`, `prod` or `dev` | The scope of the run |
-| `sources` | Yes | List of `name`, `statuses` (texts) | The advisory sources with the states that Audit saved |
+| `sources` | Yes | List of `name`, `statuses` (texts) | The advisory sources that the run selected, each with [the states that Audit saved for the advisories](#what-the-words-about-the-run-rest-on). `statuses` is `[]` when none is saved |
 | `limits` | Yes | Texts | The limits of the run, in Audit's words |
 
 *Why not `generated_at`:* `ingest --raw` writes a new one, so a run and its replay could not give equal records (criterion
@@ -287,6 +287,21 @@ record. `exploited.list` is `read` only when each advisory of the project has on
 Else it is `not_read`, also for a state that the code does not know and for a project without an advisory. So `not_read` says
 that the list is not known to have answered **for every advisory**. It can have answered for some, and `entries` has what it
 listed. The proof covers the CVEs that the saved data names. When OSV failed, a CVE that only OSV knows is not among them.
+Nor is one that only the record of an alias names: Audit reads that record for its releases and does not save its CVEs.
+
+#### What the words about the run rest on
+
+**A word about the whole run never stands for what a source or a check did.** Where the proof is missing, nothing is claimed.
+
+| Value | Saved or concluded | What it rests on |
+|---|---|---|
+| `run.assessed_at`, `run.audit_version`, `run.scope`, `run.limits` | Saved | The same values in `run.json` and `findings.json`. `null` when no time is saved |
+| `run.sources[].name` | Saved | The sources that the run selected |
+| `run.sources[].statuses` | Saved | `enrichment.status` of each advisory of the run, each state once and sorted, with or without recommendations. `advisory_details` is not read. `failed`, `not_found` and `skipped` are written as `unavailable (…)`. A state is Audit's word for the lookup: `cached` can also stand for a saved "not found" |
+| `exploited.list` | Concluded | [The proofs above](#when-the-list-counts-as-read) |
+| `limits.state` | Saved | `candidates[].status`: only `computed` is `complete`. `null` when nothing was evaluated |
+| `release_age.state` | `applied` is saved, the others are concluded | `applied`: `candidates[].release_age`. `not_applied`: the project was evaluated and has no such record. The evaluator writes one whenever it applies a minimum, since the first version that has a minimum. `not_known`: nothing was evaluated |
+| `checks` | Concluded | [The table below](#what-checks-says). "The installed versions were compared" needs a project that did not fail |
 
 #### How a finding is joined
 
@@ -318,6 +333,9 @@ runs or passes its tests, except for a project that was not audited.
 | `pins_without_order` | Compared; looked for releases | What must move together |
 | `plan_not_placed`, `digest_unbalanced` | Compared; the steps judged together, and those after the plan | In which order the steps can be merged; the two of a plan |
 | A plan | The same | What a part clears alone; who publishes the build of a runtime |
+
+A project can fail and keep the findings of a part of its audit. "Compared" is then "Installed versions were compared with the
+advisories.", and "Not done" begins with "That every installed version was compared: a part of this project's audit failed."
 
 "Judged together" needs a plan that moves a package, and "judged after that plan" a next step for a copy that stays open. With
 `digest_unbalanced` and no such plan, the search is said as for the two reasons above it.
@@ -414,7 +432,7 @@ is affected today."
 
 **Of two options only one is merged, so no number and no list takes in both.** Each belongs to one place to stop, which it names, or to
 one part of the plan, and then it begins with "Common pull requests:", "Only for Option A:" or "Only for Option B:". A plan that is one
-stack has one part and none of these words. The common part and what only one option has are together what section 1 counts up to the
+stack has one part and none of these words, and a column that holds one part does not name it before what Audit credits. The common part and what only one option has are together what section 1 counts up to the
 end of that option. So Option B includes the common pull requests, and "Only for Option B" does not.
 
 **No sentence says more than Audit found.** Coverage can be partial ([section 6](#d-3--the-page-section-by-section) has the limits), so "every", "none" and "nothing"
@@ -461,8 +479,8 @@ two marks, the page prints beside it what is true today, one sentence for each:
   what the Agent does today, because the Agent's cards and the page agree on it. **Two other sentences stand in its place** when no
   ordinary step of Option B is known to leave its line. For at least one step it is not known: "Treated as a major upgrade: whether its steps
   leave their version line is not known from the versions. You approve it by merging its pull requests." It is known that none does, which
-  only a given Option A can show: "Treated as a major upgrade only because Option A does not have it: none of its steps leaves its version
-  line. You approve it by merging its pull requests."
+  only a given Option A can show: "Treated as a major upgrade only because it stands in Option B alone: none of its steps leaves its version
+  line. You approve it by merging its pull requests." It holds for a step that Option A lacks and for one that Option A writes in another way.
 - **A mark can come from below.** A unit that stands on a marked raise has the raise's mark, as the record says. The page tags it
   "Needs your word" and adds: "The mark comes from the change of the runtime that it stands on." For an inherited mark `migration` it adds:
   "The mark comes from the major upgrade that it stands on."
@@ -499,7 +517,7 @@ Then the sentence on what to decide, and the columns:
 | Shape | Sentence | Columns |
 |---|---|---|
 | `fork` | "One decision: which option stack is merged." | Option A, Option B |
-| `migration_on_top` | "No option to choose: you decide how far up to merge." | "First place to stop · Option A", with "(derived)" only when `option_a` is `derived`; "Second place to stop · Option B" |
+| `migration_on_top` | "You decide how far up to merge." | "First place to stop · Option A", with "(derived)" only when `option_a` is `derived`; "Second place to stop · Option B" |
 | `migration_alone` | "One decision: whether the major upgrade is merged." | One, Option B. With an evaluated Option A, two, as `migration_on_top` |
 | `one_stack` | "Nothing to decide: there is one stack." With marked units: "No option to choose: there is one stack." | One, "One stack" |
 | `none` | None: the first line says it | None; the reason and what Audit has instead |
@@ -509,7 +527,8 @@ Then the sentence on what to decide, and the columns:
   names the forced versions in it, because 01's count includes them. With two ends it says "every planned pull request up to here".
   The noun fits the count of today: "1 of 1 affected package cleared".
 - **A part that was not evaluated has no large number.** It prints "Not worked out for this part alone", and under it
-  "Common pull requests: Audit credits these steps with 4 affected copies, in Audit's own order.", one line for each part. Its forced
+  "Audit credits these steps with 4 affected copies, in Audit's own order.", one line for each part. Where the column has more than one part,
+  as in a fork, each line begins with the part: "Common pull requests: Audit credits …". Its forced
   versions follow: "Audit credits the 2 forced versions beside them with 3 …", or "beside it" after one step.
 - **"Derived"** is explained in the column: "These are the steps of Audit's plan that stay inside their line. Audit did
   not search again with that limit, so a smaller or a forced step inside a line can be missing."
@@ -533,9 +552,11 @@ Then the sentence on what to decide, and the columns:
   only after a line that names others of its kind.
 - **"Needs your word"** lists each matter with the mark `runtime` or `forced_version`, each with its
   [sentence on today](#what-the-agent-does-with-a-mark-today): a runtime with its line, status, end and the steps that wait for
-  it, those of each part for themselves, or "No step is known to need it, so it stands beside the stack". A raise that steps wait for has its pull request in brackets: "Raise node from 20 to 24 (PR 3)"; the forced versions of each part, counted.
+  it, those of each part for themselves, or "No step is known to need it, so it stands beside the stack". A raise that steps wait for has its pull request in brackets: "Raise node from 20 to 24 (PR 3)", and names
+  the pull requests that have its mark, those of each part for themselves; the forced versions of each part, counted.
   Its last line is "How to answer in a file, and what happens without an answer: not on this page yet."
-- **"Major upgrade"** stands beside it under its own label, when a unit has the mark `migration`. It says "Only for Option B" and counts
+- **"Major upgrade"** stands beside it under its own label, when a unit has the mark `migration`. It says "Only for Option B" (not above the
+  sentence on a step that stands in Option B alone, which says it itself) and counts
   the steps that leave their version line, those of which that is not known, and those that do not leave it, each with their names. Then
   the [sentence of a major upgrade](#what-the-agent-does-with-a-mark-today).
 
@@ -589,9 +610,10 @@ for a change of that runtime: "What stays open was worked out on python 3.9.x, t
 that waits for the change of python: …", the second sentence for each part.
 
 **6 Where it came from.** Stage; Audit's version and the plan's evaluator; the record's file name; advisory sources with
-their states; limits of the run; "What was checked" and "What was not checked" (row 14).
+their states, and for a source without one "no state is saved for this run's advisories"; limits of the run; "What was checked" and "What was not checked" (row 14).
 
-**7 References** ([D-9](#d-9--references)). "No step writes a release." stands only where the steps of a plan write none. Steps that write one
+**7 References** ([D-9](#d-9--references)). The releases that the steps write stand in one fold for each part, with their number: "Only for Option A:
+The releases that the steps write: 3". A release that two parts write stands in the fold of each. "No step writes a release." stands only where the steps of a plan write none. Steps that write one
 which `targets` does not have are counted: "Steps that write a release which the list of this record does not have: 2 of 5.", in each part. A
 project with nothing to print has no card.
 
@@ -748,6 +770,8 @@ browsers print its colors, and leave out CSS backgrounds unless told otherwise.
   in a bar only where it fits.
 - "Each affected copy counts once, by its highest severity today."
 - With no affected dependency there is no bar: "0 affected packages today, so there is no bar."
+- Every bar lies inside the drawing with its label before it, its total after it and each number in the middle of its piece. Nothing covers
+  another thing.
 
 ### D-8 — Styling and accessibility
 
@@ -756,7 +780,8 @@ the elements of the accepted page (box, options, tags, tree, bars, warnings). No
 `audit/internal/report/report.css`, and neither shared file changes.
 
 **Colors** (question 10, confirmed by the owner on 2026-12-28): those of the accepted page. Severity is one blue from dark to light, and gray for
-unknown. Warnings are amber. Option A is green, Option B violet. Two values differ from the accepted page:
+unknown. Warnings are amber (`#e2b93b`), those that only inform gray (`#9fb4ba`). Option A is green (`#165f52`), Option B violet (`#5b3f8f`). A test
+reads which color each class has. Two values differ from the accepted page:
 
 | | Accepted | Generated | Why |
 |---|---|---|---|
@@ -977,14 +1002,23 @@ compare it with the whole page: `TestWholePageIsRetold`. They do so for every sa
 that `random_test.go` makes at random, with values beside them.** So nothing can stand on the page that no test compares.
 
 - **What is compared** is all that a reader gets: each text in its order, and in a written form what stands beside it. That is the target
-  of each link and each place that a link can lead to, each class with a color, the name of each region and drawing, whether a fold is
-  open, and the head of the column of each cell.
-- **What is left out** stands in one list in the test, `outside`: classes for size and place, places in a drawing, and the attributes for a
-  keyboard and a screen reader. Two other tests read the last two. A class or an attribute that is not in the list is compared.
+  of each link and each place that a link can lead to, every class, every attribute (also those for a keyboard and a screen reader), the
+  level of each head, each fold, each numbered list, and the head of the column of each cell.
+- **A drawing is compared as the eye reads it:** line by line and from the left, each piece with its number and each text. What does not lie
+  in the drawing's box, or covers something, is marked, and the second computation never has such a mark.
+- **What is left out** stands in one list in the test, `outside`: the numbers of the places in a drawing, and nothing else. `TestBarsHaveTheirShareOfTheLongest`
+  computes each of them again. The element names that say nothing by themselves are not told either; what stands above the text, such as the language, is
+  read by `TestPageStructure`, and which color a class has by `TestPageColorsAreReadable`.
+- **A failure stays short:** the first three pages that differ are shown, and the others counted.
 - **The words are the test's own:** a copy of the sentences of [D-3](#d-3--the-page-section-by-section) and [D-4](#d-4--what-an-open-value-prints),
   and its own table of the labels that are amber. `TestEveryOpenReasonHasWords` compares the copies with the page's tables.
 - **Two parts of a page agree:** `TestWarningsAgreeWithTheColumns` reads only the page and adds what section 4 says of the common part and of
-  one option. The sum is what section 1 says of that option.
+  one option. The sum is what section 1 says of that option. `TestNoListTakesInBothOptions` reads the page of a fork of which no two parts share a
+  word, and no piece of it may name something of both options.
+- **Every condition of the page is decided by a record.** A program changed each condition, number and text of the page's code once
+  ([the result](#13-implementation-and-review-change-log), 3b-2).
+- **The adapter's values are counted twice too:** `TestRandomProjectsAreCountedTwice` in `audit/internal/plansteps/random_test.go` makes projects at random and
+  counts severities, what stays open and the exploited advisories a second time, copy by copy.
 
 A new sentence, link, color or number on the page fails until the second computation has it too.
 
@@ -1087,10 +1121,15 @@ None of these has an answer yet. Pull request [#928](https://github.com/zazzcode
 | Request 3 | One more line in `TestPlanNotWrittenIsSaid`: without the record there is no page | Halt condition 4 |
 | H-1 | An affected package without a fixed release, in a project without an order, is not in the record | Halt condition 2 |
 | H-2 | Which line each file names that states a runtime, and its support, is not in the record | Halt condition 2 |
-| Scope | Two files outside the first file table: `.zazz/architecture/sca-design.md` and `audit/cli/digest_output.go`, one line each | Halt condition 4 |
+| Scope | Existing files outside the first file table: `.zazz/architecture/sca-design.md` (one line), `audit/cli/digest_output.go` (one line of a comment), `internal/remediationplan/saved.go` (**behavior:** `null` for `run` or `beside` is refused, as the published schema does). New product file outside it: `audit/internal/plansteps/found.go`, a split of `beside.go` for its size | Halt condition 4 |
 | Sentences | The sentences of D-3 to D-6 that were corrected at the build, the verification and the reviews. [Section 13](#13-implementation-and-review-change-log) has the old and the new words | [Section 5](#5-agent-implementation-rules): an agent may not adapt them |
 | Decision 2 | A forced version and a raise of a runtime ask for the owner's word | Taken as the lead recommends ([list](use-cases-and-objectives.md#decisions-for-the-owner)) |
 | Decision 4 | What the rule of [D-6](#d-6--the-recommendation) prefers | The same |
+
+**The other files that the first table did not name need no word.** `build_test.go` and `safety_test.go` have the owner's approval for names in
+lists. `docs/audit/findings-schema.md`, `docs/audit/query.md` and `docs/audit/reference/manifest.md` are guides that the search of [section 3](#3-scope) finds.
+The files inside `internal/planpage` and the new test files (`plan_beside_test.go` in `audit/cli`; `found_test.go`, `random_test.go` and
+`severity_test.go` in `audit/internal/plansteps`) are what [section 5](#5-agent-implementation-rules) lets an agent adapt: files inside that package, and the test layout.
 
 **OQ-1, confirmed by the owner on 2026-12-28: questions 5, 6, 9 and 10 of the proposal.** The recommendations of the plan are built in here:
 units always named; "the same page" means sections, order, labels and colors with the list above; a fixed rule recommends;
@@ -1240,7 +1279,7 @@ corrections of the builder, model: Opus, where a sentence could not be built as 
 | B-6 | D-3 | "up to here" in the count of an end when there are two ends | "Every planned pull request" was false for Option A |
 | B-7 | D-3, S8 | Forced versions share a row and a box when they are of one part and stand on the same pull request | One row for two parents would give a false parent and false marks. In every sample it is one row for a part |
 | B-8 | D-3 | An inherited mark `migration` adds "The mark comes from the major upgrade that it stands on." | A runtime or a forced version has no step that is the major upgrade |
-| B-9 | D-3 | When no ordinary step of Option B is known to leave its line: "Treated as a major upgrade: whether its steps leave their version line is not known from the versions. You approve it by merging its pull requests." Where it is known that none leaves, 2b-3 below holds | "At least one step leaves its version line" would say more than the record |
+| B-9 | D-3 | When no ordinary step of Option B is known to leave its line: "Treated as a major upgrade: whether its steps leave their version line is not known from the versions. You approve it by merging its pull requests." Where it is known that none leaves, 3b-3 below holds | "At least one step leaves its version line" would say more than the record |
 | B-10 | D-3, section 4 | "N packages move across a version line as part of a step", each with the step | "By another step" was false for a package that comes with its own upgrade |
 | B-11 | D-3, section 4 | A project without a plan has only the labels Runtime, Limits, and Known to be exploited, each when it has something to say. A list of exploited advisories that was not read counts as something | The others speak of a plan; no empty section (S4) |
 | B-12 | D-5, S11 | An empty project also has the line "No plan." | C-5 |
@@ -1371,3 +1410,37 @@ No field, type, required key or closed set changed, `algorithm` stays 2, and no 
 | 2a-5 | None | An open entry about `beside.stays_open` stands once | Two equal entries stood in `open` |
 | 2a-6 | D-2 (text) | Which values are identifiers and which are addresses. `run.assessed_at` is cleaned too | "Every text" was not true |
 | Note of the page's reviewer | None | The rule "no end clears more than is affected today" is not added | It is not sound. A project without counted copies counts packages today and covered locations at an end. A Python project with one package in two lockfiles has 1 affected and 2 cleared, and the whole page would be refused. Its `beside` is refused already |
+
+**2026-12-29, review pass 3, parts b and c** (two reviewers, model: Opus; repaired by a fixer, model: Opus, that is neither
+builder, verifier, earlier fixer nor reviewer). No field and no byte of the record changed by this repair. **The list of exceptions of the
+whole-page comparison is nearly empty now:** it was the fourth time that something stood outside, so the list was shortened instead of
+adding a test for each entry.
+
+| Finding | Section | Old words | New words, or what changed |
+|---|---|---|---|
+| 3b-1 | 7, D-7 | `outside` had classes for size and place, `role`, `tabindex`, `scope`, `aria-hidden` and the places in a drawing. One assertion of `TestPageStructure` could never fail | Only the numbers of the places in a drawing are left out, and `TestBarsHaveTheirShareOfTheLongest` computes each again. All else is compared, and a drawing as the eye reads it. Six checks that could read nothing without failing now ask that there is something to read. Five class names without a style are gone from the page, and a release heads its row in section 7 |
+| 3b-2 | 7 | No record decided some rules | Records for a runtime of today without a planned change, in each state; a value that is both declared and forced; one entry left out; texts of today that are not known; two whole plans; pieces at the edge of what a bar can show; and an address that cannot be parsed. Each condition, number and text of the page's code was changed once by a program; what survives changes nothing on the page. Conditions that no record can decide are gone |
+| 3b-3 | D-3, marks; B-9 | "Treated as a major upgrade only because Option A does not have it: none of its steps leaves its version line. …" under "Only for Option B" | "Treated as a major upgrade only because it stands in Option B alone: none of its steps leaves its version line. You approve it by merging its pull requests." The card has no "Only for Option B" then, because the sentence says it |
+| 3b-4 | D-3, section 7 | "The releases that the steps write: 8" for a fork | "Common pull requests: The releases that the steps write: …", "Only for Option A: …" and "Only for Option B: …", each with its own number and list |
+| 3b-4, found beside it | D-3, section 1 | Under a raise: "PR 3, A, 1 of 1 and B, 1 of 1: The mark comes from the change of the runtime that it stands on." | One line for each part: "Common pull requests: PR 3: The mark …", "Only for Option A: A, 1 of 1: The mark …", "Only for Option B: B, 1 of 1: The mark …" |
+| 3b-5 | D-8 | The colors had no value on this page | D-8 names them, and `TestPageColorsAreReadable` reads which color each class has. The severities are four blues and a gray |
+| 3b-6 | 7 | One changed sentence gave 231 KB of failures | Three pages, and how many more differ |
+| 3b-7 | D-3, section 1; the opening example | "No option to choose: you decide how far up to merge." | "You decide how far up to merge." The other "No option to choose: there is one stack." stands below "One recommended plan." and stays |
+| 3b-7 | D-3, section 1 | "Common pull requests: Audit credits these steps with 4 affected copies, …" in a first column that holds nothing else | "Audit credits these steps with 4 affected copies, …" A column with several parts still names each |
+| After 3a-1 | D-3, section 6 | "Dust List: no state is saved" | "Dust List: no state is saved for this run's advisories" |
+| 3c-2 | 3, 10 | "Two files outside the first file table" | The row "Scope" names `saved.go`, with its behavior, and `found.go`; below the list stands why the other files need no word |
+| 3c-3 | 3, 7 | The adapter's `random_test.go` was not named | Named with what it holds. Every path of the diff was compared with section 3 |
+| 3c-5 | None | The guide did not explain the words of the parts, nor that the list may not have answered for all | One row, and one sentence |
+
+**2026-12-29, review pass 3, part a** (reviewer, model: Opus; repaired by a fixer, model: Opus, that is neither builder,
+verifier, earlier fixer nor reviewer). No field, type, required key or closed set changed, `algorithm` stays 2, and no saved
+record changed.
+
+| Finding | Section | Change | Reason |
+|---|---|---|---|
+| 3a-1 | D-2, `run.sources` and [what the words about the run rest on](#what-the-words-about-the-run-rest-on) | The states are those saved for the advisories, with and without recommendations. Without a saved state the list is empty. The names are the same in both cases: `CISA KEV`, not `kev` | "fetched" stood beside a source that failed, and beside a list that nobody asked: the third form of a word about the run taken as proof |
+| Found beside 3a-1 | D-2, [what `checks` says](#what-checks-says) | A project that failed in part does not say that the installed versions were compared | The same assumption. One of two lockfiles can fail, and the findings of the other one stay |
+| 3a-2 | None | `TestRandomProjectsAreCountedTwice` also counts `fit`, `support` and the texts of `reason` and `way`. Cases for a state at a place where the plan does not end, and for the project's name in each error of the check | Rules of these values could be lost without a failing test, for the third time |
+| 3a-3 | D-2, [when the list counts as read](#when-the-list-counts-as-read) | The limit names a CVE that only the record of an alias has | Such a CVE is not saved, so nobody asks the list about it |
+| 3a-4 | None | The test writes out the rule that an empty text is `null` | Its comment said that it calls no function of the adapter |
+| 3a-5 | None | Stays | The second reading of the document finds the two nulls, and costs nothing that counts |

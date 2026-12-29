@@ -114,7 +114,7 @@ func leaveText(n int) string {
 	return map[bool]string{true: "leaves its", false: "leave their"}[n == 1]
 }
 
-func lookText(at string) string { return " Where to look: " + at }
+func lookText(at string) string { return " {sub} Where to look: " + at }
 
 func unitText(p plan.Project, n int) string {
 	if p.Affected.Of == plan.OfAffectedCopies {
@@ -128,7 +128,7 @@ func listText(items []string, one, more string) string {
 	if len(items) <= 4 {
 		return strings.Join(items, ", ")
 	}
-	return "All " + many(len(items), one, more) + " " + strings.Join(items, " ")
+	return "{details} All " + many(len(items), one, more) + " " + strings.Join(items, " ")
 }
 
 func andText(items []string) string {
@@ -447,7 +447,7 @@ func stepText(p plan.Project, s plan.Step) string {
 	if s.Line == plan.LineLeaves {
 		out = append(out, "{tag b} leaves its line")
 	}
-	out = append(out, "("+s.Source+")")
+	out = append(out, "{sub} ("+s.Source+")")
 	var edits []string
 	times := map[string]int{}
 	for _, e := range s.Edits {

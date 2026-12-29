@@ -84,19 +84,47 @@ func TestEveryOpenReasonHasWords(t *testing.T) {
 	}
 }
 
-// TestAWordWithoutASentenceIsAnError takes a sentence away, as if a later record had a new word.
+// takenOut takes a word out of a table, and gives back what puts it there again.
+func takenOut[K comparable, V any](from map[K]V, word K) func() {
+	taken := from[word]
+	delete(from, word)
+	return func() { from[word] = taken }
+}
+
+// TestAWordWithoutASentenceIsAnError takes a sentence away, as if a later record had a new word. The error names the
+// word and what it is.
 func TestAWordWithoutASentenceIsAnError(t *testing.T) {
 	kind := &project{words: &words{}}
-	if kind.titleOf(&group{units: []plan.Unit{{Kind: "holiday"}}}); kind.err == nil || !strings.Contains(kind.err.Error(), "holiday") {
+	kind.titleOf(&group{units: []plan.Unit{{Kind: "holiday"}}})
+	if want := `the page has no words for the kind of pull request "holiday"`; kind.err == nil || kind.err.Error() != want {
 		t.Errorf("another kind of pull request gives %v", kind.err)
 	}
-	taken := openWords[plan.ReasonPackageManagerDecides]
-	delete(openWords, plan.ReasonPackageManagerDecides)
-	defer func() { openWords[plan.ReasonPackageManagerDecides] = taken }()
-	var b bytes.Buffer
-	err := Write(&b, saved(t, "vuln-nextjs"))
-	if err == nil || !strings.Contains(err.Error(), plan.ReasonPackageManagerDecides) || b.Len() > 0 {
-		t.Errorf("error %v, %d bytes written", err, b.Len())
+	next, today, fork := saved(t, "vuln-nextjs"), runtimeOfToday(t, plan.StatusEOL), forkWithValues(t)
+	alone := made(t, madeProject("bay", madeStep("keel", leaves, credited(0))))
+	for want, c := range map[string]struct {
+		take   func() func()
+		record plan.Record
+	}{
+		`reason "package_manager_decides"`:       {func() func() { return takenOut(openWords, plan.ReasonPackageManagerDecides) }, next},
+		`reason for no plan "no_step_found"`:     {func() func() { return takenOut(noPlanWords, plan.NoPlanNoStepFound) }, made(t, without("quarry", plan.AboutPlan, plan.NoPlanNoStepFound))},
+		`failed check "needs"`:                   {func() func() { return takenOut(checkWords, plan.CheckNeeds) }, notPlaced(t, plan.CheckNeeds)},
+		`mark "forced_version"`:                  {func() func() { return takenOut(markWords, plan.MarkForcedVersion) }, next},
+		`shape "migration_on_top"`:               {func() func() { return takenOut(formWords, plan.ShapeMigrationOnTop) }, next},
+		`shape "fork"`:                           {func() func() { return takenOut(decideWords, plan.ShapeFork) }, fork},
+		`unit of a count "affected_copies"`:      {func() func() { return takenOut(countWords, plan.OfAffectedCopies) }, next},
+		`severity "high"`:                        {func() func() { return takenOut(severityWords, plan.SeverityHigh) }, today},
+		`status "eol"`:                           {func() func() { return takenOut(statusWords, plan.StatusEOL) }, today},
+		`state "cleared"`:                        {func() func() { return takenOut(exploitedWords, plan.ExploitedCleared) }, next},
+		`rule of the recommendation "2"`:         {func() func() { return takenOut(ruleWords, plan.RuleOneStack) }, today},
+		`place of the recommendation ""`:         {func() func() { return takenOut(majorAlone, "") }, alone},
+		`place of the recommendation "option_b"`: {func() func() { return takenOut(forkWords, plan.PlaceOptionB) }, fork},
+	} {
+		putBack := c.take()
+		var b bytes.Buffer
+		if err := Write(&b, c.record); err == nil || err.Error() != "the page has no words for the "+want || b.Len() > 0 {
+			t.Errorf("without a sentence for the %s: error %v, %d bytes written", want, err, b.Len())
+		}
+		putBack()
 	}
 }
 
@@ -109,7 +137,10 @@ func rowsOf(t *testing.T, r plan.Record, project int) []string {
 func rowsIn(t *testing.T, doc string, project int) []string {
 	t.Helper()
 	text := part(t, doc, "p"+string(rune('1'+project))+"-requests")
-	rows := strings.Split(text, `<tr class="request">`)[1:]
+	rows := strings.Split(text, `<tr><th scope="row">`)[1:]
+	if len(rows) == 0 {
+		t.Fatal("the table of pull requests has no row")
+	}
 	for i := range rows {
 		rows[i] = plain(rows[i])
 	}
@@ -235,13 +266,7 @@ func card(t *testing.T, doc, project, label string) string {
 
 // TestMajorUpgradeOfWhichTheLineIsNotKnown: a step can stand in Option B because nobody knows its line.
 func TestMajorUpgradeOfWhichTheLineIsNotKnown(t *testing.T) {
-	open := func(s *plan.Step) {
-		noLine(s)
-		for _, about := range []string{"line", "moves.line"} {
-			s.Open = append(s.Open, plan.Open{About: about, Reason: plan.ReasonLineNotStated, Look: "both texts"})
-		}
-	}
-	text := plain(drawn(t, made(t, madeProject("loft", madeStep("plank"), madeStep("hinge", open)))))
+	text := plain(drawn(t, made(t, madeProject("loft", madeStep("plank"), madeStep("hinge", lineOpen)))))
 	const treated = "Treated as a major upgrade: whether its steps leave their version line is not known from the versions."
 	has(t, "the page", text, treated)
 	lacks(t, "the page", text, "at least one step leaves its version line")
@@ -252,7 +277,7 @@ func TestMajorUpgradeOfWhichTheLineIsNotKnown(t *testing.T) {
 	inside := made(t, in)
 	text = plain(drawn(t, inside))
 	has(t, "a fork inside its lines", text, "No step leaves its version line, so no code change is expected.",
-		"Only for Option B 1 step does not leave its version line: mast Treated as a major upgrade only because Option A does not have it: none of its steps leaves its version line.")
+		"Major upgrade 1 step does not leave its version line: mast Treated as a major upgrade only because it stands in Option B alone: none of its steps leaves its version line.")
 	lacks(t, "a fork inside its lines", text, treated, "at least one step leaves its version line")
 	is(t, "the whole page", told(drawn(t, inside)), pageText(inside))
 }
@@ -312,7 +337,7 @@ func TestTheLettersAreTwoPlacesOnOneStack(t *testing.T) {
 	dock := madeProject("dock", madeStep("crane", leaves))
 	dock.OptionA = ptr(planInput(madeStep("buoy", forced)))
 	has(t, "a major upgrade alone with an evaluated Option A", firstPart(t, made(t, dock), "-decide"), "One recommended plan. "+letters)
-	has(t, "vuln-nextjs", firstPart(t, saved(t, "vuln-nextjs"), "-decide"), "a place to stop below the major upgrades. "+letters+" No option to choose")
+	has(t, "vuln-nextjs", firstPart(t, saved(t, "vuln-nextjs"), "-decide"), "a place to stop below the major upgrades. "+letters+" You decide how far up to merge.")
 	if seen[true] < 3 || seen[false] < 3 {
 		t.Errorf("the records have the sentence %d times and lack it %d times", seen[true], seen[false])
 	}

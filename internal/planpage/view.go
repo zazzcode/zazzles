@@ -152,9 +152,7 @@ func view(r plan.Record) (pageView, error) {
 	raising := map[string]int{}
 	for _, p := range r.Projects {
 		for _, rt := range p.Runtimes {
-			if _, counted := raising[rt.Name]; !counted {
-				raising[rt.Name] = len(slices.DeleteFunc(slices.Clone(r.Projects), func(o plan.Project) bool { return !raises(o, rt.Name) }))
-			}
+			raising[rt.Name] = len(slices.DeleteFunc(slices.Clone(r.Projects), func(o plan.Project) bool { return !raises(o, rt.Name) }))
 		}
 	}
 	for i, p := range r.Projects {
@@ -245,8 +243,7 @@ func (p *project) noPlan() *noPlanView {
 	}
 	reason.Look = p.NoPlan.Look
 	v.Reason = []line{reason}
-	switch {
-	case v.Empty:
+	switch { // an empty project does not print it
 	case p.Affected.Value == nil:
 		v.Today = "Not known: " + affectedOpen + "."
 	default:
@@ -266,9 +263,10 @@ func (p *project) noPlan() *noPlanView {
 	return v
 }
 
-// audited says whether anybody looked for affected packages. Without that a saved count of 0 is no zero.
+// audited says of a project without a plan whether anybody looked for affected packages. Without that a saved count
+// of 0 is no zero.
 func (p *project) audited() bool {
-	return p.NoPlan == nil || p.NoPlan.Reason != plan.NoPlanProjectNotAudited
+	return p.NoPlan.Reason != plan.NoPlanProjectNotAudited
 }
 
 // besideMissing is what the page prints where a value beside the plan would stand, and nil when the
@@ -287,8 +285,10 @@ func (p *project) besideMissing() *line {
 
 // open prints an open value: why it is not known, and where to look.
 func (p *project) open(o plan.Open) line {
-	return line{Text: say(p.words, "reason", openWords, o.Reason), Look: o.Look}
+	return line{Text: p.reason(o.Reason), Look: o.Look}
 }
+
+func (p *project) reason(word string) string { return say(p.words, "reason", openWords, word) }
 
 // counted gives a count with its unit, or why there is none.
 func (p *project) counted(c plan.Count) string {
@@ -336,10 +336,8 @@ func (p *project) twoStops() bool {
 // stopName names a place at which the owner can stop.
 func (p *project) stopName(place string) string {
 	switch {
-	case p.Shape == plan.ShapeFork && place == plan.PlaceOptionA:
-		return "Option A"
-	case p.Shape == plan.ShapeFork && place == plan.PlaceOptionB:
-		return "Option B"
+	case p.Shape == plan.ShapeFork:
+		return "Option " + optionLetters[place]
 	case p.twoStops() && place == plan.PlaceOptionB:
 		return "the second place to stop"
 	case p.twoStops():
@@ -424,7 +422,7 @@ func (w *words) source(r plan.Record) sourceView {
 	v.Settings = append(v.Settings, sourceRow{"The run", []line{{Text: "Made by Audit " + cmp.Or(code(r.Run.AuditVersion), "of a version that is not known") + "."}}})
 	sources := sourceRow{What: "Advisory sources, with the states that Audit saved"}
 	for _, s := range r.Run.Sources {
-		sources.Lines = append(sources.Lines, line{Text: s.Name + ": " + cmp.Or(strings.Join(s.Statuses, ", "), "no state is saved")})
+		sources.Lines = append(sources.Lines, line{Text: s.Name + ": " + cmp.Or(strings.Join(s.Statuses, ", "), "no state is saved for this run's advisories")})
 	}
 	if len(sources.Lines) == 0 {
 		sources.Lines = []line{{Text: "None is saved."}}

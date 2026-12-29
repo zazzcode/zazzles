@@ -36,41 +36,50 @@ const (
 	releaseTooNew = "release_too_new"
 )
 
+// sourceNames has the names of the advisory sources, as the recommendations of a run show them.
+var sourceNames = map[string]string{"osv": "OSV", "nvd": "NVD", exploitedSource: "CISA KEV", "epss": "FIRST EPSS"}
+
 // RunOf is what the record tells about the run. assessedAt is the time at which the evidence for the
-// recommendations was assessed, "" when the run had none.
-func RunOf(f model.Findings, candidates []facts.ProjectCandidates, assessedAt string) remediationplan.Run {
+// recommendations was assessed, "" when the run had none. The recommendations change nothing here: what
+// they say of a source is taken from the findings too, and only for the projects that have them.
+func RunOf(f model.Findings, assessedAt string) remediationplan.Run {
 	run := remediationplan.Run{AssessedAt: known(model.CleanTextUnbounded(assessedAt)), AuditVersion: model.CleanTextUnbounded(f.AuditVersion), Scope: f.Scope,
 		Sources: []remediationplan.AdvisorySource{}, Limits: []string{}}
 	for _, limit := range f.Limits {
 		run.Limits = append(run.Limits, model.CleanTextUnbounded(limit))
 	}
-	add := func(name, statuses string) {
-		name = model.CleanTextUnbounded(name)
-		at := slices.IndexFunc(run.Sources, func(s remediationplan.AdvisorySource) bool { return s.Name == name })
-		if at < 0 {
-			run.Sources, at = append(run.Sources, remediationplan.AdvisorySource{Name: name, Statuses: []string{}}), len(run.Sources)
-		}
-		run.Sources[at].Statuses = union(run.Sources[at].Statuses, strings.Split(model.CleanTextUnbounded(statuses), ", "))
-	}
-	for _, c := range candidates {
-		for _, s := range c.AdvisorySources {
-			add(s.Name, s.Status)
-		}
-	}
-	if len(run.Sources) > 0 {
-		return run
-	}
-	status := "not fetched"
-	if model.EnrichedDetails(f.AdvisoryDetails) {
-		status = "fetched"
-		if f.AdvisoryDetails == "cached" {
-			status = "cached"
-		}
-	}
-	for _, name := range f.Run.EffectiveAdvisoryOptions().Sources {
-		add(name, status)
+	for _, source := range slices.Compact(slices.Sorted(slices.Values(f.Run.EffectiveAdvisoryOptions().Sources))) {
+		run.Sources = append(run.Sources, remediationplan.AdvisorySource{Name: model.CleanTextUnbounded(cmp.Or(sourceNames[source], source)), Statuses: savedStates(f, source)})
 	}
 	return run
+}
+
+// savedStates are the states that were saved for the advisories of the run, each once and sorted. A word
+// about the whole run, such as advisory_details, does not say that a source answered, so where no state
+// is saved the list is empty.
+func savedStates(f model.Findings, source string) []string {
+	states := []string{}
+	for _, p := range f.Projects {
+		for _, l := range p.Libraries {
+			for _, a := range l.Advisories {
+				if a.Enrichment == nil {
+					continue
+				}
+				saved := a.Enrichment.Status
+				state := map[string]string{"osv": saved.OSV, "nvd": saved.NVD, exploitedSource: saved.KEV, "epss": saved.EPSS}[source]
+				if state != "" && !slices.Contains(states, state) {
+					states = append(states, state)
+				}
+			}
+		}
+	}
+	slices.Sort(states)
+	for i, state := range states {
+		if states[i] = model.CleanTextUnbounded(state); state == "failed" || state == "not_found" || state == "skipped" {
+			states[i] = "unavailable (" + state + ")"
+		}
+	}
+	return states
 }
 
 // WithBeside gives a record what is shown beside its plans. The sources are those of its projects.
@@ -578,11 +587,14 @@ func (b *shown) checks() remediationplan.Checks {
 		return remediationplan.Checks{Done: []string{}, NotDone: []string{"The packages of this project."}}
 	}
 	done, notDone := []string{"The installed versions were compared with the advisories."}, []string{}
+	if b.FailedInPart {
+		done, notDone = []string{"Installed versions were compared with the advisories."}, []string{"That every installed version was compared: a part of this project's audit failed."}
+	}
 	switch {
 	case b.Affected == 0:
-		return remediationplan.Checks{Done: done, NotDone: []string{runs + "."}}
+		return remediationplan.Checks{Done: done, NotDone: append(notDone, runs+".")}
 	case !b.evaluated():
-		return remediationplan.Checks{Done: done, NotDone: []string{"Which releases clear them.", runs + "."}}
+		return remediationplan.Checks{Done: done, NotDone: append(notDone, "Which releases clear them.", runs+".")}
 	}
 	judged, pins := b.judgedTogether(), len(b.Candidates.Groups) > 0
 	switch {

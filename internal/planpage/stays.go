@@ -57,7 +57,7 @@ func (p *project) stays() *staysView {
 				stay = "stays"
 			}
 			v.Lines = append(v.Lines, line{Text: fmt.Sprintf("After %s, %s %s open.", p.stopName(end.Place), p.noun.count(open), stay)})
-		} else if len(p.Ends) > 1 {
+		} else { // of a plan with one end nothingOpen says it
 			v.Lines = append(v.Lines, line{Text: "After " + p.stopName(end.Place) + ": nothing of what Audit found."})
 		}
 	}
@@ -165,7 +165,7 @@ func (p *project) staysTables() []staysTable {
 }
 
 func (p *project) staysRow(e plan.StaysOpen) staysRow {
-	r := staysRow{Packages: names{Of: packageNoun}, Count: e.Count, Severity: say(p.words, "severity", severityWords, e.Severity), SeverityClass: e.Severity,
+	r := staysRow{Packages: names{Of: packageNoun}, Count: e.Count, Severity: p.severity(e.Severity), SeverityClass: e.Severity,
 		Reason: cmp.Or(e.Reason.Text, "Not known."), Way: cmp.Or(e.Way.Text, "Not known.")}
 	for _, o := range e.Packages {
 		name := code(o.Name + " " + o.Version)
@@ -190,9 +190,14 @@ func (p *project) staysRow(e plan.StaysOpen) staysRow {
 // referencesView has the addresses of one project.
 type referencesView struct {
 	Missing  *line
-	None     []string // why there is no release, or how many steps of each part the list lacks
-	Releases []releaseRow
+	None     []string       // why there is no release, or how many steps of each part the list lacks
+	Releases []releaseTable // one for each part
 	Support  []line
+}
+
+type releaseTable struct {
+	Says string // which part it is
+	Rows []releaseRow
 }
 
 type releaseRow struct {
@@ -210,14 +215,9 @@ func (p *project) references() referencesView {
 	if v.Missing != nil {
 		return v
 	}
-	for _, t := range p.Beside.Targets {
-		published := "Not known"
-		if t.Published != nil {
-			published = moment(*t.Published)
-		}
-		row := releaseRow{linked(code(t.Package+" "+t.Version), t.URL), published}
-		if !slices.Contains(v.Releases, row) {
-			v.Releases = append(v.Releases, row)
+	for _, part := range p.byPart(p.Steps) {
+		if rows := p.releasesOf(part.place); len(rows) > 0 {
+			v.Releases = append(v.Releases, releaseTable{part.says, rows})
 		}
 	}
 	v.None = p.releasesMissing()
@@ -235,6 +235,24 @@ func (p *project) references() referencesView {
 		v.Support = append(v.Support, line{Text: text + ":", Links: []ref{linked(code(strings.TrimPrefix(*s.ScheduleURL, "https://")), s.ScheduleURL)}})
 	}
 	return v
+}
+
+// releasesOf gives each release that the steps of a part write once.
+func (p *project) releasesOf(place string) []releaseRow {
+	var out []releaseRow
+	for _, t := range p.Beside.Targets {
+		if t.Place != place {
+			continue
+		}
+		published := "Not known"
+		if t.Published != nil {
+			published = moment(*t.Published)
+		}
+		if row := (releaseRow{linked(code(t.Package+" "+t.Version), t.URL), published}); !slices.Contains(out, row) {
+			out = append(out, row)
+		}
+	}
+	return out
 }
 
 // releasesMissing compares the list of releases with the steps that write one. Only the steps say

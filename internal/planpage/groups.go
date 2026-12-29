@@ -49,8 +49,9 @@ func (p *project) group() []*group {
 	for _, u := range p.Units {
 		on := at[u.Parent]
 		if u.Kind == plan.UnitForced {
-			// A forced version that needs another one stands beside the same pull request as that one.
-			if on != nil && on.forced() {
+			// A forced version always stands on another pull request. One that needs another forced version stands beside
+			// the same pull request as that one.
+			if on.forced() {
 				on = on.on
 			}
 			if same := forced[part{u.Place, on}]; same != nil {
@@ -85,7 +86,7 @@ func (p *project) nameGroups(groups []*group) {
 	for _, g := range groups {
 		place := g.first().Place
 		switch {
-		case g.forced() && g.on != nil:
+		case g.forced():
 			g.name = "Beside " + g.on.name
 		case g.beside():
 			g.name = "Beside"
@@ -214,10 +215,12 @@ func own(g *group, mark string) bool {
 	return g.first().Kind == plan.UnitSteps
 }
 
+func (p *project) mark(word string) markText { return say(p.words, "mark", markWords, word) }
+
 // asksForWord says whether a planned pull request has a mark that asks for the owner's word.
 func (p *project) asksForWord() bool {
 	return slices.ContainsFunc(p.Units, func(u plan.Unit) bool {
-		return slices.ContainsFunc(u.Marks, func(mark string) bool { return say(p.words, "mark", markWords, mark).AsksForWord })
+		return slices.ContainsFunc(u.Marks, func(mark string) bool { return p.mark(mark).AsksForWord })
 	})
 }
 
@@ -225,7 +228,7 @@ func (p *project) asksForWord() bool {
 func (p *project) tags(g *group) []tag {
 	out := []tag{{"planned", "planned"}}
 	for _, mark := range g.first().Marks {
-		text := say(p.words, "mark", markWords, mark)
+		text := p.mark(mark)
 		if t := (tag{text.Tag, text.Class}); !slices.Contains(out, t) {
 			out = append(out, t)
 		}
@@ -238,10 +241,10 @@ func (p *project) tags(g *group) []tag {
 func (p *project) sentences(g *group, fits func(markText) bool) []string {
 	var out []string
 	for _, mark := range g.first().Marks {
-		if !fits(say(p.words, "mark", markWords, mark)) {
+		if !fits(p.mark(mark)) {
 			continue
 		}
-		text := say(p.words, "mark", markWords, mark).Sentence
+		text := p.mark(mark).Sentence
 		from := ""
 		switch mark {
 		case plan.MarkRuntime:

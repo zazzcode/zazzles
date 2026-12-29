@@ -33,7 +33,7 @@ const (
 	markOfRaise   = "The mark comes from the change of the runtime that it stands on."
 	markOfUpgrade = "The mark comes from the major upgrade that it stands on."
 	unstatedMajor = "Treated as a major upgrade: whether its steps leave their version line is not known from the versions. You approve it by merging its pull requests."
-	insideMajor   = "Treated as a major upgrade only because Option A does not have it: none of its steps leaves its version line. You approve it by merging its pull requests."
+	insideMajor   = "Treated as a major upgrade only because it stands in Option B alone: none of its steps leaves its version line. You approve it by merging its pull requests."
 	noStepNeedsIt = "No step is known to need it, so it stands beside the stack."
 	// listNotWhole holds when nobody asked the list, when it answered for some advisories only, and when nothing
 	// that is saved shows that it answered.
@@ -125,7 +125,7 @@ var formWords = map[string]string{
 var decideWords = map[string]string{
 	plan.ShapeOneStack:       "Nothing to decide: there is one stack.",
 	plan.ShapeMigrationAlone: "One decision: whether the major upgrade is merged.",
-	plan.ShapeMigrationOnTop: "No option to choose: you decide how far up to merge.",
+	plan.ShapeMigrationOnTop: "You decide how far up to merge.",
 	plan.ShapeFork:           "One decision: which option stack is merged.",
 }
 

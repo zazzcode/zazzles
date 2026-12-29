@@ -31,16 +31,16 @@
 <thead><tr><th scope="col">What</th><th scope="col">Source</th></tr></thead>
 <tbody>{{range .Source.Settings}}<tr><th scope="row">{{.What}}</th><td>{{template "lines" .Lines}}</td></tr>
 {{end}}</tbody></table></div>
-{{range .Projects}}<section class="card checked"><h3>What was checked for project {{template "dir" .}}</h3>
+{{range .Projects}}<section class="card"><h3>What was checked for project {{template "dir" .}}</h3>
 {{with .Checked}}{{with .Missing}}<p>{{template "line" .}}</p>{{else}}<div class="options"><div><h4>What was checked</h4>{{template "sentences" .Done}}</div><div><h4>What was not checked</h4>{{template "sentences" .NotDone}}</div></div>{{end}}{{end}}</section>
 {{end}}
 <h2 id="references"><span class="num">7</span>References</h2>
 <p>An address that the registry's rule gives was not opened.</p>
 <p>An advisory is linked where it is named. The list of known-exploited advisories is <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog">the catalog of CISA</a>.</p>
 {{range .Projects}}{{if .References.Any}}<section class="card"><h3>References for project {{template "dir" .}}</h3>
-{{with .References}}{{with .Missing}}<p>{{template "line" .}}</p>{{end}}{{if .Releases}}<details><summary>The releases that the steps write: {{len .Releases}}</summary>
+{{with .References}}{{with .Missing}}<p>{{template "line" .}}</p>{{end}}{{range .Releases}}<details><summary>{{.Says}}The releases that the steps write: {{len .Rows}}</summary>
 <table><thead><tr><th scope="col">Release</th><th scope="col">Published</th></tr></thead>
-<tbody>{{range .Releases}}<tr><td>{{template "ref" .Release}}</td><td>{{.Published}}</td></tr>
+<tbody>{{range .Rows}}<tr><th scope="row">{{template "ref" .Release}}</th><td>{{.Published}}</td></tr>
 {{end}}</tbody></table></details>{{end}}{{range .None}}<p>{{.}}</p>{{end}}{{if .Support}}{{template "lines" .Support}}{{end}}{{end}}</section>
 {{end}}{{end}}
 <footer>One file, no script, no network.</footer>
@@ -84,7 +84,7 @@
 <tbody>{{range .}}<tr><th scope="row">{{template "code" .Package}}</th><td>{{template "code" .Today}}</td><td>{{template "code" .Fixed}}</td></tr>
 {{end}}</tbody></table></div>{{end}}</div>{{end}}{{end -}}
 
-{{define "decide"}}<div class="card"><p class="form"><strong>{{.Form}}</strong></p>
+{{define "decide"}}<div class="card"><p><strong>{{.Form}}</strong></p>
 {{with .Decide}}{{with .Letters}}<p>{{.}}</p>
 {{end}}<p>{{.Sentence}}</p>
 {{range .JudgedOn}}<p>{{template "line" .}}</p>{{end}}</div>
@@ -103,7 +103,7 @@
 {{if .Major}}<div class="card major"><h4>Major upgrade</h4><ul>{{range .Major}}{{template "matter" .}}{{end}}</ul></div>{{end}}
 {{end}}{{end -}}
 
-{{define "matter"}}<li>{{with .Title}}<strong>{{template "text" .}}</strong>{{end}}{{range .Lines}}<p>{{template "line" .}}</p>{{end}}{{range .Sentences}}<p class="mark">{{.}}</p>{{end}}</li>{{end -}}
+{{define "matter"}}<li>{{with .Title}}<strong>{{template "text" .}}</strong>{{end}}{{range .Lines}}<p>{{template "line" .}}</p>{{end}}{{range .Sentences}}<p>{{.}}</p>{{end}}</li>{{end -}}
 
 {{define "box"}}<div class="unit {{.Class}}"><p><strong>{{.Name}} · {{template "text" .Title}}</strong>{{template "tags" .Tags}}</p>{{range .Text}}<p class="sub">{{template "text" .}}</p>{{end}}{{with .On}}<p>{{.}}</p>{{end}}{{with .Note}}<p>{{.}}</p>{{end}}</div>{{end -}}
 
@@ -111,7 +111,7 @@
 {{end}}</ol>{{end -}}
 
 {{define "picture"}}<div class="fig"><p class="base">{{.Base}}</p>
-{{template "chain" .Tree}}{{with .Unasked}}<p class="unasked">{{.}}</p>{{end}}</div>
+{{template "chain" .Tree}}{{with .Unasked}}<p>{{.}}</p>{{end}}</div>
 {{template "bars" .Bars}}{{end -}}
 
 {{define "bars"}}<h4>By severity, before and after</h4>
@@ -129,9 +129,9 @@
 
 {{define "rows"}}<div class="scroll" role="region" aria-label="Each pull request{{.In}}" tabindex="0"><table class="wide">
 <thead><tr><th scope="col" class="w20">Pull request</th><th scope="col">What it changes</th><th scope="col" class="w20">What it clears</th><th scope="col" class="w12">Size</th><th scope="col" class="w20">State</th></tr></thead>
-<tbody>{{range .Rows}}<tr class="request"><th scope="row"><span class="tag {{.Class}}">{{.Name}}</span><br>{{template "text" .Title}}<br><span class="sub">{{.On}}</span>{{with .StandsFor}}<p>{{.}}</p>{{end}}{{with .Note}}<p>{{.}}</p>{{end}}</th>
+<tbody>{{range .Rows}}<tr><th scope="row"><span class="tag {{.Class}}">{{.Name}}</span><br>{{template "text" .Title}}<br><span class="sub">{{.On}}</span>{{with .StandsFor}}<p>{{.}}</p>{{end}}{{with .Note}}<p>{{.}}</p>{{end}}</th>
 <td>{{if .What}}{{template "lines" .What}}{{end}}{{if .Steps}}<details{{if le (len .Steps) 3}} open{{end}}><summary>{{.StepsTitle}}</summary><ol class="steps">{{range .Steps}}{{template "step" .}}{{end}}</ol></details>{{end}}{{if .Open}}{{template "lines" .Open}}{{end}}</td>
-<td>{{template "lines" .Clears}}</td><td>{{.Size}}</td><td>{{template "tags" .Tags}}{{range .Sentences}}<p class="mark">{{.}}</p>{{end}}</td></tr>
+<td>{{template "lines" .Clears}}</td><td>{{.Size}}</td><td>{{template "tags" .Tags}}{{range .Sentences}}<p>{{.}}</p>{{end}}</td></tr>
 {{end}}</tbody></table></div>{{end -}}
 
 {{define "step"}}<li class="step"><strong>{{template "text" .Name}}</strong>{{if .Leaves}} <span class="tag b">leaves its line</span>{{end}} <span class="sub">({{template "text" .Source}})</span>

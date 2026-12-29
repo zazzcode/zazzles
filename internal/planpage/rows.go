@@ -162,10 +162,10 @@ func (p *project) movesOf(s plan.Step, v *stepView) {
 	for _, m := range s.Moves {
 		v.Moves.Items = append(v.Moves.Items, moveText(m))
 	}
-	i := slices.IndexFunc(s.Open, func(o plan.Open) bool { return o.About == "moves" })
-	if i < 0 || len(s.Moves) > 0 { // what else moves is said once, below the steps
+	if len(s.Moves) > 0 { // what else moves is said once, below the steps
 		return
 	}
+	i := slices.IndexFunc(s.Open, func(o plan.Open) bool { return o.About == "moves" }) // a step without moves says why
 	v.MovesNote = p.open(s.Open[i])
 	v.MovesNote.Text = "What it moves: " + lowerNot(v.MovesNote.Text)
 }
@@ -179,11 +179,7 @@ func lowerNot(sentence string) string {
 }
 
 func moveText(m plan.Move) string {
-	text := m.Name
-	if m.From != "" {
-		text += " " + m.From
-	}
-	text = code(text)
+	text := code(strings.TrimSpace(m.Name + " " + m.From))
 	if m.To != "" {
 		text += " to " + code(m.To)
 	} else {
@@ -253,7 +249,7 @@ func (p *project) openOf(steps []plan.Step, what noun) []line {
 	var order []entry
 	for _, s := range steps {
 		abouts := map[string][]string{}
-		looks := map[string]string{}
+		looks := map[string][]string{}
 		var reasons []string
 		for _, o := range s.Open {
 			if _, ok := abouts[o.Reason]; !ok {
@@ -266,8 +262,8 @@ func (p *project) openOf(steps []plan.Step, what noun) []line {
 			if !slices.Contains(abouts[o.Reason], about) {
 				abouts[o.Reason] = append(abouts[o.Reason], about)
 			}
-			if !strings.Contains("; "+looks[o.Reason]+"; ", "; "+o.Look+"; ") {
-				looks[o.Reason] = strings.TrimPrefix(looks[o.Reason]+"; "+o.Look, "; ")
+			if !slices.Contains(looks[o.Reason], o.Look) {
+				looks[o.Reason] = append(looks[o.Reason], o.Look)
 			}
 		}
 		for _, reason := range reasons {
@@ -275,7 +271,7 @@ func (p *project) openOf(steps []plan.Step, what noun) []line {
 			if _, ok := found[e]; !ok {
 				order = append(order, e)
 			}
-			found[e] = append(found[e], place{code(s.Name), looks[reason]})
+			found[e] = append(found[e], place{code(s.Name), strings.Join(looks[reason], "; ")})
 		}
 	}
 	var out []line
@@ -285,7 +281,7 @@ func (p *project) openOf(steps []plan.Step, what noun) []line {
 		if len(steps) == 1 {
 			concerned = "For this " + what.one
 		}
-		l := line{Text: fmt.Sprintf("%s: %s This concerns %s.", concerned, say(p.words, "reason", openWords, e.reason), e.about)}
+		l := line{Text: fmt.Sprintf("%s: %s This concerns %s.", concerned, p.reason(e.reason), e.about)}
 		l.Names.Of = what
 		same := !slices.ContainsFunc(places, func(at place) bool { return at.look != places[0].look })
 		if same {

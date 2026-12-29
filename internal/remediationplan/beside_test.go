@@ -128,6 +128,12 @@ func TestBesideAddsUp(t *testing.T) {
 			b.Exploited.Entries = []ExploitedEntry{{ID: "E-1", At: []StateAt{{PlaceOptionA, ExploitedOpen}}}}
 		},
 			`exploited: E-1 has a state at ["option_a"]`},
+		"an exploited one with a state where the plan does not end": {func(b *Beside) {
+			b.Exploited.Entries = []ExploitedEntry{{ID: "E-1", At: []StateAt{{PlaceOptionA, ExploitedOpen}, {PlaceCommon, ExploitedOpen}}}}
+		}, `exploited: E-1 has a state at ["option_a" "common"], and the plan ends at ["option_a" "option_b"]`},
+		"an exploited one with its states in another order": {func(b *Beside) {
+			b.Exploited.Entries = []ExploitedEntry{{ID: "E-1", At: []StateAt{{PlaceOptionB, ExploitedOpen}, {PlaceOptionA, ExploitedOpen}}}}
+		}, `exploited: E-1 has a state at ["option_b" "option_a"]`},
 		"an end of support that is no day": {func(b *Beside) {
 			b.Support = []Support{{Name: "engine", Today: &SupportLine{Line: "11", Status: StatusEOL, End: text("soon")}, DeclaredIn: []string{}}}
 		}, `the end of engine 11 is "soon"`},
@@ -198,16 +204,55 @@ func TestNumbersAtAnEndWithoutACount(t *testing.T) {
 	if last := got.Open[len(got.Open)-1]; got.Beside != nil || !strings.Contains(last.Look, "severity: the numbers at option_b") {
 		t.Errorf("%+v", last)
 	}
+	// Without the count of today there is no row, and what stays open cannot be compared either.
+	p.Affected = openCount("the findings")
+	sound.Severity = []SeverityRow{}
+	got = p.WithBeside(sound)
+	if last := got.Open[len(got.Open)-1]; got.Beside != nil || !strings.Contains(last.Look, "stays_open: the entries at option_a") {
+		t.Errorf("%+v", last)
+	}
 }
 
-// A saved plan that cannot be placed again says which check it breaks, and not only that it differs.
+// A saved record that Build did not make says what is broken, and in which project.
 func TestCheckNamesWhatIsBroken(t *testing.T) {
-	r := build(t, project(step("x")))
-	if err := r.Check(); err != nil {
+	two := func() Record {
+		p := project(step("x"))
+		p.Dir = "yard"
+		clean := project(step("y"))
+		clean.Dir = "garden"
+		return build(t, clean, p)
+	}
+	yard := func(r *Record) *Project {
+		return &r.Projects[slices.IndexFunc(r.Projects, func(p Project) bool { return p.Dir == "yard" })]
+	}
+	if err := two().Check(); err != nil {
 		t.Fatal(err)
 	}
-	r.Projects[0].Steps[0].Needs = []string{"nobody"}
-	if err := r.Check(); err == nil || !strings.Contains(err.Error(), `it needs "nobody", which is no step of its plan`) {
+	for name, tc := range map[string]struct {
+		change func(*Record)
+		want   string
+	}{
+		"a need of nobody": {func(r *Record) { yard(r).Steps[0].Needs = []string{"nobody"} }, `project yard, step x of row of x (wanted.txt): it needs "nobody", which is no step of its plan`},
+		"another unit":     {func(r *Record) { yard(r).Units[0].ID = "moved" }, "project yard, its places, units or counts are not those that its steps give"},
+		"a sum beside it": {func(r *Record) {
+			b := besideOf(*yard(r))
+			b.Severity = b.Severity[:0]
+			yard(r).Beside = &b
+		}, "project yard, severity: it has rows at"},
+	} {
+		r := two()
+		tc.change(&r)
+		if err := r.Check(); err == nil || !strings.HasPrefix(err.Error(), tc.want) || strings.Count(err.Error(), "yard") != 1 {
+			t.Errorf("%s: %v, want %q", name, err, tc.want)
+		}
+	}
+}
+
+// The check asks what is told about the run, too.
+func TestCheckAsksAboutTheRun(t *testing.T) {
+	r := build(t, project(step("x")))
+	r.Run = &Run{Scope: "some", Sources: []AdvisorySource{}, Limits: []string{}}
+	if err := r.Check(); err == nil || err.Error() != `run: scope is "some"` {
 		t.Errorf("%v", err)
 	}
 }

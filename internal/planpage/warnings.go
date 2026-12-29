@@ -117,7 +117,7 @@ func (p *project) runtimeLines(r plan.Runtime) []line {
 	if r.Change == plan.ChangeBuild {
 		text := "Change the build, keep the line"
 		if r.Line != "" {
-			text += ": line " + code(r.Line) + " of " + r.Name + " is " + say(p.words, "status", statusWords, r.LineStatus)
+			text += ": line " + code(r.Line) + " of " + r.Name + " is " + p.status(r.LineStatus)
 		}
 		out = append(out, line{Text: text + "."})
 	}
@@ -132,7 +132,7 @@ func (p *project) runtimeLines(r plan.Runtime) []line {
 	}
 	if !supported && r.Change != plan.ChangeBuild {
 		if r.Line != "" {
-			out = append(out, line{Text: "Today: " + code(r.Line) + ", " + say(p.words, "status", statusWords, r.LineStatus) + "."})
+			out = append(out, line{Text: "Today: " + code(r.Line) + ", " + p.status(r.LineStatus) + "."})
 		}
 		missing := p.besideMissing()
 		if missing == nil {
@@ -141,7 +141,7 @@ func (p *project) runtimeLines(r plan.Runtime) []line {
 		out = append(out, line{Text: "The end of its support: " + lowerNot(missing.Text), Look: missing.Look})
 	}
 	if r.Publisher != "" {
-		out = append(out, line{Text: "Its build today is from " + r.Publisher + ", " + say(p.words, "status", statusWords, r.PublisherStatus) + "."})
+		out = append(out, line{Text: "Its build today is from " + r.Publisher + ", " + p.status(r.PublisherStatus) + "."})
 	}
 	if r.TargetPublisher != "" {
 		out = append(out, line{Text: "The new build is from " + r.TargetPublisher + "."})
@@ -151,6 +151,8 @@ func (p *project) runtimeLines(r plan.Runtime) []line {
 	}
 	return out
 }
+
+func (p *project) status(word string) string { return say(p.words, "status", statusWords, word) }
 
 func (p *project) supportLines(s plan.Support) []line {
 	var out []line
@@ -162,7 +164,7 @@ func (p *project) supportLines(s plan.Support) []line {
 		if at.End != nil {
 			end = *at.End
 		}
-		out = append(out, line{Text: fmt.Sprintf("%s: %s, %s (end of support: %s).", label, code(at.Line), say(p.words, "status", statusWords, at.Status), end)})
+		out = append(out, line{Text: fmt.Sprintf("%s: %s, %s (end of support: %s).", label, code(at.Line), p.status(at.Status), end)})
 	}
 	add("Today", s.Today)
 	add("Suggested", s.Suggested)

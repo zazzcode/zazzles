@@ -23,6 +23,7 @@ audit of [Vulnerable Next.js](https://github.com/zazzcode/vuln-nextjs), a pnpm p
 | Version line | Releases with the same major number, and before 1.0 the same minor number too. For Python, version numbers do not say which releases are compatible |
 | Major upgrade | A pull request with a step that leaves its version line |
 | Forced version | A version that the project imposes on a library that does not ask for it |
+| "Common pull requests:", "Only for Option A:", "Only for Option B:" | Which pull requests a number or a list is about. "Only for Option B" is not the whole of Option B, which includes the common pull requests |
 | Credit, "in Audit's own order" | Audit counts its steps one after another. A step's credit is what it clears after the steps before it. It is not what merging only that step would clear |
 
 ## Get the page
@@ -212,7 +213,7 @@ Each project's part shows the labels that apply to it.
 | New advisories | Not known at this stage whether a new version brings some |
 | A does not lead to B | Two plans only: nobody checked that B can be reached after A |
 | Forced versions | How many, and how much of the cleared count is credited to them |
-| Known to be exploited | Advisories on the known-exploited list, and whether the plan clears them |
+| Known to be exploited | Advisories on the known-exploited list, and whether the plan clears them. The list may not have answered for all: "The list of known-exploited advisories is not known to have answered for every advisory of this project, so one that is not named here can still be on it." |
 | Under the minimum age | Which releases were passed over as too young, or whether an age was applied |
 | Size | The size of each pull request is not known at this stage |
 | Other versions than asked for | How many forced versions there are, or "What Audit saved about versions that do not fit together:", which can stand without any forced version |

@@ -29,8 +29,13 @@ type world struct {
 	rows     bool // the copies are known, so rows are the plan
 	releases map[string]remediationplan.TargetRelease
 	runtime  *remediationplan.JudgedOn
+	support  []remediationplan.Support
+	raised   bool // the plan raises the runtime
 	pins     []remediationplan.Pin
-	reached  map[string]bool
+	// peers and conflicts are what does not fit: in the actions, and in the steps after the plan.
+	peers, conflicts []remediationplan.Note
+	files            []RuntimeFile
+	reached          map[string]bool
 }
 
 // worldCopy is an installed copy. finding is the place of its finding, or -1 when no finding is saved
@@ -42,9 +47,11 @@ type worldCopy struct {
 
 // worldLine is what stays open for one reason. The first listed packages stand in the saved list.
 type worldLine struct {
-	source, code, action, name, target string
-	listed                             int
-	group                              bool
+	source, code, text, action, name, target string
+	listed                                   int
+	group                                    bool
+	// unnamed says that the row lacks an advisory that the finding has.
+	unnamed bool
 }
 
 func (w *world) one(in int) bool { return w.IntN(in) == 0 }
@@ -66,7 +73,7 @@ func (w *world) find() {
 			f := FoundPackage{Name: name, Version: version, Severity: oneOf(w, remediationplan.Severities...)}
 			for _, i := range w.Perm(5)[:1+w.IntN(3)] {
 				id := fmt.Sprint("A-", i)
-				f.Advisories = append(f.Advisories, FoundAdvisory{remediationplan.Advisory{ID: id, URL: known("https://advisories.example/" + id)}, w.one(2)})
+				f.Advisories = append(f.Advisories, FoundAdvisory{remediationplan.Advisory{ID: id, URL: orNull("https://advisories.example/" + id)}, w.one(2)})
 			}
 			w.findings = append(w.findings, f)
 		}
@@ -212,19 +219,38 @@ func (w *world) writeRows() {
 		}
 		list, more, route := all[:line.listed], len(all)-line.listed, w.route(&line)
 		if line.group {
-			line.code = "range_excludes, selected_again"
+			why := []string{"range_excludes", "recommendation_limit", "selected_again"}[w.IntN(3):]
+			byReason, words := map[string]int{}, []string{}
+			for _, reason := range why {
+				byReason[reason], words = 1, append(words, reasonWords[reason])
+			}
+			line.code, line.text = strings.Join(why, ", "), strings.Join(words, ", ")
 			refs := w.advisories(copies)
+			if line.unnamed = len(refs) > 0 && w.one(4); line.unnamed {
+				refs = refs[1:]
+			}
 			cut := w.IntN(len(refs) + 1)
 			groups = append(groups, digest.Record{Kind: digest.KindResidual, ID: line.source, Affected: digest.Counts{Copies: len(copies)},
 				Advisories: &digest.AdvisoryRefs{IDs: refs[:cut], More: len(refs) - cut},
-				Group:      &digest.GroupInfo{Packages: list, PackagesMore: more, WorstBand: w.worst(copies), Route: route, ByReason: map[string]int{"selected_again": 1, "range_excludes": 1}}})
+				Group:      &digest.GroupInfo{Packages: list, PackagesMore: more, WorstBand: w.worst(copies), Route: route, ByReason: byReason}})
 		} else {
-			line.code = "no_clearing_release"
+			line.code = oneOf(w, "no_clearing_release", "recommendation_limit")
+			line.text = reasonWords[line.code]
 			name := oneOf(w, names...)
 			causes[name] = append(causes[name], digest.ResidualCause{ID: line.source, Reason: line.code, Copies: len(copies), WorstBand: w.worst(copies),
 				Packages: list, PackagesMore: more, Route: route})
 		}
 		w.lines = append(w.lines, line)
+		if w.one(2) { // The plan has the copies of the line too, with what blocks them.
+			entry := facts.RecommendationCopy{Location: line.source, Name: "next"}
+			for j := range w.IntN(3) {
+				entry.NextSteps = append(entry.NextSteps, w.after(oneOf(w, "upgrade-blocked", "replace"), fmt.Sprint("next-", j)))
+			}
+			w.made.plan.Remaining = append(w.made.plan.Remaining, entry)
+		}
+	}
+	if w.raised = w.one(3); w.raised {
+		w.made.raise("", "")
 	}
 	for _, name := range names {
 		r := row(name, digest.ClassBump, "1.0.1", "patch", func(r *digest.Record) {
@@ -233,11 +259,11 @@ func (w *world) writeRows() {
 				r.Declared = "npm:elm@~1.0.0"
 			}
 		})
-		release := remediationplan.TargetRelease{Package: name, Version: "1.0.1", Published: known(r.Target.Published)}
+		release := remediationplan.TargetRelease{Package: name, Version: "1.0.1", Published: orNull(r.Target.Published)}
 		if r.Declared != "~1.0.0" {
 			release.Package = "elm"
 		}
-		w.made.do(upgrade(name, "1.0.1", "of "+name))
+		w.act(upgrade(name, "1.0.1", "of "+name))
 		w.made.add(r)
 		w.releases[r.ID] = release
 	}
@@ -284,7 +310,7 @@ func (w *world) writeActions() {
 		c := w.install(i, "affected")
 		if w.one(2) {
 			location := c.Location
-			w.made.do(refresh(c.Name, location, "9.0.0"))
+			w.act(refresh(c.Name, location, "9.0.0"))
 			w.releases["child-refresh:"+location] = remediationplan.TargetRelease{Package: c.Name, Version: "9.0.0"}
 			continue
 		}
@@ -292,24 +318,25 @@ func (w *world) writeActions() {
 			c.finding, c.Record, c.Name, c.Version = -1, &facts.RecordKey{Name: "lost", Version: "1.0.0"}, "lost", "1.0.0"
 		}
 		c.line = len(w.lines)
-		line := worldLine{source: c.Location, code: "affected_release", action: "none", listed: 1}
+		line := worldLine{source: c.Location, code: "affected_release", text: reasonWords["affected_release"], action: "none", listed: 1}
 		entry := facts.RecommendationCopy{Location: c.Location, Name: c.Name, Version: c.Version, Record: c.Record, Reason: "affected_release"}
 		actions := map[string]string{"refresh": "refresh", "override": "override", "owner-override": "override", "manifest-edit": "upgrade",
 			"parent-upgrade": "upgrade", "owner-upgrade": "upgrade", "replace": "replace", "upgrade-blocked": "blocked"}
 		words := []string{"refresh", "override", "owner-override", "manifest-edit", "parent-upgrade", "owner-upgrade", "replace", "upgrade-blocked"}
 		for j := range w.IntN(4) {
-			s := facts.RecommendationStep{Action: oneOf(w, words...), Package: fmt.Sprint("next-", j), Target: oneOf(w, "", "9.0.0"), Reason: oneOf(w, "", "conflicting_dependency:x 1.0.0")}
+			s := w.after(oneOf(w, words...), fmt.Sprint("next-", j))
 			if j == 0 {
 				line.action, line.name, line.target = actions[s.Action], s.Package, s.Target
 				if (s.Action == "replace" || s.Action == "upgrade-blocked") && s.Reason != "" {
-					line.code = "conflicting_dependency"
+					code, detail, _ := strings.Cut(s.Reason, ":")
+					line.code, line.text = code, reasonWords[code]+": "+detail
 				}
 			}
 			w.reach("several next steps", j == 1)
 			entry.NextSteps = append(entry.NextSteps, s)
 		}
 		if len(entry.NextSteps) == 0 && w.one(2) {
-			entry.Hold, line.code = "consolidated_limit", "consolidated_limit"
+			entry.Hold, line.code, line.text = "consolidated_limit", "consolidated_limit", reasonWords["consolidated_limit"]
 		}
 		w.made.plan.Remaining, w.lines = append(w.made.plan.Remaining, entry), append(w.lines, line)
 	}
@@ -321,7 +348,7 @@ func (w *world) writeActions() {
 
 // engine makes the runtime that Audit looked at. Its line has one number or two.
 func (w *world) engine() *facts.RuntimeBaseline {
-	if w.one(4) {
+	if !w.raised && w.one(4) {
 		return nil
 	}
 	today, next := "22", "26"
@@ -333,22 +360,23 @@ func (w *world) engine() *facts.RuntimeBaseline {
 	whole := today + ".4.1"
 	switch w.IntN(6) {
 	case 0: // Today's version is not known.
-		base.Evaluated, w.runtime.Line = next+".x", known(next+".x")
+		base.Evaluated, w.runtime.Line = next+".x", orNull(next+".x")
 	case 1: // Nothing says on what the plan was judged.
 		base.Current = whole
 	case 2:
 		base.Current, base.Evaluated = whole, whole
-		w.runtime.Line, w.runtime.IsToday = known(today+".x"), "yes"
+		w.runtime.Line, w.runtime.IsToday = orNull(today+".x"), "yes"
 	case 3:
 		base.Current, base.Evaluated = whole, today+".x"
-		w.runtime.Line, w.runtime.IsToday = known(today+".x"), "yes"
+		w.runtime.Line, w.runtime.IsToday = orNull(today+".x"), "yes"
 	case 4:
 		base.Current, base.Evaluated = today, today
-		w.runtime.Line, w.runtime.IsToday = known(today), "yes"
+		w.runtime.Line, w.runtime.IsToday = orNull(today), "yes"
 	default:
 		base.Current, base.Evaluated = oneOf(w, whole, today), next+".x"
-		w.runtime.Line, w.runtime.IsToday = known(next+".x"), "no"
+		w.runtime.Line, w.runtime.IsToday = orNull(next+".x"), "no"
 	}
+	w.supported(base, today)
 	w.reach("a runtime with a full version", base.Current == whole)
 	w.reach("a runtime with a line only", base.Current == today)
 	return base
@@ -366,6 +394,7 @@ func randomWorld(d *rand.Rand, ecosystem string) *world {
 	s.Ecosystem, s.CopiesComputed, s.Affected, s.Packages = ecosystem, w.rows, 0, w.findings
 	s.ReleasePage, s.ExploitedRead = "https://registry.example/{name}/{version}", w.one(2)
 	s.Candidates.Runtime = w.engine()
+	s.RuntimeFiles = w.files
 	for _, c := range w.copies {
 		if c.Status == "affected" {
 			s.Affected++
@@ -428,7 +457,11 @@ func (w *world) only(p remediationplan.PackageCount, line int) int {
 
 // expected counts what stands beside a plan from the copies.
 func (w *world) expected(p remediationplan.Project) (remediationplan.Beside, []remediationplan.Open) {
-	want := remediationplan.Beside{StaysOpen: []remediationplan.StaysOpen{}, Pins: []remediationplan.Pin{}, Targets: []remediationplan.TargetRelease{}, JudgedOn: w.runtime}
+	want := remediationplan.Beside{StaysOpen: []remediationplan.StaysOpen{}, Pins: []remediationplan.Pin{}, Targets: []remediationplan.TargetRelease{}, JudgedOn: w.runtime,
+		Fit: notes(slices.Concat(w.peers, w.conflicts)...), Support: append([]remediationplan.Support{}, w.support...)}
+	if w.raised {
+		want.Support[0].Runtime = &p.Runtimes[0].ID
+	}
 	planned := len(p.Steps) > 0
 	at := []string{}
 	if planned {
@@ -481,8 +514,8 @@ func (w *world) expected(p remediationplan.Project) (remediationplan.Beside, []r
 			copies := w.left(i)
 			all := packages(copies)
 			e := remediationplan.StaysOpen{Source: line.source, Packages: []remediationplan.PackageCount{}, PackagesMore: len(all) - line.listed, Count: len(copies),
-				Severity: w.worst(copies), Advisories: []remediationplan.Advisory{}, Reason: remediationplan.Note{Code: line.code},
-				Way: remediationplan.Way{Action: line.action, Package: known(line.name), Target: known(line.target)}, OpenAt: at}
+				Severity: w.worst(copies), Advisories: []remediationplan.Advisory{}, Reason: remediationplan.Note{Code: line.code, Text: line.text},
+				Way: remediationplan.Way{Action: line.action, Package: orNull(line.name), Target: orNull(line.target), Text: line.way()}, OpenAt: at}
 			for _, listed := range all[:line.listed] {
 				one := remediationplan.PackageCount{Name: listed.Name, Version: listed.Version, Count: listed.Copies}
 				e.Packages = append(e.Packages, one)
@@ -499,7 +532,11 @@ func (w *world) expected(p remediationplan.Project) (remediationplan.Beside, []r
 				}
 			}
 			if line.group {
-				e.AdvisoriesMore = len(w.advisories(copies)) - len(e.Advisories)
+				if e.AdvisoriesMore = len(w.advisories(copies)) - len(e.Advisories); line.unnamed {
+					e.AdvisoriesMore--
+				}
+				w.reach("a row that names fewer advisories than its findings", e.AdvisoriesMore < 0)
+				e.AdvisoriesMore = max(0, e.AdvisoriesMore)
 			}
 			if e.PackagesMore > 0 && !line.group {
 				say(fmt.Sprintf("dependencies.jsonl, %s: %d packages more", line.source, e.PackagesMore))
@@ -537,7 +574,7 @@ func (w *world) expected(p remediationplan.Project) (remediationplan.Beside, []r
 			public, private = public || c.Name == release.Package && c.Public, private || c.Name == release.Package && !c.Public
 		}
 		if public && !private {
-			release.URL = known("https://registry.example/" + release.Package + "/" + release.Version)
+			release.URL = orNull("https://registry.example/" + release.Package + "/" + release.Version)
 		}
 		want.Targets = append(want.Targets, release)
 	}
@@ -618,22 +655,23 @@ func TestRandomProjectsAreCountedTwice(t *testing.T) {
 				t.Fatalf("%s: nothing stands beside the plan: %+v, no plan %+v", name, p.Open, p.NoPlan)
 			}
 			got := *p.Beside
-			for j := range got.StaysOpen {
-				e := &got.StaysOpen[j]
-				if e.Reason.Text == "" || e.Way.Text == "" {
-					t.Errorf("%s: a line without its words: %+v", name, e)
-				}
-				e.Reason.Text, e.Way.Text = "", ""
-			}
 			want, open := w.expected(before[i])
 			same(t, name+": severity", got.Severity, want.Severity)
 			same(t, name+": stays open", got.StaysOpen, want.StaysOpen)
 			same(t, name+": exploited", got.Exploited, want.Exploited)
 			same(t, name+": judged on", got.JudgedOn, want.JudgedOn)
+			same(t, name+": support", got.Support, want.Support)
+			same(t, name+": fit", got.Fit, want.Fit)
 			same(t, name+": pins", got.Pins, want.Pins)
 			same(t, name+": targets", got.Targets, want.Targets)
 			same(t, name+": open", p.Open[len(before[i].Open):], open)
 			w.truthful(t, name, got)
+			for _, e := range got.StaysOpen {
+				w.reach("the way "+e.Way.Action, true)
+			}
+			w.reach("a raise of the runtime", w.raised)
+			w.reach("several conflicts", len(notes(w.conflicts...)) > 1)
+			w.reach("several unmet peers", len(notes(w.peers...)) > 1)
 			w.reach("pins", len(got.Pins) > 0)
 			w.reach("rows", w.rows && len(p.Steps) > 0)
 			w.reach("plan actions", !w.rows && len(p.Steps) > 0)
@@ -650,7 +688,9 @@ func TestRandomProjectsAreCountedTwice(t *testing.T) {
 	for _, what := range []string{"one package in two versions", "one version in two places", "an alias", "two findings under one name", "a copy of unknown status",
 		"a copy that is clear", "a copy without a version", "a cut list of a row", "a cut list of a group", "two ecosystems in one folder", "several next steps",
 		"a runtime with a full version", "a runtime with a line only", "an affected copy without a finding", "a finding without a copy", "two open entries of one lost package",
-		"a declaration by an alias", "pins", "rows", "plan actions", "the state cleared", "the state open", "the state not_known"} {
+		"a declaration by an alias", "no fallback", "both lines end together", "the end of the fallback is not known", "the suggested line ends first", "a raise of the runtime",
+		"several conflicts", "several unmet peers", "a row that names fewer advisories than its findings", "the way upgrade", "the way refresh", "the way override",
+		"the way replace", "the way blocked", "the way none", "pins", "rows", "plan actions", "the state cleared", "the state open", "the state not_known"} {
 		if reached[what] < 40 {
 			t.Errorf("%s: only %d projects have it", what, reached[what])
 		}

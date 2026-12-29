@@ -36,7 +36,7 @@ func noNumbers(p plan.Project) bool {
 }
 
 func navText(r plan.Record) string {
-	text := " {label Sections}"
+	text := " {nav} {label Sections}"
 	add := func(name, target string) { text += " " + name + " [→ #" + target + "]" }
 	for i, p := range r.Projects {
 		id := fmt.Sprintf("p%d", i+1)
@@ -88,7 +88,7 @@ func tableOfProjectsText(r plan.Record) string {
 		}
 		rows = append(rows, []string{fmt.Sprintf("%s [→ #p%d]", projectText(p), i+1), form, affected, strings.Join(cleared, "; ")})
 	}
-	return " {label The projects of this page} The projects of this page. The numbers of two projects are not added up." +
+	return " {scroll} {role region} {label The projects of this page} {tabindex 0} {wide} {caption} The projects of this page. The numbers of two projects are not added up." +
 		tableText([]string{"Project", "Plan", "Affected today", "Cleared when every planned pull request is merged"}, rows...)
 }
 
@@ -102,7 +102,7 @@ func warningsText(r plan.Record, p plan.Project, id string) string {
 	text := ""
 	add := func(label, said string, eye bool) {
 		if said = flat(said); said != "" {
-			text += map[bool]string{true: " {warn} ", false: " {warn info} "}[eye || amber[label]] + label + " " + said
+			text += map[bool]string{true: " {warn} ", false: " {warn info} "}[eye || amber[label]] + "{h4} " + label + " " + said
 		}
 	}
 	planned := p.NoPlan == nil
@@ -135,7 +135,7 @@ func warningsText(r plan.Record, p plan.Project, id string) string {
 	if text == "" {
 		return ""
 	}
-	return headText(id+"-warnings", "4 Warnings that need your eye") + text
+	return headText("h3", id+"-warnings", "4 Warnings that need your eye") + text
 }
 
 func supportText(name string, l *plan.SupportLine) string {
@@ -458,8 +458,8 @@ func staysTablesText(r plan.Record, p plan.Project) string {
 			}
 		}
 		if len(rows) > 0 {
-			text += regionText(title, r, p) + title + ". The numbers count " + unitOf(p) + "." +
-				tableText([]string{"Package", "Count", "Worst severity", "Advisories", "Why it stays open", "What would go on"}, rows...)
+			text += " {scroll}" + regionText(title, r, p) + "{wide} {caption} " + title + ". The numbers count " + unitOf(p) + "." +
+				tableText([]string{"Package", "{n} Count", "Worst severity", "Advisories", "Why it stays open", "What would go on"}, rows...)
 		}
 	}
 	if len(p.Ends) == 1 {
@@ -493,7 +493,7 @@ func openRow(p plan.Project, e plan.StaysOpen) []string {
 		title += fmt.Sprintf(", and %d more, which the saved list left out", e.AdvisoriesMore)
 	}
 	word := map[string]string{"critical": "Critical", "high": "High", "moderate": "Moderate", "low": "Low", "unknown": "Unknown"}[e.Severity]
-	return []string{flat(name), strconv.Itoa(e.Count), "{tag sev-" + e.Severity + "} " + word, flat(title + " " + strings.Join(advisories, " ")), cmp.Or(e.Reason.Text, "Not known."), cmp.Or(e.Way.Text, "Not known.")}
+	return []string{flat(name), strconv.Itoa(e.Count), "{tag sev-" + e.Severity + "} " + word, flat("{details} " + title + " " + strings.Join(advisories, " ")), cmp.Or(e.Reason.Text, "Not known."), cmp.Or(e.Way.Text, "Not known.")}
 }
 
 // ---- sections 6 and 7 ----
@@ -517,31 +517,31 @@ func sourceText(r plan.Record) string {
 	} else {
 		var sources []string
 		for _, s := range r.Run.Sources {
-			sources = append(sources, s.Name+": "+cmp.Or(strings.Join(s.Statuses, ", "), "no state is saved"))
+			sources = append(sources, s.Name+": "+cmp.Or(strings.Join(s.Statuses, ", "), "no state is saved for this run's advisories"))
 		}
 		rows = append(rows, []string{"The run", "Made by Audit " + cmp.Or(r.Run.AuditVersion, "of a version that is not known") + "."},
 			[]string{"Advisory sources, with the states that Audit saved", cmp.Or(strings.Join(sources, " "), "None is saved.")},
 			[]string{"Limits of the run", cmp.Or(strings.Join(r.Run.Limits, " "), "None is saved.")})
 	}
-	text := headText("source", "6 Where it came from") + " {label Where it came from}" + tableText([]string{"What", "Source"}, rows...)
+	text := headText("h2", "source", "6 Where it came from") + " {scroll} {role region} {label Where it came from} {tabindex 0}" + tableText([]string{"What", "Source"}, rows...)
 	nothing := func(list []string) string { return cmp.Or(strings.Join(list, " "), "Nothing.") }
 	for _, p := range r.Projects {
-		text += " What was checked for project " + projectText(p) + " "
+		text += " {card} {h3} What was checked for project " + projectText(p) + " "
 		if p.Beside == nil {
 			text += missingText(p)
 			continue
 		}
-		text += "What was checked " + nothing(p.Beside.Checks.Done) + " What was not checked " + nothing(p.Beside.Checks.NotDone)
+		text += "{options} {h4} What was checked " + nothing(p.Beside.Checks.Done) + " {h4} What was not checked " + nothing(p.Beside.Checks.NotDone)
 	}
 	return text
 }
 
 func referencesText(r plan.Record) string {
-	text := headText("references", "7 References") + " An address that the registry's rule gives was not opened. An advisory is linked where it is named. " +
+	text := headText("h2", "references", "7 References") + " An address that the registry's rule gives was not opened. An advisory is linked where it is named. " +
 		"The list of known-exploited advisories is the catalog of CISA [→ https://www.cisa.gov/known-exploited-vulnerabilities-catalog] ."
 	for _, p := range r.Projects {
 		if card := flat(referencesOf(p)); card != "" {
-			text += " References for project " + projectText(p) + " " + card
+			text += " {card} {h3} References for project " + projectText(p) + " " + card
 		}
 	}
 	return text
@@ -551,21 +551,22 @@ func referencesOf(p plan.Project) string {
 	if p.Beside == nil {
 		return missingText(p)
 	}
-	var rows [][]string
-	for _, target := range p.Beside.Targets {
-		published := "Not known"
-		if target.Published != nil {
-			published = timeSaid(*target.Published)
+	text := byParts(p, p.Steps, func(begin string, part plan.Part, _ []plan.Step) string {
+		var rows [][]string
+		for _, target := range p.Beside.Targets {
+			row := []string{linkText(target.Package+" "+target.Version, target.URL), "Not known"}
+			if target.Published != nil {
+				row[1] = timeSaid(*target.Published)
+			}
+			if target.Place == part.Place && !slices.ContainsFunc(rows, func(o []string) bool { return slices.Equal(o, row) }) {
+				rows = append(rows, row)
+			}
 		}
-		row := []string{linkText(target.Package+" "+target.Version, target.URL), published}
-		if !slices.ContainsFunc(rows, func(o []string) bool { return slices.Equal(o, row) }) {
-			rows = append(rows, row)
+		if len(rows) == 0 {
+			return ""
 		}
-	}
-	text := ""
-	if len(rows) > 0 {
-		text = fmt.Sprintf("The releases that the steps write: %d", len(rows)) + tableText([]string{"Release", "Published"}, rows...)
-	}
+		return fmt.Sprintf(" {details}%sThe releases that the steps write: %d", begin, len(rows)) + tableText([]string{"Release", "Published"}, rows...)
+	})
 	writes := where(p.Steps, func(s plan.Step) bool {
 		return slices.ContainsFunc(s.Edits, func(e plan.Edit) bool { return !e.Removes })
 	})
@@ -593,7 +594,7 @@ func referencesOf(p plan.Project) string {
 }
 
 func deref(text *string, or string) string {
-	if text == nil {
+	if text == nil || *text == "" {
 		return or
 	}
 	return *text

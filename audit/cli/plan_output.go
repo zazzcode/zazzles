@@ -116,7 +116,7 @@ func (q *queryBundle) planCompanion() (copyCompanion, error) {
 
 func (q *queryBundle) planEvidence(f model.Findings, companion copyCompanion) planEvidence {
 	out := planEvidence{Target: f.Target, Revision: f.TargetRevision, Limit: q.rowsLimit(),
-		Run: plansteps.RunOf(f, companion.Candidates, q.m.CandidateAssessedAt)}
+		Run: plansteps.RunOf(f, q.m.CandidateAssessedAt)}
 	in := depdigest.Input{Findings: f, Copies: companion.Projects, Candidates: companion.Candidates}
 	for _, p := range f.Projects {
 		manifest, _, _, _ := planFacts(p.Ecosystem)

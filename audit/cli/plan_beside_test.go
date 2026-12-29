@@ -1,16 +1,21 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"os"
 	"path"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/plansteps"
 	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
@@ -35,6 +40,7 @@ func recordOfReport(t *testing.T, sources string, advisories adviceTransport, ch
 	dir := t.TempDir()
 	target, env := recommendationFixture(t, dir)
 	env.advisoryTransport = advisories
+	env.advisoryWait = func(context.Context, time.Duration) error { return nil }
 	files := map[string]map[string]any{"package.json": {}, "package-lock.json": {}, "all.json": {}}
 	for name, into := range files {
 		if err := json.Unmarshal(get(t, filepath.Join(target, name)), &into); err != nil {
@@ -163,6 +169,91 @@ func TestSavedNotFoundIsNoAnswer(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// The states of a source are those that Audit saved for the advisories, with and without recommendations. A
+// failed lookup is not called fetched, and a list that nobody asked has no answer.
+func TestSourcesHaveTheSavedStates(t *testing.T) {
+	parallel(t)
+	for _, tc := range []struct {
+		name           string
+		osv            int
+		cached         bool // an online run filled the cache, and the run is offline
+		osvIs, catalog []string
+	}{
+		{"both answer", 200, false, []string{"fetched"}, []string{"fetched"}},
+		{"OSV fails", 500, false, []string{"unavailable (failed)"}, []string{"not_applicable"}},
+		{"OSV has no record", 404, false, []string{"unavailable (not_found)"}, []string{"not_applicable"}},
+		{"both answered from the cache", 200, true, []string{"cached"}, []string{"cached"}},
+		{"the cache has no record", 404, true, []string{"cached"}, []string{"not_applicable"}},
+		{"the cache has nothing", 500, true, []string{}, []string{}},
+	} {
+		for _, recommendations := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s, recommendations %v", tc.name, recommendations), func(t *testing.T) {
+				cache, asked := t.TempDir(), 0
+				run := func(flags ...string) remediationplan.Record {
+					return recordOfReport(t, "osv,kev", func(r *http.Request) (*http.Response, error) {
+						if r.URL.Host == "www.cisa.gov" {
+							return exploitedCatalog(&asked)
+						}
+						if tc.osv != 200 {
+							return &http.Response{StatusCode: tc.osv, Body: http.NoBody}, nil
+						}
+						return osvRecord(r, `"CVE-2026-0001"`)
+					}, advisoriesOfGitHub(t), append(flags, "--cache-dir", cache, fmt.Sprintf("--remediation-facts=%v", recommendations))...)
+				}
+				r := run()
+				if tc.cached {
+					r = run("--offline")
+				}
+				want := []remediationplan.AdvisorySource{{Name: "CISA KEV", Statuses: tc.catalog}, {Name: "OSV", Statuses: tc.osvIs}}
+				if !reflect.DeepEqual(r.Run.Sources, want) || (asked == 0) != (tc.osv != 200) {
+					t.Errorf("%+v after %d requests for the list, want %+v", r.Run.Sources, asked, want)
+				}
+			})
+		}
+	}
+}
+
+// The names and the words of the sources are those that Audit saves with its recommendations. An
+// advisory without a saved state adds none.
+func TestSourcesAreNamedAsInTheRecommendations(t *testing.T) {
+	f := model.Findings{Run: &model.RunRecord{Options: &model.RunOptions{AdvisoryOptions: model.AdvisoryOptions{Sources: []string{"osv", "nvd", "kev", "epss"}}}}}
+	project := model.Project{Dir: "app"}
+	for _, state := range []string{"skipped", "fetched", "failed", "not_applicable", "cached", "not_found"} {
+		project.Libraries = append(project.Libraries, model.Library{Name: state, Advisories: []model.Advisory{
+			{Enrichment: &model.Enrichment{Status: model.SourceStatus{OSV: state, NVD: state, KEV: state, EPSS: state}}}}})
+	}
+	var saved facts.ProjectCandidates
+	recordCandidateSources(&saved, project, f.Run)
+	var want []remediationplan.AdvisorySource
+	for _, s := range saved.AdvisorySources {
+		want = append(want, remediationplan.AdvisorySource{Name: s.Name, Statuses: strings.Split(s.Status, ", ")})
+	}
+	project.Libraries = append(project.Libraries, model.Library{Name: "nobody asked", Advisories: []model.Advisory{{}}})
+	f.Projects = []model.Project{project}
+	if got := plansteps.RunOf(f, "").Sources; len(want) != 4 || !reflect.DeepEqual(got, want) {
+		t.Errorf("%+v, want %+v", got, want)
+	}
+}
+
+// A project of which one lockfile could not be audited keeps the findings of the other one. Nobody then
+// says that all installed versions were compared.
+func TestChecksOfAProjectThatFailedInPart(t *testing.T) {
+	fakeTools(t)
+	root := t.TempDir()
+	target, out := filepath.Join(root, "target"), filepath.Join(root, "out")
+	put(t, filepath.Join(target, "uv.lock"), fixture(t, "osv-scanner/uv", "uv.lock"))
+	put(t, filepath.Join(target, "poetry.lock"), fixture(t, "osv-scanner/poetry", "poetry.lock"))
+	put(t, filepath.Join(root, "uv.json"), fixture(t, "osv-scanner/uv", "audit.json"))
+	put(t, filepath.Join(root, "bad.json"), []byte("{bad"))
+	expect(t, 3, testEnv(), "ingest", "--target", target, "--out", out, "--osv-python", ".::uv.lock="+filepath.Join(root, "uv.json"),
+		"--osv-python", ".::poetry.lock="+filepath.Join(root, "bad.json"))
+	got := savedPlan(t, out).Projects[0].Beside.Checks
+	if got.Done[0] != "Installed versions were compared with the advisories." ||
+		got.NotDone[0] != "That every installed version was compared: a part of this project's audit failed." {
+		t.Errorf("%+v", got)
 	}
 }
 

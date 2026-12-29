@@ -208,7 +208,7 @@ func TestNoTextIsCut(t *testing.T) {
 	same(t, "a reason", b.StaysOpen[0].Reason, remediationplan.Note{Code: "conflicting_dependency", Text: "conflicting dependency: " + detail})
 	same(t, "what does not fit", b.Fit, []remediationplan.Note{{Code: "conflicting_dependency", Text: "c 3.0.0: " + detail}})
 	same(t, "a path", b.Support[0].DeclaredIn, []string{long})
-	same(t, "a limit", RunOf(f, nil, "").Limits, []string{long})
+	same(t, "a limit", RunOf(f, "").Limits, []string{long})
 
 	// The names, too. What does not print is still taken out.
 	s = rowsProject()
@@ -321,6 +321,8 @@ func TestChecksAreThoseThatWereMade(t *testing.T) {
 		looked   = "Audit looked for releases that clear them."
 		together = "The steps of Audit's consolidated plan were judged together, on the saved dependency data."
 		after    = "A step for a copy that the consolidated plan leaves open was judged after that plan."
+		inPart   = "Installed versions were compared with the advisories."
+		rest     = "That every installed version was compared: a part of this project's audit failed."
 		runs     = "That the project installs, builds, runs or passes its tests."
 		runsNew  = "That the project installs, builds, runs or passes its tests with the new versions."
 		alone    = "What a part of the plan clears when it stands alone."
@@ -349,8 +351,11 @@ func TestChecksAreThoseThatWereMade(t *testing.T) {
 		reason        string
 		done, notDone []string
 	}{
-		"not audited": {Source{Dir: "app"}, remediationplan.NoPlanProjectNotAudited, []string{}, []string{"The packages of this project."}},
-		"clean":       {Source{Dir: "app", Audited: true, Candidates: &facts.ProjectCandidates{Status: "computed"}}, remediationplan.NoPlanNothingAffected, []string{compared}, []string{runs}},
+		"not audited":    {Source{Dir: "app"}, remediationplan.NoPlanProjectNotAudited, []string{}, []string{"The packages of this project."}},
+		"clean":          {Source{Dir: "app", Audited: true, Candidates: &facts.ProjectCandidates{Status: "computed"}}, remediationplan.NoPlanNothingAffected, []string{compared}, []string{runs}},
+		"failed in part": {changed(func(s *Source) { s.FailedInPart = true }), "", []string{inPart, together, after}, []string{rest, runsNew, alone, build}},
+		"failed in part, without recommendations": {changed(func(s *Source) { s.FailedInPart, s.Candidates = true, nil }), remediationplan.NoPlanRecommendationsNotComputed,
+			[]string{inPart}, []string{rest, "Which releases clear them.", runs}},
 		"no recommendations": {evaluated(nil), remediationplan.NoPlanRecommendationsNotComputed, []string{compared},
 			[]string{"Which releases clear them.", runs}},
 		"it cannot be evaluated": {evaluated(&facts.ProjectCandidates{Status: "unsupported", Reasons: []string{"ecosystem"}}), remediationplan.NoPlanEvaluationUnsupported,

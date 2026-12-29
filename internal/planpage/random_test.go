@@ -45,13 +45,13 @@ func randomRecord(t *testing.T, number uint64) plan.Record {
 		projects = append(projects, in)
 	}
 	r, err := plan.Build(plan.Input{Projects: projects, Identity: plan.Identity{Target: "clay-shop",
-		Revision: pick(d, nil, ptr("c0ffee")), Evaluator: pick(d, nil, ptr(7)), Build: plan.ToolBuild{AuditVersion: pick(d, "0.0.1", "0.0.1", ""),
+		Revision: pick(d, nil, ptr(""), ptr("c0ffee")), Evaluator: pick(d, nil, ptr(7)), Build: plan.ToolBuild{AuditVersion: pick(d, "0.0.1", "0.0.1", ""),
 			VCSRevision: pick(d, "", "beef001"), VCSModified: pick(d, nil, ptr(true), ptr(false))}}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !d.one(6) {
-		r.Run = &plan.Run{AssessedAt: pick(d, nil, ptr("2026-02-03T04:05:06Z"), ptr("2026-02-03T23:45:06-05:00")), AuditVersion: pick(d, "0.0.1", "0.0.1", ""), Scope: pick(d, "all", "prod", "dev"),
+		r.Run = &plan.Run{AssessedAt: pick(d, nil, ptr("2026-02-03T04:05:06Z"), ptr("2026-02-03T23:45:06-05:00"), ptr("last week")), AuditVersion: pick(d, "0.0.1", "0.0.1", ""), Scope: pick(d, "all", "prod", "dev"),
 			Sources: pick(d, []plan.AdvisorySource{}, []plan.AdvisorySource{{Name: "Slate List", Statuses: d.texts("state")}}), Limits: d.texts("limit")}
 	}
 	for i, p := range r.Projects {
@@ -94,8 +94,12 @@ func (d dice) project(dir string) plan.ProjectInput {
 	if d.waitsFor == "forge" || d.one(3) {
 		in.Runtimes = append(in.Runtimes, d.runtime("forge"))
 	}
-	for i := range d.IntN(3) {
-		in.Open = append(in.Open, plan.Open{About: pick(d, "beside.stays_open", "runtimes"), Reason: plan.ReasonListCut, Look: fmt.Sprintf("place %d of %s", i, dir)})
+	ofRuntime := func(s plan.Step) bool { return s.Runtime.Runtime != "" }
+	if !slices.ContainsFunc(steps, ofRuntime) && (in.OptionA == nil || !slices.ContainsFunc(in.OptionA.Steps, ofRuntime)) && d.one(2) {
+		in.Runtimes = nil // a plan that changes no runtime
+	}
+	for range d.IntN(4) {
+		in.Open = append(in.Open, plan.Open{About: pick(d, "beside.stays_open", "runtimes"), Reason: plan.ReasonListCut, Look: fmt.Sprintf("place %d of %s", d.IntN(2), dir)})
 	}
 	return in
 }
@@ -146,11 +150,8 @@ func (d dice) change(s *plan.Step, lines bool) {
 	case 0:
 		leaves(s)
 	case 1:
-		noLine(s)
-		if lines {
-			for _, about := range []string{"line", "moves.line"} {
-				s.Open = append(s.Open, plan.Open{About: about, Reason: plan.ReasonLineNotStated, Look: "both texts of " + s.ID})
-			}
+		if noLine(s); lines {
+			lineOpen(s)
 		}
 	}
 	for _, c := range []struct {
@@ -161,7 +162,10 @@ func (d dice) change(s *plan.Step, lines bool) {
 			waits(s)
 			s.Runtime.Runtime = d.waitsFor
 		}},
-		{9, func(s *plan.Step) { s.Runtime = plan.StepRuntime{State: plan.RuntimeMet, Runtime: d.waitsFor} }}, {9, notCredited},
+		{9, func(s *plan.Step) { s.Runtime = plan.StepRuntime{State: plan.RuntimeMet, Runtime: d.waitsFor} }}, {9, func(s *plan.Step) {
+			notCredited(s)
+			s.Clears.Open.Reason = pick(d, plan.ReasonCountNotWorkedOut, plan.ReasonClearsUnconfirmed)
+		}},
 		{5, func(s *plan.Step) {
 			s.Moves = append(s.Moves, plan.Move{Name: "grout", From: "1.0", To: "3.0", Line: plan.LineLeaves})
 		}},
@@ -182,13 +186,19 @@ func (d dice) change(s *plan.Step, lines bool) {
 		{3, func(s *plan.Step) {
 			s.Open = append(s.Open, plan.Open{About: pick(d, append(slices.Sorted(maps.Keys(aboutSaid)), "glaze")...), Reason: pick(d, slices.Sorted(maps.Keys(openSaid))...), Look: "the notes"})
 		}},
+		// A text of today that nobody read.
+		{7, func(s *plan.Step) {
+			s.Edits[0].Before = ""
+			s.Open = append(s.Open, plan.Open{About: "edits.before", Reason: plan.ReasonValueNotRead, Look: "ledger.toml"})
+		}},
 		{5, func(s *plan.Step) { s.Commands = []string{"mason set " + s.Name, "mason lock"} }},
 	} {
 		if d.one(c.in) {
 			c.change(s)
 		}
 	}
-	if !lines {
+	stays := s.Line == plan.LineInside && !slices.ContainsFunc(s.Moves, func(m plan.Move) bool { return m.Line != plan.LineInside })
+	if !lines && !(stays && d.one(2)) { // a record can say so of a step also where the versions state no line
 		withoutLines(s)
 	}
 }
@@ -318,7 +328,7 @@ func (d dice) beside(p plan.Project) plan.Beside {
 		return out
 	}
 	b.Limits = pick(d, nil, &plan.PlannerLimits{State: plan.LimitsComplete, Reasons: []plan.Note{}}, &plan.PlannerLimits{State: plan.LimitsPartial, Reasons: notes("reason")})
-	b.JudgedOn = pick(d, nil, &plan.JudgedOn{Name: "kiln", IsToday: plan.IsTodayNotKnown}, &plan.JudgedOn{Name: "kiln", Line: ptr("7"), IsToday: pick(d, plan.IsTodayYes, plan.IsTodayNo, plan.IsTodayNotKnown)})
+	b.JudgedOn = pick(d, nil, &plan.JudgedOn{Name: "kiln", IsToday: pick(d, plan.IsTodayYes, plan.IsTodayNotKnown)}, &plan.JudgedOn{Name: pick(d, "kiln", "forge"), Line: ptr("7"), IsToday: pick(d, plan.IsTodayYes, plan.IsTodayYes, plan.IsTodayNo, plan.IsTodayNotKnown)})
 	for _, r := range p.Runtimes {
 		if d.one(2) {
 			b.Support = append(b.Support, d.support(r.Name, ptr(r.ID)))
@@ -327,7 +337,7 @@ func (d dice) beside(p plan.Project) plan.Beside {
 	if d.one(2) {
 		b.Support = append(b.Support, d.support("wheel", nil))
 	}
-	b.ReleaseAge = plan.ReleaseAge{State: pick(d, plan.AgeApplied, plan.AgeNotApplied, plan.AgeNotKnown), Minutes: pick(d, nil, ptr(1), ptr(90), ptr(120)), Source: pick(d, nil, ptr("oven.toml")), PassedOver: []plan.PackageRelease{}, NewUnchecked: d.one(2)}
+	b.ReleaseAge = plan.ReleaseAge{State: pick(d, plan.AgeApplied, plan.AgeNotApplied, plan.AgeNotKnown), Minutes: pick(d, nil, ptr(0), ptr(1), ptr(60), ptr(90), ptr(120)), Source: pick(d, nil, ptr(""), ptr("oven.toml")), PassedOver: []plan.PackageRelease{}, NewUnchecked: d.one(2)}
 	for _, name := range d.texts("crust") {
 		b.ReleaseAge.PassedOver = append(b.ReleaseAge.PassedOver, plan.PackageRelease{Package: name, Version: "9"})
 	}
@@ -354,10 +364,12 @@ func (d dice) beside(p plan.Project) plan.Beside {
 // name is that of a step, or one that no step has.
 func (d dice) name() string { return pick(d, "bead-0", "bead-1", "bead-2", "old-shard") }
 
-func (d dice) address() *string { return pick(d, nil, ptr("https://kiln.example/a")) }
+func (d dice) address() *string {
+	return pick(d, nil, ptr("https://kiln.example/a"), ptr("http://kiln.example/a"))
+}
 
 func (d dice) staysOpen(n int, at ...string) plan.StaysOpen {
-	e := plan.StaysOpen{Source: "left", Count: n, Severity: pick(d, plan.Severities...), PackagesMore: pick(d, 0, 0, 3), AdvisoriesMore: pick(d, 0, 0, 2),
+	e := plan.StaysOpen{Source: "left", Count: n, Severity: pick(d, plan.Severities...), PackagesMore: pick(d, 0, 0, 1, 3), AdvisoriesMore: pick(d, 0, 0, 1, 2),
 		Packages: []plan.PackageCount{}, Advisories: []plan.Advisory{}, OpenAt: at,
 		Reason: plan.Note{Code: "none", Text: pick(d, "", "No release clears it.")}, Way: plan.Way{Action: plan.WayNone, Text: pick(d, "", "Replace it.")}}
 	for range 1 + d.IntN(2) {

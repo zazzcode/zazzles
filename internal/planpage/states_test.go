@@ -77,7 +77,7 @@ func TestStateTwoStops(t *testing.T) {
 		if n := strings.Count(decide, `<section class="opt`); n != 2 {
 			t.Errorf("%s: %d columns", c.record, n)
 		}
-		has(t, c.record, plain(decide), "No option to choose: you decide how far up to merge.", "First place to stop · Option A (derived)",
+		has(t, c.record, plain(decide), "You decide how far up to merge.", "First place to stop · Option A (derived)",
 			"Audit did not search again with that limit, so a smaller or a forced step inside a line can be missing.",
 			fmt.Sprintf("%d of %d %s cleared when every planned pull request is merged", *p.Ends[0].Cleared.Value, *p.Affected.Value, unitOf(p)))
 		has(t, c.record, plain(part(t, doc, id+"-picture")), "First place to stop", "Second place to stop:")
@@ -294,6 +294,7 @@ func TestStateMigrationAlone(t *testing.T) {
 }
 
 func TestEveryNumberNamesItsUnit(t *testing.T) {
+	credits := 0
 	for _, at := range allPages(t) {
 		name, r, doc := at.name, at.record, at.doc
 		for i, p := range r.Projects {
@@ -309,11 +310,15 @@ func TestEveryNumberNamesItsUnit(t *testing.T) {
 				}
 			}
 			for _, credit := range regexp.MustCompile(`Audit credits [^.]*? with (\d+)([^,.]*)`).FindAllStringSubmatch(text, -1) {
+				credits++
 				if want := unitOf(p); credit[2] != " "+want && (credit[1] != "1" || credit[2] != " "+strings.Replace(strings.TrimSuffix(want, "s"), "copie", "copy", 1)) {
 					t.Errorf("%s %s: %q names no unit", name, p.Dir, credit[0])
 				}
 			}
 		}
+	}
+	if credits < 1000 {
+		t.Errorf("only %d credits were read", credits)
 	}
 	for _, name := range []string{"M1", "capital"} {
 		r := saved(t, name)
@@ -505,7 +510,11 @@ func TestPlaceOfTheLinksIsNamed(t *testing.T) {
 			requests := part(t, doc, fmt.Sprintf("p%d-requests", i+1))
 			has(t, name, plain(requests), "No pull request exists yet, so the column “State” has no link.")
 			has(t, name, requests, `<th scope="col" class="w20">State</th>`)
-			for _, row := range strings.Split(requests, `<tr class="request">`)[1:] {
+			rows := strings.Split(requests, `<tr><th scope="row">`)[1:]
+			if len(rows) == 0 {
+				t.Errorf("%s: the table of pull requests has no row", name)
+			}
+			for _, row := range rows {
 				cells := strings.Split(row, "<td>")
 				if state := cells[len(cells)-1]; strings.Contains(state, "href") || !strings.Contains(state, ">planned</span>") {
 					t.Errorf("%s: the state is %q", name, state)
@@ -531,7 +540,7 @@ func TestEveryPlanThatBuildMakesIsDrawn(t *testing.T) {
 			}
 			id := fmt.Sprintf("p%d", j+1)
 			boxes := strings.Count(part(t, at.doc, id+"-picture"), `<div class="unit`)
-			if rows := strings.Count(part(t, at.doc, id+"-requests"), `<tr class="request">`); boxes != rows {
+			if rows := strings.Count(part(t, at.doc, id+"-requests"), `<tr><th scope="row">`); boxes != rows || rows == 0 {
 				t.Errorf("%s: %d boxes and %d rows", at.name, boxes, rows)
 			}
 		}

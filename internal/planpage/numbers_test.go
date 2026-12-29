@@ -15,28 +15,33 @@ import (
 // The page is compared as a whole: told gives everything that a reader gets from it, and pageText says the same
 // straight from the record, with recount_test.go. So nothing can stand on the page that no test compares.
 
-// outside lists what told leaves out. Anything that is neither here nor in told comes out as it stands, and then
-// the page differs from its second computation. No color is here: each one is told with the word that it repeats.
-var outside = struct{ classes, attributes []string }{
-	classes: strings.Fields("logo sub num base card checked options scroll wide w20 w12 n fig level tree legend bars label steps " + // size and place
-		"form mark request step unasked"), // no style at all
-	attributes: strings.Fields("viewBox x y width height rx text-anchor " + // places in a drawing: TestBarsHaveTheirShareOfTheLongest
-		"role tabindex scope aria-hidden"), // for a keyboard and a screen reader: TestPageStructure
-}
+// outside lists all that told leaves out: the numbers of the places in a drawing. drawnText reads what they do to a
+// reader, and TestBarsHaveTheirShareOfTheLongest reads each number. Every other attribute and every class is told.
+var outside = strings.Fields("viewBox x y width height rx text-anchor")
 
 var (
 	tagForm       = regexp.MustCompile(`^(/?)([a-z0-9]+)(.*)$`)
 	attributeForm = regexp.MustCompile(`([a-zA-Z-]+)(?:="([^"]*)")?`)
+	drawingForm   = regexp.MustCompile(`(?s)<svg([^>]*)>(.*?)</svg>`)
+	elementForm   = regexp.MustCompile(`<([a-z]+)([^>]*)>([^<]*)`)
 )
 
+// speaking are the elements that say something by themselves, to the eye or to a screen reader: the level of a head,
+// a fold, a list with numbers, the name of a table, a way to the sections and a drawing.
+var speaking = strings.Fields("h1 h2 h3 h4 h5 h6 details ol caption nav svg")
+
 // told gives what a reader gets from a page, in its order: each text, and in a stable form what stands beside it.
-// "{warn info}" is a class, "{#p1}" the target of a link, "{label …}" a name that is read aloud, "{open}" an open
-// fold, "[→ …]" where the link before it leads, and "‹Package›" the head of the column in which a cell stands. An
-// element for code gives nothing, TestIdentifiersStandInCode asks for it, and no other element says more than
-// its text.
+// "{h2}" is an element that speaks, "{warn info}" a class, "{#p1}" the target of a link, "{label …}" a name that is
+// read aloud, "{role img}" and the like any other attribute, "[→ …]" where the link before it leads, and "‹Package›"
+// the head of the column in which a cell stands. An element for code gives nothing, TestIdentifiersStandInCode asks
+// for it, and no other element says more than its text.
 func told(doc string) string {
 	head, body, _ := strings.Cut(doc, "</head>")
 	title := head[strings.Index(head, "<title>"):strings.Index(head, "</title>")]
+	body = drawingForm.ReplaceAllStringFunc(body, func(drawing string) string {
+		at := drawingForm.FindStringSubmatch(drawing)
+		return "<svg" + at[1] + ">" + drawnText(at[1], at[2])
+	})
 	var out strings.Builder
 	var heads []string
 	href, inHeads, column := "", false, 0
@@ -56,27 +61,16 @@ func told(doc string) string {
 		case !inHeads && !closing && (name == "td" || name == "th"):
 			out.WriteString(" ‹" + heads[column] + "›")
 			column++
+		case !closing && slices.Contains(speaking, name):
+			out.WriteString(" {" + name + "}")
+		}
+		if name == "a" && !closing {
+			href = attributeOf(tagged[3], "href")
 		}
 		if name != "code" {
 			out.WriteString(" ")
 		}
-		for _, attribute := range attributeForm.FindAllStringSubmatch(tagged[3], -1) {
-			switch key, value := attribute[1], attribute[2]; {
-			case key == "class":
-				words := slices.DeleteFunc(strings.Fields(value), func(word string) bool { return slices.Contains(outside.classes, word) })
-				if len(words) > 0 {
-					out.WriteString("{" + strings.Join(words, " ") + "} ")
-				}
-			case key == "href" && name == "a":
-				href = value
-			case key == "id":
-				out.WriteString("{#" + value + "} ")
-			case key == "aria-label":
-				out.WriteString("{label " + value + "} ")
-			case !slices.Contains(outside.attributes, key):
-				out.WriteString("{" + strings.TrimSuffix(key+" "+value, " ") + "} ")
-			}
-		}
+		out.WriteString(attributesText(tagged[3]))
 		if head := strings.TrimSpace(text); inHeads && head != "" {
 			heads = append(heads, head)
 		}
@@ -85,12 +79,108 @@ func told(doc string) string {
 	return flat(html.UnescapeString(out.String()))
 }
 
+func attributeOf(tag, name string) string {
+	for _, attribute := range attributeForm.FindAllStringSubmatch(tag, -1) {
+		if attribute[1] == name {
+			return attribute[2]
+		}
+	}
+	return ""
+}
+
+// attributesText tells the attributes of an element, but where its link leads and the numbers of a drawing.
+func attributesText(tag string) string {
+	text := ""
+	for _, attribute := range attributeForm.FindAllStringSubmatch(tag, -1) {
+		switch key, value := attribute[1], strings.TrimSpace(attribute[2]); {
+		case key == "href" || slices.Contains(outside, key) || key == "class" && value == "":
+		case key == "class":
+			text += "{" + value + "} "
+		case key == "id":
+			text += "{#" + value + "} "
+		case key == "aria-label":
+			text += "{label " + value + "} "
+		default:
+			text += "{" + strings.TrimSpace(key+" "+value) + "} "
+		}
+	}
+	return text
+}
+
+// drawnText gives what the eye gets from a drawing: line by line and from the left each piece with its name, and each
+// text. "{cut off}" is what does not lie in the box of the drawing, and "{covered}" what lies on something else. Only
+// a number may lie on a piece, in its middle.
+func drawnText(tag, inner string) string {
+	type thing struct {
+		left, right, top, bottom int
+		said                     string
+		piece                    bool
+	}
+	number := func(tag, name string) int {
+		n, _ := strconv.Atoi(attributeOf(tag, name))
+		return n
+	}
+	var things []thing
+	for _, element := range elementForm.FindAllStringSubmatch(inner, -1) {
+		name, at, text := element[1], element[2], attributesText(element[2])+element[3]
+		x, y := number(at, "x"), number(at, "y")
+		switch name {
+		case "rect":
+			things = append(things, thing{x, x + number(at, "width"), y, y + number(at, "height"), text, true})
+		case "text": // a letter is about 7 wide, 10 above its line and 3 below it
+			long := 7 * len([]rune(html.UnescapeString(element[3])))
+			switch attributeOf(at, "text-anchor") {
+			case "end":
+				x -= long
+			case "middle":
+				x -= long / 2
+			}
+			things = append(things, thing{x, x + long, y - 10, y + 3, text, false})
+		case "title":
+			things[len(things)-1].said += text
+		default:
+			return "{" + name + "}"
+		}
+	}
+	over := func(a, b thing) bool {
+		return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+	}
+	inMiddle := func(a, b thing) bool {
+		off := a.left + a.right - b.left - b.right
+		return b.piece && !a.piece && a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom && off >= -4 && off <= 4
+	}
+	slices.SortStableFunc(things, func(a, b thing) int {
+		if a.top < b.bottom && b.top < a.bottom {
+			return a.left - b.left
+		}
+		return a.top - b.top
+	})
+	var wide, high int
+	fmt.Sscanf(attributeOf(tag, "viewBox"), "0 0 %d %d", &wide, &high)
+	text := ""
+	for i, a := range things {
+		text += " " + a.said
+		if a.left < 0 || a.top < 0 || a.right > wide || a.bottom > high {
+			text += " {cut off}"
+		}
+		for _, b := range things[:i] {
+			if over(a, b) && !inMiddle(a, b) && !inMiddle(b, a) {
+				text += " {covered}"
+			}
+		}
+	}
+	return text
+}
+
 // TestWholePageIsRetold compares every page with its second computation.
 func TestWholePageIsRetold(t *testing.T) {
-	seen := map[string]int{}
+	seen, differ := map[string]int{}, 0
 	for _, at := range allPages(t) {
 		got, want := told(at.doc), flat(pageText(at.record))
 		if got != want {
+			differ++
+		}
+		if got != want && differ <= 3 { // one changed sentence stands on every page
 			from := 0
 			for from < min(len(got), len(want)) && got[from] == want[from] {
 				from++
@@ -105,6 +195,9 @@ func TestWholePageIsRetold(t *testing.T) {
 				seen[sentence]++
 			}
 		}
+	}
+	if differ > 3 {
+		t.Errorf("%d more pages differ", differ-3)
 	}
 	for _, sentence := range rareSentences {
 		if seen[sentence] == 0 {
@@ -124,7 +217,13 @@ var rareSentences = []string{onlyInA, onlyInB, noneNeeds, " Stands on ", "Open a
 
 // ---- the second computation of a page ----
 
-func headText(id, text string) string { return " {#" + id + "} " + text }
+// headText is the head of a section, with its number when it has one.
+func headText(level, id, text string) string {
+	return " {" + level + "} {#" + id + "} " + regexp.MustCompile(`^\d `).ReplaceAllString(text, "{num} $0")
+}
+
+// cardText is the head of a card of section 1.
+func cardText(class, head string) string { return " {" + class + "} {h4} " + head + " " }
 
 // linkText gives a text with its address, when that is one that the page may link.
 func linkText(text string, address *string) string {
@@ -134,11 +233,22 @@ func linkText(text string, address *string) string {
 	return " " + text + " [→ " + *address + "]"
 }
 
+// tableText tells a table. A class of a column stands before its head, and that of a number before each cell too.
 func tableText(heads []string, rows ...[]string) string {
-	text := " " + strings.Join(heads, " ")
+	text := ""
+	for _, head := range heads {
+		text += " {scope col} " + head
+	}
 	for _, row := range rows {
 		for i, cell := range row {
-			text += " ‹" + heads[i] + "› " + cell
+			name := heads[i][strings.LastIndex(heads[i], "}")+1:]
+			text += " ‹" + strings.TrimSpace(name) + "› "
+			if i == 0 {
+				text += "{scope row} "
+			} else if strings.HasPrefix(heads[i], "{n}") {
+				text += "{n} "
+			}
+			text += cell
 		}
 	}
 	return text
@@ -151,12 +261,12 @@ func regionText(name string, r plan.Record, p plan.Project) string {
 	if len(r.Projects) > 1 {
 		name += ", project " + projectText(p)
 	}
-	return " {label " + name + "} "
+	return " {role region} {label " + name + "} {tabindex 0} "
 }
 
 func pageText(r plan.Record) string {
 	const product = "Zazzles · Dependency Audit · Remediation Plan"
-	text := r.Identity.Target + " · Dependency Audit · Remediation Plan Z " + product + " " + r.Identity.Target + " " + aboutText(r) + navText(r) +
+	text := r.Identity.Target + " · Dependency Audit · Remediation Plan {logo} {aria-hidden true} Z " + product + " {h1} " + r.Identity.Target + " {sub} " + aboutText(r) + navText(r) +
 		" {stage} Stage 1: from Audit's data alone. Nothing was installed, built or tested, and no pull request exists. The grouping into pull requests is a proposal. " +
 		"{#agent-is-behind} The remediation Agent does not work from this page yet. It takes its steps and their order from Audit's other files, so " +
 		"its pull requests can be grouped and ordered in another way than here. Read what each one says it stands on before you merge it."
@@ -165,39 +275,39 @@ func pageText(r plan.Record) string {
 	}
 	for i, p := range r.Projects {
 		id := fmt.Sprintf("p%d", i+1)
-		text += headText(id, "Project "+projectText(p))
+		text += headText("h2", id, "Project "+projectText(p))
 		if p.NoPlan != nil {
 			text += " " + noPlanText(r, p, id)
 		} else {
-			text += unitLine(p) + headText(id+"-decide", "1 What you must decide ") + decideText(p) +
-				headText(id+"-picture", "2 The picture of the plan ") + treeText(p) + barsText(r, p) +
-				headText(id+"-requests", "3 Each pull request") + rowsText(r, p)
+			text += unitLine(p) + headText("h3", id+"-decide", "1 What you must decide ") + decideText(p) +
+				headText("h3", id+"-picture", "2 The picture of the plan ") + treeText(p) + barsText(r, p) +
+				headText("h3", id+"-requests", "3 Each pull request") + rowsText(r, p)
 		}
 		text += warningsText(r, p, id)
 		if p.NoPlan == nil {
-			text += headText(id+"-open", "5 What stays open after everything, and why ") + staysText(p) + staysTablesText(r, p)
+			text += headText("h3", id+"-open", "5 What stays open after everything, and why ") + staysText(p) + staysTablesText(r, p)
 		}
 	}
 	return text + sourceText(r) + referencesText(r) + " One file, no script, no network."
 }
 
 func unitLine(p plan.Project) string {
-	return " Every number in this part counts " + unitOf(p) + " that Audit found, where it names nothing else."
+	return " {sub} Every number in this part counts " + unitOf(p) + " that Audit found, where it names nothing else."
 }
 
 // ---- section 1 ----
 
 func decideText(p plan.Project) string {
-	text := decisionText(p)
+	text := " {card} " + decisionText(p)
 	if p.Shape == plan.ShapeFork {
-		text += " {question} What the two options decide differently " + questionText(p)
+		text += cardText("card question", "What the two options decide differently") + questionText(p)
 	}
-	text += columnsText(p) + " {recommend} Recommendation at this stage " + adviceText(p)
+	text += " {options}" + columnsText(p) + cardText("card recommend", "Recommendation at this stage") + adviceText(p)
 	if word := wordText(p); word != "" {
-		text += " {word} Needs your word" + word
+		text += cardText("card word", "Needs your word") + word
 	}
 	if major := majorCardText(p); major != "" {
-		text += " {major} Major upgrade" + major
+		text += cardText("card major", "Major upgrade") + major
 	}
 	return text
 }
@@ -219,12 +329,15 @@ func columnsText(p plan.Project) string {
 	text := ""
 	for _, c := range columns {
 		steps, end := upTo(p, c.place), endAt(p, c.place)
-		text += " {opt " + c.color + "} " + c.title
+		text += " {opt " + c.color + "} {h4} " + c.title
 		open := "Not worked out for this part alone."
 		if end == nil || end.Cleared.Value == nil {
-			text += " {not-worked-out} " + open + byParts(p, steps, func(begin string, part plan.Part, steps []plan.Step) string {
-				ordinary, forced := where(steps, ordinaryStep), where(steps, forcedStep)
+			text += " {not-worked-out} " + open + byParts(p, steps, func(begin string, part plan.Part, own []plan.Step) string {
+				ordinary, forced := where(own, ordinaryStep), where(own, forcedStep)
 				credits, beside := "", ""
+				if len(own) == len(steps) {
+					begin = " " // the column has nothing else
+				}
 				if len(ordinary) > 0 && part.Clears.Value != nil {
 					credits, beside = begin+creditText(p, ordinary, part.Clears, theseText(len(ordinary), "step")), map[bool]string{true: " beside it", false: " beside them"}[len(ordinary) == 1]
 				}
@@ -239,7 +352,7 @@ func columnsText(p plan.Project) string {
 			open = leavesOpenText(p, *end)
 		}
 		if c.place == plan.PlaceOptionA && len(p.Ends) == 1 {
-			text += " Derived: These are the steps of Audit's plan that stay inside their line. Audit did not search again with that limit, " +
+			text += " {sub} Derived: These are the steps of Audit's plan that stay inside their line. Audit did not search again with that limit, " +
 				"so a smaller or a forced step inside a line can be missing."
 		}
 		text += " Steps " + stepsAndForced(steps) + ". Leaves open " + open + " Costs " + costsText(p, c.place) + " Risks " + risksText(p, c.place)
@@ -275,6 +388,9 @@ func majorCardText(p plan.Project) string {
 		return ""
 	}
 	text := " Only for Option B"
+	if len(where(ordinary, func(s plan.Step) bool { return s.Line == plan.LineLeaves || s.Line == plan.LineNotStated })) == 0 {
+		text = ""
+	}
 	add := func(one, more string, fits func(line string) bool) {
 		if steps := where(ordinary, func(s plan.Step) bool { return fits(s.Line) }); len(steps) > 0 {
 			text += " " + many(len(steps), "step "+one, "steps "+more) + " " + namesText(steps)
@@ -303,26 +419,27 @@ func rowsText(r plan.Record, p plan.Project) string {
 		if tag == "" {
 			tag = "{tag} "
 		}
-		cells := []string{tag + row.name + " " + titleText(p, row) + " " + on + stands + placeNote(p, u), "", "Nothing by itself.", "", stateText(p, u)}
+		cells := []string{tag + row.name + " " + titleText(p, row) + " {sub} " + on + stands + placeNote(p, u), "", "Nothing by itself.", "", stateText(p, u)}
 		switch u.Kind {
 		case plan.UnitTests:
 			cells[1], cells[3] = "Working tests for the application, so that a later pull request can fail them. Audit did not look for tests.", "Not known until they are written."
 		case plan.UnitRuntime:
-			cells[1], cells[3] = changeText(p, runtimeOf(p, u.Runtime))+" "+waitsText(p, u, namesText), "Not known at this stage."
+			cells[1], cells[3] = changeText(p, runtimeOf(p, u.Runtime))+" "+waitsText(p, u, "", namesText), "Not known at this stage."
 		default:
-			cells[1], cells[2], cells[3] = many(len(steps), what, what+"s"), clearsText(p, u, steps, what), filesText(steps)
+			cells[1], cells[2], cells[3] = many(len(steps), what, what+"s")+" {ol} {steps}", clearsText(p, u, steps, what), filesText(steps)
 			if len(steps) <= 3 {
 				cells[1] = "{open} " + cells[1]
 			}
+			cells[1] = "{details} " + cells[1]
 			for _, s := range steps {
-				cells[1] += " " + stepText(p, s)
+				cells[1] += " {step} " + stepText(p, s)
 			}
 			cells[1] += openLines(steps, what)
 		}
 		rows = append(rows, cells)
 	}
-	return " All are planned. No pull request exists yet, so the column “State” has no link." + regionText("Each pull request", r, p) +
-		tableText([]string{"Pull request", "What it changes", "What it clears", "Size", "State"}, rows...)
+	return " {sub} All are planned. No pull request exists yet, so the column “State” has no link." + " {scroll}" + regionText("Each pull request", r, p) + "{wide}" +
+		tableText([]string{"{w20} Pull request", "What it changes", "{w20} What it clears", "{w12} Size", "{w20} State"}, rows...)
 }
 
 // clearsText is what a row clears. A count of the part holds for the row that has all of the part's steps.
@@ -366,7 +483,7 @@ func shareOf(p plan.Project, n int) int {
 }
 
 func barsText(r plan.Record, p plan.Project) string {
-	text := " By severity, before and after "
+	text := " {h4} By severity, before and after "
 	if p.Beside == nil {
 		return text + missingText(p)
 	}
@@ -375,10 +492,10 @@ func barsText(r plan.Record, p plan.Project) string {
 	}
 	units := unitOf(p)
 	name, drawing, heads, rows := strings.ToUpper(units[:1])+units[1:]+" by severity.", "", []string{"State"}, [][]string{}
-	text += regionText("Bars by severity", r, p)
+	text += " {fig}" + regionText("Bars by severity", r, p) + "{legend}"
 	for _, word := range bandWords {
-		text += " {s-" + strings.ToLower(word) + "} " + word
-		heads = append(heads, word)
+		text += " {svg} {aria-hidden true} {s-" + strings.ToLower(word) + "} " + word
+		heads = append(heads, "{n} "+word)
 	}
 	for _, at := range p.Beside.Severity {
 		label := "Today"
@@ -386,7 +503,7 @@ func barsText(r plan.Record, p plan.Project) string {
 			label = "After " + placeText(p, at.At)
 		}
 		row, all := []string{label}, unitText(p, sumOf(bandNumbers(at)))
-		drawing += " " + label
+		drawing += " {label} " + label
 		for i, n := range bandNumbers(at) {
 			row = append(row, strconv.Itoa(n))
 			if n == 0 {
@@ -398,45 +515,59 @@ func barsText(r plan.Record, p plan.Project) string {
 				drawing += " {n-" + class + "} " + number
 			}
 		}
-		drawing += " " + all
+		drawing += " {label} " + all
 		name += " " + label + " " + all + "."
 		rows = append(rows, append(row, strconv.Itoa(sumOf(bandNumbers(at)))))
 	}
-	text += " Each " + unitText(p, 1)[2:] + " counts once, by its highest severity today. {label " + name + "}" + drawing
+	text += " {sub} Each " + unitText(p, 1)[2:] + " counts once, by its highest severity today. {svg} {bars} {role img} {label " + name + "}" + drawing
 	switch {
 	case hasTwoStops(p) && len(p.Ends) == 1:
 		text += " After the first place to stop: not worked out for this part alone."
 	case p.Shape == plan.ShapeFork && len(where(p.Steps, func(s plan.Step) bool { return s.Place == plan.PlaceCommon })) > 0:
 		text += " After the common pull requests: not worked out for this part alone."
 	}
-	return text + " The same numbers as a table" + regionText("The numbers by severity", r, p) + "All numbers count " + units + "." + tableText(append(heads, "Together"), rows...)
+	return text + " {details} The same numbers as a table {scroll}" + regionText("The numbers by severity", r, p) + "{caption} All numbers count " + units + "." +
+		tableText(append(heads, "{n} Together"), rows...)
 }
 
-// TestBarsHaveTheirShareOfTheLongest reads the drawing, of which told has only the words.
+// TestBarsHaveTheirShareOfTheLongest reads each number that told leaves out of the drawing of the bars.
 func TestBarsHaveTheirShareOfTheLongest(t *testing.T) {
-	piece := regexp.MustCompile(`<rect class="s-[a-z]+" x="(\d+)" y="(\d+)" width="(\d+)" height="28">`)
+	place := regexp.MustCompile(`<(svg|rect|text)([^>]*)>`)
 	eachPlan(t, func(t *testing.T, p plan.Project, doc, id string) {
-		var want, got [][3]int
-		if p.Beside != nil {
+		var want, got []string
+		if p.Beside != nil && len(p.Beside.Severity) > 0 {
+			for range bandWords {
+				want = append(want, "svg 0 0 12 12", "rect 12 12 2")
+			}
+			want = append(want, fmt.Sprintf("svg 0 0 1000 %d", 8+44*len(p.Beside.Severity)))
 			for i, r := range p.Beside.Severity {
-				x := 230
+				x, y := 230, 8+44*i
+				want = append(want, fmt.Sprintf("text 218 %d end", y+19))
 				for _, n := range bandNumbers(r) {
-					if n > 0 { // and a gap of 2 to the next
-						want = append(want, [3]int{x, 8 + 44*i, max(1, shareOf(p, n)-2)})
-						x += shareOf(p, n)
+					if n == 0 {
+						continue
 					}
+					share := shareOf(p, n) // and a gap of 2 to the next
+					want = append(want, fmt.Sprintf("rect %d %d %d 28", x, y, max(1, share-2)))
+					if share >= 6+9*len(strconv.Itoa(n)) {
+						want = append(want, fmt.Sprintf("text %d %d middle", x+share/2, y+19))
+					}
+					x += share
+				}
+				want = append(want, fmt.Sprintf("text %d %d", x+8, y+19))
+			}
+		}
+		for _, found := range place.FindAllStringSubmatch(part(t, doc, id+"-picture"), -1) {
+			numbers := found[1]
+			for _, attribute := range attributeForm.FindAllStringSubmatch(found[2], -1) {
+				if slices.Contains(outside, attribute[1]) {
+					numbers += " " + attribute[2]
 				}
 			}
-		}
-		for _, found := range piece.FindAllStringSubmatch(part(t, doc, id+"-picture"), -1) {
-			var at [3]int
-			for i := range at {
-				at[i], _ = strconv.Atoi(found[i+1])
-			}
-			got = append(got, at)
+			got = append(got, numbers)
 		}
 		if !slices.Equal(got, want) {
-			t.Errorf("the pieces have x, y and width %v, want %v", got, want)
+			t.Errorf("the drawings have the places %q, want %q", got, want)
 		}
 	})
 }
@@ -470,7 +601,7 @@ func TestWarningsAgreeWithTheColumns(t *testing.T) {
 		}
 		return n
 	}
-	forks := 0
+	forks := map[string]int{}
 	eachPlan(t, func(t *testing.T, p plan.Project, doc, id string) {
 		warnings := plain(part(t, doc, id+"-warnings"))
 		for _, column := range strings.Split(part(t, doc, id+"-decide"), `<section class="opt `)[1:] {
@@ -484,12 +615,43 @@ func TestWarningsAgreeWithTheColumns(t *testing.T) {
 				if above, below := sum(kind.above, plain(text)), sum(begin+kind.below, warnings); above != below {
 					t.Errorf("%q: section 1 has %d and section 4 %d", kind.above, above, below)
 				} else if above > 0 && p.Shape == plan.ShapeFork {
-					forks++
+					forks[kind.above]++
 				}
 			}
 		}
 	})
-	if forks < 50 {
-		t.Errorf("only %d numbers of a fork were compared", forks)
+	for _, kind := range kinds {
+		if forks[kind.above] < 5 {
+			t.Errorf("%q: only %d numbers of a fork were compared", kind.above, forks[kind.above])
+		}
+	}
+}
+
+// TestNoListTakesInBothOptions reads only the page of a fork of which no two parts share a word. Only one option is
+// merged, so nothing that the page says in one piece names something of both, and each option is named by itself.
+func TestNoListTakesInBothOptions(t *testing.T) {
+	doc := drawn(t, twoPlans(t))
+	names := map[string]*regexp.Regexp{"west": regexp.MustCompile(`\bwest-|\bA, \d of`), "east": regexp.MustCompile(`\beast-|\bB, \d of`), "trunk": regexp.MustCompile(`\btrunk-|\bPR [2-9]`)}
+	seen := map[string]int{}
+	for _, form := range []string{`<details.*?</details>`, `<table.*?</table>`, `<p.*?</p>`, `<li.*?</li>`, `<dd.*?</dd>`} {
+		for _, piece := range regexp.MustCompile(`(?s)`+form).FindAllString(doc, -1) {
+			if strings.Contains(piece, ">What it changes<") || strings.HasPrefix(form, "<li") && strings.Contains(piece, "<p") {
+				continue // the table of section 3 has a row for each, and an entry with paragraphs is read by those
+			}
+			text := plain(piece)
+			for part, name := range names {
+				if name.MatchString(text) {
+					seen[part]++
+				}
+			}
+			if names["west"].MatchString(text) && names["east"].MatchString(text) {
+				t.Errorf("one piece names both options: %s", short(text))
+			}
+		}
+	}
+	for part := range names {
+		if seen[part] < 20 {
+			t.Errorf("only %d pieces name something of %s", seen[part], part)
+		}
 	}
 }

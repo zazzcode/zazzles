@@ -103,7 +103,7 @@ func (p *project) stretch(last *group, places ...string) ([]treeItem, *group) {
 func (p *project) stop(place string) treeItem {
 	name := p.stopName(place)
 	if rest, ok := strings.CutPrefix(name, "the "); ok {
-		name = strings.ToUpper(rest[:1]) + rest[1:]
+		name = capital(rest)
 	} else {
 		name = "After " + name
 	}
@@ -193,7 +193,7 @@ func (p *project) bars() barsView {
 		return v
 	}
 	for _, word := range plan.Severities {
-		v.Labels = append(v.Labels, tag{say(p.words, "severity", severityWords, word), word})
+		v.Labels = append(v.Labels, tag{p.severity(word), word})
 	}
 	most := 1
 	for _, row := range p.Beside.Severity {
@@ -226,9 +226,18 @@ func (p *project) bars() barsView {
 		v.Bars = append(v.Bars, b)
 	}
 	v.Height = 8 + len(v.Bars)*barStep
-	v.Name = strings.ToUpper(v.Unit[:1]) + v.Unit[1:] + " by severity. " + strings.Join(totals, ". ") + "."
+	v.Name = capital(v.Unit) + " by severity. " + strings.Join(totals, ". ") + "."
 	v.Without = p.withoutBars()
 	return v
+}
+
+func (p *project) severity(word string) string { return say(p.words, "severity", severityWords, word) }
+
+func capital(text string) string {
+	if text == "" { // the noun of a unit that the page has no words for, which Write says
+		return ""
+	}
+	return strings.ToUpper(text[:1]) + text[1:]
 }
 
 // withoutBars names the places to stop whose severities were not worked out.

@@ -24,6 +24,7 @@ var (
 	hrefForm   = regexp.MustCompile(`\shref="([^"]*)"`)
 	valueForm  = regexp.MustCompile(`="[^"]*"`) // a value of an attribute cannot add another one: its quotes are escaped
 	idForm     = regexp.MustCompile(`\sid="([^"]*)"`)
+	foldForm   = regexp.MustCompile(`<details( open)?><summary>[^<]`)
 )
 
 // inert says what in a page could load or run something.
@@ -55,7 +56,7 @@ func TestPageLoadsNothing(t *testing.T) {
 
 func TestOnlyAPlainHTTPSAddressIsLinked(t *testing.T) {
 	for address, want := range map[string]bool{"https://registry.example/a/1": true, "http://registry.example/a/1": false, "javascript:alert(1)": false,
-		"https://name:word@registry.example/": false, "//registry.example/a": false, "https:///a": false, "https://:443/x": false, "data:text/html,x": false, "": false} {
+		"https://name:word@registry.example/": false, "//registry.example/a": false, "https:///a": false, "https://:443/x": false, "https://registry.example/%zz": false, "data:text/html,x": false, "": false} {
 		if got := linked("a 1", &address); (got.URL != "") != want || got.Text != "a 1" {
 			t.Errorf("%q gives %+v", address, got)
 		}
@@ -132,6 +133,10 @@ func TestPageHostileText(t *testing.T) {
 	inert(t, "the page", strings.ReplaceAll(doc, long, "z"))
 	lacks(t, "the page", doc, "\u202e", "\u2066", "\u3164", "\ufe0f", "<script", "<img", "ZgotmplZ", `href="javascript`)
 	has(t, "the page", doc, "&lt;script&gt;alert(1)", long)
+
+	spaced := noLines(t)
+	spaced.Identity.Target = "two\u00a0words\tapart\u2003here"
+	has(t, "other spaces", drawn(t, spaced), "<h1>two words apart here</h1>")
 }
 
 // TestNoCountIsBelowZero: the count of an end can be larger than that of today, when the two were taken in two ways.
@@ -167,15 +172,17 @@ func TestPageStructure(t *testing.T) {
 				t.Errorf("%s: heading %d has level %s after %s", name, i, levels[i][1], levels[i-1][1])
 			}
 		}
-		// What told leaves out for a keyboard and a screen reader: a head says for what it stands, a region that
-		// scrolls can be reached, and a drawing has a name or is passed over.
-		for _, form := range []string{`<th( class="\w+")? scope="(col|row)"|<th`, `role="region" aria-label="[^"]+" tabindex="0"|role="region"`,
-			`<svg[^>]* (aria-hidden="true"|role="img" aria-label="[^"]+")|<svg`} {
-			for _, found := range regexp.MustCompile(form).FindAllStringSubmatch(regexp.MustCompile(`<thead>`).ReplaceAllString(doc, ""), -1) {
-				if found[len(found)-1] == "" {
-					t.Errorf("%s has %q alone", name, found[0])
-				}
+		// What stands above the text that told reads, and the parts of a page that a reader can jump to.
+		for _, once := range []string{`<html lang="en">`, `<meta name="viewport" content="width=device-width, initial-scale=1">`, "<header>", "<main>", "<footer>"} {
+			if n := strings.Count(doc, once); n != 1 {
+				t.Errorf("%s has %s %d times", name, once, n)
 			}
+		}
+		if folds, named := strings.Count(doc, "<details"), len(foldForm.FindAllString(doc, -1)); folds != named {
+			t.Errorf("%s has %d folds and %d with a name", name, folds, named)
+		}
+		if empty := regexp.MustCompile(`<(p|li|dd|td|th|h[1-6]|summary|caption|ul|ol)\b[^>]*>\s*</`).FindString(doc); empty != "" {
+			t.Errorf("%s has an element without a text: %s", name, empty)
 		}
 		ids := map[string]bool{}
 		for _, id := range idForm.FindAllStringSubmatch(doc, -1) {
@@ -289,7 +296,7 @@ func TestWriteRefusesARecordThatDoesNotHold(t *testing.T) {
 		r := saved(t, "vuln-nextjs")
 		spoil(&r)
 		var b bytes.Buffer
-		if err := Write(&b, r); err == nil || b.Len() > 0 {
+		if err := Write(&b, r); err == nil || !strings.HasPrefix(err.Error(), "the record does not hold: ") || b.Len() > 0 {
 			t.Errorf("%s: error %v, %d bytes written", name, err, b.Len())
 		}
 	}
@@ -348,6 +355,28 @@ func luminance(t *testing.T, color string) float64 {
 	return 0.2126*part(16) + 0.7152*part(8) + 0.0722*part(0)
 }
 
+// hue names a color by its three parts: gray when they are nearly one, and else by which is the largest and which the
+// smallest. The pale grounds are nearly white, so they have a hue and are not gray.
+func hue(t *testing.T, color string) string {
+	t.Helper()
+	var red, green, blue int
+	if n, err := fmt.Sscanf(color, "#%02x%02x%02x", &red, &green, &blue); n != 3 {
+		t.Fatalf("%q is no color that this test reads: %v", color, err)
+	}
+	most, least := max(red, green, blue), min(red, green, blue)
+	switch {
+	case (most-least)*6 < most && most < 200:
+		return "gray"
+	case blue == least:
+		return "amber"
+	case green == most:
+		return "green"
+	case green == least:
+		return "violet"
+	}
+	return "blue"
+}
+
 func contrast(t *testing.T, a, b string) float64 {
 	x, y := luminance(t, a), luminance(t, b)
 	return (max(x, y) + 0.05) / (min(x, y) + 0.05)
@@ -381,6 +410,37 @@ func TestPageColorsAreReadable(t *testing.T) {
 		if got := contrast(t, text, ground); got < 4.5 {
 			t.Errorf("%s: %s on %s has %.2f to 1", what, text, ground, got)
 		}
+	}
+	// D-8: one blue from dark to light and gray for unknown, amber or gray for a warning, green and violet for the options.
+	for i, severity := range plan.Severities[:4] {
+		if i > 0 && luminance(t, variables["--s-"+severity]) <= luminance(t, variables["--s-"+plan.Severities[i-1]]) {
+			t.Errorf("%s is not lighter than %s", severity, plan.Severities[i-1])
+		}
+	}
+	for name, want := range map[string]string{"--s-critical": "blue", "--s-high": "blue", "--s-moderate": "blue", "--s-low": "blue", "--s-unknown": "gray",
+		"--warn-line": "amber", "--warn-bg": "amber", "--a": "green", "--a-bg": "green", "--b": "violet", "--b-bg": "violet"} {
+		if got := hue(t, variables[name]); got != want {
+			t.Errorf("%s is %s, want %s", name, got, want)
+		}
+	}
+	own := map[string]string{".warn.info": "border-left-color:#9fb4ba", ".warn": "border-left:6px solid var(--warn-line)", ".word": "border-left:6px solid var(--warn-line)",
+		".major": "border-left:6px solid var(--b)", ".opt": "border-top:6px solid var(--a)", ".opt.b": "border-top-color:var(--b)", ".end": "background:var(--a)", ".end.b": "background:var(--b)",
+		".unit.a": "border-color:var(--a)", ".unit.b": "border-color:var(--b)", ".branch.a": "background:var(--a-bg)", ".branch.b": "background:var(--b-bg)",
+		".tag.a": "background:var(--a-bg);color:var(--a)", ".tag.b": "background:var(--b-bg);color:var(--b)", ".tag.word": "background:var(--warn-bg)",
+		".scroll": "overflow-x:auto", ".fig": "overflow-x:auto"} // and what is wide scrolls by itself
+	for _, severity := range plan.Severities {
+		own[".s-"+severity], own[".tag.sev-"+severity] = "fill:var(--s-"+severity+")", "background:var(--s-"+severity+")"
+	}
+	for selector, want := range own {
+		if !regexp.MustCompile(`(?m)^` + regexp.QuoteMeta(selector) + `\{([^}]*;)?` + regexp.QuoteMeta(want) + `[;}]`).MatchString(pageStyles) {
+			t.Errorf("%s does not have %s", selector, want)
+		}
+	}
+	if gray := hue(t, "#9fb4ba"); gray != "gray" {
+		t.Errorf("a warning that informs is %s", gray)
+	}
+	if hidden := regexp.MustCompile(`display:\s*none|visibility:|opacity:|font-size:\s*0`).FindString(pageStyles); hidden != "" {
+		t.Errorf("the styles hide something: %s", hidden)
 	}
 	light := []string{value("var(--paper)"), value("var(--bg)"), value("var(--head-bg)"), value("var(--warn-bg)"), value("var(--a-bg)"), value("var(--b-bg)")}
 	plainText := []string{value("var(--ink)"), value("var(--muted)"), value("var(--green)")}

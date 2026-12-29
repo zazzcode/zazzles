@@ -187,13 +187,13 @@ func writtenByBoth(steps []Step) []Value {
 			if s.Place == PlaceCommon || e.File == "" {
 				continue
 			}
-			v := Value{File: e.File, Value: e.Value}
+			v := Value{File: e.File, Value: e.Value, Forces: e.Forces}
 			written[s.Place][v] = append(written[s.Place][v], e)
 			values = append(values, v)
 		}
 	}
 	slices.SortFunc(values, func(a, b Value) int {
-		return cmp.Or(cmp.Compare(a.File, b.File), cmp.Compare(a.Value, b.Value))
+		return cmp.Or(cmp.Compare(a.File, b.File), cmp.Compare(a.Value, b.Value), falseFirst(a.Forces, b.Forces))
 	})
 	same := func(v Value) bool {
 		a, b := written[PlaceOptionA][v], written[PlaceOptionB][v]
@@ -202,6 +202,16 @@ func writtenByBoth(steps []Step) []Value {
 		})
 	}
 	return slices.DeleteFunc(slices.Compact(values), same)
+}
+
+func falseFirst(a, b bool) int {
+	switch {
+	case a == b:
+		return 0
+	case b:
+		return -1
+	}
+	return 1
 }
 
 // list copies a list, so that an empty one is written as [] and the caller's

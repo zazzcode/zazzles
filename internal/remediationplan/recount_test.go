@@ -2,6 +2,7 @@ package remediationplan
 
 import (
 	"cmp"
+	"fmt"
 	"math/rand"
 	"reflect"
 	"slices"
@@ -90,8 +91,8 @@ func writtenAgain(p Project) []Value {
 				for _, y := range b.Edits {
 					texts, releases := x.After != "" && y.After != "", x.Target != "" && y.Target != ""
 					differ := texts && x.After != y.After || !texts && releases && x.Target != y.Target
-					if x.File != "" && x.File == y.File && x.Value == y.Value && !x.Removes && !y.Removes && differ {
-						found[Value{x.File, x.Value}] = true
+					if x.File != "" && x.File == y.File && x.Value == y.Value && x.Forces == y.Forces && !x.Removes && !y.Removes && differ {
+						found[Value{x.File, x.Value, x.Forces}] = true
 					}
 				}
 			}
@@ -101,7 +102,9 @@ func writtenAgain(p Project) []Value {
 	for v := range found {
 		written = append(written, v)
 	}
-	slices.SortFunc(written, func(a, b Value) int { return cmp.Or(cmp.Compare(a.File, b.File), cmp.Compare(a.Value, b.Value)) })
+	slices.SortFunc(written, func(a, b Value) int {
+		return cmp.Or(cmp.Compare(a.File, b.File), cmp.Compare(a.Value, b.Value), cmp.Compare(fmt.Sprint(a.Forces), fmt.Sprint(b.Forces)))
+	})
 	return written
 }
 
@@ -120,6 +123,7 @@ func randomProject(r *rand.Rand) ProjectInput {
 			if some(6) {
 				e.File = ""
 			}
+			e.Forces = s.Forced != ForcedNo || e.Removes && some(3)
 			if !e.Removes {
 				s.Kind = KindChange
 				e.After, e.Target = []string{"", "~1.1", "~2.0", "2.0.0"}[r.Intn(4)], []string{"", "1.1.0", "2.0.0"}[r.Intn(3)]
@@ -193,7 +197,7 @@ func TestCountsWorkedOutTwice(t *testing.T) {
 	r := rand.New(rand.NewSource(2029))
 	met := map[string]int{"an open part": 0, "packages": 0, "the plan's own count": 0, "only forced versions, judged": 0,
 		"a place with forced versions only": 0, "an option writes one value twice": 0, "written by both": 0,
-		"removed in one option and written in the other": 0}
+		"removed in one option and written in the other": 0, "declared in one option and forced in the other": 0}
 	for range 4000 {
 		in := randomProject(r)
 		p := build(t, in).Projects[0]
@@ -203,7 +207,7 @@ func TestCountsWorkedOutTwice(t *testing.T) {
 		if p.NoPlan != nil {
 			continue
 		}
-		ordinary, writes, removed := map[string]int{}, map[string]int{}, map[string]bool{}
+		ordinary, writes, removed, kinds := map[string]int{}, map[string]int{}, map[string]bool{}, map[string]bool{}
 		for _, s := range p.Steps {
 			if s.Forced == ForcedNo {
 				ordinary[s.Place]++
@@ -213,6 +217,7 @@ func TestCountsWorkedOutTwice(t *testing.T) {
 					removed[s.Place] = true
 				} else if e.Value == "shared" && e.File != "" {
 					writes[s.Place]++
+					kinds[fmt.Sprint(s.Place, " ", e.Forces)] = true
 				}
 			}
 		}
@@ -223,6 +228,7 @@ func TestCountsWorkedOutTwice(t *testing.T) {
 			"written by both":                                len(p.WrittenByBoth) > 0,
 			"an option writes one value twice":               writes[PlaceOptionA] > 0 && writes[PlaceOptionB] > 0 && writes[PlaceOptionA]+writes[PlaceOptionB] > 2,
 			"removed in one option and written in the other": removed[PlaceOptionA] && writes[PlaceOptionB] > 0 || removed[PlaceOptionB] && writes[PlaceOptionA] > 0,
+			"declared in one option and forced in the other": kinds["option_a false"] && kinds["option_b true"] || kinds["option_a true"] && kinds["option_b false"],
 		}
 		for _, part := range p.Parts {
 			has["an open part"] = has["an open part"] || part.Clears.Value == nil || part.ForcedClears.Value == nil

@@ -509,14 +509,17 @@ func TestEveryActionWordHasAnOutcome(t *testing.T) {
 }
 
 func TestOverrideIsRemovedOnce(t *testing.T) {
-	gone := remediationplan.Edit{File: "app/wanted.json", Value: "held", Before: "~1.0.0", Removes: true}
-	// The declaration of the held package has the same name and the same text, and is removed too.
+	gone := remediationplan.Edit{File: "app/wanted.json", Value: "held", Before: "~1.0.0", Removes: true, Forces: true}
+	declaration := gone
+	declaration.Forces = false
+	// The declaration of the held package has the same name and the same text, and is removed too. The edits differ.
 	p := &project{}
 	p.do(upgrade("big", "2.0.0", "r"), takeOut("held", "1.0.0@held", "r"), takeOut("held", "1.0.0@held again", "r", "s"))
 	p.add(row("held", digest.ClassRemove, "", ""), row("big", digest.ClassMajor, "2.0.0", "major"))
 	plan := planned(t, p.source())
-	for id, edits := range map[string]int{"dep:app/wanted.json:held": 1, "dep:app/wanted.json:big": 2} {
-		if s := stepOf(t, plan, id); len(plan.Steps) != 2 || len(s.Edits) != edits || s.Edits[edits-1] != gone {
+	for id, want := range map[string][]remediationplan.Edit{"dep:app/wanted.json:held": {declaration},
+		"dep:app/wanted.json:big": {{File: "app/wanted.json", Value: "big", Before: "~1.0.0", Target: "2.0.0"}, gone}} {
+		if s := stepOf(t, plan, id); len(plan.Steps) != 2 || !slices.Equal(s.Edits, want) {
 			t.Errorf("%s of %d steps: %+v", id, len(plan.Steps), s.Edits)
 		}
 	}

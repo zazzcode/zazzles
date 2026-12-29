@@ -70,6 +70,9 @@ func (f flaw) at(i int) func(*Step) {
 
 func removesValue(e *Edit) { e.Removes, e.After, e.Target = true, "", "" }
 
+// removesForced removes an entry that forces a version.
+func removesForced(e *Edit) { removesValue(e); e.Forces = true }
+
 var flaws = []flaw{
 	{name: "no value in an edit", edit: func(e *Edit) { e.Value = "" }},
 	{name: "a text for an absent value", edit: func(e *Edit) { e.Absent = true }},
@@ -85,6 +88,10 @@ var flaws = []flaw{
 	{name: "a removal that writes a text", of: removes, edit: func(e *Edit) { e.After = "2.0.0" }},
 	{name: "a removal with a release", of: removes, edit: func(e *Edit) { e.Target = "2.0.0" }},
 	{name: "a removal with an edit that writes", of: removes, edit: func(e *Edit) { e.Removes, e.After, e.Target = false, "2.0.0", "2.0.0" }},
+	{name: "an entry that forces, in an ordinary step", edit: func(e *Edit) { e.Forces = true }},
+	{name: "a declaration in a forced version", of: forced, edit: func(e *Edit) { e.Forces = false }},
+	{name: "a declaration in a step that may be forced", of: notRead, edit: func(e *Edit) { e.Forces = false }},
+	{name: "a removed declaration in a forced version", of: forced, edit: func(e *Edit) { removesValue(e); e.Forces = false }},
 	{name: "no name of a move", move: func(m *Move) { m.Name = "" }},
 	{name: "line of a move", move: func(m *Move) { m.Line = "" }},
 	{name: "no version of a move", about: "moves", move: func(m *Move) { m.To = "" }},
@@ -123,7 +130,7 @@ func TestBuildRefusesInput(t *testing.T) {
 		"a removal that leaves a line":                func(s *Step) { removes(s); s.Line = LineLeaves },
 		"a change of which every edit removes":        func(s *Step) { removes(s); s.Kind = KindChange },
 		"a line that is not stated":                   func(s *Step) { s.Line = LineNotStated },
-		"a range that was not read":                   func(s *Step) { s.Forced = ForcedNotKnown },
+		"a range that was not read":                   func(s *Step) { notRead(s); s.Open = nil },
 	}
 	for _, f := range flaws {
 		cases[f.name+", in the first of two"], cases[f.name+", in the last of two"] = f.at(0), f.at(1)
@@ -146,7 +153,7 @@ func TestBuildRefusesInput(t *testing.T) {
 func TestMissingValueNeedsAnEntry(t *testing.T) {
 	for about, change := range map[string]func(*Step){
 		"line":   func(s *Step) { s.Line = LineNotStated },
-		"forced": func(s *Step) { s.Forced = ForcedNotKnown },
+		"forced": func(s *Step) { notRead(s); s.Open = nil },
 		"clears": func(s *Step) { s.Clears = openCount("x") },
 	} {
 		planned(t, project(step("a", change, says(about, ReasonValueNotRead))))
@@ -176,6 +183,13 @@ func TestMissingValueNeedsAnEntry(t *testing.T) {
 		beside := planned(t, project(step("a", flaw{edit: removesValue}.at(i)))).Steps[0]
 		if beside.Kind != KindChange || !beside.Edits[i].Removes || beside.Edits[1-i].Removes {
 			t.Errorf("a change that also removes a value: %+v", beside)
+		}
+		// An entry that forces a version can go in any step.
+		for _, sound := range []func(*Step){nil, removes, forced} {
+			s := planned(t, project(step("a", flaw{of: sound, edit: removesForced}.at(i)))).Steps[0]
+			if !s.Edits[i].Removes || !s.Edits[i].Forces {
+				t.Errorf("a step that also removes an entry that forces: %+v", s)
+			}
 		}
 	}
 	// A child that a manifest also declares changes a value and does not say what that does to a line. Its move does.

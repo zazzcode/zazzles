@@ -298,9 +298,16 @@ func (c *account) copiesOf(name string) int {
 	return n
 }
 
-// releases asks that no step states two releases for one copy.
+// releases asks that no step states two releases for one copy, and that only a forced version and the
+// removal of an override touch an entry that forces one.
 func (c *account) releases() {
 	for _, s := range c.plan.Steps {
+		for _, e := range s.Edits {
+			removesDeclaration := s.Kind == remediationplan.KindRemove && strings.HasPrefix(s.Source, "dep:")
+			if e.Forces != (s.Forced != remediationplan.ForcedNo || e.Removes && !removesDeclaration) {
+				c.say("%s: forced is %s, edit %+v", s.ID, s.Forced, e)
+			}
+		}
 		to := map[string]string{}
 		for _, m := range s.Moves {
 			if before, twice := to[m.Name]; twice && before != m.To && c.copiesOf(m.Name) == 1 {
@@ -345,11 +352,10 @@ func (c *account) action(name string, a facts.PlanAction) {
 		}
 		return
 	case "remove-override":
-		want := remediationplan.Edit{File: "package.json", Value: a.Package, Before: a.Declaration, Removes: true}
+		want := remediationplan.Edit{File: "package.json", Value: a.Package, Before: a.Declaration, Removes: true, Forces: true}
 		var in []string
 		for _, s := range c.plan.Steps {
-			// The declaration of the package can have the same name and text. Then a removal row removes that.
-			if slices.Contains(s.Edits, want) && !(s.Kind == remediationplan.KindRemove && strings.HasPrefix(s.Source, "dep:")) {
+			if slices.Contains(s.Edits, want) {
 				in = append(in, s.Kind)
 			}
 		}
@@ -508,12 +514,8 @@ func TestOverrideIsRemovedByAnEdit(t *testing.T) {
 	owner := func(next string) registry {
 		return registry{"one": leaf(), "two": leaf(), "owner": {"1.0.0": {"one": "1.0.0", "two": "1.0.0"}, next: {"one": "1.0.5", "two": "1.0.5"}}}
 	}
-	gone := remediationplan.Edit{File: "package.json", Value: "one", Before: "1.0.0", Removes: true}
+	gone := remediationplan.Edit{File: "package.json", Value: "one", Before: "1.0.0", Removes: true, Forces: true}
 	const row = "dep:package.json:owner"
-	told := func(s remediationplan.Step, action int) bool {
-		return slices.Contains(s.Open, remediationplan.Open{About: "moves", Reason: remediationplan.ReasonPackageManagerDecides,
-			Look: fmt.Sprintf("remediation.json, plan.actions[%d]: what moves without the override of one", action)})
-	}
 
 	c := chainedOf(owner("1.1.0"), map[string]string{"owner": "1.0.0"}, "one", "two")
 	c.hold("one", "1.0.0")
@@ -523,14 +525,14 @@ func TestOverrideIsRemovedByAnEdit(t *testing.T) {
 	}
 	s := stepOf(t, p, row)
 	if want := []remediationplan.Edit{{File: "package.json", Value: "owner", Before: "1.0.0", Target: "1.1.0"}, gone}; len(p.Steps) != 1 ||
-		s.Kind != remediationplan.KindChange || !slices.Equal(s.Edits, want) || !slices.Equal(namesOf(s.Moves), []string{"owner", "two"}) || value(s.Clears) != "1" || !told(s, 1) ||
+		s.Kind != remediationplan.KindChange || !slices.Equal(s.Edits, want) || !slices.Equal(namesOf(s.Moves), []string{"owner", "two"}) || value(s.Clears) != "1" ||
 		says(s, "edits.target", remediationplan.ReasonPackageManagerDecides) {
 		t.Errorf("%d steps, %+v", len(p.Steps), s)
 	}
 	// Without rows the action's own step has the edit.
 	saved := c.source()
 	saved.CopiesComputed, saved.Records = false, nil
-	if s := stepOf(t, planned(t, saved), "parent-upgrade:"+at("owner")); len(s.Edits) != 2 || s.Edits[1] != gone || !told(s, 1) {
+	if s := stepOf(t, planned(t, saved), "parent-upgrade:"+at("owner")); len(s.Edits) != 2 || s.Edits[1] != gone {
 		t.Errorf("%+v", s)
 	}
 
@@ -549,7 +551,7 @@ func TestOverrideIsRemovedByAnEdit(t *testing.T) {
 	p = c.record(t, "the owner is removed")
 	s = stepOf(t, p, "remove-override:"+at("one"))
 	if len(p.Steps) != 2 || s.Kind != remediationplan.KindRemove || s.Source != "plan.actions[1]" || !slices.Equal(s.Edits, []remediationplan.Edit{gone}) ||
-		len(s.Needs) != 0 || len(s.Moves) != 0 || value(s.Clears) != "0" || !told(s, 1) || unitOf(t, p, s.ID).Kind != remediationplan.UnitRemovals {
+		len(s.Needs) != 0 || len(s.Moves) != 0 || value(s.Clears) != "0" || unitOf(t, p, s.ID).Kind != remediationplan.UnitRemovals {
 		t.Errorf("%d steps, %+v", len(p.Steps), s)
 	}
 

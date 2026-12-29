@@ -46,7 +46,20 @@ func needs(ids ...string) func(*Step) { return func(s *Step) { s.Needs = ids } }
 
 func leaves(s *Step) { s.Line = LineLeaves }
 
-func forced(s *Step) { s.Forced = ForcedYes }
+// forced makes a step a forced version. All its edits are of entries that force one.
+func forced(s *Step) {
+	s.Forced = ForcedYes
+	for i := range s.Edits {
+		s.Edits[i].Forces = true
+	}
+}
+
+// notRead makes it one of which nobody knows whether a library accepts it, and says so.
+func notRead(s *Step) {
+	forced(s)
+	s.Forced = ForcedNotKnown
+	says("forced", ReasonRangeNotRead)(s)
+}
 
 func removes(s *Step) {
 	s.Kind, s.Line = KindRemove, LineNoValue

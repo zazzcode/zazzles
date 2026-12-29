@@ -40,7 +40,7 @@
           "line": "leaves",
           "needs": [],
           "edits": [
-            {"file": "parcels/settings.ini", "value": "store.version", "absent": false, "removes": false, "before": "4.2.0", "after": "5.0.1", "target": "5.0.1"}
+            {"file": "parcels/settings.ini", "value": "store.version", "absent": false, "removes": false, "forces": false, "before": "4.2.0", "after": "5.0.1", "target": "5.0.1"}
           ],
           "commands": [],
           "moves": [

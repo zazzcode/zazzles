@@ -43,7 +43,7 @@
           "line": "not_stated",
           "needs": [],
           "edits": [
-            {"file": "jobs/wanted.txt", "value": "queue", "absent": false, "removes": false, "before": "1.2", "target": "1.5"}
+            {"file": "jobs/wanted.txt", "value": "queue", "absent": false, "removes": false, "forces": false, "before": "1.2", "target": "1.5"}
           ],
           "commands": ["fetch queue 1.5"],
           "moves": [
@@ -73,7 +73,7 @@
           "line": "no_value",
           "needs": [],
           "edits": [
-            {"file": "jobs/installed.lock", "value": "codec", "absent": false, "removes": false, "before": "0.9", "target": "0.11"}
+            {"file": "jobs/installed.lock", "value": "codec", "absent": false, "removes": false, "forces": false, "before": "0.9", "target": "0.11"}
           ],
           "commands": ["fetch codec 0.11"],
           "moves": [
@@ -135,7 +135,7 @@
           "line": "no_value",
           "needs": [],
           "edits": [
-            {"file": "web/wanted.txt", "value": "old-theme", "absent": false, "removes": true, "before": "~1.1.0"}
+            {"file": "web/wanted.txt", "value": "old-theme", "absent": false, "removes": true, "forces": false, "before": "~1.1.0"}
           ],
           "commands": ["drop old-theme"],
           "moves": [],
@@ -157,7 +157,7 @@
           "line": "no_value",
           "needs": ["row-3"],
           "edits": [
-            {"file": "web/installed.lock", "value": "parser", "absent": false, "removes": false, "before": "6.0.1", "target": "7.2.0"}
+            {"file": "web/installed.lock", "value": "parser", "absent": false, "removes": false, "forces": false, "before": "6.0.1", "target": "7.2.0"}
           ],
           "commands": ["refresh parser"],
           "moves": [
@@ -181,7 +181,7 @@
           "line": "inside",
           "needs": [],
           "edits": [
-            {"file": "web/wanted.txt", "value": "charts", "absent": false, "removes": false, "before": "~2.4.1", "target": "2.4.6"}
+            {"file": "web/wanted.txt", "value": "charts", "absent": false, "removes": false, "forces": false, "before": "~2.4.1", "target": "2.4.6"}
           ],
           "commands": ["fetch charts 2.4.6"],
           "moves": [
@@ -205,7 +205,7 @@
           "line": "leaves",
           "needs": [],
           "edits": [
-            {"file": "web/wanted.txt", "value": "forms", "absent": false, "removes": false, "before": "~3.8.0", "target": "4.0.2"}
+            {"file": "web/wanted.txt", "value": "forms", "absent": false, "removes": false, "forces": false, "before": "~3.8.0", "target": "4.0.2"}
           ],
           "commands": ["fetch forms 4.0.2"],
           "moves": [
@@ -229,7 +229,7 @@
           "line": "inside",
           "needs": [],
           "edits": [
-            {"file": "web/wanted.txt", "value": "dates", "absent": false, "removes": false, "before": "~1.0.3", "target": "1.0.8"}
+            {"file": "web/wanted.txt", "value": "dates", "absent": false, "removes": false, "forces": false, "before": "~1.0.3", "target": "1.0.8"}
           ],
           "commands": ["fetch dates 1.0.8"],
           "moves": [
@@ -253,7 +253,7 @@
           "line": "inside",
           "needs": [],
           "edits": [
-            {"file": "web/wanted.txt", "value": "colors", "absent": false, "removes": false, "target": "8.5.1"}
+            {"file": "web/wanted.txt", "value": "colors", "absent": false, "removes": false, "forces": true, "target": "8.5.1"}
           ],
           "commands": ["force colors 8.5.1"],
           "moves": [
@@ -278,7 +278,7 @@
           "line": "leaves",
           "needs": [],
           "edits": [
-            {"value": "matcher", "absent": false, "removes": false, "target": "11.0.0"}
+            {"value": "matcher", "absent": false, "removes": false, "forces": true, "target": "11.0.0"}
           ],
           "commands": [],
           "moves": [

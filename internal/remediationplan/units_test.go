@@ -163,7 +163,6 @@ func TestUnneededRuntimeStandsBeside(t *testing.T) {
 }
 
 func TestForcedVersionsStandApart(t *testing.T) {
-	notRead := func(s *Step) { s.Forced = ForcedNotKnown; says("forced", ReasonRangeNotRead)(s) }
 	p := planned(t, project(step("a"), step("f", forced), step("n", notRead), step("b", leaves), step("g", forced, leaves)))
 	wantTree(t, p, "tests", "common on tests: a", "forced:common:f on common: f [forced_version]", "forced:common:n on common: n [forced_version]",
 		"option_b on common: b [migration]", "forced:option_b:g on option_b: g [forced_version migration]")

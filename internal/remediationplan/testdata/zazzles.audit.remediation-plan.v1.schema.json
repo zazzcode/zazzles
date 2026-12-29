@@ -434,11 +434,16 @@
         "value": {
           "description": "The value.",
           "type": "string"
+        },
+        "forces": {
+          "description": "True when the value is an entry that forces a version on the libraries, as in an edit. False when it is another value, such as the declaration of a dependency.",
+          "type": "boolean"
         }
       },
       "required": [
         "file",
-        "value"
+        "value",
+        "forces"
       ],
       "additionalProperties": false
     },
@@ -582,6 +587,10 @@
           "description": "True when the step removes the value from the file. Then nothing is written, and there is no after and no target.",
           "type": "boolean"
         },
+        "forces": {
+          "description": "True when the value is an entry that forces a version on the libraries. False when it is the declaration of a dependency, another value that a version comes from, or an installed version.",
+          "type": "boolean"
+        },
         "before": {
           "description": "The text that stands there today. Left out when there is none or it is open.",
           "type": "string"
@@ -598,7 +607,8 @@
       "required": [
         "value",
         "absent",
-        "removes"
+        "removes",
+        "forces"
       ],
       "additionalProperties": false
     },

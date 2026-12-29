@@ -399,7 +399,7 @@ func (p *planner) memberStep(r digest.Record, versions []versionMove, forced boo
 			before = ""
 		}
 		for _, to := range v.to {
-			s.Edits = append(s.Edits, remediationplan.Edit{File: file, Value: r.Package.Name, Before: before, Target: to})
+			s.Edits = append(s.Edits, remediationplan.Edit{File: file, Value: r.Package.Name, Forces: forced, Before: before, Target: to})
 			s.move(r.Package.Name, v.from, to, p.line(p.memberSize(r, v.from, to), v.from))
 			if to == "" {
 				s.say("edits.target", remediationplan.ReasonListCut, inRows+r.ID+": moves; remediation.json")

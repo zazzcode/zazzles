@@ -381,7 +381,7 @@ func TestForcedIsReadOrOpen(t *testing.T) {
 		}
 		// Nobody read what stands there. The installed version is no text of a manifest.
 		got := stepOf(t, planned(t, s), "pkg:app:x")
-		if got.Edits[0].Before != "" || got.Edits[0].Absent || !says(got, "edits.before", remediationplan.ReasonValueNotRead) || got.Moves[0].From != "1.0.0" {
+		if got.Edits[0].Before != "" || got.Edits[0].Absent || !got.Edits[0].Forces || !says(got, "edits.before", remediationplan.ReasonValueNotRead) || got.Moves[0].From != "1.0.0" {
 			t.Errorf("%d commands: %+v, moves %+v, open %+v", commands, got.Edits, got.Moves, got.Open)
 		}
 	}
@@ -393,7 +393,7 @@ func TestForcedIsReadOrOpen(t *testing.T) {
 	p.do(a)
 	p.set(digest.ClassOverride, member("x", "2.0.0", "1.0.0@x"))
 	got := stepOf(t, planned(t, p.source()), "pkg:app:x")
-	if got.Forced != remediationplan.ForcedYes || !says(got, "forced", remediationplan.ReasonRangeJudgedBeforePlan) || len(got.Needs) != 0 {
+	if got.Forced != remediationplan.ForcedYes || !got.Edits[0].Forces || !says(got, "forced", remediationplan.ReasonRangeJudgedBeforePlan) || len(got.Needs) != 0 {
 		t.Errorf("%s, needs %v, open %+v", got.Forced, got.Needs, got.Open)
 	}
 	// Where the plan moves the copy first, the next step forces it, and both are steps.

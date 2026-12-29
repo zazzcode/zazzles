@@ -89,7 +89,7 @@ func (p *planner) unknownWord() string {
 func (p *planner) removeValues(a action, at int) bool {
 	var edits []remediationplan.Edit
 	for _, e := range a.ManifestEdits {
-		edit := remediationplan.Edit{File: p.manifest(e), Value: e.Name, Before: e.Range, Removes: true}
+		edit := remediationplan.Edit{File: p.manifest(e), Value: e.Name, Removes: true, Forces: true, Before: e.Range}
 		if !slices.Contains(p.removed, edit) {
 			edits = append(edits, edit)
 		}
@@ -111,6 +111,5 @@ func (p *planner) removeValues(a action, at int) bool {
 		s.Kind = remediationplan.KindChange // It now changes what a person keeps in a file.
 	}
 	s.Edits = append(s.Edits, edits...)
-	s.say(aboutMoves, remediationplan.ReasonPackageManagerDecides, inPlan+a.source+": what moves without the override of "+a.Package)
 	return true
 }

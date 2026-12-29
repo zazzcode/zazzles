@@ -147,6 +147,9 @@ func stepProblem(in ProjectInput, s Step) string {
 	if problem := removalProblem(s); problem != "" {
 		return problem
 	}
+	if problem := forcesProblem(s); problem != "" {
+		return problem
+	}
 	var file, before, after, target, moves, moveLine bool
 	for _, e := range s.Edits {
 		if e.Value == "" || e.Absent && e.Before != "" {
@@ -203,6 +206,17 @@ func removalProblem(s Step) string {
 		return fmt.Sprintf("its kind is %q, and a step is a removal when every edit removes its value, and only then", s.Kind)
 	case removal && s.Line != LineNoValue:
 		return fmt.Sprintf("it is a removal, and its line is %q", s.Line)
+	}
+	return ""
+}
+
+// forcesProblem compares the kind of value that each edit touches with the version that the step brings.
+// A forced version writes entries that force one, and nothing else does. Any step can remove such an entry.
+func forcesProblem(s Step) string {
+	for _, e := range s.Edits {
+		if isForced(s) && !e.Forces || !isForced(s) && e.Forces && !e.Removes {
+			return fmt.Sprintf("forced is %q, and forces of its edit of %q is %t", s.Forced, e.Value, e.Forces)
+		}
 	}
 	return ""
 }

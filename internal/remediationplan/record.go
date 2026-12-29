@@ -257,10 +257,12 @@ type Part struct {
 	ForcedClears Count  `json:"forced_clears"`
 }
 
-// Value is a value in a file.
+// Value is a value in a file. The declaration of a package and an entry that forces
+// a version of it can have one name, and Forces tells them apart as in an Edit.
 type Value struct {
-	File  string `json:"file"`
-	Value string `json:"value"`
+	File   string `json:"file"`
+	Value  string `json:"value"`
+	Forces bool   `json:"forces"`
 }
 
 // Step is one matter that is applied or left out as a whole. Needs has the IDs
@@ -287,12 +289,14 @@ type Step struct {
 // knows that the value is not there today. Removes says that it is not there
 // afterwards: the edit writes nothing, so it has neither After nor Target. Every
 // other empty text is not known, and the step's Open says why. An empty Before
-// says nothing about Absent.
+// says nothing about Absent. Forces says which kind of value it is: an entry that
+// forces a version on the libraries, and not the declaration of a dependency.
 type Edit struct {
 	File    string `json:"file,omitempty"`
 	Value   string `json:"value"`
 	Absent  bool   `json:"absent"`
 	Removes bool   `json:"removes"`
+	Forces  bool   `json:"forces"`
 	Before  string `json:"before,omitempty"`
 	After   string `json:"after,omitempty"`
 	Target  string `json:"target,omitempty"`

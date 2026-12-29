@@ -124,7 +124,7 @@ func writtenDifferently(a, b Edit) bool {
 	return a.Target != "" && b.Target != "" && a.Target != b.Target
 }
 
-// sameEdits compares two lists of edits as sets. An edit is compared as a whole, with what it removes.
+// sameEdits compares two lists of edits as sets. An edit is compared as a whole, with every field.
 func sameEdits(a, b []Edit) bool {
 	within := func(a, b []Edit) bool {
 		return !slices.ContainsFunc(a, func(e Edit) bool { return !slices.Contains(b, e) })

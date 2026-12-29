@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -73,7 +74,9 @@ func TestCommonStepHasTheSameFactsInBothPlans(t *testing.T) {
 	}
 	same := func(*Step) {}
 	onMotor := func(s *Step) { waits(s); s.Runtime.Runtime = "motor" }
-	notKnown := func(s *Step) { s.Forced = ForcedNotKnown; says("forced", ReasonRangeNotRead)(s) }
+	// Both plans remove an entry that forces a version. In one of them the step also is a forced version.
+	drops := func(s *Step) { removes(s); s.Edits[0].Forces = true }
+	dropsForced := func(s *Step) { drops(s); forced(s) }
 	open := func(s *Step) {
 		s.Edits[0].After, s.Edits[0].Target = "", ""
 		says("edits.after", ReasonPackageManagerDecides)(s)
@@ -86,9 +89,9 @@ func TestCommonStepHasTheSameFactsInBothPlans(t *testing.T) {
 		look string
 	}{
 		{"refreshed in Option A only", refreshes, same, `kind is "refresh" in Option A and "change" in Option B`},
-		{"forced in Option A only", forced, same, `forced is "yes" in Option A and "no" in Option B`},
-		{"forced in Option B only", same, forced, `forced is "no" in Option A and "yes" in Option B`},
-		{"not known in Option A", notKnown, forced, `forced is "not_known" in Option A and "yes" in Option B`},
+		{"forced in Option A only", dropsForced, drops, `forced is "yes" in Option A and "no" in Option B`},
+		{"forced in Option B only", drops, dropsForced, `forced is "no" in Option A and "yes" in Option B`},
+		{"not known in Option A", notRead, forced, `forced is "not_known" in Option A and "yes" in Option B`},
 		{"waits in Option A only", waits, same, `runtime is "needed engine" in Option A and "met" in Option B`},
 		{"waits in Option B only", same, waits, `runtime is "met" in Option A and "needed engine" in Option B`},
 		{"waits for another runtime", onMotor, waits, `runtime is "needed motor" in Option A and "needed engine" in Option B`},
@@ -97,13 +100,14 @@ func TestCommonStepHasTheSameFactsInBothPlans(t *testing.T) {
 		refused(t, both(tc.a, tc.b), CheckInput, "step p of row of p (wanted.txt): both plans write the same, and "+tc.look)
 	}
 	// Every common step is asked, also one that comes after a step of Option B.
-	refused(t, withOptionA(project(step("own", leaves), step("p")), step("p", forced)), CheckInput, "step p of row of p (wanted.txt): both plans write the same")
-	for _, change := range []func(*Step){same, forced, waits, notKnown, removes, open, refreshes} {
+	refused(t, withOptionA(project(step("own", leaves), step("p")), step("p", refreshes)), CheckInput, "step p of row of p (wanted.txt): both plans write the same")
+	for _, change := range []func(*Step){same, forced, waits, notRead, removes, open, refreshes} {
 		wantPlaces(t, planned(t, both(change, change)), "p common", "own option_b")
 	}
 
 	// To remove a value and to write one that is not known are two things, so each option has its own step.
-	for _, in := range []ProjectInput{both(removes, open), both(open, removes)} {
+	// So are the declaration of a package and an entry that forces a version of it, whether they are written or removed.
+	for _, in := range []ProjectInput{both(removes, open), both(open, removes), both(forced, same), both(same, forced), both(drops, removes), both(removes, drops)} {
 		wantPlaces(t, planned(t, in), "p option_b", "own option_b", "p option_a")
 	}
 
@@ -128,7 +132,7 @@ func TestEveryFactOfACommonStepIsComparedOrPlacesNothing(t *testing.T) {
 	}{
 		"ID": {how: common}, "Edits": {how: common}, "Needs": {how: common}, "Place": {how: common},
 		"Kind":             {compared, func(s *Step) { s.Kind = KindRefresh }},
-		"Forced":           {compared, forced},
+		"Forced":           {compared, func(s *Step) { s.Forced = ForcedNotKnown; says("forced", ReasonRangeNotRead)(s) }},
 		"Runtime.State":    {compared, func(s *Step) { s.Runtime.State = RuntimeMet }},
 		"Runtime.Runtime":  {compared, func(s *Step) { s.Runtime.Runtime = "motor" }},
 		"Runtime.Requires": {free, func(s *Step) { s.Runtime.Requires = "18" }},
@@ -151,9 +155,9 @@ func TestEveryFactOfACommonStepIsComparedOrPlacesNothing(t *testing.T) {
 	}
 	motor := engine()
 	motor.ID, motor.Name = "motor", "motor"
-	// p waits, so that each part of its runtime has a value.
+	// p waits and is forced, so that each part of its runtime has a value and forced has two that fit its edits.
 	both := func(a, b func(*Step)) ProjectInput {
-		in := withEngine(withOptionA(project(step("c"), step("p", waits, b), step("own", leaves)), step("c"), step("p", waits, a)))
+		in := withEngine(withOptionA(project(step("c"), step("p", waits, forced, b), step("own", leaves)), step("c"), step("p", waits, forced, a)))
 		in.Runtimes = append(in.Runtimes, motor)
 		return in
 	}
@@ -166,7 +170,7 @@ func TestEveryFactOfACommonStepIsComparedOrPlacesNothing(t *testing.T) {
 			t.Errorf("the field %s of a step is not named here", name)
 		case field.how == compared:
 			for _, in := range []ProjectInput{both(field.change, same), both(same, field.change)} {
-				if p := build(t, in).Projects[0]; p.NoPlan == nil || p.NoPlan.About != CheckInput {
+				if p := build(t, in).Projects[0]; p.NoPlan == nil || p.NoPlan.About != CheckInput || !strings.Contains(p.NoPlan.Look, "both plans write the same") {
 					t.Errorf("%s differs between the plans: %+v, units %v", name, p.NoPlan, tree(p))
 				}
 			}
@@ -350,7 +354,7 @@ func TestTwoPlansWriteOneValue(t *testing.T) {
 		}
 		id := p.Steps[len(p.Steps)-1].ID
 		if !slices.Equal(ids, []string{id + " option_b", id + " option_a"}) || !slices.Equal(parents, []string{want.parent, want.parent}) ||
-			p.Shape != ShapeFork || !slices.Equal(p.WrittenByBoth, []Value{{want.file, want.value}}) {
+			p.Shape != ShapeFork || !slices.Equal(p.WrittenByBoth, []Value{{want.file, want.value, false}}) {
 			t.Errorf("%s: steps %v on %v, shape %s, written by both %v", name, ids, parents, p.Shape, p.WrittenByBoth)
 		}
 	}
@@ -358,26 +362,41 @@ func TestTwoPlansWriteOneValue(t *testing.T) {
 	edit := func(file, value, after, target string) Edit {
 		return Edit{File: file, Value: value, Before: "1.0.0", After: after, Target: target}
 	}
+	forces := func(file, value, after, target string) Edit {
+		e := edit(file, value, after, target)
+		e.Forces = true
+		return e
+	}
+	// A step that writes an entry which forces is a forced version, so Option B has an ordinary step beside it.
+	of := func(e Edit) func(*Step) {
+		return func(s *Step) {
+			if s.Edits = []Edit{e}; e.Forces {
+				s.Forced = ForcedYes
+			}
+		}
+	}
 	open := says("edits.after", ReasonPackageManagerDecides)
 	for _, tc := range []struct {
 		name string
 		a, b Edit
 		want []Value
 	}{
-		{"another text", edit("f", "x", "~1.1", "1.1.0"), edit("f", "x", "~2.0", "2.0.0"), []Value{{"f", "x"}}},
-		{"another text, one release", edit("f", "x", "~2.0", "2.0.0"), edit("f", "x", "2.0.0", "2.0.0"), []Value{{"f", "x"}}},
-		{"open texts, two releases", edit("f", "x", "", "1.1.0"), edit("f", "x", "", "2.0.0"), []Value{{"f", "x"}}},
-		{"one open text, two releases", edit("f", "x", "1.1.0", "1.1.0"), edit("f", "x", "", "2.0.0"), []Value{{"f", "x"}}},
+		{"another text", edit("f", "x", "~1.1", "1.1.0"), edit("f", "x", "~2.0", "2.0.0"), []Value{{"f", "x", false}}},
+		{"another text, one release", edit("f", "x", "~2.0", "2.0.0"), edit("f", "x", "2.0.0", "2.0.0"), []Value{{"f", "x", false}}},
+		{"open texts, two releases", edit("f", "x", "", "1.1.0"), edit("f", "x", "", "2.0.0"), []Value{{"f", "x", false}}},
+		{"one open text, two releases", edit("f", "x", "1.1.0", "1.1.0"), edit("f", "x", "", "2.0.0"), []Value{{"f", "x", false}}},
 		{"one open text, one release", edit("f", "x", "~2.0", "2.0.0"), edit("f", "x", "", "2.0.0"), []Value{}},
 		{"an open text and an open release", edit("f", "x", "~2.0", ""), edit("f", "x", "", "2.0.0"), []Value{}},
-		{"two texts, no release", edit("f", "x", "~1.1", ""), edit("f", "x", "~2.0", ""), []Value{{"f", "x"}}},
+		{"two texts, no release", edit("f", "x", "~1.1", ""), edit("f", "x", "~2.0", ""), []Value{{"f", "x", false}}},
 		{"one text, two releases", edit("f", "x", "~2.0", "2.0.0"), edit("f", "x", "~2.0", "2.0.1"), []Value{}},
 		{"nothing known on one side", edit("f", "x", "~2.0", "2.0.0"), edit("f", "x", "", ""), []Value{}},
+		{"the declaration and an entry that forces", edit("f", "x", "1.1.0", "1.1.0"), forces("f", "x", "2.0.0", "2.0.0"), []Value{}},
+		{"two releases of an entry that forces", forces("f", "x", "", "1.1.0"), forces("f", "x", "", "2.0.0"), []Value{{"f", "x", true}}},
 		{"another file", edit("g", "x", "1.1.0", "1.1.0"), edit("f", "x", "2.0.0", "2.0.0"), []Value{}},
 	} {
 		release := says("edits.target", ReasonPackageManagerDecides)
 		for _, two := range [][2]Edit{{tc.a, tc.b}, {tc.b, tc.a}} {
-			p := planned(t, withOptionA(project(step("x", writes(two[1]), leaves, open, release)), step("x", writes(two[0]), open, release)))
+			p := planned(t, withOptionA(project(step("x", of(two[1]), leaves, open, release), step("own", leaves)), step("x", of(two[0]), open, release)))
 			if want := tc.want; !slices.Equal(p.WrittenByBoth, want) {
 				t.Errorf("%s: %v, want %v", tc.name, p.WrittenByBoth, want)
 			}
@@ -403,15 +422,26 @@ func TestTwoPlansWriteOneValue(t *testing.T) {
 	write := func(id, after string) Step { return step(id, writes(edit("f", "x", after, after)), leaves) }
 	for _, two := range [][]Step{{write("p", "1"), write("q", "2")}, {write("p", "2"), write("q", "1")}} {
 		for _, in := range []ProjectInput{withOptionA(project(write("own", "2")), two...), withOptionA(project(two...), write("own", "2"))} {
-			if p := planned(t, in); !slices.Equal(p.WrittenByBoth, []Value{{"f", "x"}}) {
+			if p := planned(t, in); !slices.Equal(p.WrittenByBoth, []Value{{"f", "x", false}}) {
 				t.Errorf("one of two writes differs: %v", p.WrittenByBoth)
 			}
 		}
 	}
 
+	// Both options write the declaration of x differently, and force it differently too. The list has both values,
+	// the declaration first, and each once although two steps write the declaration.
+	kinds := func(first, last, release string) []Step {
+		declares := writes(edit("f", "x", release, release))
+		return []Step{step(first, declares, leaves), step("forced", of(forces("f", "x", release, release)), leaves), step(last, declares, leaves)}
+	}
+	p := planned(t, withOptionA(project(kinds("declared", "again", "2")...), kinds("declared", "again", "1")...))
+	if want := []Value{{"f", "x", false}, {"f", "x", true}}; !slices.Equal(p.WrittenByBoth, want) {
+		t.Errorf("two kinds of value under one name: %v, want %v", p.WrittenByBoth, want)
+	}
+
 	// A value whose file nobody read cannot be told to be the same one.
 	noFile := says("edits.file", ReasonValueNotRead)
-	p := planned(t, withOptionA(project(step("x", writes(edit("", "x", "2.0.0", "2.0.0")), leaves, noFile)),
+	p = planned(t, withOptionA(project(step("x", writes(edit("", "x", "2.0.0", "2.0.0")), leaves, noFile)),
 		step("x", writes(edit("", "x", "1.1.0", "1.1.0")), noFile)))
 	if p.Shape != ShapeFork || len(p.WrittenByBoth) != 0 {
 		t.Errorf("without a file: shape %s, %v", p.Shape, p.WrittenByBoth)
@@ -426,7 +456,7 @@ func TestTwoPlansWriteOneValue(t *testing.T) {
 		}
 	}
 	p = planned(t, withOptionA(project(both("2")...), both("1")...))
-	if want := []Value{{"f", "z"}, {"g", "a"}, {"g", "b"}}; !slices.Equal(p.WrittenByBoth, want) {
+	if want := []Value{{"f", "z", false}, {"g", "a", false}, {"g", "b", false}}; !slices.Equal(p.WrittenByBoth, want) {
 		t.Errorf("%v, want %v", p.WrittenByBoth, want)
 	}
 }

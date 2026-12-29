@@ -43,7 +43,7 @@
         }
       ],
       "written_by_both": [
-        {"file": "billing/versions.toml", "value": "platform.version"}
+        {"file": "billing/versions.toml", "value": "platform.version", "forces": false}
       ],
       "steps": [
         {
@@ -56,7 +56,7 @@
           "line": "inside",
           "needs": [],
           "edits": [
-            {"file": "billing/versions.toml", "value": "pdf.version", "absent": true, "removes": false, "after": "2.8.1", "target": "2.8.1"}
+            {"file": "billing/versions.toml", "value": "pdf.version", "absent": true, "removes": false, "forces": false, "after": "2.8.1", "target": "2.8.1"}
           ],
           "commands": [],
           "moves": [
@@ -79,8 +79,8 @@
           "line": "inside",
           "needs": [],
           "edits": [
-            {"file": "billing/project.cfg", "value": "base.version", "absent": false, "removes": false, "before": "5.0.2", "after": "5.0.9", "target": "5.0.9"},
-            {"file": "billing/project.cfg", "value": "base.tools", "absent": false, "removes": false, "before": "1.3.0", "after": "1.4.0", "target": "1.4.0"}
+            {"file": "billing/project.cfg", "value": "base.version", "absent": false, "removes": false, "forces": false, "before": "5.0.2", "after": "5.0.9", "target": "5.0.9"},
+            {"file": "billing/project.cfg", "value": "base.tools", "absent": false, "removes": false, "forces": false, "before": "1.3.0", "after": "1.4.0", "target": "1.4.0"}
           ],
           "commands": [],
           "moves": [
@@ -104,7 +104,7 @@
           "line": "leaves",
           "needs": [],
           "edits": [
-            {"file": "billing/versions.toml", "value": "platform.version", "absent": false, "removes": false, "before": "3.4.1", "after": "4.1.0", "target": "4.1.0"}
+            {"file": "billing/versions.toml", "value": "platform.version", "absent": false, "removes": false, "forces": false, "before": "3.4.1", "after": "4.1.0", "target": "4.1.0"}
           ],
           "commands": [],
           "moves": [
@@ -128,7 +128,7 @@
           "line": "leaves",
           "needs": [],
           "edits": [
-            {"file": "billing/versions.toml", "value": "mail.version", "absent": false, "removes": false, "before": "1.9.0", "after": "2.0.3", "target": "2.0.3"}
+            {"file": "billing/versions.toml", "value": "mail.version", "absent": false, "removes": false, "forces": false, "before": "1.9.0", "after": "2.0.3", "target": "2.0.3"}
           ],
           "commands": [],
           "moves": [
@@ -152,7 +152,7 @@
           "line": "inside",
           "needs": [],
           "edits": [
-            {"file": "billing/versions.toml", "value": "platform.version", "absent": false, "removes": false, "before": "3.4.1", "after": "3.4.9", "target": "3.4.9"}
+            {"file": "billing/versions.toml", "value": "platform.version", "absent": false, "removes": false, "forces": false, "before": "3.4.1", "after": "3.4.9", "target": "3.4.9"}
           ],
           "commands": [],
           "moves": [

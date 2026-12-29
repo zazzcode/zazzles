@@ -68,7 +68,7 @@ read every newer release. It is lost here:
 |---|---:|---|
 | A step that Audit found after the plan. Its release was judged on the suggested runtime, and what it needs was not saved | 68 | `laterNeed` in `plansteps/rows.go` |
 | A step of the plan, and the project states no runtime | 18 | `linkPrerequisites` in `audit/cli/recommendation_runtime_evidence.go`, then `need` in `plansteps/actions.go`. For 2 declared major upgrades `rowNeed` in `plansteps/rows.go` |
-| A step of the plan, and the requirement of the release was not read | 2 | The same. `egulias/email-validator` and `symfony/polyfill-intl-idn` in vuln-symfony |
+| A step of the plan, and the requirement of the release was saved and not read | 2 | The same. `egulias/email-validator` and `symfony/polyfill-intl-idn` in vuln-symfony |
 
 For the npm, pnpm and Yarn samples the requirement of each such release is in the saved inputs of the run. The digest reads those
 inputs already and has the rule that compares them (`runtimeStatus` in `audit/internal/digest/targets.go`). It uses the rule for
@@ -231,7 +231,7 @@ missing often, this is the next step.
 | capital `frontend` | 67 | 52 | The project states no Node version. 15 more steps are met: their releases state no requirement, or one that every released line meets |
 | juice-shop | 13 | 0 | |
 | juice-shop `frontend` | 5 | 0 | 4 are met. **`vite` 8.4.5 needs a newer Node than 22.0.0** |
-| vuln-symfony | 2 | 2 | The run saved no requirement for the two releases |
+| vuln-symfony | 2 | 2 | The run saved the requirement of both releases, among the answers of the registries. The step reads another place, where they are not |
 | DVWA | 1 | 1 | The project states no PHP version |
 | **Sum** | **88** | **55** | |
 
@@ -311,6 +311,10 @@ number.
 | `docs/audit/reference/records.md`, this contract, the implementation plan | The fields, the state |
 
 **Order:** the digest and the schema of its rows first, then the adapter.
+
+**What it does not cover** (found in the review): Composer and Python projects have no `package` rows, so this helps npm, pnpm and Yarn
+only. And a declared row whose requirement was not read is still called `met_by_current` (`audit/internal/digest/targets.go`), as
+before this slice. Both are taken up with the [sources of the runtime](03f-runtime-sources.md).
 
 **Built on 2026-12-29** (model: Opus). The table of D-6 holds: 88 became 55. Three things differ from the list:
 

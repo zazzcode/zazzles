@@ -436,7 +436,6 @@ func (b *projectBuilder) releaseNeeds(name, target string, groups []Move) []Pack
 	for _, g := range groups {
 		targets = appendUnique(targets, g.To)
 	}
-	slices.SortFunc(targets, b.compare)
 	var out []PackageRelease
 	for _, version := range targets {
 		release := b.in.Packages[name].Releases[version]

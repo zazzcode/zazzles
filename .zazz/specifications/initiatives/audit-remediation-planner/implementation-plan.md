@@ -417,8 +417,8 @@ on it](../../../standards/pr-process.md#review-before-stacking).
 | 03 | `planner-03-page` | `stage` | 46 (38 in the sketch, eight added by hand), 16 fixtures, 1 mirror | 02; the decisions that [block it](#the-list) | Page from the file alone | Checkpoint 2 |
 | 03b | `planner-page-form` | `planner-03-page` | 44 | 03 | The page retold from the record | Checkpoint 2 |
 | 03c | `planner-one-upgrade` | `planner-page-form` | 15 | 03b, the owner's go | Each major upgrade alone, unless one needs another | Checkpoint 2 |
-| 03d-1 | `planner-audit-data-record` | the branch before it | 25 | 03b, the owner's go | Facts 1 to 4 of the samples in the record and on the page | Checkpoint 2 |
-| 03d-2 | `planner-audit-data-evaluator` | 03d-1 | 25 | 03d-1, the owner's go | Fact 5; replays of the samples | Checkpoint 2 |
+| 03d-1 | `planner-audit-data-record` | the branch before it | 29 | 03b, 03d-2; the owner's go: given | Facts 1 to 4 of the samples in the record and on the page | Checkpoint 2 |
+| 03d-2 | `planner-audit-data-evaluator` | 03b | 13 | 03b; the owner's go: given. Built first | Fact 5 for npm, pnpm and Yarn; replays of the samples | Checkpoint 2 |
 | 03e | `planner-audit-run-identity` | the branch before it | 38, 1 fixture, 3 mirrors | 03b, the owner's go | A replay keeps ID and hash; old folders stay valid | Checkpoint 2 |
 | 04 | `planner-04-agent-reads` | `stage` | 30 | 03, card texts approved, the decisions that [block it](#the-list) | Consumers agree | Checkpoint 3 |
 | 05a | `planner-05a-report-html` | `stage` | 25 | 04, tests approved, the decisions that [block it](#the-list) | No plan section in `report.html` | The report links the page; `digest.md` still has rows |

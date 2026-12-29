@@ -85,6 +85,39 @@ func TestSQLTextRequestKeepsChecksBesideDefinitions(t *testing.T) {
 	}
 }
 
+// TestSQLTextRequestShowsACalledMethod: the request has the static method that the SQL text
+// calls in another file, whatever it returns, in Python as in PHP. Synthetic.
+func TestSQLTextRequestShowsACalledMethod(t *testing.T) {
+	for _, c := range []struct {
+		name, extension, main, rules string
+		returns                      map[string]string
+	}{
+		{"python", ".py", "from flask import Flask, request\nimport crates\nfrom rules import Terms\napp = Flask(__name__)\n\n@app.get('/crates')\ndef listing():\n    return crates.find(\"SELECT id FROM crates WHERE label = '\" + request.args.get('label') + \"' \" + Terms.order())\n",
+			"import os\n\nclass Terms:\n    @staticmethod\n    def order():\n        %s\n", map[string]string{
+				"literal":     "return 'OR shared = 1'",
+				"conditional": "return 'OR shared = 1' if os.name == 'nt' else 'OR shared = 2'",
+				"computed":    "return os.environ.get('OR shared = 1')",
+				"two returns": "if os.name == 'nt':\n            return 'OR shared = 1'\n        return 'OR shared = 2'",
+			}},
+		{"php", ".php", "<?php\nrequire 'rules.php';\n$label = $_GET['label'];\n$crates->find(\"SELECT id FROM crates WHERE label = '\" . $label . \"' \" . Terms::order());\n",
+			"<?php\nclass Terms {\n    static function order() {\n        %s\n    }\n}\n", map[string]string{
+				"literal":     "return 'OR shared = 1';",
+				"conditional": "return PHP_OS === 'WINNT' ? 'OR shared = 1' : 'OR shared = 2';",
+				"computed":    "return getenv('OR shared = 1');",
+				"two returns": "if (PHP_OS === 'WINNT') { return 'OR shared = 1'; }\n        return 'OR shared = 2';",
+			}},
+	} {
+		for name, returns := range c.returns {
+			t.Run(c.name+", "+name, func(t *testing.T) {
+				_, _, source := definitionRequest(t, map[string]string{"main" + c.extension: c.main, "rules" + c.extension: fmt.Sprintf(c.rules, returns)})
+				if !strings.Contains(source["rules"+c.extension], returns) {
+					t.Errorf("the method is not in the request: %v", source)
+				}
+			})
+		}
+	}
+}
+
 // TestSQLTextRequestOfTwinsWithADefinition: two programs differ only in how the request value
 // reaches the query, in the text or bound. Both read an imported conditional value in the text.
 // Each request has its definition, and the record says which way the value goes. A clause with

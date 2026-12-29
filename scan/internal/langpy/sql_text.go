@@ -537,6 +537,7 @@ func (f *pythonFlow) sqlAssigned(id *sitter.Node, name string, scope *sitter.Nod
 	var pieces []parse.SQLTextPiece
 	dynamic := false
 	for _, s := range steps[last:] {
+		f.sqlRef(f.module, s.value)
 		p, d := f.sqlPieces(s.value, hops+1)
 		pieces = append(pieces, p...)
 		dynamic = dynamic || d

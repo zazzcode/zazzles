@@ -43,6 +43,8 @@ func (f *pythonFlow) sqlIn(m *pythonModule) *pythonFlow {
 	return &c
 }
 
+// sqlRef records the definition n in module m. Whoever finds a definition calls it before
+// reading it, so that what the scanner cannot read is shown as well.
 func (f *pythonFlow) sqlRef(m *pythonModule, n *sitter.Node) {
 	if f.sqlWork == nil || n == nil {
 		return
@@ -142,6 +144,7 @@ func (f *pythonFlow) sqlListVariable(id *sitter.Node, hops, level int) []*sitter
 		if last >= 0 {
 			var out []*sitter.Node
 			for _, s := range steps[last:] {
+				f.sqlRef(f.module, s.value)
 				switch s.op {
 				case "set", "add", "extend":
 					out = append(out, f.sqlListElements(s.value, hops, level+1)...)
@@ -291,10 +294,8 @@ func (f *pythonFlow) sqlHelperPieces(n *sitter.Node, hops int) ([]parse.SQLTextP
 	if fn == nil {
 		return nil, false, false
 	}
+	f.sqlRef(mod, fn)
 	rets := f.sqlReturnsOf(fn)
-	if len(rets) == 0 {
-		return nil, false, false
-	}
 	c := f.sqlIn(mod)
 	c.sqlDepth = f.sqlDepth + 1
 	for _, r := range rets {
@@ -303,7 +304,6 @@ func (f *pythonFlow) sqlHelperPieces(n *sitter.Node, hops int) ([]parse.SQLTextP
 		}
 		p, d := c.sqlReturnPieces(r)
 		if parse.SQLStatementText(p).Matched || (len(rets) == 1 && !sqlAllHole(p)) {
-			f.sqlRef(mod, fn)
 			return p, d, true
 		}
 	}

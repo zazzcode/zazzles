@@ -109,11 +109,14 @@ proposal. A Python version states no line, so a Python project gets one stack.
 | 02 | [The record in the bundle](02-record-in-the-bundle.md) | Built and reviewed on `planner-02-bundle-record`; [#903](https://github.com/zazzcode/zazzles/pull/903) is marked ready and not merged |
 | 03 | [The plan's page, stage 1](03-page-stage-1.md) | Being built on `planner-03-page`, on top of 02; draft [#928](https://github.com/zazzcode/zazzles/pull/928) |
 | 03b | [The page in the owner's form](03b-page-form.md) | Being built on `planner-page-form`, on top of 03. It replaces the form that 03 describes |
+| 03c | [One upgrade, one pull request](03c-one-upgrade-one-request.md) | Draft, not reviewed. The owner gave the go for the specification and approved the [mockup](mockups/runtime-near-eol-maple-shop.html) on 2026-12-29. The tests and saved outputs that change wait for the owner |
 | 03d | [The facts that the page is missing](03d-audit-data.md) | Read by the lead. The owner gave the go and allowed the nine saved test files on 2026-12-29. 03d-2 is built first |
-| 03e | [Which audit run a plan belongs to](03e-audit-run-identity.md) | Draft, tried on nine saved runs, not reviewed. The owner gave the go for the improvements of Audit's data and allowed Git, read-only, on 2026-12-29 |
-| 09a | [The page after the work](09a-page-after-the-work.md) | Built on `planner-page-after-work`, not reviewed. The owner approved the mockups and gave the go on 2026-12-29. The pages of the product wait for the owner |
+| 03e | [Which audit run a plan belongs to](03e-audit-run-identity.md) | Built on `planner-audit-run-identity`, not reviewed. The owner gave the go for the improvements of Audit's data and allowed Git, read-only, on 2026-12-29 |
+| 03f | [Where Audit looks for the runtime version](03f-runtime-sources.md) | Draft, tried on nine saved runs, not reviewed. The owner decided the order of the places, one plan, and the limit of 6 months for every language on 2026-12-29. The tests and saved outputs that change wait for the owner |
+| 09a | [The page after the work](09a-page-after-the-work.md) | Built and reviewed once on `planner-page-after-work`; draft [#953](https://github.com/zazzcode/zazzles/pull/953). The owner approved the pages of the product on 2026-12-29 |
+| 13 | [Python: one set of versions that fit together](13-python-version-set.md) | Draft, tried on three samples, not reviewed. Near the end of the series; not built now |
 
-The [implementation plan](implementation-plan.md#the-specifications) lists twelve in the order to write
+The [implementation plan](implementation-plan.md#the-specifications) lists them in the order to write
 them, with seven checkpoints. It replaces the order and the numbers of the [earlier outline](series-outline.md). The
 measurement before the first one is done: [results of step 0](../../../evaluation/audit-remediation-planner-step-0.md),
 reviewed in part. The owner wants the whole plan built (2026-12-28).
@@ -127,8 +130,11 @@ replace the mockup of 2026-12-28 with two places to stop.
 | First recorded | Document |
 | --- | --- |
 | 2026-12-29 | [Mockups: the approved pages](mockups/README.md) |
+| 2026-12-29 | [13 — Python: one set of versions that fit together](13-python-version-set.md) (draft) |
+| 2026-12-29 | [03f — Where Audit looks for the runtime version](03f-runtime-sources.md) (draft) |
+| 2026-12-29 | [03c — One upgrade, one pull request](03c-one-upgrade-one-request.md) (draft) |
 | 2026-12-29 | [03d — The facts that the page is missing](03d-audit-data.md) (draft) |
-| 2026-12-29 | [03e — Which audit run a plan belongs to](03e-audit-run-identity.md) (draft) |
+| 2026-12-29 | [03e — Which audit run a plan belongs to](03e-audit-run-identity.md) (built, not reviewed) |
 | 2026-12-29 | [09a — The page after the work](09a-page-after-the-work.md) (built, not reviewed) |
 | 2026-12-29 | [03b — The page in the owner's form](03b-page-form.md) (being built) |
 | 2026-12-28 | [01 — The record of a plan, and its order](01-plan-record-and-order.md) (merged with [#890](https://github.com/zazzcode/zazzles/pull/890) on 2026-12-29) |

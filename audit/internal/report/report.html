@@ -10,7 +10,8 @@
 </head>
 <body data-default-view="{{.View}}">
 <header>{{template "brand"}}<h1>{{.Target}} <small>Dependency Audit</small></h1>
-{{template "selector"}}<p class="sub">{{if .TargetRevision}}Revision <code>{{.TargetRevision}}</code> · {{end}}<time>{{.GeneratedAt}}</time> · {{.Scope}} scope</p>
+{{template "selector"}}<p class="sub">{{if .TargetRevision}}Revision <code>{{.TargetRevision}}</code> · {{end}}<time>{{.GeneratedAt}}</time> · {{.Scope}} scope{{with .AuditRun}}<br>
+Audit run <code>{{.ID}}</code> · {{.Made}} · {{.State}}{{end}}</p>
 <nav>{{if or .Results.Planned .Results.PackagePlan}}<a href="#actions">Proposed changes ({{.Results.ChangeCount}})</a> <a href="#decisions">Needs a decision ({{.Results.DecisionCount}})</a> {{end}}<a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
 {{with .Screen}}<section class="scope" id="verdict">{{template "verdict" $}}<details class="no-print"><summary>Saved verdict</summary><section data-section="verdict">
 {{if .Present}}{{range .Verdict}}<p>{{.}}</p>{{end}}
@@ -186,7 +187,8 @@
 </section>
 </details><section class="scope" id="provenance" data-section="provenance"><h2>Run provenance</h2>
 <p><strong>{{.Target}}</strong>{{with .SourceURL}} · <a href="{{.}}">Source repository</a>{{end}}{{if .TargetRevision}} · <code>{{.TargetRevision}}</code>{{end}} · <time>{{.GeneratedAt}}</time> · Scope: {{.Scope}}</p>
-<p>Audit {{.AuditVersion}}{{if .ToolVersions}} · {{join .ToolVersions ", "}}{{end}}{{if .FailOn}} · Fail on {{.FailOn}}{{end}}</p>
+{{with .AuditRun}}<p>Data hash: <code>{{.DataSHA256}}</code></p>
+{{end}}<p>Audit {{.AuditVersion}}{{if .ToolVersions}} · {{join .ToolVersions ", "}}{{end}}{{if .FailOn}} · Fail on {{.FailOn}}{{end}}</p>
 {{with .RunOptionsNotice}}<p class="sub">{{.}}</p>{{end}}
 {{if .CopyDetailsUnavailable}}<p>Installed copy details are unavailable.</p>{{else if .Remediation}}{{with .Remediation.Path}}<p><a href="{{.}}">Recommendation evidence</a> · <code>{{.}}</code></p>{{end}}{{end}}
 {{with .CandidateReport}}{{range .Sources}}<p>{{.Project}} ({{.Ecosystem}}) · {{.Tool}} · release source {{.Registry}}{{if .ReleaseAgeMinutes}} · minimum release age {{quantity .ReleaseAgeMinutes "minute"}} (<code>{{.ReleaseAgeSource}}</code>){{end}}{{range .Advisories}} · {{.Name}} {{.Status}}{{end}}</p>{{end}}{{end}}

@@ -1,0 +1,601 @@
+# Audit remediation planner 03f — Where Audit looks for the runtime version
+
+**Worktree / branch:** `audit-remediation-planner` · six branches, see [the slices](#the-slices) · **Base:** the branch before
+each in the [implementation plan](implementation-plan.md)
+**Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
+**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** draft, tried on nine saved runs, not reviewed. 03f-0, 03f-3,
+03f-4 and 03f-5 change existing tests or saved outputs and need [the owner's word](#decisions-for-the-owner)
+**Belongs to:** the [improvements of Audit's data](implementation-plan.md#the-data-that-the-page-is-missing), after fact 5 of
+[03d](03d-audit-data.md)
+
+[Capability](#capability) · [Cause](#why-the-plan-says-not-known-today) · [The order](#the-order) · [Images](#which-image-belongs-to-a-project) ·
+[Line or release](#a-line-and-an-exact-release) · [Saved data](#what-is-saved-and-why-an-old-run-stays-as-it-is) · [Measured](#what-changes-measured) ·
+[Two repairs](#what-a-release-needs-two-repairs) ·
+[A runtime near its end](#a-runtime-near-its-end-of-life) · [Tests](#existing-tests-and-saved-outputs) · [Text of the guide](#the-text-of-the-user-guide) · [Slices](#the-slices) · [For the owner](#decisions-for-the-owner)
+
+## Capability
+
+Audit finds the Node, PHP or Python version of a project in a fixed order of places. The first place that states a usable version
+wins. The result names the file. Every other place that names another version is listed beside it and changes nothing.
+
+The owner, 2026-12-29: "we can look at docker file or image..."; "there should be a hierachy of where to look to determin runtime
+version and document the search hierachy"; "and for each language it might be differner".
+
+| In | Not in |
+|---|---|
+| The order for Node, PHP and Python, one function for all | Java code. Its order is [written down for later](#the-order) |
+| The runtime that recommendations, plan and page use | The rows of `findings.runtimes`. They stay apart as today |
+| Files that Audit reads today already | A new kind of file, a registry, a model, anything run from the target |
+
+## Why the plan says "not known" today
+
+Audit reads the image and does not use it. In capital the row for `frontend` is in the saved run: `frontend/dockerfile`,
+`node:18.5.0-slim`, exact, the stage that runs. The lower-case name is no problem: `discover.go` compares names in lower case.
+But `nodeBaseline` in `audit/cli/recommendation_runtime.go` reads only what `readNodeTarget` saved: exact pins and `engines.node`.
+`phpBaseline` reads only the two Composer files, `pythonBaseline` only `.python-version`, the lock and `requires-python`.
+
+**DVWA is another case.** Its only image is `php:8-apache`. That names no PHP line, because 8.1 and 8.5 are both "8". Its
+`composer.json` has no `require.php`, its Compose file names an image of its own, and no workflow names PHP. The version stays not
+known, and that is the right answer. A person can [measure it](#decisions-for-the-owner).
+
+**Reasons of the old rule.** "Container files and CI do not change the binding" came with evaluator 10. Images were named beside
+the floor "so a planner sees the difference". What stands behind it still holds, and this order keeps it:
+
+| Reason | Where it is from | Kept by |
+|---|---|---|
+| A floor, a pin, an image and a CI version are different facts | [19](../../audit/19-runtime-lifecycle.md) | The result has one source and its kind. The rows stay apart |
+| Never pick the newest declaration | 19 | The place decides, never the number |
+| Never read a PHP minor from `php:8`, or a line from an Ubuntu image | 19 | Such an image states nothing |
+| A measured release does not become the current one | [19e](../../audit/19e-php-visibility.md) | Kept until 03f-3, which [asks the owner](#decisions-for-the-owner). The reason of 19e is that a floor must never read as the running release. It never does |
+
+## The order
+
+| Place | What it proves | Why it stands there |
+|---|---|---|
+| 1. A measured release | What ran when somebody looked | A fact about the running system, given on purpose. **Until [03f-3](#the-slices) it is asked last**, when no file states a version |
+| 2. A pin of the project | What the project says that it uses | One file, made for this question. It cannot belong to another application |
+| 3. The image that runs the application | What the application runs on when it is built from this repository | Real, but a repository can have several |
+| 4. The image that builds it | What installs the packages | For a page that nginx serves, this is the only Node there is |
+| 5. CI | What the tests run on | Can be there for a tool only |
+| 6. A floor | The lowest version that the project promises to support | It says what is allowed and not what is used. So it is last |
+
+**Why a pin stands above an image:** it does today, and an image can be for another purpose. When the two name different lines, both
+are shown, so a wrong pin is seen.
+
+**Why a measured release does not stand first at once:** the Agent reads the floor and the measured release apart. Its state
+`floor_only`, "raise the stale floor only", lives from that. To put it first changes the Agent too, so it is a slice of its own.
+Asked last, it already gives DVWA an answer.
+
+The order for each language is one table of data in `audit/internal/lifecycle/stated.go`: runtime, place, source name, and whether
+parent directories count.
+
+| Place | Node | PHP | Python | Java, later |
+|---|---|---|---|---|
+| 1 | `--runtime-evidence` | the same, and `--php-runtime-evidence` | `--runtime-evidence` | `--runtime-evidence` |
+| 2 | `.node-version` and `.nvmrc`, here, then above | `config.platform.php`, else `platform-overrides` of the lock; then `.php-version`, here, then above | `.python-version`, here, then above; the Python that `Pipfile.lock` names | Gradle toolchain; `.java-version`, `.sdkmanrc`, `.tool-versions` |
+| 3 | image `node` | image `php` | image `python` | [images of 37h](../../audit/37-java/37h-java-runtime-support.md) |
+| 4 | the same, in a build stage | the same | the same | the same |
+| 5 | `actions/setup-node` | `setup-php` | `actions/setup-python` | `actions/setup-java`, Azure Pipelines |
+| 6 | `engines.node`, here, then above | `require.php` | `requires-python` | the compiler level: "a floor", as 37h says |
+
+**Why the languages differ in place 2:** Composer obeys `config.platform.php` when it picks a release, so it comes before a file that
+only a version manager reads. No package manager obeys `.nvmrc` or `.python-version`.
+
+Rules, the same for every language:
+
+1. **Usable** is an exact release or one line. `latest`, `lts/*`, `php:8`, `python:3`, a variable without a value and a range are not.
+2. **Several files in one place** must name one line. When exactly one release is among them, it counts, else the line. When they
+   name different lines, the place states nothing and the next one is asked. Node does this today with two pins that disagree. Python
+   ends the search there today, and keeps that until 03f-3.
+3. **CI** is one place. It states a version only when every job of the project names the same line. A matrix with 22, 24 and 26 names
+   three, so CI states nothing. A job whose version is a variable that Audit does not read, such as `${{ env.NODE_VERSION }}`, could
+   name any line, so CI states nothing then too. A matrix with one version is that version.
+4. **A range is a floor**, also when it has an upper end: `22 - 26` says from 22.0.0. It never wins over a place that names one version.
+5. `config.platform.php: false` ends the search with "not known", as today.
+6. **Listed beside it:** each other declaration of the project that names another line, or that is not usable.
+
+## Which image belongs to a project
+
+Start in the directory of the project and go up to the root. Take the first directory in which a stage, or a Compose service, has an
+image of the runtime. There, ask the stage that runs (place 3), then the stages before it (place 4).
+
+| Case | Answer |
+|---|---|
+| `frontend/dockerfile` and a `Dockerfile` in the root | `frontend` gets its own |
+| No file of its own | The nearest one above. juice-shop `frontend` gets `node:24` of the root, which builds it |
+| A file below the project, such as `infrastructure/Dockerfile` in juice-shop | Not used, and listed. It is for something else there (Node 20, for Terraform) |
+| Two files in one directory, `Dockerfile` and `Dockerfile.dev`, with different lines | States nothing |
+| Several stages | The last one runs. `FROM base` has the image of the stage `base`, with its exact release |
+| `node:24`, then nginx or a distroless image | The build stage: 24 |
+| Compose `image: node:22` | As a stage that runs |
+| Compose `build:` | Not read. The Dockerfile is found by its place |
+| `ARG V=18`, `FROM node:$V` | 18, the default that the file states |
+| `FROM node:$V` without a default | States nothing |
+| `node:18@sha256:…` | 18. A digest without a tag states nothing |
+| An image of the organization, `ubuntu:24.04`, `gcr.io/distroless/…` | States nothing |
+
+No name of an image is added. `runtimeRepositories` in `containers.go` keeps its three entries.
+
+## A line and an exact release
+
+The kind is saved as today in `current_basis`: `exact`, `line`, `floor` or `unbound`.
+
+| A step needs | `node:18.5.0` | `node:18`, `node:18-slim` or `.nvmrc` with `18` | `engines` `>=18` |
+|---|---|---|---|
+| `>=16` | Enough | Enough | Enough |
+| `>=18.12.0` | **Not enough** | Enough | Not enough |
+| `>=20` | Not enough | Not enough | Not enough |
+
+**A line counts as its newest release**, because a new build with `node:18` gets that one. Audit does the same today when it judges
+releases on the suggested line `26.x`. A floor counts as its lowest release, because every release above it is allowed.
+The guide says that an image built long ago can have an older release.
+
+**Python:** `runtimeStatus` in `digest/targets.go` accepts a Python line only when all of it is admitted. It cannot tell the line of a
+file from the line of a floor. From now on the kind decides, for every language: `line` as its newest release, `floor` as before. No
+existing test changes.
+
+## What is saved, and why an old run stays as it is
+
+A replay computes the recommendations again and compares them with the saved ones. An image that suddenly counts would make every old
+run fail: 7 of the 10 replays of the trial did. A new evaluator number 15 does not help. A build refuses a run of another number
+without `--reevaluate`.
+
+**So the choice itself is saved.** Each project in `raw/run.json` gets one optional field:
+
+```json
+"runtime_declaration": "<the id of a row in runtime_lifecycle.declarations>"
+```
+
+- **Written** when the order chose a place that the readers of today do not use: a measured release, a line in a version file,
+  `.php-version`, an image or CI. For an exact pin and a floor nothing is written.
+- **Replay:** with the field, the project has the version of that row. Without it, Audit does what it does today, byte for byte. The
+  order is not asked again, so a later change of the order cannot break an old run.
+- **Checked on reading:** the row exists, belongs to this project and runtime, and states a usable version. Else the run is refused.
+- `ingest --raw --reevaluate` asks the order again and writes the field.
+- **The evaluator stays 14.** Its rules do not change. It gets one more input, and the same inputs give the same result.
+- An older program refuses a new run whose recommendations differ, with the message that it has today for the run of another build.
+
+In `remediation.json` the runtime gets one optional object, only together with the field above:
+
+```json
+"stated_by": {"file": "frontend/dockerfile", "text": "node:18.5.0-slim", "place": "image_runs", "others": []}
+```
+
+`others` has file, text and place of each declaration [listed beside it](#the-order), at most 10, and `others_more` counts the rest.
+`current`, `current_basis` and `current_status` keep their meaning. `current_source` is the file, or `measured:<environment>`.
+
+**What it does to the evaluation** follows from the rules of today. A version that is out of support or ends soon is judged on the
+suggested line, as an unknown one is today. A supported version is judged on itself.
+
+**The warning "Node floor"** speaks of the version that the project declares. It keeps reading pin and floor, also when an image wins.
+In the trial it was lost for juice-shop `frontend`; the build MUST keep it.
+
+## What changes, measured
+
+A throwaway build of the whole order replayed nine saved runs with `--reevaluate`, with and without the order, without a network.
+
+| Project | Today | With the order | Source | Steps not known, before and after |
+|---|---|---|---|---|
+| capital `frontend` | Not known | Node 18.5.0, out of support | `frontend/dockerfile` | **53 of 75 → 0**: 70 enough, 5 need a newer Node |
+| capital | Not known | Python 3.9.10, out of support | `Dockerfile` | No ordered plan |
+| ThreatByte | Not known | Python 3.13.3, supported | `Dockerfile` | No ordered plan |
+| Damn-Vulnerable-GraphQL-Application | Not known | Python 3.10, out of support | `Dockerfile` | No ordered plan |
+| juice-shop | Node 22.0.0, ends soon (floor) | **Node 24, supported** | `Dockerfile` | 0 → 0 |
+| juice-shop `frontend` | Node 22.0.0, ends soon (floor) | **Node 24, supported** | `Dockerfile` | 0 → 0 |
+| vuln-nextjs | Node 24.0.0 (floor) | Node 24 | `.github/workflows/ci.yml` | 0 → 0 |
+| vuln-yarn-berry, vuln-yarn-classic | Node 24.0.0 (floor) | Node 24 | `.nvmrc` | 0 → 0 |
+| vuln-symfony | PHP 8.1.0 (floor) | The same | `composer.json` | 2 → 2, [repair 1](#what-a-release-needs-two-repairs) gives 0 |
+| DVWA | Not known | The same | — | 1 → 1 |
+
+(03d counts 52 of 74 in capital `frontend`. The present tree gives one step more.)
+
+- **Recommendations, steps, their order, copies and counts are the same in all ten projects.** In capital the evaluation runs on Node
+  26 before and after. In juice-shop it runs on 24 instead of 26 and finds the same.
+- **The five steps of capital** are the forced versions of `css-what`, `domutils` (both `>=20.19.0`), `serialize-javascript`
+  (`>=20.0.0`), `webpack-dev-middleware` and `webpack-dev-server` (`>= 18.12.0`).
+
+### juice-shop needs no new Node
+
+The owner, 2026-12-29: "Node 26 is not required since node 24LTS is good for over a year". Today the plan raises Node to 26, because
+`engines` says `22 - 26` and Audit takes 22.0.0 from it. This is what the saved run has for both projects:
+
+| Place | Declaration | Answer |
+|---|---|---|
+| 2 | None | — |
+| 3 | `gcr.io/distroless/nodejs24-debian13` runs it | States nothing, as [the table of images](#which-image-belongs-to-a-project) says |
+| 4 | `node:24` in `Dockerfile`, bound to the root directly and to `frontend` from above | **24. The search ends** |
+| 5 | `ci.yml` and `release.yml`: a matrix of 22, 24 and 26, and a variable. `lint-fixer.yml`: 22 | Not asked. Alone it would state nothing. Without rule 3 the 22 of `lint-fixer.yml` could win |
+| 6 | `engines.node` `22 - 26` | Not asked |
+
+**No new reader is needed.** The rows of places 4 to 6 are in `raw/run.json` today, with source, file, kind and binding. The value of
+`NODE_DEFAULT_VERSION`, 24, stays unread.
+
+Measured: both projects have Node 24, supported until 2028-04-30. All 36 and all 12 steps are "enough", with `sanitize-html` 2.19.0
+(`>=22.12.0`) and `vite` 8.4.6 (`^20.19.0 || >=22.12.0`). The page says "Stays on Node 24." and has no pull request for the runtime,
+needed or optional: 16 → 14 and 8 → 7 planned pull requests. The record keeps `26.x` as the suggested line. That is information and
+makes no step.
+
+**The page** says for capital: "Stays on Node 18.x, whose support ended on 2025-04-30." for Phase 1, and the raise stands where
+[03c](implementation-plan.md#the-specifications) puts it. "Which Node version the project uses today is not known." is gone. That needs no change of the page. The second
+slice adds the source, in the Runtime row and under "Warnings requiring attention":
+
+| Constant in `words.go` | Statement |
+|---|---|
+| `runtimeFrom` | "%s %s, from %s." As in "Node 18.5.0, from `frontend/dockerfile`." |
+| `runtimeOthers` | "Not used, and different: %s." As in "`node:20.19.2-bookworm` in `infrastructure/Dockerfile`" |
+| `runtimeNotUsable` | "%s names %s, which is no exact version line." As in "`Dockerfile` names `php:8-apache`, …", when nothing is known |
+
+`digest.md` gets the file in its run condition: "Runtime: `node` `18.5.0` (eol), from `frontend/dockerfile`; …".
+
+## Existing tests and saved outputs
+
+Tried with throwaway builds on `audit`, `agent` and `internal`. The two repairs were also
+tried together.
+
+**03f-1 and 03f-2: none changes**, and no saved output. The trial had neither `stated_by` nor the new sentences. Both appear only
+with the new field, which no saved run has.
+
+**03f-0, repair 1: none changes.** Without the field `release_requirements`, three tests of a run and its replay failed:
+`TestJointRawReplay`, `TestReportCommand` and `TestAuditReportViewParity`. With the field they pass.
+
+**03f-0, repair 2** changes one word, `met_by_current` to `unknown`, in at most 13 rows of seven saved files. Their made-up projects say
+"enough" and have no evidence, which is the defect. No `digest.md` changes.
+
+| Saved file, `audit/testdata/digest/…/dependencies.jsonl` | Test in `audit/internal/digest` that reads it |
+|---|---|
+| `two-controllers` | `TestDigestTwoControllersSharedChild`, `TestDigestMarkdownGolden/two-controllers` |
+| `partial-unknown` | `TestDigestMarkdownGolden/partial-unknown` |
+| `joint` | `TestDigestJointRows` |
+| `remove-unused` | `TestDigestRemoveUnused` |
+| `vendored` | `TestDigestVendoredRoutes` |
+| `workspace-members-whole-plan`, `workspace-members-selected-plan` | `TestMemberSelectionRows` |
+
+To give the made-up projects evidence instead was tried too. Two of the seven files still changed, so it is not simpler.
+
+**03f-3 changes these:**
+
+| Test or saved output | Change |
+|---|---|
+| `audit/cli/runtime_baseline_test.go`, `TestRuntimeCurrentBasis`, row `node floor observed` | 18.0.0, floor → 22.11.0, exact |
+| The same, row `python observed` | 3.9.18 → 3.12.7, exact |
+| `audit/testdata/agent-intake/node-floor-observed/`, 11 files, read by `TestAgentIntakeBundlesCurrent/node-floor-observed` | Written again by that test |
+| `agent/internal/intake/lifecycle_test.go`, the two rows that read this run | Decided with the text of the Agent's card |
+| `audit/cli/python_projection_test.go`, `TestPythonCurrentBinding`, row `local and lock conflict` | The next place is asked. The limit `python_current_conflict` stays |
+| `TestRequiresMovesPythonConflict` in `audit/cli` | The same |
+
+The rows of the Agent were read in the code. The others failed in the trial.
+
+**03f-4 changes tests of the target,** because a line near its end now goes to the smallest line and not to the newest. In the trial, on
+top of 03f-1 and with 6 months, these failed, all in `audit/cli`:
+
+| Group | Tests |
+|---|---|
+| Target | `TestRuntimeTargetNode`, `TestRuntimeTargetPHP`, `TestRuntimeTargetNodeManifestImpact`, `TestRuntimeTargetLinkedNodeDependency`, `TestRuntimeTargetMeetsLockedMinimum`, `TestRuntimeTargetStepsDown`, `TestRuntimeTargetPythonStepDown`, `TestRuntimeTargetViews`, `TestRuntimeTargetFallbackProjectionViews`, `TestRuntimeTargetReplay/previously_recorded_bundle/python-eol-plan` |
+| Python on the target line | `TestPythonProjectionPlan`, `TestPythonProjectionMarkers`, `TestPythonProjectionEffectiveMarkerEdges`, `TestPythonProjectionConstraintEvidence`, `TestPythonProjectionPartialProvider`, `TestPythonProjectionRecordsNewlyReachedEvidence`, `TestRequiresMoves` |
+| Others | `TestPHPRuntimeConflictImpact`, `TestRuntimePrerequisiteLinks/composer_pin`, `TestRuntimeReportLabelsProjectionBlockers`, `TestRuntimeScheduleReplayIdentity`, `TestRuntimeOrderingUnchanged` (`node-ordering`, `vuln-symfony`) |
+| Saved runs, `TestAgentIntakeBundlesCurrent` | `node-ordering` and `python-eol-plan`: `raw/run.json`, `findings.json`, `remediation.json`, `digest.md`, and `dependencies.jsonl` of `node-ordering`. `node-floor` and `node-floor-observed`: `raw/run.json` only |
+
+This is what the trial had: the target and the saved number. It did not have the removed upgrade for an unknown version, the new words
+in the reports, or the next line for a step. So the list can grow, and the implementer shows the whole list to the owner first.
+
+**03f-5** changes the tests that hold the word "Optional": `numbers_test.go`, `retell_test.go`, `states_test.go` and `choice_test.go` in
+`internal/planpage`, and the mockups of vuln-symfony, juice-shop and capital. Read in the code, not tried.
+
+When any other test or saved output must change, the implementer stops and lists it.
+
+## What a release needs: two repairs
+
+This part does not need the order. It is a slice of its own, 03f-0, and comes first. Found in the review of 03d-2 and checked here.
+
+**One rule:** what a release needs of the runtime comes from the release evidence of a recommendation, else from the saved inputs of
+the registry of the project. "Read, and it asks for nothing" and "not read" are two answers. Only the first one means "enough".
+
+| | Repair 1: the need is saved and not used | Repair 2: "enough" without evidence |
+|---|---|---|
+| Seen | vuln-symfony says "not known" for `egulias/email-validator` 4.0.6 and `symfony/polyfill-intl-idn` v1.43.0 | In no sample. It can happen when a registry did not answer |
+| Cause | Both steps were made when Audit put the recommendations together (`recommendation_reconcile.go`), which writes no `release_evidence`. `linkPrerequisites` looks only there | `targetFacts` in `digest/targets.go` gives `runtimeStatus` an empty need both for "asks for nothing" and for "not read" |
+| Evidence | `raw/remediation-inputs.json.gz`, under `registries`: `php >=8.1` and `>=7.2`. PHP 8.1.0 is enough for both | `runtimeStatus` answers `met_by_current` for an empty need |
+| Change | `linkPrerequisites` asks the evidence, then the saved inputs through `candidateEvidence.Releases`, which knows the registry of each ecosystem | `targetFacts` keeps whether the need was read. When it was not, the status is `unknown`, a word that exists |
+| Also | `candidateFacts` in `digest_output.go` reads `Packages` and not `Registries`. It MUST give the digest both, with the key that `RegistryCandidateKey` makes. Else repair 2 calls a saved Python or PHP need "not read" | The step then says that the need of the release is not known, with the reason that exists |
+
+**Measured** with both repairs: vuln-symfony 2 → 0 steps not known, all 23 enough. DVWA, capital, juice-shop, vuln-nextjs and
+ThreatByte stay the same.
+
+**An old run stays as it is.** Repair 1 changes `prerequisite` in `remediation.json`, which a replay compares. So the project in
+`raw/run.json` gets the optional `"release_requirements": "saved_inputs"`, only when the saved inputs answered for a step. Without it
+a replay does what it does today. Repair 2 changes only `dependencies.jsonl` and the plan, which a replay makes new.
+
+The sentence in [03d](03d-audit-data.md) that the run saved no requirement for the two releases is wrong and is corrected with this slice.
+
+## A runtime near its end of life
+
+**EOL, end of life:** the day after which the runtime gets no security fixes.
+
+The owner, 2026-12-29: "if EOL in 3 month is the setting... we do not force in the plan till then"; "remember we run this every night so
+once upgraded we are good"; "maybe that is the one best plan"; "that is why we need the setting and maybe defautl is 6".
+
+### The rule
+
+One plan and one rule for every runtime. It compares dates and never the name of a runtime. "The limit" is the setting, 6 months.
+
+| # | Case | The plan |
+|---:|---|---|
+| 1 | The EOL of today's line is later than the limit | No upgrade of the runtime, also no optional one. Exception as today: a step needs a newer line. Then the upgrade is there for that step |
+| 2 | The EOL is within the limit, or has passed | The upgrade is a normal step with a pull request of its own. The owner merges or closes it like every other one |
+| 3 | The version is not known, or its line has no date and the publisher does not say that it ended | No upgrade. The page says what is not known |
+
+**Where it stands:** right after the updates and on top of them, before the major upgrades and the forced versions. Its pull request is
+ready only when all tests of the application pass on the new version. The owner, 2026-12-29: "I think as a rule we want to bump the
+runtime earlier and verify all tests still pass". [03c](implementation-plan.md#the-specifications) owns this order and the labels.
+
+**The target** is the smallest supported line above today's whose EOL is later than the limit and which the locked packages accept.
+
+- When a copy stays open there only because its fixed release needs a newer line, Audit tries the next line. It takes the smallest
+  line that clears the most.
+- When no line has an EOL later than the limit, the target is the newest supported line, and only if its EOL is later than today's. Else
+  there is no upgrade, and the page says that no line has longer support.
+
+**The audit of the next night does not ask again.** A line is due when its EOL is within the limit, and a target must be beyond it. So the
+new line is not due. In the case of the newest line, no other line has a later EOL.
+
+"Supported" stays as today: released, not ended, and for Node a line with long-term support.
+
+### What it gives
+
+On 2026-12-29, with the order of 03f-1 and 6 months, measured on the saved runs:
+
+| Project | Today's line | Upgrade in the plan | Before |
+|---|---|---|---|
+| capital `frontend` | Node 18, ended 2025-04-30 | **24.x**, for 5 forced versions too | 26.x |
+| vuln-symfony | PHP 8.1, ended 2025-12-31 | **8.3.x**, no step needs it. 8.2 ends in two days | 8.6.x, "Optional" |
+| capital, Damn-Vulnerable-GraphQL-Application | Python 3.9 and 3.10, ended | 3.11.x as the target. No ordered plan yet | 3.15.x |
+| juice-shop, both; vuln-nextjs | Node 24, until 2028-04-30 | None | 26.x in juice-shop |
+| DVWA | Not known | None. By the rule, not tried | 8.6.x, "Optional" |
+
+- **Audit judges the releases on the target** (`evaluated`), so the counts are for Node 24 and not for 26. In these samples steps, planned
+  pull requests and cleared copies are the same as on the newest line.
+- **Node 22** ends on 2027-04-30, four months away. A project on it gets the upgrade to 24.x today. juice-shop without 03f-1 shows it.
+- **Node 24** ends on 2028-04-30. From 2027-10-30 on, an audit plans the upgrade to 26.
+- **A date can move the target from one night to the next.** PHP 8.3 is the target until 2027-06-30, then 8.4.
+
+On paper, for runtimes with other support periods:
+
+| Runtime | With 6 months |
+|---|---|
+| Each line has a year of support and a new one comes every half year, as for Go | On the day of a new line, the one before has six months left: one upgrade for each release, about twice a year. On the newest line there is none, also when the next one comes late |
+| The same with a limit of 12 | No line is ever beyond the limit. The newest is the target from an older line, and from the newest there is none. So no nightly request |
+| Long support, and packages that drop old lines early, as for Python | An upgrade once in some years. A step that needs a newer line brings it earlier, by the exception |
+
+Audit does not cover Go, and this contract does not add it.
+
+### The setting
+
+In the target's `.zazzles/settings.yaml`, which Audit reads today for `reports.default_view`:
+
+```yaml
+version: 1
+runtime:
+  upgrade_months_before_eol: 6
+```
+
+- **One number.** It is the limit for today's line and the support that the target must have beyond it. Two numbers could make a target
+  that is due on its first night.
+- **A whole number from 1 to 24.** Above 24 most lines never qualify. An ended line is always due, so there is no value for "never".
+  Without the file or the key it is 6.
+- **An invalid value stops the audit,** as an invalid file does today. The message names the key and the range.
+- `plainValues` in `internal/sensitivefields/read.go` refuses every number but `version: 1`. `Decode` MUST accept a plain whole number
+  from now on. The lists of sensitive fields, which `parse` reads, keep the strict rule.
+- **An older tool stops at the new key,** both Audit ("invalid .zazzles/settings.yaml …") and the installed Agent ("invalid or missing
+  .zazzles/settings.yaml logging policy"). So update both before adding it.
+  [saved-audits.md](../../../../docs/audit/guides/saved-audits.md) warns of that for `reports`, and gets the same words for `runtime`.
+
+### What is saved for it
+
+`raw/run.json` gets the optional `"runtime_upgrade": {"months_before_eol": 6}`. It is written when the new rule can differ from the one of
+today: a project's line ends within a year, has ended, is within the limit, or is not known.
+
+- **A replay** takes the number from there and never reads the target. Without the field it does what it does today, byte for byte.
+- `--reevaluate` keeps a saved number and takes 6 when there is none. Another number needs a new audit.
+- The evaluator stays 14, for [the reason above](#what-is-saved-and-why-an-old-run-stays-as-it-is).
+
+In `remediation.json`, with that field:
+
+| Field | Now |
+|---|---|
+| `recommended`, `recommended_eol` | The target of the rule. The Agent, the digest and the plan read it already |
+| `recommended_reason` | The new word `enough_support`, or `newest_maintained` when no line is beyond the limit |
+| `fallback` | Not written. Its twelve months are fixed, so it is not the source of the target |
+| `newest` | Optional: the newest supported line and its EOL, when it is not the target |
+| `upgrade` | `ended`, `within_limit`, `needed_by_step` or absent. The plan makes the pull request only when it is there |
+
+The record of the plan gets the optional `line_eol`, `target_eol`, `newest` and `upgrade` in its entry of the runtime. Its number stays.
+
+### What the page and the reports say
+
+**The step** is a normal numbered step with the marks "Recommended" and "Decision required". For Node 22:
+
+| Place | Text |
+|---|---|
+| Trade | "Node 22 gets no security fixes after 2027-04-30." When it has ended: "Node 18 has had no security fixes since 2025-04-30." |
+| If you merge | "The application runs on Node 24, which gets security fixes until 2028-04-30." And, when there is one: "Node 26 gets them until 2029-04-30." |
+| If you close it | "The application stays on Node 22, without security fixes after 2027-04-30." Then what happens to the pull requests that stand on it, in the words of 03c, and how many fixes are lost, from the credits of the record |
+
+**Between a year and the limit** the reports warn and the plan has no upgrade. "ending" keeps its meaning, less than a year, in every report,
+also with another setting. The page (under "Warnings requiring attention"), `digest.md` and `report.html` then say, for a line that ends
+on 2027-10-31:
+
+> Python 3.11 gets security fixes until 2027-10-31. The plan has no upgrade yet. Audit adds it 6 months before that day.
+
+`findings.runtimes` keeps its rows, with the newest line and the earliest one with a year of support. They describe the schedule and not
+the plan.
+
+**"Optional" has no case left.** An upgrade is planned because of its date or because of a step. The word goes away in `words.go`
+(`stepOptional`, `reviewOptional`, `reworkByOption`, `runtimeIsOptional`, `decisionOptional`, `mergeOptional`, `closeOptional`), in the
+functions that use them in `decide.go` and `path.go`, in the
+[standard of the page](../../../standards/remediation-plan-page.md), in the guide and in the mockups. An older record can still have an
+upgrade that no step needs. Its box stays, without the word, and says "No step is known to need it."
+
+### Rejected
+
+- **"Upgrade" and "Stay" side by side, or a second stack for "Stay".** The owner chose one plan. In capital and vuln-symfony the second
+  side had no pull request of its own.
+- **A value for each runtime.** Six months also fits a runtime with a year of support. Nobody needs more yet.
+- **The newest line as the target.** It asks for more change than the date does.
+
+### The text of the guide for the setting
+
+Below [the order](#the-text-of-the-user-guide) in `docs/audit/guides/maintenance.md`:
+
+> **When Audit plans an upgrade of the runtime**
+>
+> EOL, end of life, is the day after which a runtime gets no security fixes. Audit puts an upgrade of Node, PHP or Python into the plan
+> 6 months before that day, and when the day has passed. The target is the smallest supported version line with more than 6
+> months left. After you upgrade, the next audits do not ask again until that line comes near its own EOL.
+>
+> A fix can need a newer runtime earlier. Then the upgrade is in the plan for that fix.
+>
+> To change the 6 months, add this to `.zazzles/settings.yaml` in your project:
+>
+> ```yaml
+> version: 1
+> runtime:
+>   upgrade_months_before_eol: 3
+> ```
+>
+> Use a whole number from 1 to 24. Update all installed Zazzles tools first: an older one stops at a setting that it does not know.
+> A saved run keeps its number, so a report that you build again does not change.
+>
+> The reports warn a year before the EOL, whatever you set here.
+
+## The text of the user guide
+
+This section goes into `docs/audit/guides/maintenance.md`, below "Check runtime support".
+
+> **Where Audit looks for the runtime version**
+>
+> A plan depends on the Node, PHP or Python that you use today. Audit looks in these places, from top to bottom. The first one that
+> names a version wins. The report and the plan name the file.
+>
+> | | Place | Node | PHP | Python |
+> |---|---|---|---|---|
+> | 1 | A version that you measured | `--runtime-evidence` | `--runtime-evidence`, `--php-runtime-evidence` | `--runtime-evidence` |
+> | 2 | A version file or setting | `.node-version`, `.nvmrc` | `config.platform.php` in `composer.json`, `platform-overrides` in `composer.lock`, then `.php-version` | `.python-version`, `Pipfile.lock` |
+> | 3 | The image that runs the application | Last stage of the Dockerfile, or a Compose service: `node:…` | `php:…` | `python:…` |
+> | 4 | The image that builds it | An earlier stage: `node:…` | `php:…` | `python:…` |
+> | 5 | GitHub Actions | `actions/setup-node` | `setup-php` | `actions/setup-python` |
+> | 6 | The lowest version that you support | `engines.node` | `require.php` | `requires-python` |
+>
+> - **Your project's directory comes first.** For version files, images and `engines.node`, Audit then looks in the directories
+>   above it. An image in a directory below the project is listed and not used.
+> - **An exact version is best.** `node:18.5.0` is compared as it is. `node:18` counts as the newest Node 18, because a new build
+>   gets that one. If your image is old, build it again or name the exact version.
+> - **Some names say too little:** `latest`, `lts/*`, `php:8`, `python:3`, an image of your own. Audit goes on to the next place.
+> - **Two files in one place that disagree** say nothing. Audit goes on to the next place.
+> - **Another place names another version?** Audit lists it beside the result. It never mixes two places.
+> - **Nothing found?** The plan says that the version is not known. Name it in a version file, or measure it on your server and pass
+>   it with `--runtime-evidence`.
+
+Until 03f-3 the measured version stands last in this table, with the words "used when no file names a version".
+
+`docs/audit/reference/rules/runtime.md`: "Runtime floor" becomes "The runtime of a project", with [the order](#the-order), its six
+rules, [the table of images](#which-image-belongs-to-a-project) and [the table of lines](#a-line-and-an-exact-release). The sentences
+"Container files and CI do not change the binding" and "The binding never uses the Node version a CI step sets" go, and with 03f-3 "Neither
+changes the binding". The column for Java goes into the same page, marked "not built". `lifecycle.md` gets a link and no second table.
+
+## Language-specific conditionals
+
+No code compares the name of a language to choose a place. The table has one row for each runtime and place.
+
+| Place in the code | Why it depends on the language |
+|---|---|
+| The table of the order | Data. The files have different names, and Composer obeys its platform setting. The rule that reads the table is one |
+| `containerTag` in `containers.go`, unchanged | `node:18` names a line, `php:8` and `python:3` do not. The publishers number their lines so |
+| `nodeBaseline`, `phpBaseline`, `pythonBaseline`, existing | They read the pins and floors of today. Each asks the same function for the other places |
+| `RegistryCandidateKey`, existing | Python and PHP names are saved with their registry, npm names without. The new lookups go through it and compare no name themselves |
+| The rule for the EOL | None. It compares dates and lines from the schedule. The need of long-term support for Node is in `Choose` today and stays |
+| The Python branch of `runtimeStatus`, existing | A Python specifier needs its own reader. The kind of the value now decides for every language |
+
+With the same declarations, places and schedule, another label of the runtime gives the same choice.
+
+## The slices
+
+| Slice | Branch | Base | Est. counted | Prerequisites | Boundary checks |
+|---|---|---|---:|---|---|
+| 03f-0 | `planner-release-requirements` | `planner-audit-data-evaluator` (03d-2) | 13, 1 mirror, 7 fixtures | 03d-2; decision 5 | vuln-symfony has no step that is not known; old runs replay |
+| 03f-1 | `planner-runtime-sources` | 03f-0 | 21, 2 mirrors | 03f-0; decision 1 | The table of [what changes](#what-changes-measured); old runs replay |
+| 03f-2 | `planner-runtime-sources-page` | 03f-1, or the last slice that changed the record | 14, 1 mirror | 03f-1, 03d-1 | The page names the file |
+| 03f-4 | `planner-runtime-eol` | 03f-1 | 28, 3 mirrors, 4 saved runs | 03f-1; decisions 6 and 7 | The table of [what it gives](#what-it-gives); old runs replay |
+| 03f-5 | `planner-runtime-eol-page` | 03f-4, after 03f-2 | 15, 3 mockups | 03c, 03f-2, 03f-4; the owner has seen a mockup | No "Optional"; the step has both dates |
+| 03f-3 | `planner-runtime-measured-first` | 03f-1 | 10, 11 fixtures | 03f-1; decisions 2 and 3; the owner's word for the card | Audit and the Agent agree on a measured release |
+
+03f-0 is useful alone. `stage` is correct after 03f-1 alone: the plan uses the version, and the page does not name its file yet.
+
+| Slice | Files |
+|---|---|
+| 03f-0 | `audit/cli/`: `recommendation_runtime.go`, `recommendation_runtime_evidence.go`, `digest_output.go`, `manifest.go`, `ingest.go` · `audit/internal/digest/targets.go`, `types.go` · the schema of `run` and its copy · new tests `release_requirement_test.go` in `audit/cli` and `target_unread_test.go` in `digest` · `docs/audit/reference/records.md` · this contract, 03d |
+| 03f-1 | `audit/internal/lifecycle/stated.go` (new) · `audit/cli/`: `recommendation_runtime.go`, `recommendation_runtime_evidence.go`, `manifest.go`, `ingest.go`, `runtime_notes.go` · `audit/internal/facts/candidate_types.go` · `audit/internal/digest/targets.go`, `header.go` · the schemas of `run` and `remediation`, with their copies in `docs/audit/schema/` · new tests `stated_test.go`, `runtime_sources_test.go`, `line_need_test.go` · `docs/audit/`: `guides/maintenance.md`, `reference/rules/runtime.md`, `reference/rules/lifecycle.md`, `how-it-works.md`, `reference/candidate-data.md` · this contract, the plan |
+| 03f-2 | `internal/remediationplan/beside.go`, `check.go` · the schema of the plan, its copy and its draft · `audit/internal/plansteps/beside.go` · `internal/planpage/words.go`, `decide.go`, `warnings.go` · new tests in `plansteps` and `planpage` · `docs/audit/guides/remediation-plan.md`, `reference/records.md` · this contract |
+| 03f-4 | `internal/projectsettings/settings.go`, its test · `internal/sensitivefields/read.go`, its test · `audit/internal/freshness/runtime_target.go` · `audit/cli/`: `run.go`, `ingest.go`, `manifest.go`, `runtime_schedules.go`, `recommendation_runtime.go`, `recommendation_python_projection.go`, `recommendation_report.go` · `audit/internal/facts/candidate_types.go`, `audit/internal/model/remediation.go` · `audit/internal/digest/header.go`, `audit/internal/report/recommendations.go` · `internal/remediationplan/record.go`, `check.go`, `audit/internal/plansteps/plansteps.go` · the schemas of `run`, `remediation` and the plan, with their copies · new test `runtime_eol_test.go` · `agent/assets/remediate/references/runtimes.md` · `docs/audit/`: `guides/maintenance.md`, `guides/saved-audits.md`, `reference/rules/runtime.md`, `reference/candidate-data.md` · this contract |
+| 03f-5 | `internal/planpage/words.go`, `decide.go`, `path.go`, `warnings.go`, and the four tests of [the list](#existing-tests-and-saved-outputs) · the mockups and their `README.md` · the standard of the page · `docs/audit/guides/remediation-plan.md`, `how-it-works.md` · this contract |
+| 03f-3 | `stated.go`, `recommendation_runtime.go` · the files of [the list](#existing-tests-and-saved-outputs) · `agent/internal/intake/lifecycle.go` · `agent/assets/remediate/references/runtimes.md` · the guide, `runtime.md` · this contract |
+
+- **The number of the plan's record does not rise.** A record gets the optional `support[].stated_by` only from a run with
+  `runtime_declaration`. The same saved evidence gives the same bytes.
+- **03f-3 and 03f-4** both change `recommendation_runtime.go` and the Agent's `runtimes.md`: one after the other, in either order. 03f-4
+  first gives the owner more.
+- **In parallel:** 03f-0 and 03f-1 share `recommendation_runtime.go`, `manifest.go` and `targets.go`, so one follows the other. In 03f-1 the function with its table, the digest and the guide share no file. The binding comes after the function.
+  03f-1 shares no file with 03d-1 except `plansteps`, which it does not touch. 03f-2 and 03d-1 both change `beside.go`, the schema and
+  `words.go`: one after the other.
+
+## The five questions
+
+1. **Pattern:** one fact is stated in several files of different worth.
+2. **Rule and cases:** a fixed order, first usable answer wins, the source is named. An exact image and no pin (capital); a floor beside
+   an image of a newer line (juice-shop); images that name too little (DVWA).
+3. **Every language:** yes. `lifecycle` owns the rule and its table. No new reader.
+4. **Simplest version:** an image only where nothing else is stated. It gives the same 53 answers in capital. Lost would be
+   juice-shop, whose plan raises Node for a floor that nobody runs, and an order that a person can read in one table.
+5. **Failure:** a wrong choice is seen, because the file and every different version stand beside the result. A place that says too little
+   is passed over, and in the end the answer is "not known".
+
+## Acceptance
+
+| # | Slice | Criterion | Evidence |
+|---:|---|---|---|
+| 0 | 03f-0 | A need in the saved inputs is used for npm, pnpm, Yarn, Python and PHP. A release that was not read is `unknown`, one that asks for nothing is `met_by_current`. An old run replays to the same `remediation.json` | The two new tests, with one table for all registries; replays of the samples |
+| 1 | 03f-1 | Each place wins over all below it, for Node, PHP and Python. A measured release counts when no file states a version | `stated_test.go`: one table, each place added from the bottom up |
+| 2 | 03f-1 | Each row of [the table of images](#which-image-belongs-to-a-project) gives its answer | The same test, on made-up Dockerfiles and Compose files read by the real discovery |
+| 3 | 03f-1 | Two files in one place that disagree, a matrix of several lines, a CI variable, `php:8` and `latest` state nothing | The same test |
+| 4 | 03f-1 | Another label of the runtime gives the same choice | A test that swaps the label with the same rows and table |
+| 5 | 03f-1 | Each cell of [the table of lines](#a-line-and-an-exact-release), for the three languages | `line_need_test.go` |
+| 6 | 03f-1 | A run without `runtime_declaration` gives the bytes of before | The replay tests, unchanged; the nine saved runs compared before and after |
+| 7 | 03f-1 | A new run replays to the same bytes. A field that names a missing row, another project or an unusable row is refused | `runtime_sources_test.go` |
+| 8 | 03f-1 | The nine saved runs give the table of [what changes](#what-changes-measured) | Replays with `--reevaluate` |
+| 8a | 03f-1 | [juice-shop](#juice-shop-needs-no-new-node): both projects have Node 24 from `Dockerfile`, status `supported`, every step `met`, no runtime action in the plan and no runtime pull request on the page, needed or optional | The replay, and a made-up project with a range, a build image, a distroless image, a matrix, a variable and one job with 22 |
+| 9 | 03f-1 | The warning "Node floor" of juice-shop `frontend` is still there | The same replay, and a made-up project |
+| 10 | 03f-1 | The guide has the order, and it is the one of the code | A test compares the table of the reference page with the table in `stated.go` |
+| 11 | 03f-2 | The page names version and file, each different version, and an unusable name. An old record gives the same page | New tests on made-up records; the seven saved records compared |
+| 12 | 03f-0, 03f-1, 03f-2 | No existing test and no saved output changes, except the seven files of repair 2 | The diff, read by the reviewer |
+| 13 | 03f-3 | A measured release wins over each other place. Two that name different lines state nothing. Only [the list](#existing-tests-and-saved-outputs) changes | `stated_test.go`, and the diff |
+| 14 | 03f-4 | Each case of [the rule](#the-rule) and of the target, for an EOL one day before, on and after the limit, ended, without a date and with only a month | `runtime_eol_test.go`: one table on a made-up schedule |
+| 15 | 03f-4 | The same dates under another runtime's name give the same answer. A runtime with a year of support gets one upgrade for each release and none on its newest line | The same test, over two made-up years of nightly audits |
+| 16 | 03f-4 | After the upgrade, the audit of the next night plans none | The same test |
+| 17 | 03f-4 | 1, 6 and 24 are read. 0, 25, "6", 6.5 and an unknown key stop the audit. No file and no key give 6 | `settings_test.go` |
+| 18 | 03f-4 | A replay without the target gives the same plan. A run without the field gives the bytes of before | Replay tests; the nine saved runs |
+| 19 | 03f-4, 03f-5 | Between a year and the limit the reports and the page have the sentence, and the plan has no upgrade unless a step needs it | A made-up run, on two dates |
+| 20 | 03f-5 | The step has both marks, both dates, and what follows for the pull requests on it. No "Optional" on any page | New tests; a search in the pages of all samples |
+
+**Stop and ask** when another existing test or saved output has to change, when a replay of an old run differs, or when a step of a
+sample moves in a way that [the table](#what-changes-measured) does not have.
+
+## Decisions for the owner
+
+| # | Decision | Recommendation |
+|---:|---|---|
+| 1 | Does an image, or CI, count more than a floor such as `engines`? | Yes. A floor says what is allowed. It takes the raise of Node out of juice-shop's plan |
+| 2 | Does a release that you measured count first (03f-3)? It changes two test rows, one saved run of 11 files and the Agent's card | Yes, as a slice of its own after 03f-1. It is the best proof. Until then it counts when no file states a version, which is enough for DVWA |
+| 3 | Does Python go on to the next place when `.python-version` and `Pipfile.lock` disagree, as Node does (03f-3)? It changes one test row | Yes, one rule for all. Else Python keeps its exception, and the contract must say so |
+| 4 | May Audit ask the registry which PHP is in `php:8-apache`? | No. It gives the version of today's image, not of the one that runs, and needs the network |
+| 5 | May repair 2 (03f-0) change one word in [seven saved files](#existing-tests-and-saved-outputs) of made-up projects? | **Yes,** the owner on 2026-12-29: "Yes, update them" |
+| 6 | Is [the rule for the EOL](#the-rule) right, with 6 months and one number? | **Decided** by the owner on 2026-12-29: "the setting defualt should bbe 6 months... that works for all languages" |
+| 7 | May 03f-4 change [22 tests, four saved runs](#existing-tests-and-saved-outputs) and the text of the Agent's card on the target? | **Yes for the tests and the runs,** the owner on 2026-12-29: "Yes, update them". Another test needs a new word. The text of the card is not decided |

@@ -10,6 +10,45 @@ before refreshing it if you need to retain the earlier state. For a run that the
 a checkout or a clone whose Git directory Audit can read. Otherwise the run records no revision: a
 subdirectory of a clone, a clone in the reftable format and a copy made with `git archive` have none.
 
+## Which run is it?
+
+Each `run`, and each `ingest` of tool files, gets an ID. The header of `report.html` and of `remediation-plan.html` shows it with
+the time of the run and the state of the checkout:
+
+> Audit run `01a2c2f7-3ff7-7ad9-b07d-aa068df14c7a` · made 2026-12-29 18:01 UTC · no uncommitted changes
+
+- **Two files with the same ID are from the same run.** IDs sort by time, so the last one is the newest run.
+- **"Data hash" says whether the data is the same.** It stands under "Run provenance" in the report and in "Where the plan came from" on the
+  plan's page. A replay and `report` keep the ID and the hash. `enrich` keeps the ID and gives another hash. See
+  [what the hash covers](../reference/records.md#the-hash-of-the-audit-data).
+- **To check a folder,** run [`audit query validate`](../query.md#remediation-plan-record). It says when the plan is from another
+  run or from changed data.
+- **No such line?** The run was made by an earlier build, which saved no ID. No command adds one: run the audit again.
+
+An earlier build cannot read a folder with an ID. It exits 3 with "invalid or unsupported". Its `run --replace` onto such a folder
+exits 2 with "output does not contain recognized audit findings". Give it a new folder.
+
+### The state of the checkout
+
+The revision names a commit. `run.worktree` in `findings.json` says whether that commit is all that was audited. It changes no
+finding and no exit code.
+
+| `worktree` | On the pages | When |
+|---|---|---|
+| `clean` | "no uncommitted changes" | Git reports no change, and Git tracks every lockfile and requirements file that the run read |
+| `dirty` | "with uncommitted changes, so the revision is not all that was audited" | A file is changed, staged, deleted or new, or Git does not track such a lockfile, for example because `.gitignore` names it |
+| `no_git` | "the folder has no Git" | Neither the target nor a folder above it has a `.git` |
+| `unknown` | "not known whether there were uncommitted changes" | All else, such as no `git` on `PATH`, no commit yet, a folder inside a repository, submodules, a sparse checkout, a file marked with `git update-index --assume-unchanged` or `--skip-worktree`, or a question that took over 30 seconds |
+
+Audit asks `git` for this, only to read. It uses no setting of the target, starts no program that the target names, and writes nothing into it. It
+also leaves out your own Git settings:
+
+- A file that only your personal ignore list hides makes the checkout `dirty`.
+- A lockfile inside a submodule makes it `dirty`, because the outer repository does not track that file.
+- A change of only the executable bit or of the line ends reads as `clean`.
+- Audit does not see an ignored file that is no lockfile or requirements file.
+- A touched file of Git LFS can read as `dirty`.
+
 ## Replay or render without a network
 
 To regenerate a report in place, use `./bin/audit report --out ./audit-results`.

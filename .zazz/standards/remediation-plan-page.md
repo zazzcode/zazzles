@@ -40,7 +40,7 @@ The owner, 2026-12-29: "tthis can't ahve staatments and word scatter throughh ou
 
 | Part | Content |
 |---|---|
-| Header | Zazzles and "Dependency Remediation Plan" in green on one line. The repository's name. Revision, date and scope |
+| Header | Zazzles and "Dependency Remediation Plan" in green on one line. The repository's name. Revision, date and scope. Below them the audit run: its ID, its time and the state of the checkout. A plan of a run without an ID has no such line |
 | Opening line | Only when several directories have dependencies: that it is a monorepo, and what it contains |
 | For each directory | The plan in short, the recommendation, the path, what stays open |
 | Details | Folded: the steps with their commands, the warnings, the sources, the references |

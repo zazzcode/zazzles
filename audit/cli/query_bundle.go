@@ -15,6 +15,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/publisher"
 	"github.com/zazzcode/zazzles/audit/internal/report"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
+	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
 // queryFiles opens a bundle directory for bounded reading inside it; tests replace it with a
@@ -40,7 +41,9 @@ type queryBundle struct {
 	records []depdigest.Record
 	lines   [][]byte
 
-	findings      *model.Findings
+	findings *model.Findings
+	// auditRun is what the record of the plan says of the run of findings, nil for a run without an ID.
+	auditRun      *remediationplan.AuditRun
 	companion     *copyCompanion
 	companionData []byte
 	result        *depdigest.Result
@@ -180,6 +183,9 @@ func (q *queryBundle) loadFindings() (model.Findings, error) {
 	f, err := report.ReadFindings(data)
 	if err != nil {
 		return model.Findings{}, bundleFailure("invalid", entry{"file", name}, entry{"message", err.Error()})
+	}
+	if q.auditRun, err = planRun(f, data); err != nil {
+		return model.Findings{}, invalidFile(name, 0, err)
 	}
 	q.findings = &f
 	return f, nil

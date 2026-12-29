@@ -292,6 +292,7 @@ An `invalid` line exits 3, with the whole report on standard error.
 |---|---|
 | `plan_invalid` | The file is damaged, over 16 MiB, has a key twice in one object, breaks the schema or is not a regular file. `error` says which |
 | `plan_version_unsupported` | It has another version of the schema, such as `v2` |
+| `plan_other_run` | The record names another [audit run](guides/saved-audits.md#which-run-is-it) than `findings.json`, or only one of the two names a run. No command leaves such a folder, so somebody put the file there |
 | `plan_mismatch` | This build writes other bytes from the same evidence. It does not say that somebody changed the file |
 | `plan_not_rebuilt` | The record could not be built again. `error` says why |
 
@@ -301,7 +302,7 @@ build wrote, gives the notice `plan_other_build` and not `plan_mismatch`.
 
 | `notice` | What it means |
 |---|---|
-| `plan_stale` | The record was made from other evidence than the folder holds now |
+| `plan_stale` | The record was made from other evidence than the folder holds now. Any changed value of `findings.json` counts, except the time at its top |
 | `plan_other_build` | Another build wrote it, and this build writes other bytes. `written_by` names that build |
 | `plan_algorithm_differs` | Other planning rules made it |
 

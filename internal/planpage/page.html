@@ -13,7 +13,8 @@
 <div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Dependency Remediation Plan</span></div>
 <h1>{{.Title}}</h1>
 <p class="sub">{{range $i, $about := .About}}{{if $i}} · {{end}}{{template "text" $about}}{{end}}</p>
-</header>
+{{if .Run}}<p class="sub">{{range $i, $about := .Run}}{{if $i}} · {{end}}{{template "text" $about}}{{end}}</p>
+{{end}}</header>
 <main>
 {{with .Work}}<p>{{.Said}}</p>
 <p class="sub">{{.Read}}</p>

@@ -53,6 +53,10 @@
             "null"
           ]
         },
+        "audit_run": {
+          "description": "The audit run that collected the data. Left out for a run of an earlier build, which has no ID.",
+          "$ref": "#/$defs/AuditRun"
+        },
         "evaluator": {
           "description": "The version of the rules that judged the candidates; null when the run recorded none.",
           "type": [
@@ -83,6 +87,35 @@
         "build",
         "inputs",
         "facts_sha256"
+      ],
+      "additionalProperties": false
+    },
+    "AuditRun": {
+      "description": "The audit run that a record belongs to, and the hash of its data.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The ID of the run, a UUIDv7: IDs in order are runs in order.",
+          "type": "string"
+        },
+        "generated_at": {
+          "description": "When the run collected the data.",
+          "type": "string"
+        },
+        "worktree": {
+          "description": "Whether the revision is all that was audited: clean, dirty (uncommitted changes, or a lockfile that Git does not track), no_git (the folder has no Git) or unknown.",
+          "type": "string"
+        },
+        "data_sha256": {
+          "description": "SHA-256 of findings.json without its top generated_at: the other top members, sorted by name, as compact JSON.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "generated_at",
+        "worktree",
+        "data_sha256"
       ],
       "additionalProperties": false
     },

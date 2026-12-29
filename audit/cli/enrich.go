@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"errors"
 	"flag"
 	"fmt"
@@ -227,8 +228,16 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 }
 
 func writeFindingsBundle(stage string, f model.Findings, rc *runContext) error {
+	var data bytes.Buffer
+	if err := report.WriteFindings(&data, f); err != nil {
+		return err
+	}
+	if err := describeRun(&f, data.Bytes()); err != nil {
+		return err
+	}
 	if err := writeArtifact(filepath.Join(stage, "findings.json"), func(w io.Writer) error {
-		return report.WriteFindings(w, f)
+		_, err := w.Write(data.Bytes())
+		return err
 	}); err != nil {
 		return err
 	}

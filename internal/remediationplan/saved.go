@@ -40,10 +40,16 @@ func (e *OtherAlgorithmError) Error() string {
 
 // DoubledKeyError is returned for a file in which one object has a key twice. Its readers would not
 // agree on what it says: one takes the first value, one the last, and Go merges two objects.
-type DoubledKeyError struct{ Place string }
+type DoubledKeyError struct{ File, Place string }
 
 func (e *DoubledKeyError) Error() string {
-	return fmt.Sprintf("remediation-plan.json: %q is given twice", e.Place)
+	return fmt.Sprintf("%s: %q is given twice", e.File, e.Place)
+}
+
+// RefuseDoubledKey gives a DoubledKeyError when an object of data, which is the content of file, has a
+// key twice.
+func RefuseDoubledKey(file string, data []byte) error {
+	return newKeyReader(file, data).value()
 }
 
 // Encode gives the bytes of a record: compact JSON in the order of the fields,
@@ -73,8 +79,7 @@ func Decode(data []byte) (Record, error) {
 	if !json.Valid(data) {
 		return Record{}, errors.New("remediation-plan.json is not one JSON document")
 	}
-	keys := keyReader{tokens: json.NewDecoder(bytes.NewReader(data))}
-	keys.tokens.UseNumber() // A number is not read here, so none is out of range.
+	keys := newKeyReader("remediation-plan.json", data)
 	if err := keys.value(); err != nil {
 		return Record{}, err
 	}
@@ -109,10 +114,17 @@ func Decode(data []byte) (Record, error) {
 // keyReader reads the keys of a document from its tokens, where each one stands as it is written. A
 // decoded value would not do: it keeps one of two equal keys, and hides the other with all it holds.
 type keyReader struct {
+	file   string // the name for an error
 	tokens *json.Decoder
 	at     []string // the keys and list positions that lead to the value that is read
 	// foreign is the place of the first key that no field of a record can have, "" when there is none.
 	foreign string
+}
+
+func newKeyReader(file string, data []byte) *keyReader {
+	r := &keyReader{file: file, tokens: json.NewDecoder(bytes.NewReader(data))}
+	r.tokens.UseNumber() // A number is not read here, so none is out of range.
+	return r
 }
 
 // value reads one value with everything in it, and ends at a key that its object already has.
@@ -132,7 +144,7 @@ func (r *keyReader) value() error {
 			key, _ := token.(string)
 			r.at = append(r.at, key)
 			if seen[key] {
-				return &DoubledKeyError{Place: r.place()}
+				return &DoubledKeyError{File: r.file, Place: r.place()}
 			}
 			seen[key] = true
 			if r.foreign == "" && !keyForm.MatchString(key) {

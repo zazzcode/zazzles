@@ -143,7 +143,11 @@ func loadFindings(out string) (model.Findings, error) {
 	if err != nil {
 		return model.Findings{}, err
 	}
-	return report.ReadFindings(data)
+	f, err := report.ReadFindings(data)
+	if err != nil {
+		return f, err
+	}
+	return f, describeRun(&f, data)
 }
 
 func publish(out string, names []string, replacing bool, prepare func(string) error) error {

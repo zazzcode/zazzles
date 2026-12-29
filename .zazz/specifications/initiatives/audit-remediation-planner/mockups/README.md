@@ -12,9 +12,10 @@ here shows the look and the words. The [page standard](../../../../standards/rem
 | [Two options, after the work](two-options-java-verademo-after-the-work.html) | The Java plan after the work: "PR #123" as an underlined link in place of "planned", its state and test result. Choose Option A or B, and each pull request says "review and merge" or "close this one" | As above. The numbers, states and results of the pull requests are made up | [09a](../09a-page-after-the-work.md) |
 | [One phase, after the work](one-phase-vuln-symfony-after-the-work.html) | The vuln-symfony plan after the work | The plan is real. The numbers, states and results of the pull requests are made up | [09a](../09a-page-after-the-work.md) |
 | [Two phases, after the work](two-phases-juice-shop-after-the-work.html) | The juice-shop plan after the work | The plan is real. The numbers, states and results of the pull requests are made up | [09a](../09a-page-after-the-work.md) |
+| [A runtime near its end of life: maple-shop](runtime-near-eol-maple-shop.html) | **The form to build next.** The Node upgrade as a recommended step, right after the updates. "Independent" or "Stacked on pull request N" in each box, and what stacked means. One pull request for each major upgrade | maple-shop is made up, and so are its Node 22 and the target 24. Packages, versions and counts are from Audit's saved data of 2026-12-29 of another app, drawn with a trial build | [03c](../03c-one-upgrade-one-request.md), [03f](../03f-runtime-sources.md) |
 | [No fix available: capital](no-fix-available-capital.html) | A Python part without an ordered plan, and packages that no release fixes | Audit's saved data of 2026-12-28 | 03b, [the data that the page is missing](../implementation-plan.md#the-data-that-the-page-is-missing) |
 
-The product's own Go code drew the plans. In the pages after the work, the links, states and test results were put in
+The product's own Go code drew the plans. In maple-shop the labels, the Node step and the explanation were put in afterwards. In the pages after the work, the links, states and test results were put in
 afterwards. Since [09a](../09a-page-after-the-work.md) the product draws these pages itself from a record of the work. A test names each
 difference, and its `-update` replaces the files after the owner approved the pages of the product.
 

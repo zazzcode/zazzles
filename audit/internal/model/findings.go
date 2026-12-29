@@ -43,7 +43,13 @@ type Findings struct {
 	// RuntimeContext is the lifecycle assessment's replay marker and candidate time from run.json,
 	// for the report; nil without run.json.
 	RuntimeContext *RuntimeContext `json:"-"`
+	// AuditRun is what the report says of the run and of these findings; nil when the run has no ID.
+	AuditRun *AuditRunView `json:"-"`
 }
+
+// AuditRunView names the run that collected the data, when it was made and the state of the checkout, in
+// the words of the plan's page. DataSHA256 is the hash of the findings.
+type AuditRunView struct{ ID, Made, State, DataSHA256 string }
 
 // Project describes coverage and findings for one ecosystem at a directory.
 type Project struct {

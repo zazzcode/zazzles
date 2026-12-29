@@ -205,12 +205,26 @@ it, also from test files. A test can tell the model the answer.
   `pages/api/workshop/desk/enter.js` and `unlock.js`) and 1 in oss-oopssec-store. 2 of their records were judged:
   `lib/utils.ts:117`, Vulnerable, and `lib/api.ts:52`, Review. The two of vuln-nextjs were not, so only their saved
   entries change.
-- **Repair:** leave out files that `parse.TestFile` knows as tests from the lines that name a function, for every
-  language. Nothing else in a request changes.
+- **Required behavior:** a line of a file that `parse.TestFile` knows as a test is never shown as a line that names a
+  function, in every language. Test files still count when the scanner chooses which names to search and which name is
+  rarest, so **the names and their order do not change**. A test line takes no place in the lists, so it cannot push an
+  application line out.
+- **Repair:** two code files. `scan/internal/analysis/function_mentions.go` skips the line when it collects lines, before
+  their number is limited. `scan/internal/pipeline/function_mentions.go` hands it the predicate, because `analysis`
+  cannot import `parse`. The predicate is an optional argument, so the existing tests that call
+  `AddFunctionMentions` with three stay unchanged.
+- **Not in the list of paths.** Leaving the test files out of the search would need only one code file, but it changes how
+  rare a name is. In a trial 12 entries changed, 4 of them without a test line today, and application lines were lost.
+- **Expected change,** from an offline trial on the eight samples: exactly the 8 entries, no other saved field, and no
+  application line lost. The two judged requests only lose test lines: 2 for `lib/utils.ts:117` and 1 for `lib/api.ts:52`.
+  One entry that is not judged, `lib/startup/validatePreconditions.ts:233`, gets 2 lines of `server.ts` in the free
+  places.
 - **Measure:** no verdict is expected to be added. The Vulnerable result at `lib/utils.ts:117` was given with such lines
   in view. If it changes without them, that is a finding about the baseline, and it is explained in the pull request.
-- **Proof:** a line of another source file or of a configuration file stays in the list. A page of the application can
-  have the name of a test: `vulnerabilities/csrf/test_credentials.php` of dvwa is an entry of its own, with 5 records, 4
+- **Proof:** every line of another source file or of a configuration file stays, in its order. A case with more test
+  lines than the scanner keeps for a name still shows the application line behind them. Two entries of vuln-nextjs are
+  controls that keep their lines: `lib/mongo.cjs:52` and `components/ApiConsole.js:6`. A page of the application can have
+  the name of a test: `vulnerabilities/csrf/test_credentials.php` of dvwa is an entry of its own, with 5 records, 4
   of them judged. Its code stays in their requests, and nothing about it may change.
 
 ### 350 L · A logged configured address
@@ -556,7 +570,7 @@ base of 01 becomes `stage`. Every later slice starts from the current `stage` af
 | 01 | `review-reduction-01-render-reason` | `scan-issues-350-429`, then `stage` | 5 | The review passes of the plan have ended. The plan is merged first | 12 records name the disagreement; no status differs | Reasons are consistent |
 | Issue 896 | `fix-896-python-sql-definition` | `stage` | About 9 | Plan merged. For point 7, the owner's yes to the paid twins | The issue's seven points | Two SQL injections are Vulnerable again |
 | Log repair, draft A | `fix-python-log-header` | `stage`, after 896 is merged | About 10 | Issue filed | 3 records are Poor practice; the paired cases stay | A logged credential header is found in functions that the project does not call |
-| Draft B | `fix-function-mentions-tests` | `stage` | About 7 | Issue filed | No line of a test file among the lines that name a function; other lines stay; the dvwa page `test_credentials.php` does not change | No line that names a function comes from a test file |
+| Draft B | `fix-function-mentions-tests` | `stage` | About 8 | Issue filed | Exactly the 8 entries change; no line of a test file among the lines that name a function; every application line stays; `lib/mongo.cjs:52`, `components/ApiConsole.js:6` and the dvwa page `test_credentials.php` do not change | No line that names a function comes from a test file |
 | 350 L, without L.11 | `report-log-address` | `stage` | About 46 | The contract is brought in line | Exactly the 43 records move; no request changes | One line has 43 Poor practice records. A line that logs only the host is Protected |
 | Mass assignment | `review-reduction-mass-assignment` | `stage` | Estimate needed | The owner's answer; a short contract | Exactly the 9 records move | The status says what the reason says |
 | 05, small form | `review-reduction-05-no-claim` | `stage` | About 33, and about 30 regenerated fixtures | The owner's choice | No status, id, saved key or request differs; 746 findings differ, in title and summary, and 3 of them also in one sentence of `blocking_evidence` | The report says which records have no question |
@@ -568,7 +582,7 @@ slices was built. Each includes the plan and the two indexes, where the state is
 | --- | --- |
 | Issue 896 | The 3 code files that the issue names (`sql_text_follow.go`, `sql_named.go`, `sql_text_source.go`), about 3 test files, 3 records |
 | Draft A | 1 code file (`langpy/logging.go`), 1 test file in each of the 4 language packages, up to 2 guides, 3 records |
-| Draft B | 1 code file (`pipeline/function_mentions.go`), 2 test files, 1 architecture page, 3 records |
+| Draft B | 2 code files (`function_mentions.go` in `analysis` and in `pipeline`), their 2 test files, 1 architecture page, 3 records |
 | 350 L | Section 3 of its contract with L.10 and L.12: about 18 code files (both readers, three packages, the strategy table), 12 test files, 6 guides and schema, 2 architecture pages, 3 repair card pages, 1 evaluation page, and 4 records with the contract |
 
 350 L is close to the [warning limit](../../../standards/pr-slices.md#limits-and-checkpoints). It is counted again when
@@ -621,7 +635,8 @@ agent made the corrections.
 | Investigation of four results of vuln-django-play-plus | 2 SQL records are a regression of PR 672. 2 log records were never lost by the scanner: the saved run held lines of the answer key. Two defects were drafted | Issue 896 is ordered here. Drafts A and B wait to be filed. The saved report of this sample is no reference | An Opus agent compared request digests of several revisions. The judged result of draft A is unknown |
 | This plan, second round | 5 blocking, 13 should fix, 6 minor. The surest verdicts were not in the table, the causes of the lost results were outdated, the expected numbers had no places, plan and contract 05 disagreed on 746 or 741 records, and the checkpoint stopped every repair that changes a request | Taken in. The order is new, records and places stand together, and the checkpoint has a second form | The counts were repeated on the raw baseline. Read again in pass 1 of the pull request, below |
 | Contract 05 | 4 blocking, 9 should fix, 6 minor. The outbound rule ignored saved request values, and for 314 of 530 fields the record is the only trace | The full form is no longer recommended. The small form is. The contract is reworked, with the narrowed form as an option | 41 small programs with an overlay build. The reworked contract was read in pass 1 of the pull request, below |
-| Pull request 901, [pass 1](https://github.com/zazzcode/zazzles/pull/901#issuecomment-8170927576) | 11 pebbles, 2 sand. Plan and contract 05 disagreed on three points, one started deliverable hid an open answer, the base of 01 was unclear, and four estimates were missing | The 11 pebbles are fixed. The order of the entries in the specification history stays | The numbers were counted again on the raw baseline. The corrections need pass 2 |
+| Pull request 901, [pass 1](https://github.com/zazzcode/zazzles/pull/901#issuecomment-8170927576) | 11 pebbles, 2 sand. Plan and contract 05 disagreed on three points, one started deliverable hid an open answer, the base of 01 was unclear, and four estimates were missing | The 11 pebbles are fixed. The order of the entries in the specification history stays | The numbers were counted again on the raw baseline. The corrections were read in pass 2 |
+| Pull request 901, [pass 2](https://github.com/zazzcode/zazzles/pull/901#issuecomment-8171183731) | 2 pebbles. Draft B, built as the plan said, changed 12 entries and not 8. 03 named test changes that 02 no longer makes | Both are fixed | Draft B was tried with three overlay builds, offline on the eight samples. The corrections need pass 3 |
 
 ## Scope and next decisions
 

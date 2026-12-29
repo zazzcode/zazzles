@@ -449,7 +449,8 @@ three hold today's status or text and fail:
 Every other test keeps its expectation. `TestManyFunctions` has a time limit. It failed in the full run on a machine
 under heavy load, as in the review, and passed alone. The implementer runs it alone, before and after (AC9).
 
-02 changes the first two files too, so this slice regenerates them on top of 02. The
+02 changes none of these files. Its only changed test is
+[in `scan/cli/outbound_test.go`](02-fixed-outbound-destination.md#the-existing-test-that-holds-the-old-result). The
 [testing standard](../../../standards/testing.md#protect-existing-tests-during-a-repair) asks for the owner's approval
 of each such edit and, for an expectation that is wrong, for a separate draft PR. The owner decides which
 ([OQ-5](#10-open-questions)). The PR explains each golden difference.
@@ -577,3 +578,5 @@ What the correction changed:
   confirmed that the linked output keeps its own record.
 
 **2026-12-28.** Aligned with the reworked plan: release timing removed, plan references updated (routine edit, Sonnet).
+
+**2026-12-28.** Section 7 no longer says that 02 changes two of the listed files (pass 2 of PR 901, Opus).

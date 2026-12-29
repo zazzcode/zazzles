@@ -35,6 +35,8 @@ All paths in the table are relative to the PHP reader.
   saved words unchanged. No new per-call lookups, allocations or name lists.
 - Add `scan/internal/langphp/declared_predicates_test.go` on the original reader.
   Register this contract in the plan and both indexes linked above.
+- Explain [why and how the tables work](../../../architecture/analysis-packs.md#declared-facts)
+  and link to that explanation from the [reader guide](../../../architecture/README.md#changing-a-language-reader-or-analyzer).
 
 Follow [design principles](../../../standards/design-principles.md),
 [testing](../../../standards/testing.md), the [shared lookup](20-python-command-calls.md#d-3--the-shared-types-and-the-lookup)
@@ -59,5 +61,10 @@ Other PHP calls, name resolution changes and Track 2 stay separate.
 
 ## Implementation and review change log
 
-The initial inventory includes the expression inside the upload reader so a
-search limited to whole string literals cannot miss that use.
+The initial inventory includes the expression inside the upload reader.
+Searching only whole string literals would miss that use. The existing
+operation descriptions in `analysispacks` stay separate from reader keys.
+
+On 2026-12-29 Michael requested an explanation of the maintenance problem
+and implementation in the architecture documents. The two guide edits
+bring the file count to 17. The reader scope and acceptance checks are unchanged.

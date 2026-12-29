@@ -207,6 +207,7 @@ and an enabled analyzer are four separate capabilities. State which one the chan
 | First difference | Owner and check |
 | --- | --- |
 | Missing file, runner or route | Check [file recognition](../../scan/internal/lang/lang.go), [selection](../../scan/internal/parse/inventory.go) and the two paths through the [pipeline](#pipeline). Compare a full scan, an explicit entry, an unsupported file and [recorded runner names](../../scan/internal/pipeline/runner_names_test.go). |
+| Repeated library, validator or sanitizer names | Start with [Declared Facts](analysis-packs.md#declared-facts). Keep the spelling and its properties together. Check every place that uses the name, including patterns and indexes built at startup. |
 | Wrong import, receiver, parameter or operation | Fix the language reader beside its grammar. Test two callers with swapped arguments and a same-named declaration in another scope. Preserve source ranges and any unresolved step. |
 | An entry or control crosses callers | Compare [the entry, dispatch and invocation](common-entry-dispatch.md#the-records) before and after [finalization](../../scan/internal/parse/entry_context.go). A middleware registration shows a handoff. Require separate evidence of execution. [Shared code](saved-results.md#shared-code) groups locations for display while callers keep their own inputs and checks. |
 | Correct facts reach the wrong question | Follow [selection and guidance](analysis-packs.md#boundary-and-ownership) and the [binding checklist](../standards/analyzers.md#bind-another-language). Inspect the [offline request](../../scan/internal/judge/invocation_requests_test.go) for the caller, operand and missing evidence. |
@@ -291,7 +292,7 @@ functions so the debug listing can show registration rows. `Routes` serves a sep
 | `scan/internal/deployconf` | Readers for deployment files. Not a language adapter |
 | `scan/internal/analysis` | The shared records, their validation, saved reports, run manifest, shared code |
 | `scan/internal/guidelines` | Embedded guidance for each language and family, and the notes of fact codes |
-| `scan/internal/analysispacks` | Families, components, contracts, questions, strategies, answer meanings |
+| `scan/internal/analysispacks` | [Declared Facts](analysis-packs.md#declared-facts), families, components, contracts, questions, strategies, answer meanings |
 | `scan/internal/judge` | Requests, transport, answers, policies, resolution questions, replay |
 | `scan/internal/report` | Findings, recommendations, groups, HTML, SARIF, text, files of a run |
 

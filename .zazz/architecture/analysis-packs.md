@@ -86,6 +86,7 @@ shared core `scan/internal/parse`, transport and mandatory claim gates in `scan/
 | Syntax, entries and flow of JavaScript and TypeScript | `scan/internal/langjs` | References to the compiled capabilities and their limits |
 | The same for Python | `scan/internal/langpy` | The same |
 | The same for PHP and Symfony | `scan/internal/langphp` | The same |
+| Names of libraries and builtins moved to [Declared Facts](#declared-facts) | Typed tables in `scan/internal/analysispacks` | Each language reader looks up the properties it uses for that name |
 | Java HTTP handlers and their method calls | `scan/internal/langjava` | Logging guidance, file reads, statement text, process arguments, script and template source, object decoding, servlet destinations and fixed outbound calls |
 | Deployment files | `scan/internal/deployconf`, read by `langphp` | Nothing; the configuration family uses the facts |
 | Language interpretation | [guidelines](../../scan/internal/guidelines/families.go) and family documents for command, path, SSRF and logging | Family selection can use a named section or a dedicated document such as [Java logging](../../scan/internal/guidelines/logging_java.md). Go guidance establishes no runner support |
@@ -102,6 +103,58 @@ Catalog identities are `pack.<family>`, `claim.<family>`, `evidence.<family>`, `
 and `language.<family>.<language>` for the others, `entry.<kind>`, `source.<input>` and `api.<operation-contract-id>`. Each family projection
 has its own component identity, because its selected bytes differ. A language version identifies the underlying guidance; the digest also
 covers the selected text.
+
+### Declared Facts
+
+**Why the names moved.** A library, validator or sanitizer can appear in a call switch, a list
+of helper functions and a template reader. Editing one list can leave another using the old
+spelling. Even a complete search can leave a maintainer guessing whether a missing entry was
+intentional. Declared Facts puts the spelling and the properties each reader uses together so
+that a reviewer can see which uses should agree and which should differ.
+
+For example, the PHP reader used to spell `in_array` in eight places across seven files. One
+was inside a regular expression. Both predicates below return a boolean. The logging reader
+treats them alike, but the other two readers need different answers. Those differences are
+explicit in the `PHPValidators` rows.
+
+| PHP predicate | Logging sees no content (`LogNonContent`) | Only tests presence (`PresenceOnly`) | Twig text set (`TwigText`) |
+| --- | --- | --- | --- |
+| `in_array` | Yes | No | Yes |
+| `array_key_exists` | Yes | Yes | No |
+
+**How a lookup works.** The [shared Go code](../../scan/internal/analysispacks/declared_facts.go)
+defines `Table[T]`, which holds a map from names to rows of type `T`. At startup, `declare` registers
+the language, family tag, row type and sorted keys for tests. The language reader calls its
+table directly. Each key has the spelling the reader already matches.
+
+The [JavaScript and TypeScript tables](../../scan/internal/analysispacks/declared_facts_javascript.go)
+separate module spellings from member names. The [Python tables](../../scan/internal/analysispacks/declared_facts_python.go)
+use qualified names for process calls and record how each function takes its arguments.
+The [PHP tables](../../scan/internal/analysispacks/declared_facts_php.go) use bare builtin names.
+Where an existing catalog owns a name, a table can derive its rows from that catalog.
+
+The reader still resolves imports, receivers and local definitions and checks the arguments.
+It asks the appropriate table at the point where it used to compare names. A row describes
+the known operation. A name alone cannot establish which function a program called or what
+effect the call had. An unknown name follows the reader's existing fallback.
+
+**Keeping lookups cheap.** `Get` performs one map lookup with no allocations. `Names` allocates
+a sorted list, so readers use it to build indexes at startup. In PHP, the [call reader](../../scan/internal/langphp/calls.go)
+combines the disjoint builtin tables into one index. An unrelated call costs one miss even as
+more tables contribute names. The [Twig reader](../../scan/internal/langphp/twig_given.go)
+includes only predicates marked `TwigText` in its text set. The [upload reader](../../scan/internal/langphp/upload.go)
+uses the same membership key when it compiles its expression. None needs to walk the tables
+for each call in the scanned project.
+
+**How to check a move.** First pin each name's behavior in tests against the original reader.
+Run them unchanged after moving the names. Check identical fixture reports, the architecture
+baseline, lookup allocations and repeated timings on the same inputs. The [table inventory test](../../scan/internal/analysispacks/declared_facts_test.go)
+makes changes in row counts visible. The [reader names test](../../scan/cli/reader_names_test.go)
+checks one-word literals in their own language and the shared parser. Review patterns and
+names assembled from parts separately because the literal check can miss them.
+
+Migration proceeds one group of names at a time. The [initiative plan](../specifications/initiatives/scan-declared-facts/implementation-plan.md#shared-design)
+keeps these moves separate from changes to which calls the scanner recognizes or how it interprets them.
 
 ## Descriptor and selection contract
 

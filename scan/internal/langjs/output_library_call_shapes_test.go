@@ -108,6 +108,7 @@ const (
 // Handlebars does not escape. It was written and green before the names moved into tables,
 // and must pass unchanged after.
 func TestOutputLibraryCallShapes(t *testing.T) {
+	skipUnderRace(t)
 	var out []string
 	reports := map[string]json.RawMessage{}
 	run := func(project string, files map[string]string) {

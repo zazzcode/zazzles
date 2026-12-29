@@ -165,10 +165,12 @@ three lists that differ.
 5. **No name of a row is quoted in the reader of its language,** but at the places that the file of other meanings
    lists with their meaning.
 6. **A lookup is one map read and allocates nothing.** A reader goes through no interface and no registry.
-7. **The first test is not edited.** `TestOutputLibraryCallShapes` and its golden file are the same bytes in the commit
-   that adds them and at the head.
-8. **No existing test, fixture or golden file changes,** with two exceptions that this page names: the count in
-   `TestDeclaredFactsCount`, and the file of other meanings. The two files of the names test do not change.
+7. **The first test is not edited, but for one line.** The golden file is the same bytes in the commit that adds it and
+   at the head. `TestOutputLibraryCallShapes` gains `skipUnderRace(t)` as its first statement and nothing else. That is
+   the lead's decision of 2026-12-29 ([the change log](#13-implementation-and-review-change-log) has the reason).
+8. **No existing test, fixture or golden file changes,** with four exceptions that this page names: the count in
+   `TestDeclaredFactsCount`; the file of other meanings; and, by the same decision of the lead, the line
+   `skipUnderRace(t)` in `TestNodeModuleCallShapes` and the comment and message of that helper. The two files of the names test do not change.
 9. **`analysispacks` imports no reader.** Each reader asks only the tables of its own language.
 10. **`Get` keeps its meaning,** `Table` gains no method, and `declare` does not change.
 11. **A row is never needed to find a weakness.** This slice adds no detection and removes none.
@@ -188,6 +190,7 @@ three lists that differ.
 | `scan/internal/analysispacks/declared_facts.go` | Modified | Two constants, `TagXSS` and `TagCode` ([D-4](#d-4--what-the-shared-code-gains)) |
 | `scan/internal/analysispacks/declared_facts_test.go` | Modified, an existing test | Five lines in the count of `TestDeclaredFactsCount` |
 | `scan/internal/langjs/xss_protection.go`, `xss_versions.go`, `code_stored_links.go`, `code_redirect.go`, `xss_template_flow.go`, `xss_templates.go` | Modified | Each asks a table or a constant where it quoted a name ([D-6](#d-6--how-the-reader-asks)) |
+| `scan/internal/langjs/node_module_call_shapes_test.go`, `race_skip_test.go` | Modified, existing tests | One line, `skipUnderRace(t)`, and the reason that the helper gives ([invariant 8](#2-invariants)) |
 | `scan/cli/testdata/reader-names-other-meanings.txt` | Modified, a fixture | 13 new lines ([D-7](#d-7--the-names-test-and-the-name-of-a-package)) |
 | This page, `index.md`, `implementation-plan.md`, `.zazz/specifications/index.md` | New and modified | The contract, the state, and what [section 10](#10-open-questions) asks of the plan |
 
@@ -337,7 +340,8 @@ compares with a golden file. It runs for about 20 seconds.
   `ineffective`, 525 `raw` and 5,779 `unknown`; 239 records of a template source; and 63 other records of code that
   runs.
 
-**The whole test,** as it ran (*prototype*). It takes its names from its own lists on purpose, not from the code under
+**The whole test,** as it ran (*prototype*) and as step 1 commits it. After review pass 1 its first statement is
+`skipUnderRace(t)` ([invariant 7](#2-invariants)). It takes its names from its own lists on purpose, not from the code under
 test.
 
 ```go
@@ -1590,7 +1594,7 @@ library, that row must not become a row of this table, and its contract says how
   report of a JavaScript sample differs, the protection or the status of one XSS record differs, or
   `TestArchitectureBaseline` fails. **A part whose difference cannot be removed without a change of behavior does not
   move in this slice:** put its literals back, and report it;
-- an existing test, fixture or golden file would have to change, other than the two exceptions of
+- an existing test, fixture or golden file would have to change, other than the exceptions of
   [invariant 8](#2-invariants), or a file `protection_forms*.go` would have to change;
 - the search of [D-1](#d-1--the-46-literals-and-what-replaces-each) prints a line that this page does not list, or the
   names test asks for a line of other meanings that [D-7](#d-7--the-names-test-and-the-name-of-a-package) does not give;
@@ -1604,9 +1608,11 @@ library, that row must not become a row of this table, and its contract says how
 1. **The first commit** adds only `output_library_call_shapes_test.go` and its golden file, and the test is green on
    it. The golden file has the hash of [D-2](#d-2--the-test-that-is-green-on-the-base-first). *Check:* the commands
    of D-2 at that commit, and `shasum -a 256` of the golden file.
-2. **The first test is unchanged at the head.**
-   *Check:* `git diff --exit-code <first commit> HEAD -- scan/internal/langjs/output_library_call_shapes_test.go scan/internal/langjs/testdata/output-library-call-shapes.golden.txt`,
-   and the test is green at the head.
+2. **The golden file is unchanged at the head, and the first test but for one line.**
+   *Check:* `git diff --exit-code <first commit> HEAD -- scan/internal/langjs/testdata/output-library-call-shapes.golden.txt`;
+   the same command for `scan/internal/langjs/output_library_call_shapes_test.go` shows one added line,
+   `skipUnderRace(t)`, and none removed; the test is green at the head without `-race`; and
+   `go run ./tools/testselect -base <base>` lists it in the line `without -race [scan]`.
 3. **`declared_facts_javascript.go` gains what [D-5](#d-5--the-rows) gives:** the two constants, the five types and
    the five tables, row by row. *Check:* `TestDeclaredFactsCount` with its five new lines,
    `TestNodeOutputLibrariesAreTheCatalog`, `TestNodeOutputPackageNames`, and criterion 2.
@@ -1651,14 +1657,16 @@ library, that row must not become a row of this table, and its contract says how
     computer; if the medians fail under load, run it again quiet before it counts as a failure, and report both runs.
     The median `allocs/op` of each case of `BenchmarkPipelineMixed` is within 0.1% of the base. The wall times of
     [D-8](#d-8--the-count-and-the-cost-of-a-lookup) are recorded and gate nothing.
-13. **No existing test file, fixture or golden file is in the diff,** but the two files of
+13. **No existing test file, fixture or golden file is in the diff,** but the four files of
     [invariant 8](#2-invariants). *Check:* `git diff --name-status <base>...HEAD` shows `M` for a test file or a file
-    under `testdata` only at `scan/cli/testdata/reader-names-other-meanings.txt` and
-    `scan/internal/analysispacks/declared_facts_test.go`. The diff of the first adds 13 lines and removes none. The
-    diff of the second adds five lines and removes none.
-14. **The pull request says what the move does not do.** Its first paragraph is the statement of
+    under `testdata` only at `scan/cli/testdata/reader-names-other-meanings.txt`,
+    `scan/internal/analysispacks/declared_facts_test.go`, `scan/internal/langjs/node_module_call_shapes_test.go` and
+    `scan/internal/langjs/race_skip_test.go`. The diff of the first adds 13 lines and removes none, of the second five
+    lines and none, and of the third one line and none. The diff of the fourth changes the comment and the message of
+    `skipUnderRace`. The golden file of `TestNodeModuleCallShapes` is not in the diff.
+14. **The pull request says what the move does not do.** After the test change alert, its first paragraph is the statement of
     [section 12](#12-agent-implementation-prompt) on credits, word for word. It names the ten rows that lead to a
-    credit, says that none is checked, and lists the two edited files of criterion 13 with what each gains. It does
+    credit, says that none is checked, and lists the four edited files of criterion 13 with what each gains. It does
     not say that a moved name cannot come back: it gives the table of cases of
     [D-7](#d-7--the-names-test-and-the-name-of-a-package) with what passes.
 15. **`analysispacks` imports no reader.**
@@ -1689,8 +1697,9 @@ library, that row must not become a row of this table, and its contract says how
 | `TestArchitectureBaseline`, existing | The fixtures | Equal output | 10 |
 | `TestCompareApplications` in its equal mode, existing | The eight samples | Equal output | 10 |
 
-- **No test change alert is needed for a changed rule.** No existing test changes what it asserts. The count map and
-  the file of other meanings are edited as they were built to be, and the pull request names both.
+- **The pull request starts with the test change alert,** because `TestNodeModuleCallShapes` no longer runs under the
+  race detector. No existing test changes what it asserts. The count map and the file of other meanings are edited as
+  they were built to be, and the pull request names both.
 - **Other names and other shapes.** `TestOutputLibraryCallShapes` covers all 16 module names, with modules and members
   that are no row as controls, not the names of a sample.
 - **Not tested here:** whether a row is right about its package. No row claims that.

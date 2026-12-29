@@ -61,7 +61,7 @@ func (f *phpFlow) visiblyHarmless(n *sitter.Node, paths parse.ConfigurationPaths
 			return true
 		}
 		switch name {
-		case "strlen", "count", "sizeof", "isset", "empty", "in_array", "array_key_exists":
+		case "strlen", "count", "sizeof", "isset", "empty":
 			return true
 		case "sprintf", "json_encode":
 			args := phpField(n, "arguments")

@@ -197,21 +197,28 @@ func settleRenderOutput(use analysis.CandidateUse, a *analysis.Assessment) {
 	a.BlockingGaps = append(a.BlockingGaps, analysis.Gap{Kind: renderUnresolved, Detail: detail, At: use.Sink.Span})
 }
 
-// outputDetail names an answer about the output that is not unsafe.
+// outputDetail names an answer about the output that is not unsafe, and says so when the
+// answer about the exposure contradicts it. It names no status, because a later step can change it.
 func outputDetail(a *analysis.Assessment) string {
-	detail := "It is not known what the page does with the request value"
+	said := ""
 	for _, r := range a.Resolutions {
 		if r.Question != renderQuestion {
 			continue
 		}
 		switch r.Answer {
 		case analysispacks.OutputMadeSafe:
-			detail = "The model answered that the page makes the request value safe; the scanner did not verify it"
+			said = "the page makes the request value safe"
 		case analysispacks.OutputCleaned:
-			detail = "The model answered that a step before the page cleans the request value; the scanner did not verify it"
+			said = "a step before the page cleans the request value"
 		case analysispacks.OutputNotWritten:
-			detail = "The model answered that the page does not write the request value; the scanner did not verify it"
+			said = "the page does not write the request value"
 		}
 	}
-	return detail
+	switch {
+	case said == "":
+		return "It is not known what the page does with the request value"
+	case a.Answers["xss_exposure"] == "vulnerable":
+		return "The model answered that " + said + ", and also that the output is vulnerable to XSS; the two answers do not fit together"
+	}
+	return "The model answered that " + said + "; the scanner did not verify it"
 }

@@ -1,11 +1,11 @@
 # Facts in a request: when they help
 
-**Finding.** A fact the scanner proved and added to a request as text usually moved unrelated answers too. Four kinds of fact
-were kept, each after a paid run of its own. So the default stays: keep facts in the saved record and out of the request
+**Finding.** A fact the scanner proved and added to a request as text usually moved unrelated answers too. Three kinds of fact
+are kept, each after a paid run of its own. A fourth was removed on 2026-12-28, because it was false for ordinary programs. So the default stays: keep facts in the saved record and out of the request
 ([the rule](../../standards/decision-model-requests.md#keep-proven-facts-in-the-record)), and send one only under a specification that measures
 the whole set, both sides.
 
-2026-11-25 to 2026-12-15. This page collects results that stood on four pages. It does not include what must always be sent: the
+2026-11-25 to 2026-12-28. This page collects results that stood on four pages. It does not include what must always be sent: the
 call, the binding, the request values and the source ([the rule](../../standards/decision-model-requests.md#send-everything-the-answer-depends-on)).
 
 ## Every attempt
@@ -16,7 +16,7 @@ call, the binding, the request values and the source ([the rule](../../standards
 | 2026-11-25 | Proven value facts | MongoDB lab, NodeGoat | `gpt-6-luna` | **No** | [Below](#value-facts-for-mongodb-2026-11-25-reverted) |
 | 2026-11-26 | Proven value facts; paths and stopping tests | MongoDB, four applications | Gemini | **No** | [Request wording](request-wording-and-agreement.md#baseline-and-the-four-variants) |
 | 2026-11-25 | PHP conversions and escapes, with the text that contradicted them replaced | PHP SQL | `gpt-6-luna` | **Yes** | [Below](#php-sql-operands-2026-11-25-kept) |
-| 2026-11-26 | Where a value lands in the SQL literal | SQL text records | Gemini, then `gpt-6-luna` | **Yes** | [Below](#where-the-value-lands-in-sql-text-2026-11-26-kept) |
+| 2026-11-26 | Where a value lands in the SQL literal | SQL text records | Gemini, then `gpt-6-luna` | **Yes, until 2026-12-28** | [Below](#where-the-value-lands-in-sql-text-2026-11-26-removed-2026-12-28) |
 | 2026-11-27 | A field is the owner key of an association to the account model | Mass assignment | Both | **Yes** | [Results 22](../../evaluation/detection-generalization-results/22.md): 8 of 8 expected findings on both judges |
 | 2026-12-14 | What the code around a MongoDB operand contains | MongoDB lab | `gpt-6-luna` | **Yes** | [Below](#mongodb-operand-observations-2026-12-14) |
 
@@ -43,7 +43,7 @@ kept outside the repository in `_test-findings/vuln-nextjs/gnd-paid-4/reverted/`
   findings removed and 0 of 25 true ones lost. It missed the bar written before the test, and the owner chose to implement it
   ([results 17](../../evaluation/detection-generalization-results/17.md)).
 
-## Where the value lands in SQL text (2026-11-26, kept)
+## Where the value lands in SQL text (2026-11-26, removed 2026-12-28)
 
 [Round 2 of the SQL request](sql-request-without-contract.md#round-2-one-fix-kept-one-reverted) tried to fix the escaped,
 unquoted value with a sentence and made things worse. The follow-up of
@@ -61,6 +61,24 @@ instead: the literal statement text with each non-literal part numbered and plac
 - The table is Gemini. On `gpt-6-luna` the pass rule of the follow-up failed in two places: one safe escaped value inside quotes
   (0.60) and one tag that binds (0.46) were Confirmed
   ([specification 21](../../specifications/scan/detection-generalization/21-sql-text-records.md#gpt-6-luna-on-the-follow-up-2026-11-26)).
+
+**Removed on 2026-12-28 (owner).** The table above measured programs whose place was true. For ordinary other programs it was
+false: two branches, an apostrophe in an SQL comment, a text changed later, a statement sent in parts, a PHP variable changed by
+reference. Five reviews of [a narrower rule](https://github.com/zazzcode/zazzles/pull/898) each found one more.
+On `gemini-decision-1`, with requests that differ only in this statement:
+
+| | With the place | Without |
+|---|---:|---:|
+| Weak programs Confirmed, of 45 | 43 | 44 |
+| Weak programs with a false place Confirmed, of 9 | 7 | 9 |
+| Safe programs Confirmed, of 27 | 0 | 0 |
+| Safe programs Protected, of 27 | 13 | 8 |
+
+- **The source slice that is sent today carries most of what the statement gave.** The escaped-value fixtures of the table above keep
+  their outcomes without it, although one PHP answer is at 0.49 again.
+- **The cost:** in PHP an escaped value outside quotes is less certain (one of three programs went to Review), and in JavaScript five
+  safe programs with quotes doubled by hand are Review instead of Protected.
+- **A fact that is true in the measured programs is not a sound fact.** Look for programs that make it false before the paid run.
 
 ## MongoDB operand observations (2026-12-14)
 

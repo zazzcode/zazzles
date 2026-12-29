@@ -15,7 +15,7 @@ family that needs a column has to write a fourth. Access to a record, written fi
 
 ## 3. Required reading
 
-[Shared contract](../contract.md) · [scan design, facts](../../../../standards/scan-design.md#facts-are-true-of-the-lines-they-cite) · [SQL calls with no driver contract](../../../../../docs/scan/analysis/database-injection.md#sql-calls-with-no-driver-contract) · [when a fact may be sent](../../../../standards/decision-model-requests.md#keep-proven-facts-in-the-record). Code: `parse/sql_text.go` (whole file: pieces, recognition, placement), `langjs/sql_text_pieces.go`, `langpy/sql_text_follow.go`, `langphp/sql_text_follow.go`, and the three readers above.
+[Shared contract](../contract.md) · [scan design, facts](../../../../standards/scan-design.md#facts-are-true-of-the-lines-they-cite) · [SQL calls with no driver contract](../../../../../docs/scan/analysis/database-injection.md#sql-calls-with-no-driver-contract) · [when a fact may be sent](../../../../standards/decision-model-requests.md#keep-proven-facts-in-the-record). Code: `parse/sql_text.go` (whole file: pieces, recognition), `langjs/sql_text_pieces.go`, `langpy/sql_text_follow.go`, `langphp/sql_text_follow.go`, and the three readers above.
 
 ## 4. Behavior
 
@@ -40,12 +40,12 @@ One slot:
 | `Role` | `compared`, `written`, `value_list` (inside `IN (…)`), `limit`, `identifier`, `text`, `unknown` |
 | `Column` | The column, without its table prefix. Empty when not read |
 | `Operator` | `=`, `<>`, `<`, `<=`, `>`, `>=`, `like`, `in`, `is`, or empty |
-| `InQuotes` | From the placement reader of today |
+| `InQuotes` | Open. The placement reader that this named was [removed on 2026-12-28](../../../../learnings/detection-generalization/facts-in-requests.md#where-the-value-lands-in-sql-text-2026-11-26-removed-2026-12-28), because it was false for ordinary programs. Decide before the build whether this field is needed |
 
 ### 4.2 How it reads
 
 - A tokenizer, not regular expressions: words, quoted names, text literals, numbers, placeholders, holes, symbols, comments. Then a small reader for the four statement kinds. It is linear in the length of the text.
-- Keywords and quoting as the common SQL dialects agree. Where dialects differ, such as a backslash in a literal, the reader stops and reports `unknown`, as the placement reader does today.
+- Keywords and quoting as the common SQL dialects agree. Where dialects differ, such as a backslash in a literal, the reader stops and reports `unknown`.
 - A hole that can hold more than one value, such as a joined list of conditions, is `text`. Everything after it keeps its facts only when the quoting state is certain.
 - **Placeholders to values.** Each language binds its own call form: the second argument as list, tuple, array or object; `bindParam`, `bindValue` and `bind_param`; `execute([...])`. This exists for the parameter slot of today's records. The new part is the position or name of each item. A list built at run time gives "position unknown".
 - Nothing is concluded. The reader does not say that a condition limits anything, or that a column is sensitive.

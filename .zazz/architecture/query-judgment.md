@@ -138,8 +138,8 @@ stored or session value reaches the call ([specification 21](../specifications/s
 No driver, package or method is named in scanner code or in the request, so a new driver needs no change.
 
 - **One shared test.** `parse.SQLStatementText` decides whether the pieces an argument evaluates to are statement text
-  (`parse/sql_text.go`); it also produces the `statement_shape` reading of where each non-literal part lands. The
-  language hooks turn syntax into `parse.SQLTextPiece` values after the contract paths run.
+  (`parse/sql_text.go`). It does not say where a value lands: the model reads the quotes in the source
+  ([why](../learnings/tried-and-dropped.md)). The language hooks turn syntax into `parse.SQLTextPiece` values after the contract paths run.
   JavaScript uses `langjs/sql_text_record.go` and `sql_text_pieces.go`. Python uses `langpy/sql_text.go`
   and `sql_text_follow.go`. In both, `source_file.go` gives the syntax answers from which
   `parse.AttachSQLTextSource` (`parse/sql_text_source.go`) slices the source that is sent.

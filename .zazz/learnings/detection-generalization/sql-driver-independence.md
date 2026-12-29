@@ -230,8 +230,8 @@ Also learned from the follow-up:
   `sql-template-strings` injectable at 0.56. A finding now needs the tag function in the scanned source.
 - **Hooks reading more text added nothing on the twelve samples.** None of them builds SQL by join, helper or another
   module in a call no contract records. The forms are proven on fixtures only.
-- **Where the value lands in the text** is sent as evidence since the follow-up:
-  [facts in a request](facts-in-requests.md#where-the-value-lands-in-sql-text-2026-11-26-kept).
+- **Where the value lands in the text** was sent as evidence from the follow-up until 2026-12-28, when it was removed:
+  [facts in a request](facts-in-requests.md#where-the-value-lands-in-sql-text-2026-11-26-removed-2026-12-28).
 
 ## What this means
 

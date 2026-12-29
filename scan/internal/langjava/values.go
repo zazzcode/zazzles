@@ -15,7 +15,7 @@ const (
 	maxValueGaps   = 16
 	maxValueTexts  = 4
 	maxTextPieces  = 64
-	maxTextBytes   = parse.SQLTextPlacementMaxBytes
+	maxTextBytes   = 4000
 )
 
 // A value is what an expression can hold: request inputs, the string as far as

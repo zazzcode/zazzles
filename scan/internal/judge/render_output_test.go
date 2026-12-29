@@ -249,3 +249,61 @@ func TestUnreadPageIsNeverProtected(t *testing.T) {
 		t.Errorf("%s, %s", a.FindingStatus, a.Protection)
 	}
 }
+
+// TestOutputReasonNamesADisagreement: a reason that repeats an answer about the output says so
+// when the answer about the exposure contradicts it, and the gap says the same.
+func TestOutputReasonNamesADisagreement(t *testing.T) {
+	const (
+		safe       = "The model answered that the page makes the request value safe"
+		cleaned    = "The model answered that a step before the page cleans the request value"
+		notWritten = "The model answered that the page does not write the request value"
+		open       = "It is not known what the page does with the request value."
+		unverified = "; the scanner did not verify it."
+		disagree   = ", and also that the output is vulnerable to XSS; the two answers do not fit together."
+	)
+	for _, tt := range []struct{ name, output, exposure, origin, want string }{
+		{"made safe, vulnerable", analysispacks.OutputMadeSafe, "vulnerable", "", safe + disagree},
+		{"made safe, protected", analysispacks.OutputMadeSafe, "protected", "", safe + unverified},
+		{"made safe, unknown", analysispacks.OutputMadeSafe, "unknown", "", safe + unverified},
+		{"made safe, not applicable", analysispacks.OutputMadeSafe, "not_applicable", "", safe + unverified},
+		{"cleaned before, vulnerable", analysispacks.OutputCleaned, "vulnerable", "", cleaned + disagree},
+		{"cleaned before, protected", analysispacks.OutputCleaned, "protected", "", cleaned + unverified},
+		{"cleaned before, unknown", analysispacks.OutputCleaned, "unknown", "", cleaned + unverified},
+		{"cleaned before, not applicable", analysispacks.OutputCleaned, "not_applicable", "", cleaned + unverified},
+		{"not written, vulnerable", analysispacks.OutputNotWritten, "vulnerable", "", notWritten + disagree},
+		{"not written, protected", analysispacks.OutputNotWritten, "protected", "", notWritten + unverified},
+		{"not written, unknown", analysispacks.OutputNotWritten, "unknown", "", notWritten + unverified},
+		{"not written, not applicable", analysispacks.OutputNotWritten, "not_applicable", "", notWritten + unverified},
+		{"cannot tell, vulnerable", analysispacks.OutputUnknown, "vulnerable", "", open},
+		{"no answer, vulnerable", "", "vulnerable", "", open},
+		{"made safe, vulnerable, closed", analysispacks.OutputMadeSafe, "vulnerable", "operator", safe + disagree},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			u, change := unreadPage("a.go", "p.tmpl"), map[string]string{"xss_exposure": tt.exposure}
+			a, status, closing := judgePage(u, tt.output, change), "needs_evidence", ""
+			if tt.origin != "" {
+				u.EntryFacts = functionUse().EntryFacts
+				a = analysis.Assessment{Status: "completed", QuestionVersion: xssQuestionVersion, Answers: maps.Clone(unsafePage), Resolutions: []analysis.Resolution{
+					{Question: renderQuestion, Answer: tt.output}, {Question: originQuestion, Answer: tt.origin}}}
+				applyPolicy(u, &a)
+				status = "not_applicable"
+				closing = "Not reachable from outside: only the person who builds, configures or starts the program sets the values of this function. "
+			}
+			if a.FindingStatus != status {
+				t.Errorf("status %s, want %s", a.FindingStatus, status)
+			}
+			if a.Reason != closing+tt.want {
+				t.Errorf("reason\n%s\nwant\n%s", a.Reason, closing+tt.want)
+			}
+			var details []string
+			for _, g := range a.BlockingGaps {
+				if g.Kind == renderUnresolved {
+					details = append(details, g.Detail+".")
+				}
+			}
+			if !slices.Equal(details, []string{strings.TrimPrefix(a.Reason, closing)}) {
+				t.Errorf("the gap says %q, the reason %q", details, a.Reason)
+			}
+		})
+	}
+}

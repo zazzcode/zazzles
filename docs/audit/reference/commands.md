@@ -15,8 +15,8 @@ the original evidence must stay unchanged.
 | [Audit a project](../guides/running.md) | `audit run --target DIR --out NEW` | Discovers projects, runs detection and writes a bundle. |
 | [Import tool files](../guides/saved-audits.md#import-tool-output) | `audit ingest --target DIR --out NEW` plus input flags | Associates supplied detector JSON with matching inputs. |
 | [Replay](../guides/saved-audits.md) | `audit ingest --raw BUNDLE --out NEW` | Rebuilds a folder from saved evidence offline. |
-| [Refresh evidence](../advisory-sources.md#advisory-lookups) | `audit enrich --out BUNDLE` | Refreshes an existing bundle using eligible cache entries or lookups. Without `--remediation-facts`, the new [plan record](records.md#remediation-plan) has no ordered plan. |
-| [Render](../guides/saved-audits.md#replay-or-render-without-a-network) | `audit report --out BUNDLE` | Regenerates HTML and Markdown from a saved audit offline, and writes the [plan record](records.md#remediation-plan) again. `report.html` and `digest.md` show the plan as before. |
+| [Refresh evidence](../advisory-sources.md#advisory-lookups) | `audit enrich --out BUNDLE` | Refreshes an existing bundle using eligible cache entries or lookups. Without `--remediation-facts`, the new [plan record](records.md#remediation-plan) and its [page](../guides/remediation-plan.md) have no ordered plan. |
+| [Render](../guides/saved-audits.md#replay-or-render-without-a-network) | `audit report --out BUNDLE` | Regenerates HTML and Markdown from a saved audit offline, and writes the [plan record](records.md#remediation-plan) and its [page](../guides/remediation-plan.md) again. Without `raw/` it leaves both as they are. |
 | [Query](../query.md#command-line) | `audit query summary --bundle BUNDLE` | Reads a saved run. `query schema <kind>` needs no bundle. |
 | [Compare](compare.md) | `audit compare --before BASE --after CHANGED` | Prints a comparison without changing the folders. |
 

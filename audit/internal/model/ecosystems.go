@@ -52,6 +52,8 @@ type Ecosystem struct {
 	OtherManifest string
 	// Feed is GitHub's name of the ecosystem and Registry the name of its public registry.
 	Feed, Registry string
+	// ReleasePage is the address of a release's page in the public registry, with {name} and {version}.
+	ReleasePage string
 	// KeepsFailed is set when a failed project keeps the libraries that were found.
 	KeepsFailed bool
 	// ReaderFix is set when the fix of a library is the one that the reader of the audit tool's output
@@ -76,21 +78,26 @@ type VersionScheme struct {
 
 var semanticVersions = &VersionScheme{Compare: CompareVersions, Valid: IsVersion, Minimum: ExactMinimum, Change: VersionChange}
 
-const javaInventory = "--java-inventory"
+const (
+	javaInventory  = "--java-inventory"
+	npmReleasePage = "https://www.npmjs.com/package/{name}/v/{version}"
+)
 
 // ecosystems is the one table of ecosystems. The rows without tools are recognized and not audited.
 var ecosystems = []Ecosystem{
 	{Name: EcosystemNPM, OSV: "npm", PackageURL: "npm", Lockfile: "package-lock.json", Tools: []string{"npm"}, AuditCommand: "npm audit",
-		Manifest: "package.json", Feed: "npm", Registry: "npm registry", Versions: semanticVersions, VersionLine: true},
+		Manifest: "package.json", Feed: "npm", Registry: "npm registry", ReleasePage: npmReleasePage, Versions: semanticVersions, VersionLine: true},
 	{Name: EcosystemPNPM, OSV: "npm", PackageURL: "npm", Lockfile: "pnpm-lock.yaml", Tools: []string{"pnpm"}, AuditCommand: "pnpm audit",
-		Manifest: "package.json", Feed: "npm", Registry: "npm registry", Versions: semanticVersions, VersionLine: true},
+		Manifest: "package.json", Feed: "npm", Registry: "npm registry", ReleasePage: npmReleasePage, Versions: semanticVersions, VersionLine: true},
 	{Name: "python", OSV: "PyPI", PackageURL: "pypi", Tools: []string{"pip-audit", "osv-scanner"},
-		Manifest: "requirements.txt", Feed: "pip", Registry: "PyPI", KeepsFailed: true, Versions: semanticVersions},
+		Manifest: "requirements.txt", Feed: "pip", Registry: "PyPI", ReleasePage: "https://pypi.org/project/{name}/{version}/",
+		KeepsFailed: true, Versions: semanticVersions},
 	// Yarn is never run: OSV-Scanner reads its lockfile.
 	{Name: EcosystemYarn, OSV: "npm", PackageURL: "npm", Lockfile: "yarn.lock", Tools: []string{"osv-scanner"},
-		Manifest: "package.json", Feed: "npm", Registry: "npm registry", KeepsFailed: true, Versions: semanticVersions, VersionLine: true},
+		Manifest: "package.json", Feed: "npm", Registry: "npm registry", ReleasePage: npmReleasePage, KeepsFailed: true, Versions: semanticVersions, VersionLine: true},
 	{Name: "php", GraphName: "composer", OSV: "Packagist", PackageURL: "composer", Lockfile: "composer.lock", Tools: []string{"composer"},
-		AuditCommand: "composer audit", Manifest: "composer.json", Feed: "composer", Registry: "Packagist", KeepsFailed: true, Versions: semanticVersions, VersionLine: true},
+		AuditCommand: "composer audit", Manifest: "composer.json", Feed: "composer", Registry: "Packagist", ReleasePage: "https://packagist.org/packages/{name}#{version}",
+		KeepsFailed: true, Versions: semanticVersions, VersionLine: true},
 	{Name: EcosystemMaven, Display: "Maven", OSV: "Maven", PackageURL: "maven", Inventory: true, InventoryOption: javaInventory, Tools: []string{"osv-scanner"},
 		Manifest: "pom.xml", KeepsFailed: true, ReaderFix: true, Versions: MavenVersions},
 	{Name: EcosystemGradle, Display: "Gradle", OSV: "Maven", PackageURL: "maven", Inventory: true, InventoryOption: javaInventory, Tools: []string{"osv-scanner"},

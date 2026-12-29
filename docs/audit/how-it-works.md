@@ -148,7 +148,8 @@ Keep the full folder for replay. Start with the file that answers your question.
 | [`report.html`](guides/results.md) | Standalone decision and drill-down views. Works with scripts off. |
 | [`summary.md`](guides/ci.md#reading-the-job-summary) | Bounded Markdown view for CI. Rows may be omitted. |
 | [`digest.md` and `dependencies.jsonl`](reference/records.md#digest-and-dependency-records) | Ordered actions and records. Check [publication limits](reference/manifest.md#digest-availability) if absent. |
-| [`remediation-plan.json`](reference/records.md#remediation-plan) | The remediation plan in one file, for programs. [Where to read the plan](reference/records.md#remediation-plan) has not changed: `report.html`, and `digest.md` for npm, pnpm and Yarn. |
+| [`remediation-plan.html`](guides/remediation-plan.md) | The remediation plan in pull requests, for you to read. Drawn from the record beside it. |
+| [`remediation-plan.json`](reference/records.md#remediation-plan) | The remediation plan in one file, for programs. `report.html`, and `digest.md` for npm, pnpm and Yarn, show the plan too. |
 | [`findings.json`](findings-schema.md) | Project status, scope, advisories, fixes, totals, options and tool provenance. |
 | [`remediation.json`](findings-schema.md#installed-copy-evidence) | Companion with version-independent copy IDs when copies were assessed, plus optional candidates. |
 | [`evidence.json`](reference/records.md#run-evidence) | Counts by unit, scope and project, source states, disagreements, lock consistency and excluded member locks. Rebuilt from the folder. [Size limits](reference/records.md#run-evidence) can prevent publication. |

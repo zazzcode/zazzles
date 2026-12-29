@@ -281,6 +281,7 @@ func handRecord(t *testing.T, name string) Record {
 	if got := strings.TrimSuffix(encoded(t, r), "\n"); got != file.String() {
 		t.Fatalf("%s does not have the saved form\nfile    %s\nencoded %s", name, file.String(), got)
 	}
+	r.Algorithm = Algorithm // The files keep the number under which they were written.
 	return r
 }
 
@@ -560,6 +561,10 @@ func TestDraftSchemaHasTheFieldsOfTheTypes(t *testing.T) {
 		"Runtime.line_status": statuses, "Runtime.publisher_status": statuses, "Unit.place": planPlaces,
 		"Unit.kind":  {UnitTests, UnitRemovals, UnitRuntime, UnitSteps, UnitForced},
 		"Unit.marks": {MarkRuntime, MarkForcedVersion, MarkMigration},
+		"Run.scope":  scopes, "SeverityRow.at": append([]string{AtToday}, planPlaces...), "StaysOpen.severity": Severities,
+		"StaysOpen.open_at": planPlaces, "Way.action": ways, "Exploited.list": listStates, "StateAt.place": planPlaces,
+		"StateAt.state": exploitedStates, "PlannerLimits.state": limitStates, "JudgedOn.is_today": todayStates,
+		"SupportLine.status": statuses, "ReleaseAge.state": ageStates, "TargetRelease.place": planPlaces,
 	}
 	used := map[string]bool{}
 	names := map[reflect.Kind]string{reflect.String: "string", reflect.Int: "integer", reflect.Bool: "boolean",

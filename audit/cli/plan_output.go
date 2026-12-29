@@ -24,8 +24,9 @@ const planName = "remediation-plan.json"
 // buildPlan places the steps of every project; tests replace it to reach its failure.
 var buildPlan = remediationplan.Build
 
-// planFacts reads an ecosystem's manifest name and typed facts for the steps of a plan. It is the
-// one lookup by name: it chooses data, and no step is made in another way because of a name.
+// planFacts reads an ecosystem's manifest name and typed facts for the steps of a plan. With the
+// address of a release's page, which source reads from the same table, it is the one lookup by name:
+// it chooses data, and no step is made in another way because of a name.
 func planFacts(ecosystem string) (manifest string, lines bool, versions *model.VersionScheme, ranges model.RangeMatcher) {
 	row := model.EcosystemOf(ecosystem)
 	return row.Manifest, row.VersionLine, model.VersionsOf(ecosystem), versionPolicy(ecosystem).Match
@@ -39,6 +40,8 @@ type planEvidence struct {
 	Revision string        `json:"revision"`
 	Limit    string        `json:"limit"`
 	Projects []planProject `json:"projects"`
+	// Run is what the record tells about the run. Its time is that of the evidence, which a replay keeps.
+	Run remediationplan.Run `json:"run"`
 }
 
 type planProject struct {
@@ -52,6 +55,7 @@ type planProject struct {
 	// Unsupported has the reasons of a project for which recommendations were asked and cannot be
 	// made. It is null for any other project.
 	Unsupported []string `json:"unsupported"`
+	plansteps.Found
 }
 
 // plan makes the record from the saved findings, the companion, the manifest and rows, which are
@@ -82,14 +86,18 @@ func (q *queryBundle) plan(rows []depdigest.Record, build model.RunBuild) ([]byt
 	if d := q.m.Dependencies; d != nil {
 		in.Identity.Inputs = append(in.Identity.Inputs, remediationplan.InputFile{Path: d.Path, SHA256: d.SHA256})
 	}
+	var sources []plansteps.Source
 	for _, p := range evidence.Projects {
-		in.Projects = append(in.Projects, plansteps.Project(p.source(evidence.Limit, companion.Candidates, rows)))
+		s := p.source(evidence.Limit, companion.Candidates, rows)
+		s.Copies = p.copies(companion.Projects)
+		sources = append(sources, s)
+		in.Projects = append(in.Projects, plansteps.Project(s))
 	}
 	record, err := buildPlan(in)
 	if err != nil {
 		return nil, err
 	}
-	return remediationplan.Encode(record)
+	return remediationplan.Encode(plansteps.WithBeside(record, evidence.Run, sources))
 }
 
 // planCompanion decodes the companion, empty when the bundle has none. The plan needs no copy IDs,
@@ -107,11 +115,12 @@ func (q *queryBundle) planCompanion() (copyCompanion, error) {
 }
 
 func (q *queryBundle) planEvidence(f model.Findings, companion copyCompanion) planEvidence {
-	out := planEvidence{Target: f.Target, Revision: f.TargetRevision, Limit: q.rowsLimit()}
+	out := planEvidence{Target: f.Target, Revision: f.TargetRevision, Limit: q.rowsLimit(),
+		Run: plansteps.RunOf(f, q.m.CandidateAssessedAt)}
 	in := depdigest.Input{Findings: f, Copies: companion.Projects, Candidates: companion.Candidates}
 	for _, p := range f.Projects {
 		manifest, _, _, _ := planFacts(p.Ecosystem)
-		s := planProject{Dir: p.Dir, Ecosystem: p.Ecosystem, Manifest: path.Join(p.Dir, manifest)}
+		s := planProject{Dir: p.Dir, Ecosystem: p.Ecosystem, Manifest: path.Join(p.Dir, manifest), Found: plansteps.FoundIn(f, p)}
 		if s.Affected, s.CopiesComputed = depdigest.AffectedCopies(in, p); !s.CopiesComputed {
 			s.Affected = affectedPackages(p)
 		}
@@ -164,7 +173,8 @@ func affectedPackages(p model.Project) int {
 // source is a project as the planner of steps reads it.
 func (p planProject) source(limit string, candidates []facts.ProjectCandidates, rows []depdigest.Record) plansteps.Source {
 	s := plansteps.Source{Dir: p.Dir, Ecosystem: p.Ecosystem, Manifest: p.Manifest, Lockfile: p.Lockfile, Audited: p.Audited,
-		CopiesComputed: p.CopiesComputed, Affected: p.Affected, Limit: limit}
+		CopiesComputed: p.CopiesComputed, Affected: p.Affected, Limit: limit, Found: p.Found,
+		ReleasePage: model.EcosystemOf(p.Ecosystem).ReleasePage}
 	_, s.VersionsStateLines, s.Versions, s.Ranges = planFacts(p.Ecosystem)
 	for _, r := range rows {
 		if r.Project.Dir == p.Dir && r.Project.Ecosystem == p.Ecosystem {
@@ -181,6 +191,16 @@ func (p planProject) source(limit string, candidates []facts.ProjectCandidates, 
 		s.Candidates = &facts.ProjectCandidates{Dir: p.Dir, Ecosystem: p.Ecosystem, Status: "unsupported", Reasons: p.Unsupported}
 	}
 	return s
+}
+
+// copies are the installed copies that the companion has for the project.
+func (p planProject) copies(projects []facts.ProjectCopies) []facts.Copy {
+	for _, c := range projects {
+		if c.Dir == p.Dir && c.Ecosystem == p.Ecosystem {
+			return c.Copies
+		}
+	}
+	return nil
 }
 
 // planRows reads the rows that the manifest names, nil when it names none.
@@ -304,12 +324,12 @@ func (p reportPlan) close() {
 	}
 }
 
-// names are the files that report replaces for the plan: none when the record is left.
+// names are the files that report replaces for the plan: none when the record is left, and its page with it.
 func (p reportPlan) names() []string {
 	if p.unbound != nil {
 		return nil
 	}
-	return []string{planName}
+	return []string{planName, planPageName}
 }
 
 // write writes the record into the staged folder and adds to the summary what finish prints.

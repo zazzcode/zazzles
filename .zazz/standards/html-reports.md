@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-21
+last_updated_at: 2026-12-29
 ---
 
 # HTML report styling and interaction
@@ -141,6 +141,30 @@ remain explicit. **Show surrounding code** MUST use only matching saved, redacte
 highlight the entire operation. **Show operation only** MUST restore the compact excerpt and
 keep focus on the control. The [interaction contract](../specifications/report-detail-views.md#shared-presentation)
 defines context limits, controls and behavior when no result remains.
+
+## The remediation plan's page
+
+`remediation-plan.html` helps an owner decide what to merge. It is not a full report
+(owner decision, 2026-12-28). The other rules on this page bind it. These points differ:
+
+- It MUST have no script and no view selector. Long lists use `details`, and print shows
+  what they hold.
+- It has neither the **Coverage & limitations** nor the **Evidence** disclosure. The box
+  below its header and the sections **Warnings that need your eye** and **Where it came
+  from** MUST state the limits.
+- Its severity bars use one blue from dark to light, and gray for an unknown severity.
+  Every bar and label MUST name its severity in words.
+- Amber marks its warnings and the tag **Needs your word**. Option A is green, and Option B
+  and the tag **Major upgrade** are violet. A flag in a report keeps its
+  [palette](#flags-and-notes).
+
+The [stylesheet of the page](../../internal/planpage/page.css) holds the colors, and its
+[test](../../internal/planpage/page_test.go) checks the contrast of each text.
+
+### Desired ✅
+
+The bar **After Option B** has a number for each severity, a legend with the words and the
+same numbers in a table. A reader who cannot tell the blues apart loses nothing.
 
 ## Navigation, filtering and offline use
 

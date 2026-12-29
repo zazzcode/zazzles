@@ -78,7 +78,7 @@ func reportWith(args []string, env Env, stdout, stderr io.Writer) int {
 		if err := remediation.write(out, stage, runBuild(env), &plan.summary); err != nil {
 			return err
 		}
-		return renderAt(stage, f, *sourceURL, plan.view, e, view)
+		return renderAt(stage, f, *sourceURL, plan.view, e, view, &plan.summary)
 	}); err != nil {
 		return operational(stderr, err)
 	}

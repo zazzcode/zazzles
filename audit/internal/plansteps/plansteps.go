@@ -32,11 +32,15 @@ type Source struct {
 	// Records are the rows, members and residual groups of this project, in the order of the file.
 	Records    []digest.Record
 	Candidates *facts.ProjectCandidates
+	// Copies are the installed copies, where they are known.
+	Copies []facts.Copy
+	Found
 
 	// Typed facts of the ecosystem. The caller reads them; nothing here is looked up by Ecosystem.
 	VersionsStateLines bool
 	Versions           *model.VersionScheme // nil when a change cannot be measured
 	Ranges             model.RangeMatcher   // nil when no range can be read
+	ReleasePage        string               // the address of a release's page, "" when the registry has none
 }
 
 const (

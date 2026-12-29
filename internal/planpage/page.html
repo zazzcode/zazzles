@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>{{.Title}} · Dependency Audit · Remediation Plan</title>
+{{template "icon"}}<style>
+{{styles}}</style>
+</head>
+<body>
+<header>
+<div class="logo"><b aria-hidden="true">Z</b>Zazzles · Dependency Audit · Remediation Plan</div>
+<h1>{{.Title}}</h1>
+<p class="sub">{{range $i, $about := .About}}{{if $i}} · {{end}}{{template "text" $about}}{{end}}</p>
+<nav aria-label="Sections"><ul>{{range .Nav}}<li><a href="{{.URL}}">{{.Text}}{{if .Dir}} {{template "dir" .}}{{end}}</a></li>{{end}}</ul></nav>
+</header>
+<main>
+<div class="stage">
+<p><strong>Stage 1: from Audit's data alone.</strong> Nothing was installed, built or tested, and no pull request exists. The grouping into pull requests is a proposal.</p>
+<p id="agent-is-behind">{{.Agent}}</p>
+</div>
+{{if .Several}}<div class="scroll" role="region" aria-label="The projects of this page" tabindex="0"><table class="wide">
+<caption>The projects of this page. The numbers of two projects are not added up.</caption>
+<thead><tr><th scope="col">Project</th><th scope="col">Plan</th><th scope="col">Affected today</th><th scope="col">Cleared when every planned pull request is merged</th></tr></thead>
+<tbody>{{range .Projects}}<tr><th scope="row"><a href="#{{.ID}}">{{template "dir" .}}</a></th><td>{{.InTable}}</td><td>{{.Affected}}</td><td>{{.Cleared}}</td></tr>
+{{end}}</tbody></table></div>{{end}}
+{{range .Projects}}{{template "project" .}}{{end}}
+<h2 id="source"><span class="num">6</span>Where it came from</h2>
+<div class="scroll" role="region" aria-label="Where it came from" tabindex="0"><table>
+<thead><tr><th scope="col">What</th><th scope="col">Source</th></tr></thead>
+<tbody>{{range .Source.Settings}}<tr><th scope="row">{{.What}}</th><td>{{template "lines" .Lines}}</td></tr>
+{{end}}</tbody></table></div>
+{{range .Projects}}<section class="card"><h3>What was checked for project {{template "dir" .}}</h3>
+{{with .Checked}}{{with .Missing}}<p>{{template "line" .}}</p>{{else}}<div class="options"><div><h4>What was checked</h4>{{template "sentences" .Done}}</div><div><h4>What was not checked</h4>{{template "sentences" .NotDone}}</div></div>{{end}}{{end}}</section>
+{{end}}
+<h2 id="references"><span class="num">7</span>References</h2>
+<p>An address that the registry's rule gives was not opened.</p>
+<p>An advisory is linked where it is named. The list of known-exploited advisories is <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog">the catalog of CISA</a>.</p>
+{{range .Projects}}{{if .References.Any}}<section class="card"><h3>References for project {{template "dir" .}}</h3>
+{{with .References}}{{with .Missing}}<p>{{template "line" .}}</p>{{end}}{{range .Releases}}<details><summary>{{.Says}}The releases that the steps write: {{len .Rows}}</summary>
+<table><thead><tr><th scope="col">Release</th><th scope="col">Published</th></tr></thead>
+<tbody>{{range .Rows}}<tr><th scope="row">{{template "ref" .Release}}</th><td>{{.Published}}</td></tr>
+{{end}}</tbody></table></details>{{end}}{{range .None}}<p>{{.}}</p>{{end}}{{if .Support}}{{template "lines" .Support}}{{end}}{{end}}</section>
+{{end}}{{end}}
+<footer>One file, no script, no network.</footer>
+</main>
+</body>
+</html>
+{{define "code"}}<code>{{.}}</code>{{end -}}
+{{define "text"}}{{range spans .}}{{if .Code}}{{template "code" .Text}}{{else}}{{.Text}}{{end}}{{end}}{{end -}}
+{{define "ref"}}{{if .URL}}<a href="{{.URL}}">{{template "text" .Text}}</a>{{else}}{{template "text" .Text}}{{end}}{{end -}}
+{{define "dir"}}{{template "code" .Dir}} ({{.Ecosystem}}){{end -}}
+{{define "names"}}{{if le (len .Items) 4}}{{range $i, $name := .Items}}{{if $i}}, {{end}}{{template "text" $name}}{{end}}{{else}}<details><summary>{{.Title}}</summary><ul>{{range .Items}}<li>{{template "text" .}}</li>{{end}}</ul></details>{{end}}{{end -}}
+{{define "line"}}{{template "text" .Text}}{{range .Links}} {{template "ref" .}}{{end}}{{if .Names.Items}} {{template "names" .Names}}{{end}}{{with .Look}} <span class="sub">Where to look: {{template "code" .}}</span>{{end}}{{end -}}
+{{define "lines"}}{{if eq (len .) 1}}{{range .}}<p>{{template "line" .}}</p>{{end}}{{else}}<ul>{{range .}}<li>{{template "line" .}}</li>{{end}}</ul>{{end}}{{end -}}
+{{define "sentences"}}{{if .}}<ul>{{range .}}<li>{{.}}</li>{{end}}</ul>{{else}}<p>Nothing.</p>{{end}}{{end -}}
+{{define "tags"}}{{range .}} <span class="tag {{.Class}}">{{.Text}}</span>{{end}}{{end -}}
+
+{{define "project"}}<h2 id="{{.ID}}">Project {{template "dir" .}}</h2>
+{{if .NoPlan}}{{template "no-plan" .}}{{else}}{{template "unit" .}}
+<h3 id="{{.ID}}-decide"><span class="num">1</span>What you must decide</h3>
+{{template "decide" .}}
+<h3 id="{{.ID}}-picture"><span class="num">2</span>The picture of the plan</h3>
+{{template "picture" .Picture}}
+<h3 id="{{.ID}}-requests"><span class="num">3</span>Each pull request</h3>
+<p class="sub">All are planned. No pull request exists yet, so the column “State” has no link.</p>
+{{template "rows" .}}{{end}}
+{{if .Warnings}}<h3 id="{{.ID}}-warnings"><span class="num">4</span>Warnings that need your eye</h3>
+{{range .Warnings}}<div class="warn{{if not .Amber}} info{{end}}"><h4>{{.Label}}</h4><div>{{template "lines" .Lines}}</div></div>
+{{end}}{{end}}{{with .Stays}}<h3 id="{{$.ID}}-open"><span class="num">5</span>What stays open after everything, and why</h3>
+{{template "stays" .}}{{end}}{{end -}}
+
+{{define "unit"}}<p class="sub">Every number in this part counts {{.Unit}} that Audit found, where it names nothing else.</p>{{end -}}
+
+{{define "no-plan"}}{{if .NoPlan.Empty}}<p><strong>{{.Form}}</strong></p>
+{{template "lines" .NoPlan.Reason}}{{else}}{{template "unit" .}}
+<h3 id="{{.ID}}-decide"><span class="num">1</span>What you must decide</h3>
+<div class="card"><p><strong>{{.Form}}</strong></p>
+{{template "lines" .NoPlan.Reason}}<p>{{.NoPlan.Today}}</p>
+{{with .NoPlan.Pins}}<p>{{template "line" $.NoPlan.Some}}</p>
+<div class="scroll" role="region" aria-label="Pinned packages with a fixed release{{$.In}}" tabindex="0"><table>
+<thead><tr><th scope="col">Package</th><th scope="col">Pinned today</th><th scope="col">Release with a fix</th></tr></thead>
+<tbody>{{range .}}<tr><th scope="row">{{template "code" .Package}}</th><td>{{template "code" .Today}}</td><td>{{template "code" .Fixed}}</td></tr>
+{{end}}</tbody></table></div>{{end}}</div>{{end}}{{end -}}
+
+{{define "decide"}}<div class="card"><p><strong>{{.Form}}</strong></p>
+{{with .Decide}}{{with .Letters}}<p>{{.}}</p>
+{{end}}<p>{{.Sentence}}</p>
+{{range .JudgedOn}}<p>{{template "line" .}}</p>{{end}}</div>
+{{with .Question}}<div class="card question"><h4>What the two options decide differently</h4>
+{{with .Values}}<ul>{{range .}}<li><strong>{{template "text" .Value}}</strong> in {{template "text" .File}}: Option A writes {{template "text" .OptionA}}. Option B writes {{template "text" .OptionB}}.{{with .Today}} Today it is {{template "text" .}}.{{end}}{{if .ForcedNotDeclaration}} This is a forced version and not a declaration.{{end}}</li>{{end}}</ul>{{end}}
+{{template "lines" .Own}}</div>{{end}}
+<div class="options">{{range .Columns}}<section class="opt {{.Class}}"><h4>{{.Title}}</h4>
+{{if .Number}}<p class="big">{{.Number}} <small>{{.Rest}}</small></p>{{else}}{{range $i, $l := .NotWorkedOut}}<p{{if not $i}} class="not-worked-out"{{end}}>{{template "line" $l}}</p>{{end}}{{end}}
+{{with .Derived}}<p class="sub"><strong>Derived:</strong> {{.}}</p>{{end}}
+<dl><dt>Steps</dt><dd>{{template "lines" .Steps}}</dd><dt>Leaves open</dt><dd>{{template "lines" .Leaves}}</dd><dt>Costs</dt><dd>{{template "lines" .Costs}}</dd><dt>Risks</dt><dd>{{template "lines" .Risks}}</dd></dl></section>
+{{end}}</div>
+{{with .Recommend}}<div class="card recommend"><h4>Recommendation at this stage</h4>
+<p><strong>{{.Sentence}}</strong></p>{{range .Numbers}}<p>{{.}}</p>{{end}}{{with .Rule}}<p class="sub">{{.}}</p>{{end}}</div>{{end}}
+{{if .Word}}<div class="card word"><h4>Needs your word</h4><ul>{{range .Word}}{{template "matter" .}}{{end}}</ul>
+<p>How to answer in a file, and what happens without an answer: not on this page yet.</p></div>{{end}}
+{{if .Major}}<div class="card major"><h4>Major upgrade</h4><ul>{{range .Major}}{{template "matter" .}}{{end}}</ul></div>{{end}}
+{{end}}{{end -}}
+
+{{define "matter"}}<li>{{with .Title}}<strong>{{template "text" .}}</strong>{{end}}{{range .Lines}}<p>{{template "line" .}}</p>{{end}}{{range .Sentences}}<p>{{.}}</p>{{end}}</li>{{end -}}
+
+{{define "box"}}<div class="unit {{.Class}}"><p><strong>{{.Name}} · {{template "text" .Title}}</strong>{{template "tags" .Tags}}</p>{{range .Text}}<p class="sub">{{template "text" .}}</p>{{end}}{{with .On}}<p>{{.}}</p>{{end}}{{with .Note}}<p>{{.}}</p>{{end}}</div>{{end -}}
+
+{{define "chain"}}<ol class="tree">{{range .}}<li>{{if .Stop}}<p class="end {{.StopClass}}">{{.Stop}}</p>{{end}}{{if or .Box .Beside}}<div class="level">{{with .Box}}{{template "box" .}}{{end}}{{if .Beside}}<ul class="side">{{range .Beside}}<li>{{template "box" .}}</li>{{end}}</ul>{{end}}</div>{{end}}{{if .Branches}}<div class="options">{{range .Branches}}<div class="branch {{.Class}}"><p><strong>{{.Title}}</strong>{{with .Note}} · {{.}}{{end}}</p>{{template "chain" .Items}}</div>{{end}}</div>{{end}}</li>
+{{end}}</ol>{{end -}}
+
+{{define "picture"}}<div class="fig"><p class="base">{{.Base}}</p>
+{{template "chain" .Tree}}{{with .Unasked}}<p>{{.}}</p>{{end}}</div>
+{{template "bars" .Bars}}{{end -}}
+
+{{define "bars"}}<h4>By severity, before and after</h4>
+{{with .Missing}}<p>{{template "line" .}}</p>{{else}}<div class="fig" role="region" aria-label="Bars by severity{{.In}}" tabindex="0"><ul class="legend">{{range .Labels}}<li><svg viewBox="0 0 12 12" aria-hidden="true"><rect class="s-{{.Class}}" width="12" height="12" rx="2"/></svg>{{.Text}}</li>{{end}}</ul>
+<p class="sub">Each {{.One}} counts once, by its highest severity today.</p>
+<svg class="bars" viewBox="0 0 1000 {{.Height}}" role="img" aria-label="{{.Name}}">{{range .Bars}}{{$y := .Y}}
+<text class="label" x="218" y="{{add $y 19}}" text-anchor="end">{{.Label}}</text>{{range .Pieces}}<rect class="s-{{.Class}}" x="{{.X}}" y="{{$y}}" width="{{.Width}}" height="28"><title>{{.Title}}</title></rect>{{if .Number}}<text class="n-{{.Class}}" x="{{.Middle}}" y="{{add $y 19}}" text-anchor="middle">{{.Number}}</text>{{end}}{{end}}<text class="label" x="{{.TotalX}}" y="{{add $y 19}}">{{.Total}}</text>{{end}}
+</svg></div>
+{{range .Without}}<p>{{.}}</p>{{end}}
+<details><summary>The same numbers as a table</summary><div class="scroll" role="region" aria-label="The numbers by severity{{.In}}" tabindex="0"><table>
+<caption>All numbers count {{.Unit}}.</caption>
+<thead><tr><th scope="col">State</th>{{range .Labels}}<th scope="col" class="n">{{.Text}}</th>{{end}}<th scope="col" class="n">Together</th></tr></thead>
+<tbody>{{range .Bars}}<tr><th scope="row">{{.Label}}</th>{{range .Numbers}}<td class="n">{{.}}</td>{{end}}</tr>
+{{end}}</tbody></table></div></details>{{end}}{{end -}}
+
+{{define "rows"}}<div class="scroll" role="region" aria-label="Each pull request{{.In}}" tabindex="0"><table class="wide">
+<thead><tr><th scope="col" class="w20">Pull request</th><th scope="col">What it changes</th><th scope="col" class="w20">What it clears</th><th scope="col" class="w12">Size</th><th scope="col" class="w20">State</th></tr></thead>
+<tbody>{{range .Rows}}<tr><th scope="row"><span class="tag {{.Class}}">{{.Name}}</span><br>{{template "text" .Title}}<br><span class="sub">{{.On}}</span>{{with .StandsFor}}<p>{{.}}</p>{{end}}{{with .Note}}<p>{{.}}</p>{{end}}</th>
+<td>{{if .What}}{{template "lines" .What}}{{end}}{{if .Steps}}<details{{if le (len .Steps) 3}} open{{end}}><summary>{{.StepsTitle}}</summary><ol class="steps">{{range .Steps}}{{template "step" .}}{{end}}</ol></details>{{end}}{{if .Open}}{{template "lines" .Open}}{{end}}</td>
+<td>{{template "lines" .Clears}}</td><td>{{.Size}}</td><td>{{template "tags" .Tags}}{{range .Sentences}}<p>{{.}}</p>{{end}}</td></tr>
+{{end}}</tbody></table></div>{{end -}}
+
+{{define "step"}}<li class="step"><strong>{{template "text" .Name}}</strong>{{if .Leaves}} <span class="tag b">leaves its line</span>{{end}} <span class="sub">({{template "text" .Source}})</span>
+<ul>{{range .Edits}}<li>{{template "text" .}}</li>{{end}}<li>{{template "line" .Credit}}</li>{{with .NotKnown}}<li>{{.}}</li>{{end}}{{with .Needs}}<li>{{template "text" .}}</li>{{end}}{{with .Runtime}}<li>{{template "text" .}}</li>{{end}}{{range .Release}}<li>{{template "line" .}}</li>{{end}}{{if .Moves.Items}}<li>Moves: {{template "names" .Moves}}</li>{{end}}{{if .MovesNote.Text}}<li>{{template "line" .MovesNote}}</li>{{end}}{{with .Commands}}<li>As Audit prints it:{{range .}}<br>{{template "code" .}}{{end}}</li>{{end}}</ul></li>
+{{end -}}
+
+{{define "stays"}}{{range .Lines}}<p>{{template "line" .}}</p>{{end}}{{$unit := .Unit}}{{$in := .In}}
+{{range .Tables}}<div class="scroll" role="region" aria-label="{{.Title}}{{$in}}" tabindex="0"><table class="wide">
+<caption>{{.Title}}. The numbers count {{$unit}}.</caption>
+<thead><tr><th scope="col">Package</th><th scope="col" class="n">Count</th><th scope="col">Worst severity</th><th scope="col">Advisories</th><th scope="col">Why it stays open</th><th scope="col">What would go on</th></tr></thead>
+<tbody>{{range .Rows}}<tr><th scope="row">{{template "names" .Packages}}{{with .More}} {{.}}{{end}}</th><td class="n">{{.Count}}</td><td><span class="tag sev-{{.SeverityClass}}">{{.Severity}}</span></td><td><details><summary>{{.AdvisoriesTitle}}</summary>{{range .Advisories}}{{template "ref" .}}<br>{{end}}</details></td><td>{{.Reason}}</td><td>{{.Way}}</td></tr>
+{{end}}</tbody></table></div>{{end}}{{end -}}

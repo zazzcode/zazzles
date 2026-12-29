@@ -43,6 +43,7 @@ func TestQueryGoldens(t *testing.T) {
 	parallel(t)
 	twoControllers := queryTwoControllers(t)
 	retouchFindings(t, twoControllers, queryFixtureMetadata)
+	remove(t, twoControllers, planName) // It was made from the findings as they were before.
 	bundles := map[string]string{"two-controllers": twoControllers, "pnpm-workspace": queryWorkspace(t)}
 	for fixture, cases := range queryGoldenCases {
 		for _, tc := range cases {

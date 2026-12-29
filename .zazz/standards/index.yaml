@@ -85,6 +85,7 @@ standards:
         - scan/internal/report/
         - audit/internal/report/
         - internal/reportview/
+        - internal/planpage/
         - .zazz/architecture/saved-results.md
         - .zazz/specifications/audit/20-html-report/
         - .zazz/specifications/report-detail-views.md

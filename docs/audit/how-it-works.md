@@ -247,6 +247,17 @@ Flat Python requirements have fixed releases but no known order, so such a proje
 A new runtime version that no step is known to need stands apart and is optional. A smaller update can need the new
 runtime too, and then it stands above it.
 
+**Why some pull requests are stacked.** In the plan a later pull request can stand on another one: its branch is meant to
+start from the branch of the one below it. There are two reasons:
+
+- **It needs what is below it.** A release that runs only on a new Node version stands on the pull request that raises Node.
+  Without it, the application may not install or start.
+- **Both change the same lockfile.** Side by side, each would have to be brought up to date after every merge. Stacked, it is
+  tested together with the changes below it.
+
+Merge a stack from the bottom. When you close one, those that stand on it cannot be merged as they are. So a forced version
+stands apart, unless a later pull request needs it: you can close it and keep the rest.
+
 **3. One plan or two options.** The normal result is one plan. When it has major upgrades and also smaller steps, it has two
 phases, and you can stop after Phase 1. Only when two plans write the same value in different versions does the page
 show Option A and Option B, and you merge one of them. Audit's own runs do not produce two options yet.
@@ -258,11 +269,18 @@ up to the plan's total. What Audit does not know, the page says in words.
 **5. Your decision.** Each pull request is meant to be prepared and tested before you decide. You then merge it or close it
 without merging. "Decision required" marks forced versions and new runtime versions, and says what follows from each answer.
 
-**Limits today.** The remediation Agent does not follow the page yet, so its pull requests can be grouped and ordered in
-another way. The page does not change when you merge: run Audit again to see what is still open.
+**6. After the work.** A second file beside the plan, `remediation-work.json`, says which planned pull request became which real
+one, its state and whether its tests passed. `audit report` then draws the page again with links and states, and leaves the
+plan as it was. With two options you can choose one on the page: it lists what to merge, in order, and what to close. The page
+asks no server, so it is as old as the time that it names.
+
+**Limits today.** Nothing in Zazzles writes `remediation-work.json` yet: you or your own tool do it. The remediation Agent does
+not follow the page yet, so its pull requests can be grouped and ordered in another way. No page shows what is really fixed: run
+Audit again for that.
 
 [Read the remediation plan](guides/remediation-plan.md) explains the page, and the
-[plan's record](reference/records.md#remediation-plan) its data.
+reference describes the [plan's record](reference/records.md#remediation-plan) and the
+[record of the work](reference/records.md#the-record-of-the-work).
 
 ## The runtime line
 

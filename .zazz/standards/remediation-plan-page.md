@@ -26,6 +26,7 @@ The owner, 2026-12-29: "tthis can't ahve staatments and word scatter throughh ou
 | `page.html` | The template: the order of the page, and the headings and sentences that do not depend on the plan |
 | `words.go` | The catalog: every statement that depends on the plan. It has no function |
 | `text.go` | The mechanics: one or several, a list of names, a capital letter. The marks between the names of a list stand here |
+| `page.css`, `work.css` | The styles. `work.css` stands only on a page [after the work](#after-the-work), so a plan's page does not change with it |
 | The other Go files | The rules. They choose a statement and give the names and numbers for its places |
 
 - A new statement MUST go into the catalog. `TestWordsStandInTheCatalog` refuses words in any other Go file.
@@ -86,6 +87,33 @@ The path is a flowchart from today to the end of the plan, also for a simple seq
 - A change of the runtime that no step needs has a box too, marked "Optional".
 - "You can stop here" stands after a phase that can be merged alone.
 
+## Independent or stacked
+
+Decided by the owner on 2026-12-29 and not built yet. It comes with
+[slice 03c](../specifications/initiatives/audit-remediation-planner/implementation-plan.md#the-specifications), which settles the
+exact words. "independent OR stacked": each planned pull request MUST have one of these two labels, and there is no third one.
+
+| Label | What it means for the owner |
+|---|---|
+| **Independent** | It can be merged or closed in any order |
+| **Stacked** on pull request N | Its branch starts from the branch of N. N is merged first. When N is closed, this one cannot be merged as it is |
+
+**Why the plan stacks.** The page MUST say which reason holds, because only the first is a need:
+
+| Reason | Example |
+|---|---|
+| The change needs the one below it | A release that runs only on the new runtime stands on the pull request that raises the runtime. Without it the application does not install or start |
+| The plan chooses the order | Updates of one directory write the same lockfile. As independent pull requests each must be brought up to date after every merge. In a stack each branch already has the changes below it, so its tests ran with them |
+| Audit does not know whether they need each other | It is stacked as a precaution. The page MUST NOT call it independent |
+
+- **What it costs:** when one in the middle is closed, those above it must be built again without it. So a change that the owner may
+  well refuse, such as a forced version, SHOULD NOT stand below changes that do not need it.
+- **A change of the runtime** has a pull request of its own, and only those that need it stand on it. An update that does not need
+  the new runtime MUST NOT wait for it. Directories that take the runtime from one file share that pull request.
+- **The page MUST say plainly that these are stacked branches and stacked pull requests,** and explain once what that means.
+- **It MUST work on every host.** GitHub can point the next pull request at the main branch after a merge. On Azure DevOps a person
+  does it, or a tool. So the page says what to do on any host, and names none.
+
 ## A decision
 
 **The work does not wait for a decision** (owner, 2026-12-29). The remediation prepares and tests every planned
@@ -127,9 +155,10 @@ A major upgrade has no such mark. Its phase or option already states the trade.
 
 ## After the work
 
-These rules hold when the remediation reports back. That is planned as
-[slice 09](../specifications/initiatives/audit-remediation-planner/implementation-plan.md#the-specifications)
-and not built.
+These rules hold when a [record of the work](../../docs/audit/reference/records.md#the-record-of-the-work) stands beside the
+plan. The page is built ([09a](../specifications/initiatives/audit-remediation-planner/09a-page-after-the-work.md)). That the
+remediation writes the record is planned as
+[slice 09](../specifications/initiatives/audit-remediation-planner/implementation-plan.md#the-specifications) and not built.
 
 - The remediation writes which planned pull request became which real one, in a record of its own. The
   page is then drawn again from both records.
@@ -145,12 +174,14 @@ and not built.
   | "ready for your decision" | The remediation has finished it, and its tests passed |
   | "merged" or "closed" | The owner decided |
   | "not made" | The work itself failed. The box says why |
+
+  A planned pull request that the record does not name was not begun and keeps "planned".
 - **With two options the owner can choose one on the page** (owner decision, 2026-12-29). The choice stands there only when
   the work is finished and the pull requests exist, never on a plan. After it, each pull request says what to do:
   "review and merge" for those of the chosen option and of both, "close this one" for those of the other. The page lists
   both in order. The choice stands where the path splits, directly above the two options. The other option turns grey, but
   its links and "close this one" keep their color, and a line above it says to close its pull requests, to clean up.
-  "What stays open" follows the choice: it shows only what stays open with the chosen option, with its number. It MUST work without a script, and it MUST say that the choice is not saved and changes nothing on GitHub.
+  "What stays open" follows the choice: it shows only what stays open with the chosen option, with its number. It MUST work without a script, and it MUST say that the choice is not saved and changes no pull request. The sentence names no host.
 - Only a plain HTTPS address is a link. A number without a saved address is text.
 - A planned pull request can be "not made" only when the work itself failed, never for a missing answer. It keeps its box
   and says why. A pull request MUST NOT take the
@@ -158,6 +189,10 @@ and not built.
 - The counts of the plan are then called "planned". The page MUST NOT say that something is fixed whose pull request was
   not made or was closed. What is fixed is known from a new audit.
 - The page says when the states were read, because a file does not follow the pull requests.
+- **Without `:has()` in the browser** the choice MUST be hidden and both options stay in full. No rule may hide a list there.
+- **The approved pages are checked by a test.** `TestApprovedPagesAfterTheWork` compares what the work changes on the three
+  approved plans with the [mockups](../specifications/initiatives/audit-remediation-planner/mockups/README.md). Its table names each allowed
+  difference. `go test ./internal/planpage -run TestApprovedPages -update` writes them anew. You MUST NOT run it before the owner approved the pages.
 
 ## Style
 

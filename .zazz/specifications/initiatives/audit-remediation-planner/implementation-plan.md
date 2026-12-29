@@ -357,7 +357,7 @@ text just before the slice starts. "Rows" are those of the
 | 02 | `02-record-in-the-bundle.md` | A plan that is only in memory helps no reader | The file from `run`, `ingest`, `enrich`, `report`; the published schema; `validate`; old and damaged bundles; the guard of `algorithm` | 01; the decisions that [block it](#the-list) | 4, 7, 8 on real bundles | All states of the [trace](#data-change-trace) have a test. No existing expected output changes, and one line of one existing test does |
 | 03 | `03-page-stage-1.md` | The owner reads a page, not JSON | `run` and `beside` in the record, and `remediation-plan.html` drawn from it in the form of the accepted page. One stack, two stopping points, no plan; a fork from the record F1. **A section of the [HTML standard](../../../standards/html-reports.md) for this page** | 02; the decisions that [block it](#the-list) | 3, 5, 8, 10, 11, 14, 16; 12 and 13 as "not known" | The page is equal when it is drawn from the file alone, and opens with scripts off and no network |
 | 03b | [`03b-page-form.md`](03b-page-form.md) | The owner decides from one page, and the first form was hard to read | The page in the form that the owner approved on 2026-12-29: phases or options, what each fixes and costs, a path with a box for each planned pull request | 03 | — | The page is told a second time from the record alone, and the two are equal |
-| 03c | `03c-one-upgrade-one-request.md` | The owner wants to merge or close each major upgrade by itself: "if there are interdependencies then the same PR" (2026-12-29) | The grouping of the record: each major upgrade has a planned pull request of its own, and those that need each other share one. `algorithm` rises | 03b; **the owner's go, because existing tests and saved outputs change** | — | No two independent major upgrades share a planned pull request, and none is apart from one that it needs |
+| 03c | `03c-one-upgrade-one-request.md` | The owner wants to merge or close each major upgrade by itself: "if there are interdependencies then the same PR" (2026-12-29) | The grouping of the record: each major upgrade has a planned pull request of its own, and those that need each other share one. **A runtime that several parts take from one file has one planned pull request,** and those that need it stand on it, in each part ("can we do the node upgrade inn its own PR and stack on that", 2026-12-29). Today each part has its own. An update that does not need the new runtime MUST NOT wait for it. The specification says on what the shared one stands. `algorithm` rises | 03b; **the owner's go, because existing tests and saved outputs change** | — | No two independent major upgrades share a planned pull request, and none is apart from one that it needs. Two parts with one Dockerfile have one runtime pull request that names both; with two Dockerfiles, two |
 | 03d | `03d-audit-data.md` | The page can only say what Audit saved, and today it leaves out or blurs facts that the owner needs | The [data that the page is missing](#the-data-that-the-page-is-missing) | 03b; **the owner's go for each existing test and saved output that changes** | — | On the saved samples, each of the five facts stands in the record, or the record says why not |
 | 03e | [`03e-audit-run-identity.md`](03e-audit-run-identity.md) | Nobody can say which audit run a plan is from, or prove it | A UUIDv7 for each run, its time, the target repository and one hash of the audit data: in the saved data, the report and the plan, and compared by `query validate` | 03b; **the owner's go for each existing test and saved output that changes** | — | A plan of another run and a plan of changed data are each reported as that |
 | 04 | `04-agent-reads-the-record.md` | The Agent's text and its Go code see two plans | `inspect` and `coverage` return the record's steps and units. The cards name the record as the plan. The answer to issue 478's first part | 02, 03; approval of the card texts; the decisions that [block it](#the-list) | 4, 5, 6 at the Agent | The consumers agree on one bundle, and a changed record is refused |
@@ -416,7 +416,7 @@ on it](../../../standards/pr-process.md#review-before-stacking).
 | 02 | `planner-02-bundle-record` | `stage` | 37 (35 in the sketch, two guides added by hand), 42 fixtures, 1 mirror | 01; the decisions that [block it](#the-list) | Run and replay equal; no old expected output changed | Checkpoint 1 |
 | 03 | `planner-03-page` | `stage` | 46 (38 in the sketch, eight added by hand), 16 fixtures, 1 mirror | 02; the decisions that [block it](#the-list) | Page from the file alone | Checkpoint 2 |
 | 03b | `planner-page-form` | `planner-03-page` | 44 | 03 | The page retold from the record | Checkpoint 2 |
-| 03c | `planner-one-upgrade` | `planner-page-form` | 15 | 03b, the owner's go | Each major upgrade alone, unless one needs another | Checkpoint 2 |
+| 03c | `planner-one-upgrade` | `planner-page-form` | 15 | 03b, the owner's go | Each major upgrade alone, unless one needs another. One runtime pull request for the parts that share its file | Checkpoint 2 |
 | 03d-1 | `planner-audit-data-record` | the branch before it | 29 | 03b, 03d-2; the owner's go: given | Facts 1 to 4 of the samples in the record and on the page | Checkpoint 2 |
 | 03d-2 | `planner-audit-data-evaluator` | 03b | 13 | 03b; the owner's go: given. Built first | Fact 5 for npm, pnpm and Yarn; replays of the samples | Checkpoint 2 |
 | 03e | `planner-audit-run-identity` | the branch before it | 38, 1 fixture, 3 mirrors | 03b, the owner's go | A replay keeps ID and hash; old folders stay valid | Checkpoint 2 |
@@ -509,7 +509,8 @@ The page is a file. It does not change by itself when a pull request is merged (
 
 1. **What became of the plan.** The remediation saves which planned pull request became which real one, in a record of its own.
    The page is then drawn again from both records, with links and states, by the
-   [rules of the page](../../../standards/remediation-plan-page.md#after-the-work).
+   [rules of the page](../../../standards/remediation-plan-page.md#after-the-work). The record's form and the page are built in
+   [09a](09a-page-after-the-work.md). Nothing writes the record yet.
 2. **A refresh after a merge.** Proposed by the lead: one command that a person or CI runs. It reads the states of the saved
    pull requests, saves them with the time, and draws the page again. It needs no model. The page says when the states were read.
 3. **What is really fixed** comes from a new audit and not from the states.
@@ -528,7 +529,12 @@ correct each fact that they change. This task writes what goes across them: the 
 | [Running a remediation](../../../../docs/agent/running-a-remediation.md) | Does not say how to work through the pull requests of a plan | How to review them in order, and which later ones to close with a closed one |
 | The indexes of `docs/`, Audit and the Agent, and the README | No link to the workflow with a plan | One link each |
 
-- The guides MUST describe only what is built. Links from the page to the real pull requests wait for slice 09.
+- **Independent or stacked** (owner, 2026-12-29: "make sure gets documented in "how it works" and user facing docs"). The pull
+  request of 03c MUST bring [How Audit works](../../../../docs/audit/how-it-works.md#the-dependency-remediation-plan) and the owner's
+  guide up to date: the two labels, why some must be stacked, how to merge a stack on GitHub with `gh-stack` and by hand on a host
+  without stacks, such as Azure DevOps, and what to do when one in the middle is closed.
+- The guides MUST describe only what is built. That the page links to the real pull requests is built in 09a; that the Agent
+  writes their record waits for slice 09.
 - Screenshots and examples come from a sample application, never from a private project.
 
 ## Tests and evidence

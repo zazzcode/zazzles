@@ -171,6 +171,46 @@ jq -c '.projects[] | {dir, source, no_plan: .no_plan.reason}' <run folder>/remed
 {"dir":"frontend","source":"rows","no_plan":null}
 ```
 
+### The record of the work
+
+`remediation-work.json` (schema `zazzles.remediation.plan-work/v1`) says what became of each planned pull request. It
+stands beside `remediation-plan.json`. Audit reads it and never writes, changes or checks it against the pull
+requests. Only `audit report` reads it, to draw [the page after the work](../guides/remediation-plan.md#after-the-work).
+Nothing in Zazzles writes it yet.
+
+```json
+{"schema": "zazzles.remediation.plan-work/v1",
+ "plan_sha256": "<SHA-256 of remediation-plan.json>",
+ "read_at": "2026-12-29T10:59:00Z",
+ "projects": [{"dir": ".", "ecosystem": "npm", "requests": [
+   {"unit": "tests", "state": "merged", "number": 123, "url": "https://git.example/app/pull/123", "tests": "passed"},
+   {"unit": "option_b", "state": "not_made", "reason": "The application does not start with this version."}]}]}
+```
+
+| Field | Contents |
+|---|---|
+| `plan_sha256` | The SHA-256 of the plan file that the work follows, as 64 lowercase hex digits |
+| `read_at` | When the states were read, in UTC |
+| `projects[]` | `dir` and `ecosystem` as in the plan. Leave a project out while nothing of it was begun |
+| `requests[].unit` | The `id` of the planned pull request in the plan's `units`. Leave it out while it was not begun |
+| `requests[].state` | `open`, `ready`, `merged`, `closed` or `not_made` |
+| `requests[].number`, `url` | The real pull request. `url` is optional: plain HTTPS without a user, query or fragment |
+| `requests[].tests` | `passed`, `failed` or `not_run`. With `ready` only `passed` |
+| `requests[].reason` | Only with `not_made`, which has no number, address or tests: why, in one line of at most 500 characters |
+
+Audit refuses a file over 1 MiB, an unknown or repeated key, a project or unit that the plan does not have, two entries for
+one unit, and one number or address for two units.
+
+#### Write it by hand
+
+```bash
+shasum -a 256 remediation-plan.json
+jq '.projects[] | {dir, ecosystem, units: [.units[] | {id, steps}]}' remediation-plan.json
+```
+
+The first command gives the hash and the second one the names of the planned pull requests. When you change the states later, change
+`read_at` too.
+
 ### Run and beside
 
 A record can have these two optional objects. When the saved data does not have a value, it is

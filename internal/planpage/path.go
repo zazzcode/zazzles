@@ -16,6 +16,7 @@ type pathView struct {
 }
 
 type pathColumn struct {
+	Side  string // the class of its option, when the owner can choose one
 	Items []pathItem
 }
 
@@ -24,6 +25,8 @@ type pathItem struct {
 	Class      string
 	Dot, Phase string
 	Step       *pathStep
+	Choice     *choiceView
+	LeftOut    *leftOutView // beside the name of an option
 }
 
 type pathStep struct {
@@ -40,10 +43,13 @@ type box struct {
 	Name, Tests string
 	What        names
 	Lines       []string
+	State       string    // of a planned pull request that was not begun
+	Made        *madeView // what became of it, nil when it was not begun
 }
 
-// askView is a decision: the trade, and what follows from each answer.
-type askView struct{ ID, Trade, Merge, Close string }
+// askView is a decision: whether it is still to be made, the trade, and what follows from each answer, "" when no pull
+// request was made.
+type askView struct{ ID, Label, Trade, Merge, Close string }
 
 func (p *project) path() pathView {
 	today := dotTodayOpen
@@ -55,12 +61,16 @@ func (p *project) path() pathView {
 	switch {
 	case p.Shape == plan.ShapeFork:
 		common, last := p.stretch(nil, "a", columns[0])
-		v.Items = append(append(v.Items, common...), pathItem{Dot: dotChoose})
-		for _, places := range columns[1:] {
+		v.Items = append(append(v.Items, common...), p.split())
+		for i, places := range columns[1:] {
 			class := placeClass(places[0])
 			items, _ := p.stretch(last, class, places)
-			items = append([]pathItem{{Class: class, Phase: p.heading(places[0], plan.PlaceCommon, places[0])}}, items...)
-			v.Split = append(v.Split, pathColumn{append(items, pathItem{Class: class, Dot: p.endAt(p.stopName(places[0]), places[0])})})
+			head, column := pathItem{Class: class, Phase: p.heading(places[0], plan.PlaceCommon, places[0])}, pathColumn{}
+			if p.choosing() {
+				head.LeftOut, column.Side = p.leftOut(places[0], columns[2-i][0]), class
+			}
+			column.Items = append(append([]pathItem{head}, items...), pathItem{Class: class, Dot: p.endAt(p.stopName(places[0]), places[0])})
+			v.Split = append(v.Split, column)
 		}
 	case p.phases():
 		first, last := p.stretch(nil, "a", columns[0])
@@ -69,7 +79,7 @@ func (p *project) path() pathView {
 		if text := p.firstText(); text == stepNoFix {
 			stop = fmt.Sprintf(dotStopNoFix, phaseOne)
 		} else if text != "" {
-			stop = fmt.Sprintf(dotStopFixed, text)
+			stop = p.planned(fmt.Sprintf(dotStopFixed, text), plan.PlaceOptionA)
 		}
 		v.Items = slices.Concat(v.Items, []pathItem{{Class: "a", Phase: p.heading(plan.PlaceOptionA, columns[0]...)}}, first,
 			[]pathItem{{Class: "a", Dot: stop}, {Class: "b", Phase: p.heading(plan.PlaceOptionB, plan.PlaceOptionB)}}, second,
@@ -88,7 +98,11 @@ func (p *project) path() pathView {
 // endAt is the mark at an end, with what is fixed there.
 func (p *project) endAt(name, place string) string {
 	if end := p.end(place); end != nil && end.Cleared.Value != nil {
-		return fmt.Sprintf(dotEndFixed, name, p.ofToday(*end.Cleared.Value))
+		statement := dotEndFixed
+		if p.requests != nil {
+			statement = dotEndPlanned
+		}
+		return p.planned(fmt.Sprintf(statement, name, p.ofToday(*end.Cleared.Value)), place)
 	}
 	return fmt.Sprintf(dotEnd, name)
 }
@@ -274,7 +288,7 @@ func (p *project) refsOf(groups []*group) string {
 }
 
 func (p *project) box(g *group, u plan.Unit) box {
-	b := box{Name: p.names[u.ID], Tests: testsExisting}
+	b := box{Name: p.names[u.ID], Tests: testsExisting, State: statePlanned}
 	steps := p.stepsOfUnit(u)
 	switch u.Kind {
 	case plan.UnitTests:
@@ -301,6 +315,7 @@ func (p *project) box(g *group, u plan.Unit) box {
 	if parent := g.unitBelow(u); parent != "" {
 		b.Lines = append(b.Lines, fmt.Sprintf(standsOn, inSentence(p.names[parent])))
 	}
+	p.made(&b, u)
 	return b
 }
 
@@ -325,21 +340,29 @@ func ownMoves(s plan.Step) []string {
 
 // askOf gives the decision of a step: forced versions, or a change of a runtime.
 func (p *project) askOf(g *group) *askView {
-	switch {
-	case g.ask == "":
+	if g.ask == "" {
 		return nil
-	case g.forced():
-		return p.askForced(g)
 	}
-	return p.askRuntime(g)
+	a := p.askRuntime
+	if g.forced() {
+		a = p.askForced
+	}
+	v := a(g)
+	v.ID, v.Label = g.ask, p.askLabel(g.units)
+	if !slices.ContainsFunc(g.units, func(u plan.Unit) bool { return p.stateOf(u) != plan.WorkNotMade }) {
+		v.Merge, v.Close = "", "" // there is nothing to merge or to close
+	}
+	return v
 }
 
 func (p *project) askForced(g *group) *askView {
-	a, steps := &askView{ID: g.ask, Trade: tradeOfUnread}, p.stepsOf(g)
+	a, steps := &askView{Trade: tradeOfUnread}, p.stepsOf(g)
 	if slices.ContainsFunc(steps, func(s plan.Step) bool { return s.Forced == plan.ForcedYes }) {
 		a.Trade = tradeOfForced
 	}
-	a.Merge, a.Close = forcedAnswers(steps)
+	if a.Merge, a.Close = forcedAnswers(steps); slices.ContainsFunc(g.units, p.notPassed) {
+		a.Merge = mergeForcedTested
+	}
 	alone := true // no pull request of another step has to be closed too
 	for _, c := range p.carriedBy(g) {
 		alone = alone && c.by == g
@@ -376,7 +399,7 @@ func forcedAnswers(steps []plan.Step) (merge, closed string) {
 }
 
 func (p *project) askRuntime(g *group) *askView {
-	a := &askView{ID: g.ask}
+	a := &askView{}
 	r := p.runtime(g.first().Runtime)
 	to := runtimeTo(r)
 	a.Trade = fmt.Sprintf(tradeOfRuntime, to)
@@ -446,7 +469,11 @@ func (p *project) bars() []*barView {
 		if p.major() {
 			class = "b"
 		}
-		out = append(out, p.bar(all, barShare{class, barFixed, all}))
+		fixed := barFixed
+		if p.requests != nil {
+			fixed = barPlanned
+		}
+		out = append(out, p.bar(all, barShare{class, fixed, all}))
 	}
 	if slices.Contains(out, nil) { // one bar of two compares nothing
 		return nil

@@ -111,7 +111,7 @@ proposal. A Python version states no line, so a Python project gets one stack.
 | 03b | [The page in the owner's form](03b-page-form.md) | Being built on `planner-page-form`, on top of 03. It replaces the form that 03 describes |
 | 03d | [The facts that the page is missing](03d-audit-data.md) | Read by the lead. The owner gave the go and allowed the nine saved test files on 2026-12-29. 03d-2 is built first |
 | 03e | [Which audit run a plan belongs to](03e-audit-run-identity.md) | Draft, tried on nine saved runs, not reviewed. The owner gave the go for the improvements of Audit's data and allowed Git, read-only, on 2026-12-29 |
-| 09a | [The page after the work](09a-page-after-the-work.md) | Draft, not reviewed. The owner approved the mockups and gave the go on 2026-12-29 |
+| 09a | [The page after the work](09a-page-after-the-work.md) | Built on `planner-page-after-work`, not reviewed. The owner approved the mockups and gave the go on 2026-12-29. The pages of the product wait for the owner |
 
 The [implementation plan](implementation-plan.md#the-specifications) lists twelve in the order to write
 them, with seven checkpoints. It replaces the order and the numbers of the [earlier outline](series-outline.md). The
@@ -129,7 +129,7 @@ replace the mockup of 2026-12-28 with two places to stop.
 | 2026-12-29 | [Mockups: the approved pages](mockups/README.md) |
 | 2026-12-29 | [03d — The facts that the page is missing](03d-audit-data.md) (draft) |
 | 2026-12-29 | [03e — Which audit run a plan belongs to](03e-audit-run-identity.md) (draft) |
-| 2026-12-29 | [09a — The page after the work](09a-page-after-the-work.md) (draft) |
+| 2026-12-29 | [09a — The page after the work](09a-page-after-the-work.md) (built, not reviewed) |
 | 2026-12-29 | [03b — The page in the owner's form](03b-page-form.md) (being built) |
 | 2026-12-28 | [01 — The record of a plan, and its order](01-plan-record-and-order.md) (merged with [#890](https://github.com/zazzcode/zazzles/pull/890) on 2026-12-29) |
 | 2026-12-28 | [02 — The record in the bundle](02-record-in-the-bundle.md) (built and reviewed; [#903](https://github.com/zazzcode/zazzles/pull/903) is marked ready and not merged) |

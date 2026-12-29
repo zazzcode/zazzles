@@ -278,16 +278,18 @@ type reportPlan struct {
 	q       *queryBundle
 	rows    []depdigest.Record
 	unbound error
+	work    *planWork // nil when nobody worked on the plan; else the record is left as it is
 }
 
 // planReportPlan reads the saved files of a bundle and takes the manifest and the rows that report
 // is about to write in place of the saved ones.
 func planReportPlan(out string, d reportDigest) reportPlan {
+	work := readPlanWork(out)
 	q, err := openQuery(out)
 	if err != nil {
-		return reportPlan{unbound: err}
+		return reportPlan{unbound: err, work: work}
 	}
-	p := reportPlan{q: q}
+	p := reportPlan{q: q, work: work}
 	p.rows, p.unbound = q.boundRows(d)
 	if p.unbound == nil && d.manifest != nil {
 		q.m = *d.manifest
@@ -326,6 +328,9 @@ func (p reportPlan) close() {
 
 // names are the files that report replaces for the plan: none when the record is left, and its page with it.
 func (p reportPlan) names() []string {
+	if p.work != nil {
+		return p.work.names()
+	}
 	if p.unbound != nil {
 		return nil
 	}
@@ -334,12 +339,17 @@ func (p reportPlan) names() []string {
 
 // write writes the record into the staged folder and adds to the summary what finish prints.
 func (p reportPlan) write(out, stage string, build model.RunBuild, summary *digestSummary) (err error) {
-	if p.unbound == nil {
+	switch {
+	case p.work != nil:
+		if err := p.work.write(stage, summary); err != nil {
+			return err
+		}
+	case p.unbound == nil:
 		summary.plan, summary.planMissing, err = writePlan(p.q, p.rows, build, stage)
 		return err
 	}
-	if _, err := os.Lstat(filepath.Join(out, planName)); err == nil {
-		summary.plan = []string{"plan: " + planName + " was not checked against the evidence: " + planFailure(p.unbound)}
+	if _, err := os.Lstat(filepath.Join(out, planName)); err == nil && p.unbound != nil {
+		summary.plan = append(summary.plan, "plan: "+planName+" was not checked against the evidence: "+planFailure(p.unbound))
 	}
 	return nil
 }

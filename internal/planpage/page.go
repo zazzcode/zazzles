@@ -19,6 +19,11 @@ var pageSource string
 //go:embed page.css
 var pageStyles string
 
+// workStyles are for a page after the work only, so the page of a plan has none of them.
+//
+//go:embed work.css
+var workStyles string
+
 var page = template.Must(template.New("page").Funcs(template.FuncMap{
 	"styles": func() template.CSS { return reportview.Styles() + template.CSS(pageStyles) },
 	"add":    func(a, b int) int { return a + b },
@@ -27,11 +32,24 @@ var page = template.Must(template.New("page").Funcs(template.FuncMap{
 
 // Write draws the page of a record. It refuses a record that the rules of the plan did not make, and
 // one with a word that the page has no sentence for. It writes nothing then.
-func Write(w io.Writer, r remediationplan.Record) error {
+func Write(w io.Writer, r remediationplan.Record) error { return write(w, r, nil) }
+
+// WriteWork draws the page of a record again after the work, with what became of each planned pull request. It refuses
+// work that does not fit the record. Whether the work is about the file of this record is asked by who has its bytes.
+func WriteWork(w io.Writer, r remediationplan.Record, work remediationplan.Work) error {
+	return write(w, r, &work)
+}
+
+func write(w io.Writer, r remediationplan.Record, work *remediationplan.Work) error {
 	if err := r.Check(); err != nil {
 		return fmt.Errorf(recordDoesNotHold, err)
 	}
-	v, err := view(r)
+	if work != nil {
+		if err := work.Check(r); err != nil {
+			return fmt.Errorf(workDoesNotFit, err)
+		}
+	}
+	v, err := view(r, work)
 	if err != nil {
 		return err
 	}

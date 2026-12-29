@@ -1,9 +1,9 @@
 # Audit remediation planner 09a — The page after the work
 
-**Worktree / branch:** `audit-remediation-planner` · `planner-page-after-work` · **Base:** `planner-page-form`
-([03b](03b-page-form.md), unmerged)
+**Worktree / branch:** `audit-remediation-planner` · `planner-page-after-work` · **Base:** `planner-audit-data-evaluator`
+([03d-2](03d-audit-data.md#03d-2--what-audit-knew-and-did-not-save), unmerged, which changes no page and no saved record)
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
-**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** draft, not reviewed. The owner gave the go on 2026-12-29
+**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** built, not reviewed. The mockups wait for the owner ([step 6](#order-of-work)). The owner gave the go on 2026-12-29
 **Belongs to:** [slice 09](implementation-plan.md#the-page-after-the-work). 09a is its page. The Agent's part stays in 09
 
 [Capability](#capability) · [Scope](#scope) · [Decisions](#decisions) · [Sentences](#the-sentences-that-change) ·
@@ -204,13 +204,15 @@ not compute it.
 
 ## The sentences that change
 
-Every new sentence stands in `words.go`. Words of the template that now have two forms move there.
+Every new sentence that depends on the plan or the work stands in `words.go`. Fixed text of the choice stands in `page.html`, as the
+[standard](../../../standards/remediation-plan-page.md#the-words-of-the-page) has it.
 
 ### At the top
 
 | Sentence of the plan | After the work |
 |---|---|
 | "This is a plan: nothing has been installed or tested, and no pull request exists yet." | The first that fits, of the whole page: |
+| · no pull request was made | "No pull request of this plan was made. The boxes say why.", and nothing added |
 | · a unit has no entry, or is `open` | "The remediation still works on this plan: 7 of 16 pull requests are finished." |
 | · all are made, with tests `passed` or `failed` | "Every pull request of this plan was made and tested." |
 | · else | "The work on this plan is finished: 14 of 16 pull requests were made." With "The boxes of the others say why." when some are not made |
@@ -227,11 +229,13 @@ Every new sentence stands in `words.go`. Words of the template that now have two
 | "planned", "existing tests", "new tests", "new tests if code changes", "tests of the application" | The unit has an entry | [The labels of D-2](#d-2--one-function-one-template) |
 | "Phase 2 builds on Phase 1. All pull requests are prepared. You decide how far to merge." | The project is not finished, or one is not made | "Phase 2 builds on Phase 1. You decide how far to merge." |
 | "Two separate plans. Both are prepared, and you merge one of them." | The same | "Two separate plans. You merge one of them." |
-| "Recommended: …" with its trade | Each pull request of the project is decided | Left out |
+| "Recommended: …" with its trade | Each pull request of the project is decided, or an option of a finished fork has none | Left out |
 | "End of the plan: 51 of 58 fixed", "9 of 20 fixed" for Phase 1, "fixed" in the bar | Always. Nobody knows that it is fixed | "51 of 58 planned to be fixed", "9 of 20 planned to be fixed", "planned" |
-| The same marks | One on the way to that end was closed or not made | Added: "1 of its pull requests was closed or not made, so fewer can be fixed." |
+| The same marks, and "You can stop here: 36 of the plan's 51 fixes" | One on the way to that end was closed or not made | Added: "1 of its pull requests was closed or not made, so fewer can be fixed." |
 | "Decision required" at a step and on a card | Each pull request of it is merged, closed or not made | "Nothing left to decide" |
 | "Merge: fixed, and the tests passed.", "… is in place, and the tests passed. …" | A pull request of the step has tests that are not `passed` | "the forced version is in place. Its box shows the result of its tests." |
+| The answers for merge and close, and "Merge or close?" | No pull request of the step was made | Left out |
+| "Both options fix it.", "The plan fixes it.", "The fix is in Phase 1: …" on an exploited package | A pull request on the way to that end was closed or not made | Added: "At least one pull request of Phase 1 was closed or not made, so it may not be fixed there." |
 | "Choose one option. …" | The choice stands | [The choice](#d-3--the-choice) |
 | "Details" | Always: sizes "not known at this stage", "no test ran" | One line below the heading: "This is the plan as Audit wrote it before the work. The pull requests show what became of it." No sentence in the details changes |
 | "Audit's saved data alone. Nothing was installed, built or tested." | Always | "Audit's saved data alone. Audit itself installed, built and tested nothing." And a new row "The pull requests": "`remediation-work.json`, read on 2026-12-29 10:59 UTC. The remediation wrote it, and Audit did not check it." |
@@ -287,6 +291,7 @@ mockups of a plan, and the lines that differ between the two Go pages, and compa
 | "planned to be fixed" and "planned" | The standard: the counts are then called "planned" |
 | The line below "Details", and the two rows under "Where the plan came from" | Their sentences were false |
 | The mark for a browser without `:has()` | D-3 |
+| "It is not saved, and it changes no pull request: you merge and close them yourself." | It names no host (owner, 2026-12-29) |
 
 The styles are not compared as text. A person looks at the pages: choose A and B, by mouse and keyboard, at 375 pixels, and in print.
 

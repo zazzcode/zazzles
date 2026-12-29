@@ -9,6 +9,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -313,8 +314,9 @@ func (s *moduleSet) practiceClientModule(ps *practiceSet, m *sourceModule) {
 // serverOnlyReason names what makes a module server-only, or "".
 func serverOnlyReason(m *sourceModule) string {
 	for _, imp := range m.imports {
+		file, _ := analysispacks.NodeFSModules.Get(imp.module)
 		switch {
-		case imp.module == "fs" || imp.module == "node:fs" || imp.module == "fs/promises" || imp.module == "child_process" || imp.module == "node:child_process":
+		case file.ServerOnly || childProcessModule(imp.module):
 			return "imports " + imp.module
 		case imp.name == "PrismaClient" || imp.module == "@prisma/client":
 			return "constructs the Prisma client"

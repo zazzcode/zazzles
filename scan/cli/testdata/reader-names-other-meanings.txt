@@ -1,2 +1,18 @@
-# A word that is the name of a row and stands in the reader of its language with another meaning.
+# A word that is the name of a row and stands in the reader of its language, or in parse, with another meaning.
 # package<TAB>file<TAB>declaration<TAB>word<TAB>what the word means at this place
+langjs	account.go	sqlSinkMethods	exec	a method of an SQL client, matched by its last name on any receiver
+langjs	code_redirect.go	flow.interpreterCall	open	window.open of a browser
+langjs	command_claims.go	jsRegexCall	exec	the method exec of a regular expression
+langjs	command_node.go	flow.nodeShellOption	exec	a word of the saved text of the gap command_shell_option_ignored
+langjs	page_calls.go	nodeStandard	child_process	a module of Node itself, in a list with another meaning: a module that renders no page
+langjs	page_calls.go	nodeStandard	fs	a module of Node itself, in a list with another meaning: a module that renders no page
+langjs	pglite.go	moduleSet.pgliteCall	exec	the method exec of a PGlite database
+langjs	pglite_storage.go	flow.pgliteModelCall	exec	the method exec of a PGlite database
+langjs	pollution_path_parts.go	pollutionExecParts	exec	the method exec of a regular expression
+langjs	sql_libraries.go	moduleSet.sqlLibraryCall	exec	the method exec of a better-sqlite3 database
+langjs	xss_angular_links.go	dialogOpener	open	the method open of an Angular Material dialog
+langjs	xss_sql_storage.go	moduleSet.sqlCensus	open	the scanner's own word for a table whose writes are not all known
+langjs	xss_sql_storage.go	sqlJSCall	exec	the method exec of an SQLite database
+langjs	xss_storage.go	flow.modelCallValue	exec	the method exec at the end of a Mongoose query
+parse	path_claims.go	pathReceivers	fs	the name of a variable that holds a path or file module, matched by its spelling in every language
+parse	stored_census.go	storeCensus.writeSet	open	the scanner's own word for a store whose writes are not all known

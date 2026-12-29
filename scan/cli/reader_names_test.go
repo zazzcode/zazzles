@@ -184,14 +184,17 @@ func readerWordLines(words []quotedWord, grammar map[string]bool) []string {
 }
 
 // rowNamesInReader gives the places at which a reader quotes the name of a row, less the
-// places of other. A name with a dot, such as subprocess.run, counts wherever it stands in a
-// literal, so "subprocess.run(" is found. A single word, such as exec, counts only as a whole
-// literal or between spaces: inside a longer text it is an ordinary word.
-func rowNamesInReader(words []quotedWord, rows map[string]bool, other map[string]bool) []string {
+// places of other. rows are the names of every table, and own the names of the tables that
+// this reader can match: those of its language, and for the shared helpers those of every
+// language. A name with a dot, such as subprocess.run, counts in every reader and wherever it
+// stands in a literal, so "subprocess.run(" is found. A single word, such as exec, counts only
+// in a reader that can match it, and only as a whole literal or between spaces: inside a
+// longer text, and in the reader of another language, it is an ordinary word.
+func rowNamesInReader(words []quotedWord, rows, own, other map[string]bool) []string {
 	var out []string
 	for _, w := range words {
 		place := strings.Join([]string{w.Package, w.File, w.Declaration, w.Word}, "\t")
-		if rows[w.Word] && (w.Whole || strings.Contains(w.Word, ".")) && !other[place] {
+		if rows[w.Word] && (strings.Contains(w.Word, ".") || w.Whole && own[w.Word]) && !other[place] {
 			out = append(out, place)
 		}
 	}
@@ -263,20 +266,33 @@ func declaredIn(dir string) (map[string]string, error) {
 }
 
 // TestReaderNames fails when one string literal of a reader holds the whole name of a row, and
-// when a reader names a table of another language. It does not see a name in a pattern, a
-// prefix, a name in parts or an import of analysispacks under another name. It also prints,
-// with -v, how many words each reader quotes. That count fails nothing: a library name that is
-// no row yet passes when it is added to a reader. With ZAZZLES_READER_WORDS=<absolute path>
-// the test writes the counted words to that file, so that two commits can be compared.
+// when a reader names a table of another language. A name with a dot is looked for in every
+// reader. A name of one word is looked for in the reader of the language of its table and in
+// parse: in the reader of another language it is a word of that language. It does not see a
+// name in a pattern, a prefix, a name in parts, a name of one word joined to other text in a
+// longer literal, or an import of analysispacks under another name. It also prints, with -v,
+// how many words each reader quotes. That count fails nothing: a library name that is no row
+// yet passes when it is added to a reader. With ZAZZLES_READER_WORDS=<absolute path> the test
+// writes the counted words to that file, so that two commits can be compared.
 func TestReaderNames(t *testing.T) {
 	internal := filepath.Join(scanModuleRoot, "internal")
 	grammar := grammarWords()
-	rows := map[string]bool{}
+	rows := map[string]bool{}              // the names of every table
+	byRows := map[string]map[string]bool{} // the names of the tables of one rows file
+	for _, reader := range readerPackages {
+		byRows[reader.rows] = map[string]bool{}
+	}
 	for _, table := range analysispacks.DeclaredTables() {
+		if byRows[string(table.Language)] == nil || table.Language == "" {
+			t.Errorf("a table of %q: no reader has a rows file %s%s.go", table.Language, rowsFilePrefix, table.Language)
+			continue
+		}
 		for _, name := range table.Names {
 			rows[name] = true
+			byRows[string(table.Language)][name] = true
 		}
 	}
+	byRows[""] = rows // the shared helpers of parse read every language
 	declared, err := declaredIn(filepath.Join(internal, "analysispacks"))
 	if err != nil {
 		t.Fatal(err)
@@ -305,10 +321,10 @@ func TestReaderNames(t *testing.T) {
 		lines = append(lines, list...)
 		t.Logf("%s: %d words at %d places", reader.dir, len(list), len(words))
 
-		for _, place := range rowNamesInReader(words, rows, nil) {
+		for _, place := range rowNamesInReader(words, rows, byRows[reader.rows], nil) {
 			standing[place] = true
 		}
-		for _, place := range rowNamesInReader(words, rows, other) {
+		for _, place := range rowNamesInReader(words, rows, byRows[reader.rows], other) {
 			t.Errorf("%s quotes the name of a row (package, file, declaration, word): %s. Ask the table in scan/internal/analysispacks/%s<language>.go instead. If the word means something else there, add the place with that meaning to scan/cli/%s", reader.dir, place, rowsFilePrefix, readerOtherMeaningsFile)
 		}
 		uses, err := tablesOfOtherLanguages(dir, reader.rows, declared)

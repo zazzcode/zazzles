@@ -1,0 +1,80 @@
+package analysispacks
+
+import "testing"
+
+// TestNodeModuleNames holds the three names that a record shows to the spellings of the
+// modules: each is a row, with node: and without it, and "fs/promises" is the promises object
+// in both forms. TestDeclaredFactsCount holds the number of the rows.
+func TestNodeModuleNames(t *testing.T) {
+	for _, prefix := range []string{"", "node:"} {
+		if _, ok := NodeCommandModules.Get(prefix + NodeChildProcess); !ok {
+			t.Errorf("%s%s is no row", prefix, NodeChildProcess)
+		}
+		if row, ok := NodeFSModules.Get(prefix + NodeFS); !ok || row.Promises {
+			t.Errorf("%s%s: row %+v, found %v", prefix, NodeFS, row, ok)
+		}
+		if row, ok := NodeFSModules.Get(prefix + NodeFSPromises); !ok || !row.Promises {
+			t.Errorf("%s%s: row %+v, found %v", prefix, NodeFSPromises, row, ok)
+		}
+	}
+	for _, name := range NodeFSCalls.Names() {
+		if row, _ := NodeFSCalls.Get(name); row.Role != "read" && row.Role != "write" && row.Role != "delete" {
+			t.Errorf("%s: the role %q is not read, write or delete", name, row.Role)
+		}
+	}
+}
+
+// TestNodeLookupAllocatesNothing fails when a lookup of a module or of a member allocates:
+// the reader asks for every call with a member of the scanned code.
+func TestNodeLookupAllocatesNothing(t *testing.T) {
+	names := []string{"execFileSync", "readFile", "node:fs/promises", "node:child_process", "query", ""}
+	found := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		for _, name := range names {
+			if _, ok := NodeCommandCalls.Get(name); ok {
+				found++
+			}
+			if _, ok := NodeFSCalls.Get(name); ok {
+				found++
+			}
+			if _, ok := NodeFSModules.Get(name); ok {
+				found++
+			}
+			if _, ok := NodeCommandModules.Get(name); ok {
+				found++
+			}
+		}
+	})
+	if allocations != 0 {
+		t.Errorf("a lookup allocates %v times, want 0", allocations)
+	}
+	if found == 0 {
+		t.Error("no name was found")
+	}
+}
+
+// BenchmarkNodeLookup measures the two lookups that the reader makes for a call with a
+// member: one that finds a row and one that finds none. BenchmarkNodeReaderMapLookup is the
+// same on a plain map, as the reader had it before.
+func BenchmarkNodeLookup(b *testing.B) {
+	b.ReportAllocs()
+	for b.Loop() {
+		NodeFSCalls.Get("createReadStream")
+		NodeCommandCalls.Get("findOne")
+	}
+}
+
+func BenchmarkNodeReaderMapLookup(b *testing.B) {
+	files, commands := map[string]NodeFSCall{}, map[string]NodeCommandCall{}
+	for _, name := range NodeFSCalls.Names() {
+		files[name], _ = NodeFSCalls.Get(name)
+	}
+	for _, name := range NodeCommandCalls.Names() {
+		commands[name], _ = NodeCommandCalls.Get(name)
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		_, _ = files["createReadStream"]
+		_, _ = commands["findOne"]
+	}
+}

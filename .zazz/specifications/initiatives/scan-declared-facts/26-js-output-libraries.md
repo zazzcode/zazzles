@@ -150,7 +150,7 @@ three lists that differ.
 | The engines in the reader | `jsTemplateEngines` and `templateEngineCall` in `code_redirect.go`; `libraryObject` and `templateCall` in `xss_template_flow.go`; `renderTemplate` and `verifiedTemplateEngine` in `xss_templates.go` |
 | Tests that call these functions, and are not edited | `testXSSModuleBijection` and `probeOutputProtection` in `scan/internal/langjs/protection_catalog_bijection_test.go`; `TestAdvisoryRangesAreHalfOpen` in `xss_hardening_test.go` |
 | The families | `Families` in `scan/internal/analysispacks/families.go` |
-| Test helpers that the new test uses | `writeTree` in `command_test.go`, the flag `update` in `parse_test.go`, both in `scan/internal/langjs` |
+| Test helpers that the new test uses | `writeTree` in `command_test.go`, the flag `update` in `parse_test.go`, both in `scan/internal/langjs`; and, since review pass 1, `skipUnderRace` in `race_skip_test.go` there |
 | The two proofs of equal output | `TestArchitectureBaseline` in `scan/cli/architecture_baseline_test.go`; `TestCompareApplications` in `scan/cli/compare_applications_test.go` |
 
 ## 2. Invariants
@@ -170,7 +170,8 @@ three lists that differ.
    the lead's decision of 2026-12-29 ([the change log](#13-implementation-and-review-change-log) has the reason).
 8. **No existing test, fixture or golden file changes,** with four exceptions that this page names: the count in
    `TestDeclaredFactsCount`; the file of other meanings; and, by the same decision of the lead, the line
-   `skipUnderRace(t)` in `TestNodeModuleCallShapes` and the comment and message of that helper. The two files of the names test do not change.
+   `skipUnderRace(t)` in `TestNodeModuleCallShapes` and the comment and message of that helper. The two files of the
+   names test do not change.
 9. **`analysispacks` imports no reader.** Each reader asks only the tables of its own language.
 10. **`Get` keeps its meaning,** `Table` gains no method, and `declare` does not change.
 11. **A row is never needed to find a weakness.** This slice adds no detection and removes none.
@@ -179,7 +180,7 @@ three lists that differ.
 
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary checks |
 | --- | --- | --- | ---: | --- | --- |
-| 26 | `scan-declared-facts-26-js-output-libraries` | `scan-declared-facts-22-js-module-operations`, or `stage` once #904 is merged | 15, and 2 fixtures | [Start gates](#start-gates) | Criteria 2, 9, 10 and 13 of [section 6](#6-acceptance-criteria) |
+| 26 | `scan-declared-facts-26-js-output-libraries` | `scan-declared-facts-22-js-module-operations`, or `stage` once #904 is merged | 15, and 2 fixtures. Built: 17, 1 fixture and 1 generated file | [Start gates](#start-gates) | Criteria 2, 9, 10 and 13 of [section 6](#6-acceptance-criteria) |
 
 | File | State | Why |
 | --- | --- | --- |
@@ -1456,7 +1457,7 @@ quiet measurement was made.
 
 | What | Command | On the base (*run*) | With the change (*prototype*) |
 | --- | --- | --- | --- |
-| The code that the slice replaces | `go test ./scan/internal/langjs -run 'TestOutputLibraryCallShapes$' -count=1` | Green, by construction, three times | Green, test and golden file unchanged |
+| The code that the slice replaces | `go test ./scan/internal/langjs -run 'TestOutputLibraryCallShapes$' -count=1` | Green, by construction, three times | Green, golden file unchanged |
 | The whole reports of its 2,718 projects, with their 7,324 XSS records | The same with `ZAZZLES_OUTPUT_SHAPES_REPORTS`, then `cmp` | A file of 220 MB | The same bytes: `cmp` prints nothing |
 | The fixtures | `go test ./scan/cli -run 'TestArchitectureBaseline$' -count=1` | Not run apart | `ok`, the golden file `scan/cli/testdata/architecture-baseline.json` not in the diff |
 | The eight samples | The commands below | 3,429 lines written | `0 lines gone and 0 lines new, with 0 reports that have another digest` |
@@ -1602,7 +1603,7 @@ library, that row must not become a row of this table, and its contract says how
   `TestArchitectureBaseline` fails. **A part whose difference cannot be removed without a change of behavior does not
   move in this slice:** put its literals back, and report it;
 - an existing test, fixture or golden file would have to change, other than the exceptions of
-  [invariant 8](#2-invariants), or a file `protection_forms*.go` would have to change;
+  [invariants 7 and 8](#2-invariants), or a file `protection_forms*.go` would have to change;
 - the search of [D-1](#d-1--the-46-literals-and-what-replaces-each) prints a line that this page does not list, or the
   names test asks for a line of other meanings that [D-7](#d-7--the-names-test-and-the-name-of-a-package) does not give;
 - the words that leave `langjs` are not exactly the 7 of [D-7](#d-7--the-names-test-and-the-name-of-a-package), or a
@@ -1687,14 +1688,16 @@ library, that row must not become a row of this table, and its contract says how
     number of the head: the lines of the golden file, the words and places, the lines of the search, the counted
     files. The plan, `index.md` and the root index name this contract, its state and its pull request, and
     [section 10](#10-open-questions) says for each point for the lead where it is settled.
-19. **The size is reported:** `go run ./tools/prsize -base <base>` with its summary line, 15 counted files and 2
-    fixtures estimated, and the golden file declared as `generated` with its command.
+19. **The size is reported:** `go run ./tools/prsize -base <base>` with its summary line, 17 counted files, 1
+    fixture and 1 generated file, beside the estimate of 15 counted files and 2 fixtures. The golden file is declared as
+    `generated` with its command.
 
 ## 7. Test strategy
 
 | Test | Layer | Asserts | Criteria |
 | --- | --- | --- | --- |
 | `TestOutputLibraryCallShapes`, new | The reader of `langjs`, through `Analyze` on generated projects | 7,725 lines: every module, every way of binding, every member, every place of a page, every declared version, and the engines at their four places | 1, 2, 3, 6, 10 |
+| `TestNodeModuleCallShapes`, existing, one new line | The same reader, for the names of the second slice | As before. It runs without `-race` only, as the first test does | 13 |
 | `TestNodeOutputLibrariesAreTheCatalog`, new | The table and the catalog | The six rows equal the six rows of the catalog; `marked` is the only other row, and its mode is no mode of the catalog | 3, 5 |
 | `TestNodeOutputPackageNames`, new | The five tables | The two constants are rows with their modes; a row of an engine of Express has an extension and one way of being the engine | 3 |
 | `TestNodeOutputLookupAllocatesNothing`, `BenchmarkNodeOutputLookup`, `BenchmarkNodeOutputReaderLookup`, new | The five tables | 0 allocations; the cost beside what the reader did | 11, 12 |
@@ -1706,15 +1709,15 @@ library, that row must not become a row of this table, and its contract says how
 
 - **The pull request starts with the test change alert,** because `TestNodeModuleCallShapes` no longer runs under the
   race detector. No existing test changes what it asserts. The count map and the file of other meanings are edited as
-  they were built to be, and the pull request names both.
+  they were built to be. The pull request names all four files of [criterion 13](#6-acceptance-criteria).
 - **Other names and other shapes.** `TestOutputLibraryCallShapes` covers all 16 module names, with modules and members
   that are no row as controls, not the names of a sample.
 - **Not tested here:** whether a row is right about its package. No row claims that.
 
 ## 8. Execution sequence
 
-There are four commits: step 1 alone; steps 3 to 5 together; step 7; and the fixes of review. Steps 2 and 6 commit
-nothing. `<base>` is the tip from which the branch was made.
+The build makes three commits: step 1 alone; steps 3 to 5 together; and step 7. The fixes of review follow in commits
+of their own, and so does the line `skipUnderRace(t)` of [invariant 7](#2-invariants). Steps 2 and 6 commit nothing. `<base>` is the tip from which the branch was made.
 
 1. **The first test, on the unchanged reader.** Add `output_library_call_shapes_test.go` from
    [D-2](#d-2--the-test-that-is-green-on-the-base-first). Make the golden file with `-update`, run the test twice
@@ -1752,14 +1755,15 @@ nothing. `<base>` is the tip from which the branch was made.
 ## 9. Definition of done
 
 - [ ] All 19 criteria of [section 6](#6-acceptance-criteria) hold, each with its command and result in the pull request.
-- [ ] The pull request body starts with the statement on credits, and has the ten rows that lead to a credit, the
+- [ ] The pull request body starts with the test change alert. The statement on credits is the first paragraph after it.
+      The body has the ten rows that lead to a credit, the
       search of D-1 with its output on the base and at the head, the 7 words that left, the words and places for
       each reader before and after, the 13 lines, the table of what passes the names test, the result of `cmp`, the
       summary line of the equal mode, the result for the XSS records of the three samples, the two benchmarks, the
       scan times, and the `pr-size` block.
 - [ ] The run log has each phase with its commit.
 - [ ] The review passes are done and their findings resolved.
-- [ ] The owner answered OQ-1 to OQ-3 in the review, and merged. No agent merges.
+- [ ] The owner approved the changed test, answered OQ-1 to OQ-3 in the review, and merged. No agent merges.
 
 ## 10. Open questions
 
@@ -1834,7 +1838,7 @@ build:** the first four points, in [the roadmap](implementation-plan.md#track-1-
   one row, `mongodb`, of the family `nosql`. This page follows the table. `storePackages` is listed in
   [D-10](#d-10--what-stays-in-the-reader-named) for T1-7.
 - **The count.** The roadmap gives "about 30" names and the table 10 counted files. There are 16 module names, 23
-  rows and 46 literals in 6 files, and 15 counted files. The plan did not know of the three further places of
+  rows and 46 literals in 6 files, and 15 counted files as planned, 17 as built. The plan did not know of the three further places of
   `sanitize-html` in the reader, of the list of engines in `templateCall`, or of the list in
   `verifiedTemplateEngine`.
 - **"It decides whether the six packages become rows that the catalog reads."** Decided: they become rows that are
@@ -1902,7 +1906,8 @@ step 1.
 Do, in the order of section 8 of the contract. Commit after step 1, after step 5, and after step 7:
 1. Add scan/internal/langjs/output_library_call_shapes_test.go exactly as D-2 gives it. Make its golden file on
    the unchanged reader with -update, run it green twice, and check the hash and the line count. Commit these
-   two files alone, before you touch any product file. Never edit either again.
+   two files alone, before you touch any product file. Never edit either again, with one exception that review
+   pass 1 made: the test gets the line skipUnderRace(t) as its first statement, in a later commit.
 2. Write the whole reports of the first test, the lines of the eight samples, the saved reports of the three
    JavaScript samples and the counted words, all outside the repository. Build the base binary. Run the search
    of D-1.
@@ -1912,8 +1917,8 @@ Do, in the order of section 8 of the contract. Commit after step 1, after step 5
 6. Run every check of section 6 and record each command with its result.
 7. Update index.md, the plan, the root index and the change log of the contract.
 
-Do not: edit an existing test, fixture or golden file other than the two that criterion 13 names; edit the
-first test or its golden file after step 1; edit a file protection_forms*.go; edit the names test; change which
+Do not: edit an existing test, fixture or golden file other than the four that criterion 13 names; edit the
+first test after step 1, but for the line skipUnderRace(t), or its golden file at all; edit a file protection_forms*.go; edit the names test; change which
 call is bound to which module; add a method to Table or change declare; add a field, a row or a table that the
 contract does not give; add a field for the status of a row; repair one of the ten odd readings of section 10;
 add a saved field, a report line, a page under docs/ or a change of a standard; make a paid model call or a
@@ -1922,15 +1927,16 @@ one computer into a tracked file or into the pull request.
 
 Stop and report to the lead on any halt condition of section 5. In particular: if the first test fails after
 your change, or the two files of whole reports differ, or the protection of one XSS record differs, the row or
-your edit is wrong. Fix that. Never change the test. If a part cannot be moved without a change of behavior,
+your edit is wrong. Fix that. Never change the test to make it pass. If a part cannot be moved without a change of behavior,
 put its literals back and report it: that part does not move in this slice.
 
 If you start a subagent, give it an explicit model, start its description with the model in brackets, and list
 every subagent with its model in your report. Do not use Fable for a subagent. Name
 .zazz/standards/design-principles.md as required reading in its brief.
 
-Deliver: commits on the branch, and a draft pull request against the base branch. Its body starts with this
-paragraph, word for word:
+Deliver: commits on the branch, and a draft pull request against the base branch. Its body starts with the
+test change alert of .zazz/standards/pr-process.md, for TestNodeModuleCallShapes, which no longer runs under
+the race detector. After the alert comes this paragraph, word for word:
 
   These names credit a protection, and this change does not check them. It moves the names of the output
   libraries and template engines of the JavaScript reader into tables, as they are. Ten of the rows lead to a
@@ -1940,8 +1946,8 @@ paragraph, word for word:
   lost. The owner's rule on crediting, a checked row with a proven origin, applies when a later contract
   checks a row.
 
-Then: the size line of tools/prsize with the estimate of 15 counted files and the pr-size block that declares
-scan/internal/langjs/testdata/output-library-call-shapes.golden.txt as generated, with its command; the two
+Then: the size line of tools/prsize beside the estimate of 15 counted files and the pr-size block that declares
+scan/internal/langjs/testdata/output-library-call-shapes.golden.txt as generated, with its command; the four
 existing files that changed, with what each gains; the invariants of section 2; the search of D-1 with its
 output on the base and at the head; the 7 words that left; words and places for each reader before and after;
 the 13 lines of other meanings; the table of cases of D-7 with what passes the names test, stated for the
@@ -2011,8 +2017,9 @@ P1-Standards-1, P1-Standards-2 and P1-Spec-1. It found no difference of behavior
 [D-5](#d-5--the-rows), [5](#5-agent-implementation-rules), criteria 2, 13 and 14 of [6](#6-acceptance-criteria),
 [7](#7-test-strategy), [8](#8-execution-sequence) and [10](#10-open-questions).
 
-**Rationale.** The first test took about a quarter of the time of `langjs` under the race detector, and the next slice
-of this size would not fit in the time that CI allows. Comments of the rows file said less than the reader accepts.
+**Rationale.** The first test took about a quarter of the time of `langjs` under the race detector. On the slowest runner
+seen, the package took 1,047 s of the 1,200 s that CI allows for a package. On a runner that slow, the next slice of
+this size would exceed the limit: the reviewer estimates about 1,280 s. Comments of the rows file said less than the reader accepts.
 
 **Summary.**
 
@@ -2027,3 +2034,24 @@ of this size would not fit in the time that CI allows. Comments of the rows file
 - The size is 17 counted files, not 15: the second slice's test and the helper are the two more.
 
 **Verification Impact.** The first test runs without `-race` only. If the reader ever starts a goroutine, the line goes.
+
+### 2026-12-29 — Review pass 2 of the pull request
+
+**Source.** [Review pass 2 of #931](https://github.com/zazzcode/zazzles/pull/931#issuecomment-8180192624) (Opus),
+P2-Spec-1 and P2-Spec-2. It found no difference of behavior and asked for no change of code.
+
+**Changed Sections.** [1](#1-required-reading), [2](#2-invariants), [3](#3-scope),
+[D-9](#d-9--the-proof-that-nothing-moved-and-that-no-credit-changed), [5](#5-agent-implementation-rules), criterion 19 of
+[6](#6-acceptance-criteria), [7](#7-test-strategy), [8](#8-execution-sequence), [9](#9-definition-of-done),
+[10](#10-open-questions), [12](#12-agent-implementation-prompt) and the entry of pass 1 on this page.
+
+**Rationale.** Pass 1 changed the invariants and the criteria, and other sections still gave the rules from before.
+
+**Summary.**
+
+- P2-Spec-1: sections 9 and 12 put the test change alert first, name four existing files, and allow the one line
+  `skipUnderRace(t)` in the first test. The whole page was read again for the same fault. The size as built, the
+  number of commits, the list of tests and the halt condition on existing tests now agree with the exception too.
+- P2-Spec-2: the entry of pass 1 says on which runner the time limit would be exceeded, with the measured numbers.
+
+**Verification Impact.** None. Only this page and the description of the pull request changed.

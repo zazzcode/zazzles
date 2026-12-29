@@ -46,7 +46,9 @@ type NodeFSModule struct {
 	ServerOnly bool
 }
 
-// NodeFSModules are the spellings of fs in an import or a require.
+// NodeFSModules are the spellings of fs in an import or a require. "node:fs/promises" is not
+// ServerOnly, on purpose: serverOnlyReason did not list it before the move, although Node loads
+// the same module as for "fs/promises". It is recorded for a later repair.
 var NodeFSModules = declare(lang.JavaScript, TagPath, map[string]NodeFSModule{
 	"fs":               {ServerOnly: true},
 	"node:fs":          {ServerOnly: true},

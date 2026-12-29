@@ -170,8 +170,9 @@ only this:
 - **The rows files are the owner's layout:** one file for each language in
   `scan/internal/analysispacks`, `declared_facts_<language>.go`, beside the shared
   `declared_facts.go`. A file is made with the first table of its language.
-- **A member of a resolved module needs a key of two parts,** the module and the member. It is
-  built with the first table that needs it, not before
+- **A member of a resolved module has a key of one part, the member.** The spellings of the
+  module are a table of their own ([contract 22](22-js-module-operations.md#d-3--what-the-shared-code-gains)
+  has the reason). A key of two parts is built with the first table that needs it, not before
   ([elegant before complex](../../../standards/design-principles.md#3-elegant-before-complex)).
 
 ### The tags: one table for each category
@@ -215,7 +216,8 @@ has how the first slice proves them.
 
 The owner decided on 2026-12-28: "yes automatic test option A". The test is `TestReaderNames`.
 What it fails on, what it prints and what it cannot see are stated once, as built, in
-[contract 20](20-python-command-calls.md#d-6--the-names-test). The plan adds three things.
+[contract 20](20-python-command-calls.md#d-6--the-names-test), and for a name of one word in
+[contract 22](22-js-module-operations.md#d-6--the-names-test-and-a-name-of-one-word). The plan adds three things.
 
 - **One search with every contract.** A table is often not the only place that quotes its names,
   and the test does not see every form. Every contract of track 1 attaches the search for each
@@ -272,7 +274,7 @@ commit. They are upper bounds, because a table can hold words that are no names.
 | Step | What moves | Names | Risk | Needs |
 | --- | --- | ---: | --- | --- |
 | T1-1 | [The command calls of Python](#the-first-slice-the-command-calls-of-python) | 28 | Low | Nothing |
-| T1-2 | JavaScript: the operations of `child_process` and `fs`. `nodeCommandOps` with 6 names at three places, `nodeFSOps` with 24 at two, and the module spellings. `sensitiveMiddlewareCallees` in `path_chain.go` repeats the six command names with another meaning, and `next_practice.go` the module names | 30 | Low for the tables. The second places need a flag or an exception each | T1-1, and the key of two parts |
+| T1-2 | JavaScript: the calls of `child_process` and `fs`, and the spellings of the two modules ([contract 22](22-js-module-operations.md#d-1--the-73-literals-and-what-replaces-each) lists every place) | 36 | Low. It decides how far the names test reaches for a name of one word | T1-1 |
 | T1-3 | JavaScript: what an output library and a template engine do. `marked` and `SafeString` in `xss_protection.go`, the 7 modules of `jsTemplateEngines`, `storePackages`, and the six packages of the XSS catalog | About 30 | Low. It decides whether the six packages become rows that the catalog reads | T1-2 |
 | T1-4 | PHP: `phpCommandOps` with 6 names, read at two places, with four of them again at two places of `summary_witness.go` and `shell_exec` in `flow.go`; and the 33 builtins that credit, each with its saved word as data | 39 names; 105 occurrences of the 33 in 12 files | Medium: `switch` arms. Byte-identical, so the first plan's question about selectors is gone | T1-1 |
 | T1-5 | Python: the other operation tables. `pyDirectoryOps` 44, `pyNetworkClients` 30, `pyModeledPathCalls` 21, `pythonRedirects` 18, `pyPathlibOps` 18, `pyArchiveOpens` 18, and the list in `dangerousNames` | About 200 | Low | T1-1 |
@@ -297,7 +299,7 @@ the count of names decides.
 The owner asked: "are there any good applications for this new feature for any of our TS/JS
 apps?" Yes, in both tracks.
 
-- **The best first moves** are T1-2 and T1-3: about 60 names that are bound by an import today,
+- **The best first moves** are T1-2 and T1-3: about 65 names that are bound by an import today,
   with no receiver problem.
 - **The receiver problem comes first** for T1-7 only, and only for checking those rows.
 - **What can change a finding** on Juice Shop, vuln-nextjs or oss-oopssec-store is in track 2:
@@ -423,7 +425,7 @@ these are downloaded for testing and validation", and "yes, add the download rul
 
 Ranked by the Review records that an item can decide, after the demonstration. T2-9 is listed
 where its contracts stand, although its count is the second largest: most of it waits for #864.
-T2-10 and T2-11 are repairs and are listed where they were found. The evidence
+T2-10 to T2-12 are repairs and are listed where they were found. The evidence
 column says how each number is known.
 
 | Item | What it changes | Records it can decide | Evidence | Needs | Contract |
@@ -437,10 +439,13 @@ column says how each number is known.
 | **T2-9** | **The named target for PHP:** on vuln-symfony 14 XSS records went from Protected to Review between the saved report and the fresh run, with the reason that the markup before the field does not establish where the escaped value appears | 14, vuln-symfony. By the first plan's count a checked row alone gives back about 2, and [#864](https://github.com/zazzcode/zazzles/issues/864) about 7 more | Measured on the fresh run. The cause is likely [#788](https://github.com/zazzcode/zazzles/pull/788). **Not bisected** | #864, which is outside this initiative, then the Twig path | [Deferred](#deferred). To write anew |
 | **T2-10** | **The positional `shell` of `subprocess.Popen`.** The Python reader reads it one argument early, at position 7. Python's signature has `close_fds` there and `shell` at 8. So `close_fds=True` given by position is read as a shell, and a real `shell=True` by position is missed. The repair is a change of the row's `ShellAt` in `declared_facts_python.go`, with the limit for further positional options after it | Not known. Every record that moves is listed by a scan of the Python samples before and after | Found by review pass 2 of #899. It is older than that change: the reader had the same position before the move. Read in the code, and against Python's signature | 20 | 25 | |
 | **T2-11** | Wrong facts of the JavaScript reader that the review of [contract 21](21-package-evidence-in-requests.md#13-implementation-and-review-change-log) found, each with programs | Not known. Each can give a wrong Protected today | Run by that reviewer | An issue for each | Outline |
+| **T2-12** | Three odd readings of the JavaScript reader that T1-2 kept: `node:fs/promises` does not count as a module that only a server can load; the text of the observation NX-BP-05 depends on map order when a file imports two such modules; and `readFileSync` of `fs/promises` counts as a read of a file | None known on a sample | Read in the code ([contract 22](22-js-module-operations.md#10-open-questions)) | 22. The owner says whether the first is an item here or an issue (OQ-2 of contract 22) | Outline |
 | **T2-7** | Framework calls of Python: `get_object_or_404`, `objects.filter` | Up to 10, vuln-django-play-plus | Measured on a saved report | T1-10 for the tag, and a decision | Outline |
 | **T2-8** | [The trial](#the-trial): the model reads the source of an unread callee | It measures goal 4 | Not run | T2-1 | Outline |
 
-**The count of this list, in one place.** Eight items can move a record: T2-1, T2-2, T2-4, T2-6,
+**The count of this list, in one place.** T2-12 is not in it: two of its readings are about
+a practice observation, which is not sent to the model, and the third needs a call that Node
+does not have. Eight items can move a record: T2-1, T2-2, T2-4, T2-6,
 T2-7, T2-9, T2-10 and T2-11. T2-1 is two changes, so there are **nine changes** that can each
 need a judged scan. T2-3 and T2-5 are not built here, and T2-8 is a trial that rides on T2-1.
 The ceiling of paid requests in [contract 09](09-findings-baseline.md#d-3--offline-and-judged)
@@ -908,7 +913,7 @@ holds: when a third review finds one more form of the same problem, the approach
   The position of `executable`, 2, agrees with it. No scan was run for it yet.
 - **The count of T1-7 and T1-8** is an estimate from the table sizes. T1-9 and T1-10 use the
   inventory's occurrences at an older commit.
-- **The second places of T1-2 and T1-4** are those that the review named. The search for every
+- **The second places of T1-4** are those that the review named. The search for every
   row name is a step of each contract.
 - **#350 and #429 were read by their titles only.**
 - **Why the 14 records of vuln-symfony moved** was not bisected. #788 is the likely cause.

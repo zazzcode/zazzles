@@ -24,7 +24,7 @@ problem ([models for each role](../../../standards/project-preferences.md#models
 **The number, and the sibling slice.** This slice is 22 in
 [the plan's table of contracts](implementation-plan.md#the-contracts-and-their-slices). Slice 25, the positional
 options of `subprocess.Popen`, is also stacked on the first slice. The two touch different files: 25 changes the rows
-file and the reader of Python, and 22 those of JavaScript, the names test and one sentence of a standard. Whichever of
+file and the reader of Python, and 22 those of JavaScript, the names test and one passage of a standard. Whichever of
 the two is built second is rebased by the lead on the other, or merges it. Neither waits for the other.
 
 [0 Capability](#0-capability) · [1 Reading](#1-required-reading) · [2 Invariants](#2-invariants) · [3 Scope](#3-scope) ·
@@ -94,7 +94,7 @@ knew of three of the seven files.
 - **Not every name of `fs` leaves.** Five member names that are no row of the two tables stay quoted, with the modules
   `zlib`, `crypto`, `timers` and `path`. [D-9](#d-9--what-stays-in-the-reader-named) names each.
 - **The names test changes, and reaches less far.** It is an existing test, so the pull request carries a
-  [test change alert](../../../standards/pr-process.md#test-change-alert). One sentence of a standard changes with
+  [test change alert](../../../standards/pr-process.md#test-change-alert). One passage of a standard changes with
   it. [D-6](#d-6--the-names-test-and-a-name-of-one-word) says what passes the test after the change.
 - **No finding improves.** That is the [stated expectation](implementation-plan.md#the-approach-centralize-first-tighten-second) for track 1.
 
@@ -159,12 +159,12 @@ knew of three of the seven files.
 | `scan/internal/langjs/path_chain.go`, `next_practice.go`, `xss_template_flow.go`, `rendered_document.go`, `node_builtins.go` | Modified | Each asks a table where it quoted a name |
 | `scan/cli/reader_names_test.go`, `reader_names_collector_test.go` | Modified, existing tests | Rule A for a name of one word ([D-6](#d-6--the-names-test-and-a-name-of-one-word)) |
 | `scan/cli/testdata/reader-names-other-meanings.txt` | Modified, a fixture | The first 16 lines |
-| `.zazz/standards/general-detection.md` | Modified | One sentence: how far the names test reaches ([D-6](#the-sentence-of-the-standard-and-the-comment-of-the-test)) |
+| `.zazz/standards/general-detection.md` | Modified | One passage: how far the names test reaches ([D-6](#the-sentence-of-the-standard-and-the-comment-of-the-test)) |
 | This page, `index.md`, `implementation-plan.md`, `.zazz/specifications/index.md` | New and modified | The contract, the state, and what [section 10](#10-open-questions) asks of the plan |
 
 **Strict scope.** Product code changes only in the two files of `analysispacks` that are no test and in the seven
 files of `langjs`. Nothing under `scan/internal/analysis`, `judge`, `report`, `pipeline`, `parse`, `langpy`, `langphp`
-or `langjava` changes. One sentence of one standard changes: the paragraph that the first slice added to
+or `langjava` changes. One passage of one standard changes: the paragraph that the first slice added to
 [general detection](../../../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first) says how
 far the names test reaches, and that changes here.
 
@@ -854,7 +854,9 @@ type NodeFSModule struct {
 	ServerOnly bool
 }
 
-// NodeFSModules are the spellings of fs in an import or a require.
+// NodeFSModules are the spellings of fs in an import or a require. "node:fs/promises" is not
+// ServerOnly, on purpose: serverOnlyReason did not list it before the move, although Node loads
+// the same module as for "fs/promises". It is recorded for a later repair.
 var NodeFSModules = declare(lang.JavaScript, TagPath, map[string]NodeFSModule{
 	"fs":               {ServerOnly: true},
 	"node:fs":          {ServerOnly: true},
@@ -1261,12 +1263,19 @@ reading. The 24 names of `fs` hold five such words: `open`, `rename`, `stat`, `r
 The paragraph that the first slice added to
 [general detection](../../../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first) says:
 "`TestReaderNames` fails when one string literal of a reader holds the whole name of a row." After this slice that is
-too wide. The sentence becomes, and no other word of the standard changes:
+too wide, and the list of what the test does not see is too short. The passage on the test becomes this, and no other
+part of the standard changes:
 
-> `TestReaderNames` fails when one string literal of a reader holds the whole name of a row: a name with a dot in any
-> reader, and a name of one word in the reader of its language and in the shared helpers of `scan/internal/parse`.
+> `TestReaderNames` looks for the whole name of a row in one string literal of a reader. A name with a dot fails in
+> every reader, also beside other text, as in `"subprocess.run("`. A name of one word fails only in the reader of its
+> language and in the shared helpers of `scan/internal/parse`, and only as a whole literal or between spaces. A place
+> (file, declaration and word) that `scan/cli/testdata/reader-names-other-meanings.txt` lists passes. It does not see
+> a name in a pattern, a prefix, a name in parts, a name of one word joined to other text, as in `"fs.readFile"` or
+> `"exec,spawn"`, a name with a dot joined to another word, as in `"call/subprocess.run"`, a table reached through an
+> import of `analysispacks` under another name, or a library name that is no row yet, so the reviewer MUST look for
+> each of these.
 
-The comment of `TestReaderNames` says the same, in the diff below.
+The comment of `TestReaderNames` says the same in the same words, in the diff below.
 
 **The change of the test** (*prototype*). In `scan/cli/reader_names_test.go`:
 
@@ -1297,20 +1306,24 @@ The comment of `TestReaderNames` says the same, in the diff below.
 @@ -263,20 +266,33 @@
  }
  
- // TestReaderNames fails when one string literal of a reader holds the whole name of a row, and
+-// TestReaderNames fails when one string literal of a reader holds the whole name of a row, and
 -// when a reader names a table of another language. It does not see a name in a pattern, a
 -// prefix, a name in parts or an import of analysispacks under another name. It also prints,
 -// with -v, how many words each reader quotes. That count fails nothing: a library name that is
 -// no row yet passes when it is added to a reader. With ZAZZLES_READER_WORDS=<absolute path>
 -// the test writes the counted words to that file, so that two commits can be compared.
-+// when a reader names a table of another language. A name with a dot is looked for in every
-+// reader. A name of one word is looked for in the reader of the language of its table and in
-+// parse: in the reader of another language it is a word of that language. It does not see a
-+// name in a pattern, a prefix, a name in parts, a name of one word joined to other text in a
-+// longer literal, or an import of analysispacks under another name. It also prints, with -v,
-+// how many words each reader quotes. That count fails nothing: a library name that is no row
-+// yet passes when it is added to a reader. With ZAZZLES_READER_WORDS=<absolute path> the test
-+// writes the counted words to that file, so that two commits can be compared.
++// TestReaderNames looks for the whole name of a row in one string literal of a reader. A name
++// with a dot fails in every reader, also beside other text, as in "subprocess.run(". A name of
++// one word fails only in the reader of its language and in the shared helpers of parse, and
++// only as a whole literal or between spaces. A place (file, declaration and word) that
++// testdata/reader-names-other-meanings.txt lists passes. It does not see a name in a pattern,
++// a prefix, a name in parts, a name of one word joined to other text, as in "fs.readFile" or
++// "exec,spawn", a name with a dot joined to another word, as in "call/subprocess.run", a table
++// reached through an import of analysispacks under another name, or a library name that is no
++// row yet. It also fails when a reader names a table of another language. With -v it prints
++// how many words each reader quotes. That count fails nothing. With
++// ZAZZLES_READER_WORDS=<absolute path> the test writes the counted words to that file, so that
++// two commits can be compared.
  func TestReaderNames(t *testing.T) {
  	internal := filepath.Join(scanModuleRoot, "internal")
  	grammar := grammarWords()
@@ -1719,12 +1732,12 @@ language, stated once: a reader matches names of its own language. No language i
 13. **The pull request carries the test change alert.** Its first line is
     `🚨 Existing tests changed — additional review required`, and below it: the tests of criterion 12, the old and the
     new rule A, the cases of [D-6](#d-6--the-names-test-and-a-name-of-one-word) with their results, what the change
-    gives up with the table of what passes, the changed sentence of the standard, and this statement: the owner's
+    gives up with the table of what passes, the changed passage of the standard, and this statement: the owner's
     approval of the changed test is pending, and [OQ-1](#10-open-questions) is built on its recommended answer.
 14. **`analysispacks` imports no reader.**
     *Check:* `go list -deps ./scan/internal/analysispacks | grep -E 'scan/internal/(lang(js|py|php|java)|parse)$'` prints nothing.
-15. **One sentence of one standard changed.** *Check:* `git diff <base>...HEAD -- .zazz/standards` shows only the
-    sentence of [D-6](#the-sentence-of-the-standard-and-the-comment-of-the-test) in `general-detection.md`, with the
+15. **One passage of one standard changed.** *Check:* `git diff <base>...HEAD -- .zazz/standards` shows only the
+    passage of [D-6](#the-sentence-of-the-standard-and-the-comment-of-the-test) in `general-detection.md`, with the
     lines that its new length wraps again; `go test ./tools/docguard`; `go run ./tools/mdlint -base <base>`.
 16. **The packages are green:**
     `gofmt -l scan` prints nothing; `go vet ./scan/...`; `go test ./scan/internal/langjs/... ./scan/internal/analysispacks/... ./scan/cli/... ./scan/internal/pipeline/... -count=1`.
@@ -1775,7 +1788,7 @@ branch was made.
 6. **The proof.** Run every check of [section 6](#6-acceptance-criteria): the whole reports and `cmp`, the equal mode,
    the architecture baseline, the packages, the words that left, the search, the benchmarks, the scan time with
    `scan-head`, the cases of criterion 7.
-7. **The standard and the documents.** Change the sentence of
+7. **The standard and the documents.** Change the passage of
    [D-6](#the-sentence-of-the-standard-and-the-comment-of-the-test) in `general-detection.md`. Update the state in
    `index.md`, in the plan and in the root index, with what
    [section 10](#10-open-questions) asks of the plan, and the change log of this page. Run `mdlint` and `docguard`.
@@ -1815,29 +1828,29 @@ branch was made.
   the records that move. The owner says whether it is an item of track 2 or an issue. The answer changes nothing in
   this build.
 
-**For the lead: where this page differs from the plan,** so that the plan is corrected with it.
+**For the lead: where this page differed from the plan,** and where each point is settled.
 
 - **The number.** The plan numbers this slice 22, the output libraries 26, and the positions of `subprocess.Popen` 25.
   This page agrees.
-- **[The roadmap](implementation-plan.md#track-1--the-roadmap), T1-2.** It names `nodeCommandOps` "at three places"
-  and `nodeFSOps` "at two", with `path_chain.go` and `next_practice.go`. There are 73 literals in 7 files. The plan
-  and its review missed `xss_template_flow.go` with 9, `node_builtins.go` with 12 and `rendered_document.go` with 1.
-  The count is 36 rows, not 30. `sensitiveMiddlewareCallees` needs no flag and no exception: it takes the names from
-  the table.
-- **"30 more names"** in the plan's account of this slice is 36 rows, and 29 words that leave the reader.
-- **[The row and the table](implementation-plan.md#the-row-and-the-table), and
-  [the seam of contract 20](20-python-command-calls.md#the-seam-what-the-next-slices-rely-on).** Both say that this
-  slice adds `GetIn` and a key of two parts. It adds neither ([D-3](#d-3--what-the-shared-code-gains)).
-- **[Enforcement by a test](implementation-plan.md#enforcement-by-a-test-not-by-a-list).** "Exceptions are keyed by
-  place and meaning" names three files of `langjs` for `exec`. With the rule as built there are 53 places in five
-  packages. This page changes the reach of the rule and lists 16.
-- **Three odd readings that this slice keeps, for the plan's list of track 2,** so that they outlive the slice. Each
-  is a possible defect of the reader and none is repaired here:
+- **[The roadmap](implementation-plan.md#track-1--the-roadmap), T1-2.** Corrected in the plan. It named 30 names at five
+  places. There are 36 rows and 73 literals in 7 files. The plan and its review missed `xss_template_flow.go` with 9,
+  `node_builtins.go` with 12 and `rendered_document.go` with 1. `sensitiveMiddlewareCallees` needs no flag and no
+  exception: it takes the names from the table.
+- **[The row and the table](implementation-plan.md#the-row-and-the-table).** Corrected in the plan: a member of a resolved
+  module needs no key of two parts ([D-3](#d-3--what-the-shared-code-gains)).
+  [The seam of contract 20](20-python-command-calls.md#the-seam-what-the-next-slices-rely-on) still expects `GetIn` from
+  this slice. That page is the record of its own slice and stays as it is. For this slice D-3 holds.
+- **[Enforcement by a test](implementation-plan.md#enforcement-by-a-test-not-by-a-list).** The plan now also links to
+  [D-6](#d-6--the-names-test-and-a-name-of-one-word) for a name of one word. It names no file of `langjs` any more.
+- **Three odd readings that this slice keeps.** Recorded as T2-12 in
+  [the plan's list of track 2](implementation-plan.md#the-ordered-list), so that they outlive the slice. Each is a possible
+  defect of the reader and none is repaired here:
   `node:fs/promises` in `serverOnlyReason` (OQ-2); `serverOnlyReason` loops over a map, so the text of NX-BP-05 for a
   module that imports two of the six modules can differ between two runs; and `templateCall` takes `m.readFileSync`
   of `fs/promises`, which Node does not have, as a read of a file.
 - **Two operation contracts quote the modules.** `analysispacks/command.go` and `path.go` hold `"child_process"` and
-  `"fs"` as the library of a contract. They could use the new constants. It is not in this slice.
+  `"fs"` as the library of a contract. They could use the new constants. It is not in this slice, and the plan says
+  nothing of it.
 
 **Not verified.**
 
@@ -1892,14 +1905,14 @@ Do, in the order of section 8 of the contract. Commit after step 1, after step 5
 4. Make the reader edits of D-5 in the seven files. Delete nodeCommandOps and nodeFSOps.
 5. Change the names test as D-6 gives it, with its comment, and add the 16 lines of other meanings.
 6. Run every check of section 6 and record each command with its result.
-7. Change the one sentence of .zazz/standards/general-detection.md that D-6 gives. Update index.md, the plan,
+7. Change the one passage of .zazz/standards/general-detection.md that D-6 gives. Update index.md, the plan,
    the root index and the change log of the contract.
 
 Do not: edit an existing test, fixture or golden file other than the four that criterion 12 names; edit the first
 test or its golden file after step 1; change which call is bound to which module; add a method to Table or
 change declare; add a field, a row or a table that the contract does not give; repair one of the three odd
 readings of section 10; add a saved field, a report line, a page under docs/ or a change of a standard beyond
-the one sentence; add a form to the names test for what D-6 lists as passing; make a
+the one passage; add a form to the names test for what D-6 lists as passing; make a
 paid model call or a judged scan; download anything; open the files of lines that TestCompareApplications
 writes.
 
@@ -1980,3 +1993,25 @@ asked the builder not to repeat.
 - 10: the points about the table of contracts and the indexes are done. The other points for the plan are open.
 
 **Verification Impact.** None on the criteria. The first test and its golden file are the bytes that this page gives.
+
+### 2026-12-29 — Review pass 1 of the pull request
+
+**Source.** [Review pass 1 of #904](https://github.com/zazzcode/zazzles/pull/904#issuecomment-8172549426) (Opus),
+P1-Standards-1, P1-Standards-2 and P1-Spec-1.
+
+**Changed Sections.** [0](#0-capability), [3](#3-scope), [D-4](#d-4--the-rows), [D-6](#d-6--the-names-test-and-a-name-of-one-word),
+criteria 13 and 15 of [6](#6-acceptance-criteria), [8](#8-execution-sequence), [10](#10-open-questions) and
+[12](#12-agent-implementation-prompt).
+
+**Rationale.** The standard claimed more than the names test does, and the plan still described a design that this page
+refused.
+
+**Summary.**
+
+- P1-Standards-1: the passage of the standard on `TestReaderNames` and the comment of the test say in the same words what
+  the test finds and what it does not see. The change is a passage, no longer one sentence. The test itself is the same.
+- P1-Standards-2: the comment of `NodeFSModules` says that `node:fs/promises` is not `ServerOnly` on purpose.
+- P1-Spec-1: the plan is corrected, and section 10 says where each point is settled.
+
+**Verification Impact.** No code changed but two comments. The names tests and `analysispacks` were run again, and the
+golden file of the first test is unchanged.

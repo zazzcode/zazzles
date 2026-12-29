@@ -265,15 +265,18 @@ func declaredIn(dir string) (map[string]string, error) {
 	return out, nil
 }
 
-// TestReaderNames fails when one string literal of a reader holds the whole name of a row, and
-// when a reader names a table of another language. A name with a dot is looked for in every
-// reader. A name of one word is looked for in the reader of the language of its table and in
-// parse: in the reader of another language it is a word of that language. It does not see a
-// name in a pattern, a prefix, a name in parts, a name of one word joined to other text in a
-// longer literal, or an import of analysispacks under another name. It also prints, with -v,
-// how many words each reader quotes. That count fails nothing: a library name that is no row
-// yet passes when it is added to a reader. With ZAZZLES_READER_WORDS=<absolute path> the test
-// writes the counted words to that file, so that two commits can be compared.
+// TestReaderNames looks for the whole name of a row in one string literal of a reader. A name
+// with a dot fails in every reader, also beside other text, as in "subprocess.run(". A name of
+// one word fails only in the reader of its language and in the shared helpers of parse, and
+// only as a whole literal or between spaces. A place (file, declaration and word) that
+// testdata/reader-names-other-meanings.txt lists passes. It does not see a name in a pattern,
+// a prefix, a name in parts, a name of one word joined to other text, as in "fs.readFile" or
+// "exec,spawn", a name with a dot joined to another word, as in "call/subprocess.run", a table
+// reached through an import of analysispacks under another name, or a library name that is no
+// row yet. It also fails when a reader names a table of another language. With -v it prints
+// how many words each reader quotes. That count fails nothing. With
+// ZAZZLES_READER_WORDS=<absolute path> the test writes the counted words to that file, so that
+// two commits can be compared.
 func TestReaderNames(t *testing.T) {
 	internal := filepath.Join(scanModuleRoot, "internal")
 	grammar := grammarWords()

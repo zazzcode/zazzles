@@ -46,10 +46,14 @@ the kind finds the same entries for every provider; then it is reviewed for remo
 
 **A name that a reader matches is a row.** A name of a library, a framework or a builtin that a reader matches MUST be a row in the rows
 file of its language (`scan/internal/analysispacks/declared_facts_<language>.go`). A reader MUST NOT quote such a name. `TestReaderNames`
-fails when one string literal of a reader holds the whole name of a row: a name with a dot in any reader, and a name of one word in the
-reader of its language and in the shared helpers of `scan/internal/parse`. It does not see the name in a pattern, as a prefix or in parts,
-or a library name that is no row yet, so the reviewer MUST look for both. The readers still quote names from before this rule, and each
-move takes some of them out. A row is the known answer for a name. It MUST NOT be needed to find a weakness.
+looks for the whole name of a row in one string literal of a reader. A name with a dot fails in every reader, also beside other text, as in
+`"subprocess.run("`. A name of one word fails only in the reader of its language and in the shared helpers of `scan/internal/parse`, and
+only as a whole literal or between spaces. A place (file, declaration and word) that `scan/cli/testdata/reader-names-other-meanings.txt`
+lists passes. It does not see a name in a pattern, a prefix, a name in parts, a name of one word joined to other text, as in `"fs.readFile"`
+or `"exec,spawn"`, a name with a dot joined to another word, as in `"call/subprocess.run"`, a table reached through an import of
+`analysispacks` under another name, or a library name that is no row yet, so the reviewer MUST look for each of these. The readers still
+quote names from before this rule, and each move takes some of them out. A row is the known answer for a name. It MUST NOT be needed to find
+a weakness.
 
 ## The goal: general patterns and the decision model
 

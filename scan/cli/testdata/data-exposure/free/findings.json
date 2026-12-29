@@ -4076,21 +4076,6 @@
               },
               "sha256": "106986dee06cf7817ab90467f1dbe3dfb9f321806c845ba5fd9544005fb9eea0"
             }
-          ],
-          "statement_shape": [
-            {
-              "model_text": "{1}: outside quotes",
-              "kind": "statement_shape",
-              "text": "SELECT name FROM item WHERE id = {1}",
-              "span": {
-                "file": "server.js",
-                "start_line": 13,
-                "end_line": 13,
-                "start_byte": 622,
-                "end_byte": 672
-              },
-              "sha256": ""
-            }
           ]
         },
         "blockers": [],

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -18,7 +19,7 @@ import (
 // known by its words is not listed: phpDangerousNode asks the word tests of its recorders.
 var phpDangerousNames = func() map[string]bool {
 	names := map[string]bool{}
-	for op := range phpCommandOps {
+	for _, op := range analysispacks.PHPCommandCalls.Names() {
 		names[op] = true
 	}
 	for _, name := range strings.Fields("pcntl_exec " +

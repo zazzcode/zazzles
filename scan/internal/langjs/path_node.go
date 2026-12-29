@@ -9,51 +9,10 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-// nodeFSOps are the verified Node filesystem operations. The first argument is
-// always the path; the second argument of the write forms is data written.
-var nodeFSOps = map[string]struct {
-	role  string
-	write bool
-	// promisesToo marks operations that also exist in fs/promises.
-	promisesToo bool
-	// dualPath marks copy/rename-style ops whose second argument is an independent path.
-	dualPath bool
-}{
-	"readFile":          {"read", false, true, false},
-	"readFileSync":      {"read", false, false, false},
-	"writeFile":         {"write", true, true, false},
-	"writeFileSync":     {"write", true, false, false},
-	"appendFile":        {"write", true, true, false},
-	"appendFileSync":    {"write", true, false, false},
-	"createReadStream":  {"read", false, false, false},
-	"createWriteStream": {"write", false, false, false},
-	"unlink":            {"delete", false, true, false},
-	"unlinkSync":        {"delete", false, false, false},
-	"rm":                {"delete", false, true, false},
-	"rmSync":            {"delete", false, false, false},
-	"open":              {"read", false, true, false},
-	"openSync":          {"read", false, false, false},
-	"copyFile":          {"write", false, true, true},
-	"copyFileSync":      {"write", false, false, true},
-	"rename":            {"write", false, true, true},
-	"renameSync":        {"write", false, false, true},
-	// Directory listing and metadata reads disclose names, sizes and times.
-	"readdir":     {"read", false, true, false},
-	"readdirSync": {"read", false, false, false},
-	"stat":        {"read", false, true, false},
-	"statSync":    {"read", false, false, false},
-	"lstat":       {"read", false, true, false},
-	"lstatSync":   {"read", false, false, false},
-}
-
+// fsCoreModule reports a spelling of the module fs, and whether it is the promises object.
 func fsCoreModule(module string) (core, promises bool) {
-	switch module {
-	case "fs", "node:fs":
-		return true, false
-	case "fs/promises", "node:fs/promises":
-		return true, true
-	}
-	return false, false
+	row, ok := analysispacks.NodeFSModules.Get(module)
+	return ok, row.Promises
 }
 
 // readFSDestructuring records `const { readFile, writeFile: save } = require('fs')`
@@ -68,7 +27,7 @@ func (m *sourceModule) readFSDestructuring(pattern, v, declaration *sitter.Node)
 		return
 	}
 	if member == "promises" {
-		path = "fs/promises"
+		path = analysispacks.NodeFSPromises
 	}
 	for i := uint(0); i < pattern.NamedChildCount(); i++ {
 		c := pattern.NamedChild(i)
@@ -101,9 +60,9 @@ type fsBinding struct {
 // reassigned, is verified; a fake object, a local module or a wrapper is not.
 func fsMember(m *sourceModule, call, fn *sitter.Node) (fsBinding, bool) {
 	found := func(op string, promises bool, evidence ...*sitter.Node) (fsBinding, bool) {
-		label := "fs"
+		label := analysispacks.NodeFS
 		if promises {
-			label = "fs/promises"
+			label = analysispacks.NodeFSPromises
 		}
 		b := fsBinding{op: op, label: label, promises: promises}
 		for _, n := range evidence {
@@ -196,8 +155,8 @@ func (f *flow) nodeFSBinding(call, fn *sitter.Node) (fsBinding, bool) {
 	if !ok {
 		return fsBinding{}, false
 	}
-	spec, known := nodeFSOps[b.op]
-	if !known || (b.promises && !spec.promisesToo) {
+	spec, known := analysispacks.NodeFSCalls.Get(b.op)
+	if !known || (b.promises && !spec.Promises) {
 		return fsBinding{}, false
 	}
 	return b, true
@@ -322,11 +281,11 @@ func (f *flow) pathCall(call, fn, args *sitter.Node) bool {
 	}
 	contract := analysispacks.NodeFSContract
 	binding, ok := f.nodeFSBinding(call, fn)
-	spec := nodeFSOps[binding.op]
+	spec, _ := analysispacks.NodeFSCalls.Get(binding.op)
 	if !ok {
 		if binding, ok = f.expressSendBinding(call, fn); ok {
 			contract = analysispacks.ExpressSendContract
-			spec.role, spec.write = "read", false
+			spec.Role, spec.Write = "read", false
 		}
 	}
 	if !ok || args == nil {
@@ -341,7 +300,7 @@ func (f *flow) pathCall(call, fn, args *sitter.Node) bool {
 	if len(nodes) == 0 {
 		return false
 	}
-	b := &jsPathBuilder{f: f, facts: &analysis.PathFacts{Operation: binding.label + "." + binding.op, ContractID: contract, Platform: "posix", Role: spec.role,
+	b := &jsPathBuilder{f: f, facts: &analysis.PathFacts{Operation: binding.label + "." + binding.op, ContractID: contract, Platform: "posix", Role: spec.Role,
 		Operands: []analysis.PathOperand{}, Paths: []analysis.PathFlow{}, Guards: []analysis.PathGuard{}}}
 	pathNode := nodes[0]
 	if pathNode.Kind() == "spread_element" {
@@ -363,7 +322,7 @@ func (f *flow) pathCall(call, fn, args *sitter.Node) bool {
 	}
 	b.operand(analysis.PathSlotFile, "path_operand", pathNode, pathValue)
 	rest := nodes[1:]
-	if spec.dualPath && len(rest) > 0 {
+	if spec.DualPath && len(rest) > 0 {
 		dest := rest[0]
 		if dest.Kind() == "spread_element" {
 			b.gap("path_spread_unresolved", "spread destination argument to a filesystem call is not modeled", dest)
@@ -377,7 +336,7 @@ func (f *flow) pathCall(call, fn, args *sitter.Node) bool {
 	if !b.request {
 		return true // a constant or non-request path is not a candidate
 	}
-	if spec.write && len(rest) > 0 {
+	if spec.Write && len(rest) > 0 {
 		b.operand(analysis.PathSlotContent, "path_content", rest[0], f.quiet(rest[0]))
 		rest = rest[1:]
 	}

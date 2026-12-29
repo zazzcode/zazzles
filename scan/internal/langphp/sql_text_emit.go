@@ -56,11 +56,6 @@ func (f *phpFlow) sqlTextEmit(s *sqlTextStatement) {
 		}
 	}
 	c.Evidence["query_text"] = append([]analysis.Evidence{}, s.query...)
-	if len(s.pieces) > 0 && len(s.query) > 0 {
-		if e, ok := parse.SQLTextPlacementEvidence(s.pieces, s.query[0].Span); ok {
-			c.Evidence[parse.SQLTextPlacementKind] = []analysis.Evidence{e}
-		}
-	}
 	u.Context = append(u.Context, s.prepared...)
 	// Blockers are limits on the SQL text and on the values reaching the call; a
 	// limit elsewhere in the flow is recorded for judgment.

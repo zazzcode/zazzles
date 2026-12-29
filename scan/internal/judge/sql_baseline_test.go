@@ -42,8 +42,9 @@ func TestSQLDiscoveryBaseline(t *testing.T) {
 			// The report carries this build's schema version (352 PR 1b); with 3
 			// in its place each digest is the earlier one.
 			// The SQL text records of string-flow and dynamic-vulnpy save a slice of
-			// source (evidence wire version 9), so their context and IDs changed.
-			want := map[string]string{"string-flow": "fe552125f2db8f4c6dcc2a71b7529c15452ebe7a85a110ff3fa3add0bfbc063b", "javascript/grpc": "48ae353e342d731aee7f2e562128032acd6e0cc8e3595b541721fa9f42fdad06", "typescript/grpc": "bda457d07ffd4614e8b550aad85b424257dff3d2015708c36ae4ee8d4115a264", "javascript/graphql": "cbe53a4b90e6f7004d1188f3e1bcbd2317ce3ce179d3ca3a8fe3374aeb3b8772", "typescript/graphql": "d415565bafcfeae1f8e58c1fd07a1aff54999aa9869eaddc7d4ea45837a9f615", "javascript/dynamic-dispatch": "7cd2ab3ae2caa2e54be3b24c9723a8e02f680df152455732d748cbe1e2cf83df", "typescript/dynamic-dispatch": "7bf7bfd95e0213981177a0fe0e63a3f4dfe459c8249b0a6316bc1f7b714ccc45", "python/routes": "ecccc6d1ea2ad59347a6221263c92e2e79a27d99efc9253af025d6905d328cf7", "python/dynamic-vulnpy": "11bdb6f6995c505e70597dffe0bfa5efc8d12cd0b3ab622a0014a5d130c25172"}[fixture]
+			// source (evidence wire version 9), so their context and IDs changed. string-flow no longer has the
+			// place of a value in its SQL text (2026-12-28).
+			want := map[string]string{"string-flow": "3b6511ee9d7dda47a1210af837cee976f78bd078488d759138e9dedeca8cdb53", "javascript/grpc": "48ae353e342d731aee7f2e562128032acd6e0cc8e3595b541721fa9f42fdad06", "typescript/grpc": "bda457d07ffd4614e8b550aad85b424257dff3d2015708c36ae4ee8d4115a264", "javascript/graphql": "cbe53a4b90e6f7004d1188f3e1bcbd2317ce3ce179d3ca3a8fe3374aeb3b8772", "typescript/graphql": "d415565bafcfeae1f8e58c1fd07a1aff54999aa9869eaddc7d4ea45837a9f615", "javascript/dynamic-dispatch": "7cd2ab3ae2caa2e54be3b24c9723a8e02f680df152455732d748cbe1e2cf83df", "typescript/dynamic-dispatch": "7bf7bfd95e0213981177a0fe0e63a3f4dfe459c8249b0a6316bc1f7b714ccc45", "python/routes": "ecccc6d1ea2ad59347a6221263c92e2e79a27d99efc9253af025d6905d328cf7", "python/dynamic-vulnpy": "11bdb6f6995c505e70597dffe0bfa5efc8d12cd0b3ab622a0014a5d130c25172"}[fixture]
 			if got := fmt.Sprintf("%x", sha256.Sum256(b)); got != want {
 				t.Fatalf("source/evidence/outcome baseline drift: got %s want %s", got, want)
 			}

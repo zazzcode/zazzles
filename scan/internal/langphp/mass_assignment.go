@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -382,7 +383,7 @@ func (f *phpFlow) recordMassAssignment(sink *sitter.Node, decl *phpClassDecl, sh
 }
 
 // keyConditionGuards returns the dominating conditions of a key-controlled
-// write that test the key: a literal in_array(…, [...]) is key_allow_list and
+// write that test the key. Membership in a literal list is key_allow_list and
 // property_exists(…) is key_existence_check (D-7). Enclosing if conditions and
 // earlier `if (!…) continue;` statements in the loop body count.
 func (f *phpFlow) keyConditionGuards(sink *sitter.Node) []analysis.Evidence {
@@ -399,7 +400,7 @@ func (f *phpFlow) keyConditionGuards(sink *sitter.Node) []analysis.Evidence {
 			}
 			args := phpArgs(n)
 			switch {
-			case name == "in_array" && len(args) >= 2 && len(phpArrayLiteralStrings(m, args[1])) > 0:
+			case name == analysispacks.PHPArrayMembership && len(args) >= 2 && len(phpArrayLiteralStrings(m, args[1])) > 0:
 				out = append(out, m.evidence(analysis.KeyAllowList, n))
 			case name == "property_exists" && len(args) == 2:
 				out = append(out, m.evidence(analysis.KeyExistenceCheck, n))

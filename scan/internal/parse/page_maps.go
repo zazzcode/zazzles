@@ -2,6 +2,7 @@ package parse
 
 import (
 	"slices"
+	"sort"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -72,8 +73,18 @@ type PageMaps struct {
 
 type mention struct {
 	Mention
-	at *sitter.Node
-	fn stretch // the function around it
+	at    *sitter.Node
+	order int
+	*mentionScope
+}
+
+// The file walk visits every function's mentions, including its nested functions,
+// in one interval. Each name's list is a subsequence of that same walk.
+type mentionScope struct {
+	fn         stretch
+	parent     *mentionScope
+	start, end int
+	last       map[string]int // one-based order of the last declaration here
 }
 
 type stretch struct{ start, end uint }
@@ -88,19 +99,33 @@ func (m *PageMaps) mentions(c MapCode, name string, any *sitter.Node) []mention 
 		any = any.Parent()
 	}
 	names := map[string][]mention{}
-	var walk func(n *sitter.Node, fn stretch)
-	walk = func(n *sitter.Node, fn stretch) {
+	order := 0
+	var walk func(n *sitter.Node, scope *mentionScope)
+	walk = func(n *sitter.Node, scope *mentionScope) {
 		if v := c.Mention(n); v.Name != "" {
-			names[v.Name] = append(names[v.Name], mention{v, n, fn})
+			names[v.Name] = append(names[v.Name], mention{v, n, order, scope})
+			order++
+			if v.Declares {
+				if scope.last == nil {
+					scope.last = make(map[string]int)
+				}
+				scope.last[v.Name] = order
+			}
 		}
-		if c.Function(n) {
-			fn = stretch{n.StartByte(), n.EndByte()}
+		function := c.Function(n)
+		if function {
+			scope = &mentionScope{fn: stretchOf(n), parent: scope, start: order}
 		}
 		for _, child := range Children(n) {
-			walk(child, fn)
+			walk(child, scope)
+		}
+		if function {
+			scope.end = order
 		}
 	}
-	walk(any, stretch{0, any.EndByte() + 1})
+	file := &mentionScope{fn: stretch{0, any.EndByte() + 1}}
+	walk(any, file)
+	file.end = order
 	if m.files == nil {
 		m.files = map[string]map[string][]mention{}
 	}
@@ -111,19 +136,36 @@ func (m *PageMaps) mentions(c MapCode, name string, any *sitter.Node) []mention 
 // variable returns the mentions of the variable at n in the function that owns it, with the functions inside
 // of that one. Another variable of the same name in there counts too, which holds a finding back. One that a
 // block of JavaScript declares makes the function around the block the owner: `alone` can then miss a mention.
+// The result shares the file index and must be read only.
 func (m *PageMaps) variable(c MapCode, n *sitter.Node) (all []mention, owner stretch) {
-	all = m.mentions(c, c.Mention(n).Name, n)
-	i := slices.IndexFunc(all, func(v mention) bool { return v.at.Id() == n.Id() })
-	if i < 0 {
+	name := c.Mention(n).Name
+	all = m.mentions(c, name, n)
+	if len(all) == 0 {
 		return nil, owner
 	}
-	owner = stretch{0, ^uint(0)}
-	for _, v := range all {
-		if v.Declares && v.fn.has(all[i].fn) {
-			owner = v.fn
+	// Nodes can start at the same byte. Only the original node is a match.
+	start := n.StartByte()
+	i := sort.Search(len(all), func(i int) bool { return all[i].at.StartByte() >= start })
+	for i < len(all) && all[i].at.StartByte() == start && all[i].at.Id() != n.Id() {
+		i++
+	}
+	if i == len(all) || all[i].at.Id() != n.Id() {
+		return nil, owner
+	}
+	// A later declaration in an outer function wins over an earlier inner one.
+	var found *mentionScope
+	last := 0
+	for scope := all[i].mentionScope; scope != nil; scope = scope.parent {
+		if at := scope.last[name]; at > last {
+			found, last = scope, at
 		}
 	}
-	return slices.DeleteFunc(slices.Clone(all), func(v mention) bool { return !owner.has(v.fn) }), owner
+	if found == nil {
+		return slices.Clip(all), stretch{0, ^uint(0)}
+	}
+	lo := sort.Search(len(all), func(j int) bool { return all[j].order >= found.start })
+	hi := sort.Search(len(all), func(j int) bool { return all[j].order >= found.end })
+	return all[lo:hi:hi], found.fn
 }
 
 // once returns what a variable got, when the code mentions it only there and at n.

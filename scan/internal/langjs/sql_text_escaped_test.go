@@ -8,17 +8,13 @@ import (
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
-	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // Specification 21 follow-up: a request value escaped (quote doubling) and then
-// placed outside quotes (inj) or inside a quoted literal (safe). The records carry
-// the placement of each hole; the judge decides what the escape means there.
+// placed outside quotes (inj) or inside a quoted literal (safe). Both are
+// recorded; the judge reads from source what the escape means there.
 func TestSQLTextEscapedFixtures(t *testing.T) {
-	for dir, want := range map[string]string{
-		"inj":  "{1}: outside quotes",
-		"safe": "{1}: inside a single-quoted literal",
-	} {
+	for _, dir := range []string{"inj", "safe"} {
 		t.Run(dir, func(t *testing.T) {
 			uses := sqlTextRecords(t, "testdata/sql-text/escaped/"+dir)
 			if len(uses) != 2 {
@@ -27,10 +23,6 @@ func TestSQLTextEscapedFixtures(t *testing.T) {
 			for _, u := range uses {
 				if u.APIModel == nil || u.APIModel.ID != analysispacks.SQLTextContract {
 					t.Errorf("%s: contract %v", u.Sink.Text, u.APIModel)
-				}
-				p := u.Completeness.Evidence[parse.SQLTextPlacementKind]
-				if len(p) != 1 || p[0].ModelText != want {
-					t.Errorf("%s: placement %+v, want %q", u.Sink.Text, p, want)
 				}
 			}
 		})
@@ -43,16 +35,16 @@ func TestSQLTextEscapedFixtures(t *testing.T) {
 // helper_definition, a library tag has none.
 func TestSQLTextTagForms(t *testing.T) {
 	type form struct {
-		tag, placement string
-		defined        bool
+		tag     string
+		defined bool
 	}
 	want := map[string]form{
-		"/library-tag":      {"sql", "{1}: outside quotes", false},
-		"/concat-tag":       {"raw", "{1}: inside a single-quoted literal", true},
-		"/bound-tag":        {"bound", "{1}: outside quotes", true},
-		"/concat-run":       {"run", "{1}: outside quotes", true},
-		"/prisma-tag":       {"prisma.$queryRaw", "{1}: outside quotes", false},
-		"/template-strings": {"SQL", "{1}: outside quotes", false},
+		"/library-tag":      {"sql", false},
+		"/concat-tag":       {"raw", true},
+		"/bound-tag":        {"bound", true},
+		"/concat-run":       {"run", true},
+		"/prisma-tag":       {"prisma.$queryRaw", false},
+		"/template-strings": {"SQL", false},
 	}
 	uses := sqlTextRecords(t, "testdata/sql-text/tags")
 	// The query in the tag function run is read on its own as well: the route's flow
@@ -84,9 +76,6 @@ func TestSQLTextTagForms(t *testing.T) {
 		got = append(got, route)
 		if tags := u.Completeness.Evidence["template_tag"]; len(tags) != 1 || tags[0].Text != w.tag {
 			t.Errorf("%s: template_tag %+v, want %s", route, tags, w.tag)
-		}
-		if p := u.Completeness.Evidence[parse.SQLTextPlacementKind]; len(p) != 1 || p[0].ModelText != w.placement {
-			t.Errorf("%s: placement %+v, want %q", route, p, w.placement)
 		}
 		if has := len(contextOf(u, "helper_definition")) > 0; has != w.defined {
 			t.Errorf("%s: tag definition attached %v, want %v", route, has, w.defined)

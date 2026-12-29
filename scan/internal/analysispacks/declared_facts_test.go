@@ -12,7 +12,21 @@ import (
 // removes a row edits the number here, so that the growth of a table shows in review.
 func TestDeclaredFactsCount(t *testing.T) {
 	want := map[string]int{
-		"python/command/PythonCommandCall": 28,
+		"javascript/code/NodeTemplateEngine":   7,
+		"javascript/command/NodeCommandCall":   6,
+		"javascript/command/NodeCommandModule": 2,
+		"javascript/path/NodeFSCall":           24,
+		"javascript/path/NodeFSModule":         4,
+		"javascript/xss/NodeOutputLibrary":     7,
+		"javascript/xss/NodePageCompiler":      3,
+		"javascript/xss/NodeUnescapedMarkup":   2,
+		"javascript/xss/NodeViewEngine":        4,
+		"php/command/PHPCommandCall":           6,
+		"php/command/PHPShellQuote":            2,
+		"php/validation/PHPValidator":          11,
+		"php/xss/PHPOutputTransform":           5,
+		"python/command/PythonCommandCall":     28,
+		"python/path/PythonPathCall":           20,
 	}
 	got := map[string]int{}
 	for _, table := range DeclaredTables() {

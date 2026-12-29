@@ -283,9 +283,10 @@ func phpMapWitnessParams(bits uint64, args []*phpWitnessExpr) uint64 {
 	return out
 }
 func phpWitnessSinkFamily(name string) string {
-	switch name {
-	case "system", "exec", "shell_exec", "passthru":
+	if call := phpBuiltinCalls[name]; call != nil && call.command && call.witness {
 		return "command"
+	}
+	switch name {
 	case "mysqli_query", "mysqli_real_query", "mysqli_multi_query", "mysqli_prepare":
 		return "sql"
 	case "file_get_contents", "readfile", "file", "unlink", "file_put_contents":
@@ -301,10 +302,11 @@ func phpWitnessSinkFamily(name string) string {
 // The allowed call set includes only native modeled operations. APIs with
 // implicit by-reference output arguments are bounded to their unary form.
 func phpWitnessBuiltin(name string) (bool, int, int) {
+	if call := phpBuiltinCalls[name]; call != nil && call.witness {
+		return true, 1, 1
+	}
 	switch name {
-	case "system", "exec", "shell_exec", "passthru", "htmlspecialchars", "htmlentities",
-		"urlencode", "rawurlencode", "strip_tags", "intval", "floatval", "doubleval",
-		"escapeshellarg", "escapeshellcmd", "basename", "realpath", "md5", "sha1", "strlen",
+	case "intval", "floatval", "doubleval", "basename", "realpath", "md5", "sha1", "strlen",
 		"strtoupper", "strtolower", "trim", "ltrim", "rtrim", "ucfirst", "ucwords", "strrev",
 		"nl2br", "stripslashes", "base64_encode", "base64_decode", "addslashes",
 		"print", "eval", "file_get_contents", "readfile", "file", "unlink":

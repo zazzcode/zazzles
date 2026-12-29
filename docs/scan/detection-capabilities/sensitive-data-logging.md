@@ -211,7 +211,8 @@ A name that was assigned a fixed value on every path gives no record, because no
   example, a visitor with one function for each kind of node stays below the limits with 60 kinds.
 - Of a write in a called function the scanner keeps eight keys behind the name. With more, it counts for every field below the seventh
   key, and for the part of the request that the path names, such as `headers` in `ctx.a.b.c.d.e.f.g.headers.authorization`. When functions
-  call each other, it keeps only the field: a write to `size` counts for a field `size` at any depth of the object.
+  call each other, it keeps only the field, and the part of the request that the path names, such as `headers`. So a write to `size`
+  counts for a field `size` at any depth of the object.
 
 **Not seen as a write.** The value is then reported as the request's value:
 

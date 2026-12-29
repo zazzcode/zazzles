@@ -9,7 +9,7 @@ const (
 	// Schema is the schema identifier of the record.
 	Schema = "zazzles.audit.remediation-plan/v1"
 	// Algorithm goes up whenever the same evidence gives other bytes.
-	Algorithm = 1
+	Algorithm = 2
 )
 
 // Where the steps of a project come from.
@@ -167,11 +167,12 @@ const (
 	CheckBalance = "balance"
 )
 
-// Record is the plan of a repository, with a part for each project.
+// Record is the plan of a repository, with a part for each project. No rule reads Run.
 type Record struct {
 	Schema    string    `json:"schema"`
 	Algorithm int       `json:"algorithm"`
 	Identity  Identity  `json:"identity"`
+	Run       *Run      `json:"run,omitempty"`
 	Projects  []Project `json:"projects"`
 }
 
@@ -200,7 +201,7 @@ type InputFile struct {
 }
 
 // Project is the plan of one project, or in NoPlan the reason why it has none.
-// Ecosystem is a label for people: no rule reads it.
+// Ecosystem is a label for people: no rule reads it, and none reads Beside.
 type Project struct {
 	Dir                string    `json:"dir"`
 	Ecosystem          string    `json:"ecosystem"`
@@ -217,6 +218,7 @@ type Project struct {
 	Runtimes           []Runtime `json:"runtimes"`
 	Units              []Unit    `json:"units"`
 	Open               []Open    `json:"open"`
+	Beside             *Beside   `json:"beside,omitempty"`
 }
 
 // Open says that a value is not known, why, and where to look. About names the

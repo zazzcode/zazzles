@@ -8,7 +8,8 @@
 **Project Owner / Deliverable Owner:** the project owner
 **Delivery topology:** one deliverable, one branch, one pull request
 **Integration branch:** `stage` · **Merge policy:** human review; agents push the feature branch only
-**Drafted:** 2026-12-28 (model: Opus)
+**Drafted:** 2026-12-28 (model: Opus) · **State:** being built since 2026-12-29 on top of 02, which is not merged yet
+([#903](https://github.com/zazzcode/zazzles/pull/903)); no draft pull request yet
 **Run log:** `.zazz/ephemeral/audit-remediation-planner-run-log.md`, section "03" · **Tracking:** the run log only
 **Implementation:** one lead; [section 5](#5-agent-implementation-rules) says what it may delegate
 
@@ -25,7 +26,7 @@
 
 **How statements are marked.** *Code*: read in the code at `6f7de7973`. *Accepted page*: taken from the page made by
 hand. *Trial*: the sketch of 2026-12-28 did it on the saved outputs of step 0 ([what the trial is](#the-trial)).
-*Of 02*: taken from [specification 02](02-record-in-the-bundle.md), which is not built. Anything else is a decision of this
+*Of 02*: taken from [specification 02](02-record-in-the-bundle.md), as it was built. Anything else is a decision of this
 page.
 
 ## 0. Capability
@@ -34,7 +35,7 @@ page.
 
 After 02 the plan is one JSON file. The owner who merges cannot read it. In `vuln-nextjs` the owner still sees "The plan
 covers all 10 affected copies" in `report.html`, and not that three of the ten depend on forced versions, that two steps
-are a migration, or that there is a place to stop before it.
+are a major upgrade, or that there is a place to stop before it.
 
 ### What changes
 
@@ -43,10 +44,12 @@ labels and colors of the [accepted page](../../../proposals/remediation-plan-for
 Where the record has no value, the page says so and why. For `vuln-nextjs` it opens with (*trial*):
 
 ```text
+One recommended plan with one option: a place to stop below the major upgrades.
 No option to choose: you decide how far up to merge.
 First place to stop · Option A (derived)      Not worked out for this part alone. Audit credits 4 affected copies.
 Second place to stop · Option B               10 of 10 affected copies cleared, with the 2 forced versions
-Needs your word                               2 forced versions, the migration
+Needs your word                               2 forced versions
+Major upgrade                                 2 steps leave their version line. You approve them by merging.
 ```
 
 This is [checkpoint 2](implementation-plan.md#the-checkpoints): the plan stands in `report.html` and on the page.
@@ -96,7 +99,8 @@ Before writing code, look the file list of section 3 up in the [index](../../../
 4. **Nothing is cut.** Long lists fold. When the saved data itself was cut, the page prints how many are missing.
 5. **The page never says that the Agent prepares, opens or built something of this plan.** Everything is "planned". What
    the Agent does today stands in two places only: the text of checkpoint 2, and the
-   [sentence beside each mark](#what-the-agent-does-with-a-mark-today). Each is true while it stands there.
+   [sentence beside each of the two marks](#what-the-agent-does-with-a-mark-today) that ask for a word, `forced_version` and
+   `runtime`. Each is true while it stands there.
 6. **No ecosystem's name decides anything** in the page or in the shared package. The name is printed as a label.
 7. **No byte changes in `report.html`, `digest.md`, `summary.md` or `run.json`,** and none on the console, except when a
    page could not be drawn.
@@ -344,33 +348,51 @@ the page.
 
 #### What the Agent does with a mark today
 
-The record marks a unit "needs your word" by the contract of `owner-decisions.md`, which is not built. Until it is, the
-Agent does not ask. So wherever a unit has the mark, the page prints beside it what is true today, one sentence for each
-word of `needs_word`:
+The record's `marks` say what kind of change is in a unit or below it: `runtime`, `forced_version` or `migration`. **Two of
+them ask for the owner's word, `forced_version` and `runtime`,** and the page tags such a unit "Needs your word". The contract of
+that phrase is `owner-decisions.md`, which is not built. Until it is, the Agent does not ask. So wherever a unit has one of the
+two marks, the page prints beside it what is true today, one sentence for each:
 
-| `needs_word` | The page prints | What the cards say today (`agent/assets/remediate/references/`, read and not changed) |
+| `marks` | The page prints | What the cards say today (`agent/assets/remediate/references/`, read and not changed) |
 |---|---|---|
 | `forced_version` | "Today the remediation Agent does not ask before it applies a forced version, and its pull request does not carry this mark." | `dependencies.md`, "Apply a plan row", at "Sets" and in the paragraph on overrides: they apply "without an owner decision". `strategy.md` says the same of the override set |
 | `runtime` | "Today the remediation Agent does not ask before it raises a runtime, and its pull request does not carry this mark." | `dependencies.md`, "Apply a plan row": the runtime row comes first. `runtimes.md`: "without waiting for owner approval" |
-| `migration` | "Today the remediation Agent does not ask before it prepares a migration, and its pull request does not carry this mark." | `migration.md`: "without waiting for owner approval" |
 
-- **Where:** in section 1 under each entry of "Needs your word", and in section 3 in the row of each marked unit, under the
-  tag. Below the tree stands one line for the whole picture: "The remediation Agent does not know the mark "needs your word" yet:
-  see section 1."
-- A unit with two words prints both sentences. An unmarked unit prints none, so a page without a mark has no such sentence.
+- **A major upgrade asks for no word.** A unit marked `migration` is tagged "Major upgrade", in violet, and its sentence is: "A
+  major upgrade: at least one step leaves its version line. You approve it by merging its pull requests." It has no sentence on
+  what the Agent does today, because the Agent's cards and the page agree on it.
+- **A mark can come from below.** A unit that stands on a marked raise has the raise's mark, as the record says. The page tags it
+  "Needs your word" and adds: "The mark comes from the runtime raise that it stands on."
+- **Where:** in section 1 under each entry of "Needs your word", and in section 3 in the row of each unit with one of the two
+  marks, under the tag. The sentence of a major upgrade stands in the same two places, under its own label. When a unit asks for
+  a word, one line for the whole picture stands below the tree: "The remediation Agent does not know the mark "needs your word"
+  yet: see section 1."
+- A unit with several marks prints the sentence of each. An unmarked unit prints none, so a page without a mark has no such
+  sentence.
 - The Agent merges nothing. The sentences do not say so, because it is no difference.
-- **The three sentences stay after slice 04.** Slice 04 gives the Agent the units and their order and leaves the cards on
-  asking as they are. The build of [`owner-decisions.md`](../../agent/owner-decisions.md) (checkpoint 6) replaces the
-  sentences and the line, with their tests, when the cards change. From then until 08 the page says instead: "An answer in
-  your preferences file is not read by this page yet." 08 removes that sentence.
+- **The two sentences on what the Agent does today stay after slice 04.** Slice 04 gives the Agent the units and their order
+  and leaves the cards on asking as they are. The build of [`owner-decisions.md`](../../agent/owner-decisions.md)
+  (checkpoint 6) replaces the sentences and the line, with their tests, when the cards change. From then until 08 the page
+  says instead: "An answer in your preferences file is not read by this page yet." 08 removes that sentence.
 
 **1 What you must decide**
 
-| Shape | First sentence | Columns |
+**The first line says which form the plan has,** before the sentence on what to decide:
+
+| Shape | First line |
+|---|---|
+| `one_stack`, `migration_alone` | "One recommended plan." |
+| `migration_on_top` | "One recommended plan with one option: a place to stop below the major upgrades." |
+| `fork` | "Two separate plans that share their first pull requests. You merge one of them." |
+| `none` | "No plan." |
+
+Then the sentence on what to decide, and the columns:
+
+| Shape | Sentence | Columns |
 |---|---|---|
 | `fork` | "One decision: which option stack is merged." | Option A, Option B |
 | `migration_on_top` | "No option to choose: you decide how far up to merge." | "First place to stop · Option A", with "(derived)" only when `option_a` is `derived`; "Second place to stop · Option B" |
-| `migration_alone` | "One decision: whether the migration is merged." | One, Option B. With an evaluated Option A that has a forced version, two, as `migration_on_top` |
+| `migration_alone` | "One decision: whether the major upgrade is merged." | One, Option B. With an evaluated Option A that has a forced version, two, as `migration_on_top` |
 | `one_stack` | "Nothing to decide: there is one stack." With marked units: "No option to choose: there is one stack." | One, "One stack" |
 | `none` | "There is no plan to decide on." | None; the reason and what Audit has instead |
 
@@ -381,11 +403,18 @@ word of `needs_word`:
   "Audit credits these steps with 4 affected copies, in Audit's own order".
 - **"Derived"** is explained in the column: "These are the steps of Audit's plan that stay inside their line. Audit did
   not search again with that limit, so a smaller or a forced step inside a line can be missing."
+- **A fork names its question in plain words.** For each entry of `written_by_both`: the value, its file, what Option A writes
+  and what Option B writes; and for an entry with `forces`, that it is a forced version and not a declaration. Then what each
+  plan has that the other lacks: the number of its own steps, with their names in a fold. A fork without such an entry has the
+  second part only.
 - When `judged_on` is not today's runtime: "Worked out on *name line*, not on the runtime that the project states today."
 - Then the [recommendation](#d-6--the-recommendation).
-- **"Needs your word"** lists each marked matter, each with its [sentence on today](#what-the-agent-does-with-a-mark-today): a runtime with its line, status, end and the steps that wait for it, or
-  "No step is known to need it, so it stands beside the stack"; the forced versions of each part, counted; the migration.
+- **"Needs your word"** lists each matter with the mark `runtime` or `forced_version`, each with its
+  [sentence on today](#what-the-agent-does-with-a-mark-today): a runtime with its line, status, end and the steps that wait for
+  it, or "No step is known to need it, so it stands beside the stack"; the forced versions of each part, counted.
   Its last line is "How to answer in a file, and what happens without an answer: not on this page yet."
+- **"Major upgrade"** stands beside it under its own label, when a unit has the mark `migration`: the steps that leave their
+  version line, counted, and the [sentence of a major upgrade](#what-the-agent-does-with-a-mark-today).
 
 **2 The picture of the plan:** the tree and the bars ([D-7](#d-7--the-pictures)).
 
@@ -400,8 +429,9 @@ size, state.
   command as Audit prints it. `after` that is open prints the release and "the package manager writes the text".
 - Open reasons are grouped below the steps: "For 45 of 52 steps: …", with the names in a fold.
 - Size: "At least N files", counted from the files that the edits name, and "The rest is not known at this stage."
-- State: "planned", and "needs your word" where `needs_word` has an entry, with the
-  [sentence on today](#what-the-agent-does-with-a-mark-today).
+- State: "planned"; "needs your word" where `marks` has `runtime` or `forced_version`; "major upgrade" where it has
+  `migration`. Each with its [sentence](#what-the-agent-does-with-a-mark-today). At stage 1 no pull request exists, so the column
+  has no link ([D-10](#d-10--places-for-later-slices)).
 - A forced version whose `forced` is `not_known` stands with the forced ones and says: "Whether a library accepts this
   version is not known: its range could not be read."
 - In `one_stack` a forced version can leave its line. It then stands on the common trunk, and nothing in the part is
@@ -482,10 +512,10 @@ page: the page is then not written (D-1), and criterion 6 finds it before that.
 | # | State | Record that shows it | What the page must do | Check |
 |---:|---|---|---|---|
 | S1 | One stack, two places to stop | `vuln-nextjs`, both of `juice-shop`, `capital` `frontend` | Two columns; no large number in the first; "derived" explained | `TestStateTwoStops` |
-| S2 | One stack, lines stated, none left | `vuln-symfony`, both `vuln-yarn` | One column. Neither "Option A" nor "Option B" stands in the part | `TestStateOneStack` |
-| S3 | One stack, versions state no line | `python-eol-plan`, made up | One column; "The versions of this project state no line, so the plan cannot say which step is likely to need a code change" | `TestStateOneStack` |
+| S2 | One stack, lines stated, none left | `vuln-symfony`, both `vuln-yarn` | One column. Neither "Option A" nor "Option B" stands in the part. The picture stands | `TestStateOneStack` |
+| S3 | One stack, versions state no line | `python-eol-plan`, made up | One column; "The versions of this project state no line, so the plan cannot say which step is likely to need a code change". The picture stands | `TestStateOneStack` |
 | S4 | No ordered plan | `capital` `.`; N; a table with all nine reasons | The reason, where to look, the pins, and the warning "Known to be exploited" when `exploited` has an entry; no picture, rows or empty section | `TestStateNoPlan` |
-| S5 | A fork | F1, F2 | Two stacks side by side; "Merge only one stack"; values that both options write; no sentence on what the Agent does but the two texts of D-3 | `TestStateFork` |
+| S5 | A fork | F1, F2 | Two stacks side by side; "Merge only one stack"; the question of [section 1](#d-3--the-page-section-by-section): each value that both options write differently, with what each writes, and what each plan has that the other lacks; no sentence on what the Agent does but the two texts of D-3 | `TestStateFork` |
 | S6 | A migration alone | M2 | One column in violet; the runtime beside | `TestStateMigrationAlone` |
 | S7 | Two projects, two units | M1; `capital` | Each count with its unit; the table without a sum | `TestEveryNumberNamesItsUnit` |
 | S8 | Forced versions | `vuln-nextjs`, `juice-shop`, M1 | One row and one box for a part; how many; counted apart; beside the trunk | `TestForcedVersionsAreCountedApart` |
@@ -493,8 +523,8 @@ page: the page is then not written (D-1), and criterion 6 finds it before that.
 | S10 | A count that is not an evaluation | All with rows | "Audit credits …, in Audit's own order", or "Not worked out for this part alone"; never as cleared | `TestCreditIsNeverAResult` |
 | S11 | An empty project | A made-up record with `nothing_affected` and one with `project_not_audited` | Heading and one sentence | `TestStateNoPlan` |
 | S12 | A very large plan | `capital` (74 steps); a made-up record with 400 steps, 200 of them forced | Every step is in the page once; steps are inside folds; the tree has one box for each trunk unit and one for each group | `TestLargePlanFoldsAndLosesNothing` |
-| S13 | One stack with a forced version that leaves its line | A made-up record; `vuln-yarn-berry` is one major version away from it | As S2: one column, one stack. The forced version is marked, on the common trunk, and a warning says that it crosses a line | `TestStateForcedLeavesItsLine` |
-| S14 | An evaluated Option A with a forced version of its own, below a migration | A made-up record; real ones come with 07 | Two columns, the first with its count and without "derived". The forced version stands beside the first place to stop, with "Only if you stop here. Leave it out if you go on to the migration." The first column counts it, the second does not | `TestStateForcedOnlyInA` |
+| S13 | One stack with a forced version that leaves its line | A made-up record; `vuln-yarn-berry` is one major version away from it | As S2: one column, one stack. The forced version is marked, on the common trunk, and a warning says that it crosses a line. The picture stands | `TestStateForcedLeavesItsLine` |
+| S14 | An evaluated Option A with a forced version of its own, below a migration | A made-up record; real ones come with 07 | Two columns, the first with its count and without "derived". The forced version stands beside the first place to stop, with "Only if you stop here. Leave it out if you go on to the major upgrade." The first column counts it, the second does not | `TestStateForcedOnlyInA` |
 | S15 | One project that could not be placed, beside one with a plan | A made-up record with `plan_not_placed`, once for each check | The reason, the check and where to look. The other project's part is complete. The table of projects says "no plan: see below" for the first | `TestStateNoPlan` |
 
 By [01's table of shapes and places](01-plan-record-and-order.md#the-shape-and-the-places-agree) there is no other
@@ -513,17 +543,18 @@ fits. It is a function and not a field, so that 10 can use it and no saved value
 |---:|---|---|
 | 1 | No ordered plan | "No recommendation: there is no plan." |
 | 2 | `one_stack` | "Merge the stack from the bottom, as far as its trials hold." |
-| 3 | `migration_on_top`, and Option B's ordinary steps are credited with at least one | "Go up as far as the trials hold: first the upgrades inside their line, then the migration." |
-| 4 | The same with a credit of 0 | "Stop at the first place. Audit credits the migration with nothing." |
-| 5 | `migration_alone` | As 3 or 4, for the migration |
+| 3 | `migration_on_top`, and Option B's ordinary steps are credited with at least one | "Go up as far as the trials hold: first the upgrades inside their line, then the major upgrade." |
+| 4 | The same with a credit of 0 | "Stop at the first place. Audit credits the major upgrade with nothing." |
+| 5 | `migration_alone` | As 3 or 4, for the major upgrade |
 | 6 | `fork`, with both ends evaluated and their severities known | The option that leaves fewer critical open; then fewer high; then fewer in all; else Option A, because it leaves no line. "Option B, if its trial holds. Option A if it does not." |
 | 7 | Anything else | "No recommendation at this stage. The rule compares what the parts clear, and Audit has not worked that out." |
 
-Under it stand the numbers that decided, and: "A fixed rule makes this sentence from the plan's numbers. It counts no
-forced version. It does not know how much work a migration is." Every sentence of 2 to 6 ends with "if its trial holds" or
-holds the same condition in its own words.
+Under it stand the numbers that decided, and: "A fixed rule makes this sentence from the plan's numbers. It compares what
+clears advisories. It does not count being on a newer version as a benefit, it counts no forced version, and it does not know
+how much work a major upgrade is." Every sentence of 2 to 6 ends with "if its trial holds" or holds the same condition in its
+own words.
 
-**Why the credit can decide rule 3 and no more:** it says that the migration has something to clear after the steps below
+**Why the credit can decide rule 3 and no more:** it says that the major upgrade has something to clear after the steps below
 it, in Audit's order. It does not say how much is open at the first place, and the page does not say so either.
 
 ### D-7 — The pictures
@@ -532,6 +563,7 @@ it, in Audit's order. It does not say how much is open at the first place, and t
 is in a second column, dashed, beside the unit it stands on. A fork is one list item with two lists side by side, green
 and violet, each with "Merge only one stack". Below 820 px everything is one column in reading order.
 
+- **The tree stands for every ordered plan,** also for a simple sequence with one stack.
 - *Why not the SVG of the accepted page:* its positions were set by hand. Text in an SVG does not wrap, and a generated
   package name has any length. A list also is its own text equivalent: order, parent and mark are read as text.
 - A box has the unit's name, its title, "planned", the mark, and one line: the number of steps and the first four names,
@@ -596,12 +628,12 @@ is one blue in its bars; amber marks its warnings, while a flag in a report keep
 
 | Place on the page | Now | Filled by |
 |---|---|---|
-| The box | "Stage 1", and the text of checkpoint 2 | 04 removes the text; 09 writes stage 2 |
-| Sections 1 to 3, the sentences on what the Agent does with a mark | One for each mark | The build of `owner-decisions.md` replaces them with one sentence on the preferences file, which 08 removes |
+| The box | "Stage 1", and the text of checkpoint 2. "No pull request exists" | 04 removes the text; 09 writes stage 2; 10 puts the link to the plan's own pull request here |
+| Sections 1 to 3, the sentences on what the Agent does with a mark | One for each of the two marks that ask for a word | The build of `owner-decisions.md` replaces them with one sentence on the preferences file, which 08 removes |
 | Section 1, "Needs your word", last line | "… not on this page yet." | 08: each entry, its fallback, the exact line |
 | Section 1, recommendation | The fixed rule | 09 puts the Agent's beside it |
 | Section 1, first column's number; section 2, a bar; section 5, the open list of one end | "Not worked out for this part alone" | 07, by filling `parts`, `ends` and `severity`; no change of the page |
-| Section 3, size and state | "Not known at this stage", "planned" | 09 |
+| Section 3, size and state | "Not known at this stage", "planned" | 09. The column "State" is where it puts the link and the state of each pull request |
 | Section 4, New advisories; A does not lead to B; Tests | "Not known", "Not checked", "Audit did not look" | 07, 07, 09 |
 
 There is no empty section and no "coming soon" for the plan's pull request (10): it carries the page and is no part of it.
@@ -729,7 +761,7 @@ Tests are in `internal/planpage` unless a package is named.
 | 3 | — | `run`, `ingest --raw`, `enrich` with and without `raw/`, and `report` each write the page where they write the record. When they take the record away, the older page is gone. `report` without `raw/` leaves the bytes of both, and draws none where there is none | `TestCommandsWriteThePlanPage` (`audit/cli`) |
 | 4 | — | The page has no `script`, `iframe`, `link` but the icon, `src`, `@import` or `url(`, and no event attribute; the policy has `default-src 'none'` and no `script-src`; every outside address is an `https` link | `TestPageLoadsNothing` |
 | 5 | — | A record whose every text has markup, a `javascript:` address, a 5,000-character name and characters that reverse the text gives a page without any of them active | `TestPageHostileText` |
-| 6 | — | Each reason of 01's D-2, each check of `plan_not_placed` and each word of `needs_word` has its sentence, and an unknown one is an error | `TestEveryOpenReasonHasWords` |
+| 6 | — | Each reason of 01's D-2, each check of `plan_not_placed` and each word of `marks` has its sentence, and an unknown one is an error | `TestEveryOpenReasonHasWords` |
 | 7 | — | The sections stand in the order of D-3, headings do not skip a level, IDs are unique, and every inner link has a target | `TestPageStructure` |
 | 8 | — | States S1 to S15, each as D-5 says | The tests of D-5 |
 | 9 | — | The text of checkpoint 2 stands once, word for word, in its own element | `TestPageSaysAgentIsBehind` |
@@ -750,7 +782,7 @@ Tests are in `internal/planpage` unless a package is named.
 | 24 | — | The [guide](#the-user-guide) followed step by step on a real page by somebody who did not write it | Each difference in the run log, repaired |
 | 25 | — | Every field, type, required key and closed set of D-2 is in the published schema and in the Go types, and nothing else is. The example of D-2 is valid. Each word of Audit that `way.action` is made from has its place | `TestBesideFitsTheSchema` (`internal/remediationplan`), `TestWayOfAnOpenEntry` (`plansteps`) |
 | 26 | — | A page that cannot be drawn is not written, and an older one is gone. The record and every other file are those of the run without the failure, standard error has one line `plan page: not written: …`, and the exit code is 3 | `TestPageNotWrittenIsSaid` (`audit/cli`) |
-| 27 | — | Each marked unit has the sentence of each of its marks, in sections 1 and 3, and an unmarked one has none. The line below the tree stands when a unit is marked | `TestMarksSayWhatTheAgentDoes` |
+| 27 | — | Each marked unit has the sentence of each of its marks, in sections 1 and 3, and an unmarked one has none. Only `runtime` and `forced_version` give "Needs your word" and a sentence on what the Agent does today. The line below the tree stands when a unit has one of the two | `TestMarksSayWhatTheAgentDoes` |
 
 ## 7. Test strategy
 
@@ -791,7 +823,7 @@ inside the script, and nobody reviewed it. The build does not start from it.
 
 `docs/audit/guides/remediation-plan.md` answers: how do I read the plan, what does each warning mean, where can I stop?
 It has: how to get the page (`--remediation-facts`), the seven sections, the two places to stop and "derived", "in Audit's
-own order", "needs your word", each warning in one line, a project without a plan, and that `report.html` has the plan
+own order", "needs your word", "major upgrade" (it says once that the Agent's cards call it a migration), each warning in one line, a project without a plan, and that `report.html` has the plan
 too, for now. The other pages get one sentence with a link, and the guides on the files
 of a run what [section 3](#3-scope) says. Its example is `vuln-nextjs`.
 

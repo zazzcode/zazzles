@@ -1,8 +1,15 @@
 package remediationplan
 
 import (
+	"bytes"
+	"cmp"
+	"encoding/json"
 	"fmt"
+	"maps"
+	"reflect"
 	"slices"
+	"strconv"
+	"strings"
 )
 
 // The closed sets that a caller's words are checked against.
@@ -345,4 +352,87 @@ func checkUnits(steps []Step, units []Unit) *Open {
 		}
 	}
 	return nil
+}
+
+// readWhole reads a saved object of which every key is always written. A key that the types do not
+// have is refused, and so is a value that is missing, or null where the types have no null.
+func readWhole(data []byte, into any) error {
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(into); err != nil {
+		return err
+	}
+	encoded, err := json.Marshal(into)
+	if err != nil {
+		return err
+	}
+	var saved, whole any
+	if err := cmp.Or(json.Unmarshal(data, &saved), json.Unmarshal(encoded, &whole)); err != nil {
+		return err
+	}
+	if at := lacking(saved, whole, ""); at != "" {
+		return fmt.Errorf("%s has no value", at)
+	}
+	return nil
+}
+
+// lacking names the first place at which a saved value lacks what the types write there.
+func lacking(saved, whole any, at string) string {
+	switch whole := whole.(type) {
+	case map[string]any:
+		object, _ := saved.(map[string]any)
+		for _, key := range slices.Sorted(maps.Keys(whole)) {
+			value, there := object[key]
+			if !there {
+				return at + "/" + key
+			}
+			if found := lacking(value, whole[key], at+"/"+key); found != "" {
+				return found
+			}
+		}
+	case []any:
+		items, _ := saved.([]any)
+		for i := range min(len(items), len(whole)) {
+			if found := lacking(items[i], whole[i], at+"/"+strconv.Itoa(i)); found != "" {
+				return found
+			}
+		}
+	case nil:
+		return ""
+	}
+	if saved == nil {
+		return at
+	}
+	return ""
+}
+
+// missingList names the first list in a value that is nil, which would be written as null.
+func missingList(value any) string {
+	var walk func(v reflect.Value, at string) string
+	walk = func(v reflect.Value, at string) string {
+		switch v.Kind() {
+		case reflect.Pointer:
+			if !v.IsNil() {
+				return walk(v.Elem(), at)
+			}
+		case reflect.Slice:
+			if v.IsNil() {
+				return at
+			}
+			for i := range v.Len() {
+				if found := walk(v.Index(i), at+"/"+strconv.Itoa(i)); found != "" {
+					return found
+				}
+			}
+		case reflect.Struct:
+			for i := range v.NumField() {
+				key, _, _ := strings.Cut(v.Type().Field(i).Tag.Get("json"), ",")
+				if found := walk(v.Field(i), at+"/"+key); found != "" {
+					return found
+				}
+			}
+		}
+		return ""
+	}
+	return walk(reflect.ValueOf(value), "")
 }

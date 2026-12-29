@@ -998,8 +998,9 @@ Each is for [the ordered list of track 2](implementation-plan.md#the-ordered-lis
 | 7 | **`os.execve`, `os.execvpe`, `os.spawnve` and `os.spawnvpe` take an environment after the list, and the reader takes nothing after the list** | Stated by the comment of `EnvLast` in the rows file. Not run here |
 | 8 | **A shell option that is `0`, `None`, `1` or another literal than `True` and `False` is read as unknown,** by keyword and by position. Python decides it by truth | *Run*: forms 22 and 23 |
 | 9 | **`**options` counts as a positional value** in `commandCall`, so after nine values it makes the gap for values after `shell` | *Run*: form 36 |
-| 10 | **The 38 other uses of `pyArgs` in the Python reader count a comment as a value** where they count at all. None was looked at | *Code* |
+| 10 | **The 38 other uses of `pyArgs` in the Python reader count a comment as a value** where they count at all. None was looked at here. Issue [#848](https://github.com/zazzcode/zazzles/issues/848) has the fault, with programs for file, SQL and process calls. This change repairs its process calls only | *Code*, and the issue |
 | 11 | **Two form names of the shape test, `options-shell` and `options-shell-dynamic`, say `shell` for the eighth value** | [What it gives up](#what-it-gives-up-said-plainly) |
+| 12 | **A comment before the command hides a process call in PHP too.** `system($_GET["b"])` gives a record and `system(/* c */ $_GET["b"])` gives none. The first argument of `mysqli::query` does the same. JavaScript and Java read the command rightly. #848 asks to check every reader | *Run* by the builder, offline |
 
 **They are written into the plan by this change:** step 6 of [section 8](#8-execution-sequence) and criterion 15.
 
@@ -1105,10 +1106,10 @@ which facts the Python reader gives for a call, not what any rule does with a fa
 14. **The documents agree.** The plan and the two indexes are changed as
     [what this page asks of the plan](#10-open-questions) lists. *Check:* `go test ./tools/docguard`;
     `go run ./tools/mdlint -base <base>`.
-15. **What was found and not repaired is in the plan.** Each of the 11 lines of
+15. **What was found and not repaired is in the plan.** Each of the 12 lines of
     [D-11](#d-11--found-and-not-repaired-here) stands in [the ordered list of track 2](implementation-plan.md#the-ordered-list),
-    as one new item T2-12 "Faults of the Python command rows and their reader" or under an item that names it.
-    *Check:* the reviewer finds each of the 11 in the diff of the plan.
+    as one new item T2-13 "Faults of the Python command rows and their reader" or under an item that names it.
+    *Check:* the reviewer finds each of the 12 in the diff of the plan.
 16. **The size is reported:** `go run ./tools/prsize -base <base>` with its summary line, 8 counted files
     estimated and 1 fixture.
 
@@ -1354,3 +1355,23 @@ three statements of the first draft on the moved records were false.
 **Verification Impact.** The golden file is the same with the whole change: 87 lines, the same hash. The product
 diff of `command.go` grew from 1 line added and 3 removed to 15 and 10. The new tests grew from 165 subtests to 261.
 The equal mode on the eight samples and the packages were run again on `origin/stage` with the whole change.
+
+### 2026-12-28 23:22 EST — Built
+
+**Source.** The implementation (Opus), on the branch of the header.
+
+**Changed Sections.** [D-11](#d-11--found-and-not-repaired-here) and criterion 15 of [section 6](#6-acceptance-criteria).
+
+**Rationale.** The comparison of the readers found one more fault, and a number of the plan was taken.
+
+**Summary.** The product diff, the two new tests and the golden file are as this page gives them. Four things
+differ from the page or were not in it:
+
+- The new item of the plan is T2-13. The pull request of contract 22 has T2-12.
+- D-11 has a line 12: a comment before the command hides a process call in PHP. Line 10 names issue #848, which
+  already has the fault of `pyArgs`. The sections above that say "11 lines" mean the lines 1 to 11.
+- The plan's list of questions that are open for the owner has the two of this page. [Section 10](#10-open-questions)
+  did not ask for that.
+- The bases of 22 and 24 in the plan's table are left as they are: section 10 leaves them to the lead.
+
+**Verification Impact.** Every criterion was run. The results are in the pull request.

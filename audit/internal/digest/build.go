@@ -143,6 +143,26 @@ func projectState(in Input, p model.Project, copies *facts.ProjectCopies, candid
 	return stateCopies, ""
 }
 
+// AffectedCopies is the number of affected copies of a project, and whether its copies were
+// computed. It has the same two facts as the project's header, but it reads them from the saved
+// copies, so it also has them for a project that Build did not balance or did not reach. Without
+// computed copies the number is the header's too: what the findings record, which can be 0
+// although packages are affected.
+func AffectedCopies(in Input, p model.Project) (int, bool) {
+	copies, candidates := companionFor(in, p)
+	if state, _ := projectState(in, p, copies, candidates); state == stateNoCopies {
+		n, _ := libraryCopies(p)
+		return n, false
+	}
+	n := 0
+	for _, c := range copies.Copies {
+		if c.Status == "affected" {
+			n++
+		}
+	}
+	return n, true
+}
+
 func remediationStatus(f model.Findings, p model.Project) *model.RemediationProject {
 	if f.Remediation == nil {
 		return nil

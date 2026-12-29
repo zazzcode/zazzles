@@ -17,7 +17,7 @@ import (
 	"github.com/zazzcode/zazzles/internal/projectsettings"
 )
 
-func reportCommand(args []string, stdout, stderr io.Writer) int {
+func reportWith(args []string, env Env, stdout, stderr io.Writer) int {
 	fs := flags("report", stderr)
 	var project string
 	fs.Func("report-project", "application directory for HTML settings only", func(value string) error {
@@ -57,8 +57,11 @@ func reportCommand(args []string, stdout, stderr io.Writer) int {
 	checkCompanionForReport(out, &f)
 	plan := planReportDigest(out, f)
 	f.RuntimeContext = plan.context
+	remediation := planReportPlan(out, plan)
+	defer remediation.close()
 	names := []string{evidenceName, sbom.Filename, "report.html", "summary.md"}
 	names = append(names, plan.names...)
+	names = append(names, remediation.names()...)
 	if err := publish(out, names, true, func(stage string) error {
 		if err := plan.write(stage); err != nil {
 			return err
@@ -71,6 +74,9 @@ func reportCommand(args []string, stdout, stderr io.Writer) int {
 			if err := plan.inventory.writeSBOM(stage, f); err != nil {
 				return err
 			}
+		}
+		if err := remediation.write(out, stage, runBuild(env), &plan.summary); err != nil {
+			return err
 		}
 		return renderAt(stage, f, *sourceURL, plan.view, e, view)
 	}); err != nil {
@@ -98,6 +104,8 @@ type reportDigest struct {
 	// context is the lifecycle replay marker and candidate time run.json records; nil without a
 	// readable run.json.
 	context *model.RuntimeContext
+	// unread says why raw/ could not be read when the records had to be built from it.
+	unread error
 }
 
 func (d reportDigest) write(stage string) error {
@@ -151,6 +159,7 @@ func planReportDigest(out string, f model.Findings) reportDigest {
 			summary: digestSummary{verdict: result.Header.ConsoleLine(records, filepath.Join(out, digestName))}}
 	}
 	if rawErr != nil {
+		notice.unread = rawErr
 		return notice
 	}
 	built := b.buildDigest(f, companion, out)

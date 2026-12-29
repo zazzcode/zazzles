@@ -214,7 +214,7 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		}
 		stripCopyCounts(&f)
 		computeTotals(&f)
-		names := append(slices.Clone(legacyNames), companionName, digestName, dependenciesName, evidenceName, sbom.Filename, "report.html", "summary.md", "findings.json")
+		names := append(slices.Clone(legacyNames), companionName, digestName, dependenciesName, evidenceName, planName, sbom.Filename, "report.html", "summary.md", "findings.json")
 		if err := publish(out, names, true, func(stage string) error {
 			return writeFindingsBundle(stage, f)
 		}); err != nil {

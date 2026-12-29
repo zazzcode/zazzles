@@ -1,0 +1,846 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zazzles.dev/schema/zazzles.audit.remediation-plan.v1.schema.json",
+  "description": "remediation-plan.json: the remediation plan of a repository, with a part for each project. Every value is known, or an open entry says why not and where to look.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "description": "Format identifier.",
+      "type": "string",
+      "const": "zazzles.audit.remediation-plan/v1"
+    },
+    "algorithm": {
+      "description": "The number of the rules that made the record.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "identity": {
+      "description": "What the record was made from.",
+      "$ref": "#/$defs/Identity"
+    },
+    "projects": {
+      "description": "The projects, by directory and then by ecosystem.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Project"
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "algorithm",
+    "identity",
+    "projects"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Identity": {
+      "description": "What the record was made from, and which build wrote it.",
+      "type": "object",
+      "properties": {
+        "target": {
+          "description": "The name of the audited project.",
+          "type": "string"
+        },
+        "revision": {
+          "description": "The revision of the audited project; null when the run recorded none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evaluator": {
+          "description": "The version of the rules that judged the candidates; null when the run recorded none.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "build": {
+          "description": "The build of the tool that wrote this record.",
+          "$ref": "#/$defs/Build"
+        },
+        "inputs": {
+          "description": "The saved files that the record was made from.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InputFile"
+          }
+        },
+        "facts_sha256": {
+          "description": "SHA-256 of the facts that were taken from findings.json and run.json.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target",
+        "revision",
+        "evaluator",
+        "build",
+        "inputs",
+        "facts_sha256"
+      ],
+      "additionalProperties": false
+    },
+    "Build": {
+      "description": "A build of the tool.",
+      "type": "object",
+      "properties": {
+        "audit_version": {
+          "description": "The version of the tool.",
+          "type": "string"
+        },
+        "vcs_revision": {
+          "description": "The revision that the tool was built from. Left out when the build carries none.",
+          "type": "string"
+        },
+        "vcs_modified": {
+          "description": "Whether the source had local changes. Left out when the build does not say.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "audit_version"
+      ],
+      "additionalProperties": false
+    },
+    "InputFile": {
+      "description": "A saved file.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "The path in the bundle.",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "SHA-256 of the file.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "Project": {
+      "description": "The plan of one project, or the reason why it has none.",
+      "type": "object",
+      "properties": {
+        "dir": {
+          "description": "The directory of the project.",
+          "type": "string"
+        },
+        "ecosystem": {
+          "description": "A label for people. No rule reads it.",
+          "type": "string"
+        },
+        "source": {
+          "description": "Where the steps come from.",
+          "type": "string",
+          "enum": [
+            "rows",
+            "plan_actions",
+            "planner",
+            "none"
+          ]
+        },
+        "versions_state_lines": {
+          "description": "Whether the order of versions states which releases are compatible.",
+          "type": "boolean"
+        },
+        "no_plan": {
+          "description": "Why there is no ordered plan. Left out when there is one.",
+          "$ref": "#/$defs/NoPlan"
+        },
+        "shape": {
+          "description": "The shape of the plan, from its ordinary steps only.",
+          "type": "string",
+          "enum": [
+            "fork",
+            "migration_on_top",
+            "migration_alone",
+            "one_stack",
+            "none"
+          ]
+        },
+        "option_a": {
+          "description": "How Option A was found. Left out without a plan.",
+          "type": "string",
+          "enum": [
+            "derived",
+            "evaluated",
+            "not_stated"
+          ]
+        },
+        "affected": {
+          "description": "What the project has today.",
+          "$ref": "#/$defs/Count"
+        },
+        "ends": {
+          "description": "What is cleared when every planned pull request up to a place is merged, with the forced versions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/End"
+          }
+        },
+        "parts": {
+          "description": "What the steps of each place are credited with.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Part"
+          }
+        },
+        "written_by_both": {
+          "description": "The values that both options write differently: with another text, or with another release where a text is open.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Value"
+          }
+        },
+        "steps": {
+          "description": "The steps of the plan in the planner's order, then the steps that only Option A holds.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Step"
+          }
+        },
+        "runtimes": {
+          "description": "The changes of a runtime.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Runtime"
+          }
+        },
+        "units": {
+          "description": "The planned pull requests in reading order. A parent stands before its children.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Unit"
+          }
+        },
+        "open": {
+          "description": "What is open for the project as a whole.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Open"
+          }
+        }
+      },
+      "required": [
+        "dir",
+        "ecosystem",
+        "source",
+        "versions_state_lines",
+        "shape",
+        "affected",
+        "ends",
+        "parts",
+        "written_by_both",
+        "steps",
+        "runtimes",
+        "units",
+        "open"
+      ],
+      "additionalProperties": false
+    },
+    "Open": {
+      "description": "A value that is not known.",
+      "type": "object",
+      "properties": {
+        "about": {
+          "description": "The field that is open.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Why it is open.",
+          "type": "string",
+          "enum": [
+            "package_manager_decides",
+            "value_not_read",
+            "line_not_stated",
+            "runtime_not_stated",
+            "runtime_requirement_unknown",
+            "runtime_requirement_not_saved",
+            "runtime_above_target",
+            "publisher_not_read",
+            "clears_unconfirmed",
+            "judged_with_whole_plan",
+            "range_not_read",
+            "list_cut",
+            "beside_not_balanced",
+            "range_judged_before_plan",
+            "command_covers_more",
+            "count_not_worked_out"
+          ]
+        },
+        "look": {
+          "description": "A file and an ID, or what will answer it.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "about",
+        "reason",
+        "look"
+      ],
+      "additionalProperties": false
+    },
+    "NoPlan": {
+      "description": "Why a project has no ordered plan.",
+      "type": "object",
+      "properties": {
+        "about": {
+          "description": "The plan, or the check that failed when the reason is plan_not_placed.",
+          "type": "string",
+          "enum": [
+            "plan",
+            "input",
+            "runtime",
+            "units",
+            "needs",
+            "balance"
+          ]
+        },
+        "reason": {
+          "description": "Why there is no plan.",
+          "type": "string",
+          "enum": [
+            "project_not_audited",
+            "nothing_affected",
+            "evaluation_unsupported",
+            "recommendations_not_computed",
+            "digest_unbalanced",
+            "pins_without_order",
+            "no_step_found",
+            "plan_not_placed",
+            "evidence_incomplete"
+          ]
+        },
+        "look": {
+          "description": "A file and an ID, or what will answer it.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "about",
+        "reason",
+        "look"
+      ],
+      "additionalProperties": false
+    },
+    "Count": {
+      "description": "A number with its unit and its basis.",
+      "type": "object",
+      "properties": {
+        "value": {
+          "description": "The number; null when it was not worked out.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "of": {
+          "description": "What is counted.",
+          "type": "string",
+          "enum": [
+            "affected_copies",
+            "packages"
+          ]
+        },
+        "basis": {
+          "description": "How the number was made. A credit is not what a part clears when it stands alone.",
+          "type": "string",
+          "enum": [
+            "evaluated",
+            "credited_in_audit_order",
+            "not_known"
+          ]
+        },
+        "open": {
+          "description": "Why there is no number. Left out when there is one.",
+          "$ref": "#/$defs/Open"
+        }
+      },
+      "required": [
+        "value",
+        "of",
+        "basis"
+      ],
+      "additionalProperties": false
+    },
+    "End": {
+      "description": "A place to stop.",
+      "type": "object",
+      "properties": {
+        "place": {
+          "description": "The last place that is merged.",
+          "type": "string",
+          "enum": [
+            "common",
+            "option_a",
+            "option_b"
+          ]
+        },
+        "cleared": {
+          "description": "What is then cleared.",
+          "$ref": "#/$defs/Count"
+        }
+      },
+      "required": [
+        "place",
+        "cleared"
+      ],
+      "additionalProperties": false
+    },
+    "Part": {
+      "description": "The steps of one place.",
+      "type": "object",
+      "properties": {
+        "place": {
+          "description": "The place.",
+          "type": "string",
+          "enum": [
+            "common",
+            "option_a",
+            "option_b"
+          ]
+        },
+        "clears": {
+          "description": "The ordinary steps.",
+          "$ref": "#/$defs/Count"
+        },
+        "forced_clears": {
+          "description": "The forced versions.",
+          "$ref": "#/$defs/Count"
+        }
+      },
+      "required": [
+        "place",
+        "clears",
+        "forced_clears"
+      ],
+      "additionalProperties": false
+    },
+    "Value": {
+      "description": "A value in a file.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "description": "The file.",
+          "type": "string"
+        },
+        "value": {
+          "description": "The value.",
+          "type": "string"
+        },
+        "forces": {
+          "description": "True when the value is an entry that forces a version on the libraries, as in an edit. False when it is another value, such as the declaration of a dependency.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "file",
+        "value",
+        "forces"
+      ],
+      "additionalProperties": false
+    },
+    "Step": {
+      "description": "One matter that is applied or left out as a whole.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique within its place. The same ID in both options is one matter that each solves in its own way.",
+          "type": "string"
+        },
+        "place": {
+          "description": "Where the step stands.",
+          "type": "string",
+          "enum": [
+            "common",
+            "option_a",
+            "option_b"
+          ]
+        },
+        "source": {
+          "description": "The row or the plan action that the step was made from.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "remove, change (writes a value that a person keeps in a file) or refresh (moves only what is installed).",
+          "type": "string",
+          "enum": [
+            "remove",
+            "change",
+            "refresh"
+          ]
+        },
+        "name": {
+          "description": "The package or the value.",
+          "type": "string"
+        },
+        "forced": {
+          "description": "Whether it is a version that a library did not ask for.",
+          "type": "string",
+          "enum": [
+            "yes",
+            "no",
+            "not_known"
+          ]
+        },
+        "line": {
+          "description": "What the version does to the line of the one that it replaces.",
+          "type": "string",
+          "enum": [
+            "inside",
+            "leaves",
+            "not_stated",
+            "no_value"
+          ]
+        },
+        "needs": {
+          "description": "The IDs of the steps without which this one does not hold.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "edits": {
+          "description": "What the step writes to values, or removes. The edits are applied together.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Edit"
+          }
+        },
+        "commands": {
+          "description": "The commands as Audit prints them.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "moves": {
+          "description": "The packages that the step moves, as far as worked out.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Move"
+          }
+        },
+        "installed_after": {
+          "description": "What must be installed after the step.",
+          "$ref": "#/$defs/InstalledAfter"
+        },
+        "runtime": {
+          "description": "Whether today's runtime is enough.",
+          "$ref": "#/$defs/StepRuntime"
+        },
+        "clears": {
+          "description": "What the step is credited with.",
+          "$ref": "#/$defs/Count"
+        },
+        "open": {
+          "description": "What is open for this step.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Open"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "place",
+        "source",
+        "kind",
+        "name",
+        "forced",
+        "line",
+        "needs",
+        "edits",
+        "commands",
+        "moves",
+        "installed_after",
+        "runtime",
+        "clears",
+        "open"
+      ],
+      "additionalProperties": false
+    },
+    "Edit": {
+      "description": "What a step does to one value.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "description": "The file. Left out when it is open.",
+          "type": "string"
+        },
+        "value": {
+          "description": "The value.",
+          "type": "string"
+        },
+        "absent": {
+          "description": "True only when the planner knows that the value is not there today.",
+          "type": "boolean"
+        },
+        "removes": {
+          "description": "True when the step removes the value from the file. Then nothing is written, and there is no after and no target.",
+          "type": "boolean"
+        },
+        "forces": {
+          "description": "True when the value is an entry that forces a version on the libraries. False when it is the declaration of a dependency, another value that a version comes from, or an installed version.",
+          "type": "boolean"
+        },
+        "before": {
+          "description": "The text that stands there today. Left out when there is none or it is open.",
+          "type": "string"
+        },
+        "after": {
+          "description": "The text that is written. Left out when the edit removes the value, or when it is open.",
+          "type": "string"
+        },
+        "target": {
+          "description": "The release. Left out when the edit removes the value, or when it is open.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "absent",
+        "removes",
+        "forces"
+      ],
+      "additionalProperties": false
+    },
+    "Move": {
+      "description": "A package that a step moves.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "The package.",
+          "type": "string"
+        },
+        "from": {
+          "description": "The version today. Left out when it is open.",
+          "type": "string"
+        },
+        "to": {
+          "description": "The version after the step. Left out when it is open.",
+          "type": "string"
+        },
+        "line": {
+          "description": "What the move does to the line of the version today.",
+          "type": "string",
+          "enum": [
+            "inside",
+            "leaves",
+            "not_stated",
+            "no_value"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "line"
+      ],
+      "additionalProperties": false
+    },
+    "InstalledAfter": {
+      "description": "What must be installed after a step.",
+      "type": "object",
+      "properties": {
+        "form": {
+          "description": "The form in which it is stated.",
+          "type": "string",
+          "enum": [
+            "lockfile",
+            "package_digest"
+          ]
+        },
+        "file": {
+          "description": "The lockfile. Left out for another form or when it is open.",
+          "type": "string"
+        },
+        "digest": {
+          "description": "The digest. Left out when it is open.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "form"
+      ],
+      "additionalProperties": false
+    },
+    "StepRuntime": {
+      "description": "The runtime that a step needs.",
+      "type": "object",
+      "properties": {
+        "state": {
+          "description": "Whether today's runtime is enough.",
+          "type": "string",
+          "enum": [
+            "met",
+            "needed",
+            "not_verified"
+          ]
+        },
+        "runtime": {
+          "description": "The ID of the runtime change that the step waits for. Left out when it waits for none.",
+          "type": "string"
+        },
+        "requires": {
+          "description": "The requirement as it was read. Left out when none was read.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "Runtime": {
+      "description": "A change of the runtime.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The name of the runtime.",
+          "type": "string"
+        },
+        "name": {
+          "description": "What a person calls it.",
+          "type": "string"
+        },
+        "change": {
+          "description": "raise the line, or build: change who publishes it and keep the line.",
+          "type": "string",
+          "enum": [
+            "raise",
+            "build"
+          ]
+        },
+        "line": {
+          "description": "The line today. Left out when it is open.",
+          "type": "string"
+        },
+        "line_status": {
+          "description": "The support status of the line today.",
+          "type": "string",
+          "enum": [
+            "supported",
+            "ending",
+            "eol",
+            "unknown"
+          ]
+        },
+        "target_line": {
+          "description": "The line after the change. Left out when it is open.",
+          "type": "string"
+        },
+        "publisher": {
+          "description": "Who publishes the build that runs today. Left out when it is open.",
+          "type": "string"
+        },
+        "publisher_status": {
+          "description": "The support status of that publisher's build.",
+          "type": "string",
+          "enum": [
+            "supported",
+            "ending",
+            "eol",
+            "unknown"
+          ]
+        },
+        "target_publisher": {
+          "description": "Who publishes the build after the change. Left out when the change does not name one.",
+          "type": "string"
+        },
+        "source": {
+          "description": "The row or the entry that the change was made from.",
+          "type": "string"
+        },
+        "open": {
+          "description": "What is open for this runtime.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Open"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "change",
+        "line_status",
+        "publisher_status",
+        "source",
+        "open"
+      ],
+      "additionalProperties": false
+    },
+    "Unit": {
+      "description": "One planned pull request.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique within the project.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "What the unit holds.",
+          "type": "string",
+          "enum": [
+            "tests",
+            "removals",
+            "runtime",
+            "steps",
+            "forced"
+          ]
+        },
+        "place": {
+          "description": "The part that the unit belongs to.",
+          "type": "string",
+          "enum": [
+            "common",
+            "option_a",
+            "option_b"
+          ]
+        },
+        "parent": {
+          "description": "The unit that this one stands on. Left out for the first.",
+          "type": "string"
+        },
+        "steps": {
+          "description": "The IDs of its steps, in order.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "runtime": {
+          "description": "The ID of its runtime change. Left out for every other kind.",
+          "type": "string"
+        },
+        "marks": {
+          "description": "What a reader shows on this unit: what in it, or below it, is a change of a runtime, a forced version or a migration.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "runtime",
+              "forced_version",
+              "migration"
+            ]
+          }
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "place",
+        "steps",
+        "marks"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

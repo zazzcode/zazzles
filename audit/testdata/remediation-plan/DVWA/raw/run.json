@@ -1,0 +1,839 @@
+{
+  "schema": "zazzles.audit.run/v1",
+  "audit_version": "dev",
+  "generated_at": "2026-12-29T02:02:20.584979Z",
+  "target": "DVWA",
+  "target_revision": "a1978a2fed195acd093010af6395f86a281537ca",
+  "mode": "run",
+  "advisory_details": "enabled",
+  "advisory_evidence": {
+    "path": "findings.json",
+    "sha256": "64a03f4814f15b739f9e3ed8edc39818739db60409a4fc1dc5152492a328be02"
+  },
+  "scope": "all",
+  "layout": "single",
+  "ecosystems": [
+    "php"
+  ],
+  "ecosystem_filter": [],
+  "run": {
+    "command": "run",
+    "options": {
+      "scope": "all",
+      "ecosystems": [],
+      "fail_on": "",
+      "sources": [
+        "osv",
+        "nvd",
+        "kev",
+        "epss"
+      ],
+      "offline": false,
+      "max_age": "24h0m0s",
+      "remediation_facts": true,
+      "inspect_artifacts": true,
+      "min_release_age": "24h0m0s",
+      "package_freshness": false,
+      "package_freshness_include": [],
+      "timeout": "5m0s",
+      "no_input": true
+    },
+    "args": [
+      "--scope=all",
+      "--sources=osv,nvd,kev,epss",
+      "--offline=false",
+      "--max-age=24h0m0s",
+      "--remediation-facts=true",
+      "--inspect-artifacts=true",
+      "--min-release-age=24h0m0s",
+      "--package-freshness=false",
+      "--timeout=5m0s",
+      "--no-input=true"
+    ],
+    "build": {
+      "audit_version": "dev",
+      "vcs_revision": "255e5e59c47b371ea035ee3f0017b72e663ac0a5",
+      "vcs_modified": false
+    },
+    "tools": [
+      {
+        "name": "composer",
+        "version": "2.11.3",
+        "origin": "observed"
+      }
+    ],
+    "prompt_allowed": false
+  },
+  "remediation": {
+    "path": "remediation.json",
+    "sha256": "a4167a8f3e1789bbc4225e046483d55df3c3499e11076f5eb78f777e54cd1f82",
+    "schema": "zazzles.audit.remediation/v1",
+    "projects": [
+      {
+        "dir": "vulnerabilities/api",
+        "ecosystem": "php",
+        "copies": "unsupported",
+        "reasons": [
+          "ecosystem"
+        ],
+        "candidates": "partial"
+      }
+    ]
+  },
+  "candidate_assessed_at": "2026-12-22T13:43:19.252747Z",
+  "candidate_evaluation_version": 14,
+  "reevaluated_from": {
+    "candidate_evaluation_version": 13,
+    "run_sha256": "e85c2eff1bbd14efa2b30abac81be4c6d14f256905f3ef10f808ca9fea166873"
+  },
+  "candidate_inputs": {
+    "path": "raw/remediation-inputs.json.gz",
+    "sha256": "807ca92c588f2b68b6b0e7c77181e5233ee345f5660862d83ac39dae0ca9dbe1"
+  },
+  "runtime_schedules": {
+    "sha256": "384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2",
+    "snapshot": {
+      "schema": "zazzles.audit.runtime-schedules/v1",
+      "id": "runtime-schedules-2026-12-12",
+      "retrieved": "2026-12-12",
+      "runtimes": [
+        {
+          "runtime": "node",
+          "boundary": "end_is_first_unsupported_day",
+          "interpretation": "schedule.json end is the first unsupported day, 00:00 UTC",
+          "sources": [
+            {
+              "url": "https://github.com/nodejs/Release/blob/c3e8696312969c95643cb52f05f124c161db87b2/schedule.json",
+              "revision": "c3e8696312969c95643cb52f05f124c161db87b2",
+              "sha256": "50fe35a4df02398f741fdffbc666aceca323fcdb7f46d05af93145bf610d0049",
+              "retrieved": "2026-12-12"
+            }
+          ],
+          "lines": [
+            {
+              "line": "0.8",
+              "release": "2012-06-25",
+              "prerelease_start": null,
+              "active_end": null,
+              "security_end": "2014-07-31",
+              "provisional": false
+            },
+            {
+              "line": "0.10",
+              "release": "2013-03-11",
+              "prerelease_start": null,
+              "active_end": null,
+              "security_end": "2016-10-31",
+              "provisional": false
+            },
+            {
+              "line": "0.12",
+              "release": "2015-02-06",
+              "prerelease_start": null,
+              "active_end": null,
+              "security_end": "2016-12-31",
+              "provisional": false
+            },
+            {
+              "line": "4",
+              "release": "2015-09-08",
+              "prerelease_start": null,
+              "lts_start": "2015-10-12",
+              "active_end": "2017-04-01",
+              "security_end": "2018-04-30",
+              "provisional": false
+            },
+            {
+              "line": "5",
+              "release": "2015-10-29",
+              "prerelease_start": null,
+              "active_end": "2016-04-30",
+              "security_end": "2016-06-30",
+              "provisional": false
+            },
+            {
+              "line": "6",
+              "release": "2016-04-26",
+              "prerelease_start": null,
+              "lts_start": "2016-10-18",
+              "active_end": "2018-04-30",
+              "security_end": "2019-04-30",
+              "provisional": false
+            },
+            {
+              "line": "7",
+              "release": "2016-10-25",
+              "prerelease_start": null,
+              "active_end": "2017-04-30",
+              "security_end": "2017-06-30",
+              "provisional": false
+            },
+            {
+              "line": "8",
+              "release": "2017-05-30",
+              "prerelease_start": null,
+              "lts_start": "2017-10-31",
+              "active_end": "2019-01-01",
+              "security_end": "2019-12-31",
+              "provisional": false
+            },
+            {
+              "line": "9",
+              "release": "2017-10-01",
+              "prerelease_start": null,
+              "active_end": "2018-04-01",
+              "security_end": "2018-06-30",
+              "provisional": false
+            },
+            {
+              "line": "10",
+              "release": "2018-04-24",
+              "prerelease_start": null,
+              "lts_start": "2018-10-30",
+              "active_end": "2020-05-19",
+              "security_end": "2021-04-30",
+              "provisional": false
+            },
+            {
+              "line": "11",
+              "release": "2018-10-23",
+              "prerelease_start": null,
+              "active_end": "2019-04-22",
+              "security_end": "2019-06-01",
+              "provisional": false
+            },
+            {
+              "line": "12",
+              "release": "2019-04-23",
+              "prerelease_start": null,
+              "lts_start": "2019-10-21",
+              "active_end": "2020-11-30",
+              "security_end": "2022-04-30",
+              "provisional": false
+            },
+            {
+              "line": "13",
+              "release": "2019-10-22",
+              "prerelease_start": null,
+              "active_end": "2020-04-01",
+              "security_end": "2020-06-01",
+              "provisional": false
+            },
+            {
+              "line": "14",
+              "release": "2020-04-21",
+              "prerelease_start": null,
+              "lts_start": "2020-10-27",
+              "active_end": "2021-10-19",
+              "security_end": "2023-04-30",
+              "provisional": false
+            },
+            {
+              "line": "15",
+              "release": "2020-10-20",
+              "prerelease_start": null,
+              "active_end": "2021-04-01",
+              "security_end": "2021-06-01",
+              "provisional": false
+            },
+            {
+              "line": "16",
+              "release": "2021-04-20",
+              "prerelease_start": null,
+              "lts_start": "2021-10-26",
+              "active_end": "2022-10-18",
+              "security_end": "2023-09-11",
+              "provisional": false
+            },
+            {
+              "line": "17",
+              "release": "2021-10-19",
+              "prerelease_start": null,
+              "active_end": "2022-04-01",
+              "security_end": "2022-06-01",
+              "provisional": false
+            },
+            {
+              "line": "18",
+              "release": "2022-04-19",
+              "prerelease_start": null,
+              "lts_start": "2022-10-25",
+              "active_end": "2023-10-18",
+              "security_end": "2025-04-30",
+              "provisional": false
+            },
+            {
+              "line": "19",
+              "release": "2022-10-18",
+              "prerelease_start": null,
+              "active_end": "2023-04-01",
+              "security_end": "2023-06-01",
+              "provisional": false
+            },
+            {
+              "line": "20",
+              "release": "2023-04-18",
+              "prerelease_start": null,
+              "lts_start": "2023-10-24",
+              "active_end": "2024-10-22",
+              "security_end": "2026-04-30",
+              "provisional": false
+            },
+            {
+              "line": "21",
+              "release": "2023-10-17",
+              "prerelease_start": null,
+              "active_end": "2024-04-01",
+              "security_end": "2024-06-01",
+              "provisional": false
+            },
+            {
+              "line": "22",
+              "release": "2024-04-24",
+              "prerelease_start": null,
+              "lts_start": "2024-10-29",
+              "active_end": "2025-10-21",
+              "security_end": "2027-04-30",
+              "provisional": false
+            },
+            {
+              "line": "23",
+              "release": "2024-10-16",
+              "prerelease_start": null,
+              "active_end": "2025-04-01",
+              "security_end": "2025-06-01",
+              "provisional": false
+            },
+            {
+              "line": "24",
+              "release": "2025-05-06",
+              "prerelease_start": null,
+              "lts_start": "2025-10-28",
+              "active_end": "2026-10-20",
+              "security_end": "2028-04-30",
+              "provisional": false
+            },
+            {
+              "line": "25",
+              "release": "2025-10-15",
+              "prerelease_start": null,
+              "active_end": "2026-04-01",
+              "security_end": "2026-06-01",
+              "provisional": false
+            },
+            {
+              "line": "26",
+              "release": "2026-05-05",
+              "prerelease_start": null,
+              "lts_start": "2026-10-28",
+              "active_end": "2027-10-20",
+              "security_end": "2029-04-30",
+              "provisional": false
+            },
+            {
+              "line": "27",
+              "release": "2027-04-22",
+              "prerelease_start": "2026-10-28",
+              "lts_start": "2027-10-20",
+              "active_end": null,
+              "security_end": "2030-04-30",
+              "provisional": true
+            }
+          ]
+        },
+        {
+          "runtime": "python",
+          "boundary": "end_is_first_unsupported_day",
+          "interpretation": "python-releases.toml end-of-life is the first unsupported day, 00:00 UTC; a scheduled YYYY-MM-01 value states the month only",
+          "sources": [
+            {
+              "url": "https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml",
+              "revision": "8cc5cd3069e7ee7c709a993379d3b46e941f830a",
+              "sha256": "7cde08a6073c8d59248d6f033a7a696b703b73c0187eda4157506346af486603",
+              "retrieved": "2026-12-12"
+            },
+            {
+              "url": "https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/peps/pep-0790.rst",
+              "revision": "8cc5cd3069e7ee7c709a993379d3b46e941f830a",
+              "sha256": "927cf18f20d0b11654f8f9d8cadc06f2e72986d15f135448ca4b02882702f1e4",
+              "retrieved": "2026-12-12"
+            }
+          ],
+          "lines": [
+            {
+              "line": "1.6",
+              "release": "2000-09-05",
+              "prerelease_start": "2000-03-31",
+              "active_end": "2000-09-05",
+              "security_end": "2000-09-05",
+              "provisional": false
+            },
+            {
+              "line": "2.0",
+              "release": "2000-10-16",
+              "prerelease_start": null,
+              "active_end": "2001-06-22",
+              "security_end": "2001-06-22",
+              "provisional": false
+            },
+            {
+              "line": "2.1",
+              "release": "2001-04-17",
+              "prerelease_start": "2001-01-22",
+              "active_end": "2002-04-09",
+              "security_end": "2002-04-09",
+              "provisional": false
+            },
+            {
+              "line": "2.2",
+              "release": "2001-12-21",
+              "prerelease_start": "2001-07-18",
+              "active_end": "2003-05-30",
+              "security_end": "2003-05-30",
+              "provisional": false
+            },
+            {
+              "line": "2.3",
+              "release": "2003-06-29",
+              "prerelease_start": "2002-12-31",
+              "active_end": "2008-03-11",
+              "security_end": "2008-03-11",
+              "provisional": false
+            },
+            {
+              "line": "2.4",
+              "release": "2004-11-30",
+              "prerelease_start": "2004-07-09",
+              "active_end": "2008-12-19",
+              "security_end": "2008-12-19",
+              "provisional": false
+            },
+            {
+              "line": "2.5",
+              "release": "2006-09-19",
+              "prerelease_start": "2006-04-05",
+              "active_end": "2011-05-26",
+              "security_end": "2011-05-26",
+              "provisional": false
+            },
+            {
+              "line": "2.6",
+              "release": "2008-10-01",
+              "prerelease_start": "2008-02-29",
+              "active_end": "2010-08-24",
+              "security_end": "2013-10-29",
+              "provisional": false
+            },
+            {
+              "line": "2.7",
+              "release": "2010-07-03",
+              "prerelease_start": "2009-12-05",
+              "active_end": "2020-01-01",
+              "security_end": "2020-01-01",
+              "provisional": false
+            },
+            {
+              "line": "3.0",
+              "release": "2008-12-03",
+              "prerelease_start": "2007-08-31",
+              "active_end": "2009-06-27",
+              "security_end": "2009-06-27",
+              "provisional": false
+            },
+            {
+              "line": "3.1",
+              "release": "2009-06-27",
+              "prerelease_start": "2009-03-07",
+              "active_end": "2011-06-11",
+              "security_end": "2012-04-09",
+              "provisional": false
+            },
+            {
+              "line": "3.2",
+              "release": "2011-02-20",
+              "prerelease_start": "2010-08-01",
+              "active_end": "2013-05-13",
+              "security_end": "2016-02-20",
+              "provisional": false
+            },
+            {
+              "line": "3.3",
+              "release": "2012-09-29",
+              "prerelease_start": "2012-03-05",
+              "active_end": "2014-03-08",
+              "security_end": "2017-09-29",
+              "provisional": false
+            },
+            {
+              "line": "3.4",
+              "release": "2014-03-16",
+              "prerelease_start": "2013-08-03",
+              "active_end": "2017-08-09",
+              "security_end": "2019-03-18",
+              "provisional": false
+            },
+            {
+              "line": "3.5",
+              "release": "2015-09-13",
+              "prerelease_start": "2015-02-08",
+              "active_end": "2017-08-08",
+              "security_end": "2020-09-30",
+              "provisional": false
+            },
+            {
+              "line": "3.6",
+              "release": "2016-12-23",
+              "prerelease_start": "2016-05-17",
+              "active_end": "2018-12-24",
+              "security_end": "2021-12-23",
+              "provisional": false
+            },
+            {
+              "line": "3.7",
+              "release": "2018-06-27",
+              "prerelease_start": "2017-09-19",
+              "active_end": "2020-06-27",
+              "security_end": "2023-06-27",
+              "provisional": false
+            },
+            {
+              "line": "3.8",
+              "release": "2019-10-14",
+              "prerelease_start": "2019-02-03",
+              "active_end": "2021-05-03",
+              "security_end": "2024-10-07",
+              "provisional": false
+            },
+            {
+              "line": "3.9",
+              "release": "2020-10-05",
+              "prerelease_start": "2019-11-19",
+              "active_end": "2022-05-17",
+              "security_end": "2025-10-31",
+              "provisional": false
+            },
+            {
+              "line": "3.10",
+              "release": "2021-10-04",
+              "prerelease_start": "2020-10-05",
+              "active_end": "2023-04-05",
+              "security_end": "2026-10-01",
+              "provisional": false
+            },
+            {
+              "line": "3.11",
+              "release": "2022-10-24",
+              "prerelease_start": "2021-10-05",
+              "active_end": "2024-04-24",
+              "security_end": "2027-10",
+              "provisional": false
+            },
+            {
+              "line": "3.12",
+              "release": "2023-10-02",
+              "prerelease_start": "2022-10-24",
+              "active_end": "2025-04-08",
+              "security_end": "2028-10",
+              "provisional": false
+            },
+            {
+              "line": "3.13",
+              "release": "2024-10-07",
+              "prerelease_start": "2023-10-13",
+              "active_end": "2026-10-01",
+              "security_end": "2029-10",
+              "provisional": false
+            },
+            {
+              "line": "3.14",
+              "release": "2025-10-07",
+              "prerelease_start": "2024-10-15",
+              "active_end": "2027-10-07",
+              "security_end": "2030-10",
+              "provisional": false
+            },
+            {
+              "line": "3.15",
+              "release": "2026-10-09",
+              "prerelease_start": "2025-10-14",
+              "active_end": "2028-10-03",
+              "security_end": "2031-10",
+              "provisional": false
+            },
+            {
+              "line": "3.16",
+              "release": "2027-10-06",
+              "prerelease_start": "2026-10-13",
+              "active_end": "2029-10-06",
+              "security_end": "2032-10",
+              "provisional": true
+            }
+          ]
+        },
+        {
+          "runtime": "php",
+          "boundary": "end_is_first_unsupported_day",
+          "interpretation": "branches.inc get_branch_support_state returns eol when now \u003e= security at midnight; security is the first unsupported day, 00:00 UTC",
+          "sources": [
+            {
+              "url": "https://www.php.net/supported-versions.php",
+              "revision": null,
+              "sha256": "e7dbaf463f8004bc716e4ef584a845882302115b5f5cb74873c7172499348148",
+              "retrieved": "2026-12-12"
+            },
+            {
+              "url": "https://www.php.net/eol.php",
+              "revision": null,
+              "sha256": "e7dbaf463f8004bc716e4ef584a845882302115b5f5cb74873c7172499348148",
+              "retrieved": "2026-12-12"
+            },
+            {
+              "url": "https://github.com/php/web-php/blob/44c91c2ef04f9767d13e56531ec05448c7754b6d/include/branches.inc",
+              "revision": "44c91c2ef04f9767d13e56531ec05448c7754b6d",
+              "sha256": "33ab86e7c396ba8d036b04af288d495aa9d8d6c89796d67d4500b6e04cdf3f35",
+              "retrieved": "2026-12-12"
+            }
+          ],
+          "lines": [
+            {
+              "line": "7.4",
+              "release": "2019-11-28",
+              "prerelease_start": null,
+              "active_end": "2021-11-28",
+              "security_end": "2022-11-28",
+              "provisional": false
+            },
+            {
+              "line": "8.0",
+              "release": "2020-11-26",
+              "prerelease_start": null,
+              "active_end": "2022-11-26",
+              "security_end": "2023-11-26",
+              "provisional": false
+            },
+            {
+              "line": "8.1",
+              "release": "2021-11-25",
+              "prerelease_start": null,
+              "active_end": "2023-11-25",
+              "security_end": "2025-12-31",
+              "provisional": false
+            },
+            {
+              "line": "8.2",
+              "release": "2022-12-08",
+              "prerelease_start": null,
+              "active_end": "2024-12-31",
+              "security_end": "2026-12-31",
+              "provisional": false
+            },
+            {
+              "line": "8.3",
+              "release": "2023-11-23",
+              "prerelease_start": null,
+              "active_end": "2025-12-31",
+              "security_end": "2027-12-31",
+              "provisional": false
+            },
+            {
+              "line": "8.4",
+              "release": "2024-11-21",
+              "prerelease_start": null,
+              "active_end": "2026-12-31",
+              "security_end": "2028-12-31",
+              "provisional": false
+            },
+            {
+              "line": "8.5",
+              "release": "2025-11-20",
+              "prerelease_start": null,
+              "active_end": "2027-12-31",
+              "security_end": "2029-12-31",
+              "provisional": false
+            },
+            {
+              "line": "8.6",
+              "release": "2026-11-19",
+              "prerelease_start": null,
+              "active_end": "2028-12-31",
+              "security_end": "2030-12-31",
+              "provisional": false
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "runtime_lifecycle": {
+    "schema": "zazzles.audit.runtime-lifecycle/v1",
+    "algorithm": "audit-lifecycle-1",
+    "assessed_at": "2026-12-22T13:43:19.252747Z",
+    "captured_by": "run",
+    "schedule": {
+      "id": "runtime-schedules-2026-12-12",
+      "sha256": "384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2"
+    },
+    "projects": [
+      {
+        "project": "vulnerabilities/api",
+        "ecosystem": "php",
+        "status": "recognized"
+      }
+    ],
+    "declarations": [
+      {
+        "id": "rd:daab47ade7d9b4648581e61dc866067d3849f214affce8078ac1e9634744261b",
+        "project": "vulnerabilities/api",
+        "runtime": "php",
+        "source": "container_stage",
+        "file": "Dockerfile",
+        "line": 1,
+        "field": "FROM",
+        "environment": "build",
+        "context": "Dockerfile",
+        "stage_role": "undetermined",
+        "server_role": "server",
+        "binding": "indirect",
+        "declaration": "php:8-apache",
+        "kind": "floating",
+        "normalized": [],
+        "ref": "img:image-760245417bd0d191",
+        "limits": [
+          "dockerfile_incomplete",
+          "floating_tag"
+        ]
+      }
+    ],
+    "limits": []
+  },
+  "lifecycle_replayed_by": "ingest_raw",
+  "platform_evidence": {
+    "path": "raw/platform.json",
+    "sha256": "f284567e0ff991b10e3dbedd3863fc1f58c46a0d47a6cfecda0c84f3f786f69a"
+  },
+  "comparison_context": {
+    "path": "raw/comparison-context.json",
+    "sha256": "203f0f162106f22c9d2aead60b1ea82f2aab1c0e005bd1effd8df55a2ecda56d"
+  },
+  "digest": {
+    "path": "digest.md",
+    "sha256": "c61fd79641cc36bbc9f7a47eaf690514eee92881f4a810b039fd40ad4d740207"
+  },
+  "dependencies": {
+    "path": "dependencies.jsonl",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "limits": [
+    "repository discovery skipped 1 build, cache, metadata or output directories"
+  ],
+  "projects": [
+    {
+      "project": {
+        "dir": "vulnerabilities/api",
+        "name": "vulnerabilities/api",
+        "language": "PHP",
+        "ecosystem": "php",
+        "workspaces": [
+          "."
+        ],
+        "tool": {
+          "name": "composer",
+          "version": "2.11.3"
+        },
+        "status": "",
+        "lockfile": {
+          "path": "vulnerabilities/api/composer.lock",
+          "sha256": "589993ae6a85a532b73541abad39e05e126cc7d514d7ce3f7a201c5143da3c4e"
+        },
+        "inputs": [
+          {
+            "path": "raw/projects/1/composer-all.json",
+            "sha256": "340dfbc3792074b4543d687510a6eb343faddbaa47387e1d120887ea576dc1cb",
+            "scope": "all"
+          },
+          {
+            "path": "raw/projects/1/composer-prod.json",
+            "sha256": "340dfbc3792074b4543d687510a6eb343faddbaa47387e1d120887ea576dc1cb",
+            "scope": "prod"
+          }
+        ],
+        "counts": {
+          "critical": 0,
+          "high": 0,
+          "moderate": 0,
+          "low": 0,
+          "info": 0,
+          "unknown": 0,
+          "libraries": 0
+        },
+        "libraries": []
+      },
+      "outcome": "audited",
+      "lock_evidence": {
+        "path": "raw/projects/1/composer.lock",
+        "sha256": "589993ae6a85a532b73541abad39e05e126cc7d514d7ce3f7a201c5143da3c4e",
+        "scope": "lockfile"
+      },
+      "composer_manifest": {
+        "path": "raw/projects/1/composer.json",
+        "sha256": "6a11decaada679a58552f5465ad2abd55f0243a07cd664cef5df973e06f31773",
+        "scope": "manifest"
+      },
+      "passes": [
+        {
+          "scope": "all",
+          "exit": 1,
+          "input": {
+            "path": "raw/projects/1/composer-all.json",
+            "sha256": "340dfbc3792074b4543d687510a6eb343faddbaa47387e1d120887ea576dc1cb",
+            "scope": "all"
+          },
+          "stderr": {
+            "path": "raw/projects/1/composer-all.stderr",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "scope": "stderr"
+          }
+        },
+        {
+          "scope": "prod",
+          "exit": 1,
+          "input": {
+            "path": "raw/projects/1/composer-prod.json",
+            "sha256": "340dfbc3792074b4543d687510a6eb343faddbaa47387e1d120887ea576dc1cb",
+            "scope": "prod"
+          },
+          "stderr": {
+            "path": "raw/projects/1/composer-prod.stderr",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "scope": "stderr"
+          }
+        }
+      ]
+    }
+  ],
+  "timings": {
+    "total_ms": 57,
+    "phases": [
+      {
+        "name": "copy_graph",
+        "ms": 0
+      },
+      {
+        "name": "candidate_evaluation",
+        "ms": 15
+      },
+      {
+        "name": "digest",
+        "ms": 0
+      },
+      {
+        "name": "render",
+        "ms": 13
+      },
+      {
+        "name": "publish",
+        "ms": 2
+      }
+    ]
+  }
+}

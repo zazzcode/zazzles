@@ -1,0 +1,30 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "zz-server": {
+      "name": "zz-server",
+      "isDirect": true,
+      "severity": "high",
+      "range": "<2.0.0",
+      "nodes": [
+        "node_modules/zz-server"
+      ],
+      "fixAvailable": true,
+      "via": [
+        {
+          "source": 9100,
+          "name": "zz-server",
+          "title": "Synthetic advisory",
+          "severity": "high",
+          "range": "<2.0.0"
+        }
+      ]
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "high": 1,
+      "total": 1
+    }
+  }
+}

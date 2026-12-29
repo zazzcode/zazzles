@@ -5,10 +5,11 @@
 **State:** started on 2026-12-27, scope changed on 2026-12-28. The [implementation plan](implementation-plan.md) and
 [01, 02 and 03](#specifications) are merged ([#874](https://github.com/zazzcode/zazzles/pull/874),
 [#879](https://github.com/zazzcode/zazzles/pull/879)) after four review passes. The owner confirmed the
-[decisions](implementation-plan.md#answer-before) that block 01, 02 and 03 on 2026-12-28. 01 is built as draft
-[#890](https://github.com/zazzcode/zazzles/pull/890) and is in review. 02 and 03 are not built.
+[decisions](implementation-plan.md#answer-before) that block 01, 02 and 03 on 2026-12-28. 01 is merged
+([#890](https://github.com/zazzcode/zazzles/pull/890), 2026-12-29). 02 is built on `planner-02-bundle-record`: draft
+[#903](https://github.com/zazzcode/zazzles/pull/903). 03 is not built.
 For the other slices the plan and the [proposals](#where-the-design-is-today) are the source.
-**Branch:** `planner-01-record-order`, from `stage`.
+**Branch:** `planner-02-bundle-record`, from 01's reviewed head, with `stage` merged in after 01 merged.
 **Owner:** the project owner.
 
 ## What it is
@@ -103,8 +104,8 @@ proposal. A Python version states no line, so a Python project gets one stack.
 
 | # | Specification | State |
 |---:|---|---|
-| 01 | [The record of a plan, and its order](01-plan-record-and-order.md) | Built on `planner-01-record-order`, draft [#890](https://github.com/zazzcode/zazzles/pull/890), in review |
-| 02 | [The record in the bundle](02-record-in-the-bundle.md) | Specified, four review passes taken in, not built |
+| 01 | [The record of a plan, and its order](01-plan-record-and-order.md) | Built; merged with [#890](https://github.com/zazzcode/zazzles/pull/890) on 2026-12-29 |
+| 02 | [The record in the bundle](02-record-in-the-bundle.md) | Built on `planner-02-bundle-record`; draft [#903](https://github.com/zazzcode/zazzles/pull/903) |
 | 03 | [The plan's page, stage 1](03-page-stage-1.md) | Specified, four review passes taken in, not built |
 
 The [implementation plan](implementation-plan.md#the-specifications) lists twelve in the order to write
@@ -122,8 +123,8 @@ Q6. Where it differs from 03, [03 decides](03-page-stage-1.md#is-a-mockup-needed
 
 | First recorded | Document |
 | --- | --- |
-| 2026-12-28 | [01 — The record of a plan, and its order](01-plan-record-and-order.md) (built, draft [#890](https://github.com/zazzcode/zazzles/pull/890)) |
-| 2026-12-28 | [02 — The record in the bundle](02-record-in-the-bundle.md) (specified; not built) |
+| 2026-12-28 | [01 — The record of a plan, and its order](01-plan-record-and-order.md) (merged with [#890](https://github.com/zazzcode/zazzles/pull/890) on 2026-12-29) |
+| 2026-12-28 | [02 — The record in the bundle](02-record-in-the-bundle.md) (built; draft [#903](https://github.com/zazzcode/zazzles/pull/903)) |
 | 2026-12-28 | [03 — The plan's page, stage 1](03-page-stage-1.md) (specified; not built) |
 | 2026-12-28 | [Implementation plan](implementation-plan.md) (a plan; four review passes taken in) |
 | 2026-12-28 | [What the plan must hold for Java](java-requirements.md) (requirements; no contract) |

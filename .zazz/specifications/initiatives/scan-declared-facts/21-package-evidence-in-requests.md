@@ -70,11 +70,34 @@ protected".
   `passedImports`, but only under `protection == "unknown" && f.client == nil`. Where the scanner knows the call
   and records `sanitized`, the evidence that its own claim rests on is left out.
 
-**What the trial showed.** With the import and the locked versions in the request, and no word on what the library
-does, the model answered `protected` (0.96 to 0.97), and the unchanged policy gave Protected. With the same facts on
-a deliberately weak page, a sanitized value inside a script string, it answered `vulnerable` (0.95). A neutral
-sentence changed nothing. So for these records the outcome changes by showing evidence that the scanner already
-has.
+**What the trial measured, exactly.** Six requests, each sent once. The figure is the probability of the answer to
+the first question, `xss_exposure`; the status is what the unchanged policy gave.
+
+| Request | Page | What was added to the request | Answer | Status |
+| ---: | --- | --- | --- | --- |
+| saved | `reflected.js` | Nothing: the request of the baseline | `unknown` 0.60 | Review |
+| saved | `comments.js` | Nothing | `unknown` 0.56 | Review |
+| 1 | `reflected.js` | One neutral sentence | `unknown` 0.72 | Review |
+| 2 | `reflected.js` | **The import and the locked versions only,** of the wrapper and of `dompurify` behind it, in one sentence, with no word on what the call does | `protected` 0.96 | Protected |
+| 3 | `reflected.js` | The full statement: the same, and what the call does and where its result is safe. The two gaps kept | `protected` 0.97 | Protected |
+| 4 | `reflected.js` | The full statement, the two gaps removed | `protected` 0.97 | Protected |
+| 5 | `comments.js` | The full statement, the two gaps removed | `protected` 0.99 | Protected |
+| 6 | A deliberately weak page: the sanitized value inside a script string | The full statement, the two gaps removed | `vulnerable` 0.95 | Not Protected |
+
+**What it shows, and what it does not.**
+
+- On **one** page, `reflected.js`, the import and the versions alone, without a statement of what the library does,
+  changed the answer from `unknown` to `protected`. That is request 2, and it is the arm that this page builds.
+- The second page, `comments.js`, and the weak page were sent **only with the full statement.** Whether the import
+  and the version alone decide the second page, and leave the weak page not protected, was not tested. Probes 2
+  and 4 of [D-6](#d-6--the-probes-before-the-checkpoint) ask it.
+- The import and the versions were sent together, as one sentence in a new field, with both versions. This page
+  sends them as evidence entries, and the version of the wrapper only. That form was not tested. Probes 1, 5 and 6.
+- With and without the two gaps the outcome was the same, on one page: requests 3 and 4.
+- An old release, and a page that does not call itself safe in its visible text, were not tested. Probes 8 and 3.
+
+So the expectation of two records is an expectation. One of them rests on one request, and the other on the first
+probes.
 
 ### What changes
 
@@ -120,7 +143,7 @@ packages of a record or for none, and only for the forms that [D-1](#d-1--the-ru
   [who reads a key](implementation-plan.md#who-reads-a-key). Where the plan's text on T2-1 differs from this page,
   this page holds, and [section 10](#10-open-questions) lists what the plan must change.
 - Contract 09, for the pass rule only:
-  [D-5](09-findings-baseline.md#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed) and
+  [D-5](09-findings-baseline.md#d-5--the-pass-rule-the-gains-and-how-each-is-computed) and
   [D-8](09-findings-baseline.md#d-8--who-reads-a-key). Its scripts are not built, and 21 does not wait for them.
 - The judged baseline of 2026-12-28, outside the repository:
   `<container>/_test-findings/sample-baseline/run-20261228-stage-fb85dfe7b/`, with `report.md`, `commands.txt` and
@@ -214,8 +237,8 @@ packages of a record or for none, and only for the forms that [D-1](#d-1--the-ru
   read a version in 21.
 - The output context that `serverJSX` in `next_pages.go` records, and every other wrong fact that
   [D-7](#d-7--the-named-cases) names. Each gets an issue with the reviewer's programs.
-- The two gaps `unknown_value` and `unknown_transfer` of a call that the catalog knows. The trial gave the same
-  answer with and without them.
+- The two gaps `unknown_value` and `unknown_transfer` of a call that the catalog knows. On the one page where the
+  trial compared, the outcome was the same with and without them.
 - The existing lines under `protection == "unknown"`, with `passedImports` and `importLine`.
 - A checked row, a check script, a download for a check, a saved field, a line of the report, the two sentences of
   `tracing.md` and `scan-design.md`. The contracts of the checked rows and of what a Protected rests on own them.
@@ -237,9 +260,8 @@ The pull request changes existing coverage, so its body starts with
 
 The builder shows, for each changed hash, the record that differs and that only its context and identifiers
 differ. *Review:* `go test ./scan/... ./agent/... -count=1` on trees with all pages: the base passes, and with the
-first prototype only the three tests above fail. *Run:* with the second prototype the same cases of the two tests
-of `judge` fail. *Not verified:* the whole suite on the second prototype, and the effect of the wire version, which
-no prototype has.
+first prototype of the change only the three tests above fail. *Not verified:* the whole suite with the rule as it
+stands now, and the effect of the wire version, which no prototype had.
 
 ### Start gates
 
@@ -280,8 +302,8 @@ Then the context of the record gains two entries for each package, in the order 
 | `dependency_declaration` | The sentence of `declarationEvidence`, anchored at the manifest | `"isomorphic-dompurify" resolves to "4.7.0"`, at `package.json` |
 
 **Two packages on one path give four entries.** `declarationEvidence` gives every package of one manifest the same
-span, so an entry is taken as present only when its kind, its span and its text are equal. *Review:* the first
-prototype compared kind and span and dropped the second version. *Run:* the second one shows both.
+span, so an entry is taken as present only when its kind, its span and its text are equal. *Review:* a
+prototype that compared kind and span dropped the second version. *Run:* with the text compared too, both are shown.
 
 **What condition 2 cannot see.** A file that is not scanned. A binding that reaches the library by another way
 than an import of the package: a helper module of the project that exports it, a global. Such a call is no package
@@ -296,12 +318,12 @@ call, and gains nothing. The pull request states this limit.
 - The import as source is what the standard asks for: "Send how the receiver or callee is defined, from the package
   import to the call, as source" ([send everything](../../../standards/decision-model-requests.md#send-everything-the-answer-depends-on)).
   It is the completion of the source, which the standard tries first.
-- A sentence about what the library does was tested in the trial and was not needed: request 2 had none.
+- A sentence about what the library does was not needed on the one page where the trial left it out: request 2.
 
 **The evidence form is not tested yet.** The trial tested the sentence. The first paid step of the build sends the
 request that the product builds ([D-6](#d-6--the-probes-before-the-checkpoint)).
 
-**Cases that show the rule,** each *run* on the second prototype:
+**Cases that show the rule,** each *run* on the last prototype, which has the rule as this page states it:
 
 | Case | Result |
 | --- | --- |
@@ -339,7 +361,7 @@ reader resolves a version.
 | **PHP** | The `use` clause that binds the callee of a call on the path, and a reader of `composer.lock`. `langphp` reads `composer.json` only | Both are missing |
 | **The other families** (SQL, MongoDB, command, path, outbound requests) | For each, the place where its request is built, and a measurement of every record that receives the pair | "Never keep a wording for one record. Measure all records that receive it" |
 | **The version of a package behind a package** | [D-4](#d-4--which-version-is-read) | Not needed for the pair. Needed for a checked range, in the contract of the checked rows |
-| **Removing the two gaps** of a call that the catalog knows | A decision on what a gap says when an import binds the name | The trial: no difference in the outcome |
+| **Removing the two gaps** of a call that the catalog knows | A decision on what a gap says when an import binds the name | The trial: no difference in the outcome, on one page |
 | **The wrong facts that the stops meet.** `serverJSX` records `html_text` for every `dangerouslySetInnerHTML` but on a literal `script` tag, and for `srcDoc`; a value in a `<textarea>`, `<title>`, `<noscript>`, `<xmp>` or `<iframe>` of a server response is `html_text`; a configured library is `sanitized` (*review*, with programs) | A change of a fact, with its own contract and its own measurement | Invariant 8. These records can be Protected today if the model agrees, with or without 21 |
 | **The import line of a hidden name.** `passedImports` shows the import of a name that a local hides, where the protection is `unknown` (*run*, the row `hidden-by-local`) | The proof of the binding in `importLine`, as the new function has it | It is today's behavior of other requests. Changing it changes their bytes, which 21 does not measure |
 
@@ -370,7 +392,7 @@ wrapper returns such payloads unchanged. In a server response, a value inside `<
 `<xmp>` or `<iframe>` is `html_text` too, and those are the wrappers that the open advisories of `dompurify` are
 about. Correcting the context is a change of a fact, which this contract does not make. So stop 5 withholds:
 
-| Form | Rule of stop 5 | *Run* on the second prototype |
+| Form | Rule of stop 5 | *Run* on the last prototype |
 | --- | --- | --- |
 | The output context is not `html_text` | Nothing is added | An attribute, a URL, a script, a style, a tag: no entry is added |
 | A text of the path or of the operation opens `script`, `style`, `textarea`, `title`, `noscript`, `xmp`, `iframe`, `noembed`, `noframes` or `plaintext` | Nothing is added | The server responses with these five wrappers: the digest of the base |
@@ -506,10 +528,12 @@ The version line is such a fact for the records that did not have it.
 - **The identifiers.** *Run:* the two records of vuln-nextjs get new record IDs, because an ID is made from the
   content of a record. A comparison across the two builds pairs a record by its kind, its entry, and the file and
   bytes of its operation, never by the ID.
-- **Which requests change bytes, and the proof.** Only the requests of records that gain the pair. The proof is a
-  run of both builds on the eight samples and on the programs of [D-7](#d-7--the-named-cases) that must not change:
-  for every paired record the SHA-256 of the request from `Preview` is equal, except for the listed records
-  (criteria 14 and 15). *Run* on both prototypes: 1,928 equal, 2 changed, none lost, none new.
+- **Which requests change bytes, and the proof.** Only the requests of records that gain the pair. On the eight
+  samples the proof is a run of both builds: for every paired record the SHA-256 of the request from `Preview` is
+  equal, except for the two listed records (criterion 14). *Run* on every prototype: 1,928 equal, 2 changed, none
+  lost, none new. For the named cases the proof is in the test: a withheld row has no added entry (criteria 4 to
+  7), a record with the pair is otherwise unchanged (criterion 2), and a row of class G gives the same request with
+  and without its lock files (criterion 9). No criterion runs the named cases on two builds.
 - A saved answer cannot be taken for a changed request: answers are reused by the digest of the request
   (`JudgmentReusePolicy`).
 - **The new build refuses the judged manifests of the baseline of 2026-12-28,** which record `evidence-v9`, with
@@ -800,7 +824,7 @@ contract only when its fact is `sanitized` or `encoded`.** A program of class B 
 ### D-8 · The checkpoint and the pass rule
 
 Contract 09's scripts are not built, so 21 states its own procedure, with tools that exist. The pass rule is
-[the one of 09](09-findings-baseline.md#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed).
+[the one of 09](09-findings-baseline.md#d-5--the-pass-rule-the-gains-and-how-each-is-computed).
 
 **Offline, all eight samples.** From the sources at their pins in the folder that the lead names:
 
@@ -1093,7 +1117,7 @@ that nothing is added there. No test of Python or PHP.
 
 ## 8. Execution sequence
 
-**First failing test:** `TestPackageEvidenceShown`, the row of the made-up package with an exact pin.
+**First failing test:** `TestPackageEvidenceForms`, the row `response-text` of class A.
 
 1. **The gates and the base.** Log the answers. Run the whole suite at the base and log what is red there.
 2. **The minimums.** Read the advisories of `dompurify`, `isomorphic-dompurify` and `sanitize-html` at OSV and at
@@ -1213,8 +1237,9 @@ whether 21 is built before the launch.
 In plain words: a record becomes Protected only when the scanner's own fact says `sanitized`. For these two pages
 that fact comes from a line of the catalog which says "`sanitize` of this package protects in HTML text". **Nobody
 ever checked that line against the library.** Today it has no effect on these pages, because the model answers
-`unknown`. With 21 the model sees the import and the version and answers `protected`, so the unchecked line starts
-to count: two records become Protected. On 2026-12-28 you required that nothing which can credit ships before the
+`unknown`. With 21 the model sees the import and the version. In the trial it then answered `protected` on the one
+page where that was tried alone; for the second page the probes must show it. Where it does, the unchecked line
+starts to count: up to two records become Protected. On 2026-12-28 you required that nothing which can credit ships before the
 report says what a Protected rests on. After 21 the report does not say it: the HTML report lists the import line
 and the version among the context lines of the record, the text report shows neither, and the reason that both
 print is the general sentence of today ([D-9](#d-9--what-the-report-says-after-21)). So building 21 alone is an
@@ -1271,23 +1296,10 @@ readers in five forms, and not for the days before a launch.
 of their requests changes. Making the comparison table of all three JavaScript samples again with the model would
 be about 130 requests more, and every one of them would repeat a request of the baseline.
 
-**What the plan and contract 09 must change, now that the trial is done.**
-
-| Where | Change |
-| --- | --- |
-| The plan, [specifications to write](implementation-plan.md#specifications-to-write), [the order of work](implementation-plan.md#the-order-of-work) and `index.md` | **The plan renumbered, done on 2026-12-28.** It had given 21 to another deliverable, T1-2. This page is 21, the JavaScript module operations are 22, the checked rows 23 and what a Protected rests on 24 |
-| The plan, [T2-1](implementation-plan.md#t2-1--the-demonstration-dompurify) | T2-1 is two deliverables. **The evidence,** this page: its base is the branch of the plan, and it needs neither 20 nor 24. **The checked rows,** the plan's 23: the check against the real package, the closed range, the inner version, the fact that is `unknown` outside the range, the report line with 24, the two rewritten sentences and the download rule |
-| The same, "what a checked row could add" and "the first step is a cheap trial" | The trial is done. What changed the answer was the import and the versions, with no statement of what the call does. Removing the two gaps changed nothing |
-| The same, "the build needs", the row on the version; and [deferred](implementation-plan.md#deferred), "lock-file proofs" | "No new lock-file reader is built" holds for 21 only. For pnpm `packageVersion` reads the dependencies of an importer and nothing behind them. 23 needs the reader of [D-4](#d-4--which-version-is-read) |
-| The same, "what is expected to move" | *Run:* exactly two records of 1,930 on the eight samples get another request |
-| The plan, [not verified](implementation-plan.md#not-verified) | Read now: vuln-nextjs imports `isomorphic-dompurify`, pinned and locked at 4.7.0, and its `pnpm-lock.yaml`, format 9, holds `dompurify: 3.4.18` in the snapshot of the wrapper |
-| The plan, [the checkpoints](implementation-plan.md#the-checkpoints) and [user documentation](implementation-plan.md#user-documentation) | The checkpoint of 21 is one judged scan of vuln-nextjs and twelve probes. In 21 only a stale version number of a catalog text changes. The sentences on what the scanner reads change with 23: in 21 the fact still reads no version |
-| The plan, [the rule on crediting](implementation-plan.md#the-rule-on-crediting) | It does not say what holds when evidence in a request moves a record to Protected on a row that credits today and is not checked. OQ-1 asks it |
-| The plan, [why we need this](implementation-plan.md#why-we-need-this) | One fact for the account of the cause: the scanner shows the import of a package only when it does not know the call |
-| The plan, [the ordered list](implementation-plan.md#the-ordered-list) | The review's count: 124 Review records pass a call into a third-party package, and 22 of them were ever sent to the model, 19 on vuln-django-play-plus. Python is the next candidate for this rule |
-| The plan, a new item of track 2 | The wrong facts that the review found, each with programs: the output context of `serverJSX`; raw-text wrappers recorded as `html_text`; a configured library recorded as `sanitized`; a member chain on a named import. They can give a wrong Protected today, with or without 21 |
-| Contract 09, [D-10](09-findings-baseline.md#d-10--the-checkpoint-procedure) | Its classes of a moved record have none for "the request shows evidence and the model decides". And a record that gains evidence gets a new ID, so a comparison must not pair by the ID |
-| [S12](implementation-plan.md#s12--sample-excerpts-as-regression-fixtures) | "T2-1 cuts the two pages of vuln-nextjs" waits for the layout of 09. 21 has synthetic programs only |
+**What the plan and contract 09 had to change** was listed here while this page was written. The plan took the
+list in the pull request that adds this page, and it owns each point now:
+[T2-1](implementation-plan.md#t2-1--the-demonstration-dompurify) has the result of the trial, the split into the
+evidence and the checked rows, and the numbers of the contracts. This page keeps no copy of the list.
 
 ## 11. Run log
 
@@ -1441,3 +1453,12 @@ numbers of twins, probes and programs in the two entries above are those of thei
 | D-7 | "The named cases" in place of "the weak twins" |
 | 5, 6, 7, 12 | Halt 9; criteria 1 to 7, 9 to 11 and 15; one test with the named rows; the verifier's brief |
 | 10 | OQ-1: what stays open under option (a) |
+
+**2026-12-28, review pass 2 of the same pull request** (reviewer model: Opus; corrected by the author, model: Fable,
+on the lead's instruction; no subagent).
+
+| Finding | Answer |
+| --- | --- |
+| P2-Spec-2 · The trial was said to show more than it measured | [Section 0](#0-capability) has the six requests with their figures, and what was not tested: the import and versions alone ran on one page |
+| P2-Spec-3 · Two budgets | This page is the authority: 12 probes, about 180 requests, not above 200 |
+| P2-Spec-6 · Leftovers | The first failing test is `TestPackageEvidenceForms`; [D-5](#d-5--the-wire-version) names the criteria that hold its proof; "the last prototype" where the rule of today was run; the table of changes for the plan is gone, because the plan owns them |

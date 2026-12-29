@@ -496,9 +496,9 @@ import (
 
 // Declared facts: the names of libraries, frameworks and builtins that a reader matches are
 // rows of one file for each language, declared_facts_<language>.go, with javascript for
-// JavaScript and TypeScript, because Go leaves a file named _js.go out of the build. A reader asks its table
-// where it would have compared strings. A row is the known answer for a name; it is never
-// needed to find a weakness (.zazz/standards/general-detection.md).
+// JavaScript and TypeScript, because Go leaves a file named _js.go out of the build. A
+// reader asks its table where it would have compared strings. A row is the known answer for
+// a name; it is never needed to find a weakness (.zazz/standards/general-detection.md).
 
 // Tag is the category of a table: the name of a weakness family of Families.
 type Tag string

@@ -84,7 +84,8 @@ These words define the accuracy goal. For the two DOMPurify records themselves
 smaller than a checked row: the scanner shows the decision model the line that imports a package
 only where it does not know the call. Where it knows the call and records `sanitized`, the
 request holds neither the import nor the version, and the model answers `unknown`. With both in
-the request the model answered `protected`.
+the request, and nothing else changed, the model answered `protected` for the one page on which
+that was tried.
 
 ### One example, as the code is today
 
@@ -113,7 +114,7 @@ against the real library.
 | Names of libraries, frameworks and builtins stand at 983 places in four readers and the shared core | One Go file for each language holds them. A reader asks the table where it compared strings | A person who adds or reviews support for a library |
 | A name that was moved can be quoted in a reader again, and every check passes | A test fails when one literal of a reader holds the whole name, and its message names the rows files. A pattern, a prefix or a name in parts still passes | The owner and the reviewer |
 | Nobody knows which names were checked | Each row says `unverified` or `checked`. The unverified rows are the list of what still rests on a spelling | The owner and every reviewer |
-| A library call that the scanner knows leaves a safe record in Review, because the request to the model does not show the import and the version that the scanner read | The request shows both, and a checked row says what the Protected rests on. [The trial](#t2-1--the-demonstration-dompurify) showed that the evidence alone changes the answer | A person who reads a report |
+| A library call that the scanner knows leaves a safe record in Review, because the request to the model does not show the import and the version that the scanner read | The request shows both, and a checked row says what the Protected rests on. [The trial](#t2-1--the-demonstration-dompurify) showed on one page that the evidence alone changes the answer | A person who reads a report |
 
 **If we leave it.** Each review of a reader finds one more name that decides by its spelling, and
 each new library adds reader code. The Review pile stays where one row could decide a record.
@@ -124,7 +125,7 @@ each new library adds reader code. The Review pile stays where one row could dec
 | --- | --- | --- |
 | What a pull request does | Moves existing name lists and `switch` arms, as they are, into the rows file of their language. The reader asks the table | Changes when one group of names counts: a binding by origin, a row checked against the real library, a repair of a wrong credit |
 | Behavior | **None changes.** Scan output is byte-identical | One small change, chosen by the baseline |
-| Acceptance | Mechanical: the output is equal, and the count of names in reader code falls | A table of the records that moved, under the [pass rule of contract 09](09-findings-baseline.md#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed) |
+| Acceptance | Mechanical: the output is equal, the moved names are quoted by no reader, and the words that left the reader are listed | A table of the records that moved, under the [pass rule of contract 09](09-findings-baseline.md#d-5--the-pass-rule-the-gains-and-how-each-is-computed) |
 | Paid scans | None. An equal offline output cannot change a request | Judged scans of the samples on which a record moved |
 | Owner decisions it needs | Those on the form, which are [answered](#answered) | The rule on crediting is answered. Versions and wording are asked when an item starts |
 
@@ -308,9 +309,11 @@ as the part that protects moved names. Whether the printed count becomes a gate 
 of contract 09 is produced from the output of this test, and 09 does not count a second time with
 a script of its own.
 
-**Not built here:** the check that nothing new is unverified. It compares two commits, and it is
-a step of contract 09: a row that is new and was no name of that reader before must arrive
-`checked`.
+**Not built here:** the check that nothing new is unverified. A row that is new and was no word
+of that reader before must arrive `checked`. The check compares two commits: the names of the
+new rows with the words that the names test wrote at the base. The test writes that list when
+`ZAZZLES_READER_WORDS` names a file. The step belongs to
+[contract 09](09-findings-baseline.md#d-12--the-centralization-metric), not to a move of track 1.
 
 **One search with every contract.** A table is often not the only place that quotes its names,
 and the test does not see a prefix. Every contract of track 1 attaches the search for each row
@@ -464,18 +467,24 @@ the policy has none. The trial then found the cause in the code.
 **The trial of 2026-12-28.** Six requests to `gemini-decision-1`, each a request of the fresh run
 changed by hand. The pass rule was written before the first one.
 
-| Request | Change | The model's answer | The unchanged policy gives |
-| --- | --- | --- | --- |
-| `reflected.js` | A neutral sentence | `unknown` | Review |
-| `reflected.js` | The import line and the locked versions, and no word on what the library does | `protected`, 0.96 to 0.97 on the four questions | Protected |
-| `reflected.js`, twice, and `comments.js` | A full statement of what the call does, with and without the two gaps | `protected`, 0.93 to 1.00 | Protected |
-| A page written to be weak: a sanitized value inside a script string | The full statement | `vulnerable`, 0.95 | Confirmed |
+| # | Page | Change of the request | The model's answer on exposure | The unchanged policy gives |
+| ---: | --- | --- | --- | --- |
+| 1 | `reflected.js` | A neutral sentence | `unknown`, 0.72 | Review |
+| 2 | `reflected.js` | **The import line and the locked versions only,** and no word on what the library does | `protected`, 0.96 | Protected |
+| 3 | `reflected.js` | The full fact: import, versions and a statement of what the call does. Both gaps kept | `protected`, 0.97 | Protected |
+| 4 | `reflected.js` | The full fact. Both gaps removed | `protected`, 0.97 | Protected |
+| 5 | `comments.js` | The full fact. Both gaps removed | `protected`, 0.99 | Protected |
+| 6 | A page written to be weak: a sanitized value inside a script string | The full fact. Both gaps removed | `vulnerable`, 0.95 | Confirmed |
 
-- **What decided was the import and the versions.** A statement of what the library does was not
-  needed, and removing the two gaps changed nothing.
-- **Its limits.** One model, one library, one application, two records. The import and the
-  version were sent together, so which of the two decides is not known. The arm with only the
-  import and the versions ran on one of the two pages.
+- **On `reflected.js` the import and the versions decided.** Request 2 had no statement of what
+  the library does, and requests 3 and 4 show that keeping or removing the two gaps changed
+  nothing.
+- **What was not tested.** The arm "import and versions only" ran on one page. `comments.js` and
+  the weak page were sent only with the full fact. So it is not shown that the evidence alone
+  decides `comments.js`, nor that the evidence alone leaves the weak page `vulnerable`. Contract
+  21 builds the arm without the statement, and its probes test both before its checkpoint. The
+  import and the versions were sent together, so which of the two decides is not known.
+- **Its limits.** One model, one library, one application, two records.
 - **The rule on crediting is not needed for these two records.** The policy for XSS already
   credits the fact `sanitized` when the model agrees.
 
@@ -515,10 +524,10 @@ review found six faults.
 **What is expected to move.** Exactly two records of 1,930 on the eight samples get another
 request: the two of vuln-nextjs. This was run offline for contract 21.
 
-**How the judged checkpoint shows it.** For contract 21: fourteen probes and one judged scan of
+**How the judged checkpoint shows it.** For contract 21: twelve probes and one judged scan of
 vuln-nextjs. Both records have a changed request, and the evaluator checks each against the safe
 controls of the key.
-[No known weakness becomes Protected](09-findings-baseline.md#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed).
+[No known weakness becomes Protected](09-findings-baseline.md#d-5--the-pass-rule-the-gains-and-how-each-is-computed).
 
 ### The rule on crediting
 
@@ -589,7 +598,7 @@ column says how each number is known.
 
 | Item | What it changes | Records it can decide | Evidence | Needs | Contract |
 | --- | --- | --- | --- | --- | --- |
-| **T2-1** | [DOMPurify](#t2-1--the-demonstration-dompurify), as two deliverables: the evidence in the request, then the checked rows | 2, vuln-nextjs | The records are measured. The trial of 2026-12-28 showed the mechanism on these two records, with one model | The owner's answer to the first question of contract 21. Then 24 for the checked rows | [21](21-package-evidence-in-requests.md), written; 23, to write |
+| **T2-1** | [DOMPurify](#t2-1--the-demonstration-dompurify), as two deliverables: the evidence in the request, then the checked rows | 2, vuln-nextjs | The records are measured. The trial of 2026-12-28 showed the mechanism with the evidence alone on one of the two records, and with the full fact on both, with one model | The owner's answer to the first question of contract 21. Then 24 for the checked rows | [21](21-package-evidence-in-requests.md), written; 23, to write |
 | **T2-2** | Rows for the builtins of JavaScript that convert or parse: `Number`, `JSON.parse`, `Object.fromEntries` and the like. Some records move toward a finding, not toward Protected: a result that keeps the structure of the request helps the model confirm | Not known. 29 Review records of vuln-nextjs and 11 of Juice Shop **name** such a call. That is no count of records that it blocks: by the reviewer's count, of 30 NoSQL records with such a gap 19 stopped at "Protection would rest on code the scanner did not follow itself" and 11 at a weak answer. A row removes neither by itself. The first is what the rule on crediting now allows for a checked row | The naming is measured on saved reports. What a row would do to a record was not tried | The trial of T2-1, contract 24, and the proof that a name is the builtin | New |
 | **T2-3** | The control helpers: `nodeControlHelperGaps` leaves out a gap for some calls, which can lead to a wrong Protected | None on a sample. It repairs a wrong credit | **Reproduced offline on 2026-12-28, for Fastify hooks.** A `JSON` that the module declares itself, and unread helpers that are spelled `trim`, `replace`, `slice`, `substr` or `substring`, lose the gap `http_hook_unresolved`. No sample is affected. Two further defects were found in the Express reader | Nothing here. The owner approved filing the three as issues, and they are with the comparison work in the worktree `scan-comparison-launch` | None here |
 | **T2-4** | Hidden names in JavaScript ([#808](https://github.com/zazzcode/zazzles/issues/808)): six forms of a name that is bound again and still trusted | None known on a sample. It repairs wrong credits | Stated by the issue. No sample is known to have a case | T2-2 uses its proof | New |
@@ -600,6 +609,13 @@ column says how each number is known.
 | **T2-11** | Wrong facts of the JavaScript reader that the review of contract 21 found, each with programs: the output context of server-side JSX, raw-text wrappers recorded as `html_text`, a configured library recorded as `sanitized`, a member chain on a named import | Not known. Each can give a wrong Protected today, with or without contract 21 | Run by the reviewer of contract 21 | Each gets an issue with contract 21 | Outline |
 | **T2-7** | Framework calls of Python: `get_object_or_404`, `objects.filter` | Up to 10, vuln-django-play-plus | Measured on a saved report | T1-10 for the tag, and a decision | Outline |
 | **T2-8** | [The trial](#the-trial): the model reads the source of an unread callee | It measures goal 4 | Not run | T2-1 | Outline |
+
+**The count of this list, in one place.** Eight items can move a record: T2-1, T2-2, T2-4, T2-6,
+T2-7, T2-9, T2-10 and T2-11. T2-1 is two changes, contracts 21 and 23, so there are nine changes
+that can each need a judged scan. T2-3 and T2-5 are not built here, and T2-8 is a trial that
+rides on T2-1. The ceiling of paid requests in
+[contract 09](09-findings-baseline.md#d-3--offline-and-judged) is computed from this count, and it
+is stated nowhere else in this plan.
 
 **Review records that name an unresolved library or builtin call in their blocking evidence,**
 from the [verified census](#the-gap-census): vuln-nextjs 29, vuln-django-play-plus 4 and 10 with
@@ -618,7 +634,7 @@ Neither changed the scanner.
 
 | Item | What it cost | What it settled |
 | --- | --- | --- |
-| The trial of T2-1 | Six requests | The import and the locked versions in the request change the model's answer for the two records. [Contract 21](21-package-evidence-in-requests.md) followed |
+| The trial of T2-1 | Six requests | On `reflected.js` the import and the locked versions in the request, with nothing else, changed the model's answer from `unknown` to `protected`. `comments.js` was shown only with the full fact. [Contract 21](21-package-evidence-in-requests.md) followed |
 | T2-3, the fixture that reproduces it | Offline scans | The suspected wrong credit is real for Fastify hooks, and no sample has it. The owner approved filing it with two further defects, and the comparison work in the worktree `scan-comparison-launch` has them |
 
 Everything else follows in [the order of work](#the-order-of-work). The 14 records of
@@ -629,7 +645,8 @@ vuln-symfony are the largest known loss, and their repair is
 
 Arm M of the proposal asks whether the decision model, reading the source of a called function,
 can replace a row. It is the measure of goal 4. The trial of T2-1 gave a first answer of the
-same sort: evidence in the request, with no statement of a row, was enough for two records. Arm M
+same sort: evidence in the request, with no statement of a row, was enough on the one page where
+it was tried. Arm M
 itself rides on the checked rows of T2-1, where the source of both packages is on the computer
 for the check anyway: the same two records, once with the row and once with the source in the
 request and no row. The requests are within the approved judged
@@ -654,7 +671,7 @@ One contract of the first plan is in the tree.
 
 | Contract | State now |
 | --- | --- |
-| [09 · The baseline, the census and the sample fixtures](09-findings-baseline.md) | **Stays.** Its pass rule D-5 is the only pass rule, and the owner approved its two parts. Three amendments are decided: the names page is produced from `TestReaderNames`; the decided share is reported first and a fourth gain is added; and its text follows this plan where it still describes the first one |
+| [09 · The baseline, the census and the sample fixtures](09-findings-baseline.md) | **Stays.** Its pass rule D-5 is the only pass rule, and the owner approved its two parts. Its three amendments are in the contract: the names page is produced from `TestReaderNames`; the decided share is reported first and a fourth gain is added; and its text follows this plan |
 
 ### The PHP function lookup is a Feature issue
 
@@ -793,7 +810,7 @@ In the fresh run 1,128 of 1,930 records are in Review.
   library or a builtin and 33 show that call in their blocking evidence. That is an upper
   bound: [29 of the 33 are no blockers of the policy](#the-gap-census).
 
-So this initiative can decide at most tens of the 1,128 records. Two are shown so far.
+So this initiative can decide at most tens of the 1,128 records. The trial points at two.
 Each one is a record that a person no longer reads. It is not the larger lever.
 
 **The larger lever is outside this initiative, and it has started.** The records that were never
@@ -840,9 +857,9 @@ shows as a gap. oss-oopssec-store was not in the census.
 
 | When | What is reported | Paid |
 | --- | --- | --- |
-| The baseline, by 09 | The offline metrics, one judged scan of each sample and a repeat of three samples for the noise, the census, the decided share, and the count of names | Yes. Approved |
-| Each pull request of track 1 | The names that moved, the count for each reader before and after, the equal output, and the scan time. **No judged scan:** an equal output sends equal requests | No |
-| Each item of track 2 | The table of records that moved, by 09's procedure. One small judged scan for each change that moves records, with the decided share first. For contract 21: fourteen probes and one judged scan of vuln-nextjs, about 182 requests | Yes. Approved for `gemini-decision-1`, with the ceiling of 09's list. The budget of contract 21 is [its fourth question](#needed-now) |
+| The baseline, by 09 | The offline metrics, one judged scan of each sample and a repeat of three samples for the noise, the census, the decided share, and the rows and quoted words from the names test | Yes. Approved |
+| Each pull request of track 1 | The names that moved, the words that left its reader and those that came, the equal output, and the scan time. **No judged scan:** an equal output sends equal requests | No |
+| Each item of track 2 | The table of records that moved, by 09's procedure. One small judged scan for each change that moves records, with the decided share first. For contract 21: twelve probes and one judged scan of vuln-nextjs, about 180 requests | Yes. Approved for `gemini-decision-1`, with the ceiling of 09's list. The budget of contract 21 is [its fourth question](#needed-now) |
 | The end of each language's first track 2 item | "Improved", "no harm, not improved" or "harmed" for that group, by part B | Yes |
 
 ### Who reads a key
@@ -857,10 +874,12 @@ only.
 
 It is goal 1 and the first measure.
 
-- **The number** is the count of names quoted in reader code, for each reader package. Contract 09
-  defines it as [C2 and C3](09-findings-baseline.md#d-12--the-centralization-metric) and takes
-  the baseline. C1, the count of rows, comes from the registered tables of this plan and not from
-  the export of the first plan's deliverable 01.
+- **The measure** is the rows of each table, and for each move the words that left its reader.
+  The names test also prints how many words each reader package quotes. That number is no count
+  of names: it holds gap codes and words of messages, and ordinary work raises it. So it is read
+  as a difference between two commits, by the words that left and came.
+  [Contract 09](09-findings-baseline.md#d-12--the-centralization-metric) takes the baseline from
+  the output of the test.
 - **Each pull request of track 1 reports** the names that left, the names that it leaves in the
   reader with the reason for each, and the rows by status.
 - **The rule:** a name that has left does not come back, and nothing new is unverified.
@@ -946,7 +965,7 @@ sample is scanned and counted, and never cut.
 
 ### Needed now
 
-N-1 to N-9 are answered. These questions of the two written contracts are open.
+N-1 to N-9 are answered. Three contracts are written, and these questions of them are open.
 
 | Question | The options | Recommendation | Blocks |
 | --- | --- | --- | --- |
@@ -955,7 +974,8 @@ N-1 to N-9 are answered. These questions of the two written contracts are open.
 | **Contract 21, OQ-1 · An exception to the requirement on the report, or wait.** [The two options](#t2-1--the-demonstration-dompurify) | (a) build 21 alone, about two days, two more decided records before the launch; (b) build it with the checked rows and the report line, after the launch | (b), by the lead and the writer | Whether contract 21 is built before the launch |
 | **Contract 21, OQ-2 · Below the minimum release, the evidence is withheld and the fact stays** `sanitized` | Accept for 21, and make such a record `unknown` with 23 | Accept | The build of 21 |
 | **Contract 21, OQ-3 · The minimum release is compared on the wrapper,** not on the `dompurify` behind it | Accept, or build the reader of the inner version first | Accept. 23 reads the inner version | The build of 21 |
-| **Contract 21, OQ-4 · The request budget:** fourteen probes and one judged scan of vuln-nextjs, about 182 requests and not above 200 | Approve or not | Approve | The checkpoint of 21 |
+| **Contract 21, OQ-4 · The request budget:** twelve probes and one judged scan of vuln-nextjs, about 180 requests and not above 200 | Approve or not | Approve | The checkpoint of 21 |
+| **Contract 09 · [Its open questions](09-findings-baseline.md#10-open-questions).** Two are for the owner now: the approval of the contract as a whole, and the gate of the names test, which is the question of contract 20 above. One more comes only if a case is wanted from vuln-django-play-plus: which of its files are ours | As 09 states | Approve the contract with this plan | The build of 09. No slice waits for it |
 
 **One slice was built before its questions were answered.** The rule of this plan is that no
 slice is built past an open question. Contract 20 was built overnight on the recommended answer
@@ -1041,7 +1061,7 @@ comparison of two offline runs, which `TestCompareApplications` gives today.
 | 21 · T2-1, the evidence | `scan-declared-facts-21-package-evidence` | `scan-declared-facts-plan` | As 21 states | The owner's answer to its first question | Its probes, and the two records of vuln-nextjs with no other record moved | With option (a): two records of vuln-nextjs are decided by evidence in the request |
 | 24 · What a Protected rests on | `scan-declared-facts-24-protected-basis` | The branch of 20 | To estimate in its contract | 20, reviewed | A hand-made report through every reader of it | A record can name its row. No status differs |
 | 23 · T2-1, the checked rows | `scan-declared-facts-23-dompurify` | The branch of 24 | 14 | 21, 24 | The two records of vuln-nextjs, and no other record moved | The first `checked` rows, and the report says what the Protected rests on |
-| 09 | `scan-declared-facts-09-findings-baseline` | `scan-declared-facts-plan` | As 09 states | Its amendments | Its counts are the same twice | The baseline exists. No behavior differs |
+| 09 | `scan-declared-facts-09-findings-baseline` | `scan-declared-facts-plan` | As 09 states | Its approval | Its counts are the same twice | The baseline exists. No behavior differs |
 
 - **Review before stacking.** A branch is the base of the next one only after its review passes
   are done and their findings resolved
@@ -1085,7 +1105,8 @@ scope, acceptance or review shape.
 key in the Python reader at the base. After 20 it is a row, the reader asks the table,
 `TestReaderNames` refuses the quoted name, and the scan of every sample is equal. `DOMPurify.sanitize`
 is a row of the XSS catalog at the base, and the model answers `unknown` for the two records.
-The trial showed that the import and the version in the request change that answer. After 21 the
+The trial showed on one of the two pages that the import and the version in the request change
+that answer. After 21 the
 request shows both. After 23 the row is `checked`, and after 24 the report says what the
 Protected rests on.
 
@@ -1110,8 +1131,9 @@ holds: when a third review finds one more form of the same problem, the approach
   `isomorphic-dompurify`, pinned and locked at 4.7.0, and its `pnpm-lock.yaml` holds
   `dompurify` 3.4.18 behind the wrapper. For pnpm `packageVersion` reads the dependencies of an
   importer and nothing behind them.
-- **The trial used one model on two records of one application.** Whether the import or the
-  version decides was not separated. The reviewer's count of 19 and 11 NoSQL records was not
+- **The trial used one model on two records of one application.** The arm with the import and
+  the versions only ran on `reflected.js` alone. Whether the import or the version decides was
+  not separated. The reviewer's count of 19 and 11 NoSQL records was not
   made again here.
 - **The position of `shell` in T2-10** was read in the reader and against Python's signature.
   The position of `executable`, 2, agrees with it. No scan was run for it yet.
@@ -1171,7 +1193,7 @@ holds: when a third review finds one more form of the same problem, the approach
 | **A row is `checked` on a weak check** | The record of the check names how, and the check script is committed | The reviewer of track 2 |
 | **A wrong Protected from a checked row** | Rule A2 of 09: no known weakness becomes Protected | The evaluator |
 | **A row proves wrong after it shipped** | Every record that rests on it names it in the saved JSON and in the report, so all of them can be found. No crediting row ships without that | A person who reads a report, and whoever corrects the row |
-| **Track 1 is done and no finding improved** | It is the stated expectation. The two cheap items came first, and contract 21 is the first change that decides a record | The owner, at the first judged checkpoint |
+| **Track 1 is done and no finding improved** | It is the stated expectation. The two cheap items came first, and contract 21 is the first change that can decide a record | The owner, at the first judged checkpoint |
 | **A name hides where the names test does not read** | The test reads the Go files of the reader packages and not a file that a reader embeds or opens. The search of each contract and the reviewer cover that | The reviewer |
 
 ## Scope and next decisions
@@ -1186,8 +1208,8 @@ The records that were never sent to the model, which
 first question of contract 21 decides whether that work is built before the launch.
 [N-1 to N-9 are answered](#answered).
 
-**The next authorized steps** are the review of #899, contract 25 for the repair of T2-10,
-contract 22, and the amendments of contract 09. No further slice is built before its contract is
+**The next authorized steps** are the review of #899, contract 25 for the repair of T2-10 and
+contract 22. No further slice is built before its contract is
 reviewed and its open questions are answered, and the owner merges.
 
 ## Appendix: the decisions of the first plan

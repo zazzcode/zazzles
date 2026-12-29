@@ -17,7 +17,7 @@ Contract 20, the first slice, is built in
 [#899](https://github.com/zazzcode/zazzles/pull/899) and in review. Contract 21, the package
 evidence in requests, is written and reviewed, and waits for the owner's answer to its first
 question. Contract 09 is written. Nothing is merged.
-[Seven questions of the two contracts are open](implementation-plan.md#needed-now). The proof of
+[The questions of the three written contracts are open](implementation-plan.md#needed-now). The proof of
 where a PHP function name comes from is no part of this initiative any more: the owner moved it
 to a Feature issue. The eight other contracts of the first plan are not in the tree.
 **Owner:** the project owner.
@@ -37,9 +37,10 @@ for each language, and the reader asks the table where it compared strings. Each
 has one table for each category, and a category is named after a weakness family of the scanner:
 `command`, `sql`, `path`, `ssrf` and so on.
 
-A **row** is a name as the reader matches it, a tag for what the reader uses it for, the data
-that the reader held beside it, and a status: `unverified`, moved as it was, or `checked` against
-the real library or language.
+A **row** is a name as the reader matches it and the data that the reader held beside it. Its
+table has a tag: the category, named after a weakness family. Every row is `unverified` today,
+moved as it was. The first row that is checked against the real library or language brings the
+field that says so.
 
 The work has two tracks.
 
@@ -62,8 +63,11 @@ records stay in Review. The lead put it to the owner as "a checked row could cle
 owner said: "this is exactly what I mean by increasing accuracy". That is the goal.
 [A trial on 2026-12-28](implementation-plan.md#t2-1--the-demonstration-dompurify) found the
 cause: the request to the model does not show the import and the version of a package whose call
-the scanner knows. With both in the request the model answered `protected` for the two pages,
-and `vulnerable` for a page that was written to be weak. Contract 21 builds that, and the
+the scanner knows. The trial tried the evidence alone on one of the two pages: with the import
+and the locked versions in the request, and nothing else, the model answered `protected` (0.96).
+With a full statement of what the call does, it answered `protected` for both pages and
+`vulnerable` (0.95) for a page that was written to be weak. Contract 21 builds the form with the
+evidence alone, and its probes test the second page and a weak page before its checkpoint. The
 checked rows follow.
 
 ## Who benefits
@@ -71,7 +75,7 @@ checked rows follow.
 | Who | What changes |
 | --- | --- |
 | A person who adds support for a library | A few lines of data in one file, in place of reader code |
-| A reviewer | One list of every name, and for each whether it was ever checked. The unverified rows are the list of what still rests on a spelling |
+| A reviewer | One list of every name that was moved. Every row is unverified until it is checked, so the rows are the list of what still rests on a spelling |
 | The owner | A test fails when a reader quotes the whole name of a row in one literal. A pattern, a prefix, a name in parts and a library name that is no row yet pass it, and a reviewer looks for them. Records are decided where one checked row is what was missing |
 | A person who reads a report | Fewer safe records in Review, and no wrong Protected from a name that was never checked |
 
@@ -112,7 +116,7 @@ that end as a finding or as Protected, against the records in Review, with each 
 checked as right.
 
 - **A safe record in Review because the scanner cannot vouch for a library call.** The two
-  DOMPurify records are the first case, and a trial comes before anything is built for them.
+  DOMPurify records are the first case. The trial is done, and contract 21 followed from it.
   Builtins of JavaScript, such as `Number` and `JSON.parse`, are the next: 29 Review records of
   vuln-nextjs name such a call. How many of them a row would decide is not shown. Some would move
   toward a finding, not toward Protected.
@@ -127,7 +131,7 @@ checked as right.
   ([#808](https://github.com/zazzcode/zazzles/issues/808)). A wrong Protected is worse than a
   record in Review.
 - **How it is measured.** Contract 09 takes the baseline, and each change of track 2 is judged by
-  [its pass rule](09-findings-baseline.md#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed).
+  [its pass rule](09-findings-baseline.md#d-5--the-pass-rule-the-gains-and-how-each-is-computed).
   The plan [ranks the candidates](implementation-plan.md#the-ordered-list) by the records that
   each can decide.
 
@@ -144,7 +148,7 @@ checked as right.
 
 | Part | Owner |
 | --- | --- |
-| The table, the lookup, the rows files, the ratchet test and every move of names | This initiative |
+| The table, the lookup, the rows files, the names test and every move of names | This initiative |
 | The goals, the safety rule and the options that were weighed | The proposal [Declared facts](../../../proposals/unread-code-facts.md) |
 | The kinds, the proofs, the check of a row and the wording for the standards: the reference for track 2 | The proposal's [implementation plan](../../../proposals/unread-code-facts-implementation.md) |
 | Records that were never sent to the model | [#350](https://github.com/zazzcode/zazzles/issues/350), [#429](https://github.com/zazzcode/zazzles/issues/429) |
@@ -164,7 +168,7 @@ checked as right.
 
 | # | Specification | State |
 | ---: | --- | --- |
-| 09 | [The baseline, the census and the sample fixtures](09-findings-baseline.md) | Written, not approved, not built. [Its amendments](implementation-plan.md#the-existing-contracts) follow from this plan. No slice waits for it |
+| 09 | [The baseline, the census and the sample fixtures](09-findings-baseline.md) | Written, with the amendments that the owner's answers asked for. Not approved, not built. No slice waits for it |
 | 20 | [The first slice: the command calls of Python](20-python-command-calls.md) | Track 1, the first move: the table, the lookup, the names test and the 28 process calls. Built on 2026-12-28 on the recommended answers to its three open questions, which the owner decides at the merge. In review as a draft, not merged |
 | 21 | [The import and the version of a package, shown to the decision model](21-package-evidence-in-requests.md) | Track 2, the first part of the DOMPurify demonstration. Written and reviewed on 2026-12-28. Not built: it waits for the owner's answer to its first question |
 | 22 | The module operations of JavaScript, and the key of two parts | Track 1. An [outline](implementation-plan.md#track-1--the-roadmap). Its contract is being written |
@@ -186,8 +190,9 @@ function name, is not in the tree either:** the owner moved its work to
 ## Open decisions
 
 The owner [answered N-1 to N-9](implementation-plan.md#answered) of the plan on 2026-12-28.
-[Seven questions of the two written contracts are open](implementation-plan.md#needed-now):
-three of contract 20, on the names test and the status of a row, and four of contract 21. The
+[The questions of the three written contracts are open](implementation-plan.md#needed-now):
+three of contract 20, on the names test and the status of a row, four of contract 21, and the
+approval of contract 09. The
 first question of contract 21 decides whether that work is built before the launch. The plan also
 lists [what waits for track 2](implementation-plan.md#waiting-for-track-2), and an
 [appendix](implementation-plan.md#appendix-the-decisions-of-the-first-plan) maps the 45 numbers

@@ -17,7 +17,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 | First recorded | Area | Initiative or individual document | Recorded state |
 | --- | --- | --- | --- |
-| 2026-12-28 | Code Scan | **[Declared facts](initiatives/scan-declared-facts/index.md)** · [Documents](#declared-facts) | Planned a second time on 2026-12-28: centralize first, tighten second. The nine decisions of the plan are answered; seven questions of contracts 20 and 21 are open. 20, the first slice, is built and in review. 21, the package evidence in requests, is written and waits for the owner. 09 is written. The PHP builtin proof is a Feature issue, and the other contracts of the first plan are not in the tree (git `75f739b9a` and `03968432d`). Nothing merged |
+| 2026-12-28 | Code Scan | **[Declared facts](initiatives/scan-declared-facts/index.md)** · [Documents](#declared-facts) | Planned a second time on 2026-12-28: centralize first, tighten second. The nine decisions of the plan are answered; the questions of contracts 09, 20 and 21 are open. 20, the first slice, is built and in review. 21, the package evidence in requests, is written and waits for the owner. 09 is written. The PHP builtin proof is a Feature issue, and the other contracts of the first plan are not in the tree (git `75f739b9a` and `03968432d`). Nothing merged |
 | 2026-12-28 | Code Scan | [One follow-up request with the source that the model asked for](standalone/judge-follow-up-request.md) | Draft, owner decisions open |
 | 2026-12-28 | Project | [Copy development skills by task](standalone/portable-development-skills.md) | In work |
 | 2026-12-28 | Project | [A proposal skill for open decisions](standalone/portable-proposal-builder.md) | In work |

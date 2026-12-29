@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -309,7 +310,7 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 	if makesPackageLogger(f.installed(fn)) {
 		v.binding = pyPackageLogger
 	}
-	if strings.HasPrefix(q, "tarfile.") && pyArchiveOpens[q] != "" {
+	if row, ok := analysispacks.PythonPathCalls.Get(q); ok && row.TarReceiver {
 		// Opened TarFile carries archive provenance into extractall.
 		v.binding = "tarfile_archive"
 	}

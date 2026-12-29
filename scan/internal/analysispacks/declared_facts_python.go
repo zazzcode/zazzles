@@ -74,3 +74,42 @@ var PythonCommandCalls = declare(lang.Python, TagCommand, map[string]PythonComma
 	"os.spawnvp":                      {Contract: PythonProcessContract, Param: "file", Args: PythonArgumentsNamedList, ModeFirst: true},
 	"os.spawnvpe":                     {Contract: PythonProcessContract, Param: "file", Args: PythonArgumentsNamedList, ModeFirst: true},
 })
+
+// PythonPathCall describes a directory operation or an archive opener.
+type PythonPathCall struct {
+	Contract    string
+	Keyword     string // first argument when passed by name
+	Destination string // second path keyword, when required
+	Role        string // fixed for directories, selected by mode for archives
+	TarReceiver bool   // the result can receive extractall
+}
+
+const pythonTarFile = "tarfile.TarFile"
+
+// PythonTarExtractOperation is the saved method name on a TarFile result.
+const PythonTarExtractOperation = pythonTarFile + ".extractall"
+
+// PythonPathCalls holds qualified calls whose first argument names a directory or archive.
+var PythonPathCalls = declare(lang.Python, TagPath, map[string]PythonPathCall{
+	"os.listdir":      {Contract: PythonDirectoryContract, Keyword: "path", Role: "read"},
+	"os.scandir":      {Contract: PythonDirectoryContract, Keyword: "path", Role: "read"},
+	"os.walk":         {Contract: PythonDirectoryContract, Keyword: "top", Role: "read"},
+	"os.mkdir":        {Contract: PythonDirectoryContract, Keyword: "path", Role: "write"},
+	"os.makedirs":     {Contract: PythonDirectoryContract, Keyword: "name", Role: "write"},
+	"os.rmdir":        {Contract: PythonDirectoryContract, Keyword: "path", Role: "delete"},
+	"os.removedirs":   {Contract: PythonDirectoryContract, Keyword: "name", Role: "delete"},
+	"shutil.rmtree":   {Contract: PythonDirectoryContract, Keyword: "path", Role: "delete"},
+	"os.rename":       {Contract: PythonDirectoryContract, Keyword: "src", Destination: "dst", Role: "write"},
+	"os.replace":      {Contract: PythonDirectoryContract, Keyword: "src", Destination: "dst", Role: "write"},
+	"shutil.copytree": {Contract: PythonDirectoryContract, Keyword: "src", Destination: "dst", Role: "write"},
+
+	"tarfile.open":          {Contract: PythonArchiveContract, Keyword: "name", TarReceiver: true},
+	pythonTarFile:           {Contract: PythonArchiveContract, Keyword: "name", TarReceiver: true},
+	pythonTarFile + ".open": {Contract: PythonArchiveContract, Keyword: "name", TarReceiver: true},
+	"bz2.open":              {Contract: PythonArchiveContract, Keyword: "filename"},
+	"bz2.BZ2File":           {Contract: PythonArchiveContract, Keyword: "filename"},
+	"gzip.open":             {Contract: PythonArchiveContract, Keyword: "filename"},
+	"gzip.GzipFile":         {Contract: PythonArchiveContract, Keyword: "filename"},
+	"lzma.open":             {Contract: PythonArchiveContract, Keyword: "filename"},
+	"lzma.LZMAFile":         {Contract: PythonArchiveContract, Keyword: "filename"},
+})

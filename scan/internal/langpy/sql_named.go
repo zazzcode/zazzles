@@ -49,6 +49,7 @@ func pyWords(name string) []string {
 }
 
 // sqlNamedArgument returns the argument that holds the SQL of a call known by its name.
+// f.sqlWork keeps the definitions that the reading of that argument followed, and of no other.
 func (f *pythonFlow) sqlNamedArgument(fn *sitter.Node, nodes []*sitter.Node, values []pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue) (int, *sitter.Node, []parse.SQLTextPiece, bool) {
 	name := pyText(f.module, fn)
 	if i := strings.LastIndex(name, "."); i >= 0 {
@@ -61,7 +62,6 @@ func (f *pythonFlow) sqlNamedArgument(fn *sitter.Node, nodes []*sitter.Node, val
 	pieces := func(n *sitter.Node) ([]parse.SQLTextPiece, string) {
 		f.sqlWork = &sqlTextWork{budget: 400}
 		p, _ := f.sqlPieces(n, 0)
-		f.sqlWork = nil
 		text := ""
 		for _, x := range p {
 			text += x.Text
@@ -98,6 +98,7 @@ func (f *pythonFlow) sqlNamedArgument(fn *sitter.Node, nodes []*sitter.Node, val
 			}
 		}
 	}
+	f.sqlWork = nil
 	return -1, nil, nil, false
 }
 

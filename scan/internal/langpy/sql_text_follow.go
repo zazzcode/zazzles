@@ -452,11 +452,8 @@ func (f *pythonFlow) sqlModuleValue(target *pythonModule, key string, hops int) 
 		if v == nil || v.Kind() == "class_definition" {
 			return nil, false, false
 		}
-		c := f.sqlIn(target)
-		p, d := c.sqlPieces(v, hops+1)
-		if !sqlAllHole(p) {
-			f.sqlRef(target, v)
-		}
+		f.sqlRef(target, v)
+		p, d := f.sqlIn(target).sqlPieces(v, hops+1)
 		return p, d, true
 	case 2:
 		if cls := target.vars[parts[0]]; cls != nil && cls.Kind() == "class_definition" {
@@ -480,11 +477,8 @@ func (f *pythonFlow) sqlClassAttr(m *pythonModule, cls *sitter.Node, attr string
 			if r == nil {
 				return nil, false, false
 			}
-			c := f.sqlIn(m)
-			p, d := c.sqlPieces(r, hops+1)
-			if !sqlAllHole(p) {
-				f.sqlRef(m, r)
-			}
+			f.sqlRef(m, r)
+			p, d := f.sqlIn(m).sqlPieces(r, hops+1)
 			return p, d, true
 		}
 	}

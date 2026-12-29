@@ -204,7 +204,9 @@ func (f *pythonFlow) sqlTextRecord(n, fn *sitter.Node, nodes []*sitter.Node, val
 	}
 	textValue := argValue(idx)
 	if named && node != argNode(idx) {
+		work := f.sqlWork
 		textValue = f.eval(node) // one part of a clause argument
+		f.sqlWork = work         // a call in the part looks for SQL of its own
 	}
 	var others pythonValue
 	for i := 0; i < total; i++ {

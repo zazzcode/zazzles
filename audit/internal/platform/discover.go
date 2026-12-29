@@ -46,6 +46,9 @@ type RuntimeSites struct {
 	// Unreadable are the Azure Pipelines files that are too large, cannot be read or are no single
 	// YAML document. They are no platform limit: the walk reads such a file for a runtime version only.
 	Unreadable []string
+	// NotRead are the Dockerfiles, Compose files and workflows that are too large, are a link or cannot
+	// be read. An image or a setup step in them is not known.
+	NotRead []string
 }
 
 // RuntimeStep is a GitHub Actions setup-node, setup-python, setup-php or setup-java step, or,
@@ -100,7 +103,11 @@ func DiscoverRuntimes(target string) ([]model.PlatformImage, []model.PlatformCon
 			return nil
 		}
 		kind := declarationKind(relative)
-		if kind == "" || !entry.Type().IsRegular() || !safeSourcePath(relative) {
+		if kind == "" || !safeSourcePath(relative) {
+			return nil
+		}
+		if !entry.Type().IsRegular() {
+			d.notRead(relative, kind)
 			return nil
 		}
 		// A pipeline is read for its Java only. It has a budget of its own and no platform limit, so
@@ -116,6 +123,7 @@ func DiscoverRuntimes(target string) ([]model.PlatformImage, []model.PlatformCon
 		}
 		if err != nil {
 			d.limits = append(d.limits, "platform_declaration_unavailable")
+			d.notRead(relative, kind)
 			return nil
 		}
 		*budget -= len(data)
@@ -129,6 +137,13 @@ func DiscoverRuntimes(target string) ([]model.PlatformImage, []model.PlatformCon
 	})
 	slices.Sort(d.limits)
 	return d.images, matchPlatformConnections(d.images, d.connections), slices.Compact(d.limits), d.sites
+}
+
+// notRead keeps the name of a file that can hold the image or the version of a runtime.
+func (d *discovery) notRead(file, kind string) {
+	if kind == "dockerfile" || kind == "compose" || kind == "github_actions" {
+		d.sites.NotRead = append(d.sites.NotRead, file)
+	}
 }
 
 func safeSourcePath(relative string) bool {
@@ -159,6 +174,10 @@ func readPlatformDeclaration(root *os.Root, relative string, limit int) ([]byte,
 	}
 	return data, err
 }
+
+// FileKind is the kind of declaration that the walk reads from a file of this name: dockerfile,
+// compose and github_actions, among others, and "" for a file that it does not read.
+func FileKind(relative string) string { return declarationKind(relative) }
 
 func declarationKind(relative string) string {
 	name := path.Base(relative)

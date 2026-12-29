@@ -264,14 +264,14 @@ func (b bundle) lowestPython(i int) string {
 // project declares. PyPI records exist for affected packages only.
 func (b bundle) pythonFloorNote(i int, entry *facts.ProjectCandidates, installed []publisher.Installed) string {
 	floor, line := b.lowestPython(i), ""
-	if rt := entry.Runtime; floor == "" && rt != nil {
-		switch rt.CurrentBasis {
+	if floor == "" && entry.Runtime != nil {
+		switch pin, _ := b.declaredPython(i); pin.basis {
 		case "exact":
-			floor = rt.Current
+			floor = pin.current
 		case "line":
 			// A line is installed at its newest patch, so only a package that no release of the
 			// line satisfies stands above it.
-			floor, line = rt.Current, rt.Current
+			floor, line = pin.current, pin.current
 		}
 	}
 	if !model.StablePythonVersion(floor) {
@@ -312,10 +312,11 @@ func (b bundle) pythonFloorNote(i int, entry *facts.ProjectCandidates, installed
 }
 
 // nodeFloorNote names the locked production packages that do not run on the Node version the
-// project declares. yarn.lock records no Node requirement, so a Yarn project has no note.
+// project declares, also when another place states the version it uses. yarn.lock records no Node
+// requirement, so a Yarn project has no note.
 func (b bundle) nodeFloorNote(i int, p model.Project, entry *facts.ProjectCandidates) string {
-	rt, lock := entry.Runtime, b.Manifest.Projects[i].Lock
-	if rt == nil || lock == nil || rt.CurrentBasis != "floor" && rt.CurrentBasis != "exact" || !model.IsVersion(rt.Current) {
+	declared, lock := b.declaredNode(i), b.Manifest.Projects[i].Lock
+	if entry.Runtime == nil || lock == nil || declared.basis != "floor" && declared.basis != "exact" || !model.IsVersion(declared.current) {
 		return ""
 	}
 	requirements, readable := nodeLockRequirements(b.Raw[lock.Path], p.Ecosystem)
@@ -332,12 +333,12 @@ func (b bundle) nodeFloorNote(i int, p model.Project, entry *facts.ProjectCandid
 	var rows []string
 	for _, r := range requirements {
 		key := r.Package + " " + r.Version
-		if admits, known := npm.MatchRange(rt.Current, r.Requires); prod[key] && known && !admits {
+		if admits, known := npm.MatchRange(declared.current, r.Requires); prod[key] && known && !admits {
 			rows = append(rows, quoted(key)+" needs "+quoted(r.Requires))
 		}
 	}
 	if len(rows) == 0 {
 		return ""
 	}
-	return "the project declares Node " + quoted(rt.Current) + ", but locked production packages do not support it: " + noted(rows) + "."
+	return "the project declares Node " + quoted(declared.current) + ", but locked production packages do not support it: " + noted(rows) + "."
 }

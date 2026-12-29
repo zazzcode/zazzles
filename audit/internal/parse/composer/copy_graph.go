@@ -34,6 +34,16 @@ var sourceReference = regexp.MustCompile(`^[a-f0-9]{40}(?:[a-f0-9]{24})?$`)
 // requirements, using only the validated inputs from the audit.
 func CopyGraph(manifest, lock []byte) (facts.Graph, error) { return CopyGraphOn(manifest, lock, "") }
 
+// movePHP sets PHP and each platform extension that has the old PHP version to another version.
+func movePHP(environment map[string]string, old, php string) {
+	for key, version := range environment {
+		if strings.HasPrefix(key, "ext-") && version == old {
+			environment[key] = php
+		}
+	}
+	environment["php"] = php
+}
+
 // CopyGraphOn is CopyGraph with PHP bound to the given version instead of the declared one.
 // Every platform extension bound to the declared PHP version moves with it, because bundled
 // extensions report the PHP version. An empty version keeps the declared binding.
@@ -75,12 +85,7 @@ func CopyGraphOn(manifest, lock []byte, php string) (facts.Graph, error) {
 		if old == "" {
 			old = declaredPHPFloor(root.Require["php"])
 		}
-		for key, version := range g.environment {
-			if strings.HasPrefix(key, "ext-") && version == old {
-				g.environment[key] = php
-			}
-		}
-		g.environment["php"] = php
+		movePHP(g.environment, old, php)
 	}
 	bindDeclaredRuntime(g.environment, root.Require, append(input.Prod, input.Dev...))
 	flexRequire := ""

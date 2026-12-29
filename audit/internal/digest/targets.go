@@ -98,7 +98,8 @@ func (b *projectBuilder) targetFacts(r *row) *Target {
 }
 
 // runtimeStatus compares a requirement that was read with the project's current runtime and the
-// recommended line. An empty one asks for nothing. A Python current that is a line ("3.9") is checked over the line.
+// recommended line. An empty one asks for nothing. A stated line counts as its newest release. A Python floor
+// without a patch ("3.9") is checked over the line.
 func (b *projectBuilder) runtimeStatus(requirements map[string]string) string {
 	if b.cand == nil || b.cand.Runtime == nil {
 		if len(requirements) == 0 {
@@ -114,13 +115,13 @@ func (b *projectBuilder) runtimeStatus(requirements map[string]string) string {
 	if b.policy.Match == nil {
 		return runtimeUnknown
 	}
-	if rt.Runtime == "python" && rt.Current != "" && strings.Count(rt.Current, ".") < 2 {
-		// A Python current bound to a line is met only when the requirement admits the whole line.
+	if rt.Runtime == "python" && rt.Current != "" && rt.CurrentBasis != "line" && strings.Count(rt.Current, ".") < 2 {
+		// Such a floor is met only when the requirement admits the whole line.
 		if on, _ := model.PythonSpecifierOnLine(requirement, rt.Current); on == model.LineAll {
 			return runtimeMet
 		}
 	} else if rt.Current != "" {
-		if matches, supported := b.policy.Match(rt.Current, requirement); supported && matches {
+		if matches, supported := b.policy.Match(rt.CurrentRelease(), requirement); supported && matches {
 			return runtimeMet
 		}
 	} else if lines := b.in.RuntimeLines[rt.Runtime]; len(lines) > 0 && b.everyLine(rt.Runtime, lines, requirement) {

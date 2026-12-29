@@ -88,6 +88,9 @@ func (c *collector) containerSites() []container {
 			site.owner = owner
 		}
 		site.n, site.serverRole = resolved.n, resolved.serverRole
+		if image.State == "stage_alias" && resolved.n.kind != "unresolved" {
+			site.n.resolves = resolved.text
+		}
 		if site.stageRole == "undetermined" {
 			site.n.limits = append(slices.Clone(site.n.limits), "dockerfile_incomplete")
 		}
@@ -98,6 +101,7 @@ func (c *collector) containerSites() []container {
 
 type stageLine struct {
 	runtime, serverRole string
+	text                string // the reference of the image
 	n                   norm
 }
 
@@ -114,12 +118,13 @@ func resolveStage(image model.PlatformImage, stages map[string]stageLine, aliase
 		if strings.ContainsAny(declared, "${") {
 			n.limits = []string{"variable_unresolved"}
 		}
-		return stageLine{runtime: runtime, serverRole: serverRole(runtime, declared), n: n}, declared
+		return stageLine{runtime: runtime, serverRole: serverRole(runtime, declared), text: declared, n: n}, declared
 	case "scratch":
 		return stageLine{}, ""
 	}
 	runtime := runtimeRepositories[path.Base(image.Repository)]
-	return stageLine{runtime: runtime, serverRole: serverRole(runtime, image.Tag), n: containerTag(runtime, image.Tag)}, displayReference(image)
+	text := displayReference(image)
+	return stageLine{runtime: runtime, serverRole: serverRole(runtime, image.Tag), text: text, n: containerTag(runtime, image.Tag)}, text
 }
 
 // displayReference is an image reference without Docker Hub's implied registry and namespace.
@@ -256,6 +261,8 @@ func (c *collector) setupSteps(p model.Project, runtime string) {
 				n := matrixNorm(runtime, step.Matrix)
 				if step.Include {
 					n.limits = append(n.limits, "matrix_include_unsupported")
+				} else if len(step.Matrix) == 1 && (n.kind == "exact" || n.kind == "line") {
+					n.resolves = strings.TrimSpace(step.Matrix[0])
 				}
 				return n
 			case step.Include:

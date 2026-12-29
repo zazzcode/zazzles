@@ -20,6 +20,36 @@ alongside the schedule-based suggestion.
 [Runtime lifecycle](../how-it-works.md#runtime-lifecycle) explains the sources, statuses, saved
 capture and what the remediation Agent reads.
 
+### Where Audit looks for the runtime version
+
+A plan depends on the Node, PHP or Python that you use today. Audit looks in these places, from top to bottom. The first one that
+names a version wins. `digest.md` and `remediation.json` name the file.
+
+| | Place | Node | PHP | Python |
+|---|---|---|---|---|
+| 1 | A version file or setting | `.node-version`, `.nvmrc` | `config.platform.php` in `composer.json`, `platform-overrides` in `composer.lock`, then `.php-version` | `.python-version`, then a lock that names one version, such as `Pipfile.lock` |
+| 2 | The image that runs the application | Last stage of the Dockerfile, or a Compose service: `node:…` | `php:…` | `python:…` |
+| 3 | The image that builds it | An earlier stage: `node:…` | `php:…` | `python:…` |
+| 4 | GitHub Actions | `actions/setup-node`, or the image of a job | `setup-php`, or the image of a job | `actions/setup-python`, or the image of a job |
+| 5 | The lowest version that you support | `engines.node` | `require.php` | `requires-python` |
+| 6 | A version that you measured, used when no file names a version | `--runtime-evidence` | `--runtime-evidence`, `--php-runtime-evidence` | `--runtime-evidence` |
+
+- **Your project's directory comes first.** For version files, images and `engines.node`, Audit then looks in the directories
+  above it. An image in a directory below the project is listed and not used.
+- **An exact version is best.** `node:18.5.0` is compared as it is. `node:18` counts as the newest Node 18, because a new build
+  gets that one. If your image is old, build it again or name the exact version.
+- **Some names say too little:** `latest`, `lts/*`, `php:8`, `python:3`, an image of your own. Audit goes on to the next place.
+- **Two files in one place that disagree** say nothing. Audit goes on to the next place. Exception: when `.python-version` and the
+  lock disagree, the Python version is not known.
+- **Another place names another version?** `remediation.json` lists it beside the result. Audit never mixes two places.
+- **Nothing found?** The version is not known. Name it in a version file, or measure it on your server and pass it with
+  `--runtime-evidence`.
+
+[The runtime of a project](../reference/rules/runtime.md#the-runtime-of-a-project) has all cases, such as several stages, `ARG` and a
+matrix.
+
+### Java
+
 For a Maven or Gradle project, a row says whether OpenJDK still maintains the Java line. Audit does
 not read the vendor of the build yet, the Java of an image, or the support dates and the age of the
 packages. The report says so. Look up the Java of your build and of your servers with their vendor.

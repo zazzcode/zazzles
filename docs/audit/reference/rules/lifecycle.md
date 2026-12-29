@@ -54,6 +54,10 @@ and local paths are removed. Text still longer than 256 bytes is cut, states no 
   repository workflow, an image file above the project or a file reference binds `indirect`. A
   measured release binds `observed`, and the auditor's own interpreter `detector`, which never
   governs a row.
+- **The version of the plan.** Several of these declarations can name a version. Which one a plan uses follows from
+  [one order for every language](runtime.md#the-runtime-of-a-project).
+- **Names that stand for something.** For `FROM base`, where `base` is an earlier stage, `resolves_to` is the image of that stage.
+  For a matrix key with one version it is that version.
 - **No guessed line.** A floating alias (`lts/*`, `python:3`, `php:8`, `latest`), a disabled
   platform (`config.platform.php: false`), a file reference, an unresolved variable or a
   `matrix.include`-only key states no line, so its row is `unknown`. A matrix list that
@@ -67,7 +71,9 @@ and local paths are removed. Text still longer than 256 bytes is cut, states no 
 - **Suggestion.** `suggested` is the runtime baseline's recommendation from the row's highest
   governing line, never below the project row's lowest line.
 - **Coverage limits.** `deployment_unobserved` marks a project without a `runtime` or
-  `observed:*` row. `runtime_declaration_cap` stops at 2,000 declarations, and
+  `observed:*` row. `runtime_declaration_unreadable:<file>` also names a Dockerfile, a Compose file or a GitHub workflow that is too
+  large, is a link or cannot be read in full. After 100 such names the limit is `runtime_discovery_limit`, as when
+  the search for files stopped early. `runtime_declaration_cap` stops at 2,000 declarations, and
   `runtime_project_excluded:<dir>` names a project `--ecosystems` excluded.
 - **Measured releases.** `--runtime-evidence FILE` (repeatable, at most 100 files of 32 KiB)
   records one measured release:

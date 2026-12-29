@@ -169,7 +169,7 @@ func (c *collector) python(p model.Project, markers *model.PythonMarkers) {
 	if data, ok := c.read(rel); ok {
 		var manifest pyproject
 		if toml.Unmarshal(data, &manifest) != nil {
-			c.limits = append(c.limits, "runtime_declaration_unreadable:"+rel)
+			c.limits = append(c.limits, limitUnreadable+rel)
 		} else {
 			if spec := manifest.Project.RequiresPython; spec != nil {
 				c.add(direct("requires_python", rel, "project.requires-python", "project", lineAfter(data, "requires-python")),
@@ -235,7 +235,7 @@ func (c *collector) pythonLocks(p model.Project) {
 			} `toml:"metadata"`
 		}
 		if toml.Unmarshal(data, &document) != nil {
-			c.limits = append(c.limits, "runtime_declaration_unreadable:"+rel)
+			c.limits = append(c.limits, limitUnreadable+rel)
 			continue
 		}
 		locations := pythonLockLocations(data)
@@ -278,7 +278,7 @@ func (c *collector) pythonLocks(p model.Project) {
 			} `json:"_meta"`
 		}
 		if json.Unmarshal(data, &document) != nil {
-			c.limits = append(c.limits, "runtime_declaration_unreadable:"+rel)
+			c.limits = append(c.limits, limitUnreadable+rel)
 			return
 		}
 		if v := document.Meta.Requires.FullVersion; v != "" {
@@ -306,7 +306,7 @@ func (c *collector) php(p model.Project) {
 			} `json:"config"`
 		}
 		if json.Unmarshal(data, &manifest) != nil {
-			c.limits = append(c.limits, "runtime_declaration_unreadable:"+rel)
+			c.limits = append(c.limits, limitUnreadable+rel)
 		} else {
 			var limits []string
 			if check := manifest.Config.PlatformCheck; check == false || check == "php-only" {
@@ -338,7 +338,7 @@ func (c *collector) php(p model.Project) {
 			Overrides map[string]any `json:"platform-overrides"`
 		}
 		if json.Unmarshal(data, &lock) != nil {
-			c.limits = append(c.limits, "runtime_declaration_unreadable:"+rel)
+			c.limits = append(c.limits, limitUnreadable+rel)
 		} else if value, present := lock.Overrides["php"]; present {
 			text, _ := value.(string)
 			if value == false {

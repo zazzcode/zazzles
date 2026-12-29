@@ -103,10 +103,10 @@ func openLevel(d model.RuntimeDeclaration) bool {
 
 func validTopLimit(limit string) bool {
 	switch limit {
-	case "runtime_declaration_cap", "runtime_discovery_limit":
+	case limitDeclarations, limitDiscovery:
 		return true
 	}
-	for _, prefix := range []string{"runtime_declaration_unreadable:", "runtime_project_excluded:"} {
+	for _, prefix := range []string{limitUnreadable, "runtime_project_excluded:"} {
 		if rest, ok := strings.CutPrefix(limit, prefix); ok {
 			return relative(rest)
 		}
@@ -125,10 +125,10 @@ func validDeclaration(d model.RuntimeDeclaration, projects map[projectRuntime]bo
 		!slices.Contains(kinds, d.Kind) || !slices.Contains(bindings, d.Binding) || d.Normalized == nil || d.Limits == nil ||
 		!slices.Contains([]string{"", "final", "build", "undetermined"}, d.StageRole) ||
 		!slices.Contains([]string{"", "server", "cli", "none"}, d.ServerRole) || d.Line < 0 ||
-		len(d.Declaration) > textLimit || len(d.Marker) > textLimit {
+		len(d.Declaration) > textLimit || len(d.Marker) > textLimit || len(d.ResolvesTo) > textLimit || !validResolution(d) {
 		return false
 	}
-	for _, text := range []string{d.Declaration, d.Marker, d.Field, d.Context} {
+	for _, text := range []string{d.Declaration, d.ResolvesTo, d.Marker, d.Field, d.Context} {
 		if model.HasFilePath(text) || strings.ContainsFunc(text, func(r rune) bool { return r < 0x20 || r == 0x7f }) {
 			return false
 		}
@@ -162,6 +162,23 @@ func validDeclaration(d model.RuntimeDeclaration, projects map[projectRuntime]bo
 		return d.Context == d.File || strings.HasPrefix(d.Context, d.File+"#")
 	}
 	return d.Context == ""
+}
+
+// validResolution checks that what a declared name stands for has the saved kind and line. Only the
+// name of a stage and a matrix expression stand for something.
+func validResolution(d model.RuntimeDeclaration) bool {
+	var n norm
+	switch {
+	case d.ResolvesTo == "":
+		return true
+	case d.Source == "container_stage" && d.StageRole != "":
+		n = containerTag(d.Runtime, imageTagOf(d.ResolvesTo))
+	case d.Environment == "ci" && d.Source != "container_stage" && expression.MatchString(d.Declaration):
+		n = versionText(d.Runtime, d.ResolvesTo)
+	default:
+		return false
+	}
+	return n.kind == d.Kind && slices.Equal(n.lines, d.Normalized)
 }
 
 // ValidateRefs checks that every container declaration names a saved platform image read from

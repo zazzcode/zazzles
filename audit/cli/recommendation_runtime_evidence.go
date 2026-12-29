@@ -56,7 +56,7 @@ func impactLines(base *facts.RuntimeBaseline, choice freshness.Choice, legacyTar
 		lines = append(lines, prospectiveImpactLine(line))
 	}
 	if base.Current != "" {
-		lines = append(lines, impactLine{version: base.Current, line: current, bound: true})
+		lines = append(lines, impactLine{version: base.CurrentRelease(), line: current, bound: true})
 	}
 	return lines
 }
@@ -232,7 +232,7 @@ func evaluatedImpact(base *facts.RuntimeBaseline) []facts.RuntimeImpact {
 	default:
 		return rows
 	}
-	return slices.Compact(impactOn(rows, impactLine{version: base.Current, line: line, bound: true}, rules))
+	return slices.Compact(impactOn(rows, impactLine{version: base.CurrentRelease(), line: line, bound: true}, rules))
 }
 
 // attachLifecycle records the project's lifecycle conflicts and measured releases on its
@@ -398,7 +398,7 @@ func linkPrerequisites(base *facts.RuntimeBaseline, platform map[string]string, 
 		return
 	}
 	if platform == nil {
-		platform = map[string]string{base.Runtime: base.Current}
+		platform = map[string]string{base.Runtime: base.CurrentRelease()}
 	}
 	requires := evidenceNeeds(candidates)
 	for _, s := range saved {

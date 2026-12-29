@@ -69,10 +69,12 @@ func (d *discovery) readConfiguration(file, kind string, data []byte) {
 	}
 	if err != nil || len(document.Content) != 1 {
 		d.limits = append(d.limits, "platform_declaration_unreadable")
+		d.notRead(file, kind)
 		return
 	}
 	if err := decoder.Decode(new(yaml.Node)); err != io.EOF {
 		d.limits = append(d.limits, "platform_multiple_yaml_documents")
+		d.notRead(file, kind)
 		return
 	}
 	root := document.Content[0]

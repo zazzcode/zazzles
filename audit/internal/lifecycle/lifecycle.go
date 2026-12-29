@@ -32,6 +32,15 @@ const (
 	declarationCap = 2000
 	// textLimit bounds a declaration's recorded text, in bytes.
 	textLimit = 256
+	// notReadCap bounds the unread files that the limits name.
+	notReadCap = 100
+)
+
+// The limits that name what was not read. A file follows the last one.
+const (
+	limitDiscovery    = "runtime_discovery_limit"
+	limitDeclarations = "runtime_declaration_cap"
+	limitUnreadable   = "runtime_declaration_unreadable:"
 )
 
 // Raw is the runtime_lifecycle object raw/run.json holds inline: the declarations read at
@@ -73,6 +82,7 @@ type Input struct {
 	Markers        map[int]*model.PythonMarkers
 	JavaLevels     map[int][]maven.JavaLevel // of a Maven project's POM files, by project index
 	Unreadable     []string                  // pipeline files the platform walk could not read
+	NotRead        []string                  // image files and workflows the platform walk could not read
 	Files          func(rel string) ([]byte, error)
 	Schedule       *freshness.Snapshot
 	AssessedAt     time.Time
@@ -151,7 +161,7 @@ func Discover(in Input) (Raw, error) {
 		case javaRuntime:
 			c.java(p, in.JavaLevels[i])
 			for _, file := range in.Unreadable {
-				c.limits = append(c.limits, "runtime_declaration_unreadable:"+file)
+				c.limits = append(c.limits, limitUnreadable+file)
 			}
 		}
 		c.attachContainers(p, runtime, containers)
@@ -161,15 +171,34 @@ func Discover(in Input) (Raw, error) {
 	if slices.ContainsFunc(in.PlatformLimits, func(limit string) bool {
 		return limit == "platform_discovery_limit" || limit == "platform_discovery_incomplete"
 	}) {
-		c.limits = append(c.limits, "runtime_discovery_limit")
+		c.limits = append(c.limits, limitDiscovery)
 	}
+	c.notRead(raw.Projects)
 	c.trimDeclarations()
 	if c.truncated {
-		c.limits = append(c.limits, "runtime_declaration_cap")
+		c.limits = append(c.limits, limitDeclarations)
 	}
 	raw.Declarations = append([]model.RuntimeDeclaration{}, c.declarations...)
 	raw.Limits = sortedSet(c.limits)
 	return raw, nil
+}
+
+// notRead names the image files and workflows that the platform walk could not read, when there is a
+// project whose version they could state.
+func (c *collector) notRead(projects []Project) {
+	if !slices.ContainsFunc(projects, func(p Project) bool {
+		runtime := model.RuntimeOfEcosystem(p.Ecosystem)
+		return slices.ContainsFunc(statedOrder, func(s statedSource) bool { return s.runtime == runtime })
+	}) {
+		return
+	}
+	for i, file := range c.in.NotRead {
+		if i == notReadCap {
+			c.limits = append(c.limits, limitDiscovery)
+			return
+		}
+		c.limits = append(c.limits, limitUnreadable+file)
+	}
 }
 
 // read returns a declaration file; an absent file is silent, an unreadable one a limit.
@@ -188,7 +217,7 @@ func (c *collector) lookup(rel string) (data []byte, ok, present bool) {
 	case errors.Is(err, fs.ErrNotExist):
 		return nil, false, false
 	}
-	c.limits = append(c.limits, "runtime_declaration_unreadable:"+rel)
+	c.limits = append(c.limits, limitUnreadable+rel)
 	return nil, false, true
 }
 
@@ -213,7 +242,7 @@ func (c *collector) addNormalized(s site, text string, n norm) {
 		ID: declarationID(s), Project: s.project.Dir, Runtime: s.runtime, Source: s.source, File: s.file,
 		Line: s.line, Field: s.field, Environment: s.environment, Context: s.context, StageRole: s.stageRole,
 		ServerRole: s.serverRole, Binding: s.binding, Declaration: text, Kind: n.kind,
-		Normalized: append([]string{}, n.lines...), Marker: n.marker, Ref: s.ref, RecordSHA256: s.recordSHA256,
+		Normalized: append([]string{}, n.lines...), Marker: n.marker, ResolvesTo: n.resolves, Ref: s.ref, RecordSHA256: s.recordSHA256,
 		Limits: sortedSet(n.limits),
 	}
 	c.declarations = append(c.declarations, d)

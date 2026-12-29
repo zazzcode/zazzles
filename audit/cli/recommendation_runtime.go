@@ -53,10 +53,7 @@ func lineCeiling(version string) string {
 	if !ok {
 		return version
 	}
-	if strings.Contains(line, ".") {
-		return line + ".99999"
-	}
-	return line + ".99999.0"
+	return facts.NewestOfLine(line)
 }
 
 // assessedTime is the candidate assessment time, never the wall clock, so replay is identical.
@@ -159,11 +156,10 @@ func (b bundle) runtimeBaseline(index int, ecosystem string) *facts.RuntimeBasel
 	return base
 }
 
-// nodeBaseline reads the Node binding recorded in the project's saved declarations.
-func (b bundle) nodeBaseline(index int) *facts.RuntimeBaseline {
-	pr := b.Manifest.Projects[index]
+// declaredNode reads the Node pin or floor recorded in the project's saved declarations.
+func (b bundle) declaredNode(index int) runtimeBinding {
 	var declarations copyDeclarations
-	if ref := pr.CopyDeclarations; ref != nil {
+	if ref := b.Manifest.Projects[index].CopyDeclarations; ref != nil {
 		declarations, _ = loadCopyDeclarations(b.Raw[ref.Path])
 	}
 	current := declarations.Environment["node"]
@@ -171,6 +167,13 @@ func (b bundle) nodeBaseline(index int) *facts.RuntimeBaseline {
 	if current != "" && source == "" {
 		source = "declared"
 	}
+	return runtimeBinding{current, source, nodeCurrentBasis(current, source)}
+}
+
+// nodeBaseline builds the baseline on the Node version that the project's declarations state.
+func (b bundle) nodeBaseline(index int) *facts.RuntimeBaseline {
+	pr := b.Manifest.Projects[index]
+	bound, statedBy := b.statedRuntime(index, "node", b.declaredNode(index))
 	p := pr.Project
 	var requirements []facts.RuntimeImpact
 	var readable bool
@@ -189,8 +192,8 @@ func (b bundle) nodeBaseline(index int) *facts.RuntimeBaseline {
 	own := func(location string) bool { return editable[location] }
 	impact := cachedLockImpact(requirements, nodeRanges)
 	admit := lineAdmission(impact, own)
-	base, choice := buildBaseline(b.runtimeSnapshot(), "node", current, source, b.assessedTime(), model.CompareVersions, true, admit, b.legacyRuntimeTargets)
-	base.CurrentBasis = nodeCurrentBasis(current, source)
+	base, choice := buildBaseline(b.runtimeSnapshot(), "node", bound.current, bound.source, b.assessedTime(), bound.compare(model.CompareVersions), true, admit, b.legacyRuntimeTargets)
+	base.CurrentBasis, base.StatedBy = bound.basis, statedBy
 	if pr.Lock != nil || len(requirements) > 0 {
 		applyLockImpact(base, choice, impact, readable, own, b.legacyRuntimeTargets)
 	}
@@ -229,16 +232,23 @@ func (b bundle) phpBaseline(index int) *facts.RuntimeBaseline {
 	}
 	input, ok := composer.ReadRuntimeInput(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path])
 	current, source := input.Current, input.Source
+	disabled := current == "disabled"
+	if disabled {
+		// Keep the baseline unbound and Composer eligibility on the disabled platform.
+		current, source = "", ""
+	}
+	bound, statedBy := runtimeBinding{current, source, phpCurrentBasis(current, source)}, (*facts.StatedBy)(nil)
+	if !disabled {
+		bound, statedBy = b.statedRuntime(index, "php", bound)
+	}
+	if ok && bound.current != current {
+		input, _ = composer.ReadRuntimeInputOn(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path], bound.release())
+	}
 	if b.candidates != nil && ok {
 		if b.candidates.phpPlatforms == nil {
 			b.candidates.phpPlatforms = make(map[int]map[string]string)
 		}
 		b.candidates.phpPlatforms[index] = input.Environment
-	}
-	disabled := current == "disabled"
-	if disabled {
-		// Keep the baseline unbound and Composer eligibility on the disabled platform.
-		current, source = "", ""
 	}
 	requirements := input.Requirements
 	if source == "platform" && !b.legacyRuntimeTargets {
@@ -249,8 +259,8 @@ func (b bundle) phpBaseline(index int) *facts.RuntimeBaseline {
 	}
 	impact := cachedLockImpact(requirements, phpRanges)
 	admit := lineAdmission(impact, phpOwnLocation)
-	base, choice := buildBaseline(b.runtimeSnapshot(), "php", current, source, b.assessedTime(), model.CompareComposerVersions, !disabled, admit, b.legacyRuntimeTargets)
-	base.CurrentBasis = phpCurrentBasis(current, source)
+	base, choice := buildBaseline(b.runtimeSnapshot(), "php", bound.current, bound.source, b.assessedTime(), bound.compare(model.CompareComposerVersions), !disabled, admit, b.legacyRuntimeTargets)
+	base.CurrentBasis, base.StatedBy = bound.basis, statedBy
 	if disabled {
 		base.CurrentSource = "platform-disabled"
 	}
@@ -283,24 +293,27 @@ func phpCurrentBasis(current, source string) string {
 	return ""
 }
 
-// pythonBaseline binds the current Python release or line from the project's lifecycle
-// declarations: an exact or line .python-version governs, then an exact or line lock record,
-// then the project's Requires-Python floor. A local and a lock value on different lines leave
-// the runtime unbound with the limit python_current_conflict. The detector interpreter never
-// binds, the value is never padded, and Python is never rebound to the recommended line: the
-// projection evaluates it.
+// pythonBaseline builds the baseline on the Python version that the project's declarations state. A
+// local and a lock value on different lines leave the runtime unbound with the limit
+// python_current_conflict. The detector interpreter never binds, the value is never padded, and
+// Python is never rebound to the recommended line: the projection evaluates it.
 func (b bundle) pythonBaseline(index int) *facts.RuntimeBaseline {
-	current, source, basis, limit := b.pythonBinding(index)
-	base, _ := buildBaseline(b.runtimeSnapshot(), "python", current, source, b.assessedTime(), nil, false, nil, b.legacyRuntimeTargets)
-	base.CurrentBasis = basis
+	bound, limit := b.declaredPython(index)
+	var statedBy *facts.StatedBy
+	if limit == "" {
+		bound, statedBy = b.statedRuntime(index, "python", bound)
+	}
+	base, _ := buildBaseline(b.runtimeSnapshot(), "python", bound.current, bound.source, b.assessedTime(), nil, false, nil, b.legacyRuntimeTargets)
+	base.CurrentBasis, base.StatedBy = bound.basis, statedBy
 	if limit != "" {
 		base.Limits = append(base.Limits, limit)
 	}
 	return base
 }
 
-// pythonBinding returns the bound value, its source, its basis and a conflict limit.
-func (b bundle) pythonBinding(index int) (current, source, basis, limit string) {
+// declaredPython reads the project's own pin or floor: an exact or line .python-version governs, then
+// an exact or line lock record, then the Requires-Python floor. It also gives the limit of a conflict.
+func (b bundle) declaredPython(index int) (runtimeBinding, string) {
 	dir := b.Manifest.Projects[index].Project.Dir
 	type bound struct{ value, line, file, kind string }
 	var local, lock *bound
@@ -324,16 +337,16 @@ func (b bundle) pythonBinding(index int) (current, source, basis, limit string) 
 	}
 	switch {
 	case local != nil && lock != nil && local.line != lock.line:
-		return "", "", "unbound", "python_current_conflict:" + model.CleanText(local.value) + "|" + model.CleanText(lock.value)
+		return runtimeBinding{basis: "unbound"}, "python_current_conflict:" + model.CleanText(local.value) + "|" + model.CleanText(lock.value)
 	case local != nil:
-		return model.CleanText(local.value), local.file, local.kind, ""
+		return runtimeBinding{model.CleanText(local.value), local.file, local.kind}, ""
 	case lock != nil:
-		return model.CleanText(lock.value), lock.file, lock.kind, ""
+		return runtimeBinding{model.CleanText(lock.value), lock.file, lock.kind}, ""
 	}
 	if floor := b.pythonFloor(index); floor != "" {
-		return floor, "requires-python", "floor", ""
+		return runtimeBinding{floor, "requires-python", "floor"}, ""
 	}
-	return "", "", "unbound", ""
+	return runtimeBinding{basis: "unbound"}, ""
 }
 
 // pythonFloorClause is a single inclusive lower bound as written.
@@ -486,14 +499,22 @@ func sortImpact(impact []facts.RuntimeImpact) {
 	})
 }
 
-// environmentOn clones a node environment and moves Node to the evaluated runtime.
+// evaluatedRelease is the release that the recommendations are judged on, "" for an unknown runtime.
+func evaluatedRelease(base *facts.RuntimeBaseline) string {
+	if base == nil {
+		return ""
+	}
+	return cmp.Or(runtimeMove(base), base.CurrentRelease())
+}
+
+// environmentOn clones a node environment and sets Node to the evaluated runtime.
 func environmentOn(environment map[string]string, base *facts.RuntimeBaseline) map[string]string {
 	result := maps.Clone(environment)
 	if result == nil {
 		result = map[string]string{}
 	}
-	if move := runtimeMove(base); move != "" {
-		result["node"] = move
+	if release := evaluatedRelease(base); release != "" {
+		result["node"] = release
 	}
 	return result
 }

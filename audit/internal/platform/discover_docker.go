@@ -1,6 +1,7 @@
 package platform
 
 import (
+	"bytes"
 	"regexp"
 	"strings"
 
@@ -15,6 +16,8 @@ type dockerHeredoc struct {
 }
 
 func (d *discovery) readDockerfile(file string, data []byte) {
+	// Docker skips a byte order mark at the start of the file.
+	data = bytes.TrimPrefix(data, []byte("\xef\xbb\xbf"))
 	var stages []model.PlatformImage
 	aliases := map[string]string{}
 	args := map[string]string{}
@@ -100,6 +103,9 @@ readLines:
 	if pending.Len() > 0 || len(heredocs) > 0 {
 		d.limits = append(d.limits, "platform_dockerfile_incomplete")
 		complete = false
+	}
+	if !complete {
+		d.notRead(file, "dockerfile")
 	}
 	if complete && len(stages) != 0 {
 		stages[len(stages)-1].Role = "final"

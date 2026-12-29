@@ -4,13 +4,14 @@
 each in the [implementation plan](implementation-plan.md)
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
 **Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** 03f-0 is [built](#built-on-2026-12-29), and repaired after
-one review. The rest is a draft, tried on nine saved runs. 03f-0, 03f-3, 03f-4 and 03f-5 change existing tests or saved outputs and need
-[the owner's word](#decisions-for-the-owner)
+one review. 03f-1 is [built](#built-03f-1-on-2026-12-29), not reviewed, and waits for the owner's word on
+[one test and 26 saved files](#existing-tests-and-saved-outputs). The rest is a draft, tried on nine saved runs. 03f-3, 03f-4 and 03f-5 change
+existing tests or saved outputs too
 **Belongs to:** the [improvements of Audit's data](implementation-plan.md#the-data-that-the-page-is-missing), after fact 5 of
 [03d](03d-audit-data.md)
 
 [Capability](#capability) · [Cause](#why-the-plan-says-not-known-today) · [The order](#the-order) · [Images](#which-image-belongs-to-a-project) ·
-[Line or release](#a-line-and-an-exact-release) · [Saved data](#what-is-saved-and-why-an-old-run-stays-as-it-is) · [Measured](#what-changes-measured) ·
+[Line or release](#a-line-and-an-exact-release) · [Saved data](#what-is-saved) · [Measured](#what-changes-measured) ·
 [Two repairs](#what-a-release-needs-two-repairs) ·
 [A runtime near its end](#a-runtime-near-its-end-of-life) · [Tests](#existing-tests-and-saved-outputs) · [Text of the guide](#the-text-of-the-user-guide) · [Slices](#the-slices) · [For the owner](#decisions-for-the-owner)
 
@@ -135,41 +136,41 @@ The guide says that an image built long ago can have an older release.
 file from the line of a floor. From now on the kind decides, for every language: `line` as its newest release, `floor` as before. No
 existing test changes.
 
-## What is saved, and why an old run stays as it is
+## What is saved
 
-> **To decide before 03f-1 and 03f-4 are built.** The owner said on 2026-12-29 that old audit runs can be replaced and need no
-> backward compatibility. So the reasons below that speak of an old run no longer hold. `runtime_declaration` can go: a replay can ask
-> the order again, because the rows that it reads are saved in the run. `runtime_upgrade` stays, because its number comes from the
-> settings of the target, which a replay does not read, but it can be written in every run. The acceptance rows 6 and 18 change with
-> that, and so does the list of saved outputs, which was measured with the fields.
+**An old run does not have to replay.** The owner, 2026-12-29: "we can completly replace old audit runs and do not need to maintain any
+backward compatabillity.. do what is best for optomizations and functionality moving forward".
 
-A replay computes the recommendations again and compares them with the saved ones. An image that suddenly counts would make every old
-run fail: 7 of the 10 replays of the trial did. A new evaluator number 15 does not help. A build refuses a run of another number
-without `--reevaluate`.
+**So the choice has no field of its own in `raw/run.json`.** A replay asks the order again. It reads the rows and limits of
+`runtime_lifecycle` in the run, and never the target. For that, every fact that the order needs MUST be in the run. Three were
+missing, and 03f-1 saves them:
 
-**So the choice itself is saved.** Each project in `raw/run.json` gets one optional field:
+| Fact | Saved as |
+|---|---|
+| The image behind `FROM base`. The row had only the word `base` and the line | `resolves_to` of the row: `node:20.19.2-bookworm` |
+| The version behind `${{ matrix.node }}`, when the matrix has one | `resolves_to` of the row: `22.1.0` |
+| Which Dockerfile, Compose file or workflow was not read. Before, only a count without a name | The limit `runtime_declaration_unreadable:<file>` that exists, up to 100 names, then `runtime_discovery_limit` |
 
-```json
-"runtime_declaration": "<the id of a row in runtime_lifecycle.declarations>"
-```
+- **Checked on reading.** `resolves_to` MUST give the kind and the line of its row. For an image it is made again from the
+  images of the run. Else the run is refused.
+- **A run of an older build** whose result differs is refused, with the advice to run the audit again. It never gets another plan
+  without a word. In practice that is every older run in which a version was found, because its record has no `stated_by`.
+- **The evaluator stays 14 in 03f-1.** 03f-4 raises it once for both slices.
+- `ingest --raw --reevaluate` asks the order on the rows of an older run. Such a run has no `resolves_to`. Its row of `FROM base` gives
+  the line and not the exact release, and the validation of the run refuses it, so a new audit is the way.
 
-- **Written** when the order chose a place that the readers of today do not use: a measured release, a line in a version file,
-  `.php-version`, an image or CI. For an exact pin and a floor nothing is written.
-- **Replay:** with the field, the project has the version of that row. Without it, Audit does what it does today, byte for byte. The
-  order is not asked again, so a later change of the order cannot break an old run.
-- **Checked on reading:** the row exists, belongs to this project and runtime, and states a usable version. Else the run is refused.
-- `ingest --raw --reevaluate` asks the order again and writes the field.
-- **The evaluator stays 14.** Its rules do not change. It gets one more input, and the same inputs give the same result.
-- An older program refuses a new run whose recommendations differ, with the message that it has today for the run of another build.
-
-In `remediation.json` the runtime gets one optional object, only together with the field above:
+In `remediation.json` the runtime gets one object:
 
 ```json
 "stated_by": {"file": "frontend/dockerfile", "text": "node:18.5.0-slim", "place": "image_runs", "others": []}
 ```
 
-`others` has file, text and place of each declaration [listed beside it](#the-order), at most 10, and `others_more` counts the rest.
-`current`, `current_basis` and `current_status` keep their meaning. `current_source` is the file, or `measured:<environment>`.
+- **Written whenever a version was found,** so that each result names its file. A measured release has no `file`.
+- **Left out** when no version was found: then no declaration states it, and the rows are in `findings.runtimes`. Also left out for a
+  Composer platform value that is only a major version, such as `8`. Composer obeys it, and its row names no line.
+- `others` has file, text and place of each declaration [listed beside it](#the-order), at most 10, and `others_more` counts the rest.
+- `current`, `current_basis` and `current_status` keep their meaning. `current_source` keeps the words of today for the project's own
+  pin and floor, such as `pin` and `engines`. For another declaration it is the file, or `measured:<environment>`.
 
 **What it does to the evaluation** follows from the rules of today. A version that is out of support or ends soon is judged on the
 suggested line, as an unknown one is today. A supported version is judged on itself.
@@ -239,8 +240,22 @@ slice adds the source, in the Runtime row and under "Warnings requiring attentio
 Tried with throwaway builds on `audit`, `agent` and `internal`. The two repairs were also
 tried together.
 
-**03f-1 and 03f-2: none changes**, and no saved output. The trial had neither `stated_by` nor the new sentences. Both appear only
-with the new field, which no saved run has.
+**03f-1 waits for the owner.** Its record has `stated_by` whenever a version was found, so saved runs of older builds do not replay.
+No test and no file was changed for it. The list, measured on the built slice. With these 26 files and the one assertion changed in
+a scratch folder, the tests named here pass:
+
+| Saved run or test | Why | Smallest change |
+|---|---|---|
+| `audit/testdata/agent-intake/`: `node-floor`, `node-floor-observed`, `node-ordering`, `python-eol-plan`. In each `findings.json`, `remediation.json`, `raw/run.json`, `digest.md` | `stated_by`, the hash of `remediation.json` in two files, and ", from `file`" in the digest. In `audit/cli`, `TestAgentIntakeBundlesCurrent` and `TestLifecycleLegacyBundles` read them. In `agent/internal/intake`, `TestIntakePythonProjectionLayers`, `TestIntakeAudit19RecommendationsBundle`, `TestIntakeMovedEvaluationLayers`, `TestRuntimeLayerBasis` and `TestIntakeRuntimeTargetAndFallback` | Write the 16 files again with `TestAgentIntakeBundlesCurrent -update`. No test changes |
+| `audit/testdata/remediation-plan/ThreatByte`: the same four files, and `expected/3/ThreatByte.json` | Its Python is now 3.13.3 from `Dockerfile`. `TestPlanOnRealBundles`, `TestLifecycleLegacyBundles` and, once the run is new, `TestPlanBytesChangeOnlyWithAlgorithm` read them | Evaluate the saved run again with this build, delete the expected file, then `-update`. The rules of the plan do not change, so its number stays |
+| `audit/testdata/remediation-plan/node-ordering`: the same four files, and `expected/3/node-ordering.json` | It is a copy of the one above. In the expected file only the hash of the audit changes. `TestLifecycleLegacyBundles` and `TestPlanBytesChangeOnlyWithAlgorithm` read them | Copy the four files, then as above |
+| `TestRuntimeTargetViewsKeepBoundEvaluation` in `runtime_target_test.go`, one assertion | The digest names the file after "(supported)" | Expect ", from `.nvmrc`" there |
+
+With `stated_by` only for a place that Audit did not use before, only `ThreatByte` changes. That was tried and not taken: the page
+needs the file for every version, 03f-4 changes these runs anyway, and an older run would then replay for some projects and
+not for others.
+
+**03f-2** is measured when it is built.
 
 **03f-0, repair 1: no test and no saved output that runs without the sample bundles changes.** `TestJointRawReplay`, `TestReportCommand`
 and `TestAuditReportViewParity`, which failed in a trial, pass. With `AUDIT_PLAN_BUNDLES`, `TestPlanOnSavedBundles` and
@@ -363,6 +378,21 @@ New runs of six samples. "Before" is the build before this slice, on the same sa
 to the same `dependencies.jsonl` as with the build before. The replay of vuln-symfony stops with the message above. With
 `--reevaluate` only vuln-symfony changes, 2 → 0.
 
+### Built: 03f-1 on 2026-12-29
+
+By Claude Opus 5.6. What was decided while building, beyond [what is saved](#what-is-saved):
+
+- **The project's own exact pin and its floor keep the value of today.** Composer takes a platform value `8.1` for the release
+  8.1.0, and a row in the run keeps only the line of a floor.
+- **The image of a CI job** (`container:`) counts as CI.
+- **PHP extensions** with the version of the declared PHP move with PHP to the stated version.
+- **The warnings "Node floor" and "Python floor"** speak of the pin or the floor of the project, never of an image.
+- **A file that was not read** closes its place: an image file closes the images of its directory, a workflow closes CI. Without that the plan
+  would take another version as if it were the only one.
+- **A byte order mark** at the start of a Dockerfile is skipped, as Docker does.
+- **Not read, as before:** Compose `build:`, YAML aliases and merge keys to an image, a job that calls another workflow. The guide says so.
+- `python_current_conflict` stays until 03f-3.
+
 ## A runtime near its end of life
 
 **EOL, end of life:** the day after which the runtime gets no security fixes.
@@ -447,14 +477,14 @@ runtime:
 
 ### What is saved for it
 
-`raw/run.json` gets the optional `"runtime_upgrade": {"months_before_eol": 6}`. It is written when the new rule can differ from the one of
-today: a project's line ends within a year, has ended, is within the limit, or is not known.
+`raw/run.json` gets `"runtime_upgrade": {"months_before_eol": 6}` in every run. The number comes from the settings of the target, so it
+MUST be saved. [Old runs](#what-is-saved) need no protection.
 
-- **A replay** takes the number from there and never reads the target. Without the field it does what it does today, byte for byte.
+- **A replay** takes the number from there and never reads the target.
 - `--reevaluate` keeps a saved number and takes 6 when there is none. Another number needs a new audit.
-- The evaluator stays 14, for [the reason above](#what-is-saved-and-why-an-old-run-stays-as-it-is).
+- The evaluator becomes 15, once for 03f-1 and 03f-4. A run of another number is refused without `--reevaluate`.
 
-In `remediation.json`, with that field:
+In `remediation.json`:
 
 | Field | Now |
 |---|---|
@@ -565,8 +595,10 @@ No code compares the name of a language to choose a place. The table has one row
 | Place in the code | Why it depends on the language |
 |---|---|
 | The table of the order | Data. The files have different names, and Composer obeys its platform setting. The rule that reads the table is one |
+| The kind `disabled` and the limit `platform_check_disabled` in `stated.go` | No name of a language is compared. Only Composer can turn its PHP version or its check off, so only its rows have these words. The first ends the search. The second says nothing about the version, so the row still counts |
 | `containerTag` in `containers.go`, unchanged | `node:18` names a line, `php:8` and `python:3` do not. The publishers number their lines so |
-| `nodeBaseline`, `phpBaseline`, `pythonBaseline`, existing | They read the pins and floors of today. Each asks the same function for the other places |
+| `nodeBaseline`, `phpBaseline`, `pythonBaseline`, existing | They read the pins and floors of today. Each asks the same function, `statedRuntime`, for the other places. `phpBaseline` then reads Composer's packages again on that PHP, because extensions have PHP's version. `pythonBaseline` does not ask when `.python-version` and the lock disagree, until 03f-3 |
+| `declaredNode`, `declaredPython` in `runtime_notes.go` | The two warnings exist for Node and Python only, as before. Each reads the declared pin or floor of its language |
 | `CandidateKey` in `freshness`, over the existing `RegistryCandidateKey` | Python and PHP names are saved with their registry, npm names without. The new lookups go through it and compare no name themselves. A name that no registry reader takes has no key, so it is never read as an npm package. The table of ecosystems gives the name that the registry uses (`composer` for `php`) |
 | `prerequisiteMatch` in `recommendation_runtime_evidence.go` (03f-0), a table in place of the `switch` that was there | Data: Node and PHP requirements are written differently, so each has its own matcher. Python has no entry, as before: its current actions were judged on the current environment. The rule that reads the table is one |
 | `statedNeed` in `digest/targets.go` (03f-0) | It asks for a key and not for a language. PyPI's need is saved under the marker variable that the evaluator binds, `python_full_version`. No other registry has that key |
@@ -581,9 +613,9 @@ With the same declarations, places and schedule, another label of the runtime gi
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary checks |
 |---|---|---|---:|---|---|
 | 03f-0 | `planner-release-requirements` | `planner-audit-data-record` (03d-1) | 22 (built), 1 mirror, 7 fixtures | 03d-2; decision 5 | vuln-symfony has no step that is not known; a new run replays |
-| 03f-1 | `planner-runtime-sources` | 03f-0 | 21, 2 mirrors | 03f-0; decision 1 | The table of [what changes](#what-changes-measured); old runs replay |
+| 03f-1 | `planner-runtime-sources` | 03f-0 | 38 (built), 3 mirrors | 03f-0; decision 1; the owner's word for [the list](#existing-tests-and-saved-outputs) | The table of [what changes](#what-changes-measured); a new run replays to its own bytes |
 | 03f-2 | `planner-runtime-sources-page` | 03f-1, or the last slice that changed the record | 14, 1 mirror | 03f-1, 03d-1 | The page names the file |
-| 03f-4 | `planner-runtime-eol` | 03f-1 | 28, 3 mirrors, 4 saved runs | 03f-1; decisions 6 and 7 | The table of [what it gives](#what-it-gives); old runs replay |
+| 03f-4 | `planner-runtime-eol` | 03f-1 | 28, 3 mirrors, 4 saved runs | 03f-1; decisions 6 and 7 | The table of [what it gives](#what-it-gives); a new run replays to its own bytes |
 | 03f-5 | `planner-runtime-eol-page` | 03f-4, after 03f-2 | 15, 3 mockups | 03c, 03f-2, 03f-4; the owner has seen a mockup | No "Optional"; the step has both dates |
 | 03f-3 | `planner-runtime-measured-first` | 03f-1 | 10, 11 fixtures | 03f-1; decisions 2 and 3; the owner's word for the card | Audit and the Agent agree on a measured release |
 
@@ -592,17 +624,17 @@ With the same declarations, places and schedule, another label of the runtime gi
 | Slice | Files |
 |---|---|
 | 03f-0 | `audit/cli/`: `recommendation_runtime.go`, `recommendation_runtime_evidence.go`, `candidate_evidence.go`, `digest_output.go` · `audit/internal/digest/targets.go`, `records.go`, `input.go`, `classes.go`, `project.go` · `audit/internal/freshness/candidate_registries.go` · the schema of `remediation` (one description) and its copy · new tests `release_requirement_test.go` in `audit/cli`, `target_unread_test.go` and `target_alias_test.go` in `digest`, `runtime_need_test.go` in `freshness` · the seven saved files of repair 2 · `docs/audit/reference/`: `records.md`, `candidate-data.md`, `rules/runtime.md` · this contract, 03d, the index, the plan |
-| 03f-1 | `audit/internal/lifecycle/stated.go` (new) · `audit/cli/`: `recommendation_runtime.go`, `recommendation_runtime_evidence.go`, `manifest.go`, `ingest.go`, `runtime_notes.go` · `audit/internal/facts/candidate_types.go` · `audit/internal/digest/targets.go`, `header.go` · the schemas of `run` and `remediation`, with their copies in `docs/audit/schema/` · new tests `stated_test.go`, `runtime_sources_test.go`, `line_need_test.go` · `docs/audit/`: `guides/maintenance.md`, `reference/rules/runtime.md`, `reference/rules/lifecycle.md`, `how-it-works.md`, `reference/candidate-data.md` · this contract, the plan |
+| 03f-1 | `audit/internal/lifecycle/`: `stated.go` (new), `lifecycle.go`, `containers.go`, `normalize.go`, `sources.go`, `validate.go` · `audit/internal/platform/`: `discover.go`, `discover_docker.go`, `discover_yaml.go` · `audit/internal/model/runtimes.go` · `audit/internal/parse/composer/`: `runtime.go`, `copy_graph.go` · `audit/cli/`: `recommendation_runtime_stated.go` (new), `recommendation_runtime.go`, `recommendation_runtime_evidence.go`, `recommendation_inputs.go`, `runtime_notes.go`, `runtimes.go` · `audit/internal/facts/candidate_types.go` · `audit/internal/digest/targets.go`, `header.go` · `audit/internal/report/recommendations.go` · the schemas of the findings, `runtime-lifecycle` and `remediation`, with their copies in `docs/audit/schema/` · new tests `stated_test.go` in `lifecycle`, `runtime_sources_test.go` in `audit/cli`, `line_need_test.go` in `audit/cli` and `digest` · `docs/audit/`: `guides/maintenance.md`, `reference/rules/runtime.md`, `reference/rules/lifecycle.md`, `how-it-works.md`, `reference/candidate-data.md`, `findings-schema.md` · this contract, the index, the plan |
 | 03f-2 | `internal/remediationplan/beside.go`, `check.go` · the schema of the plan, its copy and its draft · `audit/internal/plansteps/beside.go` · `internal/planpage/words.go`, `decide.go`, `warnings.go` · new tests in `plansteps` and `planpage` · `docs/audit/guides/remediation-plan.md`, `reference/records.md` · this contract |
 | 03f-4 | `internal/projectsettings/settings.go`, its test · `internal/sensitivefields/read.go`, its test · `audit/internal/freshness/runtime_target.go` · `audit/cli/`: `run.go`, `ingest.go`, `manifest.go`, `runtime_schedules.go`, `recommendation_runtime.go`, `recommendation_python_projection.go`, `recommendation_report.go` · `audit/internal/facts/candidate_types.go`, `audit/internal/model/remediation.go` · `audit/internal/digest/header.go`, `audit/internal/report/recommendations.go` · `internal/remediationplan/record.go`, `check.go`, `audit/internal/plansteps/plansteps.go` · the schemas of `run`, `remediation` and the plan, with their copies · new test `runtime_eol_test.go` · `agent/assets/remediate/references/runtimes.md` · `docs/audit/`: `guides/maintenance.md`, `guides/saved-audits.md`, `reference/rules/runtime.md`, `reference/candidate-data.md` · this contract |
 | 03f-5 | `internal/planpage/words.go`, `decide.go`, `path.go`, `warnings.go`, and the four tests of [the list](#existing-tests-and-saved-outputs) · the mockups and their `README.md` · the standard of the page · `docs/audit/guides/remediation-plan.md`, `how-it-works.md` · this contract |
 | 03f-3 | `stated.go`, `recommendation_runtime.go` · the files of [the list](#existing-tests-and-saved-outputs) · `agent/internal/intake/lifecycle.go` · `agent/assets/remediate/references/runtimes.md` · the guide, `runtime.md` · this contract |
 
-- **The number of the plan's record does not rise.** A record gets the optional `support[].stated_by` only from a run with
-  `runtime_declaration`. The same saved evidence gives the same bytes.
+- **The number of the plan's record does not rise.** A record gets the optional `support[].stated_by` when `remediation.json` has
+  `stated_by`. The same saved evidence gives the same bytes.
 - **03f-3 and 03f-4** both change `recommendation_runtime.go` and the Agent's `runtimes.md`: one after the other, in either order. 03f-4
   first gives the owner more.
-- **In parallel:** 03f-0 and 03f-1 share `recommendation_runtime.go` and `targets.go`, so one follows the other. In 03f-1 the function with its table, the digest and the guide share no file. The binding comes after the function.
+- **One after the other:** 03f-0 and 03f-1 share `recommendation_runtime.go` and `targets.go`, so one follows the other. In 03f-1 the function with its table, the digest and the guide share no file. The binding comes after the function.
   03f-1 shares no file with 03d-1 except `plansteps`, which it does not touch. 03f-2 and 03d-1 both change `beside.go`, the schema and
   `words.go`: one after the other.
 
@@ -627,20 +659,20 @@ With the same declarations, places and schedule, another label of the runtime gi
 | 3 | 03f-1 | Two files in one place that disagree, a matrix of several lines, a CI variable, `php:8` and `latest` state nothing | The same test |
 | 4 | 03f-1 | Another label of the runtime gives the same choice | A test that swaps the label with the same rows and table |
 | 5 | 03f-1 | Each cell of [the table of lines](#a-line-and-an-exact-release), for the three languages | `line_need_test.go` |
-| 6 | 03f-1 | A run without `runtime_declaration` gives the bytes of before | The replay tests, unchanged; the nine saved runs compared before and after |
-| 7 | 03f-1 | A new run replays to the same bytes. A field that names a missing row, another project or an unusable row is refused | `runtime_sources_test.go` |
+| 6 | 03f-1 | Everything that the order needs is in the run. A run of an older build whose result differs is refused, with the advice to run the audit again | `runtime_sources_test.go`; plain replays of the nine saved runs |
+| 7 | 03f-1 | A new run replays to the same bytes, for each place and language. A run in which a row is missing, or `resolves_to` is missing or changed, is refused | `runtime_sources_test.go`; replays of the new runs |
 | 8 | 03f-1 | The nine saved runs give the table of [what changes](#what-changes-measured) | Replays with `--reevaluate` |
 | 8a | 03f-1 | [juice-shop](#juice-shop-needs-no-new-node): both projects have Node 24 from `Dockerfile`, status `supported`, every step `met`, no runtime action in the plan and no runtime pull request on the page, needed or optional | The replay, and a made-up project with a range, a build image, a distroless image, a matrix, a variable and one job with 22 |
 | 9 | 03f-1 | The warning "Node floor" of juice-shop `frontend` is still there | The same replay, and a made-up project |
 | 10 | 03f-1 | The guide has the order, and it is the one of the code | A test compares the table of the reference page with the table in `stated.go` |
 | 11 | 03f-2 | The page names version and file, each different version, and an unusable name. An old record gives the same page | New tests on made-up records; the seven saved records compared |
-| 12 | 03f-0, 03f-1, 03f-2 | No existing test and no saved output changes, except the seven files of repair 2 | The diff, read by the reviewer |
+| 12 | 03f-0, 03f-1, 03f-2 | No existing test and no saved output changes, except the seven files of repair 2 and [the list of 03f-1](#existing-tests-and-saved-outputs) after the owner's word | The diff, read by the reviewer |
 | 13 | 03f-3 | A measured release wins over each other place. Two that name different lines state nothing. Only [the list](#existing-tests-and-saved-outputs) changes | `stated_test.go`, and the diff |
 | 14 | 03f-4 | Each case of [the rule](#the-rule) and of the target, for an EOL one day before, on and after the limit, ended, without a date and with only a month | `runtime_eol_test.go`: one table on a made-up schedule |
 | 15 | 03f-4 | The same dates under another runtime's name give the same answer. A runtime with a year of support gets one upgrade for each release and none on its newest line | The same test, over two made-up years of nightly audits |
 | 16 | 03f-4 | After the upgrade, the audit of the next night plans none | The same test |
 | 17 | 03f-4 | 1, 6 and 24 are read. 0, 25, "6", 6.5 and an unknown key stop the audit. No file and no key give 6 | `settings_test.go` |
-| 18 | 03f-4 | A replay without the target gives the same plan. A run without the field gives the bytes of before | Replay tests; the nine saved runs |
+| 18 | 03f-4 | A replay without the target gives the same plan. A run of evaluator 14 is refused without `--reevaluate` | Replay tests; the nine saved runs |
 | 19 | 03f-4, 03f-5 | Between a year and the limit the reports and the page have the sentence, and the plan has no upgrade unless a step needs it | A made-up run, on two dates |
 | 20 | 03f-5 | The step has both marks, both dates, and what follows for the pull requests on it. No "Optional" on any page | New tests; a search in the pages of all samples |
 

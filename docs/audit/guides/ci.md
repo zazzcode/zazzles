@@ -55,6 +55,12 @@ For `audit run`, use this table.
 | 2 | Invalid command or arguments |
 | 3 | Coverage was incomplete or an operation failed |
 
+Exit 3 also covers a run that published everything except
+[`remediation-plan.json`](../reference/records.md#remediation-plan) and its page
+[`remediation-plan.html`](remediation-plan.md). Standard error then has
+`plan: not written: <reason>`. When only the page could not be drawn, the line is
+`plan page: not written: <reason>`. `report.html` and `digest.md` show the plan as before.
+
 Exit 3 takes precedence over a threshold hit. To distinguish incomplete coverage from
 a failed operation, check stderr and whether the current run produced a report.
 If it did, inspect the project statuses and limits. [Failure rules](../reference/rules/execution.md#failures-and-exit-codes) · [Troubleshooting](troubleshooting.md)

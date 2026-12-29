@@ -177,6 +177,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 			return operational(stderr, err)
 		}
 	}
+	b.nameRun(f, target, out, env, rc)
 	if err := b.publish(out, f, options.replace, rc); err != nil {
 		return operational(stderr, err)
 	}

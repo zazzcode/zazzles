@@ -18,6 +18,10 @@
       "description": "What the record was made from.",
       "$ref": "#/$defs/Identity"
     },
+    "run": {
+      "description": "What a reader is told about the run. Left out when the writer had none.",
+      "$ref": "#/$defs/Run"
+    },
     "projects": {
       "description": "The projects, by directory and then by ecosystem.",
       "type": "array",
@@ -49,6 +53,10 @@
             "null"
           ]
         },
+        "audit_run": {
+          "description": "The audit run that collected the data. Left out for a run of an earlier build, which has no ID.",
+          "$ref": "#/$defs/AuditRun"
+        },
         "evaluator": {
           "description": "The version of the rules that judged the candidates; null when the run recorded none.",
           "type": [
@@ -79,6 +87,35 @@
         "build",
         "inputs",
         "facts_sha256"
+      ],
+      "additionalProperties": false
+    },
+    "AuditRun": {
+      "description": "The audit run that a record belongs to, and the hash of its data.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The ID of the run, a UUIDv7: IDs in order are runs in order.",
+          "type": "string"
+        },
+        "generated_at": {
+          "description": "When the run collected the data.",
+          "type": "string"
+        },
+        "worktree": {
+          "description": "Whether the revision is all that was audited: clean, dirty (uncommitted changes, or a lockfile that Git does not track), no_git (the folder has no Git) or unknown.",
+          "type": "string"
+        },
+        "data_sha256": {
+          "description": "SHA-256 of findings.json without its top generated_at: the other top members, sorted by name, as compact JSON.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "generated_at",
+        "worktree",
+        "data_sha256"
       ],
       "additionalProperties": false
     },
@@ -225,6 +262,10 @@
           "items": {
             "$ref": "#/$defs/Open"
           }
+        },
+        "beside": {
+          "description": "What a reader is shown beside the plan. Left out when it was not saved, or when it did not add up; the project's open entries then say so.",
+          "$ref": "#/$defs/Beside"
         }
       },
       "required": [
@@ -839,6 +880,991 @@
         "place",
         "steps",
         "marks"
+      ],
+      "additionalProperties": false
+    },
+    "Run": {
+      "description": "What a reader of the plan is told about the run that it was made from. null says that the run did not save the value.",
+      "type": "object",
+      "properties": {
+        "assessed_at": {
+          "description": "When the evidence for the recommendations was assessed; null when the run had none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "audit_version": {
+          "description": "The version of the tool that made the run. The build that wrote this record is in identity.",
+          "type": "string"
+        },
+        "scope": {
+          "description": "The scope of the run.",
+          "type": "string",
+          "enum": [
+            "all",
+            "prod",
+            "dev"
+          ]
+        },
+        "sources": {
+          "description": "The advisory sources.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AdvisorySource"
+          }
+        },
+        "limits": {
+          "description": "The limits of the run, in the words of Audit.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "assessed_at",
+        "audit_version",
+        "scope",
+        "sources",
+        "limits"
+      ],
+      "additionalProperties": false
+    },
+    "AdvisorySource": {
+      "description": "A source of advisories.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "The name of the source.",
+          "type": "string"
+        },
+        "statuses": {
+          "description": "The states that were saved for it.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "statuses"
+      ],
+      "additionalProperties": false
+    },
+    "Beside": {
+      "description": "What a reader is shown beside the plan of a project. No rule reads it. null says that the saved data does not have the value.",
+      "type": "object",
+      "properties": {
+        "severity": {
+          "description": "What is open today and at each end, by severity. Empty without affected dependencies.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SeverityRow"
+          }
+        },
+        "stays_open": {
+          "description": "What stays open, and why. Empty without a plan.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StaysOpen"
+          }
+        },
+        "exploited": {
+          "description": "The advisories that are known to be exploited.",
+          "$ref": "#/$defs/Exploited"
+        },
+        "limits": {
+          "description": "Whether the planner reached a limit; null when nothing was evaluated.",
+          "$ref": "#/$defs/PlannerLimits"
+        },
+        "judged_on": {
+          "description": "The runtime on which the plan was worked out; null when no runtime was looked at.",
+          "$ref": "#/$defs/JudgedOn"
+        },
+        "support": {
+          "description": "The end of support for each runtime.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Support"
+          }
+        },
+        "release_age": {
+          "description": "The minimum age of a release.",
+          "$ref": "#/$defs/ReleaseAge"
+        },
+        "targets": {
+          "description": "Each release that a step writes.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TargetRelease"
+          }
+        },
+        "fit": {
+          "description": "The planner's own facts on versions that a library did not ask for.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Note"
+          }
+        },
+        "pins": {
+          "description": "The pinned packages and a release with a fix, only without an order of steps.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          }
+        },
+        "pins_open": {
+          "description": "The affected pinned packages without a release that is known to fix all of it, only without an order of steps. Left out when there is none, never an empty list.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PinOpen"
+          },
+          "minItems": 1
+        },
+        "pin_needs": {
+          "description": "What the releases for the pinned packages need of the other pins, only without an order of steps. Left out when nobody asked, never an empty list.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PinNeeds"
+          },
+          "minItems": 1
+        },
+        "asked_by": {
+          "description": "The libraries that ask for a package in a range that keeps out the version which a step forces. Left out when there is none, never an empty list.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AskedBy"
+          },
+          "minItems": 1
+        },
+        "checks": {
+          "description": "What was checked and what was not.",
+          "$ref": "#/$defs/Checks"
+        }
+      },
+      "required": [
+        "severity",
+        "stays_open",
+        "exploited",
+        "limits",
+        "judged_on",
+        "support",
+        "release_age",
+        "targets",
+        "fit",
+        "pins",
+        "checks"
+      ],
+      "additionalProperties": false
+    },
+    "SeverityRow": {
+      "description": "What is open at a place, each counted once by its worst severity today, in the unit of the project's affected count.",
+      "type": "object",
+      "properties": {
+        "at": {
+          "description": "Today, or the place of an end.",
+          "type": "string",
+          "enum": [
+            "today",
+            "common",
+            "option_a",
+            "option_b"
+          ]
+        },
+        "critical": {
+          "description": "How many have the severity critical.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "high": {
+          "description": "How many have the severity high.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "moderate": {
+          "description": "How many have the severity moderate.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "low": {
+          "description": "How many have the severity low.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "unknown": {
+          "description": "How many have the severity unknown.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "at",
+        "critical",
+        "high",
+        "moderate",
+        "low",
+        "unknown"
+      ],
+      "additionalProperties": false
+    },
+    "StaysOpen": {
+      "description": "What stays open for one reason.",
+      "type": "object",
+      "properties": {
+        "source": {
+          "description": "The ID of the row, or the location in the remaining entries of the plan.",
+          "type": "string"
+        },
+        "packages": {
+          "description": "The installed versions that it is about.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PackageCount"
+          }
+        },
+        "packages_more": {
+          "description": "How many the saved list left out.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "count": {
+          "description": "How many stay open, in the unit of the project's affected count.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "severity": {
+          "description": "The worst severity of them.",
+          "type": "string",
+          "enum": [
+            "critical",
+            "high",
+            "moderate",
+            "low",
+            "unknown"
+          ]
+        },
+        "advisories": {
+          "description": "The advisories on the listed packages.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Advisory"
+          }
+        },
+        "advisories_more": {
+          "description": "How many the saved list is known to have left out.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "reason": {
+          "description": "Why it stays open.",
+          "$ref": "#/$defs/Note"
+        },
+        "no_fix": {
+          "description": "That no release clears any of the packages, where the reason says something else. Left out when that is not known, or when the reason says it.",
+          "$ref": "#/$defs/Note"
+        },
+        "way": {
+          "description": "What would go on.",
+          "$ref": "#/$defs/Way"
+        },
+        "open_at": {
+          "description": "The places of the ends at which it is open.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "common",
+              "option_a",
+              "option_b"
+            ]
+          }
+        }
+      },
+      "required": [
+        "source",
+        "packages",
+        "packages_more",
+        "count",
+        "severity",
+        "advisories",
+        "advisories_more",
+        "reason",
+        "way",
+        "open_at"
+      ],
+      "additionalProperties": false
+    },
+    "PackageCount": {
+      "description": "An installed version of a package.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "The package.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The version.",
+          "type": "string"
+        },
+        "count": {
+          "description": "How often it is counted.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "count"
+      ],
+      "additionalProperties": false
+    },
+    "Advisory": {
+      "description": "An advisory.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Its identifier.",
+          "type": "string"
+        },
+        "url": {
+          "description": "The address that was saved for it; null when there is none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "url"
+      ],
+      "additionalProperties": false
+    },
+    "Note": {
+      "description": "A code of the planner with its text.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "description": "The code.",
+          "type": "string"
+        },
+        "text": {
+          "description": "The planner's words for it.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "Way": {
+      "description": "What would go on with an entry that stays open.",
+      "type": "object",
+      "properties": {
+        "action": {
+          "description": "The kind of change.",
+          "type": "string",
+          "enum": [
+            "upgrade",
+            "refresh",
+            "override",
+            "replace",
+            "blocked",
+            "none"
+          ]
+        },
+        "package": {
+          "description": "The package that would change; null when none is named.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "target": {
+          "description": "The release; null when none is named.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "description": "The planner's words for it.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "package",
+        "target",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "Exploited": {
+      "description": "The advisories of the project that are known to be exploited.",
+      "type": "object",
+      "properties": {
+        "list": {
+          "description": "Whether the list was read.",
+          "type": "string",
+          "enum": [
+            "read",
+            "not_read"
+          ]
+        },
+        "entries": {
+          "description": "The advisories on it.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExploitedEntry"
+          }
+        }
+      },
+      "required": [
+        "list",
+        "entries"
+      ],
+      "additionalProperties": false
+    },
+    "ExploitedEntry": {
+      "description": "An advisory on one installed version.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Its identifier.",
+          "type": "string"
+        },
+        "url": {
+          "description": "The address that was saved for it; null when there is none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "package": {
+          "description": "The package.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The version.",
+          "type": "string"
+        },
+        "at": {
+          "description": "Its state at each end. Empty without a plan.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StateAt"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "url",
+        "package",
+        "version",
+        "at"
+      ],
+      "additionalProperties": false
+    },
+    "StateAt": {
+      "description": "What becomes of an advisory at an end.",
+      "type": "object",
+      "properties": {
+        "place": {
+          "description": "The place of the end.",
+          "type": "string",
+          "enum": [
+            "common",
+            "option_a",
+            "option_b"
+          ]
+        },
+        "state": {
+          "description": "Whether it is still open there.",
+          "type": "string",
+          "enum": [
+            "cleared",
+            "open",
+            "not_known"
+          ]
+        }
+      },
+      "required": [
+        "place",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "PlannerLimits": {
+      "description": "Whether the planner reached a limit.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "state": {
+          "description": "Whether everything was evaluated.",
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial"
+          ]
+        },
+        "reasons": {
+          "description": "The limits that it reached.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Note"
+          }
+        }
+      },
+      "required": [
+        "state",
+        "reasons"
+      ],
+      "additionalProperties": false
+    },
+    "JudgedOn": {
+      "description": "The runtime on which the plan was worked out.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "name": {
+          "description": "The name of the runtime.",
+          "type": "string"
+        },
+        "line": {
+          "description": "Its line; null when it was not saved.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "is_today": {
+          "description": "Whether the project states this line today.",
+          "type": "string",
+          "enum": [
+            "yes",
+            "no",
+            "not_known"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "line",
+        "is_today"
+      ],
+      "additionalProperties": false
+    },
+    "Support": {
+      "description": "Until when the lines of a runtime are supported.",
+      "type": "object",
+      "properties": {
+        "runtime": {
+          "description": "The ID of its planned change; null when none is planned.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The name of the runtime.",
+          "type": "string"
+        },
+        "today": {
+          "description": "The line that the project states today; null when it states none.",
+          "$ref": "#/$defs/SupportLine"
+        },
+        "suggested": {
+          "description": "The suggested line; null when there is none.",
+          "$ref": "#/$defs/SupportLine"
+        },
+        "fallback": {
+          "description": "The oldest line with twelve months of support; null when there is none.",
+          "$ref": "#/$defs/SupportLine"
+        },
+        "declared_in": {
+          "description": "The files of the repository that name the runtime.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "schedule_url": {
+          "description": "The address of the schedule; null when none was saved.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "schedule_read": {
+          "description": "The day on which the schedule was read; null when it was not saved.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "runtime",
+        "name",
+        "today",
+        "suggested",
+        "fallback",
+        "declared_in",
+        "schedule_url",
+        "schedule_read"
+      ],
+      "additionalProperties": false
+    },
+    "SupportLine": {
+      "description": "A line of a runtime.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "line": {
+          "description": "The line.",
+          "type": "string"
+        },
+        "status": {
+          "description": "Its support status.",
+          "type": "string",
+          "enum": [
+            "supported",
+            "ending",
+            "eol",
+            "unknown"
+          ]
+        },
+        "end": {
+          "description": "The end of its support, a day or a month; null when it was not saved.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}(-[0-9]{2})?$"
+        }
+      },
+      "required": [
+        "line",
+        "status",
+        "end"
+      ],
+      "additionalProperties": false
+    },
+    "ReleaseAge": {
+      "description": "The minimum age of a release.",
+      "type": "object",
+      "properties": {
+        "state": {
+          "description": "Whether a minimum was applied.",
+          "type": "string",
+          "enum": [
+            "applied",
+            "not_applied",
+            "not_known"
+          ]
+        },
+        "minutes": {
+          "description": "The minimum in minutes; null when none was applied.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "source": {
+          "description": "What set the minimum; null when none was applied.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "passed_over": {
+          "description": "The releases that were passed over as too young.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PackageRelease"
+          }
+        },
+        "new_unchecked": {
+          "description": "Whether the age of packages that an upgrade newly brings in was not checked.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "state",
+        "minutes",
+        "source",
+        "passed_over",
+        "new_unchecked"
+      ],
+      "additionalProperties": false
+    },
+    "PackageRelease": {
+      "description": "A release of a package.",
+      "type": "object",
+      "properties": {
+        "package": {
+          "description": "The package.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The version.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "package",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "TargetRelease": {
+      "description": "A release that a step writes.",
+      "type": "object",
+      "properties": {
+        "place": {
+          "description": "The place of the step.",
+          "type": "string",
+          "enum": [
+            "common",
+            "option_a",
+            "option_b"
+          ]
+        },
+        "step": {
+          "description": "The ID of the step, unique within its place.",
+          "type": "string"
+        },
+        "package": {
+          "description": "The package.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The version.",
+          "type": "string"
+        },
+        "published": {
+          "description": "When it was published; null when that was not saved.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "description": "The address of its page in the public registry; null when the package is not known to come from there.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "place",
+        "step",
+        "package",
+        "version",
+        "published",
+        "url"
+      ],
+      "additionalProperties": false
+    },
+    "Pin": {
+      "description": "A pinned package and a release with a fix.",
+      "type": "object",
+      "properties": {
+        "package": {
+          "description": "The package.",
+          "type": "string"
+        },
+        "today": {
+          "description": "The version today.",
+          "type": "string"
+        },
+        "fixed": {
+          "description": "The release with a fix.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "package",
+        "today",
+        "fixed"
+      ],
+      "additionalProperties": false
+    },
+    "PinOpen": {
+      "description": "An affected pinned package without a release that is known to fix all of it.",
+      "type": "object",
+      "properties": {
+        "package": {
+          "description": "The package.",
+          "type": "string"
+        },
+        "today": {
+          "description": "The version today.",
+          "type": "string"
+        },
+        "release": {
+          "description": "The best release that Audit names; null when it names none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "advisories": {
+          "description": "The advisories that the release is not known to fix, or all of them without a release.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Advisory"
+          }
+        },
+        "reason": {
+          "description": "Why it has no such release: fix_too_young, no_fix_found, fix_incomplete or fix_not_confirmed.",
+          "$ref": "#/$defs/Note"
+        }
+      },
+      "required": [
+        "package",
+        "today",
+        "release",
+        "advisories",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "PinNeeds": {
+      "description": "What a release for a pinned package needs of the other pins.",
+      "type": "object",
+      "properties": {
+        "package": {
+          "description": "The package.",
+          "type": "string"
+        },
+        "today": {
+          "description": "The version today.",
+          "type": "string"
+        },
+        "release": {
+          "description": "The release that was asked about.",
+          "type": "string"
+        },
+        "moves": {
+          "description": "The other pins that do not fit what the release asks for.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PinMove"
+          }
+        },
+        "open": {
+          "description": "Why the answer is not complete; empty when it is.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Note"
+          }
+        }
+      },
+      "required": [
+        "package",
+        "today",
+        "release",
+        "moves",
+        "open"
+      ],
+      "additionalProperties": false
+    },
+    "PinMove": {
+      "description": "A pin that does not fit what a release asks for.",
+      "type": "object",
+      "properties": {
+        "package": {
+          "description": "The package that is pinned.",
+          "type": "string"
+        },
+        "today": {
+          "description": "The version today; null when the line has no exact version.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "range": {
+          "description": "What the release asks for.",
+          "type": "string"
+        },
+        "open": {
+          "description": "Why it is not known whether the pin must move. Left out when it must.",
+          "$ref": "#/$defs/Note"
+        }
+      },
+      "required": [
+        "package",
+        "today",
+        "range"
+      ],
+      "additionalProperties": false
+    },
+    "AskedBy": {
+      "description": "A library that asks for a package in a range that keeps out the version which a step forces.",
+      "type": "object",
+      "properties": {
+        "place": {
+          "description": "The place of the step: common, option_a or option_b.",
+          "type": "string"
+        },
+        "step": {
+          "description": "The ID of the step, unique within its place.",
+          "type": "string"
+        },
+        "library": {
+          "description": "The package that asks.",
+          "type": "string"
+        },
+        "range": {
+          "description": "What it asks for, without the prefix of an alias.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "place",
+        "step",
+        "library",
+        "range"
+      ],
+      "additionalProperties": false
+    },
+    "Checks": {
+      "description": "What was checked and what was not.",
+      "type": "object",
+      "properties": {
+        "done": {
+          "description": "What was checked, in the planner's words.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "not_done": {
+          "description": "What was not checked, in the planner's words.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "done",
+        "not_done"
       ],
       "additionalProperties": false
     }

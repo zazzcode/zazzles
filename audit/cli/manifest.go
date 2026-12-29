@@ -497,6 +497,9 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 	if err != nil {
 		return err
 	}
+	if err := describeRun(&findings, encoded); err != nil {
+		return err
+	}
 	b.recordAdvisories(findings, encoded)
 	digestStart := rc.now()
 	built := b.buildDigest(findings, companion, out)
@@ -537,11 +540,14 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 		if err != nil {
 			return err
 		}
+		if err := rc.stagePlan(stage); err != nil {
+			return err
+		}
 		if err := b.writeSBOM(stage, findings); err != nil {
 			return err
 		}
 		findings.RuntimeContext = runtimeContext(b.Manifest)
-		if err := renderAt(stage, findings, "", built.view(), e, b.reportView); err != nil {
+		if err := renderAt(stage, findings, "", built.view(), e, b.reportView, &rc.digest); err != nil {
 			return err
 		}
 		render = rc.now().Sub(renderStart)

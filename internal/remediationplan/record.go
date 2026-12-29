@@ -5,16 +5,11 @@
 // of them.
 package remediationplan
 
-import (
-	"bytes"
-	"encoding/json"
-)
-
 const (
 	// Schema is the schema identifier of the record.
 	Schema = "zazzles.audit.remediation-plan/v1"
 	// Algorithm goes up whenever the same evidence gives other bytes.
-	Algorithm = 1
+	Algorithm = 3
 )
 
 // Where the steps of a project come from.
@@ -172,11 +167,12 @@ const (
 	CheckBalance = "balance"
 )
 
-// Record is the plan of a repository, with a part for each project.
+// Record is the plan of a repository, with a part for each project. No rule reads Run.
 type Record struct {
 	Schema    string    `json:"schema"`
 	Algorithm int       `json:"algorithm"`
 	Identity  Identity  `json:"identity"`
+	Run       *Run      `json:"run,omitempty"`
 	Projects  []Project `json:"projects"`
 }
 
@@ -185,10 +181,21 @@ type Record struct {
 type Identity struct {
 	Target      string      `json:"target"`
 	Revision    *string     `json:"revision"`
+	AuditRun    *AuditRun   `json:"audit_run,omitempty"`
 	Evaluator   *int        `json:"evaluator"`
 	Build       ToolBuild   `json:"build"`
 	Inputs      []InputFile `json:"inputs"`
 	FactsSHA256 string      `json:"facts_sha256"`
+}
+
+// AuditRun names the run that collected the data, when it was made, and whether the checkout had
+// changes that Revision does not have. DataSHA256 is the hash of the findings that the record was made
+// from. A run of an earlier build has no ID, and the record then has no AuditRun.
+type AuditRun struct {
+	ID          string `json:"id"`
+	GeneratedAt string `json:"generated_at"`
+	Worktree    string `json:"worktree"`
+	DataSHA256  string `json:"data_sha256"`
 }
 
 // ToolBuild is the build of the tool that wrote the record.
@@ -205,7 +212,7 @@ type InputFile struct {
 }
 
 // Project is the plan of one project, or in NoPlan the reason why it has none.
-// Ecosystem is a label for people: no rule reads it.
+// Ecosystem is a label for people: no rule reads it, and none reads Beside.
 type Project struct {
 	Dir                string    `json:"dir"`
 	Ecosystem          string    `json:"ecosystem"`
@@ -222,6 +229,7 @@ type Project struct {
 	Runtimes           []Runtime `json:"runtimes"`
 	Units              []Unit    `json:"units"`
 	Open               []Open    `json:"open"`
+	Beside             *Beside   `json:"beside,omitempty"`
 }
 
 // Open says that a value is not known, why, and where to look. About names the
@@ -351,14 +359,4 @@ type Unit struct {
 	Steps   []string `json:"steps"`
 	Runtime string   `json:"runtime,omitempty"`
 	Marks   []string `json:"marks"`
-}
-
-// Encode gives the bytes of a record: compact JSON in the order of the fields,
-// without HTML escaping, with one line feed at the end.
-func Encode(r Record) ([]byte, error) {
-	var buf bytes.Buffer
-	encoder := json.NewEncoder(&buf)
-	encoder.SetEscapeHTML(false)
-	err := encoder.Encode(r)
-	return buf.Bytes(), err
 }

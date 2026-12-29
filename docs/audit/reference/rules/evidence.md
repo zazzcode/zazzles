@@ -33,9 +33,11 @@ Both `run` and `ingest` require `--out`. Choose a fresh directory. If you need t
 results, preserve the whole folder before using `--replace`.
 
 `--replace` validates the destination and replaces managed outputs. These include
-`raw/`, `findings.json`, `remediation.json`, `evidence.json`, `sbom.cdx.json`, `report.html`,
-`summary.md`, `digest.md` and `dependencies.jsonl`. Even if both files existed before,
+`raw/`, `findings.json`, `remediation.json`, `remediation-plan.json`, `remediation-plan.html`,
+`evidence.json`, `sbom.cdx.json`, `report.html`, `summary.md`, `digest.md` and `dependencies.jsonl`. Even if both files existed before,
 the new run can [omit the digest and dependency records](../manifest.md#digest-availability).
+[`remediation-plan.json`](../records.md#remediation-plan) is for programs, and
+[`remediation-plan.html`](../../guides/remediation-plan.md) shows it to you.
 
 Replacement also removes older bundles' `advisories/`, `candidate-metadata.json`
 and `package-metadata.json` caches. Responses now live in the
@@ -47,7 +49,8 @@ same bytes for both audit passes. A change during the run fails that project.
 Replay validates evidence roles, paths and digests before publishing, retaining the producer,
 scope, gate, limits, advisory enrichment and coverage outcome. For separately captured JSON, historical tool versions
 come from the caller, and the target revision describes the current checkout. `audit report` redraws
-HTML and Markdown and reproduces the saved exit outcome. Keep the raw bundle to
+HTML and Markdown and reproduces the saved exit outcome. It exits 3 instead when it fails or cannot
+make the [plan record](../records.md#remediation-plan) or draw its page. Keep the raw bundle to
 [validate recommendations](../candidate-data.md#replay-and-registry-provenance). Raw files retain
 exact bytes and can contain private paths or registry data.
 

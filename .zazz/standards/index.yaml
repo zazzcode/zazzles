@@ -85,6 +85,7 @@ standards:
         - scan/internal/report/
         - audit/internal/report/
         - internal/reportview/
+        - internal/planpage/
         - .zazz/architecture/saved-results.md
         - .zazz/specifications/audit/20-html-report/
         - .zazz/specifications/report-detail-views.md
@@ -97,6 +98,20 @@ standards:
       Dependency Audit and Code Scan. Shared HTML layout, navigation, accessible labels,
       evidence links, responsive views, printing and offline behavior. Use each product's own
       counts and outcome labels.
+
+  - file: remediation-plan-page.md
+    applies_to:
+      paths:
+        - internal/planpage/
+        - audit/cli/plan_page.go
+        - docs/audit/guides/remediation-plan.md
+        - .zazz/specifications/initiatives/audit-remediation-planner/
+      activities:
+        - designing or changing the HTML page of a remediation plan or its mockup
+        - linking pull requests of a remediation from the plan
+    purpose: >-
+      Dependency Audit and the remediation Agent. The form of the plan's page: header, phases and
+      options, one box for each pull request, decisions, and what the page shows after the work.
 
   - file: general-detection.md
     applies_to:

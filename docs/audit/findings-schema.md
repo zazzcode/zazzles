@@ -37,7 +37,7 @@ project status and discovery coverage before interpreting counts.
 | `limits` | Run and project limitations |
 | `projects` | Sorted by target-relative directory, then ecosystem |
 | `advisory_details` | [Enrichment state](#enrichment-and-ordering) when recorded. Check each advisory for the evidence available to it. |
-| `run` | Effective options, producer and tool provenance, and subsequent enrichment steps |
+| `run` | The [identity of the run](#run-provenance), effective options, producer and tool provenance, and subsequent enrichment steps |
 | `totals` | Repository counts with each unit identified |
 | `remediation` | Installed copy assessment states and the optional companion reference |
 | `platform` | Database driver, server, container declarations and bound image OS evidence when present |
@@ -64,6 +64,7 @@ See [`audit query schema`](query.md#schema-kind) for the kinds available from th
 | `audit compare` summary and detail records | [`zazzles.audit.comparison.v1.schema.json`](schema/zazzles.audit.comparison.v1.schema.json) |
 | The `audit compare --objective` file | [`zazzles.audit.comparison-objective.v1.schema.json`](schema/zazzles.audit.comparison-objective.v1.schema.json) |
 | `evidence.json` | [`zazzles.audit.evidence.v1.schema.json`](schema/zazzles.audit.evidence.v1.schema.json) |
+| [`remediation-plan.json`](reference/records.md#remediation-plan) ([`remediation-plan.html`](guides/remediation-plan.md) is drawn from it) | [`zazzles.audit.remediation-plan.v1.schema.json`](schema/zazzles.audit.remediation-plan.v1.schema.json) |
 | `audit compare --format evidence`, and its `--advisory` or `--library` lookup | [`zazzles.audit.comparison-evidence.v1.schema.json`](schema/zazzles.audit.comparison-evidence.v1.schema.json) |
 | Each saved `inventory.json` | [`zazzles.audit.inventory.v1.schema.json`](schema/zazzles.audit.inventory.v1.schema.json) |
 | Each saved `usage.json` | [`zazzles.audit.usage.v1.schema.json`](schema/zazzles.audit.usage.v1.schema.json) |
@@ -77,7 +78,7 @@ not in the list; `files_not_named` counts those.
 
 The schemas use only `$schema`, `$id`, `$defs`, local `$ref`, `type`, `properties`, `required`,
 `additionalProperties`, `items`, `enum`, `const`, `oneOf` discriminated by a `const` property,
-`minimum`, `maxItems`, `pattern` and `description`. Most objects are closed
+`minimum`, `minItems`, `maxItems`, `pattern` and `description`. Most objects are closed
 (`additionalProperties: false`). The `Input`, `PythonInput` and `PythonMarkers` definitions
 allow extra properties in both the findings and run schemas. The dependency schema
 also leaves `ecosystem_detail` open for tool-specific fields.
@@ -101,6 +102,9 @@ recorded as `run.options.pretty`; `ingest --raw` writes a bundle the way its rec
 
 | Key | Meaning |
 |---|---|
+| `id` | The ID of the run that collected the data, a UUIDv7. IDs in order are runs in order. A replay, `report` and `enrich` keep it |
+| `generated_at` | When the run collected the data. The `generated_at` at the top of the file says when the file was written, so a replay changes only that one |
+| `worktree` | Whether `target_revision` is all that was audited: `clean`, `dirty`, `no_git` or `unknown`. See [the state of the checkout](guides/saved-audits.md#the-state-of-the-checkout) |
 | `command` | Original `run` or external-file `ingest` command |
 | `options` | Effective `scope`, `ecosystems` filter, `fail_on`, `sources`, `offline`, `max_age`, `remediation_facts`, `min_release_age` (with remediation facts, and for a run with a Maven or Gradle project, also one that failed), `inspect_artifacts`, `package_freshness`, `package_freshness_include` and `pretty`. Live runs also record `timeout` and `no_input`. Durations use Go duration syntax. |
 | `args` | Equivalent normalized option tokens. Supply target, output and external input arguments separately. The same options can produce updated results when sources change. |
@@ -108,6 +112,8 @@ recorded as `run.options.pretty`; `ingest --raw` writes a bundle the way its rec
 | `tools` | Version evidence for tools with captured passes. `origin` is `observed` or `supplied`. Optional `runtime` has a `name` and `version` when the audit has existing runtime evidence. |
 | `prompt_allowed` | Whether the audit could offer the lockfile prompt after CLI and environment checks |
 | `steps` | Completed `enrich` operations in order. Each step records its own `build`, `args` and advisory `options`. |
+
+`id`, `generated_at` and `worktree` are all there, or none of them is. A run of an earlier build has none, and no command adds them.
 
 The provenance object excludes paths, raw command arguments and environment values. A record
 with enrichment steps only means the original settings are unknown. Raw replay preserves the

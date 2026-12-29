@@ -313,7 +313,8 @@ Packages such as `flow`, `trace`, `policy` or `findings` do not exist. A new pac
 | `internal/yarnlock` | The one reader of Yarn 1 and Berry `yarn.lock` files, and the Yarn line of a project. It imports neither tool |
 | `internal/mavenlayout` | Which `pom.xml` files start no Maven project because a build wrote them, for Audit's discovery and the Agent's `coverage`. It imports only the standard library |
 | `internal/nodelocal` | The local packages a Node lockfile installs, which belong to its owner's project in Audit's discovery and the Agent's inventory, and the npm lockfile location rules Audit's npm parser shares. It imports neither tool |
-| `internal/remediationplan` | The record of a remediation plan and the one function that gives its places, shape, planned pull requests and order. No program calls it yet. It imports neither tool |
+| `internal/remediationplan` | The record of a remediation plan, its saved form and its check, the values shown beside a plan, the fixed rule that recommends, and the one function that gives its places, shape, planned pull requests and order. Audit calls it; the Agent does not yet. It imports neither tool |
+| `internal/planpage` | The page of a remediation plan, drawn from its record and from nothing else. `audit/cli` calls it for `remediation-plan.html`; the Agent does not yet. It imports `internal/remediationplan`, `internal/reportview` and neither tool |
 
 ### Dependency Audit
 
@@ -327,7 +328,7 @@ Packages such as `flow`, `trace`, `policy` or `findings` do not exist. A new pac
 | `audit/internal/enrich`, `cachedir` | Public advisory lookups and their cache |
 | `audit/internal/facts`, `usage`, `lifecycle`, `platform`, `freshness` | Installed copies, references in code, runtime support, platform and registry evidence |
 | `audit/internal/evidence`, `compare`, `digest`, `schema` | The evidence file, comparison of two audits, the digest of a dependency, schema validation |
-| `audit/internal/plansteps` | A project's rows, or its plan actions, made into the steps of a remediation plan. No program calls it yet |
+| `audit/internal/plansteps` | A project's rows, or its plan actions, made into the steps of a remediation plan. `audit/cli` calls it for `remediation-plan.json` |
 | `audit/internal/report` | Findings files, HTML and the Markdown summary |
 
 ### Remediation Framework

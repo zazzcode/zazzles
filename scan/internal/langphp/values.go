@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -507,16 +508,12 @@ func phpNumeric(v phpValue, class string, at analysis.Evidence) phpValue {
 	return v
 }
 
-// phpDigitsGuard is the branch-protection label of ctype_digit: a numeric
-// protection whose value holds digits only.
-const phpDigitsGuard = "numeric_digits"
-
 // phpGuarded applies the protection a branch condition at implies.
 func phpGuarded(v phpValue, protection string, at analysis.Evidence) phpValue {
 	switch protection {
 	case "numeric":
 		return phpNumeric(v, analysis.CommandValueNumericString, at)
-	case phpDigitsGuard:
+	case analysispacks.PHPDigitsGuard:
 		return phpNumeric(v, analysis.CommandValueDigits, at)
 	}
 	return phpProtect(v, protection)

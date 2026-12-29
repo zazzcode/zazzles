@@ -32,11 +32,18 @@ type Source struct {
 	// Records are the rows, members and residual groups of this project, in the order of the file.
 	Records    []digest.Record
 	Candidates *facts.ProjectCandidates
+	// Copies are the installed copies, where they are known.
+	Copies []facts.Copy
+	Found
 
 	// Typed facts of the ecosystem. The caller reads them; nothing here is looked up by Ecosystem.
 	VersionsStateLines bool
 	Versions           *model.VersionScheme // nil when a change cannot be measured
 	Ranges             model.RangeMatcher   // nil when no range can be read
+	ReleasePage        string               // the address of a release's page, "" when the registry has none
+	// SameVersion says that two spellings name one version, by the rule that counts the affected packages.
+	// Without it only equal text is one version.
+	SameVersion func(a, b string) bool
 }
 
 const (
@@ -168,6 +175,9 @@ type made struct {
 	recommendations []string
 	// about are those of them that are about the declaration whose copy the step moves.
 	about []string
+	// asked are the ranges of libraries that keep out the release that their own copy goes to. A forced step can
+	// have none.
+	asked []facts.Edge
 }
 
 func (p *planner) count(n int, basis string) remediationplan.Count {
@@ -240,12 +250,14 @@ type need struct{ state, reason string }
 var needRank = []string{remediationplan.RuntimeMet, remediationplan.RuntimeNotVerified, remediationplan.RuntimeNeeded}
 
 // waits adds what is known about the runtime of a release that the step installs. The step waits
-// when one of its releases does. Requires is the text that was read.
+// when one of its releases does. Requires is the text that was read, of the release that decides the
+// state where it has one.
 func (p *planner) waits(s *made, n need, requires, release string) {
-	if slices.Index(needRank, n.state) > slices.Index(needRank, s.Runtime.State) {
+	decides := slices.Index(needRank, n.state) > slices.Index(needRank, s.Runtime.State)
+	if decides {
 		s.Runtime.State = n.state
 	}
-	if s.Runtime.Requires == "" {
+	if s.Runtime.Requires == "" || decides && requires != "" {
 		s.Runtime.Requires = requires
 	}
 	registry := "release " + release + " in its registry"

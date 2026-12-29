@@ -49,7 +49,7 @@ func (e *Error) Error() string {
 
 // keywords is the closed subset a schema may use; any other keyword fails compilation.
 var keywords = []string{"$schema", "$id", "$defs", "$ref", "type", "properties", "required",
-	"additionalProperties", "items", "enum", "const", "oneOf", "minimum", "maxItems", "pattern", "description"}
+	"additionalProperties", "items", "enum", "const", "oneOf", "minimum", "minItems", "maxItems", "pattern", "description"}
 
 var typeNames = []string{"object", "array", "string", "number", "integer", "boolean", "null"}
 
@@ -69,6 +69,7 @@ type node struct {
 	key      string
 	minimum  *big.Float
 	maxItems int
+	minItems int
 	pattern  *regexp.Regexp
 }
 
@@ -307,13 +308,17 @@ func compileNode(v any, at string, root bool) (*node, error) {
 				return nil, bad("must be a number")
 			}
 			n.minimum = f
-		case "maxItems":
+		case "minItems", "maxItems":
 			number, isNumber := value.(json.Number)
 			count, err := strconv.Atoi(string(number))
 			if !isNumber || err != nil || count < 0 {
 				return nil, bad("must be a non-negative integer")
 			}
-			n.maxItems = count + 1
+			if key == "minItems" {
+				n.minItems = count
+			} else {
+				n.maxItems = count + 1
+			}
 		case "pattern":
 			text, isText := value.(string)
 			if !isText {
@@ -422,6 +427,9 @@ func (s *Schema) check(n *node, value any, at string, mode Mode, top bool) error
 			}
 		}
 	case []any:
+		if len(v) < n.minItems {
+			return &Error{at, "list has fewer than " + strconv.Itoa(n.minItems) + " items"}
+		}
 		if n.maxItems > 0 && len(v) > n.maxItems-1 {
 			return &Error{at, "list has more than " + strconv.Itoa(n.maxItems-1) + " items"}
 		}

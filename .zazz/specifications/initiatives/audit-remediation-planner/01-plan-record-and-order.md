@@ -9,7 +9,7 @@ code that makes Audit's rows and plan actions into steps
 **Project Owner / Deliverable Owner:** the project owner
 **Delivery topology:** one deliverable, one branch, one pull request
 **Integration branch:** `stage` · **Merge policy:** human review; agents push the feature branch only
-**Drafted:** 2026-12-28 (model: Opus) · **State:** built on 2026-12-28, draft [#890](https://github.com/zazzcode/zazzles/pull/890); the owner approved the [one line in an existing test](#13-implementation-and-review-change-log) on 2026-12-28
+**Drafted:** 2026-12-28 (model: Opus) · **State:** built on 2026-12-28, merged with [#890](https://github.com/zazzcode/zazzles/pull/890) on 2026-12-29; the owner approved the [one line in an existing test](#13-implementation-and-review-change-log) on 2026-12-28
 **Run log:** `.zazz/ephemeral/audit-remediation-planner-run-log.md`, section "01" · **Tracking:** the run log only
 **Implementation:** one lead; [section 5](#5-agent-implementation-rules) says what it may delegate
 

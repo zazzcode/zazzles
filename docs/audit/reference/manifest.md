@@ -26,7 +26,10 @@ from evidence during replay.
 
 A bundle holds each file once: `findings.json` and `remediation.json` at the top level, and
 under `raw/` the manifest, tool evidence, `remediation-inputs.json.gz` and, with
-`--evaluation-trace`, `evaluation-trace.jsonl.gz`. When a runtime baseline was evaluated or a
+`--evaluation-trace`, `evaluation-trace.jsonl.gz`. `raw/run.json` names neither `evidence.json` nor
+[`remediation-plan.json`](records.md#remediation-plan): `audit query validate` builds both again to
+check them, and `report.html` and `digest.md` show the plan as before. It does not name
+[`remediation-plan.html`](../guides/remediation-plan.md) either, and `validate` does not check the page. When a runtime baseline was evaluated or a
 project was recognized, the manifest holds the schedule snapshot inline as `runtime_schedules`:
 the `snapshot` object and the `sha256` of its canonical bytes. The snapshot
 ([`zazzles.audit.runtime-schedules.v1.schema.json`](../schema/zazzles.audit.runtime-schedules.v1.schema.json))

@@ -14,6 +14,7 @@ import (
 
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/evidence"
+	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
@@ -65,6 +66,9 @@ type queryOptions struct {
 	args                                    []string
 	member                                  string
 	memberView                              *queryMember
+	// build is the program that runs. Only audit query validate gives it to validate, which then
+	// checks remediation-plan.json too. A comparison and a linked bundle do not read the plan.
+	build *model.RunBuild
 }
 
 // queryError is an error object written to standard error with its exit code.
@@ -92,9 +96,11 @@ func bundleFailure(code string, fields ...entry) *queryError {
 
 // queryCommand answers one narrow question about a saved bundle. It never writes a file and
 // never constructs a network transport.
-func queryCommand(args []string, stdout, stderr io.Writer) int {
+func queryCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	options, failure := parseQuery(args)
 	if failure == nil {
+		build := runBuild(env)
+		options.build = &build
 		var lines []outLine
 		lines, failure = runQuery(options)
 		if failure == nil {
@@ -400,11 +406,12 @@ func querySchema(o queryOptions) ([]outLine, error) {
 		"candidate-inputs": schema.CandidateInputs, "dependency": schema.Dependency, "usage": schema.Usage, "inventory": schema.Inventory,
 		"comparison": schema.Comparison, "comparison-objective": schema.ComparisonObjective, "comparison-context": schema.ComparisonContext,
 		"evidence": schema.Evidence, "comparison-evidence": schema.ComparisonEvidence, "runtime-evidence": schema.RuntimeObservation,
+		"remediation-plan": schema.RemediationPlan,
 	}
 	name, ok := names[o.args[0]]
 	if !ok {
 		return nil, &queryError{exit: exitUsage, object: object{{"error", "unknown_schema"}, {"schema", o.args[0]},
-			{"message", "schema is one of findings, remediation, run, candidate-inputs, dependency, usage, inventory, comparison, comparison-objective, comparison-context, evidence, comparison-evidence, runtime-evidence"}}}
+			{"message", "schema is one of findings, remediation, run, candidate-inputs, dependency, usage, inventory, comparison, comparison-objective, comparison-context, evidence, comparison-evidence, runtime-evidence, remediation-plan"}}}
 	}
 	data, err := schema.Raw(name)
 	if err != nil {
@@ -443,9 +450,9 @@ func invalidFile(file string, line int, err error) *queryError {
 
 func itoa(n int) string { return strconv.Itoa(n) }
 
-// linkedBundles validates each --link bundle as audit query validate does, exiting 3 on a
-// failure, and reads what linking needs: the comparison side ID, the saved comparison capture,
-// and each project's lock digest, counts and lock consistency.
+// linkedBundles validates each --link bundle as audit query validate does, apart from its plan,
+// exiting 3 on a failure, and reads what linking needs: the comparison side ID, the saved
+// comparison capture, and each project's lock digest, counts and lock consistency.
 func linkedBundles(dirs []string) ([]evidence.LinkedBundle, error) {
 	var out []evidence.LinkedBundle
 	for _, dir := range dirs {

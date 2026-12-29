@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"errors"
 	"flag"
 	"fmt"
@@ -214,9 +215,9 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		}
 		stripCopyCounts(&f)
 		computeTotals(&f)
-		names := append(slices.Clone(legacyNames), companionName, digestName, dependenciesName, evidenceName, sbom.Filename, "report.html", "summary.md", "findings.json")
+		names := append(slices.Clone(legacyNames), companionName, digestName, dependenciesName, evidenceName, planName, planPageName, sbom.Filename, "report.html", "summary.md", "findings.json")
 		if err := publish(out, names, true, func(stage string) error {
-			return writeFindingsBundle(stage, f)
+			return writeFindingsBundle(stage, f, rc)
 		}); err != nil {
 			return operational(stderr, err)
 		}
@@ -226,9 +227,17 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	return finishRun(f, out, rc, stdout, stderr)
 }
 
-func writeFindingsBundle(stage string, f model.Findings) error {
+func writeFindingsBundle(stage string, f model.Findings, rc *runContext) error {
+	var data bytes.Buffer
+	if err := report.WriteFindings(&data, f); err != nil {
+		return err
+	}
+	if err := describeRun(&f, data.Bytes()); err != nil {
+		return err
+	}
 	if err := writeArtifact(filepath.Join(stage, "findings.json"), func(w io.Writer) error {
-		return report.WriteFindings(w, f)
+		_, err := w.Write(data.Bytes())
+		return err
 	}); err != nil {
 		return err
 	}
@@ -236,5 +245,5 @@ func writeFindingsBundle(stage string, f model.Findings) error {
 	if err != nil {
 		return err
 	}
-	return renderAt(stage, f, "", nil, e, "")
+	return renderAt(stage, f, "", nil, e, "", &rc.digest)
 }

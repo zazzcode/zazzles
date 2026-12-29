@@ -21,7 +21,7 @@ import (
 // rebuilds it from the bundle instead.
 const evidenceName = "evidence.json"
 
-var managed = []string{"raw", companionName, digestName, dependenciesName, evidenceName, sbom.Filename, "report.html", "summary.md", "findings.json"}
+var managed = []string{"raw", companionName, digestName, dependenciesName, evidenceName, planName, planPageName, sbom.Filename, "report.html", "summary.md", "findings.json"}
 
 // legacyNames are caches older bundles kept inside the output directory. They are accepted,
 // and removed, when such a bundle is replaced or refreshed; new bundles never contain them.
@@ -143,7 +143,11 @@ func loadFindings(out string) (model.Findings, error) {
 	if err != nil {
 		return model.Findings{}, err
 	}
-	return report.ReadFindings(data)
+	f, err := report.ReadFindings(data)
+	if err != nil {
+		return f, err
+	}
+	return f, describeRun(&f, data)
 }
 
 func publish(out string, names []string, replacing bool, prepare func(string) error) error {
@@ -213,7 +217,7 @@ func publish(out string, names []string, replacing bool, prepare func(string) er
 	}
 	for _, name := range names {
 		err := os.Rename(filepath.Join(next, name), filepath.Join(out, name))
-		if (name == companionName || name == digestName || name == dependenciesName || name == evidenceName || name == sbom.Filename || slices.Contains(legacyNames, name)) && errors.Is(err, os.ErrNotExist) {
+		if (name == companionName || name == digestName || name == dependenciesName || name == evidenceName || name == planName || name == planPageName || name == sbom.Filename || slices.Contains(legacyNames, name)) && errors.Is(err, os.ErrNotExist) {
 			continue
 		}
 		if err != nil {

@@ -419,7 +419,7 @@ func (b *projectBuilder) packageRecord(p *row) Record {
 // packageMove carries the one target when every location has it, else the capped moves.
 func (b *projectBuilder) packageMove(p *row, from []string, target string, groups []Move, predicted string, controllers []string, more int) *PackageMove {
 	pm := &PackageMove{Name: p.name, From: from, To: target, Locations: len(p.locations), PredictedStatus: predicted,
-		Controllers: controllers, ControllersMore: more, SetID: setID(b.dir(), p.set)}
+		Controllers: controllers, ControllersMore: more, SetID: setID(b.dir(), p.set), Releases: b.releaseNeeds(p.name, target, groups)}
 	if target == "" {
 		pm.Moves = groups
 		if len(groups) > capMoves {
@@ -427,6 +427,28 @@ func (b *projectBuilder) packageMove(p *row, from []string, target string, group
 		}
 	}
 	return pm
+}
+
+// releaseNeeds says for each different target release of a package what it needs of the runtime, from
+// the saved candidate inputs.
+func (b *projectBuilder) releaseNeeds(name, target string, groups []Move) []PackageRelease {
+	targets := []string{target}
+	for _, g := range groups {
+		targets = appendUnique(targets, g.To)
+	}
+	var out []PackageRelease
+	for _, version := range targets {
+		release := b.in.Packages[name].Releases[version]
+		if release.Engines == nil {
+			continue
+		}
+		need := PackageRelease{Version: version, RuntimeStatus: b.runtimeStatus(release.Engines)}
+		if len(release.Engines) > 0 {
+			need.Runtime = maps.Clone(release.Engines)
+		}
+		out = append(out, need)
+	}
+	return out
 }
 
 func largerChange(a, b string) string {

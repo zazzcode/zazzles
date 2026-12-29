@@ -17,6 +17,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 | First recorded | Area | Initiative or individual document | Recorded state |
 | --- | --- | --- | --- |
+| 2026-12-29 | Code Scan | [Look up a variable without copying the file's mentions](standalone/scan-page-mention-lookup.md) | Merged ([#955](https://github.com/zazzcode/zazzles/pull/955)) |
 | 2026-12-28 | Code Scan | **[Declared facts](initiatives/scan-declared-facts/index.md)** · [Documents](#declared-facts) | The second plan of 2026-12-28: centralize first, tighten second. Pull request [#894](https://github.com/zazzcode/zazzles/pull/894). The state of each document is in [its list](#declared-facts) |
 | 2026-12-28 | Code Scan | [One follow-up request with the source that the model asked for](standalone/judge-follow-up-request.md) | Draft, owner decisions open |
 | 2026-12-28 | Project | [Copy development skills by task](standalone/portable-development-skills.md) | In work |
@@ -24,7 +25,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 | 2026-12-28 | Code Scan | **[Scan review finding reduction](initiatives/scan-review-finding-reduction/index.md)** · [Documents](#scan-review-finding-reduction) | Planned; deliverables 1 to 4 started by the owner, nothing merged. The initiative page has the state of each. 05 specified and reviewed, small form recommended; 02, 03 and 04 are an alternative route, not recommended. Also orders [350 L](report-shared-code-middleware/350-log-configured-address.md), [issue 896](https://github.com/zazzcode/zazzles/issues/896), [issue 905](https://github.com/zazzcode/zazzles/issues/905) and [issue 906](https://github.com/zazzcode/zazzles/issues/906) |
 | 2026-12-28 | Code Scan | [One shared analyzer for internal state and error text in a response](standalone/shared-data-exposure.md) | Draft, owner decisions open |
 | 2026-12-28 | Project | [State the purpose and scope of each skill](standalone/skill-purpose-and-scope.md) | In work |
-| 2026-12-27 | Audit | **[Audit remediation planner](initiatives/audit-remediation-planner/index.md)** · [Documents](#audit-remediation-planner) | Plan and 01 to 03 merged ([#874](https://github.com/zazzcode/zazzles/pull/874), [#879](https://github.com/zazzcode/zazzles/pull/879)) after four review passes. 01 built on `planner-01-record-order`, draft [#890](https://github.com/zazzcode/zazzles/pull/890), in review; 02 and 03 not built. Scope since 2026-12-28: npm, pnpm, Yarn, Python and PHP; Java as requirements |
+| 2026-12-27 | Audit | **[Audit remediation planner](initiatives/audit-remediation-planner/index.md)** · [Documents](#audit-remediation-planner) | Plan and 01 to 03 merged ([#874](https://github.com/zazzcode/zazzles/pull/874), [#879](https://github.com/zazzcode/zazzles/pull/879)) after four review passes. 01 merged ([#890](https://github.com/zazzcode/zazzles/pull/890), 2026-12-29); 02 built, draft [#903](https://github.com/zazzcode/zazzles/pull/903); 03 not built. Scope since 2026-12-28: npm, pnpm, Yarn, Python and PHP; Java as requirements |
 | 2026-12-27 | Project | [Bug evidence and separate review of test changes](bug-evidence-and-test-approval.md) | — |
 | 2026-12-27 | Code Scan | [772 · A check counts for a value when it reads a place that holds the value](scan/772-check-places.md) | Paused 2026-12-28. Tried, not built: its reviews found forms that the rule gets wrong, and no rule to build is settled ([issue 772](https://github.com/zazzcode/zazzles/issues/772)) |
 | 2026-12-27 | Code Scan | [Emitted HTML in EJS and Handlebars](scan/js-emitted-template-markup.md) | Merged (PR #786) |
@@ -315,9 +316,16 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 ### Audit remediation planner
 
-- 2026-12-28 · [Audit remediation planner 01 — The record of a plan, and its order](initiatives/audit-remediation-planner/01-plan-record-and-order.md) · Built on `planner-01-record-order`, draft [#890](https://github.com/zazzcode/zazzles/pull/890), in review. Decisions that block it confirmed by the owner on 2026-12-28
-- 2026-12-28 · [Audit remediation planner 02 — The record in the bundle](initiatives/audit-remediation-planner/02-record-in-the-bundle.md) · Specified, four review passes taken in, not built. Decisions that block it confirmed by the owner on 2026-12-28
-- 2026-12-28 · [Audit remediation planner 03 — The plan's page, stage 1](initiatives/audit-remediation-planner/03-page-stage-1.md) · Specified, four review passes taken in, not built. Decisions that block it confirmed by the owner on 2026-12-28
+- 2026-12-29 · [Audit remediation planner 13 — Python: one set of versions that fit together](initiatives/audit-remediation-planner/13-python-version-set.md) · Draft, not reviewed
+- 2026-12-29 · [Audit remediation planner 03f — Where Audit looks for the runtime version](initiatives/audit-remediation-planner/03f-runtime-sources.md) · Draft, not reviewed
+- 2026-12-29 · [Audit remediation planner 03c — One upgrade, one pull request](initiatives/audit-remediation-planner/03c-one-upgrade-one-request.md) · Draft, not reviewed
+- 2026-12-29 · [Audit remediation planner 03d — The facts that the page is missing](initiatives/audit-remediation-planner/03d-audit-data.md) · Draft, not reviewed
+- 2026-12-29 · [Audit remediation planner 03e — Which audit run a plan belongs to](initiatives/audit-remediation-planner/03e-audit-run-identity.md) · Built, not reviewed
+- 2026-12-29 · [Audit remediation planner 09a — The page after the work](initiatives/audit-remediation-planner/09a-page-after-the-work.md) · Built on `planner-page-after-work`, not reviewed
+- 2026-12-29 · [Audit remediation planner 03b — The page in the owner's form](initiatives/audit-remediation-planner/03b-page-form.md) · Being built on `planner-page-form`, on top of 03; it replaces the form that 03 describes
+- 2026-12-28 · [Audit remediation planner 01 — The record of a plan, and its order](initiatives/audit-remediation-planner/01-plan-record-and-order.md) · Built; merged with [#890](https://github.com/zazzcode/zazzles/pull/890) on 2026-12-29. Decisions that block it confirmed by the owner on 2026-12-28
+- 2026-12-28 · [Audit remediation planner 02 — The record in the bundle](initiatives/audit-remediation-planner/02-record-in-the-bundle.md) · Built and reviewed on `planner-02-bundle-record`; [#903](https://github.com/zazzcode/zazzles/pull/903) is marked ready and not merged. Decisions that block it confirmed by the owner on 2026-12-28
+- 2026-12-28 · [Audit remediation planner 03 — The plan's page, stage 1](initiatives/audit-remediation-planner/03-page-stage-1.md) · Being built on `planner-03-page`, on top of 02; draft [#928](https://github.com/zazzcode/zazzles/pull/928). Decisions that block it confirmed by the owner on 2026-12-28
 - 2026-12-28 · [Implementation plan](initiatives/audit-remediation-planner/implementation-plan.md) · A plan, merged; four review passes taken in
 - 2026-12-28 · [What the plan must hold for Java](initiatives/audit-remediation-planner/java-requirements.md) · Requirements; no contract
 - 2026-12-28 · [Dependency remediation: use cases and objectives](initiatives/audit-remediation-planner/use-cases-and-objectives.md) · Requirements and use cases; no contract
@@ -361,6 +369,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 ### Declared facts
 
 - 2026-12-29 · [Declared facts 26 — The output libraries and template engines of the JavaScript reader, as rows](initiatives/scan-declared-facts/26-js-output-libraries.md) · Merged on 2026-12-29 ([#931](https://github.com/zazzcode/zazzles/pull/931))
+- 2026-12-29 · [Declared facts 28 — PHP process calls, output transforms and validators](initiatives/scan-declared-facts/28-php-builtins.md) · Merged on 2026-12-29 ([#956](https://github.com/zazzcode/zazzles/pull/956))
 - 2026-12-29 · [Declared facts 29 — Python directory and archive calls](initiatives/scan-declared-facts/29-python-path-calls.md) · Implemented locally, awaiting review
 - 2026-12-28 · [Declared facts 09 — The baseline, the census and the sample fixtures](initiatives/scan-declared-facts/09-findings-baseline.md) · Specified and reviewed in #894, not approved, not built
 - 2026-12-28 · [Declared facts 20 — The first slice: the command calls of Python](initiatives/scan-declared-facts/20-python-command-calls.md) · Merged on 2026-12-29 ([#899](https://github.com/zazzcode/zazzles/pull/899)), after three review passes

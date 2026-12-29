@@ -1,0 +1,279 @@
+# Read the remediation plan
+
+[Dependency Audit](../README.md) · [Recommendations](recommendations.md) · [The plan's record](../reference/records.md#remediation-plan)
+
+`remediation-plan.html` shows how to repair a project's dependencies in pull requests: what to decide, in which order to
+merge, and what stays open. The examples here are from the audit of
+[Vulnerable Next.js](https://github.com/zazzcode/vuln-nextjs), a pnpm project.
+
+[Get the page](#get-the-page) · [What it is](#what-the-page-is-and-is-not) · [Phases and options](#phases-and-options) ·
+[Cards](#the-cards) · [Path](#the-path-step-by-step) · [Decision required](#decision-required) ·
+[Counts](#how-to-read-the-counts) · [What stays open](#what-stays-open) · [Details](#the-details) ·
+[After the work](#after-the-work) · [Several directories, or no plan](#several-directories-or-no-plan)
+
+## Get the page
+
+```bash
+./bin/audit run --target "$TARGET" --scope all --no-input \
+  --remediation-facts --out ./audit-results
+```
+
+[First steps](../README.md#first-steps) says how to set `$TARGET` and `./bin/audit`. `--out`
+must be new or an empty folder. A second run into the same folder stops with
+`audit: output directory is not empty; use --replace only for an audit run`.
+
+Open `audit-results/remediation-plan.html` in a browser. It is one file with no script.
+Without [`--remediation-facts`](recommendations.md#read-candidate-recommendations), the plan has no
+ordered steps.
+
+The page is drawn from [`remediation-plan.json`](../reference/records.md#remediation-plan)
+and nothing else. `run`, `ingest` (also `--raw`), `enrich` and `report` write both files.
+To draw the page again from a saved run folder that has `raw/`:
+
+```bash
+./bin/audit report --out ./audit-results
+```
+
+`report` changes the folder, so copy it first to keep the original. Without `raw/`, `report`
+leaves an existing record and page as they are and draws no new page. `enrich` on such a folder
+removes both. `audit query validate` checks the record, not the page.
+
+## What the page is and is not
+
+The page opens with two sentences:
+
+> This is a plan: nothing has been installed or tested, and no pull request exists yet.
+>
+> The remediation Agent does not follow this page yet. It can group and order its pull requests in another way.
+
+So read what each real pull request says it stands on before you merge it. The page is a file and does not change
+when you merge. It can [show the real pull requests](#after-the-work) once somebody recorded them. [Run Audit again](#get-the-page) to see what is still open.
+
+The header names the audit run that the plan is from: its ID, its time, and whether the checkout had uncommitted changes. The
+"Data hash" in "Where the plan came from" names the data. See [which run is it](saved-audits.md#which-run-is-it).
+
+## Phases and options
+
+| The page says | What you decide |
+|---|---|
+| "One plan, in two phases." | How far to merge. Phase 2 builds on Phase 1, and you can stop after Phase 1 |
+| "One plan. There is nothing to choose between." | Which pull requests to merge, in one order |
+| "One plan, and it is a major upgrade." | Whether to take the upgrade. The plan has no smaller step |
+| "Two separate plans." | Option A or Option B. Both write the same value in another version, so you merge one of them |
+
+**Phase 1** has the updates that stay in their major version. **Phase 2** has the major upgrades and what stands on them.
+Below 1.0, a new second number counts as a major version, such as 0.2 to 0.3.
+
+Below the cards stands a recommendation with its trade. For `vuln-nextjs`:
+
+> **Recommended:** merge Phase 1 first. Then go on with Phase 2 as far as its tests pass. **The trade:** Phase 2 fixes
+> 4 more, and costs likely code changes.
+
+The trade also says that a phase or an option "makes future upgrades and maintenance easier", but only when it moves the
+project from a runtime whose support ended or ends soon to a supported one.
+
+A fixed rule writes it from the plan's numbers. It does not know how much work a major upgrade is. When the numbers
+do not allow a recommendation, the page says "No recommendation yet." and why.
+
+## The cards
+
+Each phase or option has a card:
+
+| Row | What it tells you |
+|---|---|
+| Rework | Whether code changes are likely. This is a hint from the version numbers. A new runtime version can need code changes too, and then the row says so |
+| Runtime | Whether Node, Python or PHP must change, and which package needs it |
+| To review | How many pull requests you look at |
+| Decision required | The forced versions and runtime changes. The link goes to the first one on the path |
+| If you stop | On Phase 1: what is missing without Phase 2 |
+| Still open | What the plan does not fix, by severity |
+
+The Runtime row can end with "For 5 of 21 steps it is not known whether today's runtime is enough." Audit saved
+no answer for those steps. [Every pull request](#the-details) names them and the releases to look at.
+
+## The path, step by step
+
+The path goes from today to the end of the plan. Each step has a box for each planned pull request, and you merge
+from the top. "You can stop here" marks the end of Phase 1. A change of the runtime that no step is known to need is
+marked "Optional".
+
+Each box says which tests come with it:
+
+| Label | When |
+|---|---|
+| "tests of the application" | The first pull request. It makes the tests work before anything changes |
+| "existing tests" | An update in its major version, or a removal |
+| "new tests" | A forced version |
+| "new tests if code changes" | A major upgrade or a new runtime |
+
+## Decision required
+
+With two options, you first choose one: merge its pull requests, and close those of the other.
+
+Two changes ask you for a decision. Open "Decision required" to see the trade. The pull request is prepared and
+tested first, so your answer is to merge it or to close it without merging.
+
+- **A forced version.** Another library asks for the old version, and the project installs the fixed one in spite of
+  that. The box names the library and what it asks for, such as "`hbs` asks for `4.7.9`." If the tests fail, there is no pull request. If you close it, the old version stays. When a later pull request
+  stands on it, the page says which one to close too.
+- **A new runtime version.** Your build servers and production need it after the merge. If a later step
+  needs it, the page names that step: close it too when you close the runtime change.
+
+A major upgrade needs no separate answer. You decide by merging or closing it. Look at its code changes first.
+
+## How to read the counts
+
+- npm, pnpm and Yarn count **installed copies**: a package in two vulnerable versions counts twice. Python and PHP
+  count **packages**. The page says which one it uses.
+- "10 of 10" is what is fixed at the end, when every planned pull request is merged and passes its tests.
+- "6 of the plan's 10 fixes" is the share of a phase or a step. With two options it reads "3 of Option A's 9 fixes".
+  Audit counts it with the whole plan merged. Merged alone, a step can fix fewer, so run Audit again after a part to get
+  the exact number.
+- "How much it fixes was not worked out" stands where Audit has no number. The page never guesses one.
+
+## What stays open
+
+This table lists each package that the plan does not fix, the most severe first: its advisories, why it stays, and
+what could be done. In `frontend` of the sample application capital:
+
+| Package | Severity | Why | What could be done |
+|---|---|---|---|
+| `elliptic 6.5.4` | Critical | The package has no release with a fix. | Replace elliptic. |
+| `react-router 6.3.0` | High | Whether the packages beside it accept the fixed version is not known. | The upgrade of react-router to 7.18.5 is blocked. |
+
+No update helps with the first one: another package has to do its job, or the library that brings it in has to go.
+"No known step. Left for a follow-up." means that Audit found nothing to propose. An advisory
+that attackers already use stands above the plan in red, with where its fix is.
+
+"Why" can have two sentences: "The package has no release with a fix. Which version the package manager then installs is
+not known." The first one decides: no update of the package helps. The second one is about the plan's other steps, which change
+who brings the package in.
+
+## The details
+
+At the end of each part, folded:
+
+| Fold | What it has |
+|---|---|
+| Every pull request | Its version changes, the values it writes and the commands |
+| What Option A and Option B write differently | Only when two options, or two phases, write one value in different versions |
+| Warnings requiring attention | What the plan cannot see, the runtime and its end of support, releases that are too young |
+| What was checked | What Audit compared, and what nobody tried |
+| References | The releases that the steps write, and the schedule of support of each runtime |
+
+"Where the plan came from" at the end of the page has the versions, the data hash, the advisory sources and the limits of the run.
+
+### Words inside the folds
+
+| You see | What it is |
+|---|---|
+| `(pkg:.:refresh:cross-spawn)` or `(dep:package.json:next)` after a step | The name of the step's row in `dependencies.jsonl` |
+| `(plan.actions[1])` after a step | The step's place in the plan in `remediation.json` |
+| "As Audit prints it:" | The commands that Audit gives for the step. The page says so when a command changes more than the step |
+| "For 2 of 2 steps:" before a note | A note that holds for that many steps. After "Where to look:" it names the place to check |
+| "Audit credits these steps with 4 vulnerable package copies, in Audit's own order." | Audit counts its steps one after another. This is what the steps fix after the ones before them, and not what merging only them would fix |
+| "leaves its line" | The step goes to a new major version |
+| "peer context unbound", "alternate route" | Why Audit's search stopped or left something open |
+
+The last kind are Audit's [reason codes](../reference/rules/reasons.md) written as words: look a
+phrase up with underscores for spaces. A detail can follow a colon, as in
+"runtime unbound: composer-runtime-api". Nine phrases have another code:
+
+| Phrase | Code |
+|---|---|
+| "candidate evidence incomplete" | `action_evidence_incomplete` |
+| "search limit reached" | `recommendation_limit` |
+| "becomes another installed copy once the plan is applied" | `becomes_locked_copy` |
+| "installed again by a planned upgrade" | `selected_again` |
+| "missing dependency selector" | `unavailable_range` |
+| "public registry provenance unavailable" | `registry_ineligible` |
+| "removed by the target" | `removed_by_target` |
+| "conflicts with an earlier pick" | `conflict` |
+| "adds no coverage" | `no_added_coverage` |
+
+## After the work
+
+The page can show what became of each planned pull request. It needs a second file in the run folder,
+[`remediation-work.json`](../reference/records.md#the-record-of-the-work). Nothing in Zazzles writes that file yet, so you
+or your own tool write it. The [record's page](../reference/records.md#write-it-by-hand) shows how. Then draw the page again:
+
+```bash
+./bin/audit report --out ./audit-results
+```
+
+Each box then has the number of its pull request as a link, its tests ("tests passed", "tests failed" or "tests not run") and its state:
+
+| State | What it means |
+|---|---|
+| "open" | The work on it goes on |
+| "ready for your decision" | It is finished and its tests passed. Merge it or close it |
+| "merged", "closed" | It is decided |
+| "not made" | The work failed, and the box says why |
+| "planned" | Nobody began it |
+
+**With two options, choose one on the page.** The choice stands directly above the two options when the work of that
+directory is finished and both options have pull requests. Then:
+
+- The page lists which pull requests to merge, in order, and which to close.
+- The other option turns grey. Its links keep their color, because you still have to close its pull requests.
+- "What stays open" shows what stays open with the option that you chose.
+
+The choice only changes what you see. It is not saved, and it merges and closes nothing. A browser that cannot follow the
+choice shows both options in full, as before the work.
+
+**The numbers are still the plan's.** The page says "planned to be fixed", because a merge is no proof. When a pull
+request was closed or not made, the page says that fewer can be fixed, and that more can stay open. Run Audit again to
+see what is fixed. **Put that audit into a new folder**: with `--replace` it writes a new plan, and the record of the work is
+about the old one.
+
+**After a merge,** the page is as old as the time that it names. Change the states and `read_at` in the file, and run
+`audit report` again.
+
+**While the file is there, `audit report` does not write the plan again.** The record names the exact plan that it
+follows. When the two do not fit, or the file has a fault, `report` leaves the plan and the page as they are, writes
+its other files, and exits 3 with one line, such as:
+
+```text
+work: remediation-work.json was not used: it is about plan 1a2b3c4d5e6f, and remediation-plan.json is 6f5e4d3c2b1a
+```
+
+## Several directories, or no plan
+
+A repository with several directories that have their own dependencies, such as a backend and a frontend, has one page.
+Each directory has its own part, with links at the top. The page does not add up their numbers.
+
+A part without a plan says "No ordered plan." and why. The [record's reasons](../reference/records.md#remediation-plan)
+explain each case.
+
+### Pinned Python packages
+
+A `requirements.txt` does not say which package brought in which, so Audit gives no order. The page has instead:
+
+| Part | What it tells you |
+|---|---|
+| "Releases with a fix" | The pinned packages with a release that fixes them |
+| "Without a complete fix" | The other vulnerable packages, and what is known about each: no release with a fix, a release that is not known to fix all of it, or one that Audit could not confirm |
+| "What must move together" | Which other pins a release needs |
+
+For the sample application ThreatByte the last part says:
+
+> `flask 3.1.3` needs `werkzeug >=3.1.0`. The pin of today is `3.0.6`.
+>
+> For these no other pin must move: `pyjwt 2.15.0`, `werkzeug 3.1.9`, `requests 2.33.0`
+
+So change `flask` and `werkzeug` in one pull request. **This is no order, and not the whole answer:** Audit did not ask what the
+moved packages need in turn, or whether the other pins accept the new releases. Install the changed file and run your
+tests.
+
+"Whether other pins must move with these is not known, because …" names the releases for which the answer has a gap. One of them
+can still have a line above with a pin that must move.
+
+The last part needs `--remediation-facts` and an answer from PyPI. Without it the page says "What must move together is not
+known." A record of an earlier build has no names for the packages without a fix. The page then says how many are missing, and
+`findings.json` names them in each project's `libraries`.
+
+`report.html` [still shows the plan too](results.md#read-the-first-screen), in its own form, for now.
+
+If Audit cannot draw the page, only the page is missing. Standard error has
+`plan page: not written: <reason>`, the other files are published and the command exits 3.
+[Troubleshoot it](troubleshooting.md).

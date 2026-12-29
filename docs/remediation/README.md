@@ -21,6 +21,9 @@ change. To install or run it, or to look up commands and file formats, open the
 The two are fixed in different ways, so each has its own rules. The [shared rules](shared/README.md)
 apply to both.
 
+Audit also draws its [remediation plan as a page](../audit/guides/remediation-plan.md) for you to read.
+The agent does not work from that page yet.
+
 ## From start to end
 
 1. The agent prepares the project's texts and reads your team's rules.

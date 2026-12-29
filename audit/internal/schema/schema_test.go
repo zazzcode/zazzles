@@ -212,7 +212,7 @@ func TestValidatorRejects(t *testing.T) {
 
 func TestSchemaKeywordSubset(t *testing.T) {
 	names := Names()
-	want := []string{CandidateInputs, Dependency, Remediation, Run, Usage, Findings, Comparison, ComparisonObjective, ComparisonContext, Evidence, ComparisonEvidence, RuntimeSchedules, RuntimeLifecycle, RuntimeObservation, SupportDates, Inventory}
+	want := []string{CandidateInputs, Dependency, Remediation, Run, Usage, Findings, Comparison, ComparisonObjective, ComparisonContext, Evidence, ComparisonEvidence, RuntimeSchedules, RuntimeLifecycle, RuntimeObservation, SupportDates, Inventory, RemediationPlan}
 	slices.Sort(want)
 	if !slices.Equal(names, want) {
 		t.Fatalf("embedded schemas %v, want %v", names, want)

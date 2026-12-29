@@ -2,7 +2,7 @@
 
 [Dependency Audit](README.md)
 
-[Discovery](#repository-discovery) · [Detection](#tools-and-advisory-data) · [Network](#what-leaves-the-machine) · [Outputs](#files-in-a-run) · [Recommendations](#rule-layers) · [Runtime](#runtime-lifecycle) · [Images](#container-os-packages)
+[Discovery](#repository-discovery) · [Detection](#tools-and-advisory-data) · [Network](#what-leaves-the-machine) · [Outputs](#files-in-a-run) · [Recommendations](#rule-layers) · [Remediation plan](#the-dependency-remediation-plan) · [Runtime](#runtime-lifecycle) · [Images](#container-os-packages)
 
 ## Capability
 
@@ -148,6 +148,8 @@ Keep the full folder for replay. Start with the file that answers your question.
 | [`report.html`](guides/results.md) | Standalone decision and drill-down views. Works with scripts off. |
 | [`summary.md`](guides/ci.md#reading-the-job-summary) | Bounded Markdown view for CI. Rows may be omitted. |
 | [`digest.md` and `dependencies.jsonl`](reference/records.md#digest-and-dependency-records) | Ordered actions and records. Check [publication limits](reference/manifest.md#digest-availability) if absent. |
+| [`remediation-plan.html`](guides/remediation-plan.md) | The remediation plan in pull requests, for you to read. Drawn from the record beside it. |
+| [`remediation-plan.json`](reference/records.md#remediation-plan) | The remediation plan in one file, for programs. `report.html`, and `digest.md` for npm, pnpm and Yarn, show the plan too. |
 | [`findings.json`](findings-schema.md) | Project status, scope, advisories, fixes, totals, options and tool provenance. |
 | [`remediation.json`](findings-schema.md#installed-copy-evidence) | Companion with version-independent copy IDs when copies were assessed, plus optional candidates. |
 | [`evidence.json`](reference/records.md#run-evidence) | Counts by unit, scope and project, source states, disagreements, lock consistency and excluded member locks. Rebuilt from the folder. [Size limits](reference/records.md#run-evidence) can prevent publication. |
@@ -213,6 +215,72 @@ that other copy. A copy that one upgrade drops and this or another planned upgra
 is counted on no row and stays open; where Audit cannot tell, the count
 has a `?` and the row says what to check. A refresh the current ranges already admit stays in the refresh set. Each
 row's `Clears` and `Open` hold in the order the table prints. [Digest rows](reference/rules/planning.md#digest-rows)
+
+## The dependency remediation plan
+
+Audit turns its recommendations into a plan of pull requests, and draws the plan as a page. Go code does all of it:
+no model is asked, no account is needed, and the same saved run gives the same plan.
+
+```mermaid
+flowchart LR
+  A[Saved audit evidence] --> B[Steps in Audit's order]
+  B --> C[Planned pull requests]
+  C --> D[remediation-plan.json]
+  D --> E[remediation-plan.html]
+```
+
+**1. Steps.** For npm, pnpm and Yarn the steps are the rows of the plan; for Composer they are its actions.
+Flat Python requirements have fixed releases but no known order, so such a project gets a list and no ordered plan.
+
+**2. Planned pull requests.** The planner groups the steps and puts them in this order:
+
+| Order | Pull request | Why there |
+|---:|---|---|
+| 1 | Working tests | Later pull requests need tests that can fail |
+| 2 | Removals of unused packages | What is gone needs no upgrade |
+| 3 | Updates that stay in their major version, together | Least rework |
+| 4 | Forced versions, one each | You can take or leave each one, unless a later one needs it. One that needs a pull request below stands after that one |
+| 5 | Major upgrades that need no new runtime | They can need code changes |
+| 6 | A new runtime version, when a step needs it | It stands directly below the steps that need it. Nothing else waits for it |
+| 7 | Major upgrades that need the new runtime | They can need code changes |
+
+A new runtime version that no step is known to need stands apart and is optional. A smaller update can need the new
+runtime too, and then it stands above it.
+
+**Why some pull requests are stacked.** In the plan a later pull request can stand on another one: its branch is meant to
+start from the branch of the one below it. There are two reasons:
+
+- **It needs what is below it.** A release that runs only on a new Node version stands on the pull request that raises Node.
+  Without it, the application may not install or start.
+- **Both change the same lockfile.** Side by side, each would have to be brought up to date after every merge. Stacked, it is
+  tested together with the changes below it.
+
+Merge a stack from the bottom. When you close one, those that stand on it cannot be merged as they are. So a forced version
+stands apart, unless a later pull request needs it: you can close it and keep the rest.
+
+**3. One plan or two options.** The normal result is one plan. When it has major upgrades and also smaller steps, it has two
+phases, and you can stop after Phase 1. Only when two plans write the same value in different versions does the page
+show Option A and Option B, and you merge one of them. Audit's own runs do not produce two options yet.
+
+**4. The page.** It is drawn from `remediation-plan.json` alone. Each planned pull request has one box. Every number is
+from the saved run: the share of a phase or a step, such as "4 of the plan's 51 fixes", is shown only when all shares add
+up to the plan's total. What Audit does not know, the page says in words.
+
+**5. Your decision.** Each pull request is meant to be prepared and tested before you decide. You then merge it or close it
+without merging. "Decision required" marks forced versions and new runtime versions, and says what follows from each answer.
+
+**6. After the work.** A second file beside the plan, `remediation-work.json`, says which planned pull request became which real
+one, its state and whether its tests passed. `audit report` then draws the page again with links and states, and leaves the
+plan as it was. With two options you can choose one on the page: it lists what to merge, in order, and what to close. The page
+asks no server, so it is as old as the time that it names.
+
+**Limits today.** Nothing in Zazzles writes `remediation-work.json` yet: you or your own tool do it. The remediation Agent does
+not follow the page yet, so its pull requests can be grouped and ordered in another way. No page shows what is really fixed: run
+Audit again for that.
+
+[Read the remediation plan](guides/remediation-plan.md) explains the page, and the
+reference describes the [plan's record](reference/records.md#remediation-plan) and the
+[record of the work](reference/records.md#the-record-of-the-work).
 
 ## The runtime line
 

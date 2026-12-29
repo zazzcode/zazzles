@@ -1164,6 +1164,13 @@
         "set_id": {
           "description": "ID of its set.",
           "type": "string"
+        },
+        "releases": {
+          "description": "What each different target release needs of the runtime. A release whose requirement was not read has no entry. Absent when no release has one, and when the record would not fit 4,096 bytes with it.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PackageRelease"
+          }
         }
       },
       "required": [
@@ -1173,6 +1180,39 @@
         "predicted_status",
         "controllers",
         "set_id"
+      ],
+      "additionalProperties": false
+    },
+    "PackageRelease": {
+      "description": "A target release of a package and its runtime requirement.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "description": "The target version.",
+          "type": "string"
+        },
+        "runtime": {
+          "description": "The release's declared runtime requirement by runtime name; absent when it states none.",
+          "type": "object",
+          "additionalProperties": {
+            "description": "Declared runtime range.",
+            "type": "string"
+          }
+        },
+        "runtime_status": {
+          "description": "The requirement compared with the current runtime and the recommended line.",
+          "type": "string",
+          "enum": [
+            "met_by_current",
+            "needs_recommended",
+            "exceeds_recommended",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "version",
+        "runtime_status"
       ],
       "additionalProperties": false
     },

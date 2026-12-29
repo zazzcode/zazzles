@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-21
+last_updated_at: 2026-12-29
 ---
 
 # HTML report styling and interaction
@@ -141,6 +141,12 @@ remain explicit. **Show surrounding code** MUST use only matching saved, redacte
 highlight the entire operation. **Show operation only** MUST restore the compact excerpt and
 keep focus on the control. The [interaction contract](../specifications/report-detail-views.md#shared-presentation)
 defines context limits, controls and behavior when no result remains.
+
+## The remediation plan's page
+
+`remediation-plan.html` helps an owner decide what to merge. It is not a full report
+(owner decision, 2026-12-28). Its form and its differences from this page are in
+[the page of a remediation plan](remediation-plan-page.md).
 
 ## Navigation, filtering and offline use
 

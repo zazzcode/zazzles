@@ -173,19 +173,13 @@ func (f *flow) sqlWrite(n, fn, args *sitter.Node) {
 	if table == "" {
 		return
 	}
-	if f.set.storageWrites == nil {
-		f.set.storageWrites = map[string][]storageWrite{}
-	}
 	for i, column := range columns {
 		if uint(i) >= bound.NamedChildCount() {
 			return
 		}
 		v := f.eval(bound.NamedChild(uint(i)))
-		if len(v.deps) == 0 {
-			continue
-		}
 		key := "sql:" + strings.ToLower(table) + "." + column
-		f.set.storageWrites[key] = append(f.set.storageWrites[key], storageWrite{f.entry.ID, v, f.module.evidence("storage_write", n)})
+		f.storeWrite(key, v, n)
 	}
 }
 
@@ -274,7 +268,7 @@ func (s *moduleSet) attachStoredWriteSets(report *analysis.AnalysisReport) {
 			}
 			for _, w := range s.storageWrites[d.StorageKey] {
 				if !containsWrite(set.Writes, w.sink) {
-					set.Writes = append(set.Writes, analysis.StoredWrite{Evidence: w.sink, Literal: len(w.value.deps) == 0})
+					set.Writes = append(set.Writes, analysis.StoredWrite{Evidence: w.sink, Literal: withoutOrigin(w.value)})
 				}
 			}
 			stores = append(stores, set)

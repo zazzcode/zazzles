@@ -2,6 +2,7 @@ package langjs
 
 import (
 	"reflect"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -288,6 +289,9 @@ func zeroValue(v value) bool {
 	return reflect.DeepEqual(v, value{})
 }
 
+// maxConditionalDepth bounds the objects inside each other that joinConditionalValues joins.
+const maxConditionalDepth = 8
+
 func (f *flow) joinConditionalValues(values []value, conditions []analysis.Evidence, at *sitter.Node, depth int) value {
 	count := map[string]int{}
 	for _, v := range values {
@@ -319,7 +323,14 @@ func (f *flow) joinConditionalValues(values []value, conditions []analysis.Evide
 		out.fields = map[string]value{}
 	}
 	if len(fieldNames) > 0 {
-		if depth >= 8 {
+		size := 0
+		for _, v := range values {
+			size += fieldTree(v, maxFieldTree)
+		}
+		if size >= maxFieldTree {
+			depth = max(depth, maxConditionalDepth-1)
+		}
+		if depth >= maxConditionalDepth {
 			out.gaps = append(out.gaps, f.gap("unknown_control_effect", "conditional object-field join depth limit reached", at))
 		} else {
 			out.fields = map[string]value{}
@@ -332,12 +343,7 @@ func (f *flow) joinConditionalValues(values []value, conditions []analysis.Evide
 				fields := make([]value, len(values))
 				same := true
 				for i, v := range values {
-					fields[i] = v.fields[name]
-					if v.fields == nil && len(v.deps) > 0 {
-						// An alternative with no known fields is read whole: a property
-						// of a request value depends on that value.
-						fields[i] = value{deps: v.deps}
-					}
+					fields[i] = f.fieldOf(v, name, false, at)
 					_, ok := v.fields[name]
 					_, first := values[0].fields[name]
 					same = same && ok == first && reflect.DeepEqual(fields[i], fields[0])
@@ -365,6 +371,7 @@ func (f *flow) joinConditionalValues(values []value, conditions []analysis.Evide
 	out.apiPath, out.apiMethod, out.responseField = "", "", ""
 	out.pathArchive, out.pathArchiveBinding = "", nil
 	out.pathObjectClosed = true
+	out.allFields = !slices.ContainsFunc(values, func(v value) bool { return !v.allFields })
 	if len(defined) == 0 {
 		out.gaps = uniqueGaps(out.gaps)
 		return out

@@ -39,6 +39,9 @@ func (f *flow) xssPathProtection(v value, context string, escaped bool) (string,
 			hasIneffective = hasIneffective || paths[i] == "ineffective"
 		}
 	}
+	if allProtected && len(loopLimits(v)) > 0 {
+		return "unknown", "Every value that this round of a loop writes is encoded or sanitized. What an earlier round left in a name that is read here is not established.", paths
+	}
 	if allProtected {
 		return "sanitized", "Every modeled source path passes through a verified encoder or sanitizer appropriate to this output context.", paths
 	}
@@ -60,6 +63,10 @@ func (f *flow) dependencyProtection(dependency analysis.Dependency, context stri
 	protection := "raw"
 	jsonSeen := false
 	for _, transfer := range dependency.Transfers {
+		if transfer.Kind == fieldNotEstablished {
+			protection = "unknown"
+			continue
+		}
 		if transfer.Kind != "call_argument_dependency" {
 			continue
 		}

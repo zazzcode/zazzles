@@ -364,10 +364,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 			return value{}
 		}
 	}
-	v := value{}
-	for _, a := range values {
-		v = combine(v, a)
-	}
+	parts := slices.Clone(values)
 	// Method results may depend on their receiver (for example input.trim()).
 	if fn.Kind() == "member_expression" {
 		obj := fn.ChildByFieldName("object")
@@ -375,11 +372,20 @@ func (f *flow) evalCall(n *sitter.Node) value {
 			// A function exported by a scanned module and called through a namespace
 			// import is a known callee, not a method of a value.
 		} else if obj != nil && obj.Kind() != "call_expression" {
-			v = combine(v, f.eval(obj))
+			parts = append(parts, f.eval(obj))
 		} else if obj != nil {
-			v = combine(v, chained)
+			parts = append(parts, chained)
 		}
 	}
+	copies := (name == "Object.assign" || name == "Object.freeze") && !shadowed(n, "Object", f.module.src) && !moduleBinds(f.module, "Object")
+	var here []bool
+	if copies {
+		parts = values
+		for i := uint(0); i < args.NamedChildCount(); i++ {
+			here = append(here, writtenHere(args.NamedChild(i)))
+		}
+	}
+	v := f.anyArgument(parts, here, n)
 	if len(v.deps) > 0 {
 		v.gaps = append(v.gaps, f.gap("unknown_transfer", "call may transform or discard its arguments: "+name, n))
 		// enterHelper already recorded the definition when the body was analyzed.
@@ -405,6 +411,37 @@ func (f *flow) evalCall(n *sitter.Node) value {
 	if lookupOnly && precise {
 		v.deps = addNewSources(v.deps, ret.deps)
 	}
+	return v
+}
+
+// anyArgument is the result of a call that was not read: any of the values it got. A field of
+// it is known only when every value with an origin names that field. Otherwise the call can have
+// put another value there, and a read of the field gets the whole result, with its limits.
+// A function that only copies fields does not do that. here reports, for such a function, the
+// arguments that are written in the call.
+func (f *flow) anyArgument(values []value, here []bool, call *sitter.Node) value {
+	v := f.anyOf(values, call)
+	if here != nil { // the loop below leaves out the fields that an argument can have beside its own
+		v = f.anyOf(values[:min(1, len(values))], call)
+		for _, next := range values[min(1, len(values)):] {
+			v = f.join(v, next, true, true, call, 0)
+		}
+	}
+	fields := map[string]value{}
+	for name, field := range v.fields {
+		known := true
+		for i, a := range values {
+			_, named := a.fields[name]
+			known = known && (named || withoutOrigin(a) || a.allFields && i < len(here) && here[i])
+		}
+		if known {
+			fields[name] = field
+		}
+	}
+	if v.fields != nil {
+		v.fields = fields
+	}
+	v.allFields = false
 	return v
 }
 

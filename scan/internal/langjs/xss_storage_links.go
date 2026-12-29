@@ -92,8 +92,10 @@ func (s *moduleSet) linkStoredXSS(report *analysis.AnalysisReport) {
 				continue
 			}
 			u.XSS.StorageKey = read.StorageKey
+			before := len(dependencies)
 			for _, write := range writes {
 				related[write.route] = true
+				u.Gaps = append(u.Gaps, loopLimits(write.value)...)
 				for _, origin := range write.value.deps {
 					if len(dependencies) >= 64 {
 						resolved = false
@@ -104,6 +106,11 @@ func (s *moduleSet) linkStoredXSS(report *analysis.AnalysisReport) {
 					dependencies = append(dependencies, origin)
 					entries = append(entries, write.route)
 				}
+			}
+			if len(dependencies) == before && before < 64 { // only values that were not followed are written
+				resolved = false
+				dependencies = append(dependencies, read)
+				entries = append(entries, "")
 			}
 		}
 		u.Dependencies = dependencies
@@ -116,7 +123,7 @@ func (s *moduleSet) linkStoredXSS(report *analysis.AnalysisReport) {
 		f := flow{set: s}
 		if u.XSS.Protection != "encoded" {
 			var protections []string
-			u.XSS.Protection, u.XSS.ProtectionReason, protections = f.xssPathProtection(value{deps: dependencies}, u.XSS.OutputContext, false)
+			u.XSS.Protection, u.XSS.ProtectionReason, protections = f.xssPathProtection(value{deps: dependencies, gaps: u.Gaps}, u.XSS.OutputContext, false)
 			dependencies, protections, entries = compactStoredPaths(u, dependencies, protections, entries)
 			u.Dependencies = dependencies
 			u.XSS.Paths = xssPaths(protections, entries)

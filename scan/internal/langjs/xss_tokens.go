@@ -55,7 +55,9 @@ func (s *moduleSet) linkTokenClaims(report *analysis.AnalysisReport) {
 			claims++
 			found := false
 			for _, t := range s.signedTokens {
-				for _, o := range s.fieldOrigins(t.value, d.ResponseField) {
+				origins, limits := s.fieldOrigins(t.value, d.ResponseField)
+				u.Gaps = append(u.Gaps, limits...)
+				for _, o := range origins {
 					o.Transfers = append(append(append([]analysis.Evidence{}, o.Transfers...), t.sink, d.Source), d.Transfers...)
 					deps = append(deps, o)
 					found = true
@@ -78,7 +80,7 @@ func (s *moduleSet) linkTokenClaims(report *analysis.AnalysisReport) {
 		u.Dependencies = deps
 		f := flow{set: s}
 		if u.Sink.Kind == "angular_output" {
-			u.XSS.Protection, u.XSS.ProtectionReason, u.XSS.Paths = f.angularPathProtection(value{deps: deps}, u.XSS.OutputContext)
+			u.XSS.Protection, u.XSS.ProtectionReason, u.XSS.Paths = f.angularPathProtection(value{deps: deps, gaps: u.Gaps}, u.XSS.OutputContext)
 		}
 	}
 }

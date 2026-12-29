@@ -102,9 +102,6 @@ func (f *flow) recordSQLInsert(call *sitter.Node, model string) {
 	if args.NamedChildCount() > 1 && unwrapTS(args.NamedChild(1)).Kind() == "array" {
 		params = unwrapTS(args.NamedChild(1))
 	}
-	if f.set.storageWrites == nil {
-		f.set.storageWrites = map[string][]storageWrite{}
-	}
 	for i, column := range columns {
 		item := strings.Trim(strings.TrimSpace(items[i]), "'")
 		var operand *sitter.Node
@@ -124,11 +121,8 @@ func (f *flow) recordSQLInsert(call *sitter.Node, model string) {
 			continue
 		}
 		v := f.eval(operand)
-		if len(v.deps) == 0 {
-			continue
-		}
 		key := model + "." + strings.ToLower(strings.Trim(strings.TrimSpace(column), `"`))
-		f.set.storageWrites[key] = append(f.set.storageWrites[key], storageWrite{f.entry.ID, v, f.module.evidence("storage_write", call)})
+		f.storeWrite(key, v, call)
 	}
 }
 

@@ -899,7 +899,7 @@ not used: the first plan gave them to outlines.
 | 27 | [The analyzer for reader names](#enforcement-by-an-analyzer) | — | None yet | None yet | To estimate in its contract | The first moves of two or three languages, merged. Its contract, with the new module dependency | Its `analysistest` cases, and a clean run on each reader package that it is turned on for |
 | 28 | T1-4 · PHP process calls, output transforms and validators | [28](28-php-builtins.md) | `scan-declared-facts-28-php-builtins` | `stage` | 18 | 20, 22 and 26 merged. Its reader tests on the base | Equal output, zero allocations and the scoped names test |
 | 29 | T1-5 · Python directory and archive calls | [29](29-python-path-calls.md) | `scan-declared-facts-29-python-path-calls` | `stage` | 11 | 20 merged and the reader tests on the base | Equal output, scoped names test and allocation check |
-| 30 | T1-4 · PHP array and file predicates | [30](30-php-predicates.md) | `scan-declared-facts-30-php-predicates` | `stage` | 17 | 28 merged and the reader tests on the base | Equal output, zero allocations and the scoped names test |
+| 30 | T1-4 · PHP array and file predicates | [30](30-php-predicates.md) | `scan-declared-facts-30-php-predicates` | `stage` | 18 | 28 merged and the reader tests on the base | Equal output, zero allocations and the scoped names test |
 | — | T2-6, the PHP rows, remaining T1-4 and T1-5, T1-6 to T1-11, T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
 
 ### What a change needs from contract 09

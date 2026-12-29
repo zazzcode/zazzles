@@ -34,6 +34,8 @@ All paths in the table are relative to the PHP reader.
   argument counts, control flow and evidence. Keep the adjacent names and all
   saved words unchanged. No new per-call lookups, allocations or name lists.
 - Add `scan/internal/langphp/declared_predicates_test.go` on the original reader.
+  In the same package, `declared_key_membership_test.go` checks membership
+  around a property write against both versions of the reader.
   Register this contract in the plan and both indexes linked above.
 - Explain [why and how the tables work](../../../architecture/analysis-packs.md#declared-facts)
   and link to that explanation from the [reader guide](../../../architecture/README.md#changing-a-language-reader-or-analyzer).
@@ -67,4 +69,12 @@ operation descriptions in `analysispacks` stay separate from reader keys.
 
 On 2026-12-29 Michael requested an explanation of the maintenance problem
 and implementation in the architecture documents. The two guide edits
-bring the file count to 17. The reader scope and acceptance checks are unchanged.
+explain how a maintainer can trace each name and its uses.
+
+[Pass 1 of #963](https://github.com/zazzcode/zazzles/pull/963#issuecomment-8201114269) identified a missing
+case for key membership. The branch and upload tests did not exercise that
+consumer. Five cases now check the guard kind and source for a literal list,
+the optional third argument, qualification and case, a variable list and a
+different function. They passed twice on the original production files at
+`f74375dec` using a Go overlay and twice unchanged on the new reader. This
+brings the file count to 18. The history now links to the review.

@@ -69,7 +69,16 @@ type noPlanView struct {
 	Reason []line
 	Fixed  string
 	Pins   []plan.Pin
-	Some   words2 // that the table of pins is not the whole list
+	Open   []openPin // the packages without a release that is known to fix all of them
+	Some   words2    // that the tables of pins are not the whole list
+	Needs  []line    // what must move together, when Audit asked for it
+	Order  string    // that this is no order
+}
+
+// openPin is a pinned package without a complete fix, and what is known about it.
+type openPin struct {
+	Package, Today string
+	Known          line
 }
 
 type sourceView struct {
@@ -303,35 +312,109 @@ func (w *words) checkout(state string) string { return say(w, setCheckout, check
 
 func (p *project) noPlan() *noPlanView {
 	nothing := p.Affected.Value != nil && *p.Affected.Value == 0
-	v := &noPlanView{Empty: (nothing || !p.audited()) && (p.Beside == nil || len(p.Beside.Pins) == 0)}
+	v := &noPlanView{Empty: (nothing || !p.audited()) && (p.Beside == nil || len(p.Beside.Pins)+len(p.Beside.PinsOpen)+len(p.Beside.PinNeeds) == 0)}
 	reason := line{Text: say(p.words, setNoPlan, noPlanWords, p.NoPlan.Reason)}
 	if p.NoPlan.Reason == plan.NoPlanNotPlaced {
 		reason.Text = sentences(reason.Text, say(p.words, setCheck, checkWords, p.NoPlan.About))
 	}
 	reason.Look = p.NoPlan.Look
-	v.Reason = []line{reason}
 	if p.Beside != nil {
-		v.Pins = p.Beside.Pins
+		v.Pins, v.Open, v.Needs = p.Beside.Pins, p.openPins(), p.needsOfPins()
 	}
+	if len(v.Needs) > 0 {
+		v.Order = needsNoOrder
+		if p.NoPlan.Reason == plan.NoPlanPinsWithoutOrder {
+			reason.Text = pinsNoOrder // The longer reason says that this is not known.
+		}
+	}
+	v.Reason = []line{reason}
 	n := len(v.Pins)
-	v.Fixed = pinsNone
-	if n > 0 {
-		v.Fixed = fmt.Sprintf(pinsCount, pinNoun.count(n))
-		v.Some = words2{pinsNotAll, pinsAreSome}
-	}
-	// A pin is a package, so it can be set against a count of packages only.
-	if p.Affected.Of == plan.OfPackages && p.comparable(n) && n > 0 {
+	named := n + len(v.Open)
+	switch {
+	case n == 0:
+		v.Fixed = pinsNone
+	// A pin is a package, so it can be set against a count of packages only, and the two tables together
+	// cannot name more of them than there are.
+	case p.Affected.Of == plan.OfPackages && p.comparable(named):
 		v.Fixed = fmt.Sprintf(pinsOfAll, n, p.noun.count(*p.Affected.Value))
-		switch rest := *p.Affected.Value - n; {
-		case rest == 0:
-			v.Some = words2{}
-		case rest == 1:
+		if rest := *p.Affected.Value - named; rest == 1 {
 			v.Some = words2{pinsLeft.of(rest, rest), pinsLeftDetail}
-		default:
+		} else if rest > 1 {
 			v.Some = words2{pinsLeft.of(rest, rest), pinsLeftDetails}
+		}
+	default:
+		v.Fixed = fmt.Sprintf(pinsCount, pinNoun.count(n))
+		if len(v.Open) == 0 { // The second table names every other affected package.
+			v.Some = words2{pinsNotAll, pinsAreSome}
 		}
 	}
 	return v
+}
+
+// openPins says of each package without a complete fix what is known about it.
+func (p *project) openPins() []openPin {
+	var out []openPin
+	for _, o := range p.Beside.PinsOpen {
+		row := openPin{Package: o.Package, Today: o.Today}
+		release := ""
+		if o.Release != nil { // the reasons that name it always have it
+			release = code(o.Package + " " + *o.Release)
+		}
+		switch o.Reason.Code {
+		case plan.PinFixTooYoung:
+			row.Known.Text = pinTooYoung
+		case plan.PinNoFixFound:
+			row.Known.Text = pinNoFix
+		case plan.PinFixIncomplete:
+			row.Known.Text = fmt.Sprintf(pinIncomplete, release)
+			for _, a := range o.Advisories {
+				row.Known.Links = append(row.Known.Links, linked(code(a.ID), a.URL))
+			}
+		default: // The check of the record knows no fifth reason.
+			row.Known.Text = fmt.Sprintf(pinNotConfirmed, release)
+		}
+		out = append(out, row)
+	}
+	return out
+}
+
+// needsOfPins says what must move together: first the pins that do not fit a release, then the releases
+// that fit all the others, then those of which it is not known, together for each reason. A release with a
+// known move stands there too when its answer is not whole.
+func (p *project) needsOfPins() []line {
+	var moves, open []line
+	free := line{Text: needsNone, Names: names{Of: releaseNoun}}
+	for _, n := range p.Beside.PinNeeds {
+		release := code(n.Package + " " + n.Release)
+		for _, m := range n.Moves {
+			wants := code(m.Package + " " + m.Range)
+			text := ""
+			switch {
+			case m.Today == nil:
+				text = fmt.Sprintf(needsNoVersion, release, wants)
+			case m.Open != nil:
+				text = fmt.Sprintf(needsUndecided, release, wants, cmp.Or(m.Open.Text, m.Open.Code))
+			default:
+				text = fmt.Sprintf(needsMove, release, wants, code(*m.Today))
+			}
+			moves = append(moves, line{Text: text})
+		}
+		for _, why := range n.Open {
+			text := fmt.Sprintf(needsNotKnown, cmp.Or(why.Text, why.Code))
+			i := slices.IndexFunc(open, func(l line) bool { return l.Text == text })
+			if i < 0 {
+				i, open = len(open), append(open, line{Text: text, Names: names{Of: releaseNoun}})
+			}
+			open[i].Names.Items = append(open[i].Names.Items, release)
+		}
+		if len(n.Moves)+len(n.Open) == 0 {
+			free.Names.Items = append(free.Names.Items, release)
+		}
+	}
+	if len(free.Names.Items) > 0 {
+		moves = append(moves, free)
+	}
+	return append(moves, open...)
 }
 
 // audited says of a project without a plan whether anybody looked for affected packages. Without that a saved count

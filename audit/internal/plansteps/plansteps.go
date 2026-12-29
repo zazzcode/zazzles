@@ -41,6 +41,9 @@ type Source struct {
 	Versions           *model.VersionScheme // nil when a change cannot be measured
 	Ranges             model.RangeMatcher   // nil when no range can be read
 	ReleasePage        string               // the address of a release's page, "" when the registry has none
+	// SameVersion says that two spellings name one version, by the rule that counts the affected packages.
+	// Without it only equal text is one version.
+	SameVersion func(a, b string) bool
 }
 
 const (
@@ -172,6 +175,9 @@ type made struct {
 	recommendations []string
 	// about are those of them that are about the declaration whose copy the step moves.
 	about []string
+	// asked are the ranges of libraries that keep out the release that their own copy goes to. A forced step can
+	// have none.
+	asked []facts.Edge
 }
 
 func (p *planner) count(n int, basis string) remediationplan.Count {

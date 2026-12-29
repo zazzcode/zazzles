@@ -47,6 +47,26 @@ type Copy struct {
 	Members        []MemberReach `json:"members,omitempty"`
 }
 
+// PackageAt names the package at a saved location for which no copy is saved. A location is a folder of
+// node_modules, or a name with its version, which can be followed by the peers in brackets. Any other
+// location is a name already. An alias is named as it is installed.
+func PackageAt(location string) string {
+	const folder = "node_modules/"
+	if i := strings.LastIndex(location, folder); i >= 0 {
+		return location[i+len(folder):]
+	}
+	name, _, _ := strings.Cut(location, "(")
+	// The first letter can be the @ of a scope. No other part of a name has one.
+	if i := strings.Index(name, "@"); i > 0 {
+		return name[:i]
+	} else if i == 0 {
+		if version := strings.Index(name[1:], "@"); version >= 0 {
+			return name[:version+1]
+		}
+	}
+	return name
+}
+
 // ProjectCopies records the installed-copy assessment and its coverage.
 type ProjectCopies struct {
 	Dir            string          `json:"dir"`

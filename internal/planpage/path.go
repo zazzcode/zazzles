@@ -298,7 +298,7 @@ func (p *project) box(g *group, u plan.Unit) box {
 	case plan.UnitForced:
 		b.Tests, b.What = testsNew, stepNames(steps)
 		for _, s := range steps {
-			b.Lines = append(b.Lines, versionsOf(s)...)
+			b.Lines = append(append(b.Lines, versionsOf(s)...), p.asksOf(s)...)
 			if s.Forced == plan.ForcedNotKnown {
 				b.Lines = append(b.Lines, boxAcceptsUnread)
 			}
@@ -317,6 +317,26 @@ func (p *project) box(g *group, u plan.Unit) box {
 	}
 	p.made(&b, u)
 	return b
+}
+
+// asksOf names each library that asks for another version than a step forces, with what it asks for.
+func (p *project) asksOf(s plan.Step) []string {
+	if p.Beside == nil {
+		return nil
+	}
+	var libraries []string
+	ranges := map[string][]string{}
+	for _, a := range p.Beside.AskedBy {
+		if a.Place == s.Place && a.Step == s.ID {
+			libraries = append(libraries, a.Library)
+			ranges[a.Library] = append(ranges[a.Library], code(a.Range))
+		}
+	}
+	var out []string
+	for _, library := range distinct(libraries) {
+		out = append(out, fmt.Sprintf(asksFor, code(library), listed(distinct(ranges[library]))))
+	}
+	return out
 }
 
 // versionsOf says from which version to which a forced version goes, or else what it writes.

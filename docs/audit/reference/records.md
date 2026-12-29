@@ -146,7 +146,7 @@ none. Then use the page, `report.html` or the record. Both are made from the sam
 
 | Part | Contents |
 |---|---|
-| `algorithm` | The number of the rules that made the record. It is now 2 |
+| `algorithm` | The number of the rules that made the record. It is now 3 |
 | `run` | What the page says about the run: the fields are [below](#run-and-beside) |
 | `identity` | What it was made from: `target`, `revision`, `evaluator`, the `build` that wrote it, `inputs` and `facts_sha256` |
 | `identity.audit_run` | The run that collected the data: its `id`, `generated_at` and `worktree` as in [`run`](../findings-schema.md#run-provenance), and `data_sha256`. Left out for a run of an earlier build |
@@ -216,7 +216,7 @@ The first command gives the hash and the second one the names of the planned pul
 ### Run and beside
 
 A record can have these two optional objects. When the saved data does not have a value, it is
-`null`. A list is empty instead.
+`null`. A list is empty instead. Fields marked "left out" are not written when there is nothing to say.
 
 | Field of `run` | Contents |
 |---|---|
@@ -230,6 +230,7 @@ A record can have these two optional objects. When the saved data does not have 
 |---|---|
 | `severity` | What is open today (`at` is `today`) and at each end, counted by severity, in the unit of `affected`. Empty without affected dependencies |
 | `stays_open` | What stays open and why, with its packages, advisories, what would go on and the ends at which it is open. Empty without a plan |
+| `stays_open[].no_fix` | That no release of the package has a fix, when `reason` says something else. The code is `no_clearing_release` or `no_clearing_release_deprecated`. Left out when `reason` says it, when `packages` is cut, or when Audit has no such answer for one of the packages |
 | `exploited` | The advisories on the known-exploited list and their state at each end. `list` is `read` only when the saved data proves it for every advisory of the project: each CVE that is named for the advisory was looked up in a catalog that was read, or the run asks the list and the advisory's OSV record, which was read, names no CVE. Else it is `not_read`: also when the list answered for some advisories, when the run does not ask it, and for a project without an advisory |
 | `limits` | Whether the planner reached a limit: `complete` or `partial`, with `reasons`. `null` when nothing was evaluated |
 | `judged_on` | The runtime on which the plan was worked out, and whether the project states it today (`yes`, `no` or `not_known`). `null` when no runtime was looked at |
@@ -238,10 +239,22 @@ A record can have these two optional objects. When the saved data does not have 
 | `targets` | Each release that a step writes, with its `published` time and registry `url`, or `null` |
 | `fit` | The planner's facts on versions that a library did not ask for |
 | `pins` | Only without an order of steps: a pinned package, its version today and a release with a fix |
+| `pins_open` | With the reason `pins_without_order`: each affected package that is not in `pins`. `release` is the best release that Audit names, or `null`; `advisories` are those that it is not known to fix, or all of them without a release; the codes of `reason` are below. Left out when `pins` has every package |
+| `pin_needs` | With the reason `pins_without_order`: for each release that fixes a pin, the other pins that must move with it (`moves`). It is taken from `requires_moves` in [`findings.json`](../findings-schema.md#pins-that-have-to-move). `today` of a move is `null` when its line has no exact version. `open` says why an answer is not complete. Left out when Audit did not ask PyPI |
+| `asked_by` | For each step with `forced: yes`, the libraries that ask for another version, and the `range` that each asks for. A member of your workspace is not named here. `place` and `step` name the step. Left out when no step has such a library |
 | `checks` | What was checked (`done`) and what was not (`not_done`) |
 
-When the counts of `beside` do not add up, the project keeps its plan and has no `beside`. Its
-`open` then has the reason `beside_not_balanced`.
+The `reason.code` of an entry in `pins_open` is the first one that fits:
+
+| Code | Meaning |
+|---|---|
+| `fix_too_young` | A release that fixes more is younger than the minimum age. `release` can be `null`. No project has this reason today |
+| `no_fix_found` | Audit found no release with a fix. `release` is `null` |
+| `fix_incomplete` | `release` is not known to fix those in `advisories`. Another release may fix them |
+| `fix_not_confirmed` | Audit names `release` as the fix and could not confirm it |
+
+When the values of `beside` do not fit the plan, such as counts that do not add up, the project keeps
+its plan and has no `beside`. Its `open` then has the reason `beside_not_balanced`.
 
 A `no_plan.reason` is one of these. It is not an error of the run.
 

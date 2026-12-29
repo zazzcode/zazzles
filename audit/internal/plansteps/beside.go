@@ -110,7 +110,7 @@ type shown struct {
 func (b *shown) values() remediationplan.Beside {
 	return remediationplan.Beside{Severity: b.severity(), StaysOpen: b.staysOpen(), Exploited: b.exploited(), Limits: b.limits(),
 		JudgedOn: b.judgedOn(), Support: b.support(), ReleaseAge: b.releaseAge(), Targets: b.targets(), Fit: b.fit(), Pins: b.pins(),
-		Checks: b.checks()}
+		PinsOpen: b.pinsOpen(), PinNeeds: b.pinNeeds(), AskedBy: b.askedBy(), Checks: b.checks()}
 }
 
 // evaluated says whether Audit looked for repairs in the project.
@@ -236,6 +236,7 @@ func (b *shown) entry(source string, packages []digest.PackageCount, more, count
 		word = stepBlocked // A route without a class names a release only where Audit could not install it.
 	}
 	e.Way = wayOf(word, route.Package, route.Target)
+	e.NoFix = b.noFix(packages, more, e.Reason.Code)
 	return e
 }
 
@@ -261,6 +262,7 @@ func (b *shown) left(c facts.RecommendationCopy) remediationplan.StaysOpen {
 	}
 	e.Reason = note(reason)
 	e.Way = wayOf(word, step.Package, step.Target)
+	e.NoFix = b.noFix([]digest.PackageCount{{Name: c.Name, Version: c.Version}}, 0, e.Reason.Code)
 	return e
 }
 
@@ -565,24 +567,13 @@ func (b *shown) fit() []remediationplan.Note {
 	return out
 }
 
-func (b *shown) pins() []remediationplan.Pin {
-	out := []remediationplan.Pin{}
-	if b.plan.NoPlan == nil || b.plan.NoPlan.Reason != remediationplan.NoPlanPinsWithoutOrder {
-		return out
-	}
-	for _, g := range b.Candidates.Groups {
-		pin := remediationplan.Pin{Package: model.CleanTextUnbounded(g.Package), Today: model.CleanTextUnbounded(g.Current), Fixed: model.CleanTextUnbounded(g.Target)}
-		if !slices.Contains(out, pin) {
-			out = append(out, pin)
-		}
-	}
-	return out
-}
-
 // checks says what Audit checked for the project. It is read from what the run saved, so that a check
 // is named only where it was made. The sentences are true for every ecosystem.
 func (b *shown) checks() remediationplan.Checks {
-	const runs = "That the project installs, builds, runs or passes its tests"
+	const (
+		runs         = "That the project installs, builds, runs or passes its tests"
+		moveTogether = "What must move together."
+	)
 	if !b.Audited {
 		return remediationplan.Checks{Done: []string{}, NotDone: []string{"The packages of this project."}}
 	}
@@ -615,8 +606,10 @@ func (b *shown) checks() remediationplan.Checks {
 		done = append(done, "A step for a copy that the consolidated plan leaves open was judged after that plan.")
 	}
 	planned := len(b.plan.Steps) > 0
-	if pins && !judged {
-		notDone = append(notDone, "What must move together.")
+	if pins && !judged && b.movesKnown() {
+		done, notDone = append(done, moveTogether), append(notDone, "In which order they can move.")
+	} else if pins && !judged {
+		notDone = append(notDone, moveTogether)
 	}
 	if judged && !planned {
 		notDone = append(notDone, "In which order the steps can be merged.")

@@ -23,8 +23,9 @@ type rowView struct {
 // stepView is one step with everything that the record says of it.
 type stepView struct {
 	Name, Source string
-	Leaves       string // that it leaves its line, or ""
-	NotKnown     string // why nobody knows whether it is a forced version
+	Leaves       string   // that it leaves its line, or ""
+	NotKnown     string   // why nobody knows whether it is a forced version
+	Asks         []string // which libraries keep out the version that it forces
 	Edits        []string
 	Credit       line
 	Release      []line
@@ -130,7 +131,7 @@ func (p *project) step(s plan.Step) stepView {
 	if s.Forced == plan.ForcedNotKnown {
 		v.NotKnown = openWords[plan.ReasonRangeNotRead]
 	}
-	v.Edits = editTexts(s.Edits)
+	v.Asks, v.Edits = p.asksOf(s), editTexts(s.Edits)
 	if s.Clears.Value != nil {
 		v.Credit.Text = p.credit(s.Clears, creditedStep)
 	} else {

@@ -617,6 +617,30 @@ func recordFrom(t *testing.T, name string) []byte {
 	return encoded
 }
 
+// withoutFacts leaves out the four facts that a record can lack. The saved records were made before them,
+// and the tests of each fact have it. Everything else is compared.
+func withoutFacts(t *testing.T, record []byte) []byte {
+	t.Helper()
+	r, err := remediationplan.Decode(record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range r.Projects {
+		if p.Beside == nil {
+			continue
+		}
+		p.Beside.PinsOpen, p.Beside.PinNeeds, p.Beside.AskedBy = nil, nil, nil
+		for i := range p.Beside.StaysOpen {
+			p.Beside.StaysOpen[i].NoFix = nil
+		}
+	}
+	encoded, err := remediationplan.Encode(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return encoded
+}
+
 // The records of the samples, which the page is drawn from in its tests. With the bundles they are
 // compared byte for byte, and written with -update. Without them the plan in each is still that of the
 // saved sample: what stands beside it has changed no place, unit, order or count.
@@ -633,7 +657,7 @@ func TestSampleRecords(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			file := filepath.Join(planPage, name+".json")
 			if name == madeUp || os.Getenv(bundlesVariable) != "" {
-				made := recordFrom(t, name)
+				made := withoutFacts(t, recordFrom(t, name))
 				if *update {
 					if err := os.MkdirAll(planPage, 0o755); err != nil {
 						t.Fatal(err)

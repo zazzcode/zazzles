@@ -78,7 +78,7 @@ not in the list; `files_not_named` counts those.
 
 The schemas use only `$schema`, `$id`, `$defs`, local `$ref`, `type`, `properties`, `required`,
 `additionalProperties`, `items`, `enum`, `const`, `oneOf` discriminated by a `const` property,
-`minimum`, `maxItems`, `pattern` and `description`. Most objects are closed
+`minimum`, `minItems`, `maxItems`, `pattern` and `description`. Most objects are closed
 (`additionalProperties: false`). The `Input`, `PythonInput` and `PythonMarkers` definitions
 allow extra properties in both the findings and run schemas. The dependency schema
 also leaves `ecosystem_detail` open for tool-specific fields.

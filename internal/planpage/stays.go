@@ -169,6 +169,15 @@ func (p *project) staysRow(e plan.StaysOpen) staysRow {
 		}
 		r.Reason = plain
 	}
+	if e.NoFix != nil {
+		none := cmp.Or(reasonWords[e.NoFix.Code], e.NoFix.Text)
+		if _, plain := reasonWords[e.Reason.Code]; plain {
+			none = sentences(none, r.Reason)
+		} else {
+			r.Exact = e.Reason.Text
+		}
+		r.Reason = none
+	}
 	if e.Way.Action == plan.WayNone {
 		r.Way = noKnownWay
 	}

@@ -78,7 +78,9 @@ var needsReasonTexts = map[string]string{
 	MoveNotComparable:             "the version and the range cannot be compared",
 }
 
-func needsReasonText(reason string) string {
+// NeedsReasonText is a reason of TargetNeeds or NeedsMove in words, without a full stop. The report and the
+// record of the remediation plan both take it from here.
+func NeedsReasonText(reason string) string {
 	if text := needsReasonTexts[reason]; text != "" {
 		return text
 	}
@@ -121,7 +123,7 @@ func NeedsTexts(projects []Project, code func(string) string) []NeedsText {
 			label += ")"
 			switch {
 			case n.Status == NeedsUnknown:
-				t.Unknown = append(t.Unknown, label+": unknown, "+needsReasonText(n.Reason)+".")
+				t.Unknown = append(t.Unknown, label+": unknown, "+NeedsReasonText(n.Reason)+".")
 				continue
 			case n.Status == NeedsKnown && len(n.Moves) == 0:
 				t.Free = append(t.Free, label)
@@ -143,7 +145,7 @@ func NeedsTexts(projects []Project, code func(string) string) []NeedsText {
 				line += " Unknown: " + limited(check) + "."
 			}
 			if n.Reason != "" {
-				line += " Not complete: " + needsReasonText(n.Reason) + "."
+				line += " Not complete: " + NeedsReasonText(n.Reason) + "."
 			}
 			if n.Python == "" && slices.ContainsFunc(n.Moves, func(m NeedsMove) bool { return m.Reason == MoveConditionUnknown || m.Reason == MovePinUnknown }) {
 				line += " The project's Python is unknown."
@@ -170,7 +172,7 @@ func (m NeedsMove) text(code func(string) string) string {
 		text += " in " + code(m.Constraint)
 	}
 	if m.Reason != "" {
-		text += " (" + needsReasonText(m.Reason) + ")"
+		text += " (" + NeedsReasonText(m.Reason) + ")"
 	}
 	return text
 }

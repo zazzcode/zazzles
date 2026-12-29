@@ -176,6 +176,7 @@ func (p planProject) source(limit string, candidates []facts.ProjectCandidates, 
 		CopiesComputed: p.CopiesComputed, Affected: p.Affected, Limit: limit, Found: p.Found,
 		ReleasePage: model.EcosystemOf(p.Ecosystem).ReleasePage}
 	_, s.VersionsStateLines, s.Versions, s.Ranges = planFacts(p.Ecosystem)
+	s.SameVersion = func(a, b string) bool { return recordKey(p.Ecosystem, "", a) == recordKey(p.Ecosystem, "", b) }
 	for _, r := range rows {
 		if r.Project.Dir == p.Dir && r.Project.Ecosystem == p.Ecosystem {
 			s.Records = append(s.Records, r)

@@ -1015,6 +1015,30 @@
             "$ref": "#/$defs/Pin"
           }
         },
+        "pins_open": {
+          "description": "The affected pinned packages without a release that is known to fix all of it, only without an order of steps. Left out when there is none, never an empty list.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PinOpen"
+          },
+          "minItems": 1
+        },
+        "pin_needs": {
+          "description": "What the releases for the pinned packages need of the other pins, only without an order of steps. Left out when nobody asked, never an empty list.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PinNeeds"
+          },
+          "minItems": 1
+        },
+        "asked_by": {
+          "description": "The libraries that ask for a package in a range that keeps out the version which a step forces. Left out when there is none, never an empty list.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AskedBy"
+          },
+          "minItems": 1
+        },
         "checks": {
           "description": "What was checked and what was not.",
           "$ref": "#/$defs/Checks"
@@ -1135,6 +1159,10 @@
         },
         "reason": {
           "description": "Why it stays open.",
+          "$ref": "#/$defs/Note"
+        },
+        "no_fix": {
+          "description": "That no release clears any of the packages, where the reason says something else. Left out when that is not known, or when the reason says it.",
           "$ref": "#/$defs/Note"
         },
         "way": {
@@ -1672,6 +1700,146 @@
         "package",
         "today",
         "fixed"
+      ],
+      "additionalProperties": false
+    },
+    "PinOpen": {
+      "description": "An affected pinned package without a release that is known to fix all of it.",
+      "type": "object",
+      "properties": {
+        "package": {
+          "description": "The package.",
+          "type": "string"
+        },
+        "today": {
+          "description": "The version today.",
+          "type": "string"
+        },
+        "release": {
+          "description": "The best release that Audit names; null when it names none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "advisories": {
+          "description": "The advisories that the release is not known to fix, or all of them without a release.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Advisory"
+          }
+        },
+        "reason": {
+          "description": "Why it has no such release: fix_too_young, no_fix_found, fix_incomplete or fix_not_confirmed.",
+          "$ref": "#/$defs/Note"
+        }
+      },
+      "required": [
+        "package",
+        "today",
+        "release",
+        "advisories",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "PinNeeds": {
+      "description": "What a release for a pinned package needs of the other pins.",
+      "type": "object",
+      "properties": {
+        "package": {
+          "description": "The package.",
+          "type": "string"
+        },
+        "today": {
+          "description": "The version today.",
+          "type": "string"
+        },
+        "release": {
+          "description": "The release that was asked about.",
+          "type": "string"
+        },
+        "moves": {
+          "description": "The other pins that do not fit what the release asks for.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PinMove"
+          }
+        },
+        "open": {
+          "description": "Why the answer is not complete; empty when it is.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Note"
+          }
+        }
+      },
+      "required": [
+        "package",
+        "today",
+        "release",
+        "moves",
+        "open"
+      ],
+      "additionalProperties": false
+    },
+    "PinMove": {
+      "description": "A pin that does not fit what a release asks for.",
+      "type": "object",
+      "properties": {
+        "package": {
+          "description": "The package that is pinned.",
+          "type": "string"
+        },
+        "today": {
+          "description": "The version today; null when the line has no exact version.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "range": {
+          "description": "What the release asks for.",
+          "type": "string"
+        },
+        "open": {
+          "description": "Why it is not known whether the pin must move. Left out when it must.",
+          "$ref": "#/$defs/Note"
+        }
+      },
+      "required": [
+        "package",
+        "today",
+        "range"
+      ],
+      "additionalProperties": false
+    },
+    "AskedBy": {
+      "description": "A library that asks for a package in a range that keeps out the version which a step forces.",
+      "type": "object",
+      "properties": {
+        "place": {
+          "description": "The place of the step: common, option_a or option_b.",
+          "type": "string"
+        },
+        "step": {
+          "description": "The ID of the step, unique within its place.",
+          "type": "string"
+        },
+        "library": {
+          "description": "The package that asks.",
+          "type": "string"
+        },
+        "range": {
+          "description": "What it asks for, without the prefix of an alias.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "place",
+        "step",
+        "library",
+        "range"
       ],
       "additionalProperties": false
     },

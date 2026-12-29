@@ -411,10 +411,15 @@ func (p *planner) memberStep(r digest.Record, versions []versionMove, forced boo
 			if forced && c.source != "" {
 				s.say(aboutForced, remediationplan.ReasonRangeJudgedBeforePlan, inPlan+c.source)
 			}
-			if forced && slices.ContainsFunc(c.asked, func(e facts.Edge) bool {
-				return slices.ContainsFunc(v.to, func(to string) bool { return p.excludes(r.Package.Name, e, to) })
-			}) {
-				s.Forced = remediationplan.ForcedYes
+			if forced {
+				if len(p.refusing(r.Package.Name, c, v.to)) > 0 {
+					s.Forced = remediationplan.ForcedYes
+				}
+				own := v.to
+				if slices.Contains(v.to, c.release) {
+					own = []string{c.release}
+				}
+				s.asked = append(s.asked, p.refusing(r.Package.Name, c, own)...)
 			}
 		}
 	}

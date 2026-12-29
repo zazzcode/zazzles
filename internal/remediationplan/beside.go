@@ -62,6 +62,14 @@ const (
 	AgeNotKnown   = "not_known"
 )
 
+// Why a pinned package has no release that fixes all of it. The first that fits is taken.
+const (
+	PinFixTooYoung     = "fix_too_young"
+	PinNoFixFound      = "no_fix_found"
+	PinFixIncomplete   = "fix_incomplete"
+	PinFixNotConfirmed = "fix_not_confirmed"
+)
+
 var (
 	scopes          = []string{"all", "prod", "dev"}
 	ways            = []string{WayUpgrade, WayRefresh, WayOverride, WayReplace, WayBlocked, WayNone}
@@ -70,13 +78,16 @@ var (
 	limitStates     = []string{LimitsComplete, LimitsPartial}
 	todayStates     = []string{IsTodayYes, IsTodayNo, IsTodayNotKnown}
 	ageStates       = []string{AgeApplied, AgeNotApplied, AgeNotKnown}
+	pinReasons      = []string{PinFixTooYoung, PinNoFixFound, PinFixIncomplete, PinFixNotConfirmed}
 
 	// endForm is the form of the end of support: a day or a month.
 	endForm = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}(-[0-9]{2})?$`)
 )
 
 // Run is what a reader of the plan is told about the run that it was made from. In Run and in
-// Beside every key is always written, and null says that the saved data does not have the value.
+// Beside every key is always written, and null says that the saved data does not have the value. A key
+// with omitempty is left out instead when there is nothing to say, as in a record from before it, and is
+// never written as null or as an empty list.
 type Run struct {
 	AssessedAt   *string          `json:"assessed_at"`
 	AuditVersion string           `json:"audit_version"`
@@ -104,6 +115,9 @@ type Beside struct {
 	Targets    []TargetRelease `json:"targets"`
 	Fit        []Note          `json:"fit"`
 	Pins       []Pin           `json:"pins"`
+	PinsOpen   []PinOpen       `json:"pins_open,omitempty"`
+	PinNeeds   []PinNeeds      `json:"pin_needs,omitempty"`
+	AskedBy    []AskedBy       `json:"asked_by,omitempty"`
 	Checks     Checks          `json:"checks"`
 }
 
@@ -139,7 +153,8 @@ func (r *SeverityRow) Of(severity string) *int {
 func (r SeverityRow) Total() int { return r.Critical + r.High + r.Moderate + r.Low + r.Unknown }
 
 // StaysOpen is what stays open for one reason, with what would go on. OpenAt has the places of the
-// ends at which it is open. The two numbers say how much the saved lists left out.
+// ends at which it is open. The two numbers say how much the saved lists left out. NoFix says that no
+// release clears any of the packages, where Reason says something else.
 type StaysOpen struct {
 	Source         string         `json:"source"`
 	Packages       []PackageCount `json:"packages"`
@@ -149,6 +164,7 @@ type StaysOpen struct {
 	Advisories     []Advisory     `json:"advisories"`
 	AdvisoriesMore int            `json:"advisories_more"`
 	Reason         Note           `json:"reason"`
+	NoFix          *Note          `json:"no_fix,omitempty"`
 	Way            Way            `json:"way"`
 	OpenAt         []string       `json:"open_at"`
 }
@@ -265,6 +281,45 @@ type Pin struct {
 	Package string `json:"package"`
 	Today   string `json:"today"`
 	Fixed   string `json:"fixed"`
+}
+
+// PinOpen is an affected pinned package without a release that is known to fix all of it, for a project
+// without an order of steps. Release is the best one that is named, and Advisories are those that it
+// is not known to fix, or all of them without a release.
+type PinOpen struct {
+	Package    string     `json:"package"`
+	Today      string     `json:"today"`
+	Release    *string    `json:"release"`
+	Advisories []Advisory `json:"advisories"`
+	Reason     Note       `json:"reason"`
+}
+
+// PinNeeds is what a release for a pinned package needs of the other pins. Open says why the answer is
+// not complete.
+type PinNeeds struct {
+	Package string    `json:"package"`
+	Today   string    `json:"today"`
+	Release string    `json:"release"`
+	Moves   []PinMove `json:"moves"`
+	Open    []Note    `json:"open"`
+}
+
+// PinMove is another pin that does not fit what the release asks for. Today is nil for a line without an
+// exact version. Open says why nobody could decide whether the pin must move.
+type PinMove struct {
+	Package string  `json:"package"`
+	Today   *string `json:"today"`
+	Range   string  `json:"range"`
+	Open    *Note   `json:"open,omitempty"`
+}
+
+// AskedBy is a library that asks for a package in a range that keeps out the version which a step forces.
+// Place and Step name the step.
+type AskedBy struct {
+	Place   string `json:"place"`
+	Step    string `json:"step"`
+	Library string `json:"library"`
+	Range   string `json:"range"`
 }
 
 // Checks are what the planner checked and what it did not.
@@ -456,13 +511,36 @@ func (p Project) balance(b Beside) string {
 			return fmt.Sprintf("targets: the plan has no step %s at %s", t.Step, t.Place)
 		}
 	}
+	for _, a := range b.AskedBy {
+		if !slices.ContainsFunc(p.Steps, func(s Step) bool { return s.Place == a.Place && s.ID == a.Step && s.Forced == ForcedYes }) {
+			return fmt.Sprintf("asked_by: the plan forces no version with step %s at %s", a.Step, a.Place)
+		}
+	}
 	for _, s := range b.Support {
 		if s.Runtime != nil && !slices.ContainsFunc(p.Runtimes, func(r Runtime) bool { return r.ID == *s.Runtime }) {
 			return fmt.Sprintf("support: the project has no runtime %s", *s.Runtime)
 		}
 	}
-	if len(b.Pins) > 0 && p.NoPlan == nil {
+	return p.pinsProblem(b)
+}
+
+// pinsProblem asks what holds for a project without an order: a package has a release that fixes all of it,
+// or is open for one of the reasons, and not both.
+func (p Project) pinsProblem(b Beside) string {
+	if len(b.Pins)+len(b.PinsOpen)+len(b.PinNeeds) > 0 && p.NoPlan == nil {
 		return "pins: the project has an order"
+	}
+	for i, o := range b.PinsOpen {
+		if problem := outside(word{"pins_open: the reason of " + o.Package, o.Reason.Code, pinReasons}); problem != "" {
+			return problem
+		}
+		if named := o.Release != nil; o.Reason.Code != PinFixTooYoung && named == (o.Reason.Code == PinNoFixFound) {
+			return fmt.Sprintf("pins_open: the reason of %s is %q, and a release is named: %t", o.Package, o.Reason.Code, named)
+		}
+		if slices.ContainsFunc(b.Pins, func(pin Pin) bool { return pin.Package == o.Package && pin.Today == o.Today }) ||
+			slices.ContainsFunc(b.PinsOpen[:i], func(other PinOpen) bool { return other.Package == o.Package && other.Today == o.Today }) {
+			return fmt.Sprintf("pins_open: %s %s stands twice", o.Package, o.Today)
+		}
 	}
 	return ""
 }

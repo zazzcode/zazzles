@@ -502,8 +502,12 @@ The owner asked for this piece on 2026-12-29, to be built after the page. What P
 **Which run it is.** The owner added on 2026-12-29 that a plan must be tied to one audit run: a UUIDv7, the time, the target
 repository and a hash. That is [03e](03e-audit-run-identity.md). It does not depend on the facts above.
 
+**The order of building** (owner, 2026-12-29: "prioritized the audit data bundle since the rememdation plan builds on that"). First what
+the bundle saves: 03e, 03d-1, 03f-0, 03f-1, 03f-4. Then the plan and its page: 03c, 03f-2, 03f-5. Last 03f-3.
+
 **What stays open for Python.** A flat `requirements.txt` does not say which package brought in which. Fact 3 says what must move
-together; it does not give the order or the parent. The specification decides whether that is enough for an ordered plan.
+together; it does not give the order or the parent. The specification decides whether that is enough for an ordered plan. It is not. A resolver of
+Python could name one set of versions that fit together. The owner put that aside for now (2026-12-29).
 
 ### The page after the work
 

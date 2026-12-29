@@ -70,8 +70,11 @@ func (s *moduleSet) authzReadOf(m *sourceModule, handler, call *sitter.Node, p h
 	if shadowed(call, name, m.src) {
 		return authzRead{}, false
 	}
-	id := s.modelIdentity(m, name, 0)
-	association, owned := s.ownedModels()[id]
+	id, def := s.modelDefinition(m, name)
+	if id == "" {
+		return authzRead{}, false
+	}
+	association, owned := s.ownedModels()[modelKey(id, def)]
 	if !owned {
 		return authzRead{}, false
 	}
@@ -305,21 +308,6 @@ func (s *moduleSet) ownedModels() map[string]analysis.Evidence {
 		files = append(files, file)
 	}
 	sort.Strings(files)
-	type labeled struct {
-		module *sourceModule
-		name   string
-	}
-	labels := map[string]labeled{}
-	for _, file := range files {
-		m := s.modules[file]
-		for _, name := range topVariableNames(m) {
-			if id := s.modelIdentity(m, name, 0); strings.HasPrefix(id, "mongoose:") {
-				if _, seen := labels[id]; !seen {
-					labels[id] = labeled{m, name}
-				}
-			}
-		}
-	}
 	for _, file := range files {
 		m := s.modules[file]
 		// Sequelize: Owned.belongsTo(Account, …).
@@ -335,8 +323,8 @@ func (s *moduleSet) ownedModels() map[string]analysis.Evidence {
 			if shadowed(call, owner.Utf8Text(m.src), m.src) || shadowed(call, target.Utf8Text(m.src), m.src) {
 				return
 			}
-			id := s.modelIdentity(m, owner.Utf8Text(m.src), 0)
-			if !strings.HasPrefix(id, "sequelize:") || !strings.HasPrefix(s.modelIdentity(m, target.Utf8Text(m.src), 0), "sequelize:") {
+			id := s.modelIdentity(m, owner.Utf8Text(m.src))
+			if !strings.HasPrefix(id, "sequelize:") || !strings.HasPrefix(s.modelIdentity(m, target.Utf8Text(m.src)), "sequelize:") {
 				return
 			}
 			if _, seen := s.owned[id]; !seen && s.holdsCredential(m, target.Utf8Text(m.src)) {
@@ -345,40 +333,24 @@ func (s *moduleSet) ownedModels() map[string]analysis.Evidence {
 		})
 	}
 	// Mongoose: a schema path with ref: '<Account model>'.
-	ids := make([]string, 0, len(labels))
-	for id := range labels {
-		ids = append(ids, id)
-	}
-	sort.Strings(ids)
-	for _, id := range ids {
-		l := labels[id]
-		info, ok := s.modelAttributes(l.module, l.name)
-		if !ok {
-			continue
+	s.accountRefs(files, func(id string, m *sourceModule, a modelAttribute) {
+		if _, seen := s.owned[id]; !seen {
+			s.owned[id] = m.evidence("owner_association", a.node)
 		}
-		for _, a := range info.attrs {
-			spec := unwrapTS(a.node.ChildByFieldName("value"))
-			if spec == nil || spec.Kind() != "object" {
-				continue
-			}
-			ref, ok := stringLiteral(property(spec, "ref", info.module.src), info.module.src)
-			if !ok {
-				continue
-			}
-			if target, known := labels["mongoose:"+ref]; known && s.holdsCredential(target.module, target.name) {
-				if _, seen := s.owned[id]; !seen {
-					s.owned[id] = info.module.evidence("owner_association", a.node)
-				}
-			}
-		}
-	}
+	})
 	return s.owned
 }
 
 // holdsCredential reports a model with an attribute the account census named
 // a credential (account.go).
 func (s *moduleSet) holdsCredential(m *sourceModule, name string) bool {
-	info, ok := s.modelAttributes(m, name)
+	id, def := s.modelDefinition(m, name)
+	return s.credentialModel(id, def)
+}
+
+// credentialModel is holdsCredential for a model that is known by its definition.
+func (s *moduleSet) credentialModel(id string, def originRef) bool {
+	info, ok := s.attributesOf(id, def)
 	if !ok {
 		return false
 	}
@@ -388,26 +360,6 @@ func (s *moduleSet) holdsCredential(m *sourceModule, name string) bool {
 		}
 	}
 	return false
-}
-
-func topVariableNames(m *sourceModule) []string {
-	var names []string
-	root := m.tree.RootNode()
-	for i := uint(0); i < root.NamedChildCount(); i++ {
-		n := root.NamedChild(i)
-		if n.Kind() == "export_statement" {
-			n = n.ChildByFieldName("declaration")
-		}
-		if n == nil || (n.Kind() != "lexical_declaration" && n.Kind() != "variable_declaration") {
-			continue
-		}
-		for j := uint(0); j < n.NamedChildCount(); j++ {
-			if id := n.NamedChild(j).ChildByFieldName("name"); id != nil && id.Kind() == "identifier" {
-				names = append(names, id.Utf8Text(m.src))
-			}
-		}
-	}
-	return names
 }
 
 // verifiedClaim reports a selector value read from a request member that a

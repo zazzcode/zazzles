@@ -40,12 +40,17 @@ type modelInfo struct {
 	definition analysis.Evidence
 	kind       string // sequelize | mongoose
 	id         string // model identity, as modelIdentity returns it
+	key        string // the definition, as modelKey names it
 }
 
 // modelAttributes resolves a model identifier to its class, attribute list and
 // definition evidence.
 func (s *moduleSet) modelAttributes(m *sourceModule, name string) (modelInfo, bool) {
-	id := s.modelIdentity(m, name, 0)
+	return s.attributesOf(s.modelDefinition(m, name))
+}
+
+// attributesOf is modelAttributes for a model that is known by its definition.
+func (s *moduleSet) attributesOf(id string, def originRef) (modelInfo, bool) {
 	switch {
 	case strings.HasPrefix(id, "sequelize:"):
 		rest := strings.TrimPrefix(id, "sequelize:")
@@ -57,8 +62,8 @@ func (s *moduleSet) modelAttributes(m *sourceModule, name string) (modelInfo, bo
 		if mod == nil {
 			return modelInfo{}, false
 		}
-		info := modelInfo{class: class, module: mod, kind: "sequelize", id: id}
-		if ev := s.modelEvidence[id]; len(ev) > 0 {
+		info := modelInfo{class: class, module: mod, kind: "sequelize", id: id, key: id}
+		if ev := modelBinding(def); len(ev) > 0 {
 			info.definition = ev[0]
 			info.definition.Kind = "target_class"
 		}
@@ -76,14 +81,13 @@ func (s *moduleSet) modelAttributes(m *sourceModule, name string) (modelInfo, bo
 		})
 		return info, true
 	case strings.HasPrefix(id, "mongoose:"):
-		info := modelInfo{class: strings.TrimPrefix(id, "mongoose:"), module: m, kind: "mongoose", id: id}
-		if ev := s.modelEvidence[id]; len(ev) > 0 {
+		info := modelInfo{class: strings.TrimPrefix(id, "mongoose:"), module: def.m, kind: "mongoose", id: id, key: modelKey(id, def)}
+		if ev := modelBinding(def); len(ev) > 0 {
 			info.definition = ev[0]
 			info.definition.Kind = "target_class"
 		}
-		v := topVariable(m, name)
-		if v != nil && v.Kind() == "call_expression" {
-			if args := v.ChildByFieldName("arguments"); args != nil && args.NamedChildCount() > 1 {
+		if m := def.m; def.n.Kind() == "call_expression" {
+			if args := def.n.ChildByFieldName("arguments"); args != nil && args.NamedChildCount() > 1 {
 				schema := unwrapTS(args.NamedChild(1))
 				if schema != nil && schema.Kind() == "identifier" {
 					schema = unwrapTS(topVariable(m, schema.Utf8Text(m.src)))
@@ -137,7 +141,7 @@ func (s *moduleSet) securityFields(info modelInfo) ([]analysis.SecurityField, []
 		if securityNameHints[strings.ToLower(strings.NewReplacer("_", "", "-", "").Replace(a.name))] {
 			roles, evidence = append(roles, analysis.RoleNameHint), append(evidence, ev)
 		}
-		for _, ref := range s.ownerKeys()[info.id] {
+		for _, ref := range s.ownerKeys()[info.key] {
 			if !ref.unresolved && ref.field == a.name {
 				roles, evidence = append(roles, analysis.RoleOwnerReference), append(evidence, ref.evidence)
 				break
@@ -249,7 +253,7 @@ func (s *moduleSet) massCall(out *analysis.AnalysisReport, e analysis.EntryPoint
 			return
 		}
 		info, bagArg = model, nodes[1]
-	case !shadowed(call, name, m.src) && strings.HasPrefix(s.modelIdentity(m, name, 0), "sequelize:"):
+	case !shadowed(call, name, m.src) && strings.HasPrefix(s.modelIdentity(m, name), "sequelize:"):
 		model, _ := s.modelAttributes(m, name)
 		info = model
 		switch method {
@@ -259,7 +263,7 @@ func (s *moduleSet) massCall(out *analysis.AnalysisReport, e analysis.EntryPoint
 				optionsArg = nodes[1]
 			}
 		}
-	case !shadowed(call, name, m.src) && strings.HasPrefix(s.modelIdentity(m, name, 0), "mongoose:"):
+	case !shadowed(call, name, m.src) && strings.HasPrefix(s.modelIdentity(m, name), "mongoose:"):
 		model, _ := s.modelAttributes(m, name)
 		info = model
 		switch method {

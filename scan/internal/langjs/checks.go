@@ -114,7 +114,7 @@ func (s *moduleSet) buildEntryChecks(report *analysis.AnalysisReport, checks []a
 								fn := call.ChildByFieldName("function")
 								if fn != nil {
 									obj := fn.ChildByFieldName("object")
-									if obj != nil && strings.HasPrefix(s.modelIdentity(module, obj.Utf8Text(module.src), 0), "mongoose:") {
+									if obj != nil && strings.HasPrefix(s.modelIdentity(module, obj.Utf8Text(module.src)), "mongoose:") {
 										use.APIModel = analysispacks.NoSQLContract("mongoose-model-query-v1")
 									}
 								}

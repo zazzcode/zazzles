@@ -29,7 +29,7 @@ func (s *moduleSet) linkCrossTierXSS(report *analysis.AnalysisReport) {
 				routes[p.route.ID] = true
 			}
 		}
-		_, restRoute := s.restOrigins(x.ResponsePath, "")
+		_, _, restRoute := s.restOrigins(x.ResponsePath, "")
 		restRoute = restRoute && strings.EqualFold(x.ResponseMethod, "GET")
 		if len(routes) > 1 || (len(routes) == 0 && !restRoute) {
 			detail := "No server JSON response matches " + x.ResponseMethod + " " + x.ResponsePath + "."
@@ -53,13 +53,17 @@ func (s *moduleSet) linkCrossTierXSS(report *analysis.AnalysisReport) {
 			var origins []analysis.Dependency
 			if field != "" && field != "*" {
 				for _, p := range matched {
-					for _, o := range s.fieldOrigins(p.value, field) {
+					fields, limits := s.fieldOrigins(p.value, field)
+					u.Gaps = append(u.Gaps, limits...)
+					for _, o := range fields {
 						o.Transfers = append(append([]analysis.Evidence{}, o.Transfers...), p.sink)
 						origins = append(origins, o)
 					}
 				}
 				if len(matched) == 0 && restRoute {
-					origins, _ = s.restOrigins(x.ResponsePath, field)
+					var limits []analysis.Gap
+					origins, limits, _ = s.restOrigins(x.ResponsePath, field)
+					u.Gaps = append(u.Gaps, limits...)
 				}
 			}
 			if len(origins) == 0 {
@@ -67,6 +71,10 @@ func (s *moduleSet) linkCrossTierXSS(report *analysis.AnalysisReport) {
 				continue
 			}
 			for _, o := range origins {
+				if o.StorageKey != "" && o.Source.Kind == "unresolved_source" { // see columnOrigins
+					unresolved = append(unresolved, d)
+					continue
+				}
 				o.Transfers = append(append(append([]analysis.Evidence{}, o.Transfers...), d.Source), d.Transfers...)
 				resolved = append(resolved, o)
 			}
@@ -93,10 +101,10 @@ func (s *moduleSet) linkCrossTierXSS(report *analysis.AnalysisReport) {
 		protection, reason, paths := x.Protection, x.ProtectionReason, x.Paths
 		if x.Protection != "encoded" && x.Protection != "sanitized" || u.Sink.Kind == "angular_output" {
 			if u.Sink.Kind == "angular_output" {
-				protection, reason, paths = f.angularPathProtection(value{deps: resolved}, x.OutputContext)
+				protection, reason, paths = f.angularPathProtection(value{deps: resolved, gaps: u.Gaps}, x.OutputContext)
 			} else {
 				var protections []string
-				protection, reason, protections = f.xssPathProtection(value{deps: resolved}, x.OutputContext, false)
+				protection, reason, protections = f.xssPathProtection(value{deps: resolved, gaps: u.Gaps}, x.OutputContext, false)
 				paths = xssPaths(protections, nil)
 			}
 		}

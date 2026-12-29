@@ -15,6 +15,8 @@ type value struct {
 	pathArchive        string
 	pathArchiveBinding *analysis.Evidence
 	pathObjectClosed   bool
+	allFields          bool // fields has every field that this object can have, beside those of a stored row
+	opened             rowState
 	grpcInput          *grpcInput
 	grpcTransfers      []analysis.Evidence
 	graphqlArgs        *analysis.Evidence
@@ -27,6 +29,7 @@ type value struct {
 	// responseField is the JSON path read from an API response ("data[].id"); "*" when ambiguous.
 	responseField    string
 	model            string
+	modelAt          modelPlace // where a Mongoose or Sequelize model is defined
 	read             *analysis.Evidence
 	readAlternatives []analysis.Evidence
 	fields           map[string]value
@@ -138,6 +141,7 @@ func (f *flow) statements(body *sitter.Node) bool {
 		f.returns = append(f.returns, f.transfer(f.eval(body), "return_value", body))
 		return true
 	}
+	f.hoist(body)
 	for i := uint(0); i < body.NamedChildCount(); i++ {
 		if f.statement(body.NamedChild(i)) {
 			return true
@@ -178,6 +182,17 @@ func (f *flow) statement(n *sitter.Node) bool {
 			if f.reactState(d, name) {
 				continue
 			}
+			if _, set := f.env[name.Utf8Text(f.module.src)]; set && n.Kind() == "variable_declaration" && d.ChildByFieldName("value") == nil {
+				continue // var a does not change an a that has a value
+			}
+			if name.Kind() == "array_pattern" {
+				if f.serverReactState(d, name) {
+					f.eval(d.ChildByFieldName("value")) // the hook is still a call that receives the value
+				} else {
+					f.bindArray(name, d.ChildByFieldName("value"))
+				}
+				continue
+			}
 			v := f.eval(d.ChildByFieldName("value"))
 			if name.Kind() == "identifier" {
 				f.env[name.Utf8Text(f.module.src)] = f.transfer(v, "assignment", d)
@@ -207,14 +222,14 @@ func (f *flow) statement(n *sitter.Node) bool {
 							f.env[binding.NamedChild(0).Utf8Text(f.module.src)] = f.transfer(v, "field_projection", binding)
 						} else if binding.Kind() == "shorthand_property_identifier_pattern" {
 							projected := v
-							if field, ok := v.fields[binding.Utf8Text(f.module.src)]; ok && v.model == "" && len(v.deps) == 0 {
+							if field, ok := v.fields[binding.Utf8Text(f.module.src)]; ok && (v.model != "" || len(v.deps) == 0) {
 								projected = field // a modeled result object such as a query's { rows }
 							}
 							f.env[binding.Utf8Text(f.module.src)] = f.transfer(projected, "field_projection", binding)
 						} else if local, key, fallback := aliasBinding(binding, f.module.src); local != "" {
 							// { key: local } and { key: local = fallback } read the property key.
 							projected := v
-							if field, ok := v.fields[key.Utf8Text(f.module.src)]; ok && v.model == "" && len(v.deps) == 0 {
+							if field, ok := v.fields[key.Utf8Text(f.module.src)]; ok && (v.model != "" || len(v.deps) == 0) {
 								projected = field
 							}
 							bound := f.transfer(projected, "field_projection", key)
@@ -229,7 +244,7 @@ func (f *flow) statement(n *sitter.Node) bool {
 							f.gaps = append(f.gaps, f.gap("unsupported_binding", "destructuring alias/default not modeled", binding))
 						}
 					}
-				} else if !f.serverReactState(d, name) {
+				} else {
 					f.gaps = append(f.gaps, f.gap("unsupported_binding", "binding not modeled", d))
 				}
 			}
@@ -376,10 +391,12 @@ func (f *flow) branches(n *sitter.Node) {
 	// Preserve branch evidence without claiming a resolved control-flow path.
 	f.gaps = append(f.gaps, f.gap("unsupported_control_flow", "statement not traversed: "+n.Kind(), n))
 	f.context = append(f.context, f.module.evidence("control_statement", n))
+	f.carriedNames(n)
 	if condition := n.ChildByFieldName("condition"); condition != nil {
 		f.noteWeakCondition(condition)
 		f.eval(condition)
 	}
+	items := f.loopItems(n)
 	type exit struct {
 		env               map[string]value
 		branch            *analysis.Evidence
@@ -399,7 +416,10 @@ func (f *flow) branches(n *sitter.Node) {
 		f.request, f.response = request, response
 		f.context = append([]analysis.Evidence{}, baseContext...)
 		defer func() { added = append(added, f.context[len(baseContext):]...) }()
-		if !f.statement(body) {
+		leave := f.loopNames(n, items)
+		done := f.statement(body)
+		leave()
+		if !done {
 			exits = append(exits, exit{f.env, branch, f.request, f.response})
 		}
 	}
@@ -519,7 +539,11 @@ func (f *flow) branches(n *sitter.Node) {
 			if e.branch != nil {
 				branch = tagBranch(branch, *e.branch, func(d analysis.Dependency) bool { return count[dependencyKey(d)] < len(exits) }, 0)
 			}
-			v = combine(v, branch)
+			if len(alternatives) == 0 {
+				v = f.anyOf([]value{branch}, n)
+			} else {
+				v = f.either(v, branch, n)
+			}
 			alternatives = append(alternatives, branch)
 		}
 		v.outboundLiterals, v.outboundUnresolved = destinationAlternatives(alternatives, nil)

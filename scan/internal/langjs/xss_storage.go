@@ -1,6 +1,9 @@
 package langjs
 
 import (
+	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -37,6 +40,11 @@ func (f *flow) storedProperty(n *sitter.Node) (value, bool) {
 	if field == "dataValues" {
 		return v, true // Sequelize's plain row view has the same columns.
 	}
+	return f.fieldOf(v, field, false, n), true
+}
+
+// storedField reads a column of a stored row at n.
+func (f *flow) storedField(v value, field string, n *sitter.Node) value {
 	source := f.module.evidence("storage_read", n)
 	reads := v.readAlternatives
 	if len(reads) == 0 {
@@ -49,17 +57,17 @@ func (f *flow) storedProperty(n *sitter.Node) (value, bool) {
 			continue
 		}
 		seen[read] = true
-		deps = append(deps, analysis.Dependency{StorageKey: v.model + "." + field, Source: source, Transfers: []analysis.Evidence{read}})
+		deps = append(deps, analysis.Dependency{StorageKey: v.storageKey(field), Source: source, Transfers: []analysis.Evidence{read}})
 	}
-	return value{deps: deps, disclosureRows: f.disclosureProperty(n, v.disclosureRows)}, true
+	return value{deps: deps, gaps: loopLimits(v), disclosureRows: f.disclosureProperty(n, v.disclosureRows)}
 }
 
 func (f *flow) assignStoredField(left *sitter.Node, v value) {
-	if left == nil || left.Kind() != "member_expression" {
+	if left == nil || left.Kind() != "member_expression" && left.Kind() != "subscript_expression" {
 		return
 	}
-	obj, prop := left.ChildByFieldName("object"), left.ChildByFieldName("property")
-	if obj == nil || prop == nil || obj.Kind() != "identifier" {
+	obj := left.ChildByFieldName("object")
+	if obj == nil || obj.Kind() != "identifier" {
 		return
 	}
 	name := obj.Utf8Text(f.module.src)
@@ -67,13 +75,7 @@ func (f *flow) assignStoredField(left *sitter.Node, v value) {
 	if instance.model == "" {
 		return
 	}
-	fields := map[string]value{}
-	for key, old := range instance.fields {
-		fields[key] = old
-	}
-	fields[prop.Utf8Text(f.module.src)] = v
-	instance.fields = fields
-	f.env[name] = instance
+	f.env[name] = f.withKey(instance, writtenKey(left, f.module.src), v, left)
 }
 
 func (f *flow) xssConstructor(n *sitter.Node) (value, bool) {
@@ -84,12 +86,12 @@ func (f *flow) xssConstructor(n *sitter.Node) (value, bool) {
 	if ctor.Utf8Text(f.module.src) == "String" && !moduleBinds(f.module, "String") {
 		return f.transfer(f.eval(args.NamedChild(0)), "string_conversion", n), true
 	}
-	model := f.set.modelIdentity(f.module, ctor.Utf8Text(f.module.src), 0)
+	model, def := f.set.modelDefinition(f.module, ctor.Utf8Text(f.module.src))
 	if model == "" || shadowed(n, ctor.Utf8Text(f.module.src), f.module.src) {
 		return value{}, false
 	}
 	v := f.eval(args.NamedChild(0))
-	v.model = model
+	v.model, v.modelAt = model, f.set.placeOf(model, def)
 	return v, true
 }
 
@@ -117,27 +119,37 @@ func (f *flow) modelCallValue(call, fn *sitter.Node, receiver value) (value, boo
 			if shadowed(call, obj.Utf8Text(f.module.src), f.module.src) {
 				return value{}, false
 			}
-			receiver.model = f.set.modelIdentity(f.module, obj.Utf8Text(f.module.src), 0)
+			id, def := f.set.modelDefinition(f.module, obj.Utf8Text(f.module.src))
+			receiver.model, receiver.modelAt = id, f.set.placeOf(id, def)
 		}
 	}
 	if receiver.model == "" {
 		return value{}, false
 	}
-	f.context = append(f.context, f.set.modelEvidence[receiver.model]...)
+	if len(receiver.modelAt.evidence) == 0 && strings.HasPrefix(receiver.model, "sequelize:") {
+		receiver.modelAt.evidence = modelBinding(f.set.sequelizeClass(receiver.model)) // a row that raw SQL read
+	}
+	f.context = append(append(f.context, receiver.modelAt.evidence...), f.set.modelEvidence[receiver.model]...)
 	switch prop.Utf8Text(f.module.src) {
 	case "find", "findOne", "findByPk", "findById", "findAll":
 		e := f.module.evidence("storage_query", call)
-		return value{model: receiver.model, read: &e, disclosureRows: f.disclosureFinder(call, receiver.model)}, true
+		return value{model: receiver.model, modelAt: receiver.modelAt, read: &e, disclosureRows: f.disclosureFinder(call, receiver.model)}, true
 	case "populate":
 		if f.useDisclosure() && len(receiver.disclosureRows) > 0 && strings.HasPrefix(receiver.model, "mongoose:") {
 			receiver.disclosureRows = f.disclosurePopulate(call, receiver)
 			return receiver, true
 		}
+	case "get", "getDataValue":
+		if args := namedArgs(call.ChildByFieldName("arguments")); len(args) == 1 {
+			if field, ok := stringLiteral(args[0], f.module.src); ok {
+				return f.fieldOf(receiver, field, false, call), true
+			}
+		}
 	case "toJSON":
 		if f.useDisclosure() && len(receiver.disclosureRows) > 0 && len(namedArgs(call.ChildByFieldName("arguments"))) == 0 {
 			return receiver, true
 		}
-	case "exec", "sort", "then", "forEach", "map", "save", "create", "update", "updateOne":
+	case "exec", "sort", "then", "forEach", "map", "save", "create", "insertMany", "update", "updateOne":
 		return receiver, true
 	}
 	return value{}, false
@@ -208,126 +220,276 @@ func (f *flow) recordStorageWrite(call, fn, args *sitter.Node, values []value, r
 	if prop == nil {
 		return
 	}
-	fields := receiver.fields
 	if strings.HasPrefix(receiver.model, "sql:") {
 		f.recordSQLInsert(call, receiver.model)
 		return
 	}
-	if strings.HasPrefix(receiver.model, "prisma:") {
-		// Prisma writes take { data: {...} }; upsert writes both create and update.
-		if len(values) == 0 {
-			return
-		}
-		switch prop.Utf8Text(f.module.src) {
-		case "create", "update", "updateMany", "createMany":
-			fields = values[0].fields["data"].fields
-		case "upsert":
-			fields = map[string]value{}
-			for _, key := range []string{"create", "update"} {
-				for k, v := range values[0].fields[key].fields {
-					fields[k] = combine(fields[k], v)
-				}
-			}
-		default:
-			return
-		}
-		if f.set.storageWrites == nil {
-			f.set.storageWrites = map[string][]storageWrite{}
-		}
-		for field, v := range fields {
-			if len(v.deps) > 0 {
-				key := receiver.model + "." + field
-				f.set.storageWrites[key] = append(f.set.storageWrites[key], storageWrite{f.entry.ID, v, f.module.evidence("storage_write", call)})
-			}
-		}
-		return
+	method := prop.Utf8Text(f.module.src)
+	var sent []value
+	switch prisma := strings.HasPrefix(receiver.model, "prisma:"); {
+	case method == "save" && !prisma:
+		sent = []value{receiver}
+	case len(values) == 0:
+	case prisma && slices.Contains([]string{"create", "update", "updateMany", "createMany"}, method):
+		sent = []value{values[0].fields["data"]}
+	case prisma && method == "upsert":
+		sent = []value{values[0].fields["create"], values[0].fields["update"]}
+	case !prisma && slices.Contains([]string{"create", "insertMany", "update", "updateOne"}, method):
+		sent = values[:1]
 	}
-	switch prop.Utf8Text(f.module.src) {
-	case "save":
-	case "create", "update", "updateOne":
-		if len(values) == 0 {
-			return
+	fields := map[string]value{}
+	for _, record := range sent {
+		if record.open() {
+			f.noteWrite(receiver.storageKey(anyField), record, call)
 		}
-		fields = values[0].fields
-	default:
-		return
-	}
-	if f.set.storageWrites == nil {
-		f.set.storageWrites = map[string][]storageWrite{}
+		for field, v := range record.fields {
+			fields[field] = combine(fields[field], v)
+		}
 	}
 	for field, v := range fields {
-		if len(v.deps) == 0 {
-			continue
+		if !withoutOrigin(v) {
+			f.storeWrite(receiver.storageKey(field), f.applyModelSetter(receiver.model, field, v), call)
 		}
-		key := receiver.model + "." + field
-		v = f.applyModelSetter(receiver.model, field, v)
-		f.set.storageWrites[key] = append(f.set.storageWrites[key], storageWrite{f.entry.ID, v, f.module.evidence("storage_write", call)})
 	}
 }
 
-func (s *moduleSet) modelIdentity(m *sourceModule, name string, depth int) string {
-	if depth > 3 || strings.Contains(name, ".") || bindingReassigned(m, name) {
-		return ""
+// storeWrite notes a value that is stored, for the outputs that read it back. Every kind of
+// storage notes it here.
+func (f *flow) storeWrite(key string, v value, at *sitter.Node) {
+	if !withoutOrigin(v) {
+		f.noteWrite(key, v, at)
 	}
-	if imp, ok := m.imports[name]; ok && strings.HasPrefix(imp.module, ".") {
-		if target := s.importModule(m, imp.module); target != nil && exportedName(target, imp.name) {
-			local := imp.name
-			root := target.tree.RootNode()
-			for i := uint(0); i < root.NamedChildCount(); i++ {
-				n := root.NamedChild(i)
-				if n.Kind() != "export_statement" {
-					continue
-				}
-				for j := uint(0); j < n.NamedChildCount(); j++ {
-					clause := n.NamedChild(j)
-					if clause.Kind() != "export_clause" {
-						continue
-					}
-					for k := uint(0); k < clause.NamedChildCount(); k++ {
-						spec := clause.NamedChild(k)
-						id, alias := spec.ChildByFieldName("name"), spec.ChildByFieldName("alias")
-						if id != nil && alias != nil && alias.Utf8Text(target.src) == local {
-							local = id.Utf8Text(target.src)
-						}
-					}
-				}
-			}
-			return s.modelIdentity(target, local, depth+1)
+}
+
+func (f *flow) noteWrite(key string, v value, at *sitter.Node) {
+	if f.set.storageWrites == nil {
+		f.set.storageWrites = map[string][]storageWrite{}
+	}
+	f.set.storageWrites[key] = append(f.set.storageWrites[key], storageWrite{f.entry.ID, v, f.module.evidence("storage_write", at)})
+}
+
+// modelIdentity is the identity of the database model that a name of a file stands for, or
+// "". The name is followed to its definition like every other name of the project.
+func (s *moduleSet) modelIdentity(m *sourceModule, name string) string {
+	id, _ := s.modelDefinition(m, name)
+	return id
+}
+
+// modelDef is a cached answer of modelDefinition, with the number of imports of the file
+// when it was found (functionTargets).
+type modelDef struct {
+	id      string
+	def     originRef
+	imports int
+}
+
+// modelDefinition returns the identity of a model and the expression or class that defines it.
+// A name has a model when one of its definitions is that model. A definition that is no model or
+// was not read does not change that: the name can still be the model when the program runs.
+// With two model definitions, or when the name is assigned again, it has none.
+func (s *moduleSet) modelDefinition(m *sourceModule, name string) (string, originRef) {
+	key := [2]string{m.file, name}
+	if c, ok := s.modelDefs[key]; ok && c.imports == len(m.imports) {
+		return c.id, c.def
+	}
+	id, def := s.findModel(m, name)
+	if !s.summaryNoLoad {
+		if s.modelDefs == nil {
+			s.modelDefs = map[[2]string]modelDef{}
+		}
+		s.modelDefs[key] = modelDef{id, def, len(m.imports)}
+	}
+	return id, def
+}
+
+func (s *moduleSet) findModel(m *sourceModule, name string) (string, originRef) {
+	if name == "" || strings.Contains(name, ".") || bindingReassigned(m, name) {
+		return "", originRef{}
+	}
+	var refs []originRef
+	if imp, ok := m.imports[name]; ok {
+		for _, r := range s.importRefs(m, imp.module, imp.name, nil) {
+			refs = append(refs, s.resolveRefs(r.m, r.n, r.fields, 0)...)
+		}
+	} else if v := topVariable(m, name); v != nil {
+		refs = s.resolveRefs(m, v, nil, 0)
+	} else {
+		for _, c := range m.topLevel().classes[name] {
+			refs = append(refs, originRef{m: m, n: c})
 		}
 	}
-	if v := topVariable(m, name); v != nil && v.Kind() == "call_expression" {
-		fn, args := v.ChildByFieldName("function"), v.ChildByFieldName("arguments")
-		if fn != nil && fn.Kind() == "member_expression" && args != nil && args.NamedChildCount() > 0 {
-			obj, prop := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
-			if obj != nil && prop != nil && prop.Utf8Text(m.src) == "model" {
-				imp := m.imports[obj.Utf8Text(m.src)]
-				if imp.module == "mongoose" {
-					if label, ok := stringLiteral(args.NamedChild(0), m.src); ok {
-						key := "mongoose:" + label
-						s.rememberModel(key, []analysis.Evidence{m.evidence("storage_model_binding", v), m.evidence("storage_library_binding", imp.declaration)})
-						return key
-					}
-				}
-			}
+	var id string
+	var def originRef
+	for _, r := range refs {
+		found, _ := readModel(r)
+		switch {
+		case found == "" || def.n != nil && def.m == r.m && def.n.Id() == r.n.Id():
+			continue
+		case def.n != nil || bindingReassigned(r.m, boundName(r)):
+			return "", originRef{}
+		}
+		id, def = found, r
+	}
+	return id, def
+}
+
+// readModel reads a definition as a model of one of the two libraries.
+func readModel(def originRef) (string, []analysis.Evidence) {
+	if def.n != nil {
+		switch def.n.Kind() {
+		case "call_expression":
+			return mongooseModel(def.m, def.n)
+		case "class_declaration", "abstract_class_declaration", "class":
+			return sequelizeModel(def.m, def.n)
 		}
 	}
-	for _, n := range m.topLevel().classes[name] {
-		for j := uint(0); j < n.NamedChildCount(); j++ {
-			heritage := n.NamedChild(j)
-			if heritage.Kind() != "class_heritage" {
-				continue
-			}
-			for local, imp := range m.imports {
-				base := strings.TrimSpace(heritage.Utf8Text(m.src))
-				if imp.module == "sequelize" && imp.name == "Model" && (base == "extends "+local || strings.HasPrefix(base, "extends "+local+"<")) {
-					key := "sequelize:" + m.file + ":" + name
-					s.rememberModel(key, []analysis.Evidence{m.evidence("storage_model_binding", n), m.evidence("storage_library_binding", imp.declaration)})
-					return key
-				}
-			}
+	return "", nil
+}
+
+// modelBinding is the evidence for the definition of a model. It is read from the definition
+// and never looked up by a label, which two services of one repository can both use.
+func modelBinding(def originRef) []analysis.Evidence {
+	_, evidence := readModel(def)
+	return evidence
+}
+
+// boundName is the name that a declaration gives to a class or a value, or "".
+func boundName(def originRef) string {
+	n := def.n
+	for p := n.Parent(); p != nil; p = p.Parent() {
+		switch p.Kind() {
+		case "as_expression", "satisfies_expression", "parenthesized_expression", "non_null_expression":
+			continue
+		case "variable_declarator":
+			n = p
 		}
+		break
+	}
+	if id := n.ChildByFieldName("name"); id != nil {
+		return id.Utf8Text(def.m.src)
 	}
 	return ""
+}
+
+// mongooseDefinitions lists the calls in a file that define a Mongoose model with its schema
+// when the file is loaded, whatever the file does with them.
+func mongooseDefinitions(m *sourceModule) []modelDef {
+	var out []modelDef
+	var walk func(n *sitter.Node)
+	walk = func(n *sitter.Node) {
+		if isFunction(n) || n.Kind() == "function_declaration" || n.Kind() == "method_definition" {
+			return
+		}
+		if n.Kind() == "call_expression" && len(namedArgs(n.ChildByFieldName("arguments"))) > 1 {
+			if id, _ := mongooseModel(m, n); id != "" && !shadowed(n, summaryCalleeRoot(n.ChildByFieldName("function"), m.src), m.src) {
+				out = append(out, modelDef{id: id, def: originRef{m: m, n: n}})
+			}
+		}
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			walk(n.NamedChild(i))
+		}
+	}
+	walk(m.tree.RootNode())
+	return out
+}
+
+// modelKey names one definition of a model. The identity of a Mongoose model is its label, and
+// a label can have several definitions: a script or a test can define a model again for itself.
+// The identity alone stands for all of them, and so does a call that only asks for the label.
+func modelKey(id string, def originRef) string {
+	if strings.HasPrefix(id, "mongoose:") && len(namedArgs(def.n.ChildByFieldName("arguments"))) > 1 {
+		return fmt.Sprintf("%s@%s:%d", id, def.m.file, def.n.StartByte())
+	}
+	return id
+}
+
+// accountRefs visits each attribute of a Mongoose model that refers to a model with a
+// credential (ref: 'Member'), once under the identity of the model and once under the key of
+// its definition. The reference is a label, so any definition of it counts.
+func (s *moduleSet) accountRefs(files []string, visit func(id string, m *sourceModule, a modelAttribute)) {
+	labels := map[string][]originRef{}
+	for _, file := range files {
+		for _, d := range mongooseDefinitions(s.modules[file]) {
+			labels[d.id] = append(labels[d.id], d.def)
+		}
+	}
+	for _, id := range slices.Sorted(maps.Keys(labels)) {
+		for _, def := range labels[id] {
+			info, _ := s.attributesOf(id, def)
+			for _, a := range info.attrs {
+				spec := unwrapTS(a.node.ChildByFieldName("value"))
+				if spec == nil || spec.Kind() != "object" {
+					continue
+				}
+				ref, ok := stringLiteral(property(spec, "ref", info.module.src), info.module.src)
+				if ok && slices.ContainsFunc(labels["mongoose:"+ref], func(d originRef) bool { return s.credentialModel("mongoose:"+ref, d) }) {
+					visit(id, info.module, a)
+					visit(modelKey(id, def), info.module, a)
+				}
+			}
+		}
+	}
+}
+
+// mongooseModel reads mongoose.model('Label', ...) or model('Label', ...) with the
+// function of the package.
+func mongooseModel(m *sourceModule, call *sitter.Node) (string, []analysis.Evidence) {
+	fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
+	if fn == nil || args == nil || args.NamedChildCount() == 0 {
+		return "", nil
+	}
+	var imp importBinding
+	switch fn.Kind() {
+	case "identifier":
+		if imp = m.imports[fn.Utf8Text(m.src)]; imp.name != "model" {
+			return "", nil
+		}
+	case "member_expression":
+		if memberName(m, fn) != "model" {
+			return "", nil
+		}
+		imp = m.imports[fn.ChildByFieldName("object").Utf8Text(m.src)]
+	}
+	label, ok := stringLiteral(args.NamedChild(0), m.src)
+	if imp.module != "mongoose" || !ok {
+		return "", nil
+	}
+	return "mongoose:" + label, []analysis.Evidence{m.evidence("storage_model_binding", call), m.evidence("storage_library_binding", imp.declaration)}
+}
+
+// sequelizeModel reads a class that extends the Model of the package.
+func sequelizeModel(m *sourceModule, class *sitter.Node) (string, []analysis.Evidence) {
+	name := class.ChildByFieldName("name")
+	if name == nil {
+		return "", nil
+	}
+	for j := uint(0); j < class.NamedChildCount(); j++ {
+		heritage := class.NamedChild(j)
+		if heritage.Kind() != "class_heritage" {
+			continue
+		}
+		base := strings.TrimSpace(heritage.Utf8Text(m.src))
+		for local, imp := range m.imports {
+			if imp.module == "sequelize" && imp.name == "Model" && (base == "extends "+local || strings.HasPrefix(base, "extends "+local+"<")) {
+				return "sequelize:" + m.file + ":" + name.Utf8Text(m.src), []analysis.Evidence{m.evidence("storage_model_binding", class), m.evidence("storage_library_binding", imp.declaration)}
+			}
+		}
+	}
+	return "", nil
+}
+
+// sequelizeClass finds the class of a Sequelize model by its identity, which names the file.
+func (s *moduleSet) sequelizeClass(id string) originRef {
+	parts := strings.SplitN(id, ":", 3)
+	if len(parts) == 3 && parts[0] == "sequelize" && s.modules[parts[1]] != nil {
+		m := s.modules[parts[1]]
+		for _, class := range m.topLevel().classes[parts[2]] {
+			if found, _ := sequelizeModel(m, class); found == id {
+				return originRef{m: m, n: class}
+			}
+		}
+	}
+	return originRef{}
 }
 
 func (s *moduleSet) rememberModel(key string, evidence []analysis.Evidence) {

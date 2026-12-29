@@ -133,7 +133,7 @@ func (s *moduleSet) authzSelectorOf(m *sourceModule, call *sitter.Node, p handle
 	}
 	name := obj.Utf8Text(m.src)
 	// Sequelize static write on a verified model.
-	if op, ok := sequelizeStaticWrites[method]; ok && !shadowed(call, name, m.src) && strings.HasPrefix(s.modelIdentity(m, name, 0), "sequelize:") {
+	if op, ok := sequelizeStaticWrites[method]; ok && !shadowed(call, name, m.src) && strings.HasPrefix(s.modelIdentity(m, name), "sequelize:") {
 		for i := uint(0); i < args.NamedChildCount(); i++ {
 			if o := unwrapTS(args.NamedChild(i)); o != nil && o.Kind() == "object" {
 				if w := property(o, "where", m.src); w != nil {
@@ -173,7 +173,7 @@ func (s *moduleSet) authzSelectorOf(m *sourceModule, call *sitter.Node, p handle
 			return authzSelector{}, false
 		}
 		model := ifn.ChildByFieldName("object")
-		if model == nil || model.Kind() != "identifier" || shadowed(init, model.Utf8Text(m.src), m.src) || !strings.HasPrefix(s.modelIdentity(m, model.Utf8Text(m.src), 0), "sequelize:") {
+		if model == nil || model.Kind() != "identifier" || shadowed(init, model.Utf8Text(m.src), m.src) || !strings.HasPrefix(s.modelIdentity(m, model.Utf8Text(m.src)), "sequelize:") {
 			return authzSelector{}, false
 		}
 		var written []*sitter.Node

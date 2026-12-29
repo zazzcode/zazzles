@@ -20,6 +20,7 @@ type disclosureRow struct {
 	path                 []string
 	field                string
 	associated           bool
+	labelled             string // the populate call that named the model by its label, or ""
 	hiddenByParent       []int
 	query, serialization []disclosureProjection
 	evidence             []analysis.Evidence
@@ -147,7 +148,7 @@ func (s *moduleSet) finishResponseDisclosures(out *analysis.AnalysisReport) {
 	for _, entry := range out.Entries {
 		entries[entry.ID] = entry
 	}
-	seen := map[string]bool{}
+	seen, labels := map[string]bool{}, map[string]bool{}
 	for _, pending := range s.disclosurePending {
 		entry := entries[pending.entry]
 		if entry.HTTP == nil || entry.Access != nil && entry.Access.RejectsAll {
@@ -160,6 +161,16 @@ func (s *moduleSet) finishResponseDisclosures(out *analysis.AnalysisReport) {
 			fields, paths, evidence := s.disclosureFields(row)
 			if len(fields) == 0 {
 				continue
+			}
+			// The definitions of a label stand for one model, so the first that shows a
+			// field gives the record. The rows start with the definition nearest to the reference.
+			if row.labelled != "" {
+				label := pending.invocation + ":" + strconv.Itoa(pending.operand.Span.StartByte) + ":" + pending.sink.Span.File + ":" + strconv.Itoa(pending.sink.Span.StartByte) +
+					":" + row.labelled + ":" + strings.Join(row.path, ".") + ":" + row.field
+				if labels[label] {
+					continue
+				}
+				labels[label] = true
 			}
 			key := pending.invocation + ":" + pending.sink.Span.File + ":" + strconv.Itoa(pending.sink.Span.StartByte) +
 				":" + row.model + ":" + row.read.Span.File + ":" + strconv.Itoa(row.read.Span.StartByte) +

@@ -46,28 +46,120 @@ func (f *flow) transfer(v value, kind string, n *sitter.Node) value {
 	return out
 }
 
-// openFields corrects the fields of a join of two alternatives when one of them
-// is a request value with no known fields: a property read from the join may be
-// that value's property, so each field keeps its dependencies.
-func openFields(fields map[string]value, a, b value) map[string]value {
-	open := a
-	if a.fields != nil {
-		open = b
+// maxJoinDepth bounds the objects inside each other that either joins field by field. Below it
+// an object is one value, with all its sources.
+const maxJoinDepth = 4
+
+// either is a value that can be a or b: an alternative of a condition, or a member of a list.
+// Each field can come from both sides, so neither side decides a field alone.
+func (f *flow) either(a, b value, at *sitter.Node) value {
+	return f.join(a, b, false, false, at, 0)
+}
+
+// join joins two values field by field. exactA and exactB say how a side answers for a field
+// that it does not name, see fieldOf.
+func (f *flow) join(a, b value, exactA, exactB bool, at *sitter.Node, depth int) value {
+	out := combine(a, b)
+	out.opened = max(out.opened, metBy(a, b), metBy(b, a))
+	if a.fields == nil && b.fields == nil {
+		return out
 	}
-	if len(fields) == 0 || (a.fields == nil) == (b.fields == nil) || len(open.deps) == 0 {
-		return fields
+	if out.fields = nil; depth == maxJoinDepth {
+		return f.notEstablished(out, at)
 	}
-	out := make(map[string]value, len(fields))
-	for name, field := range fields {
-		out[name] = combine(field, value{deps: open.deps})
+	if depth == 0 && fieldTree(a, maxFieldTree)+fieldTree(b, maxFieldTree) >= maxFieldTree {
+		depth = maxJoinDepth - 1
 	}
+	out.fields = make(map[string]value, len(a.fields)+len(b.fields))
+	for _, side := range []map[string]value{a.fields, b.fields} {
+		for name := range side {
+			if _, done := out.fields[name]; done {
+				continue
+			}
+			x, y := f.fieldOf(a, name, exactA, at), f.fieldOf(b, name, exactB, at)
+			out.fields[name] = f.join(x, y, false, false, at, depth+1)
+		}
+	}
+	out.allFields = a.allFields && b.allFields
 	return out
+}
+
+// anyOf is one of several values.
+func (f *flow) anyOf(values []value, at *sitter.Node) value {
+	v := value{}
+	for i, next := range values {
+		if i == 0 {
+			v = combine(v, next)
+			v.allFields = next.allFields
+		} else {
+			v = f.either(v, next, at)
+		}
+	}
+	return v
+}
+
+// fieldOf is a field of one side: its known value, a read of the stored row, or all that the side
+// can hold. When an object does not name the field, code that was not followed can have set it,
+// before or after this place. What the object holds is then kept, as a value whose way into the
+// field is not established. Only an exact side gives nothing: a copy of an object that stands
+// right there with all its fields, see writtenHere.
+func (f *flow) fieldOf(v value, name string, exact bool, at *sitter.Node) value {
+	field, known := v.fields[name]
+	switch {
+	case known:
+		return field
+	case v.model != "" && v.read != nil:
+		return f.rowField(v, name, at)
+	case v.allFields && exact:
+		return field
+	case v.allFields:
+		return f.notEstablished(originsOf(v), at)
+	}
+	return originsOf(v)
+}
+
+// notEstablished marks origins that can be in a value, with no step of the code that puts them
+// there. No output of it is protected or confirmed by them.
+func (f *flow) notEstablished(v value, at *sitter.Node) value {
+	if withoutOrigin(v) {
+		return v
+	}
+	v = f.transfer(v, fieldNotEstablished, at)
+	v.gaps = append(v.gaps, f.gap("unknown_transfer", "an object here does not name the field that is read; code that was not followed can have set it", at))
+	return v
+}
+
+// fieldNotEstablished is the kind of the step that notEstablished adds.
+const fieldNotEstablished = "field_not_established"
+
+// writtenHere reports an expression that makes its object in this place, with every part of it, so
+// that no other code can have changed it before it is copied.
+func writtenHere(n *sitter.Node) bool {
+	n = unwrapTS(n)
+	switch n.Kind() {
+	case "object":
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			if p := n.NamedChild(i); p.Kind() == "spread_element" && !writtenHere(p.NamedChild(0)) {
+				return false
+			}
+		}
+		return true
+	case "parenthesized_expression":
+		return writtenHere(n.NamedChild(n.NamedChildCount() - 1))
+	case "binary_expression":
+		return writtenHere(n.ChildByFieldName("right")) && (n.ChildByFieldName("operator").Kind() == "&&" || writtenHere(n.ChildByFieldName("left")))
+	case "ternary_expression":
+		return writtenHere(n.ChildByFieldName("consequence")) && writtenHere(n.ChildByFieldName("alternative"))
+	}
+	return false
 }
 
 func combine(a, b value) value {
 	if len(b.disclosureRows) > 0 {
 		a.disclosureRows = joinDisclosureRows(a.disclosureRows, b.disclosureRows)
 	}
+	a.opened = max(a.opened, b.opened)
+	a.allFields = false // only a join that looks at the fields can say so, see either
 	// An expression may transform a literal. Only a direct alias or a modeled
 	// value-selection join can carry an exact literal into its result.
 	a.outboundLiterals = nil
@@ -80,7 +172,9 @@ func combine(a, b value) value {
 		a.pathArchiveBinding = b.pathArchiveBinding
 	}
 	if a.model == "" {
-		a.model, a.read = b.model, b.read
+		opened := a.opened
+		a.takeModel(b)
+		a.opened = opened
 		a.readAlternatives = append([]analysis.Evidence{}, b.readAlternatives...)
 	}
 	if a.fields == nil && b.fields != nil {
@@ -137,6 +231,9 @@ func combine(a, b value) value {
 		a.gaps = uniqueGaps(a.gaps)
 	}
 	if len(a.gaps) > 64 {
+		if limits := loopLimits(a); len(limits) > 0 {
+			a.gaps[0] = limits[0] // this limit bars a protection, so it stays
+		}
 		a.gaps = append(a.gaps[:63], analysis.Gap{Kind: "gap_limit", Detail: "additional uncertainty reasons omitted", At: a.gaps[0].At})
 	}
 	return a
@@ -218,13 +315,9 @@ func (f *flow) assignLocalField(left *sitter.Node, v value) bool {
 	var path []string
 	n := left
 	for n != nil && (n.Kind() == "member_expression" || n.Kind() == "subscript_expression") {
-		segment := "[]"
-		if n.Kind() == "member_expression" {
-			prop := n.ChildByFieldName("property")
-			if prop == nil {
-				return false
-			}
-			segment = prop.Utf8Text(f.module.src)
+		segment := writtenKey(n, f.module.src)
+		if segment == "" {
+			segment = "[]"
 		}
 		path = append([]string{segment}, path...)
 		n = n.ChildByFieldName("object")
@@ -237,25 +330,28 @@ func (f *flow) assignLocalField(left *sitter.Node, v value) bool {
 	if !ok || base.model != "" || base.domNode || f.client != nil {
 		return false
 	}
-	f.env[name] = withField(base, path, v)
+	f.env[name] = f.withField(base, path, v, left)
 	return true
 }
 
-func withField(base value, path []string, v value) value {
+func (f *flow) withField(base value, path []string, v value, at *sitter.Node) value {
 	fields := map[string]value{}
 	for k, old := range base.fields {
 		fields[k] = old
+		if path[0] == "[]" {
+			fields[k] = f.either(old, originsOf(v), at) // the key can be any of them
+		}
 	}
 	child := v
 	if len(path) > 1 {
-		child = withField(fields[path[0]], path[1:], v)
+		child = f.withField(fields[path[0]], path[1:], v, at)
 	}
 	if fieldTree(child, maxFieldTree) >= maxFieldTree {
 		child.fields = nil // its sources stay in child.deps
 	}
 	fields[path[0]] = child
 	out := combine(base, v)
-	out.fields = fields
+	out.fields, out.allFields = fields, base.allFields && path[0] != "[]"
 	return out
 }
 
@@ -313,7 +409,7 @@ func (f *flow) defaultProjection(binding *sitter.Node, v value) bool {
 		}
 	}
 	projected := v
-	if field, ok := v.fields[name]; ok && v.model == "" && len(v.deps) == 0 {
+	if field, ok := v.fields[name]; ok && (v.model != "" || len(v.deps) == 0) {
 		projected = field
 	}
 	f.env[name] = combine(f.transfer(projected, "field_projection", left), f.transfer(fallback, "assignment", right))

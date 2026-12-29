@@ -53,21 +53,6 @@ func (s *moduleSet) ownerKeys() map[string][]ownerRef {
 		}
 		s.owner[id] = append(s.owner[id], ref)
 	}
-	type labeled struct {
-		module *sourceModule
-		name   string
-	}
-	labels := map[string]labeled{}
-	for _, file := range files {
-		m := s.modules[file]
-		for _, name := range topVariableNames(m) {
-			if id := s.modelIdentity(m, name, 0); strings.HasPrefix(id, "mongoose:") {
-				if _, seen := labels[id]; !seen {
-					labels[id] = labeled{m, name}
-				}
-			}
-		}
-	}
 	for _, file := range files {
 		m := s.modules[file]
 		walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
@@ -82,8 +67,8 @@ func (s *moduleSet) ownerKeys() map[string][]ownerRef {
 			if shadowed(call, owner.Utf8Text(m.src), m.src) || shadowed(call, account.Utf8Text(m.src), m.src) {
 				return
 			}
-			id := s.modelIdentity(m, owner.Utf8Text(m.src), 0)
-			accountID := s.modelIdentity(m, account.Utf8Text(m.src), 0)
+			id := s.modelIdentity(m, owner.Utf8Text(m.src))
+			accountID := s.modelIdentity(m, account.Utf8Text(m.src))
 			if !strings.HasPrefix(id, "sequelize:") || !strings.HasPrefix(accountID, "sequelize:") || !s.holdsCredential(m, account.Utf8Text(m.src)) {
 				return
 			}
@@ -96,31 +81,9 @@ func (s *moduleSet) ownerKeys() map[string][]ownerRef {
 			add(id, ownerRef{field: name, evidence: ev, unresolved: !ok})
 		})
 	}
-	ids := make([]string, 0, len(labels))
-	for id := range labels {
-		ids = append(ids, id)
-	}
-	sort.Strings(ids)
-	for _, id := range ids {
-		l := labels[id]
-		info, ok := s.modelAttributes(l.module, l.name)
-		if !ok {
-			continue
-		}
-		for _, a := range info.attrs {
-			spec := unwrapTS(a.node.ChildByFieldName("value"))
-			if spec == nil || spec.Kind() != "object" {
-				continue
-			}
-			ref, ok := stringLiteral(property(spec, "ref", info.module.src), info.module.src)
-			if !ok {
-				continue
-			}
-			if target, known := labels["mongoose:"+ref]; known && s.holdsCredential(target.module, target.name) {
-				add(id, ownerRef{field: a.name, evidence: info.module.evidence("owner_association", a.node)})
-			}
-		}
-	}
+	s.accountRefs(files, func(id string, m *sourceModule, a modelAttribute) {
+		add(id, ownerRef{field: a.name, evidence: m.evidence("owner_association", a.node)})
+	})
 	return s.owner
 }
 
@@ -181,7 +144,7 @@ func sequelizeForeignKey(m *sourceModule, opts *sitter.Node, accountName string)
 // the target whose foreign key is not literal. The slice is never nil.
 func (s *moduleSet) ownerReferenceGaps(info modelInfo) []analysis.Gap {
 	gaps := []analysis.Gap{}
-	for _, ref := range s.ownerKeys()[info.id] {
+	for _, ref := range s.ownerKeys()[info.key] {
 		if ref.unresolved {
 			gaps = append(gaps, analysis.Gap{Kind: analysis.OwnerReferenceUnresolved, Detail: "An association to an account model has options that are not literal; its foreign key is not known.", At: ref.evidence.Span})
 		}

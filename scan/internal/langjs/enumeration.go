@@ -256,7 +256,7 @@ func (s *moduleSet) enumerationLookupOf(m *sourceModule, call *sitter.Node, p ha
 		return enumerationLookup{}, false
 	}
 	class := ""
-	switch id := s.modelIdentity(m, obj.Utf8Text(m.src), 0); {
+	switch id := s.modelIdentity(m, obj.Utf8Text(m.src)); {
 	case strings.HasPrefix(id, "sequelize:"):
 		class = "sequelize"
 	case strings.HasPrefix(id, "mongoose:"):

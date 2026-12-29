@@ -43,7 +43,10 @@ func (s *moduleSet) exportRefs(target *sourceModule, name string, depth int) []o
 	if depth > 4 {
 		return nil
 	}
+	// What export * brings counts only when the module does not export the name itself.
 	var out []originRef
+	var stars []string
+	own := false
 	root := target.tree.RootNode()
 	for i := uint(0); i < root.NamedChildCount(); i++ {
 		n := root.NamedChild(i)
@@ -91,6 +94,7 @@ func (s *moduleSet) exportRefs(target *sourceModule, name string, depth int) []o
 					if id == nil || visible.Utf8Text(target.src) != name {
 						continue
 					}
+					own = true
 					if hasSource {
 						if next := s.importModule(target, source); next != nil {
 							out = append(out, s.exportRefs(next, id.Utf8Text(target.src), depth+1)...)
@@ -101,9 +105,7 @@ func (s *moduleSet) exportRefs(target *sourceModule, name string, depth int) []o
 				}
 			case hasSource:
 				// export * from './module'
-				if next := s.importModule(target, source); next != nil {
-					out = append(out, s.exportRefs(next, name, depth+1)...)
-				}
+				stars = append(stars, source)
 			}
 		case "expression_statement":
 			left, right := assignmentOf(n)
@@ -118,6 +120,13 @@ func (s *moduleSet) exportRefs(target *sourceModule, name string, depth int) []o
 				out = append(out, originRef{target, right, []string{name}})
 			case text == "exports."+name || text == "module.exports."+name:
 				out = append(out, originRef{m: target, n: right})
+			}
+		}
+	}
+	if len(out) == 0 && !own {
+		for _, source := range stars {
+			if next := s.importModule(target, source); next != nil {
+				out = append(out, s.exportRefs(next, name, depth+1)...)
 			}
 		}
 	}

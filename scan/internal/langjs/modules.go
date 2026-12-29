@@ -124,7 +124,7 @@ type moduleSet struct {
 	disclosurePending       []disclosureEmission
 	disclosureCredentials   map[string]map[string][]analysis.Evidence
 	disclosurePrisma        map[string]*disclosureSchema
-	disclosureMongoose      map[string]*disclosureModel
+	disclosureMongoose      map[string][]*disclosureModel
 	disclosureSequelize     map[string]*disclosureModel
 	disclosureRelations     map[string][]disclosureRelation
 	// sqlText holds the SQL statement text records' state (sql_text_record.go).
@@ -198,6 +198,11 @@ type moduleSet struct {
 	// resolveSteps counts the steps of resolveRefs, so a test can measure how
 	// the cost of resolving definitions grows with the repository.
 	resolveSteps int
+	// modelDefs keeps the answers of modelDefinition (xss_storage.go).
+	modelDefs map[[2]string]modelDef
+	// modelStores and labelDefs: see placeOf (model_storage.go).
+	modelStores map[string][]string
+	labelDefs   map[string][]originRef
 }
 
 // readResolvedInput retains the original logical input path after the caller

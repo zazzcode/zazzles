@@ -33,7 +33,7 @@ func (s *moduleSet) noteDisclosureDigest(op digestOp, site digestSite) {
 		if fields == nil || name == "" || shadowed(n, name, m.src) {
 			continue
 		}
-		id := s.modelIdentity(m, name, 0)
+		id := s.modelIdentity(m, name)
 		if !strings.HasPrefix(id, "sequelize:") {
 			continue
 		}
@@ -49,13 +49,15 @@ func (s *moduleSet) noteDisclosureDigest(op digestOp, site digestSite) {
 	if site.detail.Kind() != "pair" {
 		return
 	}
-	for _, info := range s.disclosureMongooseModels() {
-		if info == nil || info.module != m {
-			continue
-		}
-		field := property(info.fields, site.attr, m.src)
-		if field != nil && containsDisclosureNode(field, site.detail) {
-			s.addDisclosureCredential(info.id, site.attr, append(basis, m.evidence("credential_field", field)))
+	for _, models := range s.disclosureMongooseModels() {
+		for _, info := range models {
+			if info.module != m {
+				continue
+			}
+			field := property(info.fields, site.attr, m.src)
+			if field != nil && containsDisclosureNode(field, site.detail) {
+				s.addDisclosureCredential(info.id, site.attr, append(basis, m.evidence("credential_field", field)))
+			}
 		}
 	}
 }

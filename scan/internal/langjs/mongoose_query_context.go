@@ -2,6 +2,7 @@ package langjs
 
 import (
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -34,17 +35,18 @@ func (s *moduleSet) mongooseQueryContext(use *analysis.CandidateUse) {
 	if obj == nil {
 		return
 	}
-	id := s.modelIdentity(m, obj.Utf8Text(m.src), 0)
+	id, def := s.modelDefinition(m, obj.Utf8Text(m.src))
 	if !strings.HasPrefix(id, "mongoose:") {
 		return
 	}
 	label := strings.TrimPrefix(id, "mongoose:")
 	modules, wiring := s.mongooseContextModules(use, m)
+	modules[def.m.file] = def.m
 	if len(modules) > 24 {
 		use.Completeness.Blockers = append(use.Completeness.Blockers, analysis.Gap{Kind: "mongoose_schema_context_limit", Detail: "Direct model-wiring context exceeds24 modules", At: use.Sink.Span})
 		return
 	}
-	definitions := mongooseSchemaDefinitions(modules, label, use)
+	definitions := mongooseSchemaDefinitions(modules, label, def, use)
 	if len(definitions) != 1 {
 		if len(definitions) > 1 {
 			use.Completeness.Blockers = append(use.Completeness.Blockers, analysis.Gap{Kind: "mongoose_schema_ambiguous", Detail: "Multiple reachable registrations of the selected default model name", At: use.Sink.Span})
@@ -247,19 +249,27 @@ func (s *moduleSet) mongooseContextModules(use *analysis.CandidateUse, m *source
 	return modules, wiring
 }
 
-func mongooseSchemaDefinitions(modules map[string]*sourceModule, label string, use *analysis.CandidateUse) [][]analysis.Evidence {
+// mongooseSchemaDefinitions lists the registrations of a model name in the modules: the
+// statements of each file, and def, the definition that the query's model comes from,
+// wherever it stands (an export, a member of an object).
+func mongooseSchemaDefinitions(modules map[string]*sourceModule, label string, def originRef, use *analysis.CandidateUse) [][]analysis.Evidence {
 	keys := []string{}
 	for key := range modules {
 		keys = append(keys, key)
 	}
 	sort.Strings(keys)
 	definitions := [][]analysis.Evidence{}
+	if len(namedArgs(def.n.ChildByFieldName("arguments"))) > 1 {
+		if own, _ := mongooseSchemaRegistration(def.m, def.n, label); len(own) == 0 {
+			return nil // the model has a schema that is not read; another one of its name is not it
+		}
+	}
 	for _, key := range keys {
 		module := modules[key]
 		top := module.tree.RootNode()
+		var candidates []*sitter.Node
 		for i := uint(0); i < top.NamedChildCount(); i++ {
 			statement := top.NamedChild(i)
-			var candidates []*sitter.Node
 			if statement.Kind() == "expression_statement" && statement.NamedChildCount() == 1 {
 				candidates = append(candidates, statement.NamedChild(0))
 			}
@@ -268,15 +278,18 @@ func mongooseSchemaDefinitions(modules map[string]*sourceModule, label string, u
 					candidates = append(candidates, statement.NamedChild(j).ChildByFieldName("value"))
 				}
 			}
-			for _, registration := range candidates {
-				evidence, gaps := mongooseSchemaRegistration(module, registration, label)
-				if len(evidence) == 0 {
-					continue
-				}
-				use.Gaps = append(use.Gaps, gaps...)
-				use.Completeness.Blockers = append(use.Completeness.Blockers, gaps...)
-				definitions = append(definitions, evidence)
+		}
+		if def.m == module && !slices.ContainsFunc(candidates, func(n *sitter.Node) bool { return n != nil && n.Id() == def.n.Id() }) {
+			candidates = append(candidates, def.n)
+		}
+		for _, registration := range candidates {
+			evidence, gaps := mongooseSchemaRegistration(module, registration, label)
+			if len(evidence) == 0 {
+				continue
 			}
+			use.Gaps = append(use.Gaps, gaps...)
+			use.Completeness.Blockers = append(use.Completeness.Blockers, gaps...)
+			definitions = append(definitions, evidence)
 		}
 	}
 
@@ -284,16 +297,14 @@ func mongooseSchemaDefinitions(modules map[string]*sourceModule, label string, u
 }
 
 func mongooseSchemaRegistration(module *sourceModule, registration *sitter.Node, label string) ([]analysis.Evidence, []analysis.Gap) {
-	imp, method, ok := importedContractCall(module, registration)
-	if !ok || imp.module != "mongoose" || method != "model" {
+	if registration == nil || registration.Kind() != "call_expression" {
+		return nil, nil
+	}
+	if key, _ := mongooseModel(module, registration); key != "mongoose:"+label || !contractBindingStable(module, summaryCalleeRoot(registration.ChildByFieldName("function"), module.src)) {
 		return nil, nil
 	}
 	args := registration.ChildByFieldName("arguments")
-	if args == nil || args.NamedChildCount() != 2 {
-		return nil, nil
-	}
-	name, ok := stringLiteral(args.NamedChild(0), module.src)
-	if !ok || name != label {
+	if args.NamedChildCount() != 2 {
 		return nil, nil
 	}
 	schema := args.NamedChild(1)
@@ -312,21 +323,28 @@ func mongooseSchemaRegistration(module *sourceModule, registration *sitter.Node,
 	if constructor == nil {
 		return nil, nil
 	}
-	if constructor.Kind() == "identifier" {
-		if bindingReassigned(module, constructor.Utf8Text(module.src)) {
+	owner, wanted := constructor, []string{"Schema"} // import { Schema } from 'mongoose'
+	if constructor.Kind() != "identifier" || module.imports[constructor.Utf8Text(module.src)].module != "mongoose" {
+		if constructor.Kind() == "identifier" {
+			if bindingReassigned(module, constructor.Utf8Text(module.src)) {
+				return nil, nil
+			}
+			constructor = topVariable(module, constructor.Utf8Text(module.src))
+		}
+		if constructor == nil || constructor.Kind() != "member_expression" {
 			return nil, nil
 		}
-		constructor = topVariable(module, constructor.Utf8Text(module.src))
+		property := constructor.ChildByFieldName("property")
+		if property == nil || property.Utf8Text(module.src) != "Schema" {
+			return nil, nil
+		}
+		owner, wanted = constructor.ChildByFieldName("object"), []string{"*", "default"}
 	}
-	if constructor == nil || constructor.Kind() != "member_expression" {
-		return nil, nil
-	}
-	owner, property := constructor.ChildByFieldName("object"), constructor.ChildByFieldName("property")
-	if owner == nil || property == nil || property.Utf8Text(module.src) != "Schema" {
+	if owner == nil {
 		return nil, nil
 	}
 	binding := module.imports[owner.Utf8Text(module.src)]
-	if binding.module != "mongoose" || (binding.name != "*" && binding.name != "default") || !contractBindingStable(module, owner.Utf8Text(module.src)) {
+	if binding.module != "mongoose" || !slices.Contains(wanted, binding.name) || !contractBindingStable(module, owner.Utf8Text(module.src)) {
 		return nil, nil
 	}
 	evidence := []analysis.Evidence{module.evidence("model_schema", schema), module.evidence("model_schema_registration", registration), module.evidence("model_schema_library", binding.declaration)}

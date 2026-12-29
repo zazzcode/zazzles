@@ -152,6 +152,21 @@ An escaped or sanitized field without a placement keeps its input and its place 
 the limit `render_protection_unresolved`, and no escaping is credited. A raw field that nothing protects stays raw, because no
 place in a page protects it. Its context is then the one that the text of the page shows.
 
+In JavaScript, a name that a loop writes can hold what an earlier round left there. One reading of the body does not show
+that value, so it has the limit `loop_value_unresolved`. The limit stays with the value when it is stored, sent as JSON or signed
+into a token, and when it meets another value in a condition. A write or an answer that holds only such a value counts too.
+An output with this limit and only encoded or sanitized values has the protection `unknown`: the model is asked what
+the output does, and the answer is never Protected. Three kinds of names have no such limit: one that the loop only adds to with
+statements such as `out += part`, one that gets only constants, and one that the round sets before it reads it. Every write to an
+element or a field has the limit, also when the loop does not read it: a safe page built with `parts[i] = escape(item)` is in Review.
+
+Where two objects meet in JavaScript, in a list, a condition, `a || b`, a call or a spread, a field can come from each of them.
+When one of them holds outside data and does not name the field, code that was not followed can still have set it. The page then
+has the protection `unknown` and is in Review. This includes safe pages such as `r = ok ? { t: escape(a) } : { error: b }`, and
+one object of which only one branch sets the field: `o = { x: b }; if (ok) o.t = escape(a)`. A copy of an object that is written
+in place with all its parts, as in `{ t: escape(a), ...{ x: b } }`, adds only the fields that it names. A field that the object
+names keeps the value that was read. A change of it in code that was not read, as in `list.push(…)`, is not seen.
+
 The placement does not check the value itself: an escaped Handlebars field in a known place counts as encoded, also when its value
 comes from code that was not read and can be a SafeString ([issue 804](https://github.com/zazzcode/zazzles/issues/804)).
 

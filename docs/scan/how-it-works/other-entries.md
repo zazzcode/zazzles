@@ -187,9 +187,7 @@ What a model sends to a tool can come from a web page or a document that the mod
   it gets a record of its own only when its class takes values in its constructor;
 - a handler of `window` messages is no root: the browser calls it, as it calls other handlers of `window` and `document`. The entry
   `message on window` reads it as code for the browser, so a page that it writes gives a record, a `fetch` does not. Outside code for the
-  browser, a dangerous call in it that has no record gets one under the handler, as in a callback of the language;
-- a value of a `for…of` variable or array pattern: `for (const j of req.body.items) exec(j)` gives `j` no value, in a route as in a
-  function ([issue 307](https://github.com/zazzcode/zazzles/issues/307)).
+  browser, a dangerous call in it that has no record gets one under the handler, as in a callback of the language.
 
 **Records too many, which the decision model sorts out:**
 
@@ -265,8 +263,7 @@ routing by the name of the class (CodeIgniter, Yii, CakePHP), and routes in YAML
   record under the callback. No request chooses the file, so this is a record too many, and the model answers who sets its values.
 - **juice-shop, `lib/webhook.ts`:** 43 routes and one `function` entry reach `notify()`
   ([the example](../interpreting-results.md#where-each-problem-is-shown)).
-- Open cases are issues: [307](https://github.com/zazzcode/zazzles/issues/307) (a `for...of` variable has no value),
-  [317](https://github.com/zazzcode/zazzles/issues/317) (functions that only code at the top of a file calls),
+- Open cases are issues: [317](https://github.com/zazzcode/zazzles/issues/317) (functions that only code at the top of a file calls),
   [319](https://github.com/zazzcode/zazzles/issues/319) and [325](https://github.com/zazzcode/zazzles/issues/325) (calls with fixed values that
   stay in Review), and [339](https://github.com/zazzcode/zazzles/issues/339) (one rule for GraphQL and gRPC with every library).
 

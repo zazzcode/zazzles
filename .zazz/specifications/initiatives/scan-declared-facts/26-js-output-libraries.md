@@ -964,7 +964,8 @@ var NodePageCompilers = declare(lang.JavaScript, TagXSS, map[string]NodePageComp
 })
 
 // NodeViewEngine is what the reader holds for a package that Express is given as the engine
-// of the pages of an extension, as in app.engine('ejs', require('ejs').__express).
+// of the pages of an extension, as in app.engine('ejs', ejs.__express) with ejs bound by an
+// import or a require. A require written in the call itself is not bound.
 type NodeViewEngine struct {
 	Extension string   // the extension whose pages the reader reads as pages of this engine
 	Methods   []string // the members that are the engine
@@ -990,7 +991,8 @@ type NodeTemplateEngine struct {
 }
 
 // NodeTemplateEngines are the engines whose call makes a record of a template source, by the
-// name of the module. The record shows the module and the member: "ejs.render".
+// name of the module. The record shows the module and the member, as "ejs.render", or the
+// module alone where the call is of the binding itself.
 var NodeTemplateEngines = declare(lang.JavaScript, TagCode, map[string]NodeTemplateEngine{
 	"ejs":             {Methods: []string{"render", "compile"}},
 	"handlebars":      {Methods: []string{"compile"}},
@@ -1804,7 +1806,12 @@ confirms or changes each in the review of the pull request.
      `lodash.template` for a namespace import.
   10. **The reason of `ineffective` names both `marked` and `sanitize-html`,** whichever of them the path has.
 
-**For the lead: where this page differs from the plan,** and what the build corrects there.
+**For the lead: where this page differs from the plan,** and what the build corrects there. **Settled in the plan by the
+build:** the first four points, in [the roadmap](implementation-plan.md#track-1--the-roadmap),
+[the table of contracts](implementation-plan.md#the-contracts-and-their-slices),
+[where the approach is weak](implementation-plan.md#where-the-tag-approach-fails-or-is-weak) and
+[T2-1](implementation-plan.md#t2-1--the-demonstration-dompurify). The fifth is settled in
+[the root index](../../index.md#declared-facts). The sixth stays here: D-10 is its record.
 
 - **The table of contracts and the roadmap disagree on what T1-3 holds.** The table says "the output libraries and
   template engines". The roadmap's row of T1-3 also names `storePackages`, which is a table of database packages with
@@ -1830,8 +1837,8 @@ confirms or changes each in the review of the pull request.
 - The scan times on a quiet computer. Those of [D-8](#d-8--the-count-and-the-cost-of-a-lookup) were taken under load,
   and only the processor time of three runs is evidence that the scan is no slower.
 - Whether a row is right about its package. No package was downloaded or run.
-- `tools/prsize` ran on the prototype without the three documents that the build updates: 12 counted files and 2
-  fixtures. With the three it is 15.
+- `tools/prsize` ran on the prototype without the three documents that the build updates. The build gives the size of
+  the whole in the pull request.
 - That the second slice's branch does not change the code under `scan/` again before this slice starts. Start gate 4
   checks it.
 - The names of `pollution_lodash.go` and of `interpreterCall` were not searched beyond what D-10 says.
@@ -1935,5 +1942,46 @@ not merge.
 
 ## 13. Implementation and review change log
 
-No entry yet. The first entry records the review of this contract, in the form of
-[the change log of contract 22](22-js-module-operations.md#13-implementation-and-review-change-log).
+### 2026-12-29 — The review of the contract is taken in
+
+**Source.** The independent review of this contract (Opus), "ready after the listed changes", findings C26-01 to C26-05.
+It found no difference of behavior in 1,982 generated projects and 19 programs of its own, and asked for no change of a
+row or of an edit of the reader.
+
+**Changed Sections.** [0](#0-capability), [3 and its start gates](#3-scope),
+[D-7](#d-7--the-names-test-and-the-name-of-a-package),
+[D-9](#d-9--the-proof-that-nothing-moved-and-that-no-credit-changed), criterion 10 of [6](#6-acceptance-criteria),
+[8](#8-execution-sequence), [10](#10-open-questions) and [12](#12-agent-implementation-prompt).
+
+**Rationale.** The list of readings that can give a wrong credit was too short, and an equal comparison of two empty
+reports would have passed.
+
+**Summary.**
+
+- C26-01: section 10 lists five readings that can give a wrong Protected today, and five that cannot.
+- C26-02: a sample folder that is a link is resolved, and a report with no XSS record fails criterion 10.
+- C26-03: D-7 says that a line of other meanings hides a new comparison in the same declaration.
+- C26-04: the comparison covers both kinds of XSS record.
+- C26-05: a direct call of a named import of `marked` gives no credit.
+
+**Verification Impact.** Criterion 10 is stricter. No other criterion changed.
+
+### 2026-12-29 — What the build changed on this page
+
+**Source.** The build of this contract (Opus).
+
+**Changed Sections.** [D-5](#d-5--the-rows), [10](#10-open-questions).
+
+**Rationale.** Two comments of the rows file did not say what the reader does.
+
+**Summary.**
+
+- D-5: the comment of `NodeViewEngine` gave `app.engine('ejs', require('ejs').__express)` as its example. The reader
+  does not bind a `require` that is written in the call, and the record is then `unknown`, as the golden file of the
+  first test shows. The comment now gives a form that the reader takes, and says so.
+- D-5: the comment of `NodeTemplateEngines` says that a record shows the module alone where the binding itself is called.
+- 10: it says where each point for the lead is settled.
+- No row, no type, no edit of the reader and no other number of this page changed. The build gave the same golden file,
+  the same 7 words, the same 13 lines and the same 32 and 16 lines of the search.
+
+**Verification Impact.** None. The first test and its golden file are the bytes that this page gives.

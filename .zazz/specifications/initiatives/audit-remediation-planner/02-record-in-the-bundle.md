@@ -908,5 +908,13 @@ guide writer, verifier, follower, earlier fixer nor reviewer). No byte of a reco
 | 2b-3 | `README.md` of the folders | The command stands under the sentence that names it | Another paragraph stood between them |
 | 2b-4 | `rules/evidence.md` | `report` exits 3 when it fails or cannot make the record | The page said that it always gives the saved exit code |
 
+**2026-12-29, the number of the rules in seven tests** (lead, model: Opus). The owner approved it on 2026-12-29 ("Yes, split
+them"). No product code and no byte of a record changed.
+
+| Section | Change | Reason |
+|---|---|---|
+| 7 | `TestSavedForm`, `TestDecodeRefuses`, `TestDecodeReadsExactKeys`, `TestSavedFormHasOneLimit`, `TestPlanStates`, `TestOldBundlesGetARecord` and `TestPlanNotWrittenIsSaid` take the number from `Algorithm`, and another number is `Algorithm+1`. Each case stays | [03](03-page-stage-1.md) raises the number. The tests held it as a literal, and each later number would have changed them again |
+| 7 | `TestPlanNotWrittenIsSaid` also expects no `remediation-plan.html` where there is no record | 03 writes that page from the record. Until then no command writes the file, and the line has no effect |
+
 **Open, outside this slice's files:** `audit query validate --format table` has fixed columns (`audit/cli/query_table.go`) and
 shows no notice, neither these three nor those of `evidence.json`. Such a line says `valid` and nothing more.

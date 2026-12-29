@@ -100,11 +100,12 @@ Before writing code, look the file list of section 3 up in the [index](../../../
    the plan.
 2. **The Agent plans from the record that its own replay built,** never from the saved one.
 3. **A saved record that is wrong is refused.** One that is only not proven is named, and the work goes on.
-4. **A failure costs only what it concerns.** One project without an order takes no plan from another.
+4. **A failure costs only what it concerns.** One project without an order takes no plan from another. A step that fails holds
+   only what needs it.
 5. **No ecosystem's name decides anything** in what 04 adds.
-6. **Nothing changes in what the Agent asks, signs, merges or closes.** It merges nothing. What it holds changes in two
-   places only: a step whose runtime nobody verified is no longer held ([D-6](#d-6--the-runtime)), and the upgrades of a
-   project without an order are (rows 16 to 18 of [D-3](#d-3--what-the-agent-does-in-each-state)).
+6. **Nothing changes in what the Agent asks, signs, merges or closes.** It merges nothing. **It holds only what needs the
+   thing that failed, is missing or cannot be trusted,** and goes on with the rest. Where a decision below holds more or
+   less than today, it says "new" beside it.
 7. **No card text changes without the owner's approval,** and no byte of the record, of `report.html`, `digest.md`,
    `summary.md` or `run.json` changes. `algorithm` stays 2.
 8. **The page says nothing about the Agent that is false** after this slice.
@@ -117,10 +118,11 @@ another.
 
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary checks | `stage` after its merge |
 |---|---|---|---:|---|---|---|
-| 04 | `planner-04-agent-reads` | `stage` | 34 with answer 1 to J, 40 with answer 2 | 03 merged; the [card texts](04-card-texts.md) approved; [decision J](#decision-j-how-many-drafts-for-forced-versions) answered; the [test changes](#test-change-alert) approved | Criteria 1 to 24 | Checkpoint 3: the Agent works from the record |
+| 04 | `planner-04-agent-reads` | `stage` | 40 with answer 1 to J, 46 with answer 2 | 03 merged; the [card texts](04-card-texts.md) approved; [decision J](#decision-j-how-many-drafts-for-forced-versions) answered; the [test changes](#test-change-alert) approved | Criteria 1 to 24 | Checkpoint 3: the Agent works from the record |
 
-**The number is from a trial:** `tools/prsize` counted a throwaway repository with the paths below: 34 counted and no fixture,
-or 40. The plan's estimate is 30. The two specification pages, which the count includes, may be merged before the build. **Not a
+**The number is from a trial:** `tools/prsize` counted a throwaway repository with the paths below: 40 counted and no fixture,
+or 46. The plan's estimate is 30. Six of the difference are one more card and the five guidance tests of the
+[alert](#test-change-alert). The two specification pages, which the count includes, may be merged before the build. **Not a
 promise:** 03 was planned with 46 and stood at 61 when it was built (run log). *Where to split* if the count passes
 `warn_files_per_pr`: by reader. First the Go code with its tests and the guides on the output, then the cards, the guidance
 tests and the page. The page's sentence goes with the cards, because until then it is true.
@@ -131,8 +133,9 @@ tests and the page. The page's sentence goes with the cards, because until then 
 | `agent/internal/intake/capture.go` | Modified | Three calls into `plan.go`; `validate`'s output is read and no longer thrown away |
 | `agent/internal/intake/recommendations.go` | Modified | The fields of D-2 |
 | `agent/cli/plan_test.go` | New | The consumers agree; a changed record is refused |
-| `agent/assets/remediate/SKILL.md`, and under `references/`: `dependencies.md`, `recommendations.md`, `stack.md`, `runtimes.md`, `tests.md`, `strategy.md`, `control.md`, `ecosystems/pnpm.md`, `ecosystems/python.md` | Modified | [The card texts](04-card-texts.md), word for word |
+| `agent/assets/remediate/SKILL.md`, and under `references/`: `dependencies.md`, `recommendations.md`, `stack.md`, `runtimes.md`, `tests.md`, `strategy.md`, `migration.md`, `control.md`, `ecosystems/pnpm.md`, `ecosystems/python.md` | Modified | [The card texts](04-card-texts.md), word for word |
 | `agent/install/plan_guidance_test.go` | New | Holds the new sentences, in both installed copies |
+| `agent/install/`: `runtime_guidance_test.go`, `tests_first_guidance_test.go`, `python_php_planning_guidance_test.go`, `review_units_guidance_test.go`, `skill_index_guidance_test.go` | Modified | [Pinned phrases](#test-change-alert) that named a base in a card |
 | `internal/planpage/words.go`, `view.go`, `page.html`, `page_test.go` | Modified | [The text of checkpoint 2 leaves](#d-11--the-page-and-the-guides) |
 | `internal/planpage/rows.go`, `picture.go`, `decide.go`, `numbers_test.go`, `recount_test.go`, `states_test.go` | Modified, **only with answer 2 to J** | [One pull request for a group](#decision-j-how-many-drafts-for-forced-versions) in the row, the box and the count of section 1 |
 | `docs/audit/agents/README.md`, `docs/audit/how-it-works.md`, `docs/audit/guides/remediation-plan.md`, `docs/audit/reference/records.md`, `docs/audit/reference/rules/reasons.md`, `docs/agent/how-it-works.md`, `docs/agent/running-a-remediation.md`, `docs/agent/planning-review-units.md`, `docs/remediation/README.md` | Modified | [The guides](#the-guides) |
@@ -262,6 +265,9 @@ waits for a person.**
   has a bundle of its own.
   *Dropped after review pass 1:* a private copy with `audit report`. `inspect` takes the request of `inventory` and not a
   folder, so the copy also needed a new request.
+- **New holds, all of them for a capture or a project that cannot be trusted:** rows 6 to 9 and 12 hold every project of the
+  capture when a new one is refused too, because all of them come from a folder that is not understood. Rows 16 to 18 hold
+  the upgrades of one project.
 - **Why 3 to 5 go on.** Another build of Audit leaves such a folder in ordinary use (02), and the Agent does not use the saved
   file. [Open question 4](#10-open-questions) puts it to the owner.
 - **Why the rows that say "as today" stay in the table** (10, 11, 13 to 15, 19, 21, 22). Criteria 7 and 9 name most of them as
@@ -276,40 +282,47 @@ waits for a person.**
 | Question | Rule | From |
 |---|---|---|
 | Which drafts, in which order | One for each unit, in the record's order | [01, D-1](01-plan-record-and-order.md#d-1--the-record) |
-| What a draft stands on | [One rule](#what-a-draft-stands-on), in `stack.md`, for a draft with a unit and for one without | This page |
+| What a draft stands on | [One section](#what-a-draft-stands-on) of `stack.md` says it, and no other card | This page |
 | May the Agent split a unit | Yes, by its rules on size. Each part names the unit. In juice-shop's `.` one unit of Option B has five major upgrades | 01, D-1 |
 | May it join units | When they cannot stand apart: one runtime that two projects set in one file (row W of the plan's list), a test tool or a package that has to move together with the runtime, or no smaller change that installs and passes its checks. And the forced versions of a part, by [decision J](#decision-j-how-many-drafts-for-forced-versions) | 01, D-1, names the first and the last. The others are rules of `stack.md`, `tests.md` and `python.md` today, and 04 keeps them |
-| A step fails its trial | [The ways on of today's cards come first](#when-a-step-fails-its-trial). Then it leaves the draft, with the steps that need it. The others stay | The ways on: today's cards. That the others stay: this page, because a common unit can hold dozens of steps |
-| A whole draft fails | What stands on it is held. The rest goes on | Today's rule for a hold |
+| A step or a whole draft fails its trial | [The ways on of today's cards come first](#when-a-step-fails-its-trial). Then the step is held, with the steps that need it. Everything else goes on | The ways on: today's cards. The rest: this page, by invariant 4 |
+| A step turns out to need the new runtime, and the record does not say so | [It is held](#a-step-that-turns-out-to-need-the-new-runtime), and no draft moves | This page. [Open question 6](#10-open-questions) |
 | The trial asks for another version than the target | The step keeps its unit. The draft names both versions and the reason | `strategy.md` keeps the look at a newer line, as [decision 4](use-cases-and-objectives.md#decisions-for-the-owner) asks of slice 04 |
 | The words `dependent` and `independent`, which stand in five cards | A step is `dependent` when its unit stands on the runtime unit. Else it is `independent` | This page. `layer` was made from the prerequisite of an action |
 
 #### What a draft stands on
 
-**Decision.** `stack.md` states the rule once, in a section of its own, and every other card points there:
+**Decision.** One section of `stack.md` says it: [passage 5](04-card-texts.md#stackmd-5-what-a-draft-stands-on). **Its text
+is the rule, and this page does not repeat it.** Every other card says what to do in its step and points there. A sentence
+*gives a base* when it says on which draft or revision a draft is built. "Make the tests work before the first upgrade" is
+an order of the work and gives none.
 
-| Draft | Stands on | What then stands on it |
-|---|---|---|
-| Installation of Zazzles, step 0, a first lockfile | Below everything, as today | Everything |
-| Of a unit | The draft of the unit's `parent`. For `tests` and `removals`: the last of the tests and removals drafts | What the record puts on the unit |
-| Of a unit without a change, or whose change already stands further down | It gets none | What the record puts on it stands on its parent |
-| **Without a unit: a removal that the Agent found** | It is one of the tests and removals drafts | What the record puts on `tests` or `removals` |
-| **A runtime that has to come earlier than its unit,** with the test tool or for two projects | It counts as one of the tests and removals drafts | The same. What the record put on the raise stands on the raise's `parent` |
-| **Without a unit: the full lists of Python** | The runtime draft, else the last of the tests and removals drafts | What would stand on that draft |
-| **Without a unit: anything else,** such as a raise that the record does not have or a package pinned to a commit | The last of the tests and removals drafts. A replaced library: the runtime draft, when there is one | No unit |
-| **A step that turns out to need the new runtime** | The runtime draft | The steps that need it |
-
-- **New decisions of this page** are the rows in bold. The record has no unit for what the Agent finds itself.
-- **Why a found removal goes below the upgrades.** It is the place that [01,
-  R5](01-plan-record-and-order.md#d-3--the-one-function) gives to the unit `removals`: after the tests, before the upgrades.
-  So the stack is the one that the record would have with that removal in it, and today's rule "removals before upgrades"
-  holds.
-- **Why the rest stands beside the plan.** Nothing in the plan needs it, so merging the plan does not wait for it.
-- **Why the lists of Python differ.** Today's card builds the upgrades on them, because they change with each upgrade. An
-  upgrade beside them is not in them, so the card says to make them again where the drafts are integrated.
-- **Without units** (no order for the project) the cards order the drafts as today.
-- *Checked:* juice-shop's `.` and `python-eol-plan`, each with and without a found removal, get one base from every sentence of
-  the changed and the unchanged cards, by reading ([the walk](#the-walk-through-the-cards)).
+- **Why one place.** Before, each card had a sentence of its own on the base. Two review passes found sentences that
+  disagreed, the second time after the first repair had given 15 of them a qualifier.
+- **New decisions of this page,** which the owner approves with the text of that section. The record has no unit for what the
+  Agent finds itself:
+  - **A found removal** is one of the tests and removals drafts. It is the place that [01,
+    R5](01-plan-record-and-order.md#d-3--the-one-function) gives to the unit `removals`, so the stack is the one that the
+    record would have with that removal in it.
+  - **A runtime that must come earlier than its unit,** with the test tool or for two projects that set it in one file, is one
+    of them too. What stood on the raise then stands on the raise's `parent`, so all other parents of the record hold.
+    Independent upgrades then stand on the raise, and merging them waits for it.
+  - **Any other draft without a unit** stands beside the plan. Nothing in the plan needs it, so merging the plan does not wait
+    for it.
+  - **A unit that is held whole** gets no draft, and what the record puts on it goes on, on its parent.
+- **Without units** the order of today's cards holds, and it stands in that section only.
+- **One card keeps an order of its own:** `python.md`, for a project that is read from requirements files. There the full
+  lists get a draft after the runtime draft, and the package upgrades build on it, because the image and CI install from the
+  lists. *Code:* `audit/internal/run/python.go` sets "only listed packages were audited" only when a project has no
+  lockfile. `readPins` in `audit/internal/parse/python/copy_graph.go` marks each such project with
+  `flat_directness_unknown`, so Audit knows no direct dependency and gives `groups` for single pins. `noStep` in
+  `audit/internal/plansteps/plansteps.go` then gives `pins_without_order`, also with a raise of the runtime (`found_test.go`
+  beside it). So lists and units never meet, and nothing is said about lists beside units. Both saved projects of this kind
+  agree: `ThreatByte`, and `.` of capital.
+- **What stays at the bottom, in its own cards:** the installation of Zazzles, step 0 and a first lockfile. They make the
+  base and depend on no plan.
+- *Checked:* [the walk](#the-walk-through-the-cards), by a script on four saved records, each as it is and with five things
+  that a run can meet.
 
 #### When a step fails its trial
 
@@ -324,8 +337,30 @@ red build alone takes no step out of a draft. The five ways on that the cards ha
 | The `fallback` action of a removal | `dependencies.md`, removals | Named |
 | A stronger model after two different attempts | `recovery.md` | Named, as the last one |
 
-Only after these the step leaves the draft and is listed under "Not fixed, and why". For a forced version, a release of its
-parent comes before that too. *Owner's direction:* a major upgrade that needs a refactor of low risk is still prepared.
+Only after these the step is held: it leaves the draft and is listed under "Not fixed, and why". For a forced version, a
+release of its parent comes before that too. *Owner's direction:* a major upgrade that needs a refactor of low risk is still
+prepared.
+
+**Only what needs the held step is held with it** (new): the steps that name it in `needs`, directly or through others. When a
+raise fails, these are the steps whose `runtime.state` is `needed`, and the steps that need them. Every other unit goes
+on. In `python-eol-plan` the raise of the end-of-life runtime stands on a unit with one refresh. When that refresh fails, the
+raise stands on the tests draft and is prepared all the same. Standing above a failed unit is no reason for a hold: 01's
+R12 puts every real need into `needs`.
+
+#### A step that turns out to need the new runtime
+
+**Decision.** The record can say that a step's runtime is `not_verified`. When its trial shows that it needs the new
+runtime, the Agent does not move the draft. It holds the step and the steps that need it (new), and lists the step, the
+runtime and what failed on the old one.
+
+- **Why not move it onto the raise.** What the step itself needs would then not be below it, which 01's R12 forbids. In
+  `vuln-symfony` the raise stands beside `common`. `child-refresh:egulias/email-validator` needs
+  `direct-upgrade:symfony/mailer`, which is in `common`. With that step marked as `needed`, the record's own function
+  puts the raise on `common` (review pass 2, 2a-1).
+- **Why the record stays.** It stays as Audit wrote it, as the lead recommends in [decision
+  7](use-cases-and-objectives.md#decisions-for-the-owner). The Agent cannot run Audit's adapter today.
+- **What it costs.** Such a step waits for a later run, which plans on the new runtime once the raise is merged. The other way
+  is [open question 6](#10-open-questions).
 
 ### D-5 — What the record does not hold
 
@@ -336,7 +371,7 @@ parent comes before that too. *Owner's direction:* a major upgrade that needs a 
 | The folder in which a command runs | No `cwd` | The project's `dir`. *Code:* every row's `cwd` is the project's folder (`dir()` in `audit/internal/digest/`) |
 | Class, notes, `command_reason`, `alternatives`, `fallback`, support dates | `source`, which names the row | The row, with `audit query dep ID`, which also takes the ID of a set's member (*code*, `dep` in `query_views.go`) |
 | A command where Audit prints none | `commands: []` | The card of the package manager, as today. All of pnpm, PHP and Python, and Yarn's refreshes in capital |
-| A command that moves only this step, when Audit's one command moves both halves of a split package | `commands: []`, and `command_covers_more` in `open` | There is none. The card forbids the row's command and has the Agent move only the versions in the step's `edits`, by a targeted trial, or hold the step. In NodeGoat: `form-data`, `lodash`, `minimist` and `qs` ([01](01-plan-record-and-order.md)) |
+| A command that moves only this step, when Audit's one command moves both halves of a split package | `commands: []`, and `command_covers_more` in `open` | There is none. The card forbids the row's command and has the Agent move only the versions in the step's `edits`, by a targeted trial, or hold the step (new: today it runs the command). In NodeGoat: `form-data`, `lodash`, `minimist` and `qs` ([01](01-plan-record-and-order.md)) |
 | A command for an edit that removes an override | `removes` and `forces` in the edit, inside a step or as a `remove` step of its own whose `source` is a plan action | There is none. The card has the entry deleted where the installed version reads it. No package is removed |
 | `conflicts`, `excluded`, and why an action has a prerequisite | `runtime.state`, `open`, `beside.fit` | `candidates[].plan` in `remediation.json`, as evidence |
 | The advisories, and the copies that a step clears | A count | `findings.json`, the row |
@@ -373,29 +408,32 @@ lockfile as the command of the set. The round of criterion 21 looks at it.
 - **Why two sources.** They answer two questions, and the record cannot answer the first. *Trial:* in a project without a
   finding on an end-of-life Node.js, the state is `required`, and the record has no unit (`nothing_affected`). For
   `node-floor-observed` the state is `floor_only`, where only the declared floor is raised, and the record plans a raise.
-- **A raise without a unit** stands on the last of the tests and removals drafts, and no unit stands on it.
 - **An upgrade that does not need the raise can stand below it.** The record puts the raise directly below the lowest unit
   that is known to need it ([01, R6 and R7](01-plan-record-and-order.md#d-3--the-one-function)). In juice-shop's `.` it
-  stands above 23 steps. Eight of today's cards say "the runtime first", or put `independent` steps on the base. **Each such
-  sentence changes:** it agrees with [the one rule](#what-a-draft-stands-on), or it says that it holds only where the plan
-  has no units. The table below names them.
+  stands above 23 steps. Today's cards say "the runtime first", or put `independent` steps on the base. **Each such sentence
+  leaves its card,** and a pointer to [the one section](#what-a-draft-stands-on) stands in its place where the reader needs
+  one. The table below names them.
 - **A step whose runtime is `not_verified` stays in its unit** ([decision I](implementation-plan.md#the-list), confirmed by
   the owner on 2026-12-28, run log). The Agent measures the runtime and tries the step on it. **This changes what happens
   today:** the Agent's code calls such an action `dependent` and holds it until the raise is verified (*code*, `layered`).
-  In capital's `frontend` 67 of 74 steps are not verified. This is the exception that invariant 6 names.
+  In capital's `frontend` 67 of 74 steps are not verified. So less is held than today (new). When the trial shows that the
+  step needs the new runtime, [it is held](#a-step-that-turns-out-to-need-the-new-runtime).
+- **A raise that two projects share.** Both projects of juice-shop raise Node.js. When one file sets it for both, the raise
+  comes before the upgrades of both, and independent upgrades stand on it. No card says any more that "only `dependent`
+  actions" may.
+- **A capture on the new runtime** has no runtime unit any more: `stackUnits` in `internal/remediationplan/units.go` makes one
+  only for a planned change (*code*). So units and parents stay those of the baseline plan, and the new capture gives only
+  the targets and edits of the baseline's `dependent` steps, and new findings.
 - **`change: build`** keeps the line and changes who publishes the runtime (row 5). No shipped ecosystem gives it. The card
   names it.
 
-| Card | [Passages](04-card-texts.md) that place a runtime, an `independent` step or a base |
+**The 22 [passages](04-card-texts.md) on the place of a draft:**
+
+| | Passages |
 |---|---|
-| `SKILL.md` | 1 (order of a run, step 6), 3 (prerequisites) |
-| `dependencies.md` | 2 (loop, step 2), 5 (base after the removals), 7 (order of the plan) |
-| `recommendations.md` | 6 (plan layers) |
-| `stack.md` | 2 (tests draft), 3 (end-of-life release), 4 (independent migrations), 5 (the rule), 6 (runtime prerequisite), 7 (two options) |
-| `runtimes.md` | 1 and 2 (the states `required` and `none`), 3 (carry out the upgrade) |
-| `tests.md` | 1 (test tool with the runtime), 2 (deliver the tests) |
-| `strategy.md` | 1 (the base of a trial) |
-| `ecosystems/python.md` | 1 (order of a run), 2 (the full lists) |
+| The one section | `stack.md` 5 |
+| 16 that point to it | `SKILL.md` 2; `dependencies.md` 2, 5, 6, 7, 8; `recommendations.md` 6; `stack.md` 2, 4, 7; `runtimes.md` 3; `tests.md` 1, 2; `strategy.md` 1; `migration.md` 1; `ecosystems/python.md` 1 |
+| 5 that only lose a sentence | `dependencies.md` 4; `stack.md` 3, 6; `runtimes.md` 1, 2 |
 
 ### D-7 — The marks
 
@@ -427,9 +465,9 @@ application runs. **The answer changes no text of 04, so it does not block this 
 drafts from 04 on,* the cards get one more sentence, and the half sentence "Its pull request does not carry this mark"
 leaves the page. Then the answer blocks 04.
 
-**A unit that stands on a marked unit** is prepared like any other, on its parent's draft. When the parent's trial fails, or
-the owner does not merge it, the unit has nothing to stand on: the Agent lists it with the parent and does not move it to
-another base.
+**A unit that stands on a marked unit** is prepared like any other. When the trial of the marked unit fails, [only what needs
+it](#when-a-step-fails-its-trial) is held. When the owner does not merge the marked unit, what stands on it waits with it,
+as in every stack.
 
 ### D-8 — The forced versions
 
@@ -444,7 +482,7 @@ A forced version is an override: a version that a library did not ask for. The r
 |---|---|---|
 | How many, today | 36 in NodeGoat, 20 in capital's `frontend`, 11 and 4 in juice-shop, 2 in vuln-nextjs, 1 in each vuln-yarn | At most 2 for a project in the saved records: one on the common steps and one on Option B. That is what they show and no bound: a forced version that waits for the runtime adds one, and so can Option A (07) |
 | The record | No change | No change. The units stay one for each, because they are the data. The Agent joins them by [the rule of the page](#one-rule-for-the-groups) |
-| The cards | [Two passages](04-card-texts.md), text 1 | The same two passages, text 2: one commit for each, and one that fails is taken out |
+| The cards | [Two passages](04-card-texts.md), text 1 | The same two passages, text 2: one commit for each. One that fails is taken out, on a published branch by a new commit that reverts it |
 | The page | No change. A row says "Stands for 8 planned pull requests." | The row and its box are there already, one for each group. The row says "One planned pull request with 8 forced versions." and no longer "each on". The box says "8 forced versions: …" and not "8 planned pull requests: …". The number of planned pull requests in section 1 counts the group once |
 | The tests | None | The expected sentences and the count in three test files of 03 ([alert](#test-change-alert)) |
 | `owner-decisions.md`, D-1 | Its words: "in a marked draft of its own" | Its wording changes, with the owner's approval, in its own build |
@@ -457,10 +495,10 @@ log, spelling corrected). That sentence speaks of options and does not decide J.
 
 With answer 2 the card groups the forced versions as the page does today (*code*, `group` in `internal/planpage/groups.go`):
 
-- Those of one `place` that stand on the same planned pull request share one draft.
-- One whose `parent` is another forced version counts as standing on what that one stands on. So it joins that group when
-  both have the same `place`.
-- One that waits for the runtime stands on the raise. It shares no draft with those that stand below the raise.
+- Those of one `place` with the same `parent` share one draft.
+- For one whose `parent` is another forced version, the `parent` of that one counts. So it joins that group when both have
+  the same `place`.
+- One that waits for the runtime has the raise as its `parent`. So it shares no draft with those that do not wait.
 
 *Trial:* a hand-made project with all three forms gives the same groups by the words of the card and by `group`.
 
@@ -468,8 +506,7 @@ With answer 2 the card groups the forced versions as the page does today (*code*
 
 **Decision.** For `shape: fork` the Agent prepares both stacks, by the rule that `stack.md` has today: sibling drafts from
 the same parent, "merge only one stack" in each title, a recommendation, and neither closed. 04 adds one sentence that says
-which units the two options are, and that each begins on the draft of the `parent` of its first unit. "The last common unit"
-would be wrong: a forced version or an unneeded raise can be the last common one, and no option stands on those.
+which units the two options are, and points to [the one section](#what-a-draft-stands-on) for what their drafts stand on.
 
 | | 04 | 06 |
 |---|---|---|
@@ -487,9 +524,11 @@ either answer leaves this slice as it is.
 [decision 6](use-cases-and-objectives.md#decisions-for-the-owner), **open,** and belongs to slice 10. 04 only must not make
 it harder:
 
-- Each draft's row in its unit table names the unit, its steps by ID, and the audit folder. A later run can so tell what an open
-  pull request holds. IDs of rows stay from run to run; those of plan actions and members can change
-  ([what recurring runs need](use-cases-and-objectives.md#a-run-every-night-or-every-week)).
+- Each draft's row in its unit table names the project (`dir`, and the ecosystem where one folder has two), the unit, its
+  steps by ID, and the audit folder. The draft repeats the row. *Why the project:* a unit's ID is unique only within its
+  project. In juice-shop both projects have a unit `common`, and both have `runtime:node`, which has no step that could tell
+  them apart. A later run can so tell what an open pull request holds. IDs of rows stay from run to run; those of plan
+  actions and members can change ([what recurring runs need](use-cases-and-objectives.md#a-run-every-night-or-every-week)).
 - A run keeps the plan of its baseline capture to its end, as today. A newer folder does not replace it midway.
 - The card adds no rule for a pull request whose step left the plan. Without an answer the Agent does what it does today:
   `stack.md` has it "check existing drafts and branch ownership" and never close one.
@@ -516,8 +555,8 @@ J, `rows.go`, `picture.go` and `decide.go` get what D-8 says.
 | Page | The question that it answers after 04 | What goes |
 |---|---|---|
 | `docs/agent/how-it-works.md` | What does the Agent take from the plan? Steps, planned pull requests, order and places from the record; the runtime's state from the evidence; details from the row. What does `plan_record` say? | "Audit's digest rows are the plan"; `layer` as a field; that the runtime move "comes first". What a draft stands on is [the one rule](#what-a-draft-stands-on) |
-| `docs/agent/running-a-remediation.md` | Where do I see the plan in the output, and what do I do when the record is refused? | "The `coverage` rows give the candidate plan's actions", and that issue 478 tracks the reading of the rows. `independent` actions stand on the base or the last of the tests and removals drafts only where the plan has no units; `TestGuidesPutTestsFirst` keeps its phrase |
-| `docs/agent/planning-review-units.md` | Where does the unit table begin? | "From Audit's runtime layer and actions" |
+| `docs/agent/running-a-remediation.md` | Where do I see the plan in the output, and what do I do when the record is refused? | "The `coverage` rows give the candidate plan's actions", and that issue 478 tracks the reading of the rows. That `independent` actions stand on the base: the guide says instead that **the lowest** planned pull requests stand on the original base, "or on the last of the drafts with the working tests and the removals". That is true of every plan, and `TestGuidesPutTestsFirst` keeps its phrase |
+| `docs/agent/planning-review-units.md` | Where does the unit table begin, and what does a draft stand on? The section of `stack.md`, linked | "From Audit's runtime layer and actions"; "Independent changes become siblings on the original base"; "with only the changes that depend on it stacked on top" |
 | `docs/audit/agents/README.md` | I read an audit as an agent. Which file is the plan? | — |
 | `docs/audit/how-it-works.md` | "What the Agent consumes": the record too | — |
 | `docs/audit/guides/remediation-plan.md` | Does the Agent work from this page? From the same record. It still does not ask for a mark | The quoted text of checkpoint 2. With answer 2 to J also the row on "Stands for 7 planned pull requests." |
@@ -527,30 +566,49 @@ J, `rows.go`, `picture.go` and `decide.go` get what D-8 says.
 
 ### The card texts
 
-**They stand in [04-card-texts.md](04-card-texts.md), word for word, each with the text of today before it.** 41 passages in
-ten cards: 14 in `dependencies.md`, 7 each in `recommendations.md` and `stack.md`, 3 each in `SKILL.md` and `runtimes.md`, 2
-each in `tests.md` and `python.md`, one each in `strategy.md`, `control.md` and `pnpm.md`. They are a page of their own, so
-that the owner can read and approve them alone.
+**They stand in [04-card-texts.md](04-card-texts.md), word for word, each with the text of today before it.** 43 passages in
+eleven cards: 15 in `dependencies.md`, 7 each in `recommendations.md` and `stack.md`, 3 each in `runtimes.md` and
+`strategy.md`, 2 each in `SKILL.md` and `tests.md`, one each in `migration.md`, `control.md`, `pnpm.md` and `python.md`. They
+are a page of their own, so that the owner can read and approve them alone.
 
-*Checked:* both sets of texts, one for each answer to J, pass `mdlint` with the rules for shipped cards. `dependencies.md`
-grows from 373 to 416 lines with answer 1 to J and 421 with answer 2, and `stack.md` from 333 to 364 and 365.
+*Checked:* both sets of texts, one for each answer to J, pass `mdlint` with the rules for shipped cards. The lines of the
+cards that change by more than one:
+
+| Card | Today | After review pass 1 | Now | Why it is longer than today |
+|---|---:|---:|---:|---|
+| `dependencies.md` | 373 | 416, or 421 with answer 2 to J | 411, or 415 | The table of the record's fields, and what to do when a step fails |
+| `recommendations.md` | 191 | 225 | 223 | The table of the record's states |
+| `stack.md` | 333 | 364, or 365 | 365, or 366 | The one section, which 16 passages point to |
+| `tests.md` | 80 | 82 | 75 | — |
+| `python.md` | 124 | 128 | 126 | Which projects have the order of this card |
 
 #### The walk through the cards
 
-Each sentence that places a draft, with the base that it gives. "Tests line" is the last of the tests and removals drafts: the
-tests draft, or the draft of a removal that the Agent found.
+A script applied the section to four saved records of 03, for each unit and each case below, and checked 01's R12: every
+step stands on what it needs. That holds in every case, and each draft has one base. "Tests line" is the last of the tests
+and removals drafts. Forced versions stand on what their `parent` leads to and are left out here.
 
-| Card and passage | juice-shop `.`: `common`, `option_b`, `runtime:node`, `option_b-on-runtime` | `python-eol-plan`: `common`, `runtime:python`, `common-on-runtime` |
-|---|---|---|
-| The record's parents | `tests`, `common`, `option_b`, `runtime:node` | `tests`, `common`, `runtime:python` |
-| `stack.md` 5, the rule | Tests line, `common`, `option_b`, `runtime:node` | Tests line, `common`, the raise; with full lists: the lists, which stand on the raise |
-| `SKILL.md` 1 and 3; `runtimes.md` 1; `stack.md` 3 and 6 | The raise is below what depends on it. Its own base: the rule | The same |
-| `dependencies.md` 2 (loop), `runtimes.md` 3 | The plan has units: the rule. `dependent` (`option_b-on-runtime`) on the raise | The same; `common-on-runtime` on the raise |
-| `dependencies.md` 5; `tests.md` 2; `stack.md` 2 | `common` directly on the tests line; the others through it | The same |
-| `dependencies.md` 7; `recommendations.md` 6 | The `parent`; the lowest on the tests line | The same |
-| `strategy.md` 1, `runtimes.md` 2 | A trial on what the draft stands on | The same |
-| `python.md` 1 and 2 | — | `common` below the raise; the lists on the raise; `common-on-runtime` on the lists |
-| Not changed: `stack.md` (removals take the place of the tests draft), `dependencies.md` ("Put the removals …", a pinned Git commit), `tests.md` (the base is the tests draft), `substitution.md` (a runtime upgrade first), `supervised-trials.md` (capture the runtime layer before what stands on it) | Agree with the rule | Agree with the rule |
+| Case | juice-shop `.` | juice-shop `frontend` | `vuln-symfony` | `python-eol-plan` | A requirements project on an end-of-life Python |
+|---|---|---|---|---|---|
+| **As recorded** | `common` on the tests line, `option_b` on `common`, the raise on `option_b`, `option_b-on-runtime` on the raise | `common` and the raise on the tests line, `option_b` on `common` | `common` and the raise on the tests line | `common` on the tests line, the raise on `common`, `common-on-runtime` on the raise | By `python.md`: the raise on the tests line, the full lists on the raise, the upgrades on the lists |
+| **A removal that the Agent finds** | The same. The tests line ends with the removal | The same | The same | The same | The same |
+| **The first step fails** | The same, without that step | The same, without it | The same, without it | `common` is empty and gets no draft. The raise on the tests line, `common-on-runtime` on the raise | That pin is held, and the others go on |
+| **The raise fails** | One step held (`sanitize-html`). The rest as recorded | None held | None held | Two steps held. `common` on the tests line | The pins whose trial shows that they need it are held. The lists on the tests line |
+| **One raise for two projects** | The raise ends the tests line, `common` on it, `option_b-on-runtime` on `option_b` | `common` on the raise | — | — | — |
+| **`egulias/email-validator` needs the new runtime** | — | — | That step held, no other. The rest as recorded | — | — |
+
+Then the sentences. A search over every card with the proposed texts, but the strategy cards of Code Scan, lists each sentence
+that names a base, a layer, a sibling or an order, 92 with answer 2 to J. Read one by one, they are:
+
+- pointers to the section, and definitions such as "`dependent`";
+- an order of the work, as "Make the tests work before the first upgrade" or "removals come first", which agrees with the
+  section in every case above;
+- the bottom of everything (step 0, the installation, a first lockfile), the drafts of one mutually exclusive option, and the
+  drafts of Code Scan, which no plan places;
+- **one that gives a base:** `python.md` on the full lists, for the projects that the section leaves to it.
+
+**One exception of today stays, in the section only:** when no test runs on the old runtime, the removals stand on the draft
+that raises it. The other cards say the rule, "removals before a runtime upgrade".
 
 ### Test change alert
 
@@ -562,31 +620,62 @@ tests draft, or the draft of a removal that the Agent found.
 |---|---|---|---|
 | `TestPageSaysAgentIsBehind`, `internal/planpage/page_test.go` | Every page has the text of checkpoint 2 once, in its element | Removed | The sentence is false after 04. The plan and 03 name this removal. `TestPageClaimsNoWorkOfTheAgent` fails if the text stays |
 | `TestPageClaimsNoWorkOfTheAgent`, same file | Takes the text of checkpoint 2 and the sentences on the marks out, then looks for "Agent" | Without the one line for the text of checkpoint 2 | The constant is gone. The test gets stricter |
-| Only with answer 2 to J: `TestForcedVersionsAreCountedApart` in `states_test.go`, `TestRowsHaveTheNumbersOfTheRecord` in `numbers_test.go` | "Stands for N planned pull requests." and "each on" | "One planned pull request with N forced versions." and "on" | One draft, and not N. The number N stays asserted |
-| The same: `TestLargePlanFoldsAndLosesNothing` in `states_test.go`, `TestPictureHasTheNumbersOfTheRecord` in `numbers_test.go` | The box: "200 planned pull requests: …" | "200 forced versions: …" | The same |
-| The same: `costsText` in `recount_test.go`, which `TestColumnsHaveTheNumbersOfTheRecord` uses | Counts each forced unit as a planned pull request | Counts the forced units of one group once, by [the rule for the groups](#one-rule-for-the-groups) | The same. It stays a second computation, straight from the record |
+| **Only with answer 2 to J,** one sentence for each place: | | | One draft, and not N. The number N stays asserted in each |
+| `TestForcedVersionsAreCountedApart`, `states_test.go` | A row has "Stands for N planned pull request" | "One planned pull request with N forced version" | |
+| `TestRowsHaveTheNumbersOfTheRecord`, `numbers_test.go` | A row ends with "each on X Stands for N planned pull requests." | "on X One planned pull request with N forced versions." | |
+| `TestLargePlanFoldsAndLosesNothing`, `states_test.go` | The box has "200 planned pull requests: tile-001, …" | "200 forced versions: tile-001, …" | |
+| `TestPictureHasTheNumbersOfTheRecord`, `numbers_test.go` | A box of forced versions has "N planned pull requests: …" | "N forced versions: …" | |
+| `costsText` in `recount_test.go`, which `TestColumnsHaveTheNumbersOfTheRecord` uses | Counts each forced unit as a planned pull request | Counts the forced units of one group once, by [the rule for the groups](#one-rule-for-the-groups) | It stays a second computation, straight from the record |
 
-**No guidance test needs a change.** The tests of `agent/install/` ran on both sets of texts, in an exported copy of the
-repository at `36f2b0fe0`, and passed with no test changed. These pinned phrases stand in a passage that changes, and the new
-text keeps them. **Four of them place the runtime or the base.** They stay true because the sentence around them now says when
-they hold:
+**Slice 03 still changes.** The build compares the page's tests with this table again before it starts. One is known: the
+repair of 03 adds `TestPictureShowsWhatIsMergedUpToEachStop` in `retell_test.go`, not committed on 2026-12-29. It reads "N
+planned pull requests:" in a box, so with answer 2 to J it needs a row here. In that state of 03
+`TestPictureHasTheNumbersOfTheRecord` is gone, so its row can fall away.
+
+**Five guidance tests of `agent/install/`** pin phrases that gave a base in a card. The base stands in one section now, and a
+phrase is not kept alive in a sentence that is false or that holds for a case that does not happen. In lower case, as the
+tests read them; "the pointer" is `[one rule](stack.md#what-a-draft-stands-on) says what each draft stands on`:
+
+| Test | Card | Today it pins | Proposed |
+|---|---|---|---|
+| `TestInstallRuntimeLifecycleGuidance`, `runtime_guidance_test.go` | `dependencies.md` | "`runtime` layer first", "`independent` actions on the base" | The pointer |
+| `TestInstallTestsFirst`, `tests_first_guidance_test.go` | `dependencies.md`, `runtimes.md`, `recommendations.md` | `or on the last of the [tests and removals drafts](stack.md#choose-review-units) when there is one` | The pointer |
+| The same | `strategy.md` | The same phrase | `trial each step on [what its draft stands on](stack.md#what-a-draft-stands-on)` |
+| The same | `stack.md` | "that draft is then the base for the runtime layer" | In the one section: "the draft of a unit stands on the draft of the unit's `parent`"; "the runtime draft and the `independent` actions stand on the last of the tests and removals drafts, and only `dependent` actions stand on the runtime draft"; "it stands on the removals, or below them when no test runs on the old runtime" |
+| The same | `tests.md` | "base the independent units on it too. in that case the removals of unused packages come first"; "if no test runs there, they come directly after this draft" | `[one rule](stack.md#what-a-draft-stands-on) places it and the removals of unused packages. test the removals with the old tool on the old runtime. if no test runs there, the pr says so` |
+| The same | `tests.md` | "on the base or the original base, use this draft"; "comes directly after this one and then takes its place as that base" | `[one rule](stack.md#what-a-draft-stands-on) says what stands on it` |
+| `TestInstallFindUnusedPackages`, `python_php_planning_guidance_test.go` | `dependencies.md` | "base every later draft on this one" | `[one rule](stack.md#what-a-draft-stands-on) says what stands on this draft` |
+| The same | `stack.md` | "it takes the place of the tests draft as the base" | In the one section: `each on the one before: the [working tests](tests.md), then the [removal of unused packages]` |
+| `TestInstallReviewUnitGuidance`, `review_units_guidance_test.go` | `stack.md` | "runtime prerequisite first" | "a first part of the runtime draft" |
+| The same | `migration.md` | "sibling on the original base" | `workspace cleanup is a [sibling](stack.md#what-a-draft-stands-on)` |
+| `TestInstallUnattendedRun`, `skill_index_guidance_test.go` | `strategy.md` | "use audit's override set only for what is left after …" | "use the plan's forced versions only for what is left after …" |
+
+- **Why.** The phrases gave a base in seven cards. With the record as the plan, most of them are false for some project.
+- **Risk.** A test no longer holds that a certain card repeats the order. It holds that the card points to the section, and
+  that the section has the rule. An agent that does not follow the link does not learn the base.
+- **What replaces them.** The phrases of the last column, in both installed copies, and `TestInstallPlanIsTheRecord`
+  ([criterion 16](#6-acceptance-criteria)), which fails when another card gives a base. `pastTestsDraft`, the check in
+  `TestInstallTestsFirst` against a sentence that skips the tests draft, stays as it is.
+- *Checked,* in exported copies of the repository at `36f2b0fe0`, for both answers to J: with the texts and the tests of today
+  exactly these five tests fail, each on the phrases above. With the proposed expectations all of `agent/install/` passes.
+
+**Kept, each in a true sentence.** These pinned phrases stand in a passage that changes, and the new text has them:
 
 | Test | Pinned phrases, in lower case |
 |---|---|
-| `skill_index_guidance_test.go`, `TestInstallAuditCommand` | "open `digest.md` in the output folder first", "`findings.json`", "`dependencies.jsonl`" |
-| `recommendation_guidance_test.go`, `TestInstallRecommendationEvidenceGuidance` | "digest.md", "remediation.json", "ordered actions", "`layer`", "`basis`", "`prerequisite`", "`conflicts`", "`excluded`", "`dependent`", "`independent`" |
-| `runtime_guidance_test.go`, `TestInstallRuntimeLifecycleGuidance` | In `dependencies.md`: "make the runtime upgrade the first implementation layer" (now "for affected work: what needs the new runtime stands on it"); "`runtime` layer first" and "`independent` actions on the base" (now "Only where the plan has no units"); "only `dependent` actions". In `runtimes.md`: "first implementation layer" |
-| `review_units_guidance_test.go`, `TestInstallReviewUnitGuidance` | In `stack.md`: "runtime prerequisite first" (now "Of the work that needs a new runtime"), "dual-runtime caller changes" |
-| `tests_first_guidance_test.go`, `TestInstallTestsFirst` | In `recommendations.md`, `dependencies.md`, `runtimes.md` and `strategy.md`: `or on the last of the [tests and removals drafts](stack.md#choose-review-units) when there is one`. In `stack.md`: "that draft is then the base for the runtime layer" (now "directly or through the drafts that they stand on"). In `tests.md`: "base the independent units on it too. In that case the removals of unused packages come first" |
-| `draft_guidance_test.go` | In `stack.md`: "upgrade the runtime before the packages" |
-| `python_php_planning_guidance_test.go`, `TestInstallFindUnusedPackages` | "base every later draft on this one"; the heading "Apply a plan row"; "before all of them, [find out"; "removals come first" |
-| `choose_version_guidance_test.go`, `TestInstallVersionCorrections` | "also when its range already admits it", "`action.edits_more`", "without a command never means that there is nothing to do" |
-| `first_run_rules_guidance_test.go`, `TestInstallFirstRunRules` | "where the installed version reads it", "one plan for the whole stack", "same copy, another class or target" |
-| `review_units_guidance_test.go`, `TestInstallReviewUnitGuidance` | "before implementing, plan the review units", "repeat each unit's row", "unit table" |
-| `python_php_planning_guidance_test.go`, `TestInstallPythonOrder` | The order of the steps in `python.md` |
-| `skill_index_guidance_test.go` | In `python.md`: "the full lists get a draft of their own, after the runtime draft" |
+| `TestInstallUnattendedRun` | In `SKILL.md`, step 6, which does not change: "6. upgrade an [end-of-life runtime]", "do not depend on it need not wait". In `python.md`, a sentence that does not change: "the full lists get a draft of their own, after the runtime draft". In `dependencies.md`: "the pin gets a draft of its own" |
+| `TestInstallAuditCommand` | "open `digest.md` in the output folder first", "`findings.json`", "`dependencies.jsonl`" |
+| `TestInstallRecommendationEvidenceGuidance` | "digest.md", "remediation.json", "ordered actions", "`layer`" (now "The plan has no field `layer`"), "`basis`", "`prerequisite`", "`conflicts`", "`excluded`", "`dependent`", "`independent`" |
+| `TestInstallRuntimeLifecycleGuidance` | "make the runtime upgrade the first implementation layer" (in both cards "for affected work"); "only `dependent` actions" (now "Hold only `dependent` actions until the layer is verified") |
+| `TestInstallReviewUnitGuidance` | "dual-runtime caller changes", "before implementing, plan the review units", "repeat each unit's row", "unit table" |
+| `TestInstallTestsFirst` | `put [working tests](tests.md) first`, "or when sibling drafts follow", "that layer is the tests draft", "upgrade the tool and the runtime in the same draft" |
+| `TestInstallDraftImplementationGuidance` | In `stack.md`: "upgrade the runtime before the packages" (now "that need it") |
+| `TestInstallFindUnusedPackages` | The heading "Apply a plan row"; "before all of them, [find out"; "removals come first" |
+| `TestInstallVersionCorrections` | "also when its range already admits it", "`action.edits_more`", "without a command never means that there is nothing to do" |
+| `TestInstallFirstRunRules` | "where the installed version reads it", "one plan for the whole stack", "same copy, another class or target" |
+| `TestInstallPythonOrder` | The order of the steps in `python.md` |
 
-A guidance test that fails all the same at the build is [halt condition 3](#5-agent-implementation-rules).
+A guidance test that fails at the build and is not in this alert is [halt condition 3](#5-agent-implementation-rules).
 
 ### Where the outline differs from the code
 
@@ -596,14 +685,14 @@ A guidance test that fails all the same at the build is [halt condition 3](#5-ag
 | 2 | The Agent builds the record again | *Code:* since 02 its replay writes it already, and nobody reads it | It is read. No second build |
 | 3 | A changed record is refused | *Code:* today a saved record is not even copied, so `validate` in the Agent never sees it | It is copied (D-1) |
 | 4 | Three guides change | Nine say something that 04 makes false or incomplete | D-11 |
-| 5 | Guidance tests can change | None has to. Two tests of 03 do, and with answer 2 to J five more places in its tests | The alert |
+| 5 | Guidance tests can change | Five do, because a base stands in one section now. Two tests of 03 do too, and with answer 2 to J five more places in its tests | The alert |
 | 6 | The check that consumers agree compares the summary line of the report too | That line comes with 05 | Record, page, `inspect` and `coverage`. 05 adds the line |
 | 7 | A future version is refused with "capture again with this build" | **No difference any more.** The first version of this page put a copy and `audit report` before the capture | As the plan says, for every refused record |
-| 8 | `strategy.md` changes ([row 4](use-cases-and-objectives.md#where-todays-documents-differ) names 04) | Its sentences on a row and on the choice of a version stay true, because a step names its row. One sentence on the base of a trial does not | That sentence only |
+| 8 | `strategy.md` changes ([row 4](use-cases-and-objectives.md#where-todays-documents-differ) names 04) | Its sentences on a row and on the choice of a version stay true, because a step names its row. Three do not: one on the base of a trial, and two that tell the Agent to use the override set, whose command the plan card forbids | These three |
 | 9 | The answer to issue 478's first part | It asks for class, `cwd`, `clears.via` and the finding keys that a row clears | The output has steps, commands, edits, targets, removals and forced versions. Class and `clears.via` are in the row that a step names. **The mapping to finding keys is not built:** only the signed steps need it. The issue stays open for it, and a comment says so |
 | 10 | The runtime comes first | The record can put upgrades below the raise, and can have no unit for a raise that is required | D-6 |
 | 11 | The cards follow the standard for development skills | That standard sends shipped skills to `remediation-skill-authoring.md` | Section 1 |
-| 12 | About 30 counted files | 34, or 40 | Section 3 |
+| 12 | About 30 counted files | 40, or 46 | Section 3 |
 
 ### The five questions
 
@@ -613,11 +702,11 @@ A guidance test that fails all the same at the build is [halt condition 3](#5-ag
    project without an order.
 3. **Every language, and which package owns it?** Yes. `agent/internal/intake` attaches a project's part by its ecosystem
    and folder, which are its key, and asks no name. The cards speak of units, places and marks. What one package manager
-   needs stays in its card. **Java:** a planner that gives steps itself (`source: planner`) reaches the Agent through the
-   same field, with `edits` in place of commands, `installed_after` in place of a lockfile and `change: build`. Two existing
-   conditions by name stay as they are, and 04 adds none: the list of ecosystems whose assessment `evidence` reads, and the
-   hold on every Maven project in `source_maven.go`. Both are about the evidence and not about the plan. The slice that
-   brings Java's evidence changes them.
+   needs stays in its card, and the one section on drafts names none. **Java:** a planner that gives steps itself (`source:
+   planner`) reaches the Agent through the same field, with `edits` in place of commands, `installed_after` in place of a
+   lockfile and `change: build`. Two existing conditions by name stay as they are, and 04 adds none: the list of ecosystems
+   whose assessment `evidence` reads, and the hold on every Maven project in `source_maven.go`. Both are about the evidence
+   and not about the plan. The slice that brings Java's evidence changes them.
 4. **The simplest version?** Only the cards change and tell the Agent to open the file. Lost: nobody checks the file, and
    `inspect` still prints another list.
 5. **How does it fail?** A wrong record refuses the capture with its reason, and the card has the way on. A project without
@@ -659,7 +748,7 @@ Tests are in `agent/internal/intake` unless a package is named. "Row" is that of
 | 5 | — | With a stale record whose steps differ, the returned steps are those of the replay | `TestStaleRecordIsNotThePlan` |
 | 6 | — | Row 12: a replay without a record is refused, with Audit's line | `TestReplayWithoutARecordIsRefused` |
 | 7 | — | Rows 13, 14 and 22: no `remediation_plan`, and status, reasons and recovery as today | `TestNoPlanWhereEvidenceIsHeld` |
-| 8 | — | Rows 16 to 18: the project has `no_ordered_plan:` with its reason and is `partial`; `--require-recommendations` exits 2; another project of the bundle keeps its plan and its status | `TestNoOrderHoldsOneProject` |
+| 8 | — | Rows 16 to 18: the project has `no_ordered_plan:` with its reason and is `partial`; `recommendations_available` is false, for which `--require-recommendations` exits 2; another project of the bundle keeps its plan and its status. [The states](#the-data) are made as section 7 says | `TestNoOrderHoldsOneProject`; exit 2 at the command: the existing `TestRecommendationGate` (`agent/cli`) |
 | 9 | — | Rows 19, 20, 20a and 21: `no_plan` with its reason, and no new word in `reasons` | `TestNoPlanWithoutANewReason` |
 | 10 | — | No `recommendation_evidence` has a key `plan`. `runtime_layer` has the values of today for the four folders of `agent-intake` | `TestOnePlanInTheOutput`, and the existing `TestRuntimeLayerBasis` |
 | 11 | 4 | `installed_after` reaches the output in both forms, from hand record F2 and from a shipped one | `TestPlanKeepsWhatJavaNeeds` |
@@ -667,14 +756,14 @@ Tests are in `agent/internal/intake` unless a package is named. "Row" is that of
 | 13 | 6 | A step with `needed`, one with `met` and one with `not_verified` and its reason reach the output, from F1 | The same |
 | 14 | — | With another ecosystem label in a record and in the project's key, the attached plan is the same but for the label | `TestLabelDecidesNoPlan` |
 | 15 | — | `go list -deps ./agent/...` names nothing new under `audit/internal/`, and `agent/internal/intake` imports `internal/remediationplan` | Command |
-| 16 | — | The cards equal the approved texts. In both installed copies: the record is named as the plan; no card sends the reader to `digest.md`, `remediation.json` or `dependencies.jsonl` for an order; each state of D-3 that a card decides has its row; the rule of [what a draft stands on](#what-a-draft-stands-on) stands in `stack.md` once, no card keeps today's wording of a passage that D-6 names; the loop limits "the `runtime` layer first" to a plan without units | `TestInstallPlanIsTheRecord`, `TestInstallPlanStates` (`agent/install`); a comparison with 04-card-texts.md by the verifier |
+| 16 | — | The cards equal the approved texts. In both installed copies: the record is named as the plan; no card sends the reader to `digest.md`, `remediation.json` or `dependencies.jsonl` for an order; each state of D-3 that a card decides has its row; [what a draft stands on](#what-a-draft-stands-on) stands in one section of `stack.md`, which names no ecosystem. **No other card gives a base:** none of the phrases that the alert takes out, and none of "on the base revision", "on the original base" and "on the last of the". `python.md` alone keeps its sentence on the full lists. Each of the 16 pointers of D-6 resolves | `TestInstallPlanIsTheRecord`, `TestInstallPlanStates` (`agent/install`); a comparison with 04-card-texts.md by the verifier |
 | 17 | — | "without an owner decision" and "never mark ready, enable auto-merge, merge or close a pr" stand where they stood | `TestInstallPlanIsTheRecord` |
 | 18 | — | The page has neither the text of checkpoint 2 nor its element. The two sentences on the marks and the line below the tree are unchanged. With answer 2 to J the row, the box and the count of section 1 say one pull request for a group | `TestPageClaimsNoWorkOfTheAgent`, `TestMarksSayWhatTheAgentDoes`; the tests of the [alert](#test-change-alert) (`internal/planpage`) |
 | 19 | — | `go test ./... -count=1` passes. `git diff --name-status` shows no existing `_test.go` and no file under `testdata/` but those of the alert | Commands |
 | 20 | — | A search under `docs/` finds no sentence that says that the Agent does not read the record or takes its order from the digest | Command; somebody who did not write the guides follows them on a real bundle |
-| 21 | — | **One round with a fresh agent** on a scratch copy of juice-shop and of one PHP sample, unattended, with drafts as local branches: each branch names its unit, stands on the branch of the unit's parent, by [the rule](#what-a-draft-stands-on), and holds the steps of that unit. Drafts without a unit stand where the rule puts them. The refresh of `ws` in `frontend` is not in the common branch. Every difference has its reason in the overview. The lockfile after the refreshes is compared with the one that the set's command gives | The unit table beside the record, in the pull request |
+| 21 | — | **One round with a fresh agent** on a scratch copy of juice-shop and of one PHP sample, unattended, with drafts as local branches: each branch names its project and its unit, stands where [the section](#what-a-draft-stands-on) puts it, and holds the steps of that unit. So does each draft without a unit. The refresh of `ws` in `frontend` is not in the common branch. Every difference has its reason in the overview. The lockfile after the refreshes is compared with the one that the set's command gives | The unit table beside the record, in the pull request |
 | 22 | — | `mdlint -all agent/assets`, `docguard` and the installer's tests pass | Commands |
-| 23 | — | **A project whose only affected package has no repair:** `audit/testdata/runtime/pre-target/expired/node-ordering`, evaluated again into a temporary folder. `inspect` gives `no_step_found`, `affected` 1 and an empty `stays_open`. `audit query residual` and `audit query deps --decision` name `zz-server`, with the class `replace`. In the card, the row for `no_step_found` says that affected packages remain, and its text leads to `substitution.md` and to "Not fixed, and why" | `TestAffectedPackageWithoutAStep` (`agent/cli`); `TestInstallPlanStates` |
+| 23 | — | **A project whose only affected package gets no step,** because its fixed release needs another runtime: `audit/testdata/runtime/pre-target/expired/node-ordering`, evaluated again into a temporary folder. `inspect` gives `no_step_found`, `affected` 1 and an empty `stays_open`. `audit query residual` and `audit query deps --decision` name `zz-server`, with the class `replace`. In the card, the row for `no_step_found` says that affected packages remain, and its text leads to `substitution.md` and to "Not fixed, and why" | `TestAffectedPackageWithoutAStep` (`agent/cli`); `TestInstallPlanStates` |
 | 24 | — | Only with answer 2 to J: a project written by hand, with a forced version that needs another one and one that waits for the runtime, gives [the groups of the rule](#one-rule-for-the-groups) on the page, counted by the words of the card | A case of `TestForcedVersionsAreCountedApart` (`internal/planpage`) |
 
 ## 7. Test strategy
@@ -685,6 +774,23 @@ The four folders of `audit/testdata/agent-intake/`, `DVWA` and `ThreatByte` of `
 replace-only folder of criterion 23, read and never written. A test copies a folder to a temporary one, runs `audit report`
 there and changes one thing. Hand records F1, F2 and M2 give the forms that no shipped ecosystem has. They enter behind the
 replay, because no command writes them. No new fixture.
+
+**Where the states of criteria 7 to 9 come from.** Each folder above has one project, so the bundle with several comes from
+`yarnRequestWith` in `agent/internal/intake/yarn_test.go`, which makes a repository with an npm project and Yarn projects
+and runs Audit on it, offline.
+
+| Row of D-3 | Source |
+|---|---|
+| 13, 14 | The cases of `evaluator_fallback_test.go`, which change the evaluator's number in a saved companion |
+| 16, 17, 18, beside a project with a plan | The bundle of `yarnRequestWith`. In place of the replay's record the test reads one written by hand, for the projects of that bundle: the plan of `jobs` from hand record M1 for one, and the `no_plan` of hand record N for another, once with each of the three reasons |
+| 18, without a hand record | The same bundle as it is. *Tried:* its npm project and its Yarn projects all give `evidence_incomplete`, because the capture is offline |
+| 19 | `ThreatByte` |
+| 20, 21 | Hand record N, with the reason of the row in place of its own. The status of a project that Audit cannot evaluate is held by existing cases in `recommendations_test.go` |
+| 20a | The replace-only folder of criterion 23 |
+| 22 | The same bundle with a Yarn project that `yarnVariant` gives a `.pnp.cjs`, as `TestIntakeYarnHeld` does |
+
+**Exit 2** is tested below the command for these rows, as `recommendations_available: false`. That the command turns it into
+exit 2 is what `TestRecommendationGate` in `agent/cli` holds today, and 04 does not touch it.
 
 | Command | Folder | Preparation |
 |---|---|---|
@@ -727,6 +833,9 @@ into the tree: the Go code ran through `go test -overlay`.
   `plan_record` in the row, with which `go test ./agent/... -count=1` passes with no test changed; a stale record; two
   captures; the prepared folders; the replace-only project; the groups of forced versions; the guidance tests on both sets of
   card texts. What is left of it is in `fix-1/` beside the folder above.
+- **In the repair of review pass 2,** in exported copies that were removed afterwards: the walk, the search for sentences that
+  give a base, the guidance tests with today's and with the proposed expectations, the bundle with several projects, and the
+  count. The scripts are in `fix-2/` beside the folder above.
 
 *Not tried:* a round with an agent.
 
@@ -740,9 +849,10 @@ uses the [prepared](#the-data) `DVWA`, which `coverage` reads today in the same 
    Run: `go test ./agent/internal/intake -count=1`.
 2. **The output.** Why: the cards can only name what the commands return. The fields of D-2, criteria 1, 2, 8 to 15 and 23.
    Run: `go test ./agent/internal/... ./agent/cli -count=1`.
-3. **The cards.** The approved texts word for word, then criteria 16, 17 and 22.
-   Run: `go test ./agent/install -count=1` and `go run ./tools/mdlint -all agent/assets`.
-4. **The page,** with the approved test changes in a commit of their own. Run: `go test ./internal/planpage -count=1`.
+3. **The cards.** The approved texts word for word, with the approved changes of the guidance tests in a commit of their
+   own, then criteria 16, 17 and 22. Run: `go test ./agent/install -count=1` and `go run ./tools/mdlint -all agent/assets`.
+4. **The page.** Compare its tests with the [alert](#test-change-alert) first. Then the change, with the approved test
+   changes in a commit of their own. Run: `go test ./internal/planpage -count=1`.
 5. **The guides** and their check, the round of criterion 21, mutation checks, the full run, the count, the comment on issue
    478.
 
@@ -778,7 +888,7 @@ Plan            *recommendedPlan         `json:"-"`
 - [ ] Every mutation check of section 7 was made and is listed.
 - [ ] `go test ./... -count=1`, `go vet ./...`, `gofmt -l audit agent scan cmd tools internal`, `docguard` and `mdlint` are
   clean.
-- [ ] The diff has the files of section 3 only. The count of `tools/prsize` stands in the pull request beside 34 or 40.
+- [ ] The diff has the files of section 3 only. The count of `tools/prsize` stands in the pull request beside 40 or 46.
 - [ ] The pull request begins with the test change alert.
 - [ ] A verifier that did not write the code checked every criterion. No finding is open.
 - [ ] Both indexes name the state.
@@ -794,8 +904,12 @@ For the owner. None is decided.
 | 3 | **A fork's two stacks:** in one worktree or in two? ([D-9](#d-9--two-plans)) | No | Leave it to 06. No shipped project has a fork before 07, and the card asks for two sibling stacks, which one checkout can make one after the other (author) | One sentence more in `stack.md`, with 04 or 06 |
 | 4 | **`plan_stale`,** and the two other notices: go on, or refuse? ([D-3](#d-3--what-the-agent-does-in-each-state)) | No | Go on with the record that the Agent built, and name the notice (plan, author) | Refused like a mismatch. A tool upgrade between two runs would then stop a night's work until a new capture was made |
 | 5 | **H-1:** should the record name an affected package without a fix in a project without an order? ([D-5](#d-5--what-the-record-does-not-hold)) | No | Yes, for the page and for the Agent. The record gives only their count. **The Agent does need the names:** until the record has them, it reads the saved files for this one case ([where](#an-affected-package-in-a-project-without-an-order)). It raises `algorithm`, so it belongs in a slice of its own (lead at the halt of 03, author) | 04 stays as it is, and the Agent goes on reading the saved files |
+| 6 | **A step that turns out to need the new runtime,** although the record does not say so: hold it, or plan again? ([D-4](#a-step-that-turns-out-to-need-the-new-runtime)) | No | Hold the step and what needs it, name them with the evidence, and leave the record as Audit wrote it (lead). A later run plans them on the new runtime once the raise is merged | The plan is built again with that step marked as needing the runtime, by the planner's own function. The raise then moves up, and nothing is held. That is a later slice. It needs a command of Audit that takes the saved evidence and the marked steps, because the Agent cannot call Audit's adapter, `audit/internal/plansteps`. It needs a place for the second record, on the page too, and a rule for drafts that are already published on the old order |
 
 **Approvals that this page asks for:** the [card texts](04-card-texts.md), and the [test changes](#test-change-alert).
+**With the card texts the owner approves four new decisions** on [what a draft stands on](#what-a-draft-stands-on): the
+place of a removal that the Agent finds, of a runtime that comes early, of any other draft without a unit, and that a
+failure holds only what needs it.
 
 ## 11. Run log
 
@@ -858,3 +972,33 @@ reviewer). Every claim was checked again, and every one is true.
 | 1b-7 | D-3 (rows 6 to 9, 12), outline row 7; `recommendations.md` 7 | A refused record leads straight to a new capture | The copy also needed a new request, and the plan asks for the capture |
 | 1b-8 | Test change alert | The quoted link stands in code marks | It rendered as a broken link |
 | 1b-9 | D-3 | The rows stay, and the page says why | Criteria 7 and 9 name them as test cases |
+
+**2026-12-29, review pass 2** (two fresh reviewers, model: Opus; repaired by a fixer, model: Opus, that is neither author,
+first fixer nor reviewer). Every claim was checked again, and every one is true.
+
+**The approach changed.** Two assumptions had failed: that each card can keep its own sentence on the base, with a qualifier,
+and that a card can place a draft without looking at what the record puts below it. Now one section of `stack.md` says what
+stands on what, and every other card points there. A trial that contradicts the record moves no draft: only what needs the
+failed work is held.
+
+| Finding | Section | Change | Reason |
+|---|---|---|---|
+| 2a-1 | [D-4](#a-step-that-turns-out-to-need-the-new-runtime), open question 6; `dependencies.md` 8, `recommendations.md` 6, `stack.md` 5 | The step is held, and its draft does not move | On the raise, the step stood without what it needs, which 01's R12 forbids |
+| 2a-2 | [What a draft stands on](#what-a-draft-stands-on); `stack.md` 5, `python.md` 1 | The section names no ecosystem. The text on lists beside units is gone | It broke invariant 5, for a case that does not exist |
+| 2a-3 | [The data](#the-data), criterion 8 | A source for each row that criteria 7 to 9 name, and where exit 2 is tested | The named folders have one project each and not these states |
+| 2a-4 | Invariants 4 and 6, D-3 to D-6 | The invariant says what may be held and no longer counts. Each decision that changes a hold says "new" | A count or a list goes stale with the next decision. It had done so twice |
+| 2a-5 | D-10; `stack.md` 1 | The row and the draft name the project | Two units of juice-shop had the same row |
+| 2a-6 | D-6, the card texts page | 16 passages point to the section, counted by a script. The description is the lead's | The number was that of the added passages |
+| 2a-7 | Criterion 23 | The title says that the package gets no step | A fixed release exists and needs another runtime |
+| 2b-1 | [What a draft stands on](#what-a-draft-stands-on), [the walk](#the-walk-through-the-cards); `python.md` 1 | Today's sentence on the lists stays. The order of the card holds for projects from requirements files, and the walk has one | Two cards sent the reader to each other |
+| 2b-2 | [D-4](#when-a-step-fails-its-trial), D-7; `dependencies.md` 8 | Only what needs the failed step is held | A failed refresh would have held the raise of an end-of-life runtime |
+| 2b-3 | D-6; `dependencies.md` 2, `stack.md` 3, 6, `runtimes.md` 3 | No card says what may stand on a raise, but the section | Four sentences forbade what the rule asks for |
+| 2b-4 | D-6; `dependencies.md` 15, `recommendations.md` 6 | Units and parents stay those of the baseline plan. What the new capture gives is named | The new plan has no runtime unit, so it had no `dependent` step |
+| 2b-5 | Outline row 8; `strategy.md` 2 and 3, `dependencies.md` 13 | The sentences speak of the plan's forced versions | They told the Agent to use a set that the plan card forbids |
+| 2b-6 | — | The description is the lead's | The sentence was out of date |
+| 2b-7 | Test change alert | One row for each of the five places | One sentence stood for all |
+| 2b-8 | `recommendations.md` 6 | "The plan has no field `layer`. A step is `dependent` when …" | `layer` left the output. A guidance test pins the word |
+| 2b-9 | D-8; `dependencies.md` 10, text 2 | On a published branch, a new commit that reverts it | `SKILL.md` forbids a rewrite |
+| 2b-10 | Test change alert | The two phrases are in the list. Step 6 of `SKILL.md` no longer changes | They were left out |
+| 2b-11 | Section 10 | One line names the new decisions that the card texts carry | The owner approves them with the texts |
+| Slice 03 | Test change alert, section 8 | The build compares the page's tests again. One new test is named | 03 is still in repair |

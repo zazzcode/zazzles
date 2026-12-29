@@ -79,8 +79,8 @@ the family `command`, so no row can mark anything Protected.
 - **The names test sees a whole name in one literal, and nothing else.** A moved name passes it in a pattern, as a
   prefix or in parts ([what it cannot see](#d-6--the-names-test)). The reviewer looks for those.
 - **A new library name in a reader does not fail the test.** The test protects the names that were moved into a table.
-  A name that is no row yet passes when it is added to a reader, until the count is made a gate after the launch
-  ([D-6](#d-6--the-names-test), [OQ-3](#10-open-questions)).
+  A name that is no row yet passes when it is added to a reader ([D-6](#d-6--the-names-test)). What is planned for that
+  is [in the plan](implementation-plan.md#enforcement-by-an-analyzer).
 - **No finding improves.** That is the [stated expectation](implementation-plan.md#the-approach-centralize-first-tighten-second) for track 1.
 
 ## 1. Required reading
@@ -928,12 +928,11 @@ links every reader, so a change of any reader runs it (*code*: the review ran `t
 holds the whole name. [What the test cannot see](#what-the-names-test-cannot-see) lists the forms that pass. **A library name that
 is no row yet does not fail when it is added to a reader.** It raises the printed count, and a reviewer has to see it.
 
-**Why the count is no gate now** (review finding C20-01). A failing count needs a tracked list of every word, 10,262
+**Why the count is no gate** (review finding C20-01). A failing count needs a tracked list of every word, 10,262
 lines. It would be a generated baseline, which [testing](../../../standards/testing.md#protect-existing-tests-during-a-repair)
 protects in a repair. 22 of the last 30 pull requests that changed a reader would have had to regenerate it, 10 of
 them with no name in the change. And a pull request that was green before can merge while the list lacks its word,
-which turns `stage` red. Turning it on after the launch needs three things: an exemption in the testing standard, the
-owner's answer, and a new run of every open pull request that changes a reader.
+which turns `stage` red. What is planned in its place is [in the plan](implementation-plan.md#enforcement-by-an-analyzer).
 
 **The collector.** `quotedWords(dir, pkg string) ([]quotedWord, error)` (*new*) reads one reader package.
 
@@ -1322,9 +1321,9 @@ recommended and as built. No question of this contract is open.
   field for a status, and every row is `unverified` by definition. **Decided:** as written
   ([D-3](#d-3--the-shared-types-and-the-lookup)).
 - **OQ-3 · When does the count become a gate?** The owner chose the automatic test: "yes automatic test option A".
-  Built is the part that protects moved names. Until the count is a gate, a brand-new library name that is added to a
-  reader does not fail the test. **Decided:** the narrow failing rule now. Whether the count becomes a gate is
-  decided after the launch, with the three conditions of [D-6](#d-6--the-names-test).
+  Built is the part that protects moved names. A brand-new library name that is added to a reader does not fail the
+  test. **Decided:** the narrow failing rule. The owner's later answer on a stricter check replaces the rest of this
+  question. It is [in the plan](implementation-plan.md#enforcement-by-an-analyzer).
 
 **Not verified.**
 
@@ -1493,3 +1492,16 @@ field until the first checked row, and the narrow failing rule now, with the dec
 the launch.
 
 **Verification Impact.** None. The answers are what was built.
+
+### 2026-12-29 — The question on a gate for the count is settled in the plan
+
+**Source.** Review pass 2 of [pull request #904](https://github.com/zazzcode/zazzles/pull/904#issuecomment-8172890621)
+(Opus), P2-Spec-1.
+
+**Changed Sections.** [0](#0-capability), [D-6](#d-6--the-names-test) and [10](#10-open-questions).
+
+**Rationale.** This page still left the question for later. The owner answered it on 2026-12-29, after "yes to all three".
+
+**Summary.** The three places link to [the plan](implementation-plan.md#enforcement-by-an-analyzer), which is the place of record.
+
+**Verification Impact.** None. The test and what it fails on are the same.

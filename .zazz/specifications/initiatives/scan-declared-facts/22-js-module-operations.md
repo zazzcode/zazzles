@@ -2015,3 +2015,23 @@ refused.
 
 **Verification Impact.** No code changed but two comments. The names tests and `analysispacks` were run again, and the
 golden file of the first test is unchanged.
+
+### 2026-12-29 — Review pass 2 of the pull request, and a section of the plan outside this slice
+
+**Source.** [Review pass 2 of #904](https://github.com/zazzcode/zazzles/pull/904#issuecomment-8172890621) (Opus),
+P2-Spec-1, P2-Spec-2 and P2-Standards-1.
+
+**Changed Sections.** None of this page.
+
+**Rationale.** The pull request holds more than this contract asks for, and nothing said so.
+
+**Summary.**
+
+- P2-Spec-2: the pull request also carries [a section of the plan on an analyzer](implementation-plan.md#enforcement-by-an-analyzer), with its row in the table of
+  contracts and its row under the answered decisions. **It is outside [the scope of this slice](#3-scope).** It is there by
+  the owner's decision of 2026-12-29 and at the lead's instruction. The planner (Claude Fable 5.2) wrote it. This slice
+  builds none of it.
+- P2-Spec-1: contracts 09 and 20 called a question open that this section settles. They now link to it.
+- P2-Standards-1: the plan says that the analyzer is planned and that `TestReaderNames` holds until then.
+
+**Verification Impact.** None. No file under `scan/` or `tools/` changed.

@@ -232,9 +232,9 @@ What it fails on, what it prints and what it cannot see are stated once, as buil
 ### Enforcement by an analyzer
 
 **The owner's direction, 2026-12-29:** "yes add the linter to the plan", and "I like linting
-better than 'tests'. test would be fragile". So the analyzer is the enforcement of this
-initiative from here on, and `TestReaderNames` is the stopgap that holds until then. This is a
-planned item, 27 in [the table of contracts](#the-contracts-and-their-slices). It has no contract
+better than 'tests'. test would be fragile". So the analyzer is the planned enforcement of this
+initiative. It does not exist yet. Until it covers a reader package, `TestReaderNames` holds
+there. It is item 27 in [the table of contracts](#the-contracts-and-their-slices). It has no contract
 yet.
 
 **The rule, as a property of code and not as a list of names.** In a reader, a value that is
@@ -765,6 +765,8 @@ licence and whether a case may be cut from it.
 ## Decisions for the owner
 
 ### Answered
+
+The quotes are the owner's words, with the spelling corrected.
 
 | Decision | Answer |
 | --- | --- |

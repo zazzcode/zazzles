@@ -86,6 +86,33 @@ The path is a flowchart from today to the end of the plan, also for a simple seq
 - A change of the runtime that no step needs has a box too, marked "Optional".
 - "You can stop here" stands after a phase that can be merged alone.
 
+## Independent or stacked
+
+Decided by the owner on 2026-12-29 and not built yet. It comes with
+[slice 03c](../specifications/initiatives/audit-remediation-planner/implementation-plan.md#the-specifications), which settles the
+exact words. "independent OR stacked": each planned pull request MUST have one of these two labels, and there is no third one.
+
+| Label | What it means for the owner |
+|---|---|
+| **Independent** | It can be merged or closed in any order |
+| **Stacked** on pull request N | Its branch starts from the branch of N. N is merged first. When N is closed, this one cannot be merged as it is |
+
+**Why the plan stacks.** The page MUST say which reason holds, because only the first is a need:
+
+| Reason | Example |
+|---|---|
+| The change needs the one below it | A release that runs only on the new runtime stands on the pull request that raises the runtime. Without it the application does not install or start |
+| The plan chooses the order | Updates of one directory write the same lockfile. As independent pull requests each must be brought up to date after every merge. In a stack each branch already has the changes below it, so its tests ran with them |
+| Audit does not know whether they need each other | It is stacked as a precaution. The page MUST NOT call it independent |
+
+- **What it costs:** when one in the middle is closed, those above it must be built again without it. So a change that the owner may
+  well refuse, such as a forced version, SHOULD NOT stand below changes that do not need it.
+- **A change of the runtime** has a pull request of its own, and only those that need it stand on it. An update that does not need
+  the new runtime MUST NOT wait for it. Directories that take the runtime from one file share that pull request.
+- **The page MUST say plainly that these are stacked branches and stacked pull requests,** and explain once what that means.
+- **It MUST work on every host.** GitHub can point the next pull request at the main branch after a merge. On Azure DevOps a person
+  does it, or a tool. So the page says what to do on any host, and names none.
+
 ## A decision
 
 **The work does not wait for a decision** (owner, 2026-12-29). The remediation prepares and tests every planned

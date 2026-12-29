@@ -2024,5 +2024,6 @@ of this size would not fit in the time that CI allows. Comments of the rows file
 - P1-Standards-2: the comments of `Itself` say which imports the reader accepts. The two comments of `Methods` had the
   same gap, by readings 2 and 4 of section 10, and are corrected too. No row and no reader line changed.
 - P1-Spec-1: the item of the five readings is T2-14. T2-13 is an item of the pull request of contract 25.
+- The size is 17 counted files, not 15: the second slice's test and the helper are the two more.
 
 **Verification Impact.** The first test runs without `-race` only. If the reader ever starts a goroutine, the line goes.

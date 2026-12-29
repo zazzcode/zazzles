@@ -64,6 +64,7 @@ func sameObject(a, b value) bool { return a.object != nil && a.object == b.objec
 // that it does not name, see fieldOf.
 func (f *flow) join(a, b value, exactA, exactB bool, at *sitter.Node, depth int) value {
 	out := combine(a, b)
+	out.opened = max(out.opened, metBy(a, b), metBy(b, a))
 	if a.fields == nil && b.fields == nil {
 		return out
 	}
@@ -157,7 +158,7 @@ func combine(a, b value) value {
 	if len(b.disclosureRows) > 0 {
 		a.disclosureRows = joinDisclosureRows(a.disclosureRows, b.disclosureRows)
 	}
-	a.opened = max(a.opened, b.opened, metBy(a, b), metBy(b, a))
+	a.opened = max(a.opened, b.opened)
 	if a.object != b.object {
 		a.object = nil
 	}

@@ -2,7 +2,7 @@
 
 [Dependency Audit](../README.md) · [Data formats](../findings-schema.md)
 
-[Digest and dependency records](#digest-and-dependency-records) · [Run evidence](#run-evidence) · [Comparison evidence](#comparison-evidence) · [Usage evidence](#usage-evidence)
+[Digest and dependency records](#digest-and-dependency-records) · [Remediation plan](#remediation-plan) · [Run evidence](#run-evidence) · [Comparison evidence](#comparison-evidence) · [Usage evidence](#usage-evidence)
 
 ## Digest and dependency records
 
@@ -118,6 +118,79 @@ reach the copies counted by those objects. The lists cover all counted copies, i
 copies omitted from the bounded reference lists. A selected action record can also carry
 `other_members`, the project-relative directories outside the selected closure that the
 action reaches.
+
+## Remediation plan
+
+`remediation-plan.json` (schema `zazzles.audit.remediation-plan/v1`,
+[file](../schema/zazzles.audit.remediation-plan.v1.schema.json)) is the remediation plan of the
+repository in one file, with a part for each project. It stands at the top of the run folder,
+beside `findings.json`. `run`, `ingest` (also `--raw`), `enrich` and `report` write it. `enrich`
+on a folder without `raw/` writes none and removes an older one.
+
+No report page is drawn from it, and the remediation Agent does not read it yet. `report.html`,
+`digest.md` and `summary.md` are as before, so read the plan there. `digest.md` has no
+step-by-step plan for a Composer or Python project, although the record can hold steps for it.
+
+| Part | Contents |
+|---|---|
+| `algorithm` | The number of the rules that made the record |
+| `identity` | What it was made from: `target`, `revision`, `evaluator`, the `build` that wrote it, `inputs` and `facts_sha256` |
+| `projects[]` | `dir`, `ecosystem`, `affected` and, when there is one, the plan: `shape`, `steps` with their edits, `runtimes`, `units` (planned pull requests), `ends` and `parts` with their counts |
+| `no_plan` | In a project without an ordered plan: the `reason`, what it is `about` and where to `look` |
+| `open` | A value that is not known: the field, why, and where to look |
+
+It is made from `findings.json`, `raw/run.json`, `remediation.json` and `dependencies.jsonl`.
+`identity.inputs` names the last two with their digests, when the run has them.
+
+```bash
+jq -c '.projects[] | {dir, source, no_plan: .no_plan.reason}' <run folder>/remediation-plan.json
+```
+
+```json
+{"dir":".","source":"none","no_plan":"pins_without_order"}
+{"dir":"frontend","source":"rows","no_plan":null}
+```
+
+A `no_plan.reason` is one of these. It is not an error of the run.
+
+| Reason | Meaning |
+|---|---|
+| `project_not_audited` | Audit did not audit the project |
+| `nothing_affected` | Nothing in the project is affected |
+| `recommendations_not_computed` | The run has no recommendations, as without `--remediation-facts` |
+| `evaluation_unsupported` | Recommendations were asked for, and Audit cannot make them for this project |
+| `digest_unbalanced` | The [dependency records were not written](manifest.md#digest-availability) |
+| `pins_without_order` | Pinned requirements have to move, and no order for them is saved |
+| `no_step_found` | The evaluation gave no step |
+| `evidence_incomplete` | There is no step, and the saved reasons say what is missing |
+| `plan_not_placed` | Audit could not put the steps in order. `about` names the check: `input`, `runtime`, `units`, `needs` or `balance` |
+
+For `plan_not_placed`, the writing command also prints
+`plan: project <dir>: not placed: <check>` on standard error. The exit code does not change,
+and the other projects keep their plans. When no record can be written at all, it prints
+`plan: not written: <reason>`, publishes everything else and ends with exit 3.
+
+Two limits come from Audit itself:
+
+- The file that an edit names for a project's own override is the one Audit saved. For a pnpm override in `pnpm-workspace.yaml` that is `package.json` today ([issue 893](https://github.com/zazzcode/zazzles/issues/893)).
+- A bundle written by an older build can be refused by the replay ([issue 889](https://github.com/zazzcode/zazzles/issues/889)).
+
+### Can I trust a copy?
+
+Check that the file is there, then run [`validate`](../query.md#validate):
+
+```bash
+audit query validate --bundle <run folder>
+```
+
+- **No line for `remediation-plan.json`.** This build made the record again from the folder's files and got the same bytes, whichever build wrote it. An absent file also prints no line.
+- **A line with a `notice`.** The record is not proven. The exit code stays 0, so read the line.
+- **A line with `"result":"invalid"`.** Do not use the record. The exit code is 3.
+- **No `raw/`.** Nobody can check it.
+
+The proof says that the record follows from the saved rows and candidates. It is not a signature.
+`audit ingest --raw` shows that those follow from the raw evidence. See the
+[reasons and notices](../query.md#remediation-plan-record).
 
 ## Run evidence
 

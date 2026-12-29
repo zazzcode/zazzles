@@ -70,8 +70,11 @@ func (s *moduleSet) authzReadOf(m *sourceModule, handler, call *sitter.Node, p h
 	if shadowed(call, name, m.src) {
 		return authzRead{}, false
 	}
-	id := s.modelIdentity(m, name)
-	association, owned := s.ownedModels()[id]
+	id, def := s.modelDefinition(m, name)
+	if id == "" {
+		return authzRead{}, false
+	}
+	association, owned := s.ownedModels()[modelKey(id, def)]
 	if !owned {
 		return authzRead{}, false
 	}

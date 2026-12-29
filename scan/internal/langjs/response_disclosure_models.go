@@ -10,6 +10,7 @@ import (
 )
 
 type disclosureModel struct {
+	key        string // the definition, as modelKey names it
 	id         string
 	module     *sourceModule
 	fields     *sitter.Node
@@ -154,10 +155,11 @@ func (f *flow) disclosureFinder(call *sitter.Node, id string) []disclosureRow {
 		}
 		return f.sequelizeDisclosureRows(id, read, opts, nil, false, 0)
 	}
-	if info := f.set.mongooseDisclosureModel(f.module, id); info != nil {
-		return []disclosureRow{{model: info.id, read: read, query: mongooseHidden(info)}}
+	var rows []disclosureRow
+	for _, info := range f.mongooseDisclosureModels(call, id) {
+		rows = joinDisclosureRows(rows, []disclosureRow{{model: info.id, read: read, query: mongooseHidden(info)}})
 	}
-	return nil
+	return rows
 }
 
 func (f *flow) sequelizeDisclosureRows(id string, read analysis.Evidence, opts *sitter.Node, route []string, unscoped bool, depth int) []disclosureRow {

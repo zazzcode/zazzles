@@ -40,6 +40,7 @@ type modelInfo struct {
 	definition analysis.Evidence
 	kind       string // sequelize | mongoose
 	id         string // model identity, as modelIdentity returns it
+	key        string // the definition, as modelKey names it
 }
 
 // modelAttributes resolves a model identifier to its class, attribute list and
@@ -61,7 +62,7 @@ func (s *moduleSet) attributesOf(id string, def originRef) (modelInfo, bool) {
 		if mod == nil {
 			return modelInfo{}, false
 		}
-		info := modelInfo{class: class, module: mod, kind: "sequelize", id: id}
+		info := modelInfo{class: class, module: mod, kind: "sequelize", id: id, key: id}
 		if ev := s.modelEvidence[id]; len(ev) > 0 {
 			info.definition = ev[0]
 			info.definition.Kind = "target_class"
@@ -80,7 +81,7 @@ func (s *moduleSet) attributesOf(id string, def originRef) (modelInfo, bool) {
 		})
 		return info, true
 	case strings.HasPrefix(id, "mongoose:"):
-		info := modelInfo{class: strings.TrimPrefix(id, "mongoose:"), module: def.m, kind: "mongoose", id: id}
+		info := modelInfo{class: strings.TrimPrefix(id, "mongoose:"), module: def.m, kind: "mongoose", id: id, key: modelKey(id, def)}
 		if ev := s.modelEvidence[id]; len(ev) > 0 {
 			info.definition = ev[0]
 			info.definition.Kind = "target_class"
@@ -140,7 +141,7 @@ func (s *moduleSet) securityFields(info modelInfo) ([]analysis.SecurityField, []
 		if securityNameHints[strings.ToLower(strings.NewReplacer("_", "", "-", "").Replace(a.name))] {
 			roles, evidence = append(roles, analysis.RoleNameHint), append(evidence, ev)
 		}
-		for _, ref := range s.ownerKeys()[info.id] {
+		for _, ref := range s.ownerKeys()[info.key] {
 			if !ref.unresolved && ref.field == a.name {
 				roles, evidence = append(roles, analysis.RoleOwnerReference), append(evidence, ref.evidence)
 				break

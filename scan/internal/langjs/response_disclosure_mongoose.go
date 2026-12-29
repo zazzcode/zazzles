@@ -40,7 +40,7 @@ func (s *moduleSet) disclosureMongooseModels() map[string][]*disclosureModel {
 			if len(schemaArgs) == 0 || schemaArgs[0].Kind() != "object" {
 				continue
 			}
-			info := &disclosureModel{id: id + ":" + file + ":" + name, module: m, fields: schemaArgs[0]}
+			info := &disclosureModel{id: id + ":" + file + ":" + name, key: modelKey(id, d.def), module: m, fields: schemaArgs[0]}
 			if len(schemaArgs) > 1 {
 				info.options = schemaArgs[1]
 			}
@@ -61,14 +61,22 @@ func disclosureMongooseSchema(m *sourceModule, at, ctor *sitter.Node) bool {
 	return ok && memberName(m, ctor) == "Schema"
 }
 
-func (s *moduleSet) mongooseDisclosureModel(from *sourceModule, id string) *disclosureModel {
-	models := s.disclosureMongooseModels()[id]
-	var defined []*sourceModule
-	for _, info := range models {
-		defined = append(defined, info.module)
+// mongooseDisclosureModels returns the models that a query on a name or on a label works with:
+// the definition that the name leads to, or every definition of the label.
+func (f *flow) mongooseDisclosureModels(call *sitter.Node, id string) []*disclosureModel {
+	models := f.set.disclosureMongooseModels()[id]
+	object := call.ChildByFieldName("function").ChildByFieldName("object")
+	if object == nil || object.Kind() != "identifier" || shadowed(call, object.Utf8Text(f.module.src), f.module.src) {
+		return models
 	}
-	if i := s.loadedFrom(from, defined); len(models) > 0 && i >= 0 {
-		return models[i]
+	own, def := f.set.modelDefinition(f.module, object.Utf8Text(f.module.src))
+	if own != id || modelKey(id, def) == id {
+		return models
+	}
+	for _, info := range models {
+		if info.key == modelKey(id, def) {
+			return []*disclosureModel{info}
+		}
 	}
 	return nil
 }
@@ -114,9 +122,8 @@ func mongooseSerializer(row *disclosureRow, info *disclosureModel) {
 
 func (f *flow) disclosurePopulate(call *sitter.Node, receiver value) []disclosureRow {
 	m := f.module
-	info := f.set.mongooseDisclosureModel(f.module, receiver.model)
 	args := namedArgs(call.ChildByFieldName("arguments"))
-	if len(args) == 0 || info == nil || receiver.read == nil {
+	if len(args) == 0 || receiver.read == nil {
 		return receiver.disclosureRows
 	}
 	pathNode, selection := args[0], (*sitter.Node)(nil)
@@ -129,41 +136,54 @@ func (f *flow) disclosurePopulate(call *sitter.Node, receiver value) []disclosur
 	if !ok {
 		return receiver.disclosureRows
 	}
-	field := property(info.fields, path, info.module.src)
-	if field != nil && field.Kind() == "array" && field.NamedChildCount() == 1 {
-		field = field.NamedChild(0)
-	}
-	ref := property(field, "ref", info.module.src)
-	label, ok := stringLiteral(ref, info.module.src)
-	if !ok {
-		return receiver.disclosureRows
-	}
-	target := f.set.mongooseDisclosureModel(f.module, "mongoose:"+label)
-	if target == nil {
-		return receiver.disclosureRows
-	}
-	row := disclosureRow{model: target.id, associated: true, read: *receiver.read, path: []string{path}, query: mongooseHidden(target),
-		evidence: []analysis.Evidence{info.module.evidence("model_association", ref), m.evidence("association_include", call)}}
-	mongooseSerializer(&row, target)
-	if selection != nil {
-		p := disclosureProjection{evidence: m.evidence("query_projection", selection)}
-		if text, known := stringLiteral(selection, m.src); known {
-			for _, field := range strings.Fields(text) {
-				switch {
-				case strings.HasPrefix(field, "-"):
-					p.omit = append(p.omit, strings.TrimPrefix(field, "-"))
-				case strings.HasPrefix(field, "+"):
-					name := strings.TrimPrefix(field, "+")
-					row.query = slices.DeleteFunc(row.query, func(rule disclosureProjection) bool { return slices.Contains(rule.omit, name) })
-				default:
-					p.only = append(p.only, field)
-				}
-			}
-			row.query = append(row.query, p)
-			row.evidence = append(row.evidence, p.evidence)
-		} else {
-			row.unresolved = append(row.unresolved, p.evidence)
+	rows := receiver.disclosureRows
+	models := f.set.disclosureMongooseModels()
+	for _, info := range models[receiver.model] {
+		if !slices.ContainsFunc(receiver.disclosureRows, func(r disclosureRow) bool { return r.model == info.id }) {
+			continue // the query is on another definition of the label
+		}
+		field := property(info.fields, path, info.module.src)
+		if field != nil && field.Kind() == "array" && field.NamedChildCount() == 1 {
+			field = field.NamedChild(0)
+		}
+		ref := property(field, "ref", info.module.src)
+		label, ok := stringLiteral(ref, info.module.src)
+		if !ok {
+			continue
+		}
+		for _, target := range models["mongoose:"+label] {
+			row := disclosureRow{model: target.id, associated: true, read: *receiver.read, path: []string{path}, query: mongooseHidden(target),
+				evidence: []analysis.Evidence{info.module.evidence("model_association", ref), m.evidence("association_include", call)}}
+			mongooseSerializer(&row, target)
+			row.selectFields(m, selection)
+			rows = joinDisclosureRows(rows, []disclosureRow{row})
 		}
 	}
-	return joinDisclosureRows(receiver.disclosureRows, []disclosureRow{row})
+	return rows
+}
+
+// selectFields applies the field selection of a populate call.
+func (row *disclosureRow) selectFields(m *sourceModule, selection *sitter.Node) {
+	if selection == nil {
+		return
+	}
+	p := disclosureProjection{evidence: m.evidence("query_projection", selection)}
+	text, known := stringLiteral(selection, m.src)
+	if !known {
+		row.unresolved = append(row.unresolved, p.evidence)
+		return
+	}
+	for _, field := range strings.Fields(text) {
+		switch {
+		case strings.HasPrefix(field, "-"):
+			p.omit = append(p.omit, strings.TrimPrefix(field, "-"))
+		case strings.HasPrefix(field, "+"):
+			name := strings.TrimPrefix(field, "+")
+			row.query = slices.DeleteFunc(row.query, func(rule disclosureProjection) bool { return slices.Contains(rule.omit, name) })
+		default:
+			p.only = append(p.only, field)
+		}
+	}
+	row.query = append(row.query, p)
+	row.evidence = append(row.evidence, p.evidence)
 }

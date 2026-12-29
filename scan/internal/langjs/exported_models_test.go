@@ -42,12 +42,17 @@ func TestExportedModels(t *testing.T) {
 		{"mongoose, one definition by two names", mongo + "const B = mongoose.model('Book', shape)\nmodule.exports = B\nmodule.exports.default = B", "import Book from './book.js'", find, "nosql_query_candidate"},
 
 		{"replaced by a package", mongo + "let B = mongoose.model('Book', shape)\nB = require('fake-store')\nmodule.exports = B", "const Book = require('./book.js')", find, ""},
-		{"export replaced by a package", mongo + "module.exports = mongoose.model('Book', shape)\nmodule.exports = require('fake-store')", "const Book = require('./book.js')", find, ""},
-		{"export chosen by a condition", mongo + "module.exports = mongoose.model('Book', shape)\nif (process.env.FAKE) { module.exports = require('./index.js') }", "const Book = require('./book.js')", find, ""},
-		{"replaced in a pattern", mongo + "let Book = mongoose.model('Book', shape);\n({ Book } = require('fake-store'))\nexports.Book = Book", "const { Book } = require('./book.js')", find, ""},
-		{"export after an and", mongo + "module.exports = mongoose.model('Book', shape)\nprocess.env.FAKE && (module.exports = require('fake-store'))", "const Book = require('./book.js')", find, ""},
-		{"exports given to a call", mongo + "exports.Book = mongoose.model('Book', shape)\nObject.assign(module.exports, require('fake-store'))", "const { Book } = require('./book.js')", find, ""},
-		{"spread after the model", mongo + "const Book = mongoose.model('Book', shape)\nmodule.exports = { Book, ...require('fake-store') }", "const { Book } = require('./book.js')", find, ""},
+		{"another export that is not read", mongo + "module.exports = mongoose.model('Book', shape)\nmodule.exports = require('fake-store')", "const Book = require('./book.js')", find, "nosql_query_candidate"},
+		{"export chosen by a condition", mongo + "module.exports = mongoose.model('Book', shape)\nif (process.env.FAKE) { module.exports = require('./index.js') }", "const Book = require('./book.js')", find, "nosql_query_candidate"},
+		{"set again in a pattern", mongo + "let Book = mongoose.model('Book', shape);\n({ Book } = require('fake-store'))\nexports.Book = Book", "const { Book } = require('./book.js')", find, "nosql_query_candidate"},
+		{"export after an and", mongo + "module.exports = mongoose.model('Book', shape)\nprocess.env.FAKE && (module.exports = require('fake-store'))", "const Book = require('./book.js')", find, "nosql_query_candidate"},
+		{"exports given to a call", mongo + "exports.Book = mongoose.model('Book', shape)\nObject.assign(module.exports, require('fake-store'))", "const { Book } = require('./book.js')", find, "nosql_query_candidate"},
+		{"spread after the model", mongo + "const Book = mongoose.model('Book', shape)\nmodule.exports = { Book, ...require('fake-store') }", "const { Book } = require('./book.js')", find, "nosql_query_candidate"},
+		{"local name exports", mongo + "exports.Book = mongoose.model('Book', shape)\nfunction pack(exports) { exports.Book = 1; return JSON.stringify(exports) }", "const { Book } = require('./book.js')", find, "nosql_query_candidate"},
+		{"object of exports, then the model", mongo + "module.exports = { limit: 5 }\nmodule.exports.Book = mongoose.model('Book', shape)", "const { Book } = require('./book.js')", find, "nosql_query_candidate"},
+		{"compiled with a first empty value", mongo + "exports.Book = void 0\nexports.Book = mongoose.model('Book', shape)", "const { Book } = require('./book.js')", find, "nosql_query_candidate"},
+		{"field of the model in a pattern", mongo + "const Book = mongoose.model('Book', shape);\n[Book.a, Book.b] = [1, 2]\nexports.Book = Book", "const { Book } = require('./book.js')", find, "nosql_query_candidate"},
+		{"two different models", mongo + "module.exports = mongoose.model('Book', shape)\nmodule.exports = mongoose.model('Shelf', shape)", "const Book = require('./book.js')", find, ""},
 		{"spread before the model", mongo + "const Book = mongoose.model('Book', shape)\nmodule.exports = { ...require('fake-store'), Book }", "const { Book } = require('./book.js')", find, "nosql_query_candidate"},
 		{"another name in a condition", mongo + "exports.Book = mongoose.model('Book', shape)\nif (process.env.SEED) { exports.seed = () => 1 }", "const { Book } = require('./book.js')", find, "nosql_query_candidate"},
 		{"compiled module", mongo + "Object.defineProperty(exports, '__esModule', { value: true })\nexports.Book = mongoose.model('Book', shape)", "const { Book } = require('./book.js')", find, "nosql_query_candidate"},
@@ -56,7 +61,7 @@ func TestExportedModels(t *testing.T) {
 		{"function that is called model", "const model = (name) => ({ find: () => [] })\nmodule.exports = model('Book')", "const Book = require('./book.js')", find, ""},
 		{"class of another Model", "class Model {}\nclass Book extends Model {}\nmodule.exports = Book", "const Book = require('./book.js')", save, ""},
 		{"assigned again", mongo + "let B = mongoose.model('Book', shape)\nB = { find: () => [] }\nmodule.exports = B", "const Book = require('./book.js')", find, ""},
-		{"exported twice", class + "module.exports = Book\nmodule.exports = { create: () => 1 }", "const Book = require('./book.js')", save, ""},
+		{"exported twice", class + "module.exports = Book\nmodule.exports = { create: () => 1 }", "const Book = require('./book.js')", save, "mass_assignment_candidate"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := analyzeFiles(t, map[string]string{
@@ -132,6 +137,7 @@ func TestExportedModelTypes(t *testing.T) {
 		{"namespace of a class", class + "export class Book extends Model {}\nexport namespace Book { export type Row = string }\n" + init, "import { Book } from './models/book'", "create(req.body)", "mass_assignment_candidate"},
 		{"alias of a path", mongo + "export const Book = mongoose.model('Book', shape)\n", "import { Book } from '@/models/book'", "find({ title: req.body.title })", "nosql_query_candidate"},
 		{"own export and export *", "export * from './old'\n" + mongo + "export const Book = mongoose.model('Book', shape)\n", "import { Book } from './models/book'", "find({ title: req.body.title })", "nosql_query_candidate"},
+		{"own export of a package and export *", "export * from './old'\nexport { Book } from 'fake-store'\n", "import { Book } from './models/book'", "find({ title: req.body.title })", ""},
 		{"module of a class", class + "export class Book extends Model {}\nexport module Book { export type Row = string }\n" + init, "import { Book } from './models/book'", "create(req.body)", "mass_assignment_candidate"},
 		{"two index files", mongo + "export const Book = mongoose.model('Book', shape)\n", "import { Book } from './models'", "find({ title: req.body.title })", "nosql_query_candidate"},
 	} {
@@ -140,12 +146,17 @@ func TestExportedModelTypes(t *testing.T) {
 				"package.json":        `{"dependencies":{"express":"4.19.0","mongoose":"8.0.0","sequelize":"6.0.0"}}`,
 				"tsconfig.json":       `{"compilerOptions":{"baseUrl":".","paths":{"@/*":["src/*"]}}}`,
 				"src/models/book.ts":  tc.model,
-				"src/models/old.ts":   "export const Book = { find: () => [] }\n",
+				"src/models/old.ts":   mongo + "export const Book = mongoose.model('Shelf', shape)\n",
 				"src/models/all.ts":   "export * from './book'\n",
 				"src/models/index.ts": "export * from './book'\nexport * from './all'\n",
 				"src/server.ts":       "import express from 'express'\n" + tc.imported + "\nconst app = express()\napp.use(express.json())\napp.post('/books', async (req, res) => { await Book." + tc.use + "; res.end() })\n",
 			})
-			if !slices.ContainsFunc(r.Uses, func(u analysis.CandidateUse) bool { return u.Kind == tc.want }) {
+			if got := slices.ContainsFunc(r.Uses, func(u analysis.CandidateUse) bool {
+				return u.Kind == "nosql_query_candidate" || u.Kind == "mass_assignment_candidate"
+			}); got != (tc.want != "") {
+				t.Errorf("a record: %v, want %q", got, tc.want)
+			}
+			if tc.want != "" && !slices.ContainsFunc(r.Uses, func(u analysis.CandidateUse) bool { return u.Kind == tc.want }) {
 				t.Errorf("no %s", tc.want)
 			}
 		})
@@ -229,6 +240,45 @@ func TestModelBesideAnExport(t *testing.T) {
 		})
 		if !slices.ContainsFunc(r.Uses, func(u analysis.CandidateUse) bool { return u.Kind == "nosql_query_candidate" }) {
 			t.Errorf("no record with the last line %s", last)
+		}
+	}
+}
+
+// TestModelLabelTwice: a name leads to one definition of a model. A label, as in ref: 'Member',
+// stands for each definition, so a seed script never hides the model that the page uses.
+func TestModelLabelTwice(t *testing.T) {
+	const head = "import mongoose from 'mongoose'\nimport crypto from 'node:crypto'\n"
+	const member = head + "export const Member = mongoose.model('Member', new mongoose.Schema({ label: String, proof: { type: String, set: (v) => crypto.createHash('sha256').update(v).digest('hex') } }))\n"
+	const seed = head + "mongoose.model('Member', new mongoose.Schema({ label: String }))\n"
+	const linked, plain = "{ type: mongoose.Schema.Types.ObjectId, ref: 'Member' }", "String"
+	book := func(holder string) string {
+		return head + "export const Book = mongoose.model('Book', new mongoose.Schema({ title: String, holder: " + holder + " }))\n"
+	}
+	for _, tc := range []struct {
+		name, holder, otherBook, load string
+		want                          int
+	}{
+		{"loaded without a name", linked, "", "import './member.js'\n", 2},
+		{"loaded by another file", linked, "", "import './load.js'\n", 2},
+		{"no import of it at all", linked, "", "", 2},
+		{"another Book refers to a member", plain, book(linked), "import './member.js'\n", 0},
+		{"another Book does not", linked, book(plain), "import './member.js'\n", 2},
+	} {
+		r := analyzeFiles(t, map[string]string{
+			"package.json": `{"type":"module","dependencies":{"express":"4.19.0","mongoose":"8.0.0"}}`,
+			"member.js":    member, "a/seed.js": seed, "z/seed.js": seed, "a/book.js": tc.otherBook, "book.js": book(tc.holder), "load.js": "import './member.js'\n",
+			"server.js": "import express from 'express'\n" + tc.load + "import { Book } from './book.js'\nconst app = express()\n" +
+				"app.get('/all', async (req, res) => { res.json(await Book.find({}).populate('holder')) })\n" +
+				"app.get('/one/:id', async (req, res) => { const row = await Book.findById(req.params.id); res.json(row) })\n",
+		})
+		got := 0
+		for _, u := range r.Uses {
+			if u.Authorization != nil {
+				got++
+			}
+		}
+		if got != tc.want {
+			t.Errorf("%s: %d authorization records, want %d", tc.name, got, tc.want)
 		}
 	}
 }

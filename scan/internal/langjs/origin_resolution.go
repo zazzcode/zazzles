@@ -46,6 +46,7 @@ func (s *moduleSet) exportRefs(target *sourceModule, name string, depth int) []o
 	// What export * brings counts only when the module does not export the name itself.
 	var out []originRef
 	var stars []string
+	own := false
 	root := target.tree.RootNode()
 	for i := uint(0); i < root.NamedChildCount(); i++ {
 		n := root.NamedChild(i)
@@ -93,6 +94,7 @@ func (s *moduleSet) exportRefs(target *sourceModule, name string, depth int) []o
 					if id == nil || visible.Utf8Text(target.src) != name {
 						continue
 					}
+					own = true
 					if hasSource {
 						if next := s.importModule(target, source); next != nil {
 							out = append(out, s.exportRefs(next, id.Utf8Text(target.src), depth+1)...)
@@ -121,82 +123,14 @@ func (s *moduleSet) exportRefs(target *sourceModule, name string, depth int) []o
 			}
 		}
 	}
-	if len(out) == 0 {
+	if len(out) == 0 && !own {
 		for _, source := range stars {
 			if next := s.importModule(target, source); next != nil {
 				out = append(out, s.exportRefs(next, name, depth+1)...)
 			}
 		}
 	}
-	if other := target.otherExports(); other[name] || other["*"] {
-		s.resolveOpen++
-	}
 	return out
-}
-
-// otherExports lists the names that a CommonJS module exports in another way than by a
-// statement of its own at the top level: in a condition, in a function, inside another
-// expression, or by a call that receives the exports. "*" stands for every name. Which value
-// such a name has is decided when the program runs.
-func (m *sourceModule) otherExports() map[string]bool {
-	if m.lateExports != nil {
-		return m.lateExports
-	}
-	m.lateExports = map[string]bool{}
-	var walk func(n *sitter.Node)
-	walk = func(n *sitter.Node) {
-		text := ""
-		if n.Kind() == "identifier" || n.Kind() == "member_expression" {
-			text = strings.Join(strings.Fields(n.Utf8Text(m.src)), "")
-		}
-		if text == "exports" || text == "module.exports" {
-			m.noteExport(n)
-			return
-		}
-		for i := uint(0); i < n.NamedChildCount(); i++ {
-			walk(n.NamedChild(i))
-		}
-	}
-	walk(m.tree.RootNode())
-	return m.lateExports
-}
-
-// noteExport adds what one mention of the exports object sets, unless exportRefs reads it.
-func (m *sourceModule) noteExport(exports *sitter.Node) {
-	place, name := exports, "*"
-	parent := exports.Parent()
-	if parent != nil && (parent.Kind() == "member_expression" || parent.Kind() == "subscript_expression") && parent.ChildByFieldName("object").Id() == exports.Id() {
-		place = parent
-		if key, ok := memberKey(parent, m.src); ok {
-			name = key
-		}
-		parent = place.Parent()
-	}
-	if parent == nil {
-		return
-	}
-	switch parent.Kind() {
-	case "assignment_expression", "augmented_assignment_expression":
-		if parent.ChildByFieldName("left").Id() != place.Id() {
-			return
-		}
-		statement := parent.Parent()
-		if left, _ := assignmentOf(statement); left != nil && statement.Parent().Kind() == "program" {
-			return
-		}
-		m.lateExports[name] = true
-	case "arguments":
-		if place.Id() != exports.Id() {
-			return
-		}
-		// Object.defineProperty(exports, "name", …) sets one name.
-		if next := place.NextNamedSibling(); next != nil {
-			if key, ok := stringLiteral(next, m.src); ok {
-				name = key
-			}
-		}
-		m.lateExports[name] = true
-	}
 }
 
 // resolveRefs follows names, members and imports of the repository to the
@@ -210,15 +144,8 @@ func (s *moduleSet) resolveRefs(m *sourceModule, n *sitter.Node, fields []string
 	s.resolveSteps++
 	var out []originRef
 	follow := func(refs []originRef) {
-		if len(refs) == 0 {
-			s.resolveOpen++
-		}
 		for _, r := range refs {
-			found := s.resolveRefs(r.m, r.n, r.fields, depth+1)
-			if len(found) == 0 {
-				s.resolveOpen++
-			}
-			out = append(out, found...)
+			out = append(out, s.resolveRefs(r.m, r.n, r.fields, depth+1)...)
 		}
 	}
 	switch n.Kind() {
@@ -233,8 +160,6 @@ func (s *moduleSet) resolveRefs(m *sourceModule, n *sitter.Node, fields []string
 				follow(s.importRefs(m, d.imp.module, d.imp.name, fields))
 			case d.param == nil && d.ref.n != nil && d.ref.n.Id() != n.Id():
 				follow([]originRef{{d.ref.m, d.ref.n, append(append([]string{}, d.ref.fields...), fields...)}})
-			case d.param != nil:
-				s.resolveOpen++
 			}
 		}
 		return out
@@ -281,10 +206,6 @@ func (s *moduleSet) resolveRefs(m *sourceModule, n *sitter.Node, fields []string
 				case "method_definition":
 					if k := p.ChildByFieldName("name"); k != nil && k.Utf8Text(m.src) == fields[0] && len(fields) == 1 {
 						out = append(out, originRef{m: m, n: p})
-					}
-				case "spread_element":
-					if len(out) > 0 {
-						s.resolveOpen++ // it can set the field again
 					}
 				}
 			}

@@ -18,8 +18,6 @@ type importBinding struct {
 	declaration  *sitter.Node
 }
 type sourceModule struct {
-	// lateExports keeps the answer of otherExports (origin_resolution.go).
-	lateExports          map[string]bool
 	shadowQueries        map[shadowQuery]bool
 	interpreterMutations map[string]bool
 	// names is the lazily built index of the names that the file binds; see constant.
@@ -200,9 +198,6 @@ type moduleSet struct {
 	// resolveSteps counts the steps of resolveRefs, so a test can measure how
 	// the cost of resolving definitions grows with the repository.
 	resolveSteps int
-	// resolveOpen counts the definitions of a name that resolveRefs could not follow to a
-	// value (origin_resolution.go).
-	resolveOpen int
 	// modelDefs keeps the answers of modelDefinition (xss_storage.go).
 	modelDefs map[[2]string]modelDef
 }

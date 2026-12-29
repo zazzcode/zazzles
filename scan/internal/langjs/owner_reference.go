@@ -144,7 +144,7 @@ func sequelizeForeignKey(m *sourceModule, opts *sitter.Node, accountName string)
 // the target whose foreign key is not literal. The slice is never nil.
 func (s *moduleSet) ownerReferenceGaps(info modelInfo) []analysis.Gap {
 	gaps := []analysis.Gap{}
-	for _, ref := range s.ownerKeys()[info.id] {
+	for _, ref := range s.ownerKeys()[info.key] {
 		if ref.unresolved {
 			gaps = append(gaps, analysis.Gap{Kind: analysis.OwnerReferenceUnresolved, Detail: "An association to an account model has options that are not literal; its foreign key is not known.", At: ref.evidence.Span})
 		}

@@ -10,12 +10,16 @@ vulnerable or protected".
 
 **State:** planned a second time on 2026-12-28. The owner agreed to a simpler approach:
 [centralize first, tighten second](implementation-plan.md#the-approach-centralize-first-tighten-second).
-The first plan is in git at commit `e5306342e`. The new plan is written and not approved.
-The owner answered every open decision of the plan on 2026-12-28, and wants all of it worked on
-over the next days: "do cheap items first but we will do all". Contract 09 is written. The
-proof of where a PHP function name comes from is no part of this initiative any more: the owner
-moved it to a Feature issue. The eight other contracts of the first plan are not in the tree. The contracts of the
-first slices are being written. Contract 20, the first slice, is built and not merged. Nothing else is built.
+The first plan is in git at commit `e5306342e`. The new plan is in review and not approved.
+The owner answered the nine decisions of the plan on 2026-12-28 and wants all of it worked on
+over the next days: "do cheap items first but we will do all". Both cheap items are done.
+Contract 20, the first slice, is built in
+[#899](https://github.com/zazzcode/zazzles/pull/899) and in review. Contract 21, the package
+evidence in requests, is written and reviewed, and waits for the owner's answer to its first
+question. Contract 09 is written. Nothing is merged.
+[Seven questions of the two contracts are open](implementation-plan.md#needed-now). The proof of
+where a PHP function name comes from is no part of this initiative any more: the owner moved it
+to a Feature issue. The eight other contracts of the first plan are not in the tree.
 **Owner:** the project owner.
 **Branches:** the plan and every specification are on `scan-declared-facts-plan`, in one pull
 request to `stage`. The implementation follows as a
@@ -55,10 +59,12 @@ rows in `declared_facts_python.go`, the reader asks the table, and every scan is
 **Track 2.** On the sample vuln-nextjs two safe pages call `DOMPurify.sanitize` from
 `isomorphic-dompurify`. The scanner records `sanitized`, the model answers `unknown`, and both
 records stay in Review. The lead put it to the owner as "a checked row could clear them", and the
-owner said: "this is exactly what I mean by increasing accuracy". That is the goal. Whether a
-checked row changes the model's answer for these two records is not shown yet, so
-[the demonstration](implementation-plan.md#t2-1--the-demonstration-dompurify) starts with a
-cheap trial of the changed request.
+owner said: "this is exactly what I mean by increasing accuracy". That is the goal.
+[A trial on 2026-12-28](implementation-plan.md#t2-1--the-demonstration-dompurify) found the
+cause: the request to the model does not show the import and the version of a package whose call
+the scanner knows. With both in the request the model answered `protected` for the two pages,
+and `vulnerable` for a page that was written to be weak. Contract 21 builds that, and the
+checked rows follow.
 
 ## Who benefits
 
@@ -83,9 +89,10 @@ cheap trial of the changed request.
   one in its own worktree, `scan-issues-350-429`, as the initiative
   `scan-review-finding-reduction`.
 - **The launch of version 1.0.0.** Nothing waits for it.
-  [The order of work](implementation-plan.md#the-order-of-work): two cheap items first, then the
-  first slice, then the next moves of track 1 and the items of track 2 as their trials justify
-  them. The PHP builtin proof is [a Feature issue](implementation-plan.md#the-php-function-lookup-is-a-feature-issue)
+  [The order of work](implementation-plan.md#the-order-of-work): the two cheap items and the
+  first slice are done or built; then a repair of the Python reader, the next moves of track 1,
+  and the items of track 2 as their trials justify them. Whether contract 21 is built before the
+  launch is the owner's open question. The PHP builtin proof is [a Feature issue](implementation-plan.md#the-php-function-lookup-is-a-feature-issue)
   of its own.
 - **A checked row with a proven origin may credit a protection**
   ([the rule](implementation-plan.md#the-rule-on-crediting); owner, 2026-12-28). No such row
@@ -157,11 +164,14 @@ checked as right.
 
 | # | Specification | State |
 | ---: | --- | --- |
-| 09 | [The baseline, the census and the sample fixtures](09-findings-baseline.md) | First. Written, not approved, not built. [Three amendments](implementation-plan.md#the-existing-contracts) follow from this plan |
+| 09 | [The baseline, the census and the sample fixtures](09-findings-baseline.md) | Written, not approved, not built. [Its amendments](implementation-plan.md#the-existing-contracts) follow from this plan. No slice waits for it |
 | 20 | [The first slice: the command calls of Python](20-python-command-calls.md) | Track 1, the first move: the table, the lookup, the names test and the 28 process calls. Built on 2026-12-28 on the recommended answers to its three open questions, which the owner decides at the merge. In review as a draft, not merged |
-| 21, 22 | The module operations of JavaScript; its output libraries and template engines | Track 1. [Outlines](implementation-plan.md#track-1--the-roadmap). The contract of 21 is being written |
-| 23 | The DOMPurify demonstration | Track 2. A trial comes first. An [outline](implementation-plan.md#t2-1--the-demonstration-dompurify). No contract is written |
+| 21 | [The import and the version of a package, shown to the decision model](21-package-evidence-in-requests.md) | Track 2, the first part of the DOMPurify demonstration. Written and reviewed on 2026-12-28. Not built: it waits for the owner's answer to its first question |
+| 22 | The module operations of JavaScript, and the key of two parts | Track 1. An [outline](implementation-plan.md#track-1--the-roadmap). Its contract is being written |
+| 23 | The checked rows of the DOMPurify demonstration | Track 2. An [outline](implementation-plan.md#t2-1--the-demonstration-dompurify). No contract is written |
 | 24 | What a Protected rests on: the saved reference on a record and the line of the report | Track 2. Required by the owner before the first checked crediting row. No contract is written |
+| 25 | The positional `shell` of `subprocess.Popen` | Track 2, a repair that the owner put into this plan on 2026-12-28. An [outline](implementation-plan.md#the-ordered-list). Its contract is being written from a verified note |
+| 26 | The output libraries and template engines of JavaScript | Track 1. An [outline](implementation-plan.md#track-1--the-roadmap). No contract is written |
 
 **Seven contracts of the first plan are not in the tree:** 01 the table and the lookup, 02 the
 standard and the list of known exceptions, 03 the saved fields, 04 to 06 the Twig path, and 08
@@ -175,18 +185,21 @@ function name, is not in the tree either:** the owner moved its work to
 
 ## Open decisions
 
-None today. The owner [answered N-1 to N-9](implementation-plan.md#answered) on 2026-12-28. The
-next questions come with a contract, and the plan lists
-[what waits for track 2](implementation-plan.md#waiting-for-track-2). An
+The owner [answered N-1 to N-9](implementation-plan.md#answered) of the plan on 2026-12-28.
+[Seven questions of the two written contracts are open](implementation-plan.md#needed-now):
+three of contract 20, on the names test and the status of a row, and four of contract 21. The
+first question of contract 21 decides whether that work is built before the launch. The plan also
+lists [what waits for track 2](implementation-plan.md#waiting-for-track-2), and an
 [appendix](implementation-plan.md#appendix-the-decisions-of-the-first-plan) maps the 45 numbers
 of the first plan to their state. No slice is built before its contract is reviewed and its open
-questions are answered.
+questions are answered. Contract 20 is the one exception, and the plan says why.
 
 ## The combined check
 
 One example is followed through both tracks: `subprocess.run` from a quoted key to a row with
 equal output, and `DOMPurify.sanitize` from a row of a catalog for which the model answers
-`unknown`, through a trial of the changed request, to a checked row. The plan names
+`unknown`, through evidence in the request that changes the answer, to a checked row and a
+report that says what the Protected rests on. The plan names
 [the test that proves each step](implementation-plan.md#verification-and-review).
 
 ## Documents by date
@@ -195,6 +208,7 @@ equal output, and `DOMPurify.sanitize` from a row of a catalog for which the mod
 | --- | --- |
 | 2026-12-28 | Contract 07, the origin proof for a PHP function name (not in the tree; in git at `03968432d`; its work is a Feature issue) |
 | 2026-12-28 | [09 — The baseline, the census and the sample fixtures](09-findings-baseline.md) (a contract; not approved, not built) |
-| 2026-12-28 | [20 — The first slice: the command calls of Python](20-python-command-calls.md) (a contract; built, not merged) |
+| 2026-12-28 | [20 — The first slice: the command calls of Python](20-python-command-calls.md) (a contract; built, in review, not merged) |
+| 2026-12-28 | [21 — The import and the version of a package, shown to the decision model](21-package-evidence-in-requests.md) (a contract; reviewed, not approved, not built) |
 | 2026-12-28 | [Implementation plan](implementation-plan.md) (a plan; the second plan of the day, not approved) |
 | 2026-12-28 | Seven contracts of the first plan, 01 to 06 and 08 (not in the tree; in git at `75f739b9a`) |

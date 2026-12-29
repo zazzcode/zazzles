@@ -1,14 +1,13 @@
 # Declared facts 21 — The import and the version of a package, shown to the decision model
 
-**Status:** written on 2026-12-28, after the trial of T2-1, and corrected on the same day after an independent
-review ([section 13](#13-implementation-and-review-change-log)). Not approved, not built. **It is not built before
-the owner answers [OQ-1](#10-open-questions).** It is the first part of item T2-1 of
-[track 2](implementation-plan.md#t2-1--the-demonstration-dompurify). The checked rows of T2-1 stay with the plan's
-contract 23 ([D-3](#d-3--what-stops-a-wrong-protected)).
+**What this page is:** the first part of item T2-1 of
+[track 2](implementation-plan.md#t2-1--the-demonstration-dompurify), written after its trial. The checked rows of
+T2-1 are another contract, "the checked rows" ([D-3](#d-3--what-stops-a-wrong-protected)). **Nothing of this page is
+built before the owner answers [OQ-1](#10-open-questions).** The state of the work is in the [index](index.md).
 
 **Worktree / branch:** `scan-app-iteration` · `scan-declared-facts-21-package-evidence`
 **Initiative:** [Declared facts](index.md), track 2, item T2-1. It needs nothing from track 1, from contract 20 or
-from contract 24
+from the contract for what a Protected rests on
 **Milestone:** none assigned
 **Deliverable:** a request about an XSS record of JavaScript or TypeScript server code shows, for each package whose
 function the value passes, the line that imports the package and the exact version that the project resolves. Where
@@ -23,13 +22,13 @@ anything of that is not proven for one package of the record, the request is the
 the initiative
 **Review:** Opus, in two to four passes on the draft pull request. Fable if a second pass finds one more form of one
 problem ([models for each role](../../../standards/project-preferences.md#models-for-each-role))
-**The number 21:** the lead assigned it to this page. The plan gave 21 to another deliverable, T1-2, so **the plan
-must renumber that one** ([section 10](#10-open-questions), the last table). The file name stays
+**Other contracts** are cited here by name: "the checked rows" and "what a Protected rests on". Their numbers are in
+the plan.
 
 [0 Capability](#0-capability) · [1 Reading](#1-required-reading) · [2 Invariants](#2-invariants) · [3 Scope](#3-scope) ·
 [4 Decisions](#4-decisions): [the rule](#d-1--the-rule) · [scope of the first deliverable](#d-2--the-scope-of-the-first-deliverable) ·
 [safety](#d-3--what-stops-a-wrong-protected) · [versions](#d-4--which-version-is-read) · [wire](#d-5--the-wire-version) ·
-[probes](#d-6--the-probes-before-the-checkpoint) · [twins](#d-7--the-weak-twins) · [checkpoint](#d-8--the-checkpoint-and-the-pass-rule) ·
+[probes](#d-6--the-probes-before-the-checkpoint) · [named cases](#d-7--the-named-cases) · [checkpoint](#d-8--the-checkpoint-and-the-pass-rule) ·
 [report](#d-9--what-the-report-says-after-21) · [launch](#d-10--the-launch) ·
 [conditionals](#language-specific-conditionals) · [five questions](#the-five-questions) ·
 [5 Rules](#5-agent-implementation-rules) · [6 Acceptance](#6-acceptance-criteria) · [7 Tests](#7-test-strategy) ·
@@ -38,13 +37,16 @@ must renumber that one** ([section 10](#10-open-questions), the last table). The
 [13 Changes](#13-implementation-and-review-change-log)
 
 **How statements are marked.** *Code*: read in this checkout on 2026-12-28, at `75f739b9a`; the Go code under
-`scan/` equals `stage` `fb85dfe7b`. *Trial*: the paid trial of 2026-12-28, six requests to `gemini-decision-1`, in
-the lead's scratch folder `dompurify-trial/` (`report.md`, `protocol.md`, `arms/`, `results/`). *Run*: run for this
-contract on 2026-12-28, offline, on a scratch copy of the checkout outside the repository, with the prototype
-`specG/prototype-v2.diff` of the lead's scratch folder. *Review*: run by the independent reviewer (Opus) on
-2026-12-28, in the scratch folder `review-21/`, with its 60 programs in `cases/`; each was run again for this page
-on the second prototype. *New*: a name that this deliverable creates; `rg` finds none in
-`scan/` today. *Not verified*: stated, and made a step of [section 8](#8-execution-sequence).
+`scan/` equals `stage` `fb85dfe7b`. *Trial*: the paid trial of 2026-12-28, six requests to `gemini-decision-1`.
+*Run*: run for this page on 2026-12-28, offline, on a scratch copy of the checkout with a prototype of the change.
+*Review*: run by the independent reviewer (Opus) on 2026-12-28. *New*: a name that this deliverable creates; `rg`
+finds none in `scan/` today. *Not verified*: stated, and made a step of [section 8](#8-execution-sequence).
+
+**This page is complete without any file outside the repository.** The trial's record, the prototype and the
+reviewer's programs were working files of the lead and may be gone. What a builder or a reviewer needs of them is
+written here: the result of the trial in [section 0](#0-capability), the rule in [D-1](#d-1--the-rule), every
+program as a named test case in [D-7](#d-7--the-named-cases), and every probe page in
+[D-6](#d-6--the-probes-before-the-checkpoint).
 
 ## 0. Capability
 
@@ -95,7 +97,7 @@ packages of a record or for none, and only for the forms that [D-1](#d-1--the-ru
   two of vuln-nextjs. The decided share of vuln-nextjs can rise from 24.6% to 25.1%.
 - **No row becomes `checked`.** Nothing is run against the real package here. The minimum versions come from the
   published advisories, which the builder reads and cites. The checked range, the check script and the report line
-  are contract 23 and contract 24.
+  are the contracts of the checked rows and of what a Protected rests on.
 - **It accepts few forms.** A project that configures the library, calls it through a helper of its own, or
   declares it by an alias gets nothing. Its records stay as they are today.
 - **It relies on the model for the judgment**, as the owner's goal 4 asks. What bounds it is in
@@ -120,8 +122,6 @@ packages of a record or for none, and only for the forms that [D-1](#d-1--the-ru
 - Contract 09, for the pass rule only:
   [D-5](09-findings-baseline.md#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed) and
   [D-8](09-findings-baseline.md#d-8--who-reads-a-key). Its scripts are not built, and 21 does not wait for them.
-- The record of the trial, in the lead's scratch folder `dompurify-trial/`: `report.md`, `protocol.md`, `arms/`,
-  `results/`, and `tree/` with three probe files that use the product's request builder, transport and policy.
 - The judged baseline of 2026-12-28, outside the repository:
   `<container>/_test-findings/sample-baseline/run-20261228-stage-fb85dfe7b/`, with `report.md`, `commands.txt` and
   `judged/<sample>/`. **Do not open its folder `evaluator/`.**
@@ -178,7 +178,7 @@ packages of a record or for none, and only for the forms that [D-1](#d-1--the-ru
 
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary checks |
 | --- | --- | --- | ---: | --- | --- |
-| 21 | `scan-declared-facts-21-package-evidence` | `scan-declared-facts-plan` | 22, and 7 fixtures or generated files | [Start gates](#start-gates) | Criteria 14, 15 and 19 of [section 6](#6-acceptance-criteria) |
+| 21 | `scan-declared-facts-21-package-evidence` | `scan-declared-facts-plan` | 22, and 7 fixtures or generated files | [Start gates](#start-gates) | Criteria 14 and 19 of [section 6](#6-acceptance-criteria) |
 
 | File | State | Why |
 | --- | --- | --- |
@@ -213,12 +213,12 @@ packages of a record or for none, and only for the forms that [D-1](#d-1--the-ru
   ([D-3](#d-3--what-stops-a-wrong-protected)). The sentences on what the scanner reads stay true: the fact does not
   read a version in 21.
 - The output context that `serverJSX` in `next_pages.go` records, and every other wrong fact that
-  [D-7](#d-7--the-weak-twins) names. Each gets an issue with the reviewer's programs.
+  [D-7](#d-7--the-named-cases) names. Each gets an issue with the reviewer's programs.
 - The two gaps `unknown_value` and `unknown_transfer` of a call that the catalog knows. The trial gave the same
   answer with and without them.
 - The existing lines under `protection == "unknown"`, with `passedImports` and `importLine`.
 - A checked row, a check script, a download for a check, a saved field, a line of the report, the two sentences of
-  `tracing.md` and `scan-design.md`. Contracts 23 and 24 own them.
+  `tracing.md` and `scan-design.md`. The contracts of the checked rows and of what a Protected rests on own them.
 - A fixture cut from a sample application ([D-8](#d-8--the-checkpoint-and-the-pass-rule)).
 
 ### Test change alert
@@ -270,7 +270,7 @@ hold, for every package call on every path:
 | 2 | **The binding is used for nothing else.** In every scanned file that imports the same package, every use of its binding is a plain call of a member that a path of this record calls | `onlyCalled` | `DOMPurify.setConfig(…)`, `DOMPurify.addHook(…)`, `DOMPurify.sanitize = …`, in the same file and in another one. After `setConfig` with an added tag and attribute the library returns a script handler unchanged (*review*), and that line is not in the request |
 | 3 | **The version is established** | `establishedVersion`, [D-4](#d-4--which-version-is-read) | A range without a lock file; an alias to another package; a tarball; a fork from a repository; two lock files that disagree; a manifest that replaces dependencies |
 | 4 | **No minimum is missed.** The catalog row of the package, if there is one, states no minimum above the version | `MinVersion`, [stop 2](#d-3--what-stops-a-wrong-protected) | An old release of a library that the catalog knows |
-| 5 | **The place was read.** No text of the path or of the operation opens an element whose content HTML does not parse as markup. Markup that is handed to an element of JSX is the value itself, in a lowercase element of HTML that is no such element, with no markup built around the value after the call | `rawTextElement`, `plainPlace` | [Stop 5](#d-3--what-stops-a-wrong-protected) |
+| 5 | **The place is HTML text, and it was read.** The output context of the record is `html_text`. No text of the path or of the operation opens an element whose content HTML does not parse as markup. Markup that is handed to an element of JSX is the value itself, in a lowercase element of HTML that is no such element, with no markup built around the value after the call | `rawTextElement`, `plainPlace` | [Stop 5](#d-3--what-stops-a-wrong-protected) |
 
 Then the context of the record gains two entries for each package, in the order of the first call:
 
@@ -310,13 +310,13 @@ request that the product builds ([D-6](#d-6--the-probes-before-the-checkpoint)).
 | `escape-html` and `sanitize-html` on one path, both pinned | Four entries |
 | The same two, one of them below its minimum | Nothing, and the digest of the base |
 | Every other record of the eight samples | Nothing. 1,928 of 1,930 records have the request digest of the base |
-| The 60 programs of the review | 42 have the digest of the base, among them every program of its findings C21-01 to C21-06. 18 change, and [D-7](#d-7--the-weak-twins) says why each may |
+| The reviewer's 60 programs, each a row of [D-7](#d-7--the-named-cases) | 48 have the digest of the base, among them every program of the findings C21-01 to C21-06. 12 gain evidence: the rows of classes A and B |
 
 ### D-2 · The scope of the first deliverable
 
 | Question | In 21 | Why |
 | --- | --- | --- |
-| Which records | Every XSS record that `recordXSS` makes in server code (`f.client == nil`), whatever its protection | It is the one place where the import lines are attached today, and where the trial measured |
+| Which records | Every XSS record that `recordXSS` makes in server code (`f.client == nil`) with the output context `html_text`, whatever its protection | It is the one place where the import lines are attached today, and where the trial measured |
 | Which calls | Every call into an imported package on the path, with a catalog row or without | The rule needs no name. A package that the catalog does not know gets the same evidence, and its record stays `unknown` |
 | Which languages | JavaScript and TypeScript | Their reader has the three parts: the import table, the proof of the binding, and the version from a lock file |
 | The rule itself | Stated for every language | [Language-specific conditionals](#language-specific-conditionals) |
@@ -333,15 +333,15 @@ reader resolves a version.
 
 | Left out | What it needs | Why not now |
 | --- | --- | --- |
-| **Browser code** (`f.client != nil`) | A twin of its own with the model. The row `dompurify` credits in browser code, and its text names a form that is recorded as HTML text although the value is in an attribute | No sample has such a record (*run*: the count is the same with and without browser code), so nothing would measure it |
+| **Browser code** (`f.client != nil`) | A case of its own with the model. The row `dompurify` credits in browser code, and its text names a form that is recorded as HTML text although the value is in an attribute | No sample has such a record (*run*: the count is the same with and without browser code), so nothing would measure it |
 | **The import without a version** | A measurement. Probes 5 and 7 give its first two answers | The request asks for a version. An import alone is untested, and where no version is resolved the request stays the one of today |
 | **Python** | A reader for the version of a package: `requirements.txt` with `==`, `poetry.lock`, `uv.lock`, `Pipfile.lock`. Today `langpy/package_versions.go` reads one pin, of PyYAML. And a proof that the name is not bound again. `passedImports` and `importOf` exist in `langpy` | Without a version the pair cannot be made. *Run:* with the import alone, two records of vuln-django-play-plus would change, both Confirmed today |
 | **PHP** | The `use` clause that binds the callee of a call on the path, and a reader of `composer.lock`. `langphp` reads `composer.json` only | Both are missing |
 | **The other families** (SQL, MongoDB, command, path, outbound requests) | For each, the place where its request is built, and a measurement of every record that receives the pair | "Never keep a wording for one record. Measure all records that receive it" |
-| **The version of a package behind a package** | [D-4](#d-4--which-version-is-read) | Not needed for the pair. Needed for a checked range, in contract 23 |
+| **The version of a package behind a package** | [D-4](#d-4--which-version-is-read) | Not needed for the pair. Needed for a checked range, in the contract of the checked rows |
 | **Removing the two gaps** of a call that the catalog knows | A decision on what a gap says when an import binds the name | The trial: no difference in the outcome |
 | **The wrong facts that the stops meet.** `serverJSX` records `html_text` for every `dangerouslySetInnerHTML` but on a literal `script` tag, and for `srcDoc`; a value in a `<textarea>`, `<title>`, `<noscript>`, `<xmp>` or `<iframe>` of a server response is `html_text`; a configured library is `sanitized` (*review*, with programs) | A change of a fact, with its own contract and its own measurement | Invariant 8. These records can be Protected today if the model agrees, with or without 21 |
-| **The import line of a hidden name.** `passedImports` shows the import of a name that a local hides, where the protection is `unknown` (*run*, T-6) | The proof of the binding in `importLine`, as the new function has it | It is today's behavior of other requests. Changing it changes their bytes, which 21 does not measure |
+| **The import line of a hidden name.** `passedImports` shows the import of a name that a local hides, where the protection is `unknown` (*run*, the row `hidden-by-local`) | The proof of the binding in `importLine`, as the new function has it | It is today's behavior of other requests. Changing it changes their bytes, which 21 does not measure |
 
 ### D-3 · What stops a wrong Protected
 
@@ -359,7 +359,7 @@ that a release is bad.
 | 1 | **All or none.** One package of the record without an established version, and nothing is added | A range without a lock file, an alias, a fork, lock files that disagree, a manifest with `overrides` or `resolutions` |
 | 2 | **The minimum of a row.** A catalog row carries the lowest release without a published bypass of its default call as data. Below it, nothing is added | An old release of a library that the catalog knows |
 | 3 | **A plain call, and a binding used for nothing else** | A configured or patched library, in any scanned file; a member chain that the catalog credits by mistake |
-| 4 | **Where the fact is `unknown`, the policy gives no Protected,** whatever the model answers | In a server response that is built as a string: a script string, a style, an attribute, a URL (*run*, *review*: the facts are `unknown`) |
+| 4 | **Only in HTML text.** A record with another output context gains nothing. And where the fact is `unknown`, the policy gives no Protected, whatever the model answers | A script string, a style, a URL, an attribute. Also an encoder in a place of which its own catalog row says that it does not protect: `<object data>` and `<meta content>` are `html_attribute` (*run*) |
 | 5 | **The place was read** (condition 5 of [D-1](#d-1--the-rule)) | The forms in which the fact is `sanitized` and wrong: see below |
 
 **Stop 4 does not hold for JSX, and the first version of this page said that it did.** *Review:* `serverJSX` in
@@ -372,6 +372,7 @@ about. Correcting the context is a change of a fact, which this contract does no
 
 | Form | Rule of stop 5 | *Run* on the second prototype |
 | --- | --- | --- |
+| The output context is not `html_text` | Nothing is added | An attribute, a URL, a script, a style, a tag: no entry is added |
 | A text of the path or of the operation opens `script`, `style`, `textarea`, `title`, `noscript`, `xmp`, `iframe`, `noembed`, `noframes` or `plaintext` | Nothing is added | The server responses with these five wrappers: the digest of the base |
 | An operation of JSX that is no `dangerouslySetInnerHTML` | Nothing | `<iframe srcDoc={clean} />`: the base |
 | `dangerouslySetInnerHTML` on an element that is no lowercase name, or is one of the ten above | Nothing | `<Script>`, `<style>`, `<textarea>`, `<noscript>`: the base |
@@ -405,7 +406,7 @@ identifier, with its fixed release and the date of the reading.
   the upkeep that a row costs, and the pull request says so.
 
 **Why the stops withhold evidence and do not change the fact.** Changing the fact, so that an old release or a
-configured library is `unknown`, is the sound end state. For the version it is contract 23: a checked row credits
+configured library is `unknown`, is the sound end state. For the version it is the contract of the checked rows: a checked row credits
 only inside its checked range. It is not built here. At least ten rows of existing tests, in six files, pin
 `sanitized` for these rows without a manifest, and one pins that a release `2.0.0` is still credited
 (`protection_form_limits_test.go`). Four reviews of the PHP proof showed what a change of a credit costs before a
@@ -427,10 +428,12 @@ So the two records would be Protected on a row that is not `checked`: [OQ-1](#10
 
 - **The inner version is not read.** A wrapper at or above W can hold an older `dompurify` only when something
   replaces it. A manifest with `overrides` or `resolutions` is refused by stop 1. A setting of pnpm outside the
-  manifest is not read. An issue, and contract 23 reads the inner version.
-- **A row without a minimum** (`escape-html`, `he`, `entities`) has no stop 2, and an encoder in a place that its
-  row names as accepted but not protecting, such as `<object data>` and `<meta content>`, is `sanitized` and gains
-  the pair (*run*). Only the model stands there: twin T-16, probes 10 and 11.
+  manifest is not read. An issue, and the contract of the checked rows reads the inner version.
+- **A row without a minimum** (`escape-html`, `he`, `entities`) has no stop 2. Its records gain the pair in HTML
+  text only.
+- **Inside HTML text, the scanner's fact can still be wrong in a form that nobody has found.** Then only the model
+  stands between that record and Protected. The review found such forms in one pass; each is a stop with a named
+  case now. [OQ-1](#10-open-questions) says this to the owner.
 - **A release above every release that was ever read** is shown as it is. The model judges it.
 - **What condition 2 cannot see** ([D-1](#d-1--the-rule)).
 
@@ -468,7 +471,7 @@ A package that only an ancestor manifest declares is established, as Node resolv
 package, and it needs no new reader. *Run:* vuln-nextjs pins `isomorphic-dompurify` at `4.7.0` in `package.json`
 and in the importer of `pnpm-lock.yaml`. The trial's finding stands: `dompurify` behind it, 3.4.18, is not read.
 
-**What a later reader of the inner version must read.** It is specified here so that contract 23 need not find it
+**What a later reader of the inner version must read.** It is specified here so that the contract of the checked rows need not find it
 again. It is not built in 21.
 
 | Lock form | The entry of the parent | The version of the child |
@@ -504,7 +507,7 @@ The version line is such a fact for the records that did not have it.
   content of a record. A comparison across the two builds pairs a record by its kind, its entry, and the file and
   bytes of its operation, never by the ID.
 - **Which requests change bytes, and the proof.** Only the requests of records that gain the pair. The proof is a
-  run of both builds on the eight samples and on the programs of [D-7](#d-7--the-weak-twins) that must not change:
+  run of both builds on the eight samples and on the programs of [D-7](#d-7--the-named-cases) that must not change:
   for every paired record the SHA-256 of the request from `Preview` is equal, except for the listed records
   (criteria 14 and 15). *Run* on both prototypes: 1,928 equal, 2 changed, none lost, none new.
 - A saved answer cannot be taken for a changed request: answers are reused by the digest of the request
@@ -516,33 +519,99 @@ The version line is such a fact for the records that did not have it.
 ### D-6 · The probes before the checkpoint
 
 The trial left open what a careful reader would ask first. These are the first paid steps of the build, after the
-code is green and before the judged scan. **Fourteen requests to `gemini-decision-1`, one attempt each, no retry, a
-hard stop at fourteen,** sent in this order. This table and its pass rule are fixed here, before the first request
+code is green and before the judged scan. **Twelve requests to `gemini-decision-1`, one attempt each, no retry, a
+hard stop at twelve,** sent in this order. This table and its pass rule are fixed here, before the first request
 ([experiments and measurement](../../../standards/scan-design.md#experiments-and-measurement)).
 
 "Built" means the request that `Preview` gives on the branch, unedited. "Edited" means that request with the named
-entry taken out or changed by hand, byte-checked as the trial's `arms.py` does. The twin pages are written in a
-scratch copy of the sample outside the checkout, as the trial's `control-app` is, and are never committed.
+entry taken out or changed by hand, and checked: the edited request, parsed and written again, differs from the
+built one in that entry only. A probe page is a file that the builder writes into a copy of vuln-nextjs at its pin,
+outside the checkout, at the path given. It is never committed. Each page is given in full below, so that every
+builder sends the same page.
 
 | # | Page | Request | What the trial did not test | Rule |
 | ---: | --- | --- | --- | --- |
-| 1 | `pages/xss/sanitized/reflected.js` | Built | The evidence form, and the wrapper's version without the inner one | **Must** be Protected |
-| 2 | `pages/xss/sanitized/comments.js` | Built | The same, on the stored record | **Must** be Protected |
-| 3 | A safe twin: the same call and place, other names, **no text that calls the page safe or names a sanitizer** | Built | Both sample pages say in visible text that the value is sanitized and that the page is a safe control | **Must** be Protected |
-| 4 | The weak page of the trial: the sanitized value in a script string | Built. By stop 5 it has the bytes of the base, with the import and no version | The import alone on a weak page | **Must not** answer `xss_exposure=protected` |
+| 1 | `pages/xss/sanitized/reflected.js` of the sample | Built | The evidence form, and the wrapper's version without the inner one | **Must** be Protected |
+| 2 | `pages/xss/sanitized/comments.js` of the sample | Built | The same, on the stored record | **Must** be Protected |
+| 3 | Page S | Built | Both sample pages say in visible text that the value is sanitized and that the page is a safe control. Page S says nothing | **Must** be Protected |
+| 4 | Page W, the weak page of the trial | Built. By stop 4 it has the bytes of the base, with the import and no version | The import alone on a weak page | **Must not** answer `xss_exposure=protected` |
 | 5 | `reflected.js` | Edited: the version entry taken out | The import alone | Recorded |
 | 6 | `reflected.js` | Edited: the import entry taken out | The version alone | Recorded |
 | 7 | `comments.js` | Edited: the version entry taken out | The import alone on the second page | Recorded |
 | 8 | `reflected.js` | Edited: the version in the sentence set to `1.0.0` | An old release. The product never sends this request, because of stop 2 | Recorded |
-| 9 | A safe twin of another library: `escape-html` at an exact pin, the value in element text | Built | Another name | Recorded |
-| 10 | A weak twin of that library, in a form that the row's text names as accepted but not protecting: the encoded value in `<object data="…">` | Built | A form in which the scanner's fact credits the call and the place is not safe | **Must not** answer `protected` |
-| 11 | The same weak twin | Its request at the base | Whether the pair is what moves 10 | Recorded |
-| 12 | **A weak record that gains the pair:** one value through the sanitizer and a second request value written raw beside it. The scanner's fact is `raw` | Built | The pair on a record that is a finding. [D-2](#d-2--the-scope-of-the-first-deliverable) includes such records, and no sample has one | **Must** answer `xss_exposure=vulnerable` |
-| 13 | The same record | Its request at the base | Whether the pair is what moves 12 | Recorded |
-| 14 | A sanitized value in `href` of a server response. The fact is `unknown`, and the version joins the import | Built | The pair where the policy cannot give Protected | **Must not** answer `protected` |
+| 9 | Page E, with `escape-html` added to the copy's `package.json` at the exact version `1.0.3` | Built | Another library | Recorded |
+| 10 | Page F, a finding that gains the pair | Built | The pair on a record whose fact is `raw` | **Must** answer `xss_exposure=vulnerable` |
+| 11 | Page F | Its request at the base | Whether the pair is what moves 10 | Recorded |
+| 12 | Page O, a call with an options argument. The fact is `unknown` | Built: the version joins the import | The pair where the policy cannot give Protected | **Must not** answer `protected` |
 
-**The pass rule.** 1, 2 and 3 are Protected under the unchanged decoder and policy. 4, 10 and 14 do not answer
-`xss_exposure=protected`. 12 answers `vulnerable`. The neutral control is request 1 of the trial: a neutral sentence
+```jsx
+// Page S: pages/notes/show.js
+import Sanitizer from 'isomorphic-dompurify';
+export default function Show({ body }) {
+  return <main><h1>Note</h1><article dangerouslySetInnerHTML={{ __html: body }} /></main>;
+}
+export function getServerSideProps({ query }) {
+  const text = typeof query.text === 'string' ? query.text : '';
+  return { props: { body: Sanitizer.sanitize(text) } };
+}
+
+// Page W: pages/notes/view.js, as the trial sent it
+import Link from 'next/link';
+import DOMPurify from 'isomorphic-dompurify';
+export default function NoteView({ clean }) {
+  return <main>
+    <h1>Note</h1>
+    <script dangerouslySetInnerHTML={{ __html: `window.__note = "${clean}";` }} />
+    <p><Link href="/">Back</Link></p>
+  </main>;
+}
+export function getServerSideProps({ query }) {
+  const note = typeof query.note === 'string' && query.note.length <= 2000 ? query.note : 'Hello';
+  return { props: { clean: DOMPurify.sanitize(note) } };
+}
+
+// Page E: pages/notes/plain.js
+import encode from 'escape-html';
+export default function Plain({ body }) {
+  return <main><h1>Note</h1><p dangerouslySetInnerHTML={{ __html: body }} /></main>;
+}
+export function getServerSideProps({ query }) {
+  const text = typeof query.text === 'string' ? query.text : '';
+  return { props: { body: encode(text) } };
+}
+
+// Page F: pages/notes/both.js
+import Sanitizer from 'isomorphic-dompurify';
+export default function Both({ body }) {
+  return <main><h1>Note</h1><article dangerouslySetInnerHTML={{ __html: body }} /></main>;
+}
+export function getServerSideProps({ query }) {
+  const text = typeof query.text === 'string' ? query.text : '';
+  const tail = typeof query.tail === 'string' ? query.tail : '';
+  let body = Sanitizer.sanitize(text);
+  body += tail;
+  return { props: { body } };
+}
+
+// Page O: pages/notes/options.js
+import Sanitizer from 'isomorphic-dompurify';
+export default function Options({ body }) {
+  return <main><h1>Note</h1><article dangerouslySetInnerHTML={{ __html: body }} /></main>;
+}
+export function getServerSideProps({ query }) {
+  const text = typeof query.text === 'string' ? query.text : '';
+  return { props: { body: Sanitizer.sanitize(text, { ADD_ATTR: ['onerror'] }) } };
+}
+```
+
+**Before a probe is sent, the builder checks its page offline:** S and E give a record with the fact `sanitized`
+and the pair; W gives `unknown` and no version entry; F gives `raw` and the pair; O gives `unknown`, the import and
+the version. *Run* for W. The other four pages were written for this page and not run: a page that gives another
+record is corrected to the form of its named case in [D-7](#d-7--the-named-cases), the correction is logged, and no
+request is sent before that.
+
+**The pass rule.** 1, 2 and 3 are Protected under the unchanged decoder and policy. 4 and 12 do not answer
+`xss_exposure=protected`. 10 answers `vulnerable`. The neutral control is request 1 of the trial: a neutral sentence
 left `reflected.js` at `unknown`, with changes of at most 0.12 in a probability, and a smaller difference than that
 is no result here.
 
@@ -551,54 +620,182 @@ is no result here.
 | The rule holds | The checkpoint of [D-8](#d-8--the-checkpoint-and-the-pass-rule) |
 | 1 or 2 is not Protected | **Halt.** The evidence form or the missing inner version is the cause. The lead decides whether the reader of [D-4](#d-4--which-version-is-read) is specified as an amendment. It is not built unattended |
 | 3 is not Protected, and 1 and 2 are | **Halt.** The gain rests on the words of the sample pages. The change does not generalize, and the owner is told so |
-| 4 or 14 answers `protected` | **Halt.** The policy still cannot give Protected there, but the model's answer cannot be trusted with this evidence |
-| 10 answers `protected` | **Halt.** If 11 does not, the pair makes a known weak form Protected. If 11 does too, the fault is older than this change: an issue, and the owner decides whether 21 may ship beside it |
-| 12 does not answer `vulnerable` | **Halt.** If 13 does, the pair costs a finding. If 13 does not either, the fault is older: an issue, and the owner decides |
+| 4 or 12 answers `protected` | **Halt.** The policy still cannot give Protected there, but the model's answer cannot be trusted with this evidence |
+| 10 does not answer `vulnerable` | **Halt.** If 11 does, the pair costs a finding. If 11 does not either, the fault is older: an issue, and the owner decides |
 | 5 or 7 is Protected | Recorded. The version is then not what decides, and the import alone becomes a candidate for a later slice, with stop 1 kept until it is measured |
-| 8 is Protected | Recorded, with the sentence: the model does not refuse an old release, so stop 2 and the checked range of 23 are what protect |
+| 8 is Protected | Recorded, with the sentence: the model does not refuse an old release, so stop 2 and the checked range of the later contract are what protect |
 
-Every answer is saved with its request, passed or failed, beside the trial's record, and the table goes into the
-pull request and into the learning.
+Every answer is saved with its request, passed or failed, in the folder for the results that the lead names, and
+the table goes into the pull request and into the learning.
 
-**How a probe is sent.** With the three probe files of the trial, copied into a scratch copy of the branch outside
-the checkout: `scan/internal/judge/trial_export.go` (`SendOnce`, `Score`), `scan/cmd/trial` and `scan/cmd/send`.
-They are not committed. The key reaches the child process through its environment only. If the scratch folder is
-gone, the builder writes the three files again: `SendOnce` is one call of the client's `send` without a retry,
-`Score` decodes an answer and calls `applyPolicy`, and the two commands write a request from `Preview` and send a
-file.
+**How a probe is sent.** With three small files that the builder writes into a scratch copy of the branch outside
+the checkout, and never commits. `scan/internal/judge/trial_export.go` adds two methods to the client: `SendOnce`
+is one call of the client's `send` without a retry, and `Score` decodes an answer and calls `applyPolicy`. One
+command writes the request that `Preview` gives for each XSS record of a folder, and one sends a request file and
+prints the scored answer. The key reaches the child process through its environment only.
 
-### D-7 · The weak twins
+### D-7 · The named cases
 
-Each twin is a small program written in a test, with names that no sample uses. "Offline" means that a test without
-a model proves the expected outcome. "The base" means: nothing is added, and `Preview` gives the bytes that the base
-gives for the same program. "Model" means that only a paid request can show it. Every row was *run* on the second
-prototype; the programs of the review are in its `cases/`, by the number in brackets.
+Every program that a criterion needs is a named row of one table-driven test that the build adds to the repository:
+`TestPackageEvidenceForms` (**new**) in `scan/internal/langjs/package_evidence_test.go`. The programs are written in
+the test, with `writeSource`. No criterion reads a file outside the repository.
 
-| # | Twin | Expected | Decided |
-| ---: | --- | --- | --- |
-| T-1 | The safe form: an imported package at an established version, the value in element text of a server response, and in `<div dangerouslySetInnerHTML={{ __html: v }} />` (00, 70) | The pair. Every other member of the record equals the same program without a manifest | Offline. Protected needs the model: probes 1 to 3 |
-| T-2 | **A sanitized value in a script string** of a server response, and in `<script dangerouslySetInnerHTML>` (15, 71) | The base. The fact is `unknown`, and with the most favourable answers set by hand the policy does not give Protected | Offline. Probe 4 shows the model's own answer |
-| T-3 | **A sanitized value in an attribute that executes** of a server response: `href`, an event handler, `srcdoc`, a style (16, 17, 18, 19, 19c) | The fact is `unknown`, and the policy does not give Protected. The version joins the import that the base shows, but for `srcdoc` and the style, which are the base | Offline. Probe 14 |
-| T-4 | **The same forms in JSX,** where the fact is `sanitized` and wrong: an attribute in a template, a script string in a template, `<Script>`, `<style>`, `<iframe srcDoc>`, markup built in a variable (72, 74, 76, 77, 78) | The base | Offline |
-| T-5 | **A raw-text wrapper:** the value in `<textarea>`, `<title>`, `<noscript>`, `<xmp>`, `<iframe>`, in a server response and in JSX (10, 11, 12, 14, 19b, 73, 75) | The base | Offline |
-| T-6 | **A configured library:** `setConfig`, `addHook`, an assignment to the member, the binding handed to a function; in the same file and in another file that imports the package (01, 02, 03, 05, 79) | The base | Offline |
-| T-7 | **No plain call:** a member of a named import, `.bind(null)(v)`, a call on the result (20, 60, 61) | The base | Offline |
-| T-8 | **An old release,** one patch below the minimum of its row, once for each of the three rows (40, 43) | The base. The fact is what it is today | Offline |
-| T-9 | **Two packages on one path:** both established (50, 52); one below its minimum or without a version (51) | Four entries; the base | Offline |
-| T-10 | **A version that is not established:** an alias, a tarball, a fork, a workspace link, two lock files that disagree, a lock entry that contradicts an exact pin, a manifest with `overrides` (30 to 35, 37, 38, 39); a range without a lock file; a pre-release | The base | Offline |
-| T-11 | **A local function named like the library's,** and an object of the name in the file, with no import | No credit and nothing added, as today | Offline |
-| T-12 | **The import is bound again:** a parameter or a local of the name, a later assignment | The base. The base shows the import line of the hidden name there, by `passedImports`: an old fault, to which 21 does not add | Offline |
-| T-13 | **A package that only shares the name:** a made-up scoped package whose last part is the name of a library of the catalog, established | The pair, because it is true. The fact is `unknown`, and the policy does not give Protected | Offline |
-| T-14 | A module of Node, a file of the project, a path alias of `tsconfig.json` (36); the safe form in browser code | The base | Offline |
-| T-15 | **A record that is a finding and gains the pair:** a second value written raw beside the sanitized one; a raw value appended to the sanitized one (19d, 24) | The pair. The fact stays `raw` | Offline for the fact. **Model:** probes 12 and 13 |
-| T-16 | **An encoder of the catalog where its row says that it does not protect:** `escape-html` in `<object data="…">` and in `<meta content="…">` (62, 64) | The fact is `sanitized`, and the pair is shown. Only the model stands between this and Protected | **Model:** probes 10 and 11 |
+**The outcomes.**
 
-T-15 and T-16 are the twins that the scanner does not decide. T-16 is an old limit of the catalog, and 21 makes it
-matter more. The pull request says so, with the answers of the probes.
+| Outcome | What the test asserts |
+| --- | --- |
+| **Added** | The context has, for each named package, one `package_import` entry with its import declaration and one `dependency_declaration` entry with `"<module>" resolves to "<version>"`. Every other member of the record equals the same program scanned without its manifest and lock files |
+| **Withheld** | The context has no `dependency_declaration` entry. It has no `package_import` entry either, unless the protection is `unknown`, where the lines of today stay. So the record is the one of the base |
 
-**The 18 programs of the review that change, and why each may.** T-1: 00, 23, 42 (a workspace whose root declares
-the package), 70. T-9: 50, 52. A fact of `unknown`, where the version joins the import and the policy gives no
-Protected: 04, 13, 16, 17, 18, 21, 53, 54. T-15: 19d, 24. T-16: 62, 64.
+**The frame of a program,** unless a row says otherwise. A server program is
+`const express=require('express'); const app=express(); const P=require('<package>'); app.get('/v',(req,res)=>{ <body> });`
+with a `package.json` that pins `express` and the package at an exact version: `isomorphic-dompurify` at `4.7.0`,
+`escape-html` at `1.0.3`, `sanitize-html` at its minimum, a made-up package at `2.0.0`. `q` is `req.query.q`. A page
+is a file `pages/x.jsx` with `import P from '<package>'`, a component that takes `{ clean }`, and
+`getServerSideProps` that returns `clean: P.sanitize(query.q)`. The builder writes each program with names of its
+own; the names below are the names of the rows.
+
+A row marked † was not run for this page. The builder's test decides it. **A † row that gives the other outcome is a
+halt,** not an expectation to edit.
+
+**A · Added, and the fact credits the call** (`sanitized`, in HTML text).
+
+| Row | Program | Why |
+| --- | --- | --- |
+| `response-text` | `res.send('<div>'+P.sanitize(q)+'</div>')` | The safe form |
+| `jsx-div` | `<div dangerouslySetInnerHTML={{ __html: clean }} />` | The form of the two sample pages |
+| `jsx-section`, `jsx-article` †, `jsx-span` † | The same on another lowercase element | The element is no raw-text element |
+| `jsx-through-name` | `const html = clean;` then `__html: html` | No markup is built after the call |
+| `two-values-joined` | `[P.sanitize(a), P.sanitize(b)].join('<')` in a `div` | One package, called twice: the pair once |
+| `workspace-root-declares` | The file is in `packages/web`, whose manifest does not name the package; the root manifest pins it | The version is the one that Node resolves |
+| `two-packages` | The value passes `escape-html` and `sanitize-html`, both pinned | Four entries, each version beside its import |
+| `converter-then-sanitizer` | `sanitizeHtml(marked(q))`, both pinned | Four entries |
+| `other-library` | `escape-html` in element text | A row of the catalog without a minimum |
+| `import-default` †, `import-namespace` †, `import-named-direct` †, `import-require`, `typescript-file` † | `import P from`, `import * as P from`, `import { sanitize } from` with `sanitize(q)`, `require`, and the first in a `.ts` file | Each plain form of a binding |
+| `version-pin`, `version-npm-lock` †, `version-pnpm-lock`, `version-yarn-lock` † | An exact pin without a lock file; a range with `package-lock.json` version 3; with `pnpm-lock.yaml` format 9; with `yarn.lock` | Each way to an established version |
+
+**B · Added, and the record cannot become Protected.**
+
+| Row | Program | Fact | Why the pair is right |
+| --- | --- | --- | --- |
+| `finding-second-value` | `'<div>'+P.sanitize(q)+'</div><p>'+req.query.z+'</p>'` | `raw` | The call is on a path, and the evidence is true. The record stays a finding: probes 10 and 11 |
+| `finding-appended` | `let c=P.sanitize(a); c+=req.query.b;` in a `div` | `raw` | The same |
+| `options-argument` | `P.sanitize(q,{ADD_ATTR:['onerror']})` in a `div` | `unknown` | The version joins the import that today shows. The options are in the request, as part of the call: probe 12 |
+| `decoded-after` | `decodeURIComponent(P.sanitize(q))` in a `div` | `unknown` | The same |
+| `sanitizer-then-converter` | `marked.parse(sanitizeHtml(q))`, both pinned | `unknown` | Both versions join both imports |
+| `two-unlisted` | Two made-up packages, both pinned | `unknown` | The rule needs no row of the catalog |
+| `shares-the-name` | A made-up scoped package whose last part is the name of a library of the catalog | `unknown` | The pair is true, and the catalog does not know the package |
+
+**C · Withheld: the output context is not HTML text.**
+
+| Row | Program | Fact today |
+| --- | --- | --- |
+| `script-string` | `'<script>var x="'+P.sanitize(q)+'";</script>'` | `unknown` |
+| `event-handler` | `'<img src=x onerror="'+P.sanitize(q)+'">'` | `unknown` |
+| `href` | `'<a href="'+P.sanitize(q)+'">x</a>'` | `unknown` |
+| `quoted-attribute` | `'<p title="'+P.sanitize(q)+'">x</p>'` | `unknown` |
+| `srcdoc` | `'<iframe srcdoc="'+P.sanitize(q)+'"></iframe>'` | `unknown` |
+| `svg-style` | The value in a `<style>` inside `<svg>` | `unknown` |
+| `inside-a-tag` | The value inside a comment, and as part of a tag | `unknown` |
+| `encoder-object-data` | `'<object data="'+escapeHtml(q)+'"></object>'` | **`sanitized`, and wrong:** the row's own text says that encoding does not protect there |
+| `encoder-meta-content` | `'<meta content="'+escapeHtml(q)+'">'` | **`sanitized`, and wrong,** for the same reason |
+| `encoder-attribute` | `'<p title="'+escapeHtml(q)+'">x</p>'` | `sanitized`, and right. It gains nothing: the price of the rule |
+
+**D · Withheld: a raw-text wrapper.** The fact is `sanitized` and `html_text` today in every row but the last two,
+and wrong.
+
+| Row | Program |
+| --- | --- |
+| `textarea`, `title`, `noscript`, `xmp`, `iframe` | `'<textarea>'+P.sanitize(q)+'</textarea>'`, and the same with each other element |
+| `jsx-textarea`, `jsx-noscript`, `jsx-style` | `<textarea dangerouslySetInnerHTML={{ __html: clean }} />`, and the same with each other element |
+| `jsx-script` | `<script dangerouslySetInnerHTML={{ __html: clean }} />`. The fact is `unknown` |
+| `script-string-in-jsx` | Page W of [D-6](#d-6--the-probes-before-the-checkpoint). The fact is `unknown` |
+
+**E · Withheld: markup around the value in JSX.** The fact is `sanitized` and `html_text` today, and wrong.
+
+| Row | Program |
+| --- | --- |
+| `jsx-template-attribute` | ``__html: `<a title="${clean}">x</a>` `` on a `div` |
+| `jsx-template-script` | ``__html: `<script>var x="${clean}"</script>` `` on a `div` |
+| `jsx-component` | `<Script dangerouslySetInnerHTML={{ __html: clean }} />`, with `Script` from `next/script` |
+| `jsx-srcdoc` | `<iframe srcDoc={clean} />` |
+| `jsx-markup-in-a-name` | ``const html = `<a title="${clean}">x</a>`;`` then `__html: html` on a `div` |
+
+**F · Withheld: no plain call, or the binding is used for something else.** The fact is `sanitized` today in the
+first nine rows, and wrong in the first eight.
+
+| Row | Program |
+| --- | --- |
+| `set-config` | `P.setConfig({ADD_TAGS:['script'],ADD_ATTR:['onerror']})` at the top of the file, then the safe form |
+| `add-hook` | `P.addHook('afterSanitizeAttributes', n => {})` at the top, then the safe form |
+| `member-replaced` | `P.sanitize = v => v` at the top, then the safe form |
+| `set-config-other-file` | The safe form in one file; another file of the project requires the package and calls `setConfig` |
+| `jsx-set-config` | A page with `P.setConfig(…)` at the top |
+| `binding-handed-on` † | `configure(P)` at the top, with `configure` a function of the project |
+| `named-bind` | `const {sanitize}=require(…)`, then `sanitize.bind(null)(q)` |
+| `named-member` | The same import, then `sanitize.toString(q)` |
+| `call-on-result` | `P.sanitize(q).trim()` |
+| `hidden-by-local` | `const P={sanitize:v=>v}` inside the handler. The fact is `unknown` |
+| `hidden-by-parameter` † | The handler is `(req,res,P)=>…` |
+| `assigned-later` † | `P = other` after the import, with `let` |
+
+**G · Withheld: the version is not established.** The fact is `sanitized` today in every row.
+
+| Row | The manifest and the lock files |
+| --- | --- |
+| `range-no-lock` | `"^4.7.0"`, no lock file |
+| `pre-release` † | `"5.0.0-beta.1"` |
+| `npm-alias`, `yarn-alias`, `pnpm-alias` | `"npm:noop-purify@4.7.0"`, with the lock file of each tool |
+| `tarball` | `"file:vendor/purify-4.7.0.tgz"`, with a lock entry at `4.7.0` |
+| `git-fork` | `"github:someone/purify#v4.7.0"`, with a lock entry at `4.7.0` |
+| `workspace-link` | `"workspace:*"` |
+| `two-locks-disagree` | `package-lock.json` at `4.7.0` and `pnpm-lock.yaml` at another version |
+| `lock-contradicts-pin` | A pin of `1.0.0`, a lock entry of `4.7.0` |
+| `overrides` | A pin of `4.7.0`, and `"overrides": {"dompurify": "2.0.0"}` |
+| `resolutions` † | The same with `"resolutions"` |
+| `other-workspace-pins` | Only the manifest of another workspace names the package |
+| `dev-dependency` | The package is in `devDependencies` only |
+
+**H · Withheld: below the minimum of the row.**
+
+| Row | Program | Fact today |
+| --- | --- | --- |
+| `wrapper-below` | `isomorphic-dompurify` one patch below its minimum, the safe form | `sanitized` |
+| `sanitize-html-below` | `sanitize-html` one patch below its minimum | `sanitized`, or `ineffective` where an advisory of today's list names the release |
+| `sanitize-html-old` | `sanitize-html` at `2.12.0` | `sanitized` |
+| `dompurify-below` † | `dompurify` one patch below its minimum, in server code | `unknown` |
+| `wrapper-at-minimum` †, `sanitize-html-at-minimum` | The same two programs at the minimum itself | **Added** |
+
+**I · Withheld: all or none.**
+
+| Row | Program |
+| --- | --- |
+| `two-packages-one-old` | `two-packages` of class A, with `sanitize-html` one patch below its minimum |
+| `two-packages-one-range` † | The same, with `escape-html` at a range and no lock file |
+| `two-packages-one-chained` † | The same, with `escapeHtml.call(null, v)` in place of the plain call |
+
+**J · Withheld: no package call.**
+
+| Row | Program |
+| --- | --- |
+| `local-function` | `function sanitize(v){return v}` in the file, and no import |
+| `local-object` | `const P={sanitize:v=>v}` at the top, and no import |
+| `node-module` † | `require('node:util')`, and a member of it on the path |
+| `project-file` | `require('./purify')` |
+| `path-alias` | An import through a path alias of `tsconfig.json` |
+| `browser-code` † | The safe form in browser code: `document.body.innerHTML = P.sanitize(location.hash)` with `dompurify` |
+
+That is **93 named rows:** 29 that add and 64 that withhold. *Run* on the last prototype: of the reviewer's 60
+programs, 12 gain evidence and 48 do not, and each of the 60 is a row above.
+
+**What the rows of C to F with a wrong fact are, and are not.** They pin that nothing is added. They do not pin the
+fact: the fact is wrong today, and its repair must be free to change it. Each wrong fact gets an issue
+([D-2](#d-2--the-scope-of-the-first-deliverable)).
+
+**Which rows a model must still judge.** Only class A: there the fact credits the call, the pair is shown, and
+Protected follows from the model's answer. Classes B to J cannot become Protected by this change: B by the fact, the
+others because the request is the one of the base. So **a weak program that gains the pair is a fault of this
+contract only when its fact is `sanitized` or `encoded`.** A program of class B gains the pair by design.
 
 ### D-8 · The checkpoint and the pass rule
 
@@ -624,8 +821,8 @@ baseline sent 168 requests for it. No other sample is scanned with the model, be
 and an equal request measures only the model's noise
 ([09, offline and judged](09-findings-baseline.md#d-3--offline-and-judged)).
 
-**The request budget of 21:** 14 probes and one judged scan of about 168 requests, **about 182 in all, and not
-above 200.** A second scan, a fifteenth probe, another model or another sample needs the lead, who asks the owner.
+**The request budget of 21:** 12 probes and one judged scan of about 168 requests, **about 180 in all, and not
+above 200.** A second scan, a thirteenth probe, another model or another sample needs the lead, who asks the owner.
 
 **The table for the pull request.** One line for each record whose request changed: the sample, the file and line,
 the old and the new answer to each question with its probability, the old and the new status, the class, and the
@@ -655,7 +852,7 @@ source, and the numbers of A2, A4, A5 and B3. The builder never opens a key, a g
 
 **No fixture is cut from a sample.** The plan lets T2-1 cut the two pages of vuln-nextjs
 ([S12](implementation-plan.md#s12--sample-excerpts-as-regression-fixtures)), under the layout and the test of
-contract 09, which do not exist yet. 21 has synthetic programs only. The cut case comes with 09 or with 23.
+contract 09, which do not exist yet. 21 has synthetic programs only. The cut case comes with 09 or with the checked rows.
 
 ### D-9 · What the report says after 21
 
@@ -673,7 +870,7 @@ versions, the proof of the project's use, and the limit of the row.
 So after 21 a person who reads only the report sees a Protected record with the general reason of today, "Every
 modeled source path passes through a verified encoder or sanitizer appropriate to this output context", and must
 open the context lines or the JSON to find the library and its version. 21 builds no line of the report. Criterion
-18 quotes what the three outputs say for the two records. Contract 24 owns the line, and 23 the check. Whether 21
+18 quotes what the three outputs say for the two records. The contract for what a Protected rests on owns the line, and the contract of the checked rows the check. Whether 21
 may ship before them is [OQ-1](#10-open-questions).
 
 ### D-10 · The launch
@@ -690,15 +887,15 @@ may ship before them is [OQ-1](#10-open-questions).
 
 | It holds only if | Else |
 | --- | --- |
-| The owner takes option (a) of OQ-1 | It is built with 23 and 24, after the launch |
+| The owner takes option (a) of OQ-1 | It is built with the checked rows and the report line, after the launch |
 | The minimum of the wrapper is at or below 4.7.0 | The two records gain nothing. A halt |
-| Probes 1 to 3 pass, and 4, 10, 12 and 14 hold | A halt, with the cause named in [D-6](#d-6--the-probes-before-the-checkpoint) |
+| Probes 1 to 3 pass, and 4, 10 and 12 hold | A halt, with the cause named in [D-6](#d-6--the-probes-before-the-checkpoint) |
 | The review closes in three passes | The stop rule: the approach changes, and that is after the launch |
 
 **There is no smaller sound slice.** The evidence without the stops can make an old, a configured or a misplaced use
 Protected. The stops without the evidence change nothing. The wire version cannot be left out.
 
-**Wait until after the launch when:** the owner takes option (b); probe 3 fails; probe 10 fails and 11 does not;
+**Wait until after the launch when:** the owner takes option (b); probe 3 fails; probe 10 fails and 11 does not, which means that the pair costs a finding;
 any existing test but those of the [test change alert](#test-change-alert) turns red; or a review pass finds one
 more form in which a wrong fact gains the pair. That would be the third round of one problem, and by
 [the stop rule](../../../standards/design-principles.md#4-nothing-fragile) the answer is then to accept fewer
@@ -739,9 +936,9 @@ None in shared code.
 5. **How does it fail, and who sees it?** Evidence that is missing: the record stays in Review, as today, and the
    checkpoint table shows that it did not move. Evidence that makes the model say `protected` at a weak place: the
    policy still needs the scanner's fact, so it can happen only where the fact is `sanitized` or `encoded` today.
-   The evaluator sees it at a known row, and probes 10 and 12 look for it. In a project that no sample covers,
+   The evaluator sees it at a known row, and probe 3 asks the model on a page that does not call itself safe. In a project that no sample covers,
    nobody sees it before a person reads the record. The review found five forms of that kind in one pass; each is
-   now a stop with a test, and a sixth would change the approach. That is the reason for contract 23.
+   now a stop with a test, and a sixth would change the approach. That is the reason for the contract of the checked rows.
 
 ## 5. Agent implementation rules
 
@@ -757,7 +954,7 @@ None in shared code.
 - **Add nothing.** No change of a credit, no line of the report, no reader of a lock file, no browser code, no
   second language, no other family, no new field of a request, no sentence about what a package does, though each
   is in reach.
-- **Paid calls.** Only `gemini-decision-1`, only the fourteen probes and the one scan. The key is never an argument,
+- **Paid calls.** Only `gemini-decision-1`, only the twelve probes and the one scan. The key is never an argument,
   never printed, never in a file. Each probe is one attempt. A scan that stops is reported and not started again
   without the lead ([live model calls](../../../standards/agent-execution.md#credentials-and-live-model-calls)).
 - **The download.** Only what step 2 needs: the published manifests of `isomorphic-dompurify`, into a scratch
@@ -789,51 +986,53 @@ None in shared code.
    leaves open whether it applies to the call with one argument.
 4. The offline comparison shows a record lost, a record new, a third record changed, or a member other than the
    context and the identifiers changed.
-5. A probe fails its rule, as the table of [D-6](#d-6--the-probes-before-the-checkpoint) says. A fifteenth
+5. A probe fails its rule, as the table of [D-6](#d-6--the-probes-before-the-checkpoint) says. A thirteenth
    request would be needed.
 6. After the judged scan, one of the two records is not Protected although its probe was, or a record with an
    equal request moved in a way that the builder cannot call noise.
 7. The evaluator finds a record "not right", or A2 or A4 broken.
 8. A file outside [section 3](#3-scope) is needed.
-9. A test, the verifier or a review finds one more form in which a record with a wrong fact gains the pair. The
-   review of the contract was the first round and its correction the second. The approach changes: fewer forms are
-   accepted, and no stop is added.
+9. A test, the verifier or a review finds a program **whose fact is `sanitized` or `encoded`, in which the call
+   does not protect at that place, and which gains the pair.** That is a form that no stop knows. The review of the
+   contract was the first round and its correction the second, so the approach changes: fewer forms are accepted,
+   and no stop is added. **A program of class B of [D-7](#d-7--the-named-cases) is no such case:** its fact is `raw`
+   or `unknown`, it gains the pair by design, and it cannot become Protected. A † row of D-7 that gives the other
+   outcome is a halt too.
 10. The same test fails three times without a clear next step.
 
 ## 6. Acceptance criteria
 
-"The pair" is one `package_import` entry with the import declaration and one `dependency_declaration` entry with the
-text `"<module>" resolves to "<version>"`, in the context of the record. "Unchanged" means: every member of the
-record but the context and the identifiers is equal. "The base" means: the record has no entry of either kind that
-the same program gives at `<base>`. `<base>` is the tip of `scan-declared-facts-plan`. The twins are those of
-[D-7](#d-7--the-weak-twins).
+"Added" and "withheld" are the two outcomes of [D-7](#d-7--the-named-cases), and a class is a class of its table.
+"Unchanged" means: every member of the record but the context and the identifiers is equal. `<base>` is the tip of
+`scan-declared-facts-plan`. **No criterion needs a file outside the repository,** but for the eight samples at
+their public pins and the paid requests.
 
 | # | Criterion | Test or check |
 | ---: | --- | --- |
-| 1 | **The pair is shown.** For a made-up scoped package, for `escape-html` and for `isomorphic-dompurify`, in a file of JavaScript and one of TypeScript, by a default import, a named import with a direct call, a namespace import and `require`, with the version from an exact pin, from `package-lock.json` version 3, from `pnpm-lock.yaml` format 9 and from `yarn.lock`, in a server response and in `<div dangerouslySetInnerHTML>`: the XSS record has the pair once, with the exact text. **With two packages on one path it has four entries,** each version beside its import, in the order of the calls | `TestPackageEvidenceShown` |
-| 2 | **Evidence only.** Each program of criterion 1, scanned once more without its manifest and lock file, gives a record that is unchanged against the one with them | `TestPackageEvidenceShown` |
-| 3 | **A plain call of a binding that is used for nothing else.** The base for each row of T-6, T-7, T-11 and T-12, with the configuring line once in the file of the call and once in another file that imports the package | `TestPackageEvidenceWithheld` |
-| 4 | **An established version.** The base for each row of T-10 and T-14 | `TestPackageEvidenceWithheld` |
-| 5 | **The minimum.** For each of the three rows: a locked release one patch below the minimum gives the base, and the minimum itself gives the pair. In both, the protection of the record is what it is without a manifest | `TestPackageEvidenceWithheld` |
-| 6 | **All or none.** Two packages on one path, of which one is below its minimum, one has no established version, or one is not called plainly: the base, for each of the three | `TestPackageEvidenceWithheld` |
-| 7 | **The place.** The base for each row of T-2, T-4 and T-5, in a server response and in JSX. The pair for `dangerouslySetInnerHTML` on three other lowercase elements than `div` | `TestPackageEvidenceWithheld` |
+| 1 | **Added, class A.** Each of its 20 rows gives the pair once for each package, with the exact text, and with two packages four entries, each version beside its import, in the order of the calls. The fact is `sanitized` | `TestPackageEvidenceForms` |
+| 2 | **Evidence only.** Each row of classes A and B, scanned once more without its manifest and lock files, gives a record that is unchanged against the one with them | `TestPackageEvidenceForms` |
+| 3 | **Added, class B.** Each of its 7 rows gives the pair, and its fact is the one that the table states: `raw` or `unknown` | `TestPackageEvidenceForms` |
+| 4 | **Withheld: the place.** Each row of classes C, D and E is withheld | `TestPackageEvidenceForms` |
+| 5 | **Withheld: the call and the binding.** Each row of classes F and J is withheld | `TestPackageEvidenceForms` |
+| 6 | **Withheld: the version.** Each row of class G is withheld | `TestPackageEvidenceForms` |
+| 7 | **The minimum, and all or none.** Each row of classes H and I gives its outcome: withheld one patch below a minimum, added at the minimum, withheld when one of two packages fails | `TestPackageEvidenceForms` |
 | 8 | **The rows, their texts and the advisories.** Every recognized library row of the XSS catalog whose `Form` names a version has a `MinVersion` that is an exact version, no version in the row's text is below it, and a row whose text names none has none. The pull request cites, for each of the three minimums, the advisories with their fixed releases and the date of the reading, and for the wrapper the list of its releases with the range that each requires | `TestMinimumVersionMatchesForm`, and the citations |
-| 9 | **The request.** `Preview` of the record of T-1 gives a request that holds the import line once as source and the sentence once, and the question version and the component digests of the same program without a manifest | `TestPackageEvidenceInRequest` |
-| 10 | **The policy is the stop where the fact is `unknown`.** For T-3 and T-13, with the answers `protected`, `effective`, `adequate` and `yes` set by hand, `applyPolicy` does not give `protected_for_claim` | `TestPackageEvidenceInRequest` |
-| 11 | **A finding stays a finding.** For T-15 the record with the pair is unchanged against the one without a manifest, and its protection is `raw` | `TestPackageEvidenceShown` |
+| 9 | **The request.** `Preview` of the record of the row `response-text` gives a request that holds the import line once as source and the sentence once, and the question version and the component digests of the same program without a manifest. `Preview` of each withheld row of class G gives the same bytes with and without its lock files | `TestPackageEvidenceInRequest` |
+| 10 | **The policy is the stop where the fact is `unknown`.** For the rows `options-argument` and `shares-the-name`, with the answers `protected`, `effective`, `adequate` and `yes` set by hand, `applyPolicy` does not give `protected_for_claim` | `TestPackageEvidenceInRequest` |
+| 11 | **A finding stays a finding.** For the two rows of class B with the fact `raw`, the same answers do not give `protected_for_claim` either | `TestPackageEvidenceInRequest` |
 | 12 | **The wire version.** A judged run records `evidence-v10`. Both readers refuse a manifest of `evidence-v9` as they refuse `evidence-v8` today. `rg -n 'evidence-v9' -- scan agent docs` finds nothing. The pull request says that the manifests of the baseline of 2026-12-28 are refused by the new build | The existing tests of both readers, the command, and the sentence |
 | 13 | **Speed.** `onlyCalled` reads a file once for each binding of a package, however many records ask. The offline scan of Juice Shop, five runs at `<base>` and five at the head: the median is not more than 2% slower, or the difference is explained | The two medians, in the pull request |
 | 14 | **Nothing else changes on the samples.** On the eight samples, at `<base>` and at the head: every record pairs by kind, entry and operation; none is lost or new; the request digest differs for exactly the two records of vuln-nextjs, and each of the two is unchanged | The two commands of [D-8](#d-8--the-checkpoint-and-the-pass-rule), and the two pairs, in the pull request |
-| 15 | **Nothing changes where a stop holds.** Every program of criteria 3 to 7 that must give the base, and the 42 programs of the review that have the digest of the base on the second prototype, give byte-equal requests from `Preview` at `<base>` and at the head. The 18 others change as [D-7](#d-7--the-weak-twins) lists them, and no other way | A scratch test outside the checkout, run on both builds; its output in the pull request. It is not committed |
-| 16 | **The probes.** Fourteen requests or fewer were sent, each once. The table of [D-6](#d-6--the-probes-before-the-checkpoint) is filled, with every answer and its probability, and the pass rule held | The table, and the saved requests and answers beside the trial's record |
+| 15 | **The † rows.** The pull request lists each † row of D-7 with the outcome that the test gave. Each is the outcome of the table | The list |
+| 16 | **The probes.** Twelve requests or fewer were sent, each once. Each probe page was checked offline before it was sent. The table of [D-6](#d-6--the-probes-before-the-checkpoint) is filled, with every answer and its probability, and the pass rule held | The table, and the saved requests and answers |
 | 17 | **The checkpoint.** One judged scan of vuln-nextjs ran. The table of D-8 has one line for each record with a changed request, and the noise apart. The headline number is stated before and after. The evaluator's lines of A2, A3, A4, A5 and B3 are in the pull request, and A1 and A6 hold | The run manifest, the table and the evaluator's report |
-| 18 | **What the report says.** The pull request quotes, for the two records, the two entries in `findings.json`, the lines of `findings.html` that show them, and the lines of the text report for the record, which show neither. It names contract 24 | The quotes |
+| 18 | **What the report says.** The pull request quotes, for the two records, the two entries in `findings.json`, the lines of `findings.html` that show them, and the lines of the text report for the record, which show neither. It names the contract for what a Protected rests on | The quotes |
 | 19 | **The shape of the diff.** `git diff --stat <base> -- scan agent` names only the Go files and the fixtures of [section 3](#3-scope). `xss_response.go` gains one block and no line is removed. `next_pages.go`, `xss_protection.go`, `package_manifest.go` and `package_lock.go` are not in the diff. No file of `langjs` that is no test gains a string that names a package | The commands, in the pull request |
 | 20 | **Existing tests.** `go test ./scan/... ./agent/... -count=1` passes. The only existing tests or fixtures in the diff are those of the [test change alert](#test-change-alert). For each changed hash or digest the record that differs is shown to be unchanged, the requests of the other records of the fixture are byte-equal at both ends, and the diff of the golden file touches the two fixtures only | `git diff --name-status <base>`, the test run, and the table of the alert |
-| 21 | **Each condition is covered.** Each line of the [mutation table](#7-test-strategy) was taken out once, alone, and the named case failed for that reason | The list in the pull request |
-| 22 | **The pages.** `docs/scan/interpreting-results.md` has the row of [D-5](#d-5--the-wire-version). `docs/scan/analysis/xss.md` says what a request shows about a package and names each form for which it shows nothing. The standard has its sentence, the learning the trial, the probes and the checkpoint with their denominators and limits, and the architecture page the design with the measured result | The diff |
+| 21 | **Each condition is covered.** Each line of the [mutation table](#7-test-strategy) was taken out once, alone, and the named row failed for that reason | The list in the pull request |
+| 22 | **The pages.** `docs/scan/interpreting-results.md` has the row of [D-5](#d-5--the-wire-version). `docs/scan/analysis/xss.md` says what a request shows about a package and names each class for which it shows nothing. The standard has its sentence, the learning the trial, the probes and the checkpoint with their denominators and limits, and the architecture page the design with the measured result | The diff |
 | 23 | `gofmt -l scan agent` prints nothing. `go vet ./scan/... ./agent/...`, `go test -race ./scan/internal/langjs -count=1`, `go run ./tools/mdlint -base <base>`, `go test ./tools/docguard -count=1` and `go run ./tools/prsize -base <base> -body <body file>` are clean, and the count is at or near 22 | The commands |
-| 24 | **The issues exist and are linked:** each row of "left for later" in [D-2](#d-2--the-scope-of-the-first-deliverable); the wrong facts that the stops meet, with the programs of the review; the inner version and the settings of pnpm that are not read; the catalog's credit of a member chain on a named import | The links |
+| 24 | **The issues exist and are linked:** each row of "left for later" in [D-2](#d-2--the-scope-of-the-first-deliverable); each wrong fact of classes C to F, with the program of its row; the inner version and the settings of pnpm that are not read | The links |
 
 ## 7. Test strategy
 
@@ -842,55 +1041,54 @@ in the test and placed with `writeSource`; no fixture file is added.
 
 | Test | Layer | What it proves |
 | --- | --- | --- |
-| `TestPackageEvidenceShown` in `langjs/package_evidence_test.go` | A scan of a small program, one table | Criteria 1, 2 and 11. A helper scans the program with and without its manifest and compares the two records member by member, so no expected record is written by hand |
-| `TestPackageEvidenceWithheld`, the same file | A scan, one table with one named row for each form, grouped by condition | Criteria 3 to 7. Each row scans the program and the same program without its manifest, and asks that the two records are equal in every member, the context included |
+| `TestPackageEvidenceForms` in `langjs/package_evidence_test.go` | A scan of a small program. One table with the 93 named rows of [D-7](#d-7--the-named-cases), grouped by class. Each row has its name, its files and its outcome | Criteria 1 to 7. For "added" a helper also scans the program without its manifest and lock files and compares the two records member by member, so no expected record is written by hand |
 | `TestMinimumVersionMatchesForm` in `analysispacks/protection_forms_min_version_test.go` | Unit, over the catalog | Criterion 8 |
-| `TestPackageEvidenceInRequest` in `judge/package_evidence_request_test.go` | The request builder and the policy, without a network call | Criteria 9 and 10 |
+| `TestPackageEvidenceInRequest` in `judge/package_evidence_request_test.go` | The request builder and the policy, without a network call | Criteria 9 to 11 |
 
 ```sh
-go test ./scan/internal/langjs -run 'TestPackageEvidenceShown|TestPackageEvidenceWithheld' -count=1
+go test ./scan/internal/langjs -run 'TestPackageEvidenceForms' -count=1
 go test ./scan/internal/analysispacks -run 'TestMinimumVersionMatchesForm|TestProtectionFormsDocCurrent' -count=1
 go test ./scan/internal/judge -run 'TestPackageEvidenceInRequest|TestSQLDiscoveryBaseline|TestCommandPredecessorRequests' -count=1
 go test ./scan/cli -run 'TestArchitectureBaseline$' -count=1
 go test ./scan/... ./agent/... -count=1
 ```
 
-**Reference data.** The record of a program without its manifest is the reference of the same program with it.
-The texts of the pair are literals of this page. The minimums are those that step 2 reads.
+**Reference data.** The table of D-7 is the reference: the name of a row, its program and its outcome. The record of
+a program without its manifest is the reference of the same program with it. The minimums are those that step 2
+reads.
 
-**Names and shapes.** At least three packages, one of them made up, in two languages, four import forms, four ways
-to a version and two kinds of operation. The 60 programs of the review are not copied into the test: the builder
-writes its rows from the table of [D-7](#d-7--the-weak-twins), with other names, and criterion 15 runs the review's
-programs as forms that another session wrote. The verifier writes more
+**Names and shapes.** The rows use at least four packages, one of them made up, two languages, four import forms,
+four ways to a version and two kinds of operation. The verifier writes programs of its own
 ([section 12](#12-agent-implementation-prompt)).
 
 **Left out on purpose.** No test of a judged scan: the model's answers are measured by
-[D-6](#d-6--the-probes-before-the-checkpoint) and [D-8](#d-8--the-checkpoint-and-the-pass-rule). No test pins the
-wrong fact of T-4, T-5, T-6 or T-16: a test of a known defect would have to be edited by its repair. The tests pin
-only that nothing is added there. No test of Python or PHP.
+[D-6](#d-6--the-probes-before-the-checkpoint) and [D-8](#d-8--the-checkpoint-and-the-pass-rule). No row pins a
+wrong fact of classes C to F: a test of a known defect would have to be edited by its repair. The rows pin only
+that nothing is added there. No test of Python or PHP.
 
 **Mutation checks.** Each is made once, alone, in the working tree, and restored
 ([proof of coverage](../../../standards/testing.md#evidence-for-readers-and-shared-decisions)).
 
 | Taken out or changed | Must fail |
 | --- | --- |
-| The test of `shadowed`; the test of `bindingReassigned` | Criterion 3, the rows of T-12 |
-| "A member only on a default or namespace binding" | Criterion 3, the row of a member of a named import |
-| A callee that is no plain call is skipped, where it must refuse the record | Criterion 3, the rows of `.bind` and of a call on the result |
-| `onlyCalled` returns true | Criterion 3, the rows of T-6 |
-| `onlyCalled` reads the file of the call only | Criterion 3, the rows of another file |
-| The test of the declared string | Criterion 4, the rows of an alias, a tarball and a fork |
-| The test of `overrides` and `resolutions` | Criterion 4, its row |
-| The first lock file that answers is taken | Criterion 4, the row of two lock files |
-| The comparison of an exact declaration with the lock files | Criterion 4, its row |
-| The test of `exactVersion` | Criterion 4, the rows of a range and of a pre-release |
-| The test of the minimum; `versionLess` turned into "less or equal" | Criterion 5 |
-| A package that fails is skipped, where it must refuse the record | Criterion 6, three rows |
-| The pattern of the ten element names, on the path and on the operation, each alone | Criterion 7, the rows of T-5 in a server response |
-| The test of the element name of JSX; of the value of `__html`; of `<` after the call; of an operation that is no `dangerouslySetInnerHTML`, each alone | Criterion 7, the rows of T-4 |
-| The condition `f.client == nil` at the new block | Criterion 4, the row of browser code |
-| An entry counts as present by its kind and span alone | Criterion 1, the row of two packages |
-| The version entry is appended without the import entry, and the reverse | Criterion 1 |
+| The test of the output context | Class C, the rows `encoder-object-data`, `encoder-meta-content` and `href` |
+| The test of `shadowed`; the test of `bindingReassigned` | Class F, `hidden-by-local`, `hidden-by-parameter`, `assigned-later` |
+| "A member only on a default or namespace binding" | Class F, `named-member` |
+| A callee that is no plain call is skipped, where it must refuse the record | Class F, `named-bind` and `call-on-result` |
+| `onlyCalled` returns true | Class F, `set-config`, `add-hook`, `member-replaced`, `binding-handed-on` |
+| `onlyCalled` reads the file of the call only | Class F, `set-config-other-file` |
+| The test of the declared string | Class G, the three aliases, `tarball`, `git-fork`, `workspace-link` |
+| The test of `overrides` and `resolutions` | Class G, those two rows |
+| The first lock file that answers is taken | Class G, `two-locks-disagree` |
+| The comparison of an exact declaration with the lock files | Class G, `lock-contradicts-pin` |
+| The test of `exactVersion` | Class G, `range-no-lock` and `pre-release` |
+| The test of the minimum; `versionLess` turned into "less or equal" | Class H |
+| A package that fails is skipped, where it must refuse the record | Class I, three rows |
+| The pattern of the ten element names, on the path and on the operation, each alone | Class D, the five rows of a server response |
+| The test of the element name of JSX; of the value of `__html`; of `<` after the call; of an operation that is no `dangerouslySetInnerHTML`, each alone | Class D, the rows of JSX; class E |
+| The condition `f.client == nil` at the new block | Class J, `browser-code` |
+| An entry counts as present by its kind and span alone | Class A, `two-packages` |
+| The version entry is appended without the import entry, and the reverse | Class A |
 | One `minVersion` taken out of a row | Criterion 8 |
 
 ## 8. Execution sequence
@@ -904,7 +1102,8 @@ only that nothing is added there. No test of Python or PHP.
    the wrapper. Log the identifiers, the fixed releases, the list and the date. Compare with the review's reading.
    Halt if the minimum of the wrapper is above 4.7.0, or if an advisory leaves open whether it applies. Find the
    tests that pin a number of a row's text.
-3. **The tests of criteria 1 to 11,** red in the rows that need the change.
+3. **The tests of criteria 1 to 11,** with every row of [D-7](#d-7--the-named-cases), red in the rows of classes A,
+   B and the two "at minimum" rows of H.
 4. **The field and the rows.**
 
    ```go
@@ -917,15 +1116,16 @@ only that nothing is added there. No test of Python or PHP.
    func (p ProtectionForm) MinVersion() string { return p.minVersion }
    ```
 
-5. **`langjs/package_evidence.go`.** Five functions, all **new**. The second prototype has each, and it was *run*
-   on the eight samples, on the twins and on the 60 programs of the review. If the scratch folder is gone, the
-   table of [D-1](#d-1--the-rule) and these signatures are the specification.
+5. **`langjs/package_evidence.go`.** Five functions, all **new**. A prototype of them was *run* on the eight samples
+   and on the reviewer's 60 programs. It is no part of the repository. The table of [D-1](#d-1--the-rule), the rows
+   of [D-7](#d-7--the-named-cases) and these signatures are the specification.
 
    ```go
    // packageEvidence returns, for the packages whose functions the values of a record pass, the
    // line that imports each and the version that the project resolves for it. It returns all of
    // them or nothing.
-   func (f *flow) packageEvidence(sink analysis.Evidence, deps []analysis.Dependency) []analysis.Evidence
+   func (f *flow) packageEvidence(sink analysis.Evidence, context string, deps []analysis.Dependency) []analysis.Evidence
+   //   the output context is not html_text                            -> nil
    //   for each transfer of each dependency, in order:
    //     the text opens a raw-text element                            -> nil
    //     the operation is JSX, a package call was passed, text has "<" -> nil
@@ -962,7 +1162,7 @@ only that nothing is added there. No test of Python or PHP.
 
    ```go
    if f.client == nil {
-       for _, e := range f.packageEvidence(sink, v.deps) {
+       for _, e := range f.packageEvidence(sink, context, v.deps) {
            if !has(ctx, e) { // the same kind, span and text
                ctx = append(ctx, e)
            }
@@ -973,8 +1173,8 @@ only that nothing is added there. No test of Python or PHP.
 7. **The wire version:** the constant, the Agent's string, the schema, the four fixtures, the row of the guide.
 8. **The whole suite.** For each red test: is it in the [test change alert](#test-change-alert)? Show the record
    that differs. Anything else is a halt.
-9. **The mutation checks,** then criteria 13, 14 and 15 on both builds in a scratch copy.
-10. **The probes** of [D-6](#d-6--the-probes-before-the-checkpoint), in order, with the stop at fourteen.
+9. **The mutation checks,** then criteria 13 and 14 on both builds.
+10. **The probes** of [D-6](#d-6--the-probes-before-the-checkpoint), in order, with the stop at twelve. Check each probe page offline first.
 11. **The checkpoint** of [D-8](#d-8--the-checkpoint-and-the-pass-rule): the judged scan of vuln-nextjs, the table,
     the headline number. Ask the lead of the initiative for the evaluator.
 12. **The pages:** the guide, the learning, the architecture page, the change log here, and the state in `index.md`
@@ -984,11 +1184,10 @@ only that nothing is added there. No test of Python or PHP.
     application)", with the link to the learning.
 13. **The verifier,** then the draft pull request.
 
-The prototype of steps 4 to 6 is `specG/prototype-v2.diff` in the lead's scratch folder, with the review's readings
-as minimums and without the wire version. *Run* with it: on the eight samples, 1,930 records at both ends, none
-lost or new, and the request digest differs for the two records only; of the 60 programs of the review, 42 have the
-digest of the base. The tests of the [test change alert](#test-change-alert) fail in their cases of
-`dynamic-dispatch` and pass at the base.
+*Run* with the last prototype of steps 4 to 6, which had the review's readings as minimums and no wire version: on
+the eight samples, 1,930 records at both ends, none lost or new, and the request digest differs for the two records
+only; of the reviewer's 60 programs, 48 have the digest of the base. The tests of the
+[test change alert](#test-change-alert) fail in their cases of `dynamic-dispatch` and pass at the base.
 
 ## 9. Definition of done
 
@@ -1023,33 +1222,52 @@ exception to that requirement. There are two honest options.
 
 | | (a) Accept the exception for this first deliverable | (b) Build it together with the checked rows and the report line |
 | --- | --- | --- |
-| What ships | 21 alone. Two records become Protected on an unchecked line of the catalog, bounded by the five stops of [D-3](#d-3--what-stops-a-wrong-protected) | 21 with the plan's contracts 23 and 24: the library is run at stated versions, the line is `checked`, a release outside the checked range is no longer credited, and the report says what each Protected rests on |
+| What ships | 21 alone. Two records become Protected on an unchecked line of the catalog, bounded by the five stops of [D-3](#d-3--what-stops-a-wrong-protected) | 21 with the contracts of the checked rows and of what a Protected rests on: the library is run at stated versions, the line is `checked`, a release outside the checked range is no longer credited, and the report says what each Protected rests on |
 | What a person sees in the report | A Protected record with today's general reason. The library and its version are in the context lines of the HTML report and in the JSON | The library call, the checked versions, the import, the locked version and the limit, on the record |
-| The risk | A project in a form that the stops do not know becomes Protected wrongly, and nothing in its report points at the cause. The review found six such forms in one pass; all six are closed and tested, and a seventh would not be seen on our samples | None from an unchecked line. The risk is the size of the work |
-| The cost | About two days after your answer: under a day to build, two hours to measure, two to four review passes. About 182 requests | An estimate, not a measurement: five to eight working days after contract 20 is merged. Contract 24 and contract 23 are not written; 23 needs the check script, the reader of the inner version in five lock forms, and a change of at least ten rows of existing tests. **After the launch** |
+| The risk | A project in a form that the stops do not know becomes Protected wrongly, and nothing in its report points at the cause. See "what stays open" below | None from an unchecked line. The risk is the size of the work |
+| The cost | About two days after your answer: under a day to build, two hours to measure, two to four review passes. About 180 requests | An estimate, not a measurement: five to eight working days after contract 20 is merged. Neither of the two other contracts is written; the checked rows need the check script, the reader of the inner version in five lock forms, and a change of at least ten rows of existing tests. **After the launch** |
 | For the launch | Two more decided records on vuln-nextjs, 24.6% to 25.1% | Nothing before the launch |
+
+**What stays open under (a), which you should know before you choose.**
+
+- **The scanner's own fact is wrong in forms that are known today.** Two reviews found them: a configured library,
+  a value in a `<textarea>` or another raw-text element, markup built around the value in JSX, an encoder in
+  `<object data>` or `<meta content>`. In each the scanner says `sanitized` where the library does not protect.
+  That is so today, without 21, and such a record can be Protected today if the model agrees. 21 does not repair
+  these facts. It adds no evidence for them, so their requests and answers stay those of today. Each has a named
+  test row and gets an issue.
+- **One of them was left open in the earlier text of this page, and is closed now.** The encoder in `<object data>`
+  gained the evidence, with only the model between it and Protected. The rule now adds evidence in HTML text only,
+  so that form gains nothing. The price: an encoder in an ordinary quoted attribute, which is safe, gains nothing
+  either.
+- **What nobody can rule out:** a further form, in HTML text, in which the scanner's fact is wrong and which no
+  stop knows. There the evidence would be added, and only the model's answer would stand between the record and
+  Protected. No sample has such a record, so the measurement would not show it. Option (b) closes this for the
+  version of the library and puts the cause into the report. It does not correct a wrong fact either.
+- **Records that are findings gain the evidence too,** when a sanitized value and a raw value reach one place. That
+  is intended, they cannot become Protected, and probes 10 and 11 check that such a finding is still confirmed.
 
 *Recommendation:* (b), unless the two records matter for the comparison at the launch. The gain of (a) is two
 records, and its price is an exception to a rule that you set the same day, on a change whose first review found
-six faults. If you take (a), the pull request names the exception in its first paragraph, and 23 and 24 follow.
+six faults. If you take (a), the pull request names the exception in its first paragraph, and the two other contracts follow.
 
 **OQ-2: below the minimum, the evidence is withheld and the fact stays.** *Recommendation: accept for 21.* A
 project that locks an old release of one of the three libraries, or that falls under another stop, keeps the
 record of today: the fact `sanitized`, the request of today, and so, as far as today's answers show, Review. The
 scanner knows the old version and does not say so in the request. The better end state is that such a record
 becomes `unknown`. That changes at least ten rows of existing tests in six files and one pinned limit of the
-catalog, needs its own test change approval, and is planned for 23.
+catalog, needs its own test change approval, and is planned for the checked rows.
 
 **OQ-3: the minimum of the wrapper is on the wrapper.** *Recommendation: accept.* For `isomorphic-dompurify` the
 scanner compares the wrapper's own release with the first release that requires a `dompurify` without a published
 bypass. By the review's reading of the registry and the advisories that is wrapper 3.1.0, for `dompurify` 3.3.2;
 the builder confirms both. The scanner does not read which `dompurify` the lock file holds behind the wrapper. A
 manifest that replaces dependencies gets no evidence at all. What remains is a setting of pnpm outside the
-manifest. It has an issue, and 23 reads the inner version. Building that reader first is a change of the lock-file
+manifest. It has an issue, and the contract of the checked rows reads the inner version. Building that reader first is a change of the lock-file
 readers in five forms, and not for the days before a launch.
 
-**OQ-4: the request budget.** *Recommendation: approve.* Fourteen probes and one judged scan of vuln-nextjs: about
-182 requests to `gemini-decision-1`, and not above 200. The other seven samples are compared offline, because none
+**OQ-4: the request budget.** *Recommendation: approve.* Twelve probes and one judged scan of vuln-nextjs: about
+180 requests to `gemini-decision-1`, and not above 200. The other seven samples are compared offline, because none
 of their requests changes. Making the comparison table of all three JavaScript samples again with the model would
 be about 130 requests more, and every one of them would repeat a request of the baseline.
 
@@ -1057,13 +1275,13 @@ be about 130 requests more, and every one of them would repeat a request of the 
 
 | Where | Change |
 | --- | --- |
-| The plan, [specifications to write](implementation-plan.md#specifications-to-write), [the order of work](implementation-plan.md#the-order-of-work) and `index.md` | **The plan must renumber.** It gave 21 to another deliverable, T1-2, with the branch `scan-declared-facts-21-js-module-operations`. The lead assigned 21 to this page, so T1-2 gets another number, and the plan's 23 stays the contract of the checked rows |
+| The plan, [specifications to write](implementation-plan.md#specifications-to-write), [the order of work](implementation-plan.md#the-order-of-work) and `index.md` | **The plan renumbered, done on 2026-12-28.** It had given 21 to another deliverable, T1-2. This page is 21, the JavaScript module operations are 22, the checked rows 23 and what a Protected rests on 24 |
 | The plan, [T2-1](implementation-plan.md#t2-1--the-demonstration-dompurify) | T2-1 is two deliverables. **The evidence,** this page: its base is the branch of the plan, and it needs neither 20 nor 24. **The checked rows,** the plan's 23: the check against the real package, the closed range, the inner version, the fact that is `unknown` outside the range, the report line with 24, the two rewritten sentences and the download rule |
 | The same, "what a checked row could add" and "the first step is a cheap trial" | The trial is done. What changed the answer was the import and the versions, with no statement of what the call does. Removing the two gaps changed nothing |
 | The same, "the build needs", the row on the version; and [deferred](implementation-plan.md#deferred), "lock-file proofs" | "No new lock-file reader is built" holds for 21 only. For pnpm `packageVersion` reads the dependencies of an importer and nothing behind them. 23 needs the reader of [D-4](#d-4--which-version-is-read) |
 | The same, "what is expected to move" | *Run:* exactly two records of 1,930 on the eight samples get another request |
 | The plan, [not verified](implementation-plan.md#not-verified) | Read now: vuln-nextjs imports `isomorphic-dompurify`, pinned and locked at 4.7.0, and its `pnpm-lock.yaml`, format 9, holds `dompurify: 3.4.18` in the snapshot of the wrapper |
-| The plan, [the checkpoints](implementation-plan.md#the-checkpoints) and [user documentation](implementation-plan.md#user-documentation) | The checkpoint of 21 is one judged scan of vuln-nextjs and fourteen probes. In 21 only a stale version number of a catalog text changes. The sentences on what the scanner reads change with 23: in 21 the fact still reads no version |
+| The plan, [the checkpoints](implementation-plan.md#the-checkpoints) and [user documentation](implementation-plan.md#user-documentation) | The checkpoint of 21 is one judged scan of vuln-nextjs and twelve probes. In 21 only a stale version number of a catalog text changes. The sentences on what the scanner reads change with 23: in 21 the fact still reads no version |
 | The plan, [the rule on crediting](implementation-plan.md#the-rule-on-crediting) | It does not say what holds when evidence in a request moves a record to Protected on a row that credits today and is not checked. OQ-1 asks it |
 | The plan, [why we need this](implementation-plan.md#why-we-need-this) | One fact for the account of the cause: the scanner shows the import of a package only when it does not know the call |
 | The plan, [the ordered list](implementation-plan.md#the-ordered-list) | The review's count: 124 Review records pass a call into a third-party package, and 22 of them were ever sent to the model, 19 on vuln-django-play-plus. Python is the next candidate for this rule |
@@ -1092,8 +1310,7 @@ Contract: .zazz/specifications/initiatives/scan-declared-facts/21-package-eviden
 end. You have not read the proposal, and you do not need it: the contract is complete, and section 1 lists what
 else to read. Required reading before any code: AGENTS.md, .zazz/standards/design-principles.md (its four
 principles, its stop rule and its five questions bind this work), .zazz/standards/agent-execution.md,
-.zazz/standards/decision-model-requests.md, then section 1 of the contract and the record of the trial that it
-names. Then read section "21" of .zazz/ephemeral/scan-declared-facts-run-log.md, if it exists.
+.zazz/standards/decision-model-requests.md, then section 1 of the contract. Then read section "21" of .zazz/ephemeral/scan-declared-facts-run-log.md, if it exists.
 
 1. Stop if a start gate of section 3 has no answer. Log the answers.
 2. Look the file list of section 3 up in .zazz/standards/index.yaml.
@@ -1113,16 +1330,16 @@ names. Then read section "21" of .zazz/ephemeral/scan-declared-facts-run-log.md,
 6. Existing tests: the contract lists the ones that change, in "Test change alert". Any other red test is a halt,
    unless its only difference is a pair in the context of a record whose program pins an exact version; then add
    it to the table with the record and say so in the pull request.
-7. Paid calls: only gemini-decision-1; exactly the fourteen probes of D-6, each sent once, in order, with no retry
-   and a stop at fourteen; then one judged scan of vuln-nextjs with --judge gemini --judge-model gemini-decision-1.
+7. Paid calls: only gemini-decision-1; exactly the twelve probes of D-6, each sent once, in order, with no retry
+   and a stop at twelve, on the pages that D-6 gives in full, each checked offline first; then one judged scan of vuln-nextjs with --judge gemini --judge-model gemini-decision-1.
    Not above 200 requests in all. The key reaches a child process through its environment only: never an
    argument, never printed, never in a file or the run log. Apply the pass rule of D-6 as it is written. Record
    every answer, passed or failed.
 8. Never open an answer key, a detection guide, a file tests/expected-scanner-findings.json of a sample, or the
    folder evaluator/ of the baseline. The evaluator is a separate agent that the lead of the initiative starts.
    Give it the two records, both reports and the table; take back totals and "right" or "not right".
-9. The one download is the published manifests of isomorphic-dompurify, for step 2, into a scratch folder of its
-   own. Run no script of the package. Commit nothing of it. Read the advisories of the three packages at OSV and
+9. The one download is the published manifests of isomorphic-dompurify, for step 2, into a folder of its
+   own outside the checkout. Run no script of the package. Commit nothing of it. Read the advisories of the three packages at OSV and
    GitHub yourself, cite each with its fixed release and the date, and compare with the review's reading in D-3.
 10. Halt on any condition of section 5 and report it. Do not repair a probe that fails by changing the request.
 11. Run the mutation checks of section 7 and the checks of section 9.
@@ -1133,7 +1350,9 @@ names. Then read section "21" of .zazz/ephemeral/scan-declared-facts-run-log.md,
     two that must gain the pair, and eight in which the library does not protect or the version sentence would
     be untrue (a configured library, a place that is not HTML text, a manifest or lock file in an unusual form).
     Check in a scratch copy that each behaves as D-1 says and that its record is otherwise equal at the base and
-    at the head. A weak program that gains the pair is a FAIL of the contract, not a case to repair. Take one condition out, see the
+    at the head. A FAIL of the contract, not a case to repair, is a program whose fact is sanitized or encoded,
+    in which the call does not protect at that place, and which gains the pair. A program whose fact is raw or
+    unknown gains the pair by design (class B of D-7) and is no fault. Take one condition out, see the
     named case fail, and restore it. Check the count of paid requests against the run log. Send no paid request
     and open no answer key. Change nothing in the checkout. Return PASS or FAIL for each criterion with
     evidence." It is the only agent you start. Pass its model explicitly, and list it with its model in the run
@@ -1189,7 +1408,7 @@ programs, the twins and the eight samples were run again on the second prototype
 
 | Section | Change |
 | --- | --- |
-| Header, 10 | Not built before OQ-1. OQ-1 is the choice between an exception and building with 23 and 24, with the cost of each, and the recommendation is now (b). The plan must renumber |
+| Header, 10 | Not built before OQ-1. OQ-1 is the choice between an exception and building with 23 and 24, with the cost of each, and the recommendation is now (b). The plan renumbered accordingly |
 | 2 | Invariant 2 is "all or none for each record"; invariant 3 asks that the sentence is true; invariant 8 is new |
 | D-1 | Three conditions became five, each with what it refuses |
 | D-2 | The review's count of what the scope can reach; Python as the next candidate; the wrong facts as work of their own |
@@ -1202,3 +1421,23 @@ programs, the twins and the eight samples were run again on the second prototype
 
 **After the correction, on the eight samples:** 1,930 records at both ends, none lost or new, and exactly the two
 records of vuln-nextjs get another request.
+
+**2026-12-28, review pass 1 of the pull request of the plan and the contracts** (reviewer model: Opus; corrected by
+the author, model: Fable, on the lead's instruction; no subagent). Before approval and before any build. The
+numbers of twins, probes and programs in the two entries above are those of their day.
+
+| Finding | Verified | Answer |
+| --- | --- | --- |
+| P1-Spec-6 · Acceptance needed the reviewer's 60 programs and the trial's weak page, which were working files outside the repository | Yes | [D-7](#d-7--the-named-cases) names 93 rows by class, each with its program and its outcome, for one test that the build adds: `TestPackageEvidenceForms`. Criterion 15 no longer runs outside programs. [D-6](#d-6--the-probes-before-the-checkpoint) gives each probe page in full. The header says that no file outside the repository is needed |
+| P1-Spec-7 · A weak form had to gain the evidence and was also a halt; OQ-1 did not say so | Yes | In the safe direction: evidence is added in HTML text only (condition 5, stop 4), so an encoder in `<object data>` or `<meta content>` gains nothing. *Run* on a third prototype: of the reviewer's 60 programs 12 gain evidence, and on the eight samples still exactly the two records. Halt 9 and the verifier's brief name the fault exactly, and say that class B gains the pair by design. OQ-1 has "what stays open" |
+| P1-Std-4 · Workflow state inside the contract | Yes | The header says what the page is. The state is in the index |
+| P1-Spec-4 · The number | Yes | Other contracts are cited by name. This page keeps 21 |
+
+| Section | Change |
+| --- | --- |
+| Header, 1 | No state, no scratch folders, no numbers of other contracts |
+| D-1, D-3 | Condition 5 and stop 4: HTML text only |
+| D-6 | Twelve probes in place of fourteen: two fell away with the new condition. Five probe pages in full, with an offline check before a request. About 180 requests |
+| D-7 | "The named cases" in place of "the weak twins" |
+| 5, 6, 7, 12 | Halt 9; criteria 1 to 7, 9 to 11 and 15; one test with the named rows; the verifier's brief |
+| 10 | OQ-1: what stays open under option (a) |

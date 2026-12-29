@@ -70,10 +70,17 @@ change of the runtime. It MUST open and show:
 2. What follows from a merge.
 3. What follows from closing it: what stays open, and which later pull requests must be closed with it.
 
-**Every pull request includes tests** (owner, 2026-12-29). They cover the code that its change affects, run before and after
-the change, and the pull request shows the result. When a test that exists already covers that code, the pull request
-names it and shows its result. The first pull request makes the tests of the application work; it does not replace the
-tests of the later ones. Each box says "with tests" before the work, and "tests passed" or "tests failed" after it.
+**New tests go where the risk is** (owner, 2026-12-29). The tests of the application run on every pull request, before and
+after the change, and it shows the result. What it adds depends on the change:
+
+| Change | Tests that it adds |
+|---|---|
+| An update inside the version range that its users ask for, or a removal of an unused package | None |
+| A forced version, which the library that uses it did not ask for | New tests of the code that uses it |
+| A major upgrade or a change of the runtime | New tests where code must change; none if no code changes |
+
+The first pull request makes the tests of the application work. Each box names its case before the work: "existing tests",
+"new tests" or "new tests if code changes". After the work it says "tests passed" or "tests failed".
 
 **Only a tested pull request is offered** (owner, 2026-12-29). The remediation first looks for an upgrade of the library
 that asks for the old version. It forces a version only when that does not fix it, and only when tests that run the

@@ -6,10 +6,11 @@
 [01, 02 and 03](#specifications) are merged ([#874](https://github.com/zazzcode/zazzles/pull/874),
 [#879](https://github.com/zazzcode/zazzles/pull/879)) after four review passes. The owner confirmed the
 [decisions](implementation-plan.md#answer-before) that block 01, 02 and 03 on 2026-12-28. 01 is merged
-([#890](https://github.com/zazzcode/zazzles/pull/890), 2026-12-29). 02 is built on `planner-02-bundle-record`: draft
-[#903](https://github.com/zazzcode/zazzles/pull/903). 03 is not built.
+([#890](https://github.com/zazzcode/zazzles/pull/890), 2026-12-29). 02 is built, reviewed and marked ready on
+`planner-02-bundle-record` ([#903](https://github.com/zazzcode/zazzles/pull/903)); it is not merged. 03 is being built on
+`planner-03-page`, on top of 02: draft [#928](https://github.com/zazzcode/zazzles/pull/928).
 For the other slices the plan and the [proposals](#where-the-design-is-today) are the source.
-**Branch:** `planner-02-bundle-record`, from 01's reviewed head, with `stage` merged in after 01 merged.
+**Branch:** `planner-03-page`, from 02's reviewed head.
 **Owner:** the project owner.
 
 ## What it is

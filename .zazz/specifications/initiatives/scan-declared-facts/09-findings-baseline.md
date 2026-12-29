@@ -7,18 +7,16 @@
 samples without a model and with one, the decided share, the names page from the output of `TestReaderNames`, the gap
 census script, the checkpoint procedure, and the test `TestDeclaredFactSamples` with its first cases
 **Project Owner / Deliverable Owner:** the project owner
-**Delivery topology:** one branch and one pull request on `scan-declared-facts-plan`. No slice of track 1 waits for it
+**Delivery topology:** one branch and one pull request on `scan-declared-facts-plan`. Which change waits for it: [the plan's rule](implementation-plan.md#what-a-change-needs-from-contract-09)
 **Integration branch:** `stage` · **Merge policy:** human review; agents push the feature branch only
-**Drafted:** 2026-12-28 (model: Fable). Reviewed in pull request #894. The owner approved its pass rule, its list of
-judged scans, its evaluator, its gap kinds and the four samples for cases on 2026-12-28. The contract as a whole is
-not approved, and nothing of it is built
+**Drafted:** 2026-12-28 (model: Fable)
 **Run log:** `.zazz/ephemeral/scan-declared-facts-run-log.md`, section "09" · **Tracking:** the run log only
 **Implementation:** one Opus implementer, and one separate Opus evaluator for the part that reads a key. Review by Opus
-([the plan's table](implementation-plan.md#specifications-to-write))
+([models for each role](../../../standards/project-preferences.md#models-for-each-role))
 
 [0 Capability](#0-capability) · [1 Reading](#1-required-reading) · [2 Invariants](#2-invariants) ·
 [3 Scope](#3-scope-and-review-shape) · [4 Decisions](#4-decisions) · [Judged scans](#d-3--offline-and-judged) ·
-[Pass rule](#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed) ·
+[Pass rule](#d-5--the-pass-rule-the-gains-and-how-each-is-computed) ·
 [Checkpoint](#d-10--the-checkpoint-procedure) · [Names](#d-12--the-centralization-metric) · [Five questions](#the-five-questions) ·
 [5 Rules](#5-agent-implementation-rules) · [6 Acceptance](#6-acceptance-criteria) · [7 Tests](#7-test-strategy) ·
 [8 Sequence](#8-execution-sequence) · [9 Done](#9-definition-of-done) · [10 Open questions](#10-open-questions) ·
@@ -29,8 +27,8 @@ not approved, and nothing of it is built
 this checkout at `fb85dfe7b`. A name that does not exist yet is marked **new**. Two things were run for this
 contract: one scan without a model of the fixture `scan/internal/langpy/testdata/command-injection`, to confirm the
 command of [D-3](#d-3--offline-and-judged), and a reading of the saved reports under `docs/samples/`, to confirm the
-gap kinds, the status words and the member `blocking_evidence`. The names test was read on the branch of contract
-20, where it is built and not merged. No sample was scanned for this contract. **No census number in this contract is
+gap kinds, the status words and the member `blocking_evidence`. The names test was read in the code of
+[contract 20](20-python-command-calls.md#d-6--the-names-test). No sample was scanned for this contract. **No census number in this contract is
 a result:** the numbers of the plan and of the independent verifier are quoted only where a size is
 estimated, and the script is specified by what it does.
 
@@ -44,10 +42,10 @@ to demonstrate this new feature improves finding quality".
 
 Nobody can show a change without a count from before. A count that is defined after a change is built can be made
 to fit it. So this deliverable fixes what is counted, on which samples, at which revision, and what "improved"
-means, before any change of behavior is built. The moves of
-[track 1](implementation-plan.md#the-approach-centralize-first-tighten-second) change no finding and do not wait for
-it. Every change of track 2 is measured by it. It is how the initiative proves its value, or shows that it has none for a language
-group.
+means. Its rules bind every change of behavior from the day they are approved. Its build, the scripts, the baseline
+and the control for noise, comes before the first verdict for a language group, and not before the first change:
+[the plan's rule](implementation-plan.md#what-a-change-needs-from-contract-09) says what each change needs of it and what its base is until then. It is how the
+initiative proves its value, or shows that it has none for a language group.
 
 A small example of what the measurement must tell apart. A record of a sample has two gaps:
 
@@ -68,7 +66,7 @@ sample and each language ([D-4](#d-4--the-metrics-defined)). It counts only with
 pass rule: a decided record must be right.
 
 Each claim below gets one number at the baseline and at every judged checkpoint. They are defined in
-[D-5](#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed), as B1 to B4: three that the owner named
+[D-5](#d-5--the-pass-rule-the-gains-and-how-each-is-computed), as B1 to B4: three that the owner named
 first, and a fourth that the owner added on 2026-12-28. The owner's first purpose,
 that no name of a library or a function is hard coded in a reader, has its own count in
 [D-12](#d-12--the-centralization-metric).
@@ -84,7 +82,7 @@ that no name of a library or a function is hard coded in a reader, has its own c
 
 | Part | What it is |
 | --- | --- |
-| The pass rule | One rule for the whole initiative, in two parts: "no harm", which every deliverable must show, and "improved", which is claimed for a language group ([D-5](#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed)). It is text of this contract |
+| The pass rule | One rule for the whole initiative, in two parts: "no harm", which every deliverable must show, and "improved", which is claimed for a language group ([D-5](#d-5--the-pass-rule-the-gains-and-how-each-is-computed)). It is text of this contract |
 | The protocol | The sample set, the metrics, the identity of a record, the baseline revision and the list of judged scans, fixed here. One digest that a test pins holds them |
 | The names | A page made from the output of the one counter of names, the Go test `TestReaderNames` of contract 20. This contract builds no second counter ([D-12](#d-12--the-centralization-metric)) |
 | The baseline | One scan without a model and one judged scan of each of the eight samples at the base of this branch, a repeat of three for the noise, and the decided share, with the counts in a tracked file |
@@ -140,13 +138,14 @@ again.
 | Which trees the golden file reads | `architectureFixtures` in `scan/cli/architecture_baseline_test.go` |
 | The gaps that name a callee | `scan/internal/langjs/flow_calls.go` (`unknown_transfer`, `unknown_call_result`, `input_helper_unresolved`), `helper_resolution.go` and `function_claims.go` (`input_helper_unresolved`), `scan/internal/langphp/calls.go` and `call_methods.go` (`php_call_unresolved`), `scan/internal/langpy/calls.go` (`python_call_unresolved`) |
 | A gap of such a kind that names no callee | `scan/internal/langjs/xss_cross_tier.go`, `scan/internal/langpy/guards.go` |
-| The one counter of names | `TestReaderNames` in `scan/cli/reader_names_test.go` and `TestDeclaredFactsCount` in `scan/internal/analysispacks/declared_facts_test.go`, both **new in contract 20** and on its branch, not on this one |
+| The one counter of names | `TestReaderNames` and `TestDeclaredFactsCount`, both of [contract 20](20-python-command-calls.md#d-6--the-names-test) |
 | The gaps that block a finding | The member `blocking_evidence` of a finding in a saved report |
 | The form of a script of the evaluation and of its test | `.zazz/evaluation/score-code-scan.py`, `.zazz/evaluation/test_score_code_scan.py`. CI runs `python3 -B -m unittest discover -p 'test_*.py'` in that folder |
 
 ## 2. Invariants
 
-1. **The protocol is fixed before the first change of behavior.** The samples and their pins, the metrics of
+1. **The protocol is fixed before the first verdict.** A change of behavior that is built before this contract
+   follows its rules by hand ([the plan's rule](implementation-plan.md#what-a-change-needs-from-contract-09)). The samples and their pins, the metrics of
    [D-4](#d-4--the-metrics-defined), the callee gaps and the record types of [D-6](#d-6--the-census), the identity of
    a record, the list of judged scans and the pass rule change only with the owner's decision, in a draft of its own
    with the [test change alert](../../../standards/pr-process.md#test-change-alert).
@@ -166,13 +165,14 @@ again.
 8. **No product code, no existing test, fixture or expectation is edited**
    ([the plan's verification](implementation-plan.md#verification-and-review)).
 9. **One pass rule.** The plan and every later contract cite
-   [D-5](#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed). None states a rule of its own.
+   [D-5](#d-5--the-pass-rule-the-gains-and-how-each-is-computed). None states a rule of its own.
 10. **One counter of names.** It is `TestReaderNames`. This contract counts no name by a definition of its own.
 
 ## 3. Scope and review shape
 
-**Review shape:** one pull request of its own ([the plan's table](implementation-plan.md#the-order-of-work)). It is in no
-stack: the slices of track 1 are built without it, and each change of track 2 needs it merged or below it.
+**Review shape:** one pull request of its own
+([the plan's table](implementation-plan.md#the-contracts-and-their-slices)). It is in no stack, and
+[the plan's rule](implementation-plan.md#what-a-change-needs-from-contract-09) says which change needs it.
 
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary check | `stage` after its merge |
 | --- | --- | --- | ---: | --- | --- | --- |
@@ -199,7 +199,7 @@ The diff touches these paths and nothing else. This contract counts 11. The fixt
 - Any row, any change of a reader, of the pipeline or of a saved field.
 - Any counter of names, and any change of `TestReaderNames`. Contract 20 owns the test.
 - Any change of `TestCompareApplications`, `score-code-scan.py` or an answer key.
-- [The trial](implementation-plan.md#the-trial) of the plan, with its six requests.
+- [The trial of 2026-12-28](21-package-evidence-in-requests.md#the-trial-of-2026-12-28).
 - Choosing what a change of track 2 does. This deliverable ranks the callees. The later contracts choose.
 - A replay of saved model answers. Every judged scan here is a fresh one.
 
@@ -210,7 +210,7 @@ The diff touches these paths and nothing else. This contract counts 11. The fixt
 The protocol is these things: the sample pins of [D-2](#d-2--the-sample-set); the status groups, the table of callee
 gaps and the record types that a callee fact cannot move, of [D-6](#d-6--the-census); the identity of a record of
 [D-4](#d-4--the-metrics-defined); the list of judged scans of [D-3](#d-3--offline-and-judged); and the pass rule of
-[D-5](#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed).
+[D-5](#d-5--the-pass-rule-the-gains-and-how-each-is-computed).
 
 The script holds all but the pass rule as data in one place and prints one SHA-256 over them, the **protocol
 digest** (**new**). Every output file carries it. `compare` refuses two files with different digests. The test
@@ -235,8 +235,8 @@ and needs the reviewer's reading of its evidence.
 ### D-2 — The sample set
 
 The eight samples of [the plan](implementation-plan.md#the-samples), at the pins of
-[answer keys](../../../evaluation/answer-keys.md). The licences were read under `docs/samples/` for this contract, and the plan has
-[the same table](implementation-plan.md#the-licences-of-the-samples). The owner approved the four samples marked
+[answer keys](../../../evaluation/answer-keys.md). The licences were read under `docs/samples/` for this contract, and this table is
+their one record. The owner approved the four samples marked
 "Yes" on 2026-12-28.
 
 | Group | Sample | Pin | Role | Licence of the source | A case may be cut? |
@@ -287,11 +287,8 @@ accurate and identify more vulnerabilities". Judged scans with `gemini-decision-
 for each checkpoint. Another provider or model needs approval. The owner approved the list below on the same day
 ([the answered decisions](implementation-plan.md#answered)).
 
-**The fresh run of 2026-12-28, and what it gives.** The lead ran one judged scan of each of the eight samples with
-scanner code equal to `stage` at `fb85dfe7b`, `gemini-decision-1` and 1,004 requests. It has 1,930 records, and
-41.6% of them are decided. It is kept outside the repository, at
-`<container>/_test-findings/sample-baseline/run-20261228-stage-fb85dfe7b/`
-([the plan's table](implementation-plan.md#the-fresh-run-of-2026-12-28)).
+**The fresh run of 2026-12-28, and what it gives.** The lead ran one judged scan of each of the eight samples
+before this contract ([the plan has its record](implementation-plan.md#the-fresh-run-of-2026-12-28)).
 
 | The run already gives | This contract still has to build |
 | --- | --- |
@@ -313,16 +310,17 @@ scan judges every record that needs it.
 | **The baseline,** at the base of this branch | All eight: Juice Shop 96, vuln-nextjs 168, oss-oopssec-store 30, DVWA 392, vuln-symfony 85, ThreatByte 62, vuln-django-play-plus 126, vulnapp-python 45 | 1,004 |
 | **The control,** a second scan at the same revision | One sample of each group: vuln-nextjs 168, vuln-symfony 85, ThreatByte 62 | 315 |
 | **A pull request of track 1** | None. Its offline output is equal, so every request is equal | 0 |
-| **A change of track 2 that moves records** | One small scan: only the samples on which the offline table has a moved record. The demonstration with DOMPurify would scan vuln-nextjs, 168 | At most 1,004 |
+| **A change of track 2 that moves records** | One small scan: only the samples on which the offline table has a moved record | At most 1,004 |
 | **A change of track 2 that moves no record** | None | 0 |
 
 **The ceiling.** This deliverable sends about **1,319** requests. Each change of track 2 that moves records may send
 at most 1,004, and is expected to send far fewer, because it moves records on one or two samples. So the ceiling of
-the initiative is 1,319 and 1,004 for each such change. With the seven items of
-[the plan's ordered list](implementation-plan.md#the-ordered-list) that can move a record, that is at most about
-**8,347**. The page keeps the running total. A scan that is not on this list, or one that would pass the ceiling of
-its line, needs the owner again. The six requests of [the trial](implementation-plan.md#the-trial) are approved
-apart and are not in this list.
+the initiative is a formula: **1,319 + 1,004 × n,** where n is the number of changes of track 2 that move records.
+The plan owns n and [states it in one place](implementation-plan.md#the-ordered-list). An item that the plan adds
+raises n by one, and the ceiling of each change stays 1,004. The page keeps the running total. A scan that is not on
+this list, or one that would pass the ceiling of its line, needs the owner again. The requests of
+[the trial of 2026-12-28](21-package-evidence-in-requests.md#the-trial-of-2026-12-28) and the budget of a contract
+that states its own are approved apart and are not in this list.
 
 The page states the real number of each scan from its run manifest, beside the expected one, and says why when the
 two differ by more than a tenth.
@@ -350,7 +348,7 @@ So:
   pass rule, for or against.
 - The control states the noise for three samples in three units: records with another status, known rows with
   another detection, and Confirmed safe places that differ
-  ([D-5](#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed)). The page prints it beside every total. It
+  ([D-5](#d-5--the-pass-rule-the-gains-and-how-each-is-computed)). The page prints it beside every total. It
   excuses nothing: the rule does not use totals.
 
 **The saved judged reports** under `docs/samples/` are of the scanner at `676776b3d`. The census is also run on
@@ -364,6 +362,7 @@ A **record** is one item of `uses` of a report, with the status of the item of `
 line and start byte of its operation; and the kind, method and path or name of its entry. A line of
 `applicationLines` holds them.
 
+- **The ID of a record is no part of it.** An ID can change when a record gains evidence, so no pairing is by ID.
 - **The sources are no part of it.** A record that gains or loses a source is the same record, and the sources are
   reported as a change of it. With the sources in the identity, a record whose value newly depends on a second
   request field would count as lost.
@@ -393,7 +392,7 @@ first line of every judged page, in two forms:
   to decided, less those that went from decided to Review. This is the form that a change is judged by.
 
 A decided record counts toward the goal only when it is right: a wrong Protected, a wrong finding or a wrong Not
-applicable is worse than a Review. Part A of [the pass rule](#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed)
+applicable is worse than a Review. Part A of [the pass rule](#d-5--the-pass-rule-the-gains-and-how-each-is-computed)
 is that condition, and the evaluator reads each record that became decided. The language of a record is that of the
 file with its operation, as `sourceLanguage` in `scan/cli/compare_applications_test.go` names it.
 
@@ -419,7 +418,7 @@ rows only, and the output lists such families.
 `compare` adds what needs two builds: **lost records**, **new records** and **moved records**, by the identity, and
 `changed-requests.json`, the places of the records whose request changed or that are new.
 
-### D-5 — The pass rule, the three gains, and how each is computed
+### D-5 — The pass rule, the gains, and how each is computed
 
 **This is the one pass rule of the initiative.** It is fixed here, before the baseline, and the plan cites it. It
 has two parts, because two different things are claimed. **Part A, no harm,** is what every deliverable must show at
@@ -817,12 +816,26 @@ It has two forms, as [the plan's checkpoints](implementation-plan.md#the-checkpo
 | --- | --- | --- |
 | What it must show | Nothing moved, and the names | Each record that moved, and that it is right |
 | Offline | `TestCompareApplications` with `ZAZZLES_COMPARE_EQUAL=1` against the lines of the commit before: any difference fails | The offline `checkpoint`, with its table of moved records |
-| Names | The lines of `TestReaderNames` before and after ([D-12](#d-12--the-centralization-metric)) | The same |
+| Names | `TestReaderNames` passes, with its printed lines and its word file before and after ([D-12](#d-12--the-centralization-metric)) | The same |
 | Judged | **None.** An equal offline output sends equal requests | One small scan of the samples with a moved record, with the decided share first |
 | Evaluator | None | Part A, and part B at the end of a language's first change |
-| Needs this contract built? | No. It needs the names test of contract 20 and `TestCompareApplications`, which exist | Yes |
+| Needs this contract built? | No | For the commands and the page below, yes. Until then: [the plan's rule](implementation-plan.md#what-a-change-needs-from-contract-09) |
 
-**The commands of the full form.** The short form uses the third and the last of them.
+**The commands of the short form.** They are all of it. None is a script of this contract.
+
+```sh
+ZAZZLES_COMPARE_APPS="$SAMPLES" ZAZZLES_COMPARE_OUT="$RUN/lines.txt" ZAZZLES_COMPARE_WITH="$BEFORE/lines.txt" \
+  ZAZZLES_COMPARE_EQUAL=1 go test ./scan/cli -run 'TestCompareApplications$' -count=1 -timeout 60m -v
+ZAZZLES_READER_WORDS="$RUN/reader-words.txt" \
+  go test ./scan/cli -run 'TestReaderNames$' -count=1 -v > "$RUN/reader-names.txt"
+go test ./scan/internal/analysispacks -run 'TestDeclaredFactsCount$' -count=1
+```
+
+The pull request shows that the first command passed, the printed lines of the second before and after, and the
+names that left, from the two word files. Once this contract is built, `names` makes that table
+([D-12](#d-12--the-centralization-metric)). Until then `diff` of the two word files does.
+
+**The commands of the full form.**
 
 ```sh
 go build -o "$RUN/scan" ./scan/cmd/scan
@@ -833,9 +846,10 @@ ZAZZLES_COMPARE_APPS="$SAMPLES" ZAZZLES_COMPARE_OUT="$RUN/lines.txt" ZAZZLES_COM
 go test ./scan/cli -run 'TestDeclaredFactSample' -count=1
 python3 .zazz/evaluation/declared-facts-census.py checkpoint --judged \
   --scan "$RUN/scan" --samples "$SAMPLES" --out "$RUN" --before "$BEFORE" --name <deliverable>
-go test ./scan/cli -run 'TestReaderNames$' -count=1 -v > "$RUN/reader-names.txt"
-go test ./scan/internal/analysispacks -run 'TestDeclaredFactsCount$' -count=1 -v >> "$RUN/reader-names.txt"
-python3 .zazz/evaluation/declared-facts-census.py names "$BEFORE/reader-names.txt" "$RUN/reader-names.txt"
+ZAZZLES_READER_WORDS="$RUN/reader-words.txt" \
+  go test ./scan/cli -run 'TestReaderNames$' -count=1 -v > "$RUN/reader-names.txt"
+go test ./scan/internal/analysispacks -run 'TestDeclaredFactsCount$' -count=1
+python3 .zazz/evaluation/declared-facts-census.py names "$BEFORE" "$RUN" --moved "$RUN/moved-names.txt"
 ```
 
 - `$RUN` is a new folder under `<container>/_test-findings/declared-facts/<deliverable>/`. `$BEFORE` is the folder of
@@ -852,8 +866,9 @@ python3 .zazz/evaluation/declared-facts-census.py names "$BEFORE/reader-names.tx
   the samples and the expected requests before it starts. It then runs `count` and `compare` on the judged reports,
   and splits every changed status by "request changed or new" and "same request".
 
-- **The three commands on names** need no sample and no scan. The two tests are the gate. `names` only makes the
-  table from their output ([D-12](#d-12--the-centralization-metric)).
+- **The three commands on names** need no sample and no scan. The two tests are the gate. `TestDeclaredFactsCount`
+  prints nothing when it passes. `names` reads the printed lines and the word file of `TestReaderNames` in both
+  folders and makes the table ([D-12](#d-12--the-centralization-metric)).
 
 **The output.** In `$RUN`: `offline/<sample>/findings.json`; when judged, `judged/<sample>/findings.json` with its
 run manifest beside it; `counts.json`; `lines.txt`; `changed-requests.json`; `checkpoint.md`; and `held-out/`, with
@@ -872,7 +887,7 @@ its saved reference to a row differs, when its judged status differs and its req
 | Sample, kind, file and line, entry | The script | |
 | What changed | The script | The member, with "before → after". The judged status in a column of its own |
 | Direction | The script | `toward Protected`: a status enters the group Protected, or a path leaves `unknown` or `raw` for a credit. `away from Protected`: the reverse. `new record`. `lost record`. `other`: anything else |
-| Class | The builder | `a credit with proof`, `a repair`, `the price of the rule`, `a new record`, `no change of meaning`, or `not explained` |
+| Class | The builder | `a credit with proof`, `a repair`, `the request shows evidence`, `the price of the rule`, `a new record`, `no change of meaning`, or `not explained` |
 | Reason | The builder | The row and its check, or the declaration or the import that hides the name, or the missing lock entry |
 | Toward the owner's goal? | By the class | See below |
 
@@ -880,21 +895,27 @@ its saved reference to a row differs, when its judged status differs and its req
 | --- | --- | --- |
 | A credit with proof | A checked row gives a field its credit | **Yes,** a safe record can leave Review. The evaluator checks it against A2 and the safe Review set |
 | A repair | A credit was wrong and is withdrawn | **Yes,** a weakness is no longer hidden. The evaluator checks it under A3 |
+| The request shows evidence | The scanner gives no credit. The request to the model gains evidence that the scanner established, such as the import and the exact version of a package ([contract 21](21-package-evidence-in-requests.md)), and the model decides | **Yes,** when the record leaves Review and the evaluator finds its new status right: toward Protected it counts for B3, toward a finding for B4. **Neither** when the status stays |
 | A new record | An operation that was missed is recorded, and the model is asked about it | **Yes,** if the model confirms it at a real weakness. The judged column and the evaluator say so |
 | The price of the rule | A credit that was right loses its proof: no lock file, a version outside the range, a polyfill | **No. A cost.** It is counted and shown to the owner |
 | No change of meaning | A reference to a row appears, or a text differs, and no status or protection moves | Neither |
 | Not explained | The builder cannot say why | **The deliverable stops** |
 
+A contract that needs a class that this table lacks adds it here, by an edit of this contract. It does not define
+one of its own.
+
 **The decided share,** first on a judged page: for each sample and each language, over all records and net on
 changed requests ([D-4](#d-4--the-metrics-defined)).
 
 **The table of names,** below the records: for each reader package, the words and places that `TestReaderNames`
-printed before and after; the rows of each table before and after; and the lines of the file of other meanings.
+printed before and after, and the words that are new and that are gone, from the two word files; the result of the
+check on moved names; the rows of each table, copied from the numbers that `TestDeclaredFactsCount` holds in its
+source at both commits; and the lines of the file of other meanings.
 
 **The lines of the pass rule,** last: A1 to A6, each with "holds" or the records that break it, and after the
 evaluator's work B1 to B4 for each group.
 
-Below the table of records, for each sample: toward the goal, a cost, neither, and lost. Then the two offline numbers of [D-5](#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed), and the
+Below the table of records, for each sample: toward the goal, a cost, neither, and lost. Then the two offline numbers of [D-5](#d-5--the-pass-rule-the-gains-and-how-each-is-computed), and the
 funnel of [D-6](#d-6--the-census) against the baseline, the judged statuses by group against the baseline with the
 noise of the control, and the requests that were sent. A lost record stops the deliverable, unless its contract
 lists that loss as a class that the owner accepted (A1).
@@ -908,7 +929,7 @@ in the table that the contract did not expect is a halt of that contract.
 | --- | --- | --- |
 | The protocol in short, the baseline, the census, the candidates, the package lines, each checkpoint | `.zazz/evaluation/declared-facts-results.md` (**new**) | Yes |
 | The counts of the baseline and of each checkpoint | `.zazz/evaluation/declared-facts/baseline.json`, then one file for each change of track 2, named after its branch | Yes. Counts, callee names of development samples, digests. No source text |
-| The names in the readers | A section of the results page, made by `names` from the saved output of the two tests. No file of counts is tracked | The page is. The output files are not |
+| The names in the readers | A section of the results page, made by `names` from the printed lines and the word file of `TestReaderNames`, with the rows copied from the source of `TestDeclaredFactsCount`. No file of counts is tracked | The page is. The output files are not |
 | The reports with and without a model, the run manifests, the line files, `checkpoint.md`, the per-callee list and the classes of a held-out sample | `<container>/_test-findings/declared-facts/` | No ([run artifacts](../../../standards/run-artifacts.md)). The page names the folder and the SHA-256 of each report |
 | The evaluator's files: the scores, the places file, the labels, the safe Review set, the classes of held-out callees | `_test-findings/declared-facts/evaluator/<checkpoint>/` | No. A builder does not open it |
 | The evaluator's sources: the eight samples with their key files | A folder that the lead names to the evaluator alone | No |
@@ -941,52 +962,60 @@ automatic test option A" ([the plan](implementation-plan.md#enforcement-by-a-tes
 Go test `TestReaderNames`, which [contract 20](20-python-command-calls.md#d-6--the-names-test) builds. This contract
 makes a page from the output of that test. It holds no definition of a name, no list of words and no file of counts.
 
-**What the test does, as built** (read on the branch of contract 20; it is not merged):
+**What the two tests do** is stated once, in [contract 20](20-python-command-calls.md#d-6--the-names-test). This contract reads three things of them, and stops when
+one has another form:
 
-| | What | Fails? |
+- the lines that `TestReaderNames` prints with `-v`, one for each reader package: `<package>: <n> words at <m> places`;
+- the word file that it writes when `ZAZZLES_READER_WORDS` names an absolute path: one line `package<TAB>word` for
+  each counted word;
+- the rows by table, which no output holds when `TestDeclaredFactsCount` passes. The builder copies them from the
+  source of that test.
+
+**The three numbers of [the plan](implementation-plan.md#centralization), where each comes from, and what it
+decides.**
+
+| Number | Source | Decides |
 | --- | --- | --- |
-| Rule A | No string literal of `langjava`, `langjs`, `langphp`, `langpy` or `parse` holds the whole name of a row of a declared table, apart from the places in `scan/cli/testdata/reader-names-other-meanings.txt` | Yes |
-| Rule B | No reader uses a table of another language | Yes |
-| The count | With `-v`, one line for each reader package: how many quoted words, at how many places | No. Nothing is tracked, and the number can rise with ordinary work |
-| The rows | `TestDeclaredFactsCount` stores the rows of each declared table | Yes, when a row is added and the number is not edited |
+| **C1 · Rows** | The numbers by table in the source of `TestDeclaredFactsCount`, at a commit where the test passes. The builder copies them from `scan/internal/analysispacks/declared_facts_test.go` at both commits. No output of a test holds them | The rows line of the names table. Criterion 43 |
+| **C2 · Row names still in a reader** | A passing `TestReaderNames`, with the listed places of other meanings, which the page counts. [What the test cannot see](20-python-command-calls.md#what-the-names-test-cannot-see) is left to the search of each contract of track 1 and to the reviewer | A6 of the pass rule |
+| **C3 · Quoted words** | The printed line of each reader, and the word file | The words and places of the names table, and the words that are new and gone. Criteria 41 and 42. It is for the trend and fails nothing, and it is no count of library names |
 
-**The three numbers of [the plan](implementation-plan.md#centralization), and where each comes from.**
+**What this contract builds.** One subcommand, `declared-facts-census.py names <before> <after>` (**new**). Each
+argument is a folder that holds `reader-names.txt`, the printed output of `TestReaderNames`, and `reader-words.txt`,
+its word file. It counts nothing itself.
 
-| Number | Source | What it is |
-| --- | --- | --- |
-| **C1 · Rows** | `TestDeclaredFactsCount`, by table | Exact |
-| **C2 · Row names still in a reader** | Rule A. A passing test means zero whole names in one literal, apart from the listed places of other meanings, which the page counts | Exact for that form. [What the test cannot see](20-python-command-calls.md#what-the-names-test-cannot-see), such as a name in a pattern or in parts, is found by the search that each contract of track 1 attaches, and by the reviewer |
-| **C3 · Quoted words** | The printed line of each reader | A count for the trend. It is no count of library names: it holds every quoted word that the collector takes |
-
-**What this contract builds.** One subcommand, `declared-facts-census.py names <before> <after>` (**new**). It
-reads two saved outputs of the two tests and writes a table: for each reader package the words and places before
-and after, for each table its rows before and after, and whether each test passed. It counts nothing itself.
-
-- It stops when a line of one of the five reader packages is missing, or when a line has another form than
-  `<package>: <n> words at <m> places`. So a change of what the test prints is seen at once and is repaired here, not
-  guessed around.
-- It never turns a rise of C3 into a failure. Whether the count becomes a gate is the owner's decision at the merge
-  of contract 20 and after the launch ([contract 20](20-python-command-calls.md#d-6--the-names-test)).
+- **The table.** For each reader package: the words and places before and after, from the printed lines; and the
+  words that are new and the words that are gone, from the two word files. Whether the test passed in each output.
+- **The check on moved names: "nothing new is unverified".** With `--moved <file>`, which holds one line for each
+  name that the pull request says it moved into a row, with its package. For each name it says one of three things.
+  **Moved:** the word file of the base has it for that package, and the word file of the head does not.
+  **Still quoted:** the head has it. `TestReaderNames` then passes only through a line of other meanings, and the
+  table shows that line. **New:** the base does not have it, so the row did not come out of the reader. A new row
+  is no move without a change of behavior: the pull request must say that the row is checked, or the reviewer
+  stops it. The rows as built have no status, so the script lists the new names and does not judge them.
+- **Its limit.** The word file holds a name only in the forms that the collector takes. A name that stood in a
+  pattern or in parts at the base is reported as new, and the builder explains it.
+- It stops when a line of one of the five reader packages is missing, when a printed line has another form than
+  `<package>: <n> words at <m> places`, or when a line of a word file is not a package, a tab and a word. So a
+  change of what the test gives is seen at once and is repaired here, not guessed around.
+- It never turns a rise of C3 into a failure. Whether the count becomes a gate is
+  [a question of contract 20](20-python-command-calls.md#10-open-questions).
 - A failed test in either output is copied into the table as failed. The gate is the test in CI, not this script.
 
 **The baseline of the names.** The first line of the names section is the first commit that has the test. Before
-the first slice of track 1 no test existed. The page takes the numbers before the first slice from what the pull
-request of contract 20 states, and says "not counted" where it states none. This contract does not count the base a
+the first slice of track 1 no test existed. The page takes the numbers before the first slice from
+[contract 20](20-python-command-calls.md#d-6--the-names-test), and says "not counted" where it states none. This contract does not count the base a
 second time.
 
 **The older count.** The [inventory](../../../evaluation/unread-code-facts-inventory.md) counted names once, at
 `f726a044b`: 1,849 occurrences of the nine kinds at 390 places. Its script is not tracked and its kinds were given by
-hand. The page shows it beside C3 as the older reading, with the note that the two count different things: the
-inventory left out the scanner's own words and the words of the grammars, and the test's count does not.
+hand. The page shows it beside C3 as the older reading, with the note that the two count different things. Both
+leave out the words of the grammars. The inventory also left out the scanner's own kinds, gap codes and evidence
+words and gave each site a kind. The test's count does neither, and it counts a word once for a package.
 
-**Where the branch of this contract stands.** `TestReaderNames` is on the branch of contract 20. If that branch is
-merged or below this one when the names section is made, the section is a part of this pull request. If it is not,
-the subcommand and its test are built here, and the section is added by the first pull request that has both.
-
-**What the plan still assigns to this contract and it cannot do.** The plan's wider design lets a `compare` step
-check, between two commits, that a row which is new and not yet checked had its name in the reader before. The test
-as built prints counts and no list of words, so that check has no input.
-[Open question 1](#10-open-questions).
+**What the names section needs.** `TestReaderNames` in the base of this branch. If it is not there when the
+section is made, the subcommand and its test are built here, and the section is added by the first pull request
+that has both.
 
 ### The five questions
 
@@ -1168,19 +1197,23 @@ neutral names. Tests in Go are in `scan/cli/declared_fact_samples_test.go`.
     each that left Review for a Confirmed status or for Poor practice, and each that entered Review, apart from the
     ones that left for Protected. `test_compare_splits_review_exits_by_where_they_went`. The labels that make B3
     and B4 of these lists are the evaluator's.
-41. **The short form.** With a stub in place of the scanner, the checkpoint for a pull request of track 1 runs no
-    judged scan and fails on any moved record. `test_track_one_checkpoint_is_equal_output_and_no_judge`.
-42. **The names table reads the tests' output and counts nothing.** From two saved outputs it gives, for each
-    reader package, the words and places before and after, and the rows of each table. A missing package line or a
-    line of another form stops it. A higher count is shown and does not fail. A failed test is shown as failed.
-    `test_names_table_reads_the_test_output`.
+41. **The names table reads what the test gives and counts nothing.** From two folders, each with a printed output
+    and a word file that the test writes in the form of [D-12](#d-12--the-centralization-metric), it gives for each
+    reader package the words and places before and after, and the words that are new and gone. A missing package
+    line, a printed line of another form or a malformed line of a word file stops it. A higher count is shown and
+    does not fail. A failed test is shown as failed. `test_names_table_reads_the_test_output`.
+42. **The check on moved names.** A name that the base word file has for its package and the head lacks is "moved".
+    One that the head still has is "still quoted". One that the base lacks is "new", and the table lists it.
+    `test_moved_names_are_checked_against_the_word_file_of_the_base`.
 43. **The names section,** where the test is in the base ([D-12](#d-12--the-centralization-metric)): the page has
-    the lines of `TestReaderNames` and the rows of `TestDeclaredFactsCount` at the baseline revision, both tests
-    pass on this branch, and the diff holds no script, list or file that counts names by another definition.
+    the printed lines of `TestReaderNames` at the baseline revision, the SHA-256 of its word file, and the rows by
+    table as the source of `TestDeclaredFactsCount` holds them there. Both tests pass on this branch. The real
+    output of the commands of [D-10](#d-10--the-checkpoint-procedure) was read by `names` without a stop. The diff
+    holds no script, list or file that counts names by another definition.
 
 **The rule**
 
-44. **One rule, and it can be followed.** The page holds the pass rule as [D-5](#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed)
+44. **One rule, and it can be followed.** The page holds the pass rule as [D-5](#d-5--the-pass-rule-the-gains-and-how-each-is-computed)
     has it, with a line for each of A1 to A6 and B1 to B4. At the baseline every line that needs two builds says
     "baseline", and the lines of the evaluator hold its first numbers.
 
@@ -1198,7 +1231,8 @@ neutral names. Tests in Go are in `scan/cli/declared_fact_samples_test.go`.
   filter, the blocker test, the movable filter, the whole-word match, the request-digest filter and the Review test
   of the decided share. With each removed, a named test of criteria 1 to 16, 38 or 39 fails. The list is in the pull request
   ([evidence for shared decisions](../../../standards/testing.md#evidence-for-readers-and-shared-decisions)).
-- **The names table is tested on two texts that the test writes,** in the form that `TestReaderNames` prints. The
+- **The names table is tested on texts that the test writes,** in the forms that `TestReaderNames` prints and
+  writes. Criterion 43 adds one real run, so that a wrong form in the test cannot hide. The
   counter itself is tested by contract 20, and not again here.
 - **Not tested:** the class of a callee and a label of the evaluator. Both are reviewed data.
 
@@ -1223,7 +1257,8 @@ go test ./tools/docguard
    `checkpoint`, with and without `--judged`, against the stub.
 5. **The recorded search** for the table of callee gaps, and the places for the three record types. Freeze the
    protocol and pin the digest.
-5a. **The decided share and the names table.** Write criteria 38 to 42 as tests, then the code. If `TestReaderNames`
+5a. **The decided share and the names table.** Write criteria 38 to 42 as tests, then the code. Take the form of the
+   printed lines and of the word file from a real run of the test, not from memory. If `TestReaderNames`
    is in the base, save its output and make the names section.
 6. **The offline baseline.** Ask the lead for `<SAMPLES>`. Run the offline checkpoint twice without `--before`. Stop
    if the two runs differ.
@@ -1259,15 +1294,12 @@ The owner answered the earlier questions of this contract on 2026-12-28
 meanings of "false positive", the evaluator, the list of judged scans, `input_helper_unresolved` as a gap kind, the
 four samples for cases, the one counter of names, and the decided share as the first number. These are open:
 
-1. **For the lead and the plan:** the check "nothing new is unverified" between two commits. The plan gives it to
-   the `compare` step of this contract. The names test as built prints no list of words, so this contract cannot
-   build it ([D-12](#d-12--the-centralization-metric)). Either contract 20's test writes that list, or the check is
-   dropped from the plan.
-2. **For the owner, with the merge of contract 20:** whether the printed count of quoted words becomes a gate. Until
-   then A6 fails only on a row name, and a new library name that is no row is seen by a reviewer alone.
-3. **For the owner, only if a case from it is wanted:** which files of vuln-django-play-plus are ours.
-4. **For the lead:** PHP has no held-out sample. A third PHP application would need a pin and a key.
-5. **For the owner:** the approval of this contract as a whole.
+1. **For the owner, only if a case from it is wanted:** which files of vuln-django-play-plus are ours.
+2. **For the lead:** PHP has no held-out sample. A third PHP application would need a pin and a key.
+3. **For the owner:** the approval of this contract as a whole.
+
+A6 of the pass rule fails only on a row name until the printed count of the names test is a gate. That is
+[a question of contract 20](20-python-command-calls.md#10-open-questions), and it is not asked again here.
 
 ## 11. Run log
 
@@ -1327,11 +1359,13 @@ the mutation lists, your statement that you opened no key, and the commands with
 ```
 
 The evaluator gets a prompt of its own from the lead: the rows of
-[D-5](#d-5--the-pass-rule-the-three-gains-and-how-each-is-computed) that name it, [D-8](#d-8--who-reads-a-key), and
+[D-5](#d-5--the-pass-rule-the-gains-and-how-each-is-computed) that name it, [D-8](#d-8--who-reads-a-key), and
 the folder of the reports. It is an Opus agent, and its description starts with the model.
 
 ## 13. Implementation and review change log
 
 | Date | Source | Change |
 | --- | --- | --- |
-| 2026-12-28 | Review pass 1 of pull request #894, finding P1-Spec-1 | Brought into line with the second plan and the owner's answers of 2026-12-28. D-3: the list of judged scans without the first plan's deliverables, and what the fresh run gives. D-4 and D-11: the decided share first. D-5: the fourth gain, B4. D-12: no second counter of names; the page is made from the output of `TestReaderNames`. D-9: the four approved samples. Section 10: only what is open. The heading of D-5 still says "three gains", because other pages link to it |
+| 2026-12-28 | Review pass 1 of pull request #894, finding P1-Spec-1 | Brought into line with the second plan and the owner's answers of 2026-12-28. D-3: the list of judged scans without the first plan's deliverables, and what the fresh run gives. D-4 and D-11: the decided share first. D-5: the fourth gain, B4. D-12: no second counter of names; the page is made from the output of `TestReaderNames`. D-9: the four approved samples. Section 10: only what is open. |
+| 2026-12-28 | Review pass 2 of pull request #894, findings P2-Spec-1, P2-Spec-4, P2-Spec-5, P2-Spec-8, P2-Std-1 and P1-Std-4 | D-10: the short form of the checkpoint for track 1 has one list of commands and no script of this contract, and a seventh class of a moved record, "the request shows evidence". D-12 and criteria 41 to 43: what the two tests print and write, as they were run, and the rows copied from the source of the count test. D-3: the ceiling as a formula on the plan's count. D-4: the identity of a record. The heading of D-5 names no number of gains. The header holds no workflow state. |
+| 2026-12-28 | Review pass 3 of pull request #894, findings P3-Spec-1, P3-Spec-2 and P3-Std-1 | Whether a change waits for this contract is stated once, in the plan, and the header, the reason, invariant 1, section 3 and D-10 link to it: the rules bind every change of track 2, and the build comes before the first verdict for a language group. No acceptance criterion changes. Restatements of other documents are replaced by links: what the two tests do (contract 20), the totals of the fresh run and the trial (the plan), the plan's count of changes, and the question on the gate of the names test (contract 20). |

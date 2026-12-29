@@ -1,6 +1,6 @@
 # Declared facts 20 — The table, the lookup, the names test and the command calls of Python
 
-**State:** in [the index](index.md#specifications). A track 1 contract: it changes no finding.
+**State:** in [the specification history](../../index.md#declared-facts). A track 1 contract: it changes no finding.
 
 **Worktree / branch:** `scan-app-iteration` · `scan-declared-facts-20-python-command-calls`
 **Initiative:** [Declared facts](index.md), item T1-1 of [track 1](implementation-plan.md#track-1--the-roadmap), [the first slice](implementation-plan.md#the-first-slice-the-command-calls-of-python)
@@ -10,8 +10,8 @@ reader asks the table and quotes none of the names. A test fails when a reader q
 output is byte-identical
 **Project Owner / Deliverable Owner:** the project owner
 **Delivery topology:** one branch, one pull request, on the branch of the plan and the contracts
-**Base of the pull request:** `scan-declared-facts-plan`, a documentation-only pull request to `stage`. Contract 09 is
-not built, and 20 does not wait for it ([the order of work](implementation-plan.md#the-order-of-work))
+**Base of the pull request:** `scan-declared-facts-plan`, a documentation-only pull request to `stage`. It does not
+wait for contract 09 ([the plan's rule](implementation-plan.md#what-a-change-needs-from-contract-09))
 **Integration branch:** `stage` · **Merge policy:** human review; agents push the feature branch only
 **Drafted:** 2026-12-28 (model: Fable), from the code and from a prototype that was built and run for this page
 **Run log:** `.zazz/ephemeral/scan-declared-facts-run-log.md`, section "20" · **Tracking:** the run log only
@@ -92,8 +92,8 @@ the family `command`, so no row can mark anything Protected.
   [shared design](implementation-plan.md#shared-design) with its five parts,
   [the first slice](implementation-plan.md#the-first-slice-the-command-calls-of-python),
   [centralization](implementation-plan.md#centralization), [the standards](implementation-plan.md#the-standards) and
-  [verification](implementation-plan.md#verification-and-review). Where the plan's sketch of a type or of the test
-  differs from this page, this page holds, and [section 10](#10-open-questions) lists the differences.
+  [verification](implementation-plan.md#verification-and-review). The plan links to this page for the types and
+  for the names test, and states neither itself.
 - Standards: [the general rule first](../../../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first),
   [code structure](../../../standards/code-structure.md), [testing](../../../standards/testing.md#protect-existing-tests-during-a-repair),
   [scan design](../../../standards/scan-design.md#one-rule-for-every-language),
@@ -496,9 +496,9 @@ import (
 
 // Declared facts: the names of libraries, frameworks and builtins that a reader matches are
 // rows of one file for each language, declared_facts_<language>.go, with javascript for
-// JavaScript and TypeScript, because Go leaves a file named _js.go out of the build. A reader asks its table
-// where it would have compared strings. A row is the known answer for a name; it is never
-// needed to find a weakness (.zazz/standards/general-detection.md).
+// JavaScript and TypeScript, because Go leaves a file named _js.go out of the build. A
+// reader asks its table where it would have compared strings. A row is the known answer for
+// a name; it is never needed to find a weakness (.zazz/standards/general-detection.md).
 
 // Tag is the category of a table: the name of a weakness family of Families.
 type Tag string
@@ -568,10 +568,10 @@ func declare[T any](language lang.Language, tag Tag, rows map[string]T) *Table[T
 
 | Left out | Who adds it | Why not now |
 | --- | --- | --- |
-| A field `Checked` for the status of a row | The first slice with a checked row, 23 | No row is checked in track 1, so nothing would read it. Until then every row is `unverified` by definition ([OQ-2](#10-open-questions)) |
-| `GetIn`, a key of two parts | 22, the module operations of JavaScript | No table of this slice has a member of a module as its key |
+| A field `Checked` for the status of a row | The first slice with a checked row | No row is checked in track 1, so nothing would read it. Until then every row is `unverified` by definition ([OQ-2](#10-open-questions)) |
+| `GetIn`, a key of two parts | The first table whose key is a member of a module | No table of this slice has a member of a module as its key |
 | A field for versions, a proof, an origin | Track 2 | The same |
-| A generated page | 23 | No row has anything to tell a user yet |
+| A generated page | The first slice with a checked row | No row has anything to tell a user yet |
 
 ### D-4 · The rows
 
@@ -1123,7 +1123,7 @@ with this text:
 > so the reviewer MUST look for both. The readers still quote names from before this rule, and each move takes some of them out. A row is the known answer for a name. It MUST NOT be needed
 > to find a weakness.
 
-The three sentences in the middle differ from [the plan's text](implementation-plan.md#the-standards). Without them the
+The three sentences in the middle say what the test does not enforce. Without them the
 paragraph would say that the test enforces the whole rule and that no reader quotes a name. No other sentence of a
 standard changes: the slice changes no behavior, so each is as true after it as before.
 
@@ -1140,9 +1140,9 @@ standard changes: the slice changes no behavior, so each is as true after it as 
   the words that leave.
 - **The rows file of JavaScript and TypeScript is `declared_facts_javascript.go`.** Go compiles a file whose name ends in
   `_js.go` only for a browser.
-- **22 adds:** `declared_facts_javascript.go`, the first entries of the file of other meanings, and `GetIn`. **23 adds:** the
-  field for a checked row.
-- **22 must decide how far rule A reaches for a name of one word.** Rule A asks for the names of every table in every
+- **The first move of JavaScript adds** `declared_facts_javascript.go`, the first entries of the file of other
+  meanings, and `GetIn`. The first slice with a checked row adds the field for it.
+- **The first move of JavaScript must decide how far rule A reaches for a name of one word.** Rule A asks for the names of every table in every
   reader. For the 28 names of this slice that costs nothing, because each has a dot. `exec` of `child_process` is
   quoted in eight files of `langjs` with another meaning (review finding C20-07), and also in `langjava`, `langphp` and
   `langpy`. Either each place is a line of the file of other meanings, or a name of one word is asked for only in the
@@ -1314,39 +1314,16 @@ Each step ends with a commit. `<base>` is the tip of `scan-declared-facts-plan` 
 
 **For the owner.** The contract is written on the recommended answer to each.
 
-- **OQ-1 · No tracked list of words.** The plan defines a generated file of every quoted occurrence, which a test
-  compares. Measured for this page, that is 41,771 places, or 10,262 lines by package and word. **Recommended, and
-  built:** no such file. The count is printed ([D-6](#d-6--the-names-test)).
-- **OQ-2 · No status field yet.** The plan gives each table a map `Checked`. No row is checked before slice 23, so
-  this slice leaves the field out, and every row is `unverified` by definition. **Recommended, and built:** as written
+- **OQ-1 · No tracked list of words.** A test that fails on any new quoted word needs a generated file of every
+  quoted occurrence. Measured for the first design of this page, that is 41,771 places, or 10,262 lines by package
+  and word. **Recommended, and built:** no such file. The count is printed ([D-6](#d-6--the-names-test)).
+- **OQ-2 · No status field yet.** No row is checked before the first slice with a checked row, so this slice has no
+  field for a status, and every row is `unverified` by definition. **Recommended, and built:** as written
   ([D-3](#d-3--the-shared-types-and-the-lookup)).
 - **OQ-3 · When does the count become a gate?** The owner chose the automatic test: "yes automatic test option A".
   Built is the part that protects moved names. Until the count is a gate, a brand-new library name that is added to a
   reader does not fail the test. **Recommended:** decide it after the launch, with the three conditions of
   [D-6](#d-6--the-names-test), because two other sessions change reader code this week.
-
-**Where this page differed from the plan.** The plan was corrected with each of these on 2026-12-28, in the same
-pull request as this page. The list stays as the record.
-
-- [The row and the table](implementation-plan.md#the-row-and-the-table): `analysis.GroupPython` does not exist. The
-  language is `lang.Python` of `scan/internal/lang`, which `analysispacks` imports already. `declare` takes the
-  language, the category and the rows, not a `Table`. `tableInfo` is exported as `TableInfo`, with
-  `DeclaredTables`, because the names test is in another package. The fields of `Table` are not exported. The
-  category constant is `TagCommand`, not `Command`. The row type is `PythonCommandCall`, not `CommandCall`
-  ([D-4](#d-4--the-rows)).
-- [The roadmap](implementation-plan.md#track-1--the-roadmap) said that T1-1 needs 09, against its own order of work.
-- [The tags](implementation-plan.md#the-tags-one-table-for-each-category): there is no list of categories in
-  `declared_facts.go`. The test asks `FamilyForName`.
-- [Enforcement by a test](implementation-plan.md#enforcement-by-a-test-not-by-a-list): no generated file, and the count
-  fails nothing (OQ-1, OQ-3). The plan says that the file "only shrinks" and that "the count only falls". That is false
-  for a count of words. The words of the grammars are taken from the grammars, not from a list of contract 09.
-  "Nothing new is unverified between two commits" is a step of 09 and is not built here. `TestDeclaredFactsCount`
-  stores rows by table, not by status.
-- [The first slice](implementation-plan.md#the-first-slice-the-command-calls-of-python): the `case` of `nativeCall`
-  has nine other names, not ten. 46 of the 48 literals are whole names and two are prefixes. 31 words leave the
-  reader, not 28. The generated file is the golden file.
-- [The lookup and its cost](implementation-plan.md#the-lookup-and-its-cost): `Names` sorts on each
-  call. The 2% threshold is a reason for a look and no criterion.
 
 **Not verified.**
 
@@ -1480,3 +1457,23 @@ reads them. No row changed. Paths of one computer are gone from this page.
 
 **Verification Impact.** The names tests, `analysispacks` and the shape test were run again. Its golden file is
 unchanged.
+
+### 2026-12-28 — Review passes 2 and 3 of the pull request of the plan
+
+**Source.** Review passes 2 and 3 of pull request #894 (Opus), P2-Std-1, P3-Spec-1 and P3-Spec-2.
+
+**Changed Sections.** The header, [D-3](#d-3--the-shared-types-and-the-lookup),
+[D-9](#d-9--the-rule-in-the-standard), [the seam](#the-seam-what-the-next-slices-rely-on) and
+[10](#10-open-questions).
+
+**Rationale.** Three review passes found sentences in one document about another that were no longer true. So each
+fact has one place of record, and this page says nothing about the text, the number or the state of another
+document.
+
+**Summary.** Pass 2: the copy of `declared_facts.go` in D-3 equals the built file again. Pass 3: this page is the
+one record of the types and of what the names test and `TestDeclaredFactsCount` do, and the plan and contract 09
+link to it. The questions for the owner no longer say what the plan defines. The list of where this page differed
+from the plan is removed. Later slices are named by what they do, not by a number. Whether a slice waits for
+contract 09 is a link to the one rule of the plan.
+
+**Verification Impact.** None. No decision, row, criterion or test changes.

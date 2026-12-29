@@ -5,10 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"regexp"
-	"slices"
 	"strconv"
+	"strings"
 )
 
 // FileLimit bounds the bytes of a saved record. It guards a reader against a wrong file. Encode
@@ -38,6 +37,14 @@ func (e *OtherAlgorithmError) Error() string {
 	return fmt.Sprintf("remediation-plan.json was made by algorithm %d; this build has algorithm %d", e.Found, Algorithm)
 }
 
+// DoubledKeyError is returned for a file in which one object has a key twice. Its readers would not
+// agree on what it says: one takes the first value, one the last, and Go merges two objects.
+type DoubledKeyError struct{ Place string }
+
+func (e *DoubledKeyError) Error() string {
+	return fmt.Sprintf("remediation-plan.json: %q is given twice", e.Place)
+}
+
 // Encode gives the bytes of a record: compact JSON in the order of the fields,
 // without HTML escaping, with one line feed at the end.
 func Encode(r Record) ([]byte, error) {
@@ -53,16 +60,22 @@ func Encode(r Record) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// Decode reads a saved record. It reads the version first, then the algorithm, then the whole
-// record, so a file of a later build is named as such although it can hold fields and words that
-// this build does not know. In a record of this build an unknown field is refused, and so is one
-// that differs from a field only in the case of its letters.
+// Decode reads a saved record. A file in which a key is given twice is refused first, whatever it
+// is. Then Decode reads the version, then the algorithm, then the whole record, so a file of a later
+// build is named as such although it can hold fields and words that this build does not know. In a
+// record of this build an unknown field is refused, and so is one that differs from a field only in
+// the case of its letters.
 func Decode(data []byte) (Record, error) {
 	if len(data) > FileLimit {
 		return Record{}, fmt.Errorf("remediation-plan.json exceeds its %d-byte limit", FileLimit)
 	}
 	if !json.Valid(data) {
 		return Record{}, errors.New("remediation-plan.json is not one JSON document")
+	}
+	keys := keyReader{tokens: json.NewDecoder(bytes.NewReader(data))}
+	keys.tokens.UseNumber() // A number is not read here, so none is out of range.
+	if err := keys.value(); err != nil {
+		return Record{}, err
 	}
 	// The keys of a map are exact, those of a struct are not.
 	var head map[string]json.RawMessage
@@ -80,12 +93,8 @@ func Decode(data []byte) (Record, error) {
 	if algorithm != Algorithm {
 		return Record{}, &OtherAlgorithmError{Found: algorithm}
 	}
-	var document any
-	if err := json.Unmarshal(data, &document); err != nil {
-		return Record{}, fmt.Errorf("remediation-plan.json cannot be read: %w", err)
-	}
-	if place := foreignKey(document, ""); place != "" {
-		return Record{}, fmt.Errorf("remediation-plan.json: %q is no field of %s", place, Schema)
+	if keys.foreign != "" {
+		return Record{}, fmt.Errorf("remediation-plan.json: %q is no field of %s", keys.foreign, Schema)
 	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
@@ -96,25 +105,56 @@ func Decode(data []byte) (Record, error) {
 	return r, nil
 }
 
-// foreignKey is the place of the first key that no field of a record can have, "" when there is none.
-func foreignKey(value any, at string) string {
-	switch v := value.(type) {
-	case map[string]any:
-		for _, key := range slices.Sorted(maps.Keys(v)) {
-			place := at + "/" + key
-			if !keyForm.MatchString(key) {
-				return place
-			}
-			if found := foreignKey(v[key], place); found != "" {
-				return found
-			}
-		}
-	case []any:
-		for i, item := range v {
-			if found := foreignKey(item, at+"/"+strconv.Itoa(i)); found != "" {
-				return found
-			}
-		}
-	}
-	return ""
+// keyReader reads the keys of a document from its tokens, where each one stands as it is written. A
+// decoded value would not do: it keeps one of two equal keys, and hides the other with all it holds.
+type keyReader struct {
+	tokens *json.Decoder
+	at     []string // the keys and list positions that lead to the value that is read
+	// foreign is the place of the first key that no field of a record can have, "" when there is none.
+	foreign string
 }
+
+// value reads one value with everything in it, and ends at a key that its object already has.
+func (r *keyReader) value() error {
+	token, err := r.tokens.Token()
+	if err != nil {
+		return err
+	}
+	switch token {
+	case json.Delim('{'):
+		seen := map[string]bool{}
+		for r.tokens.More() {
+			token, err := r.tokens.Token()
+			if err != nil {
+				return err
+			}
+			key, _ := token.(string)
+			r.at = append(r.at, key)
+			if seen[key] {
+				return &DoubledKeyError{Place: r.place()}
+			}
+			seen[key] = true
+			if r.foreign == "" && !keyForm.MatchString(key) {
+				r.foreign = r.place()
+			}
+			if err := r.value(); err != nil {
+				return err
+			}
+			r.at = r.at[:len(r.at)-1]
+		}
+	case json.Delim('['):
+		for i := 0; r.tokens.More(); i++ {
+			r.at = append(r.at, strconv.Itoa(i))
+			if err := r.value(); err != nil {
+				return err
+			}
+			r.at = r.at[:len(r.at)-1]
+		}
+	default:
+		return nil
+	}
+	_, err = r.tokens.Token() // the end of the object or the list
+	return err
+}
+
+func (r *keyReader) place() string { return "/" + strings.Join(r.at, "/") }

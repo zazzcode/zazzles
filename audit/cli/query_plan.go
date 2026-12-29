@@ -33,9 +33,13 @@ func (q *queryBundle) validatePlan(running model.RunBuild) (object, bool, error)
 		return invalid("plan_invalid", err)
 	}
 	saved, err := remediationplan.Decode(data)
+	var doubled *remediationplan.DoubledKeyError
 	var version *remediationplan.OtherVersionError
 	var algorithm *remediationplan.OtherAlgorithmError
 	switch {
+	// The schema reads one of the two values, and would speak of that one or of nothing.
+	case errors.As(err, &doubled):
+		return invalid("plan_invalid", err)
 	case errors.As(err, &version):
 		return invalid("plan_version_unsupported", err)
 	case errors.As(err, &algorithm):

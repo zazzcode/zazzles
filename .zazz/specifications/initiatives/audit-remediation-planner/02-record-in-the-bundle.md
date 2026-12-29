@@ -109,7 +109,7 @@ and the 11 files of a copied folder. **37 counted, 42 fixtures, 1 mirror.**
 
 | Path | | Reason |
 |---|---|---|
-| `internal/remediationplan/saved.go`, `saved_test.go` | New | `Encode`, `Decode`, the size limit, the two errors for another version |
+| `internal/remediationplan/saved.go`, `saved_test.go` | New | `Encode`, `Decode`, the size limit, the errors for a key given twice and for another version |
 | `internal/remediationplan/record.go` | Modified | `Encode` moved from here to `saved.go`, beside `Decode`; nothing else |
 | `audit/cli/plan_output.go`, `plan_output_test.go` | New | The one function and the writer |
 | `audit/cli/query_plan.go`, `query_plan_test.go` | New | `validatePlan` and the table of states |
@@ -179,6 +179,9 @@ goes before the threshold's exit 1, as today. *Rejected:* the way of a digest th
 and keeps the exit code. Its gap also stands in `run.json` and in the reports, while a missing record stands in no file.
 The price: a CI job that only wants the gate fails for a missing plan
 ([decision P](implementation-plan.md#decisions-for-the-owner)).
+
+**What the console shows, in its order.** The lines about the plan are the last on standard error, after those of the
+projects, of the threshold and of the digest. Standard output is the same with and without a record.
 
 **Why a line on the console and no code in `run.json`:** a code there would have to be dropped at each replay, as the
 digest's is, and would make the manifest speak of a file that it does not name. `audit report` can be run again at any
@@ -269,7 +272,8 @@ same constant. It guards a reader against a wrong file. The largest input of 01'
 when the bytes differ.** This list is the one place that states the order. The first step that decides ends it:
 
 1. No file: no line.
-2. Read a regular file inside the folder and within the limit, as JSON.
+2. Read a regular file inside the folder and within the limit, as JSON in which
+   [no object has a key twice](#a-key-given-twice).
 3. `schema`. Another version of this schema: invalid, `plan_version_unsupported`.
 4. `algorithm`. Another number: valid, with the notice `plan_algorithm_differs`. The closed check is skipped, because a
    later algorithm may have a new word.
@@ -300,12 +304,26 @@ Go's decoder takes `"Algorithm"` for `algorithm`, and the last one of the two wi
 refuses unknown ones. Two checks keep such a key out:
 
 - **`Decode` runs first.** It reads `schema` and `algorithm` by their exact keys, so another case cannot decide steps 3 and 4.
-  Then it refuses each key with a character that no field has, and names its place. Every reader of the record has this
-  check, also one without the schema.
+  Then it refuses each key with a character that no field has, and names the place of the first. Every reader of the record
+  has this check, also one without the schema.
 - **The schema runs second,** in `validate` only, and finds the same key, because it reads the JSON and not the types. Its text
   is the one that `validate` prints: `/Algorithm: unknown property`.
 
-A record of another version or algorithm is not searched, as for any other unknown field.
+In a record of another version or algorithm neither such a key nor any other unknown field is refused.
+
+#### A key given twice
+
+JSON allows one object to have a key twice, and readers do not agree on what that says. Most take the last value, some the
+first, and Go's typed decoder merges two objects. So a check that looks at a decoded document can miss what another reader takes.
+
+**`Decode` refuses such a file before it asks for the version,** whatever the version and the algorithm are, because even those
+could stand there twice. It reads the keys from the tokens of the file, where each one stands as it is written, at every
+depth. The same walk finds the keys in another case. After it, every reader of the bytes has one document. The result is
+`plan_invalid` with its own text, `remediation-plan.json: "/algorithm" is given twice`, and the place is that of the second one.
+`validate` does not ask the schema then, because the schema would judge one of the two values only.
+
+The size limit comes first. The walk keeps the keys of the open objects and no value, so its cost grows with the size of the
+file and not with its depth.
 
 #### What the notices say
 
@@ -409,7 +427,8 @@ an equal copy in `docs/audit/schema/`. `TestPublishedSchemasMatchEmbedded` keeps
 |---|---|---:|---|---|
 | Written by today's code | No line | 0 | Writes equal bytes | `current` |
 | Missing, in an old folder | No line. The output is as before this slice | 0 | Writes it, from the saved rows, with their evaluator | `absent`; `TestOldBundlesGetARecord` |
-| Damaged JSON, or over the limit, or a link | `invalid`, `plan_invalid`, "is not one JSON document", "exceeds its … limit", "is not a regular file …" | 3 | Writes it new. A link is refused, as for every managed file | `damaged`, `too large`, `link` |
+| Damaged JSON, or over the limit, or a link or a directory | `invalid`, `plan_invalid`, "is not one JSON document", "exceeds its … limit", "is not a regular file …" | 3 | Writes it new. A link or a directory is refused, as for every managed file | `damaged`, `too large`, `link` |
+| JSON in which an object has a key twice, whatever its version, algorithm and build | `invalid`, `plan_invalid`, "remediation-plan.json: "/algorithm" is given twice", with the place | 3 | Writes it new | `gives a key twice` |
 | JSON that fails the schema, such as an unknown field or a key in another case | `invalid`, `plan_invalid`, the pointer and the rule, such as `/projects/0/shape: …` | 3 | Writes it new | `breaks the schema` |
 | Same build, algorithm and evidence, other bytes | `invalid`, `plan_mismatch`, "remediation-plan.json differs from what this build writes from the same evidence" | 3 | Writes it new | `changed` |
 | Written by another build of the same algorithm, and equal but for the build that it names | No line | 0 | Writes it with its own build | `another build, equal bytes` |
@@ -537,6 +556,7 @@ the report's summary line belongs to 04, and grows in 05 and 07.
 | A limit that `run.json` names is asked before the damaged raw evidence | `TestUnwrittenDigestShowsNoSmallerPlan` |
 | The line, or the schema, in the mode of the folder | `TestOldBundlesGetARecord` |
 | The exact keys of the head · of the rest of the record | `TestDecodeRefuses`, `TestPlanStates` · `TestDecodeReadsExactKeys` |
+| A key given twice · below the top · asked before the version | `TestDecodeRefuses`, `TestPlanStates` (`gives a key twice`) |
 | A refused write ends the command · the staged folder is removed | `TestPlanWriteFails` |
 
 ### Rows 4, 7 and 8 on real folders
@@ -596,7 +616,7 @@ skipped without it, as `TestSavedBundleDigests` is.
 | `docs/audit/reference/commands.md` | `report` also writes the plan record. `enrich` without `--remediation-facts` leaves a record without a plan |
 | `docs/audit/reference/rules/evidence.md` | The name in the list that `--replace` owns |
 | `docs/audit/guides/troubleshooting.md` | One row: the plan file is missing, stale, from another build or refused |
-| `docs/audit/guides/ci.md` | Exit 3 also when the plan's file could not be written, with the other files published |
+| `docs/audit/guides/ci.md` | Exit 3 also when the plan's record could not be made, with the other files published |
 | `docs/automation.md` | "When the job is red", the row of exit 3: also when the plan's file could not be made; the log then has the line `plan: not written`. A project that cannot be placed keeps exit 0, or 1 at the threshold |
 
 `guides/results.md` stays: it does not list the files of a folder, and 03 changes it with the page. Every page says that
@@ -648,10 +668,11 @@ const FileLimit = 16 << 20
 
 type OtherVersionError struct{ Found string } // the text of the table
 type OtherAlgorithmError struct{ Found int }
+type DoubledKeyError struct{ Place string }
 
 func Encode(r Record) ([]byte, error)
-// Decode reads the version, then the algorithm, then the whole record, and refuses an unknown field, also one that
-// differs from a field only in its case.
+// Decode refuses a key given twice. Then it reads the version, then the algorithm, then the whole record, and refuses an
+// unknown field, also one that differs from a field only in its case.
 func Decode(data []byte) (Record, error)
 
 // audit/internal/digest/build.go
@@ -873,6 +894,19 @@ builder, guide writer, verifier, follower nor reviewer). No byte of a record cha
 | 1b-2 | 10, D-5 | The owner's answers, with date and scope | The page still asked |
 | 1b-3 | None | None here: the description of the pull request, corrected by the lead | It names the runs and their commits |
 | 1b-4 | "What guards the number", `README.md` of the folders, the test's comment | What a green result does not cover, and when else the number goes up | A maintainer meets the guard there. The tests of 01 are not edited |
+
+**2026-12-29, review pass 2** (two fresh reviewers, model: Opus; repaired by a fixer, model: Opus, that is neither builder,
+guide writer, verifier, follower, earlier fixer nor reviewer). No byte of a record changed.
+
+| Finding | Section | Change | Reason |
+|---|---|---|---|
+| 2a-1 | D-4, the states, 7, 8, `query.md` | [A key given twice](#a-key-given-twice) is refused, at every depth and before the version. `Decode` reads the keys from the tokens of the file, no longer from a decoded value | The second of two equal keys hid the first with all it held, so a key in another case reached the record. `"algorithm":2` gave another answer at the start than at the end |
+| 2a-2 | None | Tests only: a clean project whose copies were computed, and a text in front of a version. The rules of D-1 to D-4 and the states were compared with the tests one by one, and cases were added for those that had none | The code was right, and no test held it |
+| 2a-3, 2b-1 | User guides, two code comments | "Made" in place of "written" | D-1 has two cases: a record that cannot be made, and a file that the disk refuses |
+| 2a-4 | D-1 | The order of the lines on the console, and a test of it | The page did not state it |
+| 2b-2 | None | None here: the description of the pull request, corrected by the lead | It had an old count, and left out a file |
+| 2b-3 | `README.md` of the folders | The command stands under the sentence that names it | Another paragraph stood between them |
+| 2b-4 | `rules/evidence.md` | `report` exits 3 when it fails or cannot make the record | The page said that it always gives the saved exit code |
 
 **Open, outside this slice's files:** `audit query validate --format table` has fixed columns (`audit/cli/query_table.go`) and
 shows no notice, neither these three nor those of `evidence.json`. Such a line says `valid` and nothing more.

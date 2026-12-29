@@ -49,7 +49,8 @@ same bytes for both audit passes. A change during the run fails that project.
 Replay validates evidence roles, paths and digests before publishing, retaining the producer,
 scope, gate, limits, advisory enrichment and coverage outcome. For separately captured JSON, historical tool versions
 come from the caller, and the target revision describes the current checkout. `audit report` redraws
-HTML and Markdown and reproduces the saved exit outcome. Keep the raw bundle to
+HTML and Markdown and reproduces the saved exit outcome. It exits 3 instead when it fails or cannot
+make the [plan record](../records.md#remediation-plan). Keep the raw bundle to
 [validate recommendations](../candidate-data.md#replay-and-registry-provenance). Raw files retain
 exact bytes and can contain private paths or registry data.
 

@@ -347,6 +347,99 @@ func TestEveryCommandWritesThePlan(t *testing.T) {
 	})
 }
 
+// Each reason that comes from the findings, on bundles of real commands.
+func TestNoPlanIsARecord(t *testing.T) {
+	parallel(t)
+	mixed := func(exit int, tools []string, args ...string) func(t *testing.T) string {
+		return func(t *testing.T) string {
+			fakeTools(t, tools...)
+			dir := t.TempDir()
+			out := filepath.Join(dir, "out")
+			expect(t, exit, testEnv(), append([]string{"run", "--target", cloneFixture(t, dir, "npm/mixed"), "--out", out}, args...)...)
+			return out
+		}
+	}
+	for _, tc := range []struct {
+		name, reason, look, of string
+		affected               int
+		run                    func(t *testing.T) string
+	}{
+		{"without --remediation-facts", remediationplan.NoPlanRecommendationsNotComputed, "remediation.json", remediationplan.OfAffectedCopies, 3,
+			mixed(0, []string{"npm"})},
+		{"excluded", remediationplan.NoPlanProjectNotAudited, "findings.json", remediationplan.OfPackages, 0, mixed(3, []string{"npm"}, "--ecosystems", "php")},
+		{"failed without a finding", remediationplan.NoPlanProjectNotAudited, "findings.json", remediationplan.OfPackages, 0, mixed(3, nil)},
+		{"an ecosystem that the evaluator cannot judge", remediationplan.NoPlanEvaluationUnsupported, "ecosystem", remediationplan.OfPackages, 10,
+			func(t *testing.T) string {
+				_, out, _ := runProbe(t, "--remediation-facts", "--sources", "osv")
+				return out
+			}},
+		// The copies of a clean project are computed too, and none of them is affected.
+		{"a clean project with computed copies", remediationplan.NoPlanNothingAffected, "findings.json", remediationplan.OfAffectedCopies, 0, func(t *testing.T) string {
+			dir := t.TempDir()
+			target, env := recommendationFixture(t, dir)
+			clean, out := filepath.Join(dir, "clean.json"), filepath.Join(dir, "out")
+			put(t, clean, []byte(`{"auditReportVersion":2,"vulnerabilities":{},"metadata":{"vulnerabilities":{"total":0}}}`))
+			expect(t, 0, env, "ingest", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--min-release-age=0",
+				"--npm-all", clean, "--npm-prod", clean)
+			return out
+		}},
+		// The findings have the package, but an abandoned one is not an affected one.
+		{"an abandoned package alone", remediationplan.NoPlanNothingAffected, "findings.json", remediationplan.OfPackages, 0, func(t *testing.T) string {
+			fakeTools(t)
+			dir := t.TempDir()
+			target, out := filepath.Join(dir, "target"), filepath.Join(dir, "out")
+			put(t, filepath.Join(target, "composer.json"), []byte("{}"))
+			put(t, filepath.Join(target, "composer.lock"), []byte(`{"packages":[{"name":"sensio/framework-extra-bundle","version":"v6.2.10"}],"packages-dev":[]}`))
+			saved := filepath.Join(composerFixture, "outputs", "abandoned.json")
+			expect(t, 0, testEnv(), "ingest", "--target", target, "--out", out, "--composer-all", saved, "--composer-prod", saved)
+			if len(findings(t, out).Projects[0].Libraries) != 1 {
+				t.Fatal("the findings lost the abandoned package")
+			}
+			return out
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			out := tc.run(t)
+			r := savedPlan(t, out)
+			p := r.Projects[0]
+			if noPlanReason(p) != tc.reason || p.Affected.Of != tc.of || *p.Affected.Value != tc.affected || p.Source != remediationplan.SourceNone {
+				t.Errorf("%+v, affected %d %s", p.NoPlan, *p.Affected.Value, p.Affected.Of)
+			}
+			if !strings.Contains(p.NoPlan.Look, tc.look) {
+				t.Errorf("look %q has no %q", p.NoPlan.Look, tc.look)
+			}
+			if slices.ContainsFunc(r.Identity.Inputs, func(f remediationplan.InputFile) bool { return f.Path == "" || f.SHA256 == "" }) {
+				t.Errorf("a file that was not saved is named: %v", r.Identity.Inputs)
+			}
+			before := get(t, filepath.Join(out, planName))
+			if got := validatedPlan(t, testEnv(), out, 0); got != "" {
+				t.Errorf("validate says %s", got)
+			}
+			if got := invoke(ownEnv(t, testEnv()), "report", "--out", out); len(planLinesOf(got.stderr)) != 0 || !bytes.Equal(get(t, filepath.Join(out, planName)), before) {
+				t.Errorf("report wrote another record: %s", got.stderr)
+			}
+		})
+	}
+
+	// A project fails when one of its lockfiles could not be audited. The findings of the other one stay.
+	t.Run("failed with findings", func(t *testing.T) {
+		fakeTools(t)
+		root := t.TempDir()
+		target := filepath.Join(root, "target")
+		put(t, filepath.Join(target, "uv.lock"), fixture(t, "osv-scanner/uv", "uv.lock"))
+		put(t, filepath.Join(target, "poetry.lock"), fixture(t, "osv-scanner/poetry", "poetry.lock"))
+		put(t, filepath.Join(root, "uv.json"), fixture(t, "osv-scanner/uv", "audit.json"))
+		put(t, filepath.Join(root, "bad.json"), []byte("{bad"))
+		out := filepath.Join(root, "out")
+		expect(t, 3, testEnv(), "ingest", "--target", target, "--out", out,
+			"--osv-python", ".::uv.lock="+filepath.Join(root, "uv.json"), "--osv-python", ".::poetry.lock="+filepath.Join(root, "bad.json"))
+		f, p := findings(t, out).Projects[0], savedPlan(t, out).Projects[0]
+		if f.Status != "failed" || noPlanReason(p) != remediationplan.NoPlanRecommendationsNotComputed || *p.Affected.Value == 0 {
+			t.Errorf("status %s, %+v, affected %+v", f.Status, p.NoPlan, p.Affected)
+		}
+	})
+}
+
 // The lockfile of a step is named when the findings have one, and stays open when a project has
 // several and nothing says which one the step changes.
 func TestPlanNamesTheLockfile(t *testing.T) {
@@ -435,6 +528,23 @@ func TestProjectsOfOneFolderKeepTheirFacts(t *testing.T) {
 		// Without candidates in the companion the reasons of the findings take their place.
 		if s = p.source("", nil, nil); s.Candidates == nil || !slices.Equal(s.Candidates.Reasons, []string{own}) {
 			t.Errorf("%s without candidates has %+v", own, s.Candidates)
+		}
+	}
+}
+
+// The packages are counted only when no copies were computed, not when none of the copies is affected.
+func TestPlanCountsPackagesWithoutCopiesOnly(t *testing.T) {
+	f := model.Findings{Projects: []model.Project{{Dir: ".", Ecosystem: "npm", Status: "audited",
+		Libraries: []model.Library{{Name: "a", Advisories: []model.Advisory{{}}}, {Name: "b"}}}}}
+	computed := copyCompanion{Projects: []facts.ProjectCopies{{Dir: ".", Ecosystem: "npm", Status: "partial", Copies: []facts.Copy{{Status: "unknown"}}}}}
+	for _, tc := range []struct {
+		name      string
+		companion copyCompanion
+		affected  int
+		computed  bool
+	}{{"a copy that nobody could judge", computed, 0, true}, {"no copies", copyCompanion{}, 1, false}} {
+		if p := new(queryBundle).planEvidence(f, tc.companion).Projects[0]; p.Affected != tc.affected || p.CopiesComputed != tc.computed {
+			t.Errorf("%s: %d affected, copies computed %v", tc.name, p.Affected, p.CopiesComputed)
 		}
 	}
 }

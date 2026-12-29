@@ -104,6 +104,11 @@ func TestPlanStates(t *testing.T) {
 	added := func(field string) []byte { return slices.Concat(sound[:len(sound)-2], []byte(","+field+"}\n")) }
 	unknown := func(pointer string) string { return planInvalid("plan_invalid", pointer+": unknown property") }
 
+	twice := func(place string) string {
+		return planInvalid("plan_invalid", `remediation-plan.json: \"`+place+`\" is given twice`)
+	}
+	const hidden = `"projects":[{"Dir":"x"}],"projects":`
+
 	edit := func(pairs ...string) func(*testing.T, string) {
 		return func(t *testing.T, out string) { put(t, filepath.Join(out, planName), swapped(t, sound, pairs...)) }
 	}
@@ -116,6 +121,12 @@ func TestPlanStates(t *testing.T) {
 		put(t, filepath.Join(out, "findings.json"), changed)
 		m := runManifest(t, out)
 		m.AdvisoryEvidence.SHA256 = digest(changed)
+		writeManifest(t, out, m)
+	}
+	// The evaluator stands in neither the inputs nor the facts of the record. No command makes this state.
+	newEvaluator := func(t *testing.T, out string) {
+		m := runManifest(t, out)
+		*m.CandidateEvaluationVersion++
 		writeManifest(t, out, m)
 	}
 	both := func(changes ...func(*testing.T, string)) func(*testing.T, string) {
@@ -154,6 +165,17 @@ func TestPlanStates(t *testing.T) {
 				t.Fatal(err)
 			}
 		}, planInvalid("plan_invalid", "remediation-plan.json is not a regular file inside the bundle"), 3, untouched},
+		{"link: a directory in its place", func(t *testing.T, out string) {
+			remove(t, out, planName)
+			put(t, filepath.Join(out, planName, "file"), sound)
+		}, planInvalid("plan_invalid", "remediation-plan.json is not a regular file inside the bundle"), 3, untouched},
+		// A reader takes one of the two values, and none can say which one was meant.
+		{"gives a key twice", write(added(`"algorithm":2`)), twice("/algorithm"), 3, ""},
+		{"gives a key twice: the other value first", edit(`"algorithm":1`, `"algorithm":2,"algorithm":1`), twice("/algorithm"), 3, ""},
+		{"gives a key twice: another version", write(added(`"schema":"zazzles.audit.remediation-plan/v2"`)), twice("/schema"), 3, ""},
+		{"gives a key twice: a list that hides a field", edit(`"projects":`, hidden), twice("/projects"), 3, ""},
+		{"gives a key twice: the same, and another build", edit(mine, other, `"projects":`, hidden), twice("/projects"), 3, ""},
+		{"gives a key twice: in an edit", edit(target, moved+","+target), twice("/projects/0/steps/1/edits/0/target"), 3, ""},
 		{"breaks the schema", edit(`"shape":"one_stack"`, `"shape":"spiral"`), planInvalid("plan_invalid", `/projects/0/shape: value \"spiral\" is not one of \"fork\", \"migration_on_top\", \"migration_alone\", \"one_stack\", \"none\"`), 3, ""},
 		{"breaks the schema: unknown field", edit(`"shape":`, `"extra":1,"shape":`), planInvalid("plan_invalid", "/projects/0/extra: unknown property"), 3, ""},
 		// Go's decoder takes a key in another case for the field, and the last one of the two wins.
@@ -169,6 +191,7 @@ func TestPlanStates(t *testing.T) {
 		{"breaks the schema: types", edit(`"algorithm":1`, `"algorithm":1.0`), planInvalid("plan_invalid", "remediation-plan.json names no algorithm"), 3, ""},
 		{"changed", edit(target, moved), planInvalid("plan_mismatch", mismatch), 3, ""},
 		{"changed: the same values in other bytes", write(append([]byte(" "), sound...)), planInvalid("plan_mismatch", mismatch), 3, ""},
+		{"changed: the evaluator of raw/run.json alone", newEvaluator, planInvalid("plan_mismatch", mismatch), 3, othersFacts},
 		{"another build, equal bytes", edit(mine, other), "", 0, ""},
 		{"another build, other bytes", edit(mine, other, target, moved), otherBuild, 0, ""},
 		{"another build, other bytes: only another version", edit(`"audit_version":"dev"`, `"audit_version":"0.9.9"`, target, moved), otherField("0.9.9", mineShown), 0, ""},
@@ -208,6 +231,7 @@ func TestPlanStates(t *testing.T) {
 		{"written by today's code", []string{"current"}, nil},
 		{"missing, in an old folder", []string{"absent"}, []func(*testing.T){TestOldBundlesGetARecord}},
 		{"damaged JSON, or over the limit, or a link", []string{"damaged", "too large", "link"}, nil},
+		{"JSON in which an object has a key twice", []string{"gives a key twice"}, nil},
 		{"JSON that fails the schema", []string{"breaks the schema"}, nil},
 		{"same build, algorithm and evidence, other bytes", []string{"changed"}, nil},
 		{"another build, equal but for the build that it names", []string{"another build, equal bytes"}, nil},
@@ -397,7 +421,8 @@ func TestPlanDamageIsSeen(t *testing.T) {
 func TestPlanRebuildNamesTheFile(t *testing.T) {
 	parallel(t)
 	out := nodeFixtureRun(t, "node-ordering", nil)
-	for _, name := range []string{"findings.json", companionName, dependenciesName} {
+	sources := []string{"findings.json", companionName, dependenciesName}
+	for _, name := range sources {
 		q, err := openQuery(out)
 		if err != nil {
 			t.Fatal(err)
@@ -409,6 +434,31 @@ func TestPlanRebuildNamesTheFile(t *testing.T) {
 			t.Errorf("without %s: %v, %v", name, line, err)
 		}
 	}
+	// With raw/run.json, which opens the bundle, these are all that the record is made from.
+	q, err := openQuery(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer q.close()
+	read := map[string]bool{}
+	q.files = watched{q.files, read}
+	if _, _, err := q.rebuildPlan(runBuild(testEnv())); err != nil {
+		t.Fatal(err)
+	}
+	if got := slices.Sorted(maps.Keys(read)); !slices.Equal(got, slices.Sorted(slices.Values(sources))) {
+		t.Errorf("the record is made from %v, want %v", got, sources)
+	}
+}
+
+// watched is a bundle that keeps the names of the files that are read.
+type watched struct {
+	schema.Files
+	read map[string]bool
+}
+
+func (w watched) Read(name string, limit int64) ([]byte, error) {
+	w.read[name] = true
+	return w.Files.Read(name, limit)
 }
 
 // The saved rows and the saved record are two sources of one target. When they differ, validate
@@ -595,87 +645,4 @@ func TestQueryPlanSchema(t *testing.T) {
 	if r := queryRun(t, "schema", "nothing"); r.code != exitUsage || !strings.Contains(r.stderr, "runtime-evidence, remediation-plan\"") {
 		t.Errorf("exit %d, %s", r.code, r.stderr)
 	}
-}
-
-// Each reason that comes from the findings, on bundles of real commands.
-func TestNoPlanIsARecord(t *testing.T) {
-	parallel(t)
-	mixed := func(exit int, tools []string, args ...string) func(t *testing.T) string {
-		return func(t *testing.T) string {
-			fakeTools(t, tools...)
-			dir := t.TempDir()
-			out := filepath.Join(dir, "out")
-			expect(t, exit, testEnv(), append([]string{"run", "--target", cloneFixture(t, dir, "npm/mixed"), "--out", out}, args...)...)
-			return out
-		}
-	}
-	for _, tc := range []struct {
-		name, reason, look, of string
-		affected               int
-		run                    func(t *testing.T) string
-	}{
-		{"without --remediation-facts", remediationplan.NoPlanRecommendationsNotComputed, "remediation.json", remediationplan.OfAffectedCopies, 3,
-			mixed(0, []string{"npm"})},
-		{"excluded", remediationplan.NoPlanProjectNotAudited, "findings.json", remediationplan.OfPackages, 0, mixed(3, []string{"npm"}, "--ecosystems", "php")},
-		{"failed without a finding", remediationplan.NoPlanProjectNotAudited, "findings.json", remediationplan.OfPackages, 0, mixed(3, nil)},
-		{"an ecosystem that the evaluator cannot judge", remediationplan.NoPlanEvaluationUnsupported, "ecosystem", remediationplan.OfPackages, 10,
-			func(t *testing.T) string {
-				_, out, _ := runProbe(t, "--remediation-facts", "--sources", "osv")
-				return out
-			}},
-		// The findings have the package, but an abandoned one is not an affected one.
-		{"an abandoned package alone", remediationplan.NoPlanNothingAffected, "findings.json", remediationplan.OfPackages, 0, func(t *testing.T) string {
-			fakeTools(t)
-			dir := t.TempDir()
-			target, out := filepath.Join(dir, "target"), filepath.Join(dir, "out")
-			put(t, filepath.Join(target, "composer.json"), []byte("{}"))
-			put(t, filepath.Join(target, "composer.lock"), []byte(`{"packages":[{"name":"sensio/framework-extra-bundle","version":"v6.2.10"}],"packages-dev":[]}`))
-			saved := filepath.Join(composerFixture, "outputs", "abandoned.json")
-			expect(t, 0, testEnv(), "ingest", "--target", target, "--out", out, "--composer-all", saved, "--composer-prod", saved)
-			if len(findings(t, out).Projects[0].Libraries) != 1 {
-				t.Fatal("the findings lost the abandoned package")
-			}
-			return out
-		}},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			out := tc.run(t)
-			r := savedPlan(t, out)
-			p := r.Projects[0]
-			if noPlanReason(p) != tc.reason || p.Affected.Of != tc.of || *p.Affected.Value != tc.affected || p.Source != remediationplan.SourceNone {
-				t.Errorf("%+v, affected %d %s", p.NoPlan, *p.Affected.Value, p.Affected.Of)
-			}
-			if !strings.Contains(p.NoPlan.Look, tc.look) {
-				t.Errorf("look %q has no %q", p.NoPlan.Look, tc.look)
-			}
-			if slices.ContainsFunc(r.Identity.Inputs, func(f remediationplan.InputFile) bool { return f.Path == "" || f.SHA256 == "" }) {
-				t.Errorf("a file that was not saved is named: %v", r.Identity.Inputs)
-			}
-			before := get(t, filepath.Join(out, planName))
-			if got := validatedPlan(t, testEnv(), out, 0); got != "" {
-				t.Errorf("validate says %s", got)
-			}
-			if got := invoke(ownEnv(t, testEnv()), "report", "--out", out); len(planLinesOf(got.stderr)) != 0 || !bytes.Equal(get(t, filepath.Join(out, planName)), before) {
-				t.Errorf("report wrote another record: %s", got.stderr)
-			}
-		})
-	}
-
-	// A project fails when one of its lockfiles could not be audited. The findings of the other one stay.
-	t.Run("failed with findings", func(t *testing.T) {
-		fakeTools(t)
-		root := t.TempDir()
-		target := filepath.Join(root, "target")
-		put(t, filepath.Join(target, "uv.lock"), fixture(t, "osv-scanner/uv", "uv.lock"))
-		put(t, filepath.Join(target, "poetry.lock"), fixture(t, "osv-scanner/poetry", "poetry.lock"))
-		put(t, filepath.Join(root, "uv.json"), fixture(t, "osv-scanner/uv", "audit.json"))
-		put(t, filepath.Join(root, "bad.json"), []byte("{bad"))
-		out := filepath.Join(root, "out")
-		expect(t, 3, testEnv(), "ingest", "--target", target, "--out", out,
-			"--osv-python", ".::uv.lock="+filepath.Join(root, "uv.json"), "--osv-python", ".::poetry.lock="+filepath.Join(root, "bad.json"))
-		f, p := findings(t, out).Projects[0], savedPlan(t, out).Projects[0]
-		if f.Status != "failed" || noPlanReason(p) != remediationplan.NoPlanRecommendationsNotComputed || *p.Affected.Value == 0 {
-			t.Errorf("status %s, %+v, affected %+v", f.Status, p.NoPlan, p.Affected)
-		}
-	})
 }

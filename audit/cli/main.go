@@ -256,7 +256,7 @@ func finishRun(f model.Findings, out string, rc *runContext, stdout, stderr io.W
 
 // finishWith prints the existing lines, then the digest's verdict line and path, or the one
 // notice saying the digest was not written, and the lines about the plan. A plan that is missing
-// because it could not be written ends the command as an incomplete audit does.
+// because it could not be made ends the command as an incomplete audit does.
 func finishWith(f model.Findings, out string, summary digestSummary, stdout, stderr io.Writer) int {
 	for _, p := range f.Projects {
 		if p.Status != "audited" && p.Status != "excluded" {

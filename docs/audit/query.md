@@ -290,7 +290,7 @@ An `invalid` line exits 3, with the whole report on standard error.
 
 | `reason` | What it means |
 |---|---|
-| `plan_invalid` | The file is damaged, over 16 MiB, breaks the schema or is not a regular file. `error` says which |
+| `plan_invalid` | The file is damaged, over 16 MiB, has a key twice in one object, breaks the schema or is not a regular file. `error` says which |
 | `plan_version_unsupported` | It has another version of the schema, such as `v2` |
 | `plan_mismatch` | This build writes other bytes from the same evidence. It does not say that somebody changed the file |
 | `plan_not_rebuilt` | The record could not be built again. `error` says why |

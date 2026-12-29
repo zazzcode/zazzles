@@ -92,6 +92,12 @@ func TestAffectedCopiesEqualTheHeader(t *testing.T) {
 			unknown.Location, unknown.ID, unknown.Status = "node_modules/zz-other", "c-0000000000", "unknown"
 			in.Copies[0].Copies = append(in.Copies[0].Copies, unknown)
 		}, true},
+		{"with nothing affected", func(in *Input) {
+			in.Findings.Projects[0].Libraries, in.Candidates[0].Plan = nil, nil
+			for i := range in.Copies[0].Copies {
+				in.Copies[0].Copies[i].Status = "clear"
+			}
+		}, true},
 		{"without a companion", func(in *Input) { in.Copies, in.Candidates = nil, nil }, false},
 		{"nothing asked for", func(in *Input) { in.Copies, in.Candidates, in.Findings.Remediation = nil, nil, nil }, false},
 		{"excluded", func(in *Input) { in.Findings.Projects[0].Status = "excluded" }, false},

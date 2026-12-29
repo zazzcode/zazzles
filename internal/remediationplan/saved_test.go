@@ -93,6 +93,8 @@ func TestDecodeRefuses(t *testing.T) {
 		"another version with an unknown field and another algorithm": {
 			strings.Replace(strings.Replace(with(schema, later("v13")), algorithm, `"algorithm":2`, 1), "{", unknown, 1),
 			"remediation-plan.json has schema zazzles.audit.remediation-plan/v13; this build reads zazzles.audit.remediation-plan/v1"},
+		"another version with a key in another case": {strings.Replace(with(schema, later("v2")), "{", `{"Surprise":true,`, 1),
+			"remediation-plan.json has schema zazzles.audit.remediation-plan/v2; this build reads zazzles.audit.remediation-plan/v1"},
 	} {
 		_, err := Decode([]byte(tc.data))
 		var other *OtherVersionError
@@ -101,8 +103,9 @@ func TestDecodeRefuses(t *testing.T) {
 		}
 	}
 	for name, data := range map[string]string{
-		"another algorithm":                       with(algorithm, `"algorithm":2`),
-		"another algorithm with an unknown field": strings.Replace(with(algorithm, `"algorithm":2`), "{", unknown, 1),
+		"another algorithm":                            with(algorithm, `"algorithm":2`),
+		"another algorithm with an unknown field":      strings.Replace(with(algorithm, `"algorithm":2`), "{", unknown, 1),
+		"another algorithm with a key in another case": strings.Replace(with(algorithm, `"algorithm":2`), "{", `{"Surprise":true,`, 1),
 	} {
 		_, err := Decode([]byte(data))
 		var other *OtherAlgorithmError
@@ -118,10 +121,35 @@ func TestDecodeRefuses(t *testing.T) {
 		}
 	}
 
+	// Of two equal keys the types merge the objects, and any other reader takes the first or the last.
+	// The place is that of the second one, also in a file of another version or algorithm.
+	last := func(field string) string { return strings.TrimSuffix(sound, "}\n") + "," + field + "}\n" }
+	for name, tc := range map[string]struct{ data, place string }{
+		"a value under a key in another case":   {with(`"identity":`, `"identity":{"build":{"VCS_revision":"leaked"}},"identity":`), "/identity"},
+		"a list that the next one replaces":     {with(`"projects":`, `"projects":[{"Dir":"x"}],"projects":`), "/projects"},
+		"another algorithm first":               {with(algorithm, `"algorithm":2,`+algorithm), "/algorithm"},
+		"another algorithm last":                {last(`"algorithm":2`), "/algorithm"},
+		"another version last":                  {last(later("v2")), "/schema"},
+		"the same value":                        {with(algorithm, algorithm+","+algorithm), "/algorithm"},
+		"written with an escape":                {last(`"\u0061lgorithm":2`), "/algorithm"},
+		"an unknown key":                        {last(`"new":1,"new":2`), "/new"},
+		"in the build":                          {with(`"build":{`, `"build":{"audit_version":"x",`), "/identity/build/audit_version"},
+		"in an edit":                            {strings.Replace(encoded(t, handRecord(t, "M1")), `"edits":[{`, `"edits":[{"target":"9.9.9",`, 1), "/projects/0/steps/0/edits/0/target"},
+		"in a file of another version":          {strings.Replace(with(schema, later("v2")), algorithm, algorithm+","+algorithm, 1), "/algorithm"},
+		"behind a number that no float64 holds": {with(algorithm, `"new":1e999,`+algorithm+","+algorithm), "/algorithm"},
+	} {
+		r, err := Decode([]byte(tc.data))
+		var doubled *DoubledKeyError
+		if !errors.As(err, &doubled) || err.Error() != `remediation-plan.json: "`+tc.place+`" is given twice` || !reflect.DeepEqual(r, Record{}) {
+			t.Errorf("a key given twice, %s: %v, want the place %s", name, err, tc.place)
+		}
+	}
+
 	big := with(`"target":"`, `"target":"`+strings.Repeat("a", FileLimit))
 	for name, data := range map[string]string{
 		"no version":                              with(schema+",", ""),
 		"a text that is no version":               with(schema, later("v2 see http://x.example")),
+		"a text in front of a version":            with(schema, `"schema":"see http://x.example zazzles.audit.remediation-plan/v2"`),
 		"a version zero":                          with(schema, later("v0")),
 		"a version with a long number":            with(schema, later("v"+strings.Repeat("9", 40))),
 		"another schema":                          with(schema, `"schema":"other.example/v2"`),
@@ -185,6 +213,12 @@ func TestDecodeReadsExactKeys(t *testing.T) {
 				}
 			}
 		}
+	}
+	// Of several such keys the first one in the file is named.
+	sound := encoded(t, handRecord(t, "N"))
+	several := strings.Replace(strings.Replace(sound, `"build":{`, `"Zed":1,"build":{`, 1), `"projects":`, `"Abc":1,"projects":`, 1)
+	if _, err := Decode([]byte(several)); err == nil || !strings.Contains(err.Error(), `"/identity/Zed" is no field`) {
+		t.Errorf("several keys in another case: %v", err)
 	}
 	// The record, a project, a step and an edit.
 	for depth := 1; depth <= 4; depth++ {

@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
+	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
 	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
@@ -62,7 +63,7 @@ func TestPlanNotWrittenIsSaid(t *testing.T) {
 			args := append(slices.Clone(tc.args), "--out", out)
 			copyTree(t, source, out)
 			buildPlan = sound
-			expect(t, tc.exit, env, args...)
+			whole := expect(t, tc.exit, env, args...)
 			want := treeDigests(t, out)
 			if want[planName] == "" {
 				t.Fatal("the command without the failure wrote no record")
@@ -74,10 +75,12 @@ func TestPlanNotWrittenIsSaid(t *testing.T) {
 			buildPlan = tc.build
 			got := expect(t, 3, env, args...)
 			if lines := planLinesOf(got.stderr); len(lines) != 1 || !strings.HasPrefix(lines[0], tc.text) {
-				t.Errorf("stderr %q", got.stderr)
+				t.Fatalf("stderr %q", got.stderr)
 			}
-			if !strings.Contains(got.stdout, "report.html") {
-				t.Errorf("stdout %q", got.stdout)
+			// The streams are those of the command without the failure, and the line comes last.
+			said := strings.TrimSuffix(got.stderr, planLinesOf(got.stderr)[0]+"\n")
+			if got.stdout != whole.stdout || !strings.Contains(got.stdout, "report.html") || said != whole.stderr {
+				t.Errorf("stdout %q, stderr %q; without the failure %q, %q", got.stdout, got.stderr, whole.stdout, whole.stderr)
 			}
 			delete(want, planName)
 			if files := treeDigests(t, out); !maps.Equal(files, want) {
@@ -99,6 +102,24 @@ func TestPlanNotWrittenIsSaid(t *testing.T) {
 		got := expect(t, 3, env, "ingest", "--raw", source, "--out", out)
 		if lines := planLinesOf(got.stderr); len(lines) != 1 || !strings.HasPrefix(lines[0], "plan: not written: "+name+": ") || fileExists(filepath.Join(out, planName)) {
 			t.Errorf("without %s: stderr %q", name, got.stderr)
+		}
+	}
+}
+
+// What the console shows, in its order: the projects and the threshold, the digest's notice, the
+// lines about the plan. A missing record takes nothing from standard output.
+func TestPlanLinesStandLast(t *testing.T) {
+	f := model.Findings{Projects: []model.Project{{Dir: "web", Ecosystem: "npm", Status: "failed", Reason: "no lockfile"}}}
+	summary := digestSummary{verdict: "a verdict", notice: "digest: not written (digest_unbalanced)",
+		plan: []string{"plan: project web: not placed: input", "plan: project api: not placed: units"}}
+	for _, missing := range []bool{false, true} {
+		summary.planMissing = missing
+		var stdout, stderr bytes.Buffer
+		code := finishWith(f, "out", summary, &stdout, &stderr)
+		want := "web (npm): no lockfile\naudit: completed with incomplete project coverage\n" +
+			summary.notice + "\n" + strings.Join(summary.plan, "\n") + "\n"
+		if code != exitNotClean || stderr.String() != want || stdout.String() != filepath.Join("out", "report.html")+"\na verdict\n" {
+			t.Errorf("exit %d, stdout %q, stderr %q; want stderr %q", code, stdout.String(), stderr.String(), want)
 		}
 	}
 }

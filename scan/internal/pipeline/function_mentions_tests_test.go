@@ -8,8 +8,7 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
-// The program of issue 906, with a deployment file: three kinds of files name the function,
-// each once in the application and once among the tests. The Python reader records the call
+// Three kinds of files name the function, a deployment file among them, each once in the application and once among the tests. The Python reader records the call
 // on an object that is not known before the search.
 func TestPipelineLeavesTestsOutOfTheMentions(t *testing.T) {
 	root := writeFixture(t, map[string]string{

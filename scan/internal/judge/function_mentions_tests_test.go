@@ -67,22 +67,23 @@ func originLines(t *testing.T, input string) (mentions, shown []string) {
 var uncalled = map[string]struct {
 	code, app        string // the files
 	source, call     string // their text
+	note             string // a line of a test that no reader resolves, so only the search finds it
 	tests, lookalike []string
 }{
 	"JavaScript": {"lib/pack.js", "jobs/latest.js",
-		"const { exec } = require('child_process')\nfunction packBox(size) {\n  exec('pack ' + size)\n}\nmodule.exports = { packBox }\n", "queue.push('packBox', job.size)\n",
+		"const { exec } = require('child_process')\nfunction packBox(size) {\n  exec('pack ' + size)\n}\nmodule.exports = { packBox }\n", "queue.push('packBox', job.size)\n", "log.info('see packBox now')\n",
 		[]string{"test/a.js", "tests/a.js", "lib/__tests__/a.js", "lib/__mocks__/a.js", "spec/a.js", "specs/a.js", "e2e/a.js", "lib/a.test.js", "lib/a.spec.js", "lib/a_test.js", "lib/a_tests.js", "lib/test_a.js", "lib/conftest.js"},
 		[]string{"fixtures/load.js", "lib/test.js"}},
 	"TypeScript": {"lib/pack.ts", "jobs/latest.ts",
-		"import { exec } from 'child_process'\nexport function packBox(size: string) {\n  exec('pack ' + size)\n}\n", "queue.push('packBox', job.size)\n",
+		"import { exec } from 'child_process'\nexport function packBox(size: string) {\n  exec('pack ' + size)\n}\n", "queue.push('packBox', job.size)\n", "log.info('see packBox now')\n",
 		[]string{"test/a.ts", "tests/a.ts", "lib/__tests__/a.ts", "lib/__mocks__/a.ts", "spec/a.ts", "specs/a.ts", "e2e/a.ts", "lib/a.test.ts", "lib/a.spec.ts", "lib/a_test.ts", "lib/a_tests.ts", "lib/test_a.ts", "lib/conftest.ts"},
 		[]string{"fixtures/load.ts", "lib/test.ts"}},
 	"Python": {"box/pack.py", "jobs/run.py",
-		"import os\n\ndef pack_box(size):\n    os.system('pack ' + size)\n", "queue.push('pack_box', job.size)\n",
+		"import os\n\ndef pack_box(size):\n    os.system('pack ' + size)\n", "queue.push('pack_box', job.size)\n", "log.info('see pack_box now')\n",
 		[]string{"test/a.py", "tests/a.py", "box/__tests__/a.py", "box/__mocks__/a.py", "spec/a.py", "specs/a.py", "e2e/a.py", "box/a.test.py", "box/a.spec.py", "box/a_test.py", "box/a_tests.py", "box/test_a.py", "box/conftest.py", "box/tests.py"},
 		[]string{"contest.py", "fixtures/load.py"}},
 	"PHP": {"lib/pack.php", "jobs/Latest.php",
-		"<?php\nfunction pack_box($size) {\n  exec('pack ' . $size);\n}\n", "<?php\n$queue->push('pack_box', $job->size);\n",
+		"<?php\nfunction pack_box($size) {\n  exec('pack ' . $size);\n}\n", "<?php\n$queue->push('pack_box', $job->size);\n", "<?php\n$log->info('see pack_box now');\n",
 		[]string{"test/a.php", "tests/a.php", "lib/__tests__/a.php", "lib/__mocks__/a.php", "spec/a.php", "specs/a.php", "e2e/a.php", "lib/a.test.php", "lib/a.spec.php", "lib/a_test.php", "lib/a_tests.php", "lib/test_a.php", "lib/conftest.php", "lib/BoxTest.php", "lib/BoxCest.php"},
 		[]string{"admin/test.php", "fixtures/load.php"}},
 }
@@ -94,18 +95,18 @@ func place(file, text string) string {
 	return file + ":1"
 }
 
-// The model reads who names a function from the application, never from a test, in every
-// language and for every name of a test file on the shared list.
+// No mention in a request is a line of a test, in every language and for every name of a test
+// file on the shared list. A call that a reader resolves is in another list and not tested here.
 func TestRequestsShowNoLineOfATest(t *testing.T) {
 	for language, p := range uncalled {
 		for _, test := range p.tests {
 			t.Run(language+" "+test, func(t *testing.T) {
-				inputs, _ := builtRequests(t, map[string]string{p.code: p.source, p.app: p.call, test: p.call})
+				inputs, _ := builtRequests(t, map[string]string{p.code: p.source, p.app: p.call, test: p.note})
 				if len(inputs) != 1 {
 					t.Fatalf("%d requests", len(inputs))
 				}
 				mentions, shown := originLines(t, inputs[0])
-				if slices.Contains(mentions, place(test, p.call)) {
+				if slices.Contains(mentions, place(test, p.note)) {
 					t.Errorf("the line of the test is a mention: %q", mentions)
 				}
 				if !slices.Contains(shown, place(p.app, p.call)) {

@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/lang"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -82,7 +83,7 @@ func (s *pythonSet) functionUses() *functionGraph {
 	// test file is never shown (analysis.AddFunctionMentions), so it takes no place here.
 	unresolvedLines := map[string][]analysis.Evidence{}
 	keepLine := func(name string, m *pythonModule, n *sitter.Node) {
-		if len(unresolvedLines[name]) < maxUnresolvedLines && !parse.TestFile(m.file) {
+		if len(unresolvedLines[name]) < maxUnresolvedLines && !lang.TestFile(m.file) {
 			at := n
 			if p := n.Parent(); p != nil && p.Kind() == "call" {
 				at = p

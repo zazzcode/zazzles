@@ -22,19 +22,22 @@ const (
 	codeHint      = ", so code changes are likely. That is a hint from the version numbers."
 	pinsAreSome   = "This table lists only the affected packages for which Audit's search found a release with a fix. " +
 		"An affected package without one is not in it, and it can be the most severe of all."
-	nothingOpen = "Nothing, when every planned pull request is merged and holds. Run Audit again after the work to confirm."
+	nothingOpen = "Nothing of what Audit found, when every planned pull request is merged and holds. Run Audit again after the work to confirm."
 	derivedStop = "These are the steps of Audit's plan that stay inside their line. Audit did not search again with that limit, " +
 		"so a smaller or a forced step inside a line can be missing."
 	onlyIfYouStop = "Only if you stop here. Leave it out if you go on to the major upgrade."
 	onlyIfYouGoOn = "Belongs to the second place to stop (Option B). Leave it out if you stop at the first."
 	affectedOpen  = "how many are affected today was not worked out"
+	moreThanToday = "more is counted as cleared than is affected today"
 	mergeOnlyOne  = "Merge only one stack"
 	markOfRaise   = "The mark comes from the change of the runtime that it stands on."
 	markOfUpgrade = "The mark comes from the major upgrade that it stands on."
 	unstatedMajor = "Treated as a major upgrade: whether its steps leave their version line is not known from the versions. You approve it by merging its pull requests."
+	insideMajor   = "Treated as a major upgrade only because Option A does not have it: none of its steps leaves its version line. You approve it by merging its pull requests."
 	noStepNeedsIt = "No step is known to need it, so it stands beside the stack."
-	// listNotWhole holds when nobody asked the list, and when it answered for some advisories only.
-	listNotWhole = "The list of known-exploited advisories did not answer for every advisory of this project, so one that is not named here can still be on it."
+	// listNotWhole holds when nobody asked the list, when it answered for some advisories only, and when nothing
+	// that is saved shows that it answered.
+	listNotWhole = "The list of known-exploited advisories is not known to have answered for every advisory of this project, so one that is not named here can still be on it."
 	// exploitedOtherName stands where section 5 has no package by the name that the advisory's report gave.
 	exploitedOtherName = "Section 5 has no package of this name and version. It can stand there under the name of the installed copy."
 	// Values that can be open without an entry of their own, or that say more than their reason.
@@ -44,7 +47,7 @@ const (
 	notForToday       = "It was not worked out for the runtime of today."
 	judgedLineMissing = "on a line that is not known: Audit saved no version for it."
 	ageNotKnown       = "Whether Audit applied a minimum age is not known: nothing is saved about it."
-	staysOpenCut      = "The counts are complete, but the list is not: a package that stays open can be missing by name, or without its advisories."
+	staysOpenCut      = "The counts have all that Audit found, but the list does not: a package that stays open can be missing by name, or without its advisories."
 )
 
 // openWords says why a value is not known.
@@ -71,9 +74,9 @@ var openWords = map[string]string{
 var noPlanWords = map[string]string{
 	plan.NoPlanProjectNotAudited:          "Audit did not audit this project.",
 	plan.NoPlanEvaluationUnsupported:      "Audit cannot work out recommendations for this project.",
-	plan.NoPlanRecommendationsNotComputed: "This run has no recommendations. Run Audit with --remediation-facts to ask for them.",
+	plan.NoPlanRecommendationsNotComputed: "This run has no recommendations. Run Audit with " + code("--remediation-facts") + " to ask for them.",
 	plan.NoPlanDigestUnbalanced: "Audit wrote no rows for this project: a count did not add up, or a record was too large. " +
-		"The smaller plan in remediation.json is not shown in its place.",
+		"The smaller plan in " + code("remediation.json") + " is not shown in its place.",
 	plan.NoPlanNothingAffected: "No affected dependency was found, so there is nothing to plan.",
 	plan.NoPlanPinsWithoutOrder: "Audit found fixed releases for single pinned packages and no order for them. " +
 		"What must move together is not known.",

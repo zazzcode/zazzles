@@ -45,7 +45,7 @@ type RuntimeFile struct {
 // FoundIn reads what the findings say of one of their projects.
 func FoundIn(f model.Findings, p model.Project) Found {
 	out := Found{Packages: []FoundPackage{}, RuntimeFiles: []RuntimeFile{}}
-	asked, answered := 0, 0
+	asked, read := 0, 0
 	selected := slices.Contains(f.Run.EffectiveAdvisoryOptions().Sources, exploitedSource)
 	for _, l := range p.Libraries {
 		if len(l.Advisories) == 0 {
@@ -54,8 +54,8 @@ func FoundIn(f model.Findings, p model.Project) Found {
 		found := FoundPackage{Name: l.Name, Version: l.Version, Severity: remediationplan.SeverityUnknown}
 		for _, a := range l.Advisories {
 			found.Severity = worse(found.Severity, severityOf(a))
-			if asked++; listAnswered(a.Enrichment, selected) {
-				answered++
+			if asked++; listAnswered(a, selected) {
+				read++
 			}
 			listed := a.Enrichment != nil && slices.ContainsFunc(a.Enrichment.KEV, func(k model.KEVEntry) bool { return k.Listed })
 			found.Advisories = append(found.Advisories, FoundAdvisory{remediationplan.Advisory{
@@ -63,7 +63,7 @@ func FoundIn(f model.Findings, p model.Project) Found {
 		}
 		out.Packages = append(out.Packages, found)
 	}
-	out.ExploitedRead = asked > 0 && answered == asked
+	out.ExploitedRead = asked > 0 && read == asked
 	if f.Runtimes != nil {
 		for _, d := range f.Runtimes.Declarations {
 			file := RuntimeFile{Runtime: d.Runtime, File: model.CleanTextUnbounded(d.File)}
@@ -78,22 +78,32 @@ func FoundIn(f model.Findings, p model.Project) Found {
 // exploitedSource is the word by which a run selects the list of known-exploited advisories.
 const exploitedSource = "kev"
 
-// listAnswered says whether the list of known-exploited advisories answered for an advisory. The list
-// is asked by CVE, so it is not asked for an advisory without one. That is an answer only when the
-// record that names the CVE of an advisory was read and names none. Nobody knows it when that record
-// was not found, could not be read or was never asked for. selected says that the run asks the list.
-func listAnswered(e *model.Enrichment, selected bool) bool {
+// listAnswered says whether the list of known-exploited advisories is known to have answered for an
+// advisory. The word of a state proves nothing: "cached" is also the word for a saved "not found". The
+// proof is what only a source that was read can give. The list is asked by CVE, and each CVE that is
+// named for the advisory needs an entry with the version of the catalog. Without a CVE there was nothing
+// to ask, and the proof is the advisory's own record, which names none. selected says that the run asks
+// the list.
+func listAnswered(a model.Advisory, selected bool) bool {
+	e := a.Enrichment
 	if e == nil {
 		return false
 	}
-	switch e.Status.KEV {
-	case "fetched", "cached":
-		return true
-	case "not_applicable":
-		return selected && (e.Status.OSV == "fetched" || e.Status.OSV == "cached") && e.OSV != nil && !strings.HasPrefix(e.OSV.ID, "CVE-")
+	named := slices.Concat(a.IDs, e.Aliases)
+	if e.OSV != nil {
+		named = append(named, e.OSV.ID)
 	}
-	return false
+	named = slices.DeleteFunc(named, func(id string) bool { return !strings.HasPrefix(strings.ToUpper(id), "CVE-") })
+	if len(named) == 0 {
+		return selected && e.Status.KEV == "not_applicable" && answered(e.Status.OSV) && e.OSV != nil
+	}
+	return answered(e.Status.KEV) && !slices.ContainsFunc(named, func(id string) bool {
+		return !slices.ContainsFunc(e.KEV, func(k model.KEVEntry) bool { return k.CVE == id && k.CatalogVersion != "" })
+	})
 }
+
+// answered says whether a state is one that a source which was read can have.
+func answered(state string) bool { return state == "fetched" || state == "cached" }
 
 // severityOf gives the severity by which Audit orders an advisory, in the words of the record. They are
 // those of the rows, and the digest owns the mapping: what a row clears is taken from this count.
@@ -151,4 +161,21 @@ func (b *shown) severityIn(key facts.RecordKey) string {
 // installed gives the finding's key of an affected copy, and false for a copy that is not affected.
 func installed(c facts.Copy) (facts.RecordKey, bool) {
 	return keyOf(c.Record, c.Name, c.Version), c.Status == "affected"
+}
+
+// doubted says whether a copy that can be an installed version of a finding was not judged: neither
+// affected nor clear. Such a copy can lack the key of the finding, so it is also known by the name that
+// the finding's other copies have. One without a version can be any version of its package.
+func (b *shown) doubted(p FoundPackage) bool {
+	names := []facts.RecordKey{{Name: p.Name, Version: p.Version}}
+	for _, c := range b.Copies {
+		if c.Record != nil && *c.Record == names[0] {
+			names = append(names, facts.RecordKey{Name: c.Name, Version: c.Version})
+		}
+	}
+	return slices.ContainsFunc(b.Copies, func(c facts.Copy) bool {
+		return c.Status != "affected" && c.Status != "clear" && slices.ContainsFunc(names, func(n facts.RecordKey) bool {
+			return c.Name == n.Name && (c.Version == n.Version || c.Version == "")
+		})
+	})
 }

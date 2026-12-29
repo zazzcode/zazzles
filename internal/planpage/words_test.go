@@ -64,6 +64,19 @@ func TestEveryOpenReasonHasWords(t *testing.T) {
 	covered("severity", closedSet(t, "StaysOpen", "properties", "severity"), in(severityWords))
 	covered("status", closedSet(t, "SupportLine", "properties", "status"), in(statusWords))
 	covered("state of an exploited advisory", closedSet(t, "StateAt", "properties", "state"), in(exploitedWords))
+	// The sentences of the page are those of the contract. A table of the page that says another thing than its copy
+	// fails here, also for a word that no record shows.
+	for name, both := range map[string][2]map[string]string{"open values": {openWords, openSaid}, "no plan": {noPlanWords, noPlanSaid},
+		"failed checks": {checkWords, checkSaid}, "open fields": {aboutWords, aboutSaid}, "forms": {formWords, formSaid}} {
+		for word := range both[0] {
+			if got, want := unmarked(both[0][word]), both[1][word]; got != want {
+				t.Errorf("%s, %s: the page says %q, and the contract %q", name, word, got, want)
+			}
+		}
+		if len(both[0]) != len(both[1]) {
+			t.Errorf("%s: the page has %d sentences, and the contract %d", name, len(both[0]), len(both[1]))
+		}
+	}
 	for rule := plan.RuleOneStack; rule <= plan.RuleNothingCompared; rule++ {
 		if ruleWords[rule] == "" && rule != plan.RuleMigrationAlone && rule != plan.RuleFork {
 			t.Errorf("rule %d has no sentence", rule)
@@ -73,6 +86,10 @@ func TestEveryOpenReasonHasWords(t *testing.T) {
 
 // TestAWordWithoutASentenceIsAnError takes a sentence away, as if a later record had a new word.
 func TestAWordWithoutASentenceIsAnError(t *testing.T) {
+	kind := &project{words: &words{}}
+	if kind.titleOf(&group{units: []plan.Unit{{Kind: "holiday"}}}); kind.err == nil || !strings.Contains(kind.err.Error(), "holiday") {
+		t.Errorf("another kind of pull request gives %v", kind.err)
+	}
 	taken := openWords[plan.ReasonPackageManagerDecides]
 	delete(openWords, plan.ReasonPackageManagerDecides)
 	defer func() { openWords[plan.ReasonPackageManagerDecides] = taken }()
@@ -225,8 +242,19 @@ func TestMajorUpgradeOfWhichTheLineIsNotKnown(t *testing.T) {
 		}
 	}
 	text := plain(drawn(t, made(t, madeProject("loft", madeStep("plank"), madeStep("hinge", open)))))
-	has(t, "the page", text, unstatedMajor)
+	const treated = "Treated as a major upgrade: whether its steps leave their version line is not known from the versions."
+	has(t, "the page", text, treated)
 	lacks(t, "the page", text, "at least one step leaves its version line")
+
+	// A fork can write one step in two ways that both stay inside the line. Then it is known that none leaves.
+	in := madeProject("loft", madeStep("plank"), madeStep("mast"))
+	in.OptionA = ptr(planInput(madeStep("plank"), madeStep("mast", func(s *plan.Step) { s.Edits[0].After, s.Edits[0].Target = "2.0.9", "2.0.9" })))
+	inside := made(t, in)
+	text = plain(drawn(t, inside))
+	has(t, "a fork inside its lines", text, "No step leaves its version line, so no code change is expected.",
+		"Only for Option B 1 step does not leave its version line: mast Treated as a major upgrade only because Option A does not have it: none of its steps leaves its version line.")
+	lacks(t, "a fork inside its lines", text, treated, "at least one step leaves its version line")
+	is(t, "the whole page", told(drawn(t, inside)), pageText(inside))
 }
 
 func TestPageSaysMajorUpgrade(t *testing.T) {
@@ -294,16 +322,13 @@ func TestTheLettersAreTwoPlacesOnOneStack(t *testing.T) {
 // the page prints them. The planner's own sentences have none that a reader could find.
 func TestIdentifiersStandInCode(t *testing.T) {
 	inCode := regexp.MustCompile(`(?s)<code>.*?</code>`)
-	identifier := regexp.MustCompile(`\b(bead-\d|tar\b|grout|old-shard|chisel|wheel-\d|crust-\d|file-\d|(ledger|second|third|oven)\.toml|remediation(-plan)?\.json|\d+\.\d+\.\d+|SLATE-\d+|CHALK-\d|c0ffee|search:)`)
+	identifier := regexp.MustCompile(`(--[a-z]|\b(bead-\d|putty|mason|loom-\d|beef001|tar\b|grout|old-shard|chisel|wheel-\d|crust-\d|file-\d|(ledger|second|third|oven)\.toml|remediation(-plan)?\.json|\d+\.\d+\.\d+|SLATE-\d+|CHALK-\d|c0ffee|search:))`)
 	attribute := regexp.MustCompile(`="[^"]*"`)
 	for _, at := range allPages(t) {
 		if !strings.HasPrefix(at.name, "random-") {
 			continue
 		}
 		body := inCode.ReplaceAllString(attribute.ReplaceAllString(at.doc, `=""`), "")
-		for _, sentence := range noPlanWords {
-			body = strings.ReplaceAll(body, sentence, "") // one names a saved file in prose
-		}
 		if found := identifier.FindAllString(plain(body), -1); len(found) > 0 {
 			t.Errorf("%s has outside of code: %q", at.name, found)
 		}

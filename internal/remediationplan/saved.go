@@ -2,6 +2,7 @@ package remediationplan
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -99,7 +100,7 @@ func Decode(data []byte) (Record, error) {
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
 	var r Record
-	if err := decoder.Decode(&r); err != nil {
+	if err := cmp.Or(decoder.Decode(&r), refuseNull(data)); err != nil {
 		return Record{}, fmt.Errorf("remediation-plan.json is not a record of %s: %w", Schema, err)
 	}
 	return r, nil

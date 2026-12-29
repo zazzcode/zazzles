@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"html/template"
 	"math"
 	"os"
 	"path/filepath"
@@ -73,7 +74,7 @@ func TestOnlyAPlainHTTPSAddressIsLinked(t *testing.T) {
 func hostile(t *testing.T) (plan.Record, string) {
 	t.Helper()
 	long := strings.Repeat("z", 5000)
-	attack := "\"'><script>alert(1)</script><img src=x onerror=alert(1)>\u202e\u2066" + long
+	attack := "\"'><script>alert(1)</script><img src=x onerror=alert(1)>\u202e\u2066\u3164\ufe0f" + long
 	address := ptr("javascript:alert(1)//" + attack)
 	runtime := kiln()
 	runtime.ID, runtime.Name, runtime.Line, runtime.TargetLine, runtime.Source = attack, attack, attack, attack, attack
@@ -129,8 +130,29 @@ func TestPageHostileText(t *testing.T) {
 	r, long := hostile(t)
 	doc := drawn(t, r)
 	inert(t, "the page", strings.ReplaceAll(doc, long, "z"))
-	lacks(t, "the page", doc, "\u202e", "\u2066", "<script", "<img", "ZgotmplZ", `href="javascript`)
+	lacks(t, "the page", doc, "\u202e", "\u2066", "\u3164", "\ufe0f", "<script", "<img", "ZgotmplZ", `href="javascript`)
 	has(t, "the page", doc, "&lt;script&gt;alert(1)", long)
+}
+
+// TestNoCountIsBelowZero: the count of an end can be larger than that of today, when the two were taken in two ways.
+func TestNoCountIsBelowZero(t *testing.T) {
+	below, look := regexp.MustCompile(`(^|\s)-\d+ `), regexp.MustCompile(`Where to look: <code>.*?</code>`) // the record's own words name the sum that failed
+	for _, at := range allPages(t) {
+		if found := below.FindString(plain(look.ReplaceAllString(at.doc, ""))); found != "" {
+			t.Errorf("%s has the count %q", at.name, found)
+		}
+	}
+	in := madeProject("shed", madeStep("nail", credited(5)))
+	in.Affected = count(3, plan.BasisEvaluated)
+	text := plain(drawn(t, func() plan.Record {
+		r, err := plan.Build(plan.Input{Identity: plan.Identity{Target: "shed", Build: plan.ToolBuild{AuditVersion: "0.0.0"}}, Projects: []plan.ProjectInput{in}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}()))
+	has(t, "more cleared than affected", text, "5 affected packages cleared when", "Leaves open Not known: "+tooMany, "After everything: not known, because "+tooMany)
+	lacks(t, "more cleared than affected", text, "5 of 3")
 }
 
 func TestPageStructure(t *testing.T) {
@@ -143,6 +165,16 @@ func TestPageStructure(t *testing.T) {
 		for i := 1; i < len(levels); i++ {
 			if levels[i][1] == "1" || levels[i][1] > strconv.Itoa(int(levels[i-1][1][0]-'0')+1) {
 				t.Errorf("%s: heading %d has level %s after %s", name, i, levels[i][1], levels[i-1][1])
+			}
+		}
+		// What told leaves out for a keyboard and a screen reader: a head says for what it stands, a region that
+		// scrolls can be reached, and a drawing has a name or is passed over.
+		for _, form := range []string{`<th( class="\w+")? scope="(col|row)"|<th`, `role="region" aria-label="[^"]+" tabindex="0"|role="region"`,
+			`<svg[^>]* (aria-hidden="true"|role="img" aria-label="[^"]+")|<svg`} {
+			for _, found := range regexp.MustCompile(form).FindAllStringSubmatch(regexp.MustCompile(`<thead>`).ReplaceAllString(doc, ""), -1) {
+				if found[len(found)-1] == "" {
+					t.Errorf("%s has %q alone", name, found[0])
+				}
 			}
 		}
 		ids := map[string]bool{}
@@ -260,6 +292,17 @@ func TestWriteRefusesARecordThatDoesNotHold(t *testing.T) {
 		if err := Write(&b, r); err == nil || b.Len() > 0 {
 			t.Errorf("%s: error %v, %d bytes written", name, err, b.Len())
 		}
+	}
+}
+
+// TestAPageThatIsNotWholeIsNotWritten draws with a template that breaks off after its first text.
+func TestAPageThatIsNotWholeIsNotWritten(t *testing.T) {
+	whole := page
+	page = template.Must(template.New("page").Parse(`begun {{.Nowhere}}`))
+	defer func() { page = whole }()
+	var b bytes.Buffer
+	if err := Write(&b, saved(t, "vuln-nextjs")); err == nil || b.Len() > 0 {
+		t.Errorf("error %v, %d bytes written", err, b.Len())
 	}
 }
 

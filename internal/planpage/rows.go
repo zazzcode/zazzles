@@ -56,11 +56,7 @@ func (p *project) rows() []rowView {
 		case plan.UnitRuntime:
 			r.What = p.runtimeLines(p.runtime(u.Runtime))
 			r.Clears = []line{{Text: "Nothing by itself."}}
-			if waiting := p.waitingFor(g); len(waiting) > 0 {
-				r.What = append(r.What, line{Text: waitFor(len(waiting)), Names: stepNames(waiting)})
-			} else {
-				r.What = append(r.What, line{Text: noStepNeedsIt})
-			}
+			r.What = append(r.What, p.waitLines(g)...)
 			r.Size = notAtThisTime
 		default:
 			what := stepNoun
@@ -92,7 +88,7 @@ func placeClass(place string) string {
 // its steps. Else the credits of its steps are added, when each is known.
 func (p *project) clearsOf(g *group, steps []plan.Step, what noun) []line {
 	part := p.part(g.first().Place)
-	ordinary, forced := split(p.stepsAt(g.first().Place))
+	ordinary, forced := split(stepsAt(p.Steps, g.first().Place))
 	count := plan.Count{}
 	switch {
 	case g.forced() && len(forced) == len(steps):
@@ -106,10 +102,6 @@ func (p *project) clearsOf(g *group, steps []plan.Step, what noun) []line {
 		return []line{p.open(*count.Open)}
 	}
 	return []line{{Text: p.credit(count, these(len(steps), what))}}
-}
-
-func (p *project) stepsAt(place string) []plan.Step {
-	return slices.DeleteFunc(slices.Clone(p.Steps), func(s plan.Step) bool { return s.Place != place })
 }
 
 // added sums credits. The sum is open when one of them is.

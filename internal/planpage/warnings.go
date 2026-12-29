@@ -58,20 +58,22 @@ func (p *project) acrossLine() (warning, bool) {
 	if !p.VersionsStateLines {
 		w.Lines = append(w.Lines, line{Text: noStatedLines})
 	}
-	ordinary, forced := split(slices.DeleteFunc(slices.Clone(p.Steps), func(s plan.Step) bool { return s.Line != plan.LineLeaves }))
-	add := func(steps []plan.Step, what noun, more string) {
+	add := func(says string, steps []plan.Step, what noun, more string) {
 		verb := "leave their"
 		if len(steps) == 1 {
 			verb = "leaves its"
 		}
 		if len(steps) > 0 {
-			w.Lines = append(w.Lines, line{Text: fmt.Sprintf("%s %s version line%s", what.count(len(steps)), verb, more), Names: stepNames(steps)})
+			w.Lines = append(w.Lines, line{Text: fmt.Sprintf("%s%s %s version line%s", says, what.count(len(steps)), verb, more), Names: stepNames(steps)})
 		}
 	}
-	add(ordinary, stepNoun, ", so code changes are likely (a hint from the version numbers):")
-	add(forced, forcedNoun, ":")
-	if moved := crossing(p.Steps); len(moved.Items) > 0 {
-		w.Lines = append(w.Lines, line{Text: packagesMove(len(moved.Items)) + ":", Names: moved})
+	for _, part := range p.byPart(p.Steps) {
+		ordinary, forced := split(slices.DeleteFunc(slices.Clone(part.steps), func(s plan.Step) bool { return s.Line != plan.LineLeaves }))
+		add(part.says, ordinary, stepNoun, ", so code changes are likely (a hint from the version numbers):")
+		add(part.says, forced, forcedNoun, ":")
+		if moved := crossing(part.steps); len(moved.Items) > 0 {
+			w.Lines = append(w.Lines, line{Text: part.says + packagesMove(len(moved.Items)) + ":", Names: moved})
+		}
 	}
 	return w, len(w.Lines) > 0
 }
@@ -113,7 +115,11 @@ func (p *project) runtimeWarning() (warning, bool) {
 func (p *project) runtimeLines(r plan.Runtime) []line {
 	var out []line
 	if r.Change == plan.ChangeBuild {
-		out = append(out, line{Text: "Change the build, keep the line: line " + code(r.Line) + " of " + r.Name + " is " + say(p.words, "status", statusWords, r.LineStatus) + "."})
+		text := "Change the build, keep the line"
+		if r.Line != "" {
+			text += ": line " + code(r.Line) + " of " + r.Name + " is " + say(p.words, "status", statusWords, r.LineStatus)
+		}
+		out = append(out, line{Text: text + "."})
 	}
 	supported := false
 	if p.Beside != nil {
@@ -224,22 +230,11 @@ func (p *project) aToB() (warning, bool) {
 
 func (p *project) forcedVersions() (warning, bool) {
 	w := warning{Label: "Forced versions", Amber: true}
-	for _, at := range []struct{ place, name string }{{plan.PlaceCommon, ""}, {plan.PlaceOptionA, "Option A: "}, {plan.PlaceOptionB, "Option B: "}} {
-		_, forced := split(p.stepsAt(at.place))
-		if len(forced) == 0 {
-			continue
-		}
-		name := at.name
-		if name == "" && p.Shape != plan.ShapeOneStack {
-			name = "Common pull requests: "
-		}
-		w.Lines = append(w.Lines, line{Text: name + forcedNoun.count(len(forced)) + ":", Names: stepNames(forced)})
-		if credit := p.part(at.place).ForcedClears; credit.Value != nil {
-			them := "them"
-			if len(forced) == 1 {
-				them = "it"
-			}
-			w.Lines = append(w.Lines, line{Text: fmt.Sprintf("Audit credits %s with %s, in Audit's own order. The count at the end includes that.", them, p.noun.count(*credit.Value))})
+	_, all := split(p.Steps)
+	for _, part := range p.byPart(all) {
+		w.Lines = append(w.Lines, line{Text: part.says + forcedNoun.count(len(part.steps)) + ":", Names: stepNames(part.steps)})
+		if credit := p.part(part.place).ForcedClears; credit.Value != nil {
+			w.Lines = append(w.Lines, line{Text: fmt.Sprintf("Audit credits %s with %s, in Audit's own order. The count at the end includes that.", them(len(part.steps)), p.noun.count(*credit.Value))})
 		} else {
 			w.Lines = append(w.Lines, p.open(*credit.Open))
 		}
@@ -292,7 +287,7 @@ func (p *project) exploited() (warning, bool) {
 		w.Lines = append(w.Lines, line{Text: listNotWhole})
 		return w, p.NoPlan == nil || affected || len(e.Entries) > 0
 	case len(e.Entries) == 0:
-		w.Lines = []line{{Text: "None of this project's advisories is on the list."}}
+		w.Lines = []line{{Text: "None of the advisories that Audit found for this project is on the list."}}
 		return w, p.NoPlan == nil
 	}
 	return w, true
@@ -355,20 +350,26 @@ func (p *project) size() (warning, bool) {
 
 func (p *project) otherVersions() (warning, bool) {
 	w := warning{Label: "Other versions than asked for", Amber: true}
-	accepted, notKnown := 0, 0
-	for _, s := range p.Steps {
-		switch s.Forced {
-		case plan.ForcedYes:
-			accepted++
-		case plan.ForcedNotKnown:
-			notKnown++
+	for _, part := range p.byPart(p.Steps) {
+		accepted, notKnown := 0, 0
+		for _, s := range part.steps {
+			switch s.Forced {
+			case plan.ForcedYes:
+				accepted++
+			case plan.ForcedNotKnown:
+				notKnown++
+			}
 		}
-	}
-	if accepted > 0 {
-		w.Lines = append(w.Lines, line{Text: forcedNoun.count(accepted) + ". Each gives at least one library another version than it asks for."})
-	}
-	if notKnown > 0 {
-		w.Lines = append(w.Lines, line{Text: "For " + forcedNoun.count(notKnown) + " this is not known, because a library's range could not be read."})
+		if accepted > 0 {
+			each := "Each"
+			if accepted == 1 {
+				each = "It"
+			}
+			w.Lines = append(w.Lines, line{Text: part.says + forcedNoun.count(accepted) + ". " + each + " gives at least one library another version than it asks for."})
+		}
+		if notKnown > 0 {
+			w.Lines = append(w.Lines, line{Text: part.says + "Whether a library accepts " + forcedNoun.count(notKnown) + " is not known, because its range could not be read."})
+		}
 	}
 	if p.Beside != nil && len(p.Beside.Fit) > 0 {
 		var facts []string

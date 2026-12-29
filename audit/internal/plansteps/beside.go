@@ -39,7 +39,7 @@ const (
 // RunOf is what the record tells about the run. assessedAt is the time at which the evidence for the
 // recommendations was assessed, "" when the run had none.
 func RunOf(f model.Findings, candidates []facts.ProjectCandidates, assessedAt string) remediationplan.Run {
-	run := remediationplan.Run{AssessedAt: known(assessedAt), AuditVersion: model.CleanTextUnbounded(f.AuditVersion), Scope: f.Scope,
+	run := remediationplan.Run{AssessedAt: known(model.CleanTextUnbounded(assessedAt)), AuditVersion: model.CleanTextUnbounded(f.AuditVersion), Scope: f.Scope,
 		Sources: []remediationplan.AdvisorySource{}, Limits: []string{}}
 	for _, limit := range f.Limits {
 		run.Limits = append(run.Limits, model.CleanTextUnbounded(limit))
@@ -192,9 +192,12 @@ func (b *shown) staysOpen() []remediationplan.StaysOpen {
 	return out
 }
 
-// incomplete says that an entry of what stays open can lack packages or advisories, and where to look.
+// incomplete says once that an entry of what stays open can lack packages or advisories, and where to look.
 func (b *shown) incomplete(look string) {
-	b.open = append(b.open, remediationplan.Open{About: "beside.stays_open", Reason: remediationplan.ReasonListCut, Look: look})
+	entry := remediationplan.Open{About: "beside.stays_open", Reason: remediationplan.ReasonListCut, Look: look}
+	if !slices.Contains(b.open, entry) {
+		b.open = append(b.open, entry)
+	}
 }
 
 // noFinding says that the advisories of a package that stays open are not known.
@@ -361,7 +364,7 @@ func (b *shown) openFindings() (open []*FoundPackage, whole bool) {
 }
 
 // stateOf says whether an installed version is still open when the plan is merged. It is cleared only
-// when it is counted today and all that stays open is known. Else nobody knows.
+// when it is counted today, no copy of it is in doubt, and all that stays open is known. Else nobody knows.
 func (b *shown) stateOf(p FoundPackage, open []*FoundPackage, whole bool) string {
 	is := func(key facts.RecordKey) bool { return key.Name == p.Name && key.Version == p.Version }
 	counted := !b.CopiesComputed || slices.ContainsFunc(b.Copies, func(c facts.Copy) bool {
@@ -371,7 +374,7 @@ func (b *shown) stateOf(p FoundPackage, open []*FoundPackage, whole bool) string
 	switch {
 	case slices.ContainsFunc(open, func(f *FoundPackage) bool { return f != nil && is(facts.RecordKey{Name: f.Name, Version: f.Version}) }):
 		return remediationplan.ExploitedOpen
-	case counted && whole:
+	case counted && whole && !b.doubted(p):
 		return remediationplan.ExploitedCleared
 	}
 	return remediationplan.ExploitedNotKnown

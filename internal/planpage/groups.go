@@ -167,6 +167,33 @@ func (g *group) standsOn(other *group) bool {
 	return g.on != nil && (g.on == other || g.on.standsOn(other))
 }
 
+// partSteps are the steps that one part of a plan has: the common pull requests, or what only one option has.
+type partSteps struct {
+	place string
+	says  string // how a line about them begins, "" where the plan is one stack
+	steps []plan.Step
+}
+
+// byPart splits steps by their part. Of two options only one is merged, so no number and no list of the page
+// takes in the steps of both: what is counted or listed for a whole plan goes through here.
+func (p *project) byPart(steps []plan.Step) []partSteps {
+	var out []partSteps
+	for _, part := range []partSteps{{place: plan.PlaceCommon, says: "Common pull requests: "},
+		{place: plan.PlaceOptionA, says: "Only for Option A: "}, {place: plan.PlaceOptionB, says: "Only for Option B: "}} {
+		if p.Shape == plan.ShapeOneStack {
+			part.says = ""
+		}
+		if part.steps = stepsAt(steps, part.place); len(part.steps) > 0 {
+			out = append(out, part)
+		}
+	}
+	return out
+}
+
+func stepsAt(steps []plan.Step, place string) []plan.Step {
+	return slices.DeleteFunc(slices.Clone(steps), func(s plan.Step) bool { return s.Place != place })
+}
+
 // waitingFor gives the steps that stand above a runtime, in the order of the record.
 func (p *project) waitingFor(g *group) []plan.Step {
 	var out []plan.Step
@@ -178,16 +205,13 @@ func (p *project) waitingFor(g *group) []plan.Step {
 	return out
 }
 
-// own says whether a group has a mark by itself and not from what it stands on.
+// own says whether a group has the mark of a runtime or of a major upgrade by itself, and not from what it
+// stands on. The third mark never comes from below.
 func own(g *group, mark string) bool {
-	switch u := g.first(); mark {
-	case plan.MarkRuntime:
-		return u.Kind == plan.UnitRuntime
-	case plan.MarkForcedVersion:
-		return u.Kind == plan.UnitForced
-	default:
-		return u.Kind == plan.UnitSteps
+	if mark == plan.MarkRuntime {
+		return g.first().Kind == plan.UnitRuntime
 	}
+	return g.first().Kind == plan.UnitSteps
 }
 
 // asksForWord says whether a planned pull request has a mark that asks for the owner's word.
@@ -223,10 +247,7 @@ func (p *project) sentences(g *group, fits func(markText) bool) []string {
 		case plan.MarkRuntime:
 			from = markOfRaise
 		case plan.MarkMigration:
-			from = markOfUpgrade
-			if !p.leavesStated() {
-				text = unstatedMajor
-			}
+			text, from = p.majorSentence(), markOfUpgrade
 		}
 		if from != "" && !own(g, mark) {
 			text += " " + from
@@ -264,10 +285,18 @@ func majorBelow(g *group) *group {
 	return nil
 }
 
-// leavesStated says whether an ordinary step of Option B is known to leave its line. Such a step can
-// also stand there because nobody knows.
-func (p *project) leavesStated() bool {
-	return slices.ContainsFunc(p.Steps, func(s plan.Step) bool {
-		return s.Place == plan.PlaceOptionB && s.Forced == plan.ForcedNo && s.Line == plan.LineLeaves
-	})
+// majorSentence says why the ordinary steps of Option B are a major upgrade: one leaves its line, or nobody
+// knows whether one does, or none does and a given Option A does not have them.
+func (p *project) majorSentence() string {
+	ordinary, _ := split(stepsAt(p.Steps, plan.PlaceOptionB))
+	has := func(line string) bool {
+		return slices.ContainsFunc(ordinary, func(s plan.Step) bool { return s.Line == line })
+	}
+	switch {
+	case has(plan.LineLeaves):
+		return markWords[plan.MarkMigration].Sentence
+	case has(plan.LineNotStated):
+		return unstatedMajor
+	}
+	return insideMajor
 }

@@ -41,7 +41,7 @@
 {{with .References}}{{with .Missing}}<p>{{template "line" .}}</p>{{end}}{{if .Releases}}<details><summary>The releases that the steps write: {{len .Releases}}</summary>
 <table><thead><tr><th scope="col">Release</th><th scope="col">Published</th></tr></thead>
 <tbody>{{range .Releases}}<tr><td>{{template "ref" .Release}}</td><td>{{.Published}}</td></tr>
-{{end}}</tbody></table></details>{{end}}{{with .None}}<p>{{.}}</p>{{end}}{{if .Support}}{{template "lines" .Support}}{{end}}{{end}}</section>
+{{end}}</tbody></table></details>{{end}}{{range .None}}<p>{{.}}</p>{{end}}{{if .Support}}{{template "lines" .Support}}{{end}}{{end}}</section>
 {{end}}{{end}}
 <footer>One file, no script, no network.</footer>
 </main>
@@ -71,7 +71,7 @@
 {{end}}{{end}}{{with .Stays}}<h3 id="{{$.ID}}-open"><span class="num">5</span>What stays open after everything, and why</h3>
 {{template "stays" .}}{{end}}{{end -}}
 
-{{define "unit"}}<p class="sub">Every number in this part counts {{.Unit}}, where it names nothing else.</p>{{end -}}
+{{define "unit"}}<p class="sub">Every number in this part counts {{.Unit}} that Audit found, where it names nothing else.</p>{{end -}}
 
 {{define "no-plan"}}{{if .NoPlan.Empty}}<p><strong>{{.Form}}</strong></p>
 {{template "lines" .NoPlan.Reason}}{{else}}{{template "unit" .}}
@@ -105,7 +105,7 @@
 
 {{define "matter"}}<li>{{with .Title}}<strong>{{template "text" .}}</strong>{{end}}{{range .Lines}}<p>{{template "line" .}}</p>{{end}}{{range .Sentences}}<p class="mark">{{.}}</p>{{end}}</li>{{end -}}
 
-{{define "box"}}<div class="unit {{.Class}}"><p><strong>{{.Name}} · {{template "text" .Title}}</strong>{{template "tags" .Tags}}</p><p class="sub">{{template "text" .Text}}</p>{{with .On}}<p>{{.}}</p>{{end}}{{with .Note}}<p>{{.}}</p>{{end}}</div>{{end -}}
+{{define "box"}}<div class="unit {{.Class}}"><p><strong>{{.Name}} · {{template "text" .Title}}</strong>{{template "tags" .Tags}}</p>{{range .Text}}<p class="sub">{{template "text" .}}</p>{{end}}{{with .On}}<p>{{.}}</p>{{end}}{{with .Note}}<p>{{.}}</p>{{end}}</div>{{end -}}
 
 {{define "chain"}}<ol class="tree">{{range .}}<li>{{if .Stop}}<p class="end {{.StopClass}}">{{.Stop}}</p>{{end}}{{if or .Box .Beside}}<div class="level">{{with .Box}}{{template "box" .}}{{end}}{{if .Beside}}<ul class="side">{{range .Beside}}<li>{{template "box" .}}</li>{{end}}</ul>{{end}}</div>{{end}}{{if .Branches}}<div class="options">{{range .Branches}}<div class="branch {{.Class}}"><p><strong>{{.Title}}</strong>{{with .Note}} · {{.}}{{end}}</p>{{template "chain" .Items}}</div>{{end}}</div>{{end}}</li>
 {{end}}</ol>{{end -}}

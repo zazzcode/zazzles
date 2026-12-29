@@ -14,7 +14,8 @@ func TestStepShowsWhatItMoves(t *testing.T) {
 	r := saved(t, "vuln-nextjs")
 	rows := rowsOf(t, r, 0)
 	has(t, "the row of PR 2", rows[1], "Moves: next 15.0.4 to 15.5.31, sharp 0.33.5 to 0.35.5, across a version line")
-	has(t, "the warnings", firstPart(t, r, "-warnings"), "2 packages move across a version line as part of a step: sharp 0.33.5 to 0.35.5 (by next), mongodb-memory-server-core 11.4.0 to 12.0.0 (by mongodb-memory-server)")
+	has(t, "the warnings", firstPart(t, r, "-warnings"), "Common pull requests: 1 package moves across a version line as part of a step: sharp 0.33.5 to 0.35.5 (by next)",
+		"Only for Option B: 1 package moves across a version line as part of a step: mongodb-memory-server-core 11.4.0 to 12.0.0 (by mongodb-memory-server)")
 
 	// The same with other names: a step inside its line that moves another package across one, and a step
 	// whose moves are not known.
@@ -89,7 +90,7 @@ func TestFitIsNotAddedUp(t *testing.T) {
 	doc = drawn(t, two)
 	has(t, "the first project", plain(part(t, doc, "p1-warnings")), "2 forced versions. Each gives at least one library another version than it asks for.")
 	has(t, "the second project", plain(part(t, doc, "p2-warnings")), "2 forced versions. Each gives at least one library another version than it asks for.",
-		"For 1 forced version this is not known, because a library's range could not be read.")
+		"Whether a library accepts 1 forced version is not known, because its range could not be read.")
 	has(t, "the row", rowsOf(t, two, 1)[1], "Whether a library accepts this version is not known: its range could not be read.")
 	lacks(t, "the page", plain(doc), "4 forced versions", "5 forced versions")
 }
@@ -145,9 +146,9 @@ func TestExploitedSaysWhatBecomesOfIt(t *testing.T) {
 	has(t, "open", entry(plan.ExploitedOpen), "crumb 1.1, after everything: still open. SLATE-4")
 	lacks(t, "open", entry(plan.ExploitedOpen), unknown)
 	has(t, "not known", entry(plan.ExploitedNotKnown), "crumb 1.1, after everything: not known. SLATE-4", unknown)
-	has(t, "none", firstPart(t, noLines(t), "-warnings"), "None of this project's advisories is on the list.")
+	has(t, "none", firstPart(t, noLines(t), "-warnings"), "None of the advisories that Audit found for this project is on the list.")
 	unread := firstPart(t, changed(t, noLines(t), func(b *plan.Beside) { b.Exploited.List = plan.ListNotRead }), "-warnings")
-	has(t, "a list that was not read", unread, "The list of known-exploited advisories did not answer for every advisory of this project, so one that is not named here can still be on it.")
+	has(t, "a list that was not read", unread, "The list of known-exploited advisories is not known to have answered for every advisory of this project, so one that is not named here can still be on it.")
 	lacks(t, "a list that was not read", unread, "None of this project's advisories")
 	has(t, "two places to stop", firstPart(t, saved(t, "vuln-nextjs"), "-warnings"), "next 15.0.4, after the second place to stop: cleared.", "After the first place to stop: not worked out for this part alone.")
 }
@@ -158,10 +159,10 @@ func TestWhatStaysOpen(t *testing.T) {
 	b := *cut.Projects[0].Beside
 	b.StaysOpen[0].PackagesMore, b.StaysOpen[0].AdvisoriesMore = 3, 2
 	has(t, "a list that was cut", firstPart(t, cut, "-open"), "After everything, 2 affected packages stay open.",
-		"The counts are complete, but the list is not: a package that stays open can be missing by name, or without its advisories. Where to look: the row of old-shard",
+		"The counts have all that Audit found, but the list does not: a package that stays open can be missing by name, or without its advisories. Where to look: the row of old-shard",
 		"old-shard-common 0.4 and 3 more, which the saved list left out", "1 advisory, and 2 more, which the saved list left out", "No release clears it.", "Replace it.")
-	lacks(t, "the warnings", firstPart(t, cut, "-warnings"), "The counts are complete")
-	const nothing = "Nothing, when every planned pull request is merged and holds. Run Audit again after the work to confirm."
+	lacks(t, "the warnings", firstPart(t, cut, "-warnings"), "The counts have")
+	const nothing = "Nothing of what Audit found, when every planned pull request is merged and holds. Run Audit again after the work to confirm."
 	has(t, "vuln-nextjs", firstPart(t, saved(t, "vuln-nextjs"), "-open"), nothing)
 	lacks(t, "vuln-symfony", firstPart(t, saved(t, "vuln-symfony"), "-open"), nothing)
 	has(t, "vuln-symfony", firstPart(t, saved(t, "vuln-symfony"), "-open"), "After everything, 7 affected packages stay open.", "symfony/browser-kit v6.4.19 1 High 2 advisories")
@@ -328,7 +329,7 @@ func TestAnExploitedPackageUnderAnotherName(t *testing.T) {
 	})
 	has(t, "an entry beside a list that did not answer for all", firstPart(t, cut, "-warnings"), "shard-alias 0.4, after everything: not known. SLATE-4 "+
 		"Where the state is not known, the saved data does not say whether that version stays open. Where to look: findings.json, project bakery: no single finding for shard 0.4 "+
-		"The list of known-exploited advisories did not answer for every advisory of this project, so one that is not named here can still be on it.")
+		"The list of known-exploited advisories is not known to have answered for every advisory of this project, so one that is not named here can still be on it.")
 }
 
 // TestWhatStaysOpenBeforeARuntime: a package that stays open can have a step that waits for a runtime.

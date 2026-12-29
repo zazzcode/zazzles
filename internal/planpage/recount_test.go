@@ -12,6 +12,69 @@ import (
 	plan "github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
+// The words of the page, copied from the contract, D-3 and D-4, and not from the page.
+var (
+	openSaid = map[string]string{
+		plan.ReasonPackageManagerDecides:      "Not known before the package manager runs.",
+		plan.ReasonValueNotRead:               "The text that stands in the file today is not in the saved data.",
+		plan.ReasonLineNotStated:              "Whether this leaves the line is not known from the two versions.",
+		plan.ReasonRuntimeNotStated:           "Which runtime the project uses today is not in the saved data.",
+		plan.ReasonRuntimeRequirementUnknown:  "The runtime that the release needs was not read.",
+		plan.ReasonRuntimeRequirementNotSaved: "Audit judged the release on the suggested runtime and saved nothing for today's.",
+		plan.ReasonRuntimeAboveTarget:         "The release needs a newer runtime than the suggested one.",
+		plan.ReasonPublisherNotRead:           "The publisher of the build is not read.",
+		plan.ReasonClearsUnconfirmed:          "Not confirmed: an affected version can still be installed after the step.",
+		plan.ReasonJudgedWithWholePlan:        "Judged with all steps of the plan in place, also those that leave their line.",
+		plan.ReasonRangeNotRead:               "Whether a library accepts this version is not known: its range could not be read.",
+		plan.ReasonListCut:                    "The saved list is cut, so this is not complete.",
+		plan.ReasonBesideNotBalanced:          "Severity, open entries and dates are left out for this project: their sums did not hold.",
+		plan.ReasonRangeJudgedBeforePlan:      "Compared with what the libraries accept today, not after the plan.",
+		plan.ReasonCommandCoversMore:          "The printed command changes more than this step.",
+		plan.ReasonCountNotWorkedOut:          "Not worked out for this part alone.",
+	}
+
+	noPlanSaid = map[string]string{
+		plan.NoPlanProjectNotAudited:          "Audit did not audit this project.",
+		plan.NoPlanEvaluationUnsupported:      "Audit cannot work out recommendations for this project.",
+		plan.NoPlanRecommendationsNotComputed: "This run has no recommendations. Run Audit with --remediation-facts to ask for them.",
+		plan.NoPlanDigestUnbalanced:           "Audit wrote no rows for this project: a count did not add up, or a record was too large. The smaller plan in remediation.json is not shown in its place.",
+		plan.NoPlanNothingAffected:            "No affected dependency was found, so there is nothing to plan.",
+		plan.NoPlanPinsWithoutOrder:           "Audit found fixed releases for single pinned packages and no order for them. What must move together is not known.",
+		plan.NoPlanNoStepFound:                "Audit looked for repairs and found none.",
+		plan.NoPlanNotPlaced:                  "Audit found steps for this project and could not put them into an order that holds. This concerns this project only.",
+		plan.NoPlanEvidenceIncomplete:         "The saved data was not enough for a plan.",
+	}
+	checkSaid = map[string]string{
+		plan.CheckInput:   "A step is not complete.",
+		plan.CheckRuntime: "Steps need two different runtimes.",
+		plan.CheckUnits:   "A step needs two pull requests that do not stand on each other.",
+		plan.CheckNeeds:   "A step would stand where something that it needs is missing.",
+		plan.CheckBalance: "A step or a count is missing or was counted twice.",
+	}
+	aboutSaid = map[string]string{
+		"forced":                 "whether a library accepts it",
+		"line":                   "its version line",
+		"edits.file":             "the file",
+		"edits.before":           "the text that stands there today",
+		"edits.after":            "the text that is written",
+		"edits.target":           "the release",
+		"moves":                  "what else moves",
+		"moves.line":             "the version line of what it moves",
+		"installed_after.file":   "the lockfile",
+		"installed_after.digest": "what is installed afterwards",
+		"runtime":                "whether today's runtime is enough",
+		"runtime.requires":       "the runtime that it needs",
+		"clears":                 "what it clears",
+	}
+	formSaid = map[string]string{
+		plan.ShapeOneStack:       "One recommended plan.",
+		plan.ShapeMigrationAlone: "One recommended plan.",
+		plan.ShapeMigrationOnTop: "One recommended plan with one option: a place to stop below the major upgrades.",
+		plan.ShapeFork:           "Two separate plans that share their first pull requests. You merge one of them.",
+		plan.ShapeNone:           "No plan.",
+	}
+)
+
 // The second computation: what the page must say, worked out straight from the record. Nothing here calls
 // a function of the view, so a wrong number there cannot agree with itself.
 
@@ -22,7 +85,7 @@ func is(t *testing.T, where, got, want string) {
 	}
 }
 
-func flat(text string) string { return strings.TrimSpace(spaceForm.ReplaceAllString(text, " ")) }
+func flat(text string) string { return strings.Join(strings.Fields(text), " ") }
 
 // many writes a number with its noun, and one with another.
 func many(n int, one, more string) string {
@@ -114,6 +177,21 @@ func ordinaryStep(s plan.Step) bool { return s.Forced == plan.ForcedNo }
 
 func forcedStep(s plan.Step) bool { return s.Forced != plan.ForcedNo }
 
+// byParts tells something of the steps of each part by itself: the common ones, those of Option A alone and those of
+// Option B alone. begin says which part it is, but for a plan that is one stack.
+func byParts(p plan.Project, steps []plan.Step, tell func(begin string, part plan.Part, steps []plan.Step) string) string {
+	text := ""
+	for _, at := range []struct{ place, begin string }{{plan.PlaceCommon, " Common pull requests: "}, {plan.PlaceOptionA, " Only for Option A: "}, {plan.PlaceOptionB, " Only for Option B: "}} {
+		if p.Shape == plan.ShapeOneStack {
+			at.begin = " "
+		}
+		if own := where(steps, func(s plan.Step) bool { return s.Place == at.place }); len(own) > 0 {
+			text += tell(at.begin, partOf(p, at.place), own)
+		}
+	}
+	return text
+}
+
 // upTo gives what is merged up to a place.
 func upTo(p plan.Project, place string) []plan.Step {
 	return where(p.Steps, func(s plan.Step) bool { return s.Place == plan.PlaceCommon || s.Place == place })
@@ -143,7 +221,7 @@ func creditText(p plan.Project, steps []plan.Step, judged plan.Count, these stri
 	sum := 0
 	for _, s := range steps {
 		if s.Clears.Value == nil {
-			return "Not worked out for this part alone." + lookText(s.Clears.Open.Look)
+			return openText(*s.Clears.Open)
 		}
 		sum += *s.Clears.Value
 	}
@@ -204,12 +282,16 @@ func over(p plan.Project, id string) []plan.Unit {
 func raiseText(p plan.Project, id string) string {
 	r := p.Runtimes[slices.IndexFunc(p.Runtimes, func(r plan.Runtime) bool { return r.ID == id })]
 	if r.Change == plan.ChangeBuild {
-		return "Change the build of " + r.Name + ", keep the line " + r.Line
+		return flat("Change the build of " + r.Name + ", keep the line " + r.Line)
 	}
-	if r.Line == "" {
-		return "Raise " + r.Name + " to " + r.TargetLine
+	text := "Raise " + r.Name
+	if r.Line != "" && r.TargetLine != "" {
+		text += " from " + r.Line
 	}
-	return "Raise " + r.Name + " from " + r.Line + " to " + r.TargetLine
+	if r.TargetLine != "" {
+		text += " to " + r.TargetLine
+	}
+	return text
 }
 
 // crossed lists the packages that a step takes over a line beside its own.
@@ -363,7 +445,7 @@ func rowsOfRecord(p plan.Project) []madeRow {
 func stepText(p plan.Project, s plan.Step) string {
 	out := []string{s.Name}
 	if s.Line == plan.LineLeaves {
-		out = append(out, "leaves its line")
+		out = append(out, "{tag b} leaves its line")
 	}
 	out = append(out, "("+s.Source+")")
 	var edits []string
@@ -382,7 +464,7 @@ func stepText(p plan.Project, s plan.Step) string {
 	}
 	switch {
 	case s.Clears.Value == nil:
-		out = append(out, "Not worked out for this part alone."+lookText(s.Clears.Open.Look))
+		out = append(out, openText(*s.Clears.Open))
 	case s.Clears.Basis == plan.BasisEvaluated:
 		out = append(out, unitText(p, *s.Clears.Value)+" cleared, judged with all steps of the plan in place.")
 	default:
@@ -410,7 +492,7 @@ func stepText(p plan.Project, s plan.Step) string {
 	if p.Beside != nil {
 		for _, target := range p.Beside.Targets {
 			if target.Place == s.Place && target.Step == s.ID && target.Published != nil {
-				out = append(out, "Published "+timeSaid(*target.Published)+": "+target.Package+" "+target.Version)
+				out = append(out, "Published "+timeSaid(*target.Published)+":"+linkText(target.Package+" "+target.Version, target.URL))
 			}
 		}
 	}
@@ -421,7 +503,7 @@ func stepText(p plan.Project, s plan.Step) string {
 	if len(moves) > 0 {
 		out = append(out, "Moves: "+listText(moves, "package", "packages"))
 	} else if i := slices.IndexFunc(s.Open, func(o plan.Open) bool { return o.About == "moves" }); i >= 0 {
-		out = append(out, "What it moves: "+strings.Replace(openWords[s.Open[i].Reason], "Not ", "not ", 1)+lookText(s.Open[i].Look))
+		out = append(out, "What it moves: "+strings.Replace(openSaid[s.Open[i].Reason], "Not ", "not ", 1)+lookText(s.Open[i].Look))
 	}
 	if len(s.Commands) > 0 {
 		out = append(out, "As Audit prints it: "+strings.Join(s.Commands, " "))

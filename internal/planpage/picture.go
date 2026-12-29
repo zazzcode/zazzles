@@ -33,7 +33,7 @@ type branch struct {
 type box struct {
 	Name, Title, Class string
 	Tags               []tag
-	Text               string
+	Text               []string
 	On                 string // what it stands on, when that is not the box above it
 	Note               string
 }
@@ -123,16 +123,18 @@ func (p *project) box(g *group) *box {
 	steps := p.stepsOf(g)
 	switch kind := g.first().Kind; {
 	case kind == plan.UnitTests:
-		b.Text = "Audit did not look for tests."
+		b.Text = []string{"Audit did not look for tests."}
 	case kind == plan.UnitRuntime:
-		b.Text = noStepNeedsIt
-		if waiting := p.waitingFor(g); len(waiting) > 0 {
-			b.Text = waitFor(len(waiting)) + " " + firstNames(waiting)
+		for _, part := range p.byPart(p.waitingFor(g)) {
+			b.Text = append(b.Text, part.says+waitFor(len(part.steps))+" "+firstNames(part.steps))
+		}
+		if len(b.Text) == 0 {
+			b.Text = []string{noStepNeedsIt}
 		}
 	case g.forced():
-		b.Text = requestNoun.count(len(g.units)) + ": " + firstNames(steps)
+		b.Text = []string{requestNoun.count(len(g.units)) + ": " + firstNames(steps)}
 	default:
-		b.Text = stepNoun.count(len(steps)) + ": " + firstNames(steps)
+		b.Text = []string{stepNoun.count(len(steps)) + ": " + firstNames(steps)}
 	}
 	return b
 }

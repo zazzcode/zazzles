@@ -460,7 +460,7 @@ func (r Record) Check() error {
 	}
 	for i, p := range r.Projects {
 		if err := p.checkAgainst(again.Projects[i]); err != nil {
-			return fmt.Errorf("project %s: %w", p.Dir, err)
+			return err
 		}
 	}
 	return nil
@@ -486,7 +486,7 @@ func (p Project) checkAgainst(again Project) error {
 	case p.NoPlan == nil && again.NoPlan != nil:
 		return errors.New(again.NoPlan.Look)
 	}
-	return errors.New("its places, units or counts are not those that its steps give")
+	return fmt.Errorf("project %s, its places, units or counts are not those that its steps give", p.Dir)
 }
 
 // input gives what Build made the project from: its facts and its steps, without places and units.

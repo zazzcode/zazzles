@@ -19,40 +19,59 @@ func asking(sources ...string) *model.RunRecord {
 	return &model.RunRecord{Options: &model.RunOptions{AdvisoryOptions: model.AdvisoryOptions{Sources: sources}}}
 }
 
-// The list of known-exploited advisories is asked by CVE. It counts as read when it answered, and when
-// the record that names the CVE of an advisory was read and names none.
+// The list of known-exploited advisories is asked by CVE. It counts as read when the saved data proves that
+// it answered about each CVE of an advisory, or that there was none to ask about. No word of a state is a
+// proof: every one of them can stand beside data that nobody read.
 func TestListOfExploitedAdvisories(t *testing.T) {
+	const cve, other = "CVE-2026-0001", "CVE-2026-0002"
 	both := []string{"osv", "kev"}
 	record := &model.OSVDetail{ID: "GHSA-1"}
+	catalog := func(cves ...string) (out []model.KEVEntry) {
+		for _, id := range cves {
+			out = append(out, model.KEVEntry{CVE: id, CatalogVersion: "2026.01.01"})
+		}
+		return out
+	}
 	for name, tc := range map[string]struct {
 		sources  []string
 		osv, kev string
 		record   *model.OSVDetail
+		id       string // the ID in the report
+		aliases  []string
+		entries  []model.KEVEntry
 		read     bool
 	}{
-		"it answered":                               {both, "fetched", "fetched", record, true},
-		"it answered from the cache":                {both, "cached", "cached", record, true},
-		"it answered about the CVE of the report":   {both, "failed", "fetched", nil, true},
-		"the record names no CVE":                   {both, "fetched", "not_applicable", record, true},
-		"a cached record names no CVE":              {both, "cached", "not_applicable", record, true},
-		"the record is that of a CVE":               {both, "fetched", "not_applicable", &model.OSVDetail{ID: "CVE-2026-1"}, false},
-		"a record that was read and not saved":      {both, "fetched", "not_applicable", nil, false},
-		"the record could not be read":              {both, "failed", "not_applicable", nil, false},
-		"there is no record":                        {both, "not_found", "not_applicable", nil, false},
-		"the record was not asked for":              {[]string{"kev"}, "skipped", "not_applicable", nil, false},
-		"nothing names the advisory for its record": {both, "not_applicable", "not_applicable", nil, false},
-		"the list is not selected":                  {[]string{"osv"}, "fetched", "skipped", record, false},
-		"no CVE, and the list is not selected":      {[]string{"osv"}, "fetched", "not_applicable", record, false},
-		"the list could not be read":                {both, "fetched", "failed", record, false},
-		"a state that nobody knows":                 {both, "fetched", "sleeping", record, false},
-		"a state of the record that nobody knows":   {both, "sleeping", "not_applicable", record, false},
+		"it answered":                                 {both, "fetched", "fetched", record, "GHSA-1", []string{cve}, catalog(cve), true},
+		"it answered from the cache":                  {both, "cached", "cached", record, "GHSA-1", []string{cve}, catalog(cve), true},
+		"it answered about the CVE of the report":     {both, "failed", "fetched", nil, cve, nil, catalog(cve), true},
+		"it answered about both":                      {both, "fetched", "fetched", record, "GHSA-1", []string{cve, other}, catalog(cve, other), true},
+		"a saved reply that holds no catalog":         {both, "cached", "cached", record, "GHSA-1", []string{cve}, []model.KEVEntry{{CVE: cve}}, false},
+		"the same, with the word of an answer":        {both, "fetched", "fetched", record, "GHSA-1", []string{cve}, []model.KEVEntry{{CVE: cve}}, false},
+		"a word without an entry":                     {both, "cached", "cached", record, "GHSA-1", []string{cve}, nil, false},
+		"it answered about one of two":                {both, "fetched", "fetched", record, "GHSA-1", []string{cve, other}, catalog(other), false},
+		"it answered about another advisory":          {both, "fetched", "fetched", record, "GHSA-1", []string{cve}, catalog(other), false},
+		"entries of a catalog, and the lookup failed": {both, "fetched", "failed", record, "GHSA-1", []string{cve}, catalog(cve), false},
+		"a CVE that cannot be asked about":            {both, "fetched", "not_applicable", record, "GHSA-1", []string{"cve-2026-0001"}, nil, false},
+		"the record names no CVE":                     {both, "fetched", "not_applicable", record, "GHSA-1", nil, nil, true},
+		"a cached record names no CVE":                {both, "cached", "not_applicable", record, "GHSA-1", nil, nil, true},
+		"the record is that of a CVE":                 {both, "fetched", "not_applicable", &model.OSVDetail{ID: cve}, "GHSA-1", nil, nil, false},
+		"a record that was read and not saved":        {both, "fetched", "not_applicable", nil, "GHSA-1", nil, nil, false},
+		"a saved reply that holds no record":          {both, "cached", "not_applicable", nil, "GHSA-1", nil, nil, false},
+		"the record could not be read":                {both, "failed", "not_applicable", nil, "GHSA-1", nil, nil, false},
+		"there is no record":                          {both, "not_found", "not_applicable", nil, "GHSA-1", nil, nil, false},
+		"the record was not asked for":                {[]string{"kev"}, "skipped", "not_applicable", nil, "GHSA-1", nil, nil, false},
+		"nothing names the advisory for its record":   {both, "not_applicable", "not_applicable", nil, "A-1", nil, nil, false},
+		"the list is not selected":                    {[]string{"osv"}, "fetched", "skipped", record, "GHSA-1", []string{cve}, nil, false},
+		"no CVE, and the list is not selected":        {[]string{"osv"}, "fetched", "not_applicable", record, "GHSA-1", nil, nil, false},
+		"the list could not be read":                  {both, "fetched", "failed", record, "GHSA-1", []string{cve}, nil, false},
+		"a state that nobody knows":                   {both, "fetched", "sleeping", record, "GHSA-1", []string{cve}, catalog(cve), false},
+		"no CVE, and a state that nobody knows":       {both, "fetched", "sleeping", record, "GHSA-1", nil, nil, false},
+		"a state of the record that nobody knows":     {both, "sleeping", "not_applicable", record, "GHSA-1", nil, nil, false},
 	} {
-		of := func(e *model.Enrichment) model.Project {
-			sound := &model.Enrichment{Status: model.SourceStatus{OSV: "fetched", KEV: "fetched"}}
-			return model.Project{Libraries: []model.Library{{Name: "a", Version: "1", Advisories: []model.Advisory{{IDs: []string{"A-1"}, Enrichment: sound}, {IDs: []string{"A-2"}, Enrichment: e}}}}}
-		}
-		f := model.Findings{Run: asking(tc.sources...)}
-		if got := FoundIn(f, of(&model.Enrichment{Status: model.SourceStatus{OSV: tc.osv, KEV: tc.kev}, OSV: tc.record})).ExploitedRead; got != tc.read {
+		sound := model.Advisory{IDs: []string{cve}, Enrichment: &model.Enrichment{Status: model.SourceStatus{OSV: "fetched", KEV: "fetched"}, KEV: catalog(cve)}}
+		asked := model.Advisory{IDs: []string{tc.id}, Enrichment: &model.Enrichment{Aliases: tc.aliases, OSV: tc.record, KEV: tc.entries, Status: model.SourceStatus{OSV: tc.osv, KEV: tc.kev}}}
+		p := model.Project{Libraries: []model.Library{{Name: "a", Version: "1", Advisories: []model.Advisory{sound, asked}}}}
+		if got := FoundIn(model.Findings{Run: asking(tc.sources...)}, p).ExploitedRead; got != tc.read {
 			t.Errorf("%s: read %v, want %v", name, got, tc.read)
 		}
 	}
@@ -281,6 +300,8 @@ func TestReleasesOfAStep(t *testing.T) {
 		Edits: []remediationplan.Edit{edit("a", "small", "1.0.1"), edit("b", "small", "1.0.1"), edit("a", "small-types", "1.0.9"), {File: "a", Value: "gone", Removes: true}}}}}}
 	same(t, "the releases", b.targets(), []remediationplan.TargetRelease{{Place: "common", Step: "one", Package: "small", Version: "1.0.1", Published: known("2026-01-02T03:04:05Z")},
 		{Place: "common", Step: "one", Package: "small-types", Version: "1.0.9"}})
+	b.Records[0].Target.Published += "\x07\u202e"
+	same(t, "a time with what does not print", b.targets()[0].Published, known("2026-01-02T03:04:05Z"))
 }
 
 // Only a blocked step says that a package keeps an upgrade out.
@@ -317,6 +338,12 @@ func TestChecksAreThoseThatWereMade(t *testing.T) {
 	}
 	unread := []string{"lockfile_graph_unavailable"}
 	groups := []facts.CandidateGroup{{Package: "a", Current: "1", Target: "2"}}
+	// A removal comes from the usage scan, so it is a plan of which nothing was judged together.
+	unused := &project{}
+	unused.add(row("gone", digest.ClassRemove, "", "", func(r *digest.Record) { r.Clears.ByBand = map[string]int{"high": 1} }))
+	removal := unused.source()
+	removal.Affected, removal.Copies = 1, []facts.Copy{installedCopy("gone", "1.0.0", "affected", true)}
+	removal.Packages = []FoundPackage{found("gone", "1.0.0", "high", "A-1")}
 	for name, tc := range map[string]struct {
 		s             Source
 		reason        string
@@ -344,6 +371,7 @@ func TestChecksAreThoseThatWereMade(t *testing.T) {
 			[]string{order, runsNew, alone, build}},
 		"a plan of rows": {rowsProject(), "", []string{compared, together, after}, []string{runsNew, alone, build}},
 		"a plan of rows that leaves nothing with a step": {changed(func(s *Source) { s.Candidates.Plan.Remaining = nil }), "", []string{compared, together}, []string{runsNew, alone, build}},
+		"a removal alone":   {removal, "", []string{compared, looked}, []string{runsNew, alone, build}},
 		"a plan of actions": {actionsProject(), "", []string{compared, together}, []string{runsNew, alone, build}},
 	} {
 		p := with(tc.s).Projects[0]
@@ -427,6 +455,15 @@ func TestSchemaAndReaderAgreeOnTheEdges(t *testing.T) {
 			for i := range v {
 				walk(at+"/*", node["items"].(map[string]any), v[i], func(x any) { v[i] = x })
 			}
+		}
+	}
+	// The edges begin at the two objects. Neither is required, and none can be null.
+	project := saved["projects"].([]any)[0].(map[string]any)
+	for name, holder := range map[string]map[string]any{"run": saved, "beside": project} {
+		before := refused
+		try("/"+name, func(x any) { holder[name] = x }, holder[name], nil, "", 1, []any{}, map[string]any{})
+		if refused != before+5 {
+			t.Errorf("%d of 5 values that are no %s are refused", refused-before, name)
 		}
 	}
 	walk("/run", map[string]any{"$ref": "#/$defs/Run"}, saved["run"], nil)

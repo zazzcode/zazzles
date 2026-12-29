@@ -112,7 +112,7 @@ func (p *project) result(end plan.End, steps []plan.Step) (number, rest string) 
 // cleared gives the count at an end beside that of today, and the noun of the two.
 func (p *project) cleared(end plan.End) (number, unit string) {
 	number, of := fmt.Sprint(*end.Cleared.Value), *end.Cleared.Value
-	if p.Affected.Value != nil {
+	if p.openNotKnown(end) == "" {
 		of = *p.Affected.Value
 		number += fmt.Sprintf(" of %d", of)
 	}
@@ -122,9 +122,21 @@ func (p *project) cleared(end plan.End) (number, unit string) {
 	return number, p.noun.many
 }
 
+// openNotKnown says why the count of an end does not tell what stays open there, "" when it does. The count
+// of today and that of an end can have been taken in two ways, and then the second can be the larger one.
+func (p *project) openNotKnown(end plan.End) string {
+	switch {
+	case p.Affected.Value == nil:
+		return affectedOpen
+	case *end.Cleared.Value > *p.Affected.Value:
+		return moreThanToday
+	}
+	return ""
+}
+
 func (p *project) leavesOpen(end plan.End) []line {
-	if p.Affected.Value == nil {
-		return []line{{Text: "Not known: " + affectedOpen + "."}}
+	if why := p.openNotKnown(end); why != "" {
+		return []line{{Text: "Not known: " + why + "."}}
 	}
 	open := *p.Affected.Value - *end.Cleared.Value
 	text := p.noun.count(open)
@@ -138,21 +150,19 @@ func (p *project) leavesOpen(end plan.End) []line {
 	return []line{{Text: text + "."}, {Text: "By severity: " + missing.Text, Look: missing.Look}}
 }
 
-// credited says what Audit credits to the common steps, for a place whose own count was not worked
-// out. Ordinary steps and forced versions are counted apart.
+// credited says what Audit credits to the steps up to a place whose own count was not worked out. Each part
+// is counted for itself, and ordinary steps and forced versions apart.
 func (p *project) credited(place string) []line {
 	out := []line{{Text: notWorkedOut + "."}}
-	for _, at := range []string{plan.PlaceCommon, place} {
-		part := p.part(at)
-		if part == nil {
-			continue
+	for _, part := range p.byPart(p.columnSteps(place)) {
+		counts, beside := p.part(part.place), ""
+		ordinary, forced := split(part.steps)
+		if counts.Clears.Value != nil && len(ordinary) > 0 {
+			out = append(out, line{Text: part.says + p.credit(counts.Clears, these(len(ordinary), stepNoun))})
+			beside = " beside " + them(len(ordinary))
 		}
-		ordinary, forced := split(slices.DeleteFunc(p.columnSteps(at), func(s plan.Step) bool { return s.Place != at }))
-		if part.Clears.Value != nil && len(ordinary) > 0 {
-			out = append(out, line{Text: p.credit(part.Clears, these(len(ordinary), stepNoun))})
-		}
-		if part.ForcedClears.Value != nil && len(forced) > 0 {
-			out = append(out, line{Text: p.credit(part.ForcedClears, "the "+forcedNoun.count(len(forced))+" beside them")})
+		if counts.ForcedClears.Value != nil && len(forced) > 0 {
+			out = append(out, line{Text: part.says + p.credit(counts.ForcedClears, "the "+forcedNoun.count(len(forced))+beside)})
 		}
 	}
 	return out
@@ -171,6 +181,13 @@ func these(n int, what noun) string {
 		return "this " + what.one
 	}
 	return "these " + what.many
+}
+
+func them(n int) string {
+	if n == 1 {
+		return "it"
+	}
+	return "them"
 }
 
 func (p *project) costs(place string, steps []plan.Step) []line {
@@ -295,7 +312,7 @@ func (p *project) question() *questionView {
 		v.Values = append(v.Values, written)
 	}
 	for _, place := range []string{plan.PlaceOptionA, plan.PlaceOptionB} {
-		steps := slices.DeleteFunc(slices.Clone(p.Steps), func(s plan.Step) bool { return s.Place != place })
+		steps := stepsAt(p.Steps, place)
 		ordinary, forced := split(steps)
 		text := stepNoun.count(len(ordinary))
 		if len(forced) > 0 {
@@ -406,9 +423,9 @@ func (p *project) needsWord() []matter {
 			continue
 		}
 		m := matter{Title: g.title, Lines: p.runtimeLines(p.runtime(u.Runtime)), Sentences: p.sentences(g, asksForWord)}
-		if waiting := p.waitingFor(g); len(waiting) > 0 {
+		m.Lines = append(m.Lines, p.waitLines(g)...)
+		if !g.beside() {
 			m.Title += " (" + g.name + ")"
-			m.Lines = append(m.Lines, line{Text: waitFor(len(waiting)), Names: stepNames(waiting)})
 			var above []string
 			for _, other := range p.groups {
 				if other != g && slices.Contains(other.first().Marks, plan.MarkRuntime) && !own(other, plan.MarkRuntime) {
@@ -416,8 +433,6 @@ func (p *project) needsWord() []matter {
 				}
 			}
 			m.Lines = append(m.Lines, line{Text: listed(above) + ": " + markOfRaise})
-		} else {
-			m.Lines = append(m.Lines, line{Text: noStepNeedsIt})
 		}
 		m.Lines = append(m.Lines, p.mergedWith(g)...)
 		out = append(out, m)
@@ -448,6 +463,18 @@ func (p *project) mergedWith(g *group) []line {
 	return []line{{Text: "Merged only with the major upgrade that " + it + " on: " + major.name + "."}}
 }
 
+// waitLines lists the steps that wait for a runtime, those of each part for themselves.
+func (p *project) waitLines(g *group) []line {
+	var out []line
+	for _, part := range p.byPart(p.waitingFor(g)) {
+		out = append(out, line{Text: part.says + waitFor(len(part.steps)), Names: stepNames(part.steps)})
+	}
+	if len(out) == 0 {
+		return []line{{Text: noStepNeedsIt}}
+	}
+	return out
+}
+
 func waitFor(steps int) string {
 	if steps == 1 {
 		return "1 step waits for it:"
@@ -469,15 +496,13 @@ func stepNames(steps []plan.Step) names {
 	return out
 }
 
-// majorUpgrades lists the steps that leave their line in the stack of Option B.
+// majorUpgrades lists the ordinary steps of Option B by what they do to their line.
 func (p *project) majorUpgrades() []matter {
 	var leaves, notKnown, with []string
-	var sentence string
 	for _, g := range p.groups {
 		if u := g.first(); u.Kind != plan.UnitSteps || !slices.Contains(u.Marks, plan.MarkMigration) {
 			continue
 		}
-		sentence = markWords[plan.MarkMigration].Sentence
 		for _, s := range p.stepsOf(g) {
 			switch s.Line {
 			case plan.LineLeaves:
@@ -489,13 +514,10 @@ func (p *project) majorUpgrades() []matter {
 			}
 		}
 	}
-	if sentence == "" {
+	if len(leaves)+len(notKnown)+len(with) == 0 {
 		return nil
 	}
-	m := matter{Sentences: []string{sentence}}
-	if len(leaves) == 0 {
-		m.Sentences = []string{unstatedMajor}
-	}
+	m := matter{Title: "Only for Option B", Sentences: []string{p.majorSentence()}}
 	add := func(steps []string, one, many string) {
 		if len(steps) == 1 {
 			m.Lines = append(m.Lines, line{Text: "1 step " + one, Names: names{stepNoun, steps}})
@@ -505,6 +527,6 @@ func (p *project) majorUpgrades() []matter {
 	}
 	add(leaves, "leaves its version line:", "leave their version line:")
 	add(notKnown, "of which it is not known whether it leaves its line:", "of which it is not known whether they leave their line:")
-	add(with, "that needs one of these, or that only Option B holds:", "that need one of these, or that only Option B holds:")
+	add(with, "does not leave its version line:", "do not leave their version line:")
 	return []matter{m}
 }

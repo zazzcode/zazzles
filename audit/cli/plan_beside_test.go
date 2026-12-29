@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"os"
 	"path"
 	"path/filepath"
 	"strings"
@@ -21,9 +22,15 @@ func exploitedCatalog(asked *int) (*http.Response, error) {
 		`"vulnerabilities":[{"cveID":"CVE-2026-0001","dateAdded":"2026-01-01","requiredAction":"Update.","dueDate":"2026-02-01","knownRansomwareCampaignUse":"Unknown"}]}`))
 }
 
-// planOfReport ingests the fixture with a changed npm report and gives its one project of the plan. The
-// report is changed before the fixture is read, and the lockfile and manifest with it.
+// planOfReport gives the one project of the plan of recordOfReport.
 func planOfReport(t *testing.T, sources string, advisories adviceTransport, change func(manifest, lock, report map[string]any)) remediationplan.Project {
+	t.Helper()
+	return recordOfReport(t, sources, advisories, change).Projects[0]
+}
+
+// recordOfReport ingests the fixture with a changed npm report. The report is changed before the fixture
+// is read, and the lockfile and manifest with it.
+func recordOfReport(t *testing.T, sources string, advisories adviceTransport, change func(manifest, lock, report map[string]any), flags ...string) remediationplan.Record {
 	t.Helper()
 	dir := t.TempDir()
 	target, env := recommendationFixture(t, dir)
@@ -44,14 +51,37 @@ func planOfReport(t *testing.T, sources string, advisories adviceTransport, chan
 		put(t, filepath.Join(target, name), data)
 	}
 	out := filepath.Join(dir, "out")
-	expect(t, 0, env, "ingest", "--target", target, "--npm-all", filepath.Join(target, "all.json"), "--npm-prod", filepath.Join(target, "prod.json"),
-		"--out", out, "--sources", sources, "--remediation-facts", "--min-release-age=0")
+	expect(t, 0, env, append([]string{"ingest", "--target", target, "--npm-all", filepath.Join(target, "all.json"), "--npm-prod", filepath.Join(target, "prod.json"),
+		"--out", out, "--sources", sources, "--remediation-facts", "--min-release-age=0"}, flags...)...)
 	expect(t, 0, env, "query", "validate", "--bundle", out)
-	p := savedPlan(t, out).Projects[0]
-	if p.Beside == nil {
+	r := savedPlan(t, out)
+	if p := r.Projects[0]; p.Beside == nil {
 		t.Fatalf("nothing stands beside the plan: %+v", p.Open)
 	}
-	return p
+	return r
+}
+
+// advisoriesOfGitHub gives the three advisories of the report the IDs by which OSV is asked.
+func advisoriesOfGitHub(t *testing.T) func(_, _, report map[string]any) {
+	return func(_, _, report map[string]any) {
+		n := 0
+		for _, v := range report["vulnerabilities"].(map[string]any) {
+			for _, via := range v.(map[string]any)["via"].([]any) {
+				if advisory, ok := via.(map[string]any); ok {
+					n++
+					advisory["url"] = fmt.Sprintf("https://github.com/advisories/GHSA-2222-3333-444%d", 1+n)
+				}
+			}
+		}
+		if n != 3 {
+			t.Fatalf("the report has %d advisories", n)
+		}
+	}
+}
+
+// osvRecord is OSV's answer for the advisory that a request names.
+func osvRecord(r *http.Request, aliases string) (*http.Response, error) {
+	return releaseReply([]byte(`{"id":"` + path.Base(r.URL.Path) + `","aliases":[` + aliases + `],"modified":"2026-01-01T00:00:00Z","summary":"s","details":"d","affected":[]}`))
 }
 
 // npm names an advisory by its GHSA ID, and the CVE by which the list of known-exploited advisories is
@@ -85,23 +115,52 @@ func TestExploitedListIsReadOnlyWhenItAnswered(t *testing.T) {
 				if tc.osv != 200 {
 					return &http.Response{StatusCode: tc.osv, Body: http.NoBody}, nil
 				}
-				return releaseReply([]byte(`{"id":"` + path.Base(r.URL.Path) + `","aliases":[` + tc.aliases + `],"modified":"2026-01-01T00:00:00Z","summary":"s","details":"d","affected":[]}`))
-			}, func(_, _, report map[string]any) {
-				n := 0
-				for _, v := range report["vulnerabilities"].(map[string]any) {
-					for _, via := range v.(map[string]any)["via"].([]any) {
-						if advisory, ok := via.(map[string]any); ok {
-							n++
-							advisory["url"] = fmt.Sprintf("https://github.com/advisories/GHSA-2222-3333-444%d", 1+n)
-						}
-					}
-				}
-				if n != 3 {
-					t.Fatalf("the report has %d advisories", n)
-				}
-			})
+				return osvRecord(r, tc.aliases)
+			}, advisoriesOfGitHub(t))
 			if got := p.Beside.Exploited; asked != tc.requests || got.List != tc.list || len(got.Entries) != tc.entries {
 				t.Errorf("%d requests, list %s with %d entries, want %d, %s and %d", asked, got.List, len(got.Entries), tc.requests, tc.list, tc.entries)
+			}
+		})
+	}
+}
+
+// A "not found" is saved in the shared cache like an answer, and an offline run calls both "cached". The
+// list counts as read only where a catalog and the records were read, whatever the word is.
+func TestSavedNotFoundIsNoAnswer(t *testing.T) {
+	parallel(t)
+	for _, tc := range []struct {
+		name         string
+		osv, catalog int
+		aliases      string
+		list         string
+		entries      int
+	}{
+		{"there is no catalog", 200, 404, `"CVE-2026-0001"`, "not_read", 0},
+		{"a catalog that lists them", 200, 200, `"CVE-2026-0001"`, "read", 3},
+		{"a catalog that lists none of them", 200, 200, `"CVE-2026-0002"`, "read", 0},
+		{"there is no record", 404, 200, ``, "not_read", 0},
+		{"records that name no CVE", 200, 200, ``, "read", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cache := t.TempDir()
+			for i, flags := range [][]string{nil, {"--offline"}, nil} {
+				asked := 0
+				r := recordOfReport(t, "osv,kev", func(r *http.Request) (*http.Response, error) {
+					asked++
+					switch status := map[bool]int{true: tc.catalog, false: tc.osv}[r.URL.Host == "www.cisa.gov"]; {
+					case status != 200:
+						return &http.Response{StatusCode: status, Body: http.NoBody}, nil
+					case r.URL.Host == "www.cisa.gov":
+						return exploitedCatalog(new(int))
+					}
+					return osvRecord(r, tc.aliases)
+				}, advisoriesOfGitHub(t), append(flags, "--cache-dir", cache)...)
+				if (asked == 0) != (i == 1) {
+					t.Errorf("run %d: %d requests; only the offline run reads the cache", i+1, asked)
+				}
+				if got := r.Projects[0].Beside.Exploited; got.List != tc.list || len(got.Entries) != tc.entries {
+					t.Errorf("run %d: list %s with %d entries, want %s and %d; the sources are %+v", i+1, got.List, len(got.Entries), tc.list, tc.entries, r.Run.Sources)
+				}
 			}
 		})
 	}
@@ -119,7 +178,7 @@ func TestExploitedPackageStaysOpenUnderItsAlias(t *testing.T) {
 				case r.URL.Host == "www.cisa.gov":
 					return exploitedCatalog(&asked)
 				case strings.HasSuffix(r.URL.Path, id):
-					return releaseReply([]byte(`{"id":"` + id + `","aliases":["CVE-2026-0001"],"modified":"2026-01-01T00:00:00Z","summary":"s","details":"d","affected":[]}`))
+					return osvRecord(r, `"CVE-2026-0001"`)
 				}
 				return noAdvisoryLookup(r)
 			}, func(manifest, lock, report map[string]any) {
@@ -144,6 +203,19 @@ func TestExploitedPackageStaysOpenUnderItsAlias(t *testing.T) {
 				t.Errorf("severity: %+v", rows)
 			}
 		})
+	}
+}
+
+// A record that cannot be read costs the page, and the notice says so. It does not say that the file has
+// another content.
+func TestUnreadRecordIsSaid(t *testing.T) {
+	stage := t.TempDir()
+	if err := os.Mkdir(filepath.Join(stage, planName), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	notice, err := writePlanPage(stage)
+	if err != nil || !strings.HasPrefix(notice, "plan page: not written: ") || strings.Contains(notice, "JSON") {
+		t.Errorf("%q, %v", notice, err)
 	}
 }
 

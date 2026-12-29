@@ -259,7 +259,7 @@ func (p *project) noPlan() *noPlanView {
 	if p.Beside != nil && len(p.Beside.Pins) > 0 {
 		v.Pins = p.Beside.Pins
 		if p.Affected.Value != nil {
-			v.Today += " This counts every " + p.noun.one + ", listed below or not."
+			v.Today += " This counts every " + p.noun.one + " that Audit found, listed below or not."
 		}
 		v.Some = line{Text: pinsAreSome, Look: "findings.json"}
 	}
@@ -317,12 +317,9 @@ func (p *project) end(place string) *plan.End {
 	return &p.Ends[i]
 }
 
-func (p *project) part(place string) *plan.Part {
-	i := slices.IndexFunc(p.Parts, func(part plan.Part) bool { return part.Place == place })
-	if i < 0 {
-		return nil
-	}
-	return &p.Parts[i]
+// part gives the counts of a place that has a step. Such a place always has them.
+func (p *project) part(place string) plan.Part {
+	return p.Parts[slices.IndexFunc(p.Parts, func(part plan.Part) bool { return part.Place == place })]
 }
 
 // twoStops says whether one stack has two places to stop.

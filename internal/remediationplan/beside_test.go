@@ -190,6 +190,28 @@ func TestBesideWithoutACount(t *testing.T) {
 	}
 }
 
+// Where the count of an end is not known, no numbers can stand at it, whatever they add up to.
+func TestNumbersAtAnEndWithoutACount(t *testing.T) {
+	p, sound := forkOfFive(t)
+	p.Ends[1].Cleared = openCount("the credits")
+	got := p.WithBeside(sound)
+	if last := got.Open[len(got.Open)-1]; got.Beside != nil || !strings.Contains(last.Look, "severity: the numbers at option_b") {
+		t.Errorf("%+v", last)
+	}
+}
+
+// A saved plan that cannot be placed again says which check it breaks, and not only that it differs.
+func TestCheckNamesWhatIsBroken(t *testing.T) {
+	r := build(t, project(step("x")))
+	if err := r.Check(); err != nil {
+		t.Fatal(err)
+	}
+	r.Projects[0].Steps[0].Needs = []string{"nobody"}
+	if err := r.Check(); err == nil || !strings.Contains(err.Error(), `it needs "nobody", which is no step of its plan`) {
+		t.Errorf("%v", err)
+	}
+}
+
 // Without a plan nothing can stay open after it.
 func TestNothingStaysOpenWithoutAPlan(t *testing.T) {
 	p := build(t, ProjectInput{Dir: ".", Ecosystem: "any", Source: SourceNone, Affected: judged(1),
@@ -449,6 +471,26 @@ func TestBesideFitsTheSchema(t *testing.T) {
 	beside["exploited"].(map[string]any)["entries"] = []any{map[string]any{"id": "E-1", "url": nil, "package": "a", "version": "1",
 		"at": []any{map[string]any{"place": "option_b", "state": "cleared"}}}}
 	try("the example with more values")
+	// The two objects themselves: a record can lack each, and none is null or of another type.
+	project := saved["projects"].([]any)[0].(map[string]any)
+	for name, holder := range map[string]map[string]any{"run": saved, "beside": project} {
+		was := holder[name]
+		for _, value := range []any{nil, "", 7.0, []any{}, map[string]any{}} {
+			holder[name] = value
+			before := refused
+			try(fmt.Sprintf("%s is %#v", name, value))
+			if refused != before+1 {
+				t.Errorf("%s is %#v, and it is taken", name, value)
+			}
+		}
+		delete(holder, name)
+		before := taken
+		try(name + " left out")
+		if taken != before+1 {
+			t.Errorf("a record without %s is refused", name)
+		}
+		holder[name] = was
+	}
 	walk("/run", saved["run"])
 	walk("/beside", beside)
 	if taken < 15 || refused < 200 {

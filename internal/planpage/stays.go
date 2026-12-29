@@ -38,11 +38,13 @@ func (p *project) stays() *staysView {
 	v := &staysView{In: p.in, Unit: p.noun.many}
 	all := true
 	for _, end := range p.Ends {
-		if p.Affected.Value == nil || end.Cleared.Value == nil {
-			why := lowerNot(notWorkedOut)
-			if p.Affected.Value == nil {
-				why = "not known, because " + affectedOpen
-			}
+		why := ""
+		if end.Cleared.Value == nil {
+			why = lowerNot(notWorkedOut)
+		} else if because := p.openNotKnown(end); because != "" {
+			why = "not known, because " + because
+		}
+		if why != "" {
 			v.Lines = append(v.Lines, line{Text: "After " + p.stopName(end.Place) + ": " + why + "."})
 			all = false
 			continue
@@ -56,7 +58,7 @@ func (p *project) stays() *staysView {
 			}
 			v.Lines = append(v.Lines, line{Text: fmt.Sprintf("After %s, %s %s open.", p.stopName(end.Place), p.noun.count(open), stay)})
 		} else if len(p.Ends) > 1 {
-			v.Lines = append(v.Lines, line{Text: "After " + p.stopName(end.Place) + ": nothing."})
+			v.Lines = append(v.Lines, line{Text: "After " + p.stopName(end.Place) + ": nothing of what Audit found."})
 		}
 	}
 	if all {
@@ -105,24 +107,32 @@ func (p *project) judgedBeforeRuntime() []line {
 		return nil
 	}
 	var out []line
-	for _, r := range p.Runtimes {
+	waits := func(s plan.Step) bool {
+		return s.Runtime.State == plan.RuntimeNeeded && p.runtime(s.Runtime.Runtime).Name == on.Name
+	}
+	for _, part := range p.byPart(slices.DeleteFunc(slices.Clone(p.Steps), func(s plan.Step) bool { return !waits(s) })) {
 		moved := names{Of: packageNoun}
 		for _, e := range p.Beside.StaysOpen {
+			if part.place != plan.PlaceCommon && !slices.Contains(e.OpenAt, part.place) {
+				continue
+			}
 			for _, o := range e.Packages {
 				name := code(o.Name + " " + o.Version)
-				if !slices.Contains(moved.Items, name) && slices.ContainsFunc(p.Steps, func(s plan.Step) bool {
-					return s.Runtime.State == plan.RuntimeNeeded && s.Runtime.Runtime == r.ID && (s.Place == plan.PlaceCommon || slices.Contains(e.OpenAt, s.Place)) &&
-						slices.ContainsFunc(s.Moves, func(m plan.Move) bool { return m.Name == o.Name && m.From == o.Version })
+				if !slices.Contains(moved.Items, name) && slices.ContainsFunc(part.steps, func(s plan.Step) bool {
+					return slices.ContainsFunc(s.Moves, func(m plan.Move) bool { return m.Name == o.Name && m.From == o.Version })
 				}) {
 					moved.Items = append(moved.Items, name)
 				}
 			}
 		}
-		if r.Name == on.Name && len(moved.Items) > 0 {
-			out = append(out, line{Text: fmt.Sprintf("What stays open was worked out on %s %s, the runtime of today. For these the plan also has a step that waits for the change of %s:", on.Name, code(*on.Line), r.Name), Names: moved})
+		if len(moved.Items) > 0 {
+			out = append(out, line{Text: part.says + "For these the plan also has a step that waits for the change of " + on.Name + ":", Names: moved})
 		}
 	}
-	return out
+	if len(out) == 0 {
+		return nil
+	}
+	return append([]line{{Text: "What stays open was worked out on " + on.Name + " " + code(*on.Line) + ", the runtime of today."}}, out...)
 }
 
 // staysTables puts what is open at every end first, and then what is open at one end only.
@@ -180,7 +190,7 @@ func (p *project) staysRow(e plan.StaysOpen) staysRow {
 // referencesView has the addresses of one project.
 type referencesView struct {
 	Missing  *line
-	None     string // why there is no release, or for which steps the list has none
+	None     []string // why there is no release, or how many steps of each part the list lacks
 	Releases []releaseRow
 	Support  []line
 }
@@ -192,7 +202,7 @@ type releaseRow struct {
 
 // Any says whether there is something to print.
 func (v referencesView) Any() bool {
-	return v.Missing != nil || v.None != "" || len(v.Releases)+len(v.Support) > 0
+	return v.Missing != nil || len(v.None)+len(v.Releases)+len(v.Support) > 0
 }
 
 func (p *project) references() referencesView {
@@ -229,24 +239,24 @@ func (p *project) references() referencesView {
 
 // releasesMissing compares the list of releases with the steps that write one. Only the steps say
 // whether there is a release to list.
-func (p *project) releasesMissing() string {
-	writing, without := 0, 0
-	for _, s := range p.Steps {
-		if !slices.ContainsFunc(s.Edits, func(e plan.Edit) bool { return !e.Removes }) {
-			continue
+func (p *project) releasesMissing() []string {
+	writes := func(s plan.Step) bool {
+		return slices.ContainsFunc(s.Edits, func(e plan.Edit) bool { return !e.Removes })
+	}
+	if p.NoPlan == nil && !slices.ContainsFunc(p.Steps, writes) {
+		return []string{"No step writes a release."}
+	}
+	var out []string
+	for _, part := range p.byPart(slices.DeleteFunc(slices.Clone(p.Steps), func(s plan.Step) bool { return !writes(s) })) {
+		without := 0
+		for _, s := range part.steps {
+			if !slices.ContainsFunc(p.Beside.Targets, func(t plan.TargetRelease) bool { return t.Place == s.Place && t.Step == s.ID }) {
+				without++
+			}
 		}
-		writing++
-		if !slices.ContainsFunc(p.Beside.Targets, func(t plan.TargetRelease) bool { return t.Place == s.Place && t.Step == s.ID }) {
-			without++
+		if without > 0 {
+			out = append(out, fmt.Sprintf("%sSteps that write a release which the list of this record does not have: %d of %d.", part.says, without, len(part.steps)))
 		}
 	}
-	switch {
-	case p.NoPlan != nil:
-		return ""
-	case writing == 0:
-		return "No step writes a release."
-	case without > 0:
-		return fmt.Sprintf("Steps that write a release which the list of this record does not have: %d of %d.", without, writing)
-	}
-	return ""
+	return out
 }

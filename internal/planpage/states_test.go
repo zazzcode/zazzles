@@ -137,17 +137,7 @@ func pictureStands(t *testing.T, name string, r plan.Record) {
 }
 
 func TestStateNoPlan(t *testing.T) {
-	sentences := map[string]string{
-		plan.NoPlanProjectNotAudited:          "Audit did not audit this project.",
-		plan.NoPlanEvaluationUnsupported:      "Audit cannot work out recommendations for this project.",
-		plan.NoPlanRecommendationsNotComputed: "This run has no recommendations. Run Audit with --remediation-facts to ask for them.",
-		plan.NoPlanDigestUnbalanced:           "Audit wrote no rows for this project: a count did not add up, or a record was too large. The smaller plan in remediation.json is not shown in its place.",
-		plan.NoPlanNothingAffected:            "No affected dependency was found, so there is nothing to plan.",
-		plan.NoPlanPinsWithoutOrder:           "Audit found fixed releases for single pinned packages and no order for them. What must move together is not known.",
-		plan.NoPlanNoStepFound:                "Audit looked for repairs and found none.",
-		plan.NoPlanNotPlaced:                  "Audit found steps for this project and could not put them into an order that holds. This concerns this project only.",
-		plan.NoPlanEvidenceIncomplete:         "The saved data was not enough for a plan.",
-	}
+	sentences := noPlanSaid
 	if set := closedSet(t, "NoPlan", "properties", "reason"); len(set) != len(sentences) {
 		t.Fatalf("%d sentences for the reasons %v", len(sentences), set)
 	}
@@ -158,7 +148,7 @@ func TestStateNoPlan(t *testing.T) {
 		}
 		doc := part(t, drawn(t, made(t, without("quarry", about, reason))), "p1")
 		text := plain(doc)
-		want := "Every number in this part counts affected packages, where it names nothing else. 1 What you must decide No plan. " + sentence +
+		want := "Every number in this part counts affected packages that Audit found, where it names nothing else. 1 What you must decide No plan. " + sentence +
 			map[bool]string{true: " A step or a count is missing or was counted twice."}[about == plan.CheckBalance] + " Where to look: the saved reasons of quarry 3 affected packages today: 3 high."
 		if reason == plan.NoPlanProjectNotAudited { // nobody counted, so no number stands there
 			want = "No plan. " + sentence + " Where to look: the saved reasons of quarry"
@@ -184,7 +174,7 @@ func TestStateNoPlan(t *testing.T) {
 	})
 	has(t, "an exploited package without a plan", firstPart(t, listed, "-warnings"), "Known to be exploited", "chisel 0.3. SLATE-77")
 	unread := changed(t, made(t, without("quarry", plan.AboutPlan, plan.NoPlanNoStepFound)), func(b *plan.Beside) { b.Exploited.List = plan.ListNotRead })
-	has(t, "a list that was not read", firstPart(t, unread, "-warnings"), "The list of known-exploited advisories did not answer for every advisory of this project")
+	has(t, "a list that was not read", firstPart(t, unread, "-warnings"), "The list of known-exploited advisories is not known to have answered for every advisory of this project")
 
 	for _, reason := range []string{plan.NoPlanNothingAffected, plan.NoPlanProjectNotAudited} {
 		empty := part(t, drawn(t, emptyProject(t, reason)), "p1")
@@ -197,17 +187,14 @@ func TestStateNoPlan(t *testing.T) {
 
 // TestStateNotPlaced has one project that could not be placed beside one with a plan, once for each check.
 func TestStateNotPlaced(t *testing.T) {
-	checks := map[string]string{plan.CheckInput: "A step is not complete.", plan.CheckRuntime: "Steps need two different runtimes.",
-		plan.CheckUnits: "A step needs two pull requests that do not stand on each other.",
-		plan.CheckNeeds: "A step would stand where something that it needs is missing.", plan.CheckBalance: "A step or a count is missing or was counted twice."}
 	alone := made(t, madeProject("cellar", madeStep("shelf"), madeStep("lamp", leaves)))
 	complete := strings.ReplaceAll(part(t, drawn(t, alone), "p1"), `"p1-`, `"p2-`)
 	region := regexp.MustCompile(`(role="region" aria-label="[^"]*), project cellar \(made-up\)"`)
-	for check, sentence := range checks {
+	for check, sentence := range checkSaid {
 		doc := drawn(t, notPlaced(t, check))
 		text := plain(part(t, doc, "p1"))
 		has(t, check, text, sentence, "Where to look: the saved reasons of attic")
-		for other, not := range checks {
+		for other, not := range checkSaid {
 			if other != check && strings.Contains(text, not) {
 				t.Errorf("%s: the page also names the check %s", check, other)
 			}
@@ -314,7 +301,7 @@ func TestEveryNumberNamesItsUnit(t *testing.T) {
 			other := map[string]string{"affected copies": "affected package", "affected packages": "affected cop"}[unitOf(p)]
 			lacks(t, name+" "+p.Dir, text, other)
 			if strings.Contains(doc, fmt.Sprintf(`id="p%d-decide"`, i+1)) {
-				has(t, name+" "+p.Dir, text, "Every number in this part counts "+unitOf(p)+", where it names nothing else.")
+				has(t, name+" "+p.Dir, text, "Every number in this part counts "+unitOf(p)+" that Audit found, where it names nothing else.")
 			}
 			for _, end := range p.Ends {
 				if end.Cleared.Value != nil {

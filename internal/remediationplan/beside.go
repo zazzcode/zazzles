@@ -1,6 +1,8 @@
 package remediationplan
 
 import (
+	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -291,6 +293,29 @@ func (b *Beside) UnmarshalJSON(data []byte) error {
 	}
 	if problem := b.problem(); problem != "" {
 		return fmt.Errorf("beside: %s", problem)
+	}
+	return nil
+}
+
+// refuseNull refuses a saved record in which one of the two objects is written as null. Each is left out
+// when it is not there, and Go reads both forms as the same nothing.
+func refuseNull(data []byte) error {
+	var saved struct {
+		Run      json.RawMessage `json:"run"`
+		Projects []struct {
+			Beside json.RawMessage `json:"beside"`
+		} `json:"projects"`
+	}
+	if err := json.Unmarshal(data, &saved); err != nil {
+		return err
+	}
+	if string(saved.Run) == "null" {
+		return errors.New("run has no value")
+	}
+	for i, p := range saved.Projects {
+		if string(p.Beside) == "null" {
+			return fmt.Errorf("projects/%d/beside has no value", i)
+		}
 	}
 	return nil
 }

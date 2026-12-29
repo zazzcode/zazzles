@@ -58,10 +58,7 @@ func drawn(t *testing.T, r plan.Record) string {
 	return b.String()
 }
 
-var (
-	spaceForm = regexp.MustCompile(`\s+`)
-	headForm  = regexp.MustCompile(`<h([1-6])[^>]*>`)
-)
+var headForm = regexp.MustCompile(`<h([1-6])[^>]*>`)
 
 // plain gives what a person reads: the text without markup. An element for code stands inside a word
 // or a sentence, so it leaves no space.
@@ -330,7 +327,9 @@ func everyPage(t *testing.T) map[string]plan.Record {
 		"made-400-steps": largePlan(t), "made-fork-with-values": forkWithValues(t), "made-nothing-affected": emptyProject(t, plan.NoPlanNothingAffected),
 		"made-not-audited":              emptyProject(t, plan.NoPlanProjectNotAudited),
 		"made-forced-of-B-on-the-trunk": forcedOfB(t), "made-two-on-one": twoOnOne(t), "made-one-not-audited": oneNotAudited(t),
-		"made-rich-stack": richStack(t), "made-rich-fork": richFork(t), "made-one-affected": oneAffected(t)}
+		"made-rich-stack": richStack(t), "made-rich-fork": richFork(t), "made-one-affected": oneAffected(t),
+		"made-pins-and-nothing-counted": pinsAlone(t, count(0, plan.BasisEvaluated)),
+		"made-pins-and-no-count":        pinsAlone(t, dice{}.open("affected"))}
 	for _, check := range []string{plan.CheckInput, plan.CheckRuntime, plan.CheckUnits, plan.CheckNeeds, plan.CheckBalance} {
 		out["made-not-placed-"+check] = notPlaced(t, check)
 	}
@@ -432,6 +431,13 @@ func richStack(t *testing.T) plan.Record {
 				Fallback: &plan.SupportLine{Line: "8", Status: plan.StatusSupported, End: ptr("2029-05")}, DeclaredIn: []string{"a", "b", "c", "d", "e"}, ScheduleRead: ptr("2026-01-01")},
 			{Name: "loom", Suggested: &plan.SupportLine{Line: "3", Status: plan.StatusUnknown}, Fallback: &plan.SupportLine{Line: "3", Status: plan.StatusSupported}, DeclaredIn: []string{"loom.cfg"}, ScheduleURL: ptr("https://loom.example/schedule")}}
 	})
+}
+
+// pinsAlone has a fixed release for a pinned package, and a count that does not fit it.
+func pinsAlone(t *testing.T, affected plan.Count) plan.Record {
+	in := without("quarry", plan.AboutPlan, plan.NoPlanPinsWithoutOrder)
+	in.Affected = affected
+	return changed(t, made(t, in), func(b *plan.Beside) { b.Pins = []plan.Pin{{Package: "chisel", Today: "0.3", Fixed: "0.4"}} })
 }
 
 func oneAffected(t *testing.T) plan.Record {

@@ -299,6 +299,13 @@ func TestBesideOfTheRuntime(t *testing.T) {
 	same(t, "without a fallback", []any{support[0].Suggested.Status, support[0].Fallback, support[0].ScheduleRead}, []any{"unknown", (*remediationplan.SupportLine)(nil), (*string)(nil)})
 	_, support = values(base(func(b *facts.RuntimeBaseline) { b.RecommendedEOL = "2027-02" }))
 	same(t, "a line that ends before the fallback", support[0].Suggested.Status, "unknown")
+	_, support = values(base(func(*facts.RuntimeBaseline) {}), remediationplan.Runtime{ID: "another", Name: "other"})
+	same(t, "the raise of another runtime", support[0].Runtime, (*string)(nil))
+	_, support = values(base(func(b *facts.RuntimeBaseline) { b.ScheduleRetrieved = "2026-12-12\x07\u202e" }))
+	same(t, "a day with what does not print", support[0].ScheduleRead, known("2026-12-12"))
+	if judged, support = values(base(func(b *facts.RuntimeBaseline) { b.Runtime = "" })); judged != nil || len(support) != 0 {
+		t.Errorf("a runtime without a name: %+v, %+v", judged, support)
+	}
 	none := base(func(*facts.RuntimeBaseline) {})
 	none.Candidates.Runtime = nil
 	if judged, support = values(none); judged != nil || support == nil || len(support) != 0 {
@@ -347,7 +354,8 @@ func TestBesideOfTheEvaluation(t *testing.T) {
 
 func TestFoundInTheFindings(t *testing.T) {
 	kev := func(state string, listed bool) *model.Enrichment {
-		return &model.Enrichment{Status: model.SourceStatus{KEV: state}, KEV: []model.KEVEntry{{Listed: listed}}}
+		return &model.Enrichment{Aliases: []string{"CVE-2026-0001"}, Status: model.SourceStatus{KEV: state},
+			KEV: []model.KEVEntry{{CVE: "CVE-2026-0001", CatalogVersion: "2026.01.01", Listed: listed}}}
 	}
 	// The record of the advisory was read, and it names no CVE.
 	withoutCVE := func(id string) *model.Enrichment {
@@ -360,6 +368,10 @@ func TestFoundInTheFindings(t *testing.T) {
 		}
 		return a
 	}
+	// The report links another of its IDs than the first, and that one is shown.
+	shown := advisory("GHSA-first", "low", "", nil)
+	shown.IDs, shown.URL = append(shown.IDs, "GHSA-linked"), model.GitHubAdvisoryURL+"GHSA-linked"
+	same(t, "the ID that a reader sees", FoundIn(model.Findings{}, model.Project{Libraries: []model.Library{{Name: "a", Advisories: []model.Advisory{shown}}}}).Packages[0].Advisories[0].ID, "GHSA-linked")
 	p := model.Project{Dir: "app", Ecosystem: "made-up", Libraries: []model.Library{{Name: "clean"},
 		{Name: "a", Version: "1", Advisories: []model.Advisory{advisory("X-1", "low", "medium", kev("fetched", true)), advisory("X-2", "critical", "info", withoutCVE("OSV-2"))}},
 		{Name: "b", Version: "2", Advisories: []model.Advisory{advisory("X-3", "strange", "", kev("cached", false))}}}}
@@ -388,7 +400,7 @@ func TestFoundInTheFindings(t *testing.T) {
 	}
 	f = model.Findings{AuditVersion: "1.0.0", Scope: "prod", Limits: []string{"a limit in /srv/somebody/x"}, AdvisoryDetails: "cached",
 		Run: &model.RunRecord{Options: &model.RunOptions{AdvisoryOptions: model.AdvisoryOptions{Sources: []string{"osv"}}}}}
-	run := RunOf(f, []facts.ProjectCandidates{source("one", "fetched"), source("two", "cached"), source("one", "unavailable (not_found)")}, "2026-12-12T00:00:00Z")
+	run := RunOf(f, []facts.ProjectCandidates{source("one", "fetched"), source("two", "cached"), source("one", "unavailable (not_found)")}, "2026-12-12T00:00:00Z\x07")
 	same(t, "run", run, remediationplan.Run{AssessedAt: known("2026-12-12T00:00:00Z"), AuditVersion: "1.0.0", Scope: "prod", Limits: []string{"a limit in [local path]"},
 		Sources: []remediationplan.AdvisorySource{{Name: "one", Statuses: []string{"fetched", "unavailable (not_found)"}}, {Name: "two", Statuses: []string{"cached"}}}})
 	for details, want := range map[string]string{"cached": "cached", "enabled": "fetched", "": "not fetched"} {

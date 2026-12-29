@@ -111,8 +111,8 @@ the steps and the values they write.
 
 **5 What stays open after everything, and why.** The packages that no planned step clears,
 with their advisories, the [reason](#inside-the-folds) and what would go on. `vuln-nextjs` says:
-"Nothing, when every planned pull request is merged and holds. Run Audit again after the work to
-confirm."
+"Nothing of what Audit found, when every planned pull request is merged and holds. Run Audit again
+after the work to confirm."
 
 **6 Where it came from.** The versions behind the page, the advisory sources, the limits of
 the run, and what was and was not checked.
@@ -238,10 +238,10 @@ picture, no pull request table and no list of what stays open. The
 [record's reasons](../reference/records.md#remediation-plan) explain each case.
 
 In that example the page lists pinned packages and releases with a fix. **The list can be
-short of the count.** The page says "This counts every affected package, listed below or not."
-and, above the table: "This table lists only the affected packages for which Audit's search found
-a release with a fix. An affected package without one is not in it, and it can be the most
-severe of all." The page does not name such a package today. `findings.json` does: see each
+short of the count.** The page says "This counts every affected package that Audit found, listed
+below or not." and, above the table: "This table lists only the affected packages for which
+Audit's search found a release with a fix. An affected package without one is not in it, and it
+can be the most severe of all." The page does not name such a package today. `findings.json` does: see each
 project's `libraries` and their advisories.
 
 Such a part can also show warnings, for example "Which line of python the project uses today is

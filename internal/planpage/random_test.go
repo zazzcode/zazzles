@@ -2,6 +2,7 @@ package planpage
 
 import (
 	"fmt"
+	"maps"
 	"math/rand/v2"
 	"slices"
 	"testing"
@@ -44,20 +45,21 @@ func randomRecord(t *testing.T, number uint64) plan.Record {
 		projects = append(projects, in)
 	}
 	r, err := plan.Build(plan.Input{Projects: projects, Identity: plan.Identity{Target: "clay-shop",
-		Revision: pick(d, nil, ptr("c0ffee")), Evaluator: pick(d, nil, ptr(7)), Build: plan.ToolBuild{AuditVersion: "0.0.1"}}})
+		Revision: pick(d, nil, ptr("c0ffee")), Evaluator: pick(d, nil, ptr(7)), Build: plan.ToolBuild{AuditVersion: pick(d, "0.0.1", "0.0.1", ""),
+			VCSRevision: pick(d, "", "beef001"), VCSModified: pick(d, nil, ptr(true), ptr(false))}}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !d.one(6) {
-		r.Run = &plan.Run{AssessedAt: pick(d, nil, ptr("2026-02-03T04:05:06Z"), ptr("2026-02-03T23:45:06-05:00")), AuditVersion: "0.0.1", Scope: pick(d, "all", "prod", "dev"),
-			Sources: []plan.AdvisorySource{{Name: "Slate List", Statuses: d.texts("state")}}, Limits: d.texts("limit")}
+		r.Run = &plan.Run{AssessedAt: pick(d, nil, ptr("2026-02-03T04:05:06Z"), ptr("2026-02-03T23:45:06-05:00")), AuditVersion: pick(d, "0.0.1", "0.0.1", ""), Scope: pick(d, "all", "prod", "dev"),
+			Sources: pick(d, []plan.AdvisorySource{}, []plan.AdvisorySource{{Name: "Slate List", Statuses: d.texts("state")}}), Limits: d.texts("limit")}
 	}
 	for i, p := range r.Projects {
 		if d.one(12) {
 			continue // a record without values beside the plan
 		}
 		r.Projects[i] = p.WithBeside(d.beside(p))
-		known := p.Affected.Value != nil && !slices.ContainsFunc(p.Ends, func(e plan.End) bool { return e.Cleared.Value == nil })
+		known := p.Affected.Value != nil && !slices.ContainsFunc(p.Ends, func(e plan.End) bool { return e.Cleared.Value == nil || *e.Cleared.Value > *p.Affected.Value })
 		if known && r.Projects[i].Beside == nil {
 			t.Fatalf("record %d: the values do not fit: %+v", number, r.Projects[i].Open)
 		}
@@ -84,7 +86,7 @@ func (d dice) project(dir string) plan.ProjectInput {
 		}
 		in.OptionA = &a
 	}
-	in.Affected = count(of+pick(d, 0, 0, 1, 7), plan.BasisEvaluated)
+	in.Affected = count(max(0, of+pick(d, 0, 0, 1, 7, 7, -1)), plan.BasisEvaluated)
 	if d.one(15) {
 		in.Affected = d.open("affected")
 	}
@@ -127,6 +129,14 @@ func (d dice) steps(n int, lines bool) []plan.Step {
 	return out
 }
 
+// withoutLines gives a step of a project whose versions state no line what the adapter gives it.
+func withoutLines(s *plan.Step) {
+	s.Line = plan.LineNotStated
+	for i := range s.Moves {
+		s.Moves[i].Line = plan.LineNotStated
+	}
+}
+
 func (d dice) change(s *plan.Step, lines bool) {
 	if d.one(8) {
 		taking(pick(d, "ledger.toml", "third.toml"))(s)
@@ -164,11 +174,22 @@ func (d dice) change(s *plan.Step, lines bool) {
 			s.Moves = nil
 			s.Open = append(s.Open, plan.Open{About: "moves", Reason: plan.ReasonPackageManagerDecides, Look: "the lockfile"})
 		}},
+		// A package of which only the name is known, and an entry with any reason about any field.
+		{9, func(s *plan.Step) {
+			s.Moves = append(s.Moves, plan.Move{Name: "putty", Line: plan.LineInside})
+			s.Open = append(s.Open, plan.Open{About: "moves", Reason: plan.ReasonPackageManagerDecides, Look: "the lockfile"})
+		}},
+		{3, func(s *plan.Step) {
+			s.Open = append(s.Open, plan.Open{About: pick(d, append(slices.Sorted(maps.Keys(aboutSaid)), "glaze")...), Reason: pick(d, slices.Sorted(maps.Keys(openSaid))...), Look: "the notes"})
+		}},
 		{5, func(s *plan.Step) { s.Commands = []string{"mason set " + s.Name, "mason lock"} }},
 	} {
 		if d.one(c.in) {
 			c.change(s)
 		}
+	}
+	if !lines {
+		withoutLines(s)
 	}
 }
 
@@ -180,9 +201,15 @@ func (d dice) optionA(steps []plan.Step, lines bool) []plan.Step {
 		case 0:
 			continue
 		case 1:
-			credit := s.Clears // a step that both plans hold has the credit of the one that is saved
-			s = madeStep(s.ID)
-			s.Clears = credit
+			other := madeStep(s.ID)
+			other.Clears = s.Clears // a step that both plans hold has the credit of the one that is saved
+			if s.Forced != plan.ForcedNo {
+				forced(&other)
+			}
+			if !lines {
+				withoutLines(&other)
+			}
+			s = other
 			if d.one(2) {
 				s.Edits[0].After, s.Edits[0].Target = "2.0.9", "2.0.9"
 			}
@@ -205,12 +232,16 @@ func (d dice) optionA(steps []plan.Step, lines bool) []plan.Step {
 func (d dice) runtime(name string) plan.Runtime {
 	r := kiln()
 	r.ID, r.Name, r.Source, r.LineStatus = name, name, "search:"+name, d.status()
-	switch d.IntN(4) {
+	if d.one(4) {
+		r.Line = ""
+		r.Open = append(r.Open, plan.Open{About: "line", Reason: plan.ReasonRuntimeNotStated, Look: "the files of the project"})
+	}
+	switch d.IntN(6) {
 	case 0:
 		r.Change, r.TargetLine, r.TargetPublisher = plan.ChangeBuild, r.Line, "New Clay"
 	case 1:
-		r.Line = ""
-		r.Open = append(r.Open, plan.Open{About: "line", Reason: plan.ReasonRuntimeNotStated, Look: "the files of the project"})
+		r.TargetLine = ""
+		r.Open = append(r.Open, plan.Open{About: "target_line", Reason: plan.ReasonRuntimeNotStated, Look: "the schedule"})
 	}
 	if d.one(2) {
 		r.Publisher, r.PublisherStatus = "Old Clay", d.status()

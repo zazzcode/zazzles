@@ -3,11 +3,11 @@
 **What this page is:** the first part of item T2-1 of
 [track 2](implementation-plan.md#t2-1--the-demonstration-dompurify), written after its trial. The checked rows of
 T2-1 are another contract, "the checked rows" ([D-3](#d-3--what-stops-a-wrong-protected)). **Nothing of this page is
-built before the owner answers [OQ-1](#10-open-questions).** The state of the work is in the [index](index.md).
+built before the owner answers [OQ-1](#10-open-questions).** The state of the work is in
+[the specification history](../../index.md#declared-facts).
 
 **Worktree / branch:** `scan-app-iteration` · `scan-declared-facts-21-package-evidence`
-**Initiative:** [Declared facts](index.md), track 2, item T2-1. It needs nothing from track 1, from contract 20 or
-from the contract for what a Protected rests on
+**Initiative:** [Declared facts](index.md), track 2, item T2-1. It needs no other contract
 **Milestone:** none assigned
 **Deliverable:** a request about an XSS record of JavaScript or TypeScript server code shows, for each package whose
 function the value passes, the line that imports the package and the exact version that the project resolves. Where
@@ -70,7 +70,9 @@ protected".
   `passedImports`, but only under `protection == "unknown" && f.client == nil`. Where the scanner knows the call
   and records `sanitized`, the evidence that its own claim rests on is left out.
 
-**What the trial measured, exactly.** Six requests, each sent once. The figure is the probability of the answer to
+### The trial of 2026-12-28
+
+**This is the record of the trial.** Six requests, each sent once. The figure is the probability of the answer to
 the first question, `xss_exposure`; the status is what the unchanged policy gave.
 
 | Request | Page | What was added to the request | Answer | Status |
@@ -117,7 +119,7 @@ packages of a record or for none, and only for the forms that [D-1](#d-1--the-ru
 ### What it gives up, said plainly
 
 - **It is at most two records on the eight samples.** *Run:* of 1,930 records, exactly two get another request, the
-  two of vuln-nextjs. The decided share of vuln-nextjs can rise from 24.6% to 25.1%.
+  two of vuln-nextjs. The decided share of vuln-nextjs can rise by two records.
 - **No row becomes `checked`.** Nothing is run against the real package here. The minimum versions come from the
   published advisories, which the builder reads and cites. The checked range, the check script and the report line
   are the contracts of the checked rows and of what a Protected rests on.
@@ -140,11 +142,11 @@ packages of a record or for none, and only for the forms that [D-1](#d-1--the-ru
   [what a Protected rests on](implementation-plan.md#what-a-protected-rests-on),
   [the order of work](implementation-plan.md#the-order-of-work),
   [the headline number](implementation-plan.md#the-headline-number-the-decided-share) and
-  [who reads a key](implementation-plan.md#who-reads-a-key). Where the plan's text on T2-1 differs from this page,
-  this page holds, and [section 10](#10-open-questions) lists what the plan must change.
+  [who reads a key](implementation-plan.md#who-reads-a-key).
 - Contract 09, for the pass rule only:
   [D-5](09-findings-baseline.md#d-5--the-pass-rule-the-gains-and-how-each-is-computed) and
-  [D-8](09-findings-baseline.md#d-8--who-reads-a-key). Its scripts are not built, and 21 does not wait for them.
+  [D-8](09-findings-baseline.md#d-8--who-reads-a-key); and [the plan's rule](implementation-plan.md#what-a-change-needs-from-contract-09) for a change that is
+  built before it.
 - The judged baseline of 2026-12-28, outside the repository:
   `<container>/_test-findings/sample-baseline/run-20261228-stage-fb85dfe7b/`, with `report.md`, `commands.txt` and
   `judged/<sample>/`. **Do not open its folder `evaluator/`.**
@@ -823,7 +825,8 @@ contract only when its fact is `sanitized` or `encoded`.** A program of class B 
 
 ### D-8 · The checkpoint and the pass rule
 
-Contract 09's scripts are not built, so 21 states its own procedure, with tools that exist. The pass rule is
+This deliverable may be built before contract 09. By [the plan's rule](implementation-plan.md#what-a-change-needs-from-contract-09) it then states
+its own base and procedure, with tools that exist. The pass rule is
 [the one of 09](09-findings-baseline.md#d-5--the-pass-rule-the-gains-and-how-each-is-computed).
 
 **Offline, all eight samples.** From the sources at their pins in the folder that the lead names:
@@ -850,7 +853,8 @@ above 200.** A second scan, a thirteenth probe, another model or another sample 
 
 **The table for the pull request.** One line for each record whose request changed: the sample, the file and line,
 the old and the new answer to each question with its probability, the old and the new status, the class, and the
-reason. The class of 21 is **"the request shows the import and the version"**. Then one line for every record of
+reason. The class is **"the request shows evidence"**, as
+[contract 09 lists it](09-findings-baseline.md#d-10--the-checkpoint-procedure). Then one line for every record of
 vuln-nextjs whose status differs although its request is equal: that is noise, counted apart and in no rule.
 
 **The pass rule, as 09 states it, applied to 21.**
@@ -866,17 +870,16 @@ vuln-nextjs whose status differs although its request is equal: that is noise, c
 | B3 · Safe records that left Review for Protected | The gain: 0, 1 or 2 | The evaluator |
 
 **The headline number** goes first in the pull request: for vuln-nextjs and for all eight samples, the records
-decided against the records in Review, before and after. Before: 110 of 447 on vuln-nextjs, 24.6%, with 35
-Protected and 337 in Review. If both move: 112 of 447, 25.1%.
+decided against the records in Review, before and after. Before: the row of vuln-nextjs in
+[the fresh run](implementation-plan.md#the-fresh-run-of-2026-12-28). If both move, two more are decided.
 
 **The evaluator** is a separate agent on Opus that wrote no code of 21, started by the lead of the initiative. It
 alone opens a key. It returns, for each of the two records, "right" or "not right" with one sentence from the
 source, and the numbers of A2, A4, A5 and B3. The builder never opens a key, a guide, or the folder `evaluator/`
 ([who reads a key](09-findings-baseline.md#d-8--who-reads-a-key)).
 
-**No fixture is cut from a sample.** The plan lets T2-1 cut the two pages of vuln-nextjs
-([S12](implementation-plan.md#s12--sample-excerpts-as-regression-fixtures)), under the layout and the test of
-contract 09, which do not exist yet. 21 has synthetic programs only. The cut case comes with 09 or with the checked rows.
+**No fixture is cut from a sample.** 21 has synthetic programs only
+([S12](implementation-plan.md#s12--sample-excerpts-as-regression-fixtures)).
 
 ### D-9 · What the report says after 21
 
@@ -899,13 +902,13 @@ may ship before them is [OQ-1](#10-open-questions).
 
 ### D-10 · The launch
 
-**It is not built tonight.** The owner decides [OQ-1](#10-open-questions) first.
+**It is not built before the owner decides [OQ-1](#10-open-questions).**
 
 **Can it be built, reviewed and measured in about two days after that? Yes, if four things hold.**
 
 | What | Estimate |
 | --- | --- |
-| The build | Under a day. The product change is one new file of about 220 lines with five functions, one block in `recordXSS`, one field with three values and one constant. The second prototype has all of it but the wire version, and the reading of the advisories |
+| The build | Under a day. The product change is one new file of about 220 lines with five functions, one block in `recordXSS`, one field with three values and one constant. The last prototype has all of it but the wire version, and the reading of the advisories |
 | The probes and the checkpoint | Two hours. A judged scan of one sample takes minutes |
 | The review | Two passes at least. This is where the time goes: the first review found six faults in a page of 50 lines of code |
 
@@ -1247,11 +1250,11 @@ exception to that requirement. There are two honest options.
 
 | | (a) Accept the exception for this first deliverable | (b) Build it together with the checked rows and the report line |
 | --- | --- | --- |
-| What ships | 21 alone. Two records become Protected on an unchecked line of the catalog, bounded by the five stops of [D-3](#d-3--what-stops-a-wrong-protected) | 21 with the contracts of the checked rows and of what a Protected rests on: the library is run at stated versions, the line is `checked`, a release outside the checked range is no longer credited, and the report says what each Protected rests on |
+| What ships | 21 alone. Up to two records become Protected on an unchecked line of the catalog, bounded by the five stops of [D-3](#d-3--what-stops-a-wrong-protected) | 21 with the contracts of the checked rows and of what a Protected rests on: the library is run at stated versions, the line is `checked`, a release outside the checked range is no longer credited, and the report says what each Protected rests on |
 | What a person sees in the report | A Protected record with today's general reason. The library and its version are in the context lines of the HTML report and in the JSON | The library call, the checked versions, the import, the locked version and the limit, on the record |
 | The risk | A project in a form that the stops do not know becomes Protected wrongly, and nothing in its report points at the cause. See "what stays open" below | None from an unchecked line. The risk is the size of the work |
-| The cost | About two days after your answer: under a day to build, two hours to measure, two to four review passes. About 180 requests | An estimate, not a measurement: five to eight working days after contract 20 is merged. Neither of the two other contracts is written; the checked rows need the check script, the reader of the inner version in five lock forms, and a change of at least ten rows of existing tests. **After the launch** |
-| For the launch | Two more decided records on vuln-nextjs, 24.6% to 25.1% | Nothing before the launch |
+| The cost | About two days after your answer: under a day to build, two hours to measure, two to four review passes. About 180 requests | An estimate, not a measurement: five to eight working days, for the two other contracts of [the plan's table](implementation-plan.md#the-contracts-and-their-slices). The checked rows need the check script, the reader of the inner version in five lock forms, and a change of at least ten rows of existing tests. **After the launch** |
+| For the launch | Up to two more decided records on vuln-nextjs | Nothing before the launch |
 
 **What stays open under (a), which you should know before you choose.**
 
@@ -1295,11 +1298,6 @@ readers in five forms, and not for the days before a launch.
 180 requests to `gemini-decision-1`, and not above 200. The other seven samples are compared offline, because none
 of their requests changes. Making the comparison table of all three JavaScript samples again with the model would
 be about 130 requests more, and every one of them would repeat a request of the baseline.
-
-**What the plan and contract 09 had to change** was listed here while this page was written. The plan took the
-list in the pull request that adds this page, and it owns each point now:
-[T2-1](implementation-plan.md#t2-1--the-demonstration-dompurify) has the result of the trial, the split into the
-evidence and the checked rows, and the numbers of the contracts. This page keeps no copy of the list.
 
 ## 11. Run log
 
@@ -1462,3 +1460,13 @@ on the lead's instruction; no subagent).
 | P2-Spec-2 · The trial was said to show more than it measured | [Section 0](#0-capability) has the six requests with their figures, and what was not tested: the import and versions alone ran on one page |
 | P2-Spec-3 · Two budgets | This page is the authority: 12 probes, about 180 requests, not above 200 |
 | P2-Spec-6 · Leftovers | The first failing test is `TestPackageEvidenceForms`; [D-5](#d-5--the-wire-version) names the criteria that hold its proof; "the last prototype" where the rule of today was run; the table of changes for the plan is gone, because the plan owns them |
+
+**2026-12-28, review pass 3 of the same pull request** (reviewer model: Opus; corrected by the fixer of the round,
+model: Fable, on the lead's instruction; no subagent). No decision, criterion or test changes.
+
+| Finding | Answer |
+| --- | --- |
+| P2-Spec-5 · A class of its own | [D-8](#d-8--the-checkpoint-and-the-pass-rule) uses the class of contract 09, "the request shows evidence" |
+| P2-Spec-6 · "The second prototype" | [D-10](#d-10--the-launch) says "the last prototype" |
+| P3-Spec-1 · Whether 21 waits for contract 09 | Section 1 and D-8 link to the one rule of the plan |
+| P3-Spec-2 · Sentences about other documents | Removed: what the plan had to change, the state and the numbers of other contracts, and the totals of the fresh run, which are linked. [Section 0](#the-trial-of-2026-12-28) is the one record of the trial, and the plan links to it |

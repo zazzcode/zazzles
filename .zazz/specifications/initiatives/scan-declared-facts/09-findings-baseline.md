@@ -7,12 +7,12 @@
 samples without a model and with one, the decided share, the names page from the output of `TestReaderNames`, the gap
 census script, the checkpoint procedure, and the test `TestDeclaredFactSamples` with its first cases
 **Project Owner / Deliverable Owner:** the project owner
-**Delivery topology:** one branch and one pull request on `scan-declared-facts-plan`. No slice of track 1 waits for it
+**Delivery topology:** one branch and one pull request on `scan-declared-facts-plan`. Which change waits for it: [the plan's rule](implementation-plan.md#what-a-change-needs-from-contract-09)
 **Integration branch:** `stage` · **Merge policy:** human review; agents push the feature branch only
 **Drafted:** 2026-12-28 (model: Fable)
 **Run log:** `.zazz/ephemeral/scan-declared-facts-run-log.md`, section "09" · **Tracking:** the run log only
 **Implementation:** one Opus implementer, and one separate Opus evaluator for the part that reads a key. Review by Opus
-([the plan's table](implementation-plan.md#specifications-to-write))
+([models for each role](../../../standards/project-preferences.md#models-for-each-role))
 
 [0 Capability](#0-capability) · [1 Reading](#1-required-reading) · [2 Invariants](#2-invariants) ·
 [3 Scope](#3-scope-and-review-shape) · [4 Decisions](#4-decisions) · [Judged scans](#d-3--offline-and-judged) ·
@@ -27,8 +27,8 @@ census script, the checkpoint procedure, and the test `TestDeclaredFactSamples` 
 this checkout at `fb85dfe7b`. A name that does not exist yet is marked **new**. Two things were run for this
 contract: one scan without a model of the fixture `scan/internal/langpy/testdata/command-injection`, to confirm the
 command of [D-3](#d-3--offline-and-judged), and a reading of the saved reports under `docs/samples/`, to confirm the
-gap kinds, the status words and the member `blocking_evidence`. The names test was read on the branch of contract
-20, where it is built and not merged. No sample was scanned for this contract. **No census number in this contract is
+gap kinds, the status words and the member `blocking_evidence`. The names test was read in the code of
+[contract 20](20-python-command-calls.md#d-6--the-names-test). No sample was scanned for this contract. **No census number in this contract is
 a result:** the numbers of the plan and of the independent verifier are quoted only where a size is
 estimated, and the script is specified by what it does.
 
@@ -42,10 +42,10 @@ to demonstrate this new feature improves finding quality".
 
 Nobody can show a change without a count from before. A count that is defined after a change is built can be made
 to fit it. So this deliverable fixes what is counted, on which samples, at which revision, and what "improved"
-means, before any change of behavior is built. The moves of
-[track 1](implementation-plan.md#the-approach-centralize-first-tighten-second) change no finding and do not wait for
-it. Every change of track 2 is measured by it. It is how the initiative proves its value, or shows that it has none for a language
-group.
+means. Its rules bind every change of behavior from the day they are approved. Its build, the scripts, the baseline
+and the control for noise, comes before the first verdict for a language group, and not before the first change:
+[the plan's rule](implementation-plan.md#what-a-change-needs-from-contract-09) says what each change needs of it and what its base is until then. It is how the
+initiative proves its value, or shows that it has none for a language group.
 
 A small example of what the measurement must tell apart. A record of a sample has two gaps:
 
@@ -138,13 +138,14 @@ again.
 | Which trees the golden file reads | `architectureFixtures` in `scan/cli/architecture_baseline_test.go` |
 | The gaps that name a callee | `scan/internal/langjs/flow_calls.go` (`unknown_transfer`, `unknown_call_result`, `input_helper_unresolved`), `helper_resolution.go` and `function_claims.go` (`input_helper_unresolved`), `scan/internal/langphp/calls.go` and `call_methods.go` (`php_call_unresolved`), `scan/internal/langpy/calls.go` (`python_call_unresolved`) |
 | A gap of such a kind that names no callee | `scan/internal/langjs/xss_cross_tier.go`, `scan/internal/langpy/guards.go` |
-| The one counter of names | `TestReaderNames` in `scan/cli/reader_names_test.go` and `TestDeclaredFactsCount` in `scan/internal/analysispacks/declared_facts_test.go`, both **new in contract 20** and on its branch, not on this one |
+| The one counter of names | `TestReaderNames` and `TestDeclaredFactsCount`, both of [contract 20](20-python-command-calls.md#d-6--the-names-test) |
 | The gaps that block a finding | The member `blocking_evidence` of a finding in a saved report |
 | The form of a script of the evaluation and of its test | `.zazz/evaluation/score-code-scan.py`, `.zazz/evaluation/test_score_code_scan.py`. CI runs `python3 -B -m unittest discover -p 'test_*.py'` in that folder |
 
 ## 2. Invariants
 
-1. **The protocol is fixed before the first change of behavior.** The samples and their pins, the metrics of
+1. **The protocol is fixed before the first verdict.** A change of behavior that is built before this contract
+   follows its rules by hand ([the plan's rule](implementation-plan.md#what-a-change-needs-from-contract-09)). The samples and their pins, the metrics of
    [D-4](#d-4--the-metrics-defined), the callee gaps and the record types of [D-6](#d-6--the-census), the identity of
    a record, the list of judged scans and the pass rule change only with the owner's decision, in a draft of its own
    with the [test change alert](../../../standards/pr-process.md#test-change-alert).
@@ -169,8 +170,9 @@ again.
 
 ## 3. Scope and review shape
 
-**Review shape:** one pull request of its own ([the plan's table](implementation-plan.md#the-order-of-work)). It is in no
-stack: the slices of track 1 are built without it, and each change of track 2 needs it merged or below it.
+**Review shape:** one pull request of its own
+([the plan's table](implementation-plan.md#the-contracts-and-their-slices)). It is in no stack, and
+[the plan's rule](implementation-plan.md#what-a-change-needs-from-contract-09) says which change needs it.
 
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary check | `stage` after its merge |
 | --- | --- | --- | ---: | --- | --- | --- |
@@ -197,7 +199,7 @@ The diff touches these paths and nothing else. This contract counts 11. The fixt
 - Any row, any change of a reader, of the pipeline or of a saved field.
 - Any counter of names, and any change of `TestReaderNames`. Contract 20 owns the test.
 - Any change of `TestCompareApplications`, `score-code-scan.py` or an answer key.
-- [The trial](implementation-plan.md#the-trial) of the plan, with its six requests.
+- [The trial of 2026-12-28](21-package-evidence-in-requests.md#the-trial-of-2026-12-28).
 - Choosing what a change of track 2 does. This deliverable ranks the callees. The later contracts choose.
 - A replay of saved model answers. Every judged scan here is a fresh one.
 
@@ -233,8 +235,8 @@ and needs the reviewer's reading of its evidence.
 ### D-2 — The sample set
 
 The eight samples of [the plan](implementation-plan.md#the-samples), at the pins of
-[answer keys](../../../evaluation/answer-keys.md). The licences were read under `docs/samples/` for this contract, and the plan has
-[the same table](implementation-plan.md#the-licences-of-the-samples). The owner approved the four samples marked
+[answer keys](../../../evaluation/answer-keys.md). The licences were read under `docs/samples/` for this contract, and this table is
+their one record. The owner approved the four samples marked
 "Yes" on 2026-12-28.
 
 | Group | Sample | Pin | Role | Licence of the source | A case may be cut? |
@@ -285,11 +287,8 @@ accurate and identify more vulnerabilities". Judged scans with `gemini-decision-
 for each checkpoint. Another provider or model needs approval. The owner approved the list below on the same day
 ([the answered decisions](implementation-plan.md#answered)).
 
-**The fresh run of 2026-12-28, and what it gives.** The lead ran one judged scan of each of the eight samples with
-scanner code equal to `stage` at `fb85dfe7b`, `gemini-decision-1` and 1,004 requests. It has 1,930 records, and
-41.6% of them are decided. It is kept outside the repository, at
-`<container>/_test-findings/sample-baseline/run-20261228-stage-fb85dfe7b/`
-([the plan's table](implementation-plan.md#the-fresh-run-of-2026-12-28)).
+**The fresh run of 2026-12-28, and what it gives.** The lead ran one judged scan of each of the eight samples
+before this contract ([the plan has its record](implementation-plan.md#the-fresh-run-of-2026-12-28)).
 
 | The run already gives | This contract still has to build |
 | --- | --- |
@@ -311,18 +310,17 @@ scan judges every record that needs it.
 | **The baseline,** at the base of this branch | All eight: Juice Shop 96, vuln-nextjs 168, oss-oopssec-store 30, DVWA 392, vuln-symfony 85, ThreatByte 62, vuln-django-play-plus 126, vulnapp-python 45 | 1,004 |
 | **The control,** a second scan at the same revision | One sample of each group: vuln-nextjs 168, vuln-symfony 85, ThreatByte 62 | 315 |
 | **A pull request of track 1** | None. Its offline output is equal, so every request is equal | 0 |
-| **A change of track 2 that moves records** | One small scan: only the samples on which the offline table has a moved record. The demonstration with DOMPurify would scan vuln-nextjs, 168 | At most 1,004 |
+| **A change of track 2 that moves records** | One small scan: only the samples on which the offline table has a moved record | At most 1,004 |
 | **A change of track 2 that moves no record** | None | 0 |
 
 **The ceiling.** This deliverable sends about **1,319** requests. Each change of track 2 that moves records may send
 at most 1,004, and is expected to send far fewer, because it moves records on one or two samples. So the ceiling of
 the initiative is a formula: **1,319 + 1,004 × n,** where n is the number of changes of track 2 that move records.
-The plan owns n. [Its ordered list](implementation-plan.md#the-ordered-list) has eight items today that can move a
-record, and one of them, the demonstration, is two deliverables. So n is 9 today and the ceiling is at most about
-10,355. An item that the plan adds raises n by one, and the ceiling of each change stays 1,004. The page keeps the
-running total. A scan that is not on this list, or one that would pass the ceiling of
-its line, needs the owner again. The six requests of [the trial](implementation-plan.md#the-trial) are approved
-apart and are not in this list.
+The plan owns n and [states it in one place](implementation-plan.md#the-ordered-list). An item that the plan adds
+raises n by one, and the ceiling of each change stays 1,004. The page keeps the running total. A scan that is not on
+this list, or one that would pass the ceiling of its line, needs the owner again. The requests of
+[the trial of 2026-12-28](21-package-evidence-in-requests.md#the-trial-of-2026-12-28) and the budget of a contract
+that states its own are approved apart and are not in this list.
 
 The page states the real number of each scan from its run manifest, beside the expected one, and says why when the
 two differ by more than a tenth.
@@ -821,7 +819,7 @@ It has two forms, as [the plan's checkpoints](implementation-plan.md#the-checkpo
 | Names | `TestReaderNames` passes, with its printed lines and its word file before and after ([D-12](#d-12--the-centralization-metric)) | The same |
 | Judged | **None.** An equal offline output sends equal requests | One small scan of the samples with a moved record, with the decided share first |
 | Evaluator | None | Part A, and part B at the end of a language's first change |
-| Needs this contract built? | No. It needs the names test of contract 20 and `TestCompareApplications`, which exist | Yes |
+| Needs this contract built? | No | For the commands and the page below, yes. Until then: [the plan's rule](implementation-plan.md#what-a-change-needs-from-contract-09) |
 
 **The commands of the short form.** They are all of it. None is a script of this contract.
 
@@ -964,12 +962,14 @@ automatic test option A" ([the plan](implementation-plan.md#enforcement-by-a-tes
 Go test `TestReaderNames`, which [contract 20](20-python-command-calls.md#d-6--the-names-test) builds. This contract
 makes a page from the output of that test. It holds no definition of a name, no list of words and no file of counts.
 
-**What the two tests do, as built.** Both were read and are on the branch of contract 20.
+**What the two tests do** is stated once, in [contract 20](20-python-command-calls.md#d-6--the-names-test). This contract reads three things of them, and stops when
+one has another form:
 
-| Test | It fails when | It prints, with `-v` | It writes |
-| --- | --- | --- | --- |
-| `TestReaderNames`, in `scan/cli` | **Rule A:** a string literal of `langjava`, `langjs`, `langphp`, `langpy` or `parse` holds the whole name of a row of a declared table, at a place that `scan/cli/testdata/reader-names-other-meanings.txt` does not list. **Rule B:** a reader uses a table of another language. And when a line of that file names a place where no row name stands any more | One line for each reader package: `<package>: <n> words at <m> places`. The words are those that have the form of a name and are no node kind or field name of a grammar, each once for a package | With `ZAZZLES_READER_WORDS=<absolute path>`: **the word file,** one line for each package and word, separated by a tab, sorted. Without the variable, nothing |
-| `TestDeclaredFactsCount`, in `scan/internal/analysispacks` | The rows of a declared table are not the number that the test holds in its source for that table, or a table breaks a rule of its form | **Nothing when it passes,** also with `-v`. When it fails, the rows by table that it found and that it wants | Nothing |
+- the lines that `TestReaderNames` prints with `-v`, one for each reader package: `<package>: <n> words at <m> places`;
+- the word file that it writes when `ZAZZLES_READER_WORDS` names an absolute path: one line `package<TAB>word` for
+  each counted word;
+- the rows by table, which no output holds when `TestDeclaredFactsCount` passes. The builder copies them from the
+  source of that test.
 
 **The three numbers of [the plan](implementation-plan.md#centralization), where each comes from, and what it
 decides.**
@@ -977,8 +977,8 @@ decides.**
 | Number | Source | Decides |
 | --- | --- | --- |
 | **C1 · Rows** | The numbers by table in the source of `TestDeclaredFactsCount`, at a commit where the test passes. The builder copies them from `scan/internal/analysispacks/declared_facts_test.go` at both commits. No output of a test holds them | The rows line of the names table. Criterion 43 |
-| **C2 · Row names still in a reader** | Rule A. A passing `TestReaderNames` means that no literal holds a whole row name, apart from the listed places of other meanings, which the page counts. [What the test cannot see](20-python-command-calls.md#what-the-names-test-cannot-see), such as a name in a pattern or in parts, is found by the search that each contract of track 1 attaches, and by the reviewer | A6 of the pass rule |
-| **C3 · Quoted words** | The printed line of each reader, and the word file | The words and places of the names table, and the words that are new and gone. Criteria 41 and 42. It is for the trend and fails nothing. It is no count of library names: it holds every quoted word of the form of a name that is no word of a grammar, the scanner's own words included |
+| **C2 · Row names still in a reader** | A passing `TestReaderNames`, with the listed places of other meanings, which the page counts. [What the test cannot see](20-python-command-calls.md#what-the-names-test-cannot-see) is left to the search of each contract of track 1 and to the reviewer | A6 of the pass rule |
+| **C3 · Quoted words** | The printed line of each reader, and the word file | The words and places of the names table, and the words that are new and gone. Criteria 41 and 42. It is for the trend and fails nothing, and it is no count of library names |
 
 **What this contract builds.** One subcommand, `declared-facts-census.py names <before> <after>` (**new**). Each
 argument is a folder that holds `reader-names.txt`, the printed output of `TestReaderNames`, and `reader-words.txt`,
@@ -998,13 +998,13 @@ its word file. It counts nothing itself.
 - It stops when a line of one of the five reader packages is missing, when a printed line has another form than
   `<package>: <n> words at <m> places`, or when a line of a word file is not a package, a tab and a word. So a
   change of what the test gives is seen at once and is repaired here, not guessed around.
-- It never turns a rise of C3 into a failure. Whether the count becomes a gate is the owner's decision at the merge
-  of contract 20 and after the launch ([contract 20](20-python-command-calls.md#d-6--the-names-test)).
+- It never turns a rise of C3 into a failure. Whether the count becomes a gate is
+  [a question of contract 20](20-python-command-calls.md#10-open-questions).
 - A failed test in either output is copied into the table as failed. The gate is the test in CI, not this script.
 
 **The baseline of the names.** The first line of the names section is the first commit that has the test. Before
-the first slice of track 1 no test existed. The page takes the numbers before the first slice from what the pull
-request of contract 20 states, and says "not counted" where it states none. This contract does not count the base a
+the first slice of track 1 no test existed. The page takes the numbers before the first slice from
+[contract 20](20-python-command-calls.md#d-6--the-names-test), and says "not counted" where it states none. This contract does not count the base a
 second time.
 
 **The older count.** The [inventory](../../../evaluation/unread-code-facts-inventory.md) counted names once, at
@@ -1013,9 +1013,9 @@ hand. The page shows it beside C3 as the older reading, with the note that the t
 leave out the words of the grammars. The inventory also left out the scanner's own kinds, gap codes and evidence
 words and gave each site a kind. The test's count does neither, and it counts a word once for a package.
 
-**Where the branch of this contract stands.** `TestReaderNames` is on the branch of contract 20. If that branch is
-merged or below this one when the names section is made, the section is a part of this pull request. If it is not,
-the subcommand and its test are built here, and the section is added by the first pull request that has both.
+**What the names section needs.** `TestReaderNames` in the base of this branch. If it is not there when the
+section is made, the subcommand and its test are built here, and the section is added by the first pull request
+that has both.
 
 ### The five questions
 
@@ -1294,11 +1294,12 @@ The owner answered the earlier questions of this contract on 2026-12-28
 meanings of "false positive", the evaluator, the list of judged scans, `input_helper_unresolved` as a gap kind, the
 four samples for cases, the one counter of names, and the decided share as the first number. These are open:
 
-1. **For the owner, with the merge of contract 20:** whether the printed count of quoted words becomes a gate. Until
-   then A6 fails only on a row name, and a new library name that is no row is seen by a reviewer alone.
-2. **For the owner, only if a case from it is wanted:** which files of vuln-django-play-plus are ours.
-3. **For the lead:** PHP has no held-out sample. A third PHP application would need a pin and a key.
-4. **For the owner:** the approval of this contract as a whole.
+1. **For the owner, only if a case from it is wanted:** which files of vuln-django-play-plus are ours.
+2. **For the lead:** PHP has no held-out sample. A third PHP application would need a pin and a key.
+3. **For the owner:** the approval of this contract as a whole.
+
+A6 of the pass rule fails only on a row name until the printed count of the names test is a gate. That is
+[a question of contract 20](20-python-command-calls.md#10-open-questions), and it is not asked again here.
 
 ## 11. Run log
 
@@ -1366,3 +1367,5 @@ the folder of the reports. It is an Opus agent, and its description starts with 
 | Date | Source | Change |
 | --- | --- | --- |
 | 2026-12-28 | Review pass 1 of pull request #894, finding P1-Spec-1 | Brought into line with the second plan and the owner's answers of 2026-12-28. D-3: the list of judged scans without the first plan's deliverables, and what the fresh run gives. D-4 and D-11: the decided share first. D-5: the fourth gain, B4. D-12: no second counter of names; the page is made from the output of `TestReaderNames`. D-9: the four approved samples. Section 10: only what is open. |
+| 2026-12-28 | Review pass 2 of pull request #894, findings P2-Spec-1, P2-Spec-4, P2-Spec-5, P2-Spec-8, P2-Std-1 and P1-Std-4 | D-10: the short form of the checkpoint for track 1 has one list of commands and no script of this contract, and a seventh class of a moved record, "the request shows evidence". D-12 and criteria 41 to 43: what the two tests print and write, as they were run, and the rows copied from the source of the count test. D-3: the ceiling as a formula on the plan's count. D-4: the identity of a record. The heading of D-5 names no number of gains. The header holds no workflow state. |
+| 2026-12-28 | Review pass 3 of pull request #894, findings P3-Spec-1, P3-Spec-2 and P3-Std-1 | Whether a change waits for this contract is stated once, in the plan, and the header, the reason, invariant 1, section 3 and D-10 link to it: the rules bind every change of track 2, and the build comes before the first verdict for a language group. No acceptance criterion changes. Restatements of other documents are replaced by links: what the two tests do (contract 20), the totals of the fresh run and the trial (the plan), the plan's count of changes, and the question on the gate of the names test (contract 20). |

@@ -9,11 +9,10 @@ reviews · status updated 2026-12-28 · Code Scan.** This page belongs to the pr
 
 **The initiative governs now.** Build from its
 [implementation plan](../specifications/initiatives/scan-declared-facts/implementation-plan.md)
-and its [contracts](../specifications/initiatives/scan-declared-facts/index.md#specifications),
+and its [contracts](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-contracts-and-their-slices),
 not from this page. Where they differ from it, they hold. The plan is
 [centralize first, tighten second](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-approach-centralize-first-tighten-second).
-The plan and the contracts are in review and not yet approved. The first slice, the command
-calls of Python, is built and in review.
+What is written, built or merged is recorded in [the specification history](../specifications/index.md#declared-facts).
 
 **The goals,** with their measures in [the proposal](unread-code-facts.md#goals): the names stand in one Go
 data structure, one rows file for each language, and no longer in the readers' code; a protection
@@ -23,9 +22,9 @@ samples; and the general rule comes first, with the table as the last layer.
 
 | Part of this page | State |
 | --- | --- |
-| [The types](#the-types), [the ten kinds](#the-ten-kinds), [the lookup](#from-a-name-to-its-row), [the binding in each reader](#binding-in-each-reader), [the tests](#the-tests) | **Design reference** for track 2. The first slice built [a simpler type](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-row-and-the-table): a table for each category, with no kinds, proofs or versions yet |
+| [The types](#the-types), [the ten kinds](#the-ten-kinds), [the lookup](#from-a-name-to-its-row), [the binding in each reader](#binding-in-each-reader), [the tests](#the-tests) | **Design reference** for track 2. The types as built are [linked from the plan](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-row-and-the-table) |
 | [The proposed wording](#proposed-wording-for-standards-and-architecture-documents) | **Design reference,** as amended by [the plan](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-standards) and by contract 02 of the first plan, which is not in the tree and can be read in git at `75f739b9a` as `.zazz/specifications/initiatives/scan-declared-facts/02-standard-and-known-exceptions.md` |
-| [The slices](#the-slices), their order, their files and the size of the first one | **Superseded** by [the two tracks of the plan](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-approach-centralize-first-tighten-second). The seven Twig rows and `composer.lock` are [deferred](../specifications/initiatives/scan-declared-facts/implementation-plan.md#deferred). The command calls of Python come first |
+| [The slices](#the-slices), their order, their files and the size of the first one | **Superseded** by [the two tracks of the plan](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-approach-centralize-first-tighten-second). The seven Twig rows and `composer.lock` are [deferred](../specifications/initiatives/scan-declared-facts/implementation-plan.md#deferred) |
 | Rows files by package family | **Superseded** by the owner's decision of 2026-12-28: one rows file for each language. [Files and names](#files-and-names) is corrected |
 | The move of this page into `initiatives/declared-facts/` | **Superseded.** The directory is `initiatives/scan-declared-facts/`, and this page stays here |
 | #788, #856 and #781 as open drafts | **Done.** All three are merged |
@@ -1902,7 +1901,7 @@ the number of different ones. State that number in the pull request, not the num
 
 **Superseded 2026-12-28** as an order and as scope. The
 [mapping of these slices to the plan's deliverables](unread-code-facts.md#the-first-slice-and-the-trial) is in the
-proposal. The [contracts](../specifications/initiatives/scan-declared-facts/index.md#specifications)
+proposal. The [contracts](../specifications/initiatives/scan-declared-facts/implementation-plan.md#the-contracts-and-their-slices)
 cite the detail below for the parts that they keep.
 
 Each slice can be built, reviewed and judged alone. Each one needs its own implementation

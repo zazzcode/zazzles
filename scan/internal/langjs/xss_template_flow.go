@@ -2,9 +2,11 @@ package langjs
 
 import (
 	"path/filepath"
+	"slices"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 func definitionAt(m *sourceModule, reference *sitter.Node, name string) *sitter.Node {
@@ -98,9 +100,16 @@ func (f *flow) readFileValue(call, args *sitter.Node) value {
 	}
 	last := args.NamedChild(args.NamedChildCount() - 1)
 	if isFunction(last) {
-		f.modelCallback(last, v, "readFile")
+		// No method name: the callback gets the error first and the content second.
+		f.modelCallback(last, v, "")
 	}
 	return v
+}
+
+// fileContentCall reports a function of fs that gives the whole content of a file.
+func fileContentCall(member string) bool {
+	row, _ := analysispacks.NodeFSCalls.Get(member)
+	return row.Content != analysispacks.NodeFSContentNone
 }
 
 func (f *flow) templateCall(call, fn, args *sitter.Node) (value, bool) {
@@ -118,7 +127,7 @@ func (f *flow) templateCall(call, fn, args *sitter.Node) (value, bool) {
 		// A named fs import (`import { readFile } from "fs/promises"`) reads the
 		// same file contents as fs.readFile; its result is file content, not
 		// the request-derived path.
-		if b, ok := f.nodeFSBinding(call, fn); ok && (b.op == "readFile" || b.op == "readFileSync") && args.NamedChildCount() > 0 {
+		if b, ok := f.nodeFSBinding(call, fn); ok && fileContentCall(b.op) && args.NamedChildCount() > 0 {
 			return f.readFileValue(call, args), true
 		}
 		name := fn.Utf8Text(f.module.src)
@@ -139,12 +148,12 @@ func (f *flow) templateCall(call, fn, args *sitter.Node) (value, bool) {
 	}
 	method := prop.Utf8Text(f.module.src)
 	library := libraryObject(f.module, obj)
-	if library == "fs" || library == "node:fs" || library == "fs/promises" || library == "node:fs/promises" {
-		if (method == "readFile" || method == "readFileSync") && args.NamedChildCount() > 0 {
+	if core, _ := fsCoreModule(library); core {
+		if fileContentCall(method) && args.NamedChildCount() > 0 {
 			return f.readFileValue(call, args), true
 		}
 	}
-	if (library == "pug" || library == "ejs" || library == "handlebars") && (method == "compile" || method == "render") && args.NamedChildCount() > 0 {
+	if compiler, _ := analysispacks.NodePageCompilers.Get(library); slices.Contains(compiler.Methods, method) && args.NamedChildCount() > 0 {
 		v := f.eval(args.NamedChild(0))
 		v.outputHTML = true
 		v.outputContext = "template_code"

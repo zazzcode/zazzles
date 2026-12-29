@@ -143,7 +143,7 @@ Entry notes exist for `nextjs-pages`, `nextjs`, `express` only (`judge/document_
 | Part | Package | What it gives | Used by today |
 | --- | --- | --- | --- |
 | SQL statement recognizer and text pieces | `parse` (`parse/sql_text.go:78,108`) | whether an argument is SQL text; holes; class and rule | Python and JavaScript SQL text records; PHP SQL text records |
-| Hole placement | `parse` (`parse/sql_text.go:340-400`) | each hole inside or outside quotes | SQL text requests |
+| Hole placement, removed on 2026-12-28 | `parse` (`parse/sql_text.go:340-400`) | each hole inside or outside quotes | None |
 | Deployment readers | `deployconf` (Apache, nginx, Dockerfile, cron, env keys, `php.ini`) | directives, scopes, ownership, schedules | `langphp` only |
 | Configured values (environment and config reads) | `parse` (`parse/configured_logging.go`) | acquisition and transfer paths of configured values | Python and PHP logging and outbound |
 | Account facts, contracts, questions, policy | `analysis/account.go`, `analysispacks/account.go`, `judge/account.go` | kind, facts, validation, wire form; new contracts need `accountContractOK` | JavaScript and PHP |

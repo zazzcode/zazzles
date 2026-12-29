@@ -471,29 +471,24 @@ func mergeInterpreterUse(a, b analysis.CandidateUse) analysis.CandidateUse {
 	return a
 }
 
-// jsTemplateEngines maps an engine module to the calls that compile their
-// first argument as template source (close-findings-gaps D-24).
-var jsTemplateEngines = map[string][]string{
-	"ejs": {"render", "compile"}, "handlebars": {"compile"}, "pug": {"render", "compile"},
-	"nunjucks": {"renderString"}, "lodash": {"template"}, "underscore": {"template"}, "lodash.template": {"default"},
-}
-
 // templateEngineCall recognises a verified engine call on an unshadowed
-// import binding: engine.method(source, ...).
+// import binding: engine.method(source, ...). The engines and the calls that
+// compile their first argument as template source are the rows of
+// analysispacks.NodeTemplateEngines (close-findings-gaps D-24).
 func templateEngineCall(m *sourceModule, call *sitter.Node, name, root string) (string, bool) {
 	imp, ok := m.imports[root]
 	if !ok || shadowed(call, root, m.src) || bindingReassigned(m, root) {
 		return "", false
 	}
-	methods := jsTemplateEngines[imp.module]
+	engine, _ := analysispacks.NodeTemplateEngines.Get(imp.module)
 	parts := strings.Split(name, ".")
 	switch {
-	case len(parts) == 2 && (imp.name == "default" || imp.name == "*") && containsString(methods, parts[1]):
+	case len(parts) == 2 && (imp.name == "default" || imp.name == "*") && containsString(engine.Methods, parts[1]):
 		return imp.module + "." + parts[1], true
-	case len(parts) == 1 && containsString(methods, imp.name):
+	case len(parts) == 1 && containsString(engine.Methods, imp.name):
 		return imp.module + "." + imp.name, true
-	case len(parts) == 1 && imp.module == "lodash.template" && (imp.name == "default" || imp.name == "*"):
-		return "lodash.template", true
+	case len(parts) == 1 && engine.Itself && (imp.name == "default" || imp.name == "*"):
+		return imp.module, true
 	}
 	return "", false
 }

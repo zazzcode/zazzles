@@ -25,6 +25,7 @@ to it and does not repeat it.
 | Whether a change waits for the findings baseline | [What a change needs from contract 09](implementation-plan.md#what-a-change-needs-from-contract-09) |
 | The judged run of the eight samples, and the scale of what this work can decide | [The fresh run](implementation-plan.md#the-fresh-run-of-2026-12-28), [the scale](implementation-plan.md#the-scale-said-plainly) |
 | The types, the lookup and what the names test does | [Contract 20](20-python-command-calls.md#d-3--the-shared-types-and-the-lookup) |
+| How far the names test reaches for a name of one word, and what passes it | [Contract 22](22-js-module-operations.md#d-6--the-names-test-and-a-name-of-one-word) |
 | The trial with DOMPurify | [Contract 21](21-package-evidence-in-requests.md#the-trial-of-2026-12-28) |
 | The pass rule, and the budget of judged scans | [Contract 09](09-findings-baseline.md#d-5--the-pass-rule-the-gains-and-how-each-is-computed) |
 | The contracts of the first plan, which are not in the tree | [The existing contracts](implementation-plan.md#the-existing-contracts) |
@@ -67,3 +68,5 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 | 2026-12-28 | [09 — The baseline, the census and the sample fixtures](09-findings-baseline.md) |
 | 2026-12-28 | [20 — The first slice: the command calls of Python](20-python-command-calls.md) |
 | 2026-12-28 | [21 — The import and the version of a package, shown to the decision model](21-package-evidence-in-requests.md) |
+| 2026-12-28 | [22 — The calls of `child_process` and `fs` of the JavaScript reader, as rows](22-js-module-operations.md) |
+| 2026-12-29 | [26 — The output libraries and template engines of the JavaScript reader, as rows](26-js-output-libraries.md) |

@@ -21,6 +21,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 | 2026-12-28 | Code Scan | [One follow-up request with the source that the model asked for](standalone/judge-follow-up-request.md) | Draft, owner decisions open |
 | 2026-12-28 | Project | [Copy development skills by task](standalone/portable-development-skills.md) | In work |
 | 2026-12-28 | Project | [A proposal skill for open decisions](standalone/portable-proposal-builder.md) | In work |
+| 2026-12-28 | Code Scan | **[Scan review finding reduction](initiatives/scan-review-finding-reduction/index.md)** · [Documents](#scan-review-finding-reduction) | Planned; deliverables 1 to 4 started by the owner, nothing merged. The initiative page has the state of each. 05 specified and reviewed, small form recommended; 02, 03 and 04 are an alternative route, not recommended. Also orders [350 L](report-shared-code-middleware/350-log-configured-address.md), [issue 896](https://github.com/zazzcode/zazzles/issues/896), [issue 905](https://github.com/zazzcode/zazzles/issues/905) and [issue 906](https://github.com/zazzcode/zazzles/issues/906) |
 | 2026-12-28 | Code Scan | [One shared analyzer for internal state and error text in a response](standalone/shared-data-exposure.md) | Draft, owner decisions open |
 | 2026-12-28 | Project | [State the purpose and scope of each skill](standalone/skill-purpose-and-scope.md) | In work |
 | 2026-12-27 | Audit | **[Audit remediation planner](initiatives/audit-remediation-planner/index.md)** · [Documents](#audit-remediation-planner) | Plan and 01 to 03 merged ([#874](https://github.com/zazzcode/zazzles/pull/874), [#879](https://github.com/zazzcode/zazzles/pull/879)) after four review passes. 01 built on `planner-01-record-order`, draft [#890](https://github.com/zazzcode/zazzles/pull/890), in review; 02 and 03 not built. Scope since 2026-12-28: npm, pnpm, Yarn, Python and PHP; Java as requirements |
@@ -271,7 +272,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - [Audit review evidence](#audit-review-evidence) · [Code Scan architecture](#code-scan-architecture) · [Common entry and dispatch](#common-entry-and-dispatch) · [Declared facts](#declared-facts) · [Dependency remediation framework](#dependency-remediation-framework)
 - [Detection generalization](#detection-generalization) · [Detection parity](#detection-parity) · [Java dependency support](#java-dependency-support) · [Juice Shop review](#juice-shop-review)
 - [Remediation evidence](#remediation-evidence) · [Remediation reporting](#remediation-reporting) · [Remediation strategies](#remediation-strategies) · [Result outcomes](#result-outcomes)
-- [Runtime lifecycle](#runtime-lifecycle) · [Shared analysis engine](#shared-analysis-engine) · [Shared code in reports](#shared-code-in-reports) · [Source remediation workflow](#source-remediation-workflow)
+- [Runtime lifecycle](#runtime-lifecycle) · [Scan review finding reduction](#scan-review-finding-reduction) · [Shared analysis engine](#shared-analysis-engine) · [Shared code in reports](#shared-code-in-reports) · [Source remediation workflow](#source-remediation-workflow)
 
 ### Agent tooling
 
@@ -360,8 +361,10 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 ### Declared facts
 
 - 2026-12-28 · [Declared facts 09 — The baseline, the census and the sample fixtures](initiatives/scan-declared-facts/09-findings-baseline.md) · Specified and reviewed in #894, not approved, not built
-- 2026-12-28 · [Declared facts 20 — The first slice: the command calls of Python](initiatives/scan-declared-facts/20-python-command-calls.md) · Specified. Built in [#899](https://github.com/zazzcode/zazzles/pull/899), which is ready for the owner's review since 2026-12-29, after three review passes. The owner answered its three questions on 2026-12-29. Not merged
+- 2026-12-28 · [Declared facts 20 — The first slice: the command calls of Python](initiatives/scan-declared-facts/20-python-command-calls.md) · Merged on 2026-12-29 ([#899](https://github.com/zazzcode/zazzles/pull/899)), after three review passes
 - 2026-12-28 · [Declared facts 21 — The import and the version of a package, shown to the decision model](initiatives/scan-declared-facts/21-package-evidence-in-requests.md) · Specified and reviewed in #894, not approved, not built
+- 2026-12-28 · [Declared facts 22 — The calls of `child_process` and `fs` of the JavaScript reader, as rows](initiatives/scan-declared-facts/22-js-module-operations.md) · Specified and reviewed. Built in draft [#904](https://github.com/zazzcode/zazzles/pull/904), in review, not merged
+- 2026-12-29 · [Declared facts 26 — The output libraries and template engines of the JavaScript reader, as rows](initiatives/scan-declared-facts/26-js-output-libraries.md) · Specified and reviewed. Built in [#931](https://github.com/zazzcode/zazzles/pull/931), in review, not merged
 - 2026-12-28 · [Implementation plan](initiatives/scan-declared-facts/implementation-plan.md) · A plan, the second of 2026-12-28. Reviewed in #894, not approved
 
 ### Dependency remediation framework
@@ -554,6 +557,16 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-12-12 · [Audit 19E — Baseline evidence, PHP visibility and ordering controls](audit/19e-php-visibility.md)
 - 2026-12-12 · [Audit 19F — Lifecycle reporting, query and docs](audit/19f-lifecycle-reporting.md)
 - 2026-12-12 · [Audit 19G — Agent integration](audit/19g-agent-integration.md)
+
+### Scan review finding reduction
+
+- 2026-12-28 · [Initiative](initiatives/scan-review-finding-reduction/index.md) · [Implementation plan](initiatives/scan-review-finding-reduction/implementation-plan.md) · Planned
+- 2026-12-28 · [01 · A Review reason that does not contradict the saved answer](initiatives/scan-review-finding-reduction/01-render-reason.md) · Built, not merged ([PR #912](https://github.com/zazzcode/zazzles/pull/912))
+- 2026-12-28 · [05 · A Review record says when it has no claim to assess](initiatives/scan-review-finding-reduction/05-observed-records.md) · Specified, reviewed, reworked to the small form (wording and measure only). Needs the owner's decision
+- 2026-12-28 · [02 · An outbound call to a fixed address is Not applicable](initiatives/scan-review-finding-reduction/02-fixed-outbound-destination.md) · Alternative route, not recommended. Specified, not built
+- 2026-12-28 · [03 · A JSON response is not an XSS claim by itself](initiatives/scan-review-finding-reduction/03-json-response.md) · Alternative route, not recommended. Specified, not built
+- 2026-12-28 · [04 · A parameter that the framework fills is not a request field](initiatives/scan-review-finding-reduction/04-framework-parameters.md) · Alternative route, not recommended. Specified, not built
+- Ordered by this initiative, specified elsewhere: [350 L](report-shared-code-middleware/350-log-configured-address.md), [issue 896](https://github.com/zazzcode/zazzles/issues/896), [issue 905](https://github.com/zazzcode/zazzles/issues/905) and [issue 906](https://github.com/zazzcode/zazzles/issues/906). The [initiative](initiatives/scan-review-finding-reduction/index.md#specifications) has their state
 
 ### Shared analysis engine
 

@@ -451,8 +451,7 @@ func blank(text string) string {
 	return string(b)
 }
 
-// TestFile reports a file of the tests of a project by its name. What it sets up says nothing
-// about the application.
-func TestFile(file string) bool { return testFile.MatchString(file) }
-
-var testFile = regexp.MustCompile(`(?i)(?:^|/)(?:tests?|__tests__|specs?|__mocks__|e2e)/|(?:^|/)(?:test_|conftest\.)[^/]*$|[._-](?:test|tests|spec)\.\w+$`)
+// TestFile reports a file of the tests of a project by its name, for the search of pages and of
+// what sets them up: what a test sets up says nothing about the application. It takes only the
+// common names (lang.CommonTestFile says why), not the others of lang.TestFile.
+func TestFile(file string) bool { return lang.CommonTestFile(file) }

@@ -153,7 +153,7 @@ Gemini `gemini-decision-1` requests; gpt-6-luna not run.
 | Part | What |
 |---|---|
 | All three hooks | Text built by `join`/`implode`, by the returns of one helper in the scanned source, and from a constant or helper of another scanned file; PHP also `sprintf`/`vsprintf` conversions, heredoc and class constants. Definitions read through are attached as source |
-| All three hooks | `statement_shape`: the literal text with each non-literal part numbered and placed inside a quoted literal or outside quotes (`parse.SQLTextPlacement`). The request sends it as `statement` |
+| All three hooks | `statement_shape`: the literal text with each non-literal part numbered and placed inside a quoted literal or outside quotes (`parse.SQLTextPlacement`). The request sends it as `statement`. **Removed on 2026-12-28** ([why](../../../learnings/tried-and-dropped.md)) |
 | JavaScript | One record per statement object for a value bound in a call apart from the text |
 | JavaScript | Tagged templates, marked `template_tag`; the request says so |
 | Judge policy | **D-8.** A finding on a tagged template needs the tag function in the scanned source; otherwise Review (`template_tag_unresolved`). Protected for a tagged template rests on the judge's reading of the tag, an exception to invariant 3 taken on the owner's standing preference that the judge recognizes libraries |
@@ -172,7 +172,7 @@ Gemini `gemini-decision-1` requests; gpt-6-luna not run.
 | Tagged templates, 6 forms | Not recorded | Local tag that concatenates: 2 of 2 Confirmed. Library tag called directly: Protected. Local tag that binds, and a Prisma raw tag: Review. A library tag passed as an argument was Confirmed at 0.56, which is false; D-8 makes it Review (unit-tested, not re-sent) |
 
 The escaped-value and tagged-template probe fixtures are in the repository (`testdata/sql-text/escaped/` in each language,
-`langjs/testdata/sql-text/tags/`); offline tests hold their record counts, placements, tag marks and attached tag
+`langjs/testdata/sql-text/tags/`); offline tests hold their record counts, tag marks and attached tag
 definitions, so the paid sets can be rebuilt from the repository.
 
 No existing record on the twelve samples changed apart from the added `statement_shape` key; none of the samples holds

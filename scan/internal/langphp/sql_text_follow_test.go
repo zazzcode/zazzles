@@ -103,13 +103,6 @@ func TestPHPSQLTextFollowForms(t *testing.T) {
 			if s := sqlTextSlots(bound[0]); len(s) != 1 || s[parse.SQLTextParametersSlot] != 1 {
 				t.Fatalf("bound slots %v", s)
 			}
-			// A format conversion or a helper parameter is a hole whatever the
-			// argument; the other forms have no hole in the bound twin.
-			_, hasPlacement := bound[0].Completeness.Evidence[parse.SQLTextPlacementKind]
-			holeInTwin := form.name == "sprintf" || form.name == "vsprintf" || strings.Contains(form.name, "function") || strings.Contains(form.name, "method")
-			if hasPlacement != holeInTwin {
-				t.Fatalf("placement evidence %v in the bound twin, want %v", hasPlacement, holeInTwin)
-			}
 			if none := sqlTextUses(t, sqlTextFollowBody(form, `'5'`, "pg_query($c, %s);")); len(none) != 0 {
 				t.Fatalf("no request value: records %d", len(none))
 			}
@@ -262,42 +255,6 @@ func TestPHPSQLTextFormatCallIsNotASink(t *testing.T) {
 		uses := sqlTextUses(t, "$c = pg_connect('h');\n"+body)
 		if len(uses) != 1 || !strings.HasPrefix(uses[0].Sink.Text, "pg_query") {
 			t.Errorf("%s: %+v", body, uses)
-		}
-	}
-}
-
-// Where each hole sits: outside quotes, inside a single-quoted literal; a text
-// with no hole has no such evidence.
-func TestPHPSQLTextPlacementEvidence(t *testing.T) {
-	for _, c := range []struct{ name, body, want string }{
-		{"concatenated outside quotes", `pg_query($c, "SELECT a FROM t WHERE b = " . $_GET['x']);`, "{1}: outside quotes"},
-		{"inside single quotes", `pg_query($c, "SELECT a FROM t WHERE b = '" . $_GET['x'] . "'");`, "{1}: inside a single-quoted literal"},
-		{"interpolated", `pg_query($c, "SELECT a FROM t WHERE b = '$_GET[x]'");`, "{1}: inside a single-quoted literal"},
-		{"joined", `pg_query($c, implode(" ", ["SELECT a FROM t WHERE b =", $_GET['x']]));`, "{1}: outside quotes"},
-		{"formatted", `pg_query($c, sprintf("SELECT a FROM t WHERE b = '%s'", $_GET['x']));`, "{1}: inside a single-quoted literal"},
-		{"prepared text and bind", `$s = $db->prepare("SELECT a FROM t WHERE b = " . $_GET['x'] . " AND c = :c"); $s->bindValue(':c', $_GET['c']); $s->execute();`, "{1}: outside quotes"},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			uses := sqlTextOnlySQL(sqlTextUses(t, "$c = pg_connect('h');\n"+c.body))
-			if len(uses) != 1 {
-				t.Fatalf("records %d", len(uses))
-			}
-			ev := uses[0].Completeness.Evidence[parse.SQLTextPlacementKind]
-			if len(ev) != 1 || ev[0].Kind != parse.SQLTextPlacementKind || ev[0].ModelText != c.want {
-				t.Fatalf("placement %+v, want %s", ev, c.want)
-			}
-		})
-	}
-	for _, body := range []string{
-		`pg_query_params($c, "SELECT a FROM t WHERE b = $1", [$_GET['x']]);`,
-		`$s = $db->prepare("SELECT a FROM t WHERE b = :b"); $s->bindValue(':b', $_GET['x']); $s->execute();`,
-	} {
-		uses := sqlTextOnlySQL(sqlTextUses(t, "$c = pg_connect('h');\n"+body))
-		if len(uses) != 1 {
-			t.Fatalf("%s: records %d", body, len(uses))
-		}
-		if _, ok := uses[0].Completeness.Evidence[parse.SQLTextPlacementKind]; ok {
-			t.Errorf("%s: placement evidence for a text with no hole", body)
 		}
 	}
 }

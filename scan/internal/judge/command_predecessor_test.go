@@ -28,7 +28,7 @@ func TestCommandPredecessorRequests(t *testing.T) {
 		digest string
 	}
 	want := map[string]baseline{
-		"string-flow":                 {1, "50c04069d9701974f761b6c5058e48c53c3e0adceb8aaf3cc06a87d99a5167e3"},
+		"string-flow":                 {1, "1258c18ba9269a87740e3651cc98dd610303ef798f7cc45544317e6d538081b4"},
 		"javascript/grpc":             {7, "e64335dd05c1dc3e1096c9abb4cdb503adc78228ae07eb8e82e3d81de3ca6fbf"},
 		"typescript/grpc":             {7, "5c9521a5235e04a2550e8d678f8437910421ad11530ba5d6d3152e1fa37b735e"},
 		"javascript/graphql":          {7, "7445b5e70d2f6fa6a8d8c0f4b458b6a375864aafad68c370da898cb26865da8a"},

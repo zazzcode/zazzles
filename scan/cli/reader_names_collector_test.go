@@ -116,7 +116,7 @@ func message() string { return "the call lib.in_message is not modeled" }
 		rows[name] = true
 	}
 	other := map[string]bool{"reader\treader.go\tlisted\tlib_first": true}
-	found := rowNamesInReader(words, rows, other)
+	found := rowNamesInReader(words, rows, rows, other)
 	if want := []string{
 		"reader\treader.go\tlisted\tlib.second",
 		"reader\treader.go\tmessage\tlib.in_message",
@@ -126,6 +126,32 @@ func message() string { return "the call lib.in_message is not modeled" }
 		"reader\treader.go\treader.match\tlib_embedded_and_quoted",
 	}; !slices.Equal(found, want) {
 		t.Errorf("row names in the reader\n got: %q\nwant: %q", found, want)
+	}
+}
+
+// A name of one word is an ordinary word in the reader of another language: it is looked for
+// only where it can be matched. A name with a dot is looked for in every reader.
+func TestReaderNamesOfOneWord(t *testing.T) {
+	words := []quotedWord{
+		{"reader", "a.go", "f", "run", true},
+		{"reader", "a.go", "f", "lib.run", true},
+		{"reader", "a.go", "g", "run", false},
+		{"reader", "a.go", "h", "node:lib", true},
+		{"reader", "a.go", "listed", "run", true},
+	}
+	rows := map[string]bool{"run": true, "lib.run": true, "node:lib": true}
+	other := map[string]bool{"reader\ta.go\tlisted\trun": true}
+	for _, tt := range []struct {
+		name string
+		own  map[string]bool
+		want []string
+	}{
+		{"the reader of the language of the rows", rows, []string{"reader\ta.go\tf\trun", "reader\ta.go\tf\tlib.run", "reader\ta.go\th\tnode:lib"}},
+		{"the reader of another language", map[string]bool{}, []string{"reader\ta.go\tf\tlib.run"}},
+	} {
+		if got := rowNamesInReader(words, rows, tt.own, other); !slices.Equal(got, tt.want) {
+			t.Errorf("%s\n got: %q\nwant: %q", tt.name, got, tt.want)
+		}
 	}
 }
 

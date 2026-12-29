@@ -46,9 +46,6 @@ func (f *flow) recordSQL(call *sitter.Node, nodes []*sitter.Node, values []value
 		carried.addGap(v.gaps...)
 	}
 	texts := values[statement].alternatives()
-	if len(texts) == 1 && !texts[0].partial {
-		record.args[statement].pieces = texts[0].pieces
-	}
 	record.limits = slices.Concat(carried.gaps, f.limits, f.unread)
 	if len(texts) > 1 || texts[0].partial || texts[0].open {
 		record.limits = append(record.limits, analysis.Gap{Kind: "java_sql_text_unread", At: parse.Span(f.src.file.Span.File, nodes[statement]),

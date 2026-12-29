@@ -16,8 +16,8 @@ type value struct {
 	pathArchiveBinding *analysis.Evidence
 	pathObjectClosed   bool
 	allFields          bool // fields has every field that this object can have, beside those of a stored row
-	opened             bool // a stored row that can have fields which were set on it and not read
-	absent             bool // a field that one alternative of its object was read not to have
+	object             *int // which object it is, for one that the program makes in one place
+	opened             rowState
 	grpcInput          *grpcInput
 	grpcTransfers      []analysis.Evidence
 	graphqlArgs        *analysis.Evidence

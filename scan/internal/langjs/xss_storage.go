@@ -23,7 +23,7 @@ func (f *flow) storedProperty(n *sitter.Node) (value, bool) {
 	}
 	var v value
 	if obj.Kind() == "identifier" || obj.Kind() == "this" && len(f.pageClasses) > 0 {
-		v = f.closedAt(f.env[obj.Utf8Text(f.module.src)], obj.Utf8Text(f.module.src), obj)
+		v = f.env[obj.Utf8Text(f.module.src)]
 	} else if obj.Kind() == "member_expression" || obj.Kind() == "subscript_expression" {
 		v, _ = f.storedProperty(obj)
 	}
@@ -40,7 +40,7 @@ func (f *flow) storedProperty(n *sitter.Node) (value, bool) {
 	if field == "dataValues" {
 		return v, true // Sequelize's plain row view has the same columns.
 	}
-	return f.fieldOf(v, field, n), true
+	return f.fieldOf(v, field, false, n), true
 }
 
 // storedField reads a column of a stored row at n.
@@ -91,7 +91,7 @@ func (f *flow) xssConstructor(n *sitter.Node) (value, bool) {
 		return value{}, false
 	}
 	v := f.eval(args.NamedChild(0))
-	v.model, v.modelAt = model, f.set.placeOf(model, def)
+	v.model, v.modelAt, v.object = model, f.set.placeOf(model, def), new(int)
 	return v, true
 }
 
@@ -142,7 +142,7 @@ func (f *flow) modelCallValue(call, fn *sitter.Node, receiver value) (value, boo
 	case "get", "getDataValue":
 		if args := namedArgs(call.ChildByFieldName("arguments")); len(args) == 1 {
 			if field, ok := stringLiteral(args[0], f.module.src); ok {
-				return f.fieldOf(receiver, field, call), true
+				return f.fieldOf(receiver, field, false, call), true
 			}
 		}
 	case "toJSON":

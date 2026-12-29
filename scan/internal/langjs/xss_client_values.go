@@ -29,9 +29,6 @@ func (f *flow) clientValue(n *sitter.Node) (value, bool) {
 		if f.client.entry.Browser.Category == "event" && len(v.deps) > 0 && v.deps[0].Source.Kind == "event_input_binding" {
 			v.deps = []analysis.Dependency{{Source: f.module.evidence("browser_event_source", n), Transfers: []analysis.Evidence{v.deps[0].Source}}}
 		}
-		if n.Kind() == "identifier" {
-			v = f.closedAt(v, text, n)
-		}
 		return v, true
 	}
 	root := strings.Split(strings.Split(text, ".")[0], "[")[0]

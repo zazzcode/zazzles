@@ -384,10 +384,14 @@ func (f *flow) evalCall(n *sitter.Node) value {
 		}
 	}
 	copies := (name == "Object.assign" || name == "Object.freeze") && !shadowed(n, "Object", f.module.src) && !moduleBinds(f.module, "Object")
+	var here []bool
 	if copies {
 		parts = values
+		for i := uint(0); i < args.NamedChildCount(); i++ {
+			here = append(here, writtenHere(args.NamedChild(i)))
+		}
 	}
-	v := f.anyArgument(parts, copies, n)
+	v := f.anyArgument(parts, here, n)
 	if len(v.deps) > 0 {
 		v.gaps = append(v.gaps, f.gap("unknown_transfer", "call may transform or discard its arguments: "+name, n))
 		// enterHelper already recorded the definition when the body was analyzed.
@@ -419,22 +423,31 @@ func (f *flow) evalCall(n *sitter.Node) value {
 // anyArgument is the result of a call that was not read: any of the values it got. A field of
 // it is known only when every value with an origin names that field. Otherwise the call can have
 // put another value there, and a read of the field gets the whole result, with its limits.
-// A function that only copies fields does not do that.
-func (f *flow) anyArgument(values []value, copies bool, call *sitter.Node) value {
+// A function that only copies fields does not do that. here reports, for such a function, the
+// arguments that are written in the call.
+func (f *flow) anyArgument(values []value, here []bool, call *sitter.Node) value {
 	v := f.anyOf(values, call)
+	if here != nil { // the loop below leaves out the fields that an argument can have beside its own
+		v = f.anyOf(values[:min(1, len(values))], call)
+		for _, next := range values[min(1, len(values)):] {
+			v = f.join(v, next, true, true, call, 0)
+		}
+	}
 	fields := map[string]value{}
 	for name, field := range v.fields {
-		if !slices.ContainsFunc(values, func(a value) bool {
+		known := true
+		for i, a := range values {
 			_, named := a.fields[name]
-			return !named && !(copies && a.allFields) && !withoutOrigin(a)
-		}) {
+			known = known && (named || withoutOrigin(a) || a.allFields && i < len(here) && here[i])
+		}
+		if known {
 			fields[name] = field
 		}
 	}
 	if v.fields != nil {
 		v.fields = fields
 	}
-	v.allFields = v.allFields && copies
+	v.allFields = false
 	return v
 }
 

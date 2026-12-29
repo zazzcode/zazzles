@@ -136,7 +136,7 @@ func (f *flow) bindPattern(p *sitter.Node, v value) {
 		for i := uint(0); i < p.NamedChildCount(); i++ {
 			member, field := p.NamedChild(i), v
 			if name := propertyOf(member, f.module.src); name != "" && (v.fields != nil || v.model != "" && v.read != nil) {
-				field = f.fieldOf(v, name, member)
+				field = f.fieldOf(v, name, false, member)
 			}
 			f.bindPattern(member, field)
 		}

@@ -362,7 +362,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-12-28 · [Declared facts 09 — The baseline, the census and the sample fixtures](initiatives/scan-declared-facts/09-findings-baseline.md) · Specified and reviewed in #894, not approved, not built
 - 2026-12-28 · [Declared facts 20 — The first slice: the command calls of Python](initiatives/scan-declared-facts/20-python-command-calls.md) · Merged on 2026-12-29 ([#899](https://github.com/zazzcode/zazzles/pull/899)), after three review passes
 - 2026-12-28 · [Declared facts 21 — The import and the version of a package, shown to the decision model](initiatives/scan-declared-facts/21-package-evidence-in-requests.md) · Specified and reviewed in #894, not approved, not built
-- 2026-12-28 · [Declared facts 25 — The positions of `executable` and `shell` in the `subprocess` calls of Python](initiatives/scan-declared-facts/25-python-subprocess-positions.md) · Specified and reviewed. Built on its branch, in review, not merged
+- 2026-12-28 · [Declared facts 25 — The positions of `executable` and `shell` in the `subprocess` calls of Python](initiatives/scan-declared-facts/25-python-subprocess-positions.md) · Specified and reviewed. Built in draft [#921](https://github.com/zazzcode/zazzles/pull/921), in review, not merged
 - 2026-12-28 · [Implementation plan](initiatives/scan-declared-facts/implementation-plan.md) · A plan, the second of 2026-12-28. Reviewed in #894, not approved
 
 ### Dependency remediation framework

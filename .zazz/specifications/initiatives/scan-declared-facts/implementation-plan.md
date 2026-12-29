@@ -147,7 +147,7 @@ Read in the code, to find the smallest row that serves them.
 | Form of the match | Example | Where |
 | --- | --- | --- |
 | A qualified name, after the reader resolved the imports | `pythonCommandOps[q]` with `q == "subprocess.run"` | `langpy/command.go` |
-| A member of a module or package that the reader resolved | `childProcessModule(path)` and `nodeCommandOps["exec"]`; `jsTemplateEngines[imp.module]` | `langjs/command_node.go`, `code_redirect.go` |
+| A member of a module or package that the reader resolved | `childProcessModule(path)` and `NodeCommandCalls.Get("exec")`; `NodeTemplateEngines.Get(imp.module)` | `langjs/command_node.go`, `code_redirect.go` |
 | A method of a receiver whose class the reader resolved | `jsIndependentResults["builtin:Date"]["now"]`; the receiver class of a Java binding | `langjs/call_effects.go`, `langjava/template.go` |
 | A bare name of the language | `phpCommandOps["system"]`, then `f.builtin(qname)` | `langphp/calls.go` |
 | The last member name, with no proof of the receiver | `mongooseReads["findById"]`, `sqlSinkMethods["query"]` | `langjs/authorization_reads.go`, `account.go` |
@@ -280,7 +280,7 @@ included. Tested against the code, it holds for names in tables and fails or cos
 | **A method name with no proof of its receiver** | `mongooseReads`, `sequelizeReads`, `sqlSinkMethods` | It can be centralized. It can never be `checked` before the receiver is bound. This is where the first plan's limit of about 1,600 of 3,492 occurrences now applies: to rows that can be checked, not to rows that can be moved |
 | **A word that is a name and a word of the language** | `open`, `exec`, `get`, `join` | Such a place is listed with its meaning ([contract 20](20-python-command-calls.md#d-6--the-names-test)) |
 | **A shared table with names of two languages** | `pathTransformKinds` in `scan/internal/parse` holds names of JavaScript and Python in one map | One file for each language would split it, and a split can change which name matches where. It moves last, with a decision |
-| **Names that are data already** | 33 `ProtectionForm` rows and 91 operation contracts in `analysispacks`; `php_builtins.txt` | They are central but not in a rows file. Track 1 does not merge them. [T1-3](#track-1--the-roadmap) decides it for the six packages of the XSS catalog |
+| **Names that are data already** | 33 `ProtectionForm` rows and 91 operation contracts in `analysispacks`; `php_builtins.txt` | They are central but not in a rows file. Track 1 does not merge them. For the six packages of the XSS catalog, [contract 26](26-js-output-libraries.md#d-3--the-catalog-stays-the-source-of-its-six-names) decided it: the catalog stays their source, and their rows are made from it |
 
 Only 143 package-level tables hold names, with about 1,320 quoted strings, some of them no names.
 The inventory counted 3,492 occurrences. So well under half of the names move as tables. The
@@ -315,11 +315,11 @@ commit. They are upper bounds, because a table can hold words that are no names.
 | --- | --- | ---: | --- | --- |
 | T1-1 | [The command calls of Python](#the-first-slice-the-command-calls-of-python) | 28 | Low | Nothing |
 | T1-2 | JavaScript: the calls of `child_process` and `fs`, and the spellings of the two modules ([contract 22](22-js-module-operations.md#d-1--the-73-literals-and-what-replaces-each) lists every place) | 36 | Low. It decides how far the names test reaches for a name of one word | T1-1 |
-| T1-3 | JavaScript: what an output library and a template engine do. `marked` and `SafeString` in `xss_protection.go`, the 7 modules of `jsTemplateEngines`, `storePackages`, and the six packages of the XSS catalog | About 30 | Low. It decides whether the six packages become rows that the catalog reads | T1-2 |
+| T1-3 | JavaScript: what an output library and a template engine do ([contract 26](26-js-output-libraries.md#d-1--the-46-literals-and-what-replaces-each) lists every place) | 16 module names in 23 rows | Low for the output, which is equal. Ten of the rows lead to a credit, and none is checked | T1-2 |
 | T1-4 | PHP: `phpCommandOps` with 6 names, read at two places, with four of them again at two places of `summary_witness.go` and `shell_exec` in `flow.go`; and the 33 builtins that credit, each with its saved word as data | 39 names; 105 occurrences of the 33 in 12 files | Medium: `switch` arms. Byte-identical, so the first plan's question about selectors is gone | T1-1 |
 | T1-5 | Python: the other operation tables. `pyDirectoryOps` 44, `pyNetworkClients` 30, `pyModeledPathCalls` 21, `pythonRedirects` 18, `pyPathlibOps` 18, `pyArchiveOpens` 18, and the list in `dangerousNames` | About 200 | Low | T1-1 |
 | T1-6 | JavaScript: tables by a resolved receiver. `jsIndependentResults` with 60 strings | About 60 | Low. A tag of its own | T1-2 |
-| T1-7 | JavaScript: method names with no proof of the receiver, such as the finders of Sequelize, Mongoose and Prisma | About 80 | Low to move. None can be `checked` before its receiver is bound | T1-6 |
+| T1-7 | JavaScript: method names with no proof of the receiver, such as the finders of Sequelize, Mongoose and Prisma; and `storePackages`, a table of database packages with one row | About 80 | Low to move. None can be `checked` before its receiver is bound | T1-6 |
 | T1-8 | Java: `requestMethods` with 74 strings, and the bindings by receiver class | About 100 | Medium: neither the golden fixtures nor the eight samples hold Java, so the equal output proves nothing here. A test that is green on the base comes first. The first framework tag, for an input | T1-2 |
 | T1-9 | The arms and comparisons, one large function at a time, the largest first | 1,849 less the tables above, inventory | Medium. Each needs its behavior as row data | The steps above |
 | T1-10 | Framework names: entries, inputs, access rules, data models, settings | 957, inventory | Medium. New tags, each seen by the owner | T1-8 |
@@ -342,7 +342,7 @@ the count of names decides.
 The owner asked: "are there any good applications for this new feature for any of our TS/JS
 apps?" Yes, in both tracks.
 
-- **The best first moves** are T1-2 and T1-3: about 65 names that are bound by an import today,
+- **The best first moves** are T1-2 and T1-3: names that are bound by an import today,
   with no receiver problem.
 - **The receiver problem comes first** for T1-7 only, and only for checking those rows.
 - **What can change a finding** on Juice Shop, vuln-nextjs or oss-oopssec-store is in track 2:
@@ -397,7 +397,7 @@ XSS already credits the fact `sanitized` when the model agrees.
 
 | The build of the checked rows needs | State |
 | --- | --- |
-| The names | They are data already: the XSS catalog in `analysispacks` has rows for `dompurify` and `isomorphic-dompurify`, and no file of `langjs` quotes either name. So T2-1 needs nothing from T1-2 or T1-3 |
+| The names | They are data already: the XSS catalog in `analysispacks` has rows for `dompurify` and `isomorphic-dompurify`, and no file of `langjs` quotes either name. T2-1 finds its two rows in the table of T1-3, `NodeOutputLibraries` |
 | The proof of the import | It exists: `verifiedOutputProtection` reads the import table, `shadowed` and `bindingReassigned` |
 | The version | `packageVersion` and `exactVersion` in `xss_versions.go` read the version that a file resolves to. For pnpm they read the dependencies of an importer and nothing behind them, so the checked rows need a reader of the version of `dompurify` behind the wrapper |
 | The check against the real package | A script runs `sanitize` of both packages in Node on a set of payloads. The source of the wrapper is read to show that its `sanitize` is DOMPurify's, with a window from `jsdom` |
@@ -468,7 +468,8 @@ these are downloaded for testing and validation", and "yes, add the download rul
 
 Ranked by the Review records that an item can decide, after the demonstration. T2-9 is listed
 where its contracts stand, although its count is the second largest: most of it waits for #864.
-T2-10 to T2-12 are repairs and are listed where they were found. The evidence
+T2-10 to T2-12 and T2-14 are repairs and are listed where they were found. The number T2-13 is
+taken in the pull request of contract 25. The evidence
 column says how each number is known.
 
 | Item | What it changes | Records it can decide | Evidence | Needs | Contract |
@@ -482,14 +483,16 @@ column says how each number is known.
 | **T2-9** | **The named target for PHP:** on vuln-symfony 14 XSS records went from Protected to Review between the saved report and the fresh run, with the reason that the markup before the field does not establish where the escaped value appears | 14, vuln-symfony. By the first plan's count a checked row alone gives back about 2, and [#864](https://github.com/zazzcode/zazzles/issues/864) about 7 more | Measured on the fresh run. The cause is likely [#788](https://github.com/zazzcode/zazzles/pull/788). **Not bisected** | #864, which is outside this initiative, then the Twig path | [Deferred](#deferred). To write anew |
 | **T2-10** | **The positional `shell` of `subprocess.Popen`.** The Python reader reads it one argument early, at position 7. Python's signature has `close_fds` there and `shell` at 8. So `close_fds=True` given by position is read as a shell, and a real `shell=True` by position is missed. The repair is a change of the row's `ShellAt` in `declared_facts_python.go`, with the limit for further positional options after it | Not known. Every record that moves is listed by a scan of the Python samples before and after | Found by review pass 2 of #899. It is older than that change: the reader had the same position before the move. Read in the code, and against Python's signature | 20 | 25 | |
 | **T2-11** | Wrong facts of the JavaScript reader that the review of [contract 21](21-package-evidence-in-requests.md#13-implementation-and-review-change-log) found, each with programs | Not known. Each can give a wrong Protected today | Run by that reviewer | An issue for each | Outline |
-| **T2-12** | Three odd readings of the JavaScript reader that T1-2 kept: `node:fs/promises` does not count as a module that only a server can load; the text of the observation NX-BP-05 depends on map order when a file imports two such modules; and `readFileSync` of `fs/promises` counts as a read of a file | None known on a sample | Read in the code ([contract 22](22-js-module-operations.md#10-open-questions)) | 22. The owner says whether the first is an item here or an issue (OQ-2 of contract 22) | Outline |
+| **T2-12** | Three odd readings of the JavaScript reader that T1-2 kept: `node:fs/promises` does not count as a module that only a server can load; the text of the observation NX-BP-05 depends on map order when a file imports two such modules; and `readFileSync` of `fs/promises` counts as a read of a file. **And five that T1-3 kept, which give no wrong Protected:** a direct call of any named import of `marked` is read as the conversion to markup; `handlebars.render` counts as an engine that makes a page, and Handlebars has no `render`; the catalog takes `he.encodeHTML`, `he.escapeHTML` and `entities.escapeHTML`, which the packages do not export; `lodash.template` gives two names of one operation; and the reason of `ineffective` names both `marked` and `sanitize-html`, whichever the path has | None known on a sample | The first three are read in the code ([contract 22](22-js-module-operations.md#10-open-questions)). The five are shown by programs ([contract 26](26-js-output-libraries.md#10-open-questions)) | 22 and 26. The owner says whether the first is an item here or an issue (OQ-2 of contract 22) | Outline |
+| **T2-14** | **Wrong facts of the JavaScript reader that contract 26 kept.** In each the record says `encoded` or `sanitized` for a value that no code encoded or sanitized. (1) A direct call of any named import of `sanitize-html` or `escape-html` counts as the sanitizer or the encoder. (2) So does any member after a named import of a listed member, as `sanitize.anything(value)` of `isomorphic-dompurify`, or `encode.anything(value)` of `he` or `entities`. (3) `new SafeString(value)` with `SafeString` bound by its own name from `handlebars`, or `new handlebars.SafeString(value)` with `handlebars` bound by its own name from `hbs`, is `encoded` in a page of Handlebars, which does not escape it. (4) A member of a member, as `m.other.renderFile`, counts as the engine that Express is given. (5) So does any named import of `ejs-locals` | Not known. Each can give a wrong Protected today | Run by the writer and the reviewer of contract 26 ([contract 26](26-js-output-libraries.md#10-open-questions)) | An issue for each | Outline |
 | **T2-7** | Framework calls of Python: `get_object_or_404`, `objects.filter` | Up to 10, vuln-django-play-plus | Measured on a saved report | T1-10 for the tag, and a decision | Outline |
 | **T2-8** | [The trial](#the-trial): the model reads the source of an unread callee | It measures goal 4 | Not run | T2-1 | Outline |
 
-**The count of this list, in one place.** T2-12 is not in it: two of its readings are about
-a practice observation, which is not sent to the model, and the third needs a call that Node
-does not have. Eight items can move a record: T2-1, T2-2, T2-4, T2-6,
-T2-7, T2-9, T2-10 and T2-11. T2-1 is two changes, so there are **nine changes** that can each
+**The count of this list, in one place.** T2-12 is not in it. Of its readings from contract 22,
+two are about a practice observation, which is not sent to the model, and the third needs a call
+that Node does not have. Its five from contract 26 give no wrong Protected, and one is counted
+when a contract takes it up. Nine items can move a record: T2-1, T2-2, T2-4, T2-6,
+T2-7, T2-9, T2-10, T2-11 and T2-14. T2-1 is two changes, so there are **ten changes** that can each
 need a judged scan. T2-3 and T2-5 are not built here, and T2-8 is a trial that rides on T2-1.
 The ceiling of paid requests in [contract 09](09-findings-baseline.md#d-3--offline-and-judged)
 is computed from this number, which is stated nowhere else.
@@ -810,12 +813,14 @@ Each stands in its contract, with its options and its recommendation.
 | 21 | OQ-2 · What happens below the minimum release | The same |
 | 21 | OQ-3 · Where the minimum release is compared | The same |
 | 21 | OQ-4 · Its request budget | The same |
+| 26 | OQ-1 to OQ-3 · Where the six package names of the catalog are written, the rule of the names test for a package name, and whether a reading of T2-14 is an issue of its own | [Contract 26, section 10](26-js-output-libraries.md#10-open-questions) |
 | 09 | Its approval as a whole, and which files of vuln-django-play-plus are ours, if a case from it is wanted | [Contract 09, section 10](09-findings-baseline.md#10-open-questions) |
 
-**One slice was built before its questions were answered.** The rule of this plan is that no
+**Three slices were built before their questions were answered.** The rule of this plan is that no
 slice is built past an open question. Contract 20 was built overnight on the recommended answer
 to each of its three, under the owner's word to keep going unattended. The owner answered all
-three on 2026-12-29, as recommended ([answered](#answered)).
+three on 2026-12-29, as recommended ([answered](#answered)). Contracts 22 and 26 were built the
+same way, and their questions are open in the review of their pull requests.
 
 **Decided by the plan, and open to the owner's revision.** The rows of the first slice hold what
 the spelling of a name said, so that all 28 names leave. No page under `docs/` is generated
@@ -870,13 +875,13 @@ not used: the first plan gave them to outlines.
 | 20 | T1-1 · The table, the lookup, the names test and the command calls of Python | [20](20-python-command-calls.md) | `scan-declared-facts-20-python-command-calls` | `scan-declared-facts-plan` | 13 | Its contract, reviewed | Its test that was green on the base, unchanged. Equal output on the eight samples. The names test |
 | 25 | T2-10 · The positional `shell` of `subprocess.Popen` | — | `scan-declared-facts-25-popen-positions` | The branch of 20 | 4 | 20, reviewed. Its contract | Tests for the positional forms, red on the base. [The records that move](#what-a-change-needs-from-contract-09) on the Python samples |
 | 22 | T1-2 · The module operations of JavaScript: 36 rows, and the names test for a name of one word | [22](22-js-module-operations.md) | `scan-declared-facts-22-js-module-operations` | The branch of 20 | 19 | 20, reviewed. Its contract | Its test on the base. Equal output |
-| 26 | T1-3 · The output libraries and template engines of JavaScript | — | `scan-declared-facts-26-js-output-libraries` | The branch of 22 | 10 | 22, reviewed | The same |
+| 26 | T1-3 · The output libraries and template engines of JavaScript | [26](26-js-output-libraries.md) | `scan-declared-facts-26-js-output-libraries` | The branch of 22 | 15 | 22, reviewed. Its contract | Its test on the base. Equal output, and every XSS record of the three JavaScript samples with the same protection |
 | 21 | T2-1 · The import and the version of a package, shown to the decision model | [21](21-package-evidence-in-requests.md) | `scan-declared-facts-21-package-evidence` | `scan-declared-facts-plan` | As its contract states | The owner's answers to its four questions, with option (a) of the first. With option (b) it is built together with 23 | As its contract states |
 | 24 | What a Protected rests on: the saved reference on a record and the line of the report | — | `scan-declared-facts-24-protected-basis` | The branch of 20 | To estimate in its contract | 20, reviewed | A hand-made report through every reader of it |
 | 23 | T2-1 · The checked rows of DOMPurify, the rewritten sentences and the download rule | — | `scan-declared-facts-23-dompurify` | The branch of 24 | 14 | 21, 24 | [The records that move](#what-a-change-needs-from-contract-09): the two of vuln-nextjs, and no other |
 | 09 | The baseline, the census and the sample fixtures | [09](09-findings-baseline.md) | `scan-declared-facts-09-findings-baseline` | `scan-declared-facts-plan` | As its contract states | The approval of the plan and of its contract. For its names section only: the names test in its base | As its contract states |
 | 27 | [The analyzer for reader names](#enforcement-by-an-analyzer) | — | None yet | None yet | To estimate in its contract | The first moves of two or three languages, merged. Its contract, with the new module dependency | Its `analysistest` cases, and a clean run on each reader package that it is turned on for |
-| — | T2-6, the PHP rows; T1-4 to T1-11; T2-2, T2-4, T2-7, T2-8, T2-11 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
+| — | T2-6, the PHP rows; T1-4 to T1-11; T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
 
 ### What a change needs from contract 09
 

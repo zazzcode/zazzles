@@ -1,6 +1,10 @@
 package analysispacks
 
-import "github.com/zazzcode/zazzles/scan/internal/lang"
+import (
+	"slices"
+
+	"github.com/zazzcode/zazzles/scan/internal/lang"
+)
 
 // The modules of Node whose calls the reader of JavaScript and TypeScript knows, by the
 // name that a record shows: "child_process.exec", "fs.readFile", "fs/promises.readFile".
@@ -110,4 +114,121 @@ var NodeFSCalls = declare(lang.JavaScript, TagPath, map[string]NodeFSCall{
 	"statSync":    {Role: "read"},
 	"lstat":       {Role: "read", Promises: true},
 	"lstatSync":   {Role: "read"},
+})
+
+// The two packages whose declared version the reader asks for a published bypass
+// (sanitizerAdvisories of the reader). Each is the name of a row of NodeOutputLibraries.
+const (
+	NodeMarked       = "marked"
+	NodeSanitizeHTML = "sanitize-html"
+)
+
+// NodeOutputLibrary is what the reader holds for a package whose call changes a value on its
+// way to a page.
+type NodeOutputLibrary struct {
+	// Itself: a direct call counts of any name that the file imports from the module. That is
+	// the default import, as in escapeHtml(value), and also every named import, whichever
+	// member it is.
+	Itself bool
+	// Methods: the members whose call counts, as in he.encode(value). After a named import of
+	// one, a call of any member of it counts too, as in encode.other(value).
+	Methods []string
+	// Mode: what the reader takes the call to do. The reader makes the protection of a path
+	// from it and from the place of the output (dependencyProtection).
+	Mode string
+}
+
+// NodeOutputLibraries are the packages whose call on a path to a page the reader knows, by
+// the name of the module: those that encode or sanitize, and marked, which makes markup from
+// text and protects nothing. The reader binds the call to the import and takes the rest from
+// the row. No row is checked against its package.
+//
+// Only the row of marked is written here. The other rows are the rows of the protection-form
+// catalog that name a library (protection_forms_xss.go). The catalog stays the one source of
+// those names: it also holds the repair text of each, and a page of the user documentation
+// prints it with its digest.
+var NodeOutputLibraries = declare(lang.JavaScript, TagXSS, func() map[string]NodeOutputLibrary {
+	rows := map[string]NodeOutputLibrary{
+		// Rich-HTML conversion, never a protection; kept out of the catalog.
+		NodeMarked: {Itself: true, Methods: []string{"parse"}, Mode: "markdown"},
+	}
+	for _, p := range protectionForms {
+		if p.Basis == ProtectionRecognized && p.Library != "" && slices.Contains(p.Kinds, xssKind) {
+			// A row of the catalog without methods accepts only a direct call of the binding.
+			rows[p.Library] = NodeOutputLibrary{Itself: len(p.Methods) == 0, Methods: p.Methods, Mode: p.mode}
+		}
+	}
+	return rows
+}())
+
+// NodeUnescapedMarkup is a class whose content an escaping page of Handlebars writes as it is.
+type NodeUnescapedMarkup struct {
+	// Class: the names after the binding of the module, as in new m.handlebars.SafeString(v).
+	Class []string
+}
+
+// NodeUnescapedMarkups are the classes of markup that Handlebars does not escape, by the
+// name of the module. A value of one makes the path raw. It never protects.
+var NodeUnescapedMarkups = declare(lang.JavaScript, TagXSS, map[string]NodeUnescapedMarkup{
+	"handlebars": {Class: []string{"SafeString"}},
+	"hbs":        {Class: []string{"handlebars", "SafeString"}},
+})
+
+// NodePageCompiler is what the reader holds for an engine whose call makes a page from the
+// source of a template.
+type NodePageCompiler struct {
+	Methods []string // the members whose first argument is the source
+}
+
+// NodePageCompilers are the engines whose compiled template the reader follows to the page
+// that it gives, by the name of the module (templateCall of the reader). A request value in
+// the source is an XSS record at the place "template_code".
+var NodePageCompilers = declare(lang.JavaScript, TagXSS, map[string]NodePageCompiler{
+	"pug":        {Methods: []string{"compile", "render"}},
+	"ejs":        {Methods: []string{"compile", "render"}},
+	"handlebars": {Methods: []string{"compile", "render"}},
+})
+
+// NodeViewEngine is what the reader holds for a package that Express is given as the engine
+// of the pages of an extension, as in app.engine('ejs', ejs.__express) with ejs bound by an
+// import or a require. A require written in the call itself is not bound.
+type NodeViewEngine struct {
+	Extension string // the extension whose pages the reader reads as pages of this engine
+	// Methods: the members that are the engine. The reader compares the last name only, so
+	// ejs.other.renderFile counts too.
+	Methods []string
+	// Itself: any name that the file imports from the module is the engine when it is given
+	// with no member: the default import, and also every named import.
+	Itself bool
+}
+
+// NodeViewEngines are the engines that leave the reader's reading of a page as it is, by the
+// name of the module. With any other engine for the extension the record is unknown.
+var NodeViewEngines = declare(lang.JavaScript, TagXSS, map[string]NodeViewEngine{
+	"ejs":        {Extension: "ejs", Methods: []string{"__express", "renderFile"}},
+	"ejs-locals": {Extension: "ejs", Itself: true},
+	"hbs":        {Extension: "hbs", Methods: []string{"__express"}},
+	"pug":        {Extension: "pug", Methods: []string{"renderFile"}},
+})
+
+// NodeTemplateEngine is what the reader holds for an engine that compiles the source of a
+// template.
+type NodeTemplateEngine struct {
+	Methods []string // the members whose first argument is compiled as the source of a template
+	// Itself: the module is the function, as lodash.template is. Only the default and the
+	// namespace import count.
+	Itself bool
+}
+
+// NodeTemplateEngines are the engines whose call makes a record of a template source, by the
+// name of the module. The record shows the module and the member, as "ejs.render", or the
+// module alone where the call is of the binding itself.
+var NodeTemplateEngines = declare(lang.JavaScript, TagCode, map[string]NodeTemplateEngine{
+	"ejs":             {Methods: []string{"render", "compile"}},
+	"handlebars":      {Methods: []string{"compile"}},
+	"pug":             {Methods: []string{"render", "compile"}},
+	"nunjucks":        {Methods: []string{"renderString"}},
+	"lodash":          {Methods: []string{"template"}},
+	"underscore":      {Methods: []string{"template"}},
+	"lodash.template": {Methods: []string{"default"}, Itself: true},
 })

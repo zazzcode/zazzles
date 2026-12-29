@@ -132,6 +132,7 @@ const (
 // calls, a document that is read from a file, and a module that only a server can load.
 // It was written and green before the names moved into tables, and must pass unchanged after.
 func TestNodeModuleCallShapes(t *testing.T) {
+	skipUnderRace(t)
 	var out []string
 	reports := map[string]json.RawMessage{}
 	run := func(project string, files map[string]string, next bool) {

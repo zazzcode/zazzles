@@ -19,7 +19,7 @@ audit of [Vulnerable Next.js](https://github.com/zazzcode/vuln-nextjs), a pnpm p
 |---|---|
 | Stack | Pull requests, each made on the one below. You merge from the bottom |
 | Place to stop | A point on the stack up to which you can merge and go no further |
-| End | Where the page counts what stays open: a place to stop, or after every planned pull request |
+| End | A place to stop, or after every planned pull request. The page counts what stays open at an end only where that was worked out |
 | Version line | Releases with the same major number, and before 1.0 the same minor number too. For Python, version numbers do not say which releases are compatible |
 | Major upgrade | A pull request with a step that leaves its version line |
 | Forced version | A version that the project imposes on a library that does not ask for it |
@@ -91,9 +91,16 @@ Sections 6 and 7 stand once, at the end.
 [recommendation](#the-recommendation) and what [asks for your word](#approvals). A column lists
 Steps, Leaves open, Costs and Risks.
 
-**2 The picture of the plan.** A tree of the pull requests from the base up. A pull request
-on which nothing stands is drawn beside the one it stands on. Bars show the severities today
-and at each end. Each affected copy or package counts once.
+**2 The picture of the plan.** A tree of the pull requests from the base up. Forced versions are
+drawn beside the pull request they stand on. A runtime raise that no step is known to need is
+drawn with "No step is known to need it, so it stands beside the stack." Bars show the severities
+today and at each end that was worked out. Each affected copy or package counts once.
+
+An end that was not worked out has no count and no bar. For the first place to stop on
+`vuln-nextjs`, the page says "After the first place to stop: not worked out for this part alone."
+Under "What you must decide", that place shows "Not worked out for this part alone." and the
+[credit](#words-the-page-uses): "Audit credits these steps with 4 affected copies, in Audit's own
+order."
 
 **3 Each pull request.** A table of what each changes, what it clears, its size and its state.
 "PR 1" is for tests. A name such as "B, 1 of 1" belongs to one option. "Beside" is a runtime
@@ -125,7 +132,7 @@ the run, and what was and was not checked.
 
 The last kind are Audit's [reason codes](../reference/rules/reasons.md) written as words: look a
 phrase up with underscores for spaces. A detail can follow a colon, as in
-"runtime unbound: composer-runtime-api". Four phrases have another code:
+"runtime unbound: composer-runtime-api". Nine phrases have another code:
 
 | Phrase | Code |
 |---|---|
@@ -133,6 +140,11 @@ phrase up with underscores for spaces. A detail can follow a colon, as in
 | "search limit reached" | `recommendation_limit` |
 | "becomes another installed copy once the plan is applied" | `becomes_locked_copy` |
 | "installed again by a planned upgrade" | `selected_again` |
+| "missing dependency selector" | `unavailable_range` |
+| "public registry provenance unavailable" | `registry_ineligible` |
+| "removed by the target" | `removed_by_target` |
+| "conflicts with an earlier pick" | `conflict` |
+| "adds no coverage" | `no_added_coverage` |
 
 ## Where you can stop
 

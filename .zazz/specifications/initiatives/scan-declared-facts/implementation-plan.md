@@ -187,7 +187,9 @@ The example of the first slice: `declared_facts_python.go` holds the table `Pyth
 of the category `command`, with `subprocess.run`, `os.system`, `os.popen` and 25 more. A person
 who asks "which process calls of Python does the scanner know?" reads that one table.
 
-- **The tag of a table is its category,** and a test fails for a tag that is no family.
+- **The tag of a table is its category.** A test requires a family with an adapter for the
+  language, or a documented category shared across families. [Contract 33](33-php-numeric-results.md)
+  introduces the first such category for numeric results.
 - **What a row states** follows from the row type of its table. Where a family later has names of a second sort, such as what
   protects against it, they are a second table of the same category with its own row type. The
   proposal's [ten kinds](../../../proposals/unread-code-facts-implementation.md#the-ten-kinds)
@@ -900,6 +902,7 @@ not used: the first plan gave them to outlines.
 | 28 | T1-4 · PHP process calls, output transforms and validators | [28](28-php-builtins.md) | `scan-declared-facts-28-php-builtins` | `stage` | 18 | 20, 22 and 26 merged. Its reader tests on the base | Equal output, zero allocations and the scoped names test |
 | 29 | T1-5 · Python directory and archive calls | [29](29-python-path-calls.md) | `scan-declared-facts-29-python-path-calls` | `stage` | 11 | 20 merged and the reader tests on the base | Equal output, scoped names test and allocation check |
 | 30 | T1-4 · PHP array and file predicates | [30](30-php-predicates.md) | `scan-declared-facts-30-php-predicates` | `stage` | 18 | 28 merged and the reader tests on the base | Equal output, zero allocations and the scoped names test |
+| 33 | T1-4 · PHP numeric results | [33](33-php-numeric-results.md) | `scan-declared-facts-33-php-numeric-results` | `stage` | 14 | 30 merged and the reader tests on the base | Equal output, scoped names test and allocation check |
 | — | T2-6, the PHP rows, remaining T1-4 and T1-5, T1-6 to T1-11, T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
 
 ### What a change needs from contract 09
@@ -1032,7 +1035,7 @@ holds: when a third review finds one more form of the same problem, the approach
 | **Fragility:** a name stays behind in the spelling logic, as in the first slice | The names test, and the search of the contract for what the test does not see | The builder and the reviewer |
 | **A new quoted name** | [the names test](20-python-command-calls.md#d-6--the-names-test), within what it sees. For a name that is no row yet, the reviewer | The author, in CI; the reviewer |
 | **Indirection grows:** a second lookup method, then a third | Each new method is in the diff of `declared_facts.go`, which contract 20 owns | The reviewer and the owner |
-| **Categories multiply** beyond the scanner's families | The count test fails for a tag that is no family. A category that is no family needs one sentence, and one that repeats another's is refused | The owner, in each pull request that adds a tag |
+| **Categories multiply** beyond the scanner's families | The count test rejects unknown categories. A category outside the families needs one sentence, and one that repeats another's is refused | The owner, in each pull request that adds a tag |
 | **The matching forms of the readers drift apart,** so that one row means two things | A table has one row type and one category. A name with two meanings is two rows in two tables | The reviewer |
 | **Unattended work builds on a branch that was not reviewed, or past an open question** | The order of work: a branch is a base only after its review, and an open question stops the slice. It happened once, with contract 20 ([needed now](#needed-now)) | The lead, each morning |
 | **The scan gets slower** | The allocation test, and the scan time in each pull request | The builder and the owner |

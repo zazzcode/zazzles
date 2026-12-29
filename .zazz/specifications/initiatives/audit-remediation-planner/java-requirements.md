@@ -33,6 +33,9 @@ were not run again.
 | 7 | Every count names its unit, and a repository can hold several projects that each have a plan | Packages; one plan for each module | Affected copies for npm, pnpm and Yarn; packages for PHP and Python; workspace members | 01, 02 |
 | 8 | A project without an ordered plan. The record says why | Gradle; a package that Maven Central does not hold | Python with flat requirements | 01, 02, 03 |
 
+**Row 3 on the page.** One value of a framework's parent can take many packages across a major version. The card of the
+page counts them beside the major upgrade itself: "25 packages move across a version line as part of a step."
+
 ## The page
 
 | # | The structure must hold | Java showed it as | In a shipped ecosystem today | Held by |

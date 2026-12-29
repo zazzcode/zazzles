@@ -316,6 +316,10 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 ### Audit remediation planner
 
+- 2026-12-29 · [Audit remediation planner 03d — The facts that the page is missing](initiatives/audit-remediation-planner/03d-audit-data.md) · Draft, not reviewed
+- 2026-12-29 · [Audit remediation planner 03e — Which audit run a plan belongs to](initiatives/audit-remediation-planner/03e-audit-run-identity.md) · Draft, not reviewed
+- 2026-12-29 · [Audit remediation planner 09a — The page after the work](initiatives/audit-remediation-planner/09a-page-after-the-work.md) · Draft, not reviewed
+- 2026-12-29 · [Audit remediation planner 03b — The page in the owner's form](initiatives/audit-remediation-planner/03b-page-form.md) · Being built on `planner-page-form`, on top of 03; it replaces the form that 03 describes
 - 2026-12-28 · [Audit remediation planner 01 — The record of a plan, and its order](initiatives/audit-remediation-planner/01-plan-record-and-order.md) · Built; merged with [#890](https://github.com/zazzcode/zazzles/pull/890) on 2026-12-29. Decisions that block it confirmed by the owner on 2026-12-28
 - 2026-12-28 · [Audit remediation planner 02 — The record in the bundle](initiatives/audit-remediation-planner/02-record-in-the-bundle.md) · Built and reviewed on `planner-02-bundle-record`; [#903](https://github.com/zazzcode/zazzles/pull/903) is marked ready and not merged. Decisions that block it confirmed by the owner on 2026-12-28
 - 2026-12-28 · [Audit remediation planner 03 — The plan's page, stage 1](initiatives/audit-remediation-planner/03-page-stage-1.md) · Being built on `planner-03-page`, on top of 02; draft [#928](https://github.com/zazzcode/zazzles/pull/928). Decisions that block it confirmed by the owner on 2026-12-28

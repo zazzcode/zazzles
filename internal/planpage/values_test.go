@@ -12,10 +12,9 @@ import (
 
 func TestStepShowsWhatItMoves(t *testing.T) {
 	r := saved(t, "vuln-nextjs")
-	rows := rowsOf(t, r, 0)
-	has(t, "the row of PR 2", rows[1], "Moves: next 15.0.4 to 15.5.31, sharp 0.33.5 to 0.35.5, across a version line")
-	has(t, "the warnings", firstPart(t, r, "-warnings"), "Common pull requests: 1 package moves across a version line as part of a step: sharp 0.33.5 to 0.35.5 (by next)",
-		"Only for Option B: 1 package moves across a version line as part of a step: mongodb-memory-server-core 11.4.0 to 12.0.0 (by mongodb-memory-server)")
+	has(t, "the row", rowsOf(t, r, 0)[1], "Moves: next 15.0.4 to 15.5.31, sharp 0.33.5 to 0.35.5, across a version line")
+	has(t, "the warnings", warningsOf(t, r, "p1"), "Phase 1: 1 package moves across a version line as part of a step: sharp 0.33.5 to 0.35.5 (by next)",
+		"Phase 2: 1 package moves across a version line as part of a step: mongodb-memory-server-core 11.4.0 to 12.0.0 (by mongodb-memory-server)")
 
 	// The same with other names: a step inside its line that moves another package across one, and a step
 	// whose moves are not known.
@@ -31,28 +30,37 @@ func TestStepShowsWhatItMoves(t *testing.T) {
 		t.Fatalf("a move changed the shape to %s", shape)
 	}
 	row := rowsOf(t, bell, 0)[1]
-	has(t, "the row", row, "PR 2 Upgrades inside their line", "Moves: bell 2.0.0 to 2.0.4, clapper 1.4 to 2.0, across a version line",
+	has(t, "the row", row, "Pull request 2 of 2 2 updates", "Moves: bell 2.0.0 to 2.0.4, clapper 1.4 to 2.0, across a version line",
 		"What it moves: not known before the package manager runs. Where to look: the lockfile",
 		"For 1 of 2 steps: Not known before the package manager runs. This concerns what else moves. rope Where to look: the lockfile")
 	lacks(t, "the row", row, "leaves its line")
-	has(t, "the warnings", firstPart(t, bell, "-warnings"), "1 package moves across a version line as part of a step: clapper 1.4 to 2.0 (by bell)")
+	has(t, "the warnings", warningsOf(t, bell, "p1"), "1 package moves across a version line as part of a step: clapper 1.4 to 2.0 (by bell)")
 }
 
 func TestRuntimeShowsLineAndPublisher(t *testing.T) {
-	row := rowsOf(t, saved(t, "M2"), 0)[1]
-	has(t, "M2", row, "Change the build, keep the line: line 8 of engine is supported.", "Its build today is from Old Harbor builds, no longer supported.", "The new build is from North Pier builds.")
+	has(t, "M2", rowsOf(t, saved(t, "M2"), 0)[2], "New build of Engine 8 On pull request 1 of 3 Change the build, keep the line: line 8 of Engine, supported. Its build today is from Old Harbor builds, no longer supported. The new build is from North Pier builds.")
 	for _, name := range []string{"juice-shop", "vuln-symfony", "python-eol-plan"} {
-		has(t, name, firstPart(t, saved(t, name), "-decide"), "The publisher of the build is not read. Where to look: the images and setup steps of project")
+		has(t, name, warningsOf(t, saved(t, name), "p1"), "The publisher of the build is not read. Where to look: the images and setup steps of project")
 	}
 	symfony := saved(t, "vuln-symfony")
-	has(t, "vuln-symfony", firstPart(t, symfony, "-decide"), "Raise php from 8.1.x to 8.6.x", "Today: 8.1.x, no longer supported (end of support: 2025-12-31).", "Suggested: 8.6.x, supported (end of support: 2030-12-31).")
+	has(t, "vuln-symfony", warningsOf(t, symfony, "p1"), "Runtime PHP 8.1.x → 8.6.x. Today: 8.1.x, no longer supported (end of support: 2025-12-31). Suggested: 8.6.x, supported (end of support: 2030-12-31).")
 	const twice = "2 parts of this page raise it. Whether that is one change is not in the saved data."
-	shop := drawn(t, saved(t, "juice-shop"))
-	has(t, "juice-shop, the first project", plain(part(t, shop, "p1-warnings")), twice)
-	has(t, "juice-shop, the second project", plain(part(t, shop, "p2-warnings")), twice)
+	shop := saved(t, "juice-shop")
+	has(t, "juice-shop, the first project", warningsOf(t, shop, "p1"), twice)
+	has(t, "juice-shop, the second project", warningsOf(t, shop, "p2"), twice)
 	lacks(t, "vuln-symfony", plain(drawn(t, symfony)), twice)
-	has(t, "a runtime that is not stated", plain(part(t, drawn(t, saved(t, "capital")), "p1-warnings")),
-		"Which line of python the project uses today is not in the saved data. 4 files name python: .github/workflows/conduit.yml, ")
+	has(t, "a runtime that is not stated", warningsOf(t, saved(t, "capital"), "p1"),
+		"Which line of Python the project uses today is not in the saved data. 4 files name Python: .github/workflows/conduit.yml, ")
+}
+
+// TestARuntimeHasOneName: the page writes a runtime as a person does, wherever it names one.
+func TestARuntimeHasOneName(t *testing.T) {
+	saved := regexp.MustCompile(`\b(support of|line of|build of|name|names|on|Stays on|for) (node|python|php|kiln|forge)\b`)
+	for _, at := range chosenPages(t) {
+		if found := saved.FindString(plain(at.doc)); found != "" {
+			t.Errorf("%s says %q", at.name, found)
+		}
+	}
 }
 
 func TestReleaseAgeHasThreeResults(t *testing.T) {
@@ -60,7 +68,7 @@ func TestReleaseAgeHasThreeResults(t *testing.T) {
 		if age.PassedOver == nil {
 			age.PassedOver = []plan.PackageRelease{}
 		}
-		return firstPart(t, changed(t, noLines(t), func(b *plan.Beside) { b.ReleaseAge = age }), "-warnings")
+		return warningsOf(t, changed(t, noLines(t), func(b *plan.Beside) { b.ReleaseAge = age }), "p1")
 	}
 	const none, nobody = "No release was passed over as too young.", "Audit applies no minimum age here. Nobody checked the age of a target."
 	passed := with(plan.ReleaseAge{State: plan.AgeApplied, Minutes: ptr(2880), Source: ptr("oven.toml"), PassedOver: []plan.PackageRelease{{Package: "crust", Version: "1.9"}}})
@@ -72,13 +80,13 @@ func TestReleaseAgeHasThreeResults(t *testing.T) {
 	unknown := with(plan.ReleaseAge{State: plan.AgeNotKnown})
 	has(t, "a state that is not known", unknown, "Whether Audit applied a minimum age is not known: nothing is saved about it. Where to look: remediation.json, the release age of project bakery")
 	lacks(t, "a state that is not known", unknown, none, nobody)
-	has(t, "juice-shop", firstPart(t, saved(t, "juice-shop"), "-warnings"), "3 releases were passed over as too young: @ai-sdk/openai-compatible 3.0.111, ai 7.1.17, typescript-eslint 8.77.0")
+	has(t, "juice-shop", warningsOf(t, saved(t, "juice-shop"), "p1"), "3 releases were passed over as too young: @ai-sdk/openai-compatible 3.0.111, ai 7.1.17, typescript-eslint 8.77.0")
 }
 
 func TestFitIsNotAddedUp(t *testing.T) {
 	doc := drawn(t, saved(t, "vuln-symfony"))
 	fit := saved(t, "vuln-symfony").Projects[0].Beside.Fit
-	warnings := plain(part(t, doc, "p1-warnings"))
+	warnings := plain(fold(t, doc, "p1", foldWarnings))
 	if n := strings.Count(plain(doc), "Other versions than asked for"); n != 1 || len(fit) == 0 {
 		t.Errorf("the label stands %d times for %d facts", n, len(fit))
 	}
@@ -88,24 +96,23 @@ func TestFitIsNotAddedUp(t *testing.T) {
 
 	two := made(t, madeProject("east", madeStep("axle", forced), madeStep("hub", forced)), madeProject("west", madeStep("spoke", notRead), madeStep("rim", forced), madeStep("tyre", forced)))
 	doc = drawn(t, two)
-	has(t, "the first project", plain(part(t, doc, "p1-warnings")), "2 forced versions. Each gives at least one library another version than it asks for.")
-	has(t, "the second project", plain(part(t, doc, "p2-warnings")), "2 forced versions. Each gives at least one library another version than it asks for.",
+	has(t, "the first project", plain(fold(t, doc, "p1", foldWarnings)), "2 forced versions. Each gives at least one library another version than it asks for.")
+	has(t, "the second project", plain(fold(t, doc, "p2", foldWarnings)), "2 forced versions. Each gives at least one library another version than it asks for.",
 		"Whether a library accepts 1 forced version is not known, because its range could not be read.")
 	has(t, "the row", rowsOf(t, two, 1)[1], "Whether a library accepts this version is not known: its range could not be read.")
 	lacks(t, "the page", plain(doc), "4 forced versions", "5 forced versions")
 }
 
-func TestStageOneSaysWhatIsNotKnown(t *testing.T) {
+func TestWarningsSayWhatIsNotKnown(t *testing.T) {
 	for _, at := range allPages(t) {
-		name, r, doc := at.name, at.record, at.doc
-		for i, p := range r.Projects {
+		for i, p := range at.record.Projects {
 			if p.NoPlan != nil {
 				continue
 			}
-			warnings := plain(part(t, doc, fmt.Sprintf("p%d-warnings", i+1)))
-			has(t, name, warnings, "New advisories Not known at this stage.", "Tests Audit did not look for tests.", "What the plan cannot see", "The size of each pull request is not known at this stage.")
+			warnings := plain(fold(t, at.doc, fmt.Sprintf("p%d", i+1), foldWarnings))
+			has(t, at.name, warnings, "New advisories Not known at this stage.", "Tests Audit did not look for tests.", "What the plan cannot see", "The size of each pull request is not known at this stage.")
 			if got, want := strings.Contains(warnings, "A does not lead to B Not checked"), p.Shape == plan.ShapeFork; got != want {
-				t.Errorf("%s %s: \"Not checked\" stands: %v, want %v", name, p.Dir, got, want)
+				t.Errorf("%s %s: \"Not checked\" stands: %v, want %v", at.name, p.Dir, got, want)
 			}
 		}
 	}
@@ -113,43 +120,89 @@ func TestStageOneSaysWhatIsNotKnown(t *testing.T) {
 
 func TestChecksAreThePlannersWords(t *testing.T) {
 	r := saved(t, "capital")
-	source := plain(part(t, drawn(t, r), "source"))
-	for _, p := range r.Projects {
-		has(t, p.Dir, source, "What was checked "+strings.Join(p.Beside.Checks.Done, " ")+" What was not checked "+strings.Join(p.Beside.Checks.NotDone, " "))
+	for i, p := range r.Projects {
+		is(t, p.Dir, plain(fold(t, drawn(t, r), fmt.Sprintf("p%d", i+1), foldChecks)), "Checked "+strings.Join(p.Beside.Checks.Done, " ")+" Not checked "+strings.Join(p.Beside.Checks.NotDone, " "))
 	}
-	has(t, "a made-up planner", plain(part(t, drawn(t, noLines(t)), "source")), "What was checked The kiln was looked at. What was not checked The glaze was not looked at.")
-	has(t, "a hand record", plain(part(t, drawn(t, saved(t, "F2")), "source")), "Not in this record.")
+	is(t, "a made-up planner", plain(fold(t, drawn(t, noLines(t)), "p1", foldChecks)), "Checked The kiln was looked at. Not checked The glaze was not looked at.")
+	is(t, "a hand record", plain(fold(t, drawn(t, saved(t, "F2")), "p1", foldChecks)), "Not in this record.")
 }
 
 func TestJudgedOnNamesTheRuntime(t *testing.T) {
 	on := func(j plan.JudgedOn) string {
-		return firstPart(t, changed(t, noLines(t), func(b *plan.Beside) { b.JudgedOn = &j }), "-decide")
+		return firstPart(t, changed(t, noLines(t), func(b *plan.Beside) { b.JudgedOn = &j }), "-open")
 	}
-	has(t, "another runtime", on(plan.JudgedOn{Name: "oven", Line: ptr("5"), IsToday: plan.IsTodayNo}), "Worked out on oven 5, not on the runtime that the project states today. "+
-		"What the plan clears was worked out on that line only. It was not worked out for the runtime of today.")
-	lacks(t, "today's runtime", on(plan.JudgedOn{Name: "oven", Line: ptr("5"), IsToday: plan.IsTodayYes}), "Worked out on")
+	has(t, "another runtime", on(plan.JudgedOn{Name: "oven", Line: ptr("5"), IsToday: plan.IsTodayNo}), "Audit worked these numbers out for Oven 5, and not for the version that the project states today.")
+	lacks(t, "today's runtime", on(plan.JudgedOn{Name: "oven", Line: ptr("5"), IsToday: plan.IsTodayYes}), "worked these numbers out")
 	has(t, "a runtime of today that is not known", on(plan.JudgedOn{Name: "oven", Line: ptr("5"), IsToday: plan.IsTodayNotKnown}),
-		"Worked out on oven 5. Whether that is the runtime that the project uses today is not known: which line it uses today is not in the saved data. "+
-			"What the plan clears was worked out on that line only. Where to look: remediation.json, the runtime of project bakery")
+		"Audit worked these numbers out for Oven 5. Which version the project uses today is not known. Where to look: remediation.json, the runtime of project bakery")
 	has(t, "a line that is not known", on(plan.JudgedOn{Name: "oven", IsToday: plan.IsTodayNotKnown}),
-		"Worked out on oven, on a line that is not known: Audit saved no version for it. Where to look: remediation.json, the runtime of project bakery")
+		"Audit worked these numbers out for Oven, on a line that is not known: Audit saved no version for it. Where to look: remediation.json, the runtime of project bakery")
 }
 
 func TestExploitedSaysWhatBecomesOfIt(t *testing.T) {
-	entry := func(state string) string {
-		return firstPart(t, changed(t, noLines(t), func(b *plan.Beside) {
+	entry := func(state string) plan.Record {
+		return changed(t, noLines(t), func(b *plan.Beside) {
 			b.Exploited.Entries = []plan.ExploitedEntry{{ID: "SLATE-4", Package: "crumb", Version: "1.1", At: []plan.StateAt{{Place: plan.PlaceCommon, State: state}}}}
-		}), "-warnings")
+		})
 	}
 	const unknown = "Where the state is not known, the saved data does not say whether that version stays open. Where to look: dependencies.jsonl, the rows of crumb"
-	has(t, "cleared", entry(plan.ExploitedCleared), "crumb 1.1, after everything: cleared. SLATE-4")
-	has(t, "open", entry(plan.ExploitedOpen), "crumb 1.1, after everything: still open. SLATE-4")
-	lacks(t, "open", entry(plan.ExploitedOpen), unknown)
-	has(t, "not known", entry(plan.ExploitedNotKnown), "crumb 1.1, after everything: not known. SLATE-4", unknown)
-	has(t, "none", firstPart(t, noLines(t), "-warnings"), "None of the advisories that Audit found for this project is on the list.")
-	unread := firstPart(t, changed(t, noLines(t), func(b *plan.Beside) { b.Exploited.List = plan.ListNotRead }), "-warnings")
-	has(t, "a list that was not read", unread, "The list of known-exploited advisories is not known to have answered for every advisory of this project, so one that is not named here can still be on it.")
-	has(t, "two places to stop", firstPart(t, saved(t, "vuln-nextjs"), "-warnings"), "next 15.0.4, after the second place to stop: cleared.", "After the first place to stop: not worked out for this part alone.")
+	for state, want := range map[string][2]string{plan.ExploitedCleared: {"The plan fixes it.", "cleared"}, plan.ExploitedOpen: {"The plan does not fix it.", "still open"},
+		plan.ExploitedNotKnown: {"Whether the plan fixes it is not known.", "not known"}} {
+		r := entry(state)
+		has(t, state, firstPart(t, r, ""), "Attackers already use this one: crumb 1.1 (SLATE-4). "+want[0]+" One plan.")
+		warnings := warningsOf(t, r, "p1")
+		has(t, state, warnings, "crumb 1.1, after the plan: "+want[1]+". SLATE-4")
+		if got := strings.Contains(warnings, unknown); got != (state == plan.ExploitedNotKnown) {
+			t.Errorf("%s: the page says where to look: %v", state, got)
+		}
+	}
+	lacks(t, "none", firstPart(t, noLines(t), ""), "Attackers already")
+	has(t, "none", warningsOf(t, noLines(t), "p1"), "None of the advisories that Audit found for this project is on the list.")
+	unread := changed(t, noLines(t), func(b *plan.Beside) { b.Exploited.List = plan.ListNotRead })
+	has(t, "a list that was not read", warningsOf(t, unread, "p1"), "The list of known-exploited advisories is not known to have answered for every advisory of this project, so one that is not named here can still be on it.")
+}
+
+// TestExploitedNamesThePhaseOfItsFix: a package can be installed in two versions, and each has its fix in another phase.
+func TestExploitedNamesThePhaseOfItsFix(t *testing.T) {
+	next := saved(t, "vuln-nextjs")
+	text := firstPart(t, next, "")
+	for _, want := range []string{"The fix is in Phase 1: next 15.0.4 → 15.5.31.", "The fix is in Phase 2: next 13.4.19 → 15.5.31."} {
+		version := strings.Fields(want)[7]
+		if !regexp.MustCompile(`Attackers already use this one: next ` + regexp.QuoteMeta(version) + ` \( GHSA-\S+ \)\. ` + regexp.QuoteMeta(want)).MatchString(text) {
+			t.Errorf("the alarm of %s does not say %q", version, want)
+		}
+	}
+	has(t, "vuln-nextjs", warningsOf(t, next, "p1"), "next 15.0.4, after Phase 2: cleared.", "After Phase 1: not worked out for this part alone.")
+
+	at := func(r plan.Record, a, b string) string {
+		return firstPart(t, changed(t, r, func(beside *plan.Beside) {
+			beside.Exploited.Entries = []plan.ExploitedEntry{{ID: "SLATE-4", Package: "stone", Version: "2.0.0", At: []plan.StateAt{{Place: plan.PlaceOptionA, State: a}, {Place: plan.PlaceOptionB, State: b}}}}
+		}), "")
+	}
+	has(t, "a fork", at(forkWithValues(t), plan.ExploitedOpen, plan.ExploitedCleared), "Option A: still open. Option B: cleared.")
+	// Both ends of this plan were judged, so it is known that Phase 1 leaves it open and that Phase 2 fixes it.
+	mill := at(forcedOnlyInA(t), plan.ExploitedOpen, plan.ExploitedCleared)
+	alarm, _, _ := strings.Cut(mill, " One plan,")
+	lacks(t, "a phase that leaves it open", alarm, "not known")
+	has(t, "a phase that leaves it open", alarm, "Phase 2")
+
+	// A phase is named only for the one step that moves the version, and only when the whole plan has that step.
+	carries := func(s *plan.Step) {
+		s.Moves = append(s.Moves, plan.Move{Name: "stone", From: "2.0.0", To: "2.0.4", Line: plan.LineInside})
+	}
+	cleared := func(in plan.ProjectInput) string {
+		return firstPart(t, changed(t, made(t, in), func(b *plan.Beside) {
+			b.Exploited.Entries = []plan.ExploitedEntry{{ID: "SLATE-4", Package: "stone", Version: "2.0.0"}}
+			for _, end := range b.Severity[1:] {
+				b.Exploited.Entries[0].At = append(b.Exploited.Entries[0].At, plan.StateAt{Place: end.At, State: plan.ExploitedCleared})
+			}
+		}), "")
+	}
+	has(t, "one step", cleared(madeProject("mill", madeStep("wheel", carries), madeStep("belt", leaves))), "(SLATE-4). The fix is in Phase 1: stone 2.0.0 → 2.0.4.")
+	has(t, "two steps", cleared(madeProject("mill", madeStep("wheel", carries), madeStep("stone", leaves))), "(SLATE-4). The plan fixes it.")
+	stop := madeProject("mill", madeStep("wheel"), madeStep("belt", leaves))
+	stop.OptionA = ptr(planInput(madeStep("wheel"), madeStep("stone", forced)))
+	has(t, "a step that is left out later", cleared(stop), "(SLATE-4). The plan fixes it.")
 }
 
 func TestWhatStaysOpen(t *testing.T) {
@@ -157,17 +210,23 @@ func TestWhatStaysOpen(t *testing.T) {
 	cut.Projects[0].Open = append(cut.Projects[0].Open, plan.Open{About: "beside.stays_open", Reason: plan.ReasonListCut, Look: "the row of old-shard"})
 	b := *cut.Projects[0].Beside
 	b.StaysOpen[0].PackagesMore, b.StaysOpen[0].AdvisoriesMore = 3, 2
-	has(t, "a list that was cut", firstPart(t, cut, "-open"), "After everything, 2 affected packages stay open.",
+	has(t, "a list that was cut", firstPart(t, cut, "-open"),
 		"The counts have all that Audit found, but the list does not: a package that stays open can be missing by name, or without its advisories. Where to look: the row of old-shard",
-		"old-shard-common 0.4 and 3 more, which the saved list left out", "1 advisory, and 2 more, which the saved list left out", "No release clears it.", "Replace it.")
-	lacks(t, "the warnings", firstPart(t, cut, "-warnings"), "The counts have")
+		"old-shard-common 0.4, 2 vulnerable packages and 3 more, which the saved list left out", "1 advisory, and 2 more, which the saved list left out", "No release clears it.", "Replace it.")
+	lacks(t, "the warnings", warningsOf(t, cut, "p1"), "The counts have")
 	const nothing = "Nothing of what Audit found, when every planned pull request is merged and holds. Run Audit again after the work to confirm."
 	has(t, "vuln-nextjs", firstPart(t, saved(t, "vuln-nextjs"), "-open"), nothing)
-	lacks(t, "vuln-symfony", firstPart(t, saved(t, "vuln-symfony"), "-open"), nothing)
-	has(t, "vuln-symfony", firstPart(t, saved(t, "vuln-symfony"), "-open"), "After everything, 7 affected packages stay open.", "symfony/browser-kit v6.4.19 1 High 2 advisories")
-	fork := firstPart(t, forkWithValues(t), "-open")
-	has(t, "a fork", fork, "After Option A, 11 affected packages stay open.", "After Option B, 6 affected packages stay open.", "Open only after Option A.", "Open only after Option B.")
-	has(t, "a hand record", firstPart(t, saved(t, "F1"), "-open"), "Which they are, and why: not in this record.")
+	has(t, "vuln-nextjs", readCard(t, drawn(t, saved(t, "vuln-nextjs")), "p1", "Phase 2 · Major upgrades"), "Still open Nothing that Audit found.")
+	symfony := saved(t, "vuln-symfony")
+	lacks(t, "vuln-symfony", firstPart(t, symfony, "-open"), nothing)
+	has(t, "vuln-symfony", readCard(t, drawn(t, symfony), "p1", "The plan"), "Still open 7 (5 high and 2 moderate).")
+	// The reason stands in plain words. Audit's own words stand below it when they name what is in the way.
+	has(t, "vuln-symfony", firstPart(t, symfony, "-open"), "symfony/browser-kit v6.4.19 High 2 advisories", "Another installed package does not accept the fixed version. Audit's own words conflicting dependency: symfony/http-client v6.4.19")
+	fork := drawn(t, forkWithValues(t))
+	has(t, "a fork", readCard(t, fork, "p1", "Option A · Updates only"), "Still open 11 (3 critical, 5 high, 2 moderate and 1 of unknown severity).")
+	has(t, "a fork", readCard(t, fork, "p1", "Option B · Major upgrades"), "Still open 6 (1 critical, 3 high, 1 moderate and 1 low).")
+	has(t, "a fork", plain(part(t, fork, "p1-open")), "Open only after Option A Package", "Open only after Option B Package")
+	has(t, "a hand record", firstPart(t, saved(t, "F1"), "-open"), "Which packages stay open, and why: not in this record.")
 }
 
 func TestSumsThatDidNotHoldAreSaid(t *testing.T) {
@@ -178,22 +237,16 @@ func TestSumsThatDidNotHoldAreSaid(t *testing.T) {
 	r.Projects[0] = r.Projects[0].WithBeside(b)
 	const sentence = "Severity, open entries and dates are left out for this project: their sums did not hold. Where to look: project bakery, severity: "
 	doc := drawn(t, r)
-	for _, section := range []string{"-picture", "-warnings", "-open"} {
-		has(t, section, strings.ToLower(plain(part(t, doc, "p1"+section))), strings.ToLower(sentence))
+	for name, text := range map[string]string{"what stays open": part(t, doc, "p1-open"), "the warnings": fold(t, doc, "p1", foldWarnings), "the checks": fold(t, doc, "p1", foldChecks), "the references": fold(t, doc, "p1", "References")} {
+		has(t, name, strings.ToLower(plain(text)), strings.ToLower(sentence))
 	}
 	lacks(t, "the page", plain(doc), "Not in this record.")
 }
 
 func TestRecommendationSaysWhatItIsAbout(t *testing.T) {
-	const ofClears = "A fixed rule makes this sentence from the plan's numbers. It compares what clears advisories. It does not count being on a newer version as a benefit, " +
-		"it counts no forced version, and it does not know how much work a major upgrade is."
-	const ofFork = "A fixed rule makes this sentence from the plan's numbers. It compares what stays open at the end of each plan, forced versions included. " +
-		"It does not count being on a newer version as a benefit, and it does not know how much work a major upgrade is."
-	free := func(s *plan.Step) { s.Clears = count(0, plan.BasisCredited) }
-	evaluated := func(in plan.ProjectInput) plan.Record {
-		in.Plan.Cleared.Basis, in.OptionA.Cleared.Basis = plan.BasisEvaluated, plan.BasisEvaluated
-		return made(t, in)
-	}
+	const ofPhases = " A fixed rule makes this sentence. It compares what fixes advisories, without the forced versions. It does not know how much work a major upgrade is."
+	const ofFork = " A fixed rule makes this sentence. It compares what stays open at the end of each plan, the worst severity first. It does not know how much work a major upgrade is."
+	free := credited(0)
 	fork := func(a, b int) plan.Record {
 		var stepsA, stepsB []plan.Step
 		for i := range a {
@@ -204,50 +257,43 @@ func TestRecommendationSaysWhatItIsAbout(t *testing.T) {
 		}
 		in := madeProject("bay", stepsB...)
 		in.Affected, in.OptionA = count(9, plan.BasisEvaluated), ptr(planInput(stepsA...))
-		return evaluated(in)
+		in.Plan.Cleared.Basis, in.OptionA.Cleared.Basis = plan.BasisEvaluated, plan.BasisEvaluated
+		return made(t, in)
 	}
 	notCompared := fork(1, 2)
 	notCompared.Projects[0].Beside = nil
-	const noNumbers = "No recommendation at this stage. The rule for two plans compares the severities of what stays open at the end of each, and this record does not hold them."
-	const notBoth = "No recommendation at this stage. The rule for two plans compares two ends that were each judged with all their steps in place, and here at least one was not."
-	credited := madeProject("bay", madeStep("oar", leaves))
-	credited.Affected, credited.OptionA = count(9, plan.BasisEvaluated), ptr(planInput(madeStep("sail")))
-	oneCredited := made(t, credited)
-	openCredit := func(s *plan.Step) {
-		s.Clears = plan.Count{Of: plan.OfPackages, Basis: plan.BasisNotKnown, Open: &plan.Open{About: "clears", Reason: plan.ReasonCountNotWorkedOut, Look: "the plan"}}
-	}
-	notCredited := madeProject("bay", madeStep("mast"), madeStep("keel", leaves, openCredit))
-	alone := madeProject("bay", madeStep("keel", leaves, free))
+	const noNumbers = "No recommendation yet. The rule for two plans compares the severities of what stays open at the end of each, and this record does not hold them."
+	const notBoth = "No recommendation yet. The rule for two plans compares two ends that were each judged with all their steps in place, and here at least one was not."
+	oneCredited := madeProject("bay", madeStep("oar", leaves))
+	oneCredited.Affected, oneCredited.OptionA = count(9, plan.BasisEvaluated), ptr(planInput(madeStep("sail")))
+	const dearer = " Option B costs likely code changes. For Option A no code change is expected."
 	for _, c := range []struct {
-		rule     int
-		record   plan.Record
-		sentence string
-		numbers  string
-		about    string
+		rule   int
+		record plan.Record
+		want   string // all that stands below the cards
 	}{
-		{plan.RuleOneStack, noLines(t), "Merge the stack from the bottom, as far as its trials hold.", "", ofClears},
-		{plan.RuleGoUp, saved(t, "vuln-nextjs"), "Go up as far as the trials hold: first the upgrades inside their line, then the major upgrade.", "Audit credits the major upgrade with 3 affected copies, in Audit's own order.", ofClears},
-		{plan.RuleStopFirst, made(t, madeProject("bay", madeStep("mast"), madeStep("keel", leaves, free))), "Stop at the first place, if its trial holds. Audit credits the major upgrade with nothing.", "", ofClears},
-		{plan.RuleMigrationAlone, saved(t, "M2"), "Merge the major upgrade, if its trial holds.", "The major upgrade: 5 affected packages cleared, judged with all steps of the plan in place.", ofClears},
-		{plan.RuleMigrationAlone, made(t, alone), "Do not merge the major upgrade. Audit credits it with nothing.", "", ofClears},
-		{plan.RuleFork, fork(1, 2), "Option B, if its trial holds. Option A if it does not.", "Option A leaves open 8 affected packages: 8 high. Option B leaves open 7 affected packages: 7 high.", ofFork},
-		{plan.RuleFork, fork(2, 2), "Option A, if its trial holds.", "Option A leaves open 7 affected packages: 7 high. Option B leaves open 7 affected packages: 7 high.", ofFork},
-		{plan.RuleNothingCompared, made(t, notCredited), "No recommendation at this stage. The rule compares what the parts clear, and Audit has not worked that out.", "", ofClears},
-		{plan.RuleNothingCompared, notCompared, noNumbers, "", ofFork},
-		{plan.RuleNothingCompared, oneCredited, notBoth, "", ofFork},
-		{plan.RuleNothingCompared, saved(t, "F1"), noNumbers, "", ofFork},
-		{plan.RuleNothingCompared, saved(t, "F2"), noNumbers, "", ofFork},
+		{plan.RuleOneStack, noLines(t), "Recommended: merge the plan in the order below, as far as its tests pass."},
+		{plan.RuleGoUp, saved(t, "vuln-nextjs"), "Recommended: merge Phase 1 first. Then go on with Phase 2 as far as its tests pass. The trade: Phase 2 fixes 4 more, and costs likely code changes." + ofPhases},
+		{plan.RuleStopFirst, made(t, madeProject("bay", madeStep("mast"), madeStep("keel", leaves, free))), "Recommended: stop after Phase 1. Audit credits Phase 2 with no fix. The trade: Phase 2 fixes 0 more, and costs likely code changes." + ofPhases},
+		{plan.RuleMigrationAlone, saved(t, "M2"), "Recommended: merge the major upgrade, if its tests pass." + ofPhases},
+		{plan.RuleMigrationAlone, made(t, madeProject("bay", madeStep("keel", leaves, free))), "Recommended: do not merge the major upgrade. Audit credits it with no fix." + ofPhases},
+		{plan.RuleFork, fork(1, 2), "Recommended: Option B, if its tests pass. Option A if they do not. The trade: Option B fixes 1 more." + dearer + ofFork},
+		{plan.RuleFork, fork(2, 2), "Recommended: Option A, if its tests pass. The trade: Both fix the same number." + dearer + ofFork},
+		{plan.RuleNothingCompared, made(t, madeProject("bay", madeStep("mast"), madeStep("keel", leaves, notCredited))),
+			"No recommendation yet. The rule compares what the parts fix, and Audit has not worked that out. The trade: How much Phase 2 fixes was not worked out. Phase 2 costs likely code changes."},
+		{plan.RuleNothingCompared, notCompared, noNumbers + " The trade: Option B fixes 1 more." + dearer},
+		{plan.RuleNothingCompared, made(t, oneCredited), notBoth + " The trade: Both fix the same number." + dearer},
+		{plan.RuleNothingCompared, saved(t, "F1"), noNumbers + " The trade: Option B fixes 5 more. Option B costs likely code changes and a new Engine version. For Option A no code change is expected."},
 	} {
 		if got := plan.Recommend(c.record.Projects[0]).Rule; got != c.rule {
 			t.Fatalf("the record gives rule %d, want %d", got, c.rule)
 		}
-		want := "Recommendation at this stage " + c.sentence + " "
-		if c.numbers != "" {
-			want += c.numbers + " "
-		}
-		has(t, fmt.Sprintf("rule %d", c.rule), firstPart(t, c.record, "-decide"), want+c.about)
+		doc := part(t, drawn(t, c.record), "p1")
+		_, note, _ := strings.Cut(doc, `<div class="note">`)
+		note, _, _ = strings.Cut(note, "</div>")
+		is(t, fmt.Sprintf("rule %d", c.rule), plain(note), c.want)
 	}
-	lacks(t, "no plan", firstPart(t, saved(t, "N"), "-decide"), "A fixed rule")
+	lacks(t, "no plan", firstPart(t, saved(t, "N"), ""), "A fixed rule", "Recommended", "No recommendation")
 }
 
 // unmarked gives a text of the view as a person reads it.
@@ -304,20 +350,20 @@ func TestOnlyPlannedRaisesAreCounted(t *testing.T) {
 			t.Errorf("%s: the page counts %v, want %v", name, got, c.want)
 		}
 	}
-	text := plain(part(t, drawn(t, made(t, raise("a"), none)), "p2-warnings"))
-	has(t, "a part without a plan", text, "Raise kiln from 7 to 9: in no plan, so no pull request is planned for it. Today: 7, no longer supported.")
+	text := warningsOf(t, made(t, raise("a"), none), "p2")
+	has(t, "a part without a plan", text, "Kiln 7 → 9: in no plan, so no pull request is planned for it. Today: 7, no longer supported.")
 }
 
 // TestAnExploitedPackageUnderAnotherName: the advisory's report can name a package by its alias, and what
 // stays open has the name of the installed copy. The record does not link the two.
 func TestAnExploitedPackageUnderAnotherName(t *testing.T) {
-	const other = "Section 5 has no package of this name and version. It can stand there under the name of the installed copy."
+	const other = "The list of what stays open has no package of this name and version. It can stand there under the name of the installed copy."
 	entry := func(name, version, state string) string {
-		return firstPart(t, changed(t, noLines(t), func(b *plan.Beside) {
+		return warningsOf(t, changed(t, noLines(t), func(b *plan.Beside) {
 			b.Exploited.Entries = []plan.ExploitedEntry{{ID: "SLATE-4", Package: name, Version: version, At: []plan.StateAt{{Place: plan.PlaceCommon, State: state}}}}
-		}), "-warnings")
+		}), "p1")
 	}
-	has(t, "an alias that stays open", entry("shard-alias", "0.4", plan.ExploitedOpen), "shard-alias 0.4, after everything: still open. SLATE-4 "+other)
+	has(t, "an alias that stays open", entry("shard-alias", "0.4", plan.ExploitedOpen), "shard-alias 0.4, after the plan: still open. SLATE-4 "+other)
 	lacks(t, "the name of the copy", entry("old-shard-common", "0.4", plan.ExploitedOpen), other)
 	lacks(t, "an alias that is cleared", entry("shard-alias", "0.4", plan.ExploitedCleared), other)
 
@@ -326,15 +372,15 @@ func TestAnExploitedPackageUnderAnotherName(t *testing.T) {
 	cut = changed(t, cut, func(b *plan.Beside) {
 		b.Exploited = plan.Exploited{List: plan.ListNotRead, Entries: []plan.ExploitedEntry{{ID: "SLATE-4", Package: "shard-alias", Version: "0.4", At: []plan.StateAt{{Place: plan.PlaceCommon, State: plan.ExploitedNotKnown}}}}}
 	})
-	has(t, "an entry beside a list that did not answer for all", firstPart(t, cut, "-warnings"), "shard-alias 0.4, after everything: not known. SLATE-4 "+
+	has(t, "an entry beside a list that did not answer for all", warningsOf(t, cut, "p1"), "shard-alias 0.4, after the plan: not known. SLATE-4 "+
 		"Where the state is not known, the saved data does not say whether that version stays open. Where to look: findings.json, project bakery: no single finding for shard 0.4 "+
 		"The list of known-exploited advisories is not known to have answered for every advisory of this project, so one that is not named here can still be on it.")
 }
 
 // TestWhatStaysOpenBeforeARuntime: a package that stays open can have a step that waits for a runtime.
 func TestWhatStaysOpenBeforeARuntime(t *testing.T) {
-	has(t, "python-eol-plan", firstPart(t, saved(t, "python-eol-plan"), "-open"), "What stays open was worked out on python 3.9.x, the runtime of today. "+
-		"For these the plan also has a step that waits for the change of python: zz-tool 1.0.0, zz-web 1.0.0")
+	has(t, "python-eol-plan", firstPart(t, saved(t, "python-eol-plan"), "-open"), "What stays open was worked out for Python 3.9.x, the version of today. "+
+		"For these the plan also has a step that waits for the change of Python: zz-tool 1.0.0, zz-web 1.0.0")
 
 	// In a fork a package that is open after Option B only is not that of a step of Option A. Another
 	// version and another runtime are not those of the step either.
@@ -366,10 +412,10 @@ func TestWhatStaysOpenBeforeARuntime(t *testing.T) {
 func TestReleasesThatAreNotListed(t *testing.T) {
 	const none = "No step writes a release."
 	for _, r := range []plan.Record{forkWithValues(t), forcedOnlyInA(t)} {
-		text := plain(part(t, drawn(t, r), "references"))
+		text := plain(fold(t, drawn(t, r), "p1", "References"))
 		lacks(t, "steps that write", text, none)
 		has(t, "steps that write", text, "Steps that write a release which the list of this record does not have: ")
 	}
-	has(t, "a removal", plain(part(t, drawn(t, made(t, madeProject("shed", madeStep("weed", taking("ledger.toml"))))), "references")), none)
-	lacks(t, "no plan", plain(part(t, drawn(t, made(t, without("quarry", plan.AboutPlan, plan.NoPlanNoStepFound))), "references")), none, "References for project")
+	has(t, "a removal", plain(fold(t, drawn(t, made(t, madeProject("shed", madeStep("weed", taking("ledger.toml"))))), "p1", "References")), none)
+	lacks(t, "no plan", firstPart(t, made(t, without("quarry", plan.AboutPlan, plan.NoPlanNoStepFound)), ""), none, "References")
 }

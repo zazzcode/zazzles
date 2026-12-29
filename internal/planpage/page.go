@@ -29,7 +29,7 @@ var page = template.Must(template.New("page").Funcs(template.FuncMap{
 // one with a word that the page has no sentence for. It writes nothing then.
 func Write(w io.Writer, r remediationplan.Record) error {
 	if err := r.Check(); err != nil {
-		return fmt.Errorf("the record does not hold: %w", err)
+		return fmt.Errorf(recordDoesNotHold, err)
 	}
 	v, err := view(r)
 	if err != nil {

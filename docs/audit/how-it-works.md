@@ -2,7 +2,7 @@
 
 [Dependency Audit](README.md)
 
-[Discovery](#repository-discovery) · [Detection](#tools-and-advisory-data) · [Network](#what-leaves-the-machine) · [Outputs](#files-in-a-run) · [Recommendations](#rule-layers) · [Runtime](#runtime-lifecycle) · [Images](#container-os-packages)
+[Discovery](#repository-discovery) · [Detection](#tools-and-advisory-data) · [Network](#what-leaves-the-machine) · [Outputs](#files-in-a-run) · [Recommendations](#rule-layers) · [Remediation plan](#the-dependency-remediation-plan) · [Runtime](#runtime-lifecycle) · [Images](#container-os-packages)
 
 ## Capability
 
@@ -215,6 +215,54 @@ that other copy. A copy that one upgrade drops and this or another planned upgra
 is counted on no row and stays open; where Audit cannot tell, the count
 has a `?` and the row says what to check. A refresh the current ranges already admit stays in the refresh set. Each
 row's `Clears` and `Open` hold in the order the table prints. [Digest rows](reference/rules/planning.md#digest-rows)
+
+## The dependency remediation plan
+
+Audit turns its recommendations into a plan of pull requests, and draws the plan as a page. Go code does all of it:
+no model is asked, no account is needed, and the same saved run gives the same plan.
+
+```mermaid
+flowchart LR
+  A[Saved audit evidence] --> B[Steps in Audit's order]
+  B --> C[Planned pull requests]
+  C --> D[remediation-plan.json]
+  D --> E[remediation-plan.html]
+```
+
+**1. Steps.** For npm, pnpm and Yarn the steps are the rows of the plan; for Composer they are its actions.
+Flat Python requirements have fixed releases but no known order, so such a project gets a list and no ordered plan.
+
+**2. Planned pull requests.** The planner groups the steps and puts them in this order:
+
+| Order | Pull request | Why there |
+|---:|---|---|
+| 1 | Working tests | Later pull requests need tests that can fail |
+| 2 | Removals of unused packages | What is gone needs no upgrade |
+| 3 | Updates that stay in their major version, together | Least rework |
+| 4 | Forced versions, one each | You can take or leave each one, unless a later one needs it. One that needs a pull request below stands after that one |
+| 5 | Major upgrades that need no new runtime | They can need code changes |
+| 6 | A new runtime version, when a step needs it | It stands directly below the steps that need it. Nothing else waits for it |
+| 7 | Major upgrades that need the new runtime | They can need code changes |
+
+A new runtime version that no step is known to need stands apart and is optional. A smaller update can need the new
+runtime too, and then it stands above it.
+
+**3. One plan or two options.** The normal result is one plan. When it has major upgrades and also smaller steps, it has two
+phases, and you can stop after Phase 1. Only when two plans write the same value in different versions does the page
+show Option A and Option B, and you merge one of them. Audit's own runs do not produce two options yet.
+
+**4. The page.** It is drawn from `remediation-plan.json` alone. Each planned pull request has one box. Every number is
+from the saved run: the share of a phase or a step, such as "4 of the plan's 51 fixes", is shown only when all shares add
+up to the plan's total. What Audit does not know, the page says in words.
+
+**5. Your decision.** Each pull request is meant to be prepared and tested before you decide. You then merge it or close it
+without merging. "Decision required" marks forced versions and new runtime versions, and says what follows from each answer.
+
+**Limits today.** The remediation Agent does not follow the page yet, so its pull requests can be grouped and ordered in
+another way. The page does not change when you merge: run Audit again to see what is still open.
+
+[Read the remediation plan](guides/remediation-plan.md) explains the page, and the
+[plan's record](reference/records.md#remediation-plan) its data.
 
 ## The runtime line
 

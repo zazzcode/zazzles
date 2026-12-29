@@ -13,6 +13,9 @@
 **Run log:** `.zazz/ephemeral/audit-remediation-planner-run-log.md`, section "03" · **Tracking:** the run log only
 **Implementation:** one lead; [section 5](#5-agent-implementation-rules) says what it may delegate
 
+**Changed on 2026-12-29:** [03b](03b-page-form.md#what-ends-of-contract-03) replaces the form of the page: the sections, the
+words of the recommendation and the pictures. All else here holds.
+
 [0 Capability](#0-capability) · [1 Reading](#1-required-reading) · [2 Invariants](#2-invariants) ·
 [3 Scope](#3-scope) · [4 Decisions](#4-decisions): [who writes it](#d-1--who-writes-the-page-and-from-what) ·
 [`beside`](#d-2--what-the-record-gets-for-the-page) · [the sections](#d-3--the-page-section-by-section) ·
@@ -64,7 +67,7 @@ This is [checkpoint 2](implementation-plan.md#the-checkpoints): the plan stands 
 - [Specification 02](02-record-in-the-bundle.md): [who writes the record](02-record-in-the-bundle.md#d-1--who-writes-the-record-and-when),
   [the proof](02-record-in-the-bundle.md#d-4--how-validate-proves-it), [the schema](02-record-in-the-bundle.md#d-6--the-published-schema).
 - The [accepted page](../../../proposals/remediation-plan-for-the-owner/verademo-first-version.html), opened in a browser,
-  and the [mockup of one stack with two places to stop](mockups/03-one-stack-two-stops.html).
+  and the mockup of one stack with two places to stop, which the [approved pages](mockups/README.md) replaced on 2026-12-29.
 - [Java requirements](java-requirements.md#the-page), rows 3, 5, 8, 10 to 14 and 16.
 - [What a page at stage 1 can state](../../../evaluation/audit-remediation-planner-step-0.md#q6-what-a-page-at-stage-1-can-state).
 - [Owner's decisions, D-1 and D-2](../../agent/owner-decisions.md#the-entries-d-1): what "needs your word" means.
@@ -900,7 +903,7 @@ There is no empty section and no "coming soon" for the plan's pull request (10):
 ### Is a mockup needed?
 
 Yes, one. The accepted page has a fork, and no shipped project does. The
-[mockup](mockups/03-one-stack-two-stops.html) shows S1, S4, S7, S8 and S9 with made-up names: two places to stop, forced
+mockup of 2026-12-28, now replaced by the [approved pages](mockups/README.md), showed S1, S4, S7, S8 and S9 with made-up names: two places to stop, forced
 versions beside the trunk, a runtime below one step, and a project without a plan. It was made with the trial's script,
 it is labeled as an illustration, and this page decides where they differ: it lacks `judged_on`, commands and
 publish times. Its fixed sentences are those of 2026-12-28, before the owner's direction and the build, so it still says "migration" and lets one ask for a word; the new states S13 to S15 are not in it. The fork needs none; the accepted page is its picture.

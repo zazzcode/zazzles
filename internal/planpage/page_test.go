@@ -66,7 +66,7 @@ func TestOnlyAPlainHTTPSAddressIsLinked(t *testing.T) {
 			{Place: plan.PlaceCommon, Step: "flour", Package: "flour", Version: "2.0.4", URL: ptr("ftp://mill.example/flour")},
 			{Place: plan.PlaceCommon, Step: "yeast", Package: "yeast", Version: "2.0.4"}}
 	})
-	references := part(t, drawn(t, r), "references")
+	references := fold(t, drawn(t, r), "p1", "References")
 	has(t, "references", plain(references), "flour 2.0.4", "yeast 2.0.4")
 	lacks(t, "references", references, "mill.example", "ZgotmplZ")
 }
@@ -149,15 +149,14 @@ func TestNoCountIsBelowZero(t *testing.T) {
 	}
 	in := madeProject("shed", madeStep("nail", credited(5)))
 	in.Affected = count(3, plan.BasisEvaluated)
-	text := plain(drawn(t, func() plan.Record {
-		r, err := plan.Build(plan.Input{Identity: plan.Identity{Target: "shed", Build: plan.ToolBuild{AuditVersion: "0.0.0"}}, Projects: []plan.ProjectInput{in}})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return r
-	}()))
-	has(t, "more cleared than affected", text, "5 affected packages cleared when", "Leaves open Not known: "+tooMany, "After everything: not known, because "+tooMany)
-	lacks(t, "more cleared than affected", text, "5 of 3")
+	r, err := plan.Build(plan.Input{Identity: plan.Identity{Target: "shed", Build: plan.ToolBuild{AuditVersion: "0.0.0"}}, Projects: []plan.ProjectInput{in}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := drawn(t, r)
+	has(t, "more fixed than affected", readCard(t, doc, "p1", "The plan"), "Fixes 5 vulnerable packages Rework", "Still open Not known: more is counted as cleared than is affected today.")
+	lacks(t, "more fixed than affected", plain(doc), "5 of 3")
+	lacks(t, "more fixed than affected", doc, "<svg class") // a bar cannot show more than there is
 }
 
 func TestPageStructure(t *testing.T) {
@@ -181,7 +180,7 @@ func TestPageStructure(t *testing.T) {
 		if folds, named := strings.Count(doc, "<details"), len(foldForm.FindAllString(doc, -1)); folds != named {
 			t.Errorf("%s has %d folds and %d with a name", name, folds, named)
 		}
-		if empty := regexp.MustCompile(`<(p|li|dd|td|th|h[1-6]|summary|caption|ul|ol)\b[^>]*>\s*</`).FindString(doc); empty != "" {
+		if empty := regexp.MustCompile(`<(p|li|dt|dd|td|th|h[1-6]|summary|caption|ul|ol)\b[^>]*>\s*</`).FindString(doc); empty != "" {
 			t.Errorf("%s has an element without a text: %s", name, empty)
 		}
 		ids := map[string]bool{}
@@ -191,23 +190,18 @@ func TestPageStructure(t *testing.T) {
 			}
 			ids[id[1]] = true
 		}
-		inner := 0
 		for _, href := range hrefForm.FindAllStringSubmatch(doc, -1) {
 			if target, ok := strings.CutPrefix(href[1], "#"); ok {
-				inner++
 				if !ids[target] {
 					t.Errorf("%s: the link %q has no target", name, href[1])
 				}
 			}
 		}
-		if inner < 3 {
-			t.Errorf("%s has %d inner links", name, inner)
-		}
 		for i, p := range r.Projects {
 			id := fmt.Sprintf("p%d", i+1)
-			at := strings.Index(doc, `id="`+id+`"`)
-			for _, section := range []string{"-decide", "-picture", "-requests", "-warnings", "-open"} {
-				next := strings.Index(doc, `id="`+id+section+`"`)
+			at := strings.Index(doc, `<h2 id="`+id+`"`)
+			for _, section := range []string{"-path", "-open", "-details"} {
+				next := strings.Index(doc, `<h3 id="`+id+section+`"`)
 				if next < 0 && p.NoPlan != nil {
 					continue
 				}
@@ -217,40 +211,42 @@ func TestPageStructure(t *testing.T) {
 				at = next
 			}
 		}
-		if s, f := strings.Index(doc, `id="source"`), strings.Index(doc, `id="references"`); s < strings.LastIndex(doc, `<h2 id="p`) || f < s {
-			t.Errorf("%s: sections 6 and 7 do not stand last", name)
+		if strings.Index(doc, `<h2 id="source"`) < strings.LastIndex(doc, `<h2 id="p`) {
+			t.Errorf("%s: what the page says of itself does not stand last", name)
 		}
 	}
 }
+
+const agentSaid = "The remediation Agent does not follow this page yet. It can group and order its pull requests in another way."
 
 func TestPageSaysAgentIsBehind(t *testing.T) {
-	const text = "The remediation Agent does not work from this page yet. It takes its steps and their order from Audit's other files, so " +
-		"its pull requests can be grouped and ordered in another way than here. Read what each one says it stands on before you merge it."
 	for _, at := range allPages(t) {
-		name, doc := at.name, at.doc
-		if n := strings.Count(plain(doc), text); n != 1 {
-			t.Errorf("%s has the text %d times", name, n)
+		if n := strings.Count(plain(at.doc), agentSaid); n != 1 {
+			t.Errorf("%s has the text %d times", at.name, n)
 		}
-		own := regexp.MustCompile(`(?s)<p id="agent-is-behind">(.*?)</p>`).FindStringSubmatch(doc)
-		if own == nil || plain(own[1]) != text {
-			t.Errorf("%s: its element holds %q", name, own)
+		own := regexp.MustCompile(`(?s)<p [^>]*id="agent-is-behind">(.*?)</p>`).FindStringSubmatch(at.doc)
+		if own == nil || plain(own[1]) != agentSaid {
+			t.Errorf("%s: its element holds %q", at.name, own)
 		}
 	}
 }
 
-func TestPageClaimsNoWorkOfTheAgent(t *testing.T) {
+// TestPageClaimsNoWork: before the work nothing of the plan is made. The two sentences on what is prepared are the
+// owner's, and each stands once in a part.
+func TestPageClaimsNoWork(t *testing.T) {
 	for _, at := range allPages(t) {
-		name, text := at.name, plain(at.doc)
-		text = strings.ReplaceAll(text, agentIsBehind, "")
-		text = strings.ReplaceAll(text, agentIgnoresMark, "")
-		for _, mark := range markWords {
-			text = strings.ReplaceAll(text, mark.Sentence, "")
+		text := plain(at.doc)
+		has(t, at.name, text, "This is a plan: nothing has been installed or tested, and no pull request exists yet.")
+		text = strings.ReplaceAll(text, agentSaid, "")
+		for _, of := range []string{"One plan, in two phases. Phase 2 builds on Phase 1. All pull requests are prepared.", "Two separate plans. Both are prepared, and you merge one of them."} {
+			text = strings.ReplaceAll(text, of, "")
 		}
-		lacks(t, name, text, "Agent", "the agent", "prepare", "opened by", "was built") // a package can have "agent" in its name
-		has(t, name, text, "no pull request exists")
+		lacks(t, at.name, text, "Agent", "the agent", "prepare", "opened by", "was built", "was merged", "were merged") // a package can have "agent" in its name
 	}
 }
 
+// TestLabelDecidesNothing gives each project another ecosystem. Only the label may change: beside the name of the part,
+// and in brackets where a name alone would not tell two parts from each other.
 func TestLabelDecidesNothing(t *testing.T) {
 	for _, name := range slices.Concat(sampleNames, handNames) {
 		r := saved(t, name)
@@ -261,10 +257,10 @@ func TestLabelDecidesNothing(t *testing.T) {
 		want := before
 		for i, p := range r.Projects {
 			label := fmt.Sprintf("label-%d", i)
-			if !strings.Contains(before, "("+p.Ecosystem+")") {
+			if !strings.Contains(before, "<small>"+p.Ecosystem+" · ") {
 				t.Errorf("%s does not print the label %q", name, p.Ecosystem)
 			}
-			want = strings.ReplaceAll(want, "("+p.Ecosystem+")", "("+label+")")
+			want = strings.NewReplacer("<small>"+p.Ecosystem+" · ", "<small>"+label+" · ", "("+p.Ecosystem+")", "("+label+")").Replace(want)
 			r.Projects[i].Ecosystem = label
 		}
 		if got := drawn(t, r); !sameLabels(got, want) {
@@ -275,8 +271,8 @@ func TestLabelDecidesNothing(t *testing.T) {
 
 // sameLabels compares two pages without the number of a label: two projects can have had one label.
 func sameLabels(a, b string) bool {
-	number := regexp.MustCompile(`\(label-\d\)`)
-	return number.ReplaceAllString(a, "(label)") == number.ReplaceAllString(b, "(label)")
+	number := regexp.MustCompile(`label-\d`)
+	return number.ReplaceAllString(a, "label") == number.ReplaceAllString(b, "label")
 }
 
 func TestWriteRefusesARecordThatDoesNotHold(t *testing.T) {
@@ -411,7 +407,7 @@ func TestPageColorsAreReadable(t *testing.T) {
 			t.Errorf("%s: %s on %s has %.2f to 1", what, text, ground, got)
 		}
 	}
-	// D-8: one blue from dark to light and gray for unknown, amber or gray for a warning, green and violet for the options.
+	// One blue from dark to light and gray for unknown, amber or gray for a warning, green for Phase 1 and Option A, violet for Phase 2 and Option B.
 	for i, severity := range plan.Severities[:4] {
 		if i > 0 && luminance(t, variables["--s-"+severity]) <= luminance(t, variables["--s-"+plan.Severities[i-1]]) {
 			t.Errorf("%s is not lighter than %s", severity, plan.Severities[i-1])
@@ -423,13 +419,13 @@ func TestPageColorsAreReadable(t *testing.T) {
 			t.Errorf("%s is %s, want %s", name, got, want)
 		}
 	}
-	own := map[string]string{".warn.info": "border-left-color:#9fb4ba", ".warn": "border-left:6px solid var(--warn-line)", ".word": "border-left:6px solid var(--warn-line)",
-		".major": "border-left:6px solid var(--b)", ".opt": "border-top:6px solid var(--a)", ".opt.b": "border-top-color:var(--b)", ".end": "background:var(--a)", ".end.b": "background:var(--b)",
-		".unit.a": "border-color:var(--a)", ".unit.b": "border-color:var(--b)", ".branch.a": "background:var(--a-bg)", ".branch.b": "background:var(--b-bg)",
-		".tag.a": "background:var(--a-bg);color:var(--a)", ".tag.b": "background:var(--b-bg);color:var(--b)", ".tag.word": "background:var(--warn-bg)",
-		".scroll": "overflow-x:auto", ".fig": "overflow-x:auto"} // and what is wide scrolls by itself
+	own := map[string]string{".warn.info": "border-left-color:#9fb4ba", ".warn": "border-left:6px solid var(--warn-line)", ".ask summary": "background:var(--warn-bg)",
+		".card": "border-top:6px solid var(--a)", ".card.b": "border-top-color:var(--b)", ".card h3": "color:var(--a)", ".card.b h3": "color:var(--b)",
+		".fill-a": "fill:var(--a)", ".fill-b": "fill:var(--b)", ".dot.a": "background:var(--a)", ".dot.b": "background:var(--b)", ".phase.a": "color:var(--a)", ".phase.b": "color:var(--b)",
+		".step.a": "border-color:var(--a);background:var(--a-bg)", ".step.b": "border-color:var(--b);background:var(--b-bg)",
+		".tag.a": "background:var(--a-bg);color:var(--a)", ".tag.b": "background:var(--b-bg);color:var(--b)", ".scroll": "overflow-x:auto"} // and what is wide scrolls by itself
 	for _, severity := range plan.Severities {
-		own[".s-"+severity], own[".tag.sev-"+severity] = "fill:var(--s-"+severity+")", "background:var(--s-"+severity+")"
+		own[".tag.sev-"+severity] = "background:var(--s-" + severity + ")"
 	}
 	for selector, want := range own {
 		if !regexp.MustCompile(`(?m)^` + regexp.QuoteMeta(selector) + `\{([^}]*;)?` + regexp.QuoteMeta(want) + `[;}]`).MatchString(pageStyles) {
@@ -442,8 +438,8 @@ func TestPageColorsAreReadable(t *testing.T) {
 	if hidden := regexp.MustCompile(`display:\s*none|visibility:|opacity:|font-size:\s*0`).FindString(pageStyles); hidden != "" {
 		t.Errorf("the styles hide something: %s", hidden)
 	}
-	light := []string{value("var(--paper)"), value("var(--bg)"), value("var(--head-bg)"), value("var(--warn-bg)"), value("var(--a-bg)"), value("var(--b-bg)")}
-	plainText := []string{value("var(--ink)"), value("var(--muted)"), value("var(--green)")}
+	light := []string{value("var(--paper)"), value("var(--bg)"), value("var(--head-bg)"), value("var(--warn-bg)"), value("var(--a-bg)"), value("var(--b-bg)"), value("var(--alarm-bg)")}
+	plainText := []string{value("var(--ink)"), value("var(--muted)"), value("var(--green)"), value("var(--a)"), value("var(--b)")}
 	for _, text := range plainText {
 		for _, ground := range light {
 			enough("plain text", text, ground)
@@ -465,14 +461,13 @@ func TestPageColorsAreReadable(t *testing.T) {
 			checked++
 		case text != "" && !slices.Contains(plainText, text):
 			t.Errorf("%s has the color %s and no background", selector, text)
-		case ground != "" && !slices.Contains(light, ground) && !strings.HasPrefix(selector, ".s-"):
+		case ground != "" && !slices.Contains(light, ground):
 			t.Errorf("%s has the background %s and no text color", selector, ground)
 		}
 	}
-	for _, severity := range plan.Severities {
-		enough("a number in a bar of "+severity, fills[".n-"+severity], fills[".s-"+severity])
+	for _, piece := range []string{"a", "b", "open"} {
+		enough("a number in the bar, "+piece, fills[".on-"+piece], fills[".fill-"+piece])
 	}
-	enough("a label of the bars", fills[".label"], value("var(--paper)"))
 	if checked < 10 {
 		t.Errorf("only %d rules set a text on a background", checked)
 	}

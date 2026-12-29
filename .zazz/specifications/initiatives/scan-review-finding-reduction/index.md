@@ -35,7 +35,7 @@ The initiative does three things, in this order:
 
 | In | Out |
 |---|---|
-| Records held in Review by a rule, a policy or a missing question | Names of libraries and functions: [Declared Facts](../../../proposals/unread-code-facts.md), a sibling initiative on branch `scan-declared-facts-plan` (unmerged) |
+| Records held in Review by a rule, a policy or a missing question | Names of libraries and functions: [Declared Facts](../../../proposals/unread-code-facts.md), a sibling initiative. Its plan and first contracts are on `stage` ([PR #894](https://github.com/zazzcode/zazzles/pull/894)) |
 | The reason text of a record that stays in Review | The Twig placement cost on `vuln-symfony`: [issue 864](https://github.com/zazzcode/zazzles/issues/864), PHP reader work. The plan only tracks its [14 results](implementation-plan.md#results-that-differ-from-the-saved-reports) and does not expect them back |
 | Results that the saved reports had and a scanner defect lost | Weaknesses that have no record today, such as the [two defects](implementation-plan.md#two-defects-that-this-work-found) that this work found |
 | The measure in records and places against the [baseline of 2026-12-28](implementation-plan.md#the-baseline-and-the-measure) | One record per sink and source: [issue 330](https://github.com/zazzcode/zazzles/issues/330). The plan says [where it touches this work](implementation-plan.md#how-it-relates-to-other-work) |

@@ -8,8 +8,8 @@
 **Review shape:** one draft PR against its parent `scan-issues-350-429`. When the plan is merged, its base becomes `stage`.
 One text rule in one function needs no split.
 **Order:** first in the plan's order. **Project and deliverable owner:** the project owner.
-**Prerequisite:** the owner's start ([decisions](implementation-plan.md#decisions-for-the-owner)). The draft opens when the review passes of the
-[plan's PR](implementation-plan.md#pull-requests) have ended, and it merges after that PR.
+**Prerequisite:** the owner's start ([decisions](implementation-plan.md#decisions-for-the-owner)). It merges after the
+[plan's PR](implementation-plan.md#pull-requests).
 **Run log:** `.zazz/ephemeral/scan-review-finding-reduction-run-log.md`, section 01. No other tracker.
 **Drafted:** 2026-12-28
 

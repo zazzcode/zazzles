@@ -2,12 +2,13 @@
 
 [Specification history](../../index.md#audit-remediation-planner) · Audit and Remediation · Started 2026-12-27
 
-**State:** started on 2026-12-27, scope changed on 2026-12-28. Planned: the
-[implementation plan](implementation-plan.md) of 2026-12-28. Specified, not approved, not built: [01, 02 and 03](#specifications).
-Review passes 1 and 2 are [taken in](implementation-plan.md#review-record).
-Each waits for [decisions of the owner](implementation-plan.md#decisions-for-the-owner).
+**State:** started on 2026-12-27, scope changed on 2026-12-28. The [implementation plan](implementation-plan.md) and
+[01, 02 and 03](#specifications) are merged ([#874](https://github.com/zazzcode/zazzles/pull/874),
+[#879](https://github.com/zazzcode/zazzles/pull/879)) after four review passes. The owner confirmed the
+[decisions](implementation-plan.md#answer-before) that block 01, 02 and 03 on 2026-12-28. 01 is built as draft
+[#890](https://github.com/zazzcode/zazzles/pull/890) and is in review. 02 and 03 are not built.
 For the other slices the plan and the [proposals](#where-the-design-is-today) are the source.
-**Branch:** `audit-remediation-planner`, from `stage`; the plan is on `audit-remediation-planner-plan`, on top of it.
+**Branch:** `planner-01-record-order`, from `stage`.
 **Owner:** the project owner.
 
 ## What it is
@@ -83,6 +84,9 @@ proposal. A Python version states no line, so a Python project gets one stack.
 - A statement is made only when what was read decides it. Otherwise the plan says what is open and where.
 - Every statement about support, age or a fix links its source.
 - A specification names the rows of the [requirements page](java-requirements.md) that it holds, and tests each.
+- **"Flexible but not overly complex"** (the owner's motto, 2026-12-28). A project gets one recommended plan, one
+  with a few options, or two separate plans. The [use cases and objectives](use-cases-and-objectives.md) record the
+  owner's direction and where today's documents differ from it.
 
 ## Where the design is today
 
@@ -91,6 +95,7 @@ proposal. A Python version states no line, so a Python project gets one stack.
 | [The remediation plan as a page for the owner](../../../proposals/remediation-plan-for-the-owner.md) | The page for every ecosystem, and its questions. Written before the change of scope; a note at its top says what holds |
 | [The first page, made by hand for verademo](../../../proposals/remediation-plan-for-the-owner/verademo-first-version.html) | The reference for content and styling that the owner accepted on 2026-12-26, and the mockup of a Java plan. A generated page for a shipped ecosystem follows its sections, order, labels and colors |
 | [What the plan must hold for Java](java-requirements.md) | The requirements that Java puts on the structure, each without a Java word |
+| [Use cases and objectives](use-cases-and-objectives.md) | The owner's direction of 2026-12-28 on the dependency remediation process: a plan made at every run, prepared unattended, approved by merging. The use cases, what happens to a major upgrade, where today's documents differ, and the decisions that are open. Requirements, no contract |
 | [Java remediation plans](../../../proposals/audit-java-remediation-plan.md) | The search for Maven, the workflow, the tests and the decisions of 2026-12-26. Its parts that hold for every ecosystem move here |
 | [How the remediation framework's documents are organized](../../../proposals/remediation-framework-documents.md) | Where a rule such as "two options, two pull requests" is stated once |
 
@@ -98,9 +103,9 @@ proposal. A Python version states no line, so a Python project gets one stack.
 
 | # | Specification | State |
 |---:|---|---|
-| 01 | [The record of a plan, and its order](01-plan-record-and-order.md) | Specified, review passes 1 and 2 taken in, not approved, not built |
-| 02 | [The record in the bundle](02-record-in-the-bundle.md) | Specified, review passes 1 and 2 taken in, not approved, not built |
-| 03 | [The plan's page, stage 1](03-page-stage-1.md) | Specified, review passes 1 and 2 taken in, not approved, not built |
+| 01 | [The record of a plan, and its order](01-plan-record-and-order.md) | Built on `planner-01-record-order`, draft [#890](https://github.com/zazzcode/zazzles/pull/890), in review |
+| 02 | [The record in the bundle](02-record-in-the-bundle.md) | Specified, four review passes taken in, not built |
+| 03 | [The plan's page, stage 1](03-page-stage-1.md) | Specified, four review passes taken in, not built |
 
 The [implementation plan](implementation-plan.md#the-specifications) lists twelve in the order to write
 them, with seven checkpoints. It replaces the order and the numbers of the [earlier outline](series-outline.md). The
@@ -117,10 +122,11 @@ Q6. Where it differs from 03, [03 decides](03-page-stage-1.md#is-a-mockup-needed
 
 | First recorded | Document |
 | --- | --- |
-| 2026-12-28 | [01 — The record of a plan, and its order](01-plan-record-and-order.md) (specified, review passes 1 and 2 taken in; not approved, not built) |
-| 2026-12-28 | [02 — The record in the bundle](02-record-in-the-bundle.md) (specified, review passes 1 and 2 taken in; not approved, not built) |
-| 2026-12-28 | [03 — The plan's page, stage 1](03-page-stage-1.md) (specified, review passes 1 and 2 taken in; not approved, not built) |
-| 2026-12-28 | [Implementation plan](implementation-plan.md) (a plan; review passes 1 and 2 taken in) |
+| 2026-12-28 | [01 — The record of a plan, and its order](01-plan-record-and-order.md) (built, draft [#890](https://github.com/zazzcode/zazzles/pull/890)) |
+| 2026-12-28 | [02 — The record in the bundle](02-record-in-the-bundle.md) (specified; not built) |
+| 2026-12-28 | [03 — The plan's page, stage 1](03-page-stage-1.md) (specified; not built) |
+| 2026-12-28 | [Implementation plan](implementation-plan.md) (a plan; four review passes taken in) |
 | 2026-12-28 | [What the plan must hold for Java](java-requirements.md) (requirements; no contract) |
 | 2026-12-28 | [Mockup: one stack with two places to stop](mockups/03-one-stack-two-stops.html) (an illustration for 03) |
+| 2026-12-28 | [Dependency remediation: use cases and objectives](use-cases-and-objectives.md) (requirements and use cases; no contract) |
 | 2026-12-27 | [Proposed outline of the series](series-outline.md) (an outline; its order is replaced by the plan) |

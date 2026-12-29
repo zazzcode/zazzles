@@ -1,0 +1,348 @@
+package remediationplan
+
+import (
+	"fmt"
+	"slices"
+)
+
+// The closed sets that a caller's words are checked against.
+var (
+	sources   = []string{SourceRows, SourcePlanActions, SourcePlanner, SourceNone}
+	kinds     = []string{KindRemove, KindChange, KindRefresh}
+	forcings  = []string{ForcedYes, ForcedNo, ForcedNotKnown}
+	lines     = []string{LineInside, LineLeaves, LineNotStated, LineNoValue}
+	forms     = []string{InstalledLockfile, InstalledPackageDigest}
+	states    = []string{RuntimeMet, RuntimeNeeded, RuntimeNotVerified}
+	changes   = []string{ChangeRaise, ChangeBuild}
+	statuses  = []string{StatusSupported, StatusEnding, StatusEOL, StatusUnknown}
+	countable = []string{OfAffectedCopies, OfPackages}
+	bases     = []string{BasisEvaluated, BasisCredited, BasisNotKnown}
+	checks    = []string{CheckInput, CheckRuntime, CheckUnits, CheckNeeds, CheckBalance}
+	reasons   = []string{ReasonPackageManagerDecides, ReasonValueNotRead, ReasonLineNotStated, ReasonRuntimeNotStated,
+		ReasonRuntimeRequirementUnknown, ReasonRuntimeRequirementNotSaved, ReasonRuntimeAboveTarget,
+		ReasonPublisherNotRead, ReasonClearsUnconfirmed, ReasonJudgedWithWholePlan, ReasonRangeNotRead, ReasonListCut,
+		ReasonBesideNotBalanced, ReasonRangeJudgedBeforePlan, ReasonCommandCoversMore, ReasonCountNotWorkedOut}
+	noPlanReasons = []string{NoPlanProjectNotAudited, NoPlanNothingAffected, NoPlanEvaluationUnsupported,
+		NoPlanRecommendationsNotComputed, NoPlanDigestUnbalanced, NoPlanPinsWithoutOrder, NoPlanNoStepFound,
+		NoPlanNotPlaced, NoPlanEvidenceIncomplete}
+)
+
+// failed is the reason of a project that a check refuses.
+func failed(check, look string) *Open {
+	return &Open{About: check, Reason: NoPlanNotPlaced, Look: look}
+}
+
+// label names a step with its source and the first file that it is known to edit.
+func label(s Step) string {
+	name := fmt.Sprintf("step %s of %s", s.ID, s.Source)
+	if i := slices.IndexFunc(s.Edits, func(e Edit) bool { return e.File != "" }); i >= 0 {
+		name += " (" + s.Edits[i].File + ")"
+	}
+	return name
+}
+
+// checkInput refuses facts that break the form of the record.
+func checkInput(in ProjectInput) *Open {
+	problem := factsProblem(in)
+	switch {
+	case problem != "":
+	case in.NoPlan != nil:
+		problem = noPlanProblem(in)
+	case in.Source == SourceNone:
+		problem = "the plan: its steps have no source"
+	case len(in.Plan.Steps) == 0:
+		problem = "the plan: it has no step, and no reason says why"
+	default:
+		problem = planProblem(in, in.Plan)
+		if problem == "" && in.OptionA != nil {
+			problem = planProblem(in, *in.OptionA)
+		}
+	}
+	if problem != "" {
+		return failed(CheckInput, problem)
+	}
+	return nil
+}
+
+func factsProblem(in ProjectInput) string {
+	if !slices.Contains(sources, in.Source) {
+		return fmt.Sprintf("its source is %q", in.Source)
+	}
+	if problem := countProblem(in.Affected, in.Affected.Of); problem != "" {
+		return "the affected count: " + problem
+	}
+	seen := map[string]bool{}
+	for _, r := range in.Runtimes {
+		problem := runtimeProblem(r)
+		if seen[r.ID] {
+			problem = "its ID is used twice"
+		}
+		if problem != "" {
+			return fmt.Sprintf("runtime %s of %s: %s", r.ID, r.Source, problem)
+		}
+		seen[r.ID] = true
+	}
+	if problem := openProblem(in.Open); problem != "" {
+		return problem
+	}
+	return ""
+}
+
+func noPlanProblem(in ProjectInput) string {
+	if len(in.Plan.Steps) > 0 || in.OptionA != nil {
+		return "the plan: it has steps beside a reason for no plan"
+	}
+	why := *in.NoPlan
+	about := why.About == AboutPlan
+	if why.Reason == NoPlanNotPlaced {
+		about = slices.Contains(checks, why.About)
+	}
+	if !about || !slices.Contains(noPlanReasons, why.Reason) || why.Look == "" {
+		return fmt.Sprintf("the plan: about %q, reason %q, look %q", why.About, why.Reason, why.Look)
+	}
+	return ""
+}
+
+func planProblem(in ProjectInput, p PlanInput) string {
+	if problem := countProblem(p.Cleared, in.Affected.Of); problem != "" {
+		return "the cleared count: " + problem
+	}
+	ids := map[string]bool{}
+	for _, s := range p.Steps {
+		problem := stepProblem(in, s)
+		switch {
+		case s.ID == "":
+			problem = "it has no ID"
+		case ids[s.ID]:
+			problem = "its ID is used twice"
+		}
+		if problem != "" {
+			return label(s) + ": " + problem
+		}
+		ids[s.ID] = true
+	}
+	for _, s := range p.Steps {
+		for _, need := range s.Needs {
+			if !ids[need] {
+				return fmt.Sprintf("%s: it needs %q, which is no step of its plan", label(s), need)
+			}
+		}
+	}
+	return ""
+}
+
+func stepProblem(in ProjectInput, s Step) string {
+	if problem := outside(
+		word{"kind", s.Kind, kinds}, word{"forced", s.Forced, forcings}, word{"line", s.Line, lines},
+		word{"installed_after.form", s.InstalledAfter.Form, forms}, word{"runtime.state", s.Runtime.State, states},
+	); problem != "" {
+		return problem
+	}
+	if s.Source == "" || s.Name == "" {
+		return "it has no source or no name"
+	}
+	if len(s.Edits) == 0 {
+		return "it has no edit"
+	}
+	if problem := removalProblem(s); problem != "" {
+		return problem
+	}
+	var file, before, after, target, moves, moveLine bool
+	for _, e := range s.Edits {
+		if e.Value == "" || e.Absent && e.Before != "" {
+			return fmt.Sprintf("its edit of %q names no value, or a text for a value that is not there", e.Value)
+		}
+		file = file || e.File == ""
+		before = before || !e.Absent && e.Before == ""
+		after = after || !e.Removes && e.After == ""
+		target = target || !e.Removes && e.Target == ""
+	}
+	for _, m := range s.Moves {
+		if m.Name == "" || !slices.Contains(lines, m.Line) {
+			return fmt.Sprintf("its move of %q has line %q", m.Name, m.Line)
+		}
+		moves = moves || m.From == "" || m.To == ""
+		moveLine = moveLine || m.Line == LineNotStated
+	}
+	waits := s.Runtime.State == RuntimeNeeded
+	known := func(r Runtime) bool { return r.ID == s.Runtime.Runtime }
+	if (waits || s.Runtime.Runtime != "") && !slices.ContainsFunc(in.Runtimes, known) {
+		return fmt.Sprintf("it waits for runtime %q, which the project does not have", s.Runtime.Runtime)
+	}
+	if problem := countProblem(s.Clears, in.Affected.Of); problem != "" {
+		return "its credit: " + problem
+	}
+	if problem := openProblem(s.Open); problem != "" {
+		return problem
+	}
+	return unexplained(s.Open,
+		missing{"forced", s.Forced == ForcedNotKnown},
+		missing{"line", in.VersionsStateLines && s.Line == LineNotStated},
+		missing{"edits.file", file}, missing{"edits.before", before},
+		missing{"edits.after", after}, missing{"edits.target", target},
+		missing{"moves", moves || len(s.Moves) == 0},
+		missing{"moves.line", in.VersionsStateLines && moveLine},
+		missing{"installed_after.file", s.InstalledAfter.Form == InstalledLockfile && s.InstalledAfter.File == ""},
+		missing{"installed_after.digest", s.InstalledAfter.Digest == ""},
+		missing{"runtime", s.Runtime.State == RuntimeNotVerified},
+		missing{"runtime.requires", waits && s.Runtime.Requires == ""})
+}
+
+// removalProblem says what a removing edit is: it takes away a value that is there, and writes no
+// text and no release. A step of which every edit removes is a removal, and no other step is one.
+func removalProblem(s Step) string {
+	writes := false
+	for _, e := range s.Edits {
+		if e.Removes && (e.Absent || e.After != "" || e.Target != "") {
+			return fmt.Sprintf("its edit removes %q, which is not there or gets a text or a release", e.Value)
+		}
+		writes = writes || !e.Removes
+	}
+	switch removal := s.Kind == KindRemove; {
+	case removal == writes:
+		return fmt.Sprintf("its kind is %q, and a step is a removal when every edit removes its value, and only then", s.Kind)
+	case removal && s.Line != LineNoValue:
+		return fmt.Sprintf("it is a removal, and its line is %q", s.Line)
+	}
+	return ""
+}
+
+func runtimeProblem(r Runtime) string {
+	if problem := outside(word{"change", r.Change, changes}, word{"line_status", r.LineStatus, statuses},
+		word{"publisher_status", r.PublisherStatus, statuses}); problem != "" {
+		return problem
+	}
+	if r.ID == "" || r.Name == "" || r.Source == "" {
+		return "it has no ID, no name or no source"
+	}
+	build := r.Change == ChangeBuild
+	if build && r.TargetLine != r.Line {
+		return "it changes the build and does not keep the line"
+	}
+	if problem := openProblem(r.Open); problem != "" {
+		return problem
+	}
+	return unexplained(r.Open,
+		missing{"line", r.Line == ""}, missing{"target_line", !build && r.TargetLine == ""},
+		missing{"publisher", r.Publisher == ""}, missing{"target_publisher", build && r.TargetPublisher == ""})
+}
+
+// countProblem checks a count of a project that counts in of.
+func countProblem(c Count, of string) string {
+	if problem := outside(word{"of", c.Of, countable}, word{"basis", c.Basis, bases}); problem != "" {
+		return problem
+	}
+	switch {
+	case c.Of != of:
+		return fmt.Sprintf("it counts %s in a project that counts %s", c.Of, of)
+	case (c.Value == nil) != (c.Basis == BasisNotKnown) || c.Value != nil && *c.Value < 0:
+		return "its value does not fit its basis " + c.Basis
+	case (c.Value == nil) != (c.Open != nil):
+		return "a value stands beside an open entry, or neither does"
+	case c.Open != nil:
+		return openProblem([]Open{*c.Open})
+	}
+	return ""
+}
+
+func openProblem(open []Open) string {
+	for _, o := range open {
+		if o.About == "" || o.Look == "" || !slices.Contains(reasons, o.Reason) {
+			return fmt.Sprintf("an open entry about %q has reason %q and look %q", o.About, o.Reason, o.Look)
+		}
+	}
+	return ""
+}
+
+// word is a value that must stand in a closed set.
+type word struct {
+	field, value string
+	set          []string
+}
+
+func outside(words ...word) string {
+	for _, w := range words {
+		if !slices.Contains(w.set, w.value) {
+			return fmt.Sprintf("%s is %q", w.field, w.value)
+		}
+	}
+	return ""
+}
+
+// missing says whether a field has no value.
+type missing struct {
+	about string
+	is    bool
+}
+
+// unexplained names the first field that has neither a value nor an open entry.
+func unexplained(open []Open, fields ...missing) string {
+	for _, f := range fields {
+		if f.is && !slices.ContainsFunc(open, func(o Open) bool { return o.About == f.about }) {
+			return f.about + " is open and no entry says why"
+		}
+	}
+	return ""
+}
+
+// checkCredits compares the count of a plan with the credits of its steps, when
+// the count is a sum of credits and every credit is known.
+func checkCredits(p PlanInput) *Open {
+	sum := sumOf(p.Steps, p.Cleared.Of, "clears")
+	if p.Cleared.Basis != BasisCredited || sum.Value == nil || *sum.Value == *p.Cleared.Value {
+		return nil
+	}
+	return failed(CheckBalance, fmt.Sprintf("the steps are credited with %d and the plan with %d", *sum.Value, *p.Cleared.Value))
+}
+
+// checkUnits refuses units that lose or repeat a step, or in which a step
+// stands without something that it needs below it.
+func checkUnits(steps []Step, units []Unit) *Open {
+	g := newGraph(steps)
+	type spot struct{ unit, position int }
+	at := make([]spot, len(steps))
+	for i := range at {
+		at[i].unit = -1
+	}
+	index := map[string]int{}
+	parent := make([]int, len(units))
+	for u, unit := range units {
+		parent[u] = -1
+		if p, ok := index[unit.Parent]; ok {
+			parent[u] = p
+		}
+		index[unit.ID] = u
+		for position, id := range unit.Steps {
+			i, ok := g.index[stepKey{unit.Place, id}]
+			if !ok || at[i].unit >= 0 {
+				return failed(CheckBalance, fmt.Sprintf("step %s of unit %s is in no plan or stands twice", id, unit.ID))
+			}
+			at[i] = spot{u, position}
+		}
+	}
+	var all []int
+	for i, s := range steps {
+		if at[i].unit < 0 {
+			return failed(CheckBalance, label(s)+" stands in no unit")
+		}
+		all = append(all, i)
+	}
+	// The steps that a step needs are asked first, so the one that is named is the
+	// one whose own need is not met.
+	for _, i := range g.order(all) {
+		for need, needs := range g.all[i] {
+			if !needs {
+				continue
+			}
+			above, below := at[i], at[need]
+			holds := above.unit == below.unit && (below.position < above.position || g.all[need][i])
+			for u := parent[above.unit]; u >= 0 && !holds; u = parent[u] {
+				holds = u == below.unit
+			}
+			if !holds {
+				return failed(CheckNeeds, fmt.Sprintf("%s: %s, which it needs, is not below it", label(steps[i]), label(steps[need])))
+			}
+		}
+	}
+	return nil
+}

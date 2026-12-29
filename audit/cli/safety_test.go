@@ -268,6 +268,7 @@ func TestNoForbiddenImports(t *testing.T) {
 		case "github.com/zazzcode/zazzles/internal/mavenlayout",
 			"github.com/zazzcode/zazzles/internal/nodelocal",
 			"github.com/zazzcode/zazzles/internal/projectsettings",
+			"github.com/zazzcode/zazzles/internal/remediationplan",
 			"github.com/zazzcode/zazzles/internal/reportview",
 			"github.com/zazzcode/zazzles/internal/sensitivefields",
 			"github.com/zazzcode/zazzles/internal/yarnlock":

@@ -1,0 +1,30 @@
+{
+  "schema": "zazzles.audit.remediation-plan/v1",
+  "algorithm": 1,
+  "identity": {
+    "target": "tide-table",
+    "revision": null,
+    "evaluator": null,
+    "build": {"audit_version": "0.0.0"},
+    "inputs": [],
+    "facts_sha256": "9999999999999999999999999999999999999999999999999999999999999999"
+  },
+  "projects": [
+    {
+      "dir": "tides",
+      "ecosystem": "made-up",
+      "source": "none",
+      "versions_state_lines": true,
+      "no_plan": {"about": "plan", "reason": "evidence_incomplete", "look": "remediation.json, the reasons of the project tides"},
+      "shape": "none",
+      "affected": {"value": 2, "of": "packages", "basis": "evaluated"},
+      "ends": [],
+      "parts": [],
+      "written_by_both": [],
+      "steps": [],
+      "runtimes": [],
+      "units": [],
+      "open": []
+    }
+  ]
+}

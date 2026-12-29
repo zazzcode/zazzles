@@ -1,0 +1,78 @@
+{
+  "schema": "zazzles.audit.remediation-plan/v1",
+  "algorithm": 1,
+  "identity": {
+    "target": "parcel-desk",
+    "revision": null,
+    "evaluator": 2,
+    "build": {"audit_version": "0.0.0"},
+    "inputs": [],
+    "facts_sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+  },
+  "projects": [
+    {
+      "dir": "parcels",
+      "ecosystem": "made-up",
+      "source": "planner",
+      "versions_state_lines": true,
+      "shape": "migration_alone",
+      "option_a": "derived",
+      "affected": {"value": 6, "of": "packages", "basis": "evaluated"},
+      "ends": [
+        {"place": "option_b", "cleared": {"value": 5, "of": "packages", "basis": "evaluated"}}
+      ],
+      "parts": [
+        {
+          "place": "option_b",
+          "clears": {"value": 5, "of": "packages", "basis": "evaluated"},
+          "forced_clears": {"value": 0, "of": "packages", "basis": "credited_in_audit_order"}
+        }
+      ],
+      "written_by_both": [],
+      "steps": [
+        {
+          "id": "store",
+          "place": "option_b",
+          "source": "search:store",
+          "kind": "change",
+          "name": "store.version",
+          "forced": "no",
+          "line": "leaves",
+          "needs": [],
+          "edits": [
+            {"file": "parcels/settings.ini", "value": "store.version", "absent": false, "removes": false, "forces": false, "before": "4.2.0", "after": "5.0.1", "target": "5.0.1"}
+          ],
+          "commands": [],
+          "moves": [
+            {"name": "store-client", "from": "4.2.0", "to": "5.0.1", "line": "leaves"}
+          ],
+          "installed_after": {"form": "package_digest", "digest": "8888888888888888888888888888888888888888888888888888888888888888"},
+          "runtime": {"state": "met", "requires": "8"},
+          "clears": {"value": 5, "of": "packages", "basis": "credited_in_audit_order"},
+          "open": []
+        }
+      ],
+      "runtimes": [
+        {
+          "id": "engine",
+          "name": "engine",
+          "change": "build",
+          "line": "8",
+          "line_status": "supported",
+          "target_line": "8",
+          "publisher": "Old Harbor builds",
+          "publisher_status": "eol",
+          "target_publisher": "North Pier builds",
+          "source": "search:engine",
+          "open": []
+        }
+      ],
+      "units": [
+        {"id": "tests", "kind": "tests", "place": "common", "steps": [], "marks": []},
+        {"id": "runtime:engine", "kind": "runtime", "place": "common", "parent": "tests", "steps": [], "runtime": "engine", "marks": ["runtime"]},
+        {"id": "option_b", "kind": "steps", "place": "option_b", "parent": "tests", "steps": ["store"], "marks": ["migration"]}
+      ],
+      "open": []
+    }
+  ]
+}

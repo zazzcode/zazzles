@@ -17,6 +17,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 | First recorded | Area | Initiative or individual document | Recorded state |
 | --- | --- | --- | --- |
+| 2026-12-28 | Code Scan | **[Declared facts](initiatives/scan-declared-facts/index.md)** · [Documents](#declared-facts) | The second plan of 2026-12-28: centralize first, tighten second. Pull request [#894](https://github.com/zazzcode/zazzles/pull/894). The state of each document is in [its list](#declared-facts) |
 | 2026-12-28 | Code Scan | [One follow-up request with the source that the model asked for](standalone/judge-follow-up-request.md) | Draft, owner decisions open |
 | 2026-12-28 | Project | [Copy development skills by task](standalone/portable-development-skills.md) | In work |
 | 2026-12-28 | Project | [A proposal skill for open decisions](standalone/portable-proposal-builder.md) | In work |
@@ -267,7 +268,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 ## Documents by initiative
 
 - [Agent tooling](#agent-tooling) · [Audit HTML reports](#audit-html-reports) · [Audit output for agents](#audit-output-for-agents) · [Audit remediation facts](#audit-remediation-facts)
-- [Audit review evidence](#audit-review-evidence) · [Code Scan architecture](#code-scan-architecture) · [Common entry and dispatch](#common-entry-and-dispatch) · [Dependency remediation framework](#dependency-remediation-framework)
+- [Audit review evidence](#audit-review-evidence) · [Code Scan architecture](#code-scan-architecture) · [Common entry and dispatch](#common-entry-and-dispatch) · [Declared facts](#declared-facts) · [Dependency remediation framework](#dependency-remediation-framework)
 - [Detection generalization](#detection-generalization) · [Detection parity](#detection-parity) · [Java dependency support](#java-dependency-support) · [Juice Shop review](#juice-shop-review)
 - [Remediation evidence](#remediation-evidence) · [Remediation reporting](#remediation-reporting) · [Remediation strategies](#remediation-strategies) · [Result outcomes](#result-outcomes)
 - [Runtime lifecycle](#runtime-lifecycle) · [Shared analysis engine](#shared-analysis-engine) · [Shared code in reports](#shared-code-in-reports) · [Source remediation workflow](#source-remediation-workflow)
@@ -355,6 +356,13 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-11-03 · [Node.js unary gRPC handler adapter — deliverable contract](scan/common-entry-dispatch-07-grpc.md)
 - 2026-11-03 · [Cross-entry regression and behavior reports — deliverable contract](scan/common-entry-dispatch-08-acceptance.md)
 - 2026-11-03 · [Plan · Common entry and dispatch — milestone specification index](scan/common-entry-dispatch.md)
+
+### Declared facts
+
+- 2026-12-28 · [Declared facts 09 — The baseline, the census and the sample fixtures](initiatives/scan-declared-facts/09-findings-baseline.md) · Specified and reviewed in #894, not approved, not built
+- 2026-12-28 · [Declared facts 20 — The first slice: the command calls of Python](initiatives/scan-declared-facts/20-python-command-calls.md) · Specified. Built in [#899](https://github.com/zazzcode/zazzles/pull/899), which is ready for the owner's review since 2026-12-29, after three review passes. The owner answered its three questions on 2026-12-29. Not merged
+- 2026-12-28 · [Declared facts 21 — The import and the version of a package, shown to the decision model](initiatives/scan-declared-facts/21-package-evidence-in-requests.md) · Specified and reviewed in #894, not approved, not built
+- 2026-12-28 · [Implementation plan](initiatives/scan-declared-facts/implementation-plan.md) · A plan, the second of 2026-12-28. Reviewed in #894, not approved
 
 ### Dependency remediation framework
 

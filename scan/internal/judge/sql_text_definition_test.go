@@ -122,7 +122,8 @@ func TestSQLTextRequestShowsACalledMethod(t *testing.T) {
 // TestSQLTextRequestKeepsWhatTheHandlerReads: the file of the call does not fit its size limit.
 // A large definition of a name in the SQL text, in that file, does not take the place of the
 // allowlist and the two checks that the handler reads, and does not make the request too
-// large. Also when another file leads back to the definition. Synthetic.
+// large. Also when another file leads back to the definition. A handler that is a method of
+// the class that holds the definition is sent without the three. Synthetic.
 func TestSQLTextRequestKeepsWhatTheHandlerReads(t *testing.T) {
 	lines := func(indent, form string, size int) string {
 		var b strings.Builder
@@ -136,6 +137,8 @@ func TestSQLTextRequestKeepsWhatTheHandlerReads(t *testing.T) {
 		"def short_only(view):\n    @wraps(view)\n    def inner(*args):\n        if len(request.args.get('glaze', '')) > 40:\n            abort(413)\n        return view(*args)\n    return inner\n\n"
 	const handler = "\n@app.get('/firings')\n@members_only\n@short_only\ndef firings():\n    glaze = request.args.get('glaze', '')\n    if glaze not in GLAZES:\n        abort(422)\n%s" +
 		"    return kilns.find(\"SELECT id FROM firings WHERE glaze = '\" + glaze + \"' ORDER BY id \" + %s)\n"
+	const method = "\n    @members_only\n    @short_only\n    def get(self):\n        glaze = request.args.get('glaze', '')\n        if glaze not in GLAZES:\n            abort(422)\n" +
+		"        return kilns.find(\"SELECT id FROM firings WHERE glaze = '\" + glaze + \"' ORDER BY id \" + self.ORDER)\n\napp.add_url_rule('/firings', view_func=Sorting.as_view('firings'))\n"
 	unread := lines("", "def unread_%d():\n    return 'a function that nothing here reads'\n", 9000)
 	step := func(size int) string { return lines("    ", "print('step %d of the listing')", size) }
 	class := func(size int) string {
@@ -144,20 +147,29 @@ func TestSQLTextRequestKeepsWhatTheHandlerReads(t *testing.T) {
 	function := func(size int) string {
 		return "def tail():\n" + lines("    ", "print('line %d of the function')", size) + "    return 'DESC' if os.name == 'nt' else 'ASC'\n"
 	}
-	table := func(size int) string {
-		return "TAIL = {\n" + lines("    ", "'key %d': 'a value of the table',", size) + "}.get(os.name)\n"
+	table := func(name string, size int) string {
+		return name + " = {\n" + lines("        ", "'key %d': 'a value of the table',", size) + "    }.get(os.name)\n"
 	}
-	for _, c := range []struct{ name, imports, definition, steps, use, rules string }{
-		{"class of 4 KB, long handler", "", class(4000), step(12500), "Sorting.tail()", ""},
-		{"class of 20 KB", "", class(20000), "", "Sorting.tail()", ""},
-		{"table of 10 KB", "", table(10000), step(7000), "TAIL", ""},
-		{"literal text of 10 KB", "", "TAIL = (\n" + lines("    ", "'id + %d, '", 10000) + "    'id')\n", step(7000), "TAIL", ""},
-		{"list of 10 KB", "", "TAIL = [\n" + lines("    ", "'id + %d',", 10000) + "]\n", step(7000), "', '.join(TAIL)", ""},
-		{"function of 20 KB behind a constant of another file", "from rules import TAIL\n", function(20000), "", "TAIL", "from main import tail\nTAIL = tail()\n"},
-		{"table of 58 KB", "", table(58000), "", "TAIL", ""},
+	for _, c := range []struct {
+		name, imports, definition, handler, rules string
+		sizeOnly                                  bool
+	}{
+		{"class of 4 KB, long handler", "", class(4000), fmt.Sprintf(handler, step(12500), "Sorting.tail()"), "", false},
+		{"class of 20 KB", "", class(20000), fmt.Sprintf(handler, "", "Sorting.tail()"), "", false},
+		{"table of 10 KB", "", table("TAIL", 10000), fmt.Sprintf(handler, step(7000), "TAIL"), "", false},
+		{"literal text of 10 KB", "", "TAIL = (\n" + lines("    ", "'id + %d, '", 10000) + "    'id')\n", fmt.Sprintf(handler, step(7000), "TAIL"), "", false},
+		{"list of 10 KB", "", "TAIL = [\n" + lines("    ", "'id + %d',", 10000) + "]\n", fmt.Sprintf(handler, step(7000), "', '.join(TAIL)"), "", false},
+		{"table of 58 KB", "", table("TAIL", 58000), fmt.Sprintf(handler, "", "TAIL"), "", false},
+		{"class attribute of 10 KB", "", "class Sorting:\n    " + table("ORDER", 10000), fmt.Sprintf(handler, step(7000), "Sorting.ORDER"), "", false},
+		{"class attribute of 58 KB", "", "class Sorting:\n    " + table("ORDER", 58000), fmt.Sprintf(handler, "", "Sorting.ORDER"), "", false},
+		{"function of 20 KB behind a constant of another file", "from rules import TAIL\n", function(20000), fmt.Sprintf(handler, "", "TAIL"), "from main import tail\nTAIL = tail()\n", false},
+		{"table of 10 KB behind a constant of another file", "from rules import TAIL\n", table("BASE", 10000), fmt.Sprintf(handler, step(7000), "TAIL"), "from main import BASE\nTAIL = BASE\n", false},
+		{"table of 58 KB behind a constant of another file", "from rules import TAIL\n", table("BASE", 58000), fmt.Sprintf(handler, "", "TAIL"), "from main import BASE\nTAIL = BASE\n", false},
+		{"class attribute of 10 KB behind a constant of another file", "from rules import TAIL\n", "class Sorting:\n    " + table("ORDER", 10000), fmt.Sprintf(handler, step(7000), "TAIL"), "from main import Sorting\nTAIL = Sorting.ORDER\n", false},
+		{"attribute of 58 KB of the class of the handler", "from flask.views import MethodView\n", "class Sorting(MethodView):\n    " + table("ORDER", 58000), method, "", true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			main := fmt.Sprintf(start, c.imports) + unread + c.definition + fmt.Sprintf(handler, c.steps, c.use)
+			main := fmt.Sprintf(start, c.imports) + unread + c.definition + c.handler
 			if len(main) <= parse.SQLTextExcerptWholeFileLimit {
 				t.Fatalf("the file of the call has %d bytes and fits", len(main))
 			}
@@ -167,7 +179,7 @@ func TestSQLTextRequestKeepsWhatTheHandlerReads(t *testing.T) {
 			}
 			use, _, source := definitionRequest(t, files)
 			for _, want := range []string{"GLAZES = (", "abort(401)", "abort(413)", "abort(422)"} {
-				if !strings.Contains(source["main.py"], want) {
+				if !c.sizeOnly && !strings.Contains(source["main.py"], want) {
 					t.Errorf("%s is not in the request", want)
 				}
 			}

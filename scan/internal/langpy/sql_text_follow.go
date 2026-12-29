@@ -44,15 +44,15 @@ func (f *pythonFlow) sqlIn(m *pythonModule) *pythonFlow {
 	return &c
 }
 
-// sqlRef records the definition n in module m, so that its source is sent whole. A constant
-// or class attribute (sqlModuleValue, sqlClassAttr) and a function of another file are
-// recorded before they are read, so that what the scanner cannot read is shown as well. A
-// function in the file of the call is recorded only when its text is read, and what a scope
-// of the file being read assigns is not recorded (sqlAssigned, sqlListVariable): the source
-// already follows the names that the code reads, as far as they fit, and a definition that
-// is sent whole could take the place of a check there.
-func (f *pythonFlow) sqlRef(m *pythonModule, n *sitter.Node) {
-	if f.sqlWork == nil || n == nil {
+// sqlRef records the definition n in module m, so that its source is sent whole. read says
+// that some of its text could be read. A definition of another file is recorded in any case,
+// so that what the scanner cannot read is shown as well. One in the file of the call is
+// recorded only when it was read, and what a scope of the file being read assigns is never
+// recorded (sqlAssigned, sqlListVariable): the source already follows the names that the code
+// reads, as far as they fit, and a definition that is sent whole could take the place of a
+// check there.
+func (f *pythonFlow) sqlRef(m *pythonModule, n *sitter.Node, read bool) {
+	if f.sqlWork == nil || n == nil || !read && m == f.sqlWork.module {
 		return
 	}
 	if p := n.Parent(); p != nil && p.Kind() == "assignment" {
@@ -299,9 +299,6 @@ func (f *pythonFlow) sqlHelperPieces(n *sitter.Node, hops int) ([]parse.SQLTextP
 	if fn == nil {
 		return nil, false, false
 	}
-	if f.sqlWork != nil && mod != f.sqlWork.module {
-		f.sqlRef(mod, fn)
-	}
 	rets := f.sqlReturnsOf(fn)
 	c := f.sqlIn(mod)
 	c.sqlDepth = f.sqlDepth + 1
@@ -311,10 +308,11 @@ func (f *pythonFlow) sqlHelperPieces(n *sitter.Node, hops int) ([]parse.SQLTextP
 		}
 		p, d := c.sqlReturnPieces(r)
 		if parse.SQLStatementText(p).Matched || (len(rets) == 1 && !sqlAllHole(p)) {
-			f.sqlRef(mod, fn)
+			f.sqlRef(mod, fn, true)
 			return p, d, true
 		}
 	}
+	f.sqlRef(mod, fn, false)
 	return nil, false, false
 }
 
@@ -460,8 +458,8 @@ func (f *pythonFlow) sqlModuleValue(target *pythonModule, key string, hops int) 
 		if v == nil || v.Kind() == "class_definition" {
 			return nil, false, false
 		}
-		f.sqlRef(target, v)
 		p, d := f.sqlIn(target).sqlPieces(v, hops+1)
+		f.sqlRef(target, v, !sqlAllHole(p))
 		return p, d, true
 	case 2:
 		if cls := target.vars[parts[0]]; cls != nil && cls.Kind() == "class_definition" {
@@ -485,8 +483,8 @@ func (f *pythonFlow) sqlClassAttr(m *pythonModule, cls *sitter.Node, attr string
 			if r == nil {
 				return nil, false, false
 			}
-			f.sqlRef(m, r)
 			p, d := f.sqlIn(m).sqlPieces(r, hops+1)
+			f.sqlRef(m, r, !sqlAllHole(p))
 			return p, d, true
 		}
 	}

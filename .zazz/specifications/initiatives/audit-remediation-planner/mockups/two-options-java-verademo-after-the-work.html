@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>verademo · Dependency Remediation Plan</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23165f52'/%3E%3Cpath d='M6 7H19L7 19H20' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E"><style>
+:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+header{background:white;border-bottom:1px solid var(--line);padding:20px max(4%,(100% - 1320px)/2)}
+main{width:92%;max-width:1320px;margin:auto;padding-bottom:60px}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.22;margin:12px 0}
+h1{font-size:clamp(24px,3vw,34px)}h2{font-size:22px}h3{font-size:17px}
+.logo,.view,.tools,.pager,.pane-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.logo{font-size:17px;color:var(--green);font-weight:750}
+.logo b{background:var(--green);color:white;border-radius:6px;font:bold italic 20px/26px system-ui;width:26px;text-align:center}
+button,input,select{font:inherit;max-width:100%;padding:7px 11px;border:1px solid #abc0c2;background:white;color:var(--green);border-radius:6px}
+button,summary{cursor:pointer;font-weight:650}
+button:disabled{cursor:default;color:var(--muted);background:var(--bg)}
+button:hover:enabled,summary:hover{background:#eaf4f1;color:#10473e}
+button[aria-pressed=true],button[aria-pressed=true]:hover{background:var(--green);color:white}
+:focus-visible{outline:3px solid #1570ad;outline-offset:2px}
+a,summary{color:var(--green)}a:hover{color:#0d473d}
+code,pre{font:13px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+pre{background:var(--ink);color:white;border-radius:6px;padding:12px}
+.disclosure>summary{font-size:17px;padding:8px}
+.disclosure>summary small{display:block;color:var(--muted);font-weight:400;margin:5px 0 0 18px}
+.pager,.pane-nav,.tools{margin:12px 0}
+.pane-nav strong{margin-right:auto}
+.split{display:grid;grid-template-columns:minmax(220px,32%) minmax(0,1fr);align-items:start;gap:16px}
+.choices{position:relative;max-height:65vh;overflow:auto;display:grid;gap:5px;padding:6px}
+.choices button{text-align:left;white-space:pre-line}
+.choices button[aria-current=true]{background:#e1f2ea;box-shadow:inset 4px 0 var(--green);border-color:var(--green)}
+@media(max-width:760px){.split{display:block}.choices{max-height:32vh}}
+@media print{
+ .tools,.view,.pager,.choices,.pane-nav,button,.no-print{display:none!important}
+ main{width:100%;padding:0}.split{display:block}
+ details::details-content{content-visibility:visible!important;display:block!important}
+ .scroll{overflow:visible}table{min-width:0!important;table-layout:fixed;font-size:10px}
+ td,th{white-space:normal!important;overflow-wrap:anywhere!important}
+}
+/* A rule that sets a text color also sets its background, or stands on one of the light grounds. A test reads that. */
+:root{--warn-bg:#fff6dc;--warn-line:#e2b93b;--a:#165f52;--a-bg:#eaf4f1;--b:#5b3f8f;--b-bg:#f1edf8;--head-bg:#f7faf9;--plain-bg:#e8eef0;--alarm-bg:#fdecea;
+ --s-critical:#0e3d7e;--s-high:#2272cf;--s-moderate:#84b9f3;--s-low:#c9e0fa;--s-unknown:#a9b4b8}
+body{font-size:15px}
+header{padding:18px max(4%,(100% - 1080px)/2)}
+main{max-width:1080px}
+.logo{font-size:18px}
+.logo span{border-left:2px solid var(--line);padding-left:10px;font-weight:650}
+h2{font-size:23px;margin-top:40px;padding-top:14px;border-top:3px solid var(--ink)}
+h2 small{display:block;font-size:14px;font-weight:400;letter-spacing:0;color:var(--muted)}
+h3{font-size:18px;margin-top:28px}
+h4{font-size:16px;line-height:1.3;margin:12px 0 8px}
+/* A folder in a heading keeps the heading's size. */
+:is(h2,h3,h4) code{font-size:.88em}
+:is(strong,th,h2,h3,h4) code{font-weight:inherit}
+p{margin:8px 0}
+ul,ol{margin:4px 0;padding-left:20px}
+details{margin:6px 0}
+summary{font-weight:650}
+.sub{color:var(--muted)}
+.lead{font-size:17px}
+.alarm{background:var(--alarm-bg);border:1px solid #d9685c;border-left-width:6px;border-radius:8px;padding:10px 16px}
+.note{background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--ink);border-radius:8px;padding:6px 16px;margin:16px 0}
+.cards,.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}
+.cards.one{grid-template-columns:minmax(0,1fr)}
+.card{background:var(--paper);border:1px solid var(--line);border-top:6px solid var(--a);border-radius:10px;padding:10px 18px 14px;height:100%}
+.card.b{border-top-color:var(--b)}
+.card.plain{border-top-color:var(--muted)}
+.card h3{font-size:15px;letter-spacing:0;margin:0;color:var(--a)}
+.card.b h3{color:var(--b)}
+.card.plain h3{color:var(--muted)}
+.big{font-size:25px;font-weight:750;line-height:1.2;margin:4px 0 12px}
+dl{display:grid;grid-template-columns:104px minmax(0,1fr);gap:9px 12px;margin:0}
+dt{font-weight:700;font-size:13px;color:var(--muted);padding-top:2px}
+dd{margin:0}
+.bar+.bar{margin-top:6px}
+.bar{display:block;min-width:560px;width:100%;height:auto;border-radius:8px;font:600 14px system-ui,sans-serif}
+.fill-a{fill:var(--a)}
+.fill-b{fill:var(--b)}
+.fill-open{fill:var(--plain-bg)}
+.on-a,.on-b{fill:#fff}
+.on-open{fill:var(--ink)}
+.path{list-style:none;margin:0;padding:0}
+.path>li{position:relative;padding-bottom:20px}
+.path>li:not(:last-child)::after{content:"";position:absolute;left:30px;bottom:0;height:20px;border-left:2px solid var(--muted)}
+.path p,.path h4{margin:0}
+.dot{display:table;background:var(--ink);color:#fff;border-radius:18px;padding:5px 15px;font-weight:650}
+.dot.a{background:var(--a);color:#fff}
+.dot.b{background:var(--b);color:#fff}
+.phase{font-size:17px;padding-left:44px}
+.phase.a{color:var(--a)}
+.phase.b{color:var(--b)}
+.step{background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;padding:9px 14px 12px}
+.step.a{border-color:var(--a);background:var(--a-bg)}
+.step.b{border-color:var(--b);background:var(--b-bg)}
+.step.optional{border-style:dashed}
+.no{display:inline-block;background:var(--ink);color:#fff;border-radius:4px;padding:1px 7px;font-size:12px;font-weight:700}
+.requests{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;margin-top:8px}
+.request{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:14px}
+.ask summary{display:inline-block;background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn-line);border-radius:4px;padding:1px 7px;font-size:12px;font-weight:700}
+.ask summary::after{content:" ▸"}
+.ask [open]>summary::after{content:" ▾"}
+.ask details>div{background:var(--paper);border:1px solid var(--warn-line);border-radius:8px;padding:6px 14px;margin-top:6px}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:4px;padding:1px 7px;background:var(--plain-bg);color:var(--ink)}
+.tag.a{background:var(--a-bg);color:var(--a)}
+.tag.b{background:var(--b-bg);color:var(--b)}
+.tag.planned{background:var(--plain-bg);color:#475961}
+.tag.tests{background:var(--paper);color:var(--a);border:1px solid var(--a)}
+.tag.sev-critical{background:var(--s-critical);color:#fff}
+.tag.sev-high{background:var(--s-high);color:#fff}
+.tag.sev-moderate{background:var(--s-moderate);color:var(--ink)}
+.tag.sev-low{background:var(--s-low);color:var(--ink)}
+.tag.sev-unknown{background:var(--s-unknown);color:var(--ink)}
+.scroll{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;background:var(--paper);border:1px solid var(--line)}
+table.wide{min-width:760px}
+caption{text-align:left;padding:4px 0;font-weight:650}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+thead th{font-size:12px;background:var(--head-bg);color:var(--muted)}
+tbody th{font-weight:600}
+.w20{width:20%}
+.w12{width:12%}
+.wide td .tag+details summary{white-space:nowrap}
+.steps>li{margin-bottom:8px}
+.warn{display:grid;grid-template-columns:170px minmax(0,1fr);gap:6px 14px;background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--warn-line);border-radius:8px;padding:10px 16px;margin:10px 0}
+.warn.info{border-left-color:#9fb4ba}
+.warn h4{margin:0;font-size:13px}
+.warn p:first-child,.warn ul:first-child{margin-top:0}
+footer{color:var(--muted);font-size:13px;margin-top:40px}
+@media(max-width:820px){.cards,.options,.warn,dl{grid-template-columns:minmax(0,1fr)}}
+@media print{
+ body{background:#fff}
+ .bar,table.wide{min-width:0}
+ .request,.card,.warn,.note,.dot{break-inside:avoid}
+}
+.tag.pr{background:none;padding:0;font-size:15px;color:var(--a);text-decoration:underline;text-underline-offset:3px}
+.tag.merged{background:var(--b-bg);color:var(--b)}.tag.ready{background:var(--a-bg);color:var(--a)}
+.choose{border:2px solid var(--ink);border-radius:10px;background:var(--paper);padding:8px 18px 12px;margin:0}
+.choose legend{font-weight:700;font-size:17px;padding:0 6px}
+.choose label{display:inline-block;margin:4px 10px 4px 0;padding:7px 14px;border:1px solid var(--line);border-radius:8px;font-weight:650;cursor:pointer}
+.choose label:has(:checked){outline:3px solid var(--ink)}
+.choose label:has(#pick-a){color:var(--a)}.choose label:has(#pick-b){color:var(--b)}
+.choose ol{margin:4px 0;padding-left:22px}
+.when-a,.when-b{display:none!important}
+main:has(#pick-a:checked) .not-a,main:has(#pick-b:checked) .not-b{display:none}
+main:has(#pick-a:checked) .when-a,main:has(#pick-b:checked) .when-b{display:revert!important}
+main:has(#pick-a:checked) .when-none,main:has(#pick-b:checked) .when-none{display:none}
+main:has(#pick-a:checked) .side-b,main:has(#pick-b:checked) .side-a{--a:#8b979c;--b:#8b979c;--a-bg:#eceff0;--b-bg:#eceff0;--ink:#7d898e;color:#7d898e}
+main:has(#pick-a:checked) .side-b .ask,main:has(#pick-b:checked) .side-a .ask{display:none}
+main:has(#pick-a:checked) .side-b .step,main:has(#pick-b:checked) .side-a .step{background:#eceff0;border-color:#c3cccf}
+main:has(#pick-a:checked) .side-b .request,main:has(#pick-b:checked) .side-a .request{background:#f6f8f8}
+main:has(#pick-a:checked) .side-b .sub,main:has(#pick-b:checked) .side-a .sub{color:#7d898e}
+.side-a .left-out a,.side-b .left-out a,.side-a .tag.pr,.side-b .tag.pr{color:#1d5747}
+.left-out{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:8px;padding:8px 14px;margin:8px 0 0!important;color:#182d38}
+.tag.stop{color:#182d38!important}
+.tag.go{background:var(--a);color:#fff}.tag.stop{background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn-line)}
+</style>
+</head>
+<body>
+<header>
+<div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Dependency Remediation Plan</span></div>
+<h1>verademo</h1>
+<p class="sub">Revision <code>d2d1a34119a6</code> · evidence assessed: not known · scope prod</p>
+</header>
+<main>
+<p class="alarm"><strong>Example after the work.</strong> The pull request numbers, states and test results on this page are made up. The links lead nowhere.  Zazzles does not plan Java upgrades yet. The versions, fixes and open packages are from a trial of the paused Java planner on the sample app verademo (26 December 2026). Added by hand: the Java 8 → 21 step, which steps need it, the grouping into pull requests, and the support end of Java 8, which is that of the Ubuntu 20.04 package.</p>
+<p>Every pull request of this plan was made and tested. You decide which ones to merge.</p>
+
+<h2 id="p1"><code>app</code> directory <small>maven · 33 vulnerable packages today (11 critical, 15 high, 5 moderate and 2 of unknown severity)</small></h2>
+<p class="alarm"><strong>Attackers already use this one:</strong> <code>tomcat-embed-core 9.0.36</code> (<a href="https://nvd.nist.gov/vuln/detail/CVE-2025-24813"><code>CVE-2025-24813</code></a>). Both options fix it.</p>
+<p class="alarm"><strong>Attackers already use this one:</strong> <code>tomcat-embed-core 9.0.36</code> (<a href="https://nvd.nist.gov/vuln/detail/CVE-2023-44487"><code>CVE-2023-44487</code></a>). Both options fix it.</p>
+<p class="alarm"><strong>Attackers already use this one:</strong> <code>tomcat-embed-core 9.0.36</code> (<a href="https://nvd.nist.gov/vuln/detail/CVE-2023-45648"><code>CVE-2023-45648</code></a>). Both options fix it.</p>
+<p class="alarm"><strong>Attackers already use this one:</strong> <code>spring-beans 5.2.7.RELEASE</code> (<a href="https://nvd.nist.gov/vuln/detail/CVE-2022-22965"><code>CVE-2022-22965</code></a>). Both options fix it.</p>
+<p class="lead"><strong>Two separate plans. Both are prepared, and you merge one of them.</strong> Both write <code>dependency slf4j-log4j12</code>, <code>parent version</code> and <code>springboot.version</code>, each in another version.</p>
+<div class="scroll" role="region" aria-label="The two options as bars" tabindex="0"><svg class="bar" viewBox="0 0 1000 34" role="img" aria-label="Vulnerable packages: 17 Option A, 16 open"><rect class="fill-a" x="0" y="0" width="515" height="34"/><text class="on-a" x="257" y="22" text-anchor="middle">17 Option A</text><rect class="fill-open" x="515" y="0" width="484" height="34"/><text class="on-open" x="757" y="22" text-anchor="middle">16 open</text></svg><svg class="bar" viewBox="0 0 1000 34" role="img" aria-label="Vulnerable packages: 31 Option B, 2 open"><rect class="fill-b" x="0" y="0" width="939" height="34"/><text class="on-b" x="469" y="22" text-anchor="middle">31 Option B</text><rect class="fill-open" x="939" y="0" width="60" height="34"/><text class="on-open" x="969" y="22" text-anchor="middle">2 open</text></svg></div>
+<div class="cards"><section class="card a"><h3>Option A · Updates only</h3>
+<p class="big">Fixes 17 of 33</p>
+<dl><dt>Rework</dt><dd><strong>None expected.</strong> Every planned change stays within the current major version.</dd><dt>Runtime</dt><dd>Stays on Java <code>8</code>, whose support ended on 2025-05-31.</dd><dt>To review</dt><dd>7 pull requests, the first one for tests.</dd><dt><a href="#p1-decision-3">Decision required</a></dt><dd>4 forced versions: <code>org.apache.sling.api</code>, <code>org.apache.sling.commons.json</code>, <code>logback-core</code> and <code>log4j-api</code>.</dd><dt>Still open</dt><dd>16 (5 critical, 9 high, 1 moderate and 1 of unknown severity).</dd></dl></section>
+<section class="card b"><h3>Option B · Major upgrades</h3>
+<p class="big">Fixes 31 of 33</p>
+<dl><dt>Rework</dt><dd><strong>Likely.</strong> 1 package moves to a new major version: <code>spring-boot-starter-parent</code>. 4 forced versions cross a major version. 25 packages move across a version line as part of a step. How much code must change is not known before it is tried.</dd><dt>Runtime</dt><dd><strong>Java <code>8</code> → <code>21</code>,</strong> needed by <code>spring-boot-starter-parent</code>, <code>xmlsec</code> and <code>keycloak-saml-core</code>.</dd><dt>To review</dt><dd>10 pull requests, the first one for tests.</dd><dt><a href="#p1-decision-3">Decision required</a></dt><dd>Java <code>8</code> → <code>21</code>. 6 forced versions: <code>xmlsec</code>, <code>org.apache.sling.api</code>, <code>org.apache.sling.commons.json</code>, <code>plexus-archiver</code> and 2 more.</dd><dt>Still open</dt><dd>2 (1 high and 1 of unknown severity).</dd></dl></section>
+</div>
+<div class="note"><p><strong>Recommended:</strong> Option B, if its tests pass. Option A if they do not. <strong>The trade:</strong> Option B fixes 14 more. Option B costs likely code changes and a new Java version. It also makes future upgrades and maintenance easier: Java 21 is supported until 2029-12-31, and support of Java 8 ended on 2025-05-31. For Option A no code change is expected.</p><p class="sub">A fixed rule makes this sentence. It compares what stays open at the end of each plan, the worst severity first. It does not know how much work a major upgrade is.</p></div>
+<h3 id="p1-path">The path, step by step</h3>
+<p class="sub">The tests of the application run on every pull request, before and after the change. New tests come with a forced version, and wherever code must change. A normal update needs none.</p>
+<ol class="path"><li><p class="dot ">Today: 33 open</p></li>
+<li><div class="step "><p><span class="no">Step 1</span> <strong>Tests</strong></p>
+<div class="requests"><div class="request"><p><strong>Pull request 1, in both options</strong> <a class="tag pr" href="#example" title="Example link">PR #123</a> <span class="tag merged">merged</span> <span class="tag tests">tests passed</span></p><p>Makes the tests of the application work, before anything changes.</p></div></div></div></li>
+<li><div class="step a"><p><span class="no">Step 2</span> <strong>4 updates</strong> <span class="sub">4 fixes in both options.</span></p>
+<div class="requests"><div class="request"><p><strong>Pull request 2, in both options</strong> <a class="tag pr" href="#example" title="Example link">PR #124</a> <span class="tag merged">merged</span> <span class="tag tests">tests passed</span></p><p><code>commons-io</code>, <code>commons-collections4</code>, <code>jbcrypt</code>, <code>commons-fileupload</code></p></div></div></div></li>
+<li><div class="step a"><p><span class="no">Step 3</span> <strong>2 forced versions</strong> <span class="sub">2 fixes in both options.</span> <span class="sub">You can take or leave each one: no later step needs them.</span></p>
+<div class="ask"><details><summary>Decision required</summary><div id="p1-decision-3"><p><strong>Merge or close?</strong> Another library asks for the old version. We force the fixed one and test it. No pull request if the tests fail.</p>
+<ul><li><strong>Merge:</strong> fixed, and the tests passed.</li><li><strong>Close without merging:</strong> it stays open. All of them closed: 2 fixes in both options are missing.</li></ul></div></details></div>
+<div class="requests"><div class="request of-c"><p><strong>Pull request 3, in both options</strong> <a class="tag pr" href="#example" title="Example link">PR #125</a> <span class="tag ready when-none">ready for your decision</span><span class="tag go when-a">review and merge</span><span class="tag go when-b">review and merge</span> <span class="tag tests">tests passed</span></p><p><code>org.apache.sling.api</code></p><p><code>2.0.2-incubator</code> → <code>2.25.4</code></p></div><div class="request of-c"><p><strong>Pull request 4, in both options</strong> <a class="tag pr" href="#example" title="Example link">PR #126</a> <span class="tag ready when-none">ready for your decision</span><span class="tag go when-a">review and merge</span><span class="tag go when-b">review and merge</span> <span class="tag tests">tests passed</span></p><p><code>org.apache.sling.commons.json</code></p><p><code>2.0.4-incubator</code> → <code>2.0.24</code></p></div></div></div></li>
+<li><fieldset class="choose"><legend>Which option do you choose?</legend><label><input type="radio" name="option" id="pick-none" checked> Not decided yet</label><label><input type="radio" name="option" id="pick-a"> Option A · Updates only</label><label><input type="radio" name="option" id="pick-b"> Option B · Major upgrades</label><div class="when-a"><p><strong>You chose Option A.</strong></p><ol><li><strong>Review and merge</strong>, in this order: <a href="#example">#125</a> <a href="#example">#126</a> <a href="#example">#127</a> <a href="#example">#128</a> <a href="#example">#129</a></li><li><strong>Close</strong> without merging: <a href="#example">#130</a> <a href="#example">#131</a> <a href="#example">#132</a> <a href="#example">#133</a> <a href="#example">#134</a> <a href="#example">#135</a></li><li>Run Audit again to confirm.</li></ol><p class="sub">Each forced version is still a decision of its own: see "Decision required" at its step.</p></div><div class="when-b"><p><strong>You chose Option B.</strong></p><ol><li><strong>Review and merge</strong>, in this order: <a href="#example">#125</a> <a href="#example">#126</a> <a href="#example">#130</a> <a href="#example">#131</a> <a href="#example">#132</a> <a href="#example">#133</a> <a href="#example">#134</a> <a href="#example">#135</a></li><li><strong>Close</strong> without merging: <a href="#example">#127</a> <a href="#example">#128</a> <a href="#example">#129</a></li><li>Run Audit again to confirm.</li></ol><p class="sub">Each forced version and the Java change is still a decision of its own: see "Decision required" at its step.</p></div><p class="sub">Your choice only changes what this page shows. It is not saved, and it changes nothing on GitHub: you merge and close there.</p></fieldset>
+</li>
+</ol><div class="cards"><div class="side-a"><ol class="path"><li><h4 class="phase a">Option A · Updates only</h4><p class="left-out when-b"><strong>Not chosen.</strong> Close these 3 pull requests without merging, to clean up: <a href="#example">#127</a> <a href="#example">#128</a> <a href="#example">#129</a></p></li>
+<li><div class="step a"><p><span class="no">Step 4</span> <strong>5 updates</strong> <span class="sub">9 of Option A&#39;s 17 fixes.</span></p>
+<div class="requests"><div class="request of-a"><p><strong>Option A, 1 of 3</strong> <a class="tag pr" href="#example" title="Example link">PR #127</a> <span class="tag ready when-none">ready for your decision</span><span class="tag go when-a">review and merge</span><span class="tag stop when-b">close this one</span> <span class="tag tests">tests passed</span></p><p><code>spring-boot-starter-parent</code>, <code>slf4j-log4j12</code>, <code>logback-classic</code>, <code>jackson-bom</code>, <code>tomcat-embed-core</code></p></div></div></div></li>
+<li><div class="step a"><p><span class="no">Step 5</span> <strong>2 forced versions</strong> <span class="sub">2 of Option A&#39;s 17 fixes.</span> <span class="sub">You can take or leave each one: no later step needs them.</span></p>
+<div class="ask"><details><summary>Decision required</summary><div id="p1-decision-5"><p><strong>Merge or close?</strong> Another library asks for the old version. We force the fixed one and test it. No pull request if the tests fail.</p>
+<ul><li><strong>Merge:</strong> fixed, and the tests passed.</li><li><strong>Close without merging:</strong> it stays open. All of them closed: 2 of Option A&#39;s 17 fixes are missing.</li></ul></div></details></div>
+<div class="requests"><div class="request of-a"><p><strong>Option A, 2 of 3</strong> <a class="tag pr" href="#example" title="Example link">PR #128</a> <span class="tag ready when-none">ready for your decision</span><span class="tag go when-a">review and merge</span><span class="tag stop when-b">close this one</span> <span class="tag tests">tests passed</span></p><p><code>logback-core</code></p><p><code>1.2.13</code> → <code>1.6.10</code></p></div><div class="request of-a"><p><strong>Option A, 3 of 3</strong> <a class="tag pr" href="#example" title="Example link">PR #129</a> <span class="tag ready when-none">ready for your decision</span><span class="tag go when-a">review and merge</span><span class="tag stop when-b">close this one</span> <span class="tag tests">tests passed</span></p><p><code>log4j-api</code></p><p><code>2.17.2</code> → <code>2.25.5</code></p></div></div></div></li>
+<li><p class="dot a">End of Option A: 17 of 33 fixed</p></li>
+</ol></div><div class="side-b"><ol class="path"><li><h4 class="phase b">Option B · Major upgrades</h4><p class="left-out when-a"><strong>Not chosen.</strong> Close these 6 pull requests without merging, to clean up: <a href="#example">#130</a> <a href="#example">#131</a> <a href="#example">#132</a> <a href="#example">#133</a> <a href="#example">#134</a> <a href="#example">#135</a></p></li>
+<li><div class="step b"><p><span class="no">Step 4</span> <strong>2 forced versions</strong> <span class="sub">2 of Option B&#39;s 31 fixes.</span> <span class="sub">You can take or leave each one: no later step needs them.</span></p>
+<div class="ask"><details><summary>Decision required</summary><div id="p1-decision-6"><p><strong>Merge or close?</strong> Another library asks for the old version. We force the fixed one and test it. No pull request if the tests fail.</p>
+<ul><li><strong>Merge:</strong> fixed, and the tests passed.</li><li><strong>Close without merging:</strong> it stays open. All of them closed: 2 of Option B&#39;s 31 fixes are missing.</li></ul></div></details></div>
+<div class="requests"><div class="request of-b"><p><strong>Option B, 1 of 6</strong> <a class="tag pr" href="#example" title="Example link">PR #130</a> <span class="tag ready when-none">ready for your decision</span><span class="tag stop when-a">close this one</span><span class="tag go when-b">review and merge</span> <span class="tag tests">tests passed</span></p><p><code>plexus-archiver</code></p><p><code>1.0-alpha-3</code> → <code>4.14.0</code></p></div><div class="request of-b"><p><strong>Option B, 2 of 6</strong> <a class="tag pr" href="#example" title="Example link">PR #131</a> <span class="tag ready when-none">ready for your decision</span><span class="tag stop when-a">close this one</span><span class="tag go when-b">review and merge</span> <span class="tag tests">tests passed</span></p><p><code>plexus-utils</code></p><p><code>1.0.4</code> → <code>3.6.1</code></p></div></div></div></li>
+<li><div class="step b"><p><span class="no">Step 5</span> <strong>Java <code>8</code> → <code>21</code></strong> <span class="sub">Steps 6 and 7 of Option B need it.</span></p>
+<div class="ask"><details><summary>Decision required</summary><div id="p1-decision-7"><p><strong>Merge or close?</strong> The application is then built and run on Java <code>21</code>.</p>
+<ul><li><strong>Merge:</strong> steps 6 and 7 of Option B can be merged too.</li><li><strong>Close without merging:</strong> close steps 6 and 7 of Option B too, because <code>xmlsec</code>, <code>keycloak-saml-core</code> and <code>spring-boot-starter-parent</code> cannot move without it. 23 of Option B&#39;s 31 fixes are missing.</li></ul></div></details></div>
+<div class="requests"><div class="request of-b"><p><strong>Option B, 3 of 6</strong> <a class="tag pr" href="#example" title="Example link">PR #132</a> <span class="tag ready when-none">ready for your decision</span><span class="tag stop when-a">close this one</span><span class="tag go when-b">review and merge</span> <span class="tag tests">tests passed</span></p><p>Java <code>8</code> → <code>21</code></p></div></div></div></li>
+<li><div class="step b"><p><span class="no">Step 6</span> <strong>2 forced versions</strong> <span class="sub">2 of Option B&#39;s 31 fixes.</span> <span class="sub">You can take or leave each one: no later step needs them.</span></p>
+<div class="ask"><details><summary>Decision required</summary><div id="p1-decision-8"><p><strong>Merge or close?</strong> Another library asks for the old version. We force the fixed one and test it. No pull request if the tests fail.</p>
+<ul><li><strong>Merge:</strong> fixed, and the tests passed.</li><li><strong>Close without merging:</strong> it stays open. All of them closed: 2 of Option B&#39;s 31 fixes are missing.</li></ul></div></details></div>
+<div class="requests"><div class="request of-b"><p><strong>Option B, 4 of 6</strong> <a class="tag pr" href="#example" title="Example link">PR #133</a> <span class="tag ready when-none">ready for your decision</span><span class="tag stop when-a">close this one</span><span class="tag go when-b">review and merge</span> <span class="tag tests">tests passed</span></p><p><code>xmlsec</code></p><p><code>1.5.1</code> → <code>4.0.1</code></p></div><div class="request of-b"><p><strong>Option B, 5 of 6</strong> <a class="tag pr" href="#example" title="Example link">PR #134</a> <span class="tag ready when-none">ready for your decision</span><span class="tag stop when-a">close this one</span><span class="tag go when-b">review and merge</span> <span class="tag tests">tests passed</span></p><p><code>keycloak-saml-core</code></p><p><code>1.8.1.Final</code> → <code>26.6.2</code></p></div></div></div></li>
+<li><div class="step b"><p><span class="no">Step 7</span> <strong>1 major upgrade on the new Java</strong> <span class="sub">21 of Option B&#39;s 31 fixes.</span></p>
+<div class="requests"><div class="request of-b"><p><strong>Option B, 6 of 6</strong> <a class="tag pr" href="#example" title="Example link">PR #135</a> <span class="tag ready when-none">ready for your decision</span><span class="tag stop when-a">close this one</span><span class="tag go when-b">review and merge</span> <span class="tag tests">tests passed</span></p><p><code>spring-boot-starter-parent</code></p><p><code>2.3.1.RELEASE</code> → <code>4.2.1</code></p></div></div></div></li>
+<li><p class="dot b">End of Option B: 31 of 33 fixed</p></li>
+</ol></div></div>
+<h3 id="p1-open">What stays open</h3><p class="when-a">You chose Option A. These stay open after all its pull requests are merged: 16 (5 critical, 9 high, 1 moderate and 1 of unknown severity).</p><p class="when-b">You chose Option B. These stay open after all its pull requests are merged: 2 (1 high and 1 of unknown severity).</p>
+
+<div class="scroll" role="region" aria-label="Open after Option A and after Option B" tabindex="0"><table class="wide">
+<caption><span class="when-none">Open after Option A and after Option B</span><span class="when-a">Open after Option A and after Option B</span><span class="when-b">Open after Option B</span></caption>
+<thead><tr><th scope="col">Package</th><th scope="col">Severity</th><th scope="col">Why</th><th scope="col">What could be done</th></tr></thead>
+<tbody><tr><th scope="row"><code>mysql-connector-java 5.1.48</code></th><td><span class="tag sev-high">High</span><details><summary>4 advisories</summary><a href="https://github.com/advisories/GHSA-4vrv-ch96-6h42"><code>GHSA-4vrv-ch96-6h42</code></a><br><a href="https://github.com/advisories/GHSA-g76j-4cxx-23h9"><code>GHSA-g76j-4cxx-23h9</code></a><br><a href="https://github.com/advisories/GHSA-jcq3-cprp-m333"><code>GHSA-jcq3-cprp-m333</code></a><br><a href="https://github.com/advisories/GHSA-m6vm-37g8-gqvh"><code>GHSA-m6vm-37g8-gqvh</code></a><br></details></td><td>The package has no release with a fix.</td><td>Replace mysql-connector-java.</td></tr>
+<tr><th scope="row"><code>commons-httpclient 3.1</code></th><td><span class="tag sev-unknown">Unknown</span><details><summary>1 advisory</summary><a href="https://github.com/advisories/GHSA-3832-9276-x7gf"><code>GHSA-3832-9276-x7gf</code></a><br></details></td><td>The package has no release with a fix.</td><td>Replace commons-httpclient.</td></tr>
+</tbody></table></div><div class="scroll not-b" role="region" aria-label="Open only after Option A" tabindex="0"><table class="wide">
+<caption>Open only after Option A</caption>
+<thead><tr><th scope="col">Package</th><th scope="col">Severity</th><th scope="col">Why</th><th scope="col">What could be done</th></tr></thead>
+<tbody><tr><th scope="row"><code>plexus-utils 1.0.4</code></th><td><span class="tag sev-critical">Critical</span><details><summary>4 advisories</summary><a href="https://github.com/advisories/GHSA-6fmv-xxpf-w3cw"><code>GHSA-6fmv-xxpf-w3cw</code></a><br><a href="https://github.com/advisories/GHSA-8vhq-qq4p-grq3"><code>GHSA-8vhq-qq4p-grq3</code></a><br><a href="https://github.com/advisories/GHSA-g6ph-x5wf-g337"><code>GHSA-g6ph-x5wf-g337</code></a><br><a href="https://github.com/advisories/GHSA-jcwr-x25h-x5fh"><code>GHSA-jcwr-x25h-x5fh</code></a><br></details></td><td>Another installed package does not accept the fixed version.</td><td>Option B forces plexus-utils 3.6.1.</td></tr>
+<tr><th scope="row"><code>spring-boot-autoconfigure 2.7.17</code></th><td><span class="tag sev-critical">Critical</span><details><summary>2 advisories</summary><a href="https://github.com/advisories/GHSA-ggg2-9786-hwc8"><code>GHSA-ggg2-9786-hwc8</code></a><br><a href="https://github.com/advisories/GHSA-qrf8-rpgm-gx6r"><code>GHSA-qrf8-rpgm-gx6r</code></a><br></details></td><td>The planned version still brings it in. A higher version would not.</td><td>Upgrade spring-boot-starter-parent to 4.2.1.</td></tr>
+<tr><th scope="row"><code>spring-beans 5.3.30</code></th><td><span class="tag sev-critical">Critical</span><details><summary>1 advisory</summary><a href="https://github.com/advisories/GHSA-96vf-qc2m-7q49"><code>GHSA-96vf-qc2m-7q49</code></a><br></details></td><td>The planned version still brings it in. A higher version would not.</td><td>Upgrade spring-boot-starter-parent to 4.2.1.</td></tr>
+<tr><th scope="row"><code>spring-web 5.3.30</code></th><td><span class="tag sev-critical">Critical</span><details><summary>7 advisories</summary><a href="https://github.com/advisories/GHSA-2rmj-mq67-h97g"><code>GHSA-2rmj-mq67-h97g</code></a><br><a href="https://github.com/advisories/GHSA-2wrp-6fg6-hmc5"><code>GHSA-2wrp-6fg6-hmc5</code></a><br><a href="https://github.com/advisories/GHSA-4gc7-5j7h-4qph"><code>GHSA-4gc7-5j7h-4qph</code></a><br><a href="https://github.com/advisories/GHSA-4wrc-f8pq-fpqp"><code>GHSA-4wrc-f8pq-fpqp</code></a><br><a href="https://github.com/advisories/GHSA-549f-4rpc-3rw9"><code>GHSA-549f-4rpc-3rw9</code></a><br><a href="https://github.com/advisories/GHSA-ccgv-vj62-xf9h"><code>GHSA-ccgv-vj62-xf9h</code></a><br><a href="https://github.com/advisories/GHSA-hgjh-9rj2-g67j"><code>GHSA-hgjh-9rj2-g67j</code></a><br></details></td><td>The planned version still brings it in. A higher version would not.</td><td>Upgrade spring-boot-starter-parent to 4.2.1.</td></tr>
+<tr><th scope="row"><code>spring-webmvc 5.3.30</code></th><td><span class="tag sev-critical">Critical</span><details><summary>17 advisories</summary><a href="https://github.com/advisories/GHSA-3chg-m5w7-qfv5"><code>GHSA-3chg-m5w7-qfv5</code></a><br><a href="https://github.com/advisories/GHSA-4773-3jfm-qmx3"><code>GHSA-4773-3jfm-qmx3</code></a><br><a href="https://github.com/advisories/GHSA-6hcq-hmm3-jj3c"><code>GHSA-6hcq-hmm3-jj3c</code></a><br><a href="https://github.com/advisories/GHSA-6p4f-wcwh-5vvm"><code>GHSA-6p4f-wcwh-5vvm</code></a><br><a href="https://github.com/advisories/GHSA-72pg-x5f8-j25j"><code>GHSA-72pg-x5f8-j25j</code></a><br><a href="https://github.com/advisories/GHSA-957g-f97v-vppc"><code>GHSA-957g-f97v-vppc</code></a><br><a href="https://github.com/advisories/GHSA-cjpg-rgq5-fr37"><code>GHSA-cjpg-rgq5-fr37</code></a><br><a href="https://github.com/advisories/GHSA-cqhh-73qg-8434"><code>GHSA-cqhh-73qg-8434</code></a><br><a href="https://github.com/advisories/GHSA-cx7f-g6mp-7hqm"><code>GHSA-cx7f-g6mp-7hqm</code></a><br><a href="https://github.com/advisories/GHSA-g5vr-rgqm-vf78"><code>GHSA-g5vr-rgqm-vf78</code></a><br><a href="https://github.com/advisories/GHSA-h3qp-gqrc-q736"><code>GHSA-h3qp-gqrc-q736</code></a><br><a href="https://github.com/advisories/GHSA-mq64-j8f9-9gcj"><code>GHSA-mq64-j8f9-9gcj</code></a><br><a href="https://github.com/advisories/GHSA-pc63-qcmh-9cmg"><code>GHSA-pc63-qcmh-9cmg</code></a><br><a href="https://github.com/advisories/GHSA-r936-gwx5-v52f"><code>GHSA-r936-gwx5-v52f</code></a><br><a href="https://github.com/advisories/GHSA-w3c8-7r8f-9jp8"><code>GHSA-w3c8-7r8f-9jp8</code></a><br><a href="https://github.com/advisories/GHSA-wg35-8jpf-2xv3"><code>GHSA-wg35-8jpf-2xv3</code></a><br><a href="https://github.com/advisories/GHSA-x23c-287f-qqv5"><code>GHSA-x23c-287f-qqv5</code></a><br></details></td><td>The planned version still brings it in. A higher version would not.</td><td>Upgrade spring-boot-starter-parent to 4.2.1.</td></tr>
+<tr><th scope="row"><code>xmlsec 1.5.1</code></th><td><span class="tag sev-high">High</span><details><summary>5 advisories</summary><a href="https://github.com/advisories/GHSA-4p4w-6h54-g885"><code>GHSA-4p4w-6h54-g885</code></a><br><a href="https://github.com/advisories/GHSA-8gwc-x7mg-7p7p"><code>GHSA-8gwc-x7mg-7p7p</code></a><br><a href="https://github.com/advisories/GHSA-j8wc-gxx9-82hx"><code>GHSA-j8wc-gxx9-82hx</code></a><br><a href="https://github.com/advisories/GHSA-r237-w2w6-jq3p"><code>GHSA-r237-w2w6-jq3p</code></a><br><a href="https://github.com/advisories/GHSA-xfrj-6vvc-3xm2"><code>GHSA-xfrj-6vvc-3xm2</code></a><br></details></td><td>Another installed package does not accept the fixed version.</td><td>Option B forces xmlsec 4.0.1.</td></tr>
+<tr><th scope="row"><code>plexus-archiver 1.0-alpha-3</code></th><td><span class="tag sev-high">High</span><details><summary>2 advisories</summary><a href="https://github.com/advisories/GHSA-hcxq-x77q-3469"><code>GHSA-hcxq-x77q-3469</code></a><br><a href="https://github.com/advisories/GHSA-wh3p-fphp-9h2m"><code>GHSA-wh3p-fphp-9h2m</code></a><br></details></td><td>Another installed package does not accept the fixed version.</td><td>Option B forces plexus-archiver 4.14.0.</td></tr>
+<tr><th scope="row"><code>keycloak-saml-core 1.8.1.Final</code></th><td><span class="tag sev-high">High</span><details><summary>4 advisories</summary><a href="https://github.com/advisories/GHSA-4pc7-vqv5-5r3v"><code>GHSA-4pc7-vqv5-5r3v</code></a><br><a href="https://github.com/advisories/GHSA-p5mv-gj8j-xqgf"><code>GHSA-p5mv-gj8j-xqgf</code></a><br><a href="https://github.com/advisories/GHSA-xgfv-xpx8-qhcr"><code>GHSA-xgfv-xpx8-qhcr</code></a><br><a href="https://github.com/advisories/GHSA-xv6h-r36f-3gp5"><code>GHSA-xv6h-r36f-3gp5</code></a><br></details></td><td>Another installed package does not accept the fixed version.</td><td>Option B forces keycloak-saml-core 26.6.2.</td></tr>
+<tr><th scope="row"><code>spring-boot 2.7.17</code></th><td><span class="tag sev-high">High</span><details><summary>2 advisories</summary><a href="https://github.com/advisories/GHSA-rc42-6c7j-7h5r"><code>GHSA-rc42-6c7j-7h5r</code></a><br><a href="https://github.com/advisories/GHSA-wwpq-f5c3-7hvx"><code>GHSA-wwpq-f5c3-7hvx</code></a><br></details></td><td>The planned version still brings it in. A higher version would not.</td><td>Upgrade spring-boot-starter-parent to 4.2.1.</td></tr>
+<tr><th scope="row"><code>spring-boot-devtools 2.7.17</code></th><td><span class="tag sev-high">High</span><details><summary>1 advisory</summary><a href="https://github.com/advisories/GHSA-56v8-86gj-66jp"><code>GHSA-56v8-86gj-66jp</code></a><br></details></td><td>The planned version still brings it in. A higher version would not.</td><td>Upgrade spring-boot-starter-parent to 4.2.1.</td></tr>
+<tr><th scope="row"><code>spring-context 5.3.30</code></th><td><span class="tag sev-high">High</span><details><summary>2 advisories</summary><a href="https://github.com/advisories/GHSA-4gc7-5j7h-4qph"><code>GHSA-4gc7-5j7h-4qph</code></a><br><a href="https://github.com/advisories/GHSA-4wp7-92pw-q264"><code>GHSA-4wp7-92pw-q264</code></a><br></details></td><td>The planned version still brings it in. A higher version would not.</td><td>Upgrade spring-boot-starter-parent to 4.2.1.</td></tr>
+<tr><th scope="row"><code>spring-expression 5.3.30</code></th><td><span class="tag sev-high">High</span><details><summary>5 advisories</summary><a href="https://github.com/advisories/GHSA-775g-4xr8-78h8"><code>GHSA-775g-4xr8-78h8</code></a><br><a href="https://github.com/advisories/GHSA-9cmq-m9j5-mvww"><code>GHSA-9cmq-m9j5-mvww</code></a><br><a href="https://github.com/advisories/GHSA-9f52-rjqv-25qv"><code>GHSA-9f52-rjqv-25qv</code></a><br><a href="https://github.com/advisories/GHSA-r5w3-xv2f-j59q"><code>GHSA-r5w3-xv2f-j59q</code></a><br><a href="https://github.com/advisories/GHSA-wxpp-56q6-5pcg"><code>GHSA-wxpp-56q6-5pcg</code></a><br></details></td><td>The planned version still brings it in. A higher version would not.</td><td>Upgrade spring-boot-starter-parent to 4.2.1.</td></tr>
+<tr><th scope="row"><code>snakeyaml 1.30</code></th><td><span class="tag sev-high">High</span><details><summary>7 advisories</summary><a href="https://github.com/advisories/GHSA-3mc7-4q67-w48m"><code>GHSA-3mc7-4q67-w48m</code></a><br><a href="https://github.com/advisories/GHSA-98wm-3w3q-mw94"><code>GHSA-98wm-3w3q-mw94</code></a><br><a href="https://github.com/advisories/GHSA-9w3m-gqgf-c4p9"><code>GHSA-9w3m-gqgf-c4p9</code></a><br><a href="https://github.com/advisories/GHSA-c4r9-r8fh-9vj2"><code>GHSA-c4r9-r8fh-9vj2</code></a><br><a href="https://github.com/advisories/GHSA-hhhw-99gj-p3c3"><code>GHSA-hhhw-99gj-p3c3</code></a><br><a href="https://github.com/advisories/GHSA-mjmj-j48q-9wg2"><code>GHSA-mjmj-j48q-9wg2</code></a><br><a href="https://github.com/advisories/GHSA-w37g-rhq8-7m4j"><code>GHSA-w37g-rhq8-7m4j</code></a><br></details></td><td>The planned version still brings it in. A higher version would not.</td><td>Upgrade spring-boot-starter-parent to 4.2.1.</td></tr>
+<tr><th scope="row"><code>spring-core 5.3.30</code></th><td><span class="tag sev-moderate">Moderate</span><details><summary>2 advisories</summary><a href="https://github.com/advisories/GHSA-659m-px2c-25wj"><code>GHSA-659m-px2c-25wj</code></a><br><a href="https://github.com/advisories/GHSA-jmp9-x22r-554x"><code>GHSA-jmp9-x22r-554x</code></a><br></details></td><td>The planned version still brings it in. A higher version would not.</td><td>Upgrade spring-boot-starter-parent to 4.2.1.</td></tr>
+</tbody></table></div>
+<h3 id="p1-details">Details</h3>
+<details><summary>Every pull request, with its version changes and commands</summary>
+<p class="sub">Every number here counts vulnerable packages that Audit found, where it names nothing else.</p>
+<div class="scroll" role="region" aria-label="Each pull request" tabindex="0"><table class="wide">
+<thead><tr><th scope="col" class="w20">Pull request</th><th scope="col">What it changes</th><th scope="col" class="w20">What it fixes</th><th scope="col" class="w12">Size</th></tr></thead>
+<tbody><tr><th scope="row"><span class="tag ">Pull request 1, in both options</span><br>Tests<br><span class="sub">On the code of today</span></th>
+<td><p>Working tests for the application, so that a later pull request can fail them. Audit did not look for tests.</p></td>
+<td><p>Nothing by itself.</p></td><td>Not known until they are written.</td></tr>
+<tr><th scope="row"><span class="tag ">Pull request 2, in both options</span><br>4 updates<br><span class="sub">On pull request 1, in both options</span></th>
+<td><details><summary>4 steps</summary><ol class="steps"><li class="step"><strong><code>commons-io</code></strong> <span class="sub">(<code>search:commons-io</code>)</span>
+<ul><li><code>dependency commons-io</code> in <code>app/pom.xml</code>: <code>2.4</code> to <code>2.14.0</code></li><li>Audit credits it with 1 vulnerable package, in Audit&#39;s own order.</li><li>Moves: <code>commons-io 2.4</code> to <code>2.14.0</code></li></ul></li>
+<li class="step"><strong><code>commons-collections4</code></strong> <span class="sub">(<code>search:commons-collections4</code>)</span>
+<ul><li><code>dependency commons-collections4</code> in <code>app/pom.xml</code>: <code>4.0</code> to <code>4.1</code></li><li>Audit credits it with 1 vulnerable package, in Audit&#39;s own order.</li><li>Moves: <code>commons-collections4 4.0</code> to <code>4.1</code></li></ul></li>
+<li class="step"><strong><code>jbcrypt</code></strong> <span class="sub">(<code>search:jbcrypt</code>)</span>
+<ul><li><code>dependency jbcrypt</code> in <code>app/pom.xml</code>: <code>0.3m</code> to <code>0.4</code></li><li>Audit credits it with 1 vulnerable package, in Audit&#39;s own order.</li><li>Moves: <code>jbcrypt 0.3m</code> to <code>0.4</code></li></ul></li>
+<li class="step"><strong><code>commons-fileupload</code></strong> <span class="sub">(<code>search:commons-fileupload</code>)</span>
+<ul><li><code>fileupload.version</code> in <code>app/pom.xml</code>: <code>1.3.2</code> to <code>1.6.0</code></li><li><code>dependency commons-io</code> in <code>app/pom.xml</code>: <code>2.14.0</code> to <code>2.19.0</code></li><li>Audit credits it with 1 vulnerable package, in Audit&#39;s own order.</li><li>Needs <code>commons-io</code>.</li><li>Moves: <code>commons-fileupload 1.3.2</code> to <code>1.6.0</code></li></ul></li>
+</ol></details></td>
+<td><p>Audit credits these steps with 4 vulnerable packages, in Audit&#39;s own order.</p></td><td>At least 1 file. The rest is not known at this stage.</td></tr>
+<tr><th scope="row"><span class="tag ">Pull request 3, in both options</span><br>Forced version of <code>org.apache.sling.api</code><br><span class="sub">On pull request 2, in both options</span></th>
+<td><details open><summary>1 forced version</summary><ol class="steps"><li class="step"><strong><code>org.apache.sling.api</code></strong> <span class="sub">(<code>search:org.apache.sling.api</code>)</span>
+<ul><li>Adds the entry that forces <code>managed version of org.apache.sling.api</code> to <code>app/pom.xml</code>: <code>2.25.4</code></li><li>Audit credits it with 1 vulnerable package, in Audit&#39;s own order.</li><li>Moves: <code>org.apache.sling.api 2.0.2-incubator</code> to <code>2.25.4</code></li></ul></li>
+</ol></details></td>
+<td><p>Audit credits this forced version with 1 vulnerable package, in Audit&#39;s own order.</p></td><td>At least 1 file. The rest is not known at this stage.</td></tr>
+<tr><th scope="row"><span class="tag ">Pull request 4, in both options</span><br>Forced version of <code>org.apache.sling.commons.json</code><br><span class="sub">On pull request 2, in both options</span></th>
+<td><details open><summary>1 forced version</summary><ol class="steps"><li class="step"><strong><code>org.apache.sling.commons.json</code></strong> <span class="sub">(<code>search:org.apache.sling.commons.json</code>)</span>
+<ul><li>Adds the entry that forces <code>managed version of org.apache.sling.commons.json</code> to <code>app/pom.xml</code>: <code>2.0.24</code></li><li>Audit credits it with 1 vulnerable package, in Audit&#39;s own order.</li><li>Moves: <code>org.apache.sling.commons.json 2.0.4-incubator</code> to <code>2.0.24</code></li></ul></li>
+</ol></details></td>
+<td><p>Audit credits this forced version with 1 vulnerable package, in Audit&#39;s own order.</p></td><td>At least 1 file. The rest is not known at this stage.</td></tr>
+<tr><th scope="row"><span class="tag a">Option A, 1 of 3</span><br>5 updates<br><span class="sub">On pull request 2, in both options</span></th>
+<td><details><summary>5 steps</summary><ol class="steps"><li class="step"><strong><code>spring-boot-starter-parent</code></strong> <span class="sub">(<code>search:spring-boot-starter-parent</code>)</span>
+<ul><li><code>parent version</code> in <code>app/pom.xml</code>: <code>2.3.1.RELEASE</code> to <code>2.7.17</code></li><li><code>springboot.version</code> in <code>app/pom.xml</code>: <code>2.3.1.RELEASE</code> to <code>2.7.17</code></li><li>Audit credits it with 3 vulnerable packages, in Audit&#39;s own order.</li><li>Moves: <code>spring-boot-starter-parent 2.3.1.RELEASE</code> to <code>2.7.17</code>, <code>junit 4.13</code> to <code>4.13.2</code>, <code>spring-boot-starter-web 2.3.1.RELEASE</code> to <code>2.7.17</code></li></ul></li>
+<li class="step"><strong><code>slf4j-log4j12</code></strong> <span class="sub">(<code>search:slf4j-log4j12</code>)</span>
+<ul><li><code>dependency slf4j-log4j12</code> in <code>app/pom.xml</code>: <code>1.7.7</code> to <code>1.7.36</code></li><li>Audit credits it with 1 vulnerable package, in Audit&#39;s own order.</li><li>Moves: <code>slf4j-log4j12 1.7.7</code> to <code>1.7.36</code></li></ul></li>
+<li class="step"><strong><code>logback-classic</code></strong> <span class="sub">(<code>search:logback-classic</code>)</span>
+<ul><li>Adds <code>logback.version</code> to <code>app/pom.xml</code>: <code>1.2.13</code></li><li>Audit credits it with 1 vulnerable package, in Audit&#39;s own order.</li><li>Needs <code>spring-boot-starter-parent</code>.</li><li>Moves: <code>logback-classic 1.2.12</code> to <code>1.2.13</code></li></ul></li>
+<li class="step"><strong><code>jackson-bom</code></strong> <span class="sub">(<code>search:jackson-bom</code>)</span>
+<ul><li>Adds <code>jackson-bom.version</code> to <code>app/pom.xml</code>: <code>2.18.11</code></li><li>Audit credits it with 2 vulnerable packages, in Audit&#39;s own order.</li><li>Needs <code>spring-boot-starter-parent</code>.</li><li>Moves: <code>jackson-bom 2.13.5</code> to <code>2.18.11</code>, <code>jackson-core 2.13.5</code> to <code>2.18.11</code>, <code>jackson-databind 2.13.5</code> to <code>2.18.11</code></li></ul></li>
+<li class="step"><strong><code>tomcat-embed-core</code></strong> <span class="sub">(<code>search:tomcat-embed-core</code>)</span>
+<ul><li>Adds <code>tomcat.version</code> to <code>app/pom.xml</code>: <code>9.0.124</code></li><li>Audit credits it with 2 vulnerable packages, in Audit&#39;s own order.</li><li>Needs <code>spring-boot-starter-parent</code>.</li><li>Moves: <code>tomcat-embed-core 9.0.82</code> to <code>9.0.124</code>, <code>tomcat-embed-websocket 9.0.82</code> to <code>9.0.124</code></li></ul></li>
+</ol></details></td>
+<td><p>Audit credits these steps with 9 vulnerable packages, in Audit&#39;s own order.</p></td><td>At least 1 file. The rest is not known at this stage.</td></tr>
+<tr><th scope="row"><span class="tag a">Option A, 2 of 3</span><br>Forced version of <code>logback-core</code><br><span class="sub">On Option A, 1 of 3</span></th>
+<td><details open><summary>1 forced version</summary><ol class="steps"><li class="step"><strong><code>logback-core</code></strong> <span class="sub">(<code>search:logback-core</code>)</span>
+<ul><li>The entry that forces <code>logback.version</code> in <code>app/pom.xml</code>: <code>1.2.13</code> to <code>1.6.10</code></li><li>Audit credits it with 1 vulnerable package, in Audit&#39;s own order.</li><li>Needs <code>logback-classic</code>.</li><li>Moves: <code>logback-core 1.2.13</code> to <code>1.6.10</code></li></ul></li>
+</ol></details></td>
+<td><p>Audit credits this forced version with 1 vulnerable package, in Audit&#39;s own order.</p></td><td>At least 1 file. The rest is not known at this stage.</td></tr>
+<tr><th scope="row"><span class="tag a">Option A, 3 of 3</span><br>Forced version of <code>log4j-api</code><br><span class="sub">On Option A, 1 of 3</span></th>
+<td><details open><summary>1 forced version</summary><ol class="steps"><li class="step"><strong><code>log4j-api</code></strong> <span class="sub">(<code>search:log4j-api</code>)</span>
+<ul><li>Adds the entry that forces <code>log4j2.version</code> to <code>app/pom.xml</code>: <code>2.25.5</code></li><li>Audit credits it with 1 vulnerable package, in Audit&#39;s own order.</li><li>Moves: <code>log4j-api 2.17.2</code> to <code>2.25.5</code></li></ul></li>
+</ol></details></td>
+<td><p>Audit credits this forced version with 1 vulnerable package, in Audit&#39;s own order.</p></td><td>At least 1 file. The rest is not known at this stage.</td></tr>
+<tr><th scope="row"><span class="tag b">Option B, 1 of 6</span><br>Forced version of <code>plexus-archiver</code><br><span class="sub">On pull request 2, in both options</span></th>
+<td><details open><summary>1 forced version</summary><ol class="steps"><li class="step"><strong><code>plexus-archiver</code></strong> <span class="tag b">leaves its line</span> <span class="sub">(<code>search:plexus-archiver</code>)</span>
+<ul><li>Adds the entry that forces <code>managed version of plexus-archiver</code> to <code>app/pom.xml</code>: <code>4.14.0</code></li><li><code>dependency commons-io</code> in <code>app/pom.xml</code>: <code>2.19.0</code> to <code>2.22.0</code></li><li>Audit credits it with 1 vulnerable package, in Audit&#39;s own order.</li><li>Needs <code>commons-fileupload</code>.</li><li>Moves: <code>plexus-archiver 1.0-alpha-3</code> to <code>4.14.0</code>, across a version line</li></ul></li>
+</ol></details></td>
+<td><p>Audit credits this forced version with 1 vulnerable package, in Audit&#39;s own order.</p></td><td>At least 1 file. The rest is not known at this stage.</td></tr>
+<tr><th scope="row"><span class="tag b">Option B, 2 of 6</span><br>Forced version of <code>plexus-utils</code><br><span class="sub">On pull request 2, in both options</span></th>
+<td><details open><summary>1 forced version</summary><ol class="steps"><li class="step"><strong><code>plexus-utils</code></strong> <span class="tag b">leaves its line</span> <span class="sub">(<code>search:plexus-utils</code>)</span>
+<ul><li>Adds the entry that forces <code>managed version of plexus-utils</code> to <code>app/pom.xml</code>: <code>3.6.1</code></li><li>Audit credits it with 1 vulnerable package, in Audit&#39;s own order.</li><li>Moves: <code>plexus-utils 1.0.4</code> to <code>3.6.1</code>, across a version line</li></ul></li>
+</ol></details></td>
+<td><p>Audit credits this forced version with 1 vulnerable package, in Audit&#39;s own order.</p></td><td>At least 1 file. The rest is not known at this stage.</td></tr>
+<tr><th scope="row"><span class="tag b">Option B, 3 of 6</span><br>Java <code>8</code> → <code>21</code><br><span class="sub">On pull request 2, in both options</span></th>
+<td><ul><li>Today: <code>8</code>, no longer supported (end of support: 2025-05-31).</li><li>Suggested: <code>21</code>, supported (end of support: 2029-12-31).</li><li>2 files name Java: <code>Dockerfile</code>, <code>azure-pipelines.yml</code></li><li>Its build today is from Ubuntu 20.04, no longer supported.</li><li>The new build is from Eclipse Temurin.</li><li>Option B: 3 steps wait for it: <code>xmlsec</code>, <code>keycloak-saml-core</code>, <code>spring-boot-starter-parent</code></li></ul></td>
+<td><p>Nothing by itself.</p></td><td>Not known at this stage.</td></tr>
+<tr><th scope="row"><span class="tag b">Option B, 4 of 6</span><br>Forced version of <code>xmlsec</code><br><span class="sub">On Option B, 3 of 6</span></th>
+<td><details open><summary>1 forced version</summary><ol class="steps"><li class="step"><strong><code>xmlsec</code></strong> <span class="tag b">leaves its line</span> <span class="sub">(<code>search:xmlsec</code>)</span>
+<ul><li>Adds the entry that forces <code>managed version of xmlsec</code> to <code>app/pom.xml</code>: <code>4.0.1</code></li><li>Audit credits it with 1 vulnerable package, in Audit&#39;s own order.</li><li>Needs the change of Java first. The release asks for the runtime <code>11</code>.</li><li>Moves: <code>xmlsec 1.5.1</code> to <code>4.0.1</code>, across a version line</li></ul></li>
+</ol></details></td>
+<td><p>Audit credits this forced version with 1 vulnerable package, in Audit&#39;s own order.</p></td><td>At least 1 file. The rest is not known at this stage.</td></tr>
+<tr><th scope="row"><span class="tag b">Option B, 5 of 6</span><br>Forced version of <code>keycloak-saml-core</code><br><span class="sub">On Option B, 3 of 6</span></th>
+<td><details open><summary>1 forced version</summary><ol class="steps"><li class="step"><strong><code>keycloak-saml-core</code></strong> <span class="tag b">leaves its line</span> <span class="sub">(<code>search:keycloak-saml-core</code>)</span>
+<ul><li>The entry that forces <code>dependency keycloak-saml-core</code> in <code>app/pom.xml</code>: <code>1.8.1.Final</code> to <code>26.6.2</code></li><li>Audit credits it with 1 vulnerable package, in Audit&#39;s own order.</li><li>Needs the change of Java first. The release asks for the runtime <code>17</code>.</li><li>Moves: <code>keycloak-saml-core 1.8.1.Final</code> to <code>26.6.2</code>, across a version line</li></ul></li>
+</ol></details></td>
+<td><p>Audit credits this forced version with 1 vulnerable package, in Audit&#39;s own order.</p></td><td>At least 1 file. The rest is not known at this stage.</td></tr>
+<tr><th scope="row"><span class="tag b">Option B, 6 of 6</span><br>1 major upgrade on the new Java<br><span class="sub">On Option B, 3 of 6</span></th>
+<td><details open><summary>1 step</summary><ol class="steps"><li class="step"><strong><code>spring-boot-starter-parent</code></strong> <span class="tag b">leaves its line</span> <span class="sub">(<code>search:spring-boot-starter-parent</code>)</span>
+<ul><li><code>parent version</code> in <code>app/pom.xml</code>: <code>2.3.1.RELEASE</code> to <code>4.2.1</code></li><li>Adds <code>dependency jstl</code> to <code>app/pom.xml</code>: <code>1.2</code></li><li><code>dependency slf4j-log4j12</code> in <code>app/pom.xml</code>: <code>1.7.7</code> to <code>2.0.20</code></li><li><code>springboot.version</code> in <code>app/pom.xml</code>: <code>2.3.1.RELEASE</code> to <code>4.2.1</code></li><li>Audit credits it with 21 vulnerable packages, in Audit&#39;s own order.</li><li>Needs the change of Java first. The release asks for the runtime <code>17</code>.</li><li>Moves: <details><summary>All 30 packages</summary><ul><li><code>spring-boot-starter-parent 2.3.1.RELEASE</code> to <code>4.2.1</code>, across a version line</li><li><code>jakarta.annotation-api 1.3.5</code> to <code>3.0.0</code>, across a version line</li><li><code>tomcat-embed-core 9.0.36</code> to <code>11.0.30</code>, across a version line</li><li><code>tomcat-embed-el 9.0.36</code> to <code>11.0.30</code>, across a version line</li><li><code>tomcat-embed-jasper 9.0.36</code> to <code>11.0.30</code>, across a version line</li><li><code>tomcat-embed-websocket 9.0.36</code> to <code>11.0.30</code>, across a version line</li><li><code>tomcat-annotations-api 9.0.36</code> to <code>11.0.30</code>, across a version line</li><li><code>hamcrest 2.2</code> to <code>3.0</code>, across a version line</li><li><code>hamcrest-core 2.2</code> to <code>3.0</code>, across a version line</li><li><code>jul-to-slf4j 1.7.30</code> to <code>2.0.20</code>, across a version line</li><li><code>slf4j-api 1.7.30</code> to <code>2.0.20</code>, across a version line</li><li><code>spring-boot 2.3.1.RELEASE</code> to <code>4.2.1</code>, across a version line</li><li><code>spring-boot-autoconfigure 2.3.1.RELEASE</code> to <code>4.2.1</code>, across a version line</li><li><code>spring-boot-devtools 2.3.1.RELEASE</code> to <code>4.2.1</code>, across a version line</li><li><code>spring-boot-starter 2.3.1.RELEASE</code> to <code>4.2.1</code>, across a version line</li><li><code>spring-boot-starter-logging 2.3.1.RELEASE</code> to <code>4.2.1</code>, across a version line</li><li><code>spring-boot-starter-tomcat 2.3.1.RELEASE</code> to <code>4.2.1</code>, across a version line</li><li><code>spring-boot-starter-web 2.3.1.RELEASE</code> to <code>4.2.1</code>, across a version line</li><li><code>spring-aop 5.2.7.RELEASE</code> to <code>7.1.1</code>, across a version line</li><li><code>spring-beans 5.2.7.RELEASE</code> to <code>7.1.1</code>, across a version line</li><li><code>spring-context 5.2.7.RELEASE</code> to <code>7.1.1</code>, across a version line</li><li><code>spring-core 5.2.7.RELEASE</code> to <code>7.1.1</code>, across a version line</li><li><code>spring-expression 5.2.7.RELEASE</code> to <code>7.1.1</code>, across a version line</li><li><code>spring-web 5.2.7.RELEASE</code> to <code>7.1.1</code>, across a version line</li><li><code>spring-webmvc 5.2.7.RELEASE</code> to <code>7.1.1</code>, across a version line</li><li><code>snakeyaml 1.26</code> to <code>2.7</code>, across a version line</li><li><code>logback-classic 1.2.3</code> to <code>1.6.8</code></li><li><code>logback-core 1.2.3</code> to <code>1.6.8</code></li><li><code>junit 4.13</code> to <code>4.13.2</code></li><li><code>log4j-api 2.13.3</code> to <code>2.26.1</code></li></ul></details></li></ul></li>
+</ol></details></td>
+<td><p>Audit credits this step with 21 vulnerable packages, in Audit&#39;s own order.</p></td><td>At least 1 file. The rest is not known at this stage.</td></tr>
+</tbody></table></div></details>
+<details><summary>What Option A and Option B write differently</summary>
+<ul><li><strong><code>dependency slf4j-log4j12</code></strong> in <code>app/pom.xml</code>: Option A writes <code>1.7.36</code>. Option B writes <code>2.0.20</code>. Today it is <code>1.7.7</code>.</li><li><strong><code>parent version</code></strong> in <code>app/pom.xml</code>: Option A writes <code>2.7.17</code>. Option B writes <code>4.2.1</code>. Today it is <code>2.3.1.RELEASE</code>.</li><li><strong><code>springboot.version</code></strong> in <code>app/pom.xml</code>: Option A writes <code>2.7.17</code>. Option B writes <code>4.2.1</code>. Today it is <code>2.3.1.RELEASE</code>.</li></ul></details>
+<details><summary>Warnings requiring attention</summary>
+<div class="warn"><h4>Across a line</h4><div><ul><li>Option B: 1 step leaves its version line, so code changes are likely (a hint from the version numbers): <code>spring-boot-starter-parent</code></li><li>Option B: 4 forced versions leave their version line: <code>xmlsec</code>, <code>plexus-archiver</code>, <code>plexus-utils</code>, <code>keycloak-saml-core</code></li><li>Option B: 25 packages move across a version line as part of a step: <details><summary>All 25 packages</summary><ul><li><code>jakarta.annotation-api 1.3.5</code> to <code>3.0.0</code> (by <code>spring-boot-starter-parent</code>)</li><li><code>tomcat-embed-core 9.0.36</code> to <code>11.0.30</code> (by <code>spring-boot-starter-parent</code>)</li><li><code>tomcat-embed-el 9.0.36</code> to <code>11.0.30</code> (by <code>spring-boot-starter-parent</code>)</li><li><code>tomcat-embed-jasper 9.0.36</code> to <code>11.0.30</code> (by <code>spring-boot-starter-parent</code>)</li><li><code>tomcat-embed-websocket 9.0.36</code> to <code>11.0.30</code> (by <code>spring-boot-starter-parent</code>)</li><li><code>tomcat-annotations-api 9.0.36</code> to <code>11.0.30</code> (by <code>spring-boot-starter-parent</code>)</li><li><code>hamcrest 2.2</code> to <code>3.0</code> (by <code>spring-boot-starter-parent</code>)</li><li><code>hamcrest-core 2.2</code> to <code>3.0</code> (by <code>spring-boot-starter-parent</code>)</li><li><code>jul-to-slf4j 1.7.30</code> to <code>2.0.20</code> (by <code>spring-boot-starter-parent</code>)</li><li><code>slf4j-api 1.7.30</code> to <code>2.0.20</code> (by <code>spring-boot-starter-parent</code>)</li><li><code>spring-boot 2.3.1.RELEASE</code> to <code>4.2.1</code> (by <code>spring-boot-starter-parent</code>)</li><li><code>spring-boot-autoconfigure 2.3.1.RELEASE</code> to <code>4.2.1</code> (by <code>spring-boot-starter-parent</code>)</li><li><code>spring-boot-devtools 2.3.1.RELEASE</code> to <code>4.2.1</code> (by <code>spring-boot-starter-parent</code>)</li><li><code>spring-boot-starter 2.3.1.RELEASE</code> to <code>4.2.1</code> (by <code>spring-boot-starter-parent</code>)</li><li><code>spring-boot-starter-logging 2.3.1.RELEASE</code> to <code>4.2.1</code> (by <code>spring-boot-starter-parent</code>)</li><li><code>spring-boot-starter-tomcat 2.3.1.RELEASE</code> to <code>4.2.1</code> (by <code>spring-boot-starter-parent</code>)</li><li><code>spring-boot-starter-web 2.3.1.RELEASE</code> to <code>4.2.1</code> (by <code>spring-boot-starter-parent</code>)</li><li><code>spring-aop 5.2.7.RELEASE</code> to <code>7.1.1</code> (by <code>spring-boot-starter-parent</code>)</li><li><code>spring-beans 5.2.7.RELEASE</code> to <code>7.1.1</code> (by <code>spring-boot-starter-parent</code>)</li><li><code>spring-context 5.2.7.RELEASE</code> to <code>7.1.1</code> (by <code>spring-boot-starter-parent</code>)</li><li><code>spring-core 5.2.7.RELEASE</code> to <code>7.1.1</code> (by <code>spring-boot-starter-parent</code>)</li><li><code>spring-expression 5.2.7.RELEASE</code> to <code>7.1.1</code> (by <code>spring-boot-starter-parent</code>)</li><li><code>spring-web 5.2.7.RELEASE</code> to <code>7.1.1</code> (by <code>spring-boot-starter-parent</code>)</li><li><code>spring-webmvc 5.2.7.RELEASE</code> to <code>7.1.1</code> (by <code>spring-boot-starter-parent</code>)</li><li><code>snakeyaml 1.26</code> to <code>2.7</code> (by <code>spring-boot-starter-parent</code>)</li></ul></details></li></ul></div></div>
+<div class="warn"><h4>Runtime</h4><div><ul><li>Java <code>8</code> → <code>21</code>.</li><li>Today: <code>8</code>, no longer supported (end of support: 2025-05-31).</li><li>Suggested: <code>21</code>, supported (end of support: 2029-12-31).</li><li>2 files name Java: <code>Dockerfile</code>, <code>azure-pipelines.yml</code></li><li>Its build today is from Ubuntu 20.04, no longer supported.</li><li>The new build is from Eclipse Temurin.</li></ul></div></div>
+<div class="warn"><h4>What the plan cannot see</h4><div><p>The plan is made from saved dependency data. It does not say that the project installs, builds or runs, and it does not see an API that moved to another name.</p></div></div>
+<div class="warn"><h4>Tests</h4><div><p>Audit did not look for tests.</p></div></div>
+<div class="warn"><h4>New advisories</h4><div><p>Not known at this stage. A new version can have advisories that the project does not have today.</p></div></div>
+<div class="warn"><h4>A does not lead to B</h4><div><p>Not checked: whether Option B can still be reached after Option A is merged.</p></div></div>
+<div class="warn"><h4>Forced versions</h4><div><ul><li>In both options: 2 forced versions: <code>org.apache.sling.api</code>, <code>org.apache.sling.commons.json</code></li><li>Audit credits them with 2 vulnerable packages, in Audit&#39;s own order. The count at the end includes that.</li><li>Option A: 2 forced versions: <code>logback-core</code>, <code>log4j-api</code></li><li>Audit credits them with 2 vulnerable packages, in Audit&#39;s own order. The count at the end includes that.</li><li>Option B: 4 forced versions: <code>xmlsec</code>, <code>plexus-archiver</code>, <code>plexus-utils</code>, <code>keycloak-saml-core</code></li><li>Audit credits them with 4 vulnerable packages, in Audit&#39;s own order. The count at the end includes that.</li></ul></div></div>
+<div class="warn"><h4>Known to be exploited</h4><div><ul><li><code>tomcat-embed-core 9.0.36</code>, after Option A: cleared; after Option B: cleared. <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-24813"><code>CVE-2025-24813</code></a></li><li><code>tomcat-embed-core 9.0.36</code>, after Option A: cleared; after Option B: cleared. <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-44487"><code>CVE-2023-44487</code></a></li><li><code>tomcat-embed-core 9.0.36</code>, after Option A: cleared; after Option B: cleared. <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-45648"><code>CVE-2023-45648</code></a></li><li><code>spring-beans 5.2.7.RELEASE</code>, after Option A: cleared; after Option B: cleared. <a href="https://nvd.nist.gov/vuln/detail/CVE-2022-22965"><code>CVE-2022-22965</code></a></li></ul></div></div>
+<div class="warn"><h4>Under the minimum age</h4><div><p>Audit applies no minimum age here. Nobody checked the age of a target.</p></div></div>
+<div class="warn info"><h4>Size</h4><div><p>The size of each pull request is not known at this stage.</p></div></div>
+<div class="warn"><h4>Other versions than asked for</h4><div><ul><li>In both options: 2 forced versions. Each gives at least one library another version than it asks for.</li><li>Option A: 2 forced versions. Each gives at least one library another version than it asks for.</li><li>Option B: 4 forced versions. Each gives at least one library another version than it asks for.</li></ul></div></div>
+</details>
+<details><summary>What was checked</summary>
+<div class="options"><div><h4>Checked</h4><ul><li>The steps of each option were applied to a copy, and every package was resolved again.</li></ul></div><div><h4>Not checked</h4><ul><li>Nothing was compiled, and no test ran.</li></ul></div></div></details>
+<details><summary>References</summary>
+<p>An address that the registry's rule gives was not opened. The list of known-exploited advisories is <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog">the catalog of CISA</a>.</p>
+<p>In both options: Steps that write a release which the list of this record does not have: 6 of 6.</p><p>Option A: Steps that write a release which the list of this record does not have: 7 of 7.</p><p>Option B: Steps that write a release which the list of this record does not have: 5 of 5.</p><p>The schedule of support of Java, read on a day that is not known: its address is not known.</p></details>
+
+<h2 id="source">About this page</h2>
+<p>Counts are packages: each vulnerable package counts once.</p>
+<p>They assume that every planned pull request passes its tests.</p>
+<p>A share such as “4 of the plan&#39;s 51 fixes” is counted with the whole option merged. When you merge only a part, a new audit gives the exact number.</p>
+<p>A forced version is installed although the library that uses it asks for another one.</p>
+<p>Below 1.0, a new second number counts as a major version, such as 0.2 to 0.3.</p>
+<details><summary>Where the plan came from</summary>
+<div class="scroll" role="region" aria-label="Where the plan came from" tabindex="0"><table>
+<thead><tr><th scope="col">What</th><th scope="col">Source</th></tr></thead>
+<tbody><tr><th scope="row">What the plan was made from</th><td><p>Audit&#39;s saved data alone. The pull requests are made up.</p></td></tr>
+<tr><th scope="row">The plan&#39;s record</th><td><p><code>remediation-plan.json</code>, written by Audit <code>0.0.0</code>.</p></td></tr>
+<tr><th scope="row">The plan&#39;s evaluator</th><td><p>Version not known.</p></td></tr>
+<tr><th scope="row">The run</th><td><p>Made by Audit <code>0.0.0</code>.</p></td></tr>
+<tr><th scope="row">Advisory sources, with the states that Audit saved</th><td><ul><li>OSV: fetched</li><li>KEV: fetched</li><li>EPSS: fetched</li></ul></td></tr>
+<tr><th scope="row">Limits of the run</th><td><p>Mockup: the Java raise and the grouping into pull requests were added by hand.</p></td></tr>
+</tbody></table></div></details>
+<footer>One file, no script, no network.</footer>
+</main>
+</body>
+</html>

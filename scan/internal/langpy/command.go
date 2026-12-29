@@ -11,62 +11,24 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-// pythonCommandOps lists the verified process operations. Contract IDs are
-// owned by the catalog; selection happens only after the binding is verified.
-var pythonCommandOps = map[string]struct {
-	contract string
-	shell    bool // always a shell command string (os.*)
-	keyword  string
-}{
-	"os.system":               {analysispacks.PythonOSContract, true, "command"},
-	"os.popen":                {analysispacks.PythonOSContract, true, "cmd"},
-	"subprocess.run":          {analysispacks.PythonSubprocessID, false, "args"},
-	"subprocess.Popen":        {analysispacks.PythonSubprocessID, false, "args"},
-	"subprocess.call":         {analysispacks.PythonSubprocessID, false, "args"},
-	"subprocess.check_call":   {analysispacks.PythonSubprocessID, false, "args"},
-	"subprocess.check_output": {analysispacks.PythonSubprocessID, false, "args"},
-
-	"subprocess.getoutput":            {analysispacks.PythonProcessContract, true, "cmd"},
-	"subprocess.getstatusoutput":      {analysispacks.PythonProcessContract, true, "cmd"},
-	"asyncio.create_subprocess_shell": {analysispacks.PythonProcessContract, true, "cmd"},
-	"asyncio.create_subprocess_exec":  {analysispacks.PythonProcessContract, false, "program"},
-	"pty.spawn":                       {analysispacks.PythonProcessContract, false, "argv"},
-	"os.execl":                        {analysispacks.PythonProcessContract, false, "path"},
-	"os.execle":                       {analysispacks.PythonProcessContract, false, "path"},
-	"os.execlp":                       {analysispacks.PythonProcessContract, false, "file"},
-	"os.execlpe":                      {analysispacks.PythonProcessContract, false, "file"},
-	"os.execv":                        {analysispacks.PythonProcessContract, false, "path"},
-	"os.execve":                       {analysispacks.PythonProcessContract, false, "path"},
-	"os.execvp":                       {analysispacks.PythonProcessContract, false, "file"},
-	"os.execvpe":                      {analysispacks.PythonProcessContract, false, "file"},
-	"os.spawnl":                       {analysispacks.PythonProcessContract, false, "file"},
-	"os.spawnle":                      {analysispacks.PythonProcessContract, false, "file"},
-	"os.spawnlp":                      {analysispacks.PythonProcessContract, false, "file"},
-	"os.spawnlpe":                     {analysispacks.PythonProcessContract, false, "file"},
-	"os.spawnv":                       {analysispacks.PythonProcessContract, false, "file"},
-	"os.spawnve":                      {analysispacks.PythonProcessContract, false, "file"},
-	"os.spawnvp":                      {analysispacks.PythonProcessContract, false, "file"},
-	"os.spawnvpe":                     {analysispacks.PythonProcessContract, false, "file"},
-}
-
 // programArguments returns the program and its arguments of a call that takes them one by
 // one, as create_subprocess_exec(program, *args) and os.execl(path, name, *args) do, or
 // nil. The name that the program sees as its own is left out: it selects nothing.
-func programArguments(q string, positional []*sitter.Node) []*sitter.Node {
-	if q == "asyncio.create_subprocess_exec" {
+func programArguments(spec analysispacks.PythonCommandCall, positional []*sitter.Node) []*sitter.Node {
+	if spec.Args == analysispacks.PythonArgumentsFirst {
+		return nil
+	}
+	if spec.Args == analysispacks.PythonArgumentsEach {
 		return positional
 	}
-	form, ok := strings.CutPrefix(q, "os.exec")
-	if !ok {
-		if form, ok = strings.CutPrefix(q, "os.spawn"); ok && len(positional) > 0 {
-			positional = positional[1:] // the mode
-		}
+	if spec.ModeFirst && len(positional) > 0 {
+		positional = positional[1:] // the mode
 	}
-	if !ok || len(positional) < 2 {
+	if len(positional) < 2 {
 		return nil
 	}
 	args := positional[1:]
-	if form[0] == 'v' {
+	if spec.Args == analysispacks.PythonArgumentsNamedList {
 		if k := args[0].Kind(); k != "list" && k != "tuple" {
 			return []*sitter.Node{positional[0], args[0]}
 		}
@@ -77,7 +39,7 @@ func programArguments(q string, positional []*sitter.Node) []*sitter.Node {
 				args = append(args, c)
 			}
 		}
-	} else if strings.HasSuffix(form, "e") && len(args) > 1 {
+	} else if spec.EnvLast && len(args) > 1 {
 		args = args[:len(args)-1] // the environment
 	}
 	return append([]*sitter.Node{positional[0]}, args[min(1, len(args)):]...)
@@ -168,8 +130,7 @@ func (f *pythonFlow) commandOperation(fn *sitter.Node) (string, []analysis.Evide
 			declaration = imp.node
 		}
 	}
-	op, ok := pythonCommandOps[q]
-	if !ok {
+	if _, ok := analysispacks.PythonCommandCalls.Get(q); !ok {
 		return "", nil, false
 	}
 	module := strings.Split(q, ".")[0]
@@ -183,7 +144,6 @@ func (f *pythonFlow) commandOperation(fn *sitter.Node) (string, []analysis.Evide
 			declaration = imp.node
 		}
 	}
-	_ = op
 	evidence := []analysis.Evidence{}
 	if declaration != nil {
 		evidence = append(evidence, m.evidence("sink_binding", declaration))
@@ -273,10 +233,10 @@ func (f *pythonFlow) commandCall(call, fn *sitter.Node) (pythonValue, bool) {
 	if !ok {
 		return pythonValue{}, false
 	}
-	spec := pythonCommandOps[q]
+	spec, _ := analysispacks.PythonCommandCalls.Get(q)
 	m := f.module
-	b := &pyCommandBuilder{f: f, names: map[string]bool{}, facts: &analysis.CommandFacts{Operation: q, ContractID: spec.contract, Platform: "posix", APIShellMode: "disabled", EffectiveShellMode: "disabled", ArgvShape: "none", Operands: []analysis.CommandOperand{}, Paths: []analysis.CommandPath{}}}
-	if spec.shell {
+	b := &pyCommandBuilder{f: f, names: map[string]bool{}, facts: &analysis.CommandFacts{Operation: q, ContractID: spec.Contract, Platform: "posix", APIShellMode: "disabled", EffectiveShellMode: "disabled", ArgvShape: "none", Operands: []analysis.CommandOperand{}, Paths: []analysis.CommandPath{}}}
+	if spec.Shell {
 		b.facts.APIShellMode, b.facts.EffectiveShellMode = "enabled", "enabled"
 	}
 	positional := pyArgs(call)
@@ -290,29 +250,29 @@ func (f *pythonFlow) commandCall(call, fn *sitter.Node) (pythonValue, bool) {
 	if len(positional) > 0 {
 		first = positional[0]
 	} else {
-		first = pyKeywordIn(m, call, spec.keyword)
+		first = pyKeywordIn(m, call, spec.Param)
 	}
 	if first == nil || first.Kind() == "list_splat" {
 		return pythonValue{}, true
 	}
 	shellNode := pyKeywordIn(m, call, "shell")
 	executableNode := pyKeywordIn(m, call, "executable")
-	if q == "subprocess.Popen" {
+	if spec.ShellAt > 0 {
 		// Popen accepts bufsize, executable, ..., shell positionally.
-		if len(positional) > 2 && executableNode == nil {
-			executableNode = positional[2]
+		if len(positional) > spec.ExecutableAt && executableNode == nil {
+			executableNode = positional[spec.ExecutableAt]
 		}
-		if len(positional) > 7 && shellNode == nil {
-			shellNode = positional[7]
+		if len(positional) > spec.ShellAt && shellNode == nil {
+			shellNode = positional[spec.ShellAt]
 		}
-		if len(positional) > 8 {
-			b.gap("command_options_unresolved", "positional Popen options beyond shell are not modeled", positional[8])
+		if len(positional) > spec.ShellAt+1 {
+			b.gap("command_options_unresolved", "positional Popen options beyond shell are not modeled", positional[spec.ShellAt+1])
 		}
-	} else if !spec.shell && len(positional) > 1 && spec.contract == analysispacks.PythonSubprocessID {
+	} else if !spec.Shell && len(positional) > 1 && spec.Contract == analysispacks.PythonSubprocessID {
 		b.gap("command_options_unresolved", "unexpected positional process arguments", positional[1])
 	}
 	b.context = append(b.context, m.evidence("execution_configuration", call))
-	if !spec.shell {
+	if !spec.Shell {
 		if shellNode != nil {
 			if value, known := pyBool(shellNode); known && value {
 				b.facts.APIShellMode, b.facts.EffectiveShellMode = "enabled", "enabled"
@@ -340,7 +300,7 @@ func (f *pythonFlow) commandCall(call, fn *sitter.Node) (pythonValue, bool) {
 		}
 	}
 	shellEnabled := b.facts.EffectiveShellMode == "enabled"
-	items := programArguments(q, positional)
+	items := programArguments(spec, positional)
 	listed := items == nil
 	switch {
 	case len(items) > 0 || first.Kind() == "list" || first.Kind() == "tuple":
@@ -395,7 +355,7 @@ func (f *pythonFlow) commandCall(call, fn *sitter.Node) (pythonValue, bool) {
 		slot := analysis.CommandSlotExecutable
 		if shellEnabled {
 			slot = analysis.CommandSlotShell
-		} else if _, lit := pyLiteral(m, first); !lit && !spec.shell {
+		} else if _, lit := pyLiteral(m, first); !lit && !spec.Shell {
 			b.facts.ArgvShape = "unknown"
 			b.gap("command_argv_unresolved", "process arguments are not a string or list literal", first)
 		}
@@ -415,7 +375,7 @@ func (f *pythonFlow) commandCall(call, fn *sitter.Node) (pythonValue, bool) {
 	all.gaps = b.gaps
 	u := f.addUse("command_execution_candidate", call, all)
 	u.Command = b.facts
-	u.APIModel = analysispacks.CommandContract(spec.contract)
+	u.APIModel = analysispacks.CommandContract(spec.Contract)
 	u.Dependencies = make([]analysis.Dependency, len(b.deps))
 	for i, d := range b.deps {
 		u.Dependencies[i] = d.dep

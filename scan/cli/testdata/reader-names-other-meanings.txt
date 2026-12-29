@@ -1,0 +1,2 @@
+# A word that is the name of a row and stands in the reader of its language with another meaning.
+# package<TAB>file<TAB>declaration<TAB>word<TAB>what the word means at this place

@@ -70,7 +70,9 @@ one that is.
 | A second positional value of one of the four makes the gap "unexpected positional process arguments" | The value is read as what Python makes of it. The branch that made the gap is deleted, because no row reaches it |
 | `run(['x', '-c', 'ls'], -1, cmd)` gives no record | One record: `cmd` is the program that runs |
 | A comment between the arguments of a process call counts as a value. In `Popen` a comment line can be read as the program or as the shell option. In every process call a comment before the command gives no record | A comment is no value, in any of the 28 process calls |
-| A value after a starred value is read at the place where it stands in the text | The options are read up to the first starred value and no further. The blocker for the spread stays |
+| A value after a starred value is read at the place where it stands in the text | The options are read up to the first starred value and no further. A request value after it stays in the record as `argument:*`, a value of unknown place. The blocker for the spread stays |
+| `**options` counts as a positional value, so it can be read as the program or as the shell option | In the five functions it stands at no position. A request value in it is kept as `argument:*`, under the same blocker |
+| A call that begins with a starred value gives no record | A record, open, when a request value reaches it |
 | Nothing compares a position of a row with Python | A test asks the installed Python and fails when `ExecutableAt` or `ShellAt` of a row of `subprocess` differs |
 
 ### What it gives up, said plainly
@@ -130,7 +132,8 @@ one that is.
 2. **A call that gives its options by keyword keeps its record.** So does a call with one positional value.
 3. **The reading does not depend on the spelling of a value or of the call.** A value at a position is read by its
    position, whatever expression it is, under any binding of the function. A comment is no value. A value after a
-   starred value has no known position and is not read as an option.
+   starred value has no known position: it is not read as an option, and a request value there is not dropped. The
+   same holds for `**options` of the five functions.
 4. **Only the golden file of the shape test changes among existing expectations,** in the 87 lines of
    [D-6](#d-6--the-golden-file-changes-on-purpose). Its test file is not edited. No other existing test, fixture or
    golden file changes.
@@ -147,7 +150,7 @@ one that is.
 | File | State | Why |
 | --- | --- | --- |
 | `scan/internal/analysispacks/declared_facts_python.go` | Modified | Five rows and one comment ([D-3](#d-3--the-rows)) |
-| `scan/internal/langpy/command.go` | Modified | In `commandCall`: comments dropped, the options read up to the first starred value, one dead branch deleted ([D-4](#d-4--the-reader)) |
+| `scan/internal/langpy/command.go` | Modified | In `commandCall`: comments dropped, the options read up to the first starred value, request values of unknown place kept, one dead branch deleted ([D-4](#d-4--the-reader)) |
 | `scan/internal/langpy/command_positions_test.go` | New | `TestPythonSubprocessPositions` and `TestPythonCommandCallCommentsAreNoValues` ([D-7](#d-7--the-new-cases)) |
 | `scan/internal/analysispacks/declared_facts_python_test.go` | New | `TestPythonSubprocessPositionsMatchPython` ([D-8](#d-8--the-comparison-with-python-and-the-status-of-a-row)) |
 | `scan/internal/langpy/testdata/command-call-shapes.golden.txt` | Modified, a fixture, made by its test | 87 of 1,316 lines ([D-6](#d-6--the-golden-file-changes-on-purpose)) |
@@ -186,9 +189,9 @@ The lead settles these under the owner's delegation ([the decisions that were gi
 | --- | --- |
 | The fault is repaired in this initiative, with no GitHub issue | The owner, 2026-12-28: "lets just fix here and add to the implementation plan and not create a new issue" ([the plan's answers](implementation-plan.md#answered)) |
 | All five functions are repaired, not `Popen` alone | The owner, 2026-12-29: "I agree - fix the whole family". It is one fault with one cause |
-| The golden file is changed in this pull request, with the test change alert and every changed line listed. **The owner's approval of that edit is pending** | The lead, decision D-02 of the lead's log, under the owner's delegation of judgement of 2026-12-29. The owner approved the repair of the whole family in words, not the edit of the expectation. The owner confirms or refuses at the merge ([OQ-1](#10-open-questions)) |
-| A comment is dropped from the positional values in `commandCall`, for every process call | The lead, decision D-06 of the lead's log, on review finding C25-01. For the owner to confirm at the merge |
-| The options are not read after the first starred value | The lead, decision D-06, on review finding C25-05. For the owner to confirm at the merge |
+| The golden file is changed in this pull request, with the test change alert and every changed line listed. **The owner's approval of that edit is pending** | The lead, decision D-02 of the lead's log, under the owner's delegation of judgement of 2026-12-29. The owner approved the repair of the whole family in words, not the edit of the expectation. The owner confirms or refuses in the review of the pull request ([OQ-1](#10-open-questions)) |
+| A comment is dropped from the positional values in `commandCall`, for every process call | The lead, decision D-06 of the lead's log, on review finding C25-01. Open for the owner in the review of the pull request |
+| The options are not read after the first starred value, and a request value of unknown place stays in the record | The lead, decision D-06, on review finding C25-05, and the lead's ruling on finding P1-Spec-1 of the pull request. Open for the owner in the review of the pull request |
 
 ## 4. Decisions
 
@@ -325,29 +328,43 @@ The whole change of `declared_facts_python.go` and of `command.go` (*prototype*)
  	for i := uint(0); call.ChildByFieldName("arguments") != nil && i < call.ChildByFieldName("arguments").NamedChildCount(); i++ {
  		c := call.ChildByFieldName("arguments").NamedChild(i)
  		if c.Kind() == "list_splat" || c.Kind() == "dictionary_splat" || c.Kind() == "parenthesized_expression" && strings.HasPrefix(pyText(m, c), "*") {
-@@ -258,18 +260,21 @@ func (f *pythonFlow) commandCall(call, fn *sitter.Node) (pythonValue, bool) {
+@@ -252,24 +254,34 @@ func (f *pythonFlow) commandCall(call, fn *sitter.Node) (pythonValue, bool) {
+ 	} else {
+ 		first = pyKeywordIn(m, call, spec.Param)
+ 	}
+-	if first == nil || first.Kind() == "list_splat" {
++	if first == nil {
+ 		return pythonValue{}, true
+ 	}
++	star := slices.IndexFunc(positional, func(n *sitter.Node) bool { return n.Kind() == "list_splat" })
  	shellNode := pyKeywordIn(m, call, "shell")
  	executableNode := pyKeywordIn(m, call, "executable")
++	var unplaced []*sitter.Node
  	if spec.ShellAt > 0 {
 -		// Popen accepts bufsize, executable, ..., shell positionally.
 -		if len(positional) > spec.ExecutableAt && executableNode == nil {
 -			executableNode = positional[spec.ExecutableAt]
 +		// The call accepts bufsize, executable, ..., shell positionally. Where a value after a
-+		// starred one stands is not known, so the options are read up to the first and no further.
-+		placed := positional
-+		if i := slices.IndexFunc(placed, func(n *sitter.Node) bool { return n.Kind() == "list_splat" }); i >= 0 {
-+			placed = placed[:i+1]
- 		}
--		if len(positional) > spec.ShellAt && shellNode == nil {
--			shellNode = positional[spec.ShellAt]
++		// starred one stands is not known, and **options after the command stand at no position.
++		end := star + 1
++		if end == 0 {
++			end = len(positional)
++			for end > 1 && positional[end-1].Kind() == "dictionary_splat" {
++				end--
++			}
++		}
++		placed := positional[:end]
++		unplaced = positional[end:]
 +		if len(placed) > spec.ExecutableAt && executableNode == nil {
 +			executableNode = placed[spec.ExecutableAt]
  		}
--		if len(positional) > spec.ShellAt+1 {
--			b.gap("command_options_unresolved", "positional Popen options beyond shell are not modeled", positional[spec.ShellAt+1])
+-		if len(positional) > spec.ShellAt && shellNode == nil {
+-			shellNode = positional[spec.ShellAt]
 +		if len(placed) > spec.ShellAt && shellNode == nil {
 +			shellNode = placed[spec.ShellAt]
-+		}
+ 		}
+-		if len(positional) > spec.ShellAt+1 {
+-			b.gap("command_options_unresolved", "positional Popen options beyond shell are not modeled", positional[spec.ShellAt+1])
 +		if len(placed) > spec.ShellAt+1 {
 +			b.gap("command_options_unresolved", "positional Popen options beyond shell are not modeled", placed[spec.ShellAt+1])
  		}
@@ -356,6 +373,36 @@ The whole change of `declared_facts_python.go` and of `command.go` (*prototype*)
  	}
  	b.context = append(b.context, m.evidence("execution_configuration", call))
  	if !spec.Shell {
+@@ -303,6 +315,8 @@ func (f *pythonFlow) commandCall(call, fn *sitter.Node) (pythonValue, bool) {
+ 	items := programArguments(spec, positional)
+ 	listed := items == nil
+ 	switch {
++	case first.Kind() == "list_splat": // it can hold the command and any value after it
++		b.facts.ArgvShape = "unknown"
+ 	case len(items) > 0 || first.Kind() == "list" || first.Kind() == "tuple":
+ 		b.facts.ArgvShape = "literal_list"
+ 		for i := uint(0); listed && i < first.NamedChildCount(); i++ {
+@@ -361,6 +375,20 @@ func (f *pythonFlow) commandCall(call, fn *sitter.Node) (pythonValue, bool) {
+ 		}
+ 		b.operand(slot, first, f.quiet(first))
+ 	}
++	// A request value without a known place can be the command, the program or the shell option.
++	// The record keeps it and says no more of it: the gap for the spread leaves the call open.
++	// A starred value that holds the only request value of the call is kept in the same way.
++	loose := func(nodes []*sitter.Node) {
++		for _, n := range nodes {
++			if v := f.quiet(n); len(v.deps) > 0 {
++				b.operand(analysis.CommandSlotArgvUnknown, n, v)
++			}
++		}
++	}
++	loose(unplaced)
++	if !b.request && star >= 0 {
++		loose(positional[star:])
++	}
+ 	if !b.request {
+ 		return pythonValue{}, true
+ 	}
 ```
 
 - **Five rows, one value each.** `Popen` gets `ShellAt: 8`. The four others get `ExecutableAt: 2, ShellAt: 8`. No
@@ -369,7 +416,7 @@ The whole change of `declared_facts_python.go` and of `command.go` (*prototype*)
 
 ### D-4 · The reader
 
-Three things change in `commandCall` of `command.go`. They are in the diff of [D-3](#d-3--the-rows).
+Six things change in `commandCall` of `command.go`. They are in the diff of [D-3](#d-3--the-rows).
 
 - **A comment is dropped from the positional values.** `pyArgs(call)` is filtered once, where `commandCall` takes
   it: a node of the kind `comment` is no value. This is needed for a position to be read rightly at all. **It
@@ -380,9 +427,17 @@ Three things change in `commandCall` of `command.go`. They are in the diff of [D
   ([D-11](#d-11--found-and-not-repaired-here)).
 - **The options are read up to the first starred value and no further.** A starred value holds any number of
   values, so the place of a value after it is not known. The starred value itself stands at a known place and is
-  still read there. The blocker `command_spread_unresolved` is made as before, so such a call stays open. Only
-  the reading of `executable`, `shell` and the gap after `shell` uses this limit. The command and the argument
-  layouts of the other rows read the list as before.
+  still read there. The blocker `command_spread_unresolved` is made as before, so such a call stays open.
+- **A request value of unknown place is kept and not interpreted.** It becomes an operand in the slot `argument:*`,
+  which the readers already use for an argument vector that they cannot follow. The record does not say that it is
+  the program, or that it turns a shell on or off. Without this a call such as
+  `Popen(['viewer', 'page'], *[-1], A)`, which starts the program `A`, would lose its record. A starred value is
+  kept in the same way when no other operand holds a request value. That is so in every process call, because the
+  base kept some of these records only by counting a comment.
+- **`**options` stands at no position** in the five functions. A request value in it is kept as `argument:*` too:
+  the dictionary can hold `executable` or `shell`. In the other process calls `**options` is read as before.
+- **A call that begins with a starred value is read.** Before, it gave no record. Its command is not known, so its
+  shape is `unknown`.
 - **The branch `else if !spec.Shell && len(positional) > 1 && spec.Contract == analysispacks.PythonSubprocessID` is
   deleted.** The five rows with that contract are the five rows that now have `ShellAt > 0`, so no row reaches the
   branch (*code*). A row field cannot say this: it is code that nothing runs, and it is removed
@@ -413,6 +468,7 @@ is the function. `A`, `B` and `C` are three different request values. `N5` stand
   `command_options_unresolved`, "dynamic shell option".
 - **+spread:** the gap and blocker `command_spread_unresolved`.
 - **override `C`:** `C` is the operand `executable_override`.
+- **loose `C`:** `C` is an operand in the slot `argument:*`, at no known place.
 
 The four functions `run`, `call`, `check_call` and `check_output` give the same record for every form, on the base
 and after. After the change all five give the same record. **For `check_output` the column "Runs in
@@ -456,15 +512,15 @@ before any process starts, and the record then describes a call that does not ru
 | 33 | `Q(A, *[], -1, N5, True)` | `close_fds`, no shell | No | **exe `A`, open, override `-1`, +dynamic from `None`, +beyond +spread** | exe `A`, open +unexpected +spread | exe `A`, open +spread |
 | 34 | `Q(['ls'], -1, *request.args.getlist('o'))` | Starts the first value of the list as the program | If the list is short | override from the starred value, exe `'ls'` +spread | **no record** | As `Popen` today |
 | 35 | `helper(A)`, where `def helper(c): Q(c, -1, N5, False, True)` | A shell | No | **exe, open +beyond** | **exe, open +unexpected** | shell from `c` |
-| 36 | `Q(A, -1, N5, True, True, **{})` | A shell | No | shell `A` +beyond +spread | **exe `A`, open +unexpected +spread** | shell `A` +beyond +spread |
+| 36 | `Q(A, -1, N5, True, True, **{})` | A shell | No | shell `A` +beyond +spread | **exe `A`, open +unexpected +spread** | shell `A` +spread |
 
 A cell in bold says something of the call that Python does not do, or misses the call. Where three or more values
 are given, the literal `None` at the place of `executable` is also an operand `executable_override` without a
 dependency, on the base for `Popen` and after for all five
 ([D-11](#d-11--found-and-not-repaired-here)). The table leaves it out.
 
-**156 of the 180 records differ:** 24 of `Popen` and 33 of each of the four. Unchanged are forms 1 and 2 for all,
-form 25 for the four, and forms 3, 13, 14, 16, 18, 20, 21, 27, 34 and 36 for `Popen`.
+**157 of the 180 records differ:** 25 of `Popen` and 33 of each of the four. Unchanged are forms 1 and 2 for all,
+form 25 for the four, and forms 3, 13, 14, 16, 18, 20, 21, 27 and 34 for `Popen`.
 
 | Direction | `Popen` | `run`, `call`, `check_call`, each | `check_output`, in a call that runs | `check_output`, in a call that raises `TypeError` |
 | --- | ---: | ---: | ---: | ---: |
@@ -476,10 +532,10 @@ form 25 for the four, and forms 3, 13, 14, 16, 18, 20, 21, 27, 34 and 36 for `Po
 | A record appears | 2: forms 24, 31 | 5: forms 13, 24, 27, 31, 34 | 4: forms 13, 27, 31, 34 | 1: form 24 |
 | A record goes: it reported an open shell option where Python has `close_fds` | 1: form 25 | 0 | 0 | 0 |
 | A program given by position is now seen | 0 | 1: form 14 | 1 | 0 |
-| The reading was right, and a needless blocker or a stray operand goes | 7: forms 6, 11, 12, 15, 17, 19, 28 | 13: forms 3, 4, 5, 8, 10, 18, 19, 21, 26, 28, 29, 32, 33 | 3: forms 3, 28, 29 | 10 |
-| **All** | **24** | **33** | **8** | **25** |
+| The reading was right, and a needless blocker or a stray operand goes | 8: forms 6, 11, 12, 15, 17, 19, 28, 36 | 13: forms 3, 4, 5, 8, 10, 18, 19, 21, 26, 28, 29, 32, 33 | 3: forms 3, 28, 29 | 10 |
+| **All** | **25** | **33** | **8** | **25** |
 
-- **One record goes, and it was wrong.** Form 25 for `Popen`: the only request value stood at `close_fds`, and the
+- **One of the 36 forms loses its record, and it was wrong.** Form 25 for `Popen`: the only request value stood at `close_fds`, and the
   base called it a shell option. After the change no request value reaches an operand, so there is no record. No
   record of a real process operand is lost.
 - **For `check_output`, 25 of the 33 moves are in calls that Python refuses.** In 11 of them the reader now reports
@@ -488,8 +544,8 @@ form 25 for the four, and forms 3, 13, 14, 16, 18, 20, 21, 27, 34 and 36 for `Po
 - **Forms 22 and 23: a literal that is no `True` or `False` is left open.** For `Popen` form 22 was a reported
   shell, right by the wrong value, and is now an open option with two blockers. That is a step back for this one
   form, and the honest reading under the reader's rule for the option.
-- **Forms 16, 20 and 36 keep a blocker on purpose.** A value after `shell` is `cwd` or a later option, which the
-  reader takes only by keyword.
+- **Forms 16 and 20 keep the blocker +beyond on purpose.** A value after `shell` is `cwd` or a later option, which the
+  reader takes only by keyword. Form 36 keeps the one for the spread.
 - **Form 32 is not decided.** After a starred value the reader does not know where `True` stands. The blocker for
   the spread keeps the record open.
 - **Forms 19 and 20 do not run in any of the five.** They show that the reader stays within the row and reports
@@ -525,6 +581,42 @@ did not change. A record without such a guard moves the other way, toward a find
 | `os.execle(A, 'x', B,  # c` ⏎ `{})` | exe `A`, `B` is `argument:1`; **the comment is `argument:2`** | exe `A`, `B` is `argument:1` |
 | `os.spawnl(os.P_WAIT,  # c` ⏎ `A, 'x', B)` | **The comment is the executable**; `'x'` is `argument:1`, `B` is `argument:2` | exe `A`, `B` is `argument:1` |
 | `asyncio.create_subprocess_exec(A,  # c` ⏎ `B)` | exe `A`; **the comment is `argument:1`**, `B` is `argument:2` | exe `A`, `B` is `argument:1` |
+
+**A record can also go when a comment is no value any more** (*run*). In each case the base counted the comment, so
+the value of another parameter stood at the place of an operand. The same call without the comment gives no
+record, on the base and after.
+
+| Call, with a request value only at `A` | Today | After | Why it is right |
+| --- | --- | --- | --- |
+| `os.execle('ls', 'ls', 'x', {'P': A}  # c` ⏎ `)`, and `execlpe`, `spawnle`, `spawnlpe` | `argument:2` is the environment | No record | The environment is no argument |
+| `os.execl('ls',  # c` ⏎ `A, 'x')`, and every `execl*` and `spawnl*` | `A` is `argument:1` | No record | `A` is the name that the program is told, not what starts and not an argument |
+| `os.spawnl(  # c` ⏎ `A, 'ls', 'ls', 'x')`, and every `spawn*` | `A` is the program | No record | `A` is the mode, a number |
+| `Popen('ls',  # c` ⏎ `A)` | override `A` | No record | `A` is `bufsize` |
+| `Popen('ls', -1, None, None, None, None,  # c` ⏎ `A)` | +dynamic from `A` | No record | `A` is `preexec_fn`, a function. With more comments `stdin` stood at the same place |
+
+**Starred values and `**options`** (*run*). Each form is the same for all five functions after the change.
+
+| Call | `Popen` today | The four today | All five after |
+| --- | --- | --- | --- |
+| `Q(['ls'], *[-1], A)` | override `A` +spread | **No record** | exe `'ls'`, loose `A` +spread |
+| `Q('ls', *[-1], A, shell=True)` | override `A`, shell `'ls'` +spread | **No record** | shell `'ls'`, loose `A` +spread |
+| `Q(['ls', B], *[-1], A)` | override `A`, exe `'ls'`, `B` is `argument:1` +spread | exe `'ls'`, `B` is `argument:1` +unexpected +spread | exe `'ls'`, `B` is `argument:1`, loose `A` +spread |
+| `Q(['ls'], *[], -1, A)` | **No record** | **No record** | exe `'ls'`, loose `A` +spread |
+| `Q(['ls'], *[-1, A])` | **No record** | **No record** | exe `'ls'`, loose `*[-1, A]` +spread |
+| `Q('ls', -1, N5, *request.args.getlist('o'))` | +dynamic from the starred value +spread | **No record** | exe `'ls'`, loose starred value +spread |
+| `Q(*[A], shell=True)` | **No record** | **No record** | The shell is `enabled`, loose `*[A]` +spread |
+| `Q(['cat'], -1, **{'input': A})` | **override `**{…}`** +spread | No record | exe `'cat'`, loose `**{…}` +spread |
+| `Q('ls', -1, N5, True, **{'cwd': A})` | No record | No record | exe `'ls'`, loose `**{…}` +spread |
+| `Q(['ls', B], -1, **{'cwd': '/tmp'})` | **override `**{…}`**, exe `'ls'`, `B` is `argument:1` +spread | exe `'ls'`, `B` is `argument:1` +unexpected +spread | exe `'ls'`, `B` is `argument:1` +spread |
+
+The records for `input` and `cwd` say only that a request value reaches the call at a place that was not read. The
+reader does not read the keys of the dictionary.
+
+**Which records go, in all** (*run*). The builder scanned the 304 calls of the first review pass, and 80,338 made
+calls: one request value at each place of each of the 28 process calls, with a comment, a starred value or both at
+every place. Of the 304 no record goes. Of the 80,338, 1,606 go. Every one is a form of the table above or form 25,
+and in none does the request value stand in or after a starred value. No record goes of a call from which Python
+can run a command that the request value chooses.
 
 So the existing fault that a comment before the command gives no record is repaired by this change, for every
 process call: four records appear in the table above, and form 31 for the five. A comment after the only
@@ -598,18 +690,20 @@ same 87 lines. The pull request is not merged before the owner has answered [OQ-
 ### D-7 · The new cases
 
 `TestPythonSubprocessPositions` (*new*) is the regression test. Its expectations are written by hand, from what
-Python does, and not made from the reader's output. It has 17 cases, each under 3 bindings of each of the 5
-functions: 255 subtests. `TestPythonCommandCallCommentsAreNoValues` (*new*) has 6 cases for process calls of the
-other layouts. On the base 252 of the 261 fail and 9 pass. The 9 are three cases of `Popen` that the base reads
-rightly: the program as third value, the shell by keyword, and a value after the shell, which the base gets right
-by counting wrongly twice (*run*). With the change all 261 pass (*prototype*).
+Python does, and not made from the reader's output. It has 32 cases, each under 3 bindings of each of the 5
+functions: 480 subtests. `TestPythonCommandCallCommentsAreNoValues` (*new*) has 8 cases for process calls of the
+other layouts. On the base 475 of the 488 fail and 13 pass (*run*). Twelve are four cases of `Popen` that the base
+reads rightly: the program as third value, the shell by keyword, a starred value last, and a value after the shell,
+which the base gets right by counting wrongly twice. The last is a comment before a starred value in `os.execl`,
+whose record the base kept. With the change all 488 pass.
 
 | Cases | What they hold |
 | --- | --- |
 | 11, of the first draft | The eighth value is `close_fds`; the ninth is `shell`, as `True`, `False` and an expression; the third is the program; a value after `shell`; a keyword beside the values |
 | 4, of review finding C25-01 | The reviewer's three programs: a comment after the command, eight comment lines before a keyword, a comment between the values. And a comment before the command |
 | 2, of review finding C25-05 | The reviewer's two programs: values after a starred value that holds two values, and after one that holds none |
-| 6, in the second test | A comment in `os.system`, `pty.spawn`, `os.execv`, `os.spawnl`, `os.execle` and `asyncio.create_subprocess_exec` |
+| 15, of review finding P1-Spec-1 and P1-Spec-2 of the pull request | A starred value first, in the middle and last, with request values before, in and after it. `**options` at the place of the program and of the shell, after the shell, and without a request value |
+| 8, in the second test | Two with a starred value after the comment. A comment in `os.system`, `pty.spawn`, `os.execv`, `os.spawnl`, `os.execle` and `asyncio.create_subprocess_exec` |
 
 **For `check_output`** the cases with five or more values describe a call that raises `TypeError` in Python. They
 are kept for it, because they pin how the reader reads the row. The comment of the test says so.
@@ -689,6 +783,51 @@ var subprocessPositionCases = []struct {
 	{"a value after a starred value has no known position",
 		"Q(request.args['task'], *[-1, None], None, None, None, None, True, True)",
 		"disabled", map[string]string{"request.args['task']": "executable"}, "command_argv_unresolved,command_spread_unresolved"},
+	{"the program after a starred value stays, at no known place",
+		"Q(['viewer', 'page'], *[-1], request.args['tool'])",
+		"disabled", map[string]string{"'viewer'": "executable", "'page'": "argument:1", "request.args['tool']": "argument:*"}, "command_spread_unresolved"},
+	{"request values before and after a starred value",
+		"Q(['viewer', request.args['page']], *[-1], request.args['tool'])",
+		"disabled", map[string]string{"'viewer'": "executable", "request.args['page']": "argument:1", "request.args['tool']": "argument:*"}, "command_spread_unresolved"},
+	{"a starred value in the middle",
+		"Q('viewer', 0, *[], request.form['tool'], PIPE, PIPE)",
+		"disabled", map[string]string{"'viewer'": "executable", "*[]": "executable_override", "request.form['tool']": "argument:*"}, "command_spread_unresolved"},
+	{"a value after a starred value beside a shell by keyword",
+		"Q('ls', *[-1], request.args['tool'], shell=True)",
+		"enabled", map[string]string{"'ls'": "shell_command", "request.args['tool']": "argument:*"}, "command_spread_unresolved"},
+	{"two values after a starred value, one where the shell could be",
+		"Q('ls', *[0, None], None, None, None, request.args['a'], True, request.args['b'])",
+		"disabled", map[string]string{"'ls'": "executable", "request.args['a']": "argument:*", "request.args['b']": "argument:*"}, "command_spread_unresolved"},
+	{"a starred value in the list and a value after a starred argument",
+		"Q(['tar', *request.args.getlist('f')], *[-1], request.args['tool'])",
+		"disabled", map[string]string{"'tar'": "executable", "*request.args.getlist('f')": "argument:*", "request.args['tool']": "argument:*"}, "command_spread_unresolved,python_call_unresolved"},
+	{"a starred value last",
+		"Q(request.args['task'], 0, None, *[PIPE])",
+		"disabled", map[string]string{"request.args['task']": "executable"}, "command_argv_unresolved,command_spread_unresolved"},
+	{"a starred request value that can reach the shell",
+		"Q('ls', -1, None, None, None, None, None, *request.args.getlist('o'))",
+		"disabled", map[string]string{"'ls'": "executable", "*request.args.getlist('o')": "argument:*"}, "command_spread_unresolved,python_call_unresolved"},
+	{"a starred value first",
+		"Q(*['viewer', 0], request.args['tool'])",
+		"disabled", map[string]string{"request.args['tool']": "argument:*"}, "command_spread_unresolved"},
+	{"a starred request value first",
+		"Q(*[request.args['line']], shell=True)",
+		"enabled", map[string]string{"*[request.args['line']]": "argument:*"}, "command_spread_unresolved"},
+	{"a starred request value that can reach the program",
+		"Q(['viewer'], *[-1, request.args['tool']])",
+		"disabled", map[string]string{"'viewer'": "executable", "*[-1, request.args['tool']]": "argument:*"}, "command_spread_unresolved"},
+	{"options from a dictionary are no program",
+		"Q(['cat'], -1, **{'input': request.args['text']})",
+		"disabled", map[string]string{"'cat'": "executable", "**{'input': request.args['text']}": "argument:*"}, "command_spread_unresolved"},
+	{"constant options from a dictionary are no operand",
+		"Q(['du', request.args['dir']], -1, **{'cwd': '/srv'})",
+		"disabled", map[string]string{"'du'": "executable", "request.args['dir']": "argument:1"}, "command_spread_unresolved"},
+	{"options from a dictionary at the place of the shell",
+		"Q('ls', -1, None, None, None, None, None, True, **{'cwd': request.args['dir']})",
+		"disabled", map[string]string{"'ls'": "executable", "**{'cwd': request.args['dir']}": "argument:*"}, "command_spread_unresolved"},
+	{"options from a dictionary after the shell",
+		"Q(request.args['task'], -1, None, None, None, None, None, True, True, **{'cwd': '/srv'})",
+		"enabled", map[string]string{"request.args['task']": "shell_command"}, "command_spread_unresolved"},
 	{"nine values after an empty starred value",
 		"Q(request.args['task'], *[], -1, None, None, None, None, None, True)",
 		"disabled", map[string]string{"request.args['task']": "executable"}, "command_argv_unresolved,command_spread_unresolved"},
@@ -696,8 +835,9 @@ var subprocessPositionCases = []struct {
 
 // TestPythonSubprocessPositions shows that Popen, run, call, check_call and check_output
 // take "executable" as the third and "shell" as the ninth value, under three bindings of
-// the call. Python gives close_fds as the eighth. A comment is no value, and a value after a
-// starred one has no known position. check_output raises TypeError in Python from the fifth
+// the call. Python gives close_fds as the eighth. A comment is no value. A request value after
+// a starred one, or in a dictionary of options, has no known position and stays in the record
+// as argument:*. check_output raises TypeError in Python from the fifth
 // value on: for it the cases with more say how the reader reads a call that does not run.
 func TestPythonSubprocessPositions(t *testing.T) {
 	bindings := []struct{ name, imports, call string }{
@@ -770,6 +910,8 @@ func TestPythonCommandCallCommentsAreNoValues(t *testing.T) {
 		{"after the program of a list layout", "os.execv(request.args['tool'],  # the program\n        ['tool', request.args['file']])", map[string]string{"request.args['tool']": "executable", "request.args['file']": "argument:1"}},
 		{"after the mode", "os.spawnl(os.P_WAIT,  # the mode\n        request.args['tool'], 'tool', request.args['file'])", map[string]string{"request.args['tool']": "executable", "request.args['file']": "argument:1"}},
 		{"before the environment", "os.execle(request.args['tool'], 'tool', request.args['file'],  # the last argument\n        {})", map[string]string{"request.args['tool']": "executable", "request.args['file']": "argument:1"}},
+		{"before a starred name and arguments", "os.execl('/bin/ls',  # the program\n        *['ls', request.args['file']])", map[string]string{"'/bin/ls'": "executable", "*['ls', request.args['file']]": "argument:*"}},
+		{"before a starred program", "asyncio.create_subprocess_exec(\n        # the program\n        *[request.args['tool']])", map[string]string{"*[request.args['tool']]": "argument:*"}},
 		{"between a program and its arguments", "asyncio.create_subprocess_exec(request.args['tool'],  # the program\n        request.args['file'])", map[string]string{"request.args['tool']": "executable", "request.args['file']": "argument:1"}},
 	}
 	src := "import asyncio, os, pty\nfrom flask import Flask, request\napp = Flask(__name__)\n"
@@ -997,10 +1139,11 @@ Each is for [the ordered list of track 2](implementation-plan.md#the-ordered-lis
 | 6 | **`check_output` with five or more positional values is read as if it ran** | [D-2](#d-2--what-python-does), and the last column of the directions in [D-5](#d-5--the-records-that-move) |
 | 7 | **`os.execve`, `os.execvpe`, `os.spawnve` and `os.spawnvpe` take an environment after the list, and the reader takes nothing after the list** | Stated by the comment of `EnvLast` in the rows file. Not run here |
 | 8 | **A shell option that is `0`, `None`, `1` or another literal than `True` and `False` is read as unknown,** by keyword and by position. Python decides it by truth | *Run*: forms 22 and 23 |
-| 9 | **`**options` counts as a positional value** in `commandCall`, so after nine values it makes the gap for values after `shell` | *Run*: form 36 |
+| 9 | **`**options` counts as a positional value in the 23 other process calls,** and as the command of the five functions when the command is given as `args=`: `run(args=['ls', A], **{})` gives no record | *Run* by the builder. Repaired for the options of the five functions |
 | 10 | **The 38 other uses of `pyArgs` in the Python reader count a comment as a value** where they count at all. None was looked at here. Issue [#848](https://github.com/zazzcode/zazzles/issues/848) has the fault, with programs for file, SQL and process calls. This change repairs its process calls only | *Code*, and the issue |
 | 11 | **Two form names of the shape test, `options-shell` and `options-shell-dynamic`, say `shell` for the eighth value** | [What it gives up](#what-it-gives-up-said-plainly) |
 | 12 | **A comment before the command hides a process call in PHP too.** `system($_GET["b"])` gives a record and `system(/* c */ $_GET["b"])` gives none. The first argument of `mysqli::query` does the same. JavaScript and Java read the command rightly. #848 asks to check every reader | *Run* by the builder, offline |
+| 13 | **A starred request value is not named when another operand holds a request value:** `run(A, *request.args.getlist('o'))`. The record stands and is open, but does not list the starred value. Listing it changes lines of the golden file beyond the 87 | *Run* by the builder |
 
 **They are written into the plan by this change:** step 6 of [section 8](#8-execution-sequence) and criterion 15.
 
@@ -1072,10 +1215,10 @@ which facts the Python reader gives for a call, not what any rule does with a fa
 
 1. **The product change is the diff of [D-3](#d-3--the-rows),** and no other line of a file that is no test changes.
    *Check:* `git diff --numstat <base> HEAD -- scan ':!*_test.go' ':!scan/internal/langpy/testdata'` shows two
-   files: `9 7` for the rows file and `15 10` for `command.go`.
+   files: `9 7` for the rows file and `39 11` for `command.go`.
 2. **The new cases fail on the base and pass at the head.**
    *Check:* `go test ./scan/internal/langpy -run 'TestPythonSubprocessPositions$|TestPythonCommandCallCommentsAreNoValues$' -count=1 -v`.
-   With the two product files as on the base: 252 subtests fail and 9 pass. At the head: 261 pass.
+   With the two product files as on the base: 475 subtests fail and 13 pass. At the head: 488 pass.
 3. **The positions are Python's.**
    *Check:* `go test ./scan/internal/analysispacks -run 'TestPythonSubprocessPositionsMatchPython$' -count=1 -v`
    passes and prints `Python <version>, 7 functions`. It is not skipped. On the base it names five rows.
@@ -1106,10 +1249,10 @@ which facts the Python reader gives for a call, not what any rule does with a fa
 14. **The documents agree.** The plan and the two indexes are changed as
     [what this page asks of the plan](#10-open-questions) lists. *Check:* `go test ./tools/docguard`;
     `go run ./tools/mdlint -base <base>`.
-15. **What was found and not repaired is in the plan.** Each of the 12 lines of
+15. **What was found and not repaired is in the plan.** Each of the 13 lines of
     [D-11](#d-11--found-and-not-repaired-here) stands in [the ordered list of track 2](implementation-plan.md#the-ordered-list),
     as one new item T2-13 "Faults of the Python command rows and their reader" or under an item that names it.
-    *Check:* the reviewer finds each of the 12 in the diff of the plan.
+    *Check:* the reviewer finds each of the 13 in the diff of the plan.
 16. **The size is reported:** `go run ./tools/prsize -base <base>` with its summary line, 8 counted files
     estimated and 1 fixture.
 
@@ -1117,8 +1260,8 @@ which facts the Python reader gives for a call, not what any rule does with a fa
 
 | Test | Layer | Asserts | Criteria |
 | --- | --- | --- | --- |
-| `TestPythonSubprocessPositions`, new | The Python reader, through `Analyze` on generated source | For 17 calls, 3 bindings and 5 functions: the shell mode, the slot of every operand, the blockers. Written by hand | 2 |
-| `TestPythonCommandCallCommentsAreNoValues`, new | The same | For 6 calls of other rows: one record, and the slot of every operand | 2 |
+| `TestPythonSubprocessPositions`, new | The Python reader, through `Analyze` on generated source | For 32 calls, 3 bindings and 5 functions: the shell mode, the slot of every operand, the blockers. Written by hand | 2 |
+| `TestPythonCommandCallCommentsAreNoValues`, new | The same | For 8 calls of other rows: one record, and the slot of every operand | 2 |
 | `TestPythonSubprocessPositionsMatchPython`, new | The rows, against the installed Python | `ExecutableAt` and `ShellAt` of the 7 rows of `subprocess` | 3 |
 | `TestPythonCommandCallShapes`, existing, its golden file changed | The Python reader | 1,316 lines, 87 of them new | 5, 6 |
 | `TestArchitectureBaseline`, existing, unchanged | The fixtures | Equal output | 8 |
@@ -1153,7 +1296,7 @@ in 78 s and `pipeline` in 27 s, and `go vet ./scan/...` prints nothing.
    ([D-9](#d-9--the-samples-and-the-judged-scan)). Nothing is committed.
 2. **The two new tests, red.** Add `command_positions_test.go` from [D-7](#d-7--the-new-cases) and
    `declared_facts_python_test.go` from [D-8](#d-8--the-comparison-with-python-and-the-status-of-a-row). Run both
-   and record the failures: 252 subtests, and five rows. Do not commit a red test: go on.
+   and record the failures: 475 subtests, and five rows. Do not commit a red test: go on.
 3. **The rows and the reader.** Make the edits of [D-3](#d-3--the-rows). The two new tests pass. Run the shape
    test: it fails for exactly the 87 lines of [D-6](#d-6--the-golden-file-changes-on-purpose). Record the line
    numbers that it names.
@@ -1179,16 +1322,16 @@ in 78 s and `pipeline` in 27 s, and `go vet ./scan/...` prints nothing.
 
 ## 10. Open questions
 
-**For the owner.** The contract is written on the recommended answer.
+**For the owner, in the review of the pull request.** Both are open. The contract is written on the recommended answer.
 
 - **OQ-1 · The changed golden file. The owner's approval is pending.**
   [Testing](../../../standards/testing.md#protect-existing-tests-during-a-repair) asks for a separate draft and for
   the owner's approval before an existing expectation is edited. This contract departs from that on the lead's
   decision D-02 ([why](#d-6--the-golden-file-changes-on-purpose)). **Recommended:** the owner approves the 87 lines
-  at the merge of this pull request. If the owner wants the separate draft, the builder moves the golden file into
+  in the review of this pull request, before its merge. If the owner wants the separate draft, the builder moves the golden file into
   it and this pull request waits for it.
 - **OQ-2 · The two decisions of the lead on the reader** (D-06): a comment is no value in any process call, and the
-  options are not read after a starred value. **Recommended:** confirm both. Without the first the repair makes the
+  options are not read after a starred value, while a request value there stays in the record. **Recommended:** confirm both. Without the first the repair makes the
   four functions read comments as options.
 
 **Decided here by the lead's delegation, for the owner to see.**
@@ -1261,7 +1404,7 @@ Do, in the order of section 8 of the contract:
    TestCompareApplications, and write the counted words of the readers.
 2. Add scan/internal/langpy/command_positions_test.go and
    scan/internal/analysispacks/declared_facts_python_test.go exactly as D-7 and D-8 give them. Run them and
-   record that they fail: 252 of 261 subtests, and five rows.
+   record that they fail: 475 of 488 subtests, and five rows.
 3. Make the edits of D-3 in declared_facts_python.go and command.go, and nothing else. The new tests pass.
    Run TestPythonCommandCallShapes: it must fail for exactly the 87 lines of D-6. Record the line numbers.
 4. Only then make the golden file with -update, run the test without the flag, and compare the hash with D-6.
@@ -1320,7 +1463,7 @@ keep the status `unverified`.
 
 **Verification Impact.** None yet: nothing is built in the repository.
 
-### 2026-12-28 23:59 EST — The review: comments, starred values, the base and the moved records
+### 2026-12-28 23:11 EST — The review: comments, starred values, the base and the moved records
 
 **Source.** The independent review of this contract (Opus), "ready after the listed changes", findings C25-01 to
 C25-10, with 44 programs run before and after. The lead decided on C25-01 and C25-05 under the owner's delegation
@@ -1375,3 +1518,27 @@ differ from the page or were not in it:
 - The bases of 22 and 24 in the plan's table are left as they are: section 10 leaves them to the lead.
 
 **Verification Impact.** Every criterion was run. The results are in the pull request.
+
+### 2026-12-29 00:08 EST — Review pass 1 of the pull request
+
+**Source.** [Review pass 1 of #921](https://github.com/zazzcode/zazzles/pull/921#issuecomment-8174817461) (Opus), findings
+P1-Spec-1 to P1-Spec-3 and P1-Std-1, and the lead's ruling on the first.
+
+**Changed Sections.** [0](#0-capability), [2](#2-invariants), [3](#3-scope), [D-3](#d-3--the-rows) to
+[D-5](#d-5--the-records-that-move), [D-7](#d-7--the-new-cases), [D-11](#d-11--found-and-not-repaired-here), criteria 1, 2
+and 15, [7](#7-test-strategy), [8](#8-execution-sequence), [10](#10-open-questions) and [12](#12-agent-implementation-prompt).
+
+**Rationale.** The limit at a starred value treated "place not known" as "not there". It lost the record of a call
+that starts a program chosen by the request.
+
+**Summary.**
+
+- P1-Spec-1: a request value of unknown place stays in the record as `argument:*`, and nothing is concluded from it.
+  A call that begins with a starred value is read too.
+- P1-Spec-2: `**options` of the five functions is no positional value. Reading it as the program was older for
+  `Popen`, and this change had brought it to the four others.
+- P1-Spec-3: the records that go are listed with their reasons, from 80,338 made calls.
+- P1-Std-1: the time of the entry on the contract's review was wrong. It is corrected to the commit of the contract.
+
+**Verification Impact.** The golden file is unchanged: 87 lines, the same hash. The tests are now 488 subtests. The
+packages, the equal mode on the eight samples, the names test and the 36 forms were run again.

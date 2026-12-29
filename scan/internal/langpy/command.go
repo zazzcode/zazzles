@@ -254,18 +254,25 @@ func (f *pythonFlow) commandCall(call, fn *sitter.Node) (pythonValue, bool) {
 	} else {
 		first = pyKeywordIn(m, call, spec.Param)
 	}
-	if first == nil || first.Kind() == "list_splat" {
+	if first == nil {
 		return pythonValue{}, true
 	}
+	star := slices.IndexFunc(positional, func(n *sitter.Node) bool { return n.Kind() == "list_splat" })
 	shellNode := pyKeywordIn(m, call, "shell")
 	executableNode := pyKeywordIn(m, call, "executable")
+	var unplaced []*sitter.Node
 	if spec.ShellAt > 0 {
 		// The call accepts bufsize, executable, ..., shell positionally. Where a value after a
-		// starred one stands is not known, so the options are read up to the first and no further.
-		placed := positional
-		if i := slices.IndexFunc(placed, func(n *sitter.Node) bool { return n.Kind() == "list_splat" }); i >= 0 {
-			placed = placed[:i+1]
+		// starred one stands is not known, and **options after the command stand at no position.
+		end := star + 1
+		if end == 0 {
+			end = len(positional)
+			for end > 1 && positional[end-1].Kind() == "dictionary_splat" {
+				end--
+			}
 		}
+		placed := positional[:end]
+		unplaced = positional[end:]
 		if len(placed) > spec.ExecutableAt && executableNode == nil {
 			executableNode = placed[spec.ExecutableAt]
 		}
@@ -308,6 +315,8 @@ func (f *pythonFlow) commandCall(call, fn *sitter.Node) (pythonValue, bool) {
 	items := programArguments(spec, positional)
 	listed := items == nil
 	switch {
+	case first.Kind() == "list_splat": // it can hold the command and any value after it
+		b.facts.ArgvShape = "unknown"
 	case len(items) > 0 || first.Kind() == "list" || first.Kind() == "tuple":
 		b.facts.ArgvShape = "literal_list"
 		for i := uint(0); listed && i < first.NamedChildCount(); i++ {
@@ -365,6 +374,20 @@ func (f *pythonFlow) commandCall(call, fn *sitter.Node) (pythonValue, bool) {
 			b.gap("command_argv_unresolved", "process arguments are not a string or list literal", first)
 		}
 		b.operand(slot, first, f.quiet(first))
+	}
+	// A request value without a known place can be the command, the program or the shell option.
+	// The record keeps it and says no more of it: the gap for the spread leaves the call open.
+	// A starred value that holds the only request value of the call is kept in the same way.
+	loose := func(nodes []*sitter.Node) {
+		for _, n := range nodes {
+			if v := f.quiet(n); len(v.deps) > 0 {
+				b.operand(analysis.CommandSlotArgvUnknown, n, v)
+			}
+		}
+	}
+	loose(unplaced)
+	if !b.request && star >= 0 {
+		loose(positional[star:])
 	}
 	if !b.request {
 		return pythonValue{}, true

@@ -65,6 +65,51 @@ var subprocessPositionCases = []struct {
 	{"a value after a starred value has no known position",
 		"Q(request.args['task'], *[-1, None], None, None, None, None, True, True)",
 		"disabled", map[string]string{"request.args['task']": "executable"}, "command_argv_unresolved,command_spread_unresolved"},
+	{"the program after a starred value stays, at no known place",
+		"Q(['viewer', 'page'], *[-1], request.args['tool'])",
+		"disabled", map[string]string{"'viewer'": "executable", "'page'": "argument:1", "request.args['tool']": "argument:*"}, "command_spread_unresolved"},
+	{"request values before and after a starred value",
+		"Q(['viewer', request.args['page']], *[-1], request.args['tool'])",
+		"disabled", map[string]string{"'viewer'": "executable", "request.args['page']": "argument:1", "request.args['tool']": "argument:*"}, "command_spread_unresolved"},
+	{"a starred value in the middle",
+		"Q('viewer', 0, *[], request.form['tool'], PIPE, PIPE)",
+		"disabled", map[string]string{"'viewer'": "executable", "*[]": "executable_override", "request.form['tool']": "argument:*"}, "command_spread_unresolved"},
+	{"a value after a starred value beside a shell by keyword",
+		"Q('ls', *[-1], request.args['tool'], shell=True)",
+		"enabled", map[string]string{"'ls'": "shell_command", "request.args['tool']": "argument:*"}, "command_spread_unresolved"},
+	{"two values after a starred value, one where the shell could be",
+		"Q('ls', *[0, None], None, None, None, request.args['a'], True, request.args['b'])",
+		"disabled", map[string]string{"'ls'": "executable", "request.args['a']": "argument:*", "request.args['b']": "argument:*"}, "command_spread_unresolved"},
+	{"a starred value in the list and a value after a starred argument",
+		"Q(['tar', *request.args.getlist('f')], *[-1], request.args['tool'])",
+		"disabled", map[string]string{"'tar'": "executable", "*request.args.getlist('f')": "argument:*", "request.args['tool']": "argument:*"}, "command_spread_unresolved,python_call_unresolved"},
+	{"a starred value last",
+		"Q(request.args['task'], 0, None, *[PIPE])",
+		"disabled", map[string]string{"request.args['task']": "executable"}, "command_argv_unresolved,command_spread_unresolved"},
+	{"a starred request value that can reach the shell",
+		"Q('ls', -1, None, None, None, None, None, *request.args.getlist('o'))",
+		"disabled", map[string]string{"'ls'": "executable", "*request.args.getlist('o')": "argument:*"}, "command_spread_unresolved,python_call_unresolved"},
+	{"a starred value first",
+		"Q(*['viewer', 0], request.args['tool'])",
+		"disabled", map[string]string{"request.args['tool']": "argument:*"}, "command_spread_unresolved"},
+	{"a starred request value first",
+		"Q(*[request.args['line']], shell=True)",
+		"enabled", map[string]string{"*[request.args['line']]": "argument:*"}, "command_spread_unresolved"},
+	{"a starred request value that can reach the program",
+		"Q(['viewer'], *[-1, request.args['tool']])",
+		"disabled", map[string]string{"'viewer'": "executable", "*[-1, request.args['tool']]": "argument:*"}, "command_spread_unresolved"},
+	{"options from a dictionary are no program",
+		"Q(['cat'], -1, **{'input': request.args['text']})",
+		"disabled", map[string]string{"'cat'": "executable", "**{'input': request.args['text']}": "argument:*"}, "command_spread_unresolved"},
+	{"constant options from a dictionary are no operand",
+		"Q(['du', request.args['dir']], -1, **{'cwd': '/srv'})",
+		"disabled", map[string]string{"'du'": "executable", "request.args['dir']": "argument:1"}, "command_spread_unresolved"},
+	{"options from a dictionary at the place of the shell",
+		"Q('ls', -1, None, None, None, None, None, True, **{'cwd': request.args['dir']})",
+		"disabled", map[string]string{"'ls'": "executable", "**{'cwd': request.args['dir']}": "argument:*"}, "command_spread_unresolved"},
+	{"options from a dictionary after the shell",
+		"Q(request.args['task'], -1, None, None, None, None, None, True, True, **{'cwd': '/srv'})",
+		"enabled", map[string]string{"request.args['task']": "shell_command"}, "command_spread_unresolved"},
 	{"nine values after an empty starred value",
 		"Q(request.args['task'], *[], -1, None, None, None, None, None, True)",
 		"disabled", map[string]string{"request.args['task']": "executable"}, "command_argv_unresolved,command_spread_unresolved"},
@@ -72,8 +117,9 @@ var subprocessPositionCases = []struct {
 
 // TestPythonSubprocessPositions shows that Popen, run, call, check_call and check_output
 // take "executable" as the third and "shell" as the ninth value, under three bindings of
-// the call. Python gives close_fds as the eighth. A comment is no value, and a value after a
-// starred one has no known position. check_output raises TypeError in Python from the fifth
+// the call. Python gives close_fds as the eighth. A comment is no value. A request value after
+// a starred one, or in a dictionary of options, has no known position and stays in the record
+// as argument:*. check_output raises TypeError in Python from the fifth
 // value on: for it the cases with more say how the reader reads a call that does not run.
 func TestPythonSubprocessPositions(t *testing.T) {
 	bindings := []struct{ name, imports, call string }{
@@ -146,6 +192,8 @@ func TestPythonCommandCallCommentsAreNoValues(t *testing.T) {
 		{"after the program of a list layout", "os.execv(request.args['tool'],  # the program\n        ['tool', request.args['file']])", map[string]string{"request.args['tool']": "executable", "request.args['file']": "argument:1"}},
 		{"after the mode", "os.spawnl(os.P_WAIT,  # the mode\n        request.args['tool'], 'tool', request.args['file'])", map[string]string{"request.args['tool']": "executable", "request.args['file']": "argument:1"}},
 		{"before the environment", "os.execle(request.args['tool'], 'tool', request.args['file'],  # the last argument\n        {})", map[string]string{"request.args['tool']": "executable", "request.args['file']": "argument:1"}},
+		{"before a starred name and arguments", "os.execl('/bin/ls',  # the program\n        *['ls', request.args['file']])", map[string]string{"'/bin/ls'": "executable", "*['ls', request.args['file']]": "argument:*"}},
+		{"before a starred program", "asyncio.create_subprocess_exec(\n        # the program\n        *[request.args['tool']])", map[string]string{"*[request.args['tool']]": "argument:*"}},
 		{"between a program and its arguments", "asyncio.create_subprocess_exec(request.args['tool'],  # the program\n        request.args['file'])", map[string]string{"request.args['tool']": "executable", "request.args['file']": "argument:1"}},
 	}
 	src := "import asyncio, os, pty\nfrom flask import Flask, request\napp = Flask(__name__)\n"

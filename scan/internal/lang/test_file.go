@@ -3,16 +3,18 @@ package lang
 import "regexp"
 
 // TestFile reports a file of the tests of a project by its path, with "/" between the
-// folders. It is the one list of such names, and it is the same for a file of any language:
+// folders. It decides which lines are no mention of a function. Each reader has a list of its
+// own for the files that it reads. The names here are the same for a file of any language:
 //
 //   - every name of CommonTestFile;
 //   - a file named tests.py;
 //   - a file with a name that ends in Test.php or Cest.php, with the capital, because
 //     latest.php is no test.
 //
-// The list is closed: it holds what the scanner already took for a test somewhere. A name
-// proves nothing about a file, and applications use names such as fixtures/, testing/ and
-// test.php too, so another name is a decision of the owner.
+// The list is closed. Each name on it was a test for some part of the scanner before, but not
+// every name that a reader takes for a test is on it: x.test.helper.js and a folder test_data/
+// are not. A name proves nothing about a file, and applications use names such as fixtures/,
+// testing/ and test.php too, so another name is a decision of the owner.
 func TestFile(path string) bool { return CommonTestFile(path) || otherTestFile.MatchString(path) }
 
 // CommonTestFile is the part of the list that also holds where a file is left out of the

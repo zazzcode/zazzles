@@ -1,5 +1,5 @@
-// Package lang maps file extensions to the languages scan can parse, and says which file
-// is a test by its name (TestFile).
+// Package lang maps file extensions to the languages scan can parse, and says by
+// its name which file is a test for the mentions of a function and for pages (TestFile).
 //
 // It is deliberately the only place that knows about extensions. Adding a
 // language means adding a grammar, query sets, and a resolver; this registry is

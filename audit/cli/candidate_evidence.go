@@ -259,6 +259,34 @@ func knownSelectors(release freshness.CandidateRelease, field string, value map[
 	return value
 }
 
+// readNeed returns what a release needs of the runtime: empty when it asks for nothing, nil when its need
+// was not read. A registry's answer that Audit could not use also has an empty list of needs, so
+// one without an entry counts only when nothing says that its requirements were left out.
+func readNeed(engines map[string]string, ineligible, unknown, dependencies string) map[string]string {
+	if len(engines) == 0 && (ineligible != "" || unknown != "" ||
+		slices.Contains([]string{"release_dependencies_unknown", "dependency_selector_unknown", "platform_selector_unknown"}, dependencies)) {
+		return nil
+	}
+	return engines
+}
+
+// savedNeed is readNeed of a release that the evaluation has looked up; held is false for another one.
+// It makes no request and adds nothing to the inputs.
+func (s *candidateEvidence) savedNeed(node facts.Node, version string) (need map[string]string, held bool) {
+	if s.live != nil {
+		held = s.live.Has(node.Ecosystem, node.Name)
+	} else if key := freshness.RegistryCandidateKey(node.Ecosystem, node.Name); key != "" {
+		_, held = s.snapshot.Registries[key]
+	} else {
+		_, held = s.snapshot.Packages[node.Name]
+	}
+	if !held {
+		return nil, false
+	}
+	release, held := s.Releases(node).Releases[version]
+	return readNeed(release.Engines, release.Ineligible, release.EligibilityUnknown, release.DependencyReason), held
+}
+
 func (s *candidateEvidence) Inspect(node facts.Node, version string) facts.ArchiveSnapshot {
 	if !s.inspect || !node.Public || !freshness.CandidateEcosystem(node.Ecosystem) || freshness.RegistryCandidateKey(node.Ecosystem, node.Name) != "" {
 		return facts.ArchiveSnapshot{Reason: "bundle_unverified"}

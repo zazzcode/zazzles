@@ -147,6 +147,10 @@ the computed `outcome` with optional `outcome_reason`, and the attempted `passes
 an optional process `reason`, and an `input` describing stdout. A missing pass has no entry.
 `lock_evidence` identifies the captured lockfile and uses `scope` equal to `lockfile`.
 `lockfile_consent` and `lockfile_action` record the response and any approved action.
+`release_requirements` is present only when the evidence of the recommendations did not say what a
+planned release needs of the runtime and the saved registry answers did. Its one value is
+`saved_inputs`. A replay reads them for that only when the field is there, so an older run keeps
+its plan.
 
 Evidence lives under `raw/projects/<key>/`, with a numeric key assigned in project order.
 A digest covers the exact file bytes. Replay checks the manifest and every declared digest.

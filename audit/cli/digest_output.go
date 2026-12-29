@@ -207,22 +207,26 @@ func (b bundle) yarnLine(i int, p model.Project) (bool, int) {
 	return true, yarnlock.Line(parsed, p.Tool.Pinned)
 }
 
-// candidateFacts reduces the saved candidate inputs to what target facts and pointers read.
+// candidateFacts reduces the saved candidate inputs to what target facts and pointers read. An npm
+// package has its name as key, and one of another registry has its RegistryCandidateKey, as in the inputs.
 func candidateFacts(snapshot freshness.CandidateSnapshot) map[string]depdigest.PackageFacts {
 	out := map[string]depdigest.PackageFacts{}
-	for name, pkg := range snapshot.Packages {
-		pf := depdigest.PackageFacts{Repository: pkg.Repository, Releases: map[string]depdigest.ReleaseFacts{}}
-		for version, release := range pkg.Releases {
-			// A field the registry omitted is known-empty, as the evaluator reads it and as the saved
-			// inputs write it, so a live run and its replay agree on a release that is not deprecated.
-			deprecated := release.Deprecated
-			if deprecated == nil && release.Omitted("deprecated") {
-				no := false
-				deprecated = &no
+	for _, saved := range []map[string]freshness.CandidatePackage{snapshot.Packages, snapshot.Registries} {
+		for key, pkg := range saved {
+			pf := depdigest.PackageFacts{Repository: pkg.Repository, Releases: map[string]depdigest.ReleaseFacts{}}
+			for version, release := range pkg.Releases {
+				// A field the registry omitted is known-empty, as the evaluator reads it and as the saved
+				// inputs write it, so a live run and its replay agree on a release that is not deprecated.
+				deprecated := release.Deprecated
+				if deprecated == nil && release.Omitted("deprecated") {
+					no := false
+					deprecated = &no
+				}
+				need := readNeed(knownSelectors(release, "engines", release.Engines), release.Ineligible, release.EligibilityUnknown, release.DependencyReason)
+				pf.Releases[version] = depdigest.ReleaseFacts{Engines: need, Deprecated: deprecated, Published: release.Published}
 			}
-			pf.Releases[version] = depdigest.ReleaseFacts{Engines: knownSelectors(release, "engines", release.Engines), Deprecated: deprecated, Published: release.Published}
+			out[key] = pf
 		}
-		out[name] = pf
 	}
 	return out
 }

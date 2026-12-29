@@ -116,6 +116,10 @@ type projectRun struct {
 	Python        []pythonRun  `json:"python,omitempty"`
 	Consent       string       `json:"lockfile_consent,omitempty"`
 	Action        string       `json:"lockfile_action,omitempty"`
+	// ReleaseRequirements is needsFromSavedInputs when the saved candidate inputs said what a release of
+	// the plan needs of the runtime, or that its need was not read, where its evidence did not. A replay asks
+	// them only then, so a run without it keeps its plan.
+	ReleaseRequirements string `json:"release_requirements,omitempty"`
 }
 
 // excludedLock is a workspace member lockfile discovery did not audit. Size and SHA256 are

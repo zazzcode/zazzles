@@ -20,7 +20,8 @@ type Input struct {
 	Evaluator *int
 	// Projects is indexed like Findings.Projects.
 	Projects []ProjectInput
-	// Packages holds the saved candidate inputs by package name, nil when none were captured.
+	// Packages holds the saved candidate inputs, nil when none were captured. An npm package has its
+	// name as key, and one of another registry has freshness.RegistryCandidateKey.
 	Packages map[string]PackageFacts
 	// Trial replays the coordinated trial of one controller and target over the saved
 	// candidate inputs (facts.ExplainControllerTrial), returning the covered locations. It is

@@ -48,6 +48,8 @@ Any kind can also carry `advisories`, `notes` and `ecosystem_detail`.
 `version`, `runtime` (the requirement by runtime name, left out when the release states none) and
 `runtime_status`, with the words of `target.runtime_status`: `met_by_current`, `needs_recommended`,
 `exceeds_recommended` or `unknown`. A release whose requirement Audit did not read has no entry.
+In `target`, `runtime_status` is `unknown` for such a release. A release that was read and states no
+requirement has `met_by_current` in both.
 
 Action records can also include `other_members` when a workspace selection applies.
 

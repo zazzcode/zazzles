@@ -500,7 +500,7 @@ The owner asked for this piece on 2026-12-29, to be built after the page. What P
 | 2 | Python: the package whose fix is missing or not complete | **Built.** Before: the record has only the pins with a full fix, so the page says "1 more" without a name. In all three Python samples it is `pyjwt`: 2.15.0 fixes its advisories but one, `CVE-2025-45768` | 03d-1 |
 | 3 | Python: the listed packages that must move with a fix | **Built.** Before: Audit can ask PyPI (`requires_moves`, [specification 33](../../audit/33-python-pins-to-move.md)). The record does not take it, and the saved samples were made without it | 03d-1 |
 | 4 | "No release with a fix" | **Built.** Before: it can be lost on the way: for `elliptic` 6.6.1 in juice-shop another recommendation has the answer `no_clearing_release`, and the plan says `requires_resolution` | 03d-1 |
-| 5 | Whether today's runtime is enough for an update or a forced version | Not saved for many steps: 67 of 74 in capital's `frontend` | 03d-2 |
+| 5 | Whether today's runtime is enough for an update or a forced version | **Built.** Before: not saved for many steps, 67 of 74 in capital's `frontend` | 03d-2, 03f-0 |
 
 **Which run it is.** The owner added on 2026-12-29 that a plan must be tied to one audit run: a UUIDv7, the time, the target
 repository and a hash. That is [03e](03e-audit-run-identity.md). It does not depend on the facts above.

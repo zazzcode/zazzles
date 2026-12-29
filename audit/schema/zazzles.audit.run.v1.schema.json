@@ -2186,6 +2186,13 @@
         "lockfile_action": {
           "description": "The lockfile action of this project run.",
           "type": "string"
+        },
+        "release_requirements": {
+          "description": "Where Audit read what a release of the plan needs of the runtime when the evidence of its recommendation did not say it: saved_inputs, the saved candidate inputs. Written only when they answered for at least one release; a replay asks them only then.",
+          "type": "string",
+          "enum": [
+            "saved_inputs"
+          ]
         }
       },
       "required": [

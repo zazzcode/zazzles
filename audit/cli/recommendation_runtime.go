@@ -399,6 +399,7 @@ func (b bundle) attachRuntime(index int, p model.Project, candidates *facts.Proj
 	if base != nil {
 		b.attachLifecycle(base, p.Dir)
 	}
+	saved := b.savedNeeds(index, p.Ecosystem, candidates)
 	if runtimeMove(base) == "" || candidates.Plan == nil {
 		return
 	}
@@ -406,7 +407,7 @@ func (b bundle) attachRuntime(index int, p model.Project, candidates *facts.Proj
 	if b.candidates != nil {
 		platform = b.candidates.phpPlatforms[index]
 	}
-	linkPrerequisites(base, platform, candidates)
+	linkPrerequisites(base, platform, candidates, saved...)
 	action := facts.PlanAction{RecommendationAction: facts.RecommendationAction{Action: "runtime-upgrade",
 		Package: base.Runtime, Current: base.Current, Target: base.Recommended}, Recommendations: []string{}}
 	candidates.Plan.Actions = slices.Insert(candidates.Plan.Actions, 0, action)

@@ -17,7 +17,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 | First recorded | Area | Initiative or individual document | Recorded state |
 | --- | --- | --- | --- |
-| 2026-12-28 | Code Scan | [Ask twice before a decision on constructed SQL with a known driver](standalone/sql-known-driver-placement.md) | Draft, in review |
+| 2026-12-28 | Code Scan | [State the place of a value in SQL text only when it is true](standalone/sql-value-place.md) | Draft, in review |
 | 2026-12-28 | Code Scan | [One follow-up request with the source that the model asked for](standalone/judge-follow-up-request.md) | Draft, owner decisions open |
 | 2026-12-28 | Project | [Copy development skills by task](standalone/portable-development-skills.md) | In work |
 | 2026-12-28 | Project | [A proposal skill for open decisions](standalone/portable-proposal-builder.md) | In work |

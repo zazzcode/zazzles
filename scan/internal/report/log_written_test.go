@@ -627,6 +627,131 @@ func TestLogAfterAFunctionThatCallsItself(t *testing.T) {
 	}
 }
 
+// writtenVisitors are a function that calls one of its own for each kind of crate, and those functions.
+// In kind stand the number of the kind, the write of the value or nothing, and the calls that go down.
+var writtenVisitors = map[string]struct{ open, each, end, kind, down, write, visit, entry, log string }{
+	"JavaScript, known route": {"function tour(crate, tally) {\n  if (!crate) return;\n", "  if (crate.kind === %[1]d) tourKind%[1]d(crate, tally);\n", "}\n",
+		"function tourKind%[1]d(crate, tally) { crate.mark%[1]d = tally.next; tally.seen%[1]d = 1; %[2]s%[3]s }\n", "tour(crate.%s, tally); ", "delete crate.pass; ",
+		"tour(%s, { next: 1 });", "const load = { pass: req.headers.authorization, kind: 0 };", "console.log(%s);"},
+	"JavaScript, unread package": {"const tour = (crate, tally) => {\n", "  if (crate.is%[1]d) return tourKind%[1]d(tally, crate);\n", "};\n",
+		"function tourKind%[1]d(tally, crate) { crate.mark%[1]d = 1; tally.seen%[1]d = crate.size; %[2]s%[3]s }\n", "if (crate.%[1]s) tour(crate.%[1]s, tally); ", "crate.pass = 'x'; ",
+		"crates.forEach(() => tour(%s, {}));", "const load = { pass: req.headers.authorization };", "console.log(%s);"},
+	"Flask": {"def tour(crate, tally):\n    if not crate:\n        return\n", "    if crate['kind'] == %[1]d:\n        tour_kind%[1]d(crate, tally)\n", "\n",
+		"def tour_kind%[1]d(crate, tally):\n    crate['mark%[1]d'] = tally['next']\n    tally['seen%[1]d'] = 1\n%[2]s%[3]s\n", "    tour(crate['%s'], tally)\n", "    del crate['pass']\n",
+		"    tour(%s, {'next': 1})", "    load = {'pass': request.headers['Authorization'], 'kind': 0}", "    log.info(%s)"},
+	"PHP page": {"function tour(&$crate, &$tally) {\n", "  if ($crate['kind'] === %[1]d) tour_kind%[1]d($crate, $tally);\n", "}\n",
+		"function tour_kind%[1]d(&$crate, &$tally) { $crate['mark%[1]d'] = $tally['next']; $tally['seen%[1]d'] = 1; %[2]s%[3]s }\n", "tour($crate['%s'], $tally); ", "unset($crate['pass']); ",
+		"tour(%s, $tally);", "$load = ['pass' => $_SERVER['HTTP_AUTHORIZATION'], 'kind' => 0];", "error_log(%s);"},
+}
+
+// A visitor has one function for each kind of crate. Each writes a field, and many ways lead to it. The
+// field is listed once, so a value in another one stays decided, however many kinds there are.
+func TestLogAfterAVisitorWithManyKinds(t *testing.T) {
+	down := [][]string{{"body"}, {"first", "rest"}, {"params", "body"}, {"callee", "args"}, {"object", "property"}, {"left", "right"}, {"cond", "yes", "no"}, {"init", "step"}}
+	// The form of a body and a log, and the names of what is visited and logged.
+	header := map[string][2]string{"Flask": {"request.form", "request.headers['Authorization']"}, "PHP page": {"$_POST", "$_SERVER['HTTP_AUTHORIZATION']"}}
+	entry := map[string]string{"PHP page": "$load"}
+	for place, code := range writtenVisitors {
+		at := writtenPlaces[place]
+		for _, kinds := range []int{4, 6, 7, 8, 20, 60} {
+			if kinds > 20 && place != "Flask" {
+				continue // enough to see that the number does not matter
+			}
+			visited, logged, load := "req.body", "req.headers.authorization", "load"
+			if h, ok := header[place]; ok {
+				visited, logged = h[0], h[1]
+			}
+			if e, ok := entry[place]; ok {
+				load = e
+			}
+			functions := func(writes int) []string {
+				all := []string{code.open}
+				for i := range kinds {
+					all[0] += fmt.Sprintf(code.each, i)
+				}
+				all[0] += code.end
+				for i := range kinds {
+					write, calls := "", ""
+					if i == writes {
+						write = code.write
+					}
+					for _, key := range append([]string{fmt.Sprintf("part%d", i)}, down[i%len(down)]...) {
+						calls += fmt.Sprintf(code.down, key)
+					}
+					all = append(all, fmt.Sprintf(code.kind, i, write, calls))
+				}
+				return all
+			}
+			visit := func(what string) string { return fmt.Sprintf(code.visit, what) }
+			log := func(what string) string { return fmt.Sprintf(code.log, what) }
+			for name, c := range map[string]struct {
+				writes int
+				body   string
+				want   string
+			}{
+				"log after":                    {-1, visit(visited) + "\n" + log(logged), at.decided},
+				"log before":                   {-1, log(logged) + "\n" + visit(visited), at.decided},
+				"visited value":                {-1, code.entry + "\n" + visit(load) + "\n" + log(load), at.decided},
+				"visited value, field written": {kinds - 1, code.entry + "\n" + visit(load) + "\n" + log(load), "needs_review"},
+			} {
+				if place == "PHP page" && c.body == code.entry+"\n"+visit(load)+"\n"+log(load) {
+					c.body = code.entry + "\n" + visit(load) + "\n" + log("implode($load)")
+				}
+				all := functions(c.writes)
+				for _, order := range []string{"in order", "backwards"} {
+					source := strings.Replace(at.code, "%s", c.body, 1)
+					if head := writtenHeads[place]; place != "PHP page" {
+						source = strings.Replace(source, head, strings.Join(all, "")+head, 1)
+					} else {
+						source = strings.Replace(source, c.body, strings.Join(all, "")+c.body, 1)
+					}
+					if got := writtenRecords(t, at.file, source); !slices.Equal(got, []string{c.want}) {
+						t.Errorf("%s, %d kinds, %s, %s: %v, want one record with %s", place, kinds, name, order, got, c.want)
+					}
+					slices.Reverse(all)
+				}
+			}
+		}
+	}
+}
+
+// Functions that call each other come to a value at some depth. A write there counts, whatever stands
+// in front of the value, and a write to another field does not.
+func TestLogAfterALoopThatComesToTheValue(t *testing.T) {
+	at := writtenPlaces["JavaScript, known route"]
+	const header, entry = "console.log(req.headers.authorization);", "const load = { pass: req.headers.authorization, rows: [] };\n"
+	for name, c := range map[string]struct{ write, before, given, log, want string }{
+		"headers in a field":             {"delete c.head.authorization", "", "{ head: req.headers }", header, "needs_review"},
+		"headers in fields":              {"delete c.head.authorization", "", "{ next: { body: { head: req.headers } } }", header, "needs_review"},
+		"headers behind the name body":   {"delete c.body.authorization", "", "{ next: { next: { body: req.headers } } }", header, "needs_review"},
+		"headers in a known object":      {"delete c.head.authorization", "const dock = { next: { head: req.headers } };\n", "dock", header, "needs_review"},
+		"call on the headers":            {"c.head.delete('authorization')", "", "{ next: { head: req.headers } }", header, "needs_review"},
+		"call, the same name in front":   {"c.next.next.drop('authorization')", "const dock = { next: { body: { next: { next: req.headers } } } };\n", "dock", header, "needs_review"},
+		"request in a field":             {"c.from.headers = {}", "", "{ next: { from: req } }", header, "needs_review"},
+		"call on the headers of one":     {"c.headers.delete('authorization')", "", "{ next: { body: req } }", header, "needs_review"},
+		"value in a field":               {"delete c.box.pass", entry, "{ next: { box: load } }", "console.log(load);", "needs_review"},
+		"call on a value in a field":     {"c.box.drop('pass')", entry, "{ body: { box: load } }", "console.log(load);", "needs_review"},
+		"value in a field body":          {"if (c.body) delete c.body.pass", entry, "{ next: { body: load } }", "console.log(load);", "needs_review"},
+		"value in fields body":           {"if (c.body && c.body.body) c.body.body.drop('pass')", entry, "{ next: { body: { body: load } } }", "console.log(load.pass);", "needs_review"},
+		"any field of a value":           {"c.box[size.name] = 1", entry + "const dock = { next: { box: load } };\n", "dock", "console.log(load);", "needs_review"},
+		"other field of the headers":     {"delete c.head.host", "", "{ next: { head: req.headers } }", header, "confirmed_data_exposure"},
+		"other field, known object":      {"c.head.size = 1", "const dock = { next: { head: req.headers } };\n", "dock", header, "confirmed_data_exposure"},
+		"other field of the request":     {"c.size = 1", "", "req", header, "confirmed_data_exposure"},
+		"other field of a value":         {"c.box.size = 1", entry, "{ next: { box: load } }", "console.log(load);", "confirmed_data_exposure"},
+		"call on a list, not the value":  {"c.rows.push(1)", entry, "load", "console.log(load);", "confirmed_data_exposure"},
+		"call for another field, deeper": {"c.box.drop('size')", entry, "{ next: { box: load } }", "console.log(load);", "confirmed_data_exposure"},
+	} {
+		functions := []string{"function load1(c) { if (c) load2(c); }\n", "function load2(c) { " + c.write + "; load3(c); }\n", "function load3(c) { load1(c.next); load1(c.body); }\n"}
+		for _, order := range []string{"in order", "backwards"} {
+			body := c.before + "crates.forEach(() => load1(" + c.given + "));\n" + c.log
+			if got := writtenRecords(t, at.file, strings.Join(functions, "")+strings.Replace(at.code, "%s", body, 1)); !slices.Equal(got, []string{c.want}) {
+				t.Errorf("%s, %s: %v, want one record with %s", name, order, got, c.want)
+			}
+			slices.Reverse(functions)
+		}
+	}
+}
+
 // writtenStatuses are the different statuses of the log records.
 func writtenStatuses(t *testing.T, file, source string) []string {
 	t.Helper()

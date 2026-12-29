@@ -122,6 +122,7 @@ type LogWrites struct {
 	places map[LogPlace]bool
 	inside map[string]bool
 	any    map[analysis.Span]bool // by the parameter, or without a place for the request of the entry
+	deep   map[string]bool        // the fields that are written at any depth of the request
 	work   int
 	undo   []func() // set while Ahead notes writes
 	ahead  bool
@@ -180,7 +181,7 @@ func (w *LogWrites) write(o LogObject, p logPath, called bool, seen, marked Seen
 		keys = keys[:len(keys)-1] // the last key is the first argument
 	}
 	// The fields that the reader knows.
-	at, rest := o, keys
+	at, rest, walk := o, keys, len(keys)
 	for len(rest) > 0 && rest[0] != "" {
 		next := at.LogField(rest[0])
 		if next == nil {
@@ -191,9 +192,8 @@ func (w *LogWrites) write(o LogObject, p logPath, called bool, seen, marked Seen
 	every := func(field LogObject) { held = w.fields(field, marked) || held }
 	switch {
 	case len(rest) > 0 && rest[0] == logBelow:
-		held = w.write(at, logPath{keys: rest[1:], within: true}, false, SeenParts{}, marked) || held
-		w.below(at, SeenParts{})
-		return held
+		keys = p.keys[len(keys)-len(rest)+1:]
+		return w.below(at, logPath{keys: keys, inside: p.inside || len(rest) < walk}, called, SeenParts{}, marked)
 	case called && len(rest) == 0 && name != "":
 		if field := at.LogField(name); field != nil {
 			every(field)
@@ -208,16 +208,7 @@ func (w *LogWrites) write(o LogObject, p logPath, called bool, seen, marked Seen
 		})
 	}
 	values := o.LogValues()
-	for _, v := range values { // the fields that a value went through
-		in := fieldAt(v.Held, p.keys)
-		for called && name == "" && p.within && in != nil && isIndex(in.Key) {
-			in = in.In
-		}
-		// rows.push(x) replaces no item of a list
-		if in != nil && !(called && name == "" && isIndex(in.Key)) {
-			held = w.mark(in) || held
-		}
-	}
+	held = w.through(values, p, called) || held
 	if len(rest) == 0 && !called {
 		return held
 	}
@@ -225,7 +216,7 @@ func (w *LogWrites) write(o LogObject, p logPath, called bool, seen, marked Seen
 		values = at.LogValues()
 	}
 	for _, v := range values { // the parts of the request
-		if v.Held != nil && v.Held.In != nil && (len(rest) == len(keys) || v.Held.In.In != nil) {
+		if v.Held != nil && v.Held.In != nil && (len(rest) == len(keys) && !p.inside || v.Held.In.In != nil) {
 			continue // another field of the object that the value stands in
 		}
 		object, _ := v.At.behind(rest[:len(p.keys)-1-(len(keys)-len(rest))])
@@ -240,17 +231,52 @@ func (w *LogWrites) write(o LogObject, p logPath, called bool, seen, marked Seen
 	return held
 }
 
-// below notes a write to any field of the parts of the request that stand in an object.
-func (w *LogWrites) below(o LogObject, seen SeenParts) {
-	for _, v := range o.LogValues() {
-		if v.Made {
-			w.mark(v.Held)
-		} else {
-			w.place(v, []string{""})
+// through notes a write to a field that a value went through on its way into an object.
+func (w *LogWrites) through(values []LogValue, p logPath, called bool) (held bool) {
+	name := p.keys[len(p.keys)-1]
+	for _, v := range values {
+		at := v.Held
+		if p.inside && at != nil {
+			at = at.In // the field that the object stands in
+		}
+		in := fieldAt(at, p.keys)
+		for called && name == "" && p.within && in != nil && isIndex(in.Key) {
+			in = in.In
+		}
+		// rows.push(x) replaces no item of a list
+		if in != nil && !(called && name == "" && isIndex(in.Key)) {
+			held = w.mark(in) || held
 		}
 	}
-	o.EachLogField(seen, func(field LogObject) { w.below(field, seen) })
+	return held
 }
+
+// below notes a write to a path that starts behind one key or more in an object.
+func (w *LogWrites) below(o LogObject, p logPath, called bool, seen, marked SeenParts) bool {
+	field, values := p.keys[len(p.keys)-1], o.LogValues()
+	behind := logPath{keys: append([]string{logBelow}, p.keys...), inside: p.inside}
+	held := w.through(values, behind, called)
+	for _, v := range values { // the path can start behind a part of the request
+		switch {
+		case called: // on a text, or a call on the request that names no part of it
+		case v.Made:
+			held = w.mark(v.Held) || held
+		case v.At.Container == "" && field != "":
+			setLogKey(w, &w.deep, LogPlace{"server", field}.lower().Key)
+		default:
+			w.place(v, behind.keys)
+		}
+	}
+	p.inside = true
+	o.EachLogField(seen, func(in LogObject) {
+		held = w.write(in, p, called, SeenParts{}, marked) || held
+		held = w.below(in, p, called, seen, marked) || held
+	})
+	return held
+}
+
+// logText reports a part of the request that holds texts, which have no fields.
+func logText(container string) bool { return container == "headers" || container == "cookies" }
 
 // isIndex reports the place of an item in a list.
 func isIndex(key string) bool { return key != "" && key[0] >= '0' && key[0] <= '9' }
@@ -276,8 +302,9 @@ func fieldAt(h *analysis.Holder, keys []string) *analysis.Holder {
 		return nil
 	}
 	for in := h.In; in != nil; in = in.In {
-		if keys[0] == logBelow {
+		if keys[0] == logBelow { // one key or more
 			keys = keys[1:]
+			continue
 		}
 		if !sameField(in.Key, keys[0]) {
 			continue // the name can stand for an object further in
@@ -307,8 +334,12 @@ func (w *LogWrites) mark(h *analysis.Holder) bool {
 // place notes a write to the part of the request at the end of the keys from a value.
 func (w *LogWrites) place(v LogValue, keys []string) {
 	at, unknown := v.At.behind(keys)
-	if whole, _ := v.At.behind(keys[:max(len(keys)-1, 0)]); whole.Key != "" && (whole.Container == "headers" || whole.Container == "cookies") {
-		return // a header is a text, which has no fields
+	if whole, _ := v.At.behind(keys[:max(len(keys)-1, 0)]); whole.Key != "" {
+		// A header is a text, which has no fields. In $_SERVER a part of it can be set by its place.
+		field := keys[len(keys)-1]
+		if logText(whole.Container) || logText(whole.lower().Container) && field != "" && !isIndex(field) {
+			return
+		}
 	}
 	switch {
 	case at.Container != "":
@@ -329,6 +360,8 @@ func (p LogPlace) Field(name string) LogPlace {
 func (p LogPlace) behind(keys []string) (at LogPlace, unknown bool) {
 	for _, key := range keys {
 		switch {
+		case key == logBelow && logText(p.Container) && p.Key == "":
+			p.Key = key // it is one key or more, so the next one stands in a text
 		case anyField(key):
 			return p, true
 		case p.Container == "" || p.Key == "" && logPart(key) != "" && logPart(p.Container) == "":
@@ -456,5 +489,8 @@ func (w *LogWrites) Between(d analysis.Dependency, at LogPlace) bool {
 		return true
 	}
 	at = at.lower()
+	if w != nil && len(w.deep) > 0 && (!logText(at.Container) || w.deep[at.Key]) {
+		return true // a field in another part can hold the value
+	}
 	return w != nil && (w.places[at] || w.places[LogPlace{Container: at.Container}] || w.any[d.Source.Span] || w.any[analysis.Span{}])
 }

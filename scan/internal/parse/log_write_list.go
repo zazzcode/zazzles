@@ -31,6 +31,8 @@ type LogWriteList struct {
 	set    map[string]uint // where a name of the function gets its first value
 	by     []*LogWriteList // the functions that call this one
 	any    bool            // it leads to more writes than the limit
+	size   int             // the number of writes. Those of its loop count once, whatever call leads to them
+	once   map[string]bool // the paths that its loop writes to
 	queued bool
 
 	// Functions that call each other have the same loop. number and low find it (Tarjan's algorithm).
@@ -83,12 +85,14 @@ type LogWriteNode struct {
 // fixed text. Without a root nothing is known about the name in front, and it is the first key.
 // within says that the path can start at any part of what the name holds, part that the
 // path stands in an expression that can give something else, and block that the name is one of a
-// block: only the walk of the block knows it. under are the keys that lead to this in a literal
-// object, such as q in { q: req }.
+// block: only the walk of the block knows it. inside is set while an object is searched: the path
+// starts at a field of it. under are the keys that lead to this in a literal object, such as q in
+// { q: req }.
 type logPath struct {
 	root                string
 	keys, under         []string
 	within, part, block bool
+	inside              bool
 }
 
 // LogWriteSyntax is what LogLists asks the reader of a language.
@@ -200,7 +204,7 @@ func (ls *LogLists) Of(file string, body *sitter.Node, syntax LogWriteSyntax) *L
 		}
 	}
 	for _, f := range added {
-		f.calls, f.given, f.set, f.by = nil, nil, nil, nil
+		f.calls, f.given, f.set, f.by, f.once = nil, nil, nil, nil, nil
 		slices.SortStableFunc(f.writes, func(a, b LogWriteNode) int { return cmp.Compare(a.end, b.end) })
 	}
 	return l.Clone()
@@ -215,7 +219,7 @@ func (ls *LogLists) list(file string, body *sitter.Node, syntax LogWriteSyntax) 
 	if ls.lists == nil {
 		ls.lists = map[analysis.Span]*LogWriteList{}
 	}
-	l := &LogWriteList{body: at, syntax: syntax, at: map[uintptr][]LogWriteNode{}, given: map[string]bool{}, set: map[string]uint{}}
+	l := &LogWriteList{body: at, syntax: syntax, at: map[uintptr][]LogWriteNode{}, given: map[string]bool{}, set: map[string]uint{}, once: map[string]bool{}}
 	ls.count++
 	l.number, l.low = ls.count, ls.count
 	ls.lists[at], ls.added, ls.stack = l, append(ls.added, l), append(ls.stack, l)
@@ -241,7 +245,7 @@ func (ls *LogLists) list(file string, body *sitter.Node, syntax LogWriteSyntax) 
 			l.add(w, p, w.Inside)
 		}
 	}
-	l.any = len(c.writes) > maxLogWrites
+	l.any, l.size = len(c.writes) > maxLogWrites, len(l.writes)
 	l.limit()
 	for l.low == l.number && l.loop == 0 {
 		last := len(ls.stack) - 1
@@ -272,9 +276,12 @@ func (l *LogWriteList) add(w LogWriteNode, p logPath, walk bool) {
 	}
 }
 
+// full reports more writes than the limit. A longer list than an entry looks at says no more either.
+func (l *LogWriteList) full() bool { return l.size > maxLogListed || len(l.writes) > maxLogWork }
+
 // limit gives a function that leads to too many writes one to any field, from its start on.
 func (l *LogWriteList) limit() {
-	if l.any = l.any || len(l.writes) > maxLogListed; l.any {
+	if l.any = l.any || l.full(); l.any {
 		l.writes, l.at, l.gives, l.calls = []LogWriteNode{{Inside: true, paths: []logPath{{root: logAnything}}}}, nil, nil, nil
 	}
 }
@@ -288,17 +295,22 @@ func (l *LogWriteList) take() bool {
 	}
 	before := len(l.gives)
 	for _, call := range l.calls {
+		loop := call.to.loop == l.loop
 		l.any = l.any || call.to.any
 		for ; call.done < len(call.to.gives) && !l.any; call.done++ {
 			write := call.to.gives[call.done]
 			for _, p := range call.paths(write.path) {
-				p, called := p.short(write.called, call.to.loop == l.loop)
+				p, called := p.short(write.called, loop)
 				if id := p.id(called); !call.seen[id] {
 					call.seen[id] = true
+					if !loop || !l.once[id] {
+						l.size++
+					}
+					l.once[id] = l.once[id] || loop
 					l.add(LogWriteNode{Called: called, Inside: true, from: call.from, end: call.end}, p, true)
 				}
 			}
-			l.any = len(l.writes) > maxLogListed
+			l.any = l.full()
 		}
 	}
 	l.limit()
@@ -340,8 +352,8 @@ func (k *logCall) paths(p logPath) (out []logPath) {
 }
 
 // short cuts a path with too many keys. The last part of the request that it names stays, because it
-// decides when nothing is known about the name in front. In a loop of calls a path grows with each
-// round. There a fixed first key and the field stay, and any keys can stand between them.
+// decides when nothing is known about the name in front. In a loop of calls many ways lead to one
+// write, and a path grows with each round. There only the field stays, at any depth.
 func (p logPath) short(called, loop bool) (logPath, bool) {
 	n := slices.Index(p.keys, logBelow)
 	if n > 0 && p.keys[n-1] == "" { // one of the keys that logBelow stands for
@@ -350,24 +362,39 @@ func (p logPath) short(called, loop bool) (logPath, bool) {
 	} else if n < 0 {
 		n = len(p.keys)
 	}
-	first, last := maxLogKeys-1, []string{""}
-	if loop && n > 1 {
-		if first, last = 1, p.keys[len(p.keys)-1:]; p.keys[0] == "" {
-			first = 0
+	field := len(p.keys) - 1
+	if called && loop && field > 0 && p.keys[field-1] == "" { // a call on any field
+		called = false
+		p.keys = append(append(slices.Clone(p.keys[:field-1]), logBelow), p.keys[field])
+	} else if called {
+		field-- // the last key is the first argument of the call
+	}
+	switch part := logPartAt(p.keys); {
+	case p.root == "":
+	case loop && field > 0:
+		var keys []string
+		if part > 0 {
+			keys = append(keys, logBelow)
 		}
-	}
-	if p.root == "" || n <= first+1 {
-		return p, called && n == len(p.keys)
-	}
-	if rest := p.keys[first:]; logPartAt(rest) < len(rest) {
-		if last = rest[logPartAt(rest):]; len(last) > 3 && last[1] == logBelow {
-			last = []string{last[0], logBelow, last[len(last)-1]}
-		} else if len(last) > 3 {
-			last = []string{last[0], last[1], logBelow, last[len(last)-1]}
+		if part < field {
+			keys = append(keys, p.keys[part])
 		}
+		if part < field-1 {
+			keys = append(keys, logBelow)
+		}
+		p.keys = append(keys, p.keys[field:]...)
+	case n > maxLogKeys:
+		first, last := maxLogKeys-1, []string{""}
+		if part = max(part, first); part < len(p.keys) {
+			if last = p.keys[part:]; len(last) > 3 && last[1] == logBelow {
+				last = []string{last[0], logBelow, last[len(last)-1]}
+			} else if len(last) > 3 {
+				last = []string{last[0], last[1], logBelow, last[len(last)-1]}
+			}
+		}
+		p.keys, called = append(append(slices.Clone(p.keys[:first]), logBelow), last...), false
 	}
-	p.keys = append(append(slices.Clone(p.keys[:first]), logBelow), last...)
-	return p, false
+	return p, called
 }
 
 // logPartAt is the place of the last key that names a part of the request, or the number of keys.
@@ -727,9 +754,10 @@ func (c *logWriteCollector) from(n *sitter.Node, keys []string) []logPath {
 // behind gives what the paths lead to behind these keys.
 func behind(paths []logPath, keys []string) (out []logPath) {
 	for _, p := range paths {
-		if cut := slices.Index(keys, logBelow); cut >= 0 && cut < len(p.under) { // it can be this path, and anything in it
-			if slices.EqualFunc(p.under[:cut], keys[:cut], sameField) {
-				p.keys, p.under = append(slices.Clip(p.keys), keys[cut:]...), nil
+		if cut := slices.Index(keys, logBelow); cut >= 0 && cut < len(p.under) {
+			front, under := slices.Clip(p.keys), p.under
+			for _, rest := range restsBehind(under, keys) {
+				p.keys, p.under = append(front, rest...), nil
 				out = append(out, p)
 			}
 		} else if n := len(p.under); n <= len(keys) && slices.EqualFunc(p.under, keys[:n], sameField) {
@@ -738,6 +766,30 @@ func behind(paths []logPath, keys []string) (out []logPath) {
 		} else if n > len(keys) && slices.EqualFunc(p.under[:len(keys)], keys, sameField) {
 			p.under = p.under[len(keys):]
 			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// restsBehind gives what can be left of keys behind other keys, when logBelow stands for some of them.
+func restsBehind(under, keys []string) (out [][]string) {
+	at := map[int]bool{0: true} // the places in keys that can come next
+	for _, key := range under {
+		next := map[int]bool{}
+		for i := range at {
+			if i < len(keys) && keys[i] == logBelow {
+				next[i] = true
+				i++ // or it ends here
+			}
+			if i < len(keys) && keys[i] != logBelow && sameField(key, keys[i]) {
+				next[i+1] = true
+			}
+		}
+		at = next
+	}
+	for i := range len(keys) + 1 {
+		if at[i] || i > 0 && at[i-1] && keys[i-1] == logBelow {
+			out = append(out, keys[i:])
 		}
 	}
 	return out

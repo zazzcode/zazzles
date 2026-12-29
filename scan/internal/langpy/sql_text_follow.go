@@ -23,6 +23,7 @@ type sqlTextWork struct {
 type sqlRef struct {
 	module *pythonModule
 	node   *sitter.Node
+	read   bool
 }
 
 const sqlListLimit = 64
@@ -43,14 +44,18 @@ func (f *pythonFlow) sqlIn(m *pythonModule) *pythonFlow {
 	return &c
 }
 
-func (f *pythonFlow) sqlRef(m *pythonModule, n *sitter.Node) {
+// sqlRef records the definition n in module m. read says that some of its text could be
+// read. sqlTextSource decides which definitions are added. What a scope of the file being
+// read assigns is not recorded (sqlAssigned, sqlListVariable): the source of a file follows
+// the names that its code reads.
+func (f *pythonFlow) sqlRef(m *pythonModule, n *sitter.Node, read bool) {
 	if f.sqlWork == nil || n == nil {
 		return
 	}
 	if p := n.Parent(); p != nil && p.Kind() == "assignment" {
 		n = p
 	}
-	f.sqlWork.refs = append(f.sqlWork.refs, sqlRef{m, n})
+	f.sqlWork.refs = append(f.sqlWork.refs, sqlRef{m, n, read})
 }
 
 // sqlJoinPieces reads sep.join(parts): the pieces of each element in order with
@@ -292,9 +297,6 @@ func (f *pythonFlow) sqlHelperPieces(n *sitter.Node, hops int) ([]parse.SQLTextP
 		return nil, false, false
 	}
 	rets := f.sqlReturnsOf(fn)
-	if len(rets) == 0 {
-		return nil, false, false
-	}
 	c := f.sqlIn(mod)
 	c.sqlDepth = f.sqlDepth + 1
 	for _, r := range rets {
@@ -303,10 +305,11 @@ func (f *pythonFlow) sqlHelperPieces(n *sitter.Node, hops int) ([]parse.SQLTextP
 		}
 		p, d := c.sqlReturnPieces(r)
 		if parse.SQLStatementText(p).Matched || (len(rets) == 1 && !sqlAllHole(p)) {
-			f.sqlRef(mod, fn)
+			f.sqlRef(mod, fn, true)
 			return p, d, true
 		}
 	}
+	f.sqlRef(mod, fn, false)
 	return nil, false, false
 }
 
@@ -452,11 +455,8 @@ func (f *pythonFlow) sqlModuleValue(target *pythonModule, key string, hops int) 
 		if v == nil || v.Kind() == "class_definition" {
 			return nil, false, false
 		}
-		c := f.sqlIn(target)
-		p, d := c.sqlPieces(v, hops+1)
-		if !sqlAllHole(p) {
-			f.sqlRef(target, v)
-		}
+		p, d := f.sqlIn(target).sqlPieces(v, hops+1)
+		f.sqlRef(target, v, !sqlAllHole(p))
 		return p, d, true
 	case 2:
 		if cls := target.vars[parts[0]]; cls != nil && cls.Kind() == "class_definition" {
@@ -480,11 +480,8 @@ func (f *pythonFlow) sqlClassAttr(m *pythonModule, cls *sitter.Node, attr string
 			if r == nil {
 				return nil, false, false
 			}
-			c := f.sqlIn(m)
-			p, d := c.sqlPieces(r, hops+1)
-			if !sqlAllHole(p) {
-				f.sqlRef(m, r)
-			}
+			p, d := f.sqlIn(m).sqlPieces(r, hops+1)
+			f.sqlRef(m, r, !sqlAllHole(p))
 			return p, d, true
 		}
 	}
@@ -522,11 +519,19 @@ func (f *pythonFlow) sqlAttributePieces(n *sitter.Node, hops int) ([]parse.SQLTe
 }
 
 // sqlTextSource attaches the source that the judge reads (parse.AttachSQLTextSource),
-// also that of the definitions that the reading of the text followed.
-func (f *pythonFlow) sqlTextSource(u *analysis.CandidateUse) []analysis.Gap {
+// also that of the definitions that the reading of the text followed. What is added here is
+// sent whole. A definition of another file is always added, so that what the scanner cannot
+// read is shown as well. The source of the file of the call already follows the names that
+// its code reads, and a definition that is added can take the place of a check there. So of
+// that file only a definition that was read is added, and none for SQL that is known by the
+// name of the call (named).
+func (f *pythonFlow) sqlTextSource(u *analysis.CandidateUse, named bool) []analysis.Gap {
 	var definitions []analysis.Span
 	if f.sqlWork != nil {
 		for _, r := range f.sqlWork.refs {
+			if r.module == f.module && (named || !r.read) {
+				continue
+			}
 			definitions = append(definitions, parse.Span(r.module.file, r.node))
 		}
 	}

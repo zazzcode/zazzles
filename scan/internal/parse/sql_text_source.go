@@ -56,8 +56,9 @@ type sourcePlace struct {
 //
 // The file of the operation gets SQLTextExcerptWholeFileLimit bytes of source and
 // SQLTextNamesLimit bytes of names, and all other files together get as many, in this
-// order: along the call path, then by name. The names have their own limit so that
-// they never take the place of source. A file that is cut, or that gives no statements,
+// order: along the call path, then by name, and last the files that hold nothing but
+// definitions, so that they never take the place of a check. The names have their own
+// limit so that they never take the place of source. A file that is cut, or that gives no statements,
 // has a gap that says so when code of it is left out (shownWhole): the caller adds it to the coverage of the record.
 func AttachSQLTextSource(use *analysis.CandidateUse, definitions []analysis.Span, entry EntryRoute, file func(name string) (SourceFile, bool)) (gaps []analysis.Gap) {
 	places := map[string][]sourcePlace{}
@@ -86,15 +87,16 @@ func AttachSQLTextSource(use *analysis.CandidateUse, definitions []analysis.Span
 		need(call.Span)
 		order = append(order, call.Span.File)
 	}
-	for _, sp := range definitions {
-		need(sp)
-	}
 	for _, e := range use.Context {
 		if SQLTextEvidenceKinds[e.Kind] || sqlTextPlaceKinds[e.Kind] {
 			add(e.Span, 2, e.Kind)
 		}
 	}
 	order = append(order, slices.Sorted(maps.Keys(places))...)
+	for _, sp := range definitions {
+		need(sp)
+	}
+	order = append(order, slices.Sorted(maps.Keys(places))...) // what only the definitions add
 	type budget struct{ source, names int }
 	full := budget{SQLTextExcerptWholeFileLimit, SQLTextNamesLimit}
 	budgets := [2]budget{full, full} // for the file of the operation, and for the others

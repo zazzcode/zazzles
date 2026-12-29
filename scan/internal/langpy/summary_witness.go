@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 const pythonWitnessInstructionLimit = 4096
@@ -282,10 +283,11 @@ func (c *pythonWitnessCompiler) nativeCall(n *sitter.Node) bool {
 	}
 	q := c.set.qualified(m, name)
 
+	if row, ok := analysispacks.PythonCommandCalls.Get(q); ok && row.Summarized {
+		return true
+	}
 	switch q {
-	case "os.system", "os.popen", "os.execl", "os.execle", "os.execlp", "os.execv", "os.execve", "os.execvp", "os.execvpe",
-		"subprocess.run", "subprocess.call", "subprocess.check_call", "subprocess.check_output", "subprocess.Popen", "subprocess.getoutput", "subprocess.getstatusoutput",
-		"shlex.quote", "html.escape", "markupsafe.escape", "urllib.parse.quote", "urllib.parse.quote_plus", "urllib.parse.unquote", "urllib.parse.unquote_plus", "urllib.parse.urlencode",
+	case "shlex.quote", "html.escape", "markupsafe.escape", "urllib.parse.quote", "urllib.parse.quote_plus", "urllib.parse.unquote", "urllib.parse.unquote_plus", "urllib.parse.urlencode",
 		"importlib.import_module":
 		return true
 	}

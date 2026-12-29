@@ -51,8 +51,6 @@ type sqlTextInfo struct {
 	// id, when set, replaces the record's id: a prepared statement has one record
 	// whatever the call that first carries data.
 	id string
-	// pieces are the real pieces of the text; placement is their statement shape.
-	placement *analysis.Evidence
 	// defs are definitions the text was read through (helpers, constants of
 	// other scopes and files, the tag function, the preparing statement).
 	defs []analysis.Span
@@ -272,9 +270,6 @@ func (f *flow) sqlTextBuild(n, fn, args *sitter.Node, values []value, prepared b
 		info.textSpan = parse.Span(file, textNode)
 		if len(prepDefs) > 0 {
 			info.textSpan = prepDefs[len(prepDefs)-1]
-		}
-		if e, ok := parse.SQLTextPlacementEvidence(read.pieces, info.textSpan); ok {
-			info.placement = &e
 		}
 	}
 	info.defs = append(info.defs, read.defs...)
@@ -515,9 +510,6 @@ func (s *moduleSet) sqlTextFinish(use *analysis.CandidateUse, info *sqlTextInfo)
 				c.Evidence["query_text"] = []analysis.Evidence{m.evidence("query_text", node)}
 			}
 		}
-	}
-	if info.placement != nil {
-		c.Evidence[parse.SQLTextPlacementKind] = []analysis.Evidence{*info.placement}
 	}
 	if info.tag != nil {
 		if m := s.modules[info.tag.File]; m != nil {

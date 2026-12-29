@@ -85,13 +85,13 @@ func (f *flow) dependencyProtection(dependency analysis.Dependency, context stri
 			continue
 		}
 		if mode == "markdown" {
-			if _, ok := f.set.bypassAdvisory(m.file, "marked"); ok {
+			if _, ok := f.set.bypassAdvisory(m.file, analysispacks.NodeMarked); ok {
 				mode = "ineffective"
 			}
 		}
 		if mode == "sanitize_html" {
 			mode = "sanitize"
-			if _, ok := f.set.bypassAdvisory(m.file, "sanitize-html"); ok {
+			if _, ok := f.set.bypassAdvisory(m.file, analysispacks.NodeSanitizeHTML); ok {
 				mode = "ineffective"
 			}
 		}
@@ -192,37 +192,17 @@ func verifiedOutputProtection(m *sourceModule, call *sitter.Node) string {
 	if len(parts) == 2 && (imp.name == "default" || imp.name == "*") {
 		method = parts[1]
 	}
-	if imp.module == "marked" {
-		// Rich-HTML conversion, never a protection; kept out of the catalog.
-		if len(parts) == 1 || method == "parse" {
-			return "markdown"
-		}
-		return ""
-	}
-	row, ok := xssLibraryForms[imp.module]
+	row, ok := analysispacks.NodeOutputLibraries.Get(imp.module)
 	if !ok {
 		return ""
 	}
-	// A row without methods accepts only a direct call of the import binding.
 	// dompurify's mode (sanitize_dom) applies only in browser code: without a
 	// DOM window, for example in Node, DOMPurify returns its input.
-	if len(row.Methods) == 0 && len(parts) == 1 || slices.Contains(row.Methods, method) {
-		return row.RecognizerMode()
+	if row.Itself && len(parts) == 1 || slices.Contains(row.Methods, method) {
+		return row.Mode
 	}
 	return ""
 }
-
-// xssLibraryForms maps a module to its recognized XSS library row in the
-// protection-form catalog, the only source of the module and method table.
-var xssLibraryForms = func() map[string]analysispacks.ProtectionForm {
-	out := map[string]analysispacks.ProtectionForm{}
-	for _, p := range analysispacks.ProtectionForms() {
-		if p.Basis == analysispacks.ProtectionRecognized && p.Library != "" && slices.Contains(p.Kinds, "xss_candidate") {
-			out[p.Library] = p
-		}
-	}
-	return out
-}()
 
 // neutralStringCall reports a call that keeps its string content: join, toString, trim.
 func neutralStringCall(m *sourceModule, call *sitter.Node) bool {
@@ -257,13 +237,11 @@ func (f *flow) handlebarsSafeString(dependency analysis.Dependency) bool {
 			continue
 		}
 		parts := strings.Split(n.ChildByFieldName("constructor").Utf8Text(m.src), ".")
-		if len(parts) < 2 || parts[len(parts)-1] != "SafeString" || shadowed(n, parts[0], m.src) || bindingReassigned(m, parts[0]) {
+		row, ok := analysispacks.NodeUnescapedMarkups.Get(m.imports[parts[0]].module)
+		if !ok || !slices.Equal(parts[1:], row.Class) || shadowed(n, parts[0], m.src) || bindingReassigned(m, parts[0]) {
 			continue
 		}
-		imp, ok := m.imports[parts[0]]
-		if ok && ((imp.module == "handlebars" && len(parts) == 2) || (imp.module == "hbs" && len(parts) == 3 && parts[1] == "handlebars")) {
-			return true
-		}
+		return true
 	}
 	return false
 }

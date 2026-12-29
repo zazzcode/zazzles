@@ -143,7 +143,8 @@ AI model (owner, 2026-12-16). No rule below names one of them.
      a request value. The same holds for a route known only by its form, whose record does not show the other uses of its handler (above);
    - Go sends `mentions`: at most 8 lines elsewhere in the project that name the function, its class or its file, from one text search for every language in the pipeline
      (`call_command('export', path=request.GET['p'])`, `Artisan::call('export', ...)`). A command that the project starts by its name has no resolved call, so without them `operator` would be a truthful answer.
-     Before them come the lines that the reader of the language gives: calls that can name the function but are not resolved (`get_service().run(c)`), and the route of its class;
+     Before them come the lines that the reader of the language gives: calls that can name the function but are not resolved (`get_service().run(c)`), and the route of its class.
+     No line of a test file is a mention: a test calls the function with values of its own ([issue 906](https://github.com/zazzcode/zazzles/issues/906));
    - comments are masked in every line, as in the rest of the request;
    - the arguments of a command line belong to `operator`, and a queue belongs to `outside` unless the source shows that only fixed values are queued;
    - an answer whose probability is below 0.50 counts as `cannot_tell`, and so does `operator` or `project_code_only` when the provider gives `outside` more than 0.25

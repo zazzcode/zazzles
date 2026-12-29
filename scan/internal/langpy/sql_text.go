@@ -18,9 +18,9 @@ import (
 // records of SQL known by a name that its own record holds (dropNamedWithin).
 
 // sqlTextArgument finds the first argument (positional, then keyword) whose
-// string is SQL statement text. It returns the argument index, its node, the
-// match and whether the text holds a part the scanner cannot read as literal.
-func (f *pythonFlow) sqlTextArgument(nodes []*sitter.Node, values []pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue) (int, *sitter.Node, []parse.SQLTextPiece, bool) {
+// string is SQL statement text. It returns the argument index, its node
+// and whether the text holds a part the scanner cannot read as literal.
+func (f *pythonFlow) sqlTextArgument(nodes []*sitter.Node, values []pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue) (int, *sitter.Node, bool) {
 	if f.sqlAssign == nil {
 		f.sqlAssign = map[sqlAssignKey][]sqlAssignStep{}
 	}
@@ -45,15 +45,14 @@ func (f *pythonFlow) sqlTextArgument(nodes []*sitter.Node, values []pythonValue,
 		if !match.Matched && v.constant && v.literal != "" {
 			if m := parse.SQLStatementText(parse.SQLTextLiteral(v.literal)); m.Matched {
 				match, dynamic = m, false
-				pieces = parse.SQLTextLiteral(v.literal)
 			}
 		}
 		if match.Matched {
-			return i, node, pieces, dynamic || match.Holes > 0
+			return i, node, dynamic || match.Holes > 0
 		}
 	}
 	f.sqlWork = nil
-	return -1, nil, nil, false
+	return -1, nil, false
 }
 
 // sqlTextWrapped reports a call that only wraps statement text for another
@@ -180,10 +179,10 @@ func (f *pythonFlow) sqlTextRecord(n, fn *sitter.Node, nodes []*sitter.Node, val
 	if !reaches {
 		return
 	}
-	idx, node, textPieces, hole := f.sqlTextArgument(nodes, values, kwNodes, kwValues)
+	idx, node, hole := f.sqlTextArgument(nodes, values, kwNodes, kwValues)
 	named := false
 	if idx < 0 {
-		idx, node, textPieces, hole = f.sqlNamedArgument(fn, nodes, values, kwNodes, kwValues)
+		idx, node, hole = f.sqlNamedArgument(fn, nodes, values, kwNodes, kwValues)
 		named = idx >= 0
 	}
 	if idx < 0 || f.sqlTextOperationElsewhere(n, fn, node) {
@@ -204,9 +203,7 @@ func (f *pythonFlow) sqlTextRecord(n, fn *sitter.Node, nodes []*sitter.Node, val
 	}
 	textValue := argValue(idx)
 	if named && node != argNode(idx) {
-		work := f.sqlWork
 		textValue = f.eval(node) // one part of a clause argument
-		f.sqlWork = work         // a call in the part looks for SQL of its own
 	}
 	var others pythonValue
 	for i := 0; i < total; i++ {
@@ -227,6 +224,10 @@ func (f *pythonFlow) sqlTextRecord(n, fn *sitter.Node, nodes []*sitter.Node, val
 	binding := []analysis.Evidence{f.module.evidence("sink_binding", fn)}
 	u.Context = append(u.Context, binding...)
 	u.APIModel = analysispacks.SQLContract(analysispacks.SQLTextContract)
+	if named { // read only for the definitions that the accepted argument follows
+		f.sqlWork = &sqlTextWork{budget: 400}
+		f.sqlPieces(node, 0)
+	}
 	notWhole := f.sqlTextSource(u, named)
 	if named {
 		u.Gaps = append(u.Gaps, f.sqlNamedGap(fn))
@@ -249,9 +250,6 @@ func (f *pythonFlow) sqlTextRecord(n, fn *sitter.Node, nodes []*sitter.Node, val
 		}
 	}
 	c.Evidence["query_text"] = []analysis.Evidence{f.module.evidence("query_text", node)}
-	if e, ok := parse.SQLTextPlacementEvidence(textPieces, parse.Span(f.module.file, node)); ok {
-		c.Evidence[parse.SQLTextPlacementKind] = []analysis.Evidence{e}
-	}
 	for i := 0; i < total; i++ {
 		if i != idx {
 			c.Evidence["bound_parameters"] = append(c.Evidence["bound_parameters"], f.module.evidence("bound_parameters", argNode(i)))

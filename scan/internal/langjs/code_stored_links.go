@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // maxStoredCodePaths bounds the writer origins one code operand may carry.
@@ -208,7 +209,7 @@ func (s *moduleSet) htmlSanitizerCall(m *sourceModule, call *sitter.Node, depth 
 		}
 		if callee.Kind() == "identifier" {
 			if imp, ok := target.imports[callee.Utf8Text(target.src)]; ok {
-				found = found || imp.module == "sanitize-html"
+				found = found || imp.module == analysispacks.NodeSanitizeHTML
 			} else if !found && inner != call {
 				// One more local hop: a wrapper over the sanitizer library.
 				found = s.htmlSanitizerCall(target, inner, depth+1)

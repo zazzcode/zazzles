@@ -8,6 +8,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 type documentOutput struct {
@@ -212,7 +213,8 @@ func (s *moduleSet) fileDocumentation(m *sourceModule, parser *sitter.Node) ([]a
 	}
 	binding, ok := fsMember(m, read, readFn)
 	encoding, encodingKnown := stringLiteral(readArgs[1], m.src)
-	if !ok || binding.op != "readFileSync" || binding.promises || !encodingKnown ||
+	row, _ := analysispacks.NodeFSCalls.Get(binding.op)
+	if !ok || row.Content != analysispacks.NodeFSContentReturned || binding.promises || !encodingKnown ||
 		(encoding != "utf8" && encoding != "utf-8") {
 		return nil, false
 	}

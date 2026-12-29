@@ -34,10 +34,8 @@ type sqlTextStatement struct {
 	// query is the query_text evidence; prepared is extra context evidence.
 	query    []analysis.Evidence
 	prepared []analysis.Evidence
-	// pieces are the pieces of the text argument as read (holes in place); defs
-	// are the definitions they were read from.
-	pieces []parse.SQLTextPiece
-	defs   []sqlTextDef
+	// defs are the definitions the text argument was read from.
+	defs []sqlTextDef
 	// fragment names a call that gets a part of a statement (sql_fragment.go).
 	fragment string
 }
@@ -139,18 +137,17 @@ func (f *phpFlow) sqlTextCall(n *sitter.Node, nodes []*sitter.Node, values []php
 	}
 
 	textIdx := -1
-	var textPieces []parse.SQLTextPiece
 	var textDefs []sqlTextDef
 	for i, node := range nodes {
-		if ok, p, d := f.sqlTextArgument(node, values[i], n.StartByte()); ok {
-			textIdx, textPieces, textDefs = i, p, d
+		if ok, d := f.sqlTextArgument(node, values[i], n.StartByte()); ok {
+			textIdx, textDefs = i, d
 			break
 		}
 	}
 	fragment := ""
 	if textIdx < 0 {
-		if p, d, ok := f.sqlFragment(n, nodes, values); ok {
-			textIdx, textPieces, textDefs, fragment = 0, p, d, f.callName(n)
+		if d, ok := f.sqlFragment(n, nodes, values); ok {
+			textIdx, textDefs, fragment = 0, d, f.callName(n)
 		}
 	}
 	if textIdx >= 0 {
@@ -167,7 +164,7 @@ func (f *phpFlow) sqlTextCall(n *sitter.Node, nodes []*sitter.Node, values []php
 		if len(values[textIdx].deps) == 0 && len(params.deps) == 0 {
 			return
 		}
-		s := &sqlTextStatement{module: m, sink: n, text: values[textIdx], textInSlot: true, params: params, query: []analysis.Evidence{m.evidence("query_text", nodes[textIdx])}, pieces: textPieces, defs: textDefs, fragment: fragment}
+		s := &sqlTextStatement{module: m, sink: n, text: values[textIdx], textInSlot: true, params: params, query: []analysis.Evidence{m.evidence("query_text", nodes[textIdx])}, defs: textDefs, fragment: fragment}
 		st.absorbed[callKey] = true
 		f.sqlTextEmit(s)
 		if assignment := sqlTextAssignedTo(n); assignment != nil && fragment == "" {
@@ -267,7 +264,7 @@ func (f *phpFlow) sqlTextResolveStatement(node *sitter.Node, before uint, rv php
 		key := f.sqlTextStatementKey(m, name, assign.end)
 		if tracked && sqlTextValueMatches(*rv.sqlText) {
 			s := &sqlTextStatement{module: m, text: *rv.sqlText, query: append([]analysis.Evidence{}, rv.sqlTextEvidence...), prepared: append([]analysis.Evidence{}, rv.sqlTextEvidence...)}
-			s.pieces, s.defs = f.sqlTextTrackedPieces(m, assign.right, assign.end, *rv.sqlText)
+			s.defs = f.sqlTextTrackedDefs(m, assign.right, assign.end)
 			if len(s.query) == 0 {
 				s.query = []analysis.Evidence{m.evidence("query_text", node)}
 			}
@@ -278,7 +275,7 @@ func (f *phpFlow) sqlTextResolveStatement(node *sitter.Node, before uint, rv php
 		case "member_call_expression", "scoped_call_expression", "function_call_expression":
 			for _, a := range phpArgs(right) {
 				if pieces, defs := f.sqlTextRootRead(m, a, assign.end); sqlTextPiecesMatch(pieces) {
-					return &sqlTextStatement{module: m, query: []analysis.Evidence{m.evidence("query_text", a)}, pieces: pieces, defs: defs}, key
+					return &sqlTextStatement{module: m, query: []analysis.Evidence{m.evidence("query_text", a)}, defs: defs}, key
 				}
 			}
 		}
@@ -290,7 +287,6 @@ func (f *phpFlow) sqlTextResolveStatement(node *sitter.Node, before uint, rv php
 			scopeStart = scope.StartByte()
 		}
 		s := &sqlTextStatement{module: m, text: *rv.sqlText, query: append([]analysis.Evidence{}, rv.sqlTextEvidence...), prepared: append([]analysis.Evidence{}, rv.sqlTextEvidence...)}
-		s.pieces = sqlTextMatchingPieces(*rv.sqlText)
 		if len(s.query) == 0 {
 			s.query = []analysis.Evidence{m.evidence("query_text", node)}
 		}

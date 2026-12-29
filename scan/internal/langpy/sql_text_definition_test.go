@@ -1,13 +1,13 @@
 package langpy
 
 import (
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
-	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // definitionApp is a program whose one handler ends with the statement.
@@ -162,15 +162,34 @@ func TestPythonSQLTextDefinitionsAfterChecks(t *testing.T) {
 }
 
 // TestPythonSQLTextDefinitionChangesNoReading: a definition that is shown adds source only.
-// The reading of the text is what it is when the project does not hold the file. Synthetic.
+// All else in the record is what it is when the project does not hold the file, also in SQL
+// that is known by the name of the call. Synthetic.
 func TestPythonSQLTextDefinitionChangesNoReading(t *testing.T) {
-	main := definitionApp("from rules import SUFFIX\n", "    return crates.find(\"SELECT id FROM crates WHERE label = '\" + label + \"' ORDER BY id \" + SUFFIX)\n")
-	with := sqlTextSingle(t, map[string]string{"main.py": main, "rules.py": "import os\nSUFFIX = 'DESC' if os.name == 'nt' else 'ASC'\n"})
-	without := sqlTextSingle(t, map[string]string{"main.py": main})
-	reading := func(u analysis.CandidateUse) string {
-		return fmt.Sprintf("%v\n%v\n%v", u.Completeness.Evidence[parse.SQLTextPlacementKind], sqlTextSlots(u), u.Completeness.Blockers)
-	}
-	if reading(with) != reading(without) {
-		t.Errorf("%s\nwithout the file\n%s", reading(with), reading(without))
+	for name, statement := range map[string]string{
+		"statement": "find(\"SELECT id FROM crates WHERE label = '\" + label + \"' ORDER BY id \" + SUFFIX)",
+		"raw":       "raw(SUFFIX + label)",
+		"clause":    "extra(where=[\"label = '\" + str(label) + \"' \" + SUFFIX])",
+	} {
+		t.Run(name, func(t *testing.T) {
+			main := definitionApp("from rules import SUFFIX\n", "    return crates."+statement+"\n")
+			with := sqlTextSingle(t, map[string]string{"main.py": main, "rules.py": "import os\nSUFFIX = 'DESC' if os.name == 'nt' else 'ASC'\n"})
+			without := sqlTextSingle(t, map[string]string{"main.py": main})
+			// reading is the record without its source of rules.py, and what is made from its source.
+			reading := func(u analysis.CandidateUse) string {
+				u.ID, u.InputFacts = "", nil
+				u.Context = slices.DeleteFunc(slices.Clone(u.Context), func(e analysis.Evidence) bool { return e.Span.File == "rules.py" })
+				text, err := json.Marshal(u)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return string(text)
+			}
+			if len(with.Context) <= len(without.Context) {
+				t.Error("the definition is not shown")
+			}
+			if reading(with) != reading(without) {
+				t.Errorf("%s\nwithout the file\n%s", reading(with), reading(without))
+			}
+		})
 	}
 }

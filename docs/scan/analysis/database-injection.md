@@ -309,10 +309,8 @@ measurements.
 - **Where the text comes from.** The hook reads the text through concatenation, interpolation and formatting, a
   `join` or `implode` of a list, the returns of one helper defined in the scanned source, and a constant or helper of
   another scanned file. Definitions it read through travel with the record as source.
-- **Where a value lands.** When the text has parts that are not literal, the record carries the scanner's reading of
-  the literal text: each such part numbered, and whether it sits inside a quoted literal or outside quotes
-  (`statement_shape`). The request sends it as `statement`. It states nothing about the value itself. It is not given
-  when a backslash sits inside a quoted literal, because databases disagree on what that does.
+- **Where a value lands.** The scanner does not state whether a value sits inside a quoted literal. The judge reads that
+  from the source in the request.
 - **A value bound in another call (JavaScript).** A method call on a name that was assigned from a call whose argument
   is SQL statement text with no request value is one record per statement object, slot `sql_parameters`.
 - **Tagged templates (JavaScript).** A tagged template whose literal text is SQL statement text and whose substitution

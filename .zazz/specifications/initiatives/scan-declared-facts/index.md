@@ -1,0 +1,72 @@
+# Declared facts
+
+[Specification history](../../index.md#declared-facts) · Code Scan · Started 2026-12-28
+
+**Purpose, in the owner's words, 2026-12-28:** "I also do not want any library or function names
+hard coded — this is what we built this [for]", and "the idea was to centralize 'names' for
+functions and libraries in the Go data structure instead of scattered through the code." The rows
+stand in one Go file for each language. On the findings: "we need less 'review' and more
+vulnerable or protected".
+
+**Owner:** the project owner.
+**Name:** the owner calls this initiative "Declared Facts". The two proposals keep their file
+names, which say "unread code facts". Both mean the same thing.
+
+**This page is a map.** Each fact of the initiative has one place of record, and this page links
+to it and does not repeat it.
+
+| What you look for | Its one place |
+| --- | --- |
+| The state of each written document, and its pull request | [The specification history](../../index.md#declared-facts) |
+| Each contract's number, file, branch, base and prerequisites | [The contracts and their slices](implementation-plan.md#the-contracts-and-their-slices) |
+| The order of the work | [The order of work](implementation-plan.md#the-order-of-work) |
+| What the owner decided, in the owner's words | [Answered](implementation-plan.md#answered) |
+| The questions that are open for the owner | [Needed now](implementation-plan.md#needed-now) |
+| Whether a change waits for the findings baseline | [What a change needs from contract 09](implementation-plan.md#what-a-change-needs-from-contract-09) |
+| The judged run of the eight samples, and the scale of what this work can decide | [The fresh run](implementation-plan.md#the-fresh-run-of-2026-12-28), [the scale](implementation-plan.md#the-scale-said-plainly) |
+| The types, the lookup and what the names test does | [Contract 20](20-python-command-calls.md#d-3--the-shared-types-and-the-lookup) |
+| How far the names test reaches for a name of one word, and what passes it | [Contract 22](22-js-module-operations.md#d-6--the-names-test-and-a-name-of-one-word) |
+| The trial with DOMPurify | [Contract 21](21-package-evidence-in-requests.md#the-trial-of-2026-12-28) |
+| The pass rule, and the budget of judged scans | [Contract 09](09-findings-baseline.md#d-5--the-pass-rule-the-gains-and-how-each-is-computed) |
+| The contracts of the first plan, which are not in the tree | [The existing contracts](implementation-plan.md#the-existing-contracts) |
+
+## What it is
+
+Code Scan meets names of code that it does not read: a function of a package, a class of a
+framework, a builtin of the language. Today each reader holds such names as quoted strings in its
+own Go code. This initiative puts them into typed tables, with one rows file for each language
+and one table for each category, and the reader asks its table where it compared strings.
+
+The work has two tracks.
+
+| Track | What it does | What changes in a scan |
+| --- | --- | --- |
+| 1 · Centralize | Moves the existing names into the rows files, as they are | Nothing. The output is byte-identical |
+| 2 · Tighten | One small change at a time: evidence that the decision model is shown, a row checked against the real library, a repair of a wrong credit | The records that the change lists |
+
+The plan has [why](implementation-plan.md#why-we-need-this), with an example of each track, and
+[where the approach is weak](implementation-plan.md#where-the-tag-approach-fails-or-is-weak).
+
+## Boundaries
+
+| Part | Owner |
+| --- | --- |
+| The tables, the lookup, the rows files, the names test and every move of names | This initiative |
+| The goals, the safety rule and the options that were weighed | The proposal [Declared facts](../../../proposals/unread-code-facts.md) |
+| The kinds, the proofs and the check of a row: the reference for track 2 | The proposal's [implementation plan](../../../proposals/unread-code-facts-implementation.md) |
+| Every counted place with a name of unread code | The [inventory](../../../evaluation/unread-code-facts-inventory.md) |
+| Records that were never sent to the model | [#350](https://github.com/zazzcode/zazzles/issues/350), [#429](https://github.com/zazzcode/zazzles/issues/429) |
+| The lookup of a PHP function name | [A Feature issue](implementation-plan.md#the-php-function-lookup-is-a-feature-issue) |
+| A PHP value with a declared scalar type counts as text | [#864](https://github.com/zazzcode/zazzles/issues/864) |
+| One question for each unread callee in place of word lists | [#329](https://github.com/zazzcode/zazzles/issues/329) |
+
+## Documents by date
+
+| First recorded | Document |
+| --- | --- |
+| 2026-12-28 | [Implementation plan](implementation-plan.md) |
+| 2026-12-28 | [09 — The baseline, the census and the sample fixtures](09-findings-baseline.md) |
+| 2026-12-28 | [20 — The first slice: the command calls of Python](20-python-command-calls.md) |
+| 2026-12-28 | [21 — The import and the version of a package, shown to the decision model](21-package-evidence-in-requests.md) |
+| 2026-12-28 | [22 — The calls of `child_process` and `fs` of the JavaScript reader, as rows](22-js-module-operations.md) |
+| 2026-12-29 | [26 — The output libraries and template engines of the JavaScript reader, as rows](26-js-output-libraries.md) |

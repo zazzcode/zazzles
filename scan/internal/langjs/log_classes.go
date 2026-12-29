@@ -10,10 +10,15 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
+// quotedName is a key in brackets that is a fixed text, which can have any character: ["member code"].
+const quotedName = `(?:\?\.)?\s*\[\s*(?:"([^"\\]+)"|'([^'\\]+)'|` + "`([^`$\\\\]+)`" + `)\s*\]`
+
 var (
-	keyToken = regexp.MustCompile(`[\p{L}\p{N}_$-]+`)
-	// quotedKey is a key that can have any character: body["member code"].
-	quotedKey = regexp.MustCompile(`^\s*(?:\?\.)?\s*\[\s*(?:"([^"\\]+)"|'([^'\\]+)'|` + "`([^`$\\\\]+)`" + `)\s*\]`)
+	keyToken  = regexp.MustCompile(`[\p{L}\p{N}_$-]+`)
+	quotedKey = regexp.MustCompile(`^\s*` + quotedName)
+	// namedRead is one read that names its field: .name, ?.name or a quotedName. A key
+	// from a variable or a number names none.
+	namedRead = regexp.MustCompile(`^\s*(?:\??\.\s*([\p{L}\p{N}_$]+)|` + quotedName + `)$`)
 )
 
 // classifyLogDeps turns the classified request dependencies of a logger call into
@@ -77,20 +82,21 @@ var identifierText = regexp.MustCompile(`^[A-Za-z_$][A-Za-z0-9_$]*$`)
 
 func requestKey(d analysis.Dependency) (string, string) {
 	text := d.Source.Text
+	container, key := "", ""
 	if identifierText.MatchString(text) {
-		// A route that is known by its shape only has the whole parameter as its
-		// source; the reads after it name the field: ctx.query.password, c.req.query('password').
-		read := text
-		for _, t := range d.Transfers {
-			if (t.Kind != "property_read" && t.Kind != "request_call") || !strings.HasPrefix(t.Text, read+".") {
+		names := namesRead(text, d.Transfers)
+		for i, name := range names[:min(2, len(names))] {
+			if requestContainers[name] {
+				container = name
+				if i+1 < len(names) {
+					key = names[i+1]
+				}
 				break
 			}
-			read = t.Text
 		}
-		text = strings.TrimPrefix(read, text+".")
+		return container, projectedKey(key, d.Transfers)
 	}
 	places := keyToken.FindAllStringIndex(text, 3)
-	container, key := "", ""
 	for i, at := range places {
 		if i > 1 {
 			break
@@ -106,15 +112,47 @@ func requestKey(d analysis.Dependency) (string, string) {
 			break
 		}
 	}
-	if key == "" {
-		for _, t := range d.Transfers {
-			if t.Kind == "field_projection" {
-				key = t.Text
-				break
-			}
+	return container, projectedKey(key, d.Transfers)
+}
+
+// namesRead returns the names that the reads after a parameter select. A route that is
+// known by its shape only has the whole parameter as its source, and the reads after it
+// name the field: ctx.query.password, ctx.query["password"], c.req.query('password').
+// Without such a read it is the name of the parameter itself.
+func namesRead(parameter string, transfers []analysis.Evidence) []string {
+	var names []string
+	read := parameter
+	for _, t := range transfers {
+		rest, ok := strings.CutPrefix(t.Text, read)
+		if !ok {
+			break
+		}
+		if t.Kind == "request_call" && strings.HasPrefix(rest, ".") {
+			names = append(names, keyToken.FindAllString(rest, -1)...)
+		} else if m := namedRead.FindStringSubmatch(rest); t.Kind == "property_read" && m != nil {
+			names = append(names, m[1]+m[2]+m[3]+m[4])
+		} else {
+			break
+		}
+		read = t.Text
+	}
+	if names == nil {
+		return []string{parameter}
+	}
+	return names
+}
+
+// projectedKey is the key, or the field that a destructured binding takes when no read names one.
+func projectedKey(key string, transfers []analysis.Evidence) string {
+	if key != "" {
+		return key
+	}
+	for _, t := range transfers {
+		if t.Kind == "field_projection" {
+			return t.Text
 		}
 	}
-	return container, key
+	return ""
 }
 
 // logContent reports whether a dependency reaches the logger as content, as a
@@ -149,6 +187,9 @@ func nonContentNode(n *sitter.Node, src []byte) bool {
 	case "member_expression":
 		p := n.ChildByFieldName("property")
 		return p != nil && p.Utf8Text(src) == "length"
+	case "subscript_expression":
+		key, ok := stringLiteral(n.ChildByFieldName("index"), src)
+		return ok && key == "length"
 	case "binary_expression":
 		op := n.ChildByFieldName("operator")
 		if op == nil {

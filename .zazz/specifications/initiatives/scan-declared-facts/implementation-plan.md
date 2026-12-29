@@ -2,7 +2,8 @@
 
 **A plan · 2026-12-28 · Code Scan.** This is the second plan of the initiative
 [Declared facts](index.md). It replaces the first one, which is in git at commit `e5306342e`.
-Nothing here is built. A plan gives no permission to implement: the owner approves the plan and
+Contract 20, [the first slice](#the-first-slice-the-command-calls-of-python), is built and not merged; nothing
+else here is built. A plan gives no permission to implement: the owner approves the plan and
 each specification first.
 
 **Why the first plan was replaced.** Every deliverable of the first plan did two things at once:
@@ -108,7 +109,7 @@ against the real library.
 | Today | After the change | Who benefits |
 | --- | --- | --- |
 | Names of libraries, frameworks and builtins stand at 983 places in four readers and the shared core | One Go file for each language holds them. A reader asks the table where it compared strings | A person who adds or reviews support for a library |
-| A new quoted name in a reader passes every check | A test fails, and its message names the rows file | The owner: the count only falls |
+| A name that was moved can be quoted in a reader again, and every check passes | A test fails, and its message names the rows files | The owner: a moved name stays moved |
 | Nobody knows which names were checked | Each row says `unverified` or `checked`. The unverified rows are the list of what still rests on a spelling | The owner and every reviewer |
 | A library call that the scanner cannot vouch for leaves a safe record in Review | A checked row states what the call does, to the model and to the policy. Whether that decides the record is [tried first](#t2-1--the-demonstration-dompurify) | A person who reads a report |
 
@@ -161,6 +162,12 @@ word, a role or a flag.
 
 All of it is in `scan/internal/analysispacks`, which every reader imports already. Both type
 names are **new**.
+
+**The code below is the sketch of this plan.** Contract 20 built it with
+[a simpler type](20-python-command-calls.md#d-3--the-shared-types-and-the-lookup): the fields of
+`Table` are not exported, `declare` takes the language, the tag and the rows, `TableInfo` and
+`DeclaredTables` are exported for the names test, the row type is `PythonCommandCall`, and there is
+no `Checked` until a slice brings a checked row. The contract holds where the two differ.
 
 ```go
 // declared_facts.go (new): shared by every language
@@ -272,6 +279,13 @@ that is a list of words, as in `strings.Fields("eval exec …")`, counts once fo
 out are the words of the tracked list that 09 makes: node kinds and field names of the grammars,
 and the scanner's own kinds, gap codes and evidence words.
 
+**As built by contract 20,** the test fails for the name of a row in any reader and for a table of
+another language. There is no generated file: how many words each reader quotes is printed and
+fails nothing, so a library name that is no row yet can still be added to a reader. The contract
+gives [the reasons](20-python-command-calls.md#d-6--the-names-test), and the owner decides at the
+merge and after the launch whether the count becomes a gate. The rest of this section describes
+the wider test that the plan proposed.
+
 **The unit** is one occurrence: a package, a file, the enclosing top-level function or
 declaration, and the literal. Line numbers are not part of it.
 
@@ -294,8 +308,9 @@ at the base must have had an occurrence of its name in that package at the base.
 distinct row name for each table. A row that is new and was nowhere before must arrive
 `checked`.
 
-**The generated file only shrinks.** A move regenerates it, and its diff is the list of
-occurrences that left. It is made by the test, so it is no page that a person maintains.
+**The generated file would not only shrink.** A move takes occurrences out, but ordinary work on a
+reader adds words: the last 30 pull requests that changed a reader would have added 330 and removed
+2 (review of contract 20). Contract 20 does not build the file.
 
 **It is the single counter of names.** The owner decided it on 2026-12-28: "yes automatic test
 option A". `TestReaderNames` is a gate of the test suite, and the names page of contract 09 and
@@ -342,7 +357,7 @@ Protected.
   `"asyncio.create_subprocess_exec"` and cuts the prefixes `"os.exec"` and `"os.spawn"`.
   `commandCall` compares with `"subprocess.Popen"`.
 - **A second list holds 16 of the 28 names.** `nativeCall` in `summary_witness.go` names them in
-  one `case`, beside ten names of other libraries. The 12 that it does not name are
+  one `case`, beside nine names of other libraries. The 12 that it does not name are
   `os.execlpe`, the eight `os.spawn*`, the two `asyncio` names and `pty.spawn`. So asking the
   table there as it is would change behavior. The review of this plan found this list. The
   lead's count and the first draft of this plan missed it.
@@ -369,11 +384,11 @@ pass a wrong row for any of them. So the test above comes first and must not cha
 - **Names that leave:** 48 literals. All 28 names leave the reader.
 - **What stays, named:** the keyword names `shell` and `executable`; the prefixes `"os."` and
   `"subprocess."` in `summary_witness.go`, which are module names and no rows of this slice; the
-  ten other names of that `case`; and the other table of `command.go`, `pythonCommandBlockers`.
+  nine other names of that `case`; and the other table of `command.go`, `pythonCommandBlockers`.
   They are later moves.
 - **Not in it:** no change of a binding. No saved field. No lock file. No check of a row against
   Python. No page under `docs/`. No standard beyond the short rule. No row for another family.
-- **Size:** about 13 counted files, and one generated file.
+- **Size:** about 13 counted files, and one generated file, the golden file of the first test.
 
 ## Track 1 · The roadmap
 
@@ -385,7 +400,7 @@ commit. They are upper bounds, because a table can hold words that are no names.
 
 | Step | What moves | Names | Risk | Needs |
 | --- | --- | ---: | --- | --- |
-| T1-1 | [The command calls of Python](#the-first-slice-the-command-calls-of-python) | 28 | Low | 09 |
+| T1-1 | [The command calls of Python](#the-first-slice-the-command-calls-of-python) | 28 | Low | Nothing |
 | T1-2 | JavaScript: the operations of `child_process` and `fs`. `nodeCommandOps` with 6 names at three places, `nodeFSOps` with 24 at two, and the module spellings. `sensitiveMiddlewareCallees` in `path_chain.go` repeats the six command names with another meaning, and `next_practice.go` the module names | 30 | Low for the tables. The second places need a flag or an exception each | T1-1, and the key of two parts |
 | T1-3 | JavaScript: what an output library and a template engine do. `marked` and `SafeString` in `xss_protection.go`, the 7 modules of `jsTemplateEngines`, `storePackages`, and the six packages of the XSS catalog | About 30 | Low. It decides whether the six packages become rows that the catalog reads | T1-2 |
 | T1-4 | PHP: `phpCommandOps` with 6 names, read at two places, with four of them again at two places of `summary_witness.go` and `shell_exec` in `flow.go`; and the 33 builtins that credit, each with its saved word as data | 39 names; 105 occurrences of the 33 in 12 files | Medium: `switch` arms. Byte-identical, so the first plan's question about selectors is gone | T1-1 |
@@ -494,9 +509,9 @@ may credit a protection from code that the scanner did not read only when all of
 4. **Never from a model answer at scan time, and never from a file of the scanned project.**
 
 Today's credits that do not meet these are the known exceptions. They are counted, not hidden:
-an unverified row of a table that can credit, and before its move an occurrence in the generated
-file of `TestReaderNames`. Nothing is added to them: the ratchet refuses a new name, and a new
-row must arrive `checked`. The two sentences of
+an unverified row of a table that can credit, and before its move a name that a reader still
+quotes. Nothing may be added to them: a reviewer refuses a new name in a reader, which
+`TestReaderNames` does not see before the name is a row, and a new row must arrive `checked`. The two sentences of
 [tracing](../../../standards/tracing.md) and [scan design](../../../standards/scan-design.md)
 that say otherwise are rewritten when the first checked crediting row lands.
 
@@ -803,7 +818,8 @@ It is goal 1 and the first measure.
   the export of the first plan's deliverable 01.
 - **Each pull request of track 1 reports** the names that left, the names that it leaves in the
   reader with the reason for each, and the rows by status.
-- **The rule** is the ratchet: the count never rises, and nothing new is unverified.
+- **The rule:** a name that has left never comes back, which `TestReaderNames` enforces, and nothing
+  new is unverified. The count of words that the test prints can rise with ordinary work.
 - **What "left" means.** A name has left when no code of its language package quotes it. The
   first slice shows why the strict meaning matters: moving the 28 keys would have left four
   places that read the spelling and a second list with 16 of the names.
@@ -907,7 +923,7 @@ Each is asked when its item starts, with the count that the baseline gives.
 
 | # | Contract | State |
 | ---: | --- | --- |
-| 20 | T1-1 · The table, the lookup, the ratchet and the command calls of Python | To write first |
+| 20 | T1-1 · The table, the lookup, the ratchet and the command calls of Python | [Written](20-python-command-calls.md), built on 2026-12-28, not merged |
 | 21 | T1-2 · The module operations of JavaScript, and the key of two parts | To write |
 | 22 | T1-3 · The output libraries and template engines of JavaScript | To write |
 | 24 | The saved reference on a record and the line of the report: what a Protected rests on | To write as a new, slim contract. Before the first checked crediting row |
@@ -995,7 +1011,7 @@ The trial shows whether the statement of a checked row changes that answer. Afte
 | Nothing moved on the fixtures | `TestArchitectureBaseline`, with its golden file not in the diff | 1 |
 | Nothing moved on the samples | `TestCompareApplications` in its equal mode, or the comparison of 09 | 1 |
 | No existing expectation was edited | No existing test file is in the diff ([protect existing tests](../../../standards/testing.md#protect-existing-tests-during-a-repair)) | 1 |
-| Names left, and none came back | `TestReaderNames` and its generated file | 1 |
+| Names left, and none came back | `TestReaderNames`, and the counted words of the base and the head compared | 1 |
 | The code that a move replaces is run | A test that is green on the base first and unchanged after: `TestPythonCommandCallShapes` for 20 | 1 |
 | The lookup is free | The allocation test, `BenchmarkDeclaredLookup`, and the scan time before and after | 1 |
 | A record moved, and rightly | The table of 09's procedure, the evaluator's reading, and the cut case | 2 |
@@ -1062,8 +1078,8 @@ holds: when a third review finds one more form of the same problem, the approach
 | --- | --- | --- |
 | **Fragility:** a moved row differs from what the reader held | The test that was green on the base fails, or the output is not equal | The builder, before the pull request opens |
 | **A second list of the same names is missed,** as in the first draft of this plan | The search for every row name, attached to the contract. `TestReaderNames` fails on an occurrence that stays | The builder and the reviewer |
-| **Fragility:** a name stays behind in the spelling logic, as in the first slice | The generated file of `TestReaderNames` still lists it | The reviewer, in the diff of that file |
-| **A new quoted name** | `TestReaderNames` fails | The author, in CI |
+| **Fragility:** a name stays behind in the spelling logic, as in the first slice | `TestReaderNames` fails for a whole name. The search of the contract finds a prefix | The builder and the reviewer |
+| **A new quoted name** | A name of a row: `TestReaderNames` fails. A name that is no row yet: only the printed count rises, until the count is a gate | The author, in CI; the reviewer |
 | **Indirection grows:** a second lookup method, then a third | Each new method is in the diff of `declared_facts.go`, which contract 20 owns | The reviewer and the owner |
 | **Categories multiply** beyond the scanner's families | The list in `declared_facts.go`. A category that is no family needs one sentence, and one that repeats another's is refused | The owner, in each pull request that adds a tag |
 | **The matching forms of the readers drift apart,** so that one row means two things | A table has one row type and one category. A name with two meanings is two rows in two tables | The reviewer |

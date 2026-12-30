@@ -17,6 +17,12 @@ import (
 // snapshot is evaluated on. It never changes.
 const legacyDigest = "82a331442f8e3b777c05b892b6b8470a7fe0e562b93ecd83c5ad212e03ca4b48"
 
+// smallest is the target of a project with a setting of 12 months and no locked packages.
+func smallest(s *Snapshot, runtime, current string, at time.Time) (line, end, reason string) {
+	choice := s.Target(runtime, current, at, TargetRule{Months: 12})
+	return choice.Line, choice.End, choice.Reason
+}
+
 func TestRuntimeScheduleStatusAndRecommendation(t *testing.T) {
 	s := Legacy()
 	at := time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC)
@@ -38,7 +44,7 @@ func TestRuntimeScheduleStatusAndRecommendation(t *testing.T) {
 		if status := s.Status(tc.runtime, tc.version, at); status.Status != tc.status {
 			t.Errorf("%s %s status = %+v, want %s", tc.runtime, tc.version, status, tc.status)
 		}
-		if rec, end, _ := s.Recommend(tc.runtime, "", at); rec != tc.rec || end == "" {
+		if rec, end, _ := smallest(s, tc.runtime, "", at); rec != tc.rec || end == "" {
 			t.Errorf("%s recommended = %q (%q), want %s", tc.runtime, rec, end, tc.rec)
 		}
 	}
@@ -47,7 +53,7 @@ func TestRuntimeScheduleStatusAndRecommendation(t *testing.T) {
 		!slices.Equal(status.Reasons, []string{"line_not_released"}) {
 		t.Fatalf("unreleased line status = %+v", status)
 	}
-	if rec, _, _ := s.Recommend("ruby", "", at); rec != "" {
+	if rec, _, _ := smallest(s, "ruby", "", at); rec != "" {
 		t.Fatalf("unknown runtime recommended %q", rec)
 	}
 }
@@ -56,13 +62,13 @@ func TestRecommendedRuntimeFromFloorAndOrder(t *testing.T) {
 	s := Legacy()
 	at := time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC)
 	// A recommendation never goes below the floor line: Node 25 is past support, so the next qualifying line wins.
-	if rec, _, _ := s.Recommend("node", "25.1.0", at); rec != "26" {
+	if rec, _, _ := smallest(s, "node", "25.1.0", at); rec != "26" {
 		t.Errorf("node from 25 = %q", rec)
 	}
-	if rec, _, _ := s.Recommend("node", "18", at); rec != "24" {
+	if rec, _, _ := smallest(s, "node", "18", at); rec != "24" {
 		t.Errorf("node from 18 = %q", rec)
 	}
-	if rec, _, _ := s.Recommend("php", "banana", at); rec != "8.3" {
+	if rec, _, _ := smallest(s, "php", "banana", at); rec != "8.3" {
 		t.Errorf("php unknown floor = %q", rec)
 	}
 	// Line listing is in line order, without the Node prefix.

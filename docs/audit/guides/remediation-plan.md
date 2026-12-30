@@ -284,6 +284,7 @@ that takes the fixes and fits together. A found set is the plan, as one planned 
 | "It moves because `flask 3.1.3` needs `itsdangerous >=2.2.0`." | Why a package without an advisory changes too. It stands in the details |
 | "As far as Audit could read, these versions fit together on Python `3.10`, but the package manager can refuse them because of `promise 2.3`, which Audit could not check." | Audit does not know what this package needs. Try the install first. If pip refuses the set, its message names the package |
 | "Audit read what `sqlalchemy 1.4.44` needs, but the package manager has to build it on Python `3.13`, which can fail." | The versions fit, but this release has no wheel for your Python. Try the install first |
+| "As far as Audit could read, these versions fit together on Python `3.10`." | A release has no wheel at all. Audit read its needs in its source archive, and a build can need something else. Try the install first |
 | "Fixes all 13, if the package manager accepts the set" | The set has one of these two kinds of parts. "What can stop the install" in the details lists each of them with its reason |
 | "Each new version of a listed package was at least 1440 minutes (24 hours) old when Audit looked." | The minimum age of `--min-release-age` |
 | "The package manager chooses the packages that no file lists on the day of the install. Audit did not check them for advisories." | Run Audit again on what was installed |

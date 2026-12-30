@@ -179,10 +179,10 @@ information and changes no recommended version. Audit installs nothing and start
   holds for a package that another line installs from an address.
 - **Conditions:** they are decided on the project's Python. One that Audit cannot decide, such as one
   on the platform, counts as true.
-- **Not checked:** a pin whose version has no wheel keeps it while it fits. A line that installs from an
-  address or a path stays as it is. Audit then does not know what the package needs, and lists it. pip can refuse the whole set
-  because of it: `flask-graphql-auth` 1.3.3 has no wheel and needs `PyJWT==2.0.1`, which Audit cannot read.
-- **To build:** a pin whose version has a wheel only for other Python versions keeps it while it fits. Audit reads what
+- **Not checked:** a line that installs from an address or a path stays as it is. Audit does not know what the
+  package needs, and lists it. The same holds for a pin without a wheel when its
+  [source archive](#needs-from-a-source-archive) does not tell. pip can refuse the whole set because of it.
+- **To build:** a pin whose version has no wheel for the project's Python keeps it while it fits. Audit reads what
   it needs and uses that. pip has to build it, which can fail, so it is in the same list with a reason of its own.
 - **Lines without an exact version:** the line stays, and its range counts. Its name alone is not sent to
   PyPI, because Audit has no proof that the package is public. When no pin and no release that Audit read
@@ -196,14 +196,32 @@ information and changes no recommended version. Audit installs nothing and start
 - **Requests:** `https://pypi.org/pypi/<name>/<version>/json` for a release,
   `https://pypi.org/simple/<name>/` for the list of releases, `https://api.osv.dev/v1/query` for the
   advisories of a pin that has to move, unless the run has them already, and the small metadata file beside a wheel on
-  `files.pythonhosted.org` when PyPI does not state what the release needs. That file counts only with the
-  SHA-256 that PyPI gives for it. No package is downloaded. The rule for public packages above holds.
+  `files.pythonhosted.org` when PyPI does not state what the release needs. For a release without any wheel it is the source archive on the same server.
+  Each file counts only with the SHA-256 that PyPI gives for it. The rule for public packages above holds.
 - **Limits:** for each fix that Audit adds, 5,000 tries and 400 releases or indexes that it did not read
   before. For the run, two minutes of requests.
 
 Install the set in a clean environment and run the tests before you rely on it.
 
 [Fields in `findings.json`](../../findings-schema.md#one-set-of-versions-for-the-pins)
+
+### Needs from a source archive
+
+`flask-graphql-auth` 1.3.3 has no wheel. Its source archive says that it needs `PyJWT==2.0.1`, so a set with
+that pin and a later `pyjwt` does not work. Audit reads this for each release without a wheel that the search looks at.
+
+- **What it reads:** one text file, `requires.txt` in the folder `<name>.egg-info`. It has the same needs, extras
+  and conditions as a wheel. Audit unpacks the archive in memory. It runs no code of it, installs nothing and
+  writes no file of it to disk.
+- **What it says:** what held when the publisher built the release. A build on your machine can need something
+  else, so the package stays under "What can stop the install".
+- **When the needs stay unknown:** the file is missing, there are two, or it is of another package. "Missing" never
+  means "needs nothing". An archive with a link, a path that leaves it, or a line that Audit cannot read is
+  refused. So is one from another server or with another SHA-256.
+- **Limits:** a `.tar.gz` or `.zip` file of at most 1 MB, with at most 32 MB and 5,000 files and folders unpacked. Its
+  requests and their time count within the limits of the search.
+- **Asked once:** what a released file states does not change, so the [shared cache](../../advisory-sources.md#shared-cache)
+  keeps it without an age limit.
 
 ## PHP
 

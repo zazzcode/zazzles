@@ -255,6 +255,7 @@ func (o enrichmentFlags) sourceLimits() map[string]time.Duration {
 		cachedir.OSV: 24 * time.Hour, cachedir.NVD: 168 * time.Hour, cachedir.EPSS: 24 * time.Hour,
 		cachedir.KEV: 24 * time.Hour, cachedir.Registry: 24 * time.Hour, cachedir.Schedules: 24 * time.Hour,
 		cachedir.Publisher: 24 * time.Hour, cachedir.Repository: 168 * time.Hour, cachedir.DepsDev: 168 * time.Hour,
+		cachedir.ReleaseFiles: cachedir.Unlimited,
 	}
 	if o.maxAgeSet {
 		for source := range limits {

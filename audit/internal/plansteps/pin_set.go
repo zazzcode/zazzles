@@ -200,8 +200,8 @@ func (b *shown) set() *remediationplan.VersionSet {
 		out.LeftOut = append(out.LeftOut, left)
 	}
 	for _, n := range set.NotChecked {
-		out.NotChecked = append(out.NotChecked, remediationplan.SetUnproven{Part: setPart(n.Package, n.Version, n.File, n.Line), Reason: *setNote(n.Reason),
-			NeedsRead: n.Reason == model.PinNoWheelForPython})
+		out.NotChecked = append(out.NotChecked, remediationplan.SetUnproven{Part: setPart(n.Package, n.Version, n.File, n.Line), Reason: remediationplan.Note{Code: model.CleanTextUnbounded(n.Reason), Text: n.Text()},
+			NeedsRead: n.NeedsRead(), NeedsCanDiffer: n.Reason == model.PinSourceNeeds})
 	}
 	return out
 }

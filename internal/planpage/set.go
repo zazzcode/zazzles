@@ -32,6 +32,8 @@ func (p *project) setLines(steps []plan.Step) []string {
 	fits := []string{fmt.Sprintf(setFits, p.setFor())}
 	if unread := p.setParts(false); len(unread) > 0 {
 		fits[0] = fmt.Sprintf(setFitsSoFar, p.setFor(), someNames(unread))
+	} else if slices.ContainsFunc(p.set().NotChecked, func(u plan.SetUnproven) bool { return u.NeedsCanDiffer }) {
+		fits[0] = fmt.Sprintf(setFitsAsRead, p.setFor())
 	}
 	if built := p.setParts(true); len(built) > 0 {
 		fits = append(fits, setBuilds.of(len(built), someNames(built), p.setFor()))

@@ -127,6 +127,8 @@ func (s *search) flaw(release model.PythonRelease, changed, wheel bool) string {
 		return ""
 	case release.Withdrawn:
 		return model.PinWithdrawn
+	case wheel && len(release.Wheels) == 0:
+		return model.PinNoWheel
 	case wheel && !s.serves(release):
 		return model.PinNoWheelForPython
 	case s.MinAge <= 0:

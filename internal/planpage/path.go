@@ -290,7 +290,11 @@ func (p *project) askForced(g *group) *askView {
 	for _, u := range g.units {
 		for _, above := range p.stackedOn(u) {
 			alone = alone && slices.ContainsFunc(g.units, func(u plan.Unit) bool { return u.ID == above.ID })
-			a.Close = sentences(a.Close, fmt.Sprintf(closeTogether, inSentence(p.names[u.ID]), inSentence(p.names[above.ID])))
+			words := buildWithout
+			if p.needsUnit(above, u) {
+				words = closeTogether
+			}
+			a.Close = sentences(a.Close, fmt.Sprintf(words, inSentence(p.names[u.ID]), inSentence(p.names[above.ID])))
 		}
 	}
 	if n := p.stepFixes(steps); alone && n != nil && *n > 0 && len(g.units) > 1 {
@@ -330,16 +334,19 @@ func (p *project) askRuntime(g *group) *askView {
 	if end := p.supportOf(r); end != "" {
 		a.Merge = fmt.Sprintf(mergeSupported, to, end)
 	}
-	above := p.allAbove(g.first())
-	if len(above) == 0 {
+	closed, again := p.closing(g.first())
+	if len(closed) == 0 {
 		a.Close = sentences(p.stayOn(r), p.countedOn(r))
 		return a
 	}
-	waiting := p.stepsOfUnits(above)
+	waiting := p.stepsOfUnits(closed)
 	needs := distinct(stepNames(slices.DeleteFunc(slices.Clone(waiting), func(s plan.Step) bool { return s.Runtime.State != plan.RuntimeNeeded })).Items)
-	a.Close = sentences(p.stayOn(r), closeRuntime.of(len(needs), p.shortly(above), someNames(needs)))
+	a.Close = sentences(p.stayOn(r), closeRuntime.of(len(needs), p.shortly(closed), someNames(needs)))
 	if n := p.stepFixes(waiting); n != nil && *n > 0 {
 		a.Close = sentences(a.Close, closeMissing.of(*n, capital(p.shareOf(*n, waiting[0].Place))))
+	}
+	if len(again) > 0 {
+		a.Close = sentences(a.Close, buildOthers.of(len(again)))
 	}
 	return a
 }

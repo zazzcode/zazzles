@@ -11,7 +11,7 @@
 
 ## Capability
 
-- Each major upgrade of a library has a planned pull request of its own. Upgrades that need each other share one. The owner:
+- Each major upgrade of a library has a planned pull request of its own. Upgrades that are linked, because one needs the other, share one. The owner:
   "if there are interdependencies then the same PR".
 - Directories that take a runtime from the same file share one pull request for it.
 - Each box says "Independent" or "Stacked on pull request N", and the page says why and what that means.
@@ -32,7 +32,7 @@ Today all major upgrades of a directory stand in one planned pull request. To re
 
 ### D-1 — When upgrades share a pull request
 
-**Rule.** Take the ordinary steps of one place (`common`, `option_a`, `option_b`). Steps that need each other, directly or through others,
+**Rule.** Take the ordinary steps of one place (`common`, `option_a`, `option_b`). Steps of which one needs the other, directly or through others,
 are one group. A group with a step that leaves its major version is a major upgrade and has its own unit. All other
 ordinary steps stay together, as today. A step whose line is not known counts as leaving, in a project that states lines.
 
@@ -85,7 +85,7 @@ whenever Option A was worked out on its own, also when the result is one plan. S
 The numbers of the page follow this order, so they are always a valid order to merge.
 
 **One lockfile.** The requests of a directory all write it. After one is merged, each other open one is brought up to date with the main branch,
-its lockfile is written again and its tests run again. After one is closed, only those stacked on it are built again.
+its lockfile is written again and its tests run again. After one is closed, only those stacked on it are built again, or closed when they need it.
 
 **A tree on one trunk, and not one line.** Compared on records of the samples of 2026-12-29, before 03f. The counts come from the shape of the plan. On the base of 03c-1 juice-shop has no runtime
 upgrade, so nothing is stacked above its trunk: closing one there means building none again, and in one line up to 17:
@@ -133,8 +133,8 @@ label of that box. The ID stands on the label line and not on the box, so that t
 | Box | "Stacked on pull request 2", without "of 21". In a fork the name of the option: "Stacked on Option A, 1 of 3". In another directory: "Stacked on pull request 3 of `frontend`" |
 | Step, a choice | "Stacked by choice of the plan: each is tested together with the updates below it." For one: "it is tested …". Without updates: "Stacked by choice of the plan: the tests of the application come first." |
 | Step, a need | "`sanitize-html` is stacked on the Node upgrade, because it needs the new version." On another change: "`hook` is stacked on `nail`, because it needs that one." |
-| Step, a forced version of a package that another step declares anew | "`minimist` is stacked on the other change of the same package, because it needs that one." |
-| Step, upgrades that share a pull request | "`ws` and `ethers` need each other, so they share one pull request." Then on what it stands. Only for two or more upgrades |
+| Step, the same package on both sides: an upgrade and a forced version, or two directories | "`minimist` is stacked on the other change of `minimist`, because it needs that one." The same in the words of a choice and of a precaution: no package is stacked on itself |
+| Step, upgrades that share a pull request | "`ws` and `ethers` are linked, so they share one pull request." It is also true when only one needs the other. Then on what it stands. Only for two or more upgrades |
 | Step, both | The needs first, then "The others are stacked on the updates by choice of the plan." |
 | Step, a precaution | "`a` is stacked on `b` as a precaution: Audit does not know whether it needs that one." |
 | Step, stacked on another one that it does not need | "`a` is stacked on `b` by choice of the plan, so that a later pull request can stand on both." |
@@ -143,11 +143,12 @@ label of that box. The ID stands on the label line and not on the box, so that t
 | Step of the runtime | "It comes early, so problems with the new version show first." Then what is above |
 | Decision, runtime | "Your builds and servers then run on Node 24.x. All tests of the application run on it first. No merge if they fail." |
 | Merge, runtime | "Node 24.x gets security fixes until 2028-04-30." Without a date: "the application runs on Node 24.x." |
-| Close, runtime | "you stay on Node 22.x, without security fixes after 2027-04-30. Close pull request 13 too: `sanitize-html` needs the new version. 2 of the plan's 53 fixes are missing." Without a date only "you stay on Node 22.x." |
+| Close, runtime | "you stay on Node 22.x, without security fixes after 2027-04-30. Close pull request 13 too: `sanitize-html` needs the new version. 2 of the plan's 53 fixes are missing." Without a date only "you stay on Node 22.x." One that is stacked there without a need is not closed: "The other one stacked on it must be built again without it." |
+| Close, a forced version | "With pull request 3 of 6, close pull request 4 of 6 too." Without a need: "Without pull request 3 of 6, build pull request 4 of 6 again." |
 | Head of a part | "**These are stacked branches and stacked pull requests.** Merge pull requests 1 and 2 first, in this order. Then merge the others in any order, each after the one that it names." |
 | Head, a trunk of one | "Merge pull request 1 first." in place of the second sentence |
 | Head, one other or none | "Then merge the other one." in place of the last. With the trunk alone: "Merge pull requests 1 and 2, in this order." |
-| Head, an open one is stacked on one that was closed or not made | "Pull request 2 was closed. Those stacked on it must be built again without it. Then merge the others …" or "… was not made. …". When a part of the trunk is still open: "… Merge pull request 1 first. Then …" |
+| Head, one was closed or not made, and others stand on it, also when they are not begun | "Pull request 2 was closed. Those stacked on it must be built again without it. Then merge the others …" or "… was not made. …". When some need it: "Pull request 6 was closed. Close pull request 12 too: it needs that one. The others stacked on it must be built again without it." When a part of the trunk is still open: "… Merge pull request 1 first. Then …" |
 | Head, a trunk that is merged | "Now merge the others in any order, each after the one that it names." |
 | Head, a fork | "Then merge those of the option you choose, each after the one that it names." in place of the last |
 
@@ -161,7 +162,7 @@ The words of support in the card and in the step ("because support of Node 22.x 
 > **Independent:** it stands on no other pull request, so you can merge it at any time.
 > **Stacked on pull request 2:** its branch starts from the branch of pull request 2. So it shows only its own change, and you merge it after that one.
 > **After you merge the lower one,** point the next one at the main branch, if your host did not do it.
-> **When you close the lower one,** the next one must be built again without it.
+> **When you close the lower one,** the next one must be built again without it, or closed too when it needs that one.
 > **One lockfile:** all pull requests of a directory change it. After each merge, bring the next one up to date and run its tests again.
 
 **One word differs from the mockup.** It says "and it is merged after that one". `TestWordsThatThePageNeverUses` forbids "is merged" on a page before the work, and that rule is good. So the page says "you merge it".
@@ -176,7 +177,12 @@ The page names no host and no tool, and needs no stack feature of a host.
 | Open or ready | "Stacked on pull request 2" |
 | Some merged, then an open one | "Stacked on pull request 1. Pull request 2 below it is merged. Point this one at the main branch and bring it up to date, if your host did not do it." Only possible when somebody merged out of order |
 | All merged | "Independent. Pull request 2 below it is merged. Point this one at the main branch and bring it up to date, if your host did not do it." |
-| One closed or not made | "Stacked on pull request 6. That one was closed. This one cannot be merged as it is: it must be built again without that one." or "That one was not made. …" |
+| One closed or not made that it needs, directly or through others | "Stacked on pull request 6. That one was closed. Close this one too: it needs that one." When that one is further down, its number: "Pull request 3 was closed. …" |
+| One closed or not made that it does not need | "Stacked on pull request 6. That one was closed. This one cannot be merged as it is: it must be built again without that one." or "That one was not made. …" |
+
+**One rule for the head, the box and the decision:** a pull request needs another one when a step of it needs a step or the new runtime of that one, directly or through others. Then it is closed too. One that
+stands there by choice of the plan or as a precaution is built again, and so is one that stands on a pull request that has to be closed.
+A pull request that is not begun keeps the label of the plan, and the head speaks for it.
 
 A merged, closed or not made pull request keeps the label of the plan. These words replace `boxOnClosed` and `boxOnNotMade`.
 
@@ -240,7 +246,7 @@ Measured on 2026-12-30 on the base of 03c-1 (`3e1fbcccb`), with the saved runs o
 | Directory | Before | After | Why |
 |---|---:|---:|---|
 | juice-shop `.` | 14 | 20 | Seven major upgrades, each alone |
-| juice-shop `frontend` | 7 | 7 | `ws` and `ethers` need each other |
+| juice-shop `frontend` | 7 | 7 | `ws` and `ethers` are linked |
 | capital `frontend` | 25 | **26** | Two major upgrades. **Above 25.** 21 of them are forced versions, which this contract does not change |
 | vuln-nextjs | 5 | 6 | Two major upgrades |
 | vuln-symfony | 3 | 3 | |
@@ -397,8 +403,8 @@ contradicts itself. Forks in which a third step needs two upgrades of the common
 | 7 | 03c-1 | A runtime that no step needs has a number. A major upgrade that needs the runtime is a box in the step of the majors | `states_test.go`, `stack_test.go` |
 | 8 | 03c-1 | Records of algorithm 1 to 3 are read as before | The saved folders 1 to 3 |
 | 9 | 03c-1 | Each box has exactly one label, and it agrees with `parent`: only the tests are independent | `TestEachBoxHasOneLabel`, `TestWholePageIsRetold` |
-| 10 | 03c-1 | Need, choice and precaution each give their own words | `TestEachStackHasItsReason`: one made plan for each |
-| 11 | 03c-1 | After the work, the four cases of D-4 give their words | `TestLabelsAfterTheWork` |
+| 10 | 03c-1 | Need, choice and precaution each give their own words | `TestEachStackHasItsReason`: one made plan for each. `TestNoPackageStandsOnItself` |
+| 11 | 03c-1 | After the work, the cases of D-4 give their words. The head, the box and the decision say the same of a closed one | `TestLabelsAfterTheWork`, `TestWhatNeedsAClosedOneIsClosedToo`, `TestTheHeadSaysWhatTheBoxesSay` |
 | 12 | 03c-1 | The page names no host and no tool, and explains "stacked" once | `TestStackedIsExplainedOnce` |
 | 13 | 03c-3 | Same file and target: one unit, a box in both directories, counted once | A made record with two directories |
 | 14 | 03c-3 | Other file, or no file known: two units. Other target: two, stacked | The same |

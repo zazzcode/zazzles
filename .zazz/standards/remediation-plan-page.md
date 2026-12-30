@@ -94,7 +94,7 @@ has the exact words. "independent OR stacked": each planned pull request MUST ha
 
 | Label | What it means for the owner |
 |---|---|
-| **Independent** | It stands on no other pull request, so it can be merged at any time. When it is closed, those stacked on it must be built again |
+| **Independent** | It stands on no other pull request, so it can be merged at any time. When it is closed, those stacked on it must be built again without it, or closed too when they need it |
 | **Stacked** on pull request N | Its branch starts from the branch of N. N is merged first. When N is closed, this one cannot be merged as it is |
 
 **Why the plan stacks.** The page MUST say which reason holds, because only the first is a need. Removals and updates get no reason in their step: the head of the path says that they come first.
@@ -105,7 +105,7 @@ has the exact words. "independent OR stacked": each planned pull request MUST ha
 | The plan chooses the order | Updates of one directory write the same lockfile. As independent pull requests each must be brought up to date after every merge. In a stack each branch already has the changes below it, so its tests ran with them |
 | Audit does not know whether they need each other | It is stacked as a precaution. The page MUST NOT call it independent |
 
-- **What it costs:** when one in the middle is closed, those above it must be built again without it. So a change that the owner may
+- **What it costs:** when one in the middle is closed, those above it must be built again without it, or closed too when they need it. So a change that the owner may
   well refuse, such as a forced version, SHOULD NOT stand below changes that do not need it.
 - **A change of the runtime** has a pull request of its own, and only those that need it stand on it. An update that does not need
   the new runtime MUST NOT wait for it. Directories that take the runtime from one file share that pull request.

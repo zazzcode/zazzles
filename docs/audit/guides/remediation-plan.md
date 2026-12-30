@@ -97,7 +97,7 @@ The path goes from today to the end of the plan. Each step has a box for each pl
 from the top. "You can stop here" marks the end of Phase 1.
 
 A new runtime version comes right after the updates. Problems with it then show before a major upgrade can hide them. Major
-upgrades that need each other share one pull request, and every other one has its own.
+upgrades of which one needs the other share one pull request, and every other one has its own.
 
 Each box says which tests come with it:
 
@@ -130,7 +130,7 @@ precaution" when Audit does not know whether one needs the other.
    branch, let the package manager write the lockfile again, and run the tests again.
 
 **When you close one in the middle,** those stacked on it cannot be merged as they are, because their branches have its
-change too. Build each one again without it, or close it as well. The page names them. All others stay as they are.
+change too. Build each one again without it, or close it too when it needs that one. The page names them. All others stay as they are.
 
 ## Decision required
 

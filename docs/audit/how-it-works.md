@@ -246,8 +246,8 @@ Flat Python requirements have fixed releases but no known order, so such a proje
 This is the order in each phase, and the runtime then stands in Phase 2. It stands in Phase 1 when an update there needs it. That update then
 comes after it.
 
-**Major upgrades that need each other share one pull request,** because one alone cannot be installed. Audit joins them only when its
-saved data shows it: they are one recommendation, they write the same value, or a release accepts the other package only in one of the two versions.
+**Major upgrades that are linked share one pull request,** because one of them cannot be installed without the other. Audit joins them only
+when its saved data shows it: they are one recommendation, they write the same value, or a release accepts the other package only in one of the two versions.
 
 **A forced version stands on the upgrade of the same package,** when the plan has one. A project cannot ask for one version and force
 another one on it, and npm refuses to install that.

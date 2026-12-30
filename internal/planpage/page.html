@@ -108,7 +108,7 @@
 <p><strong>Independent:</strong> it stands on no other pull request, so you can merge it at any time.</p>
 <p><strong>Stacked on pull request 2:</strong> its branch starts from the branch of pull request 2. So it shows only its own change, and you merge it after that one.</p>
 <p><strong>After you merge the lower one,</strong> point the next one at the main branch, if your host did not do it.</p>
-<p><strong>When you close the lower one,</strong> the next one must be built again without it.</p>
+<p><strong>When you close the lower one,</strong> the next one must be built again without it, or closed too when it needs that one.</p>
 <p><strong>One lockfile:</strong> all pull requests of a directory change it. After each merge, bring the next one up to date and run its tests again.</p></details>{{end -}}
 
 {{define "requests"}}{{range .}} {{if .URL}}<a href="{{.URL}}">{{.Text}}</a>{{else}}{{.Text}}{{end}}{{end}}{{end -}}

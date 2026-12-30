@@ -451,14 +451,17 @@ const (
 	labelStacked     = "Stacked on" // before the link to that one
 
 	// What the work changed below a pull request that is still open.
-	belowMerged  = "%s below it is merged. Point this one at the main branch and bring it up to date, if your host did not do it."
-	belowClosed  = "That one was closed. This one cannot be merged as it is: it must be built again without that one."
-	belowNotMade = "That one was not made. This one cannot be merged as it is: it must be built again without that one."
+	belowMerged = "%s below it is merged. Point this one at the main branch and bring it up to date, if your host did not do it."
+	thatPull    = "That one"
+	isClosed    = "%s was closed."
+	isNotMade   = "%s was not made."
+	closeThis   = "Close this one too: it needs that one."
+	buildThis   = "This one cannot be merged as it is: it must be built again without that one."
 
 	runtimeIsEarly   = "It comes early, so problems with the new version show first."
 	upgradeOfRuntime = "the %s upgrade"
-	stackedOnSame    = "%s is stacked on the other change of the same package, because it needs that one."
-	shareOneRequest  = "%s need each other, so they share one pull request."
+	otherChange      = "the other change of %s"
+	shareOneRequest  = "%s are linked, so they share one pull request."
 	stackedOnTests   = "Stacked by choice of the plan: the tests of the application come first."
 )
 
@@ -483,14 +486,15 @@ const (
 	stackedAll = "These are stacked branches and stacked pull requests."
 	mergeThen  = "Then %s."
 	mergeNow   = "Now %s."
+	buildAll   = "Those stacked on it must be built again without it."
 
 	mergeOption          = "merge those of the option you choose, each after the one that it names"
 	mergeCommonAndOption = "merge the others of both options and those of the option you choose, each after the one that it names"
 )
 
 var (
-	wasClosed   = plural{"%s was closed. Those stacked on it must be built again without it.", "%s were closed. Those stacked on them must be built again without them."}
-	wasNotMade  = plural{"%s was not made. Those stacked on it must be built again without it.", "%s were not made. Those stacked on them must be built again without them."}
+	closeNeedy  = plural{"Close %s too: it needs that one.", "Close %s too: they need that one."}
+	buildOthers = plural{"The other one stacked on it must be built again without it.", "The others stacked on it must be built again without it."}
 	mergeTrunk  = plural{"Merge pull request %s.", "Merge pull requests %s, in this order."}
 	mergeFirst  = plural{"Merge pull request %s first.", "Merge pull requests %s first, in this order."}
 	mergeOthers = plural{"merge the other one", "merge the others in any order, each after the one that it names"}
@@ -528,6 +532,7 @@ const (
 	closeForcedOpen    = "the old version stays."
 	closeForcedNoFix   = "no fix is missing."
 	closeTogether      = "With %s, close %s too."
+	buildWithout       = "Without %s, build %s again."
 	tradeOfRuntime     = "Your builds and servers then run on %s. All tests of the application run on it first. No merge if they fail."
 	mergeRuntime       = "the application runs on %s."
 	mergeSupported     = "%s gets security fixes until %s."

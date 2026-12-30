@@ -7,7 +7,7 @@
   "advisory_details": "enabled",
   "advisory_evidence": {
     "path": "findings.json",
-    "sha256": "6974273a38b7c745167dfe9d1d8e5a933e859a7bb74b4683a435199b5f70ecf0"
+    "sha256": "da613703f904a7106e237b5328d263644ee91a69e4d306d76c82914810aba03a"
   },
   "scope": "all",
   "layout": "single",
@@ -826,7 +826,7 @@
   },
   "runtime_lifecycle": {
     "schema": "zazzles.audit.runtime-lifecycle/v1",
-    "algorithm": "audit-lifecycle-1",
+    "algorithm": "audit-lifecycle-2",
     "assessed_at": "2026-12-12T00:00:00Z",
     "captured_by": "run",
     "schedule": {

@@ -223,9 +223,6 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		if options.remediationFacts && f.Remediation == nil {
 			f.Remediation = &model.Remediation{}
 		}
-		// Enrich publishes adaptive targets for both the new candidate assessment and the
-		// captured lifecycle rows. The latter keep their original assessment time and snapshot.
-		b.legacyRuntimeTargets, b.legacyLifecycleRows = false, false
 		if b.Manifest.RuntimeLifecycle != nil {
 			b.Manifest.LifecycleReplayedBy = lifecycleReplayEnrich
 		}

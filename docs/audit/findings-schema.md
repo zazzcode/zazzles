@@ -232,7 +232,7 @@ reproduces it. It is never a finding. [Rules](reference/rules/lifecycle.md#runti
 
 | Key | Meaning |
 |---|---|
-| `algorithm` | Derivation rules, `audit-lifecycle-1` |
+| `algorithm` | Derivation rules, `audit-lifecycle-2` |
 | `assessed_at` | The assessment's single clock read, RFC 3339 UTC; equal to `generated_at` of the run that captured it |
 | `schedule` | The snapshot's `id`, `sha256`, `retrieved` date and `age_days` at `assessed_at` |
 | `summary` | One row per project, runtime, environment and context, plus a `project` row for every recognized project |
@@ -249,14 +249,12 @@ lists every governing line with its `status` (`supported`, `ending`, `eol` or `u
 `listed` holds declared lines that do not govern, each with its `kind`. `conflict` is true when
 two single-valued governing pins name different lines. Setup matrices retain all known lines
 as a set and expose floating alternatives with `floating_tag`. A floating alternative makes
-an otherwise supported row unknown. `suggested`, `suggested_end` and `suggested_reason` name the
-schedule-based target and its reason. `fallback` and `fallback_end` describe the smaller line
-with at least twelve months of support, when available. These fields use the row's governing
-line and saved snapshot. With a companion, read its lock-aware baseline for the project-level
-target. `reasons` explains the status, such as
+an otherwise supported row unknown. A row names no
+line to move to. The one target of a project is in the companion's
+[runtime baseline](reference/candidate-data.md#where-the-version-comes-from). `reasons` explains the status, such as
 `no_declaration`, `detector_interpreter` or `older_than_oldest_listed_eol`, and `limits` adds
 `deployment_unobserved` to a project without a `runtime` or `observed:*` row. A Java `project`
-row also has `image_java_not_read`. A Java row has no suggestion, and has `vendor` (`not_read`) and `sources`: the `url` of each
+row also has `image_java_not_read`. A Java row has `vendor` (`not_read`) and `sources`: the `url` of each
 page that the status rests on and the day it was `retrieved`.
 [The Java line](reference/rules/lifecycle.md#the-java-line)
 

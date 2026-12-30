@@ -2221,10 +2221,7 @@
           "type": "string",
           "enum": [
             "enough_support",
-            "newest_maintained",
-            "stepped_down:excludes_line",
-            "stepped_down:projection_blockers",
-            "stepped_down:lts_unrecorded"
+            "newest_maintained"
           ]
         },
         "newest": {
@@ -2239,10 +2236,6 @@
             "within_limit",
             "needed_by_step"
           ]
-        },
-        "fallback": {
-          "description": "The smallest compatible maintained line at or above the current one with at least twelve months of security support and its own impact. A Python fallback projection may report blockers. Only the target supplies prerequisite links and plan actions. Absent when no line qualifies.",
-          "$ref": "#/$defs/RuntimeFallback"
         },
         "evaluated": {
           "description": "The evaluated of this runtime baseline.",
@@ -2266,7 +2259,7 @@
           "type": "string"
         },
         "impact": {
-          "description": "Locked packages, the manifest and the platform pin whose runtime range excludes the target line, a newer maintained line the target stepped over, or the current bound value, for Node.js and PHP. Python records its impact as projections.",
+          "description": "Locked packages, the manifest and the platform pin whose runtime range excludes the target line, a smaller line that the locked packages refuse, or the current bound value, for Node.js and PHP. Python records its impact as projections.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/RuntimeImpact"
@@ -2480,46 +2473,8 @@
       ],
       "additionalProperties": false
     },
-    "RuntimeFallback": {
-      "description": "The fallback line with its security end and the impact computed on it.",
-      "type": "object",
-      "properties": {
-        "line": {
-          "description": "The fallback line, such as 24.x.",
-          "type": "string"
-        },
-        "end": {
-          "description": "The first unsupported day (YYYY-MM-DD) or month (YYYY-MM) of the fallback line.",
-          "type": "string"
-        },
-        "end_precision": {
-          "description": "Precision of end: day or month.",
-          "type": "string",
-          "enum": [
-            "day",
-            "month"
-          ]
-        },
-        "impact": {
-          "description": "Locked packages, the manifest and the platform pin whose runtime range excludes the fallback line, for Node.js and PHP; empty for Python.",
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/RuntimeImpact"
-          }
-        },
-        "projection": {
-          "description": "For Python, the projected assessment of the fallback line when it was projected within the bound, including when it is also the target.",
-          "$ref": "#/$defs/RuntimeProjection"
-        }
-      },
-      "required": [
-        "line",
-        "impact"
-      ],
-      "additionalProperties": false
-    },
     "RuntimeImpact": {
-      "description": "RuntimeImpact is a locked package, the project manifest or its platform pin whose declared runtime range excludes a line: the target line, a line the target stepped over, the fallback line or the current one.",
+      "description": "RuntimeImpact is a locked package, the project manifest or its platform pin whose declared runtime range excludes a line: the target line, a smaller line that the locked packages refuse, or the current one.",
       "type": "object",
       "properties": {
         "package": {
@@ -2539,7 +2494,7 @@
           "type": "string"
         },
         "line": {
-          "description": "The line key the row was evaluated on: the target line, a newer line the target stepped over, the fallback line or the current one.",
+          "description": "The line key the row was evaluated on: the target line, a smaller line that the locked packages refuse, or the current one.",
           "type": "string"
         },
         "reason": {

@@ -22,6 +22,7 @@ Publishers' own advisories: not checked. An advisory that only a package's publi
 
 - Scope `all`.
 - Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:c0097006`. Candidate evaluation: on. Release age: declared none; effective 0 minutes (`zazzles-floor`). Runtime: `node` `18.19.0` (eol), from `.nvmrc`; evaluated on `24.x`; target `24.x` (`enough_support`).
+- Runtime support, `.` (npm): Node 18 has had no security fixes since 2025-04-30. The plan has the upgrade to 24.x.
 - Advisory sources: `OSV` `not_applicable`.
 - Publisher advisories: not checked (`--publisher-advisories` was not used).
 - Usage scan: complete, 6 files, 7 categories.

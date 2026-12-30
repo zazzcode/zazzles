@@ -198,7 +198,7 @@ func (q *queryBundle) validate(o queryOptions) ([]outLine, error) {
 		}
 		if r.Err != nil {
 			invalid = true
-			line = append(line, entry{"error", r.Err.Error()})
+			line = append(line, entry{"error", r.Err.Error() + otherBuild(r.Err)})
 		}
 		lines = append(lines, outLine{obj: line})
 	}

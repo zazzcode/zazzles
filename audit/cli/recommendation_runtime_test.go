@@ -99,19 +99,19 @@ func TestBuildBaselineMovePolicy(t *testing.T) {
 		{"php on the newest line", "php", "8.5.0", "8.5.0", "supported", model.CompareComposerVersions},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			base, _ := buildBaseline(freshness.Legacy(), tc.runtime, tc.current, "engines", at, tc.compare, true, nil, false)
+			base, _ := buildBaseline(freshness.Legacy(), tc.runtime, tc.current, "engines", at, true, nil)
 			if base.Evaluated != tc.evaluated || base.CurrentStatus != tc.status || base.Schedule == "" || (base.Recommended == "") != (tc.name == "php on the newest line") {
 				t.Fatalf("unexpected baseline: %+v", base)
 			}
 		})
 	}
 	// Python reports status and recommendation but is never rebound.
-	py, _ := buildBaseline(freshness.Legacy(), "python", "3.10.0", "requires-python", at, nil, false, nil, false)
+	py, _ := buildBaseline(freshness.Legacy(), "python", "3.10.0", "requires-python", at, false, nil)
 	// A recommended line is evaluated as its newest release, so a minimum patch within it is admitted.
 	if got := lineCeiling("24.x"); got != "24.99999.0" || lineCeiling("8.3.x") != "8.3.99999" || lineCeiling("8.2.4") != "8.2.4" {
 		t.Fatalf("line ceiling: %s", got)
 	}
-	if py.Evaluated != "3.10.0" || py.CurrentStatus != "eol" || py.Recommended != "3.11.x" || py.Fallback != nil || py.Upgrade != facts.UpgradeEnded {
+	if py.Evaluated != "3.10.0" || py.CurrentStatus != "eol" || py.Recommended != "3.11.x" || py.Upgrade != facts.UpgradeEnded {
 		t.Fatalf("python baseline: %+v", py)
 	}
 	// The legacy snapshot carries its identity and its limit, and no retrieval date.
@@ -136,14 +136,13 @@ func TestBaselineExplainsUnavailableDestination(t *testing.T) {
 		{"php", "8.1.0", true, model.CompareComposerVersions},
 		{"python", "3.10.0", false, nil},
 	} {
-		base, _ := buildBaseline(freshness.Legacy(), tc.runtime, tc.current, "engines", at, tc.compare, tc.rebind, nil, false)
+		base, _ := buildBaseline(freshness.Legacy(), tc.runtime, tc.current, "engines", at, tc.rebind, nil)
 		if base.Recommended != "" || base.Evaluated != tc.current || !slices.Contains(base.Limits, "no_maintained_line") {
 			t.Errorf("%s %q: recommended %q, evaluated %q, limits %v", tc.runtime, tc.current, base.Recommended, base.Evaluated, base.Limits)
 		}
 	}
 	// A destination that exists records no such limit.
-	if base, _ := buildBaseline(freshness.Legacy(), "node", "22.0.0", "engines", time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC),
-		model.CompareVersions, true, nil, false); slices.Contains(base.Limits, "no_maintained_line") {
+	if base, _ := buildBaseline(freshness.Legacy(), "node", "22.0.0", "engines", time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC), true, nil); slices.Contains(base.Limits, "no_maintained_line") {
 		t.Errorf("limit with a destination: %v", base.Limits)
 	}
 }

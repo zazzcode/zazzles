@@ -46,7 +46,8 @@ func TestGoldensValidate(t *testing.T) {
 			return nil
 		}
 		mode := Current
-		if strings.Contains(filepath.ToSlash(name), "/recommendations/legacy08/") {
+		// The runs of an older evaluator keep the form that they had.
+		if strings.Contains(filepath.ToSlash(name), "/recommendations/legacy08/") || strings.Contains(filepath.ToSlash(name), "/runtime/pre-target/") {
 			mode = Legacy
 		}
 		if err := Validate(file, data, mode); err != nil {

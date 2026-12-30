@@ -39,7 +39,7 @@ A root pnpm workspace (`packages/*`, engines `>=18`), root CI, a root multi-stag
 | Project | Row | Binding | Lines | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
 | `.` | `project` | direct | 18 | `eol` | engines floor |
-| `.` | `ci` `#test` | indirect | 20, 22, 24 | `eol` | matrix; no conflict; suggested `24` |
+| `.` | `ci` `#test` | indirect | 20, 22, 24 | `eol` | matrix; no conflict |
 | `.` | `ci` `#e2e` | indirect | 20, 22 | `eol` | `container: node:20` and `setup-node` 22; conflict |
 | `.` | `build` `Dockerfile` | direct | 24 | `supported` | `node:24 AS build` |
 | `.` | `runtime` `Dockerfile` | direct | 22 | `ending` | final `node:22-slim` |

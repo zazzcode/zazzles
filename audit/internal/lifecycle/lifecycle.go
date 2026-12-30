@@ -27,7 +27,7 @@ const (
 	Schema = "zazzles.audit.runtime-lifecycle/v1"
 	// Algorithm names the derivation rules; a saved object of another algorithm is derived
 	// again only on request.
-	Algorithm = "audit-lifecycle-1"
+	Algorithm = "audit-lifecycle-2"
 	// declarationCap bounds the declarations one bundle records.
 	declarationCap = 2000
 	// textLimit bounds a declaration's recorded text, in bytes.

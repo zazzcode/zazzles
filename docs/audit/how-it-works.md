@@ -346,10 +346,10 @@ files and pipelines, and states [what OpenJDK does with the line](reference/rule
 Lifecycle evidence changes no count, exit code
 or `--fail-on`.
 
-Each Node.js, Python and PHP row suggests a target and fallback from the saved schedule and its governing line.
-With recommendations, the companion adds the project's target and reason after checking locked
-Node.js or PHP constraints or running the bounded Python projection. That target is the smallest supported
-line with [enough support](reference/rules/runtime.md#runtime-target), so it can be another one than the row suggests.
+A row says how long a line has support and names no line to move to, because that depends on the locked packages too.
+With recommendations, the companion has one target for each project, after a check of the locked
+Node.js or PHP constraints or the bounded Python projection: the smallest supported
+line with [enough support](reference/rules/runtime.md#runtime-target).
 
 Use `--runtime-evidence` with a `zazzles.audit.runtime-observation/v1` record to add a release
 measured in an environment, such as `{"schema": "zazzles.audit.runtime-observation/v1",
@@ -398,19 +398,19 @@ run evidence block, and `summary.md` holds the same block after its evidence blo
 Below the block, `summary.md` lists the rows needing attention (`eol`, `ending` or `unknown`) in
 summary order, at most 10: affected root, runtime, environment and context, status with its
 reasons and `conflict` when the row's declarations disagree, end dates with their precision, the
-suggested target, reason and fallback, the first declaration source by file, line and field (its text stays in the
+first declaration source by file, line and field (its text stays in the
 report section and the query), the evaluation runtime with the first blocker or "no blockers"
 when a runtime baseline exists, else "not evaluated", and the missing evidence (the row's
 limits); a last line counts the rest and points to `audit query runtime`. When `summary.md` would exceed 60,000 bytes, the block and the
 rows collapse to one line after the run evidence block does. The `Runtime lifecycle` section of the report lists one row per project,
 runtime, environment and context: affected root, environment, declaration source, status, end
-date with its precision, suggested target and fallback, evaluation runtime, blockers and missing evidence. A row
+date with its precision, evaluation runtime with the target, blockers and missing evidence. A row
 lists its first declaration and folds the rest; 30 rows are shown and the rest fold below them.
 Runtime maintenance, package deprecation, abandoned packages and advisories keep separate
 labels. The digest's run conditions state every project's runtime baseline, in the companion's
 terms, including the current release, the evaluation runtime when it moved and the target.
 For a project without a runtime baseline, the digest reports the worst lifecycle
-status plus the schedule-based suggestion, reason and fallback when present.
+status and no target.
 
 The schedule identity is the snapshot `id` and the SHA-256 of its canonical bytes; its age is
 counted from the snapshot's retrieval date. An assessment more than 90 days after it has the

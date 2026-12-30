@@ -11,7 +11,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
-	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/lifecycle"
 )
 
 func TestRuntimeTargetLinkedNodeDependency(t *testing.T) {
@@ -159,14 +159,14 @@ func TestRuntimeTargetPythonSameLine(t *testing.T) {
 
 // TestRuntimeTargetHistoricalEnrichReplay: enrich refuses a bundle frozen by evaluator 11 before
 // 19H, names --reevaluate and leaves the bundle unchanged. Re-evaluated into a new folder, the
-// bundle enriches to adaptive rows on its original lifecycle assessment and snapshot, and a
+// bundle enriches to rows of this build on its original lifecycle assessment and snapshot, and a
 // plain replay reproduces them.
 func TestRuntimeTargetHistoricalEnrichReplay(t *testing.T) {
 	parallel(t)
 	out := filepath.Join(t.TempDir(), "old")
 	copyTree(t, filepath.Join("..", "testdata", "runtime", "pre-target", "node-ordering"), out)
 	original := findings(t, out).Runtimes
-	if original == nil || slices.ContainsFunc(original.Summary, func(row model.RuntimeRow) bool { return row.SuggestedReason != "" }) {
+	if original == nil || original.Algorithm != "audit-lifecycle-1" {
 		t.Fatalf("want historical lifecycle rows, got %+v", original)
 	}
 	before := treeDigests(t, out)
@@ -190,8 +190,8 @@ func TestRuntimeTargetHistoricalEnrichReplay(t *testing.T) {
 	}
 	refreshed := findings(t, migrated).Runtimes
 	if refreshed == nil || refreshed.AssessedAt != original.AssessedAt || !reflect.DeepEqual(refreshed.Schedule, original.Schedule) ||
-		!slices.ContainsFunc(refreshed.Summary, func(row model.RuntimeRow) bool { return row.SuggestedReason == "stepped_down:lts_unrecorded" }) {
-		t.Errorf("enrich should publish adaptive rows on the original assessment and snapshot: %+v", refreshed)
+		refreshed.Algorithm != lifecycle.Algorithm {
+		t.Errorf("enrich should derive the rows again on the original assessment and snapshot: %+v", refreshed)
 	}
 	replay := filepath.Join(t.TempDir(), "replay")
 	expect(t, 0, env, "ingest", "--raw", filepath.Join(migrated, "raw"), "--out", replay)
@@ -221,15 +221,15 @@ func TestRuntimeTargetComputesImpactOnce(t *testing.T) {
 			t.Errorf("line %s should retain its exclusion", line)
 		}
 	}
-	b := &facts.RuntimeBaseline{Runtime: "node", Current: "24.0.0", Recommended: "24.x",
-		Fallback: &facts.RuntimeFallback{Line: "24.x"}}
-	choice := freshness.Choice{SteppedOver: []string{"26"}, Fallback: "24"}
-	applyLockImpact(b, choice, impact, true, own, false)
+	b := &facts.RuntimeBaseline{Runtime: "node", Current: "24.0.0", Recommended: "24.x"}
+	choice := freshness.Choice{SteppedOver: []string{"26"}}
+	applyLockImpact(b, choice, impact, true, own)
 	if !reflect.DeepEqual(tested, map[string]int{"24.0.0": 1, "24.99999.0": 1, "26.99999.0": 1}) {
 		t.Errorf("each prospective line and the bound release should be matched once, got %v", tested)
 	}
-	if len(b.Fallback.Impact) != 1 || b.Fallback.Impact[0].Reason != "excludes_line" ||
-		!slices.ContainsFunc(b.Impact, func(row facts.RuntimeImpact) bool { return row.Line == "24" && row.Reason == "requires_newer_patch" }) {
-		t.Errorf("fallback and bound impact must remain distinct: %+v, %+v", b.Fallback.Impact, b.Impact)
+	for _, reason := range []string{"excludes_line", "requires_newer_patch"} {
+		if !slices.ContainsFunc(b.Impact, func(row facts.RuntimeImpact) bool { return row.Line == "24" && row.Reason == reason }) {
+			t.Errorf("target and bound impact must remain distinct: no %s in %+v", reason, b.Impact)
+		}
 	}
 }

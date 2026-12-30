@@ -215,12 +215,11 @@ is the header: `kind` (`header`), the bundle's `scope`, `lifecycle` (`recorded` 
 `candidate_assessed_at` when a companion exists, and `availability`, the statements of the
 report's lifecycle block. Each further line is one row: `kind` (`runtime`), `project`,
 `ecosystem`, `runtime`, `environment`, `context`, `status`, `reasons`, `governing`, `lines`,
-`listed` and `conflict`. When the schedule suggests a target, the row includes `suggested`,
-`suggested_end` and `suggested_reason`, with `fallback` and `fallback_end` when available.
+`listed` and `conflict`.
 `declarations` contains IDs, or full declarations with `--declarations`. With a companion,
 `baseline` includes `current`, `current_basis`, `current_status`, target `recommended`,
-`recommended_reason`, `evaluated`, `schedule_id`, `schedule_sha256`, `blockers` and `limits`. For a run of an
-older build it can include `fallback` with its line, end and impact.
+`recommended_reason`, `evaluated`, `schedule_id`, `schedule_sha256`, `blockers` and `limits`.
+Only the baseline names a line to move to.
 
 ```bash
 ./bin/audit query runtime --bundle ./audit-results --runtime python --environment ci

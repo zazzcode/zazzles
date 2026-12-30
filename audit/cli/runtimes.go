@@ -183,27 +183,8 @@ func (b *bundle) replayRuntimes(f model.Findings, saved *model.Runtimes, compare
 	if err != nil {
 		return model.Findings{}, err
 	}
-	if compare {
-		b.legacyLifecycleRows = false
-		if !reflect.DeepEqual(saved, &derived) {
-			if b.lifecycleSchedule.HasNodeLTS() || saved == nil || slices.ContainsFunc(saved.Summary, func(row model.RuntimeRow) bool {
-				return row.SuggestedReason != "" || row.Fallback != "" || row.FallbackEnd != ""
-			}) {
-				return model.Findings{}, errors.New("saved runtime lifecycle findings differ from the saved declarations" + otherBuildHelp)
-			}
-			old, err := lifecycle.DeriveWithoutTargets(current, b.lifecycleSchedule)
-			if err != nil || !reflect.DeepEqual(saved, &old) {
-				return model.Findings{}, errors.New("saved runtime lifecycle findings differ from the saved declarations" + otherBuildHelp)
-			}
-			if !b.reevaluate {
-				b.legacyLifecycleRows, derived = true, old
-			}
-		}
-	} else if b.legacyLifecycleRows && !b.reevaluate {
-		derived, err = lifecycle.DeriveWithoutTargets(current, b.lifecycleSchedule)
-		if err != nil {
-			return model.Findings{}, err
-		}
+	if compare && !reflect.DeepEqual(saved, &derived) {
+		return model.Findings{}, errors.New("saved runtime lifecycle findings differ from the saved declarations" + otherBuildHelp)
 	}
 	f.Runtimes = &derived
 	return f, nil
@@ -229,11 +210,7 @@ func (b *bundle) bindLifecycle(f *model.Findings) error {
 	case existing.SHA256 != saved.SHA256:
 		return errors.New("runtime lifecycle and runtime baselines read different schedule snapshots")
 	}
-	derive := lifecycle.Derive
-	if b.legacyLifecycleRows {
-		derive = lifecycle.DeriveWithoutTargets
-	}
-	derived, err := derive(*raw, schedule)
+	derived, err := lifecycle.Derive(*raw, schedule)
 	if err != nil {
 		return err
 	}

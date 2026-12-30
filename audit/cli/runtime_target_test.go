@@ -27,14 +27,6 @@ func withLockedNodeEngines(t *testing.T, name, engines string) func(string) {
 	}
 }
 
-// fallbackLine is a baseline's fallback line, "" without one.
-func fallbackLine(base *facts.RuntimeBaseline) string {
-	if base.Fallback == nil {
-		return ""
-	}
-	return base.Fallback.Line
-}
-
 // TestRuntimeTargetNode: an end-of-life Node.js pin moves to 24 at 2026-12-12, the smallest LTS line
 // whose support ends more than six months later, and the baseline names 26 as the newest.
 func TestRuntimeTargetNode(t *testing.T) {
@@ -45,8 +37,8 @@ func TestRuntimeTargetNode(t *testing.T) {
 		base.Evaluated != "24.x" || base.Upgrade != "ended" {
 		t.Errorf("target %s until %s (%s), evaluated %s", base.Recommended, base.RecommendedEOL, base.RecommendedReason, base.Evaluated)
 	}
-	if n := base.Newest; base.Fallback != nil || n == nil || n.Line != "26.x" || n.End != "2029-04-30" {
-		t.Errorf("newest %+v, fallback %+v", n, base.Fallback)
+	if n := base.Newest; n == nil || n.Line != "26.x" || n.End != "2029-04-30" {
+		t.Errorf("newest %+v", n)
 	}
 	plan := readRecommendationCompanion(t, out).Candidates[0].Plan
 	if plan == nil || len(plan.Actions) == 0 || plan.Actions[0].Action != "runtime-upgrade" || plan.Actions[0].Target != "24.x" {
@@ -76,11 +68,11 @@ func TestRuntimeTargetMeetsLockedMinimum(t *testing.T) {
 		})
 	}
 	base = baselineOf(t, nodeFixtureRun(t, "node-floor", newer))
-	if base.Recommended != "26.x" || !slices.Contains(base.Limits, "recommended_below_locked_minimum") || base.Fallback != nil ||
+	if base.Recommended != "26.x" || !slices.Contains(base.Limits, "recommended_below_locked_minimum") ||
 		!slices.ContainsFunc(base.Impact, func(r facts.RuntimeImpact) bool {
 			return r.Package == "zz-modern" && r.Line == "26" && r.Reason == "requires_newer" && r.Requires == ">=27"
 		}) {
-		t.Errorf("needs 27: target %s, fallback %+v, limits %v, impact %+v", base.Recommended, base.Fallback, base.Limits, base.Impact)
+		t.Errorf("needs 27: target %s, limits %v, impact %+v", base.Recommended, base.Limits, base.Impact)
 	}
 
 	base = baselineOf(t, nodeFixtureRun(t, "node-floor", nil))
@@ -205,8 +197,8 @@ func TestRuntimeTargetPythonStepDown(t *testing.T) {
 	registry := pythonFixtureRegistry(t, "python-eol-plan", nil)
 	entry, p := projectionOf(t, pythonFixtureRun(t, "python-eol-plan", registry, nil))
 	base := entry.Runtime
-	if base.Recommended != "3.13.x" || base.RecommendedReason != "enough_support" || p.Line != "3.13" || base.Fallback != nil {
-		t.Errorf("target %s (%s), projection %s, fallback %+v, limits %v", base.Recommended, base.RecommendedReason, p.Line, base.Fallback, base.Limits)
+	if base.Recommended != "3.13.x" || base.RecommendedReason != "enough_support" || p.Line != "3.13" {
+		t.Errorf("target %s (%s), projection %s, limits %v", base.Recommended, base.RecommendedReason, p.Line, base.Limits)
 	}
 	if entry.Plan.Actions[0].Target != base.Recommended {
 		t.Errorf("runtime action %+v", entry.Plan.Actions[0])
@@ -239,8 +231,8 @@ func TestRuntimeTargetPythonStepDown(t *testing.T) {
 }
 
 // TestRuntimeTargetViews: the report, summary.md, the digest, audit query runtime and
-// findings.runtimes state the target and its reason. The lifecycle row describes the schedule, so it
-// keeps the newest line and the smallest one with a year of support.
+// findings.runtimes state the target and its reason. The lifecycle row has the end of today's line and
+// names no line to move to.
 func TestRuntimeTargetViews(t *testing.T) {
 	parallel(t)
 	out := nodeFixtureRun(t, "node-ordering", nil)
@@ -249,17 +241,17 @@ func TestRuntimeTargetViews(t *testing.T) {
 		t.Fatal(err)
 	}
 	row := runtimeRow(t, f, ".", "local", "")
-	if row.Suggested != "26" || row.SuggestedReason != "newest_maintained" || row.Fallback != "24" || row.FallbackEnd != "2028-04-30" {
+	if row.Status != "eol" || len(row.Lines) != 1 || row.Lines[0].End != "2025-04-30" {
 		t.Errorf("lifecycle row %+v", row)
 	}
 	summary := string(get(t, filepath.Join(out, "summary.md")))
-	for _, want := range []string{"target `24.x` (`enough_support`)", "(`newest_maintained`); fallback `24` until `2028-04-30`"} {
+	for _, want := range []string{"target `24.x` (`enough_support`)", "; end `18: 2025-04-30`; source "} {
 		if !strings.Contains(summary, want) {
 			t.Errorf("summary.md lacks %q", want)
 		}
 	}
 	html := string(get(t, filepath.Join(out, "report.html")))
-	for _, want := range []string{"target 24.x (enough_support)", "<code>newest_maintained</code>", "fallback <code>24 until 2028-04-30</code>"} {
+	for _, want := range []string{"target 24.x (enough_support)"} {
 		if !strings.Contains(html, want) {
 			t.Errorf("report.html lacks %q", want)
 		}
@@ -284,7 +276,7 @@ func TestRuntimeTargetViews(t *testing.T) {
 		t.Error("dependencies.jsonl has no runtime record with the target and its reason")
 	}
 	query := strings.Join(queryRuntimeLines(t, out), "\n")
-	for _, want := range []string{`"suggested_reason":"newest_maintained"`, `"fallback":"24"`, `"recommended_reason":"enough_support"`} {
+	for _, want := range []string{`"recommended":"24.x"`, `"recommended_reason":"enough_support"`} {
 		if !strings.Contains(query, want) {
 			t.Errorf("audit query runtime lacks %s", want)
 		}
@@ -374,7 +366,7 @@ func testPreviousRuntimeTargetReplay(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			saved := filepath.Join("..", "testdata", "runtime", "pre-target", tc.name)
 			original := baselineOf(t, saved)
-			if original.Recommended != tc.previous || original.RecommendedReason != "" || original.Fallback != nil {
+			if original.Recommended != tc.previous || original.RecommendedReason != "" {
 				t.Fatalf("fixture changed: %+v", original)
 			}
 			queryRuntimeLines(t, saved)
@@ -383,7 +375,7 @@ func testPreviousRuntimeTargetReplay(t *testing.T) {
 			migrated := filepath.Join(t.TempDir(), "reevaluated")
 			expect(t, 0, env, "ingest", "--raw", filepath.Join(saved, "raw"), "--out", migrated, "--reevaluate")
 			if base := baselineOf(t, migrated); base.Recommended != tc.target || base.RecommendedReason != tc.reason ||
-				base.Fallback != nil || base.ScheduleSHA256 != original.ScheduleSHA256 {
+				base.ScheduleSHA256 != original.ScheduleSHA256 {
 				t.Errorf("reevaluated baseline: %+v", base)
 			}
 		})
@@ -408,7 +400,7 @@ func TestRuntimeTargetReplayWithoutDestination(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			saved := filepath.Join("..", "testdata", "runtime", "pre-target", "expired", name)
 			before := baselineOf(t, saved)
-			if before.Recommended != "" || before.Fallback != nil ||
+			if before.Recommended != "" ||
 				!slices.Contains(before.Limits, "no_line_with_twelve_months") ||
 				slices.Contains(before.Limits, "no_maintained_line") {
 				t.Fatalf("want a frozen baseline without a destination: %+v", before)
@@ -418,7 +410,7 @@ func TestRuntimeTargetReplayWithoutDestination(t *testing.T) {
 
 			current := filepath.Join(t.TempDir(), "current")
 			expect(t, 0, env, "ingest", "--raw", filepath.Join(saved, "raw"), "--reevaluate", "--out", current)
-			if base := baselineOf(t, current); base.Recommended != "" || base.Fallback != nil ||
+			if base := baselineOf(t, current); base.Recommended != "" ||
 				!slices.Contains(base.Limits, "no_maintained_line") {
 				t.Fatalf("want an adaptive baseline without a destination: %+v", base)
 			}
@@ -452,21 +444,14 @@ func TestRuntimeTargetReplayWithoutDestination(t *testing.T) {
 	}
 }
 
+// Without a supported line there is no target, for each runtime, and the saved baseline still names its schedule.
 func TestRuntimeTargetEmptyShape(t *testing.T) {
 	s := withoutLTS(t, embeddedSnapshot())
-	limits := map[bool]string{false: "no_maintained_line", true: "no_line_with_twelve_months"}
-	for _, tc := range []struct {
-		runtime                string
-		at                     time.Time
-		historical, wantLegacy bool
-	}{
-		{"node", time.Date(2034, 1, 1, 0, 0, 0, 0, time.UTC), false, false},
-		{"php", time.Date(2030, 6, 1, 0, 0, 0, 0, time.UTC), true, true},
-		{"python", time.Date(2032, 6, 1, 0, 0, 0, 0, time.UTC), true, true},
-	} {
-		t.Run(tc.runtime, func(t *testing.T) {
-			base, _ := buildBaseline(s, tc.runtime, "", "", tc.at, nil, false, nil, tc.historical)
-			if base.Recommended != "" || base.Fallback != nil || !slices.Contains(base.Limits, limits[tc.historical]) {
+	at := time.Date(2040, 1, 1, 0, 0, 0, 0, time.UTC)
+	for _, runtime := range []string{"node", "php", "python"} {
+		t.Run(runtime, func(t *testing.T) {
+			base, _ := buildBaseline(s, runtime, "", "", at, false, nil)
+			if base.Recommended != "" || !slices.Contains(base.Limits, "no_maintained_line") {
 				t.Fatalf("want an empty baseline: %+v", base)
 			}
 			companion, err := encodeCompanion(copyCompanion{Candidates: []facts.ProjectCandidates{{Runtime: base}}}, false)
@@ -474,9 +459,9 @@ func TestRuntimeTargetEmptyShape(t *testing.T) {
 				t.Fatal(err)
 			}
 			b := bundle{Manifest: manifest{CandidateEvaluationVersion: new(runtimeScheduleEvaluator),
-				CandidateAssessedAt: tc.at.Format(time.RFC3339), RuntimeSchedules: &runtimeSchedules{SHA256: s.SHA256()}}, schedule: s}
-			if err := b.checkBaselineSchedules(companion); err != nil || b.legacyRuntimeTargets != tc.wantLegacy {
-				t.Errorf("older target shape = %t, want %t, error %v", b.legacyRuntimeTargets, tc.wantLegacy, err)
+				CandidateAssessedAt: at.Format(time.RFC3339), RuntimeSchedules: &runtimeSchedules{SHA256: s.SHA256()}}, schedule: s}
+			if err := b.checkBaselineSchedules(companion); err != nil {
+				t.Error(err)
 			}
 		})
 	}

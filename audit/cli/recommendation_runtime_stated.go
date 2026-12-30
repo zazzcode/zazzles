@@ -20,17 +20,6 @@ func (r runtimeBinding) release() string {
 	return facts.RuntimeBaseline{Current: r.current, CurrentBasis: r.basis}.CurrentRelease()
 }
 
-// compare orders versions with a bound line at its newest release, so that a line that ends is never
-// moved to itself.
-func (r runtimeBinding) compare(versions func(a, b string) int) func(a, b string) int {
-	return func(a, b string) int {
-		if b == r.current {
-			b = r.release()
-		}
-		return versions(a, b)
-	}
-}
-
 // statedRuntime asks the saved declarations of a project which one states its runtime version. declared
 // is the project's own pin or floor as the package manager reads it. It keeps its value and its words:
 // Composer takes a platform value of 8.1 for the release 8.1.0, and a saved declaration of a floor keeps
@@ -40,7 +29,7 @@ func (r runtimeBinding) compare(versions func(a, b string) int) func(a, b string
 // line, or was not read. Composer's own platform value stays: Composer obeys it, whatever a version file says.
 func (b bundle) statedRuntime(index int, runtime string, declared, floor runtimeBinding) (runtimeBinding, *facts.StatedBy) {
 	raw := b.Manifest.RuntimeLifecycle
-	if raw == nil || b.legacyRuntimeTargets {
+	if raw == nil {
 		return declared, nil
 	}
 	pinned := declared.basis == "exact" || declared.basis == "line"

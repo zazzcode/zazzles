@@ -1,14 +1,14 @@
 {
   "schema": "zazzles.audit.run/v1",
   "audit_version": "dev",
-  "generated_at": "2026-12-30T02:27:03.288736Z",
+  "generated_at": "2026-12-30T03:50:07.369553Z",
   "target": "DVWA",
   "target_revision": "a1978a2fed195acd093010af6395f86a281537ca",
   "mode": "run",
   "advisory_details": "enabled",
   "advisory_evidence": {
     "path": "findings.json",
-    "sha256": "e37e702fbb496b97dea1b93c2677762e8eeabfa738e4e24004d1d45419317e7f"
+    "sha256": "7d0939febcebc5787140df7961f2e22074ac7cd61a1c5115b0c3b7b203105d09"
   },
   "scope": "all",
   "layout": "single",
@@ -83,8 +83,9 @@
   "candidate_assessed_at": "2026-12-22T13:43:19.252747Z",
   "candidate_evaluation_version": 15,
   "reevaluated_from": {
-    "candidate_evaluation_version": 14,
-    "run_sha256": "9819261a4b1eea2b8453ca18ad811ca09ba8780091a9f5be90dd2f0c985378fa"
+    "candidate_evaluation_version": 15,
+    "lifecycle_algorithm": "audit-lifecycle-1",
+    "run_sha256": "2c917dbbf8ff81b6dbd31830af1444239021e350a6efe7f737b06d657a583a1e"
   },
   "candidate_inputs": {
     "path": "raw/remediation-inputs.json.gz",
@@ -669,7 +670,7 @@
   },
   "runtime_lifecycle": {
     "schema": "zazzles.audit.runtime-lifecycle/v1",
-    "algorithm": "audit-lifecycle-1",
+    "algorithm": "audit-lifecycle-2",
     "assessed_at": "2026-12-22T13:43:19.252747Z",
     "captured_by": "run",
     "schedule": {
@@ -720,7 +721,7 @@
   },
   "digest": {
     "path": "digest.md",
-    "sha256": "1de3a0a72bf641c0a136a78b6b0d331780815e2b173d0470af429d8c53fd1702"
+    "sha256": "5d1fb7c9bc33ad179c03bbcf18c698c6b74c2ca9c9f314a12fa2dd9057746f30"
   },
   "dependencies": {
     "path": "dependencies.jsonl",
@@ -815,7 +816,7 @@
     }
   ],
   "timings": {
-    "total_ms": 71,
+    "total_ms": 48,
     "phases": [
       {
         "name": "copy_graph",
@@ -823,7 +824,7 @@
       },
       {
         "name": "candidate_evaluation",
-        "ms": 16
+        "ms": 13
       },
       {
         "name": "digest",
@@ -835,7 +836,7 @@
       },
       {
         "name": "publish",
-        "ms": 5
+        "ms": 2
       }
     ]
   }

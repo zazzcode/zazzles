@@ -441,17 +441,9 @@ func (b *shown) support() []remediationplan.Support {
 		s.Runtime = &b.plan.Runtimes[i].ID
 	}
 	// The status of the target is not saved. A line that the rule for the end of life gave is supported.
-	// An older run has a fallback, chosen because it has twelve months of support. So it is supported, and
-	// so is a line whose support does not end before that of the fallback.
 	suggested := remediationplan.StatusUnknown
 	if base.RecommendedReason != "" {
 		suggested = remediationplan.StatusSupported
-	}
-	if f := base.Fallback; f != nil {
-		s.Fallback = supportLine(f.Line, remediationplan.StatusSupported, f.End)
-		if f.End != "" && base.RecommendedEOL >= f.End {
-			suggested = remediationplan.StatusSupported
-		}
 	}
 	s.Suggested = supportLine(base.Recommended, suggested, base.RecommendedEOL)
 	for _, f := range b.RuntimeFiles {

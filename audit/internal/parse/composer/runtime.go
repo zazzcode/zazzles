@@ -17,6 +17,12 @@ type RuntimeInput struct {
 }
 
 func ReadRuntimeInput(manifest, lock []byte) (RuntimeInput, bool) {
+	return ReadRuntimeInputOn(manifest, lock, "")
+}
+
+// ReadRuntimeInputOn is ReadRuntimeInput with the platform on the given PHP version instead of the
+// declared one, as in CopyGraphOn. Current and Source stay the declared ones.
+func ReadRuntimeInputOn(manifest, lock []byte, php string) (RuntimeInput, bool) {
 	var input struct {
 		Prod      []dependencyEntry `json:"packages"`
 		Dev       []dependencyEntry `json:"packages-dev"`
@@ -35,6 +41,9 @@ func ReadRuntimeInput(manifest, lock []byte) (RuntimeInput, bool) {
 	current, source := platformPHP(environment, root.Require["php"])
 	if current != "" {
 		environment["php"] = current
+	}
+	if php != "" {
+		movePHP(environment, current, php)
 	}
 	entries := append(input.Prod, input.Dev...)
 	bindDeclaredRuntime(environment, root.Require, entries)

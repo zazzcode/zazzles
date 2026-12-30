@@ -1,6 +1,8 @@
 package model
 
 import (
+	"cmp"
+	"encoding/json"
 	"slices"
 	"strings"
 )
@@ -40,33 +42,32 @@ type RuntimeScheduleState struct {
 	AgeDays   *int   `json:"age_days,omitempty"`
 }
 
-// RuntimeRow summarizes one project's runtime in one environment and context.
+// RuntimeRow summarizes one project's runtime in one environment and context. It names no line to move to:
+// that depends on the locked packages too, and only the runtime baseline of remediation.json says it.
 type RuntimeRow struct {
-	Project      string          `json:"project"`
-	Ecosystem    string          `json:"ecosystem"`
-	Runtime      string          `json:"runtime"`
-	Environment  string          `json:"environment"`
-	Context      string          `json:"context"`
-	Status       string          `json:"status"`
-	Reasons      []string        `json:"reasons"`
-	Governing    string          `json:"governing"`
-	Lines        []RuntimeLine   `json:"lines"`
-	Listed       []RuntimeListed `json:"listed"`
-	Conflict     bool            `json:"conflict"`
-	Suggested    string          `json:"suggested,omitempty"`
-	SuggestedEnd string          `json:"suggested_end,omitempty"`
-	// SuggestedReason is the target policy's reason for Suggested (newest_maintained, or
-	// stepped_down:lts_unrecorded on a snapshot without Node.js LTS starts); Fallback and
-	// FallbackEnd name the smallest maintained line with twelve months of support.
-	SuggestedReason string `json:"suggested_reason,omitempty"`
-	Fallback        string `json:"fallback,omitempty"`
-	FallbackEnd     string `json:"fallback_end,omitempty"`
+	Project     string          `json:"project"`
+	Ecosystem   string          `json:"ecosystem"`
+	Runtime     string          `json:"runtime"`
+	Environment string          `json:"environment"`
+	Context     string          `json:"context"`
+	Status      string          `json:"status"`
+	Reasons     []string        `json:"reasons"`
+	Governing   string          `json:"governing"`
+	Lines       []RuntimeLine   `json:"lines"`
+	Listed      []RuntimeListed `json:"listed"`
+	Conflict    bool            `json:"conflict"`
 	// Vendor and Sources are Java's: Vendor is not_read while Audit does not look for the
 	// publisher of the build, and Sources are the pages that the row's status rests on.
 	Vendor       string          `json:"vendor,omitempty"`
 	Sources      []RuntimeSource `json:"sources,omitempty"`
 	Declarations []string        `json:"declarations"`
 	Limits       []string        `json:"limits"`
+}
+
+// UnmarshalJSON also reads a row of an earlier build, which named a line to move to. Nothing reads that field.
+func (r *RuntimeRow) UnmarshalJSON(data []byte) error {
+	type row RuntimeRow
+	return json.Unmarshal(data, (*row)(r))
 }
 
 // OpenLevel reports a Java row that names a line while another of its declarations names none that
@@ -99,26 +100,33 @@ type RuntimeListed struct {
 // RuntimeDeclaration is one runtime declaration with its provenance. File is target-relative
 // and empty for a measured release; RecordSHA256 is the digest of a measured-release record.
 type RuntimeDeclaration struct {
-	ID           string   `json:"id"`
-	Project      string   `json:"project"`
-	Runtime      string   `json:"runtime"`
-	Source       string   `json:"source"`
-	File         string   `json:"file"`
-	Line         int      `json:"line,omitempty"`
-	Field        string   `json:"field"`
-	Environment  string   `json:"environment"`
-	Context      string   `json:"context"`
-	StageRole    string   `json:"stage_role,omitempty"`
-	ServerRole   string   `json:"server_role,omitempty"`
-	Binding      string   `json:"binding"`
-	Declaration  string   `json:"declaration"`
-	Kind         string   `json:"kind"`
-	Normalized   []string `json:"normalized"`
-	Marker       string   `json:"marker,omitempty"`
+	ID          string   `json:"id"`
+	Project     string   `json:"project"`
+	Runtime     string   `json:"runtime"`
+	Source      string   `json:"source"`
+	File        string   `json:"file"`
+	Line        int      `json:"line,omitempty"`
+	Field       string   `json:"field"`
+	Environment string   `json:"environment"`
+	Context     string   `json:"context"`
+	StageRole   string   `json:"stage_role,omitempty"`
+	ServerRole  string   `json:"server_role,omitempty"`
+	Binding     string   `json:"binding"`
+	Declaration string   `json:"declaration"`
+	Kind        string   `json:"kind"`
+	Normalized  []string `json:"normalized"`
+	Marker      string   `json:"marker,omitempty"`
+	// ResolvesTo is what a declared name stands for: the image behind the stage that FROM names, or
+	// the only version of the matrix key that a setup step names.
+	ResolvesTo   string   `json:"resolves_to,omitempty"`
 	Ref          string   `json:"ref,omitempty"`
 	RecordSHA256 string   `json:"record_sha256,omitempty"`
 	Limits       []string `json:"limits"`
 }
+
+// Text is what the declaration says about the version: the text that a name stands for, else the
+// declared text.
+func (d RuntimeDeclaration) Text() string { return cmp.Or(d.ResolvesTo, d.Declaration) }
 
 // RuntimeObservation is a measured release supplied with --runtime-evidence, or the PHP
 // version of a --php-runtime-evidence record. Flag names the option that supplied it.

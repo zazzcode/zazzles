@@ -641,6 +641,9 @@
       ]
     }
   },
+  "runtime_upgrade": {
+    "months_before_eol": 6
+  },
   "support_dates": {
     "assessed_at": "2026-11-29T12:00:00Z",
     "sha256": "6eb6692c9018b092fb13616e902bdca31eb3e5ae76ef44841842935ab329f665",
@@ -813,7 +816,7 @@
   },
   "runtime_lifecycle": {
     "schema": "zazzles.audit.runtime-lifecycle/v1",
-    "algorithm": "audit-lifecycle-1",
+    "algorithm": "audit-lifecycle-2",
     "assessed_at": "2026-11-29T12:00:00Z",
     "captured_by": "run",
     "schedule": {
@@ -855,7 +858,7 @@
   },
   "digest": {
     "path": "digest.md",
-    "sha256": "b083b3b0e53f9954d32be94761a1e2d89585d594b9790bbc8666b58a1607cca3"
+    "sha256": "f95273c57e501280703bc2dd2f0dbd12ca554c8d00420dc54dea76c00d888a92"
   },
   "dependencies": {
     "path": "dependencies.jsonl",

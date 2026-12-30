@@ -185,8 +185,8 @@ func changeFor(t *testing.T, entry facts.ProjectCandidates, p facts.RuntimeProje
 }
 
 // TestPythonProjectionPlan: an end-of-life Python line puts the runtime move first; a fix that
-// needs the newer line is appended as a projected action behind it. The fallback records a
-// blocker for the fix needing a newer line. The current assessment is unchanged, and raw
+// needs the newer line is appended as a projected action behind it. The target is the smallest line
+// on which each fix can be installed, and the smaller ones are named as blocked. The current assessment is unchanged, and raw
 // replay reproduces the projection with no request.
 func TestPythonProjectionPlan(t *testing.T) {
 	parallel(t)
@@ -195,10 +195,11 @@ func TestPythonProjectionPlan(t *testing.T) {
 	entry, p := projectionOf(t, out)
 	base := entry.Runtime
 	if base.Current != "3.9.18" || base.CurrentBasis != "exact" || base.CurrentStatus != "eol" || base.Evaluated != "3.9.18" ||
-		base.Recommended != "3.15.x" {
+		base.Recommended != "3.13.x" || base.Upgrade != "ended" ||
+		!slices.Equal(base.Limits, []string{"projection_blocked:3.11", "projection_blocked:3.12"}) {
 		t.Errorf("baseline %+v", base)
 	}
-	if p.Line != "3.15" || p.Tested != (facts.ProjectionTested{Kind: "range", Admitted: ">=3.15,<3.16"}) || p.Status != "conditional" {
+	if p.Line != "3.13" || p.Tested != (facts.ProjectionTested{Kind: "range", Admitted: ">=3.13,<3.14"}) || p.Status != "conditional" {
 		t.Errorf("projection %+v", p)
 	}
 	web, webChange := changeFor(t, entry, p, "zz-web")
@@ -209,20 +210,14 @@ func TestPythonProjectionPlan(t *testing.T) {
 	if targetChange.Projected != (facts.ProjectionOutcome{Status: "conditional", Target: "3.0.0"}) {
 		t.Errorf("zz-tool target change %+v", targetChange)
 	}
-	fallback := fallbackProjection(t, entry)
-	_, toolChange := changeFor(t, entry, fallback, "zz-tool")
-	if toolChange.Projected != (facts.ProjectionOutcome{Status: "blocked", Target: "3.0.0", Reason: "requires_newer_than_recommended:3.13"}) {
-		t.Errorf("zz-tool change %+v", toolChange)
-	}
-	wantBlocker := facts.ProjectionBlocker{Kind: "candidate_requires_python", Package: "zz-tool", Version: "3.0.0", File: "pyproject.toml", Requires: ">=3.13"}
-	if len(p.Blockers) != 0 || !slices.Equal(fallback.Blockers, []facts.ProjectionBlocker{wantBlocker}) {
-		t.Errorf("target blockers %+v, fallback blockers %+v", p.Blockers, fallback.Blockers)
+	if len(p.Blockers) != 0 {
+		t.Errorf("target blockers %+v", p.Blockers)
 	}
 	actions := entry.Plan.Actions
 	if len(actions) != 4 {
 		t.Fatalf("plan actions %+v", actions)
 	}
-	if first := actions[0]; first.Action != "runtime-upgrade" || first.Package != "python" || first.Target != "3.15.x" ||
+	if first := actions[0]; first.Action != "runtime-upgrade" || first.Package != "python" || first.Target != "3.13.x" ||
 		first.Current != "3.9.18" || first.Basis != "" || first.Prerequisite != "" {
 		t.Errorf("runtime action %+v", first)
 	}
@@ -257,13 +252,16 @@ func TestPythonProjectionPlan(t *testing.T) {
 	}
 }
 
-func fallbackProjection(t *testing.T, entry facts.ProjectCandidates) facts.RuntimeProjection {
+// twelveMonths is a setting with which Python 3.12 is the smallest line with enough support.
+const twelveMonths = "version: 1\nruntime:\n  upgrade_months_before_eol: 12\n"
+
+// projectionOn312 gives the projection of a run with that setting.
+func projectionOn312(t *testing.T, entry facts.ProjectCandidates) facts.RuntimeProjection {
 	t.Helper()
-	fallback := entry.Runtime.Fallback
-	if fallback == nil || fallback.Projection == nil || fallback.Projection.Line != "3.12" {
-		t.Fatalf("want Python 3.12 fallback projection, got %+v", fallback)
+	if p := entry.Runtime.Projections; len(p) != 1 || p[0].Line != "3.12" || entry.Runtime.Recommended != "3.12.x" {
+		t.Fatalf("want a projection on Python 3.12, got %+v", p)
 	}
-	return *fallback.Projection
+	return entry.Runtime.Projections[0]
 }
 
 // pythonVersionFields lists the Python version values a baseline, its projection and the
@@ -340,10 +338,6 @@ func TestPythonProjectionPartialProvider(t *testing.T) {
 	if !slices.Equal(p.Limits, []string{"child_routes_unverified", "metadata_unavailable:zz-web"}) {
 		t.Errorf("limits %+v", p.Limits)
 	}
-	_, toolChange := changeFor(t, entry, fallbackProjection(t, entry), "zz-tool")
-	if toolChange.Projected != (facts.ProjectionOutcome{Status: "blocked", Target: "3.0.0", Reason: "requires_newer_than_recommended:3.13"}) {
-		t.Errorf("zz-tool fallback change %+v", toolChange)
-	}
 	if len(entry.Plan.Actions) != 3 || entry.Plan.Actions[0].Action != "runtime-upgrade" ||
 		entry.Plan.Actions[1].Package != "zz-easy" || entry.Plan.Actions[2].Package != "zz-tool" {
 		t.Errorf("plan actions %+v", entry.Plan.Actions)
@@ -364,12 +358,12 @@ func TestPythonProjectionPartialProvider(t *testing.T) {
 // Pipfile.lock bound to 3.9.18 is still evaluated on 3.12. Raw replay reproduces it.
 func TestPythonProjectionMarkers(t *testing.T) {
 	parallel(t)
-	out := pythonFixtureRun(t, "python-markers", pythonFixtureRegistry(t, "python-markers", nil), nil)
-	entry, target := projectionOf(t, out)
-	if target.Line != "3.15" || !slices.Contains(entry.Runtime.Limits, "projection_blocked:3.14") {
-		t.Errorf("target %s, limits %v", target.Line, entry.Runtime.Limits)
-	}
-	p := fallbackProjection(t, entry)
+	const excluded = "!=3.12.*,!=3.13.*,!=3.14.*"
+	registry := cappedPyPI(t, pythonFixtureRegistry(t, "python-markers", nil), "zz-minor", "2.0.0", excluded)
+	out := pythonFixtureRun(t, "python-markers", registry,
+		withPythonFiles(t, map[string]string{".zazzles/settings.yaml": twelveMonths}))
+	entry, _ := projectionOf(t, out)
+	p := projectionOn312(t, entry)
 	outcomes := map[string]facts.ProjectionOutcome{}
 	for _, name := range []string{"zz-patch", "zz-minor", "zz-gone"} {
 		_, change := changeFor(t, entry, p, name)
@@ -377,7 +371,7 @@ func TestPythonProjectionMarkers(t *testing.T) {
 	}
 	want := map[string]facts.ProjectionOutcome{
 		"zz-patch": {Status: "conditional", Target: "1.1.0", Reason: "patch_dependent"},
-		"zz-minor": {Status: "blocked", Target: "2.0.0", Reason: "excludes_recommended:!=3.12.*"},
+		"zz-minor": {Status: "blocked", Target: "2.0.0", Reason: "excludes_recommended:" + excluded},
 		"zz-gone":  {Status: "unknown", Target: "2.0.0", Reason: "metadata_unavailable"},
 	}
 	for name, outcome := range want {
@@ -386,7 +380,7 @@ func TestPythonProjectionMarkers(t *testing.T) {
 		}
 	}
 	for _, blocker := range []facts.ProjectionBlocker{
-		{Kind: "candidate_requires_python", Package: "zz-minor", Version: "2.0.0", File: "pyproject.toml", Requires: "!=3.12.*"},
+		{Kind: "candidate_requires_python", Package: "zz-minor", Version: "2.0.0", File: "pyproject.toml", Requires: excluded},
 		{Kind: "locked_release_requires_python", Package: "zz-capped", Version: "1.0.0", File: "uv.lock", Requires: "<3.12"},
 		{Kind: "lock_requires_python", File: "Pipfile.lock", Requires: "==3.9.18"},
 	} {

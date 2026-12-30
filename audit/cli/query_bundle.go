@@ -52,6 +52,8 @@ type queryBundle struct {
 	schedule          *freshness.Snapshot
 	lifecycleSchedule *freshness.Snapshot
 	scheduleRead      bool
+	// releases are the saved releases, once planPeers read them.
+	releases *freshness.CandidateSnapshot
 }
 
 func openQuery(dir string) (*queryBundle, error) {

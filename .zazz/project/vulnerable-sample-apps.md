@@ -38,6 +38,7 @@ saved, and a scan with the current build can report it as Confirmed data exposur
 | vulnapp-python | Python (Flask, FastAPI, SQLAlchemy) | [AquilaX-AI/vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python) | `700c477` | [Sample page](../../docs/samples/vulnapp-python/README.md); [Code Scan results](../evaluation/code-scan-runs-20261223.md) |
 | vuln-django-play-plus | Python (Django) | [zazzcode/vuln-django-play-plus](https://github.com/zazzcode/vuln-django-play-plus) | `70ea299` | [Sample page](../../docs/samples/vuln-django-play-plus/README.md); our own lab, with its own key; [Code Scan results](../evaluation/code-scan-runs-20261223.md) |
 | benchmark-python | Python (Flask) | [OWASP-Benchmark/BenchmarkPython](https://github.com/OWASP-Benchmark/BenchmarkPython) | `f129148` | [Sample page](../../docs/samples/benchmark-python/README.md); generated test cases with OWASP's key; other scanners only, no Code Scan report |
+| OSTE-Vulnerable-Web-Application | PHP (no framework, MySQL) | [OSTEsayed/OSTE-Vulnerable-Web-Application](https://github.com/OSTEsayed/OSTE-Vulnerable-Web-Application) | `00f65b1` | [Answer key](../evaluation/oste-vulnerable-web-application-detection-guide.md) with 16 rows, [sample page](../../docs/samples/OSTE-Vulnerable-Web-Application/README.md); no Code Scan result yet |
 
 ## Expected versus actual
 

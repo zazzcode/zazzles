@@ -252,17 +252,14 @@ func (w summaryWalker) call(n *sitter.Node) {
 	if !cached {
 		r = w.set.resolveCallSite(m, n)
 	}
-	switch r.Kind {
-	case callKnownClass, callBuiltinMethod, callPackageMember:
-		if jsIndependentResults[r.Receiver][r.Method] {
-			// The receiver of `new Date(x).m()` is evaluated too; an identifier
-			// receiver is the typed module or builtin itself.
-			if obj := fn.ChildByFieldName("object"); obj != nil && obj.Kind() != "identifier" {
-				w.walk(obj)
-			}
-			w.walk(n.ChildByFieldName("arguments"))
-			return
+	if r.independentResult() {
+		// The receiver of `new Date(x).m()` is evaluated too. An identifier
+		// receiver is the typed module or builtin itself.
+		if obj := fn.ChildByFieldName("object"); obj != nil && obj.Kind() != "identifier" {
+			w.walk(obj)
 		}
+		w.walk(n.ChildByFieldName("arguments"))
+		return
 	}
 	c.reason("unmodeled_call", n)
 	w.walk(n.ChildByFieldName("arguments"))

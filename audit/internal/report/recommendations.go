@@ -97,7 +97,7 @@ func runtimeLines(rt *model.CandidateRuntimeSummary) []string {
 		current += " unbound"
 	}
 	if rt.CurrentSource != "" {
-		current += " · source " + statusLabel(rt.CurrentSource)
+		current += " · source " + rt.CurrentSource
 	}
 	if rt.CurrentStatus != "" {
 		current += " · " + statusLabel(rt.CurrentStatus)

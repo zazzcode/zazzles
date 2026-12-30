@@ -1,36 +1,227 @@
 # A word that is the name of a row and stands in the reader of its language, or in parse, with another meaning.
 # package<TAB>file<TAB>declaration<TAB>word<TAB>what the word means at this place
-langjs	account.go	sqlSinkMethods	exec	a method of an SQL client, matched by its last name on any receiver
+langjs	account.go	digestChain	update	the update method in a digest chain
+langjs	account.go	moduleSet.recordPasswordHash	has	a verb in the text of a report
+langjs	analysis.go	moduleSet.handler	has	a verb in the text of a report
+langjs	analysis.go	moduleSet.javascriptReport	has	a verb in the text of a report
+langjs	analysis.go	moduleSet.javascriptReport	query	a word in the text about query documents
+langjs	authorization.go	moduleSet.authzSelectorOf	update	an operation label for a write after the method has been matched
+langjs	authorization.go	moduleSet.recordAuthorization	update	the operation label of a recorded write
+langjs	authorization_reads.go	moduleSet.recordAuthorizationRead	has	a verb in the text of a report
+langjs	automatic_queries.go	moduleSet.automaticQueries	query	a word in a message about query syntax
+langjs	binding_index.go	buildBindingIndex	delete	the JavaScript delete operator
+langjs	callable_summary_scan.go	readOnlyUse	delete	the JavaScript delete operator
+langjs	callable_summary_scan.go	summaryWalker.walk	delete	the JavaScript delete operator
+langjs	code_libraries.go	sandboxInstanceBinding	run	a method for running code in a sandbox
 langjs	code_redirect.go	flow.interpreterCall	open	window.open of a browser
+langjs	code_redirect.go	moduleSet.assembleInterpreterClaims	query	the name of the query part of a request
+langjs	code_stored_links.go	moduleSet.codeLinkableColumn	type	a field in a model definition
 langjs	command_claims.go	jsRegexCall	exec	the method exec of a regular expression
 langjs	command_node.go	flow.nodeShellOption	exec	a word of the saved text of the gap command_shell_option_ignored
+langjs	command_node.go	jsCommandBuilder.operand	raw	a protection label
+langjs	conditional_flow.go	flow.conditional	type	the response content type in a message
+langjs	configured_logging.go	flow.configurationProjection	hostname	a URL field
+langjs	configured_logging.go	flow.configuredSigning	sign	a signing operation on a token library
+langjs	control_context_loops.go	loopIsInert	delete	the JavaScript delete operator
+langjs	crypto_transfer.go	nativeHashHex	update	the update method of a native hash
+langjs	deserialization.go	jsDeserializationTransfer	toString	conversion of a value to text by last name
+langjs	directory_artifacts.go	moduleSet.directoryWriteEvidence	log	a word in the description of the output file
+langjs	document_operand_facts.go	expressionPositions	aggregate	a document database method in the pipeline reader
+langjs	document_operand_facts.go	expressionPositions	update	a word in the message describing an update pipeline
+langjs	document_operand_facts.go	ruleBranchContinues	run	a verb in the explanation of how execution continues
+langjs	document_operand_facts.go	ruleCatchContinues	run	a verb in the explanation of how execution continues
+langjs	document_operand_facts.go	ruleCatchWhenAllFalse	run	a verb in the explanation of how execution continues
+langjs	document_operand_facts.go	ruleCatchWhenFalse	run	a verb in the explanation of how execution continues
+langjs	document_operand_facts.go	ruleReviver	query	a word in the explanation of a MongoDB query
+langjs	document_operand_proof.go	methodRead	delete	the JavaScript delete operator
+langjs	document_operand_proof.go	operandProof.readObservation	run	a verb in a message about middleware and validation
+langjs	document_operand_provenance.go	operandProof.provenanceFacts	count	a verb in the explanation of an operand
+langjs	document_operand_provenance.go	requestOrigin	query	a word in the label for the request query
+langjs	document_operand_types.go	moduleSet.documentOperandTypes	has	a verb in the text of a report
+langjs	document_operand_types.go	moduleSet.documentOperandTypes	update	a word in the explanation of an update modifier
+langjs	exposure.go	expressEnvSetting	get	a setting read from an Express application
+langjs	express_access.go	libraryCallEvidence	random	an adjective in the explanation of a fresh value
+langjs	express_parameter_stability.go	moduleSet.handlerPreservesParams	query	the name of the query part of a request
+langjs	flow_expressions.go	flow.evalNode	delete	the JavaScript delete operator and a word in a message about a property deletion
+langjs	flow_expressions.go	flow.evalNode	update	a word in the message about a property update
+langjs	flow_expressions.go	isRequestField	query	the name of the query part of a request
+langjs	function_claims.go	knownCall	toString	a method recognized by last name on any receiver
+langjs	function_root_closures.go	flow.enterHanded	count	a limit on the number of helper calls
+langjs	function_root_search.go	rootSearch.up	has	a verb in the text of a report
+langjs	function_roots.go	rootSearch.finish	has	a verb in the text of a report
+langjs	function_uses.go	languageCallbacks	find	an array method that receives a callback
+langjs	function_uses.go	typeName	type	the syntax field containing a type annotation
+langjs	general_routes.go	moduleSet.readRouteShape	all	the routing method for all HTTP verbs
+langjs	general_routes.go	resultUsed	all	the routing method for all HTTP verbs
+langjs	graphql_entries.go	graphqlLiteralObject	get	a property getter in a JavaScript object literal
+langjs	graphql_entries.go	moduleSet.graphqlFieldEntry	query	a GraphQL operation kind
+langjs	graphql_schema.go	graphqlSDL.read	type	the GraphQL schema keyword and related messages
+langjs	grpc_proto.go	grpcProtoReader.read	type	a type in a protocol buffer error message
+langjs	guard_order.go	registersOn	all	the routing method for all HTTP verbs
+langjs	helper_flow.go	flow.enterHelper	count	a limit on the number of helper calls
+langjs	helper_flow.go	flow.enterHelper	has	a verb in the text of a report
+langjs	js_summary_witness.go	jsWitnessCompiler.expression	delete	the JavaScript delete operator
+langjs	log_access.go	moduleSet.requestLineLogs	has	a verb in the text of a report
+langjs	log_access.go	moduleSet.requestLineLogs	query	a request container name and a word in the messages about the URL query string
+langjs	log_access.go	moduleSet.requestLogger	log	a word in the explanation of a logging option
+langjs	log_access.go	requestContainers	query	the name of the query part of a request
+langjs	log_classes.go	contentPreservingCall	toString	a method that retains content by last name
+langjs	log_classes.go	flow.classifyLogDeps	has	a verb in the text of a report
+langjs	log_classes.go	flow.classifyLogDeps	log	a word in the description of a logging destination
+langjs	log_sinks.go	consoleMethods	log	a logging method of console
+langjs	log_sinks.go	winstonMethods	log	a logging method of Winston
+langjs	log_writes.go	logSyntax.Runs	increment	the name of the increment field of a loop in the syntax tree
+langjs	log_writes.go	logSyntax.Writes	delete	the JavaScript delete operator
+langjs	mass_assignment.go	moduleSet.wholeBag	query	the name of the query part of a request
+langjs	module_members.go	objectMember	get	a JavaScript getter token
+langjs	modules.go	objectMethod	get	a JavaScript getter token
+langjs	mongoose_path_id.go	requestParamsStableWith	delete	the JavaScript delete operator
+langjs	mongoose_query_context.go	mongooseSchemaBehaviorGaps	query	a word in a message about query casting
+langjs	next_actions.go	flow.actionParameters	type	the syntax field containing a type annotation
+langjs	next_class_pages.go	pageLimit	has	a verb in the text of a report
+langjs	next_config.go	moduleSet.nextMiddlewareFor	has	a Next.js matcher condition and the explanation for a skipped matcher
+langjs	next_gssp.go	moduleSet.pagesPageEntries	has	a verb in the text of a report
+langjs	next_gssp.go	moduleSet.pagesPageEntries	query	the name of the query part of a request
+langjs	next_handlers.go	moduleSet.analyzeNextHandler	has	a verb in the text of a report
+langjs	next_handlers.go	moduleSet.nextHandler	has	a verb in the text of a report
+langjs	next_practice.go	moduleSet.practiceClientRequest	query	a word in a message about the query string of a URL
+langjs	next_practice_cache.go	practiceCacheSources	get	a read from the Next.js request context
+langjs	next_practice_config.go	practiceImageConfig	has	a verb in the text of a report
+langjs	next_practice_config.go	practiceImageConfig	hostname	a Next.js image pattern field and related messages
+langjs	next_practice_values.go	practiceObjectUnescaped	delete	the JavaScript delete operator
+langjs	node_discovery.go	moduleSet.nodeDiscoveryAlternatives	has	a verb in the text of a report
+langjs	node_http_controls.go	moduleSet.nodeHTTPControls	has	a verb in the text of a report
+langjs	node_input_facts.go	moduleSet.nodeInputFacts	query	the name of the query part of a request
+langjs	node_servers.go	chainable	all	the routing method for all HTTP verbs
+langjs	node_servers.go	moduleSet.serverCalls	all	the routing method for all HTTP verbs
+langjs	outbound_ssrf.go	axiosURLMethods	delete	an HTTP method on an Axios client
+langjs	outbound_ssrf.go	axiosURLMethods	get	an HTTP client method
+langjs	outbound_ssrf.go	flow.httpOptionsDestination	hostname	a field in HTTP options
+langjs	outbound_ssrf.go	flow.nodeHTTPOperation	get	an HTTP client method
+langjs	owner_reference.go	moduleSet.ownerReferenceGaps	has	a verb in the text of a report
+langjs	package_origin_records.go	flow.recordStore	type	a type constraint in a message
+langjs	page_calls.go	flow.recordValues	has	a verb in the text of a report
 langjs	page_calls.go	nodeStandard	child_process	a module of Node itself, in a list with another meaning: a module that renders no page
 langjs	page_calls.go	nodeStandard	fs	a module of Node itself, in a list with another meaning: a module that renders no page
+langjs	path_component_reducer.go	componentPureExpression	delete	the JavaScript delete operator
+langjs	path_modeled.go	jsMutatingCollectionMethods	delete	the delete method on a mutable JavaScript collection
+langjs	path_node.go	jsPathBuilder.operand	raw	a protection label
 langjs	path_render.go	flow.pathRenderCall	hbs	the view engine of Express whose layout option names a file: the setting, the extension and the package, of a path record
-langjs	pglite.go	moduleSet.pgliteCall	exec	the method exec of a PGlite database
-langjs	pglite_storage.go	flow.pgliteModelCall	exec	the method exec of a PGlite database
+langjs	pollution.go	flow.recordPollution	raw	a protection label
 langjs	pollution_lodash.go	lodashMergeVersion	lodash	the same package, read for the family pollution: its names have not moved to a table yet
 langjs	pollution_lodash.go	lodashPollutionVersion	lodash	the same package, read for the family pollution: its names have not moved to a table yet
 langjs	pollution_lodash.go	pollutionImport	lodash	the same package, read for the family pollution: its names have not moved to a table yet
+langjs	pollution_map_guard.go	moduleSet.pollutionMapAllocation	get	a Map method checked for stable collection access
+langjs	pollution_map_guard.go	moduleSet.pollutionMapAllocation	has	a Map method checked for stable collection access
+langjs	pollution_map_guard.go	moduleSet.pollutionMapGuard	get	a Map method checked for stable collection access
+langjs	pollution_map_guard.go	moduleSet.pollutionMapGuard	has	a Map method checked for stable collection access
+langjs	pollution_map_guard.go	moduleSet.pollutionMapLookupHelper	get	a Map method checked for stable collection access
+langjs	pollution_map_guard.go	moduleSet.pollutionMapLookupHelper	has	a Map method checked for stable collection access
+langjs	pollution_map_guard.go	pollutionMapMethodsStable	get	a Map method checked for stable collection access
+langjs	pollution_map_guard.go	pollutionMapMethodsStable	has	a Map method checked for stable collection access
+langjs	pollution_membership.go	pollutionMembershipGuard	has	a membership test on a collection
 langjs	pollution_path_parts.go	pollutionExecParts	exec	the method exec of a regular expression
-langjs	sql_libraries.go	moduleSet.sqlLibraryCall	exec	the method exec of a better-sqlite3 database
+langjs	pollution_path_walk.go	pollutionPathParts	increment	the syntax tree field containing the step of a loop
+langjs	query_shape.go	flow.noteInputTouch	trunc	a substring in a call name without a receiver check
+langjs	query_shape.go	flow.sinkValidationGap	query	a word in the message about query structure
+langjs	query_shape.go	flow.sinkValidationGap	type	a type constraint in a message
+langjs	query_shape.go	flow.structureGaps	query	a word in the message about executable query text
+langjs	query_shape.go	flow.structureGaps	type	a type constraint in a message
+langjs	query_shape.go	flow.validationGap	query	a word in the message about query structure
+langjs	query_shape.go	requestFieldNode	query	the name of the query part of a request
+langjs	react_flow.go	flow.reactCall	find	an array search in a React expression
+langjs	redirect_guards.go	moduleSet.interpreterGuards	has	a boolean method on a collection
+langjs	redirect_normalization.go	fixedOriginOperand	hostname	a URL property
+langjs	redirect_normalization.go	redirectAtoms.originAtom	hostname	a URL property
+langjs	resources.go	moduleSet.generatedResource	delete	an action on a generated HTTP resource
+langjs	resources.go	moduleSet.generatedResource	update	an action on a generated HTTP resource
+langjs	resources.go	moduleSet.recordGeneratedAuthorization	delete	an action on a generated HTTP resource
+langjs	resources.go	moduleSet.recordGeneratedAuthorization	update	an action on a generated HTTP resource
+langjs	response_disclosure_models.go	moduleSet.sequelizeDisclosureModel	toJSON	a serializer on a model or model value
+langjs	response_disclosure_mongoose.go	mongooseSerializer	toJSON	a serializer on a model or model value
+langjs	route_limits.go	stopped	has	a verb in the text of a report
+langjs	route_registration.go	moduleSet.registrationGap	round	an iteration of a loop in a message
+langjs	route_registration.go	routeRegistration.earlier	all	the routing method for all HTTP verbs
+langjs	route_registration.go	sourceModule.behindReceiver	get	a possible Express setting read before a route registration
+langjs	route_values.go	moduleSet.verbsOf	all	a wildcard for all HTTP verbs in a route definition
+langjs	route_values.go	readingMethods	find	an array method that reads its elements
+langjs	router_mounts.go	moduleSet.holdsRouters	all	the routing method for all HTTP verbs
+langjs	router_mounts.go	moduleSet.readMount	all	the routing method for all HTTP verbs
+langjs	router_objects.go	moduleSet.routeReceiver	all	the routing method for all HTTP verbs
+langjs	routes.go	methods	all	a route verb label for any HTTP method
+langjs	routes.go	methods	delete	the HTTP delete route method
+langjs	routes.go	methods	get	the HTTP GET route verb
+langjs	sql_text_record.go	flow.sqlTextBuild	query	a word in the message about executable query text
 langjs	template_tags.go	readTemplate	ejs	the extension of a page file, which selects the reader of its tags
 langjs	template_tags.go	readTemplate	handlebars	the extension of a page file, which selects the reader of its tags
 langjs	template_tags.go	readTemplate	hbs	the extension of a page file, which selects the reader of its tags
 langjs	template_tags.go	readTemplate	pug	the extension of a page file, which selects the reader of its tags
+langjs	unread_calls.go	ownMethod	get	a JavaScript getter token
+langjs	upload_multer.go	moduleSet.recordUpload	raw	a protection label
+langjs	upload_served_directories.go	resolveDirectory	abs	the internal label of an absolute directory
+langjs	web_request.go	flow.webMember	hostname	a URL property
+langjs	web_request.go	flow.webMember	type	the media type of an uploaded file
+langjs	web_request.go	flow.webValue	get	a method on request data such as headers or search parameters
+langjs	web_request.go	flow.webValue	has	a method on request data such as headers or search parameters
+langjs	web_request.go	flow.webValue	toString	a method on request data such as headers or search parameters
+langjs	xss_angular.go	flow.angularPathProtection	raw	a protection label
+langjs	xss_angular.go	moduleSet.clientClass	type	the syntax field containing a type annotation
 langjs	xss_angular_links.go	dialogOpener	open	the method open of an Angular Material dialog
+langjs	xss_client.go	xssRank	raw	a protection label
+langjs	xss_client_calls.go	flow.clientCall	find	a client-side selector method
+langjs	xss_client_calls.go	flow.clientCall	get	a client method for reading a browser parameter
+langjs	xss_cross_tier.go	moduleSet.linkCrossTierXSS	has	a verb in the text of a report
+langjs	xss_cross_tier.go	moduleSet.linkCrossTierXSS	raw	a protection label
+langjs	xss_cross_tier.go	moduleSet.linkOwnAPIOrigins	has	a verb in the text of a report
+langjs	xss_model_semantics.go	moduleSet.registerRESTWrites	type	a field in a model definition
+langjs	xss_protection.go	flow.dependencyProtection	raw	a protection label
 langjs	xss_protection.go	flow.xssPathProtection	marked	a word of the saved reason of the protection "ineffective"
+langjs	xss_protection.go	flow.xssPathProtection	raw	a protection label and a word in the explanation of raw output
 langjs	xss_protection.go	flow.xssPathProtection	sanitize-html	a word of the saved reason of the protection "ineffective"
+langjs	xss_protection.go	neutralStringCall	toString	a string conversion by last name
+langjs	xss_response.go	flow.isResponse	type	a method for setting a response content type
+langjs	xss_response.go	flow.recordXSS	raw	a protection label
+langjs	xss_response.go	flow.responseCall	type	a method for setting a response content type
+langjs	xss_response.go	subscriptReadsOnly	delete	the JavaScript delete operator
 langjs	xss_sql_storage.go	moduleSet.sqlCensus	open	the scanner's own word for a table whose writes are not all known
-langjs	xss_sql_storage.go	sqlJSCall	exec	the method exec of an SQLite database
 langjs	xss_storage.go	flow.modelCallValue	exec	the method exec at the end of a Mongoose query
+langjs	xss_storage.go	flow.modelCallValue	toJSON	a serializer on a model or model value
+langjs	xss_storage.go	flow.recordStorageWrite	update	the update field of a Prisma upsert
+langjs	xss_storage_links.go	moduleSet.linkStoredXSS	has	a verb in the text of a report
+langjs	xss_storage_links.go	moduleSet.linkStoredXSS	raw	a protection label
+langjs	xss_template_flow.go	flow.templateCall	toString	conversion of template file content to text
 langjs	xss_templates.go	flow.renderFields	pug	the extension of a page file
 langjs	xss_templates.go	flow.renderTemplate	ejs	the extension of a page file
+langjs	xss_templates.go	flow.renderTemplate	has	a verb in the text of a report
 langjs	xss_templates.go	flow.writeField	ejs	the extension of a page file
+langjs	xss_templates.go	settleFields	raw	a protection label
+langjs	xss_tokens.go	flow.noteTokenSigning	sign	a signing operation on a token library
+langjs	xss_versions.go	sanitizerAdvisories	raw	a word in the message about raw text
+langphp	account_enumeration.go	phpFlow.lookupCriteria	count	a Doctrine repository method taking a criteria array
 langphp	account_plain.go	plainSQLCall	exec	a database method on a receiver
 langphp	call_methods.go	phpFlow.methodCall	exec	a method of a database connection
+langphp	doctrine_sql.go	doctrineFinderName	count	a Doctrine repository finder method
+langphp	doctrine_storage.go	phpFlow.doctrineFinder	count	the Doctrine method returning a row count
 langphp	function_danger.go	phpDangerousNames	exec	the database method in the list of method names used to select functions
 langphp	function_danger.go	phpStatementWord	exec	a word of SQL statement text
+langphp	password_hash.go	emitPasswordHash	password_hash	the saved kind of a claim
+langphp	password_hash.go	phpSet.finishPasswordHashers	hash	a method on a password hasher
+langphp	recovery_delivery.go	hashOutputBits	md5	the name of an algorithm
+langphp	recovery_delivery.go	hashOutputBits	sha1	the name of an algorithm
+langphp	security_fields.go	phpSet.passwordHashCall	hash	a method on a password hasher
+langphp	sql_facts.go	phpFlow.operandValue	hash	the kind of an operand
+langphp	sql_facts.go	phpFlow.sqlOperandFacts	hash	the kind of an operand
 langpy	http_clients.go	clientMethods	open	the method of an HTTP client that takes a URL in its first argument
+parse	command_completeness.go	FinishOperandPaths	raw	a protection label
+parse	log_data_class.go	LogDataClass	query	the name of the query part of a request
+parse	log_writes.go	logParts	get	a name for request data mapped to the query label
+parse	log_writes.go	logParts	query	a request part name and the label for several request parts
+parse	path_claims.go	FinishPathFlows	raw	a protection label and a word in the explanation of a selected value
+parse	path_claims.go	guardDescription	release	a software version in the text of a claim
 parse	path_claims.go	pathReceivers	fs	the name of a variable that holds a path or file module, matched by its spelling in every language
+parse	regex_capture.go	ApplyCaptureRule	raw	a protection label
+parse	sql_text_source.go	AttachSQLTextSource	all	a word in the explanation of source excerpt limits
+parse	sql_text_source.go	AttachSQLTextSource	get	a verb in the text about excerpt limits
+parse	sql_text_source.go	AttachSQLTextSource	has	a verb in the text of a report
 parse	stored_census.go	storeCensus.writeSet	open	the scanner's own word for a store whose writes are not all known
+parse	upload_claims.go	uploadScope	type	a word in the description of file type controls

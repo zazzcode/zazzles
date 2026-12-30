@@ -10,11 +10,14 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
+// The reader checks the receiver against this fixed row.
+var decoderMethod, _ = analysispacks.JavaDeserializationMethods.Get(analysispacks.JavaFromXML)
+
 // A fromXML spelling alone cannot distinguish object reconstruction from
 // plain parsing. Only the declared receiver and a bound String identify
 // the overload. Neither establishes the receiver's configured permissions.
 func (f *invocation) recordDeserialization(m *method, call *sitter.Node, args []argument) {
-	binding, helper, ok := f.stringOperand(m, call, args, "com.thoughtworks.xstream.XStream", "XStream.fromXML", "java_deserialization_unresolved")
+	binding, helper, ok := f.stringOperand(m, call, args, decoderMethod.Receiver, decoderMethod.Operation, "java_deserialization_unresolved")
 	if ok {
 		f.addDeserialization(call, args[0], binding, helper)
 	}
@@ -39,7 +42,7 @@ func (f *invocation) addDeserialization(call *sitter.Node, arg argument, binding
 		Dependencies: []analysis.Dependency{dep}, Context: append(slices.Clone(binding), helper...),
 		APIModel: analysispacks.DeserializationContract(contract),
 		Deserialization: &analysis.DeserializationFacts{
-			Operation: "XStream.fromXML", ContractID: contract,
+			Operation: decoderMethod.Operation, ContractID: contract,
 			Capability: analysis.DeserializationUnresolved, OptionGap: "version_unknown",
 			Paths: []analysis.CommandPath{{Dependency: 0, Operand: "data", Protection: "raw"}},
 		},

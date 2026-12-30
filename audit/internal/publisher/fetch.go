@@ -36,6 +36,11 @@ type wanted struct {
 	Package
 	direct    bool
 	addresses []string
+	// located tells that the address is settled, and known is what GitHub's database answered, so that
+	// a second round asks for neither again. limit is what left the package open in the first round.
+	located bool
+	known   *origin
+	limit   problem
 }
 
 // add adds repositories to ask for the package. GitHub ignores case in names.
@@ -50,15 +55,18 @@ func (w *wanted) add(names ...string) {
 // answers holds each repository once, by its name in lower case.
 type answers map[string]*Repository
 
-// ask asks the repositories of the packages that were not asked before. One spelling, the first,
-// stands for a repository.
+// ask asks the repositories of the packages that were not asked before, or that a limit left open.
+// One spelling, the first, stands for a repository.
 func (a answers) ask(ctx context.Context, c *client, packages []*wanted) {
 	var open []*Repository
 	for _, w := range packages {
 		for i, name := range w.Repositories {
 			key := strings.ToLower(name)
 			if a[key] == nil {
-				a[key] = &Repository{Name: name}
+				a[key] = &Repository{Name: name, State: RateLimited}
+			}
+			if a[key].State == RateLimited {
+				a[key].State = "" // It is on the list, and is asked once.
 				open = append(open, a[key])
 			}
 			w.Repositories[i] = a[key].Name
@@ -103,6 +111,38 @@ func (a answers) finish(ctx context.Context, c *client, packages []*wanted) {
 	}
 }
 
+// check runs every step for the packages that are open. Direct packages are finished first, so that a
+// used-up limit leaves the others open.
+func (a answers) check(ctx context.Context, c *client, packages []*wanted) {
+	each(packages, func(w *wanted) {
+		if w.located {
+			return
+		}
+		var own string
+		own, w.State, w.Cause = c.address(ctx, w.Ecosystem, w.Name, w.addresses)
+		w.located, w.Repositories = w.State != RateLimited, nil
+		w.add(own, publishing(w.Ecosystem, w.Name))
+	})
+	for _, direct := range []bool{true, false} {
+		a.finish(ctx, c, slices.DeleteFunc(slices.Clone(packages), func(w *wanted) bool { return w.direct != direct }))
+	}
+	for _, w := range packages {
+		if w.State == "" {
+			w.State = Checked
+			for _, name := range w.Repositories {
+				if r := a[strings.ToLower(name)]; r.State != Checked {
+					w.State, w.Cause = r.State, r.Cause
+					break
+				}
+			}
+		}
+		// A package that the second round did not finish in time is still open because of the limit.
+		if w.State == Failed && w.Cause == timeLimit && w.limit.reason != "" {
+			w.State, w.Cause = w.limit.reason, w.limit.cause
+		}
+	}
+}
+
 // Fetch asks the publishers of the installed public packages. It sends nothing for the others.
 func Fetch(ctx context.Context, o Options, installed []Installed, gaps []Gap) Saved {
 	c := newClient(o)
@@ -136,34 +176,18 @@ func Fetch(ctx context.Context, o Options, installed []Installed, gaps []Gap) Sa
 		return cmp.Or(directFirst(a.direct, b.direct), strings.Compare(a.Ecosystem, b.Ecosystem), strings.Compare(a.Name, b.Name))
 	})
 
-	each(packages, func(w *wanted) {
-		var own string
-		own, w.State, w.Cause = c.address(ctx, w.Ecosystem, w.Name, w.addresses)
-		w.add(own, publishing(w.Ecosystem, w.Name))
-	})
-
 	answers := answers{}
-	// Direct packages are finished first, so that a used-up limit leaves the others open.
-	for _, direct := range []bool{true, false} {
-		var group []*wanted
-		for _, w := range packages {
-			if w.direct == direct {
-				group = append(group, w)
-			}
+	answers.check(ctx, c, packages)
+	// Everything that can be reached is answered before the wait, so the wait costs no package.
+	limited := slices.DeleteFunc(slices.Clone(packages), func(w *wanted) bool { return w.State != RateLimited })
+	if len(limited) > 0 && c.waitForLimits(ctx) {
+		for _, w := range limited {
+			w.limit, w.State, w.Cause = problem{w.State, w.Cause}, "", ""
 		}
-		answers.finish(ctx, c, group)
+		answers.check(ctx, c, limited)
 	}
 
 	for _, w := range packages {
-		if w.State == "" {
-			w.State = Checked
-			for _, name := range w.Repositories {
-				if r := answers[strings.ToLower(name)]; r.State != Checked {
-					w.State, w.Cause = r.State, r.Cause
-					break
-				}
-			}
-		}
 		saved.Packages = append(saved.Packages, w.Package)
 	}
 	for _, answer := range answers {
@@ -180,6 +204,7 @@ func Fetch(ctx context.Context, o Options, installed []Installed, gaps []Gap) Sa
 			strings.Compare(a.Name, b.Name), strings.Compare(a.Version, b.Version))
 	})
 	saved.NotPublic = slices.Compact(saved.NotPublic)
+	saved.RetryAfter, _ = c.retryAfter()
 	return saved
 }
 

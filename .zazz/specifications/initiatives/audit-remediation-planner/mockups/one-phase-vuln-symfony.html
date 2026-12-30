@@ -97,10 +97,16 @@ dd{margin:0}
 .step{background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;padding:9px 14px 12px}
 .step.a{border-color:var(--a);background:var(--a-bg)}
 .step.b{border-color:var(--b);background:var(--b-bg)}
-.step.optional{border-style:dashed}
 .no{display:inline-block;background:var(--ink);color:#fff;border-radius:4px;padding:1px 7px;font-size:12px;font-weight:700}
 .requests{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;margin-top:8px}
 .request{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:14px}
+.order{margin:8px 0 5px}
+.order b{display:inline-block;border-radius:5px;padding:1px 9px;font-size:13px;white-space:nowrap}
+.order .ind{background:var(--a);color:#fff}
+.order .st{background:var(--paper);border:1.5px dashed var(--muted);color:var(--ink)}
+.order a{color:var(--ink)}
+.order:target{outline:3px solid var(--a);outline-offset:3px}
+.stack{background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--ink);border-radius:8px;padding:6px 16px;margin:12px 0}
 .ask summary{display:inline-block;background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn-line);border-radius:4px;padding:1px 7px;font-size:12px;font-weight:700}
 .ask summary::after{content:" ▸"}
 .ask [open]>summary::after{content:" ▾"}
@@ -143,7 +149,7 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
 <header>
 <div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Dependency Remediation Plan</span></div>
 <h1>vuln-symfony</h1>
-<p class="sub">Revision <code>086f81f941501bd1170b249e01107ba99beb2962</code> · evidence assessed 2026-12-29 15:30 UTC · scope all</p>
+<p class="sub">Revision <code>086f81f941501bd1170b249e01107ba99beb2962</code> · evidence assessed 2026-12-28 20:12 UTC · scope all</p>
 </header>
 <main>
 <p class="sub">This is a plan: nothing has been installed or tested, and no pull request exists yet.</p>
@@ -154,20 +160,26 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
 <div class="scroll" role="region" aria-label="The plan as a bar" tabindex="0"><svg class="bar" viewBox="0 0 1000 34" role="img" aria-label="Vulnerable packages: 23 fixed, 7 open"><rect class="fill-a" x="0" y="0" width="766" height="34"/><text class="on-a" x="383" y="22" text-anchor="middle">23 fixed</text><rect class="fill-open" x="766" y="0" width="233" height="34"/><text class="on-open" x="882" y="22" text-anchor="middle">7 open</text></svg></div>
 <div class="cards one"><section class="card a"><h3>The plan</h3>
 <p class="big">Fixes 23 of 30</p>
-<dl><dt>Rework</dt><dd><strong>None expected.</strong> Every planned change stays within the current major version. The change to PHP <code>8.6.x</code> can need code changes.</dd><dt>Runtime</dt><dd>Stays on PHP <code>8.1.x</code>, whose support ended on 2025-12-31. The change to PHP <code>8.6.x</code> is optional. No step is known to need it. For 2 of 23 steps it is not known whether today&#39;s runtime is enough.</dd><dt>To review</dt><dd>3 pull requests, the first one for tests. 1 is optional.</dd><dt><a href="#p1-decision-3">Decision required</a></dt><dd>Optional: PHP <code>8.1.x</code> → <code>8.6.x</code>.</dd><dt>Still open</dt><dd>7 (5 high and 2 moderate).</dd></dl></section>
+<dl><dt>Rework</dt><dd><strong>None expected.</strong> Every package stays within its current major version. The change to PHP <code>8.6.x</code> can need code changes.</dd><dt>Runtime</dt><dd><strong>PHP <code>8.1.x</code> → <code>8.6.x</code>.</strong> For 2 of 23 steps it is not known whether today&#39;s runtime is enough.</dd><dt>To review</dt><dd>3 pull requests, the first one for tests.</dd><dt><a href="#p1-decision-3">Decision required</a></dt><dd>PHP <code>8.1.x</code> → <code>8.6.x</code>.</dd><dt>Still open</dt><dd>7 (5 high and 2 moderate).</dd></dl></section>
 </div>
 <div class="note"><p><strong>Recommended:</strong> merge the plan in the order below, as far as its tests pass.</p></div>
 <h3 id="p1-path">The path, step by step</h3>
+<div class="stack"><p><strong>These are stacked branches and stacked pull requests.</strong> Merge pull requests 1 and 2 first, in this order. Then merge the other one.</p><details><summary>What stacked means</summary>
+<p><strong>Independent:</strong> it stands on no other pull request, so you can merge it at any time.</p>
+<p><strong>Stacked on pull request 2:</strong> its branch starts from the branch of pull request 2. So it shows only its own change, and you merge it after that one.</p>
+<p><strong>After you merge the lower one,</strong> point the next one at the main branch, if your host did not do it.</p>
+<p><strong>When you close the lower one,</strong> the next one must be built again without it, or closed too when it needs that one.</p>
+<p><strong>One lockfile:</strong> all pull requests of a directory change it. After each merge, bring the next one up to date and run its tests again.</p></details></div>
 <p class="sub">The tests of the application run on every pull request, before and after the change. New tests come with a forced version, and wherever code must change. A normal update needs none.</p>
 <ol class="path"><li><p class="dot ">Today: 30 open</p></li>
 <li><div class="step "><p><span class="no">Step 1</span> <strong>Tests</strong></p>
-<div class="requests"><div class="request"><p><strong>Pull request 1 of 3</strong> <span class="tag planned">planned</span> <span class="tag tests">tests of the application</span></p><p>Makes the tests of the application work, before anything changes.</p></div></div></div></li>
+<div class="requests"><div class="request"><p><strong>Pull request 1 of 3</strong> <span class="tag planned">planned</span> <span class="tag tests">tests of the application</span></p><p class="order" id="p1-1"><b class="ind">Independent</b></p><p>Makes the tests of the application work, before anything changes.</p></div></div></div></li>
 <li><div class="step a"><p><span class="no">Step 2</span> <strong>23 updates</strong></p>
-<div class="requests"><div class="request"><p><strong>Pull request 2 of 3</strong> <span class="tag planned">planned</span> <span class="tag tests">existing tests</span></p><p><code>symfony/cache</code>, <code>symfony/config</code>, <code>symfony/error-handler</code>, <code>symfony/filesystem</code>, <code>symfony/http-foundation</code>, <code>symfony/routing</code>, <code>twig/twig</code>, <code>symfony/security-core</code>, <code>symfony/security-http</code>, <code>symfony/http-client</code>, <code>symfony/mailer</code>, <code>symfony/expression-language</code>, <code>symfony/process</code>, <code>symfony/validator</code>, <code>phpunit/phpunit</code>, <code>symfony/form</code>, <code>symfony/yaml</code>, <code>symfony/mime</code>, <code>symfony/runtime</code>, <code>masterminds/html5</code>, <code>symfony/monolog-bridge</code>, <code>egulias/email-validator</code>, <code>symfony/polyfill-intl-idn</code></p></div></div></div></li>
-<li><div class="step a optional"><p><span class="no">Optional</span> <strong>PHP <code>8.1.x</code> → <code>8.6.x</code></strong> <span class="sub">No step is known to need it.</span> <span class="sub">Support of PHP <code>8.1.x</code> ended on 2025-12-31.</span></p>
-<div class="ask"><details><summary>Decision required</summary><div id="p1-decision-3"><p><strong>Merge or close?</strong> The application is then built and run on PHP <code>8.6.x</code>.</p>
-<ul><li><strong>Merge:</strong> build servers and production need PHP <code>8.6.x</code>.</li><li><strong>Close without merging:</strong> no step is known to need it. Audit worked the counts on this page out for PHP <code>8.6.x</code>, so they can differ.</li></ul></div></details></div>
-<div class="requests"><div class="request"><p><strong>Pull request 3 of 3</strong> <span class="tag planned">planned</span> <span class="tag tests">new tests if code changes</span></p><p>PHP <code>8.1.x</code> → <code>8.6.x</code></p></div></div></div></li>
+<div class="requests"><div class="request"><p><strong>Pull request 2 of 3</strong> <span class="tag planned">planned</span> <span class="tag tests">existing tests</span></p><p class="order" id="p1-2"><b class="st">Stacked on <a href="#p1-1">pull request 1</a></b></p><p><code>symfony/cache</code>, <code>symfony/config</code>, <code>symfony/error-handler</code>, <code>symfony/filesystem</code>, <code>symfony/http-foundation</code>, <code>symfony/routing</code>, <code>twig/twig</code>, <code>symfony/security-core</code>, <code>symfony/security-http</code>, <code>symfony/http-client</code>, <code>symfony/mailer</code>, <code>symfony/expression-language</code>, <code>symfony/process</code>, <code>symfony/validator</code>, <code>phpunit/phpunit</code>, <code>symfony/form</code>, <code>symfony/yaml</code>, <code>symfony/mime</code>, <code>symfony/runtime</code>, <code>masterminds/html5</code>, <code>symfony/monolog-bridge</code>, <code>egulias/email-validator</code>, <code>symfony/polyfill-intl-idn</code></p></div></div></div></li>
+<li><div class="step a"><p><span class="no">Step 3</span> <strong>PHP <code>8.1.x</code> → <code>8.6.x</code></strong> <span class="sub">Support of PHP <code>8.1.x</code> ended on 2025-12-31.</span> <span class="sub">It comes early, so problems with the new version show first.</span> <span class="sub">Nothing is stacked on it, so you can close it alone.</span></p>
+<div class="ask"><details><summary>Decision required</summary><div id="p1-decision-3"><p><strong>Merge or close?</strong> Your builds and servers then run on PHP <code>8.6.x</code>. All tests of the application run on it first. No merge if they fail.</p>
+<ul><li><strong>Merge:</strong> PHP <code>8.6.x</code> gets security fixes until 2030-12-31.</li><li><strong>Close without merging:</strong> you stay on PHP <code>8.1.x</code>, without security fixes after 2025-12-31. Audit worked the counts of this part out for PHP <code>8.6.x</code>, so they can differ.</li></ul></div></details></div>
+<div class="requests"><div class="request"><p><strong>Pull request 3 of 3</strong> <span class="tag planned">planned</span> <span class="tag tests">new tests if code changes</span></p><p class="order" id="p1-3"><b class="st">Stacked on <a href="#p1-2">pull request 2</a></b></p><p>PHP <code>8.1.x</code> → <code>8.6.x</code></p></div></div></div></li>
 <li><p class="dot a">End of the plan: 23 of 30 fixed</p></li>
 </ol>
 <h3 id="p1-open">What the whole plan leaves open</h3>
@@ -239,7 +251,7 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
 <ul><li><code>symfony/polyfill-intl-idn</code> in <code>composer.lock</code>: <code>v1.32.0</code> to release <code>v1.43.0</code>; the package manager writes the text</li><li>Not worked out for this part alone. <span class="sub">Where to look: <code>remediation.json, plan.actions[23]</code></span></li><li>Needs <code>symfony/mime</code>.</li><li>Moves: <code>symfony/polyfill-intl-idn v1.32.0</code> to <code>v1.43.0</code></li></ul></li>
 </ol></details><ul><li>For 23 of 23 steps: Not known before the package manager runs. This concerns the text that is written, what else moves and what is installed afterwards. <span class="sub">Where to look: <code>the difference after the step</code></span></li><li>For 2 of 23 steps: The runtime that the release needs was not read. This concerns whether today&#39;s runtime is enough. <code>egulias/email-validator</code>: look at <code>release egulias/email-validator 4.0.6 in its registry</code>, <code>symfony/polyfill-intl-idn</code>: look at <code>release symfony/polyfill-intl-idn v1.43.0 in its registry</code></li></ul></td>
 <td><p>23 vulnerable packages fixed, judged with all steps of the plan in place.</p></td><td>At least 1 file. The rest is not known at this stage.</td></tr>
-<tr><th scope="row"><span class="tag ">Pull request 3 of 3</span><br>PHP <code>8.1.x</code> → <code>8.6.x</code><br><span class="sub">On pull request 1 of 3</span></th>
+<tr><th scope="row"><span class="tag ">Pull request 3 of 3</span><br>PHP <code>8.1.x</code> → <code>8.6.x</code><br><span class="sub">On pull request 2 of 3</span></th>
 <td><ul><li>Today: <code>8.1.x</code>, no longer supported (end of support: 2025-12-31).</li><li>Suggested: <code>8.6.x</code>, supported (end of support: 2030-12-31).</li><li>Another supported line: <code>8.3.x</code>, supported (end of support: 2027-12-31).</li><li>1 file names PHP: <code>composer.json</code></li><li>The publisher of the build is not read. <span class="sub">Where to look: <code>the images and setup steps of project .</code></span></li><li>No step is known to need it.</li></ul></td>
 <td><p>Nothing by itself.</p></td><td>Not known at this stage.</td></tr>
 </tbody></table></div></details>
@@ -292,10 +304,10 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
 <div class="scroll" role="region" aria-label="Where the plan came from" tabindex="0"><table>
 <thead><tr><th scope="col">What</th><th scope="col">Source</th></tr></thead>
 <tbody><tr><th scope="row">What the plan was made from</th><td><p>Audit&#39;s saved data alone. Nothing was installed, built or tested.</p></td></tr>
-<tr><th scope="row">The plan&#39;s record</th><td><p><code>remediation-plan.json</code>, written by Audit <code>dev</code>, revision <code>adcb164b6f7516eb38d8bfca516bee366461fc6a</code>, with changes that are not in that revision.</p></td></tr>
+<tr><th scope="row">The plan&#39;s record</th><td><p><code>remediation-plan.json</code>, written by Audit <code>dev</code>.</p></td></tr>
 <tr><th scope="row">The plan&#39;s evaluator</th><td><p>Version <code>14</code>.</p></td></tr>
 <tr><th scope="row">The run</th><td><p>Made by Audit <code>dev</code>.</p></td></tr>
-<tr><th scope="row">Advisory sources, with the states that Audit saved</th><td><ul><li>FIRST EPSS: fetched, not_applicable</li><li>CISA KEV: fetched, not_applicable</li><li>NVD: fetched, not_applicable</li><li>OSV: fetched, unavailable (not_found)</li></ul></td></tr>
+<tr><th scope="row">Advisory sources, with the states that Audit saved</th><td><ul><li>FIRST EPSS: fetched, not_applicable</li><li>CISA KEV: fetched, not_applicable</li><li>NVD: fetched, not_applicable, unavailable (not_found)</li><li>OSV: fetched, unavailable (not_found)</li></ul></td></tr>
 <tr><th scope="row">Limits of the run</th><td><p>repository discovery skipped 1 build, cache, metadata or output directories</p></td></tr>
 </tbody></table></div></details>
 <footer>One file, no script, no network.</footer>

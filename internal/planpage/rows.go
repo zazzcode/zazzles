@@ -23,9 +23,10 @@ type rowView struct {
 // stepView is one step with everything that the record says of it.
 type stepView struct {
 	Name, Source string
-	Leaves       string   // that it leaves its line, or ""
+	Leaves       string   // that it leaves its line or is large, or ""
 	NotKnown     string   // why nobody knows whether it is a forced version
 	Asks         []string // which libraries keep out the version that it forces
+	Set          []string // why it moves with a set of versions
 	Edits        []string
 	Credit       line
 	Release      []line
@@ -134,14 +135,21 @@ func (p *project) step(s plan.Step) stepView {
 	if s.Line == plan.LineLeaves {
 		v.Leaves = leavesItsLine
 	}
+	m := p.setMove(s)
+	if m != nil {
+		if v.Set = p.setSays(s, *m); m.Large {
+			v.Leaves = setIsLarge
+		}
+	}
 	if s.Forced == plan.ForcedNotKnown {
 		v.NotKnown = openWords[plan.ReasonRangeNotRead]
 	}
 	v.Asks, v.Edits = p.asksOf(s), editTexts(s.Edits)
-	if s.Clears.Value != nil {
-		v.Credit.Text = p.credit(s.Clears, creditedStep)
-	} else {
+	switch {
+	case s.Clears.Value == nil:
 		v.Credit = p.open(*s.Clears.Open)
+	case m == nil || *s.Clears.Value > 0: // Else the step of a set says why it moves.
+		v.Credit.Text = p.credit(s.Clears, creditedStep)
 	}
 	var needs []string
 	for _, id := range s.Needs {
@@ -156,7 +164,9 @@ func (p *project) step(s plan.Step) stepView {
 	if s.Runtime.Requires != "" {
 		v.Runtime = sentences(v.Runtime, fmt.Sprintf(asksForRuntime, code(s.Runtime.Requires)))
 	}
-	p.movesOf(s, &v)
+	if m == nil { // A step of a set moves what its edit says.
+		p.movesOf(s, &v)
+	}
 	if p.Beside != nil {
 		for _, t := range p.Beside.Targets {
 			if t.Place != s.Place || t.Step != s.ID || t.Published == nil {

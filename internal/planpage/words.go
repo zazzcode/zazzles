@@ -113,6 +113,10 @@ var reasonWords = map[string]string{
 	"runtime_unbound":                "Whether the runtime of the project is enough for the fixed version is not known.",
 	"peer_context_unbound":           "Whether the packages beside it accept the fixed version is not known.",
 	"child_routes_unverified":        "What the fixed version brings in was not verified.",
+	plan.PinFixTooYoung:              pinTooYoung,
+	plan.PinNoFixFound:               pinNoFix,
+	plan.PinFixIncomplete:            "The new version fixes its other advisories. It is not known to fix these.",
+	"not_in_set":                     "The set of versions does not move it. Audit did not check whether its fix fits.",
 }
 
 // runtimeNames are the names that a person does not write with one capital letter.
@@ -168,6 +172,7 @@ var (
 	packageNoun = noun{"package", "packages"}
 	releaseNoun = noun{"release", "releases"}
 	reasonNoun  = noun{"reason", "reasons"}
+	partNoun    = noun{"part", "parts"}
 	factNoun    = noun{"fact", "facts"}
 )
 
@@ -605,6 +610,61 @@ const (
 	needsNoOrder   = "This is no order. Audit did not ask what the moved packages need in turn, or whether the other pins accept the new releases."
 )
 
+// One set of versions for the pins. A cause is a phrase, and the statement around it ends the sentence.
+const (
+	setFits         = "These versions fit together on %s."
+	setFitsSoFar    = "As far as Audit could read, these versions fit together on %s, but the package manager can refuse them because of %s, which Audit could not check."
+	setTogether     = "Take them together or not at all."
+	setIfAccepted   = "%s, if the package manager accepts the set"
+	setFixesIt      = "The plan fixes it, if the package manager accepts the set."
+	setAssumed      = "Where a part of a set can stop the install, they also assume that the package manager accepts the set."
+	setBarFixed     = "fixed if accepted"
+	setNotListed    = "The package manager chooses the packages that no file lists on the day of the install. Audit did not check them for advisories."
+	setMoved        = "It moves because %s."
+	setPastFix      = "Audit names an earlier release as the fix. The set has a later one, because %s."
+	setNotCompared  = "Whether %s has advisories of its own is not known: %s."
+	setAfterRuntime = "It can fit after the change to %s. Run Audit again then."
+	setIsLarge      = "large step"
+	setWithout      = "%s is not in the set: %s."
+	setFitOpen      = "Audit does not know whether %s fits: %s."
+	setInTheWay     = "In its way: %s."
+	setNone         = "No set of versions fits together with any of the fixes."
+	setBlocks       = "With %s no set fits together: %s."
+	setNotKnown     = "Audit does not know whether a set fits together: %s."
+	needsAreNoOrder = "This is no order."
+
+	setNeeds        = "%s needs %s %s"
+	setNeedsRuntime = "%s needs %s %s, and Audit looked for a set on %s"
+	setNeedsOwn     = "it needs %s %s"
+	setRuntimeOwn   = "it needs %s %s, and Audit looked for a set on %s"
+	setNoLater      = "Audit found no later release that can be taken."
+	setProblem      = "%s cannot be taken: %s"
+	setCondition    = "%s under the condition %s, which Audit could not decide"
+	setNoCause      = "it does not fit the other versions"
+	setLine         = "line %d of %s"
+
+	// What the warnings say of a set, in place of the shared sentences.
+	setNoLines       = "The versions of this project state no line. The only hint at code changes is a new first version number: %s."
+	setNoneLarge     = "no step has one"
+	setLimits        = "Audit's recommendations for single packages are partial."
+	setLimitsReasons = "Audit's recommendations for single packages are partial. Their reasons:"
+	setNewClear      = "Each new version of a listed package has none that Audit knows. Nobody checked the packages that no file lists."
+	setNewOpen       = "The plan names each new version of a listed package for which this is not known. The others have none that Audit knows. Nobody checked the packages that no file lists."
+	setMinAge        = "Each new version of a listed package was at least %s old when Audit looked. Nobody checked the age of the packages that no file lists."
+	setNoMinAge      = "Audit looked for the set without a minimum age. Nobody checked the age of its releases."
+)
+
+var (
+	setSomeLarge = plural{"%d step has one", "%d steps have one"}
+	setHashes    = plural{"%s has the hashes of today's version. Write those of the new one.", "%s have the hashes of today's version. Write those of the new one."}
+	setLarge     = plural{"The first version number of one changes, so code can need changes: %s.", "The first version number of these changes, so code can need changes: %s."}
+	setBuilds    = plural{"Audit read what %s needs, but the package manager has to build it on %s, which can fail.", "Audit read what %s need, but the package manager has to build them on %s, which can fail."}
+
+	// In the details, each part with its reason.
+	setPartUnread = plural{"Audit does not know what %[2]s needs: %[1]s.", "Audit does not know what these need. The reason for each: %[1]s."}
+	setPartBuilds = plural{"Audit read what %[2]s needs, but the package manager has to build it: %[1]s.", "Audit read what these need, but the package manager has to build them. The reason for each: %[1]s."}
+)
+
 // asksFor names a library that keeps out a forced version, and the ranges that it asks for.
 const asksFor = "%s asks for %s."
 
@@ -659,6 +719,7 @@ const (
 	warnAcross     = "Across a line"
 	warnRuntime    = "Runtime"
 	warnLimits     = "Limits of this plan"
+	warnSetParts   = "What can stop the install"
 	warnNotSeen    = "What the plan cannot see"
 	warnTests      = "Tests"
 	warnAdvisories = "New advisories"

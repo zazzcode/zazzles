@@ -86,6 +86,8 @@ thead th{font-size:12px;background:var(--head-bg);color:var(--muted)}
 tbody th{font-weight:600}
 .w20{width:20%}
 .w12{width:12%}
+/* Neither a heading nor the name in the first column breaks inside a word. */
+.wide th,.wide tr>:first-child,.wide tr>:first-child code{overflow-wrap:break-word}
 .wide td .tag+details summary{white-space:nowrap}
 .steps>li{margin-bottom:8px}
 .warn{display:grid;grid-template-columns:170px minmax(0,1fr);gap:6px 14px;background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--warn-line);border-radius:8px;padding:10px 16px;margin:10px 0}

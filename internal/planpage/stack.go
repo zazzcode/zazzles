@@ -25,6 +25,7 @@ type orderView struct {
 type stackView struct {
 	words2
 	Explained bool // the first one of the page says what stacked means
+	Lockfile  bool // that says too what a shared lockfile asks for
 }
 
 // orderOf gives the label of a planned pull request. One that is open after the work stands on the nearest one below it

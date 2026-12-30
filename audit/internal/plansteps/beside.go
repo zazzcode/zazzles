@@ -22,7 +22,7 @@ var wayWords = map[string]string{
 	digest.ClassParent:   remediationplan.WayUpgrade,
 	"parent-upgrade":     remediationplan.WayUpgrade,
 	"owner-upgrade":      remediationplan.WayUpgrade,
-	"manifest-edit":      remediationplan.WayUpgrade,
+	stepEditsFile:        remediationplan.WayUpgrade,
 	digest.ClassRefresh:  remediationplan.WayRefresh,
 	"refresh":            remediationplan.WayRefresh,
 	digest.ClassOverride: remediationplan.WayOverride,
@@ -34,6 +34,7 @@ var wayWords = map[string]string{
 
 const (
 	stepBlocked   = "upgrade-blocked"
+	stepEditsFile = "manifest-edit"
 	releaseTooNew = "release_too_new"
 )
 
@@ -111,7 +112,7 @@ type shown struct {
 func (b *shown) values() remediationplan.Beside {
 	return remediationplan.Beside{Severity: b.severity(), StaysOpen: b.staysOpen(), Exploited: b.exploited(), Limits: b.limits(),
 		JudgedOn: b.judgedOn(), Support: b.support(), ReleaseAge: b.releaseAge(), Targets: b.targets(), Fit: b.fit(), Pins: b.pins(),
-		PinsOpen: b.pinsOpen(), PinNeeds: b.pinNeeds(), AskedBy: b.askedBy(), Checks: b.checks()}
+		PinsOpen: b.pinsOpen(), PinNeeds: b.pinNeeds(), Set: b.set(), AskedBy: b.askedBy(), Checks: b.checks()}
 }
 
 // evaluated says whether Audit looked for repairs in the project.
@@ -161,6 +162,9 @@ func (b *shown) severity() []remediationplan.SeverityRow {
 }
 
 func (b *shown) remaining() []facts.RecommendationCopy {
+	if b.planSet() != nil {
+		return b.leftBySet()
+	}
 	if b.Candidates == nil || b.Candidates.Plan == nil {
 		return nil
 	}
@@ -262,6 +266,9 @@ func (b *shown) left(c facts.RecommendationCopy) remediationplan.StaysOpen {
 		reason = cmp.Or(c.Hold, reason)
 	}
 	e.Reason = note(reason)
+	if b.planSet() != nil {
+		e.Reason.Text = setReason(reason, b.changeOf(*b.finding(key)))
+	}
 	e.Way = wayOf(word, step.Package, step.Target)
 	e.NoFix = b.noFix([]digest.PackageCount{{Name: c.Name, Version: c.Version}}, 0, e.Reason.Code)
 	return e
@@ -419,10 +426,14 @@ func (b *shown) judgedOn() *remediationplan.JudgedOn {
 	if base == nil {
 		return nil
 	}
-	line := lineLike(base.Evaluated, lineForm(base))
+	evaluated := base.Evaluated
+	if b.planSet() != nil {
+		evaluated = b.PinSet.Python
+	}
+	line := lineLike(evaluated, lineForm(base))
 	out := remediationplan.JudgedOn{Name: model.CleanTextUnbounded(base.Runtime), Line: known(model.CleanTextUnbounded(line)), IsToday: remediationplan.IsTodayNo}
 	switch {
-	case base.Evaluated == "" || base.Current == "":
+	case evaluated == "" || base.Current == "":
 		out.IsToday = remediationplan.IsTodayNotKnown
 	case lineLike(base.Current, lineForm(base)) == line:
 		out.IsToday = remediationplan.IsTodayYes
@@ -479,6 +490,8 @@ func (b *shown) releaseAge() remediationplan.ReleaseAge {
 	out.State = remediationplan.AgeNotApplied
 	if age := b.Candidates.ReleaseAge; age != nil {
 		out.State, out.Minutes, out.Source, out.NewUnchecked = remediationplan.AgeApplied, &age.Minutes, known(model.CleanTextUnbounded(age.Source)), age.NewUnchecked
+	} else if b.PinSet.Searched() {
+		return b.ageOfSet(out)
 	}
 	if b.Candidates.Recommendations == nil {
 		return out
@@ -601,8 +614,14 @@ func (b *shown) checks() remediationplan.Checks {
 	}
 	judged, pins := b.judgedTogether(), len(b.Candidates.Groups) > 0
 	switch {
+	case b.planSet() != nil:
+		return b.checksOfSet(done, notDone, runs)
 	case judged:
 		done = append(done, "The steps of Audit's consolidated plan were judged together, on the saved dependency data.")
+	case b.PinSet != nil && b.PinSet.Status == model.PinSetNone:
+		done = append(done, "Audit looked for releases that clear them, and for one set of versions that fits together.")
+	case b.PinSet != nil:
+		done, notDone = append(done, "Audit looked for releases that clear them."), append(notDone, "Whether one set of versions fits together.")
 	case pins || len(b.Candidates.Reasons) == 0:
 		done = append(done, "Audit looked for releases that clear them.")
 	default: // The reasons say what was missing, and no release was found: nobody knows how far it looked.
@@ -614,7 +633,7 @@ func (b *shown) checks() remediationplan.Checks {
 	planned := len(b.plan.Steps) > 0
 	if pins && !judged && b.movesKnown() {
 		done, notDone = append(done, moveTogether), append(notDone, "In which order they can move.")
-	} else if pins && !judged {
+	} else if pins && !judged && (b.PinSet == nil || b.PinSet.Status != model.PinSetNone) {
 		notDone = append(notDone, moveTogether)
 	}
 	if judged && !planned {
@@ -627,6 +646,27 @@ func (b *shown) checks() remediationplan.Checks {
 		notDone = append(notDone, "What a part of the plan clears when it stands alone.", "Who publishes the build of a runtime.")
 	}
 	return remediationplan.Checks{Done: done, NotDone: notDone}
+}
+
+// checksOfSet says what was checked for a set of versions.
+func (b *shown) checksOfSet(done, notDone []string, runs string) remediationplan.Checks {
+	compared := "The new versions were compared with what each package of the set asks for."
+	if set := b.set(); len(set.NotChecked) > 0 {
+		if slices.ContainsFunc(set.NotChecked, func(u remediationplan.SetUnproven) bool { return !u.NeedsRead }) {
+			compared = "The new versions were compared with what the packages of the set ask for, as far as Audit could read it."
+		}
+		notDone = append(notDone, "Whether the package manager accepts the whole set: the plan names the parts that can stop it.")
+	}
+	done = append(done, compared)
+	if !slices.ContainsFunc(b.PinSet.Changes, func(c model.PinChange) bool { return !c.Clear }) {
+		done = append(done, "Each new version of a listed package was compared with the advisories.")
+	} else {
+		notDone = append(notDone, "That each new version of a listed package has no advisory: the plan names those that were not compared.")
+	}
+	if len(b.plan.Runtimes) > 0 && !b.setOnTarget() {
+		notDone = append(notDone, "Whether the set also holds after the change of the runtime.")
+	}
+	return remediationplan.Checks{Done: done, NotDone: append(notDone, runs+" with the new versions.")}
 }
 
 // judgedTogether says whether the consolidated plan moves a package. A plan that only raises the

@@ -1,6 +1,9 @@
 package model
 
-import "time"
+import (
+	"cmp"
+	"time"
+)
 
 // PinSet is one set of versions for the pins of a project's requirements files: it takes the fixes
 // that Audit names, and every release in it accepts the others. It is information and changes no
@@ -24,8 +27,17 @@ type PinSet struct {
 	// LeftOut are the fixes with which no set was found. Releases between today's and the fix were not
 	// tried.
 	LeftOut []PinLeftOut `json:"left_out"`
-	// NotChecked is what the set has without Audit knowing what it needs.
+	// NotChecked are the parts of the set because of which pip can refuse it: those of which Audit does not know
+	// what they need, and with PinNoWheelForPython those that pip has to build.
 	NotChecked []PinNotChecked `json:"not_checked"`
+}
+
+// Plans says whether the set moves a package, so that it can be the plan of a project.
+func (s *PinSet) Plans() bool { return s != nil && s.Status == PinSetFound && len(s.Changes) > 0 }
+
+// Searched says whether Audit searched for a set, and did not end before that for want of a fact.
+func (s *PinSet) Searched() bool {
+	return s != nil && (s.Status != PinSetNotKnown || len(s.LeftOut) > 0)
 }
 
 // PinChange is a pin that gets another version.
@@ -39,8 +51,17 @@ type PinChange struct {
 	// Reason says why that is not known. Only a fix that Audit names is taken without it.
 	Clear  bool   `json:"clear"`
 	Reason string `json:"reason,omitempty"`
+	// At are the lines that state the version of today.
+	At []PinLine `json:"at,omitempty"`
 	// By says why the version of today, or the fix that Audit names, does not fit.
 	By []PinBlock `json:"by,omitempty"`
+}
+
+// PinLine is a line of a requirements file. With Hashes it also has the hashes of the version.
+type PinLine struct {
+	File   string `json:"file"`
+	Line   int    `json:"line"`
+	Hashes bool   `json:"hashes,omitempty"`
 }
 
 // PinLeftOut is a fix that is not in the set, with what blocked it.
@@ -48,8 +69,8 @@ type PinLeftOut struct {
 	Package string `json:"package"`
 	From    string `json:"from"`
 	To      string `json:"to"`
-	// Reason says why Audit does not know whether the fix fits: condition_unknown when only a condition
-	// that it cannot decide keeps the fix out, address when another line installs the package from an
+	// Reason says why Audit does not know whether the fix fits: condition_unknown when only something
+	// that it cannot decide keeps the fix out, such as a condition, a range, an age or an advisory, address when another line installs the package from an
 	// address, a limit, or the answer that is missing. It is empty when a complete search found no set.
 	Reason string     `json:"reason,omitempty"`
 	By     []PinBlock `json:"by"`
@@ -72,8 +93,8 @@ type PinBlock struct {
 	Problem string `json:"problem,omitempty"`
 }
 
-// PinNotChecked is a release or a line whose own needs are not known: a pin that stays, a package that
-// no file lists, or a line.
+// PinNotChecked is a pin that stays, a package that no file lists, or a line. Its own needs are not known. With
+// PinNoWheelForPython Audit read and used them, and only the build by pip is open.
 type PinNotChecked struct {
 	Package string `json:"package,omitempty"`
 	Version string `json:"version,omitempty"`
@@ -124,6 +145,45 @@ const (
 	PinNoRelease        = "no_release"
 	PinAffected         = "known_advisory"
 )
+
+var pinReasonTexts = map[string]string{
+	PinNoFixFits:        "no fix fits together with the other versions",
+	PinPythonUnknown:    "the Python version of the project is not known",
+	PinIncludeUnread:    "a file that this line includes was not read",
+	PinInputUnread:      "the file could not be read",
+	PinLineUnread:       "the line could not be read",
+	PinLineContinued:    "Audit does not read hashes on lines of their own yet",
+	PinTwoVersions:      "the package has two versions in the files",
+	PinConditionUnknown: "it depends on something that Audit could not decide",
+	PinTries:            "the search reached its limit",
+	PinLookups:          "the search reached its limit",
+	PinTime:             "the search reached its time limit",
+	PinDigest:           "the metadata file does not have the digest that PyPI states",
+	PinAdvisories:       "the advisories of its releases were not checked",
+	PinAdvisoryRange:    "one of the advisories could not be compared with it",
+	PinNoWheel:          "it has no wheel",
+	PinNoWheelForPython: "it has no wheel for this Python version",
+	PinAddress:          "a line installs it from an address or a path",
+	PinNoPins:           "it has no exact versions",
+	PinWithdrawn:        "it was withdrawn",
+	PinTooNew:           "it is younger than the minimum age",
+	PinAgeUnknown:       "its age is not known",
+	PinNoRelease:        "it has no release that fits",
+	PinAffected:         "it has a known advisory",
+
+	"advisories_offline":     "the advisories of its releases are not saved and the run was offline",
+	"advisories_unavailable": "the source of the advisories gave no answer that could be read",
+	"advisories_limit":       "the limit for reading its advisories was reached",
+	"metadata_unavailable":   "PyPI gave no answer that could be read",
+	"metadata_timeout":       "PyPI did not answer in time",
+	"metadata_limit":         "the limit of PyPI requests for one run was reached",
+}
+
+// PinReasonText is a reason or a problem of a PinSet in words, without a full stop. A value without words
+// blames nobody.
+func PinReasonText(reason string) string {
+	return cmp.Or(pinReasonTexts[reason], needsReasonTexts[reason], "the reason is not known")
+}
 
 // PythonRelease is what PyPI states of one release, as far as a set of versions needs it.
 type PythonRelease struct {

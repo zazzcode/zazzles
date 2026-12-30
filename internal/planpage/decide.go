@@ -345,6 +345,7 @@ func (p *project) wholeCard() card {
 				c.Fixes = fmt.Sprintf(fixesTheOne, p.noun.one)
 			}
 		}
+		c.Fixes = p.ifAccepted(c.Fixes)
 	}
 	places := p.columns()[0]
 	c.Rows = append(p.costRows(places, p.reviewText(places, reviewFirst, requestNoun)), p.openRow(end.Place))

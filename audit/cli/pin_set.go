@@ -203,7 +203,7 @@ func readPinFiles(b bundle, pr projectRun, environment map[string]string) pinFil
 			at[key] = true
 			for n, text := range strings.Split(string(run.LF(sources[source.Source])), "\n") {
 				text = strings.TrimSpace(text)
-				line := pinLine{file: source.Source, number: n + 1, constraint: !installed[source.Source], text: pinEnd.ReplaceAllString(text, "")}
+				line := pinLine{file: source.Source, number: n + 1, constraint: !installed[source.Source], hashes: strings.Contains(text, "--hash"), text: pinEnd.ReplaceAllString(text, "")}
 				k := slices.IndexFunc(entry.NotAudited, func(l model.UnauditedLine) bool { return l.File == line.file && l.Line == line.number })
 				switch {
 				case text == "" || text[0] == '#':
@@ -227,6 +227,7 @@ type pinLine struct {
 	file, text string
 	number     int
 	constraint bool
+	hashes     bool
 }
 
 func (f *pinFiles) stop(reason, name, file string, line int) {
@@ -298,17 +299,17 @@ func (f *pinFiles) addPin(line pinLine) {
 	if line.constraint {
 		r.ExtraNames = nil // pip ignores them.
 	}
-	pins := f.problem.Pins
+	pins, at := f.problem.Pins, model.PinLine{File: line.file, Line: line.number, Hashes: line.hashes}
 	k := slices.IndexFunc(pins, func(p pythonset.Pin) bool { return p.Name == r.Name })
 	if k < 0 {
-		f.problem.Pins = append(pins, pythonset.Pin{Name: r.Name, Version: version, Extras: r.ExtraNames, Constraint: line.constraint, Condition: condition})
+		f.problem.Pins = append(pins, pythonset.Pin{Name: r.Name, Version: version, Extras: r.ExtraNames, Constraint: line.constraint, Condition: condition, At: []model.PinLine{at}})
 		return
 	}
 	if same, known := model.ComparePythonVersions(pins[k].Version, version); !known || same != 0 {
 		f.stop(model.PinTwoVersions, r.Name, line.file, line.number)
 		return
 	}
-	pins[k].Extras = append(pins[k].Extras, r.ExtraNames...)
+	pins[k].Extras, pins[k].At = append(pins[k].Extras, r.ExtraNames...), append(pins[k].At, at)
 	if !line.constraint {
 		if pins[k].Constraint || condition == "" {
 			pins[k].Condition = condition

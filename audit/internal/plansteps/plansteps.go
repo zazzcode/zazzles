@@ -76,9 +76,17 @@ func Project(s Source) remediationplan.ProjectInput {
 	if s.CopiesComputed {
 		source = remediationplan.SourceRows
 	}
-	if unbalanced = p.unknownWord(); unbalanced == "" && s.CopiesComputed {
+	set := s.planSet()
+	if set != nil {
+		source = remediationplan.SourcePlanner
+	}
+	switch unbalanced = p.unknownWord(); {
+	case unbalanced != "":
+	case set != nil:
+		cleared = p.fromSet(set)
+	case s.CopiesComputed:
 		cleared, unbalanced = p.fromRows()
-	} else if unbalanced == "" {
+	default:
 		cleared, unbalanced = p.fromActions()
 	}
 	p.link()
@@ -122,6 +130,8 @@ func noStep(s Source) *remediationplan.Open {
 	switch {
 	case len(s.Candidates.Groups) > 0:
 		return noPlan(remediationplan.NoPlanPinsWithoutOrder, inPlan+"the groups of "+project)
+	case s.PinSet != nil: // A search for a set says that a pin has a fix, also where the evaluation confirmed none.
+		return noPlan(remediationplan.NoPlanPinsWithoutOrder, inFindings+"pin_set of "+project)
 	case len(s.Candidates.Reasons) == 0:
 		return noPlan(remediationplan.NoPlanNoStepFound, inPlan+"the plan of "+project)
 	}
@@ -321,7 +331,9 @@ func (p *planner) explain(s *made) {
 		if e.Removes {
 			continue // It writes neither a text nor a release.
 		}
-		s.say("edits.after", remediationplan.ReasonPackageManagerDecides, lookAfter)
+		if e.After == "" {
+			s.say("edits.after", remediationplan.ReasonPackageManagerDecides, lookAfter)
+		}
 		if e.Target == "" {
 			unless("edits.target", remediationplan.ReasonPackageManagerDecides, lookAfter)
 		}
@@ -343,6 +355,9 @@ func (p *planner) explain(s *made) {
 func (s *made) look() string {
 	if strings.HasPrefix(s.Source, planActions) {
 		return inPlan + s.Source
+	}
+	if strings.HasPrefix(s.Source, setChanges) {
+		return inFindings + s.Source
 	}
 	return inRows + s.Source
 }
@@ -372,7 +387,7 @@ func (p *planner) runtimeName() string {
 
 // runtimeSource names the entry that says which runtime the project has.
 func (p *planner) runtimeSource() string {
-	if len(p.runtimes) > 0 && !strings.HasPrefix(p.runtimes[0].Source, planActions) {
+	if len(p.runtimes) > 0 && p.runtimes[0].Source != runtimeOnly && !strings.HasPrefix(p.runtimes[0].Source, planActions) {
 		return inRows + p.runtimes[0].Source
 	}
 	return inPlan + "the runtime of project " + p.Dir
@@ -385,8 +400,8 @@ func (p *planner) raise(source, target string) {
 	r := remediationplan.Runtime{ID: name, Name: name, Change: remediationplan.ChangeRaise, Line: lineLike(base.Current, target),
 		LineStatus: remediationplan.StatusUnknown, TargetLine: target, PublisherStatus: remediationplan.StatusUnknown, Source: source}
 	// A run of an older build does not say why it has the upgrade, and its plan stays as it was.
-	if base.Upgrade != "" {
-		r.Upgrade, r.LineEOL, r.TargetEOL = base.Upgrade, base.CurrentEOL, base.RecommendedEOL
+	if upgrade := cmp.Or(base.Upgrade, p.RuntimeDue); upgrade != "" {
+		r.Upgrade, r.LineEOL, r.TargetEOL = upgrade, base.CurrentEOL, base.RecommendedEOL
 		if newest := base.Newest; newest != nil {
 			r.Newest = &remediationplan.RuntimeLine{Line: newest.Line, End: newest.End}
 		}

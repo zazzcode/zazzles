@@ -2446,7 +2446,7 @@
           "type": "string"
         },
         "status": {
-          "description": "found: the changes fit together. none: a complete search found no set with any of the fixes. not_known: neither can be said. A fix that a limit or a missing answer leaves open is in left_out, and the others can still be found.",
+          "description": "found: the changes fit together, as far as Audit could read what each release needs. pip can refuse the set because of what is in not_checked. none: a complete search found no set with any of the fixes. not_known: neither can be said. A fix that a limit or a missing answer leaves open is in left_out, and the others can still be found.",
           "type": "string",
           "enum": [
             "found",
@@ -2517,7 +2517,7 @@
           }
         },
         "not_checked": {
-          "description": "What stays as it is without Audit knowing what it needs.",
+          "description": "What stays as it is, and because of which pip can refuse the set.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/PinNotChecked"
@@ -2571,6 +2571,13 @@
           "items": {
             "$ref": "#/$defs/PinBlock"
           }
+        },
+        "at": {
+          "description": "The lines that state the pinned version. Absent in a run of a build that did not save them.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PinLine"
+          }
         }
       },
       "required": [
@@ -2579,6 +2586,29 @@
         "to",
         "why",
         "clear"
+      ],
+      "additionalProperties": false
+    },
+    "PinLine": {
+      "description": "PinLine is a line of a requirements file.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "description": "The file.",
+          "type": "string"
+        },
+        "line": {
+          "description": "The number of the line.",
+          "type": "integer"
+        },
+        "hashes": {
+          "description": "The line has hashes of the pinned version, so another version needs others. Absent when it has none.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "file",
+        "line"
       ],
       "additionalProperties": false
     },
@@ -2599,7 +2629,7 @@
           "type": "string"
         },
         "reason": {
-          "description": "Why Audit does not know whether the fix fits. Absent when a complete search found no set with it. condition_unknown: only something that Audit cannot decide keeps the fix out. address: another line installs the package from an address or a path. set_tries, set_limit and set_time: not known within the limits. The others name what could not be read.",
+          "description": "Why Audit does not know whether the fix fits. Absent when a complete search found no set with it. condition_unknown: only something that Audit cannot decide keeps the fix out, such as a condition, a range, an age or an advisory. address: another line installs the package from an address or a path. set_tries, set_limit and set_time: not known within the limits. The others name what could not be read.",
           "type": "string",
           "enum": [
             "condition_unknown",
@@ -2687,7 +2717,7 @@
       "additionalProperties": false
     },
     "PinNotChecked": {
-      "description": "PinNotChecked is a release or a line whose own needs are not known: a pin that stays, a package that no file lists, or a line.",
+      "description": "PinNotChecked is a pin that stays, a package that no file lists, or a line. Its own needs are not known, except with no_wheel_for_python: then Audit read and used them, and only the build by pip is open.",
       "type": "object",
       "properties": {
         "package": {
@@ -2708,7 +2738,7 @@
           "minimum": 1
         },
         "reason": {
-          "description": "no_wheel: the release has no wheel, so what it needs is not stated. no_wheel_for_python: it has none for this Python, so pip would build it. address: a line installs from an address or a path. no_pins: the file has no exact version. no_exact_version: a line names the package without one, so Audit did not look it up.",
+          "description": "no_wheel: the release has no wheel, so what it needs is not stated. no_wheel_for_python: it has none for this Python. Audit read what the release needs and used it, but pip has to build it, which can fail. address: a line installs from an address or a path. no_pins: the file has no exact version. no_exact_version: a line names the package without one, so Audit did not look it up.",
           "type": "string",
           "enum": [
             "no_wheel",

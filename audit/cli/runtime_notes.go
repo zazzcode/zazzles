@@ -44,7 +44,12 @@ func (b bundle) digestNotes(f model.Findings, candidates []facts.ProjectCandidat
 		}
 		entry := &candidates[at]
 		add(tooNewTerm, tooNewNote(entry, b.minimumAge(i, p, entry)))
-		add("Runtime support", endOfLifeNote(entry.Runtime, b.upgradeMonths()))
+		base := entry.Runtime
+		if due := upgradeBesideSet(p.PinSet, base, b.assessedTime(), b.upgradeMonths()); due != "" {
+			planned := *base
+			base, planned.Upgrade = &planned, due
+		}
+		add("Runtime support", endOfLifeNote(base, b.upgradeMonths()))
 		switch {
 		case p.Ecosystem == "python":
 			installed, _ := b.installedPackages(i, f.Scope)

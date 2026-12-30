@@ -274,7 +274,34 @@ explain each case.
 
 ### Pinned Python packages
 
-A `requirements.txt` does not say which package brought in which, so Audit gives no order. The page has instead:
+A `requirements.txt` does not say which package brought in which. With `--remediation-facts` Audit looks for one set of versions
+that takes the fixes and fits together. A found set is the plan, as one planned pull request:
+
+| What the page says | What it means for you |
+|---|---|
+| "These versions fit together on Python `3.10`. Take them together or not at all." | Audit checked the versions with each other, not a part of them |
+| "The first version number of these changes, so code can need changes: …" | Look at these first when a test fails. In the details each has the mark "large step" |
+| "It moves because `flask 3.1.3` needs `itsdangerous >=2.2.0`." | Why a package without an advisory changes too. It stands in the details |
+| "As far as Audit could read, these versions fit together on Python `3.10`, but the package manager can refuse them because of `promise 2.3`, which Audit could not check." | Audit does not know what this package needs. Try the install first. If pip refuses the set, its message names the package |
+| "Audit read what `sqlalchemy 1.4.44` needs, but the package manager has to build it on Python `3.13`, which can fail." | The versions fit, but this release has no wheel for your Python. Try the install first |
+| "Fixes all 13, if the package manager accepts the set" | The set has one of these two kinds of parts. "What can stop the install" in the details lists each of them with its reason |
+| "Each new version of a listed package was at least 1440 minutes (24 hours) old when Audit looked." | The minimum age of `--min-release-age` |
+| "The package manager chooses the packages that no file lists on the day of the install. Audit did not check them for advisories." | Run Audit again on what was installed |
+| "`requirements.txt` has the hashes of today's version. Write those of the new one." | The install refuses the new version without its hashes |
+| "Whether `flask 3.1.3` has advisories of its own is not known: …" | The set has the release, because it fixes the advisories of today. The page does not count it as fixed |
+
+A fix that is not in the set stands under "What the whole plan leaves open", with what keeps it out: "`requests 2.33.0` is not in
+the set: it needs Python `>=3.10`, and Audit looked for a set on Python `3.9`." After a limit or a missing answer the page says
+"Audit does not know whether … fits". For a few packages every release that Audit could take has a known advisory. Then no version
+helps today, and the page says so.
+
+When the support of your Python has ended, its upgrade is a pull request of its own. It comes after the set, because the set is for
+the Python of today. When only the new Python has a set, the upgrade comes first.
+
+**Without a set** the page says "No ordered plan." It says "No set of versions fits together with any of the fixes." only after a
+complete search. Else it says "Audit does not know whether a set fits together", with the reason. When Audit tried the fixes, the table
+"What is in the way of each fix" has each package with its advisories, the release with a fix, and why it does not fit. When Audit does not
+know the answer, or there was no search, the page also has these parts for what it knows:
 
 | Part | What it tells you |
 |---|---|
@@ -288,7 +315,7 @@ For the sample application ThreatByte the last part says:
 >
 > For these no other pin must move: `pyjwt 2.15.0`, `werkzeug 3.1.9`, `requests 2.33.0`
 
-So change `flask` and `werkzeug` in one pull request. **This is no order, and not the whole answer:** Audit did not ask what the
+So change `flask` and `werkzeug` in one pull request. **This is no order, and not the whole answer:** it does not say what the
 moved packages need in turn, or whether the other pins accept the new releases. Install the changed file and run your
 tests.
 

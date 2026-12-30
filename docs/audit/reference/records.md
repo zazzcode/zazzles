@@ -140,15 +140,15 @@ and show the plan too:
 
 | File | Whose plan it shows |
 |---|---|
-| `report.html` | Every project that has a plan. For flat Python requirements it numbers its recommendations ("step 1", "step 2") under "Suggested remediation sequence", although Audit saved no order for them: the record has no steps and says `pins_without_order`. An affected package can have no recommendation. It then stands under "Needs a decision" |
-| `digest.md`, `summary.md` | Only projects whose installed copies Audit counts: npm, pnpm and Yarn. For a Composer or Python project they say that there is no step-by-step plan |
+| `report.html` | Every project that has a plan. For flat Python requirements it numbers its recommendations ("step 1", "step 2") under "Suggested remediation sequence", although Audit saved no order for them: the record has the steps of the [found set](../findings-schema.md#one-set-of-versions-for-the-pins), or none and says `pins_without_order`. An affected package can have no recommendation. It then stands under "Needs a decision" |
+| `digest.md`, `summary.md` | Only projects whose installed copies Audit counts: npm, pnpm and Yarn. For a Composer or Python project they say that there is no step-by-step plan. For pinned Python packages with a set of versions they name `remediation-plan.html` |
 
 So the record can hold steps for a Composer or Python project while `digest.md` says that it has
 none. Then use the page, `report.html` or the record. Both are made from the same saved data.
 
 | Part | Contents |
 |---|---|
-| `algorithm` | The number of the rules that made the record. It is now 4 |
+| `algorithm` | The number of the rules that made the record. It is now 5 |
 | `run` | What the page says about the run: the fields are [below](#run-and-beside) |
 | `identity` | What it was made from: `target`, `revision`, `evaluator`, the `build` that wrote it, `inputs` and `facts_sha256` |
 | `identity.audit_run` | The run that collected the data: its `id`, `generated_at` and `worktree` as in [`run`](../findings-schema.md#run-provenance), and `data_sha256`. Left out for a run of an earlier build |
@@ -240,12 +240,13 @@ A record can have these two optional objects. When the saved data does not have 
 | `limits` | Whether the planner reached a limit: `complete` or `partial`, with `reasons`. `null` when nothing was evaluated |
 | `judged_on` | The runtime on which the plan was worked out, and whether the project states it today (`yes`, `no` or `not_known`). `null` when no runtime was looked at |
 | `support` | For each runtime: today's line and the target (`suggested`) with the end of support, the files that name it and the schedule that was read |
-| `release_age` | The minimum age of a release: whether it was applied, its minutes and source, the releases that were passed over and whether new packages went unchecked |
+| `release_age` | The minimum age of a release: whether it was applied, its minutes and source, the releases that were passed over and whether new packages went unchecked. For a set of versions it is the minimum that the search used. It holds for the packages that the files list. `passed_over` is empty, also when the search passed over a release as too young |
 | `targets` | Each release that a step writes, with its `published` time and registry `url`, or `null` |
 | `fit` | The planner's facts on versions that a library did not ask for |
 | `pins` | Only without an order of steps: a pinned package, its version today and a release with a fix |
 | `pins_open` | With the reason `pins_without_order`: each affected package that is not in `pins`. `release` is the best release that Audit names, or `null`; `advisories` are those that it is not known to fix, or all of them without a release; the codes of `reason` are below. Left out when `pins` has every package |
 | `pin_needs` | With the reason `pins_without_order`: for each release that fixes a pin, the other pins that must move with it (`moves`). It is taken from `requires_moves` in [`findings.json`](../findings-schema.md#pins-that-have-to-move). `today` of a move is `null` when its line has no exact version. `open` says why an answer is not complete. Left out when Audit did not ask PyPI |
+| `set` | What the search for [one set of versions](../findings-schema.md#one-set-of-versions-for-the-pins) gave. Without `reason` a set was found: it is the plan, and `moves` has one entry for each step, with what it moves for (`because`), whether the first number of its version changes (`large`), the files that have `hashes` of today's version, and `open`, the reason why it is not known whether the new version has advisories of its own. `runtime` and `line` name the runtime of the search. With a `reason` there is no order; `none` says that a complete search found that no set exists. `left_out` has the fixes that are not in it, with the `advisories` of today's version, `open` when nobody knows whether they fit, and `later` when the fix can fit after the change of the runtime in the same plan. It also has `not_checked` the parts because of which the package manager can refuse the whole set. With `needs_read` Audit read what the part needs and used it, and only the build is open. Without it Audit does not know what the part needs. Left out when Audit did not search |
 | `asked_by` | For each step with `forced: yes`, the libraries that ask for another version, and the `range` that each asks for. A member of your workspace is not named here. `place` and `step` name the step. Left out when no step has such a library |
 | `checks` | What was checked (`done`) and what was not (`not_done`) |
 
@@ -257,6 +258,12 @@ The `reason.code` of an entry in `pins_open` is the first one that fits:
 | `no_fix_found` | Audit found no release with a fix. `release` is `null` |
 | `fix_incomplete` | `release` is not known to fix those in `advisories`. Another release may fix them |
 | `fix_not_confirmed` | Audit names `release` as the fix and could not confirm it |
+
+Beside a found set, `stays_open` has these codes or the reason of the search. `does_not_fit` says that a complete search found that
+the fix does not fit, and `not_in_set` that the set does not move the package. `no_clear_release` says that a published advisory names
+each release that could be taken, and `advisories_not_known` that the set has the fix and nobody knows whether
+it has advisories of its own. A package counts as fixed when the set moves it, and its new release was compared
+with the published advisories and none names it.
 
 When the values of `beside` do not fit the plan, such as counts that do not add up, the project keeps
 its plan and has no `beside`. Its `open` then has the reason `beside_not_balanced`.
@@ -270,7 +277,7 @@ A `no_plan.reason` is one of these. It is not an error of the run.
 | `recommendations_not_computed` | The run has no recommendations, as without `--remediation-facts` |
 | `evaluation_unsupported` | Recommendations were asked for, and Audit cannot make them for this project |
 | `digest_unbalanced` | The [dependency records were not written](manifest.md#digest-availability) |
-| `pins_without_order` | Pinned requirements have to move, and no order for them is saved |
+| `pins_without_order` | Pinned requirements have to move, and no set of versions for them was found. `beside.set` says why |
 | `no_step_found` | The evaluation gave no step |
 | `evidence_incomplete` | There is no step, and the saved reasons say what is missing |
 | `plan_not_placed` | Audit could not put the steps in order. `about` names the check: `input`, `runtime`, `units`, `needs` or `balance` |

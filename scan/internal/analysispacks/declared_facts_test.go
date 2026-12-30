@@ -12,6 +12,8 @@ import (
 // removes a row edits the number here, so that the growth of a table shows in review.
 func TestDeclaredFactsCount(t *testing.T) {
 	want := map[string]int{
+		"javascript/independent_result/JSIndependentResult": 53,
+
 		"javascript/code/NodeTemplateEngine":   7,
 		"javascript/command/NodeCommandCall":   6,
 		"javascript/command/NodeCommandModule": 2,
@@ -41,7 +43,11 @@ func TestDeclaredFactsCount(t *testing.T) {
 		}
 		got[key] = len(table.Names)
 		family := FamilyForName(string(table.Tag))
-		if family == nil {
+		if table.Tag == tagIndependentResult {
+			if family != nil {
+				t.Errorf("%s: the independent result category %q collides with a family", key, table.Tag)
+			}
+		} else if family == nil {
 			t.Errorf("%s: the category %q is no family of Families", key, table.Tag)
 		} else if !family.supports(table.Language) {
 			t.Errorf("%s: the family %q has no adapter for %s", key, table.Tag, table.Language)

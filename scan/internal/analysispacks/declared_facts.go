@@ -41,6 +41,9 @@ const TagXSS Tag = "xss"
 // TagCode marks the calls that make a record of the family "code".
 const TagCode Tag = "code"
 
+// An independent result means the call reads no request source of its own.
+const tagIndependentResult Tag = "independent_result"
+
 // TagValidation marks predicates of the validation family.
 const TagValidation Tag = "validation"
 

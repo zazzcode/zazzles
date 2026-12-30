@@ -779,7 +779,19 @@ the cleared copies and those left open are the same. Each new run replays to its
   packages do not. The step table asks the same.
 - **An npm lockfile of version 1** and each other lockfile of Node that Audit does not read: the project had no baseline at all, so no view
   named an ended runtime. It now has one when it was audited. npm gives no version for a vulnerable package of such a lockfile, so that
-  project is "not audited", and the reports say so in place of the runtime.
+  project is "not audited", and the reports say so in place of the runtime. Such a file states no `engines`, so the report says "Runtime
+  impact could not be read from the lockfile".
+
+### Known after the third review of 03f-4
+
+- **The counts of a Python that is not due can be wrong.** The steps come from the projection on today's line. `covered`, `remaining`,
+  `cleared` and the severity at the end come from a check without a known version. So the page can say "Fixes 0 of 2" and "is blocked" beside
+  a right step. With `requires-python = "==3.12.4"` in the lockfile the counts are right.
+- **Two releases for one package.** Today's result and the projection can choose different ones. The record then has no plan, with the
+  reason `plan_not_placed`. It needs a later release that states no `Requires-Python`, and no real project is known to meet it.
+- Both are [requirements of 13](13-python-version-set.md#d-7--one-evaluation-for-the-steps-and-the-counts), and the code here stays as it is.
+- **An ended Node whose only vulnerable package is an extraneous entry of the lockfile** gets no upgrade. The digest says that Audit found no
+  order, and the record says `nothing_affected`.
 
 ## The text of the user guide
 

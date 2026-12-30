@@ -577,7 +577,8 @@ func (b bundle) needsNewerLine(base *facts.RuntimeBaseline, ecosystem string, pl
 }
 
 // nodeLockRequirements extracts the declared engines once for all versions tested by a baseline.
-// yarn.lock records no engines in either format, so a Yarn project's impact is not readable.
+// yarn.lock records no engines in either format, and an npm lockfile without packages none either, so
+// the impact is not readable there.
 func nodeLockRequirements(lock []byte, ecosystem string) ([]facts.RuntimeImpact, bool) {
 	type entry struct {
 		name, version string
@@ -608,7 +609,7 @@ func nodeLockRequirements(lock []byte, ecosystem string) ([]facts.RuntimeImpact,
 				Engines any    `json:"engines"`
 			} `json:"packages"`
 		}
-		if json.Unmarshal(lock, &input) != nil {
+		if json.Unmarshal(lock, &input) != nil || input.Packages == nil {
 			return nil, false
 		}
 		for key, row := range input.Packages {

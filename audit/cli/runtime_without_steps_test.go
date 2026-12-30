@@ -230,6 +230,11 @@ func TestEndedRuntimeWithoutAReadLockfile(t *testing.T) {
 			t.Errorf("%s does not name the upgrade", name)
 		}
 	}
+	// Such a file states no engines, so nothing is said about what its packages accept.
+	page := string(get(t, filepath.Join(out, "report.html")))
+	if !baselineOf(t, out).ImpactUnavailable || !strings.Contains(page, "Runtime impact could not be read from the lockfile") || strings.Contains(page, "No locked package excludes") {
+		t.Error("the report speaks of locked packages that Audit did not read")
+	}
 	again := filepath.Join(t.TempDir(), "again")
 	expect(t, 0, replayEnv(t, lifecycleTime), "ingest", "--raw", filepath.Join(out, "raw"), "--out", again)
 	if !bytes.Equal(get(t, filepath.Join(out, companionName)), get(t, filepath.Join(again, companionName))) {

@@ -22,6 +22,7 @@ Today such a project has "No ordered plan": the file does not say which package 
 |---|---|
 | Flat requirements files, with their includes and constraints files | [Other forms](#d-6--other-forms) |
 | The set for the Python version that the project has | Whether to raise that version ([03f](03f-runtime-sources.md)) |
+| [One evaluation](#d-7--one-evaluation-for-the-steps-and-the-counts) for the steps and the counts of every Python plan, also with a lockfile | |
 | Steps, one planned pull request, the words of the page | Which advisories exist, and which release fixes them. The evaluator stays as it is |
 | | Installing anything. The Agent installs and tests the set later |
 
@@ -180,6 +181,18 @@ the page keeps the single pins and what must move together, as 03d built them.
 | `Pipfile.lock` | The same search would work. `pipenv` must write the file. Later, when a sample needs it |
 | `pyproject.toml`, `setup.py`, `setup.cfg` without a lock | No pins, so nothing to hold. Audit asks for a lock today. `setup.py` is code and is never run |
 
+### D-7 — One evaluation for the steps and the counts
+
+A requirement of 13-2, the slice that builds the plan. It comes from the third review of 03f-4, see
+[what is known there](03f-runtime-sources.md#known-after-the-third-review-of-03f-4). It holds for every Python project whose version is known
+and not due, also with a lockfile.
+
+- **`covered`, `remaining`, `cleared` and the severity at the end come from the same evaluation as the steps.** Today the steps come from the
+  projection on today's line, and the counts from a check without a known version. So the page can say "Fixes 0 of 2" beside a right step.
+- **One package has one release in the plan.** Today the first check and the projection can choose two, and then the record has no plan
+  (`plan_not_placed`).
+- **The direction of the reviewer, not built:** bind today's version in the first check. Then there is one evaluation, and nothing to merge.
+
 ### Language-specific conditionals
 
 | Place | What it asks | Why |
@@ -243,6 +256,8 @@ Saved bundles of today have no `pin_set`, so their findings and plans keep their
 | 11 | 13-2 | A found set is one planned pull request with each change as a step | A replay of the samples |
 | 12 | 13-2 | Each statement of [D-5](#d-5--what-the-plan-shows) stands for its case and for no other | A test of the words |
 | 13 | 13-2 | A record without `pin_set` gives the page of before | The saved records |
+| 13a | 13-2 | With a lockfile and a Python that is not due, the counts, the open list and the severity agree with the steps. They are the same with `>=3.9` and with `==3.12.4` in `requires-python` | A table test on `python-eol-plan` |
+| 13b | 13-2 | A fix that needs `>=3.9` and a later release that states nothing give one step for the package | The same test, on Python 3.12 and on 3.9 |
 | 14 | 13-2 | The project's own pip, on the project's Python, installs each sample's set in a container | The lead runs it once, by hand |
 
 **Stop and ask** when a test outside the approved list has to change, when a sample needs more than the limits, when the third review finds one more kind of input that

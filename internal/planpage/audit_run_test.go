@@ -31,7 +31,7 @@ func TestPageNamesTheRun(t *testing.T) {
 			}
 			doc = strings.Replace(doc, added, "", 1)
 		}
-		if doc != before {
+		if shown(doc) != shown(before) {
 			t.Errorf("%s: the run changed more than its line and its row", state)
 		}
 		made, text, err := RunText(*r.Identity.AuditRun)
@@ -56,7 +56,8 @@ func TestPageNamesTheRun(t *testing.T) {
 	r.Identity.AuditRun = &plan.AuditRun{ID: attack, GeneratedAt: attack, Worktree: "clean", DataSHA256: attack}
 	doc := drawn(t, r)
 	inert(t, "a hostile run", strings.ReplaceAll(doc, long, "z"))
-	lacks(t, "a hostile run", doc, "\u202e", "\u2066", "<script", "<img")
+	lacks(t, "a hostile run", doc, "\u202e", "\u2066", "<img")
+	lacks(t, "a hostile run", shown(doc), "<script")
 	has(t, "a hostile run", doc, "Audit run <code>&#34;&#39;&gt;&lt;script&gt;alert(1)", "made &#34;&#39;&gt;&lt;script&gt;alert(1)",
 		`Data hash</th><td><p><code>&#34;&#39;&gt;&lt;script&gt;alert(1)`)
 }

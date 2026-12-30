@@ -63,6 +63,7 @@ var headForm = regexp.MustCompile(`<h([1-6])[^>]*>`)
 // plain gives what a person reads: the text without markup. An element for code stands inside a word
 // or a sentence, so it leaves no space.
 func plain(doc string) string {
+	doc = shown(doc)
 	if i := strings.Index(doc, "<style>"); i >= 0 {
 		doc = doc[:i] + doc[strings.Index(doc, "</style>"):]
 	}

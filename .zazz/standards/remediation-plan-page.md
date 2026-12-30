@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-29
+last_updated_at: 2026-12-30
 ---
 
 # The page of a remediation plan
@@ -27,6 +27,7 @@ The owner, 2026-12-29: "tthis can't ahve staatments and word scatter throughh ou
 | `words.go` | The catalog: every statement that depends on the plan. It has no function |
 | `text.go` | The mechanics: one or several, a list of names, a capital letter. The marks between the names of a list stand here |
 | `page.css`, `work.css` | The styles. `work.css` stands only on a page [after the work](#after-the-work), so a plan's page does not change with it |
+| `list.js` | The one script. It shows the [list of pull requests](#the-list-of-pull-requests). Its words stand in a `template` of `page.html` |
 | The other Go files | The rules. They choose a statement and give the names and numbers for its places |
 
 - A new statement MUST go into the catalog. `TestWordsStandInTheCatalog` refuses words in any other Go file.
@@ -153,6 +154,20 @@ could be done. The page MUST NOT offer a fix with a general warning in place of 
 
 A major upgrade has no such mark. Its phase or option already states the trade.
 
+## The list of pull requests
+
+The owner decided on 2026-12-30 that the links and states stand in "a Json object in the beginnig of the HTML", "all in one place".
+[09b](../specifications/initiatives/audit-remediation-planner/09b-pull-request-list.md) has its form.
+
+- The page MUST have one list of all planned pull requests, before its styles. What changes over time MUST be written only there.
+- Only `status`, `url` and `note` may be changed. A planned pull request has "not created yet" in place of an address, as plain text.
+- The script MUST check the whole list before it shows a value. With a mistake it uses none, and one message at the top names each wrong entry.
+- When an entry is `closed` or `not_made`, the script MUST say at the top that fewer packages can be fixed than the page says below.
+- A value of the list MUST become text or a checked address, never markup.
+- Without a script the page MUST show the whole plan, and say that the states need a script.
+- `audit report` MUST NOT lose what was written: it keeps it for the same plan, and leaves the page of another plan as it is.
+- With a [record of the work](#after-the-work) that record fills the list, and the script only compares.
+
 ## After the work
 
 These rules hold when a [record of the work](../../docs/audit/reference/records.md#the-record-of-the-work) stands beside the
@@ -196,7 +211,8 @@ remediation writes the record is planned as
 
 ## Style
 
-- The page MUST load nothing and have no script. Long lists and decisions use `details`, and print
+- The page MUST load nothing. It MUST have only its one embedded script, which the content security policy allows by its hash, and
+  which loads, stores and sends nothing (owner, 2026-12-30; before that the page had no script). Long lists and decisions use `details`, and print
   shows what they hold.
 - It has neither the **Coverage & limitations** nor the **Evidence** disclosure. Its warnings and
   sources MUST state the limits.

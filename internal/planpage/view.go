@@ -18,6 +18,7 @@ type pageView struct {
 	Run      []string   // the audit run, below that line. Empty for a run without an ID
 	Work     *topView   // nil on the page of a plan
 	Parts    *partsView // what the repository has, when that is more than one part
+	List     listView
 	Projects []projectView
 	Source   sourceView
 	Notes    []string // what the counts and words of the page mean
@@ -160,6 +161,7 @@ func view(r plan.Record, work *plan.Work) (pageView, error) {
 		in.groups = in.group()
 		in.name(in.id)
 		v.Projects = append(v.Projects, in.view(in.id))
+		v.List.add(&in)
 		if in.hasShares() {
 			shares[p.Shape == plan.ShapeFork] = true
 		}

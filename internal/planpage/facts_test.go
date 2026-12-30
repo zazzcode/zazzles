@@ -52,7 +52,7 @@ func TestPageNamesWhoAsks(t *testing.T) {
 	bare := func(doc string) string {
 		return strings.NewReplacer("<li></li>", "", "<p></p>", "", "<br>", "", "\n", "").Replace(doc)
 	}
-	if bare(rest) != bare(before) {
+	if bare(shown(rest)) != bare(shown(before)) {
 		t.Error("the fact changes more than its lines")
 	}
 	for _, step := range []struct {
@@ -247,7 +247,8 @@ func TestNewFactsAreInert(t *testing.T) {
 	}
 	doc := drawn(t, r)
 	inert(t, "the page", strings.ReplaceAll(doc, long, "z"))
-	lacks(t, "the page", doc, "\u202e", "\u2066", "\u3164", "\ufe0f", "<script", "<img", "ZgotmplZ", `href="javascript`)
+	lacks(t, "the page", doc, "\u202e", "\u2066", "\u3164", "\ufe0f", "<img", "ZgotmplZ", `href="javascript`)
+	lacks(t, "the page", shown(doc), "<script")
 	for _, statement := range []string{" asks for <code>", "Without a complete fix", " fixes the others. ", " needs <code>", "Whether the pin must move is not known", "Whether other pins must move with these is not known"} {
 		has(t, "the page", strings.ReplaceAll(doc, long, "z"), statement)
 	}

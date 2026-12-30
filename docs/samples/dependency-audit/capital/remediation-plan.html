@@ -3,8 +3,287 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-ZP13vCErDI7HUK59aSoq09VO/FckFbS1xQvwkagK0vI='; base-uri 'none'; form-action 'none'">
 <title>capital · Dependency Remediation Plan</title>
+<script type="application/json" id="pull-requests">
+{
+  "about": "Change only status, url and note. The statuses are planned, open, ready, merged, closed and not_made. A planned or not_made pull request keeps the url 'not created yet', and any other one has its plain https address. A not_made one says why in its note. In this file, write the less-than sign as a backslash and u003c.",
+  "schema": "zazzles.remediation.pull-requests/v1",
+  "plan_sha256": "57dd48e5c09a540471d67a7c48b890412519f7eabcc539103ed7131a856f02a9",
+  "pull_requests": [
+    {
+      "id": "p1-1",
+      "directory": ".",
+      "name": "Pull request 1 of 3",
+      "title": "Tests",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p1-2",
+      "directory": ".",
+      "name": "Pull request 2 of 3",
+      "title": "3 updates",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p1-3",
+      "directory": ".",
+      "name": "Pull request 3 of 3",
+      "title": "Python 3.9.x → 3.11.x",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-1",
+      "directory": "frontend",
+      "name": "Pull request 1 of 27",
+      "title": "Tests",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-2",
+      "directory": "frontend",
+      "name": "Pull request 2 of 27",
+      "title": "55 updates",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-3",
+      "directory": "frontend",
+      "name": "Pull request 3 of 27",
+      "title": "Forced version of debug",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-4",
+      "directory": "frontend",
+      "name": "Pull request 4 of 27",
+      "title": "Forced version of form-data",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-5",
+      "directory": "frontend",
+      "name": "Pull request 5 of 27",
+      "title": "Forced version of js-yaml",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-6",
+      "directory": "frontend",
+      "name": "Pull request 6 of 27",
+      "title": "Forced version of minimatch",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-7",
+      "directory": "frontend",
+      "name": "Pull request 7 of 27",
+      "title": "Forced version of on-headers",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-8",
+      "directory": "frontend",
+      "name": "Pull request 8 of 27",
+      "title": "Forced version of qs",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-9",
+      "directory": "frontend",
+      "name": "Pull request 9 of 27",
+      "title": "Forced version of semver",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-10",
+      "directory": "frontend",
+      "name": "Pull request 10 of 27",
+      "title": "Node 18.x → 24.x",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-11",
+      "directory": "frontend",
+      "name": "Pull request 11 of 27",
+      "title": "1 major upgrade on the new Node",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-12",
+      "directory": "frontend",
+      "name": "Pull request 12 of 27",
+      "title": "Forced version of @tootallnate/once",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-13",
+      "directory": "frontend",
+      "name": "Pull request 13 of 27",
+      "title": "Forced version of body-parser",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-14",
+      "directory": "frontend",
+      "name": "Pull request 14 of 27",
+      "title": "Forced version of cookie",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-15",
+      "directory": "frontend",
+      "name": "Pull request 15 of 27",
+      "title": "Forced version of css-what",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-16",
+      "directory": "frontend",
+      "name": "Pull request 16 of 27",
+      "title": "Forced version of decode-uri-component",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-17",
+      "directory": "frontend",
+      "name": "Pull request 17 of 27",
+      "title": "Forced version of dom-serializer",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-18",
+      "directory": "frontend",
+      "name": "Pull request 18 of 27",
+      "title": "Forced version of domutils",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-19",
+      "directory": "frontend",
+      "name": "Pull request 19 of 27",
+      "title": "Forced version of glob",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-20",
+      "directory": "frontend",
+      "name": "Pull request 20 of 27",
+      "title": "Forced version of nth-check",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-21",
+      "directory": "frontend",
+      "name": "Pull request 21 of 27",
+      "title": "Forced version of postcss",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-22",
+      "directory": "frontend",
+      "name": "Pull request 22 of 27",
+      "title": "Forced version of serialize-javascript",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-23",
+      "directory": "frontend",
+      "name": "Pull request 23 of 27",
+      "title": "Forced version of svgo",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-24",
+      "directory": "frontend",
+      "name": "Pull request 24 of 27",
+      "title": "Forced version of uuid",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-25",
+      "directory": "frontend",
+      "name": "Pull request 25 of 27",
+      "title": "Forced version of webpack-dev-middleware",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-26",
+      "directory": "frontend",
+      "name": "Pull request 26 of 27",
+      "title": "Forced version of webpack-dev-server",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    },
+    {
+      "id": "p2-27",
+      "directory": "frontend",
+      "name": "Pull request 27 of 27",
+      "title": "Forced version of websocket-driver",
+      "status": "planned",
+      "url": "not created yet",
+      "note": ""
+    }
+  ]
+}
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23165f52'/%3E%3Cpath d='M6 7H19L7 19H20' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E"><style>
 :root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
 *{box-sizing:border-box}
@@ -155,7 +434,8 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
 <p class="sub">Audit run <code>01a2c890-5274-7fef-bd40-3c2f801d5054</code> · made 2026-12-30 20:07 UTC · no uncommitted changes</p>
 </header>
 <main>
-<p class="sub">This is a plan: nothing has been installed or tested, and no pull request exists yet.</p>
+<p class="sub" id="plan-now">This is a plan: nothing has been installed or tested, and no pull request exists yet.</p>
+<p class="sub" id="needs-script">The boxes show the plan as Audit drew it. What became of each pull request stands in the list at the beginning of this file, and needs a script to be shown.</p>
 <p class="lead"><strong><code>capital</code> is a monorepo.</strong> 2 directories have their own dependencies, and each has its own part below: <a href="#p1">Root directory</a>, <a href="#p2"><code>frontend</code> directory</a>.</p>
 <h2 id="p1">Root directory <small>python · 3 vulnerable packages today (1 critical and 2 high)</small></h2>
 <p class="lead"><strong>One plan.</strong> There is nothing to choose between.</p>
@@ -644,7 +924,121 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
 <tr><th scope="row">Advisory sources, with the states that Audit saved</th><td><ul><li>FIRST EPSS: fetched, not_applicable, unavailable (not_found)</li><li>CISA KEV: fetched, not_applicable</li><li>NVD: fetched, not_applicable, unavailable (not_found)</li><li>OSV: fetched, unavailable (not_found)</li></ul></td></tr>
 <tr><th scope="row">Limits of the run</th><td><ul><li>repository discovery skipped 1 build, cache, metadata or output directories</li><li>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</li><li>. (python): directness is unknown from flattened requirements pins</li><li>frontend (yarn): 21 locked packages are reached from no declared root, likely installed peers; their scope is not known and they are reported as production</li></ul></td></tr>
 </tbody></table></div></details>
-<footer>One file, no script, no network.</footer>
+<footer>One file, one script of its own, no network.</footer>
 </main>
+<template id="list-words">
+<span class="tag planned" data-status="planned">planned</span>
+<span class="tag" data-status="open">open</span>
+<span class="tag a" data-status="ready">ready for your decision</span>
+<span class="tag b" data-status="merged">merged</span>
+<span class="tag" data-status="closed">closed</span>
+<span class="tag" data-status="not_made">not made</span>
+<p data-word="no-address">not created yet</p>
+<p data-word="number">PR #%d</p>
+<p data-word="link">Open the pull request</p>
+<p data-word="merged">N of 30 merged</p>
+<p data-word="read">The states are from the list at the beginning of this file, and this page does not follow the pull requests by itself. All counts below are planned. Run Audit again to see what is fixed.</p>
+<div class="alarm" role="alert"><p><strong>The list of pull requests at the beginning of this file is not used.</strong> It has a mistake, so the boxes show what they had before somebody changed it. Correct the list and load the page again.</p></div>
+<p data-word="fewer">At least one pull request was closed or not made, so fewer packages can be fixed than this page says below.</p>
+<p data-word="broken">The list is not valid JSON.</p>
+<p data-word="form">The list needs the key pull_requests, with an entry for each planned pull request.</p>
+<p data-word="unknown-id">No box of this page has this ID.</p>
+<p data-word="twice">This ID stands in the list twice.</p>
+<p data-word="missing">This pull request is missing in the list.</p>
+<p data-word="status">This status is not known. Use planned, open, ready, merged, closed or not_made.</p>
+<p data-word="no-pull-request">With this status there is no pull request, so the url has to stay “not created yet”.</p>
+<p data-word="address">The url has to be a plain https address, without a user, a query or a fragment.</p>
+<p data-word="address-twice">Two pull requests have this address.</p>
+<p data-word="note">The note has to be a text. With the status not_made it has to say why.</p>
+<p data-word="record">This page is drawn from remediation-work.json. Change that file and run audit report again, not this list.</p>
+</template>
+<script>// Shows what the list at the beginning of this file says of each pull request. It loads, stores and sends nothing.
+// A value of the list becomes a text or a checked address, never markup. With one mistake in the list no value is used.
+(() => {
+  const words = document.getElementById('list-words').content;
+  const word = name => words.querySelector(`[data-word="${name}"]`).textContent;
+  const states = new Map([...words.querySelectorAll('[data-status]')].map(label => [label.dataset.status, label]));
+  const boxes = new Map([...document.querySelectorAll('.request')].map(box => [box.querySelector('.order').id, box]));
+  const text = value => String(value).replace(/[\p{C}\p{Z}]+/gu, ' ');
+  const add = (parent, name, value) => {
+    const element = document.createElement(name);
+    element.textContent = value;
+    parent.append(element);
+    return element;
+  };
+
+  const problems = [];
+  const report = (name, ...values) => problems.push([...values.map(value => text(value).slice(0, 120)), word(name)].join(': '));
+
+  const address = value => {
+    if (typeof value !== 'string' || !/^https:\/\/[^\s\/?#@\\]+(\/[^\s?#\\]*)?$/.test(value)) return '';
+    try { return new URL(value).href.replace(/\/$/, ''); } catch { return ''; }
+  };
+  const entries = new Map(), addresses = new Set();
+  const check = entry => {
+    const { id, status, url, note } = entry, box = boxes.get(id);
+    if (!box) return report('unknown-id', id);
+    if (entries.has(id)) return report('twice', id);
+    entries.set(id, entry);
+    if (box.dataset.drawn !== undefined) {
+      if (box.dataset.drawn !== [status, url, note].join('\n')) report('record', id);
+      return;
+    }
+    if (!states.has(status)) return report('status', id, status);
+    if (['planned', 'not_made'].includes(status)) {
+      if (url !== word('no-address')) return report('no-pull-request', id, status);
+    } else {
+      if (!address(url)) return report('address', id, url);
+      if (addresses.has(address(url))) return report('address-twice', id, url);
+      addresses.add(address(url));
+    }
+    if (typeof note !== 'string' || status === 'not_made' && !note.trim()) report('note', id);
+  };
+  try {
+    const list = JSON.parse(document.getElementById('pull-requests').textContent)?.pull_requests;
+    if (Array.isArray(list)) {
+      list.forEach(entry => check(Object(entry)));
+      for (const id of boxes.keys()) if (!entries.has(id)) report('missing', id);
+    } else report('form');
+  } catch (error) {
+    report('broken', error.message);
+  }
+
+  const now = document.getElementById('plan-now');
+  document.getElementById('needs-script')?.remove();
+  if (problems.length) {
+    const alarm = words.querySelector('.alarm').cloneNode(true), list = add(alarm, 'ul', '');
+    for (const problem of problems.slice(0, 10)) add(list, 'li', problem);
+    if (problems.length > 10) add(list, 'li', '\u2026');
+    document.querySelector('main').prepend(alarm);
+    now?.remove();
+    return;
+  }
+  if (!now) return; // The page after the work shows the same as its list already.
+
+  const count = new Map([...states.keys()].map(status => [status, 0]));
+  for (const [id, box] of boxes) {
+    const { status, url, note } = entries.get(id), label = box.querySelector('.tag.planned');
+    count.set(status, count.get(status) + 1);
+    if (address(url)) {
+      const number = /\/(\d+)\/?$/.exec(url), link = document.createElement('a');
+      link.href = url;
+      link.textContent = number ? word('number').replace('%d', number[1]) : word('link');
+      label.before(link, ' ');
+    } else if (status === 'planned') {
+      const none = document.createElement('span');
+      none.className = 'sub';
+      none.textContent = url;
+      label.before(none, ' ');
+    }
+    label.replaceWith(states.get(status).cloneNode(true));
+    if (note.trim()) add(box, 'p', text(note));
+  }
+  if (count.get('planned') === boxes.size) return;
+  const others = [...count].filter(([status, n]) => n && status !== 'planned' && status !== 'merged');
+  now.textContent = [word('merged').replace('N', count.get('merged')), ...others.map(([status, n]) => `${n} ${states.get(status).textContent}`)].join(', ') + '. ' + word('read');
+  if (count.get('closed') || count.get('not_made')) add(now, 'strong', ' ' + word('fewer'));
+})();
+</script>
 </body>
 </html>

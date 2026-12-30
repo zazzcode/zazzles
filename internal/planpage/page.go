@@ -3,7 +3,9 @@ package planpage
 
 import (
 	"bytes"
+	"crypto/sha256"
 	_ "embed"
+	"encoding/base64"
 	"fmt"
 	"html/template"
 	"io"
@@ -24,23 +26,41 @@ var pageStyles string
 //go:embed work.css
 var workStyles string
 
+// listScript fills the boxes from the list of pull requests. The policy of the page allows it by its hash, and no other
+// script. It has no value of a plan and no words of its own: those stand in page.html.
+//
+//go:embed list.js
+var listScript string
+
+func hashOfScript() string {
+	sum := sha256.Sum256([]byte(listScript))
+	return base64.StdEncoding.EncodeToString(sum[:])
+}
+
 var page = template.Must(template.New("page").Funcs(template.FuncMap{
 	"styles": func() template.CSS { return reportview.Styles() + template.CSS(pageStyles) },
+	"script": func() template.JS { return template.JS(listScript) },
+	"hash":   hashOfScript,
 	"add":    func(a, b int) int { return a + b },
 	"spans":  spans,
 }).Parse(pageSource + reportview.Header))
 
 // Write draws the page of a record. It refuses a record that the rules of the plan did not make, and
 // one with a word that the page has no sentence for. It writes nothing then.
-func Write(w io.Writer, r remediationplan.Record) error { return write(w, r, nil) }
+func Write(w io.Writer, r remediationplan.Record) error { return write(w, r, nil, nil) }
+
+// WriteAgain draws the page of a record again and keeps what the list of its older page says of the pull requests.
+func WriteAgain(w io.Writer, r remediationplan.Record, old remediationplan.List) error {
+	return write(w, r, nil, &old)
+}
 
 // WriteWork draws the page of a record again after the work, with what became of each planned pull request. It refuses
 // work that does not fit the record. Whether the work is about the file of this record is asked by who has its bytes.
 func WriteWork(w io.Writer, r remediationplan.Record, work remediationplan.Work) error {
-	return write(w, r, &work)
+	return write(w, r, &work, nil)
 }
 
-func write(w io.Writer, r remediationplan.Record, work *remediationplan.Work) error {
+func write(w io.Writer, r remediationplan.Record, work *remediationplan.Work, old *remediationplan.List) error {
 	if err := r.Check(); err != nil {
 		return fmt.Errorf(recordDoesNotHold, err)
 	}
@@ -51,6 +71,9 @@ func write(w io.Writer, r remediationplan.Record, work *remediationplan.Work) er
 	}
 	v, err := view(r, work)
 	if err != nil {
+		return err
+	}
+	if err := v.List.fill(r, work, old); err != nil {
 		return err
 	}
 	var out bytes.Buffer

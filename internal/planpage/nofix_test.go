@@ -43,11 +43,12 @@ func TestNoFixStandsBeforeTheReason(t *testing.T) {
 
 	// Nothing but the cell of the entry changes.
 	with, before := at(known, &plan.Note{Code: "no_clearing_release", Text: "x"}), at(known, nil)
-	if strings.Count(with, none+" ") != 1 || strings.Replace(with, none+" ", "", 1) != before {
+	if strings.Count(with, none+" ") != 1 || strings.Replace(shown(with), none+" ", "", 1) != shown(before) {
 		t.Error("the fact changes more than its cell")
 	}
 	attack := `"><script>alert(1)</script>` + "\u202e"
 	doc := at(known, &plan.Note{Code: attack, Text: attack})
 	inert(t, "a hostile fact", doc)
-	lacks(t, "a hostile fact", doc, "<script", "\u202e")
+	lacks(t, "a hostile fact", doc, "\u202e")
+	lacks(t, "a hostile fact", shown(doc), "<script")
 }

@@ -523,7 +523,8 @@ The page is a file. It does not change by itself when a pull request is merged (
 1. **What became of the plan.** The remediation saves which planned pull request became which real one, in a record of its own.
    The page is then drawn again from both records, with links and states, by the
    [rules of the page](../../../standards/remediation-plan-page.md#after-the-work). The record's form and the page are built in
-   [09a](09a-page-after-the-work.md). Nothing writes the record yet.
+   [09a](09a-page-after-the-work.md). Nothing writes the record yet. For links and states alone, the page has
+   [one list](09b-pull-request-list.md) that a person or the Agent changes in the page itself (owner, 2026-12-30).
 2. **A refresh after a merge.** Proposed by the lead: one command that a person or CI runs. It reads the states of the saved
    pull requests, saves them with the time, and draws the page again. It needs no model. The page says when the states were read.
 3. **What is really fixed** comes from a new audit and not from the states.

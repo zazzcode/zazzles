@@ -44,6 +44,7 @@ type box struct {
 	Lines       []string
 	State       string    // of a planned pull request that was not begun
 	Made        *madeView // what became of it, nil when it was not begun
+	Drawn       string    // after the work, what the list of pull requests said of it when the page was drawn
 }
 
 // askView is a decision: whether it is still to be made, the trade, and what follows from each answer, "" when no pull
@@ -225,6 +226,7 @@ func (p *project) box(u plan.Unit) box {
 		}
 	}
 	p.made(&b, u)
+	b.Drawn = p.drawn(u)
 	return b
 }
 

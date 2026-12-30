@@ -527,7 +527,7 @@ func TestIdentifiersStandInCode(t *testing.T) {
 		if !strings.HasPrefix(at.name, "random-") {
 			continue
 		}
-		body := inCode.ReplaceAllString(attribute.ReplaceAllString(at.doc, `=""`), "")
+		body := inCode.ReplaceAllString(attribute.ReplaceAllString(shown(at.doc), `=""`), "")
 		if found := identifier.FindAllString(plain(body), -1); len(found) > 0 {
 			t.Errorf("%s has outside of code: %q", at.name, found)
 		}

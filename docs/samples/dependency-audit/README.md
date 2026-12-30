@@ -85,7 +85,7 @@ raised the fixed version of `ws` there from 8.23.0 to 8.23.4 on December 30, 202
 and recommendations with it.
 
 The gallery draws each report from the public JSON files, without the lockfile. So the report does not name the Yarn line
-([#448](https://github.com/zazzcode/zazzles/issues/448)), which the run's own report does. The plan page is the one of the run.
+([#448](https://github.com/zazzcode/zazzles/issues/448)), which the run's own report does. The plan page is drawn from the plan that the run saved.
 
 ### vuln-yarn-berry
 
@@ -144,7 +144,7 @@ line: Damn-Vulnerable-GraphQL-Application has a Git dependency, and vuln-django-
 
 vuln-symfony is the zazzcode fork of
 [Secureaks/VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) at the same revision. The gallery draws each report from
-the published JSON, without the lockfile. The plan pages are those of the runs. The raw run folders and
+the published JSON, without the lockfile. The plan pages are drawn from the plans that the runs saved. The raw run folders and
 dependency streams are not published. For actual remediation, run Audit on the application.
 
 **Findings** and **Recommendations** open indented, searchable JSON views. Use their

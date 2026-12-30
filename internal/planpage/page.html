@@ -3,8 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-{{hash}}'; base-uri 'none'; form-action 'none'">
 <title>{{.Title}} · Dependency Remediation Plan</title>
+<script type="application/json" id="pull-requests">
+{{.List.JSON}}
+</script>
 {{template "icon"}}<style>
 {{styles}}{{with .Work}}{{.Styles}}{{end}}</style>
 </head>
@@ -18,8 +21,9 @@
 <main>
 {{with .Work}}<p>{{.Said}}</p>
 <p class="sub">{{.Read}}</p>
-{{else}}<p class="sub">This is a plan: nothing has been installed or tested, and no pull request exists yet.</p>
-{{end}}{{with .Parts}}<p class="lead">{{template "lead" .}}{{range $i, $part := .Links}}{{if $i}},{{end}} {{template "ref" $part}}{{end}}.</p>{{end}}
+{{else}}<p class="sub" id="plan-now">This is a plan: nothing has been installed or tested, and no pull request exists yet.</p>
+{{if .List.Any}}<p class="sub" id="needs-script">The boxes show the plan as Audit drew it. What became of each pull request stands in the list at the beginning of this file, and needs a script to be shown.</p>
+{{end}}{{end}}{{with .Parts}}<p class="lead">{{template "lead" .}}{{range $i, $part := .Links}}{{if $i}},{{end}} {{template "ref" $part}}{{end}}.</p>{{end}}
 {{range .Projects}}{{template "project" .}}{{end}}
 <h2 id="source">About this page</h2>
 {{range .Notes}}<p>{{template "text" .}}</p>
@@ -28,8 +32,30 @@
 <thead><tr><th scope="col">What</th><th scope="col">Source</th></tr></thead>
 <tbody>{{range .Source.Settings}}<tr><th scope="row">{{.What}}</th><td>{{template "lines" .Lines}}</td></tr>
 {{end}}</tbody></table></div></details>
-<footer>One file, no script, no network.</footer>
+<footer>One file, one script of its own, no network.</footer>
 </main>
+<template id="list-words">
+{{range .List.States}}<span class="tag{{with .Class}} {{.}}{{end}}" data-status="{{.Status}}">{{.Text}}</span>
+{{end}}<p data-word="no-address">{{.List.NoAddress}}</p>
+<p data-word="number">{{.List.Number}}</p>
+<p data-word="link">Open the pull request</p>
+<p data-word="merged">{{.List.Merged}}</p>
+<p data-word="read">The states are from the list at the beginning of this file, and this page does not follow the pull requests by itself. All counts below are planned. Run Audit again to see what is fixed.</p>
+<div class="alarm" role="alert"><p><strong>The list of pull requests at the beginning of this file is not used.</strong> It has a mistake, so the boxes show what they had before somebody changed it. Correct the list and load the page again.</p></div>
+<p data-word="fewer">At least one pull request was closed or not made, so fewer packages can be fixed than this page says below.</p>
+<p data-word="broken">The list is not valid JSON.</p>
+<p data-word="form">The list needs the key pull_requests, with an entry for each planned pull request.</p>
+<p data-word="unknown-id">No box of this page has this ID.</p>
+<p data-word="twice">This ID stands in the list twice.</p>
+<p data-word="missing">This pull request is missing in the list.</p>
+<p data-word="status">This status is not known. Use planned, open, ready, merged, closed or not_made.</p>
+<p data-word="no-pull-request">With this status there is no pull request, so the url has to stay “not created yet”.</p>
+<p data-word="address">The url has to be a plain https address, without a user, a query or a fragment.</p>
+<p data-word="address-twice">Two pull requests have this address.</p>
+<p data-word="note">The note has to be a text. With the status not_made it has to say why.</p>
+<p data-word="record">This page is drawn from remediation-work.json. Change that file and run audit report again, not this list.</p>
+</template>
+<script>{{script}}</script>
 </body>
 </html>
 {{define "code"}}<code>{{.}}</code>{{end -}}
@@ -103,7 +129,7 @@
 {{define "chain"}}<ol class="path">{{range .}}<li>{{if .Dot}}<p class="dot {{.Class}}">{{.Dot}}</p>{{else if .Phase}}<h4 class="phase {{.Class}}">{{.Phase}}</h4>{{with .LeftOut}}<p class="left-out when-{{.When}}">{{template "lead" .}}{{template "requests" .List}}</p>{{end}}{{else if .Choice}}{{template "choice" .Choice}}{{else}}{{$class := .Class}}{{with .Step}}<div class="step {{$class}}"><p><span class="no">{{.Number}}</span> <strong>{{template "text" .Title}}</strong>{{range .Notes}} <span class="sub">{{template "text" .}}</span>{{end}}</p>
 {{with .Ask}}<div class="ask"><details><summary>{{.Label}}</summary><div id="{{.ID}}"><p>{{if .Merge}}<strong>Merge or close?</strong> {{end}}{{template "text" .Trade}}</p>{{if .Merge}}
 <ul><li><strong>Merge:</strong> {{template "text" .Merge}}</li><li><strong>Close without merging:</strong> {{template "text" .Close}}</li></ul>{{end}}</div></details></div>
-{{end}}<div class="requests">{{range .Boxes}}<div class="request"><p><strong>{{.Name}}</strong> {{if .Made}}{{template "made" .Made}}{{else}}<span class="tag planned">{{.State}}</span> <span class="tag tests">{{.Tests}}</span>{{end}}</p>{{template "order" .Order}}{{if .What.Items}}<p>{{template "many" .What}}</p>{{end}}{{range .Lines}}<p>{{template "text" .}}</p>{{end}}</div>{{end}}</div></div>{{end}}{{end}}</li>
+{{end}}<div class="requests">{{range .Boxes}}<div class="request"{{with .Drawn}} data-drawn="{{.}}"{{end}}><p><strong>{{.Name}}</strong> {{if .Made}}{{template "made" .Made}}{{else}}<span class="tag planned">{{.State}}</span> <span class="tag tests">{{.Tests}}</span>{{end}}</p>{{template "order" .Order}}{{if .What.Items}}<p>{{template "many" .What}}</p>{{end}}{{range .Lines}}<p>{{template "text" .}}</p>{{end}}</div>{{end}}</div></div>{{end}}{{end}}</li>
 {{end}}</ol>{{end -}}
 
 {{define "order"}}<p class="order" id="{{.ID}}"><b class="{{if .Stacked}}st{{else}}ind{{end}}">{{template "line" .Label}}</b>{{with .Says}} {{.}}{{end}}</p>{{end -}}

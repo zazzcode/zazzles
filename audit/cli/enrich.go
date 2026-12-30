@@ -206,6 +206,7 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		if err != nil {
 			return operational(stderr, err)
 		}
+		b.runningBuild = &rc.build
 		f, err = b.replay()
 		if err != nil {
 			return operational(stderr, err)

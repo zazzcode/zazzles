@@ -126,6 +126,7 @@ func ingestRaw(fs *flag.FlagSet, raw string, reevaluate bool, options commonFlag
 	if err != nil {
 		return operational(stderr, err)
 	}
+	b.runningBuild = &rc.build
 	olderLifecycle := b.Manifest.RuntimeLifecycle != nil && b.Manifest.RuntimeLifecycle.Algorithm != lifecycle.Algorithm
 	if reevaluate && b.Manifest.CandidateEvaluationVersion == nil && !olderLifecycle {
 		return operational(stderr, errors.New("--reevaluate needs a saved candidate assessment or an older lifecycle algorithm"))

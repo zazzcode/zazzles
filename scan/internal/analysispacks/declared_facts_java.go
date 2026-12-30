@@ -2,6 +2,121 @@ package analysispacks
 
 import "github.com/zazzcode/zazzles/scan/internal/lang"
 
+// JavaRequestReturn distinguishes the declared results of servlet request methods.
+type JavaRequestReturn uint8
+
+const (
+	// JavaRequestObject also describes the zero row returned for an unknown method.
+	JavaRequestObject JavaRequestReturn = iota
+	// JavaRequestPrimitive marks a number or boolean.
+	JavaRequestPrimitive
+	// JavaRequestVoid marks a method with no result.
+	JavaRequestVoid
+)
+
+// JavaRequestMethod describes a method on a servlet request.
+type JavaRequestMethod struct {
+	// Returns is the declared kind of the result.
+	Returns JavaRequestReturn
+	// Read reports whether the result can hold text written by the sender.
+	Read bool
+}
+
+// JavaRequestMethods lists the methods of ServletRequest and HttpServletRequest, in javax
+// and jakarta, through Servlet 6. In doubt a method is a read: a wrong "no read" costs
+// the source and leaves a gap, and a wrong read gives the model a record to judge.
+var JavaRequestMethods = declare(lang.Java, tagInput, map[string]JavaRequestMethod{
+	"getParameter": {JavaRequestObject, true}, "getParameterValues": {JavaRequestObject, true}, "getParameterMap": {JavaRequestObject, true},
+	"getParameterNames": {JavaRequestObject, true}, "getHeader": {JavaRequestObject, true}, "getHeaders": {JavaRequestObject, true},
+	"getHeaderNames": {JavaRequestObject, true}, "getTrailerFields": {JavaRequestObject, true}, "getContentType": {JavaRequestObject, true},
+	"getCookies": {JavaRequestObject, true}, "getRequestedSessionId": {JavaRequestObject, true}, "getQueryString": {JavaRequestObject, true},
+	"getRequestURI": {JavaRequestObject, true}, "getRequestURL": {JavaRequestObject, true}, "getPathInfo": {JavaRequestObject, true},
+	"getPathTranslated": {JavaRequestObject, true}, "getServletPath": {JavaRequestObject, true}, "getServerName": {JavaRequestObject, true},
+	"getInputStream": {JavaRequestObject, true}, "getReader": {JavaRequestObject, true}, "getPart": {JavaRequestObject, true},
+	"getParts":              {JavaRequestObject, true},
+	"getCharacterEncoding":  {JavaRequestObject, true}, // The charset of the Content-Type header, as written.
+	"getLocale":             {JavaRequestObject, true}, // Built from Accept-Language. A variant is free text.
+	"getLocales":            {JavaRequestObject, true},
+	"getContextPath":        {JavaRequestObject, true}, // Not decoded: the start of the URL as the sender wrote it.
+	"getHttpServletMapping": {JavaRequestObject, true}, // Its match value is a part of the URL.
+	"getMethod":             {JavaRequestObject, true}, // A caller of doGet can pass any verb.
+	"getProtocol":           {JavaRequestObject, true}, // A word of the request line.
+	"getScheme":             {JavaRequestObject, true}, // Behind a proxy a container can take it from a header.
+	"getRemoteAddr":         {JavaRequestObject, true}, // The same, from X-Forwarded-For.
+	"getRemoteHost":         {JavaRequestObject, true}, // A name that the owner of the address chose in DNS.
+	"getRemoteUser":         {JavaRequestObject, true}, // The name that the user logged in with.
+	"getUserPrincipal":      {JavaRequestObject, true},
+	"getAuthType":           {JavaRequestObject, true}, // A container can pass on the word of the header.
+	"getRealPath":           {JavaRequestObject, true}, // Holds its argument, which can be a request value.
+	"newPushBuilder":        {JavaRequestObject, true}, // Starts with the headers and query of the request.
+
+	"getAttribute": {JavaRequestObject, false}, "getAttributeNames": {JavaRequestObject, false}, "getSession": {JavaRequestObject, false},
+	"changeSessionId": {JavaRequestObject, false}, "getServletContext": {JavaRequestObject, false}, "getRequestDispatcher": {JavaRequestObject, false},
+	"getDispatcherType": {JavaRequestObject, false}, "startAsync": {JavaRequestObject, false}, "getAsyncContext": {JavaRequestObject, false},
+	"upgrade": {JavaRequestObject, false}, "getLocalAddr": {JavaRequestObject, false}, "getLocalName": {JavaRequestObject, false},
+	"getRequestId": {JavaRequestObject, false}, "getProtocolRequestId": {JavaRequestObject, false}, "getServletConnection": {JavaRequestObject, false},
+
+	"getContentLength": {JavaRequestPrimitive, false}, "getContentLengthLong": {JavaRequestPrimitive, false}, "getIntHeader": {JavaRequestPrimitive, false},
+	"getDateHeader": {JavaRequestPrimitive, false}, "getServerPort": {JavaRequestPrimitive, false}, "getRemotePort": {JavaRequestPrimitive, false},
+	"getLocalPort": {JavaRequestPrimitive, false}, "isSecure": {JavaRequestPrimitive, false}, "isAsyncStarted": {JavaRequestPrimitive, false},
+	"isAsyncSupported": {JavaRequestPrimitive, false}, "isTrailerFieldsReady": {JavaRequestPrimitive, false}, "isUserInRole": {JavaRequestPrimitive, false},
+	"isRequestedSessionIdValid": {JavaRequestPrimitive, false}, "isRequestedSessionIdFromCookie": {JavaRequestPrimitive, false}, "isRequestedSessionIdFromURL": {JavaRequestPrimitive, false},
+	"isRequestedSessionIdFromUrl": {JavaRequestPrimitive, false}, "authenticate": {JavaRequestPrimitive, false},
+
+	"setAttribute": {JavaRequestVoid, false}, "removeAttribute": {JavaRequestVoid, false}, "setCharacterEncoding": {JavaRequestVoid, false},
+	"login": {JavaRequestVoid, false}, "logout": {JavaRequestVoid, false},
+})
+
+const (
+	// JavaEval is the method name in ScriptEngine.eval.
+	JavaEval = "eval"
+	// javaScriptEngine is the receiver class or interface named by the catalog.
+	javaScriptEngine = "javax.script.ScriptEngine"
+	// javaScriptEval is the operation name shared with the catalog.
+	javaScriptEval = "ScriptEngine.eval"
+
+	// JavaCompileInline is the method name in Handlebars.compileInline.
+	JavaCompileInline = "compileInline"
+	// javaHandlebars is the receiver class or interface named by the catalog.
+	javaHandlebars = "com.github.jknack.handlebars.Handlebars"
+	// javaHandlebarsCompileInline is the operation name shared with the catalog.
+	javaHandlebarsCompileInline = "Handlebars.compileInline"
+)
+
+// JavaCodeMethod holds the five strings shared by calls to one Java method.
+// The reader checks the declared receiver and arguments separately.
+type JavaCodeMethod struct {
+	// Receiver is the fully qualified class or interface name.
+	Receiver string
+	// Operation is the short name shown in the report.
+	Operation string
+	// Contract identifies the catalog entry.
+	Contract string
+	// Kind is the record kind used by the reader.
+	Kind string
+	// Context names the execution context in the report.
+	Context string
+}
+
+// JavaCodeMethods holds the two Java bindings by exact method name.
+// The reader loads each row once at package initialization.
+var JavaCodeMethods = declare(lang.Java, TagCode, map[string]JavaCodeMethod{
+	JavaEval: {
+		Receiver:  javaScriptEngine,
+		Operation: javaScriptEval,
+		Contract:  JavaScriptEngineContract,
+		Kind:      "code_execution_candidate",
+		Context:   "server",
+	},
+	JavaCompileInline: {
+		Receiver:  javaHandlebars,
+		Operation: javaHandlebarsCompileInline,
+		Contract:  JavaTemplateContract,
+		Kind:      TemplateKind,
+		Context:   "template_engine",
+	},
+})
+
 const (
 	// JavaHeadForHeaders is the client method in the outbound observation.
 	JavaHeadForHeaders = "headForHeaders"

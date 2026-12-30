@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -405,7 +406,12 @@ func decisionRecords(t *testing.T, base []depdigest.Record, empty bool) ([]depdi
 	if empty {
 		return []depdigest.Record{row(viaStep), row(plain), group("res:.:shared:g-override-moderate", "override", "moderate")}, nil
 	}
-	runtime := find("rt:.:node")
+	// The fixture states no Node version, so it has no upgrade. The record is one of another run.
+	line, _, _ := bytes.Cut(get(t, "../testdata/agent-intake/node-ordering/dependencies.jsonl"), []byte("\n"))
+	var runtime depdigest.Record
+	if err := json.Unmarshal(line, &runtime); err != nil || runtime.ID != "rt:.:node" {
+		t.Fatalf("%s: %v", runtime.ID, err)
+	}
 	runtime.Runtime.Impact = []string{"zq-alpha"}
 	set := find("set:.:refresh")
 	set.Basis = "step"

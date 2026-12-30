@@ -377,7 +377,7 @@ type RunCacheSource struct {
 }
 
 // RunCacheSources is the closed list of source names in report order.
-var RunCacheSources = []string{"osv", "nvd", "epss", "kev", "registry", "schedules", "publisher", "repository"}
+var RunCacheSources = []string{"osv", "nvd", "epss", "kev", "registry", "schedules", "publisher", "repository", "deps_dev"}
 
 // Valid checks phase names, order and values.
 func (t *RunTimings) Valid() bool {

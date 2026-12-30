@@ -43,7 +43,7 @@ func TestRuntimeImpactReasons(t *testing.T) {
 func TestLinkPrerequisiteCases(t *testing.T) {
 	type link struct{ basis, prerequisite, reason string }
 	runtimeLink := link{"runtime", "runtime-upgrade", ""}
-	unknownCurrent := link{"runtime", "runtime-upgrade", "current_runtime_unknown"}
+	unknownCurrent := link{"runtime", "", "current_runtime_unknown"}
 	unknownRelease := link{"runtime", "runtime-upgrade", "release_requirement_unknown"}
 	nodeFloor := &facts.RuntimeBaseline{Runtime: "node", Current: "18.0.0", CurrentBasis: "floor", Evaluated: "24.x"}
 	nodeUnbound := &facts.RuntimeBaseline{Runtime: "node", CurrentBasis: "unbound", Evaluated: "24.x"}

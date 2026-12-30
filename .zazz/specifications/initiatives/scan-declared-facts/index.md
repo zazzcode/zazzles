@@ -64,6 +64,12 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 
 | First recorded | Document |
 | --- | --- |
+| 2026-12-30 | [38 — JavaScript database package names](38-js-store-packages.md) |
+| 2026-12-30 | [39 — JavaScript Prisma method names](39-js-prisma-methods.md) |
+| 2026-12-30 | [40 — JavaScript model write names](40-js-model-writes.md) |
+| 2026-12-30 | [41 — JavaScript SQL method names](41-js-sql-methods.md) |
+| 2026-12-30 | [42 — Java servlet request methods](42-java-servlet-methods.md) |
+| 2026-12-30 | [43 — Java receiver names](43-java-receiver-names.md) |
 | 2026-12-30 | [44 — Java instance method names](44-java-instance-methods.md) |
 | 2026-12-29 | [26 — The output libraries and template engines of the JavaScript reader, as rows](26-js-output-libraries.md) |
 | 2026-12-29 | [28 — PHP process calls, output transforms and validators](28-php-builtins.md) |
@@ -71,6 +77,11 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 | 2026-12-29 | [30 — PHP array and file predicates](30-php-predicates.md) |
 | 2026-12-29 | [31 — Python client and redirect names](31-python-destinations.md) |
 | 2026-12-29 | [32 — Python path functions, constructors and methods](32-python-path-tables.md) |
+| 2026-12-29 | [33 — PHP numeric results](33-php-numeric-results.md) |
+| 2026-12-29 | [34 — PHP digest calls](34-php-digests.md) |
+| 2026-12-29 | [35 — PHP content effects](35-php-content-effects.md) |
+| 2026-12-29 | [36 — JavaScript independent results](36-js-independent-results.md) |
+| 2026-12-29 | [37 — JavaScript model finder names](37-js-model-finders.md) |
 | 2026-12-28 | [09 — The baseline, the census and the sample fixtures](09-findings-baseline.md) |
 | 2026-12-28 | [20 — The first slice: the command calls of Python](20-python-command-calls.md) |
 | 2026-12-28 | [21 — The import and the version of a package, shown to the decision model](21-package-evidence-in-requests.md) |

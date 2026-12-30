@@ -368,6 +368,12 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 ### Declared facts
 
+- 2026-12-30 · [Declared facts 38 — JavaScript database package names](initiatives/scan-declared-facts/38-js-store-packages.md) · In review ([#977](https://github.com/zazzcode/zazzles/pull/977))
+- 2026-12-30 · [Declared facts 39 — JavaScript Prisma method names](initiatives/scan-declared-facts/39-js-prisma-methods.md) · In review ([#978](https://github.com/zazzcode/zazzles/pull/978))
+- 2026-12-30 · [Declared facts 40 — JavaScript model write names](initiatives/scan-declared-facts/40-js-model-writes.md) · In review ([#979](https://github.com/zazzcode/zazzles/pull/979))
+- 2026-12-30 · [Declared facts 41 — JavaScript SQL method names](initiatives/scan-declared-facts/41-js-sql-methods.md) · In review ([#980](https://github.com/zazzcode/zazzles/pull/980))
+- 2026-12-30 · [Declared facts 42 — Java servlet request methods](initiatives/scan-declared-facts/42-java-servlet-methods.md) · In review ([#981](https://github.com/zazzcode/zazzles/pull/981))
+- 2026-12-30 · [Declared facts 43 — Java receiver names](initiatives/scan-declared-facts/43-java-receiver-names.md) · In review ([#982](https://github.com/zazzcode/zazzles/pull/982))
 - 2026-12-30 · [Declared facts 44 — Java instance method names](initiatives/scan-declared-facts/44-java-instance-methods.md) · In review ([#983](https://github.com/zazzcode/zazzles/pull/983))
 - 2026-12-29 · [Declared facts 26 — The output libraries and template engines of the JavaScript reader, as rows](initiatives/scan-declared-facts/26-js-output-libraries.md) · Merged on 2026-12-29 ([#931](https://github.com/zazzcode/zazzles/pull/931))
 - 2026-12-29 · [Declared facts 28 — PHP process calls, output transforms and validators](initiatives/scan-declared-facts/28-php-builtins.md) · Merged on 2026-12-29 ([#956](https://github.com/zazzcode/zazzles/pull/956))
@@ -375,6 +381,11 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-12-29 · [Declared facts 30 — PHP array and file predicates](initiatives/scan-declared-facts/30-php-predicates.md) · Merged on 2026-12-29 ([#963](https://github.com/zazzcode/zazzles/pull/963))
 - 2026-12-29 · [Declared facts 31 — Python client and redirect names](initiatives/scan-declared-facts/31-python-destinations.md) · Merged on 2026-12-29 ([#964](https://github.com/zazzcode/zazzles/pull/964))
 - 2026-12-29 · [Declared facts 32 — Python path functions, constructors and methods](initiatives/scan-declared-facts/32-python-path-tables.md) · Merged on 2026-12-29 ([#967](https://github.com/zazzcode/zazzles/pull/967))
+- 2026-12-29 · [Declared facts 33 — PHP numeric results](initiatives/scan-declared-facts/33-php-numeric-results.md) · In review ([#969](https://github.com/zazzcode/zazzles/pull/969))
+- 2026-12-29 · [Declared facts 34 — PHP digest calls](initiatives/scan-declared-facts/34-php-digests.md) · In review ([#973](https://github.com/zazzcode/zazzles/pull/973))
+- 2026-12-29 · [Declared facts 35 — PHP content effects](initiatives/scan-declared-facts/35-php-content-effects.md) · In review ([#974](https://github.com/zazzcode/zazzles/pull/974))
+- 2026-12-29 · [Declared facts 36 — JavaScript independent results](initiatives/scan-declared-facts/36-js-independent-results.md) · In review ([#975](https://github.com/zazzcode/zazzles/pull/975))
+- 2026-12-29 · [Declared facts 37 — JavaScript model finder names](initiatives/scan-declared-facts/37-js-model-finders.md) · In review ([#976](https://github.com/zazzcode/zazzles/pull/976))
 - 2026-12-28 · [Declared facts 09 — The baseline, the census and the sample fixtures](initiatives/scan-declared-facts/09-findings-baseline.md) · Specified and reviewed in #894, not approved, not built
 - 2026-12-28 · [Declared facts 20 — The first slice: the command calls of Python](initiatives/scan-declared-facts/20-python-command-calls.md) · Merged on 2026-12-29 ([#899](https://github.com/zazzcode/zazzles/pull/899)), after three review passes
 - 2026-12-28 · [Declared facts 21 — The import and the version of a package, shown to the decision model](initiatives/scan-declared-facts/21-package-evidence-in-requests.md) · Specified and reviewed in #894, not approved, not built

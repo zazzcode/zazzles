@@ -49,16 +49,15 @@ line exists.
 | `unverified` | Only a floor, a range, a floating image or an unrelated local tool is known. Measure the actual release, record it with `--runtime-evidence` and recapture before choosing. |
 | `none` | Audit planned no runtime move and no exact or line pin is `eol`. Still act on any `eol` or `ending` row for another environment, then keep the compatible maintained release and proceed with package trials. |
 
-Use the Audit target by default. Audit starts with the newest maintained Node.js
-LTS line, Python stable line or PHP supported branch and records why it steps
-down. Use the fallback only for a recorded reason, such as the framework's
+Use the Audit target by default. It is the smallest supported line with
+[enough support](../audit/reference/rules/runtime.md#runtime-target) that the locked packages accept.
+Take another supported line only for a recorded reason, such as the framework's
 supported runtime range, unrelated platform changes or a deployment constraint.
-First check the maintained lines between the target and the fallback, newest first,
+First check the lines above the target, up to `newest`,
 and take the first one that the reason does not exclude.
-Read the impact of the chosen line first. A Python fallback projection with
-blockers is diagnostic evidence. Hold dependent work while resolving blockers on
+Read the impact of the chosen line first. Hold dependent work while resolving blockers on
 the proposed line. Resolve runtime constraints before using a diagnostic target with
-`every_maintained_line_excluded` or `no_compatible_maintained_line`. A Composer
+`no_compatible_maintained_line`. A Composer
 baseline marked `platform-disabled` leaves the PHP binding unverified. Keep
 affected work held while verifying the actual runtime.
 Record the reason for choosing any line Audit did not name.

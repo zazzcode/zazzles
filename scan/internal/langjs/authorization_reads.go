@@ -31,8 +31,7 @@ import (
 // verified token claim, guard_unclassified with a blocker otherwise. A model
 // with no association to an account model, a list with no selector and a read
 // whose result is not sent are not covered.
-var sequelizeReads = map[string]bool{"findOne": true, "findByPk": true, "findAll": true}
-var mongooseReads = map[string]bool{"findById": true, "findOne": true}
+// JSModelReads supplies the two method lists after the ownership check.
 
 // tokenClaimMembers are the request members a listed authentication
 // middleware fills with the verified token's claims: express-jwt sets
@@ -75,11 +74,17 @@ func (s *moduleSet) authzReadOf(m *sourceModule, handler, call *sitter.Node, p h
 	if !owned {
 		return authzRead{}, false
 	}
+	row, found := analysispacks.JSModelReads.Get(method)
+	if !found {
+		return authzRead{}, false
+	}
+	sequelize := row.Sequelize && strings.HasPrefix(id, "sequelize:")
+	mongoose := row.Mongoose && strings.HasPrefix(id, "mongoose:")
 	var sel authzSelector
 	switch {
-	case strings.HasPrefix(id, "sequelize:") && method == "findByPk", strings.HasPrefix(id, "mongoose:") && method == "findById":
+	case row.PrimaryKey && (sequelize || mongoose):
 		sel = authzSelector{subject: "model:" + name, operation: "read", call: call, pairs: map[string]*sitter.Node{"primary key": firstArg(args)}, order: []string{"primary key"}}
-	case strings.HasPrefix(id, "sequelize:") && sequelizeReads[method]:
+	case sequelize:
 		o := unwrapTS(firstArg(args))
 		if o == nil || o.Kind() != "object" {
 			return authzRead{}, false
@@ -89,7 +94,7 @@ func (s *moduleSet) authzReadOf(m *sourceModule, handler, call *sitter.Node, p h
 			return authzRead{}, false
 		}
 		sel = selectorFrom(m, "model:"+name, "read", call, w)
-	case strings.HasPrefix(id, "mongoose:") && mongooseReads[method]:
+	case mongoose:
 		sel = selectorFrom(m, "model:"+name, "read", call, firstArg(args))
 	default:
 		return authzRead{}, false

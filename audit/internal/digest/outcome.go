@@ -43,6 +43,8 @@ type projectOutcome struct {
 	targets, leaving, left int
 	// recommended is set when remediation.json holds a recommendation for the project.
 	recommended bool
+	// planned is set when the remediation plan has the steps, from one set of versions for the pins.
+	planned bool
 }
 
 // maxOutcomeProjects bounds the projects a paragraph names and maxReason a reason's length, so
@@ -78,6 +80,7 @@ func newProjectOutcome(in Input, p model.Project) projectOutcome {
 	}
 	if _, c := companionFor(in, p); c != nil {
 		o.recommended = c.Plan != nil && len(c.Plan.Actions) > 0 || len(c.Groups) > 0 || c.Recommendations != nil && len(*c.Recommendations) > 0
+		o.planned = p.PinSet.Plans() && c.Plan == nil
 	}
 	return o
 }
@@ -294,7 +297,7 @@ func imageOutcome(f model.Findings) (findings int, incomplete bool) {
 // uncountedOutcome counts the advisories of the projects without a plan, each once.
 func uncountedOutcome(h Header, projects []ProjectHeader, several bool) Outcome {
 	advisories, versions, bands := map[string]string{}, map[string]bool{}, map[string]int{}
-	var labels []string
+	var labels, without, with []string
 	var recommended []ProjectHeader
 	for _, p := range projects {
 		for id, band := range p.outcome.advisories {
@@ -306,6 +309,9 @@ func uncountedOutcome(h Header, projects []ProjectHeader, several bool) Outcome 
 		label := noPlanLabel(p)
 		if !slices.Contains(labels, label) {
 			labels = append(labels, label)
+		}
+		if of := map[bool]*[]string{true: &with, false: &without}[p.outcome.planned]; !slices.Contains(*of, label) {
+			*of = append(*of, label)
 		}
 		if p.outcome.recommended {
 			recommended = append(recommended, p)
@@ -329,7 +335,13 @@ func uncountedOutcome(h Header, projects []ProjectHeader, several bool) Outcome 
 		found += " of " + projectNames(projects)
 	}
 	o := Outcome{Found: found + ": " + strings.Join(split, ", ") + "." + scopeNote(h.Scope),
-		Projects: projects, NoPlan: "This report has no step-by-step plan for " + andList(labels) + ".", Open: "It is still open."}
+		Projects: projects, Open: "It is still open."}
+	if len(without) > 0 {
+		o.NoPlan = "This report has no step-by-step plan for " + andList(without) + "."
+	}
+	if len(with) > 0 {
+		o.NoPlan = strings.TrimSpace(o.NoPlan + " The step-by-step plan for " + andList(with) + " is in `remediation-plan.html`.")
+	}
 	switch {
 	case len(advisories) == 2:
 		o.Open = "Both are still open."

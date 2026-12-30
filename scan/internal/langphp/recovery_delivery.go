@@ -131,15 +131,15 @@ func (f *phpFlow) adjustSecret(name string, nodes []*sitter.Node, v phpValue) ph
 	switch name {
 	case "bin2hex":
 		sec.encoding = "hex"
-	case "base64_encode":
+	case analysispacks.PHPBase64Encode:
 		sec.encoding = "base64"
-	case "md5":
+	case analysispacks.PHPMD5:
 		sec.bits = capBits(sec.bits, 128)
 		sec.encoding = f.digestEncoding(nodes, 1)
-	case "sha1":
+	case analysispacks.PHPSHA1:
 		sec.bits = capBits(sec.bits, 160)
 		sec.encoding = f.digestEncoding(nodes, 1)
-	case "hash", "hash_hmac":
+	case analysispacks.PHPHash, analysispacks.PHPHashHMAC:
 		algo, ok := "", false
 		if len(nodes) > 0 {
 			algo, ok = phpStringLiteral(f.module, nodes[0])
@@ -150,7 +150,7 @@ func (f *phpFlow) adjustSecret(name string, nodes []*sitter.Node, v phpValue) ph
 			sec.bits = capBits(sec.bits, out)
 		}
 		binary := 2
-		if name == "hash_hmac" {
+		if name == analysispacks.PHPHashHMAC {
 			binary = 3
 		}
 		sec.encoding = f.digestEncoding(nodes, binary)

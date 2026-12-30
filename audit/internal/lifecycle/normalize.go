@@ -14,12 +14,14 @@ import (
 )
 
 // norm is a declaration's normalized form: its kind, the line keys it names (a floor or range
-// lists its lowest admitted line), an environment marker and declaration limits.
+// lists its lowest admitted line), an environment marker and declaration limits. resolves is the text
+// that a declared name stands for.
 type norm struct {
-	kind   string
-	lines  []string
-	marker string
-	limits []string
+	kind     string
+	lines    []string
+	marker   string
+	resolves string
+	limits   []string
 }
 
 // VersionLine returns the release line when it fits the lifecycle wire format.

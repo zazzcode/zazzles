@@ -2274,6 +2274,10 @@
             "$ref": "#/$defs/TargetNeeds"
           }
         },
+        "pin_set": {
+          "description": "Python only: one set of versions for the pins of the project's requirements files. Absent when no pin has a fix or Audit did not search, which does not mean that no set exists.",
+          "$ref": "#/$defs/PinSet"
+        },
         "release_age_policy": {
           "description": "The captured release-age policy of an npm or pnpm project: the declared setting, Audit's floor and the effective minimum. Omitted when the declaration was not captured.",
           "$ref": "#/$defs/ReleaseAgePolicy"
@@ -2423,6 +2427,345 @@
       "required": [
         "package",
         "range"
+      ],
+      "additionalProperties": false
+    },
+    "PinSet": {
+      "description": "PinSet is one set of versions for the pins of a project's requirements files: it takes the fixes that Audit names, and every release in it accepts the others. It is information and changes no recommendation. Nothing was installed or tested.",
+      "type": "object",
+      "properties": {
+        "inputs": {
+          "description": "The requirements files whose pins the set is for.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "python": {
+          "description": "The Python version or line on which the releases fit together. It is a newer line than the project's when only that line has a set. Absent when it is unknown.",
+          "type": "string"
+        },
+        "status": {
+          "description": "found: the changes fit together, as far as Audit could read what each release needs. pip can refuse the set because of what is in not_checked. none: a complete search found no set with any of the fixes. not_known: neither can be said. A fix that a limit or a missing answer leaves open is in left_out, and the others can still be found.",
+          "type": "string",
+          "enum": [
+            "found",
+            "none",
+            "not_known"
+          ]
+        },
+        "reason": {
+          "description": "Why there is no set, or why it is not known.",
+          "type": "string",
+          "enum": [
+            "no_fix_fits",
+            "not_public",
+            "python_unknown",
+            "include_unread",
+            "input_unread",
+            "line_unread",
+            "line_continued",
+            "two_versions",
+            "condition_unknown",
+            "address",
+            "set_tries",
+            "advisories_not_checked",
+            "advisories_offline",
+            "advisories_unavailable",
+            "advisories_limit",
+            "set_limit",
+            "set_time",
+            "metadata_digest",
+            "requirements_not_stated",
+            "requirements_unreadable",
+            "release_identity_unverified",
+            "metadata_limit",
+            "metadata_missing",
+            "metadata_unavailable",
+            "metadata_timeout"
+          ]
+        },
+        "package": {
+          "description": "The package that the reason is about.",
+          "type": "string"
+        },
+        "release": {
+          "description": "The release that the reason is about.",
+          "type": "string"
+        },
+        "file": {
+          "description": "The file that the reason is about.",
+          "type": "string"
+        },
+        "line": {
+          "description": "The line of the file.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "changes": {
+          "description": "The pins that get another version: first those with a fix, then those that others need, each by name.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PinChange"
+          }
+        },
+        "left_out": {
+          "description": "The fixes with which no set was found. A release between the pinned version and the fix was not tried, so another release can still help. With the status none these are all fixes.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PinLeftOut"
+          }
+        },
+        "not_checked": {
+          "description": "What stays as it is, and because of which pip can refuse the set.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PinNotChecked"
+          }
+        }
+      },
+      "required": [
+        "inputs",
+        "status",
+        "changes",
+        "left_out",
+        "not_checked"
+      ],
+      "additionalProperties": false
+    },
+    "PinChange": {
+      "description": "PinChange is a pin that gets another version.",
+      "type": "object",
+      "properties": {
+        "package": {
+          "description": "The package.",
+          "type": "string"
+        },
+        "from": {
+          "description": "The pinned version.",
+          "type": "string"
+        },
+        "to": {
+          "description": "The version in the set.",
+          "type": "string"
+        },
+        "why": {
+          "description": "fix: the release fixes advisories of the package. needed: the pin moves for another package.",
+          "type": "string",
+          "enum": [
+            "fix",
+            "needed"
+          ]
+        },
+        "clear": {
+          "description": "The version in the set was compared with the published advisories of the package and has none.",
+          "type": "boolean"
+        },
+        "reason": {
+          "description": "Why it is not known whether the version in the set has an advisory. Present only when clear is false.",
+          "type": "string"
+        },
+        "by": {
+          "description": "What the pinned version does not meet, or what the fix that Audit names does not meet when the set has a later one. Absent when that could not be read.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PinBlock"
+          }
+        },
+        "at": {
+          "description": "The lines that state the pinned version. Absent in a run of a build that did not save them.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PinLine"
+          }
+        }
+      },
+      "required": [
+        "package",
+        "from",
+        "to",
+        "why",
+        "clear"
+      ],
+      "additionalProperties": false
+    },
+    "PinLine": {
+      "description": "PinLine is a line of a requirements file.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "description": "The file.",
+          "type": "string"
+        },
+        "line": {
+          "description": "The number of the line.",
+          "type": "integer"
+        },
+        "hashes": {
+          "description": "The line has hashes of the pinned version, so another version needs others. Absent when it has none.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "file",
+        "line"
+      ],
+      "additionalProperties": false
+    },
+    "PinLeftOut": {
+      "description": "PinLeftOut is a fix that is not in the set.",
+      "type": "object",
+      "properties": {
+        "package": {
+          "description": "The package.",
+          "type": "string"
+        },
+        "from": {
+          "description": "The pinned version, which stays.",
+          "type": "string"
+        },
+        "to": {
+          "description": "The fix that Audit names.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Why Audit does not know whether the fix fits. Absent when a complete search found no set with it. condition_unknown: only something that Audit cannot decide keeps the fix out, such as a condition, a range, an age or an advisory. address: another line installs the package from an address or a path. set_tries, set_limit and set_time: not known within the limits. The others name what could not be read.",
+          "type": "string",
+          "enum": [
+            "condition_unknown",
+            "address",
+            "set_tries",
+            "advisories_not_checked",
+            "advisories_offline",
+            "advisories_unavailable",
+            "advisories_limit",
+            "set_limit",
+            "set_time",
+            "metadata_digest",
+            "requirements_not_stated",
+            "requirements_unreadable",
+            "release_identity_unverified",
+            "metadata_limit",
+            "metadata_missing",
+            "metadata_unavailable",
+            "metadata_timeout"
+          ]
+        },
+        "by": {
+          "description": "What stands in the way. Empty when Audit does not know it.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PinBlock"
+          }
+        }
+      },
+      "required": [
+        "package",
+        "from",
+        "to",
+        "by"
+      ],
+      "additionalProperties": false
+    },
+    "PinBlock": {
+      "description": "PinBlock is a requirement that does not hold, or a problem of a release. A requirement comes from a release or from a line of a file.",
+      "type": "object",
+      "properties": {
+        "package": {
+          "description": "The package that requires, or that has the problem.",
+          "type": "string"
+        },
+        "release": {
+          "description": "Its release.",
+          "type": "string"
+        },
+        "file": {
+          "description": "The file with the requirement.",
+          "type": "string"
+        },
+        "line": {
+          "description": "The line of the file.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "range": {
+          "description": "The versions that are accepted.",
+          "type": "string"
+        },
+        "of": {
+          "description": "What the range is for: a package, or Python for the Python version. Absent when it is for the package of the entry that holds this one.",
+          "type": "string"
+        },
+        "condition": {
+          "description": "The condition of the requirement when Audit cannot decide it and counted it as true.",
+          "type": "string"
+        },
+        "problem": {
+          "description": "Why the release cannot be taken: no_wheel, no_wheel_for_python, withdrawn, too_new, age_unknown or known_advisory. no_release: no release of the package can be taken.",
+          "type": "string",
+          "enum": [
+            "no_wheel",
+            "no_wheel_for_python",
+            "withdrawn",
+            "too_new",
+            "age_unknown",
+            "no_release",
+            "known_advisory"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "PinNotChecked": {
+      "description": "PinNotChecked is a pin that stays, a package that no file lists, or a line. Its own needs are not known, except with no_wheel_for_python and source_needs: then Audit read and used them, and only the build by pip is open.",
+      "type": "object",
+      "properties": {
+        "package": {
+          "description": "The package. Absent when the line does not name it.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The pinned version, or for a package that no file lists the newest one that fits.",
+          "type": "string"
+        },
+        "file": {
+          "description": "The file with the line.",
+          "type": "string"
+        },
+        "line": {
+          "description": "The line of the file.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "reason": {
+          "description": "no_wheel: the release has no wheel, and Audit could not read its needs from its source archive. source_needs: it has no wheel, and Audit used the needs that its source archive states, but its build can need others. no_wheel_for_python: it has none for this Python. Audit read what the release needs and used it, but pip has to build it, which can fail. address: a line installs from an address or a path. no_pins: the file has no exact version. no_exact_version: a line names the package without one, so Audit did not look it up.",
+          "type": "string",
+          "enum": [
+            "no_wheel",
+            "no_wheel_for_python",
+            "source_needs",
+            "address",
+            "no_pins",
+            "no_exact_version"
+          ]
+        },
+        "source": {
+          "description": "With no_wheel, why the source archive does not give the needs. source_unclear: it has no list of them, that of another package, or more than one folder that can have it. source_unreadable: it is damaged, or it has something that Audit does not read, such as a link. source_limit: it is too large. source_unproven: PyPI gives no SHA-256 for it, the file has another one, or it is on another server. metadata_limit: the run used up its bytes for documents. The others say why it was not fetched or not read to its end. Absent in a run of an older build and when the release has no .tar.gz or .zip file.",
+          "type": "string",
+          "enum": [
+            "source_unclear",
+            "source_unreadable",
+            "source_limit",
+            "source_unproven",
+            "set_time",
+            "metadata_limit",
+            "metadata_missing",
+            "metadata_unavailable"
+          ]
+        }
+      },
+      "required": [
+        "reason"
       ],
       "additionalProperties": false
     },
@@ -3259,30 +3602,6 @@
           "description": "True when two single-valued governing declarations name different lines; a finite matrix is never a conflict.",
           "type": "boolean"
         },
-        "suggested": {
-          "description": "The row's target line: the newest maintained line (released, not end-of-life and, for Node.js, in long-term support), never below a line the row or the project row already uses. The companion baseline refines it with the locked packages.",
-          "type": "string"
-        },
-        "suggested_end": {
-          "description": "The suggested line's end of support.",
-          "type": "string"
-        },
-        "suggested_reason": {
-          "description": "Why the row suggests that line: newest_maintained, or stepped_down:lts_unrecorded on a snapshot without Node.js LTS starts, where the suggestion is the fallback.",
-          "type": "string",
-          "enum": [
-            "newest_maintained",
-            "stepped_down:lts_unrecorded"
-          ]
-        },
-        "fallback": {
-          "description": "The smallest maintained line, at or above the row's line, with at least twelve months of security support.",
-          "type": "string"
-        },
-        "fallback_end": {
-          "description": "The fallback line's end of support.",
-          "type": "string"
-        },
         "vendor": {
           "description": "Java only: the publisher of the build. not_read says that Audit did not look for it, so the status is that of OpenJDK.",
           "type": "string",
@@ -3561,6 +3880,10 @@
         },
         "marker": {
           "description": "The Python environment marker of a lock target or uv environment.",
+          "type": "string"
+        },
+        "resolves_to": {
+          "description": "What a declared name stands for: the image behind the build stage that FROM names, or the only version of the matrix key that a setup step names.",
           "type": "string"
         },
         "ref": {

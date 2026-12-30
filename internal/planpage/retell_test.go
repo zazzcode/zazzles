@@ -749,6 +749,11 @@ func effectText(r *plan.ReleaseEffect) string {
 	if len(r.NamedBy) > 0 {
 		return " a release that advisories name is retold in its own test"
 	}
+	if r.Removes == r.Of && r.Of > 1 {
+		return fmt.Sprintf(" %s would remove all %d advisories of today's version.", r.Version, r.Of)
+	} else if r.Removes == r.Of {
+		return " " + r.Version + " would remove the advisory of today's version."
+	}
 	return fmt.Sprintf(" %s would remove %d of %s.", r.Version, r.Removes, many(r.Of, "advisory", "advisories"))
 }
 

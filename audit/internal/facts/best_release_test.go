@@ -34,7 +34,7 @@ func TestBestReleaseWhenNoneIsFree(t *testing.T) {
 		"the own one is in doubt and another one is certain": {[]PackageAdvisory{
 			{ID: own, Undecided: semverRange(model.OSVRangeEvent{Introduced: "1.2.0"})},
 			{ID: "GHSA-new", Severity: "medium", Affected: semverRange(model.OSVRangeEvent{Introduced: "1.2.0"})}},
-			"upgrade-blocked", "1.3.0", "affected_release:GHSA-new", "1.3.0 GHSA-new/medium tool-advisory/?"},
+			"upgrade-blocked", "1.3.0", "affected_release:GHSA-new", "1.3.0 GHSA-new/moderate tool-advisory/?"},
 		"the one with fewer advisories, not the highest": {[]PackageAdvisory{
 			{ID: "GHSA-a", Affected: semverRange(model.OSVRangeEvent{Introduced: "1.2.0"})},
 			{ID: "GHSA-b", Affected: semverRange(model.OSVRangeEvent{Introduced: "1.3.0"})}},

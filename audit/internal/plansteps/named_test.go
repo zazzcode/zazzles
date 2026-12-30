@@ -1,11 +1,22 @@
 package plansteps
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
+
+// Two planned releases that do not go together are named at the step.
+func TestReleasesThatRefuseEachOtherAreNamed(t *testing.T) {
+	s := &made{}
+	(&planner{}).unconfirmed(s, digest.Record{Clears: &digest.Cleared{Unconfirmed: []digest.Doubt{{Package: "deep", Reason: facts.ReasonReleasesRefuse}}}})
+	if !slices.Contains(s.Open, remediationplan.Open{About: "clears", Reason: remediationplan.ReasonClearsUnconfirmed, Look: "deep, whose planned release and this one refuse each other"}) {
+		t.Errorf("open %+v", s.Open)
+	}
+}
 
 // A row has only the code of a reason. What the reason names comes from the copies, when they agree.
 func TestNamedReasonOfAnOpenEntry(t *testing.T) {

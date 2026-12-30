@@ -65,13 +65,22 @@ func TestReleaseOfAnOpenPackageSaysWhatItChanges(t *testing.T) {
 	}
 	for want, effect := range map[string]*plan.ReleaseEffect{
 		"3.0.0 would remove 30 of 31 advisories. This one stays: A-1 (moderate).":                                                      {Version: "3.0.0", Removes: 30, Of: 31, NamedBy: []plan.NamedAdvisory{advisory("A-1", true, false)}},
-		"3.0.0 would remove 1 of 1 advisory. These name it too: A-1 (moderate) and A-2 (moderate).":                                    {Version: "3.0.0", Removes: 1, Of: 1, NamedBy: []plan.NamedAdvisory{advisory("A-1", false, false), advisory("A-2", false, false)}},
+		"3.0.0 would remove all 31 advisories of today's version. It has one of its own: A-2 (moderate).":                              {Version: "3.0.0", Removes: 31, Of: 31, NamedBy: []plan.NamedAdvisory{advisory("A-2", false, false)}},
+		"3.0.0 would remove the advisory of today's version. It has these of its own: A-1 (moderate) and A-2 (moderate).":              {Version: "3.0.0", Removes: 1, Of: 1, NamedBy: []plan.NamedAdvisory{advisory("A-1", false, false), advisory("A-2", false, false)}},
 		"3.0.0 would remove 1 of 3 advisories. This one stays: A-1 (moderate). Audit could not decide about this one: A-2 (moderate).": {Version: "3.0.0", Removes: 1, Of: 3, NamedBy: []plan.NamedAdvisory{advisory("A-1", true, false), advisory("A-2", true, true)}},
 	} {
 		r := noLines(t)
 		e := &r.Projects[0].Beside.StaysOpen[0]
 		e.Reason, e.NoFix, e.Release = plan.Note{Code: "affected_release", Text: "affected release: A-1"}, nil, effect
-		has(t, want, firstPart(t, r, "-open"), "An advisory names the newer version too. "+want)
+		page := firstPart(t, r, "-open")
+		has(t, want, page, want)
+		lacks(t, want, page, "names the newer version too")
+
+		// A release that removes some advisories is a fix for those.
+		e.Reason = plan.Note{Code: "no_clearing_release", Text: "no clearing release"}
+		page = firstPart(t, r, "-open")
+		has(t, want, page, "No release fixes all advisories. "+want)
+		lacks(t, want, page, "no release with a fix")
 	}
 }
 
@@ -82,4 +91,17 @@ func TestHowTheOthersFollow(t *testing.T) {
 	lacks(t, "without it", firstPart(t, r, "-path"), "Let the others follow")
 	r.Projects[0].Beside.Following = words
 	has(t, "with it", firstPart(t, r, "-path"), "Let the others follow with tool update.")
+}
+
+// A set with an undecided version does not say that every new version is free of advisories.
+func TestUndecidedReleaseInASet(t *testing.T) {
+	const free, some = "Each new version of a listed package has none that Audit knows.", "The plan names each new version of a listed package for which this is not known."
+	r := withSet(t, func(*plan.VersionSet) {})
+	page := plain(drawn(t, r))
+	has(t, "without a doubt", page, free)
+	lacks(t, "without a doubt", page, some)
+	r.Projects[0].Beside.Undecided = []plan.UndecidedRelease{{Package: "brick", Version: r.Projects[0].Steps[0].Moves[0].To, Severity: "low", Advisory: plan.Advisory{ID: "GHSA-doubt"}}}
+	page = plain(drawn(t, r))
+	has(t, "with a doubt", page, some)
+	lacks(t, "with a doubt", page, free)
 }

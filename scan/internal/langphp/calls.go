@@ -13,8 +13,8 @@ import (
 // Calls and summaries need several categories at the same site. Index their
 // disjoint names once, so an unrelated call costs a single unsuccessful lookup.
 type phpBuiltinCall struct {
-	command, witness, nonContent bool
-	transform                    analysispacks.PHPOutputTransform
+	command, witness, predicate bool
+	transform                   analysispacks.PHPOutputTransform
 }
 
 var phpBuiltinCalls = func() map[string]*phpBuiltinCall {
@@ -33,12 +33,16 @@ var phpBuiltinCalls = func() map[string]*phpBuiltinCall {
 			Protection: row.Protection, Evidence: row.Evidence,
 		}}
 	}
+	// Digest calls keep their direct switch below. Index just the two
+	// unary helpers so other names still miss in summary lookups.
 	for _, name := range analysispacks.PHPDigestCalls.Names() {
 		row, _ := analysispacks.PHPDigestCalls.Get(name)
-		calls[name] = &phpBuiltinCall{nonContent: true, witness: row.Witness}
+		if row.Witness {
+			calls[name] = &phpBuiltinCall{witness: true}
+		}
 	}
 	for _, name := range analysispacks.PHPValidators.Names() {
-		calls[name] = &phpBuiltinCall{nonContent: true}
+		calls[name] = &phpBuiltinCall{predicate: true}
 	}
 	return calls
 }()
@@ -167,7 +171,7 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		switch {
 		case call.command && f.builtin(qname):
 			return f.commandUse(n, qname, []string{"shell_command"}, values, nodes)
-		case call.nonContent:
+		case call.predicate:
 			return phpTransfer(phpProtect(all, "non_content"), f.module.evidence("non_content", n))
 		case call.transform.Protection != "" && len(values) > 0 && f.builtin(qname):
 			row := call.transform
@@ -230,6 +234,9 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 			v.escapes = append(v.escapes, f.module.evidence("path_transform", n))
 			return v
 		}
+	case analysispacks.PHPMD5, analysispacks.PHPSHA1, analysispacks.PHPHash,
+		analysispacks.PHPPasswordHash, analysispacks.PHPCRC32, analysispacks.PHPHashHMAC:
+		return phpTransfer(phpProtect(all, "non_content"), f.module.evidence("non_content", n))
 	case "sprintf":
 		if f.builtin(qname) && len(values) >= 1 {
 			return phpTransfer(phpSprintf(values), f.module.evidence("string_transform", n))

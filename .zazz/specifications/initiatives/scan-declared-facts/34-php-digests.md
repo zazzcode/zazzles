@@ -46,10 +46,11 @@ in `hashOutputBits`. Record their exact scopes in
    [category rule](implementation-plan.md#the-tags-one-table-for-each-category).
    Give `PHPDigestCall` just two flags, `Witness` and `TwigText`.
 2. Extend the startup indexes of [contract 28](28-php-builtins.md) for
-   calls, summaries and Twig. Name the shared result field `nonContent`
-   because it also describes results other than predicates. Retain one map
-   read at each site. In the other seven files use the constants directly
-   so each consumer retains its argument and binding checks.
+   unary summaries and Twig. Only the two unary helpers enter the call
+   index. Keeping the six keys in the existing result switch avoids a
+   slower summary lookup for the other four. Retain one map read at each
+   site. In the other seven files use the constants directly so each
+   consumer retains its argument and binding checks.
 3. Explain the distinction between a key and an unrelated label in
    [the architecture](../../../architecture/analysis-packs.md#declared-facts).
    Register this contract in the plan and both indexes above. Follow the
@@ -91,4 +92,7 @@ retains approval and merge.
 
 ## Implementation and review change log
 
-No changes recorded.
+The first implementation indexed all six results. The digest summary
+benchmark showed a repeatable cost for nonmembers of the unary set.
+Restricting the startup entries to the two members removed that cost
+in a controlled comparison. The scope, criteria and checks are unchanged.

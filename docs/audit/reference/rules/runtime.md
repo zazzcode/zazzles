@@ -179,9 +179,10 @@ dates and is the same for Node.js, PHP and Python.
 accept. `recommended_reason` is then `enough_support`. A supported line is released and has not ended, and for Node.js it has reached
 long-term support. The target is also given when no upgrade is planned.
 
-**The upgrade does not need a vulnerable package.** A project in which nothing is affected gets a plan with the upgrade alone. When Audit
-has no order for the updates of a project, as for pinned Python packages, or could not audit it, the plan has no step for the runtime
-either. Then `upgrade` is absent, the limit `upgrade_without_order` stands beside the target, and the reports name the EOL and this reason.
+**The upgrade does not need a vulnerable package.** A project in which nothing is affected gets a plan with the upgrade alone, also when
+Audit does not read the packages of its lockfile. An affected package that gets no update stands in the plan as open, beside the upgrade.
+When the plan cannot name each of them, as for pinned Python packages, or Audit could not audit the project, there is no plan, so the
+upgrade has no step either. Then `upgrade` is absent, the limit `upgrade_without_order` stands beside the target, and the reports name the EOL and this reason.
 
 - **A fix can need a larger line.** While a copy stays open only because its fixed release needs a newer line, Audit evaluates the plan
   on the next one. It evaluates at most three lines and keeps the smallest one that clears the most copies. The limit
@@ -225,8 +226,8 @@ is enough for a target's `Requires-Python` only when that admits every release o
 ## Python projection
 
 Audit projects the target when an upgrade of Python is due, when the version is not known, or when a fixed
-release needs a newer line, and when the project has a recommendation. A line that is not due is projected on itself, so the plan has
-the other updates in order. While the projection has blockers, Audit tries the next larger
+release needs a newer line, and when the project has a recommendation. A line that is not due is projected on itself. The updates that
+the projection finds are then ordinary steps of the plan, with nothing before them. While the projection has blockers, Audit tries the next larger
 line, at most three lines. The smallest line with the fewest blockers becomes the target. The limits name every other line that was
 tried (`projection_blocked:<line>`), and say when larger lines are left (`projection_lines_bounded`).
 

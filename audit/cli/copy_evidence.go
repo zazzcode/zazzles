@@ -456,6 +456,14 @@ func (b bundle) deriveCopies(f *model.Findings) ([]byte, *evaluationTrace, error
 				collect(&candidates, assessment)
 				companion.Candidates = append(companion.Candidates, candidates)
 				available = true
+			case b.candidates.evaluator == recommendationEvaluator && p.Status == "audited" && model.NodeEcosystem(p.Ecosystem):
+				// Audit does not read this lockfile. The support of the runtime is known without it.
+				candidates := facts.ProjectCandidates{Dir: p.Dir, Ecosystem: p.Ecosystem, Status: "partial", Reasons: assessment.Reasons,
+					Assessments: []facts.CandidateAssessment{}, Groups: []facts.CandidateGroup{}}
+				b.attachRuntime(i, p, &candidates)
+				recordCandidateSources(&candidates, p, f.Run)
+				companion.Candidates = append(companion.Candidates, candidates)
+				available = true
 			}
 			b.run.addEvaluation(b.run.now().Sub(evaluationStart))
 		}

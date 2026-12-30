@@ -85,7 +85,8 @@ func Project(s Source) remediationplan.ProjectInput {
 	case unbalanced != "":
 		out.Source = source
 		out.NoPlan = &remediationplan.Open{About: remediationplan.CheckBalance, Reason: remediationplan.NoPlanNotPlaced, Look: unbalanced}
-	case len(p.steps) == 0 && (len(p.runtimes) == 0 || onlyPins(s)):
+	case len(p.steps) == 0 && (len(p.runtimes) == 0 || s.Affected > 0 && len(s.Candidates.Plan.Remaining) == 0):
+		// An upgrade of the runtime alone is a plan only when it names what stays open.
 		out.NoPlan = noStep(s)
 	default:
 		out.Source = source
@@ -111,11 +112,6 @@ func notEvaluated(s Source) *remediationplan.Open {
 		return noPlan(remediationplan.NoPlanDigestUnbalanced, "raw/run.json, limits: "+s.Limit)
 	}
 	return nil
-}
-
-// onlyPins says that Audit has releases for single pinned packages, and no recommendation that orders them.
-func onlyPins(s Source) bool {
-	return len(s.Candidates.Groups) > 0 && (s.Candidates.Recommendations == nil || len(*s.Candidates.Recommendations) == 0)
 }
 
 // noStep gives the reason of an evaluated project without a step.

@@ -126,7 +126,7 @@ func withoutPlan(in ProjectInput, why *Open) Project {
 // parts counts what the steps of each place are credited with. A plan that
 // stands in one place as a whole has its own count.
 func parts(plan PlanInput, steps []Step) []Part {
-	var out []Part
+	out := []Part{}
 	for _, place := range planPlaces {
 		var ordinary, forced []Step
 		for _, s := range steps {

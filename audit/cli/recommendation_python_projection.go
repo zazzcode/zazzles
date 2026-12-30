@@ -34,7 +34,8 @@ type pythonPass struct {
 // With an upgrade the plan starts with the runtime-upgrade action to the target. Then it keeps the
 // current actions in order and appends the actions that only the target's projection finds, each with
 // basis projected and the runtime-upgrade prerequisite. Without a known version there is no upgrade,
-// and they have the reason current_runtime_unknown instead. The current assessment, its copies, counts
+// and they have the reason current_runtime_unknown instead. On a line that is not due they are updates
+// like the others and need nothing first. The current assessment, its copies, counts
 // and coverage are unchanged.
 func (b bundle) projectPython(index int, scope string, passes []pythonPass, result *facts.ProjectCandidates) {
 	base := b.runtimeBaseline(index, "python")
@@ -80,7 +81,7 @@ func (b bundle) projectPython(index int, scope string, passes []pythonPass, resu
 		return
 	case chosen == nil:
 		run := b.projectLine(index, scope, passes, freshness.LineKey("python", base.Current), result)
-		run.appended, chosen, blocked = nil, &run, nil
+		chosen, blocked = &run, nil
 	case stays || chosen.projection.Line != target:
 		moved, _ := b.baselineOn(index, "python", chosen.projection.Line)
 		projected = *moved
@@ -102,9 +103,11 @@ func (b bundle) projectPython(index int, scope string, passes []pythonPass, resu
 		mergePlan(plan, pass.assessment.Plan)
 	}
 	for _, a := range chosen.appended {
-		a.Basis, a.Prerequisite, a.PrerequisiteReason = "projected", "runtime-upgrade", ""
-		if projected.Upgrade == "" {
-			a.Prerequisite, a.PrerequisiteReason = "", reasonRuntimeUnknown
+		switch {
+		case projected.Upgrade != "":
+			a.Basis, a.Prerequisite = "projected", "runtime-upgrade"
+		case projected.Current == "":
+			a.Basis, a.PrerequisiteReason = "projected", reasonRuntimeUnknown
 		}
 		plan.Actions = append(plan.Actions, a)
 	}

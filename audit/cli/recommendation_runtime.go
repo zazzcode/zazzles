@@ -461,11 +461,8 @@ func (b bundle) attachRuntime(index int, p model.Project, candidates *facts.Proj
 	if base != nil {
 		b.attachLifecycle(base, p.Dir)
 	}
-	if candidates.Plan == nil {
-		planUpgradeAlone(candidates, p.Status == "audited")
-		return
-	}
-	if runtimeMove(base) == "" {
+	defer planUpgradeAlone(candidates, p)
+	if candidates.Plan == nil || runtimeMove(base) == "" {
 		return
 	}
 	var platform map[string]string
@@ -481,21 +478,29 @@ func (b bundle) attachRuntime(index int, p model.Project, candidates *facts.Proj
 // limitUpgradeWithoutOrder says that the support of the runtime ends and that no plan can have a step for it.
 const limitUpgradeWithoutOrder = "upgrade_without_order"
 
-// planUpgradeAlone gives a project without an update to plan a plan with the upgrade of its runtime.
-// When there are updates and Audit has no order for them, or the project was not audited, no plan can
-// hold the upgrade, now or later, and a limit says so.
-func planUpgradeAlone(candidates *facts.ProjectCandidates, audited bool) {
-	base := candidates.Runtime
-	if base == nil || base.Recommended == "" || base.Upgrade == "" && base.CurrentStatus != "ending" {
+// planUpgradeAlone gives a project without another update a plan with the upgrade of its runtime. That is
+// a plan only when it names each vulnerable package that stays open, else it would read as the whole. When
+// it cannot, or the project was not audited, there is no upgrade and a limit says so.
+func planUpgradeAlone(candidates *facts.ProjectCandidates, p model.Project) {
+	base, plan := candidates.Runtime, candidates.Plan
+	if base == nil || base.Recommended == "" || base.Upgrade == "" && base.CurrentStatus != "ending" ||
+		plan != nil && slices.ContainsFunc(plan.Actions, func(a facts.PlanAction) bool { return a.Action != "runtime-upgrade" }) {
 		return
 	}
 	switch {
-	case !audited || len(candidates.Groups) > 0:
+	case p.Status != "audited" || slices.ContainsFunc(p.Libraries, func(l model.Library) bool {
+		return len(l.Advisories) > 0 && (plan == nil || !slices.ContainsFunc(plan.Remaining, func(open facts.RecommendationCopy) bool {
+			return open.Record != nil && *open.Record == facts.RecordKey{Name: l.Name, Version: l.Version}
+		}))
+	}):
 		// The baseline is shared by different views of the assessment.
 		unplanned := *base
 		unplanned.Upgrade, unplanned.Limits = "", append(slices.Clone(base.Limits), limitUpgradeWithoutOrder)
 		candidates.Runtime = &unplanned
-	case base.Upgrade != "":
+		if plan != nil {
+			plan.Actions = []facts.PlanAction{}
+		}
+	case plan == nil && base.Upgrade != "":
 		candidates.Plan = &facts.ConsolidatedPlan{Recommendations: []string{}, Actions: []facts.PlanAction{upgradeAction(base)},
 			Covered: []string{}, Remaining: []facts.RecommendationCopy{}}
 	}

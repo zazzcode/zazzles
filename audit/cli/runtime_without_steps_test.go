@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
@@ -100,30 +101,45 @@ func TestRuntimeUpgradeWithoutAVulnerablePackage(t *testing.T) {
 	})
 }
 
-// Audit has no order for pinned packages, so no plan can have a step for the runtime either. The baseline
-// says so in place of the upgrade, and the reports give the date, the target and the reason.
+// An upgrade alone is a plan only when the plan names each vulnerable package that stays open. Without that
+// the baseline says so in place of the upgrade, and the reports give the date, the target and the reason.
 func TestEndingRuntimeWithoutAnOrderedPlan(t *testing.T) {
 	const reason = " The plan has no step for the upgrade to 3.13.x, because Audit found no order for the updates of this project."
+	const ended, ends = "Python 3.9 has had no security fixes since 2025-10-31.", "Python 3.9 gets security fixes until 2025-10-31."
+	open := []model.Library{{Name: "zz-clean", Version: "1.0.0"}, {Name: "zz-open", Version: "1.0.0", Advisories: []model.Advisory{{}}}}
+	plan := func(open ...string) *facts.ConsolidatedPlan {
+		out := &facts.ConsolidatedPlan{Actions: []facts.PlanAction{{RecommendationAction: facts.RecommendationAction{Action: "runtime-upgrade"}}}}
+		for _, version := range open {
+			out.Remaining = append(out.Remaining, facts.RecommendationCopy{Record: &facts.RecordKey{Name: "zz-open", Version: version}})
+		}
+		return out
+	}
 	for _, tc := range []struct {
-		name, status, upgrade string
-		audited               bool
-		groups                []facts.CandidateGroup
-		note                  string
+		name, status, upgrade, project string
+		libraries                      []model.Library
+		plan                           *facts.ConsolidatedPlan
+		planned                        bool
+		note                           string
 	}{
-		{"it has ended", "eol", facts.UpgradeEnded, true, []facts.CandidateGroup{{}}, "Python 3.9 has had no security fixes since 2025-10-31." + reason},
-		{"it is not due", "ending", "", true, []facts.CandidateGroup{{}}, "Python 3.9 gets security fixes until 2025-10-31." + reason},
-		{"not audited", "eol", facts.UpgradeEnded, false, nil, "Python 3.9 has had no security fixes since 2025-10-31." + reason},
-		{"long support", "supported", "", true, []facts.CandidateGroup{{}}, ""},
+		{"nothing is vulnerable", "eol", facts.UpgradeEnded, "audited", open[:1], nil, true, ended + " The plan has the upgrade to 3.13.x."},
+		{"a vulnerable package and no plan", "eol", facts.UpgradeEnded, "audited", open, nil, false, ended + reason},
+		{"the plan names it", "eol", facts.UpgradeEnded, "audited", open, plan("1.0.0"), true, ended + " The plan has the upgrade to 3.13.x."},
+		{"the plan names another version of it", "eol", facts.UpgradeEnded, "audited", open, plan("2.0.0"), false, ended + reason},
+		{"it is not due", "ending", "", "audited", open, nil, false, ends + reason},
+		{"not audited", "eol", facts.UpgradeEnded, "failed", nil, nil, false, ended + reason},
+		{"long support", "supported", "", "audited", open, nil, false, ""},
 	} {
 		base := &facts.RuntimeBaseline{Runtime: "python", Current: "3.9.10", CurrentStatus: tc.status, CurrentEOL: "2025-10-31",
 			Recommended: "3.13.x", Upgrade: tc.upgrade}
-		candidates := &facts.ProjectCandidates{Dir: ".", Ecosystem: "python", Runtime: base, Groups: tc.groups}
-		planUpgradeAlone(candidates, tc.audited)
-		if got := candidates.Runtime; candidates.Plan != nil || got.Upgrade != "" || slices.Contains(got.Limits, limitUpgradeWithoutOrder) != (tc.note != "") {
+		candidates := &facts.ProjectCandidates{Dir: ".", Ecosystem: "python", Runtime: base, Plan: tc.plan}
+		planUpgradeAlone(candidates, model.Project{Status: tc.project, Libraries: tc.libraries})
+		got := candidates.Runtime
+		if planned := candidates.Plan != nil && len(candidates.Plan.Actions) == 1; planned != tc.planned || (got.Upgrade != "") != tc.planned ||
+			slices.Contains(got.Limits, limitUpgradeWithoutOrder) != strings.HasSuffix(tc.note, reason) {
 			t.Errorf("%s: plan %+v, upgrade %q, limits %v", tc.name, candidates.Plan, got.Upgrade, got.Limits)
 		}
-		if got := endOfLifeNote(candidates.Runtime, 6); got != tc.note {
-			t.Errorf("%s: %q, want %q", tc.name, got, tc.note)
+		if note := endOfLifeNote(got, 6); note != tc.note {
+			t.Errorf("%s: %q, want %q", tc.name, note, tc.note)
 		}
 		if base.Upgrade != tc.upgrade || len(base.Limits) != 0 {
 			t.Errorf("%s: the shared baseline changed", tc.name)
@@ -131,27 +147,180 @@ func TestEndingRuntimeWithoutAnOrderedPlan(t *testing.T) {
 	}
 }
 
-// A Python line that ends within a year and is not due keeps the ordered plan of the other updates. It
-// is judged on today's line.
+// noFix leaves the advisories of zz-easy without a release that fixes them.
+func noFix(t *testing.T) string {
+	return strings.ReplaceAll(pythonProjectionAdvisories(t, "zz-easy"), `{"fixed":"1.0.1"}`, `{"last_affected":"99"}`)
+}
+
+// The plan names a package that has no fix, or whose registry gives no answer, beside the upgrade. For
+// pinned packages Audit has no such list, so there is no plan, and the reports give the reason.
+func TestUpgradeAloneNamesWhatStaysOpen(t *testing.T) {
+	parallel(t)
+	down := adviceTransport(func(*http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: 503, Body: http.NoBody}, nil
+	})
+	python := func(t *testing.T) adviceTransport { return pythonFixtureRegistry(t, "python-eol-plan", nil) }
+	pinned := func(t *testing.T, index, fix string, registry adviceTransport) string {
+		fakeTools(t)
+		dir := t.TempDir()
+		target, out, raw := filepath.Join(dir, "target"), filepath.Join(dir, "out"), filepath.Join(dir, "pip.json")
+		put(t, filepath.Join(target, "requirements.txt"), []byte(index+"zz-easy==1.0.0\n"))
+		put(t, filepath.Join(target, ".python-version"), []byte("3.9.18\n"))
+		put(t, raw, []byte(`{"dependencies":[{"name":"zz-easy","version":"1.0.0","vulns":[{"id":"GHSA-2222-3333-4444","fix_versions":[`+fix+`]}]}],"fixes":[]}`))
+		env := lifecycleEnv()
+		env.publicPyPIDefaults = func(string) bool { return index == "" }
+		env.advisoryTransport, env.packageTransport = adviceTransport(noAdvisoryLookup), registry
+		expect(t, 0, env, "ingest", "--target", target, "--sources", "osv", "--remediation-facts", "--pip-all", ".::requirements.txt="+raw, "--out", out)
+		return out
+	}
+	for _, tc := range []struct {
+		name, target string
+		open         int // 0: no plan
+		run          func(t *testing.T) string
+	}{
+		{"pins, no fix", "3.11.x", 0, func(t *testing.T) string { return pinned(t, "", "", python(t)) }},
+		{"pins, a fix", "3.11.x", 0, func(t *testing.T) string { return pinned(t, "", `"1.0.1"`, python(t)) }},
+		{"pins, a private index", "3.11.x", 0, func(t *testing.T) string {
+			return pinned(t, "--index-url https://pkg.example.test/simple\n", `"1.0.1"`, python(t))
+		}},
+		{"pins, the registry is down", "3.11.x", 0, func(t *testing.T) string { return pinned(t, "", `"1.0.1"`, down) }},
+		{"a Python lockfile, no fix", "3.11.x", 1, func(t *testing.T) string {
+			return pythonFixtureRun(t, "python-eol-plan", python(t), withPythonFiles(t, map[string]string{"osv-python.json": noFix(t)}))
+		}},
+		{"a Python lockfile, the registry is down", "3.11.x", 3, func(t *testing.T) string { return pythonFixtureRun(t, "python-eol-plan", down, nil) }},
+		{"Node, no fix", "24.x", 1, func(t *testing.T) string {
+			_, out := eolRun(t, lifecycleTime, ">=99", map[string]string{".nvmrc": "18.19.0\n"})
+			return out
+		}},
+		{"PHP, the registry is down", "8.3.x", 2, func(t *testing.T) string { return phpFixtureRunOn(t, "php-conflict", down, nil) }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			out := tc.run(t)
+			entry, p := readRecommendationCompanion(t, out).Candidates[0], onlyProject(t, out)
+			note := "The plan has the upgrade to " + tc.target + "."
+			if tc.open == 0 {
+				note = "The plan has no step for the upgrade to " + tc.target + ", because"
+				if entry.Plan != nil || entry.Runtime.Upgrade != "" || !slices.Contains(entry.Runtime.Limits, limitUpgradeWithoutOrder) || p.NoPlan == nil || len(p.Runtimes) != 0 {
+					t.Errorf("plan %+v, runtime %+v, no plan %+v", entry.Plan, entry.Runtime, p.NoPlan)
+				}
+			} else if entry.Plan == nil || len(entry.Plan.Actions) != 1 || len(entry.Plan.Remaining) != tc.open || p.NoPlan != nil || len(p.Runtimes) != 1 || *p.Affected.Value != tc.open {
+				t.Errorf("plan %+v, no plan %+v, runtimes %+v", entry.Plan, p.NoPlan, p.Runtimes)
+			}
+			if bytes.Contains(get(t, filepath.Join(out, planName)), []byte("beside_not_balanced")) {
+				t.Error("the record does not add up")
+			}
+			if !bytes.Contains(get(t, filepath.Join(out, "digest.md")), []byte(note)) {
+				t.Errorf("the digest does not say %q", note)
+			}
+		})
+	}
+}
+
+// Audit does not read the packages of an npm lockfile of version 1. The end of the runtime is known without them.
+func TestEndedRuntimeWithoutAReadLockfile(t *testing.T) {
+	parallel(t)
+	out := nodeFixtureRun(t, "node-ordering", withPythonFiles(t, map[string]string{".nvmrc": "18.19.0\n",
+		"package-lock.json": `{"name":"zz","version":"1.0.0","lockfileVersion":1,"requires":true,"dependencies":{"zz-server":{"version":"1.0.0"}}}`,
+		"all.json":          cleanNPM, "prod.json": cleanNPM, "all.exit": "0", "prod.exit": "0"}))
+	if p := onlyProject(t, out); p.NoPlan != nil || len(p.Runtimes) != 1 || p.Runtimes[0].TargetLine != "24.x" {
+		t.Errorf("no plan %+v, runtimes %+v", p.NoPlan, p.Runtimes)
+	}
+	for _, name := range []string{"digest.md", "summary.md", "report.html"} {
+		if !bytes.Contains(get(t, filepath.Join(out, name)), []byte("The plan has the upgrade to 24.x.")) {
+			t.Errorf("%s does not name the upgrade", name)
+		}
+	}
+	again := filepath.Join(t.TempDir(), "again")
+	expect(t, 0, replayEnv(t, lifecycleTime), "ingest", "--raw", filepath.Join(out, "raw"), "--out", again)
+	if !bytes.Equal(get(t, filepath.Join(out, companionName)), get(t, filepath.Join(again, companionName))) {
+		t.Error("a replay changes the companion")
+	}
+}
+
+// pythonReleases serves the releases of python-eol-plan with one Requires-Python. With needs, the fix of
+// zz-easy depends on it.
+func pythonReleases(t *testing.T, requires, needs string) adviceTransport {
+	registry := pythonFixtureRegistry(t, "python-eol-plan", nil)
+	for _, release := range []string{"zz-easy 1.0.0", "zz-easy 1.0.1", "zz-tool 1.0.0", "zz-tool 3.0.0", "zz-web 1.0.0", "zz-web 2.0.0"} {
+		name, version, _ := strings.Cut(release, " ")
+		registry = cappedPyPI(t, registry, name, version, requires)
+	}
+	return func(req *http.Request) (*http.Response, error) {
+		resp, err := registry(req)
+		if err != nil || needs == "" || req.URL.Path != "/pypi/zz-easy/1.0.1/json" {
+			return resp, err
+		}
+		var doc map[string]any
+		if err := json.NewDecoder(resp.Body).Decode(&doc); err != nil {
+			t.Fatal(err)
+		}
+		doc["info"].(map[string]any)["requires_dist"] = []string{needs}
+		data, err := json.Marshal(doc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return releaseReply(data)
+	}
+}
+
+// On a Python line that is not due, Audit judges the releases on that line, and the updates it finds are
+// the plan: the same as those of an ended line, without the upgrade and with nothing before them.
 func TestPythonPlanBeforeTheUpgradeIsDue(t *testing.T) {
 	parallel(t)
-	out := pythonFixtureRun(t, "python-eol-plan", pythonFixtureRegistry(t, "python-eol-plan", nil),
-		withPythonFiles(t, map[string]string{".python-version": "3.11.4\n"}))
-	entry, projection := projectionOf(t, out)
-	if b := entry.Runtime; b.CurrentStatus != "ending" || b.Upgrade != "" || projection.Line != "3.11" {
-		t.Errorf("runtime %+v", b)
+	run := func(t *testing.T, version, advisories, needs string) (facts.ProjectCandidates, string) {
+		files := map[string]string{".python-version": version + "\n"}
+		if advisories != "" {
+			files["osv-python.json"] = advisories
+		}
+		out := pythonFixtureRun(t, "python-eol-plan", pythonReleases(t, ">=3.9", needs), withPythonFiles(t, files))
+		return readRecommendationCompanion(t, out).Candidates[0], out
 	}
-	if entry.Plan == nil || !slices.ContainsFunc(entry.Plan.Actions, func(a facts.PlanAction) bool { return a.Package == "zz-easy" }) ||
-		slices.ContainsFunc(entry.Plan.Actions, func(a facts.PlanAction) bool {
-			return a.Action == "runtime-upgrade" || a.Basis == "projected" || a.Prerequisite != ""
-		}) {
-		t.Errorf("plan %+v", entry.Plan)
+	updates := func(t *testing.T, entry facts.ProjectCandidates, basis, prerequisite string) []string {
+		var found []string
+		if entry.Plan == nil {
+			t.Fatal("no plan")
+		}
+		for _, a := range entry.Plan.Actions {
+			if a.Action == "runtime-upgrade" {
+				continue
+			}
+			found = append(found, a.Action+" "+a.Package+" "+a.Target)
+			if a.Basis != basis || a.Prerequisite != prerequisite || a.PrerequisiteReason != "" {
+				t.Errorf("%s: basis %q, prerequisite %q %q", a.Package, a.Basis, a.Prerequisite, a.PrerequisiteReason)
+			}
+		}
+		return found
 	}
-	if p := onlyProject(t, out); p.NoPlan != nil || len(p.Steps) == 0 || len(p.Runtimes) != 0 {
-		t.Errorf("no plan %+v, %d steps, runtimes %+v", p.NoPlan, len(p.Steps), p.Runtimes)
-	}
-	if !bytes.Contains(get(t, filepath.Join(out, "digest.md")), []byte("Python 3.11 gets security fixes until 2027-10. The plan has no upgrade yet.")) {
-		t.Error("the digest does not say when the upgrade comes")
+	for name, tc := range map[string]struct {
+		advisories, needs string
+		steps             int
+	}{
+		"three packages":            {steps: 3},
+		"a fix and what it depends": {pythonProjectionAdvisories(t, "zz-easy"), "zz-web==2.0.0", 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			ended, _ := run(t, "3.9.18", tc.advisories, tc.needs)
+			want := updates(t, ended, "projected", "runtime-upgrade")
+			if len(want) != tc.steps {
+				t.Fatalf("the ended line has %q", want)
+			}
+			for version, status := range map[string]string{"3.11.4": "ending", "3.12.4": "supported", "3.13.1": "supported"} {
+				entry, out := run(t, version, tc.advisories, tc.needs)
+				if b := entry.Runtime; b.CurrentStatus != status || b.Upgrade != "" {
+					t.Errorf("%s: runtime %+v", version, b)
+				}
+				if got := updates(t, entry, "", ""); !slices.Equal(got, want) {
+					t.Errorf("%s: updates %q, want %q", version, got, want)
+				}
+				if p := onlyProject(t, out); p.NoPlan != nil || len(p.Steps) != tc.steps || len(p.Runtimes) != 0 || p.Units[len(p.Units)-1].Runtime != "" {
+					t.Errorf("%s: no plan %+v, %d steps, pull requests %+v, runtimes %+v", version, p.NoPlan, len(p.Steps), p.Units, p.Runtimes)
+				}
+				due := bytes.Contains(get(t, filepath.Join(out, "digest.md")), []byte("Python 3.11 gets security fixes until 2027-10. The plan has no upgrade yet."))
+				if due != (status == "ending") {
+					t.Errorf("%s: the digest says when the upgrade comes: %t", version, due)
+				}
+			}
+		})
 	}
 }
 

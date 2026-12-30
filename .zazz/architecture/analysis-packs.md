@@ -146,6 +146,16 @@ includes only predicates marked `TwigText` in its text set. The [upload reader](
 uses the same membership key when it compiles its expression. None needs to walk the tables
 for each call in the scanned project.
 
+**Model and document writes.** A single set would make `save` look like
+a static model method. In [the JavaScript reader](../../scan/internal/langjs/authorization.go),
+each receiver uses its own operation from `JSModelWrites`. Leave fields empty
+for receivers that lack a method. Keep operation labels separate from method
+names. The [document reader](../../scan/internal/langjs/document_operand_facts.go)
+uses `JSDocumentUpdates` for a different question, whether the second argument
+may be a pipeline. Test each receiver and both argument positions when editing
+the lists. Share the method constants at individual comparisons and keep
+object keys and Prisma calls separate.
+
 **Adding a name to an existing group.** First check which consumers need the name.
 For example, the Python reader looks up a qualified path function or constructor once in
 `PythonPathTransforms`. A match tells the reader it knows the operation. Only rows with

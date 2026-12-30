@@ -1,9 +1,17 @@
 # A word that is the name of a row and stands in the reader of its language, or in parse, with another meaning.
 # package<TAB>file<TAB>declaration<TAB>word<TAB>what the word means at this place
+langjs	account.go	digestChain	update	the update method in a digest chain
 langjs	account.go	sqlSinkMethods	exec	a method of an SQL client, matched by its last name on any receiver
+langjs	authorization.go	moduleSet.authzSelectorOf	update	an operation label for a write after the method has been matched
+langjs	authorization.go	moduleSet.recordAuthorization	update	the operation label of a recorded write
 langjs	code_redirect.go	flow.interpreterCall	open	window.open of a browser
 langjs	command_claims.go	jsRegexCall	exec	the method exec of a regular expression
 langjs	command_node.go	flow.nodeShellOption	exec	a word of the saved text of the gap command_shell_option_ignored
+langjs	crypto_transfer.go	nativeHashHex	update	the update method of a native hash
+langjs	document_operand_facts.go	expressionPositions	update	a word in the message describing an update pipeline
+langjs	document_operand_types.go	moduleSet.documentOperandTypes	update	a word in the explanation of an update modifier
+langjs	flow_expressions.go	flow.evalNode	update	a word in the message about a property update
+langjs	log_writes.go	logSyntax.Runs	increment	the name of the increment field of a loop in the syntax tree
 langjs	page_calls.go	nodeStandard	child_process	a module of Node itself, in a list with another meaning: a module that renders no page
 langjs	page_calls.go	nodeStandard	fs	a module of Node itself, in a list with another meaning: a module that renders no page
 langjs	path_render.go	flow.pathRenderCall	hbs	the view engine of Express whose layout option names a file: the setting, the extension and the package, of a path record
@@ -13,7 +21,12 @@ langjs	pollution_lodash.go	lodashMergeVersion	lodash	the same package, read for 
 langjs	pollution_lodash.go	lodashPollutionVersion	lodash	the same package, read for the family pollution: its names have not moved to a table yet
 langjs	pollution_lodash.go	pollutionImport	lodash	the same package, read for the family pollution: its names have not moved to a table yet
 langjs	pollution_path_parts.go	pollutionExecParts	exec	the method exec of a regular expression
+langjs	pollution_path_walk.go	pollutionPathParts	increment	the syntax tree field containing the step of a loop
+langjs	resources.go	moduleSet.generatedResource	update	an action on a generated HTTP resource
+langjs	resources.go	moduleSet.recordGeneratedAuthorization	update	an action on a generated HTTP resource
 langjs	sql_libraries.go	moduleSet.sqlLibraryCall	exec	the method exec of a better-sqlite3 database
+langjs	sql_libraries.go	prismaFilterMethods	update	a Prisma filter method
+langjs	sql_libraries.go	prismaFilterMethods	updateMany	a Prisma filter method
 langjs	template_tags.go	readTemplate	ejs	the extension of a page file, which selects the reader of its tags
 langjs	template_tags.go	readTemplate	handlebars	the extension of a page file, which selects the reader of its tags
 langjs	template_tags.go	readTemplate	hbs	the extension of a page file, which selects the reader of its tags
@@ -24,6 +37,10 @@ langjs	xss_protection.go	flow.xssPathProtection	sanitize-html	a word of the save
 langjs	xss_sql_storage.go	moduleSet.sqlCensus	open	the scanner's own word for a table whose writes are not all known
 langjs	xss_sql_storage.go	sqlJSCall	exec	the method exec of an SQLite database
 langjs	xss_storage.go	flow.modelCallValue	exec	the method exec at the end of a Mongoose query
+langjs	xss_storage.go	flow.prismaModelCall	update	a Prisma method on a bound client model
+langjs	xss_storage.go	flow.prismaModelCall	updateMany	a Prisma method on a bound client model
+langjs	xss_storage.go	flow.recordStorageWrite	update	the Prisma method and the update field of upsert
+langjs	xss_storage.go	flow.recordStorageWrite	updateMany	a Prisma method on a bound client model
 langjs	xss_templates.go	flow.renderFields	pug	the extension of a page file
 langjs	xss_templates.go	flow.renderTemplate	ejs	the extension of a page file
 langjs	xss_templates.go	flow.writeField	ejs	the extension of a page file

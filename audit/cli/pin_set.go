@@ -17,7 +17,7 @@ import (
 // pinSet looks for one set of versions for the project's requirements files. It is nil when no pin has
 // a fix, for a Pipfile.lock, and for a bundle whose run did not search. A live run reads what it needs
 // from PyPI; a replay searches again in the saved facts.
-func (b bundle) pinSet(i int, p model.Project, inputs []pinnedInput, tries *int) *model.PinSet {
+func (b bundle) pinSet(i int, p model.Project, inputs []pinnedInput) *model.PinSet {
 	pr := b.Manifest.Projects[i]
 	if slices.ContainsFunc(pr.Python, func(e pythonRun) bool { return run.PythonLock(e.Source) }) {
 		return nil
@@ -49,7 +49,7 @@ func (b bundle) pinSet(i int, p model.Project, inputs []pinnedInput, tries *int)
 		out.Reason = model.PinPythonUnknown
 	default:
 		files.problem.MinAge, files.problem.Now = b.candidates.floor, b.assessedTime()
-		out = b.findPinSet(i, p, files.problem, out.Python, tries)
+		out = b.findPinSet(i, p, files.problem, out.Python)
 		out.NotChecked = append(out.NotChecked, files.notChecked...)
 	}
 	for _, in := range inputs {
@@ -60,10 +60,10 @@ func (b bundle) pinSet(i int, p model.Project, inputs []pinnedInput, tries *int)
 
 // findPinSet searches on the project's Python. When that one has no set and an upgrade to a newer line
 // is due, it searches once more there.
-func (b bundle) findPinSet(i int, p model.Project, problem pythonset.Problem, python string, tries *int) model.PinSet {
+func (b bundle) findPinSet(i int, p model.Project, problem pythonset.Problem, python string) model.PinSet {
 	known := pinFacts{b, p.Libraries}
 	problem.Python = python
-	out := pythonset.Find(problem, known, tries)
+	out := pythonset.Find(problem, known, pythonset.Share)
 	out.Python = python
 	base := b.runtimeBaseline(i, "python")
 	if out.Status != model.PinSetNone || base.Upgrade == "" || base.Recommended == "" {
@@ -72,9 +72,12 @@ func (b bundle) findPinSet(i int, p model.Project, problem pythonset.Problem, py
 	problem.Python = strings.TrimSuffix(base.Recommended, ".x")
 	files := readPinFiles(b, b.Manifest.Projects[i], lineEnvironment(problem.Environment, problem.Python))
 	files.addFixes(p.Libraries)
+	if files.unread.Reason != "" {
+		return out // What the project installs there is not known.
+	}
 	newer := files.problem
 	newer.Python, newer.MinAge, newer.Now = problem.Python, problem.MinAge, problem.Now
-	if next := pythonset.Find(newer, known, tries); next.Status == model.PinSetFound {
+	if next := pythonset.Find(newer, known, pythonset.Share); next.Status == model.PinSetFound {
 		next.Python = newer.Python
 		return next
 	}

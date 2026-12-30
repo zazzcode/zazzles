@@ -141,9 +141,8 @@ type CandidateClient struct {
 	targetTime time.Duration
 	// pypiReleases holds each document of one PyPI release that the run read, by TargetKey.
 	pypiReleases map[string]pypiDocument
-	// setLookups and setTime are what the search for a set of Python versions used of its two limits.
-	setLookups int
-	setTime    time.Duration
+	// setTime is what the search for a set of Python versions used of its time.
+	setTime time.Duration
 }
 
 // offlineMiss marks a document an offline client could not read from the shared cache.

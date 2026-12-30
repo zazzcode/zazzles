@@ -2446,7 +2446,7 @@
           "type": "string"
         },
         "status": {
-          "description": "found: the changes fit together. none: a complete search found no set with any of the fixes. not_known: neither can be said.",
+          "description": "found: the changes fit together. none: a complete search found no set with any of the fixes. not_known: neither can be said. A fix that a limit or a missing answer leaves open is in left_out, and the others can still be found.",
           "type": "string",
           "enum": [
             "found",
@@ -2467,6 +2467,7 @@
             "line_continued",
             "two_versions",
             "condition_unknown",
+            "address",
             "set_tries",
             "advisories_not_checked",
             "advisories_offline",
@@ -2557,7 +2558,7 @@
           ]
         },
         "by": {
-          "description": "What the pinned version does not meet, or what the fix that Audit names does not meet when the set has a later one.",
+          "description": "What the pinned version does not meet, or what the fix that Audit names does not meet when the set has a later one. Absent when that could not be read.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/PinBlock"
@@ -2589,14 +2590,30 @@
           "type": "string"
         },
         "reason": {
-          "description": "condition_unknown: only something that Audit cannot decide keeps the fix out.",
+          "description": "Why Audit does not know whether the fix fits. Absent when a complete search found no set with it. condition_unknown: only something that Audit cannot decide keeps the fix out. address: another line installs the package from an address or a path. set_tries, set_limit and set_time: not known within the limits. The others name what could not be read.",
           "type": "string",
           "enum": [
-            "condition_unknown"
+            "condition_unknown",
+            "address",
+            "set_tries",
+            "advisories_not_checked",
+            "advisories_offline",
+            "advisories_unavailable",
+            "advisories_limit",
+            "set_limit",
+            "set_time",
+            "metadata_digest",
+            "requirements_not_stated",
+            "requirements_unreadable",
+            "release_identity_unverified",
+            "metadata_limit",
+            "metadata_missing",
+            "metadata_unavailable",
+            "metadata_timeout"
           ]
         },
         "by": {
-          "description": "What stands in the way.",
+          "description": "What stands in the way. Empty when Audit does not know it.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/PinBlock"

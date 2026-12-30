@@ -171,14 +171,14 @@ const setHash = " --hash=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 
 var setNow = func() time.Time { return time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC) }
 
-// setRun ingests requirements files. Each pin with a fix in p has an advisory with that fix.
+// setRun ingests requirements files, each folder as a project. Each pin with a fix in p has an advisory with that fix.
 func setRun(t *testing.T, p *setPyPI, files map[string]string, extra ...string) (string, Env) {
 	t.Helper()
 	target, out := filepath.Join(t.TempDir(), "target"), filepath.Join(t.TempDir(), "out")
 	args := []string{"ingest", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts"}
 	for _, name := range slices.Sorted(maps.Keys(files)) {
 		put(t, filepath.Join(target, name), []byte(files[name]))
-		if !strings.HasPrefix(name, "requirements") {
+		if !strings.HasPrefix(filepath.Base(name), "requirements") {
 			continue
 		}
 		rows := []any{}
@@ -197,7 +197,7 @@ func setRun(t *testing.T, p *setPyPI, files map[string]string, extra ...string) 
 		}
 		report := filepath.Join(t.TempDir(), "pip.json")
 		put(t, report, data)
-		args = append(args, "--pip-all", ".::"+name+"="+report)
+		args = append(args, "--pip-all", filepath.Dir(name)+"::"+filepath.Base(name)+"="+report)
 	}
 	env := testEnv()
 	env.Now = setNow
@@ -314,6 +314,8 @@ func TestPinSetFiles(t *testing.T) {
 		{"another index in another file", map[string]string{"requirements.txt": "a==1\nb==1\n", "requirements-dev.txt": "-i https://packages.example.com/simple\nb==1\n"}, "not_known not_public"},
 		{"an address", map[string]string{"requirements.txt": "a==1\nb==1\ngit+https://github.com/example/c@main\n"}, moved + "; not checked c requirements.txt address"},
 		{"an address with a name", map[string]string{"requirements.txt": "a==1\nb==1\nc @ https://example.com/c.zip\n"}, moved + "; not checked c requirements.txt address"},
+		{"an address of the package with the fix", map[string]string{"requirements.txt": "a==1\nb==1\na @ https://example.com/a.zip\n"},
+			"not_known address a; without a address; not checked a requirements.txt address"},
 		{"-e and a path", map[string]string{"requirements.txt": "a==1\n-e .\nb==1\n./local\n"}, moved + "; not checked requirements.txt address; not checked requirements.txt address"},
 		{"a line without an exact version", map[string]string{"requirements.txt": "a==1\nb>=1\n"}, "found; fix a 2"},
 		{"a name that only a line has", map[string]string{"requirements.txt": "a==1\nb==1\nacme-internal\nAcme_Other>=2,<3\n"},
@@ -372,17 +374,20 @@ func TestPinSetFacts(t *testing.T) {
 		change func(*setPyPI)
 		want   string
 	}{
+		"another fix, when one is not answered": {func(p *setPyPI) {
+			p.Fixes["c"], p.Releases["c@1"], p.Releases["c@2"], p.fail = "2", p.Releases["b@1"], p.Releases["b@1"], "/simple/b/"
+		}, "found; fix c 2; without a metadata_unavailable"},
 		"needs in the metadata file": {change("a@2", func(r *setRelease) { r.Beside = true }), "found; fix a 2; needed b 2"},
 		"a wrong SHA-256": {func(p *setPyPI) {
 			change("a@2", func(r *setRelease) { r.Beside = true })(p)
 			p.digest = strings.Repeat("0", 64)
-		}, "not_known metadata_digest a 2"},
-		"the metadata file fails":     {func(p *setPyPI) { change("a@2", func(r *setRelease) { r.Beside = true })(p); p.fail = ".metadata" }, "not_known metadata_unavailable a 2"},
-		"the fix is not answered":     {func(p *setPyPI) { p.fail = "/a/2/json" }, "not_known metadata_unavailable a 2"},
-		"a pin is not answered":       {func(p *setPyPI) { p.fail = "/b/2/json" }, "not_known metadata_unavailable b 2"},
-		"the index is not answered":   {func(p *setPyPI) { p.fail = "/simple/b/" }, "not_known metadata_unavailable b"},
-		"the advisories are unknown":  {func(p *setPyPI) { p.fail = "osv.dev/v1/query" }, "not_known advisories_unavailable b"},
-		"a need that cannot be read":  {change("a@2", func(r *setRelease) { r.Needs = []string{"b @ https://example.com/b.zip"} }), "not_known requirements_unreadable a 2"},
+		}, "not_known metadata_digest a 2; without a metadata_digest"},
+		"the metadata file fails":     {func(p *setPyPI) { change("a@2", func(r *setRelease) { r.Beside = true })(p); p.fail = ".metadata" }, "not_known metadata_unavailable a 2; without a metadata_unavailable"},
+		"the fix is not answered":     {func(p *setPyPI) { p.fail = "/a/2/json" }, "not_known metadata_unavailable a 2; without a metadata_unavailable"},
+		"a pin is not answered":       {func(p *setPyPI) { p.fail = "/b/2/json" }, "not_known metadata_unavailable b 2; without a metadata_unavailable"},
+		"the index is not answered":   {func(p *setPyPI) { p.fail = "/simple/b/" }, "not_known metadata_unavailable b; without a metadata_unavailable"},
+		"the advisories are unknown":  {func(p *setPyPI) { p.fail = "osv.dev/v1/query" }, "not_known advisories_unavailable b; without a advisories_unavailable"},
+		"a need that cannot be read":  {change("a@2", func(r *setRelease) { r.Needs = []string{"b @ https://example.com/b.zip"} }), "not_known requirements_unreadable a 2; without a requirements_unreadable"},
 		"a release that is withdrawn": {change("b@2", func(r *setRelease) { r.Yanked = true }), "found; fix a 2; needed b 3"},
 		"one that is too young":       {change("b@2", func(r *setRelease) { r.Published = "2026-12-30" }), "found; fix a 2; needed b 3"},
 		"one with an advisory":        {func(p *setPyPI) { p.affected = map[string][]string{"b": {"2"}} }, "found; fix a 2; needed b 3"},
@@ -390,9 +395,11 @@ func TestPinSetFacts(t *testing.T) {
 		"one for another Python":      {change("b@2", func(r *setRelease) { r.Python = ">=3.13" }), "found; fix a 2; needed b 3"},
 		"one without a wheel for it":  {change("b@2", func(r *setRelease) { r.Wheels = []string{"cp39-cp39"} }), "found; fix a 2; needed b 3"},
 	} {
-		p := made()
-		tc.change(p)
-		out, _ := setRun(t, p, map[string]string{".python-version": "3.12.4\n", "requirements.txt": "a==1\nb==1\n"})
+		p, requirements := made(), "a==1\nb==1\n"
+		if tc.change(p); p.Fixes["c"] != "" {
+			requirements += "c==1\n"
+		}
+		out, _ := setRun(t, p, map[string]string{".python-version": "3.12.4\n", "requirements.txt": requirements})
 		if got := setText(t, out); got != tc.want {
 			t.Errorf("%s:\ngot  %s\nwant %s", name, got, tc.want)
 		}
@@ -456,6 +463,39 @@ func TestPinSetReplays(t *testing.T) {
 	}
 }
 
+// One project whose fix needs more tries than a step has keeps its other fix, and costs the next project
+// nothing. Each release of x takes other releases of y, and no release of y takes the fix of u.
+func TestPinSetLimitCostsOneFix(t *testing.T) {
+	parallel(t)
+	fakeTools(t)
+	p := made()
+	free := p.Releases["b@1"]
+	p.Fixes["c"], p.Fixes["u"], p.Releases["c@1"], p.Releases["c@2"], p.Releases["u@1"], p.Releases["u@2"] = "2", "2", free, free, free, free
+	for v := 1; v <= 110; v++ {
+		x, y := free, free
+		x.Needs, y.Needs = []string{fmt.Sprintf("y<=%d", v)}, []string{"u<2"}
+		p.Releases[fmt.Sprintf("x@%d", v)], p.Releases[fmt.Sprintf("y@%d", v)] = x, y
+	}
+	out, _ := setRun(t, p, map[string]string{"one/.python-version": "3.12.4\n", "one/requirements.txt": "c==1\nu==1\nx==1\ny==1\n",
+		"two/.python-version": "3.12.4\n", "two/requirements.txt": "a==1\nb==1\n"})
+	projects := bundleFindings(t, out).Projects
+	if len(projects) != 2 {
+		t.Fatalf("%d projects", len(projects))
+	}
+	one, two := projects[0].PinSet, projects[1].PinSet
+	if one.Status != model.PinSetFound || len(one.Changes) != 1 || one.Changes[0].Package != "c" || len(one.LeftOut) != 1 || one.LeftOut[0].Package != "u" || one.LeftOut[0].Reason != model.PinTries {
+		t.Errorf("the first project: %+v", one)
+	}
+	if two.Status != model.PinSetFound || len(two.Changes) != 2 || len(two.LeftOut) != 0 {
+		t.Errorf("the second project: %+v", two)
+	}
+	again := filepath.Join(t.TempDir(), "again")
+	expect(t, 0, replayEnv(t, setNow()), "ingest", "--raw", filepath.Join(out, "raw"), "--out", again)
+	if !bytes.Equal(get(t, filepath.Join(out, "findings.json")), get(t, filepath.Join(again, "findings.json"))) {
+		t.Error("the replay changed findings.json")
+	}
+}
+
 // When only a newer Python has a set and the project's own is due, the set is for the newer one.
 func TestPinSetOnNewerPython(t *testing.T) {
 	parallel(t)
@@ -468,6 +508,12 @@ func TestPinSetOnNewerPython(t *testing.T) {
 	set := bundleFindings(t, out).Projects[0].PinSet
 	if got := setText(t, out); got != "found; fix a 2; needed b 2" || set.Python == "3.8" {
 		t.Errorf("%s on %s", got, set.Python)
+	}
+	// What the project installs on the newer Python is not known when two lines there disagree.
+	out, _ = setRun(t, p, map[string]string{".python-version": "3.8\n", "requirements.txt": "a==1\nb==1; python_version >= '3.9'\n",
+		"requirements-dev.txt": "b==3; python_version >= '3.9'\n"})
+	if got := setText(t, out); got != "none no_fix_fits; without a [a 2 Python >=3.10]" {
+		t.Error(got)
 	}
 	// On a Python that is not due there is no second search.
 	fix.Python = ">=3.14"

@@ -3,7 +3,7 @@
 **Worktree / branch:** `audit-remediation-planner` · two branches, see [the slices](#files-and-size) · **Base:** the last merged slice of the
 [implementation plan](implementation-plan.md)
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
-**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** 13-1 built on 2026-12-30 and repaired after its first review; 13-2 not started. The owner accepted the idea on 2026-12-29 and
+**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** 13-1 built on 2026-12-30 and repaired after two reviews; 13-2 not started. The owner accepted the idea on 2026-12-29 and
 put the work right after the two runtime slices 03f-1 and 03f-4. So it stands before 03c, and its numbers are measured on that base
 **Follows:** [03d](03d-audit-data.md), [03f](03f-runtime-sources.md)
 
@@ -79,7 +79,7 @@ What else it showed:
 ranges, conditions, requirement lines and wheel tags in `audit/internal/model`. The owner prefers Go only.
 
 - **The risk:** the search is ours, and a general resolver is a large thing. This one is small because it starts from a file that works today. On the samples it
-  never had to go back on a choice. Asked for the newest releases instead, it reached 20,000 tries without an answer in one of them. So [D-3](#d-3--what-it-reads-and-what-is-safe) limits it, and the limit gives "not known".
+  never had to go back on a choice. Asked for the newest releases instead, it reached 20,000 tries without an answer in one of them. So [D-3](#d-3--what-it-reads-and-what-is-safe) limits it, and the limit gives "not known" for the fix that reached it.
 - **The proof stays outside.** The Agent installs the set with the project's own pip and runs the tests, as for each planned pull request.
 - **A missing or old pip** plays no part. The audit itself needs `pip-audit` as today.
 - *Rejected:* pip as a second opinion. With another Python than the project's it would refuse right answers.
@@ -121,13 +121,22 @@ newer one, the search runs once more for that one, and the updates then stand on
 
 - **No code runs**, neither of a package nor of the target. No archive is downloaded and nothing is unpacked. A source distribution is never opened.
 - **When:** only with `--remediation-facts`, and only when each input passes the strict checks of today: `PublicPyPIDefaults`, `PinSourcesPublic`, and each pin proven public.
-- **Limits for one run:** 400 documents, two minutes, 5,000 tries. The samples needed at most 84 documents and 53 tries in the build of 13-1.
+- **Limits for one step:** 5,000 tries, and 400 releases and indexes that no step before asked for. A step tries all fixes together, or adds one fix to those that fit.
+  - **What a step does not know costs only its own fix.** That fix is left out with the reason, such as `set_tries`, and the next one starts with a new share. So one hard
+    package cannot use up the share of the others, and each project has its own steps. When nothing is left, the answer is `not_known`.
+  - **Why 5,000:** the samples needed at most 53. A `pip freeze` of 240 pins needed at most about 1,400 for a fix that fits.
+  - **Why 400:** the same file needed 859 releases and indexes for its 53 steps. The step with all fixes stopped at 400, the one for the first fix read 260 more, and a later
+    step at most 90. One release or index is one request, and at most two.
+- **Limit for one run:** two minutes for the requests, for all projects together. When they end, the fixes found so far count, and the others have the reason `set_time`.
+- **Why a replay gives the same answer:** the limits of a step count what the search does, not how long it takes. The time depends on the network, so what it cut off is saved as unknown.
+  The search asks in a fixed order, so a replay asks the same and gets the same.
 - **Which names go to PyPI:** a pin with an exact version that these checks prove public, and a package that the metadata of a public release names. No other name.
+  A name with an exact version in a constraints file is such a pin, so it is asked too.
 
 | In the file or on the machine | What happens |
 |---|---|
 | Another index, `--find-links`, `--no-index`, `--trusted-host`, a `pip.conf` | No request. "Not known: the project uses another package source" |
-| `-e`, an address or a path as a line | The line stays as it is. The set is given, with "not checked: what this line needs" |
+| `-e`, an address or a path as a line | The line stays as it is. The set is given, with "not checked: what this line needs". A fix for the package of that line is left out with the reason `address` |
 | A line without an exact version | Its range counts. It is not edited. Its name is not sent to PyPI by itself, because nothing proves it public. When no pin and no release that was read names the package: "not checked", as for an address |
 | An include that cannot be read, or one package pinned to two versions | "Not known", with the file and the line |
 | `--hash` | The set is given. The step says that the hashes of all changed and new lines must be written again. With the hashes on continued lines, as `pip-compile --generate-hashes` writes them: "not known", with the reason `line_continued`, the file and the line. [Not covered yet](#known-after-the-first-review-of-13-1) |
@@ -150,7 +159,7 @@ release with a wheel. While it stays, what it needs itself is "not checked".
   "left_out": [], "not_checked": [{"package": "promise", "version": "2.3", "reason": "no_wheel"}]}
 ```
 
-- `status` is `found`, `none` or `not_known`. The last two have a `reason`, and `none` names the package, its release and what blocked it, in `left_out`.
+- `status` is `found`, `none` or `not_known`. The last two have a `reason`, and `none` names the package, its release and what blocked it, in `left_out`. A fix there with a `reason` is one of which Audit does not know whether it fits. Without a `reason`, a complete search found no set with it.
 - An entry of `by` is a requirement, from a release or from a line of a file, or a problem of a release, such as `no_wheel_for_python`. `of` names what a range is for when that
   is another package or Python. `condition` holds a condition that Audit cannot decide. The [findings guide](../../../../docs/audit/findings-schema.md#one-set-of-versions-for-the-pins) has all fields.
 - `pin_set` is absent when no pin has a fix. When the project's Python is not known it is there, with `not_known`.
@@ -175,10 +184,11 @@ release with a wheel. While it stays, what it needs itself is "not checked".
 | Not checked | "What `promise` 2.3 needs is not known: it has no wheel." |
 | A continued line | "Audit does not read hashes on lines of their own yet." |
 | Left out | "`requests` 2.33.0 is not in the set: it needs Python 3.10 or later, and the project uses 3.9." |
+| Left out by a limit | "Audit does not know whether `urllib3` 2.8.0 fits: the search reached its limit." Never "no set was found" |
 | `none` | "No set of versions fits together with any of the fixes." Then one line for each fix and what blocked it |
 | `not_known` | "Audit does not know whether a set fits together:", then the reason |
 
-**"No set" is said only after a complete search** with every need known. A limit, a failed request or an unknown need gives `not_known`. For `none` and `not_known`
+**"No set" is said only after a complete search** with every need known. After a limit, a failed request or an unknown need, the fix is left out as not known, and with no other fix the answer is `not_known`. For `none` and `not_known`
 the page keeps the single pins and what must move together, as 03d built them.
 
 ### D-6 — Other forms
@@ -227,6 +237,8 @@ with a lockfile. The first rule is for a Python that is not due; the second is f
 - **A pin of a constraints file can move although it could stay.** The search takes the newest release of a package that no file lists first, and the pin gives way to it. It needs a
   constraints file that pins what only that package needs. In a random test it was 890 of 317,685 found sets, 3 in 1,000. No other kind of pin did it.
 - **A release between today's and the fix is not tried,** so a fix can be left out that would fit beside such a release.
+- **Packages with very many releases can reach the limit of tries.** `boto3` 1.26.0 with `urllib3` 1.26.12 is the known case: `urllib3` 2.8.0 needs a `botocore` that is hundreds of releases
+  later, and the search tries each `boto3` with each `botocore`. That fix is left out as not known, and the other three fit.
 - **The search does not remember choices that failed.** Of 400,000 small made-up projects none got another status and none came near the limit (130 tries at most). Of 40,000 larger
   ones, with up to 8 pins and 12 packages, one reached the 5,000 tries and got "not known" where the memory gave an answer.
 
@@ -256,7 +268,7 @@ The planner and the page get steps and facts of the types that they have. With t
 | 13-1 | New: `audit/internal/pythonset/` (`search.go`, `candidates.go`, `demands.go`, `explain.go`), `audit/internal/freshness/python_set.go`, `audit/internal/model/pin_set.go`, `audit/cli/pin_set.go`, tests, `audit/testdata/python-set/`. Changed: `freshness/candidates.go`, `candidate_registries.go`, `target_requirements.go` (each release is requested once in a run), `registry.go` (the new address), `facts/candidate_advisories.go`, `model/findings.go`, `cli/target_needs.go`, four commands that drop `pin_set` where they drop `requires_moves`, the schemas of the findings and of the inputs, the rules and the findings guide |
 | 13-2 | `audit/internal/plansteps/pins.go`, `found.go`, `plansteps.go` · `audit/cli/plan_output.go` · `internal/remediationplan/beside.go`, `record.go` · `internal/planpage/words.go`, `path.go`, `page.html` · the schema of the plan · new tests · the guide of the plan |
 
-The search of 13-1 has about 780 lines with its comments, twice the estimate. The reasons for each move and each fix left out, and going back only to the choices that
+The search of 13-1 has about 820 lines with its comments, twice the estimate. The reasons for each move and each fix left out, and going back only to the choices that
 have a part in a failure, are most of the difference. The numbers of 13-2 are estimates.
 
 ## Existing tests and saved outputs that change
@@ -280,7 +292,7 @@ Saved bundles of today have no `pin_set`, so their findings and plans keep their
    (Damn-Vulnerable-GraphQL-Application), one with no complete set (ThreatByte on 3.9). A made-up one where a pin refuses a fix: `databases` 0.6.0 and `sqlalchemy` 2.0.36.
 3. **Every language:** only Python has files of pins without a graph among those that Audit supports. `pythonset` owns the search; the plan's rules stay shared.
 4. **Simplest version:** only check whether the pins with the fixes fit, without moving others. It would serve ThreatByte and capital and not the third.
-5. **Failure:** a missing fact gives `not_known` with its reason. A wrong set fails at the install or in the tests of its one pull request.
+5. **Failure:** a missing fact leaves its fix out with a reason, or gives `not_known`. A wrong set fails at the install or in the tests of its one pull request.
 
 ## Acceptance
 

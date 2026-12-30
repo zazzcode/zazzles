@@ -168,8 +168,11 @@ information and changes no recommended version. Audit installs nothing and start
 - **When no set is found with a fix:** it is left out with the reason, and the others stay. Audit adds the
   fixes one by one, the most severe first. "Left out" does not mean that no release helps: for a pin with
   a fix, Audit tries today's version, the fix and later releases. It does not try a release between today's
-  and the fix, which would close only some of the advisories. If the project's Python is due and only the recommended newer
-  line has a set, the set is for that line.
+  and the fix, which would close only some of the advisories. If the project's Python is due and only the
+  recommended newer line has a set, the set is for that line.
+- **When Audit does not know whether a fix fits:** a limit or a missing answer costs only the fix that met
+  it. It is left out with the reason, such as `set_tries`, and the others can still be found. The same
+  holds for a package that another line installs from an address.
 - **Conditions:** they are decided on the project's Python. One that Audit cannot decide, such as one
   on the platform, counts as true.
 - **Not checked:** a pin whose version has no wheel keeps it while it fits. A line that installs from an
@@ -180,14 +183,16 @@ information and changes no recommended version. Audit installs nothing and start
 - **Packages that no file lists:** the search picks the newest release that fits, to see whether one
   exists. It is not among the changes, because pip chooses it on the day of the install. Audit did not check
   these packages for advisories.
-- **"None" is said only after a complete search.** A missing answer, a limit, an unknown Python, a line
-  that cannot be read or a possible other package index gives `not_known` with the reason.
+- **"None" is said only after a complete search.** When a missing answer or a limit leaves
+  no fix, the answer is `not_known` with the reason. An unknown Python, a line that cannot be read or a
+  possible other package index always gives `not_known`.
 - **Requests:** `https://pypi.org/pypi/<name>/<version>/json` for a release,
   `https://pypi.org/simple/<name>/` for the list of releases, `https://api.osv.dev/v1/query` for the
   advisories of a pin that has to move, and the small metadata file beside a wheel on
   `files.pythonhosted.org` when PyPI does not state what the release needs. That file counts only with the
   SHA-256 that PyPI gives for it. No package is downloaded. The rule for public packages above holds.
-- **Limits of one run:** 400 of these requests, two minutes for them and 5,000 tries.
+- **Limits:** for each fix that Audit adds, 5,000 tries and 400 releases or indexes that it did not read
+  before. For the run, two minutes of requests.
 
 Install the set in a clean environment and run the tests before you rely on it.
 

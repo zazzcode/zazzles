@@ -34,13 +34,11 @@ type PythonIndex struct {
 	AdvisoryReason    string              `json:"advisory_reason,omitempty"`
 }
 
-// Rule: the search reads at most PythonSetLookups documents in one run and spends at most
-// pythonSetTime on them. What lies beyond is unknown.
-const PythonSetLookups = 400
-
+// Rule: a run spends at most pythonSetTime on the requests of the search. What lies beyond is unknown,
+// and saved as unknown, so that a replay on another machine gives the same answer.
 var pythonSetTime = 2 * time.Minute
 
-var pythonSetReasons = []string{model.PinNoWheel, model.PinLookups, model.PinTime, model.PinDigest,
+var pythonSetReasons = []string{model.PinNoWheel, model.PinTime, model.PinDigest,
 	model.NeedsNotStated, model.NeedsUnreadable, "release_identity_unverified",
 	"metadata_limit", "metadata_missing", "metadata_unavailable", "metadata_timeout"}
 
@@ -51,15 +49,11 @@ func (c *CandidateClient) StartPythonSet() {
 	}
 }
 
-// withinSet runs one request of the search within its limits, and gives the reason when it cannot.
+// withinSet runs one request of the search within its time, and gives the reason when it cannot.
 func (c *CandidateClient) withinSet(ctx context.Context, request func(context.Context) string) string {
-	switch {
-	case c.setLookups == PythonSetLookups:
-		return model.PinLookups
-	case c.setTime >= pythonSetTime:
+	if c.setTime >= pythonSetTime {
 		return model.PinTime
 	}
-	c.setLookups++
 	start := time.Now()
 	bounded, stop := context.WithTimeout(ctx, pythonSetTime-c.setTime)
 	defer stop()
@@ -219,7 +213,7 @@ func (c *CandidateClient) ReadPythonIndex(ctx context.Context, name string, advi
 			if limit := c.withinSet(ctx, func(bounded context.Context) string {
 				known = c.attachAdvisories(bounded, known, "python", name)
 				return known.AdvisoryReason
-			}); limit == model.PinLookups || limit == model.PinTime {
+			}); limit == model.PinTime {
 				known.AdvisoryReason = "advisories_limit"
 			}
 		}

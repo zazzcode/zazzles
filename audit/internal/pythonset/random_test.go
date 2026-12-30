@@ -252,9 +252,9 @@ func TestFindAgainstAllCombinations(t *testing.T) {
 	seen := map[string]int{}
 	for seed := range uint64(20000) {
 		w := makeWorld(rand.New(rand.NewPCG(seed, 13)))
-		p, tries := w.problem(), Tries
-		got := Find(p, w, &tries)
-		if message := w.check(p, got); message != "" {
+		p := w.problem()
+		got := Find(p, w, Share)
+		if message := w.check(p, got, true); message != "" || slices.ContainsFunc(got.LeftOut, func(l model.PinLeftOut) bool { return slices.Contains(madeUnknown, l.Reason) }) {
 			t.Fatalf("seed %d: %s\n%+v\n%+v", seed, message, got, w)
 		}
 		seen[got.Status]++
@@ -273,29 +273,32 @@ func TestFindAgainstAllCombinations(t *testing.T) {
 	}
 }
 
-// check compares an answer with all combinations, and gives what is wrong.
-func (w madeWorld) check(p Problem, got model.PinSet) string {
+// madeUnknown are the reasons of a step that did not end.
+var madeUnknown = []string{model.PinTries, model.PinLookups, "metadata_unavailable"}
+
+// check compares an answer with all combinations, and gives what is wrong. It takes over which steps did
+// not end, and demands the right answer for each other one. all says that no fact was missing: only then
+// each move must have its reason.
+func (w madeWorld) check(p Problem, got model.PinSet, all bool) string {
 	fixes := slices.DeleteFunc(slices.Clone(p.Pins), func(pin Pin) bool { return pin.Fix == "" })
 	slices.SortStableFunc(fixes, func(a, b Pin) int { return a.Rank - b.Rank })
-	all := map[string]bool{}
-	for _, pin := range fixes {
-		all[pin.Name] = true
+	gone := map[string]string{}
+	for _, l := range got.LeftOut {
+		if gone[l.Package] = l.Reason; len(l.By) == 0 && !slices.Contains(madeUnknown, l.Reason) {
+			return l.Package + " is left out without a reason"
+		}
 	}
 	kept, left, doubt := map[string]bool{}, map[string]string{}, false
-	if w.any(all, false, nil) {
-		kept = all
-	} else {
-		for _, pin := range fixes {
-			kept[pin.Name] = true
-			if w.any(kept, false, nil) {
-				continue
-			}
-			left[pin.Name] = ""
-			if w.any(kept, true, nil) {
-				left[pin.Name], doubt = model.PinConditionUnknown, true
-			}
-			delete(kept, pin.Name)
+	for _, pin := range fixes {
+		kept[pin.Name] = true
+		if reason := gone[pin.Name]; slices.Contains(madeUnknown, reason) {
+			left[pin.Name], doubt = reason, true
+		} else if w.any(kept, false, nil) {
+			continue
+		} else if left[pin.Name] = ""; w.any(kept, true, nil) {
+			left[pin.Name], doubt = model.PinConditionUnknown, true
 		}
+		delete(kept, pin.Name)
 	}
 	want := model.PinSetFound
 	if len(kept) == 0 {
@@ -306,12 +309,6 @@ func (w madeWorld) check(p Problem, got model.PinSet) string {
 	}
 	if got.Status != want {
 		return "want " + want
-	}
-	gone := map[string]string{}
-	for _, l := range got.LeftOut {
-		if gone[l.Package] = l.Reason; len(l.By) == 0 {
-			return l.Package + " is left out without a reason"
-		}
 	}
 	if !maps.Equal(gone, left) {
 		return fmt.Sprintf("want left out: %v", left)
@@ -330,7 +327,7 @@ func (w madeWorld) check(p Problem, got model.PinSet) string {
 		var to int
 		_, _ = fmt.Sscan(c.To, &to)
 		versions[c.Package] = []int{to}
-		if c.Why == model.PinNeeded && len(c.By) == 0 || (c.Why == model.PinFix) != kept[c.Package] {
+		if c.Why == model.PinNeeded && len(c.By) == 0 && all || (c.Why == model.PinFix) != kept[c.Package] {
 			return c.Package + " moves without a reason"
 		}
 	}

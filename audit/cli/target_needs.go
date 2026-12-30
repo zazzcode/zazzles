@@ -10,7 +10,6 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	python "github.com/zazzcode/zazzles/audit/internal/parse/python"
-	"github.com/zazzcode/zazzles/audit/internal/pythonset"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
@@ -25,7 +24,6 @@ func (b bundle) attachTargetNeeds(f *model.Findings) {
 	if b.candidates == nil || b.candidates.evaluator != recommendationEvaluator {
 		return
 	}
-	tries := pythonset.Tries
 	for i := range f.Projects {
 		p := &f.Projects[i]
 		if p.Ecosystem != "python" || p.Status == "excluded" || i >= len(b.Manifest.Projects) {
@@ -74,7 +72,7 @@ func (b bundle) attachTargetNeeds(f *model.Findings) {
 				}
 			}
 		}
-		p.PinSet = b.pinSet(i, *p, inputs, &tries)
+		p.PinSet = b.pinSet(i, *p, inputs)
 	}
 }
 

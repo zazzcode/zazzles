@@ -8,8 +8,8 @@ import (
 )
 
 // explain writes the changes, those with a fix first. A pin that does not have the version that comes
-// first for it says what that version does not meet.
-func (s *search) explain(out *model.PinSet) *unknown {
+// first for it says what that version does not meet, as far as the facts say it.
+func (s *search) explain(out *model.PinSet) {
 	for _, why := range []string{model.PinFix, model.PinNeeded} {
 		for _, name := range slices.Sorted(maps.Keys(s.chosen)) {
 			pin, to := s.pins[name], s.chosen[name]
@@ -18,16 +18,11 @@ func (s *search) explain(out *model.PinSet) *unknown {
 			}
 			change := model.PinChange{Package: name, From: pin.Version, To: to, Why: why}
 			if first := s.first(name)[0]; to != first {
-				blocks, err := s.against(name, first)
-				if err != nil {
-					return err
-				}
-				change.By = blocks
+				change.By, _ = s.against(name, first)
 			}
 			out.Changes = append(out.Changes, change)
 		}
 	}
-	return nil
 }
 
 // notChecked lists the releases that stay or come new without Audit knowing all of them, and the lines

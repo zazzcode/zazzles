@@ -180,7 +180,6 @@
           "type": "string",
           "enum": [
             "no_wheel",
-            "set_limit",
             "set_time",
             "metadata_digest",
             "requirements_not_stated",
@@ -214,7 +213,6 @@
           "description": "Why the releases are unknown.",
           "type": "string",
           "enum": [
-            "set_limit",
             "set_time",
             "metadata_limit",
             "metadata_missing",

@@ -143,27 +143,11 @@ func TestReadPythonIndex(t *testing.T) {
 	}
 }
 
-// The limits hold for the whole run, and what lies beyond one is unknown.
+// The time holds for the whole run, and what lies beyond it is saved as unknown.
 func TestPythonSetLimits(t *testing.T) {
-	requests := 0
-	c := NewCandidateClient(time.Now(), false, stubTransport(func(req *http.Request) (*http.Response, error) {
-		requests++
-		parts := strings.Split(req.URL.Path, "/")
-		return setAnswer(fmt.Sprintf(`{"info":{"name":%q,"version":%q,"requires_dist":[]},"urls":[]}`, parts[2], parts[3]))
-	}))
-	for i := range PythonSetLookups + 1 {
-		c.ReadPythonRelease(t.Context(), "a", fmt.Sprintf("1.%d", i))
-	}
-	c.ReadPythonIndex(t.Context(), "a", true)
-	set := c.Snapshot().PythonSet
-	if requests != PythonSetLookups || set.Releases["a@1.399"].Needs == nil || set.Releases["a@1.400"].Reason != model.PinLookups || set.Indexes["a"].Reason != model.PinLookups {
-		t.Errorf("%d requests, last %+v, index %+v", requests, set.Releases["a@1.400"], set.Indexes["a"])
-	}
-	roundTrip(t, "limit", c)
-
 	defer func(d time.Duration) { pythonSetTime = d }(pythonSetTime)
 	pythonSetTime = 20 * time.Millisecond
-	requests = 0
+	requests := 0
 	slow := NewCandidateClient(time.Now(), false, stubTransport(func(req *http.Request) (*http.Response, error) {
 		requests++
 		<-req.Context().Done()
@@ -171,10 +155,12 @@ func TestPythonSetLimits(t *testing.T) {
 	}))
 	slow.ReadPythonRelease(t.Context(), "a", "1.0")
 	slow.ReadPythonRelease(t.Context(), "a", "1.1")
-	set = slow.Snapshot().PythonSet
+	set := slow.Snapshot().PythonSet
 	if requests != 1 || set.Releases["a@1.0"].Reason != model.PinTime || set.Releases["a@1.1"].Reason != model.PinTime {
 		t.Errorf("%d requests, %+v", requests, set.Releases)
 	}
+
+	roundTrip(t, "time", slow)
 
 	offline := NewCandidateClient(time.Now(), true, stubTransport(func(req *http.Request) (*http.Response, error) {
 		t.Errorf("offline request %s", req.URL)

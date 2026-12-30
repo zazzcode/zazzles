@@ -12,8 +12,16 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
-// Tries is how many choices one run tries. Beyond it the answer is not known.
-const Tries = 5000
+// Limits are the share of each step: the step that takes all fixes, and each one that adds a fix. A
+// step that needs more does not know its answer, and the next one starts with a new share. They count
+// what the search does and no time, so a replay ends each step at the same place.
+type Limits struct {
+	Tries int // choices
+	Reads int // releases and indexes that no step before asked for
+}
+
+// Share is the share of a step.
+var Share = Limits{Tries: 5000, Reads: 400}
 
 // Facts supplies what PyPI states. An unknown fact carries its reason.
 type Facts interface {
@@ -71,10 +79,39 @@ type Line struct {
 	Number      int
 }
 
-// unknown ends a search: a fact is missing, so neither "found" nor "none" can be said.
+// unknown ends a step: a fact is missing, so neither "fits" nor "does not fit" can be said.
 type unknown struct{ reason, name, version string }
 
 func (u *unknown) Error() string { return u.reason }
+
+// counted asks for facts within the share of a step. asked has what any step asked for.
+type counted struct {
+	Facts
+	asked map[string]bool
+	left  int
+}
+
+func (c *counted) take(key string) bool {
+	if !c.asked[key] && c.left > 0 {
+		c.left--
+		c.asked[key] = true
+	}
+	return c.asked[key]
+}
+
+func (c *counted) Release(name, version string) model.PythonRelease {
+	if !c.take(name + "@" + version) {
+		return model.PythonRelease{Reason: model.PinLookups}
+	}
+	return c.Facts.Release(name, version)
+}
+
+func (c *counted) Index(name string, advisories bool) Index {
+	if !c.take(name) {
+		return Index{Reason: model.PinLookups}
+	}
+	return c.Facts.Index(name, advisories)
+}
 
 // demand is one requirement that counts in the current choice.
 type demand struct {
@@ -89,8 +126,9 @@ type demand struct {
 
 type search struct {
 	Problem
-	facts Facts
-	tries *int
+	facts *counted
+	share Limits
+	tries int // what is left of the step's tries
 	pins  map[string]Pin
 	// required are the packages whose fix has to be in the set.
 	required map[string]bool
@@ -103,76 +141,74 @@ type search struct {
 	matches         map[[2]string][2]bool
 }
 
-// Find searches for the set. tries is what is left of the run's tries.
-func Find(p Problem, facts Facts, tries *int) model.PinSet {
-	s := &search{Problem: p, facts: facts, tries: tries, pins: map[string]Pin{}, matches: map[[2]string][2]bool{}}
+// Find searches for the set.
+func Find(p Problem, facts Facts, share Limits) model.PinSet {
+	s := &search{Problem: p, facts: &counted{Facts: facts, asked: map[string]bool{}}, share: share, pins: map[string]Pin{}, matches: map[[2]string][2]bool{}}
 	var fixes []Pin
-	all := map[string]bool{}
 	for _, pin := range p.Pins {
 		s.pins[pin.Name] = pin
 		if pin.Fix != "" {
-			fixes, all[pin.Name] = append(fixes, pin), true
+			fixes = append(fixes, pin)
 		}
 	}
-	out := model.PinSet{Changes: []model.PinChange{}, LeftOut: []model.PinLeftOut{}, NotChecked: []model.PinNotChecked{}}
-	if err := s.collect(fixes, all, &out); err != nil {
-		out.Status, out.Reason, out.Package, out.Release = model.PinSetNotKnown, err.reason, err.name, err.version
-		out.Changes, out.LeftOut = []model.PinChange{}, []model.PinLeftOut{}
-		return out
+	out := model.PinSet{Status: model.PinSetFound, Changes: []model.PinChange{}, LeftOut: []model.PinLeftOut{}}
+	if missing := s.collect(fixes, &out); len(out.LeftOut) == len(fixes) {
+		out.Status, out.Reason = model.PinSetNone, model.PinNoFixFits
+		if missing != nil {
+			out.Status, out.Reason, out.Package, out.Release = model.PinSetNotKnown, missing.reason, missing.name, missing.version
+		}
 	}
+	s.explain(&out)
 	out.NotChecked = s.notChecked()
 	return out
 }
 
 // collect takes all fixes when they fit together. Otherwise it adds them one by one, the most severe
-// first, and leaves out each one that has no set with those before it.
-func (s *search) collect(fixes []Pin, all map[string]bool, out *model.PinSet) *unknown {
-	found, _, err := s.run(all, false)
-	if err != nil {
-		return err
+// first, and leaves out each one that has no set with those before it. A step that does not know its
+// answer costs only its own fix. missing is what the first of them did not know.
+func (s *search) collect(fixes []Pin, out *model.PinSet) (missing *unknown) {
+	kept := map[string]bool{}
+	for _, pin := range fixes {
+		kept[pin.Name] = true
 	}
-	if !found {
-		slices.SortStableFunc(fixes, func(a, b Pin) int { return cmp.Or(cmp.Compare(a.Rank, b.Rank), cmp.Compare(a.Name, b.Name)) })
-		kept := map[string]bool{}
-		var last map[string]string
-		for _, pin := range fixes {
-			kept[pin.Name] = true
-			fits, why, err := s.run(kept, false)
-			if err != nil {
-				return err
-			}
-			if fits {
-				last = s.chosen
-				continue
-			}
-			left := model.PinLeftOut{Package: pin.Name, From: pin.Version, To: pin.Fix, By: about(pin.Name, why)}
-			if s.unsure {
-				if fits, _, err = s.run(kept, true); err != nil {
-					return err
-				} else if fits {
-					left.Reason = model.PinConditionUnknown
-				}
-			}
-			delete(kept, pin.Name)
-			out.LeftOut = append(out.LeftOut, left)
-		}
-		s.start(kept, false)
-		if len(kept) == 0 {
-			out.Status, out.Reason = model.PinSetNone, model.PinNoFixFits
-			if slices.ContainsFunc(out.LeftOut, func(l model.PinLeftOut) bool { return l.Reason != "" }) {
-				out.Status, out.Reason = model.PinSetNotKnown, model.PinConditionUnknown
-			}
-			return nil
-		}
-		s.chosen = last
+	if found, _, _ := s.run(kept, false); found {
+		return nil
 	}
-	out.Status = model.PinSetFound
-	return s.explain(out)
+	slices.SortStableFunc(fixes, func(a, b Pin) int { return cmp.Or(cmp.Compare(a.Rank, b.Rank), cmp.Compare(a.Name, b.Name)) })
+	clear(kept)
+	last := map[string]string{}
+	for _, pin := range fixes {
+		kept[pin.Name] = true
+		fits, why, err := s.run(kept, false)
+		if fits {
+			last = s.chosen
+			continue
+		}
+		if err == nil && s.unsure {
+			if fits, _, err = s.run(kept, true); fits {
+				err = &unknown{reason: model.PinConditionUnknown}
+			}
+		}
+		left := model.PinLeftOut{Package: pin.Name, From: pin.Version, To: pin.Fix, By: about(pin.Name, why)}
+		if err != nil {
+			left.Reason, missing = err.reason, cmp.Or(missing, err)
+		}
+		delete(kept, pin.Name)
+		out.LeftOut = append(out.LeftOut, left)
+	}
+	s.start(kept, false)
+	s.chosen = last
+	// A step that did not end leaves open whether the fix fits. A later set can have it all the same.
+	out.LeftOut = slices.DeleteFunc(out.LeftOut, func(l model.PinLeftOut) bool {
+		version, in := last[l.Package]
+		return in && s.moves(l.Package, version)
+	})
+	return missing
 }
 
 // about leaves out the name of the package that an entry is about.
 func about(name string, blocks []model.PinBlock) []model.PinBlock {
-	blocks = slices.Clone(blocks)
+	blocks = append([]model.PinBlock{}, blocks...)
 	for i := range blocks {
 		if blocks[i].Of == name {
 			blocks[i].Of = ""
@@ -183,12 +219,18 @@ func about(name string, blocks []model.PinBlock) []model.PinBlock {
 
 func (s *search) start(required map[string]bool, relaxed bool) {
 	s.required, s.relaxed, s.unsure = required, relaxed, false
+	s.tries, s.facts.left = s.share.Tries, s.share.Reads
 	s.chosen, s.edges, s.lists = map[string]string{}, map[string][]edge{}, map[string][]string{}
 }
 
 // run looks for a set with the required fixes, and names what stands in the way when there is none.
 func (s *search) run(required map[string]bool, relaxed bool) (bool, []model.PinBlock, *unknown) {
 	s.start(required, relaxed)
+	for _, name := range s.Elsewhere {
+		if required[name] {
+			return false, nil, &unknown{reason: model.PinAddress, name: name}
+		}
+	}
 	r, err := s.fill()
 	return r.found, r.why, err
 }
@@ -295,7 +337,7 @@ func (s *search) try(name, version string, own []demand) (result, *unknown) {
 
 // follow checks the version just chosen against the others and chooses the rest.
 func (s *search) follow(name string) (result, *unknown) {
-	if *s.tries--; *s.tries < 0 {
+	if s.tries--; s.tries < 0 {
 		return result{}, &unknown{reason: model.PinTries}
 	}
 	broken, err := s.broken()

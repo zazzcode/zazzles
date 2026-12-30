@@ -3,7 +3,6 @@ package pythonset
 import (
 	"fmt"
 	"math/rand/v2"
-	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -82,12 +81,11 @@ func by(blocks []model.PinBlock) string {
 }
 
 func TestFind(t *testing.T) {
-	limited := func(tries int) *int { return &tries }
 	for _, tc := range []struct {
 		name  string
 		p     Problem
 		index index
-		tries *int
+		share *Limits
 		want  string
 	}{
 		{"nothing else moves", on("3.12", Pin{Name: "a", Version: "1", Fix: "2"}, Pin{Name: "b", Version: "1"}),
@@ -137,16 +135,19 @@ func TestFind(t *testing.T) {
 			index{"a@2": release(`b>=2; sys_platform == "win32"`), "b@1": release()}, nil,
 			`not_known condition_unknown; without a condition_unknown [a 2 b >=2 sys_platform == "win32"]`},
 		{"the limit of tries", on("3.12", Pin{Name: "a", Version: "1", Fix: "2"}, Pin{Name: "b", Version: "1"}),
-			index{"a@2": release(), "b@1": release("a<2")}, limited(1), "not_known set_tries"},
-		{"the needs of the fix are unknown", on("3.12", Pin{Name: "a", Version: "1", Fix: "2"}), index{"a@2": unread(model.NeedsNotStated)}, nil, "not_known requirements_not_stated"},
+			index{"a@2": release(), "b@1": release("a<2")}, &Limits{Tries: 1, Reads: 9}, "not_known set_tries; without a set_tries"},
+		{"the limit of reads", on("3.12", Pin{Name: "a", Version: "1", Fix: "2"}, Pin{Name: "b", Version: "1"}),
+			index{"a@2": release(), "b@1": release()}, &Limits{Tries: 9, Reads: 1}, "found; a 2"},
+		{"the needs of the fix are unknown", on("3.12", Pin{Name: "a", Version: "1", Fix: "2"}), index{"a@2": unread(model.NeedsNotStated)}, nil, "not_known requirements_not_stated; without a requirements_not_stated"},
 		{"a failed request", on("3.12", Pin{Name: "a", Version: "1", Fix: "2"}, Pin{Name: "b", Version: "1"}),
-			index{"a@2": release("b>=2"), "b@1": release(), "b@2": unread("metadata_unavailable")}, nil, "not_known metadata_unavailable"},
-		{"a wrong SHA-256", on("3.12", Pin{Name: "a", Version: "1", Fix: "2"}), index{"a@2": unread(model.PinDigest)}, nil, "not_known metadata_digest"},
-		{"the limit of requests", on("3.12", Pin{Name: "a", Version: "1", Fix: "2"}), index{"a@2": unread(model.PinLookups)}, nil, "not_known set_limit"},
+			index{"a@2": release("b>=2"), "b@1": release(), "b@2": unread("metadata_unavailable")}, nil, "not_known metadata_unavailable; without a metadata_unavailable"},
+		{"a wrong SHA-256", on("3.12", Pin{Name: "a", Version: "1", Fix: "2"}), index{"a@2": unread(model.PinDigest)}, nil, "not_known metadata_digest; without a metadata_digest"},
+		{"the time ends", on("3.12", Pin{Name: "a", Version: "1", Fix: "2"}, Pin{Name: "b", Version: "1", Fix: "2"}),
+			index{"a@1": release(), "a@2": release(), "b@1": release(), "b@2": unread(model.PinTime)}, nil, "found; a 2; without b set_time"},
 	} {
-		tries := tc.tries
-		if tries == nil {
-			tries = limited(Tries)
+		share := Share
+		if tc.share != nil {
+			share = *tc.share
 		}
 		for key, r := range tc.index {
 			if r.Needs == nil && r.Reason != model.PinNoWheel && strings.HasPrefix(key, "b@") {
@@ -154,7 +155,7 @@ func TestFind(t *testing.T) {
 				tc.index[key] = r
 			}
 		}
-		got := Find(tc.p, tc.index, tries)
+		got := Find(tc.p, tc.index, share)
 		if short(got) != tc.want {
 			t.Errorf("%s:\ngot  %s\nwant %s", tc.name, short(got), tc.want)
 		}
@@ -186,13 +187,17 @@ func TestFindLines(t *testing.T) {
 		"an address that a pin of today needs": {func(p *Problem) {
 			p.Pins, p.Elsewhere = []Pin{{Name: "c", Version: "1", Fix: "2"}, {Name: "d", Version: "1"}}, []string{"b"}
 		}, "found; c 2"},
+		"an address of the package itself": {func(p *Problem) { p.Elsewhere = []string{"a"} }, "not_known address; without a address"},
+		"such an address beside another fix": {func(p *Problem) {
+			p.Pins, p.Elsewhere = append(p.Pins, Pin{Name: "c", Version: "1", Fix: "2"}), []string{"a"}
+		}, "found; c 2; without a address"},
 		"a pin under a condition": {func(p *Problem) {
 			p.Pins = append(p.Pins, Pin{Name: "d", Version: "1", Condition: "sys_platform == 'win32'"}, Pin{Name: "b", Version: "3"})
 		}, "not_known condition_unknown; without a condition_unknown [d 1 b <3]"},
 	} {
-		p, tries := on("3.12", fix), Tries
+		p := on("3.12", fix)
 		tc.change(&p)
-		if got := short(Find(p, facts, &tries)); got != tc.want {
+		if got := short(Find(p, facts, Share)); got != tc.want {
 			t.Errorf("%s:\ngot  %s\nwant %s", name, got, tc.want)
 		}
 	}
@@ -221,9 +226,8 @@ func TestFindOnEachPython(t *testing.T) {
 		"3.12": `found; gevent 23.9.0; requests 2.33.0; greenlet 3.0.0 [gevent 23.9.0 >=3.0rc3 ` + cpython + ` and python_version >= "3.12"]`,
 		"3.13": `found; gevent 24.10.1 [gevent 23.9.0 no_wheel_for_python]; requests 2.33.0; greenlet 3.1.1 [gevent 24.10.1 >=3.1.1 ` + cpython + `]`,
 	} {
-		tries := Tries
 		p := on(python, Pin{Name: "gevent", Version: "22.10.2", Fix: "23.9.0"}, Pin{Name: "greenlet", Version: "2.0.1"}, Pin{Name: "requests", Version: "2.32.3", Fix: "2.33.0"})
-		if got := short(Find(p, facts, &tries)); got != want {
+		if got := short(Find(p, facts, Share)); got != want {
 			t.Errorf("%s:\ngot  %s\nwant %s", python, got, want)
 		}
 	}
@@ -247,18 +251,18 @@ func TestFindRefusesReleases(t *testing.T) {
 		"advisory":            func(r *model.PythonRelease) { r.Wheels = append(r.Wheels, affectedMark) },
 	} {
 		// b moves over the release to the next one.
-		p, tries := on("3.12", Pin{Name: "a", Version: "1", Fix: "2"}, Pin{Name: "b", Version: "1"}), Tries
+		p := on("3.12", Pin{Name: "a", Version: "1", Fix: "2"}, Pin{Name: "b", Version: "1"})
 		p.MinAge, p.Now = 7*24*time.Hour, now
 		same := func(*model.PythonRelease) {}
 		needs := old(func(r *model.PythonRelease) { r.Needs = &[]string{"b>=2"} })
-		if got := short(Find(p, index{"a@2": needs, "b@1": old(same), "b@2": old(change), "b@3": old(same)}, &tries)); got != "found; a 2; b 3 [a 2 >=2]" {
+		if got := short(Find(p, index{"a@2": needs, "b@1": old(same), "b@2": old(change), "b@3": old(same)}, Share)); got != "found; a 2; b 3 [a 2 >=2]" {
 			t.Errorf("%s, a pin: %s", problem, got)
 		}
 		if problem == "advisory" {
 			continue // The evaluation names no fix with an advisory.
 		}
 		want := "found; a 3 [a 2 " + problem + "]"
-		if got := short(Find(p, index{"a@2": old(change), "a@3": old(same), "b@1": old(same)}, &tries)); got != want {
+		if got := short(Find(p, index{"a@2": old(change), "a@3": old(same), "b@1": old(same)}, Share)); got != want {
 			t.Errorf("%s, the fix: %s", problem, got)
 		}
 	}
@@ -284,15 +288,41 @@ func (w partial) Index(name string, advisories bool) Index {
 	return w.madeWorld.Index(name, advisories)
 }
 
-// With facts missing, the search gives the answer of all facts or says that it does not know. So a
-// missing fact never gives "none". A smaller limit of tries is the same.
+// stepping has u with the fix 2, which no release of y accepts. Each release of x takes other releases
+// of y, so the search tries them all with each other.
+func stepping(releases int) (Problem, index) {
+	facts := index{"a@1": release(), "a@2": release(), "u@1": release(), "u@2": release()}
+	for v := 1; v <= releases; v++ {
+		facts[fmt.Sprintf("x@%d", v)] = release(fmt.Sprintf("y<=%d", v))
+		facts[fmt.Sprintf("y@%d", v)] = release("u<2")
+	}
+	return on("3.12", Pin{Name: "a", Version: "1", Fix: "2", Rank: 1}, Pin{Name: "u", Version: "1", Fix: "2"}, Pin{Name: "x", Version: "1"}, Pin{Name: "y", Version: "1"}), facts
+}
+
+// A limit costs the fix that reached it. The other fixes have a share of their own.
+func TestFindLimitCostsOneFix(t *testing.T) {
+	p, facts := stepping(120)
+	if got := short(Find(p, facts, Share)); got != "found; a 2; without u set_tries" {
+		t.Error(got)
+	}
+	if got := short(Find(p, facts, Limits{Tries: Share.Tries, Reads: 30})); got != "found; a 2; without u set_limit" {
+		t.Error(got)
+	}
+	p, facts = stepping(20)
+	if got := short(Find(p, facts, Share)); !strings.HasPrefix(got, "found; a 2; without u [") {
+		t.Error(got)
+	}
+}
+
+// With facts missing or a smaller share, the search takes every fix that it takes with all facts, or
+// leaves one out because of what is missing. Such an answer is as right as the others, and never "none".
 func TestFindWithoutAllFacts(t *testing.T) {
-	seen := map[bool]int{}
+	seen := map[string]int{}
 	for seed := range uint64(4000) {
 		r := rand.New(rand.NewPCG(seed, 14))
 		w := makeWorld(r)
-		p, tries, fewer := w.problem(), Tries, 1+r.IntN(12)
-		full := Find(p, w, &tries)
+		p := w.problem()
+		full := Find(p, w, Share)
 		var hidden []string
 		for _, name := range []string{"a", "b", "c", "d"} {
 			for _, key := range []string{name, name + "@1", name + "@2", name + "@3", name + "@4"} {
@@ -301,18 +331,23 @@ func TestFindWithoutAllFacts(t *testing.T) {
 				}
 			}
 		}
-		tries = Tries
-		less := Find(p, partial{w, func(key string) bool { return slices.Contains(hidden, key) }}, &tries)
-		short := Find(p, w, &fewer)
-		for _, got := range []model.PinSet{less, short} {
-			unknown := got.Status == model.PinSetNotKnown
-			if !unknown && !reflect.DeepEqual(got, full) || unknown && len(got.Changes) > 0 {
-				t.Fatalf("seed %d, hidden %v:\n%+v\n%+v", seed, hidden, got, full)
+		for kind, got := range map[string]model.PinSet{
+			"facts": Find(p, partial{w, func(key string) bool { return slices.Contains(hidden, key) }}, Share),
+			"tries": Find(p, w, Limits{Tries: 1 + r.IntN(12), Reads: Share.Reads}),
+			"reads": Find(p, w, Limits{Tries: Share.Tries, Reads: 1 + r.IntN(8)}),
+		} {
+			limited := slices.ContainsFunc(got.LeftOut, func(l model.PinLeftOut) bool { return slices.Contains(madeUnknown, l.Reason) })
+			if message := w.check(p, got, false); message != "" || !limited && !slices.EqualFunc(got.LeftOut, full.LeftOut, func(a, b model.PinLeftOut) bool { return a.Package == b.Package }) {
+				t.Fatalf("seed %d, %s, hidden %v: %s\n%+v\n%+v\n%+v", seed, kind, hidden, message, got, full, w)
 			}
-			seen[unknown]++
+			seen[fmt.Sprintf("%s %s, limited %v", kind, got.Status, limited)]++
 		}
 	}
-	if seen[true] < 100 || seen[false] < 100 {
-		t.Errorf("%v", seen)
+	for _, kind := range []string{"facts", "tries", "reads"} {
+		for _, end := range []string{"found, limited true", "not_known, limited true", "found, limited false", "none, limited false"} {
+			if seen[kind+" "+end] < 50 {
+				t.Errorf("%s %s: only %d of the made-up projects", kind, end, seen[kind+" "+end])
+			}
+		}
 	}
 }

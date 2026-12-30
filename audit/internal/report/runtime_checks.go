@@ -9,6 +9,8 @@ import (
 
 type runtimeCheck struct {
 	Anchor, Project, Name, Current, Source, End, Target, Recommended, Record, Evidence string
+	// Later says which line has enough support when the runtime stays.
+	Later string
 	// OnPage leaves the line to move to, because the plan page says it.
 	OnPage bool
 }
@@ -216,7 +218,10 @@ func (p *resultsPage) runtimeChecks(f model.Findings, d *Digest, x resultIndex, 
 	for _, pr := range p.Projects {
 		if b, ok := baselines[projectKey{pr.Dir, pr.Ecosystem}]; ok {
 			c := runtimeCheck{Anchor: shortAnchor("baseline-", pr.Dir+"\x00"+pr.Ecosystem), Project: pr.Label, Name: b.Runtime, Current: b.Current, Source: b.CurrentSource, End: b.CurrentEOL, Recommended: b.Recommended, Record: "Runtime baseline", Evidence: "maintenance", OnPage: onPage}
-			if b.Evaluated != "" {
+			switch {
+			case b.Stays:
+				c.Recommended, c.Later = "", b.Later()
+			case b.Evaluated != "":
 				c.Target = b.Recommended
 			}
 			s.addCheck(c, b.CurrentStatus)

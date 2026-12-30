@@ -78,7 +78,7 @@ For a project with steps on the page:
 | "Proposed remediation plan" with its phases, "Proposed changes", the table "Actions" | Every finding, advisory and installed copy, with severity, path and scope |
 | "Covered by proposed plan", "Remaining after proposed changes", "Refactor likely", "Planned: …", "Decision set: …", "… of … covered" | The lowest fixed release of each finding, and the check of each planned release against the affected ranges ("plan installs …"). It stands nowhere else, and its rows are those of the record |
 | "Consolidated plan" and the cards of the controllers under "Per-dependency detail" | "Needs a decision" and "Left open", with the packages, numbers and reasons of the record |
-| "Phase 0" with "Upgrade an unsupported runtime first", with the runtime's target there | The state of each runtime, which moves to "Runtime lifecycle". Its rows, the baseline and the run conditions still name the one target and when an upgrade is due |
+| "Phase 0" with "Upgrade an unsupported runtime first", with the runtime's target there | The state of each runtime, which moves to "Runtime lifecycle". Its rows, the baseline and the run conditions name the one target where an upgrade is planned. Where none is, they give the line for later in the words of the page |
 | "Python pins that have to move", when the steps move them | The same list for every other plan, because the record does not hold it there |
 | "Audit's recommendations are in …", and under "Left open" that everything is still open | How many advisories are open today, and whether the count of copies is complete, in "Remediation overview" |
 | "Proposed …" in the support dates | The dates of the installed, the lowest fixed and the newest release |
@@ -125,16 +125,24 @@ phase. The other projects keep their "Phase 0", and "… of … covered" counts 
 | 10 | `report` on an unchanged folder gives the same bytes | `TestReportHoldsNoPlan`; replays of saved runs |
 | 11 | For a project with steps the report names no proposed release, coverage or sequence of its own, and it keeps the facts | `TestReportStatesOnlyFactsBesideThePage`, `TestWhatStaysOpenKeepsItsFacts`, `TestUsesStayBesideThePage` |
 | 12 | The other projects of the same report keep their runtime prerequisites and their count, and single assessments are no steps | `TestReportStatesOnlyFactsBesideThePage`, `TestCoveredCountsOnlyTheOtherProjects`, `TestNoStepsWithoutAnOrder` |
+| 13 | Where no upgrade of the runtime is planned, no view has a target, and each gives the line for later in the same words. A set of versions that is found is an order | `TestOneRuntimeTargetInEveryView`, `TestRuntimeBesideASetOfVersions` |
 
 ## Existing tests and saved outputs
 
-Those in the table are in the branch, in a commit of their own. The repair after the first review needs three more, and they wait for the owner's word:
+Those in the table are in the branch, in a commit of their own. The repair after the first review needed three more, which are in the branch too:
 
 - `support_test.go` reads the report that the same folder gets without the page, because "Proposed …" leaves the other one.
 - `runtime_one_target_test.go` no longer takes the "Fix target" of two packages for a line of the runtime.
 - The saved report of vuln-symfony in `docs/samples/` names the version of a deprecated release. A command makes it.
 
-Without these changes `TestSupportReport`, `TestOneRuntimeTargetInEveryView` and `TestAuditPlanningGallery` fail. With them every test passes.
+For the words of a runtime that stays (second repair), these change too, and they wait for the owner's word:
+
+- `runtime_one_target_test.go`, `runtime_target_test.go`, `runtime_report_test.go`, `audit_views_test.go` in `audit/cli`, and `retell_test.go`, `lists_test.go` in
+  `internal/planpage` ask for the line for later where no upgrade is planned.
+- `digest.md` and its hash in `raw/run.json` of the bundle in `audit/testdata/recommendations/`, and six sample reports in `docs/samples/dependency-audit/`. Commands make them.
+
+Without them `TestOneRuntimeTargetInEveryView`, `TestRuntimeTargetViewsKeepBoundEvaluation`, `TestRuntimeLifecycleParity`, `TestAuditPythonBesideYarnSample`,
+`TestAuditPlanningGallery`, `TestRecommendationFixtureBundle` and `TestWholePageIsRetold` fail. With them every test passes.
 
 | What | Change |
 |---|---|
@@ -146,7 +154,7 @@ Without these changes `TestSupportReport`, `TestOneRuntimeTargetInEveryView` and
 
 ## Files
 
-44 counted files with the tests. The five saved reports come on top.
+63 counted files with the tests. The eleven saved reports and two saved files of a bundle come on top.
 
 | File | Why |
 |---|---|
@@ -158,7 +166,9 @@ Without these changes `TestSupportReport`, `TestOneRuntimeTargetInEveryView` and
 | `audit/cli/report_one_plan_test.go`, `report_open_test.go`; `audit/internal/report/plan_page_test.go`, `plan_open_test.go`, new | The tests above |
 | The guides and reference pages of Audit that said that the report shows the plan too | They were false |
 
-**Not touched:** the record, its schema, the page of the plan, `digest.md`, `summary.md`, and every text of the Agent.
+| `internal/remediationplan/next_line.go`, new; `internal/planpage/warnings.go`; `audit/internal/digest/header.go`, `build.go`, `input.go`; `audit/internal/report/runtimes.go`, `recommendations.go`, `summary.go`; `audit/internal/model/remediation.go`, `audit/internal/facts/candidate_types.go`; `audit/cli/runtime_notes.go`, `digest_output.go`, `recommendation_report.go`; `runtime_stays_test.go`, new | The words for a runtime that stays, once for the page and the reports, and the true reason beside a set of versions |
+
+**Not touched:** the record, its schema and every text of the Agent. `digest.md`, `summary.md` and the page of the plan change only what they say of a runtime that stays.
 
 ## What is known
 
@@ -168,10 +178,9 @@ Without these changes `TestSupportReport`, `TestOneRuntimeTargetInEveryView` and
 - **For 05b: some facts of the action tables stand nowhere else as a whole.** The report has the places where the code uses a dependency and the links to its
   release notes, for projects with steps too. Only `digest.md` and `dependencies.jsonl` have the status of the search ("not found", "not assessed"), the
   guards of a hint, the class of the change and the other releases that were tried. 05b must give each of them a place before the tables leave.
-- The report and `digest.md` name the target of the runtime also when its upgrade is not due, and the page then says that the project stays on its line. That
-  wording was accepted before, and `TestOneRuntimeTargetInEveryView` asks for it.
-- **One sentence is wrong for some sets of Python versions:** "The plan has no step for the upgrade to 3.12.x, because Audit found no order for the updates of this
-  project." The page has an order. The sentence comes from `endOfLifeNote`, stands in `digest.md` too, and is not changed here.
+- The record does not save why the rule chose the line for later. When the support of every line of a runtime ends within the limit and today's version is not
+  known, the page and the reports still write "enough support".
+- The approved mockups still have "Suggested" for a runtime that stays. Their test does not compare that line. The next approved update changes it.
 - An older report without a page can have links that lead nowhere. A saved report of juice-shop has three. This slice did not cause them.
 - No Go code of the Agent reads `report.html`.
 

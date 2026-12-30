@@ -333,6 +333,7 @@ func WriteHTMLEvidence(w io.Writer, f model.Findings, sourceURL string, d *Diges
 	if e != nil && e.Unwritten != "" {
 		unwritten, e = e.Unwritten, nil
 	}
+	f = runtimesThatStay(f, d)
 	hash := sha256.Sum256([]byte(script))
 	s := newScreen(f, d)
 	link := newPlanLink(f, d)

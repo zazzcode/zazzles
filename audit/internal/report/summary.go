@@ -37,6 +37,7 @@ func WriteSummaryEvidence(w io.Writer, f model.Findings, d *Digest, e *evidence.
 // Python pin and runtime blocks each collapse to one line. Workspace member rows are cut before action rows in digest order, then
 // Left open lines from the end.
 func fittedSummary(f model.Findings, d *Digest, e *evidence.Evidence) string {
+	f = runtimesThatStay(f, d)
 	none := digest.Cut{KeepRows: -1, KeepLines: -1}
 	for level := digest.CollapseDigest; level <= digest.CollapseCommands; level++ {
 		cut := none

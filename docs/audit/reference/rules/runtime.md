@@ -137,7 +137,7 @@ release above it is allowed too.
 **In the results.** `remediation.json` names the file, its text and its place in
 [`stated_by`](../candidate-data.md#where-the-version-comes-from). The run conditions of the digest name the file, and beside it the
 images at or under the project's directory: ``Runtime: `node` `20` (eol), from `.nvmrc`; images declare `node:22-slim`; evaluated on
-`24.x`; target `24.x` (`enough_support`).`` A Composer or pinned Python project whose copies were not computed
+`24.x`; target `24.x` (`enough_support`).`` The target stands there only when an upgrade is planned. A Composer or pinned Python project whose copies were not computed
 gets the same runtime clause after its "copies not computed" clause.
 
 **PHP extensions** that have the version of the declared PHP move with PHP to the version found here. `composer-plugin-api` is the
@@ -177,7 +177,8 @@ dates and is the same for Node.js, PHP and Python.
 
 **The target** (`recommended`) is the smallest supported line above today's whose EOL is after the limit and that the locked packages
 accept. `recommended_reason` is then `enough_support`. A supported line is released and has not ended, and for Node.js it has reached
-long-term support. The target is also given when no upgrade is planned.
+long-term support. `recommended` is also given when no upgrade is planned. The reports and the plan's page then call it no target. They say
+"Next line with enough support: 26.x (until 2029-04-30)" and that no change is planned.
 
 **The upgrade does not need a vulnerable package.** A project in which nothing is affected gets a plan with the upgrade alone, also when
 Audit does not read the packages of its lockfile. An affected package that gets no update stands in the plan as open, beside the upgrade.

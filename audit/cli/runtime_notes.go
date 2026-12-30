@@ -45,9 +45,12 @@ func (b bundle) digestNotes(f model.Findings, candidates []facts.ProjectCandidat
 		entry := &candidates[at]
 		add(tooNewTerm, tooNewNote(entry, b.minimumAge(i, p, entry)))
 		base := entry.Runtime
-		if due := upgradeBesideSet(p.PinSet, base, b.assessedTime(), b.upgradeMonths()); due != "" {
-			planned := *base
-			base, planned.Upgrade = &planned, due
+		if base != nil && p.PinSet != nil && p.PinSet.Status == model.PinSetFound {
+			// The set gives the order that the older plan did not have.
+			beside := *base
+			beside.Upgrade = cmp.Or(base.Upgrade, upgradeBesideSet(p.PinSet, base, b.assessedTime(), b.upgradeMonths()))
+			beside.Limits = slices.DeleteFunc(slices.Clone(base.Limits), func(l string) bool { return l == limitUpgradeWithoutOrder })
+			base = &beside
 		}
 		add("Runtime support", endOfLifeNote(base, b.upgradeMonths()))
 		switch {
@@ -60,6 +63,11 @@ func (b bundle) digestNotes(f model.Findings, candidates []facts.ProjectCandidat
 		}
 	}
 	return notes
+}
+
+// runtimeDue reports whether the upgrade of the runtime stands beside the set of versions for the pins.
+func (b bundle) runtimeDue(p model.Project, base *facts.RuntimeBaseline) bool {
+	return upgradeBesideSet(p.PinSet, base, b.assessedTime(), b.upgradeMonths()) != ""
 }
 
 // endOfLifeNote says when the support of a runtime's line ends, and whether the plan has its upgrade or

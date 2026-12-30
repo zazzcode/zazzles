@@ -150,6 +150,11 @@ func (p *project) runtimeLines(r plan.Runtime) []line {
 
 func (p *project) status(word string) string { return say(p.words, setStatus, statusWords, word) }
 
+// raises reports whether the plan has the upgrade of a runtime to another line.
+func (p *project) raises(s plan.Support) bool {
+	return s.Runtime != nil && p.runtime(*s.Runtime).Change == plan.ChangeRaise
+}
+
 func (p *project) supportLines(s plan.Support) []line {
 	var out []line
 	add := func(label string, at *plan.SupportLine) {
@@ -163,7 +168,18 @@ func (p *project) supportLines(s plan.Support) []line {
 		out = append(out, line{Text: fmt.Sprintf(supportOfLine, label, code(at.Line), p.status(at.Status), end)})
 	}
 	add(supportToday, s.Today)
-	add(supportSuggested, s.Suggested)
+	if at := s.Suggested; at != nil && !p.raises(s) {
+		// Nothing is suggested where no upgrade is planned. The line is a fact for later.
+		if s.Today == nil || s.Today.Line != at.Line {
+			end := ""
+			if at.End != nil {
+				end = *at.End
+			}
+			out = append(out, line{Text: plan.NextLine(code(at.Line), end, s.Today != nil, at.Status == plan.StatusSupported)})
+		}
+	} else {
+		add(supportSuggested, at)
+	}
 	if f := s.Fallback; f != nil && (s.Today == nil || s.Today.Line != f.Line) && (s.Suggested == nil || s.Suggested.Line != f.Line) {
 		add(supportFallback, f)
 	}

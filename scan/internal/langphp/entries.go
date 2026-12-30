@@ -79,7 +79,7 @@ func (s *phpSet) analyzeEntry(out *analysis.AnalysisReport, m *phpModule) {
 	handler := m.evidence("invoked_callable", m.tree.RootNode())
 	invocation := parse.RegisterInvocation(out, entry, &handler, "server_file_mapping", nil, nil)
 	work := 0
-	f := &phpFlow{set: s, module: m, entry: entry, invocation: invocation, report: out, env: map[string]phpValue{}, globals: map[string]phpValue{}, context: []analysis.Evidence{handler, location}, work: &work, stack: map[string]bool{}, constants: map[string]string{}, entryModule: m, entryModuleRoot: m.tree.RootNode()}
+	f := &phpFlow{set: s, module: m, entry: entry, invocation: invocation, report: out, env: map[string]phpValue{}, globals: map[string]phpValue{}, context: []analysis.Evidence{handler, location}, logWrites: &parse.LogWrites{}, work: &work, stack: map[string]bool{}, constants: map[string]string{}, entryModule: m, entryModuleRoot: m.tree.RootNode()}
 	f.configuredLogs = &parse.ConfiguredLogging{}
 	f.block(m.tree.RootNode())
 	out.Uses = append(out.Uses, f.configuredLogs.Uses()...)

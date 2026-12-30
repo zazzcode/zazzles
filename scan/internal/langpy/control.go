@@ -11,6 +11,9 @@ func (f *pythonFlow) block(n *sitter.Node) bool {
 	if n == nil {
 		return false
 	}
+	if around := n.Parent(); around == nil || around.Kind() == "function_definition" {
+		f.openLogWrites(n)
+	}
 	for i := uint(0); i < n.NamedChildCount(); i++ {
 		if f.stmt(n.NamedChild(i)) {
 			return true
@@ -19,6 +22,13 @@ func (f *pythonFlow) block(n *sitter.Node) bool {
 	return false
 }
 func (f *pythonFlow) stmt(n *sitter.Node) bool {
+	f.noteLogWritesUntil(n.StartByte())
+	ended := f.readStmt(n)
+	f.noteLogWritesUntil(n.EndByte())
+	return ended
+}
+
+func (f *pythonFlow) readStmt(n *sitter.Node) bool {
 	if f.report != nil {
 		f.set.completeUses = len(f.report.Uses)
 	}
@@ -74,6 +84,7 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 		f.readRest(since, nil, n.ChildByFieldName("left"), n.ChildByFieldName("right"), n.ChildByFieldName("condition"))
 		b := f.clone()
 		b.gaps = append(b.gaps, f.gap("python_loop_unresolved", "loop execution and mutation are not fully modeled", n))
+		b.afterLogWrite(n, pythonValue{})
 		b.loopItems(n.ChildByFieldName("left"), items)
 		b.wsgiLoop(n)
 		b.block(n.ChildByFieldName("body"))
@@ -94,9 +105,10 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 	case "function_definition":
 		f.readHeader(n)
 		made := f.clone()
-		closure := map[string]pythonValue{}
+		closure, own := map[string]pythonValue{}, pyLogSyntax{f.set, f.module}.Scope(n).Names
 		for k, v := range f.env {
-			closure[k] = pyTransfer(v, f.module.evidence("closure_capture", n))
+			_, local := own[k]
+			closure[k] = pyCaptured(v, local, f.module.evidence("closure_capture", n))
 		}
 		f.env[pyText(f.module, n.ChildByFieldName("name"))] = pythonValue{callable: &pythonBoundCallable{module: f.module, fn: n, closure: closure, made: made}}
 		f.readRest(since, nil, n)
@@ -260,6 +272,7 @@ func (f *pythonFlow) withBlock(n *sitter.Node) bool {
 					value := f.eval(v.NamedChild(0))
 					alias := v.ChildByFieldName("alias")
 					if alias != nil {
+						f.afterLogWrite(alias, pythonValue{})
 						f.env[pyText(f.module, alias)] = f.keepLate(value)
 					}
 				} else {

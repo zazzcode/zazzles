@@ -14,7 +14,7 @@ import (
 // reader asks its table where it would have compared strings. A row is the known answer for
 // a name; it is never needed to find a weakness (.zazz/standards/general-detection.md).
 
-// Tag is the category of a table: the name of a weakness family of Families.
+// Tag identifies a table's family or a result category shared across families.
 type Tag string
 
 // TagCommand marks the process calls that make a record of the family "command".
@@ -22,6 +22,17 @@ const TagCommand Tag = "command"
 
 // TagPath marks the file calls that make a record of the family "path".
 const TagPath Tag = "path"
+
+// These path member spellings are shared by language rows and the syntax
+// parser. Each consumer retains its own rules for matching a receiver.
+const (
+	// PathResolveName is the resolve member shared by path expressions and method rows.
+	PathResolveName = "resolve"
+	// PathRelativeToName is the relative path operation in the shared pattern.
+	PathRelativeToName = "relative_to"
+	// PathIsRelativeToName is the boolean method distinguished within that pattern.
+	PathIsRelativeToName = "is_relative_to"
+)
 
 // TagXSS marks what an output library, a template engine and a class of markup do to a
 // value that a page shows: the family "xss".
@@ -32,6 +43,16 @@ const TagCode Tag = "code"
 
 // TagValidation marks predicates of the validation family.
 const TagValidation Tag = "validation"
+
+// tagSSRF marks client calls with a network destination.
+const tagSSRF Tag = "ssrf"
+
+// tagRedirect marks calls that specify a redirect destination.
+const tagRedirect Tag = "redirect"
+
+// TagNumericResult marks calls that return a number through conversion,
+// counting or measurement. This describes a result across families.
+const TagNumericResult Tag = "numeric_result"
 
 // Table holds the rows of one category of one language: the name as the reader matches it,
 // and what the reader holds beside it.

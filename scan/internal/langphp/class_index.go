@@ -477,7 +477,7 @@ func (f *phpFlow) propertyWrite(left *sitter.Node, v phpValue) {
 		props[k] = p
 	}
 	if name.Kind() == "name" {
-		props[phpText(m, name)] = phpTransfer(f.held(v, left), m.evidence("property_write", left))
+		props[phpText(m, name)] = phpPutField(phpTransfer(f.held(v, left), m.evidence("property_write", left)), phpText(m, name))
 	} else {
 		base.propsUnknown = true
 	}
@@ -513,7 +513,7 @@ func (f *phpFlow) propertyRead(n *sitter.Node) (phpValue, bool) {
 	}
 	key := phpText(m, name)
 	if p, ok := base.props[key]; ok && !base.propsUnknown {
-		return phpTransfer(p, m.evidence("property_read", n)), true
+		return phpTakeField(phpTransfer(p, m.evidence("property_read", n)), base, key), true
 	}
 	if base.outside {
 		v := f.outsidePart(n, base, key)

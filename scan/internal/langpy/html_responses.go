@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // returnsHTML reports a view whose returned string is an HTML response body.
@@ -141,7 +142,7 @@ func (f *pythonFlow) moduleRelativePath(n *sitter.Node) (string, bool) {
 		part, literal := pyLiteral(f.module, pyField(n, "right"))
 		return filepath.Join(base, part), ok && literal
 	}
-	if pyText(f.module, n) == "Path(__file__).parent" && f.qualified("Path") == "pathlib.Path" {
+	if pyText(f.module, n) == "Path(__file__).parent" && f.qualified("Path") == analysispacks.PythonPathClass {
 		return filepath.Dir(f.module.file), true
 	}
 	return "", false

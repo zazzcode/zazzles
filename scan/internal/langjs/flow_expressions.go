@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 func (f *flow) eval(n *sitter.Node) value {
@@ -133,6 +134,11 @@ func (f *flow) evalNode(n *sitter.Node) value {
 		v.deps = fieldDeps(v.deps, segment)
 		v.disclosureRows = f.disclosureProperty(n, base.disclosureRows)
 		v = f.transfer(v, "property_read", n)
+		field := segment
+		if n.Kind() == "subscript_expression" {
+			field = (logSyntax{f.set, f.module}).key(n)
+		}
+		v = takeLogField(v, base, field)
 		v.configuration = f.configurationProjection(n, base, segment)
 		v.outboundLiterals = nil
 		v.configuredURL = false
@@ -141,6 +147,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 		left := n.ChildByFieldName("left")
 		f.pollutionAssignment(n, left)
 		v := f.transfer(f.eval(n.ChildByFieldName("right")), "assignment", n)
+		f.afterLogWrite(n, v)
 		if f.client != nil {
 			text := left.Utf8Text(f.module.src)
 			if (text == "window.location" || text == "window.location.href" || text == "location.href") && browserGlobal(f.module, n, strings.Split(text, ".")[0]) && !bindingReassigned(f.module, strings.Split(text, ".")[0]) {
@@ -175,6 +182,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 			prior = f.eval(left)
 		}
 		v := f.transfer(combine(prior, f.eval(n.ChildByFieldName("right"))), "assignment", n)
+		f.afterLogWrite(n, v)
 		if f.client != nil && f.clientAssignment(n, left, v) {
 			return v
 		}
@@ -190,6 +198,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 		return v
 	case "update_expression":
 		v := f.transfer(f.children(n), "expression", n)
+		f.afterLogWrite(n, v)
 		if arg := n.ChildByFieldName("argument"); arg != nil && arg.Kind() != "identifier" {
 			v.gaps = append(v.gaps, f.heapWrite("heap/property update is not modeled", n))
 		}
@@ -207,7 +216,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 			p := n.NamedChild(i)
 			key, child := p.ChildByFieldName("key"), p.ChildByFieldName("value")
 			if key != nil && child != nil {
-				field := f.eval(p)
+				field := putLogField(f.eval(p), (logSyntax{f.set, f.module}).property(p))
 				part := field
 				part.disclosureRows = prefixDisclosureRows(field.disclosureRows, disclosureKey(key, src))
 				v = combine(v, part)
@@ -217,7 +226,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 			} else if p.Kind() == "method_definition" && f.outside != nil {
 				f.enterClosure(p, value{})
 			} else if p.Kind() == "shorthand_property_identifier" {
-				field := f.eval(p)
+				field := putLogField(f.eval(p), p.Utf8Text(src))
 				part := field
 				part.disclosureRows = prefixDisclosureRows(field.disclosureRows, p.Utf8Text(src))
 				v = combine(v, part)
@@ -265,6 +274,7 @@ func (f *flow) evalNode(n *sitter.Node) value {
 		}
 		return v
 	case "call_expression":
+		f.noteLogWritesUntil(n.StartByte())
 		if f.module.awaitedCalls[n.StartByte()] {
 			return f.awaited(n, f.call(n))
 		}
@@ -369,7 +379,11 @@ func isRequestField(n *sitter.Node, src []byte, req string) bool {
 func (f *flow) children(n *sitter.Node) value {
 	v := value{}
 	for i := uint(0); i < n.NamedChildCount(); i++ {
-		v = combine(v, f.eval(n.NamedChild(i)))
+		child := f.eval(n.NamedChild(i))
+		if n.Kind() == "array" {
+			child = putLogField(child, parse.LogIndex(n.NamedChild(i)))
+		}
+		v = combine(v, child)
 	}
 	return v
 }

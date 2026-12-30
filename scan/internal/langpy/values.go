@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 	"slices"
 	"strings"
@@ -131,6 +132,7 @@ func pyTransfer(v pythonValue, e analysis.Evidence) pythonValue {
 	v.deps = append([]pythonDep{}, v.deps...)
 	for i := range v.deps {
 		v.deps[i].dep.Transfers = append(append([]analysis.Evidence{}, v.deps[i].dep.Transfers...), e)
+		parse.HoldValue(&v.deps[i].dep)
 		if len(v.deps[i].dep.Transfers) > 48 {
 			v.deps[i].dep.Transfers = v.deps[i].dep.Transfers[:48]
 			// One gap says it: a gap for each further step made 'x' + a + a + ... quadratic.
@@ -153,7 +155,11 @@ func pyProtect(v pythonValue, p string) pythonValue {
 func (f *pythonFlow) evalChildren(n *sitter.Node) pythonValue {
 	var v pythonValue
 	for i := uint(0); i < n.NamedChildCount(); i++ {
-		v = pyCombine(v, f.eval(n.NamedChild(i)))
+		child := f.eval(n.NamedChild(i))
+		if n.Kind() == "list" || n.Kind() == "tuple" {
+			child = pyPutField(child, parse.LogIndex(n.NamedChild(i)))
+		}
+		v = pyCombine(v, child)
 	}
 	return v
 }
@@ -241,6 +247,7 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 			f.readTarget(left)
 		}
 		v = pyTransfer(v, m.evidence("assignment", n))
+		f.afterLogWrite(n, v)
 		f.pageField(n, left, v)
 		if left != nil && left.Kind() == "identifier" {
 			f.env[pyText(m, left)] = f.keepLate(v)
@@ -255,14 +262,18 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		return v
 	case "named_expression":
 		if f.route.dispatch == nil {
-			return f.evalChildren(n)
+			v := f.evalChildren(n)
+			f.afterLogWrite(n, v)
+			return v
 		}
 		v := f.eval(n.ChildByFieldName("value"))
+		f.afterLogWrite(n, v)
 		f.env[pyText(m, n.ChildByFieldName("name"))] = v
 		return v
 	case "attribute", "subscript":
 		return f.project(n)
 	case "lambda":
+		defer f.logWrites.Ahead(f.logWriteList, n.EndByte(), f.logName)()
 		if !f.alone {
 			return f.evalChildren(n)
 		}
@@ -271,6 +282,7 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		f.ownNames(n.ChildByFieldName("parameters"))
 		return f.eval(n.ChildByFieldName("body")) // readRest reads the default values
 	case "call":
+		f.noteLogWritesUntil(n.StartByte())
 		if v, ok := f.decodeCall(n); ok {
 			return v
 		}
@@ -324,7 +336,7 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 			} else if !ok {
 				f.readHere(pair.ChildByFieldName("key"))
 			}
-			value := f.eval(pair.ChildByFieldName("value"))
+			value := pyPutField(f.eval(pair.ChildByFieldName("value")), key)
 			if plain = plain && plainConstant(value); plain && i > pyKeepOnceAbove {
 				// In a long table one more constant only adds the place where it stands.
 				constants = append(constants, value.evidence...)
@@ -554,14 +566,18 @@ func (f *pythonFlow) project(n *sitter.Node) pythonValue {
 	return f.projectValue(v, key, n)
 }
 func (f *pythonFlow) projectValue(v pythonValue, key string, n *sitter.Node) pythonValue {
+	name := key
+	if n.Kind() == "subscript" {
+		name = pyLogKey(f.module, n)
+	}
 	if field, ok := v.fields[key]; ok {
-		return pyTransfer(field, f.module.evidence("field_projection", n))
+		return pyTakeField(pyTransfer(field, f.module.evidence("field_projection", n)), v, name)
 	}
 	if v.binding == "db_row" && v.table != "" {
 		e := f.module.evidence("storage_source", n)
 		return pythonValue{deps: []pythonDep{{dep: analysis.Dependency{Source: e, StorageKey: "python-sql:" + v.table + "." + key, Transfers: append([]analysis.Evidence{}, v.evidence...)}, protection: "raw"}}}
 	}
-	v = pyTransfer(v, f.module.evidence("field_projection", n))
+	v = pyTakeField(pyTransfer(v, f.module.evidence("field_projection", n)), v, name)
 	if len(v.configuration) > 0 {
 		e := f.module.evidence("configuration_projection", n)
 		if v.fields != nil && key != "" {
@@ -642,7 +658,11 @@ func (f *pythonFlow) madeObject(n *sitter.Node, name string) (pythonValue, bool)
 				return v, true
 			}
 		}
-		if made.Kind() == "call" && pyPathObjectNames[f.qualified(pyText(m, made.ChildByFieldName("function")))] {
+		if made.Kind() != "call" {
+			continue
+		}
+		q := f.qualified(pyText(m, made.ChildByFieldName("function")))
+		if transform, _ := analysispacks.PythonPathTransforms.Get(q); transform.Constructor {
 			// A Path(...) keeps its legacy unresolved-value record; the binding only lets a
 			// later read, write or / operator recognize the object.
 			return pythonValue{unknown: true, binding: "pathlib_path", gaps: unresolved}, true

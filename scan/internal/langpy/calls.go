@@ -299,7 +299,7 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 			f.gaps = append(f.gaps, f.gap("python_dispatch_unresolved", "Request-dependent call lacks a supported callable: "+name, n))
 		}
 	}
-	if pyPathObjectNames[q] {
+	if transform, _ := analysispacks.PythonPathTransforms.Get(q); transform.Constructor {
 		// A pathlib object keeps the value's dependencies; the receiver of a later
 		// read or write method carries the effective path.
 		v.binding = "pathlib_path"

@@ -1702,7 +1702,8 @@
             "registry",
             "schedules",
             "publisher",
-            "repository"
+            "repository",
+            "deps_dev"
           ]
         },
         "requests": {

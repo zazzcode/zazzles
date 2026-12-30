@@ -240,25 +240,10 @@ func (f *pythonFlow) outbound(q string) bool {
 	return q == "urllib.request.urlopen"
 }
 
-// pyNetworkClients are the network clients of the standard library whose names do not say
-// HTTP. Their meaning is fixed, so they are listed and not known by a name rule: the first
-// argument, or the keyword given here, is the host or the URL that they connect to.
-var pyNetworkClients = map[string]string{
-	"ftplib.FTP": "host", "ftplib.FTP_TLS": "host",
-	"smtplib.SMTP": "host", "smtplib.SMTP_SSL": "host", "smtplib.LMTP": "host",
-	"poplib.POP3": "host", "poplib.POP3_SSL": "host",
-	"imaplib.IMAP4": "host", "imaplib.IMAP4_SSL": "host",
-	"telnetlib.Telnet":          "host",
-	"socket.create_connection":  "address", // a (host, port) pair
-	"asyncio.open_connection":   "host",
-	"xmlrpc.client.ServerProxy": "uri", "xmlrpc.client.Server": "uri",
-	"urllib.robotparser.RobotFileParser": "url", // read() requests it
-}
-
 // networkClient records a network client of the standard library when a value from
 // outside selects its host or URL.
 func (f *pythonFlow) networkClient(n, fn *sitter.Node, q string, values []pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue) {
-	key, listed := pyNetworkClients[q]
+	client, listed := analysispacks.PythonNetworkClients.Get(q)
 	if !listed || f.set.commandTampered(f.module, strings.Split(q, ".")[0]) {
 		return
 	}
@@ -266,7 +251,7 @@ func (f *pythonFlow) networkClient(n, fn *sitter.Node, q string, values []python
 	if len(values) > 0 {
 		destination = values[0]
 	}
-	if keyword, value := pythonKeywordValue(f.module, n, kwNodes, kwValues, key); keyword != nil {
+	if keyword, value := pythonKeywordValue(f.module, n, kwNodes, kwValues, client.Keyword); keyword != nil {
 		destination = value
 	}
 	if fromOutside(destination) {

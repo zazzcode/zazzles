@@ -8,6 +8,7 @@ func TestPHPBuiltinNames(t *testing.T) {
 	seen := map[string]bool{}
 	for _, names := range [][]string{
 		PHPCommandCalls.Names(), PHPOutputTransforms.Names(), PHPShellQuotes.Names(), PHPValidators.Names(),
+		PHPNumberResults.Names(),
 	} {
 		for _, name := range names {
 			if seen[name] {
@@ -18,6 +19,22 @@ func TestPHPBuiltinNames(t *testing.T) {
 	}
 	if _, ok := PHPCommandCalls.Get(PHPShellExec); !ok {
 		t.Error("the operation for backticks has no process row")
+	}
+}
+
+func TestPHPNumberLookupAllocatesNothing(t *testing.T) {
+	names := []string{"intval", "strlen", "count", "COUNT", "unknown", ""}
+	found := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		found = 0
+		for _, name := range names {
+			if _, ok := PHPNumberResults.Get(name); ok {
+				found++
+			}
+		}
+	})
+	if allocations != 0 || found != 3 {
+		t.Fatalf("got %g allocations and %d hits, want zero allocations and three hits", allocations, found)
 	}
 }
 

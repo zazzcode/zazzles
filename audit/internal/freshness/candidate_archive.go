@@ -231,16 +231,19 @@ func walkTar(input io.Reader, maxEntries int, visit func(archiveEntry) string) s
 	}
 }
 
+// archivePathLimit is the length of the longest path in an archive that Audit reads.
+const archivePathLimit = 1024
+
 // archivePaths are the paths of the entries read so far, and the folders that they need.
 type archivePaths struct{ paths, folders map[string]bool }
 
 func newArchivePaths() archivePaths { return archivePaths{map[string]bool{}, map[string]bool{}} }
 
-// add gives the path of an entry without the slash of a folder. It refuses one that leaves the archive or that
-// another entry has.
+// add gives the path of an entry without the slash of a folder. It refuses one that leaves the archive, that
+// another entry has, or that is too long. The last comes first, because each folder of a path costs work.
 func (a archivePaths) add(name string, dir bool) (location string, ok bool) {
 	location = strings.TrimSuffix(name, "/")
-	return location, (dir || location == name) && fs.ValidPath(location) && !strings.ContainsAny(location, "\\\x00") &&
+	return location, len(location) <= archivePathLimit && (dir || location == name) && fs.ValidPath(location) && !strings.ContainsAny(location, "\\\x00") &&
 		recordArchivePath(a.paths, a.folders, location, dir)
 }
 
@@ -300,7 +303,7 @@ func readBundleEntries(input io.Reader, name, version string, maxEntries int, ma
 }
 
 func archiveRelative(location string) bool {
-	if len(location) > 1024 || location != path.Clean(location) || strings.ContainsAny(location, "\\:\x00") ||
+	if len(location) > archivePathLimit || location != path.Clean(location) || strings.ContainsAny(location, "\\:\x00") ||
 		(location != "package" && !strings.HasPrefix(location, "package/")) {
 		return false
 	}
@@ -321,6 +324,9 @@ func recordArchivePath(paths, requiredDirs map[string]bool, location string, dir
 	for parent := path.Dir(location); parent != "."; parent = path.Dir(parent) {
 		if priorDir, exists := paths[parent]; exists && !priorDir {
 			return false
+		}
+		if requiredDirs[parent] {
+			break // Those above it are recorded, and no file can take their place.
 		}
 		requiredDirs[parent] = true
 	}

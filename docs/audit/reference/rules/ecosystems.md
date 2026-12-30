@@ -210,16 +210,17 @@ Install the set in a clean environment and run the tests before you rely on it.
 `flask-graphql-auth` 1.3.3 has no wheel. Its source archive says that it needs `PyJWT==2.0.1`, so a set with
 that pin and a later `pyjwt` does not work. Audit reads this for each release without a wheel that the search looks at.
 
-- **What it reads:** one text file, `requires.txt` in the folder `<name>.egg-info`. It has the same needs, extras
-  and conditions as a wheel. Audit unpacks the archive in memory. It runs no code of it, installs nothing and
-  writes no file of it to disk.
+- **What it reads:** one text file, `requires.txt` in the folder `<name>.egg-info` at the top of the package or one
+  folder below, such as `src`. It has the same needs, extras and conditions as a wheel. Audit unpacks the archive
+  in memory. It runs no code of it, installs nothing and writes no file of it to disk.
 - **What it says:** what held when the publisher built the release. A build on your machine can need something
   else, so the package stays under "What can stop the install".
-- **When the needs stay unknown:** the file is missing, there are two, or it is of another package. "Missing" never
-  means "needs nothing". An archive with a link, a path that leaves it, or a line that Audit cannot read is
-  refused. So is one from another server or with another SHA-256.
+- **When the needs stay unknown:** the file is missing, it is of another package, or a second folder has the same
+  name, for example in the tests. "Missing" never means "needs nothing". An archive with a link, a path that
+  leaves it or has more than 1,024 characters, or a line that Audit cannot read is refused. So is one from
+  another server or with another SHA-256.
 - **Limits:** a `.tar.gz` or `.zip` file of at most 1 MB, with at most 32 MB and 5,000 files and folders unpacked. Its
-  requests and their time count within the limits of the search.
+  request and the time to fetch and unpack it count within the limits of the search.
 - **Asked once:** what a released file states does not change, so the [shared cache](../../advisory-sources.md#shared-cache)
   keeps it without an age limit.
 

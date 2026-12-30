@@ -149,21 +149,19 @@ func (c *CandidateClient) wheelNeeds(ctx context.Context, files []pypiFile, name
 	switch {
 	case wheel == "":
 		return nil, model.PinNoWheel
-	case !sha256Digest.MatchString(digest) || !releaseFile(wheel, ".whl"):
+	case !sha256Digest.MatchString(digest) || !onFileServer(wheel, ".whl"):
 		return nil, model.NeedsNotStated
 	}
-	return c.statedNeeds(digest, name, version, func() (body []byte, reason string) {
-		reason = c.withinSet(ctx, func(bounded context.Context) string {
+	return c.statedNeeds(ctx, name, version, releaseFile{digest: digest, reasons: []string{model.NeedsUnreadable, "release_identity_unverified"},
+		fetch: func(bounded context.Context) ([]byte, string) {
 			document, reason := c.document(bounded, wheel+".metadata")
-			body = document.body
-			return reason
-		})
-		return body, reason
-	}, func(body []byte) (*[]string, string) { return metadataNeeds(body, name, version) })
+			return document.body, reason
+		},
+		read: func(_ context.Context, body []byte) (*[]string, string) { return metadataNeeds(body, name, version) }})
 }
 
-// releaseFile accepts a file of one kind on PyPI's own file server and nothing else.
-func releaseFile(address, kind string) bool {
+// onFileServer accepts a file of one kind on PyPI's own file server and nothing else.
+func onFileServer(address, kind string) bool {
 	u, err := url.Parse(address)
 	return err == nil && u.Scheme == "https" && u.Host == PyPIFiles && u.User == nil && u.RawQuery == "" && u.Fragment == "" &&
 		strings.HasPrefix(u.Path, "/packages/") && strings.HasSuffix(u.Path, kind)

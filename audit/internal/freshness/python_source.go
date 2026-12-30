@@ -41,14 +41,16 @@ func (c *CandidateClient) sourceNeeds(ctx context.Context, files []pypiFile, nam
 		}
 		file := files[i]
 		switch {
-		case !sha256Digest.MatchString(file.Digests["sha256"]) || !releaseFile(file.URL, kind):
+		case !sha256Digest.MatchString(file.Digests["sha256"]) || !onFileServer(file.URL, kind):
 			return nil, model.PinSourceUnproven
 		case file.Size > sourceBytes:
 			return nil, model.PinSourceLimit
 		}
-		needs, reason := c.statedNeeds(file.Digests["sha256"], name, version, func() ([]byte, string) {
-			return c.sourceArchive(ctx, file.URL)
-		}, func(body []byte) (*[]string, string) { return archivedNeeds(body, kind == ".zip", name) })
+		needs, reason := c.statedNeeds(ctx, name, version, releaseFile{digest: file.Digests["sha256"], reasons: []string{model.PinSourceUnclear, model.PinSourceUnread, model.PinSourceLimit},
+			fetch: func(bounded context.Context) ([]byte, string) { return c.sourceArchive(bounded, file.URL) },
+			read: func(bounded context.Context, body []byte) (*[]string, string) {
+				return archivedNeeds(bounded, body, kind == ".zip", name)
+			}})
 		if reason == model.PinDigest {
 			reason = model.PinSourceUnproven
 		}
@@ -57,37 +59,56 @@ func (c *CandidateClient) sourceNeeds(ctx context.Context, files []pypiFile, nam
 	return nil, ""
 }
 
-// sourceArchive downloads one archive within its size and the limits of the search.
-func (c *CandidateClient) sourceArchive(ctx context.Context, address string) (body []byte, reason string) {
-	reason = c.withinSet(ctx, func(bounded context.Context) (failed string) {
-		if c.offline {
-			return offlineMiss
-		}
-		body, failed = c.get(bounded, address, "application/octet-stream", sourceBytes, &c.limits.metadata, "artifact")
-		return failed
-	})
-	switch reason {
-	case "artifact_limit":
+// sourceArchive downloads one archive within its size and what is left of the run's bytes for documents.
+func (c *CandidateClient) sourceArchive(ctx context.Context, address string) ([]byte, string) {
+	if c.offline {
+		return nil, offlineMiss
+	}
+	left := c.limits.metadata
+	body, reason := c.get(ctx, address, "application/octet-stream", sourceBytes, &c.limits.metadata, "artifact")
+	switch {
+	case reason == "artifact_limit" && left <= sourceBytes:
+		return nil, "metadata_limit" // The archive itself can be small enough.
+	case reason == "artifact_limit":
 		return nil, model.PinSourceLimit
-	case "artifact_unavailable":
+	case reason == "artifact_unavailable":
 		return nil, "metadata_unavailable"
 	}
 	return body, reason
 }
 
-// archivedNeeds finds the one list of needs in an archive and reads it. Without the list nothing is known: a
-// release that needs nothing can lack it too, and so can one whose tool does not write it.
-func archivedNeeds(archive []byte, zipped bool, name string) (*[]string, string) {
+// archivedNeeds reads the list of needs of the package. Its own list is in the one folder <name>.egg-info of
+// the archive, beside its code: in the first folder, or one below it such as src. With a second such folder, for example of a test, or a list of another package, nobody knows
+// which one counts. Without a list nothing is known: a release that needs nothing can lack it too, and so can
+// one whose tool does not write it. At most one list is unpacked.
+func archivedNeeds(ctx context.Context, archive []byte, zipped bool, name string) (*[]string, string) {
 	var list []byte
-	found, other := 0, false
+	found, other, folders := false, false, map[string]bool{}
 	visit := func(entry archiveEntry) string {
+		if ctx.Err() != nil {
+			return model.PinTime
+		}
 		folder, file := path.Split(entry.location)
+		if entry.dir {
+			folder, file = entry.location, ""
+		}
+		folder = strings.TrimSuffix(folder, "/")
 		egg, inEgg := strings.CutSuffix(path.Base(folder), ".egg-info")
-		if entry.dir || file != "requires.txt" || !inEgg {
+		if !inEgg {
 			return ""
 		}
-		found++
-		other = other || model.PythonPackage(egg) != name
+		own := model.PythonPackage(egg) == name
+		if own {
+			folders[folder] = true
+		}
+		if file != "requires.txt" {
+			return ""
+		}
+		if !own || found || strings.Count(folder, "/") > 2 {
+			other = true
+			return ""
+		}
+		found = true
 		if entry.size > sourceList {
 			return "artifact_limit"
 		}
@@ -109,9 +130,11 @@ func archivedNeeds(archive []byte, zipped bool, name string) (*[]string, string)
 	switch {
 	case reason == "artifact_limit":
 		return nil, model.PinSourceLimit
+	case reason == model.PinTime:
+		return nil, reason
 	case reason != "":
 		return nil, model.PinSourceUnread
-	case found != 1 || other:
+	case !found || other || len(folders) != 1:
 		return nil, model.PinSourceUnclear
 	}
 	return sourceRequirements(list)
@@ -159,7 +182,7 @@ func sourceRequirements(list []byte) (*[]string, string) {
 			var conditional bool
 			extra, condition, conditional = strings.Cut(section, ":")
 			condition = strings.TrimSpace(condition)
-			if !closed || extra == "" && !conditional || extra != "" && !sourceExtra.MatchString(extra) || conditional && condition == "" {
+			if !closed || extra == "" && !conditional || extra != "" && !sourceExtra.MatchString(extra) || conditional && !model.WholePythonMarker(condition) {
 				return nil, model.PinSourceUnread
 			}
 			continue
@@ -167,9 +190,13 @@ func sourceRequirements(list []byte) (*[]string, string) {
 		text, own, _ := strings.Cut(line, ";")
 		var marker []string
 		for _, part := range []string{condition, strings.TrimSpace(own)} {
-			if part != "" {
-				marker = append(marker, part)
+			if part == "" {
+				continue
 			}
+			if !model.WholePythonMarker(part) {
+				return nil, model.PinSourceUnread
+			}
+			marker = append(marker, part)
 		}
 		if len(marker) > 0 && (len(marker) > 1 || extra != "") {
 			for i, part := range marker {

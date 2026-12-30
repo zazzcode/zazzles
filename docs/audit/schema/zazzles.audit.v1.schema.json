@@ -2750,7 +2750,7 @@
           ]
         },
         "source": {
-          "description": "With no_wheel, why the source archive does not give the needs. source_unclear: it has no list of them, more than one, or that of another package. source_unreadable: it is damaged, or it has something that Audit does not read, such as a link. source_limit: it is too large. source_unproven: PyPI gives no SHA-256 for it, the file has another one, or it is on another server. The others say why it was not fetched. Absent in a run of an older build and when the release has no .tar.gz or .zip file.",
+          "description": "With no_wheel, why the source archive does not give the needs. source_unclear: it has no list of them, that of another package, or more than one folder that can have it. source_unreadable: it is damaged, or it has something that Audit does not read, such as a link. source_limit: it is too large. source_unproven: PyPI gives no SHA-256 for it, the file has another one, or it is on another server. metadata_limit: the run used up its bytes for documents. The others say why it was not fetched or not read to its end. Absent in a run of an older build and when the release has no .tar.gz or .zip file.",
           "type": "string",
           "enum": [
             "source_unclear",

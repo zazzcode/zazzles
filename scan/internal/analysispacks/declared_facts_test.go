@@ -65,6 +65,12 @@ func expectedDeclaredCounts() map[string]int {
 		"python/redirect/PythonRedirect":       9,
 		"python/ssrf/PythonNetworkClient":      15,
 
+		"python/input/PythonFrameworkInput": 1,
+		"python/sql/PythonConnectionCall":   5,
+		"python/path/PythonFileResponse":    4,
+		"python/code/PythonTemplateSource":  4,
+		"python/xss/PythonFrameworkOutput":  15,
+
 		"python/code/PythonCodeRoot":                       6,
 		"python/path/PythonPathRoot":                       10,
 		"python/deserialization/PythonDeserializationRoot": 8,

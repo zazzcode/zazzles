@@ -109,3 +109,45 @@ func checkPythonFinalNames[T any](t *testing.T, table *Table[T], expected string
 		}
 	}
 }
+
+func TestPythonFrameworkLookups(t *testing.T) {
+	checkPythonFinalNames(t, pythonFrameworkInputs, `
+    flask.request.get_json
+`)
+	checkPythonFinalNames(t, pythonConnectionCalls, `
+    sqlite3.connect
+    psycopg.connect
+    psycopg2.connect
+    pymysql.connect
+    mysql.connector.connect
+`)
+	checkPythonFinalNames(t, pythonFileResponses, `
+    flask.send_file
+    flask.send_from_directory
+    starlette.responses.FileResponse
+    fastapi.responses.FileResponse
+`)
+	checkPythonFinalNames(t, pythonTemplateSources, `
+    jinja2.Environment
+    jinja2.environment.Environment
+    jinja2.sandbox.SandboxedEnvironment
+    jinja2.Template
+`)
+	checkPythonFinalNames(t, pythonFrameworkOutputs, `
+    flask.jsonify
+    flask.render_template
+    markupsafe.escape
+    html.escape
+    markupsafe.Markup
+    django.utils.safestring.mark_safe
+    django.utils.safestring.SafeString
+    django.template.defaultfilters.safe
+    fastapi.responses.HTMLResponse
+    starlette.responses.HTMLResponse
+    django.http.HttpResponse
+    pyramid.response.Response
+    aiohttp.web.Response
+    fastapi.responses.JSONResponse
+    starlette.responses.JSONResponse
+`)
+}

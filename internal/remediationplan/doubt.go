@@ -41,30 +41,30 @@ func (p Project) Doubts(place string) []Doubt {
 }
 
 // DoubtsOf lists what the steps say themselves of their fixes. A step with a count of its own has the doubt beside
-// that count. Without one, only the count of the whole plan can carry it.
+// that count. Without one, only the count of the whole plan can carry it. A refusal is about the whole plan, and each
+// step that it concerns names the same two packages.
 func DoubtsOf(steps []Step) (out []Doubt) {
-	having := func(reason string) (names []string) {
-		for _, s := range steps {
-			if slices.ContainsFunc(s.Open, func(o Open) bool { return o.Reason == reason }) && (s.Clears.Value == nil || reason == ReasonReleasesRefuse) {
-				name := s.Name
-				if i := slices.IndexFunc(s.Moves, func(m Move) bool { return m.Name == s.Name && m.To != "" }); i >= 0 {
-					name += " " + s.Moves[i].To
-				}
-				names = append(names, quoted(name))
+	var refusals, unconfirmed []string
+	for _, s := range steps {
+		for _, o := range s.Open {
+			if pair := quoted(o.Look); o.Reason == ReasonCanBeRefused && !slices.Contains(refusals, pair) {
+				refusals = append(refusals, pair)
 			}
 		}
-		return names
-	}
-	if all := having(ReasonReleasesRefuse); len(all) > 0 {
-		refuse := counted(len(all), "planned version") + " refuse one another"
-		if len(all) == 1 {
-			refuse = "1 planned version refuses another one"
+		if s.Clears.Value == nil && slices.ContainsFunc(s.Open, func(o Open) bool { return o.Reason == ReasonClearsUnconfirmed }) {
+			name := s.Name
+			if i := slices.IndexFunc(s.Moves, func(m Move) bool { return m.Name == s.Name && m.To != "" }); i >= 0 {
+				name += " " + s.Moves[i].To
+			}
+			unconfirmed = append(unconfirmed, quoted(name))
 		}
-		out = append(out, Doubt{Said: refuse + ", so the package manager does not take them together: " + strings.Join(all, "; ") + ".", Beside: refuse})
 	}
-	if all := having(ReasonClearsUnconfirmed); len(all) > 0 {
-		steps := counted(len(all), "step")
-		out = append(out, Doubt{Said: "For " + steps + " it is not confirmed that no affected version stays: " + strings.Join(all, "; ") + ".", Beside: steps + " not confirmed"})
+	if len(refusals) > 0 {
+		out = append(out, Doubt{Said: "The package manager can refuse the plan: " + strings.Join(refusals, "; ") + ".", Beside: "but the package manager can refuse the plan"})
+	}
+	if n := len(unconfirmed); n > 0 {
+		steps := counted(n, "step")
+		out = append(out, Doubt{Said: "For " + steps + " it is not confirmed that no affected version stays: " + strings.Join(unconfirmed, "; ") + ".", Beside: steps + " not confirmed"})
 	}
 	return out
 }

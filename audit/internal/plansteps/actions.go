@@ -126,11 +126,8 @@ func (p *planner) notConfirmed() {
 	}
 	for _, u := range p.Candidates.Plan.Unconfirmed {
 		reason, look := remediationplan.ReasonClearsUnconfirmed, p.inLockfile(u.Package)
-		if u.Reason == facts.ReasonReleasesRefuse {
-			reason, look = remediationplan.ReasonReleasesRefuse, "the step of "+u.Package
-			if i := slices.IndexFunc(p.actions, func(a action) bool { return a.Package == u.Package && a.Target != "" }); i >= 0 {
-				look += " " + p.actions[i].Target
-			}
+		if u.Reason == facts.ReasonCanBeRefused {
+			reason, look = remediationplan.ReasonCanBeRefused, u.Refuses
 		}
 		for _, a := range p.actions {
 			for i := range p.steps {

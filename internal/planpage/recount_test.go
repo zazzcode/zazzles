@@ -27,7 +27,7 @@ var (
 		plan.ReasonRuntimeAboveTarget:         "The release needs a newer runtime than the suggested one.",
 		plan.ReasonPublisherNotRead:           "The publisher of the build is not read.",
 		plan.ReasonClearsUnconfirmed:          "Not confirmed: an affected version can still be installed after the step.",
-		plan.ReasonReleasesRefuse:             "Not confirmed: this version and the planned one of another step refuse each other, so the package manager does not take both.",
+		plan.ReasonCanBeRefused:               "The package manager can refuse this step, because two packages do not go together.",
 		plan.ReasonJudgedWithWholePlan:        "Judged with all steps of the plan in place, also those that leave their line.",
 		plan.ReasonRangeNotRead:               "Whether a library accepts this version is not known: its range could not be read.",
 		plan.ReasonListCut:                    "The saved list is cut, so this is not complete.",
@@ -450,29 +450,31 @@ func ofToday(p plan.Project, n int) string {
 // doubtTold says what is not certain about the fixes of some steps: beside a count, and as sentences. A step that has a
 // count of its own says beside that one what is not confirmed.
 func doubtTold(steps []plan.Step) (beside, said string) {
-	for _, reason := range []string{plan.ReasonReleasesRefuse, plan.ReasonClearsUnconfirmed} {
-		var of []string
-		for _, s := range steps {
-			if slices.ContainsFunc(s.Open, func(o plan.Open) bool { return o.Reason == reason }) && (reason == plan.ReasonReleasesRefuse || s.Clears.Value == nil) {
-				name := s.Name
-				for _, m := range s.Moves {
-					if m.Name == s.Name && m.To != "" && name == s.Name {
-						name += " " + m.To
-					}
-				}
-				of = append(of, name)
+	var pairs, of []string
+	for _, s := range steps {
+		open := map[string]bool{}
+		for _, o := range s.Open {
+			if open[o.Reason] = true; o.Reason == plan.ReasonCanBeRefused && !slices.Contains(pairs, o.Look) {
+				pairs = append(pairs, o.Look)
 			}
 		}
-		switch n := len(of); {
-		case n == 0:
-		case reason == plan.ReasonClearsUnconfirmed:
-			beside += ", " + many(n, "step", "steps") + " not confirmed"
-			said += " For " + many(n, "step", "steps") + " it is not confirmed that no affected version stays: " + strings.Join(of, "; ") + "."
-		default:
-			refuse := map[bool]string{true: "1 planned version refuses another one", false: fmt.Sprintf("%d planned versions refuse one another", n)}[n == 1]
-			beside += ", " + refuse
-			said += " " + refuse + ", so the package manager does not take them together: " + strings.Join(of, "; ") + "."
+		if !open[plan.ReasonClearsUnconfirmed] || s.Clears.Value != nil {
+			continue
 		}
+		name := s.Name
+		for _, m := range s.Moves {
+			if m.Name == s.Name && m.To != "" && name == s.Name {
+				name += " " + m.To
+			}
+		}
+		of = append(of, name)
+	}
+	if len(pairs) > 0 {
+		beside, said = ", but the package manager can refuse the plan", " The package manager can refuse the plan: "+strings.Join(pairs, "; ")+"."
+	}
+	if n := len(of); n > 0 {
+		beside += ", " + many(n, "step", "steps") + " not confirmed"
+		said += " For " + many(n, "step", "steps") + " it is not confirmed that no affected version stays: " + strings.Join(of, "; ") + "."
 	}
 	return beside, said
 }

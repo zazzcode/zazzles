@@ -29,7 +29,7 @@ var (
 	checks    = []string{CheckInput, CheckRuntime, CheckUnits, CheckNeeds, CheckBalance}
 	reasons   = []string{ReasonPackageManagerDecides, ReasonValueNotRead, ReasonLineNotStated, ReasonRuntimeNotStated,
 		ReasonRuntimeRequirementUnknown, ReasonRuntimeRequirementNotSaved, ReasonRuntimeAboveTarget,
-		ReasonPublisherNotRead, ReasonClearsUnconfirmed, ReasonReleasesRefuse, ReasonJudgedWithWholePlan, ReasonRangeNotRead, ReasonListCut,
+		ReasonPublisherNotRead, ReasonClearsUnconfirmed, ReasonCanBeRefused, ReasonJudgedWithWholePlan, ReasonRangeNotRead, ReasonListCut,
 		ReasonBesideNotBalanced, ReasonRangeJudgedBeforePlan, ReasonCommandCoversMore, ReasonDeclarationCovers, ReasonCountNotWorkedOut}
 	noPlanReasons = []string{NoPlanProjectNotAudited, NoPlanNothingAffected, NoPlanEvaluationUnsupported,
 		NoPlanRecommendationsNotComputed, NoPlanDigestUnbalanced, NoPlanPinsWithoutOrder, NoPlanNoStepFound,

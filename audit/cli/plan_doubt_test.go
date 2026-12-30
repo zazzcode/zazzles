@@ -158,33 +158,72 @@ func TestDoubtOfAPlanReachesThePage(t *testing.T) {
 	type claims = map[string]string
 	type releases = map[string]madeRelease
 	none, nothing := releases{"1.0.0": {}, "1.4.0": {}}, "Nothing that Audit found."
-	refused := map[string]madeRelease{"composer": {Refuses: claims{"b": ">=1.4.0"}}, "python": {Needs: claims{"b": "<1.4.0"}}}
-	for ecosystem, refusing := range refused {
-		for name, tc := range map[string]struct {
+	// refuses says that a release does not go with another package from a version on, or below it.
+	refuses := func(python bool, name, from string) madeRelease {
+		if python {
+			return madeRelease{Needs: claims{name: "<" + from}}
+		}
+		return madeRelease{Refuses: claims{name: ">=" + from}}
+	}
+	needs := func(name, claim string) madeRelease { return madeRelease{Needs: claims{name: claim}} }
+	three := []string{"a", "b", "c"}
+	const can, found = "but the package manager can refuse the plan", ", and Audit found no version of %s to go with the plan"
+	// Each case that is refused names its pairs, and says so at the top, at the step and in the report.
+	refused := func(top string, pairs ...string) (page, report, lacks []string) {
+		said := "The package manager can refuse the plan: " + strings.Join(pairs, "; ") + "."
+		page = append(slices.Clone(pairs), "Fixes "+top+", "+can, "End of the plan: "+top+" fixed, "+can, said, "The package manager can refuse this step, because two packages do not go together.")
+		return page, []string{said}, []string{"Fixes all", nothing, "not confirmed"}
+	}
+	for _, ecosystem := range []string{"composer", "python"} {
+		python := ecosystem == "python"
+		type expected struct {
 			madeProject
-			page, report []string
-			lacks        []string
-		}{
-			"two planned releases refuse each other": {
-				madeProject{[]string{"a", "b"}, claims{"a": "1.4.0", "b": "1.4.0"}, map[string]releases{"a": {"1.0.0": {}, "1.4.0": refusing}, "b": none}},
-				[]string{"Fixes 2 of 2, 2 planned versions refuse one another", "End of the plan: 2 of 2 fixed, 2 planned versions refuse one another",
-					"2 planned versions refuse one another, so the package manager does not take them together: b 1.4.0; a 1.4.0.",
-					"Not confirmed: this version and the planned one of another step refuse each other", "the step of a 1.4.0", "the step of b 1.4.0"},
-				[]string{"nothing else open of what Audit found", "so the package manager does not take them together: b 1.4.0; a 1.4.0."},
-				[]string{"Fixes all", nothing}},
-			"no release of a new package goes with the plan": {
-				madeProject{[]string{"a", "b"}, claims{"a": "1.4.0", "z": "1.4.0"}, map[string]releases{"a": {"1.0.0": {Needs: claims{"z": ">=1.0"}}, "1.4.0": {Needs: claims{"new": ">=1.0"}}},
-					"b": {"1.0.0": {}}, "new": {"1.0.0": {Needs: claims{"b": "<1.0"}}}, "z": {"1.0.0": {}}}},
-				[]string{"Fixes 1 of 2, 1 step not confirmed", "For 1 step it is not confirmed that no affected version stays: a 1.4.0.",
-					"Not confirmed: an affected version can still be installed after the step.", "new in " + map[string]string{"composer": "composer.lock", "python": "uv.lock"}[ecosystem]},
-				[]string{"it is not confirmed that no affected version stays: a 1.4.0."},
-				[]string{"Fixes all", nothing}},
+			page, report, lacks []string
+		}
+		refusal := func(p madeProject, top string, pairs ...string) expected {
+			page, report, lacks := refused(top, pairs...)
+			return expected{p, page, report, lacks}
+		}
+		for name, tc := range map[string]expected{
+			"two planned releases refuse each other": refusal(
+				madeProject{[]string{"a", "b"}, claims{"a": "1.4.0", "b": "1.4.0"}, map[string]releases{"a": {"1.0.0": {}, "1.4.0": refuses(python, "b", "1.4.0")}, "b": none}},
+				"2 of 2", "a 1.4.0 refuses b 1.4.0"),
+			"two of three go together": refusal(
+				madeProject{three, claims{"a": "1.4.0", "b": "1.4.0", "c": "1.4.0"}, map[string]releases{"a": {"1.0.0": {}, "1.4.0": refuses(python, "b", "1.4.0")}, "b": none, "c": none}},
+				"3 of 3", "a 1.4.0 refuses b 1.4.0"),
+			"what follows has no release that fits": refusal(
+				madeProject{[]string{"a", "c"}, claims{"a": "1.4.0"}, map[string]releases{"a": {"1.0.0": needs("f", ">=1.0"), "1.4.0": needs("f", ">=1.4")},
+					"c": {"1.0.0": {}, "1.3.0": {}}, "f": {"1.0.0": {}, "1.4.0": needs("c", ">=2.0")}}},
+				"1 of 1", "a 1.4.0 refuses f 1.0.0"+fmt.Sprintf(found, "f")),
+			"what follows is declared below the release that is needed": refusal(
+				madeProject{[]string{"a", "f"}, claims{"a": "1.4.0"}, map[string]releases{"a": {"1.0.0": needs("f", ">=1.0"), "1.4.0": needs("f", ">=2.0")}, "f": {"1.0.0": {}}}},
+				"1 of 1", "a 1.4.0 refuses f 1.0.0"+fmt.Sprintf(found, "f")),
+			"another package keeps back what follows": refusal(
+				madeProject{[]string{"a", "c"}, claims{"a": "1.4.0"}, map[string]releases{"a": {"1.0.0": needs("f", ">=1.0"), "1.4.0": needs("f", ">=1.4")},
+					"c": {"1.0.0": needs("f", "<1.4"), "1.3.0": needs("f", "<1.4")}, "f": none}},
+				"1 of 1", "a 1.4.0 refuses f 1.0.0"+fmt.Sprintf(found, "f")),
+			// Audit reads the releases of a new package only where an affected package is gone.
+			"no release of a new package goes with the plan": refusal(
+				madeProject{[]string{"a", "b"}, claims{"a": "1.4.0", "z": "1.4.0"}, map[string]releases{"a": {"1.0.0": needs("z", ">=1.0"), "1.4.0": needs("new", ">=1.0")},
+					"b": {"1.0.0": {}}, "new": {"1.0.0": needs("b", "<1.0")}, "z": {"1.0.0": {}}}},
+				"1 of 2", "a 1.4.0 needs new"+fmt.Sprintf(found, "new")),
+			"two planned releases need different versions of a new package": refusal(
+				madeProject{[]string{"a", "b"}, claims{"a": "1.4.0", "b": "1.4.0", "z": "1.4.0"}, map[string]releases{"a": {"1.0.0": needs("z", ">=1.0"), "1.4.0": needs("new", "<2.0")},
+					"b": {"1.0.0": {}, "1.4.0": needs("new", ">=2.0")}, "new": {"1.0.0": {}, "2.0.0": {}}, "z": {"1.0.0": {}}}},
+				"3 of 3", "a 1.4.0 needs new"+fmt.Sprintf(found, "new"), "b 1.4.0 needs new"+fmt.Sprintf(found, "new")),
+			"what follows fits with a lower release than the highest": {
+				madeProject{[]string{"a", "c"}, claims{"a": "1.4.0"}, map[string]releases{"a": {"1.0.0": needs("f", ">=1.0"), "1.4.0": needs("f", ">=1.2")},
+					"c": {"1.0.0": {}}, "f": {"1.0.0": {}, "1.2.0": {}, "1.4.0": needs("c", ">=2.0")}}},
+				[]string{"Fixes the one", nothing}, []string{"nothing open of what Audit found"}, []string{"can refuse", "ot confirmed"}},
 			"a new package that was not read and nothing that it could bring back": {
 				madeProject{[]string{"a"}, claims{"a": "1.4.0"}, map[string]releases{"a": {"1.0.0": {}, "1.4.0": {Needs: claims{"new": ">=1.0"}}}}},
-				[]string{"Fixes the one", nothing}, []string{"nothing open of what Audit found"}, []string{"ot confirmed"}},
+				[]string{"Fixes the one", nothing}, []string{"nothing open of what Audit found"}, []string{"can refuse", "ot confirmed"}},
 		} {
+			if python && strings.HasPrefix(name, "another package keeps back") {
+				continue // uv.lock has no ranges, and the plan did not read the release of c.
+			}
 			t.Run(ecosystem+": "+name, func(t *testing.T) {
-				page, report := tc.audit(t, ecosystem == "python")
+				page, report := tc.audit(t, python)
 				for _, want := range tc.page {
 					if !strings.Contains(page, want) {
 						t.Errorf("the page lacks %q", want)

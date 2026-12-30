@@ -1,7 +1,7 @@
 # Audit remediation planner 14 — Fixed releases that do not fit today
 
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
-**Drafted and built:** 2026-12-30 (model: Claude Opus 5.6) · **State:** built, reviews 1 to 3 answered
+**Drafted and built:** 2026-12-30 (model: Claude Opus 5.6) · **State:** built, reviews 1 to 4 answered
 **Follows:** [publisher advisories](../../audit/30-publisher-advisories.md), [03d](03d-audit-data.md)
 
 [Decisions](#decisions) · [Language-specific conditions](#language-specific-conditions) · [The five questions](#the-five-questions) ·
@@ -88,8 +88,8 @@ every move: which packages are still there, at which version, what of their need
 
 - A set (D-4) is taken only when that state is no worse than without it. Otherwise the copy stays open with `set_ends_worse`.
 - What follows (D-8), what is fixed and what stays open are read from it after the last move. While Audit looks for a follower, no planned package moves.
-- Two planned releases that do not go together are said at both steps, and beside the count of the end on the page and in the report. The page does not say
-  "Fixes all" then. The plan still has them: most of these were there before this slice, and to leave one out is a choice between two fixes.
+- A plan that the package manager can refuse stays, with [one note](#d-12--one-note-for-a-plan-that-can-be-refused). Most of these plans were there before
+  this slice, and to leave a release out is a choice between two fixes.
 
 A set can move a package further that the plan moves already. Its action then has the new release, and the state above has the last word.
 Without that, 275 fixes in the 7,500 projects would be lost.
@@ -100,8 +100,8 @@ came from a move after the check.
 ### D-10 — A new package is never a reason against a plan
 
 Audit does not know which release of a package that is new to the project the package manager will take. There is
-[one rule for it](../../../../docs/audit/reference/rules/planning.md#the-project-after-every-move): such a package rejects no set, makes no two releases
-"refuse each other", and leaves nothing open that the plan moves to a fixed release. A note names it only where it concerns the plan.
+[one rule for it](../../../../docs/audit/reference/rules/planning.md#the-project-after-every-move): such a package rejects no set and leaves nothing open
+that the plan moves to a fixed release. A note names it only where it concerns the plan.
 
 **Why:** the third review found three different answers to the same question. They called a good plan impossible, counted a fixed package as open,
 and said nothing where a package can come back.
@@ -113,6 +113,22 @@ together for a Python project from its lockfiles. A doubt about a step without a
 says it there, as before, so the pages of npm, pnpm and Yarn projects stay as the owner approved them. Tests go from the evidence to the page.
 
 **Why:** the notes stood in `remediation.json` only, and the page said "Fixes all 2" about two releases that Composer refuses together.
+
+### D-12 — One note for a plan that can be refused
+
+A plan holds when there is a project in which every claim is met: the planned releases, one release for each package that no action moves, and one for each new
+package that Audit read. After the last move Audit looks for such a project (`refused.go`).
+
+- First with what follows as it stands. Then with other releases of the packages that no action moves. When that helps, those releases follow.
+- When there is none, each claim that is left is a pair: "`a` 1.4.0 refuses `b` 1.4.0". It is one note, `package_manager_can_refuse`, for a planned release, for a
+  package that has to follow and for a new one. For the last two it says that Audit found no version to go with the plan, or that it could not read every version.
+- The note stands at each step that it is about, beside the count of the end, in `remediation-plan.json` and in the report. The page then says neither "Fixes all"
+  nor "Nothing that Audit found".
+- The search reads what the run has and asks the registry for nothing. It stops after 2,000 tries, and then the note stands.
+- A uv lockfile has no ranges. The needs of a version of today come from its release there, when the plan read it.
+
+**Why:** the fourth review found the page saying "Fixes all" for a follower without a release that fits, a false reason for a new package, and "3 planned versions
+refuse one another" where two of the three go together. The three were separate notes. Whether the plan holds is one question.
 
 ## Language-specific conditions
 
@@ -134,7 +150,7 @@ With the same facts, Composer and Python packages get the same answer.
 3. **Every language.** `audit/internal/facts` owns the rules. Nothing new is read from a file.
 4. **Simplest version.** D-1 to D-3 alone. The page is then true, and 5 of the 9 packages stay open or need work by hand.
 5. **How it fails.** The copy stays open, with the package that is in the way. At 2,000 tried releases for a set the reason says that the search stopped.
-   A package that has to follow without a known release, and two planned releases that do not go together, are named.
+   A plan that the package manager can refuse names the packages in pairs.
    `plan_doubt_test.go` follows these notes from the evidence to the page, for Composer and Python.
 
 ## Proof
@@ -167,6 +183,22 @@ The 7,500 projects of the second review, with its own checker, before and after 
 | Fixed | 85,349 | 85,631 |
 
 26 fixes are no longer in a plan. They rested on the release that Audit had guessed for a new package. In the same number of projects without new packages nothing changes.
+80,000 made-up projects with a generator of the fourth review, half Composer and half Python, half with new packages, before and after D-12. A check of
+its own tries every version of each package that no action moves:
+
+| | Before | After |
+|---|---|---|
+| No possible project from what the run read, and no such note | 19,467 plans | 0 |
+| The note, and a project is possible from what the run read | 11 | 0 |
+| The note, and only an affected or a private release makes the project possible | 17 | 1,414 |
+| The note, and only a release that the run did not read makes it possible | 8 | 517 |
+| Fixed | 197,333 | 197,399 |
+
+The notes of the last two rows are true: Audit found no version that it can plan, or could not read them all. Four fixes are counted no longer. Three of them are in no possible
+project with the planned releases. In the fourth plan another package is fixed instead. In 20,000 Python projects without ranges in the lockfile, 209 such plans were
+unsaid until the needs of today came from the releases that were read. Now none is, and one note stands because the search stopped at 2,000 tries. In the
+sample runs no plan and no page changes.
+
 A Composer dry run refuses the two releases of the first case in `plan_doubt_test.go` together, and accepts each one alone. It accepts the plan that
 Audit called impossible before, with the lower release of the new package.
 
@@ -187,4 +219,6 @@ One recorded result changes, in `audit/internal/publisher/testdata/cases.txt`: `
 - **A new package whose releases the run did not read can refuse the plan.** Nothing says so when no affected package is gone. To know it, Audit
   would have to read those releases, which is a new request to the registry for each one. It is the largest gap that is left: 1,139 of 40,000 made-up
   plans with new packages end in this way (1,577 before D-10).
+- **What a version of today needs in a uv project**, when the plan did not read its release. It can refuse what follows, and nothing says so.
+- **The set of followers with the most fixes.** Audit takes the first one that holds.
 - **Why a package without an advisory moves.** The step names what it needs, and not that it only makes room.

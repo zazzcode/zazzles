@@ -48,7 +48,7 @@ var openWords = map[string]string{
 	plan.ReasonRuntimeAboveTarget:         "The release needs a newer runtime than the suggested one.",
 	plan.ReasonPublisherNotRead:           "The publisher of the build is not read.",
 	plan.ReasonClearsUnconfirmed:          "Not confirmed: an affected version can still be installed after the step.",
-	plan.ReasonReleasesRefuse:             "Not confirmed: this version and the planned one of another step refuse each other, so the package manager does not take both.",
+	plan.ReasonCanBeRefused:               "The package manager can refuse this step, because two packages do not go together.",
 	plan.ReasonJudgedWithWholePlan:        "Judged with all steps of the plan in place, also those that leave their line.",
 	plan.ReasonRangeNotRead:               "Whether a library accepts this version is not known: its range could not be read.",
 	plan.ReasonListCut:                    "The saved list is cut, so this is not complete.",

@@ -7,9 +7,6 @@ import (
 	"strings"
 )
 
-// ReasonReleasesRefuse marks a planned release that does not go with another one of the plan.
-const ReasonReleasesRefuse = "planned_releases_refuse_each_other"
-
 // claim is what a release says about another package: that it needs a version of a range, or refuses one.
 type claim struct {
 	name, selector string
@@ -38,11 +35,11 @@ type endState struct {
 }
 
 // unread is a package of which Audit cannot tell what it needs in the end. from is the location that brings it.
-// inPlan says that it concerns the plan even when no affected package is gone: it is a planned release itself,
-// or the run read its releases and none goes with the plan.
+// inPlan says that it is a planned release itself, which concerns the plan even when no affected package is gone.
+// read says that the run read its releases and none goes with the plan: that is one of the refusals.
 type unread struct {
-	from   string
-	inPlan bool
+	from         string
+	inPlan, read bool
 }
 
 // worseThan names the packages of a clash, or one with an advisory, that the other state does not have.
@@ -75,7 +72,8 @@ func compareClashes(a, b clash) int {
 }
 
 // claims lists what the version that the plan has at a location says about other packages. For the version of
-// today that is what the lockfile shows. known is false when the release was not read in full.
+// today that is what the lockfile shows, with the range of its release where a lockfile has none and the run read
+// it. known is false when the release was not read in full.
 func (t *together) claims(location string) (out []claim, known bool) {
 	node := t.graph.nodes[location]
 	if version, moved := t.at[location]; moved {
@@ -83,6 +81,9 @@ func (t *together) claims(location string) (out []claim, known bool) {
 	}
 	for _, edge := range t.graph.outgoing[location] {
 		if edge.ExcludedBy == "" && traversable(edge.Kind) {
+			if edge.Range == "" {
+				edge.Range = t.readRange(location, edge.Name)
+			}
 			out = append(out, claim{edge.Name, edge.Range, true})
 		}
 	}
@@ -90,6 +91,22 @@ func (t *together) claims(location string) (out []claim, known bool) {
 		out = append(out, claim{name, node.Conflicts[name], false})
 	}
 	return out, true
+}
+
+// readRange is what the release of today asks of a package, "" when the run did not read it.
+func (t *together) readRange(location, name string) string {
+	source, node := t.source, t.graph.nodes[location]
+	t.source, node.Location = &cachedSource{}, location
+	defer func() { t.source = source }()
+	release, read := t.snapshot(node).Releases[node.Version]
+	if !read {
+		return ""
+	}
+	all, _ := t.claimsOf(location+"\x00"+node.Version, release)
+	if i := slices.IndexFunc(all, func(c claim) bool { return c.needs && c.name == name }); i >= 0 {
+		return all[i].selector
+	}
+	return ""
 }
 
 func (t *together) claimsOf(key string, release Release) ([]claim, bool) {
@@ -151,7 +168,7 @@ func (t *together) end() endState {
 			from := queue[0]
 			all, known := t.claims(from)
 			if !known {
-				e.open[t.graph.nodes[from].Name] = unread{from, true}
+				e.open[t.graph.nodes[from].Name] = unread{from, true, false}
 			}
 			for _, c := range all {
 				installed := t.graph.byName[c.name]
@@ -192,7 +209,7 @@ func (t *together) end() endState {
 			return true
 		})
 		if all == nil {
-			e.open[n.name] = unread{n.from, known}
+			e.open[n.name] = unread{n.from, false, known}
 		}
 		for _, c := range all {
 			if !c.needs {

@@ -26,6 +26,8 @@ type PlanUnconfirmed struct {
 	Package         string   `json:"package"`
 	Reason          string   `json:"reason"`
 	Recommendations []string `json:"recommendations"`
+	// Refuses says which two packages do not go together, for ReasonCanBeRefused.
+	Refuses string `json:"refuses,omitempty"`
 }
 
 // againItem is one dependency to follow.
@@ -110,12 +112,12 @@ func (p *planSearch) selectedAgain(plan *ConsolidatedPlan) {
 			version[copy] = cmp.Or(version[copy], installed)
 		}
 		if c.stop != "" {
-			plan.Unconfirmed = append(plan.Unconfirmed, PlanUnconfirmed{location, "", c.at, c.stop, by[location]})
+			plan.Unconfirmed = append(plan.Unconfirmed, PlanUnconfirmed{location, "", c.at, c.stop, by[location], ""})
 		}
 		c.earlyRefresh(location)
 		for _, old := range slices.Sorted(maps.Keys(c.old)) {
 			if copy, ok := c.covered[old]; ok {
-				plan.Unconfirmed = append(plan.Unconfirmed, PlanUnconfirmed{location, old, copy.Name, ReasonAffectedMayRemain, by[location]})
+				plan.Unconfirmed = append(plan.Unconfirmed, PlanUnconfirmed{location, old, copy.Name, ReasonAffectedMayRemain, by[location], ""})
 			}
 		}
 	}

@@ -212,14 +212,17 @@ func TestWhatTheRunDoesNotKnowOfANewPackage(t *testing.T) {
 			"a": {"1.0.0": at(names{"f": v, "z": v}, nil), "1.4.0": at(names{"f": ">=1.1"}, nil)},
 			"f": {"1.0.0": release(nil), "1.4.0": at(names{"new": v}, nil), "2.0.0": release(nil)}, "z": none}},
 			"a z", "a: f 1.4.0", "a new " + projectionIncomplete},
+		"the plan holds because a package that follows needs b no more": {madeUp{names: []string{"a", "b", "c"}, declared: names{"a": v, "c": v}, below: names{"a": "1.1.0", "b": "1.2.0"}, releases: releases{
+			"a": {"1.0.0": at(names{"b": v}, nil), "1.1.0": release(nil)}, "b": {"1.0.0": release(nil), "1.2.0": at(names{"a": "^1.3"}, nil)},
+			"c": {"1.0.0": at(names{"b": v}, nil), "1.3.0": release(nil)}}}, "a b", "b: c 1.3.0", ""},
 		"what follows has no release whose needs were read": {madeUp{names: []string{"a", "f", "z"}, declared: names{"a": v}, below: z, releases: releases{
 			"a": {"1.0.0": at(names{"f": v, "z": v}, nil), "1.4.0": at(names{"f": "^1.1"}, nil)}, "f": {"1.0.0": release(nil), "1.4.0": hidden}, "z": none}},
-			"a z", "a: f ", ""},
+			"a z", "a: f ", "a f " + ReasonCanBeRefused + ": a 1.4.0 refuses f 1.0.0, and Audit could not read every version of f"},
 	} {
 		plan := tc.plan(composerPolicy())
 		doubts := []string{}
 		for _, u := range plan.Unconfirmed {
-			doubts = append(doubts, u.Location+" "+u.Package+" "+u.Reason)
+			doubts = append(doubts, strings.TrimSuffix(u.Location+" "+u.Package+" "+u.Reason+": "+u.Refuses, ": "))
 		}
 		if covered, doubt := strings.Join(plan.Covered, " "), strings.Join(doubts, ", "); covered != tc.covered || following(plan) != tc.follow || doubt != tc.doubt {
 			t.Errorf("%s: covered %q, follow %q, doubt %q; moves %q, open %+v", name, covered, following(plan), doubt, targets(plan), plan.Remaining)
@@ -245,7 +248,7 @@ func TestOnePackageHasOneRelease(t *testing.T) {
 }
 
 // Whatever a plan says, a count of its own agrees: a fixed package is gone or at a version with the fix, and two
-// packages that do not go together at the end are said, as one without a known release or as not confirmed.
+// packages that do not go together at the end are named.
 func TestTheEndOfRandomPlans(t *testing.T) {
 	moved := 0
 	for seed := range 1000 {
@@ -254,7 +257,7 @@ func TestTheEndOfRandomPlans(t *testing.T) {
 		if plan == nil {
 			continue
 		}
-		versions, said := map[string]string{}, map[string]bool{}
+		versions := map[string]string{}
 		for _, name := range p.names {
 			versions[name] = "1.0.0"
 		}
@@ -267,7 +270,7 @@ func TestTheEndOfRandomPlans(t *testing.T) {
 		for _, a := range plan.Actions {
 			for _, f := range a.Follows {
 				moved++
-				if said[f.Package] = f.Target == ""; f.Target != "" {
+				if f.Target != "" {
 					versions[f.Package] = f.Target
 				}
 				if planned[f.Package] {
@@ -284,9 +287,10 @@ func TestTheEndOfRandomPlans(t *testing.T) {
 			}
 		}
 		for _, pair := range p.broken(versions, there) {
-			if !said[pair[0]] && !said[pair[1]] && !slices.ContainsFunc(plan.Unconfirmed, func(u PlanUnconfirmed) bool {
-				return u.Reason == ReasonReleasesRefuse && u.Location == pair[0] && u.Package == pair[1]
-			}) {
+			said := func(u PlanUnconfirmed) bool {
+				return u.Reason == ReasonCanBeRefused && strings.Contains(u.Refuses, pair[0]+" ") && strings.Contains(u.Refuses, " "+pair[1]+" ")
+			}
+			if !slices.ContainsFunc(plan.Unconfirmed, said) {
 				t.Errorf("%s: %v do not go together and nothing says it", text, pair)
 			}
 		}

@@ -53,6 +53,13 @@ func TestReportSaysWhatTheCountsAssume(t *testing.T) {
 	if n := strings.Count(rendered(t, f, d), said); n != 2 {
 		t.Errorf("the doubt stands %d times", n)
 	}
+	other := p
+	other.Dir = "two"
+	const doubt = "For 1 planned version Audit could not decide about an advisory: `rope 2.0.4` (`GHSA-doubt`)."
+	view := model.NewPlanPage("remediation-plan.html", remediationplan.Record{Projects: []remediationplan.Project{p, other}})
+	if want := "In `one`: " + doubt + " In `two`: " + doubt; view.Doubt != want {
+		t.Errorf("two directories with the same doubt: %q, want %q", view.Doubt, want)
+	}
 }
 
 // The page of each saved plan has the condition of its report in the same words.

@@ -34,7 +34,7 @@ type PlanPageProject struct {
 func NewPlanPage(file string, r remediationplan.Record) *PlanPageView {
 	view := &PlanPageView{File: file}
 	var whole, options, refused bool
-	var doubts []string
+	var doubts, in []string // each sentence, and its directory
 	for _, p := range r.Projects {
 		if p.NoPlan != nil {
 			continue
@@ -48,7 +48,7 @@ func NewPlanPage(file string, r remediationplan.Record) *PlanPageView {
 		if len(p.Ends) > 0 {
 			last := p.Ends[len(p.Ends)-1].Place
 			for _, d := range p.Doubts(last) {
-				doubts = append(doubts, d.Said)
+				doubts, in = append(doubts, d.Said), append(in, "In `"+strings.ReplaceAll(p.Dir, "`", "")+"`: ")
 			}
 			for _, e := range p.Beside.StaysOpen {
 				if slices.Contains(e.OpenAt, last) {
@@ -61,7 +61,13 @@ func NewPlanPage(file string, r remediationplan.Record) *PlanPageView {
 	if view.When = remediationplan.WhenMerged(whole, options); refused {
 		view.When += ", and " + remediationplan.IfSetAccepted
 	}
-	view.Doubt = strings.Join(doubts, " ")
+	said := slices.Clone(doubts)
+	for i, d := range doubts {
+		if slices.Index(doubts, d) != i || slices.Contains(doubts[i+1:], d) { // Two directories have the same doubt.
+			said[i] = in[i] + d
+		}
+	}
+	view.Doubt = strings.Join(said, " ")
 	return view
 }
 

@@ -168,9 +168,13 @@ func (t *together) finish(plan *ConsolidatedPlan, recs []Recommendation) {
 			t.move(a, t.at[a.Location])
 		}
 	}
-	named, follow := map[string]bool{}, make([][]string, len(plan.Actions))
-	for i, a := range plan.Actions {
-		follow[i] = t.follows(a, recs, named)
+	follow := t.followers(plan, recs, nil)
+	_, holds := t.fit(false)
+	if !holds {
+		var at map[string]string
+		if at, holds = t.fit(true); holds {
+			follow = t.followers(plan, recs, at)
+		}
 	}
 	for i, locations := range follow {
 		for _, location := range locations {
@@ -192,22 +196,27 @@ func (t *together) finish(plan *ConsolidatedPlan, recs []Recommendation) {
 			plan.countFixed(t.copyEvidence(c, nil, t.at[copy.Location], ""), t.because(plan, copy.Location))
 		}
 	}
-	doubt := func(location, other, reason string) {
+	doubt := func(location, other, reason, refuses string) {
 		at := plan.stepOf(location)
-		u := PlanUnconfirmed{at, "", other, reason, plan.recommendationsAt(at)}
-		if !slices.ContainsFunc(plan.Unconfirmed, func(o PlanUnconfirmed) bool { return o.Location == at && o.Package == other && o.Reason == reason }) {
+		u := PlanUnconfirmed{at, "", other, reason, plan.recommendationsAt(at), refuses}
+		if !slices.ContainsFunc(plan.Unconfirmed, func(o PlanUnconfirmed) bool {
+			return o.Location == at && o.Package == other && o.Reason == reason && o.Refuses == refuses
+		}) {
 			plan.Unconfirmed = append(plan.Unconfirmed, u)
 		}
 	}
-	for _, c := range slices.SortedFunc(maps.Keys(e.clashes), compareClashes) {
-		if t.fixed[c.from] && t.fixed[c.to] {
-			doubt(c.from, c.name, ReasonReleasesRefuse)
-			doubt(c.to, t.graph.nodes[c.from].Name, ReasonReleasesRefuse)
+	if !holds {
+		for _, r := range t.refused() {
+			for _, location := range []string{r.at, r.to} {
+				if t.at[location] != "" {
+					doubt(location, r.claim.name, ReasonCanBeRefused, t.says(r))
+				}
+			}
 		}
 	}
 	for _, name := range slices.Sorted(maps.Keys(e.open)) {
-		if o := e.open[name]; left || o.inPlan {
-			doubt(o.from, name, projectionIncomplete)
+		if o := e.open[name]; o.inPlan || left && (holds || !o.read) {
+			doubt(o.from, name, projectionIncomplete, "")
 		}
 	}
 }
@@ -277,7 +286,7 @@ func (t *together) because(plan *ConsolidatedPlan, location string) []string {
 // follows it, each at the first action that needs it, and moves them. The release is the one that the
 // recommendations expect, or else the highest one that fits, by the rule for a set. Without either the
 // location keeps the version of today, and its release is not known.
-func (t *together) follows(a PlanAction, recs []Recommendation, named map[string]bool) (out []string) {
+func (t *together) follows(a PlanAction, recs []Recommendation, named map[string]bool, at map[string]string) (out []string) {
 	if !t.fixed[a.Location] || a.Target == "" {
 		return nil
 	}
@@ -287,7 +296,7 @@ func (t *together) follows(a PlanAction, recs []Recommendation, named map[string
 		other := ""
 		for _, c := range clashes {
 			for _, pair := range [][2]string{{c.from, c.to}, {c.to, c.from}} {
-				if other == "" && here(pair[0]) && !t.fixed[pair[1]] && !named[pair[1]] {
+				if other == "" && here(pair[0]) && !t.fixed[pair[1]] && !named[pair[1]] && (at == nil || at[pair[1]] != "") {
 					other = pair[1]
 				}
 			}
@@ -296,13 +305,36 @@ func (t *together) follows(a PlanAction, recs []Recommendation, named map[string
 			return out
 		}
 		before := maps.Clone(t.at)
-		t.lead(other, expectedAt(recs, a.Recommendations, other))
+		if at != nil {
+			t.at[other] = at[other]
+		} else {
+			t.lead(other, expectedAt(recs, a.Recommendations, other))
+		}
 		for _, location := range slices.Sorted(maps.Keys(t.graph.nodes)) {
 			if !named[location] && (location == other || t.at[location] != before[location]) {
 				named[location], out = true, append(out, location)
 			}
 		}
 	}
+}
+
+// followers moves what has to move with each action, and lists it. With at, the releases are decided already, and
+// what moves only for another follower is listed at the last action.
+func (t *together) followers(plan *ConsolidatedPlan, recs []Recommendation, at map[string]string) [][]string {
+	named, out := map[string]bool{}, make([][]string, len(plan.Actions))
+	maps.DeleteFunc(t.at, func(location, _ string) bool { return !t.fixed[location] })
+	last := 0
+	for i, a := range plan.Actions {
+		if out[i] = t.follows(a, recs, named, at); t.fixed[a.Location] && a.Target != "" {
+			last = i
+		}
+	}
+	for _, location := range slices.Sorted(maps.Keys(at)) {
+		if !t.fixed[location] && !named[location] {
+			t.at[location], out[last] = at[location], append(out[last], location)
+		}
+	}
+	return out
 }
 
 // lead moves a location that no action moves to a release that goes with everything else, if there is one.
@@ -380,10 +412,7 @@ func (t *together) settle(location, line string, accept func() bool) bool {
 		if t.spent = !spendVisit(&t.left); t.spent {
 			return false
 		}
-		if eligibility, _ := t.eligibility(node, version, snapshot.Releases[version], false); eligibility != "eligible" {
-			continue
-		}
-		if status, _ := t.proposedAdvisories(node, version); status != clears || t.overrideChange(node, version) != "" {
+		if !t.allowed(node, version, snapshot.Releases[version]) {
 			continue
 		}
 		at, moved, here := maps.Clone(t.at), maps.Clone(t.moved), maps.Clone(t.here)
@@ -394,6 +423,20 @@ func (t *together) settle(location, line string, accept func() bool) bool {
 		t.at, t.moved, t.here = at, moved, here
 	}
 	return false
+}
+
+// allowed says whether a package may move to a release at all, whatever the others do.
+func (t *together) allowed(node Node, version string, release Release) bool {
+	for _, edge := range t.graph.incoming[node.Location] {
+		if edge.From == "" && edge.ExcludedBy == "" {
+			if outcome, _ := t.checkSelector(node, version, edge, false); outcome != clears {
+				return false
+			}
+		}
+	}
+	eligibility, _ := t.eligibility(node, version, release, false)
+	status, _ := t.proposedAdvisories(node, version)
+	return t.policy.Stable(version) && eligibility == "eligible" && status == clears && t.overrideChange(node, version) == ""
 }
 
 // clearWay moves every package that refuses the release at a location, or that it refuses, until none is left.

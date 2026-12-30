@@ -155,22 +155,27 @@ there, at which version, and whether what each of them needs and refuses holds.
 
 | Answer | Where it stands |
 |---|---|
-| An installed package that no action moves has to move | `follows` of the first action that needs it, with the highest release that fits all the others. Without one there is no `target` |
+| An installed package that no action moves has to move | `follows` of the first action that needs it, with a release that fits all the others, the highest one where that works. Without one there is no `target` |
 | An affected package is still there without a fix | `remaining` with `selected_again`, also when an upgrade alone would have fixed or removed it |
 | An affected package that was open is gone, or follows to a fixed release | `covered` |
-| Two planned releases do not go together | `plan.unconfirmed` of both steps, with `planned_releases_refuse_each_other` |
+| Two packages do not go together | `plan.unconfirmed` of each step that it is about, with `package_manager_can_refuse` and the pair in `refuses` |
 | What a planned release needs could not be read | `plan.unconfirmed` of its step, with `projection_metadata_incomplete` |
 
 A need that today's version of the same package has too is not new, and what is not installed for it today is not missing after the plan.
 
-**A package that is new to the project.** Which release of it the package manager takes is not known before it runs. So such a package never makes
-two releases refuse each other, and never rejects a set:
+**A package that is new to the project.** Which release of it the package manager takes is not known before it runs. So such a package never
+rejects a set:
 
 - Audit expects its highest release that goes with every planned release. What that one needs is still there. An affected package among that
   stays open.
-- When the run read its releases and none goes with the plan, `plan.unconfirmed` of the step that brings it names it.
+- When the run read its releases and none goes with the plan, the package manager can refuse the plan. `package_manager_can_refuse` names it.
 - When the run did not read its releases, `plan.unconfirmed` names it only when an affected package is gone, because the new one could bring that back.
   When nothing is gone it is not named. It can still refuse a planned release.
+
+**A plan that can be refused.** Audit looks for one project in which every need and every conflict holds: the planned releases, a release for each package that
+no action moves, and one for each new package that the run read. It asks the registry for nothing more. When it finds none, `refuses` names two packages, such as
+"a 1.4.0 refuses b 1.4.0". When the second one is not planned, it also says that Audit found no version of it to go with the plan, or could not read every
+version. An affected version does not count, although the package manager could take it. After 2,000 tries the search stops, and the note stands.
 
 The page of the plan says each of these notes at the step and beside the count of the end. It does not say "Fixes all" then.
 

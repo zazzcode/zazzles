@@ -61,6 +61,26 @@ readers and the shared parser are unchanged.
    plan and both indexes. Follow the [design principles](../../../standards/design-principles.md)
    and [testing standard](../../../standards/testing.md).
 
+### Why the shared catalog checks these two contracts
+
+The branches for `JavaScriptEngineContract` and `JavaTemplateContract`
+in [`CodeContract` and `validJavaCode`](../../../../scan/internal/analysispacks/code_redirect.go)
+share a reason under [design principle 2](../../../standards/design-principles.md#2-one-rule-for-every-programming-language).
+The Java reader describes one whole string. The two contracts distinguish
+the receiver, operation, record kind and execution context. The common
+code record can express other shapes, so its type alone cannot establish
+that the supplied fields agree with either contract.
+
+[`Select`](../../../../scan/internal/analysispacks/select.go) checks records
+after the reader has produced them. It must reject a mismatch between
+the source language, contract and fields even if the original reader
+would never construct that combination. The catalog supplies the library
+name for each ID. The validator checks the corresponding operation
+alongside the other fields. Both sites still use the original values.
+The language check protects that data boundary. Given equivalent valid
+evidence, reference data, policy and model answers, the shared decision,
+confidence, limits, reasons, ordering and recommendations stay the same.
+
 ## Acceptance and execution
 
 1. Before the move run the existing `TestJavaCode*` and

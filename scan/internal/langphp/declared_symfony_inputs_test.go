@@ -76,8 +76,37 @@ func TestSymfonyInputMethods(t *testing.T) {
 			t.Errorf("%s must retain receiver evidence", method)
 		}
 	}
+	checkSymfonyBagMethods(t, f, n, args)
+	for _, miss := range []struct {
+		receiver phpValue
+		method   string
+	}{
+		{request, "getInt"},
+		{request, "GET"},
+		{request, "getMimeType"},
+		{upload, "get"},
+		{phpValue{binding: "symfony_bag", driver: "other"}, "getContent"},
+		{bag, "getContent"},
+		{phpValue{}, "get"},
+		{request, "getClientIP"},
+	} {
+		if _, ok := f.requestCall(n, miss.receiver, miss.method, args); ok {
+			t.Errorf("unexpected match for %s.%s", miss.receiver.binding, miss.method)
+		}
+	}
+	scope := twigScope{flow: f, call: n}
+	for _, method := range []bool{true, false} {
+		v := scope.property(bag, "get", args, method, evidence)
+		if method && (len(v.deps) != 1 || v.deps[0].dep.Source.Text != "Twig request query field field") || !method && len(v.deps) != 0 {
+			t.Errorf("Twig get as method %v, got %d dependencies", method, len(v.deps))
+		}
+	}
+}
+
+func checkSymfonyBagMethods(t *testing.T, f *phpFlow, n *sitter.Node, args []phpValue) {
+	t.Helper()
 	for _, driver := range []string{"query", "request", "body", "attributes", "cookies", "headers", "files", "server", "other"} {
-		bag.driver = driver
+		bag := phpValue{binding: "symfony_bag", driver: driver}
 		for _, method := range strings.Fields("all has get getString getInt getBoolean getDigits getAlpha getAlnum getEnum") {
 			want := driver != "files"
 			switch method {
@@ -91,30 +120,6 @@ func TestSymfonyInputMethods(t *testing.T) {
 			if _, ok := f.requestCall(n, bag, method, args); ok != want {
 				t.Errorf("%s.%s handled %v, want %v", driver, method, ok, want)
 			}
-		}
-	}
-	for _, miss := range []struct {
-		receiver phpValue
-		method   string
-	}{
-		{request, "getInt"},
-		{request, "GET"},
-		{request, "getMimeType"},
-		{upload, "get"},
-		{bag, "getContent"},
-		{phpValue{}, "get"},
-		{request, "getClientIP"},
-	} {
-		if _, ok := f.requestCall(n, miss.receiver, miss.method, args); ok {
-			t.Errorf("unexpected match for %s.%s", miss.receiver.binding, miss.method)
-		}
-	}
-	scope := twigScope{flow: f, call: n}
-	bag.driver = "query"
-	for _, method := range []bool{true, false} {
-		v := scope.property(bag, "get", args, method, evidence)
-		if method && (len(v.deps) != 1 || v.deps[0].dep.Source.Text != "Twig request query field field") || !method && len(v.deps) != 0 {
-			t.Errorf("Twig get as method %v, got %d dependencies", method, len(v.deps))
 		}
 	}
 }
@@ -212,7 +217,9 @@ func TestSymfonyInputUploadMethods(t *testing.T) {
 				t.Fatal("missing method, variable or projection")
 			}
 			file := args[0]
-			file.deps[0].dep.Source = m.evidence("input_source", direct[0])
+			// The walk also visits $a. Its source must precede both calls
+			// without supplying a saved method result of its own.
+			file.deps[0].dep.Source = m.evidence("input_source", target.fn)
 			file.deps[0].key = "attachment"
 			file.deps[0].container = "files"
 			file.class = symfonyUploadedFileClass
@@ -234,27 +241,43 @@ func TestSymfonyInputUploadMethods(t *testing.T) {
 			if got := f.symfonyUploadFinalExtension(saved, v, saved.StartByte()); got != tc.extension {
 				t.Errorf("final extension %v", got)
 			}
-			for _, node := range []*sitter.Node{direct[1], saved} {
-				for _, same := range []bool{true, false} {
-					receiver := file
-					if !same {
-						receiver = args[1]
-						receiver.deps[0].container = "files"
-						receiver.deps[0].key = "other"
-					}
-					kinds := map[string]bool{}
-					f.symfonyUploadTypeTest(node, true, receiver, phpValue{}, kinds)
-					if same && tc.control != "" {
-						if len(kinds) != 1 || !kinds[tc.control] {
-							t.Errorf("%s gave %v, want %s", node.Kind(), kinds, tc.control)
-						}
-					} else if len(kinds) != 0 {
-						t.Errorf("%s same upload %v gave %v", node.Kind(), same, kinds)
-					}
-				}
-			}
+			checkSymfonyUploadControls(t, f, file, args[1], direct[1], saved, tc.control)
 		})
 	}
+}
+
+func checkSymfonyUploadControls(t *testing.T, f *phpFlow, file, other phpValue, direct, saved *sitter.Node, control string) {
+	t.Helper()
+	check := func(node *sitter.Node, receiver phpValue, want string) {
+		t.Helper()
+		kinds := map[string]bool{}
+		f.symfonyUploadTypeTest(node, true, receiver, phpValue{}, kinds)
+		if want == "" && len(kinds) != 0 || want != "" && (len(kinds) != 1 || !kinds[want]) {
+			t.Errorf("%s source %q key %q class %q gave %v, want %q", node.Kind(),
+				receiver.deps[0].dep.Source.Text, receiver.deps[0].key, f.env["a"].class, kinds, want)
+		}
+	}
+	// A direct method uses the file source. A saved result uses its key.
+	for _, tc := range []struct {
+		source             analysis.Evidence
+		key, direct, saved string
+	}{
+		{file.deps[0].dep.Source, "attachment", control, control},
+		{file.deps[0].dep.Source, "other", control, ""},
+		{other.deps[0].dep.Source, "attachment", "", control},
+		{other.deps[0].dep.Source, "other", "", ""},
+	} {
+		receiver := file
+		dep := file.deps[0]
+		dep.dep.Source, dep.key = tc.source, tc.key
+		receiver.deps = []phpDep{dep}
+		check(direct, receiver, tc.direct)
+		check(saved, receiver, tc.saved)
+	}
+	file.class = ""
+	f.env["a"] = file
+	check(direct, file, "")
+	check(saved, file, control)
 }
 
 func benchmarkSymfonyInput(b *testing.B, enclosing bool) {

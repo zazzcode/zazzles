@@ -96,7 +96,8 @@ Both the ordinary method reader and the Twig property reader call
 
 ## Acceptance and test strategy
 
-1. In a new PHP reader test pin the 32 receiver and method pairs,
+1. In [the new PHP reader tests and benchmarks](../../../../scan/internal/langphp/declared_symfony_inputs_test.go)
+   pin the 32 receiver and method pairs,
    returned values, origins, keys and transfers on the original reader
    first. Test swapped and unknown receivers, case, query-only `has`,
    `all` on the allowed and excluded bags, file restrictions and the
@@ -163,3 +164,9 @@ an existing category.
 `TestTwigOutput/TW-16`. It found that the original test list did
 not distinguish the two MIME comparisons or both operand orders.
 Added those checks before implementation.
+
+2026-12-30 · [Pass one](https://github.com/zazzcode/zazzles/pull/1009#issuecomment-8235023307) found that a saved
+method result could satisfy a direct upload assertion. Give the file
+an earlier source with no method result. Vary source and key separately.
+Require the direct case alone to lose its result without the file class.
+Check bag drivers separately from the explicit receiver misses.

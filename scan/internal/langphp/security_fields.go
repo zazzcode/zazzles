@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // Framework contracts the census reads (branch 1 D-4). Each role comes from
@@ -353,7 +354,7 @@ func (s *phpSet) passwordHashCall(m *phpModule, n *sitter.Node) bool {
 	case "function_call_expression":
 		name := strings.TrimPrefix(phpText(m, phpCallee(n)), `\`)
 		_, local := m.funcs[name]
-		return strings.EqualFold(name, "password_hash") && !local
+		return strings.EqualFold(name, analysispacks.PHPPasswordHash) && !local
 	case "member_call_expression":
 		method := phpText(m, phpField(n, "name"))
 		want := ""

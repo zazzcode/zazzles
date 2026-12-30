@@ -137,7 +137,7 @@ replay writes its own `timings` and omits `cache`, because it consults no source
 | `timings.phases[]` | `name` and `ms` for each phase that ran, in this order: `discover`, `native_audit`, `copy_graph`, `advisories`, `freshness`, `candidate_capture`, `candidate_evaluation`, `usage_scan`, `digest`, `projection`, `render`, `publish`. `candidate_capture` is time inside registry and package advisory fetches, prefetch included; `candidate_evaluation` is the rest of evaluation |
 | `cache.dir` | How the shared cache directory was chosen: `user-cache`, `env` (`ZAZZLES_AUDIT_CACHE`) or `flag` (`--cache-dir`). The path is never recorded |
 | `cache.enabled`, `cache.disabled_reason` | Whether the cache was used; when not, `flag` (`--no-cache`) or `unwritable` |
-| `cache.sources[]` | One entry for each source the run consulted, from `osv`, `nvd`, `epss`, `kev`, `registry`, `schedules`, `publisher` and `repository`, with network `requests`, cache `hits`, `oldest_hit_age_s` when there were hits, the age limit `limit_s` applied in this run, and for `nvd` whether requests were `keyed` |
+| `cache.sources[]` | One entry for each source the run consulted, from `osv`, `nvd`, `epss`, `kev`, `registry`, `schedules`, `publisher`, `repository` and `deps_dev`, with network `requests`, cache `hits`, `oldest_hit_age_s` when there were hits, the age limit `limit_s` applied in this run, and for `nvd` whether requests were `keyed`. For the repository addresses of npm packages, `deps_dev` counts the requests to deps.dev and `repository` those to npm. The saved addresses of both count as `repository` hits |
 
 ## Project passes and raw evidence
 

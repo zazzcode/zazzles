@@ -127,7 +127,7 @@ lockfiles, Yarn, Maven and Gradle projects. For a Maven project, Audit also asks
 documents of each package, by its name and version, for the list of versions of a package that a file names with a range, for the releases of each vulnerable package, and for when a release was published if their list changed within the [minimum release age](reference/rules/ecosystems.md#age-of-a-fix-target) or has no time; no other repository is contacted. A module of the project that another module needs is among the packages that OSV-Scanner sends. With a supplied inventory, it asks only for the releases and their times. Advisory enrichment sends validated identifiers to public advisory sources.
 Composer sends package names to public Packagist’s advisory endpoint and matches returned ranges
 against locked versions locally. When package freshness is enabled, Audit looks up eligible public package names at the npm registry.
-With `--publisher-advisories`, public package names go to the npm registry and PyPI, and public
+With `--publisher-advisories`, public package names go to deps.dev, the npm registry and PyPI, and public
 repository names, for some packages with the public package name, go to `api.github.com`
 ([details](reference/rules/advisories.md#publishers-own-advisories)).
 With `--remediation-facts`, Audit also asks PyPI once for each recommended release of a public Python

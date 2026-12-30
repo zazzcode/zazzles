@@ -121,20 +121,21 @@ func TestRetryAfter(t *testing.T) {
 	}
 }
 
-// A check that is canceled while it waits ends without another request.
+// A check that is canceled while it waits ends without another request and keeps what it has. Before
+// the wait, deps.dev and npm are asked once each.
 func TestRetryAfterCanceled(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &stub{reply: func(*http.Request) *http.Response { return reply(429, "", "Retry-After", "30") }}
 	o := options(s)
 	o.Wait = func(ctx context.Context, _ time.Duration) error { cancel(); return ctx.Err() }
 	saved := Fetch(ctx, o, []Installed{{Ecosystem: "npm", Name: "a", Version: "1.0.0", Public: true}}, nil)
-	if p := saved.Packages[0]; p.State != Failed || p.Cause != "canceled" || len(s.requests) != 1 {
+	if p := saved.Packages[0]; p.State != RateLimited || p.Cause != NPMRegistry || len(s.requests) != 2 {
 		t.Fatalf("%+v after %d requests", p, len(s.requests))
 	}
 }
 
-// Requests that were on their way when the limit was met wait with the first one: one wait, and none
-// of them counts as a second limit.
+// Requests that were on their way when the limit was met lead to one wait, and none of them counts as
+// a second limit.
 func TestRetryAfterBurst(t *testing.T) {
 	var sent sync.WaitGroup
 	sent.Add(workers)
@@ -149,6 +150,9 @@ func TestRetryAfterBurst(t *testing.T) {
 	var mu sync.Mutex
 	asked := map[string]int{}
 	o.Registry = roundTripper(func(req *http.Request) (*http.Response, error) {
+		if req.URL.Host != "registry.npmjs.org" {
+			return reply(404, ""), nil
+		}
 		name := strings.TrimSuffix(strings.TrimPrefix(req.URL.Path, "/"), "/latest")
 		mu.Lock()
 		asked[name]++

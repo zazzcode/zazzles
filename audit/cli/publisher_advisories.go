@@ -53,7 +53,7 @@ func (b *bundle) capturePublisherAdvisories(f *model.Findings, target string, de
 	}
 	// The lookups run at the same time and share the run's one registry client.
 	registry := sync.OnceValue(func() *freshness.Registry { return rc.packageRegistry(env, detail.offline) })
-	held := b.readFullDocuments(*f, target, detail, packages, env, rc)
+	b.readFullDocuments(*f, target, detail, packages, env, rc)
 	var saved publisher.Saved
 	rc.measure("advisories", func() {
 		saved = publisher.Fetch(env.Context, publisher.Options{
@@ -62,7 +62,7 @@ func (b *bundle) capturePublisherAdvisories(f *model.Findings, target string, de
 			PyPI: func(ctx context.Context, name string) ([]string, string, string) {
 				return registry().PyPIAddresses(ctx, name)
 			},
-			NPM: held,
+			NPM: func(name string) (json.RawMessage, time.Time, bool) { return registry().NPMRepository(name) },
 		}, installed, gaps)
 	})
 	data, err := saved.Encode()
@@ -80,13 +80,12 @@ func (b *bundle) capturePublisherAdvisories(f *model.Findings, target string, de
 }
 
 // readFullDocuments reads the full npm documents that the recommendations and the maintenance table
-// of this run need for installed packages. They state each package's repository too, so npm is not
-// asked for those addresses once more. A document that is not needed in the end still costs no
-// request more, as its package would be asked for its address. It returns the lookup in the documents
-// that are held, or nil for a run that reads none.
-func (b *bundle) readFullDocuments(f model.Findings, target string, detail enrichmentFlags, packages freshnessFlags, env Env, rc *runContext) func(string) (json.RawMessage, time.Time, bool) {
+// of this run need for installed packages. They state each package's repository too, so no host is
+// asked for those addresses once more. A document that is not needed in the end takes the place of the
+// request for the address, but is one request more when the address is still saved from an earlier run.
+func (b *bundle) readFullDocuments(f model.Findings, target string, detail enrichmentFlags, packages freshnessFlags, env Env, rc *runContext) {
 	if detail.offline || !detail.remediationFacts && !packages.enabled {
-		return nil
+		return
 	}
 	registry := rc.packageRegistry(env, false)
 	if detail.remediationFacts {
@@ -121,7 +120,6 @@ func (b *bundle) readFullDocuments(f model.Findings, target string, detail enric
 			registry.ReadNPM(env.Context, names)
 		})
 	}
-	return registry.NPMRepository
 }
 
 // publisherNotice says how far the check came.

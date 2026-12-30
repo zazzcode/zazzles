@@ -56,9 +56,11 @@ The verdict and the run conditions say how far the check came:
 | Not checked | The flag was not used, or the results are from before the check existed |
 
 **When a server limits the requests.** The report names the server: the npm registry, GitHub or both.
-When the server says how long to wait (HTTP 429 with `Retry-After`), Audit waits once for each server and
-goes on, if the wait ends within the three minutes that the check can take. Otherwise it asks that server
-no more, and the line at the end of the check says in how many minutes to run Audit again.
+Audit then asks that server no more, but first finishes every package that it can still check. If every
+such server said how long to wait (HTTP 429 with `Retry-After`) and the longest wait ends within the
+three minutes that the check can take, Audit waits once and asks for the packages that are still open.
+Otherwise, the line at the end of the check names the wait in minutes when a server stated one. Run
+Audit again after it.
 
 **When GitHub refuses the token.** An expired or wrong `ZAZZLES_AUDIT_GITHUB_TOKEN` gets HTTP 401,
 also for a public repository. That is worse than no token, because GitHub then answers no request; only
@@ -83,11 +85,15 @@ Audit does not recommend a release that a publisher's advisory covers. One case 
 tool's own fix is an upgrade of a parent package, that version is shown with the advisories it
 leaves open.
 
-**What leaves the machine.** Public package names go to `registry.npmjs.org` and `pypi.org` to find the
-repository. With `--remediation-facts` or `--package-freshness`, Audit reads the full npm documents that
+**What leaves the machine.** Public package names go to `pypi.org`, or to `api.deps.dev` and
+`registry.npmjs.org`, to find the repository. For npm packages, Audit asks
+[deps.dev ↗](https://docs.deps.dev/api/v3/), a free service of Google that needs no key, because npm limits
+the requests of a large project. It uses the source link of the newest version, as an old version can
+name a project that the package has left. Audit asks npm when deps.dev has no link to GitHub or does not
+answer, and for whatever is open after the first minute. With `--remediation-facts` or `--package-freshness`, Audit reads the full npm documents that
 those need first and takes the repository from them, so npm is asked once for each of these packages.
 Public repository names, and for some packages the public package name, go to
-`api.github.com`. This check sends no versions, no private names, none of your code and not your
+`api.github.com`. This check sends no installed versions, no private names, none of your code and not your
 project's name. A package that is not proven public is never asked about.
 When one requirements file of a Python project names another index, none of that project's packages are.
 With `--scope prod`, Audit does not read development requirements files. If only such a file names your

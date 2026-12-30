@@ -11,7 +11,6 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -23,15 +22,19 @@ import (
 const (
 	api          = "https://api.github.com"
 	npmRegistry  = "https://registry.npmjs.org"
+	depsDev      = "https://api.deps.dev"
 	maxBody      = 16 << 20
 	maxPages     = 10
 	maxRedirects = 2
 	attempts     = 3
 	window       = 30 * time.Second
 	// budget bounds the whole check; what is left then is failed with the cause time_limit.
-	budget    = 3 * time.Minute
-	workers   = 8
-	timeLimit = "time_limit"
+	budget = 3 * time.Minute
+	// depsBudget bounds the part of it in which deps.dev is asked. Every request to it can be replaced by
+	// one to npm, so a slow deps.dev must not take the time of the rest.
+	depsBudget = budget / 3
+	workers    = 8
+	timeLimit  = "time_limit"
 )
 
 // TokenVar names the environment variable with the optional GitHub token.
@@ -77,8 +80,8 @@ type Options struct {
 
 type client struct {
 	Options
-	github, registry *host
-	deadline         time.Time
+	github, registry, deps *host
+	deadline               time.Time
 	// GitHub that refused the token is not asked again: it can block a user who goes on.
 	tokenRefused atomic.Bool
 }
@@ -93,8 +96,11 @@ func newClient(o Options) *client {
 	if o.Wait == nil {
 		o.Wait = pause
 	}
-	return &client{Options: o, github: &host{Client: httpClient(o.GitHub)},
-		registry: &host{Client: httpClient(o.Registry), name: NPMRegistry}, deadline: o.Now().Add(budget)}
+	now := o.Now()
+	end := now.Add(budget)
+	return &client{Options: o, deadline: end, github: &host{Client: httpClient(o.GitHub), deadline: end},
+		registry: &host{Client: httpClient(o.Registry), name: NPMRegistry, deadline: end},
+		deps:     &host{Client: httpClient(o.Registry), deadline: now.Add(depsBudget)}}
 }
 
 // host is one server with its own limit on requests. The rule is the same for every server; name,
@@ -102,53 +108,38 @@ func newClient(o Options) *client {
 type host struct {
 	*http.Client
 	name string
-	// mu is held during the wait, so that every other request to the host waits too.
-	mu sync.Mutex
-	// waited records the one wait. A limited host is not asked again, and retry is when it takes
-	// requests again, zero when it did not say.
-	waited, limited bool
-	retry           time.Time
+	// deadline is when it is asked no more.
+	deadline time.Time
+	// limit is set once the host reports a used-up limit: when it takes requests again, or the zero
+	// time when it did not say. It is not asked again before the check has waited for that.
+	limit atomic.Pointer[time.Time]
 }
 
-// ready returns once no wait is on. It tells whether there was one and whether the host is limited.
-func (h *host) ready() (waited, limited bool) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	return h.waited, h.limited
-}
-
-// waitLimit handles a used-up limit and reports whether the request can be sent again. The first
-// limit whose end falls within the time of the check is waited for; retryAfter names that end, and
-// is empty without one. waited tells whether the request was sent after the wait: one that was sent
-// before it met the limit that is over by now.
-func (c *client) waitLimit(ctx context.Context, h *host, waited bool, retryAfter string) bool {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	if h.limited || h.waited && !waited {
-		return !h.limited
-	}
-	now := c.Now()
-	delay, stated := enrich.RetryAfter(retryAfter, now)
-	if stated && !h.waited && delay < c.deadline.Sub(now) {
-		h.waited = true
-		_ = c.Wait(ctx, delay) // The caller sees that the context is canceled.
-		return true
-	}
-	h.limited = true
-	if stated {
-		h.retry = now.Add(delay)
-	}
-	return false
-}
-
-// retryAfter is the time until every limited host that named an end takes requests again.
-func (c *client) retryAfter() (wait time.Duration) {
+// retryAfter is the time until every limited host takes requests again. It is not known when one of
+// them did not say; the time is then that of the others. A limit of deps.dev leaves no package open,
+// as npm is asked instead, so it does not count.
+func (c *client) retryAfter() (wait time.Duration, known bool) {
+	known = true
 	for _, h := range []*host{c.github, c.registry} {
-		if h.limited && !h.retry.IsZero() {
-			wait = max(wait, h.retry.Sub(c.Now()))
+		if end := h.limit.Load(); end != nil {
+			known = known && !end.IsZero()
+			wait = max(wait, end.Sub(c.Now()))
 		}
 	}
-	return wait
+	return wait, known
+}
+
+// waitForLimits waits until the limited hosts take requests again. It reports false without a wait
+// when that is not known or not within the time of the check, and when the wait is canceled.
+func (c *client) waitForLimits(ctx context.Context) bool {
+	wait, known := c.retryAfter()
+	if !known || c.deadline.Sub(c.Now()) <= wait || c.Wait(ctx, wait) != nil {
+		return false
+	}
+	c.github.limit.Store(nil)
+	c.registry.limit.Store(nil)
+	c.deps.limit.Store(new(time.Time)) // It was asked about every package before the wait.
+	return true
 }
 
 func httpClient(transport http.RoundTripper) *http.Client {
@@ -181,24 +172,21 @@ type answer struct {
 	body   []byte
 }
 
-// get sends one request and repeats it after a server error, a timeout or a wait for the host's limit.
+// get sends one request and repeats it after a server error or a timeout. A request to deps.dev is
+// not repeated, as npm is asked instead.
 func (c *client) get(ctx context.Context, address, source string) (answer, *problem) {
-	host := c.github
-	if source == cachedir.Repository {
-		host = c.registry
-	}
-	for attempt := 0; ; attempt++ {
+	host := map[string]*host{cachedir.Publisher: c.github, cachedir.Repository: c.registry, cachedir.DepsDev: c.deps}[source]
+	for attempt := range attempts {
 		if attempt > 0 {
-			if delay := time.Second << (attempt - 1); c.deadline.Sub(c.Now()) <= delay {
+			if delay := time.Second << (attempt - 1); host.deadline.Sub(c.Now()) <= delay {
 				return answer{}, &problem{Failed, timeLimit}
 			} else if c.Wait(ctx, delay) != nil {
 				return answer{}, &problem{Failed, "canceled"}
 			}
 		}
-		waited, limited := host.ready()
-		left := c.deadline.Sub(c.Now())
+		left := host.deadline.Sub(c.Now())
 		switch {
-		case limited:
+		case host.limit.Load() != nil:
 			return answer{}, &problem{RateLimited, host.name}
 		case source == cachedir.Publisher && c.tokenRefused.Load():
 			return answer{}, &problem{NoAccess, TokenRefused}
@@ -209,24 +197,24 @@ func (c *client) get(ctx context.Context, address, source string) (answer, *prob
 		}
 		got, again, failed := c.send(ctx, host, address, source, min(window, left))
 		if failed != nil && failed.reason == RateLimited {
-			// GitHub's HTTP 403 is not waited for: that limit can last an hour.
-			retryAfter := ""
-			if got.status == http.StatusTooManyRequests {
-				retryAfter = got.header.Get("Retry-After")
-			}
-			if c.waitLimit(ctx, host, waited, retryAfter) {
-				attempt--
-				continue
-			}
 			failed.cause = host.name
+			var end time.Time
+			// The time of GitHub's HTTP 403 is not read: that limit can last an hour.
+			if got.status == http.StatusTooManyRequests {
+				if delay, stated := enrich.RetryAfter(got.header.Get("Retry-After"), c.Now()); stated {
+					end = c.Now().Add(delay)
+				}
+			}
+			host.limit.Store(&end)
 		}
 		if failed != nil && failed.cause == TokenRefused {
 			c.tokenRefused.Store(true)
 		}
-		if !again || attempt == attempts-1 {
+		if !again || attempt == attempts-1 || host == c.deps {
 			return got, failed
 		}
 	}
+	panic("unreachable")
 }
 
 func (c *client) send(ctx context.Context, host *host, address, source string, limit time.Duration) (answer, bool, *problem) {
@@ -288,6 +276,8 @@ func transient(err error) bool {
 type npmStated struct {
 	Repository string `json:"repository,omitempty"`
 	Reason     string `json:"reason,omitempty"`
+	// From is depsDev for an address that deps.dev gave, and empty for one from npm.
+	From string `json:"from,omitempty"`
 }
 
 // readNPMStated reads the repository field of a release, a text or an object with a url.
@@ -304,8 +294,49 @@ func readNPMStated(field json.RawMessage) (a npmStated) {
 	return a
 }
 
-// npmAddress returns the repository a package names, from a document the run holds or else from the
-// npm registry. Only the result is cached.
+// depsAddress returns the repository that deps.dev names as the source of an npm package, and "" when
+// it names none on GitHub or gives no answer. The links are those of the newest version and never of
+// the installed one: an old version can name a project that the package has left since, and the
+// advisories of today are not listed there.
+func (c *client) depsAddress(ctx context.Context, name string) string {
+	type key struct{ System, Name, Version string }
+	ask := func(address string, answer any) bool {
+		got, failed := c.get(ctx, address, cachedir.DepsDev)
+		return failed == nil && got.status == http.StatusOK && json.Unmarshal(got.body, answer) == nil
+	}
+	address := depsDev + "/v3/systems/npm/packages/" + url.PathEscape(name)
+	var all struct {
+		Versions []struct {
+			VersionKey key
+			IsDefault  bool
+		}
+	}
+	if !ask(address, &all) {
+		return ""
+	}
+	for _, v := range all.Versions {
+		if !v.IsDefault || v.VersionKey.Name != name || v.VersionKey.Version == "" {
+			continue
+		}
+		var newest struct {
+			VersionKey key
+			Links      []struct{ Label, URL string }
+		}
+		if !ask(address+"/versions/"+url.PathEscape(v.VersionKey.Version), &newest) || newest.VersionKey != v.VersionKey {
+			return ""
+		}
+		for _, link := range newest.Links {
+			if repository, _ := Address(link.URL, true); link.Label == "SOURCE_REPO" && repository != "" {
+				return repository
+			}
+		}
+		return ""
+	}
+	return ""
+}
+
+// npmAddress returns the repository a package names, from a document the run holds, from deps.dev or
+// from the npm registry. Only npm can tell that a package names none. Only the result is cached.
 func (c *client) npmAddress(ctx context.Context, name string) (string, *problem) {
 	result := func(a npmStated) (string, *problem) {
 		if a.Reason != "" {
@@ -337,6 +368,12 @@ func (c *client) npmAddress(ctx context.Context, name string) (string, *problem)
 			c.Store.Put(rel, entry)
 			return result(a)
 		}
+	}
+	if repository := c.depsAddress(ctx, name); repository != "" {
+		a := npmStated{Repository: repository, From: depsDev}
+		entry.Body, _ = json.Marshal(a)
+		c.Store.Put(rel, entry)
+		return result(a)
 	}
 	got, failed := c.get(ctx, npmRegistry+"/"+url.PathEscape(name)+"/latest", cachedir.Repository)
 	if failed != nil {

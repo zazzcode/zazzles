@@ -53,9 +53,9 @@ URL or a path. With `--scope prod`, development requirements files are not read 
 |---|---|---|
 | PHP | `source.url`, then `support.source`, in the saved `composer.lock` | None |
 | Python | `project_urls` of the PyPI document (`CandidatePackage.Repository` reads it today) | Existing registry client and cache |
-| npm, pnpm, Yarn | `repository` in `registry.npmjs.org/<name>/latest` | One small request per package name, cached for 7 days |
+| npm, pnpm, Yarn | `repository` of the full npm document that the run holds, else the source link of the newest version on `api.deps.dev`, else `registry.npmjs.org/<name>/latest` | None, two or three small requests per package name, cached for 7 days |
 
-The npm request holds only the package name and goes to a registry Audit already asks. Only an
+The npm request holds only the package name and goes to a registry Audit already asks. The requests to deps.dev hold the name and the newest version that deps.dev itself named, never the installed one (owner decision, 2026-12-29). Only an
 address on `github.com` with exactly an owner and a repository of `[A-Za-z0-9_.-]`, neither `.`
 nor `..`, is used. For npm the forms `https`, `git+https`, `git`, `git+ssh`, `ssh` and
 `github:owner/repo` and `owner/repo` are read. Packages of one repository share one lookup. A repository speaks only
@@ -374,7 +374,7 @@ Settled for this stack; Q5 is a separate issue.
 |---|---|---|
 | Q1: Should the check run by default? | Only with `--publisher-advisories`, because the issue calls it optional and it adds requests to GitHub and, for Node, one per package to the npm registry | It stays optional, as #523 says. The installed skill will use the flag. A run without it says "not checked" |
 | Q2: Which token variable? | A separate `ZAZZLES_AUDIT_GITHUB_TOKEN` | Keep it separate |
-| Q3: Where do npm addresses come from? | The npm registry, one request per name | Keep it. deps.dev answers many packages in one request, but it is a new receiver of package names and versions and that call is an alpha version |
+| Q3: Where do npm addresses come from? | At first the npm registry, one request per name. Since 2026-12-29 deps.dev first and npm as the fallback, by the owner's decision ([#965](https://github.com/zazzcode/zazzles/issues/965)) | npm stopped a project with 1,317 packages at its limit; deps.dev did not. Audit uses its stable API and asks for the newest version, because an installed version can name a project that the package has left. The request for many packages is an alpha version and is not used |
 | Q4: Should an unfinished check fail the run? | No. The exit code stays as it is; the state says what is missing | Keep it. A rate limit is no fault of the project |
 | Q5: What if every release is covered? One medium axios advisory (`>=1.16.0`, no fix) leaves none of its releases free | No target, as the issue asks. The report names the advisory that blocks | Name the release that leaves the least open, marked as still covered, in a later change |
 

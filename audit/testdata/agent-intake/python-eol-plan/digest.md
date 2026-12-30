@@ -14,7 +14,7 @@ Publishers' own advisories: not checked. An advisory that only a package's publi
 ## Run conditions
 
 - Scope `all`.
-- Project `.` (python): tool `osv-scanner`; copies not computed (unsupported: ecosystem). Runtime: `python` `3.9.18` (eol); target `3.15.x` (`newest_maintained`; fallback `3.12.x`).
+- Project `.` (python): tool `osv-scanner`; copies not computed (unsupported: ecosystem). Runtime: `python` `3.9.18` (eol), from `.python-version`; target `3.15.x` (`newest_maintained`; fallback `3.12.x`).
 - Advisory sources: `OSV` `not_applicable`.
 - Publisher advisories: not checked (`--publisher-advisories` was not used).
 - Usage scan: not assessed.

@@ -39,7 +39,7 @@ A root pnpm workspace (`packages/*`, engines `>=18`), root CI, a root multi-stag
 | Project | Row | Binding | Lines | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
 | `.` | `project` | direct | 18 | `eol` | engines floor |
-| `.` | `ci` `#test` | indirect | 20, 22, 24 | `eol` | matrix; no conflict; suggested `24` |
+| `.` | `ci` `#test` | indirect | 20, 22, 24 | `eol` | matrix; no conflict |
 | `.` | `ci` `#e2e` | indirect | 20, 22 | `eol` | `container: node:20` and `setup-node` 22; conflict |
 | `.` | `build` `Dockerfile` | direct | 24 | `supported` | `node:24 AS build` |
 | `.` | `runtime` `Dockerfile` | direct | 22 | `ending` | final `node:22-slim` |
@@ -111,7 +111,7 @@ recommendation manifests as they existed at that commit. The test compares the c
 capture to these pairs and checks each inline lifecycle and schedule object recursively.
 A comparison context records the candidate evaluator, so the five `compare/*` digests of
 `raw/comparison-context.json` follow each raise of `candidate_evaluation_version`; they were
-last updated for evaluator 14.
+last updated for evaluator 15.
 
 `pre-target/` holds bundles frozen by evaluator 11 before the adaptive runtime target (19H).
 Plain replay and `enrich` refuse them; the tests re-evaluate them.
@@ -126,11 +126,11 @@ and omit derived prerequisite-link and impact classification fields from the ord
 
 | Fixture | Inputs | Expected at 2026-12-12 | Test |
 | --- | --- | --- | --- |
-| `php-conflict` | `require.php` `>=8.1 <8.3`, `config.platform.php` 8.1.27, lock override 8.2.0; `zz/easy` fix 1.0.1 needs `>=8.1`, `zz/fixable` fix 1.1.0 needs `^8.2`; `evidence/` records production 8.2.10 and cli 8.1.2 | 8.1.27 `exact` `eol`, target `8.6.x` and fallback `8.3.x`, with impact from `composer.json` and the pin on both lines (`excludes_line`); one `platform` conflict 8.1/8.2; observed cli 8.1.2 `eol`, production 8.2.10 `ending`; `zz/fixable` links to the runtime action, `zz/easy` does not | `TestPHPRuntimeConflictImpact`, `TestRuntimePrerequisiteLinks` |
-| `php-conflict`, `config.platform.php: false` | as above | baseline `platform-disabled`, `unbound`, `unknown`, no move; target `8.6.x` and fallback `8.3.x`; recommendations `runtime_incompatible` | `TestPHPRuntimeDisabledVisible` |
+| `php-conflict` | `require.php` `>=8.1 <8.3`, `config.platform.php` 8.1.27, lock override 8.2.0; `zz/easy` fix 1.0.1 needs `>=8.1`, `zz/fixable` fix 1.1.0 needs `^8.2`; `evidence/` records production 8.2.10 and cli 8.1.2 | 8.1.27 `exact` `eol`, target `8.3.x`, with impact from `composer.json` and the pin (`excludes_line`); one `platform` conflict 8.1/8.2; observed cli 8.1.2 `eol`, production 8.2.10 `ending`; `zz/fixable` links to the runtime action, `zz/easy` does not | `TestPHPRuntimeConflictImpact`, `TestRuntimePrerequisiteLinks` |
+| `php-conflict`, `config.platform.php: false` | as above | baseline `platform-disabled`, `unbound`, `unknown`, no move; target `8.3.x`; recommendations `runtime_incompatible` | `TestPHPRuntimeDisabledVisible` |
 | `php-conflict`, only `require.php` `^8.1`, or none | as above | `floor` 8.1.0; or `unbound` with every package action linked (`current_runtime_unknown`) | `TestRuntimeCurrentBasis`, `TestRuntimePrerequisiteLinks` |
-| `node-ordering` | engines `>=18`, `.nvmrc` 18.19.0; `zz-server` fix 2.0.0 needs `>=20` | `exact`; plan `runtime-upgrade` `26.x` then `zz-server` 2.0.0, with fallback `24.x` | `TestRuntimeOrderingUnchanged`, `TestRuntimeCurrentBasis` |
-| `node-floor` | engines `>=18`, no pin; locked `zz-modern` needs `>=26`, `zz-legacy` `>=14 <20`; `zz-easy` fix 1.0.1 needs `>=16`, `zz-hard` fix 2.0.0 `>=20` | `floor` 18.0.0; impact `zz-modern` `requires_newer` on 18 and `zz-legacy` `excludes_line` on 26; diagnostic target with `every_maintained_line_excluded` and `no_compatible_fallback`; `zz-hard` links, `zz-easy` does not; the test's variant with `zz-modern` at `^18.20.0 \|\| >=20` gives one `requires_newer_patch` row on 18 and no limit | `TestRuntimeImpactCurrentLine`, `TestRuntimePrerequisiteLinks` |
+| `node-ordering` | engines `>=18`, `.nvmrc` 18.19.0; `zz-server` fix 2.0.0 needs `>=20` | `exact`; plan `runtime-upgrade` `24.x` then `zz-server` 2.0.0 | `TestRuntimeOrderingUnchanged`, `TestRuntimeCurrentBasis` |
+| `node-floor` | engines `>=18`, no pin; locked `zz-modern` needs `>=26`, `zz-legacy` `>=14 <20`; `zz-easy` fix 1.0.1 needs `>=16`, `zz-hard` fix 2.0.0 `>=20` | `floor` 18.0.0; impact `zz-modern` `requires_newer` on 18 and `zz-legacy` `excludes_line` on 26; diagnostic target with `no_compatible_maintained_line`; `zz-hard` links, `zz-easy` does not; the test's variant with `zz-modern` at `^18.20.0 \|\| >=20` gives one `requires_newer_patch` row on 18 and no limit | `TestRuntimeImpactCurrentLine`, `TestRuntimePrerequisiteLinks` |
 | `node-floor` variants | `.nvmrc` 24.11.1; no engines; a production 22.11.0 record | no move, line-24 blockers and diagnostic target; `unbound` with every action linked; observed 22.11.0 `ending` with `current` unchanged | `TestRuntimeImpactCurrentLine`, `TestRuntimePrerequisiteLinks`, `TestRuntimeCurrentBasis` |
 
 `vuln-nextjs` (`pnpm/`) and `vuln-symfony` (`composer/`, with a generic Packagist stub that
@@ -146,6 +146,6 @@ baseline and plan.
 
 | Fixture | Inputs | Expected at 2026-12-12 | Test |
 | --- | --- | --- | --- |
-| `python-eol-plan` | `requires-python >=3.9`, `.python-version` 3.9.18; affected `zz-easy` 1.0.0, fix 1.0.1 declares no `Requires-Python`; affected `zz-web` 1.0.0, fix 2.0.0 needs `>=3.10`; affected `zz-tool` 1.0.0, fix 3.0.0 needs `>=3.13` | 3.9.18 `exact` `eol`, target `3.15.x` and fallback `3.12.x`; target projection tested `>=3.15,<3.16`; plan `runtime-upgrade`, the current `zz-easy` 1.0.1, then projected `zz-tool` 3.0.0 and `zz-web` 2.0.0 with the runtime prerequisite; fallback projection keeps `zz-tool` blocked with `requires_newer_than_recommended:3.13`; a 500 for `zz-web` 2.0.0 gives `metadata_unavailable` on that change only | `TestPythonProjectionPlan`, `TestPythonProjectionPartialProvider`, `TestPythonNoInventedPatch`, `TestAgentIntakeBundlesCurrent` |
+| `python-eol-plan` | `requires-python >=3.9`, `.python-version` 3.9.18; affected `zz-easy` 1.0.0, fix 1.0.1 declares no `Requires-Python`; affected `zz-web` 1.0.0, fix 2.0.0 needs `>=3.10`; affected `zz-tool` 1.0.0, fix 3.0.0 needs `>=3.13` | 3.9.18 `exact` `eol`, target `3.13.x`, the smallest line on which each fix can be installed; projection tested `>=3.13,<3.14`; plan `runtime-upgrade`, the current `zz-easy` 1.0.1, then projected `zz-tool` 3.0.0 and `zz-web` 2.0.0 with the runtime prerequisite; a 500 for `zz-web` 2.0.0 gives `metadata_unavailable` on that change only | `TestPythonProjectionPlan`, `TestPythonProjectionPartialProvider`, `TestPythonNoInventedPatch`, `TestAgentIntakeBundlesCurrent` |
 | `python-eol-plan` variants | `.python-version` removed with `requires-python` `>=3.9.2`, `>=3.9` or `>3.9,<4`; `.python-version` 3.12 or 3.11.9 with a `Pipfile.lock` on 3.12.7 | `floor` 3.9.2, `3.9`, `3.9`; `line` 3.12; `python_current_conflict:3.11.9\|3.12.7` | `TestPythonCurrentBinding` |
 | `python-markers` | affected `zz-patch` (fix needs `>=3.12.4`), `zz-minor` (`!=3.12.*`), `zz-gone` (no release document), `zz-backport` behind `python_version < '3.11'`; locked `zz-capped` `<3.12`; `lint` group `zz-lint` behind `python_version < '3.12'`; `docs` extra; PyPy and `win32` markers; a `Pipfile.lock` on 3.9.18 | `patch_dependent`; `excludes_recommended:!=3.12.*`; `metadata_unavailable`; `zz-backport` and `zz-lint` edges `removed` (`affected` kept, counts unchanged); `zz-capped` blocker and `uv.lock` regeneration; `group_not_evaluated:docs`, `implementation_unknown`, `marker_unbound:sys_platform`; `Pipfile.lock` `lock_requires_python` | `TestPythonProjectionMarkers` |

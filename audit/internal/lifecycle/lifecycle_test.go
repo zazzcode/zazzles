@@ -136,13 +136,12 @@ func TestDeriveRules(t *testing.T) {
 		t.Fatal(err)
 	}
 	local := row(t, derived, ".", "local")
-	if local.Governing != "exact" || local.Status != "eol" || local.Suggested != "26" ||
-		local.SuggestedReason != freshness.ReasonNewestMaintained || local.Fallback != "24" {
+	if local.Governing != "exact" || local.Status != "eol" {
 		t.Errorf("root local: %+v", local)
 	}
-	// The local pins conflict; their suggestion is never below the project's engines floor.
+	// The local pins conflict.
 	if pins := row(t, derived, "pins", "local"); !pins.Conflict || len(pins.Lines) != 2 || pins.Lines[0].Line != "18" ||
-		pins.Lines[1].Line != "20" || freshness.CompareLineKeys(pins.Suggested, "22") < 0 {
+		pins.Lines[1].Line != "20" {
 		t.Errorf("pins local: %+v", pins)
 	}
 	if inherited := row(t, derived, "none", "local"); inherited.Lines[0].Line != "20" ||

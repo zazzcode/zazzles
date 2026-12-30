@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -150,9 +151,9 @@ func TestSavedNotFoundIsNoAnswer(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			cache := t.TempDir()
 			for i, flags := range [][]string{nil, {"--offline"}, nil} {
-				asked := 0
+				var asked atomic.Int32
 				r := recordOfReport(t, "osv,kev", func(r *http.Request) (*http.Response, error) {
-					asked++
+					asked.Add(1)
 					switch status := map[bool]int{true: tc.catalog, false: tc.osv}[r.URL.Host == "www.cisa.gov"]; {
 					case status != 200:
 						return &http.Response{StatusCode: status, Body: http.NoBody}, nil
@@ -161,8 +162,8 @@ func TestSavedNotFoundIsNoAnswer(t *testing.T) {
 					}
 					return osvRecord(r, tc.aliases)
 				}, advisoriesOfGitHub(t), append(flags, "--cache-dir", cache)...)
-				if (asked == 0) != (i == 1) {
-					t.Errorf("run %d: %d requests; only the offline run reads the cache", i+1, asked)
+				if (asked.Load() == 0) != (i == 1) {
+					t.Errorf("run %d: %d requests; only the offline run reads the cache", i+1, asked.Load())
 				}
 				if got := r.Projects[0].Beside.Exploited; got.List != tc.list || len(got.Entries) != tc.entries {
 					t.Errorf("run %d: list %s with %d entries, want %s and %d; the sources are %+v", i+1, got.List, len(got.Entries), tc.list, tc.entries, r.Run.Sources)

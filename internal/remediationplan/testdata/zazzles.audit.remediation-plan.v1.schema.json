@@ -2096,6 +2096,10 @@
         "needs_read": {
           "description": "Whether the search knew what the part needs and used it. Then it is only open whether the package manager can build the part. With false nobody knows what it needs.",
           "type": "boolean"
+        },
+        "needs_can_differ": {
+          "description": "The needs come from the sources of the part, and its build can find others. Absent when that is not so.",
+          "type": "boolean"
         }
       },
       "required": [

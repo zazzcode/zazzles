@@ -652,7 +652,7 @@ func (b *shown) checks() remediationplan.Checks {
 func (b *shown) checksOfSet(done, notDone []string, runs string) remediationplan.Checks {
 	compared := "The new versions were compared with what each package of the set asks for."
 	if set := b.set(); len(set.NotChecked) > 0 {
-		if slices.ContainsFunc(set.NotChecked, func(u remediationplan.SetUnproven) bool { return !u.NeedsRead }) {
+		if slices.ContainsFunc(set.NotChecked, func(u remediationplan.SetUnproven) bool { return !u.NeedsRead || u.NeedsCanDiffer }) {
 			compared = "The new versions were compared with what the packages of the set ask for, as far as Audit could read it."
 		}
 		notDone = append(notDone, "Whether the package manager accepts the whole set: the plan names the parts that can stop it.")

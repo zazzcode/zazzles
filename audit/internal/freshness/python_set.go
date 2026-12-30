@@ -4,8 +4,6 @@ import (
 	"bufio"
 	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"net/url"
 	"slices"
@@ -102,6 +100,11 @@ func (c *CandidateClient) pythonRelease(ctx context.Context, name, version strin
 	if release.Needs == nil {
 		release.Needs, release.Reason = c.wheelNeeds(ctx, document.details.URLs, name, version)
 	}
+	if release.Reason == model.PinNoWheel {
+		if release.Needs, release.Source = c.sourceNeeds(ctx, document.details.URLs, name, version); release.Needs != nil {
+			release.Reason = ""
+		}
+	}
 	return release
 }
 
@@ -146,28 +149,22 @@ func (c *CandidateClient) wheelNeeds(ctx context.Context, files []pypiFile, name
 	switch {
 	case wheel == "":
 		return nil, model.PinNoWheel
-	case !sha256Digest.MatchString(digest) || !wheelAddress(wheel):
+	case !sha256Digest.MatchString(digest) || !onFileServer(wheel, ".whl"):
 		return nil, model.NeedsNotStated
 	}
-	var body []byte
-	if reason := c.withinSet(ctx, func(bounded context.Context) string {
-		document, reason := c.document(bounded, wheel+".metadata")
-		body = document.body
-		return reason
-	}); reason != "" {
-		return nil, reason
-	}
-	if sum := sha256.Sum256(body); hex.EncodeToString(sum[:]) != digest {
-		return nil, model.PinDigest
-	}
-	return metadataNeeds(body, name, version)
+	return c.statedNeeds(ctx, name, version, releaseFile{digest: digest, reasons: []string{model.NeedsUnreadable, "release_identity_unverified"},
+		fetch: func(bounded context.Context) ([]byte, string) {
+			document, reason := c.document(bounded, wheel+".metadata")
+			return document.body, reason
+		},
+		read: func(_ context.Context, body []byte) (*[]string, string) { return metadataNeeds(body, name, version) }})
 }
 
-// wheelAddress accepts a wheel on PyPI's own file server and nothing else.
-func wheelAddress(address string) bool {
+// onFileServer accepts a file of one kind on PyPI's own file server and nothing else.
+func onFileServer(address, kind string) bool {
 	u, err := url.Parse(address)
 	return err == nil && u.Scheme == "https" && u.Host == PyPIFiles && u.User == nil && u.RawQuery == "" && u.Fragment == "" &&
-		strings.HasPrefix(u.Path, "/packages/") && strings.HasSuffix(u.Path, ".whl")
+		strings.HasPrefix(u.Path, "/packages/") && strings.HasSuffix(u.Path, kind)
 }
 
 // metadataNeeds reads the header of a wheel's metadata file.
@@ -340,6 +337,7 @@ func (i PythonIndex) asPackage() CandidatePackage {
 }
 
 func validPythonRelease(r model.PythonRelease) bool {
-	return validRequirements(r.Needs) && (r.Python == "" || safeRegistrySpec(r.Python)) && r.Published == publishedAt(r.Published) &&
+	return (r.Source == "" || r.Reason == model.PinNoWheel && slices.Contains(sourceReasons, r.Source)) &&
+		validRequirements(r.Needs) && (r.Python == "" || safeRegistrySpec(r.Python)) && r.Published == publishedAt(r.Published) &&
 		slices.IsSorted(r.Wheels) && !slices.ContainsFunc(r.Wheels, func(tag string) bool { return !model.PythonWheelTag(tag) })
 }

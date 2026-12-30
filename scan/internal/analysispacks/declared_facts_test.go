@@ -12,6 +12,9 @@ import (
 // removes a row edits the number here, so that the growth of a table shows in review.
 func TestDeclaredFactsCount(t *testing.T) {
 	want := map[string]int{
+		"javascript/authorization/JSModelWrite": 6,
+		"javascript/nosql/JSDocumentUpdate":     4,
+
 		"javascript/nosql/JSPrismaFilterMethod": 13,
 		"javascript/sql/JSPrismaRawMethod":      2,
 

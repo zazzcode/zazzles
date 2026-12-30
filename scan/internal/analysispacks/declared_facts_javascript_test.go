@@ -153,3 +153,19 @@ func TestJSPrismaLookupAllocatesNothing(t *testing.T) {
 		t.Errorf("Prisma table lookups allocated %v times, want zero", n)
 	}
 }
+
+// TestJSWriteLookupAllocatesNothing checks both memberships and the zero row.
+func TestJSWriteLookupAllocatesNothing(t *testing.T) {
+	n := testing.AllocsPerRun(1000, func() {
+		row, found := JSModelWrites.Get("save")
+		missing, other := JSModelWrites.Get("updateOne")
+		_, document := JSDocumentUpdates.Get("updateOne")
+		_, absent := JSDocumentUpdates.Get("save")
+		if !found || row != (JSModelWrite{Instance: "update"}) || other || missing != (JSModelWrite{}) || !document || absent {
+			t.Fatal("model write and document memberships changed")
+		}
+	})
+	if n != 0 {
+		t.Errorf("write table lookups allocated %v times, want zero", n)
+	}
+}

@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -118,7 +119,11 @@ type operandFact struct {
 // expressionStages are aggregation stages whose values are expressions.
 var expressionStages = map[string]bool{"$addFields": true, "$set": true, "$project": true, "$replaceWith": true, "$replaceRoot": true, "$group": true}
 
-var updateMethods = map[string]bool{"updateOne": true, "updateMany": true, "findOneAndUpdate": true, "update": true}
+// documentUpdateMethod reports whether the second argument can be a pipeline.
+func documentUpdateMethod(method string) bool {
+	_, ok := analysispacks.JSDocumentUpdates.Get(method)
+	return ok
+}
 
 // expressionPositions finds request values that sit, in the call's own literal
 // arguments, where MongoDB reads a string that begins with $ as a field path:
@@ -135,7 +140,7 @@ func expressionPositions(m *sourceModule, call *sitter.Node, values []operandVal
 	var out []operandFact
 	operands := namedArgs(args)
 	for ai, arg := range operands {
-		pipeline := arg.Kind() == "array" && ((ai == 1 && updateMethods[method]) || (ai == 0 && method == "aggregate"))
+		pipeline := arg.Kind() == "array" && ((ai == 1 && documentUpdateMethod(method)) || (ai == 0 && method == "aggregate"))
 		// A stage is the top-level key of an element of a pipeline array: the
 		// call's own pipeline argument, a $lookup or $unionWith pipeline, or a
 		// $facet output field. stage is the stage the walk is under, or "".

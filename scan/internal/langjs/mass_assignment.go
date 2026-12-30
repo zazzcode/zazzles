@@ -254,7 +254,7 @@ func (s *moduleSet) massCall(out *analysis.AnalysisReport, e analysis.EntryPoint
 		model, _ := s.modelAttributes(m, name)
 		info = model
 		switch method {
-		case "create", "build", "bulkCreate", "update":
+		case "create", "build", "bulkCreate", analysispacks.JSModelUpdate:
 			bagArg = nodes[0]
 			if len(nodes) > 1 {
 				optionsArg = nodes[1]
@@ -266,13 +266,13 @@ func (s *moduleSet) massCall(out *analysis.AnalysisReport, e analysis.EntryPoint
 		switch method {
 		case "create":
 			bagArg = nodes[0]
-		case "findByIdAndUpdate", "updateOne":
+		case "findByIdAndUpdate", analysispacks.JSModelUpdateOne:
 			if len(nodes) > 1 {
 				bagArg = nodes[1]
 			}
 		}
 	default:
-		if method == "update" || method == "set" {
+		if method == analysispacks.JSModelUpdate || method == "set" {
 			if model, ok := s.instanceModel(m, obj); ok && model.kind == "sequelize" {
 				info, bagArg = model, nodes[0]
 				if len(nodes) > 1 {

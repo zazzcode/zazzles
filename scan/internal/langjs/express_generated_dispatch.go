@@ -43,7 +43,7 @@ func (s *moduleSet) generatedStorageCall(m *sourceModule, call *sitter.Node) boo
 		return false
 	}
 	method := memberName(m, fn)
-	if _, write := sequelizeStaticWrites[method]; !write {
+	if row, _ := analysispacks.JSModelWrites.Get(method); row.Static == "" {
 		switch method {
 		case analysispacks.JSFindByPK, analysispacks.JSFindOne, analysispacks.JSFindAll:
 		default:

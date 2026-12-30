@@ -445,3 +445,54 @@ var JSPrismaFilterMethods = declare(lang.JavaScript, tagNoSQL, map[string]JSPris
 	"aggregate":               {},
 	"groupBy":                 {},
 })
+
+// These method names also occur in readers that check individual calls.
+// A shared name does not imply a shared set of receivers.
+const (
+	// JSModelUpdate names an update on a model, instance or collection.
+	JSModelUpdate = "update"
+	// JSModelRemove names a collection removal.
+	JSModelRemove = "remove"
+	// JSModelIncrement names an increase to a model field.
+	JSModelIncrement = "increment"
+	// JSModelDecrement names a decrease to a model field.
+	JSModelDecrement = "decrement"
+	// JSModelSave names a save on a model instance.
+	JSModelSave = "save"
+	// JSModelUpdateOne names a single document update.
+	JSModelUpdateOne = "updateOne"
+	// JSModelUpdateMany names a multiple document update.
+	JSModelUpdateMany = "updateMany"
+)
+
+// JSModelWrite gives the operation label for each receiver.
+// An empty field means the method is absent for that receiver.
+type JSModelWrite struct {
+	// Static is the operation on a Sequelize model.
+	Static string
+	// Instance is the operation on a returned model instance.
+	Instance string
+	// Collection is the operation on a document collection.
+	Collection string
+}
+
+// JSModelWrites lists write operations by method. The reader binds the receiver.
+var JSModelWrites = declare(lang.JavaScript, tagAuthorization, map[string]JSModelWrite{
+	JSModelUpdate:    {Static: "update", Instance: "update", Collection: "update"},
+	"destroy":        {Static: "delete", Instance: "delete"},
+	JSModelIncrement: {Static: "update"},
+	JSModelDecrement: {Static: "update"},
+	JSModelSave:      {Instance: "update"},
+	JSModelRemove:    {Collection: "delete"},
+})
+
+// JSDocumentUpdate marks a method that can take an update pipeline.
+type JSDocumentUpdate struct{}
+
+// JSDocumentUpdates lists methods whose second argument can be a pipeline.
+var JSDocumentUpdates = declare(lang.JavaScript, tagNoSQL, map[string]JSDocumentUpdate{
+	JSModelUpdateOne:   {},
+	JSModelUpdateMany:  {},
+	"findOneAndUpdate": {},
+	JSModelUpdate:      {},
+})

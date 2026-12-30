@@ -272,8 +272,8 @@ func queryKind(name string, args *sitter.Node, src []byte, values []value) strin
 func collectionWrite(name string) bool {
 	for _, suffix := range []string{
 		"." + analysispacks.JSFind, "." + analysispacks.JSFindOne, "." + analysispacks.JSFindByID,
-		".update", ".updateOne", ".updateMany", ".insert", ".insertOne", ".insertMany",
-		".deleteOne", ".deleteMany", ".remove", ".replaceOne",
+		"." + analysispacks.JSModelUpdate, "." + analysispacks.JSModelUpdateOne, "." + analysispacks.JSModelUpdateMany, ".insert", ".insertOne", ".insertMany",
+		".deleteOne", ".deleteMany", "." + analysispacks.JSModelRemove, ".replaceOne",
 	} {
 		if strings.HasSuffix(name, suffix) {
 			return true

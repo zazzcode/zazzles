@@ -138,7 +138,8 @@ func (f *flow) modelCallValue(call, fn *sitter.Node, receiver value) (value, boo
 		if f.useDisclosure() && len(receiver.disclosureRows) > 0 && len(namedArgs(call.ChildByFieldName("arguments"))) == 0 {
 			return receiver, true
 		}
-	case "exec", "sort", "then", "forEach", "map", "save", "create", "update", "updateOne":
+	case "exec", "sort", "then", "forEach", "map",
+		analysispacks.JSModelSave, "create", analysispacks.JSModelUpdate, analysispacks.JSModelUpdateOne:
 		return receiver, true
 	}
 	return value{}, false
@@ -244,8 +245,8 @@ func (f *flow) recordStorageWrite(call, fn, args *sitter.Node, values []value, r
 		return
 	}
 	switch prop.Utf8Text(f.module.src) {
-	case "save":
-	case "create", "update", "updateOne":
+	case analysispacks.JSModelSave:
+	case "create", analysispacks.JSModelUpdate, analysispacks.JSModelUpdateOne:
 		if len(values) == 0 {
 			return
 		}

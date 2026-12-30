@@ -352,6 +352,8 @@ the different lists of JavaScript model finders.
 database package table in T1-7.
 [Contract 39](39-js-prisma-methods.md) covers the two
 Prisma method tables in T1-7.
+[Contract 40](40-js-model-writes.md) covers model and
+collection writes in T1-7.
 Each remaining outline gets a fresh count at its base when its
 turn comes. The number of names determines the order of T1-9 to T1-11.
 
@@ -927,6 +929,7 @@ not used: the first plan gave them to outlines.
 | 37 | T1-7 · JavaScript model finders | [37](37-js-model-finders.md) | `scan-declared-facts-37-js-model-finders` | `stage` | 24 | T1-6 reviewed and the reader tests on the base | Equal output, scoped names test and allocation check |
 | 38 | T1-7 · JavaScript database packages | [38](38-js-store-packages.md) | `scan-declared-facts-38-js-store-packages` | `stage` | 13 | T1-6 reviewed and the reader tests on the base | Equal output, scoped names test and allocation check |
 | 39 | T1-7 · JavaScript Prisma methods | [39](39-js-prisma-methods.md) | `scan-declared-facts-39-js-prisma-methods` | `stage` | 14 | T1-6 reviewed and the reader tests on the base | Equal output, scoped names test and allocation check |
+| 40 | T1-7 · JavaScript model and collection writes | [40](40-js-model-writes.md) | `scan-declared-facts-40-js-model-writes` | `stage` | 19 | T1-6 reviewed and the reader tests on the base | Equal output, scoped names test and allocation check |
 | — | T2-6, the PHP rows, remaining T1-4 and T1-5, remaining T1-7, T1-8 to T1-11, T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
 
 ### What a change needs from contract 09

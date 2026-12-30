@@ -37,11 +37,11 @@ func (s *moduleSet) documentOperandTypes(u *analysis.CandidateUse, c *nodeHTTPCo
 	operands := namedArgs(args)
 	method := memberName(m, fn)
 	switch method {
-	case analysispacks.JSFind, analysispacks.JSFindOne, "remove":
+	case analysispacks.JSFind, analysispacks.JSFindOne, analysispacks.JSModelRemove:
 		if len(operands) != 1 {
 			return
 		}
-	case "update":
+	case analysispacks.JSModelUpdate:
 		if len(operands) != 2 {
 			return
 		}
@@ -89,7 +89,7 @@ func (s *moduleSet) documentOperandTypes(u *analysis.CandidateUse, c *nodeHTTPCo
 	if !add(operands[0], "Equality selector value") {
 		return
 	}
-	if method == "update" {
+	if method == analysispacks.JSModelUpdate {
 		if operands[1].Kind() != "object" {
 			return
 		}

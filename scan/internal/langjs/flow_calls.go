@@ -169,7 +169,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 	if kind == "" && modelCall && strings.HasPrefix(modelValue.model, "mongoose:") && requestDeps(values) {
 		if prop := fn.ChildByFieldName("property"); prop != nil {
 			switch prop.Utf8Text(f.module.src) {
-			case analysispacks.JSFind, analysispacks.JSFindOne, analysispacks.JSFindByID, "update", "updateOne", "deleteOne":
+			case analysispacks.JSFind, analysispacks.JSFindOne, analysispacks.JSFindByID, analysispacks.JSModelUpdate, analysispacks.JSModelUpdateOne, "deleteOne":
 				kind = "nosql_query_candidate"
 			}
 		}

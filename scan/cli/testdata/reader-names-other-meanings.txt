@@ -1,21 +1,14 @@
 # A word that is the name of a row and stands in the reader of its language, or in parse, with another meaning.
 # package<TAB>file<TAB>declaration<TAB>word<TAB>what the word means at this place
-langjs	account.go	digestChain	update	the update step of a digest chain
+langjs	account.go	digestChain	update	the update method in a digest chain
 langjs	account.go	moduleSet.recordPasswordHash	has	a verb in the text of a report
 langjs	account.go	sqlSinkMethods	exec	a method of an SQL client, matched by its last name on any receiver
 langjs	account.go	sqlSinkMethods	get	a database operation by last name
 langjs	analysis.go	moduleSet.handler	has	a verb in the text of a report
 langjs	analysis.go	moduleSet.javascriptReport	has	a verb in the text of a report
-langjs	authorization.go	collectionWrites	delete	an operation label in the model or collection write reader
-langjs	authorization.go	collectionWrites	update	a write method and operation label for a different model or collection
-langjs	authorization.go	instanceWrites	delete	an operation label in the model or collection write reader
-langjs	authorization.go	instanceWrites	update	a write method and operation label for a different model or collection
-langjs	authorization.go	moduleSet.authzSelectorOf	update	the Sequelize update method and the write operation label
-langjs	authorization.go	moduleSet.recordAuthorization	update	an operation label in the model or collection write reader
-langjs	authorization.go	sequelizeStaticWrites	delete	an operation label in the model or collection write reader
-langjs	authorization.go	sequelizeStaticWrites	update	a write method and operation label for a different model or collection
+langjs	authorization.go	moduleSet.authzSelectorOf	update	an operation label for a write after the method has been matched
+langjs	authorization.go	moduleSet.recordAuthorization	update	the operation label of a recorded write
 langjs	authorization_reads.go	moduleSet.recordAuthorizationRead	has	a verb in the text of a report
-langjs	automatic_queries.go	moduleSet.collectionBinding	update	a collection update in the automatic query reader
 langjs	binding_index.go	buildBindingIndex	delete	the JavaScript delete operator
 langjs	callable_summary_scan.go	readOnlyUse	delete	the JavaScript delete operator
 langjs	callable_summary_scan.go	summaryWalker.walk	delete	the JavaScript delete operator
@@ -32,15 +25,12 @@ langjs	deserialization.go	jsDeserializationTransfer	toString	conversion of a val
 langjs	directory_artifacts.go	moduleSet.directoryWriteEvidence	log	a word in the description of the output file
 langjs	document_operand_facts.go	expressionPositions	aggregate	a document database method in the pipeline reader
 langjs	document_operand_facts.go	expressionPositions	update	a word in the message describing an update pipeline
-langjs	document_operand_facts.go	updateMethods	update	a document database method in the pipeline reader
-langjs	document_operand_facts.go	updateMethods	updateMany	a document database method in the pipeline reader
 langjs	document_operand_proof.go	methodRead	delete	the JavaScript delete operator
 langjs	document_operand_provenance.go	operandProof.provenanceFacts	count	a verb in the explanation of an operand
 langjs	document_operand_types.go	moduleSet.documentOperandTypes	has	a verb in the text of a report
-langjs	document_operand_types.go	moduleSet.documentOperandTypes	update	a document update method and a word in the explanation of an update modifier
+langjs	document_operand_types.go	moduleSet.documentOperandTypes	update	a word in the explanation of an update modifier
 langjs	exposure.go	expressEnvSetting	get	a setting read from an Express application
 langjs	express_access.go	libraryCallEvidence	random	an adjective in the explanation of a fresh value
-langjs	flow_calls.go	flow.evalCall	update	a method on a Mongoose model
 langjs	flow_expressions.go	flow.evalNode	delete	the JavaScript delete operator and a word in a message about a property deletion
 langjs	flow_expressions.go	flow.evalNode	update	a word in the message about a property update
 langjs	function_claims.go	knownCall	toString	a method recognized by last name on any receiver
@@ -62,8 +52,8 @@ langjs	log_classes.go	flow.classifyLogDeps	has	a verb in the text of a report
 langjs	log_classes.go	flow.classifyLogDeps	log	a word in the description of a logging destination
 langjs	log_sinks.go	consoleMethods	log	a logging method of console
 langjs	log_sinks.go	winstonMethods	log	a logging method of Winston
+langjs	log_writes.go	logSyntax.Runs	increment	the name of the increment field of a loop in the syntax tree
 langjs	log_writes.go	logSyntax.Writes	delete	the JavaScript delete operator
-langjs	mass_assignment.go	moduleSet.massCall	update	a Sequelize model write method
 langjs	module_members.go	objectMember	get	a JavaScript getter token
 langjs	modules.go	objectMethod	get	a JavaScript getter token
 langjs	mongoose_path_id.go	requestParamsStableWith	delete	the JavaScript delete operator
@@ -106,6 +96,7 @@ langjs	pollution_map_guard.go	pollutionMapMethodsStable	get	a Map method checked
 langjs	pollution_map_guard.go	pollutionMapMethodsStable	has	a Map method checked for stable collection access
 langjs	pollution_membership.go	pollutionMembershipGuard	has	a membership test on a collection
 langjs	pollution_path_parts.go	pollutionExecParts	exec	the method exec of a regular expression
+langjs	pollution_path_walk.go	pollutionPathParts	increment	the syntax tree field containing the step of a loop
 langjs	query_shape.go	flow.noteInputTouch	trunc	a substring in a call name without a receiver check
 langjs	query_shape.go	flow.sinkValidationGap	type	a type constraint in a message
 langjs	query_shape.go	flow.structureGaps	type	a type constraint in a message
@@ -154,8 +145,7 @@ langjs	xss_sql_storage.go	moduleSet.sqlCensus	open	the scanner's own word for a 
 langjs	xss_sql_storage.go	sqlJSCall	exec	the method exec of an SQLite database
 langjs	xss_storage.go	flow.modelCallValue	exec	the method exec at the end of a Mongoose query
 langjs	xss_storage.go	flow.modelCallValue	toJSON	a serializer on a model or model value
-langjs	xss_storage.go	flow.modelCallValue	update	the update method on a non-Prisma model
-langjs	xss_storage.go	flow.recordStorageWrite	update	the update field of upsert and the update method of another model
+langjs	xss_storage.go	flow.recordStorageWrite	update	the update field of a Prisma upsert
 langjs	xss_storage_links.go	moduleSet.linkStoredXSS	has	a verb in the text of a report
 langjs	xss_template_flow.go	flow.templateCall	toString	conversion of template file content to text
 langjs	xss_templates.go	flow.renderFields	pug	the extension of a page file

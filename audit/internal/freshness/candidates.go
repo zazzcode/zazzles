@@ -38,6 +38,9 @@ type CandidateSnapshot struct {
 	// TargetRequirements holds what recommended PyPI releases require, by TargetKey. It is nil when
 	// no recommended release was considered, as in bundles of older builds.
 	TargetRequirements map[string]TargetRequirements `json:"target_requirements,omitzero"`
+	// PythonSet holds what the search for one set of Python versions read. It is nil when no project
+	// was searched, as in bundles of older builds.
+	PythonSet *PythonSetInputs `json:"python_set_inputs,omitempty"`
 }
 
 // Projection stop reasons saved in CandidateSnapshot.ProjectionStops.
@@ -136,6 +139,10 @@ type CandidateClient struct {
 	// targets and targetTime are what ReadTargetRequirements used of its two limits.
 	targets    int
 	targetTime time.Duration
+	// pypiReleases holds each document of one PyPI release that the run read, by TargetKey.
+	pypiReleases map[string]pypiDocument
+	// setTime is what the search for a set of Python versions used of its time.
+	setTime time.Duration
 }
 
 // offlineMiss marks a document an offline client could not read from the shared cache.
@@ -382,6 +389,9 @@ func decodeCandidateSnapshot(data []byte, legacy bool) (CandidateSnapshot, error
 		if !validTargetRequirements(key, target) {
 			return CandidateSnapshot{}, invalid
 		}
+	}
+	if !validPythonSet(snapshot.PythonSet) {
+		return CandidateSnapshot{}, invalid
 	}
 	for key, archive := range snapshot.Artifacts {
 		at := strings.LastIndex(key, "@")

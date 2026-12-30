@@ -331,6 +331,31 @@ move. [How Audit compares the pins](reference/rules/ecosystems.md#pins-that-have
 | `moves` | One row for each requirement that a pin excludes: `package`, `range`, `pinned`, and `constraint` when a constraints file holds the pin. `marker` is the condition PyPI states |
 | `moves[].reason` | Why it is unknown whether the pin has to move: `condition_unknown`, `pin_condition_unknown`, `no_exact_version` or `not_comparable`. Absent when it has to |
 
+### One set of versions for the pins
+
+`projects[].pin_set` is one set of versions for the pins of a project's requirements files that takes
+the fixes and fits together. It needs `--remediation-facts`. It is absent when no pin has a fix, for a
+lockfile, and when Audit did not search. That does not mean that no set exists. Nothing was installed or
+tested. [How Audit finds the set](reference/rules/ecosystems.md#one-set-of-versions-for-a-requirements-file)
+
+| Field | Meaning |
+|---|---|
+| `inputs` | The requirements files |
+| `python` | The Python version or line on which the releases fit together. It is a newer line than the project's when only that one has a set. Absent when it is unknown |
+| `status` | `found`: the changes fit together. `none`: a complete search found no set with any of the fixes. `not_known`: neither can be said. After a limit or a missing answer the status is still `found` when other fixes fit |
+| `reason` | With `none`, `no_fix_fits`. With `not_known`, what is missing: a possible other index (`not_public`), the Python version, a file or line, a condition, an answer or a limit. `address` says that another line installs the package from an address. `line_continued` is a line that ends with a backslash, which Audit does not read yet. `package`, `release`, `file` and `line` name the place |
+| `changes` | The pins that get another version: `package`, `from`, `to` and `why`. `fix` is a release for the package's own advisories, `needed` a move for another package |
+| `changes[].clear`, `changes[].reason` | `clear` is `true` when Audit compared the new version with the published advisories of its package and none names it. Otherwise `reason` says why that is not known: `advisory_not_compared`, `advisories_offline`, `advisories_unavailable` or `advisories_limit` |
+| `changes[].by` | What today's version does not meet, or what the fix that Audit names does not meet when the set has a later one. Absent when Audit could not read it |
+| `left_out` | The fixes with which no set was found, with what stands in the way in `by`. A release between today's and the fix was not tried, so another release can still help. With a `reason`, Audit does not know whether the fix fits, and `by` can be empty: `condition_unknown` (only something that Audit cannot decide keeps it out), `address` (another line installs the package from an address or a path), a limit (`set_tries`, `set_limit`, `set_time`) or an answer that is missing |
+| `not_checked` | What the set has without Audit knowing what it needs: `no_wheel`, `no_wheel_for_python`, `address` (a line that installs from an address or a path), `no_exact_version` (a line whose package Audit did not look up) or `no_pins` (a file without an exact version). The packages that no file lists are not checked for advisories, and no entry says so |
+
+An entry of `by` is a requirement or a problem. A requirement has `package` and `release`, or `file` and
+`line`, with the accepted `range`; `of` names what the range is for when that is another package or
+`Python`, and `condition` is one that Audit could not decide. A `problem` is `no_wheel`,
+`no_wheel_for_python`, `withdrawn`, `too_new`, `age_unknown`, `known_advisory` (a published advisory names
+the release) or `no_release`.
+
 ### Support dates
 
 `projects[].support` says until when each direct dependency's version line gets security fixes that

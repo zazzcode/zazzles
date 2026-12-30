@@ -19,9 +19,14 @@ import (
 )
 
 const (
-	PyPI      = "pypi.org"
+	PyPI = "pypi.org"
+	// PyPIFiles is PyPI's own file server. Audit reads wheel metadata files from it and no archive.
+	PyPIFiles = "files.pythonhosted.org"
 	Packagist = "repo.packagist.org"
 )
+
+// pypiSimple starts the path of a package's index.
+const pypiSimple = "/simple/"
 
 // CandidateEcosystem reports whether the client reads the registry of a graph node's ecosystem. Ask
 // it before an empty RegistryCandidateKey is read as "an npm package". It is an explicit list,
@@ -119,6 +124,10 @@ type pypiFile struct {
 	Yanked         *bool             `json:"yanked"`
 	RequiresPython json.RawMessage   `json:"requires_python"`
 	Digests        map[string]string `json:"digests"`
+	URL            string            `json:"url"`
+	Uploaded       string            `json:"upload_time_iso_8601"`
+	// Metadata is false, or holds the SHA-256 of the metadata file beside a wheel.
+	Metadata json.RawMessage `json:"core-metadata"`
 }
 
 type pypiResponse struct {
@@ -177,16 +186,15 @@ func (c *CandidateClient) readPyPI(ctx context.Context, name string) CandidatePa
 				release.DependencyReason = "metadata_limit"
 			default:
 				c.limits.lookups--
-				releaseDocument, reason := c.document(ctx, address+"/"+url.PathEscape(version)+"/json")
-				body, releaseFetched := releaseDocument.body, releaseDocument.fetched
+				document, reason := c.pypiRelease(ctx, name, version)
 				if reason != "" {
 					release.DependencyReason = reason
 				} else {
 					// The record is as old as the oldest document it was built from.
-					if releaseFetched.Before(record.Fetched) {
-						record.Fetched = releaseFetched
+					if document.fetched.Before(record.Fetched) {
+						record.Fetched = document.fetched
 					}
-					readPyPIRelease(body, name, version, &release)
+					readPyPIRelease(document.details, name, version, &release)
 				}
 			}
 		}
@@ -306,12 +314,11 @@ func wheelNames(files []pypiFile) []string {
 	return names
 }
 
-func readPyPIRelease(body []byte, name, version string, release *CandidateRelease) {
+func readPyPIRelease(details pypiResponse, name, version string, release *CandidateRelease) {
 	if release.DependencyReason != "" {
 		return
 	}
-	var details pypiResponse
-	if json.Unmarshal(body, &details) != nil || model.PythonPackage(details.Info.Name) != name ||
+	if model.PythonPackage(details.Info.Name) != name ||
 		details.Info.Version != version || len(details.URLs) != 1 || pypiArtifact(details.URLs).Artifact != release.Artifact {
 		release.DependencyReason = "release_identity_unverified"
 		return
@@ -590,6 +597,18 @@ func (s CandidateSnapshot) EligibleAt(assessedAt time.Time, maxAge time.Duration
 	for _, target := range s.TargetRequirements {
 		if !eligible(target.Fetched) {
 			return false
+		}
+	}
+	if set := s.PythonSet; set != nil {
+		for _, release := range set.Releases {
+			if !eligible(release.Fetched) {
+				return false
+			}
+		}
+		for _, index := range set.Indexes {
+			if !eligible(index.Fetched) {
+				return false
+			}
 		}
 	}
 	return !assessedAt.IsZero() && maxAge >= 0

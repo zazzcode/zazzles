@@ -72,6 +72,10 @@
       "additionalProperties": {
         "$ref": "#/$defs/TargetRequirements"
       }
+    },
+    "python_set_inputs": {
+      "description": "What the search for one set of Python versions read. It is read after the recommendations are made and none uses it. Absent when no project was searched, as in bundles of older builds.",
+      "$ref": "#/$defs/PythonSetInputs"
     }
   },
   "required": [
@@ -107,6 +111,133 @@
             "metadata_missing",
             "metadata_unavailable",
             "metadata_timeout"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "PythonSetInputs": {
+      "description": "PythonSetInputs is what the search for one set of Python versions read.",
+      "type": "object",
+      "properties": {
+        "releases": {
+          "description": "What PyPI states of each release, by name@version.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/PythonRelease"
+          }
+        },
+        "indexes": {
+          "description": "The releases of each package whose index was read, by name.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/PythonIndex"
+          }
+        }
+      },
+      "required": [
+        "releases",
+        "indexes"
+      ],
+      "additionalProperties": false
+    },
+    "PythonRelease": {
+      "description": "PythonRelease is what PyPI states of one release.",
+      "type": "object",
+      "properties": {
+        "fetched": {
+          "description": "When the document was fetched. Absent in an index.",
+          "type": "string"
+        },
+        "needs": {
+          "description": "The requirements of the release, sorted. Absent when they are unknown.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "python": {
+          "description": "The Python versions that the release allows. Absent when it states none.",
+          "type": "string"
+        },
+        "wheels": {
+          "description": "The Python and ABI tags of the wheels that are not withdrawn, as in CandidateRelease.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "published": {
+          "description": "When the first file was uploaded.",
+          "type": "string"
+        },
+        "withdrawn": {
+          "description": "Every file of the release is withdrawn.",
+          "type": "boolean"
+        },
+        "reason": {
+          "description": "Why the needs are unknown.",
+          "type": "string",
+          "enum": [
+            "no_wheel",
+            "set_time",
+            "metadata_digest",
+            "requirements_not_stated",
+            "requirements_unreadable",
+            "release_identity_unverified",
+            "metadata_limit",
+            "metadata_missing",
+            "metadata_unavailable",
+            "metadata_timeout"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "PythonIndex": {
+      "description": "PythonIndex lists the releases of a package that are not withdrawn, or says why they are unknown.",
+      "type": "object",
+      "properties": {
+        "fetched": {
+          "description": "When the index was fetched.",
+          "type": "string"
+        },
+        "releases": {
+          "description": "The releases by version, without what they need.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/PythonRelease"
+          }
+        },
+        "reason": {
+          "description": "Why the releases are unknown.",
+          "type": "string",
+          "enum": [
+            "set_time",
+            "metadata_limit",
+            "metadata_missing",
+            "metadata_unavailable",
+            "metadata_timeout"
+          ]
+        },
+        "advisories": {
+          "description": "All that OSV has for the package.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CandidateAdvisory"
+          }
+        },
+        "advisories_checked": {
+          "description": "The list of advisories was read. It is read only for a package of the files.",
+          "type": "boolean"
+        },
+        "advisory_reason": {
+          "description": "Why the advisories are unknown.",
+          "type": "string",
+          "enum": [
+            "advisories_offline",
+            "advisories_unavailable",
+            "advisories_limit"
           ]
         }
       },

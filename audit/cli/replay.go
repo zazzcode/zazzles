@@ -78,7 +78,7 @@ func (b *bundle) replay() (model.Findings, error) {
 		// The support dates are derived at publish from the saved snapshot and assessment time.
 		base.Projects[i].Support = nil
 		// The pins to move are derived at publish from the saved answers.
-		base.Projects[i].RequiresMoves = nil
+		base.Projects[i].RequiresMoves, base.Projects[i].PinSet = nil, nil
 	}
 	want, _ := json.Marshal(f)
 	got, _ := json.Marshal(base)

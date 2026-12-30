@@ -329,7 +329,7 @@ each `regeneration[]` entry carry these reasons.
 | `controller_not_projected` | The recommendation's controller is not in the projected graph, so its target cannot be judged on the line. | Regenerate the lock on the target line and audit again. |
 | `new_dependency_unlocked` | On the target line a marker activates a dependency the lock does not pin. | Regenerate the lock on the target line. |
 | `marker_edges_changed` | Marker-dependent edges differ between the current and the target line. | Regenerate the lock on the target line and compare. |
-| `lock_requires_python_excludes` | A locked release's `Requires-Python`, or the lock file's own `requires-python`, excludes the target line; the projection names it as a blocker. | For a release, move it first or choose the fallback line; for the lock file, widen its `requires-python` and regenerate the lock. |
+| `lock_requires_python_excludes` | A locked release's `Requires-Python`, or the lock file's own `requires-python`, excludes the target line; the projection names it as a blocker. | For a release, move it first; for the lock file, widen its `requires-python` and regenerate the lock. |
 
 ## Edge gap reasons and next steps
 
@@ -413,6 +413,5 @@ and [require Audit recommendations](../../../agent/running-a-remediation.md#requ
 | `plan_prerequisite_invalid` | A plan action names an unknown basis or a prerequisite that is not a plan action. Every non-runtime action becomes dependent. | `review_gaps`; read the plan in `remediation.json`. |
 | `runtime_evidence_missing` | Neither a runtime baseline nor lifecycle rows are present. | Record the runtime and audit again. |
 | `recommended_below_locked_minimum` | A locked package needs a newer runtime line than the recommended one. Alone, it still allows planning. | Choose the line; see [runtime constraints](runtime.md). |
-| `every_maintained_line_excluded` | Locked requirements exclude every maintained runtime line. | Holds the affected work; resolve the runtime constraint first. |
-| `no_compatible_maintained_line` | No maintained line satisfies the locked requirements. | As above. |
+| `no_compatible_maintained_line` | Locked packages refuse each runtime line that has enough support. | Holds the affected work; resolve the runtime constraint first. |
 | `capture_or_inputs_incomplete` | The capture is not bound to its inputs or the project was not fully audited. | `recapture` |

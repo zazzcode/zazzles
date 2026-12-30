@@ -106,6 +106,19 @@ func pythonMarkerTokens(marker string) ([]markerToken, bool) {
 	return tokens, true
 }
 
+// WholePythonMarker reports whether the text is a condition by itself, so that another one can be joined to it.
+func WholePythonMarker(marker string) bool {
+	tokens, ok := pythonMarkerTokens(marker)
+	parser := markerParser{tokens: tokens}
+	if ok = ok && len(tokens) <= maxMarkerTokens; ok {
+		parser.expression(false)
+	}
+	return ok && !parser.invalid && len(parser.tokens) == 0
+}
+
+// maxMarkerTokens bounds the condition that Audit decides.
+const maxMarkerTokens = 120
+
 // PythonMarker evaluates a marker only against captured bindings. Unknown
 // operands propagate unless another branch decides the boolean expression.
 func PythonMarker(marker string, environment map[string]string) (bool, bool) {
@@ -113,7 +126,7 @@ func PythonMarker(marker string, environment map[string]string) (bool, bool) {
 		return true, true
 	}
 	tokens, ok := pythonMarkerTokens(marker)
-	if !ok || len(tokens) > 120 {
+	if !ok || len(tokens) > maxMarkerTokens {
 		return false, false
 	}
 	parser := markerParser{tokens: tokens, env: environment}

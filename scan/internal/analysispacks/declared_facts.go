@@ -41,6 +41,10 @@ const TagXSS Tag = "xss"
 // TagCode marks the calls that make a record of the family "code".
 const TagCode Tag = "code"
 
+// A content effect describes how a call retains argument dependencies
+// and whether it changes an argument.
+const tagContentEffect Tag = "content_effect"
+
 // An independent result means the call reads no request source of its own.
 const tagIndependentResult Tag = "independent_result"
 
@@ -52,6 +56,10 @@ const tagSSRF Tag = "ssrf"
 
 // tagRedirect marks calls that specify a redirect destination.
 const tagRedirect Tag = "redirect"
+
+// TagNumericResult marks calls that return a number through conversion,
+// counting or measurement. This describes a result across families.
+const TagNumericResult Tag = "numeric_result"
 
 // Table holds the rows of one category of one language: the name as the reader matches it,
 // and what the reader holds beside it.

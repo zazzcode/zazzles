@@ -130,7 +130,7 @@ func TestEveryFactOfACommonStepIsComparedOrPlacesNothing(t *testing.T) {
 		how    string
 		change func(*Step)
 	}{
-		"ID": {how: common}, "Edits": {how: common}, "Needs": {how: common}, "Place": {how: common},
+		"ID": {how: common}, "Edits": {how: common}, "Needs": {how: common}, "OrderUnknown": {how: common}, "Place": {how: common},
 		"Kind":             {compared, func(s *Step) { s.Kind = KindRefresh }},
 		"Forced":           {compared, func(s *Step) { s.Forced = ForcedNotKnown; says("forced", ReasonRangeNotRead)(s) }},
 		"Runtime.State":    {compared, func(s *Step) { s.Runtime.State = RuntimeMet }},
@@ -514,7 +514,7 @@ func TestRuntimeNeedIsReadOrOpen(t *testing.T) {
 	if mail.Runtime != (StepRuntime{State: RuntimeNotVerified}) || mail.Open[1].About != "runtime" || mail.Open[1].Reason != ReasonRuntimeRequirementUnknown {
 		t.Errorf("a need that is not verified: %+v, %v", mail.Runtime, mail.Open)
 	}
-	if u := p.Units[3]; !slices.Equal(u.Steps, []string{"mail"}) || slices.Contains(u.Marks, MarkRuntime) {
+	if u := p.Units[4]; !slices.Equal(u.Steps, []string{"mail"}) || slices.Contains(u.Marks, MarkRuntime) {
 		t.Errorf("a step that nobody knows to wait stands on a raise: %+v", u)
 	}
 	notVerified := func(s *Step) { s.Runtime = StepRuntime{State: RuntimeNotVerified} }

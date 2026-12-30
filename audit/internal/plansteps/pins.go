@@ -51,34 +51,38 @@ func (b *shown) pinsOpen() []remediationplan.PinOpen {
 	pins := b.pins()
 	var out []remediationplan.PinOpen
 	for _, p := range b.Packages {
-		o := remediationplan.PinOpen{Package: model.CleanTextUnbounded(p.Name), Today: model.CleanTextUnbounded(p.Version), Advisories: []remediationplan.Advisory{}}
-		if slices.ContainsFunc(pins, func(pin remediationplan.Pin) bool {
-			return pin.Package == o.Package && b.sameVersion(pin.Today, o.Today)
+		if !slices.ContainsFunc(pins, func(pin remediationplan.Pin) bool {
+			return pin.Package == model.CleanTextUnbounded(p.Name) && b.sameVersion(pin.Today, model.CleanTextUnbounded(p.Version))
 		}) {
-			continue
+			out = append(out, b.pinOpen(p))
 		}
-		fix := FoundFix{}
-		if p.Fix != nil {
-			fix = *p.Fix
-		}
-		if o.Release = known(model.CleanTextUnbounded(fix.Target)); o.Release == nil {
-			o.Advisories = withAdvisories(o.Advisories, &p)
-		} else {
-			o.Advisories = append(o.Advisories, fix.Open...)
-		}
-		o.Reason.Code = remediationplan.PinFixNotConfirmed
-		switch {
-		case fix.TooYoung:
-			o.Reason.Code = remediationplan.PinFixTooYoung
-		case o.Release == nil:
-			o.Reason.Code = remediationplan.PinNoFixFound
-		case len(fix.Open) > 0:
-			o.Reason.Code = remediationplan.PinFixIncomplete
-		}
-		o.Reason.Text = pinTexts[o.Reason.Code]
-		out = append(out, o)
 	}
 	return out
+}
+
+// pinOpen says what is known of an affected package without a release that is known to fix all of it.
+func (b *shown) pinOpen(p FoundPackage) remediationplan.PinOpen {
+	o := remediationplan.PinOpen{Package: model.CleanTextUnbounded(p.Name), Today: model.CleanTextUnbounded(p.Version), Advisories: []remediationplan.Advisory{}}
+	fix := FoundFix{}
+	if p.Fix != nil {
+		fix = *p.Fix
+	}
+	if o.Release = known(model.CleanTextUnbounded(fix.Target)); o.Release == nil {
+		o.Advisories = withAdvisories(o.Advisories, &p)
+	} else {
+		o.Advisories = append(o.Advisories, fix.Open...)
+	}
+	o.Reason.Code = remediationplan.PinFixNotConfirmed
+	switch {
+	case fix.TooYoung:
+		o.Reason.Code = remediationplan.PinFixTooYoung
+	case o.Release == nil:
+		o.Reason.Code = remediationplan.PinNoFixFound
+	case len(fix.Open) > 0:
+		o.Reason.Code = remediationplan.PinFixIncomplete
+	}
+	o.Reason.Text = pinTexts[o.Reason.Code]
+	return o
 }
 
 // pinNeeds has one entry for each package, version and release that Audit asked about. The answers for

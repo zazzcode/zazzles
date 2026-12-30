@@ -244,9 +244,6 @@ func (b *projectBuilder) runtimeRecord(r *row) Record {
 	if rt != nil {
 		move.Current, move.Recommended, move.RecommendedEOL = rt.Current, rt.Recommended, rt.RecommendedEOL
 		move.RecommendedReason = rt.RecommendedReason
-		if rt.Fallback != nil {
-			move.Fallback, move.FallbackEOL = rt.Fallback.Line, rt.Fallback.End
-		}
 		switch rt.CurrentStatus {
 		case "supported", "ending", "eol":
 			move.CurrentStatus = rt.CurrentStatus

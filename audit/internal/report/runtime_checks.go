@@ -25,40 +25,39 @@ type runtimeAttention struct {
 type runtimeReason struct{ Text, Code string }
 
 var runtimeReasonText = map[string]string{
-	"no_declaration":                 "no version declared",
-	"detector_interpreter":           "the audit tool's own interpreter, not the application's",
-	"floating":                       "a floating alias or tag that names no line",
-	"floating_tag":                   "a floating alias or tag that names no line",
-	"deployment_unobserved":          "no runtime image or measured deployment",
-	"older_than_oldest_listed_eol":   "older than every line on the schedule",
-	"line_older_than_schedule":       "a line older than the saved schedule",
-	"line_newer_than_schedule":       "a line newer than the saved schedule",
-	"line_not_in_schedule":           "a line the saved schedule does not list",
-	"line_not_released":              "a line not yet released",
-	"line_prerelease":                "a prerelease line",
-	"provisional_date":               "end date not final",
-	"end_month_precision":            "end date known only to the month",
-	"unparsable_version":             "a version Audit cannot read",
-	"unsupported_syntax":             "a declaration Audit cannot read",
-	"unsupported_implementation":     "an implementation other than the reference interpreter, such as PyPy",
-	"missing_minimum":                "no minimum version",
-	"unresolved":                     "a declaration Audit could not resolve",
-	"variable_unresolved":            "a variable Audit could not resolve",
-	"file_reference":                 "a version kept in another file",
-	"disabled":                       "platform check turned off",
-	"platform_check_disabled":        "platform check turned off",
-	"matrix_include_unsupported":     "matrix include entries not read",
-	"marker_conflict":                "environment markers that disagree",
-	"upstream_only":                  "OpenJDK maintains the line; the end depends on the vendor, which Audit did not read",
-	"upstream_retired":               "OpenJDK no longer updates the line",
-	"upstream_unknown":               "no page of OpenJDK says whether it updates the line",
-	"not_long_term":                  "not a long-term line, and six months have passed since its release",
-	"parent_not_read":                "a parent POM Audit could not read",
-	"image_java_not_read":            "the Java of an image is not read yet",
-	"dockerfile_incomplete":          "a Dockerfile Audit could not read completely",
-	"declaration_oversized":          "a declaration too long to read",
-	"no_maintained_line":             "no maintained line on the schedule",
-	"every_maintained_line_excluded": "every maintained line excluded",
+	"no_declaration":               "no version declared",
+	"detector_interpreter":         "the audit tool's own interpreter, not the application's",
+	"floating":                     "a floating alias or tag that names no line",
+	"floating_tag":                 "a floating alias or tag that names no line",
+	"deployment_unobserved":        "no runtime image or measured deployment",
+	"older_than_oldest_listed_eol": "older than every line on the schedule",
+	"line_older_than_schedule":     "a line older than the saved schedule",
+	"line_newer_than_schedule":     "a line newer than the saved schedule",
+	"line_not_in_schedule":         "a line the saved schedule does not list",
+	"line_not_released":            "a line not yet released",
+	"line_prerelease":              "a prerelease line",
+	"provisional_date":             "end date not final",
+	"end_month_precision":          "end date known only to the month",
+	"unparsable_version":           "a version Audit cannot read",
+	"unsupported_syntax":           "a declaration Audit cannot read",
+	"unsupported_implementation":   "an implementation other than the reference interpreter, such as PyPy",
+	"missing_minimum":              "no minimum version",
+	"unresolved":                   "a declaration Audit could not resolve",
+	"variable_unresolved":          "a variable Audit could not resolve",
+	"file_reference":               "a version kept in another file",
+	"disabled":                     "platform check turned off",
+	"platform_check_disabled":      "platform check turned off",
+	"matrix_include_unsupported":   "matrix include entries not read",
+	"marker_conflict":              "environment markers that disagree",
+	"upstream_only":                "OpenJDK maintains the line; the end depends on the vendor, which Audit did not read",
+	"upstream_retired":             "OpenJDK no longer updates the line",
+	"upstream_unknown":             "no page of OpenJDK says whether it updates the line",
+	"not_long_term":                "not a long-term line, and six months have passed since its release",
+	"parent_not_read":              "a parent POM Audit could not read",
+	"image_java_not_read":          "the Java of an image is not read yet",
+	"dockerfile_incomplete":        "a Dockerfile Audit could not read completely",
+	"declaration_oversized":        "a declaration too long to read",
+	"no_maintained_line":           "no maintained line on the schedule",
 }
 
 func runtimeReasons(codes []string) []runtimeReason {
@@ -178,9 +177,6 @@ func (p *resultsPage) runtimeChecks(f model.Findings, d *Digest, x resultIndex) 
 			c := runtimeCheck{Evidence: shortAnchor("d-", k.dir+"\x00"+r.ID), Anchor: link.Anchor, Project: link.Label, Record: r.ID, Name: move.Name, Current: move.Current, Target: move.Recommended}
 			if b, ok := baselines[k]; ok && b.Runtime == move.Name {
 				c.Source, c.End = b.CurrentSource, b.CurrentEOL
-				if b.Evaluated != "" {
-					c.Target = b.Evaluated
-				}
 				delete(baselines, k)
 			}
 			p.addCheck(c, move.CurrentStatus)
@@ -189,7 +185,11 @@ func (p *resultsPage) runtimeChecks(f model.Findings, d *Digest, x resultIndex) 
 	// A saved candidate plan can exist without supported installation evidence.
 	for _, pr := range p.Projects {
 		if b, ok := baselines[projectKey{pr.Dir, pr.Ecosystem}]; ok {
-			p.addCheck(runtimeCheck{Anchor: shortAnchor("baseline-", pr.Dir+"\x00"+pr.Ecosystem), Project: pr.Label, Name: b.Runtime, Current: b.Current, Source: b.CurrentSource, End: b.CurrentEOL, Target: b.Evaluated, Recommended: b.Recommended, Record: "Runtime baseline", Evidence: "maintenance"}, b.CurrentStatus)
+			c := runtimeCheck{Anchor: shortAnchor("baseline-", pr.Dir+"\x00"+pr.Ecosystem), Project: pr.Label, Name: b.Runtime, Current: b.Current, Source: b.CurrentSource, End: b.CurrentEOL, Recommended: b.Recommended, Record: "Runtime baseline", Evidence: "maintenance"}
+			if b.Evaluated != "" {
+				c.Target = b.Recommended
+			}
+			p.addCheck(c, b.CurrentStatus)
 		}
 	}
 	observed := map[projectKey]bool{}

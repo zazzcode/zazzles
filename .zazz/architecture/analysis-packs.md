@@ -127,11 +127,25 @@ defines `Table[T]`, which holds a map from names to rows of type `T`. At startup
 the language, category tag, row type and sorted keys for tests. The language reader calls its
 table directly. Each key has the spelling the reader already matches.
 
+Most tags name an existing family. A result used by several families can have its own
+category. For example, `numeric_result` covers conversions, counts and lengths. The PHP
+reader uses `PHPNumberResults` to distinguish `intval`, which converts its first argument,
+from `strlen`, which measures length. Both return a value. A predicate such as `is_numeric`
+answers a question about its argument and belongs in `PHPValidators`. A category by itself
+grants no credit to the input or the result.
+
 The [JavaScript and TypeScript tables](../../scan/internal/analysispacks/declared_facts_javascript.go)
 separate module spellings from member names. The [Python tables](../../scan/internal/analysispacks/declared_facts_python.go)
 use qualified names for process calls and record how each function takes its arguments.
 The [PHP tables](../../scan/internal/analysispacks/declared_facts_php.go) use bare builtin names.
 Where an existing catalog owns a name, a table can derive its rows from that catalog.
+
+A function, a method and a saved label can have the same spelling. For example,
+`PHPDigestCalls` owns the bare function `hash`. Use its key constant in a check for
+that function. Keep the method `hash` and the SQL operand label `hash` separate so
+a change to the list of functions cannot rename either one. Check each consumer
+when adding a row. Both `md5` and `sha1` belong to unary summaries, but only
+`md5` belongs in the Twig text set. The row records those answers independently.
 
 The reader still resolves imports, receivers and local definitions and checks the arguments.
 It asks the appropriate table at the point where it used to compare names. A row describes
@@ -157,6 +171,16 @@ more tables contribute names. The [Twig reader](../../scan/internal/langphp/twig
 includes only predicates marked `TwigText` in its text set. The [upload reader](../../scan/internal/langphp/upload.go)
 uses the same membership key when it compiles its expression. None needs to walk the tables
 for each call in the scanned project.
+
+**Maintaining an existing catalog.** The PHP reader uses a content effect to
+retain argument dependencies and to tell whether a call changes an argument.
+[The catalog](../../scan/internal/analysispacks/php_effects.go) supplies the rows of
+`PHPContentEffects`. Edit the ordinary call and summary bounds there together.
+For example, `base64_decode` takes one or two arguments in the ordinary reader
+and only one in a summary. At startup the reader copies the two summary bounds
+into the call index so summaries can read them directly. Ordinary calls keep the
+matched row until the fallback, after the special case for a decoded request body.
+A match alone says nothing about the binding or the suitability of an encoding.
 
 **Adding a name to an existing group.** First check which consumers need the name.
 For example, the Python reader looks up a qualified path function or constructor once in

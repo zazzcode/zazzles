@@ -70,6 +70,9 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 | 2026-12-29 | [30 — PHP array and file predicates](30-php-predicates.md) |
 | 2026-12-29 | [31 — Python client and redirect names](31-python-destinations.md) |
 | 2026-12-29 | [32 — Python path functions, constructors and methods](32-python-path-tables.md) |
+| 2026-12-29 | [33 — PHP numeric results](33-php-numeric-results.md) |
+| 2026-12-29 | [34 — PHP digest calls](34-php-digests.md) |
+| 2026-12-29 | [35 — PHP content effects](35-php-content-effects.md) |
 | 2026-12-29 | [36 — JavaScript independent results](36-js-independent-results.md) |
 | 2026-12-28 | [09 — The baseline, the census and the sample fixtures](09-findings-baseline.md) |
 | 2026-12-28 | [20 — The first slice: the command calls of Python](20-python-command-calls.md) |

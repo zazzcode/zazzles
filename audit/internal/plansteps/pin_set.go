@@ -22,6 +22,7 @@ const (
 	setNoClear     = "no_clear_release"
 	setNotCompared = "advisories_not_known"
 	setNotMoved    = "not_in_set"
+	setKept        = "kept_in_a_file"
 )
 
 // planSet is the set of versions that is the plan of a project, or nil. A project with a plan of Audit's
@@ -47,7 +48,7 @@ func (p *planner) fromSet(set *model.PinSet) remediationplan.Count {
 	}
 	total := 0
 	for i, c := range set.Changes {
-		s := p.newStep(setStep(c.Package), fmt.Sprintf("%s%d]", setChanges, i), remediationplan.KindChange, c.Package)
+		s := p.newStep(setStep(set, c), fmt.Sprintf("%s%d]", setChanges, i), remediationplan.KindChange, c.Package)
 		s.Line = p.line(p.size(c.From, c.To), c.From)
 		s.move(c.Package, c.From, c.To, s.Line)
 		for _, at := range c.At {
@@ -63,7 +64,7 @@ func (p *planner) fromSet(set *model.PinSet) remediationplan.Count {
 		s.InstalledAfter.File = s.Edits[0].File // A file with exact versions says itself what is installed.
 		for _, other := range set.Changes {
 			if asksForMove(other, c) {
-				s.Needs = append(s.Needs, setStep(other.Package))
+				s.Needs = append(s.Needs, setStep(set, other))
 			}
 		}
 		if p.setOnTarget() {
@@ -71,7 +72,7 @@ func (p *planner) fromSet(set *model.PinSet) remediationplan.Count {
 		}
 		clears := 0
 		for _, found := range p.Packages {
-			if p.clearedBySet(found) && p.changeOf(found).Package == c.Package {
+			if p.clearedBySet(found) && p.changeOf(found) == &set.Changes[i] { // once, also when files get different versions
 				clears++
 			}
 		}
@@ -82,7 +83,20 @@ func (p *planner) fromSet(set *model.PinSet) remediationplan.Count {
 	return p.count(total, remediationplan.BasisEvaluated)
 }
 
-func setStep(name string) string { return "pin:" + name }
+// setStep names the step of a change. Files that are not installed together can change a package more than once.
+// Then the version of today tells the steps apart, and where that is the same, the new one too.
+func setStep(set *model.PinSet, c model.PinChange) string {
+	id, from, to := "pin:"+c.Package, "", ""
+	for _, o := range set.Changes {
+		if o.Package == c.Package && (o.From != c.From || o.To != c.To) {
+			from = "@" + c.From
+			if o.From == c.From {
+				to = ":" + c.To
+			}
+		}
+	}
+	return id + from + to
+}
 
 // asksForMove says whether a package moves because the new release of another one asks for it.
 func asksForMove(moved, by model.PinChange) bool {
@@ -91,21 +105,32 @@ func asksForMove(moved, by model.PinChange) bool {
 	})
 }
 
-// changeOf is the change that the set has for an installed version, or nil.
-func (s Source) changeOf(p FoundPackage) *model.PinChange {
-	i := slices.IndexFunc(s.PinSet.Changes, func(c model.PinChange) bool { return c.Package == p.Name && s.sameVersion(c.From, p.Version) })
+// changeOf is the change that the set has for an installed version, or nil. Of several files with different new
+// versions it is the first one that is not known to be clear.
+func (s Source) changeOf(p FoundPackage) (first *model.PinChange) {
+	for i, c := range s.PinSet.Changes {
+		if c.Package == p.Name && s.sameVersion(c.From, p.Version) && (first == nil || first.Clear && !c.Clear) {
+			first = &s.PinSet.Changes[i]
+		}
+	}
+	return first
+}
+
+// leftOut is the first entry of the set for lines that keep an installed version, or nil.
+func (s Source) leftOut(p FoundPackage) *model.PinLeftOut {
+	i := slices.IndexFunc(s.PinSet.LeftOut, func(l model.PinLeftOut) bool { return l.Package == p.Name && s.sameVersion(l.From, p.Version) })
 	if i < 0 {
 		return nil
 	}
-	return &s.PinSet.Changes[i]
+	return &s.PinSet.LeftOut[i]
 }
 
-// clearedBySet says whether the set clears an installed version: it takes a release that Audit compared with the
-// published advisories, and none names it. The evaluation's own check asks more, whether the release fits, and
-// here the set answers that.
+// clearedBySet says whether the set clears an installed version: no file keeps it, and each new release was
+// compared with the published advisories, and none names it. The evaluation's own check asks more, whether the
+// release fits, and here the set answers that.
 func (s Source) clearedBySet(p FoundPackage) bool {
 	c := s.changeOf(p)
-	return c != nil && c.Clear
+	return c != nil && c.Clear && s.leftOut(p) == nil
 }
 
 // leftBySet are the affected packages that the set does not clear, in the form in which a plan names them.
@@ -116,11 +141,12 @@ func (b *shown) leftBySet() []facts.RecommendationCopy {
 			continue
 		}
 		c := facts.RecommendationCopy{Name: p.Name, Version: p.Version, Location: p.Name + "@" + p.Version, Record: &facts.RecordKey{Name: p.Name, Version: p.Version}}
-		left := slices.IndexFunc(b.PinSet.LeftOut, func(l model.PinLeftOut) bool { return l.Package == p.Name && b.sameVersion(l.From, p.Version) })
-		switch {
-		case left >= 0:
-			c.Reason = whyLeftOut(b.PinSet.LeftOut[left])
-		case b.changeOf(p) != nil:
+		switch change, left := b.changeOf(p), b.leftOut(p); {
+		case change != nil && left != nil:
+			c.Reason = setKept
+		case left != nil:
+			c.Reason = whyLeftOut(*left)
+		case change != nil:
 			c.Reason = setNotCompared
 		case p.Fix != nil && p.Fix.Target != "":
 			c.Reason = setNotMoved
@@ -156,6 +182,8 @@ func setReason(code string, change *model.PinChange) string {
 		return "whether " + model.CleanTextUnbounded(change.To) + " has advisories of its own is not known: " + model.PinReasonText(change.Reason)
 	case setNotMoved:
 		return "the set does not move it"
+	case setKept:
+		return "the set moves it in some files, and others keep it"
 	}
 	return cmp.Or(pinTexts[code], model.PinReasonText(code))
 }
@@ -177,8 +205,15 @@ func (b *shown) set() *remediationplan.VersionSet {
 			out.At = &at
 		}
 	}
+	for _, a := range set.Apart {
+		apart := remediationplan.SetApart{Package: a.Package, Files: []string{}}
+		for _, file := range a.Files {
+			apart.Files = append(apart.Files, model.CleanTextUnbounded(file))
+		}
+		out.Apart = append(out.Apart, apart)
+	}
 	for _, c := range set.Changes {
-		move := remediationplan.SetMove{Step: setStep(c.Package), Fixes: c.Why == model.PinFix, Large: large(c), Hashes: []string{}, Because: setCauses(c.Package, c.By)}
+		move := remediationplan.SetMove{Step: setStep(set, c), Fixes: c.Why == model.PinFix, Large: large(c), Hashes: []string{}, Because: setCauses(c.Package, c.By)}
 		for _, at := range c.At {
 			if file := model.CleanTextUnbounded(at.File); at.Hashes && !slices.Contains(move.Hashes, file) {
 				move.Hashes = append(move.Hashes, file)
@@ -192,6 +227,11 @@ func (b *shown) set() *remediationplan.VersionSet {
 	for _, l := range set.LeftOut {
 		left := remediationplan.SetLeftOut{Package: model.CleanTextUnbounded(l.Package), Today: model.CleanTextUnbounded(l.From), Release: model.CleanTextUnbounded(l.To),
 			Later: b.fitsLater(l), Open: setNote(l.Reason), Because: setCauses(l.Package, l.By), Advisories: []remediationplan.Advisory{}}
+		for _, at := range l.At {
+			if file := model.CleanTextUnbounded(at.File); !slices.Contains(left.Files, file) {
+				left.Files = append(left.Files, file)
+			}
+		}
 		for _, p := range b.Packages {
 			if p.Name == l.Package && b.sameVersion(p.Version, l.From) {
 				left.Advisories = withAdvisories(left.Advisories, &p)

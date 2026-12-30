@@ -1905,6 +1905,26 @@
             "$ref": "#/$defs/SetMove"
           }
         },
+        "apart": {
+          "description": "The packages with different versions in several files, because of which these files are not installed together. Then each file that no other one includes has to fit by itself. Absent when the files belong together.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["package", "files"],
+            "properties": {
+              "package": {
+                "description": "The package with different versions.",
+                "type": "string"
+              },
+              "files": {
+                "description": "The files with a version of the package. The line can stand in a file that one of them includes.",
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            }
+          }
+        },
         "left_out": {
           "description": "The releases with a fix that are not in a set.",
           "type": "array",
@@ -2010,8 +2030,15 @@
           "type": "string"
         },
         "release": {
-          "description": "The release with the fix.",
+          "description": "The release with the fix. Empty for files that have no reason to change a version that others change.",
           "type": "string"
+        },
+        "files": {
+          "description": "The files that keep the version today, when files are not installed together. The set can change it in others. Absent when the files belong together.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         },
         "advisories": {
           "description": "The advisories of the version today.",

@@ -213,7 +213,7 @@ func (p *project) box(u plan.Unit) box {
 			}
 		}
 	default:
-		b.What = stepNames(steps)
+		b.What = p.namesOf(steps)
 		if slices.ContainsFunc(steps, func(s plan.Step) bool { return s.Line == plan.LineLeaves || lineNotKnown(s) }) {
 			b.Tests = testsPerhaps
 		}

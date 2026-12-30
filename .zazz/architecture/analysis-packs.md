@@ -153,6 +153,12 @@ the [reader](../../scan/internal/langjava/invocation.go). Use the table key cons
 switches so that a spelling change reaches both. The reader loads each fixed row once at
 startup. It still checks the receiver and arguments at each call.
 
+Each of the [Java instance method tables](../../scan/internal/analysispacks/declared_facts_java.go)
+pairs a receiver name with the operation spelling used in reports. The Java reader loads each
+fixed row at startup and uses the key constants in comparisons. Keep the response class name
+used for servlet parameters separate from the qualified Jakarta name used for binding.
+The outbound table shares the client name with the observation catalog.
+
 The reader still resolves imports, receivers and local definitions and checks the arguments.
 It asks the appropriate table at the point where it used to compare names. A row describes
 the known operation. A name alone cannot establish which function a program called or what

@@ -249,13 +249,13 @@ func (f *invocation) recordOperation(m *method, call *sitter.Node, args []argume
 		return
 	}
 	switch m.class.src.text(call.ChildByFieldName("name")) {
-	case "fromXML":
+	case analysispacks.JavaFromXML:
 		f.recordDeserialization(m, call, args)
 	case analysispacks.JavaCompileInline:
 		f.recordCode(m, call, args, templateBinding)
 	case analysispacks.JavaEval:
 		f.recordCode(m, call, args, scriptBinding)
-	case "sendRedirect":
+	case analysispacks.JavaSendRedirect:
 		f.recordRedirect(m, call, args)
 	default:
 		if responseCall {
@@ -391,15 +391,15 @@ func (m *method) unboundOperations(out *analysis.AnalysisReport) {
 		call := children[0]
 		gap := analysis.Gap{At: parse.Span(s.file.Span.File, call)}
 		switch s.text(call.ChildByFieldName("name")) {
-		case "headForHeaders":
+		case analysispacks.JavaHeadForHeaders:
 			gap.Kind, gap.Detail = "java_outbound_unresolved", "Java HTTP signature cannot establish the client and its destination."
-		case "fromXML":
+		case analysispacks.JavaFromXML:
 			gap.Kind, gap.Detail = "java_deserialization_unresolved", "Java HTTP signature cannot establish the object decoder and its data."
 		case analysispacks.JavaCompileInline:
 			gap.Kind, gap.Detail = "java_template_unresolved", "Java HTTP signature cannot establish a template compiler and its input."
 		case analysispacks.JavaEval:
 			gap.Kind, gap.Detail = "java_code_unresolved", "Java HTTP signature cannot establish the script receiver and its input."
-		case "sendRedirect":
+		case analysispacks.JavaSendRedirect:
 			gap.Kind, gap.Detail = "java_redirect_unresolved", "Java HTTP signature cannot establish the redirect receiver and its input."
 		}
 		if gap.Kind != "" && !s.walked[call.StartByte()] {

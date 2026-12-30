@@ -63,6 +63,12 @@ const tagNoSQL Tag = "nosql"
 // tagInput marks how a framework exposes request data to an application.
 const tagInput Tag = "input"
 
+// tagOutbound marks calls in the outbound observation family.
+const tagOutbound Tag = "outbound"
+
+// tagDeserialization marks calls in the deserialization family.
+const tagDeserialization Tag = "deserialization"
+
 // tagSSRF marks client calls with a network destination.
 const tagSSRF Tag = "ssrf"
 

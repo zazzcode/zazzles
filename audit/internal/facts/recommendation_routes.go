@@ -346,6 +346,12 @@ func RuntimeEligibility(environment, requires map[string]string, match func(stri
 	return "eligible", ""
 }
 
+// Rule: a deprecated npm release is never a new target; the installed release stays assessable.
+// Packagist's abandoned flag covers every release of a package, so it does not hold an upgrade.
+func (s *candidateSearch) neverTarget(release Release) bool {
+	return (s.policy == nil || s.policy.NPM) && release.Deprecated != nil && *release.Deprecated
+}
+
 // eligibility assesses a release without knowing its version, so it cannot apply the conflicts
 // that locked Composer packages declare against the candidate version. Callers that know the
 // version use eligibilityAt.
@@ -363,10 +369,7 @@ func (s *candidateSearch) eligibility(node Node, version string, release Release
 		return unknown, release.EligibilityUnknown
 	}
 	if version != "" && version != node.Version {
-		// Rule: a deprecated npm release is never a new target; the installed release stays
-		// assessable. Packagist's abandoned flag covers every release of a package, so it does
-		// not hold an upgrade.
-		if (s.policy == nil || s.policy.NPM) && release.Deprecated != nil && *release.Deprecated {
+		if s.neverTarget(release) {
 			return "ineligible", "deprecated"
 		}
 		// Rule: the package manager's minimum release age holds releases published too recently.

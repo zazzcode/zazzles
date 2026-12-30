@@ -114,7 +114,8 @@ var reasonWords = map[string]string{
 	"selected_again":                 "A planned upgrade installs it again.",
 	"requires_resolution":            "Which version the package manager then installs is not known.",
 	"affected_release":               "An advisory names the newer version too.",
-	"release_not_listed":             "An advisory names a fixed version that Audit's list of releases does not have yet.",
+	"release_not_listed":             "An advisory names a fixed version that Audit's list of releases does not have. Run Audit again.",
+	"set_ends_worse":                 "The versions that fit the fixed version would bring back a conflict or a vulnerable version of another package.",
 	"set_search_limit":               "Another installed package does not accept the fixed version. Audit looked for versions that fit together, and stopped at its limit.",
 	"advisory_range_unknown":         "An advisory does not say clearly whether the newer version is affected.",
 	"conflicting_dependency":         "Another installed package does not accept the fixed version.",
@@ -125,6 +126,14 @@ var reasonWords = map[string]string{
 	plan.PinNoFixFound:               pinNoFix,
 	plan.PinFixIncomplete:            "The new version fixes its other advisories. It is not known to fix these.",
 	"not_in_set":                     "The set of versions does not move it. Audit did not check whether its fix fits.",
+}
+
+// reasonBeside are the sentences beside a release that removes some of the advisories. What it would change
+// says itself that it has an advisory.
+var reasonBeside = map[string]string{
+	"affected_release":               "",
+	"no_clearing_release":            "No release fixes all advisories.",
+	"no_clearing_release_deprecated": "No release fixes all advisories, and the package is no longer maintained.",
 }
 
 // runtimeNames are the names that a person does not write with one capital letter.
@@ -344,8 +353,9 @@ const (
 // What the best release would change for a package that stays open.
 var (
 	releaseRemoves = "%s would remove %d of %s."
+	releaseAll     = plural{"%[1]s would remove the advisory of today's version.", "%s would remove all %d advisories of today's version."}
 	releaseStays   = plural{"This one stays: %s.", "These stay: %s."}
-	releaseNamed   = plural{"This one names it too: %s.", "These name it too: %s."}
+	releaseNamed   = plural{"It has one of its own: %s.", "It has these of its own: %s."}
 	releaseUnsure  = plural{"Audit could not decide about this one: %s.", "Audit could not decide about these: %s."}
 )
 

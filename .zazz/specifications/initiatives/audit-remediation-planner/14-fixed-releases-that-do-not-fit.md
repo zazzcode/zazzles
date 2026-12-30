@@ -1,7 +1,7 @@
 # Audit remediation planner 14 — Fixed releases that do not fit today
 
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
-**Drafted and built:** 2026-12-30 (model: Claude Opus 5.6) · **State:** built, review 1 answered
+**Drafted and built:** 2026-12-30 (model: Claude Opus 5.6) · **State:** built, reviews 1 and 2 answered
 **Follows:** [publisher advisories](../../audit/30-publisher-advisories.md), [03d](03d-audit-data.md)
 
 [Decisions](#decisions) · [Language-specific conditions](#language-specific-conditions) · [The five questions](#the-five-questions) ·
@@ -24,9 +24,10 @@ exists, and Composer installs it when a few other packages move too. After this 
 and another advisory names that release, the step is `upgrade-blocked` with that release and `affected_release:<advisories>`. When an
 advisory only leaves the release undecided, the reason is `advisory_range_unknown:<advisories>`. The plan still never installs a release
 that an advisory names. The release is the one with the fewest advisories, those that are certain before those in doubt, and then the highest.
+Which releases count is the rule for every target: a deprecated one never does for npm, pnpm and Yarn, and Packagist's abandoned flag does not matter.
 
 When an advisory names a fix that the saved list of releases lacks, the step names that fix with `release_not_listed:<time of the list>`. Audit
-does not know the age of a release that it has not seen, so the page does not say how old it is.
+does not know the age of a release that it has not seen, or whether it was ever published. The page says to run Audit again.
 
 **Why:** "replace the package" is the most expensive advice there is. It was given because of a doubt, or because of another advisory.
 
@@ -50,8 +51,9 @@ range is meant. It is clear.
 from declarations that share a copy and do not read conflicts. It reads the saved releases only, so a replay gives the same plan.
 
 The limit of 2,000 tries counts for each set, so a group that cannot be solved takes nothing from the others. A copy whose search reaches it says
-`set_search_limit`. The search does not go back to a lower release of a package that it has placed. In the review that missed 3 sets in 12,590
-made-up projects, and the copy then stays open.
+`set_search_limit`. The search does not go back to a lower release of a package that it has placed, so it misses sets, and the copy then stays open.
+How many depends on how closely the packages are linked. In 12,590 made-up projects with few links it was 3. In 7,500 projects of 3 to 5 closely
+linked packages, a search of all combinations found a set for 359 of 3,905 open copies (514 of 4,090 at the second review).
 
 ### D-5 — What the project meets today
 
@@ -79,11 +81,28 @@ the highest one that fits, by the rule of D-4. Each member of a set names all th
 Composer refuses a change when such a package may not move. The page says in one sentence how to let it follow. `--minimal-changes` keeps every other
 package where it is. It exists since Composer 2.7.0. Plain `-W` also moves other packages to a new major version.
 
+### D-9 — One state after the last move decides
+
+A move that is added after the plan was checked can make an earlier answer false. So nothing is carried over. Audit works out the project after
+every move: which packages are still there, at which version, what of their needs and conflicts does not hold, and which ones are affected.
+
+- A set (D-4) is taken only when that state is no worse than without it. Otherwise the copy stays open with `set_ends_worse`.
+- What follows (D-8), what is fixed and what stays open are read from it after the last move. While Audit looks for a follower, no planned package moves.
+- Two planned releases that do not go together are said at both steps. The plan still has them: most of these were there before this slice,
+  and to leave one out is a choice between two fixes.
+
+A set can move a package further that the plan moves already. Its action then has the new release, and the state above has the last word.
+Without that, 275 fixes in the 7,500 projects would be lost.
+
+**Why:** the second review found a follower with a release that the plan makes impossible, and a package that counted as fixed and stayed. Both
+came from a move after the check.
+
 ## Language-specific conditions
 
 | Site | Difference | Why a shared fact is not enough |
 |---|---|---|
-| `VersionPolicy.NPM` in `together` | npm, pnpm and Yarn install several versions of one package | The rule judges one version of each package. The existing flag of the policy says which kind it is |
+| `VersionPolicy.NPM` in `together` | npm, pnpm and Yarn install several versions of one package | The rules of D-4, D-8 and D-9 judge one version of each package. With several, a version of one copy refuses nothing elsewhere, so there is no such state. The question that is left, whether an affected version comes back, needs the place of each copy, which `selectedAgain` follows. The existing flag of the policy says which kind it is |
+| `VersionPolicy.NPM` in `neverTarget` | Packagist's flag covers every release of a package, npm's one release | The condition existed. It now has one place, for D-1 too |
 | `VersionPolicy.NPM` in `newNeeds` | These managers can install a release whose `engines` are not met | So the lockfile does not show that the requirement is met |
 | `Following` in the table of ecosystems | Only Composer has a text | The text is data. npm, pnpm and Yarn install another version beside, and pip names every pin |
 | `RuntimeOfEcosystem` in `newNeeds` | The name of the runtime | Read from the existing table. The rule is the same for each |
@@ -94,9 +113,11 @@ With the same facts, Composer and Python packages get the same answer.
 
 1. **Pattern.** A fix exists and does not fit the versions of today.
 2. **Rule and cases.** D-1 and D-4. The cases are in `no_fix_test.go`, `best_release_test.go` and `together_test.go`: both ways, a third package, a lower release, and four in which the copy stays open.
+   D-9 is in `end_state_test.go`, with 1,000 made-up projects whose end a count of its own checks.
 3. **Every language.** `audit/internal/facts` owns the rules. Nothing new is read from a file.
 4. **Simplest version.** D-1 to D-3 alone. The page is then true, and 5 of the 9 packages stay open or need work by hand.
 5. **How it fails.** The copy stays open, with the package that is in the way. At 2,000 tried releases for a set the reason says that the search stopped.
+   A package that has to follow without a known release, and two planned releases that do not go together, are named.
 
 ## Proof
 
@@ -106,10 +127,20 @@ Live runs with the final build, 2026-12-30:
 |---|---|---|
 | vuln-symfony | 30 of 30, before the slice 21 | `masterminds/html5` 2.13.1 not decided. Six packages follow, among them `symfony/security-http` |
 | vulnapp-python, `portal` | 5 of 5, before 4 | `pydantic` 2.14.2 not decided |
-| capital, `frontend` | 97 of 103, as before | `axios` 1.23.0 removes 31 of 31 advisories, and a new one names it. `elliptic` 6.6.1 removes 6 of 7 |
+| capital, `frontend` | 97 of 103, as before | `axios` 1.23.0 removes all 31 advisories of today's version and has one of its own. `elliptic` 6.6.1 removes 6 of 7 |
 
 `composer update -W --minimal-changes --dry-run`, with each package of the pull request and its version as the page tells it, is accepted on PHP 8.1.30
 and 8.3.20. It moves the 31 planned packages and the 6 that follow, each to the release on the page, and no other version. Without `-W` Composer refuses.
+
+The 7,500 projects of the second review, with its own checker, before and after D-9:
+
+| | Before | After |
+|---|---|---|
+| Counted as fixed, and still there | 41 | 0 |
+| A follower with a release that does not fit, or one that is missing and nothing says so | 102 | 0 |
+| Fixed | 14,529 | 14,755 |
+
+Nine fixes are no longer in a plan. Seven stood in plans that Composer refuses. In the other two, the fix would bring back an affected version of another package.
 
 In capital and vuln-nextjs, `axios` and `minimatch` no longer have the advice to replace them. Nothing else changes in their plans. The plans of vuln-yarn-berry, vuln-yarn-classic,
 ThreatByte and Damn-Vulnerable-GraphQL-Application are the same. A saved run whose findings change by D-2 or D-3 cannot be replayed with

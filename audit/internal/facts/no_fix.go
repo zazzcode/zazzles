@@ -30,7 +30,7 @@ func (s *coordinatedSearch) withoutClearing(copy RecommendationCopy, versions []
 	var best rating
 	for _, version := range slices.Backward(versions) {
 		release := snapshot.Releases[version]
-		if !s.newer(copy.Version, version) || !s.policy.Stable(version) || release.Deprecated != nil && *release.Deprecated {
+		if !s.newer(copy.Version, version) || !s.policy.Stable(version) || s.neverTarget(release) {
 			continue
 		}
 		if r := s.rate(copy.Name, version, own); step.Release == nil || r.before(best) {
@@ -98,6 +98,9 @@ func (s *candidateSearch) ownAdvisories(copy RecommendationCopy) map[string]bool
 func (s *candidateSearch) rate(name, version string, own map[string]bool) rating {
 	var out rating
 	note := func(id, severity, status string, mine bool) {
+		if severity == "medium" { // The word of the ordering, where the tools and the publishers write "moderate".
+			severity = "moderate"
+		}
 		switch status {
 		case rejected:
 			if out.certain++; mine {

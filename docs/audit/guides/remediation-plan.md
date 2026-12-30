@@ -170,11 +170,11 @@ what could be done. In `frontend` of the sample application capital:
 
 | Package | Severity | Why | What could be done |
 |---|---|---|---|
-| `elliptic 6.5.4` | Critical | The package has no release with a fix. 6.6.1 would remove 6 of 7 advisories. This one stays: GHSA-848j-6mx2-7j84 (moderate). | Replace elliptic. |
-| `react-router 6.3.0` | High | Whether the packages beside it accept the fixed version is not known. 7.18.5 would remove 3 of 3 advisories. | The upgrade of react-router to 7.18.5 is blocked. |
+| `elliptic 6.5.4` | Critical | No release fixes all advisories. 6.6.1 would remove 6 of 7 advisories. This one stays: GHSA-848j-6mx2-7j84 (moderate). | Replace elliptic. |
+| `react-router 6.3.0` | High | Whether the packages beside it accept the fixed version is not known. 7.18.5 would remove all 3 advisories of today's version. | The upgrade of react-router to 7.18.5 is blocked. |
 
 The page says what the best newer version would change, as facts. The package still counts as open. When that version has an
-advisory of its own, the page says "An advisory names the newer version too." and names it. You decide whether the trade is worth it.
+advisory of its own, the page says "It has one of its own" and names it. You decide whether the trade is worth it.
 
 No update fixes the first one completely: another package has to do its job, or the library that brings it in has to go.
 "No known step. Left for a follow-up." means that Audit found nothing to propose. An advisory

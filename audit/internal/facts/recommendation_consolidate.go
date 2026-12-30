@@ -20,7 +20,6 @@ func consolidatePlan(recommendations []Recommendation, search *planSearch) *Cons
 	search.reconcile(plan, recommendations, picked)
 	search.joint(plan, recommendations, picked, rejected)
 	search.together(plan, recommendations)
-	search.selectedAgain(plan)
 	return plan
 }
 

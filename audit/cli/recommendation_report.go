@@ -250,14 +250,17 @@ func stepText(step facts.RecommendationStep, age *facts.ReleaseAgeRecord) string
 			return at + " → " + step.Target + " may clear it: the text does not settle whether it is affected by " + ids
 		}
 		if read, ok := strings.CutPrefix(step.Reason, "release_not_listed"); ok {
-			text := at + " → " + step.Target + " clears it, as its advisory says, but Audit's list of releases does not have it yet"
+			text := at + " → " + step.Target + " clears it, as its advisory says, but Audit's list of releases does not have it"
 			if read != "" {
 				text += " (list read " + strings.TrimPrefix(read, ":") + ")"
 			}
-			return text
+			return text + "; run Audit again"
 		}
 		if other, ok := strings.CutPrefix(step.Reason, "set_search_limit:"); ok {
 			return at + " → " + step.Target + " clears it but conflicts with " + other + "; the search for versions that fit together stopped at its limit"
+		}
+		if other, ok := strings.CutPrefix(step.Reason, "set_ends_worse:"); ok {
+			return at + " → " + step.Target + " clears it, but the versions that fit it would bring back a conflict with or an affected version of " + other
 		}
 		return at + " → " + step.Target + " clears it but is blocked: " + strings.ReplaceAll(step.Reason, "_", " ")
 	case "replace":

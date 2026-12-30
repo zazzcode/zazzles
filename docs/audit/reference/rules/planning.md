@@ -137,16 +137,34 @@ no two of them refuse each other:
   advisory moves too when it is in the way.
 - Both directions count: what the release refuses or needs, and what the other packages refuse or need of it. A package that
   the plan moves already is judged at its planned release.
-- A package moves only up, and once in each set.
+- A package moves only up, and once in each set. One that the plan moves already can go higher. Its action then has the new release.
 - The search tries at most 2,000 releases for each set. When it gives up there, the copy stays open with
   `set_search_limit`. It also does not go back to a lower release of a package that it has placed, so it can miss a set.
+- Audit works out the project after every move, and takes the set only when that ends no worse than without it: no new
+  conflict, and no affected package that was gone or fixed. Otherwise the copy stays open with `set_ends_worse`.
 - The copy stays open as before when a declaration excludes the release, when a package in the way has no release that fits,
   or when something cannot be read.
 
 The set is a joint recommendation with `origin: conflict`: its actions carry the same `joint` and belong in one change. A copy
-that needs no other package is an ordinary action. An installed package that no action moves, and that has to move with one,
-stands in `follows` of that action, with the highest release that fits. This pass is for the package managers that install one version of
-each package. npm, pnpm and Yarn install several beside each other, so it does nothing there.
+that needs no other package is an ordinary action.
+
+### The project after every move
+
+When no action changes any more, Audit reads three answers from the project as it is after every move: which packages are still
+there, at which version, and whether what each of them needs and refuses holds.
+
+| Answer | Where it stands |
+|---|---|
+| An installed package that no action moves has to move | `follows` of the first action that needs it, with the highest release that fits all the others. Without one there is no `target` |
+| An affected package is still there without a fix | `remaining` with `selected_again`, also when an upgrade alone would have fixed or removed it |
+| An affected package that was open is gone, or follows to a fixed release | `covered` |
+| Two planned releases do not go together | `plan.unconfirmed` of both, with `planned_releases_refuse_each_other` |
+
+A package that is new to the project counts when the run has read its releases. When it has not, and an affected package is only gone
+if nothing needs it, `plan.unconfirmed` names the new one.
+
+All this is for the package managers that install one version of each package. npm, pnpm and Yarn install several beside each other,
+so a version of one copy decides nothing about another one. [Copies that come back](#copies-that-come-back) is the check for them.
 
 ## Vendored copies
 
@@ -259,7 +277,7 @@ a copy, Audit follows the highest release. That is the likely one, not a certain
 can share a release another package needs, or prefer the `latest` one. A lower release that would bring
 the affected version while the highest does not gives no doubt: that would mark almost every row.
 
-Not checked: Python and PHP projects, which hold one version of each package; copies bundled in
+Python and PHP projects hold one version of each package, and have [their own check](#the-project-after-every-move). Not checked: copies bundled in
 another package's archive; a copy that only the removal of an unused dependency clears; a row that is a
 step for a copy left open, not part of the plan; and a release above the planned target that an in-range
 command such as `npm update` installs instead.

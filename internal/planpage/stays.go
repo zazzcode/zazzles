@@ -108,6 +108,9 @@ func (p *project) releaseSays(r *plan.ReleaseEffect) string {
 		}
 	}
 	out := fmt.Sprintf(releaseRemoves, code(r.Version), r.Removes, advisoryNoun.count(r.Of))
+	if r.Removes == r.Of {
+		out = releaseAll.of(r.Of, code(r.Version), r.Of)
+	}
 	for _, part := range []struct {
 		says  plural
 		items []string
@@ -205,17 +208,27 @@ func (p *project) staysTables() []staysTable {
 	return out
 }
 
+// reasonOf is the sentence for a reason, beside what the best release would change.
+func reasonOf(reason string, best *plan.ReleaseEffect) (string, bool) {
+	if words, ok := reasonBeside[reason]; ok && best != nil && best.Removes > 0 {
+		return words, true
+	}
+	words, ok := reasonWords[reason]
+	return words, ok
+}
+
 func (p *project) staysRow(e plan.StaysOpen) staysRow {
 	r := staysRow{Packages: names{Of: packageNoun}, Severity: p.severity(e.Severity), SeverityClass: e.Severity,
 		Reason: cmp.Or(e.Reason.Text, notKnown), Way: cmp.Or(e.Way.Text, notKnown)}
-	if plain, ok := reasonWords[e.Reason.Code]; ok {
+	if plain, ok := reasonOf(e.Reason.Code, e.Release); ok {
 		if strings.Contains(e.Reason.Text, ":") { // it names what is in the way
 			r.Exact = e.Reason.Text
 		}
 		r.Reason = plain
 	}
 	if e.NoFix != nil {
-		none := cmp.Or(reasonWords[e.NoFix.Code], e.NoFix.Text)
+		none, _ := reasonOf(e.NoFix.Code, e.Release)
+		none = cmp.Or(none, e.NoFix.Text)
 		if _, plain := reasonWords[e.Reason.Code]; plain {
 			none = sentences(none, r.Reason)
 		} else {

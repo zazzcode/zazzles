@@ -165,7 +165,11 @@ func (p *planner) declaredStep(r digest.Record) made {
 func (p *planner) unconfirmed(s *made, r digest.Record) {
 	c := cleared(r)
 	for _, d := range c.Unconfirmed {
-		s.say(aboutClears, remediationplan.ReasonClearsUnconfirmed, d.Package+" in "+cmp.Or(p.Lockfile, "the lockfile"))
+		look := d.Package + " in " + cmp.Or(p.Lockfile, "the lockfile")
+		if d.Reason == facts.ReasonReleasesRefuse {
+			look = d.Package + ", whose planned release and this one refuse each other"
+		}
+		s.say(aboutClears, remediationplan.ReasonClearsUnconfirmed, look)
 	}
 	if c.UnconfirmedMore > 0 {
 		s.say(aboutClears, remediationplan.ReasonClearsUnconfirmed, fmt.Sprintf("%splan.unconfirmed: %d packages more", inPlan, c.UnconfirmedMore))

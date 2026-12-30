@@ -1145,7 +1145,7 @@
           "type": "string"
         },
         "reason": {
-          "description": "affected_version_may_remain, or why the check stopped: a projection stop, override_unverified or advisory_range_unknown. It is a code the evaluator composes, not a closed list.",
+          "description": "affected_version_may_remain, planned_releases_refuse_each_other when the planned release of package does not go with the one at location, or why the check stopped: a projection stop, override_unverified or advisory_range_unknown. It is a code the evaluator composes, not a closed list.",
           "type": "string"
         },
         "recommendations": {

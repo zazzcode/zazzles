@@ -155,6 +155,7 @@ none. Then use the page, `report.html` or the record. Both are made from the sam
 | `identity.audit_run.data_sha256` | The [hash of the audit data](#the-hash-of-the-audit-data) |
 | `identity.facts_sha256` | The digest of what was taken from `findings.json` and `raw/run.json`. It shows other evidence when the `inputs` are unchanged |
 | `projects[]` | `dir`, `ecosystem`, `affected` and, when there is one, the plan: `shape`, `steps` with their edits, `runtimes`, `units` (planned pull requests), `ends` and `parts` with their counts |
+| `runtimes[]` | In a project: the change of a runtime, with its `line`, `target_line` and `line_status`. `upgrade` says [why](rules/runtime.md#runtime-target): `ended`, `within_limit` or `needed_by_step`. `line_eol` and `target_eol` are the ends of the two lines, and `newest` is the newest supported line with its `end`, when that is not the target. A record of an older build has none of these four |
 | `source` | Where the steps come from: `rows` (the records of `dependencies.jsonl`), `plan_actions` (the saved plan in `remediation.json`), `planner` (a planner that gives steps itself; no command uses it yet) or `none` (no steps were made) |
 | `beside` | In a project: what the page shows beside the plan. Its fields are [below](#run-and-beside). No planning rule reads it |
 | `versions_state_lines` | Whether version numbers in this ecosystem say which releases are compatible. For Python it is `false` |
@@ -236,7 +237,7 @@ A record can have these two optional objects. When the saved data does not have 
 | `exploited` | The advisories on the known-exploited list and their state at each end. `list` is `read` only when the saved data proves it for every advisory of the project: each CVE that is named for the advisory was looked up in a catalog that was read, or the run asks the list and the advisory's OSV record, which was read, names no CVE. Else it is `not_read`: also when the list answered for some advisories, when the run does not ask it, and for a project without an advisory |
 | `limits` | Whether the planner reached a limit: `complete` or `partial`, with `reasons`. `null` when nothing was evaluated |
 | `judged_on` | The runtime on which the plan was worked out, and whether the project states it today (`yes`, `no` or `not_known`). `null` when no runtime was looked at |
-| `support` | For each runtime: today's, the suggested and the fallback line with the end of support, the files that name it and the schedule that was read |
+| `support` | For each runtime: today's and the suggested line with the end of support, in a record of an older build also the fallback line, the files that name it and the schedule that was read |
 | `release_age` | The minimum age of a release: whether it was applied, its minutes and source, the releases that were passed over and whether new packages went unchecked |
 | `targets` | Each release that a step writes, with its `published` time and registry `url`, or `null` |
 | `fit` | The planner's facts on versions that a library did not ask for |
@@ -263,7 +264,7 @@ A `no_plan.reason` is one of these. It is not an error of the run.
 | Reason | Meaning |
 |---|---|
 | `project_not_audited` | Audit did not audit the project |
-| `nothing_affected` | Nothing in the project is affected |
+| `nothing_affected` | Nothing in the project is affected, and no upgrade of its runtime is due |
 | `recommendations_not_computed` | The run has no recommendations, as without `--remediation-facts` |
 | `evaluation_unsupported` | Recommendations were asked for, and Audit cannot make them for this project |
 | `digest_unbalanced` | The [dependency records were not written](manifest.md#digest-availability) |

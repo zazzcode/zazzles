@@ -1,14 +1,14 @@
 {
   "schema": "zazzles.audit.run/v1",
   "audit_version": "dev",
-  "generated_at": "2026-12-30T12:28:22.664703Z",
+  "generated_at": "2026-12-30T02:27:03.356657Z",
   "target": "ThreatByte",
   "target_revision": "ede28f27e7e5061866a67b19b6088df4dd11c569",
   "mode": "run",
   "advisory_details": "enabled",
   "advisory_evidence": {
     "path": "findings.json",
-    "sha256": "2bfd5a5463bc1f48deadeccd114efea8a17d0ff8a37dc96d893af0f289c57ab7"
+    "sha256": "7f53e0ab1d327931d2125a4c657eef194741ea2910661b702534f21980e0813a"
   },
   "scope": "all",
   "layout": "single",
@@ -70,7 +70,7 @@
   },
   "remediation": {
     "path": "remediation.json",
-    "sha256": "3302c224ea16ede8461d877cf07be79489300a3ed0f8c2e84ff2dde54369ef73",
+    "sha256": "602013f1aeaae6acfba4087d8f9b418dc58c6424885dfb1162e59aa47563bebd",
     "schema": "zazzles.audit.remediation/v1",
     "projects": [
       {
@@ -85,7 +85,7 @@
     ]
   },
   "candidate_assessed_at": "2026-12-22T13:43:21.544594Z",
-  "candidate_evaluation_version": 14,
+  "candidate_evaluation_version": 15,
   "reevaluated_from": {
     "candidate_evaluation_version": 14,
     "run_sha256": "6ccc998f9e089501bdd6995e67203cb0d23d26198d0553ef0971b8ed738d0232"
@@ -668,6 +668,9 @@
       ]
     }
   },
+  "runtime_upgrade": {
+    "months_before_eol": 6
+  },
   "runtime_lifecycle": {
     "schema": "zazzles.audit.runtime-lifecycle/v1",
     "algorithm": "audit-lifecycle-1",
@@ -755,7 +758,7 @@
   },
   "digest": {
     "path": "digest.md",
-    "sha256": "1e3b71252f9ff44302a03128d1a37d8aa887e0094e3787b97ebca807e5a535ef"
+    "sha256": "9d3b632f7de043a260932711c610187d3476a44e0badf70f7f306e31019039d1"
   },
   "dependencies": {
     "path": "dependencies.jsonl",
@@ -844,7 +847,7 @@
     }
   ],
   "timings": {
-    "total_ms": 125,
+    "total_ms": 49,
     "phases": [
       {
         "name": "copy_graph",
@@ -852,7 +855,7 @@
       },
       {
         "name": "candidate_evaluation",
-        "ms": 19
+        "ms": 10
       },
       {
         "name": "digest",
@@ -860,11 +863,11 @@
       },
       {
         "name": "render",
-        "ms": 64
+        "ms": 21
       },
       {
         "name": "publish",
-        "ms": 5
+        "ms": 2
       }
     ]
   }

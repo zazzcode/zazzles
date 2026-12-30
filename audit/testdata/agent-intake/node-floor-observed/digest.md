@@ -1,6 +1,6 @@
 # Dependency audit digest
 
-`zazzles.audit.digest/v1` · generated `2026-12-12T00:00:00Z` · audit `dev` · evaluator `14`
+`zazzles.audit.digest/v1` · generated `2026-12-12T00:00:00Z` · audit `dev` · evaluator `15`
 Unit: **affected copy**, one installed instance of a package version that an advisory affects. Every count uses it.
 Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). `Clears` and `Open` hold only in this order; `Alone` holds in any order; `Leaves` is what stays open after every row.
 Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcommand> --bundle <this folder>`.
@@ -21,7 +21,8 @@ Publishers' own advisories: not checked. An advisory that only a package's publi
 ## Run conditions
 
 - Scope `all`.
-- Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:598ec0c9`. Candidate evaluation: on. Release age: declared none; effective 0 minutes (`zazzles-floor`). Runtime: `node` `18.0.0` (eol), from `package.json`; evaluated on `26.x`; target `26.x` (`newest_maintained`).
+- Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:598ec0c9`. Candidate evaluation: on. Release age: declared none; effective 0 minutes (`zazzles-floor`). Runtime: `node` `18.0.0` (eol), from `package.json`; evaluated on `26.x`; target `26.x` (`enough_support`).
+- Runtime support, `.` (npm): Node 18 has had no security fixes since 2025-04-30. The plan has the upgrade to 26.x.
 - Node floor, `.` (npm): the project declares Node `18.0.0`, but locked production packages do not support it: `zz-modern 1.0.0` needs `>=26`.
 - Advisory sources: `OSV` `not_applicable`.
 - Publisher advisories: not checked (`--publisher-advisories` was not used).
@@ -48,7 +49,7 @@ Information only: it changes no target. All dates: `projects[].support` in `find
 
 ### Commands and notes
 
-1. `rt:.:node`: No package-manager command. Bind the runtime to `26.x` (supported until `2029-04-30`), the target: `newest_maintained`. Declared runtime ranges that exclude it: `zz-legacy`.
+1. `rt:.:node`: No package-manager command. Bind the runtime to `26.x` (supported until `2029-04-30`), the target: `enough_support`. Declared runtime ranges that exclude it: `zz-legacy`.
 2. `dep:package.json:zz-easy`: `npm install --save-exact zz-easy@1.0.1`. Used at `all.json:10` and 1 more. Code change unlikely: within the installed line.
 3. `dep:package.json:zz-hard`: `npm install --save-exact zz-hard@2.0.0`. Used at `all.json:29` and 1 more. Code change likely: crosses a breaking boundary (lines `2`); referenced. Notes: `no_within_line_candidate`.
 

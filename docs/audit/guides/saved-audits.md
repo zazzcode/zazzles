@@ -59,13 +59,15 @@ review [what `--replace` manages](../reference/rules/evidence.md#run-folders) fi
 Without a project preference, new reports, detached exports and raw replays open in **Expandable rows**. To use an
 application's layout for a saved export, run
 `./bin/audit report --out ./audit-results --report-project /path/to/application`.
-Audit reads only that directory's `.zazzles/settings.yaml` for layout selection.
+Audit reads only that directory's `.zazzles/settings.yaml` for layout selection. The plan keeps the months that
+the run saved.
 Live runs and imports with a target use the target's settings. An invalid file or
 explicit project path stops publication. A missing file or layout selects `rows`.
 
 In version 1 settings, `reports.default_view` accepts `cards`, `rows` or `split`.
-Audit never writes this file. Check that all installed tools accept the `reports`
-section before adding it. Older remediation agents may reject unfamiliar settings.
+The other section, `runtime`, says [when the plan has an upgrade of the runtime](maintenance.md#when-audit-plans-an-upgrade-of-the-runtime).
+Audit never writes this file. Check that all installed tools accept the `reports` and `runtime`
+sections before adding one. Older remediation agents may reject unfamiliar settings.
 Changing the view in the browser lasts until reload and leaves saved evidence untouched.
 
 When a run includes enrichment, the raw manifest records the digest of `findings.json` for the

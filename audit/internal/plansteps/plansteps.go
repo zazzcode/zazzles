@@ -85,7 +85,8 @@ func Project(s Source) remediationplan.ProjectInput {
 	case unbalanced != "":
 		out.Source = source
 		out.NoPlan = &remediationplan.Open{About: remediationplan.CheckBalance, Reason: remediationplan.NoPlanNotPlaced, Look: unbalanced}
-	case len(p.steps) == 0:
+	case len(p.steps) == 0 && (len(p.runtimes) == 0 || s.Affected > 0 && len(s.Candidates.Plan.Remaining) == 0):
+		// An upgrade of the runtime alone is a plan only when it names what stays open.
 		out.NoPlan = noStep(s)
 	default:
 		out.Source = source
@@ -101,7 +102,7 @@ func notEvaluated(s Source) *remediationplan.Open {
 	switch {
 	case !s.Audited:
 		return noPlan(remediationplan.NoPlanProjectNotAudited, inFindings+"the status of "+project)
-	case s.Affected == 0:
+	case s.Affected == 0 && (s.Candidates == nil || s.Candidates.Plan == nil):
 		return noPlan(remediationplan.NoPlanNothingAffected, inFindings+project)
 	case s.Candidates == nil:
 		return noPlan(remediationplan.NoPlanRecommendationsNotComputed, inPlan+"the candidates of "+project+removalRows(s))
@@ -160,7 +161,8 @@ type planner struct {
 	steps    []made
 	// removed are the overrides that a step removes already.
 	removed []remediationplan.Edit
-	// raises says that the plan was judged on another runtime than the project has today.
+	// raises says that the plan was judged on another runtime than the project has today, or on one line
+	// while today's is not known.
 	raises bool
 }
 
@@ -380,6 +382,13 @@ func (p *planner) raise(source, target string) {
 	base := cmp.Or(p.Candidates.Runtime, &facts.RuntimeBaseline{})
 	r := remediationplan.Runtime{ID: name, Name: name, Change: remediationplan.ChangeRaise, Line: lineLike(base.Current, target),
 		LineStatus: remediationplan.StatusUnknown, TargetLine: target, PublisherStatus: remediationplan.StatusUnknown, Source: source}
+	// A run of an older build does not say why it has the upgrade, and its plan stays as it was.
+	if base.Upgrade != "" {
+		r.Upgrade, r.LineEOL, r.TargetEOL = base.Upgrade, base.CurrentEOL, base.RecommendedEOL
+		if newest := base.Newest; newest != nil {
+			r.Newest = &remediationplan.RuntimeLine{Line: newest.Line, End: newest.End}
+		}
+	}
 	switch base.CurrentStatus {
 	case remediationplan.StatusSupported, remediationplan.StatusEnding, remediationplan.StatusEOL:
 		r.LineStatus = base.CurrentStatus

@@ -121,21 +121,34 @@ retrieval date.
 
 For Node.js and PHP, `impact_unavailable` marks unreadable lock evidence. Each impact
 row names the line and a reason: `requires_newer`, `requires_newer_patch` for a later patch
-of the bound line, or `excludes_line`. `recommended_below_locked_minimum` applies to a
-locked requirement on the target. `no_line_with_twelve_months` means the fallback support
-horizon is unavailable. `no_compatible_fallback` means locked requirements rule out the
-fallback. `no_maintained_line` means there is no target. `every_maintained_line_excluded`
-and `no_compatible_maintained_line` keep the newest target with diagnostics. Schedule
-and lifecycle limits identify assumed, future, stale or unavailable sources.
+of the bound line, or `excludes_line`.
+
+| Field | Meaning |
+|---|---|
+| `recommended`, `recommended_eol` | [The target](rules/runtime.md#runtime-target) and its end. Also present when no upgrade is planned |
+| `recommended_reason` | `enough_support`, or `newest_maintained` when no line has enough |
+| `newest` | The newest supported line and its `end`, when that is not the target |
+| `upgrade` | Why the plan has an upgrade of the runtime: `ended`, `within_limit` or `needed_by_step`. Absent when the plan has none |
+
+| Limit | Meaning |
+|---|---|
+| `recommended_below_locked_minimum` | A locked package needs a newer line than the target |
+| `no_compatible_maintained_line` | The locked packages refuse each line with enough support. The target is the newest of them |
+| `no_line_with_longer_support` | Today's line is due, and no supported line ends later. There is no target |
+| `no_maintained_line` | The schedule has no supported line. There is no target |
+| `upgrade_without_order` | The line has ended or ends within a year, and Audit has no plan that updates the affected packages of this project or names each as open. So no step can have the upgrade |
+
+The number of months is `months_before_eol` of `runtime_upgrade` in `raw/run.json`. A replay reads it there and never in the target.
+A run of an older build can have `fallback`, the smallest line with a year of support, and the reasons and limits that go with it.
+
+Schedule and lifecycle limits identify assumed, future, stale or unavailable sources.
 
 A Python projection records `line`, `tested`, `status`, recommendation `changes`,
 `blockers`, marker `edges`, `regeneration` and `limits`. Baseline limits
 `projection_blocked:<line>` and `projection_lines_bounded` describe blocked lines
-and the three-line bound. `no_forward_runtime_target` means bound Python's selected
-projection is on the current line. Audit records that projection and keeps the current plan
-actions. The fallback projection carries its own results. The current package assessment
+and the three-line bound. The second is also a limit for Node.js and PHP. The current package assessment
 stays on its recorded environment. See the
-[selection and impact rules](rules/runtime.md#runtime-target-and-fallback).
+[selection and impact rules](rules/runtime.md#runtime-target).
 
 ## Next steps and schedule
 
@@ -145,11 +158,8 @@ project stands and why, such as `runtime_unbound:ext-xml`. A `replace` step mean
 clears the copy: none clears, or only deprecated releases do, since a deprecated release is never
 named. Its reason ends in `_deprecated` when only deprecated releases clear or the newest release
 is deprecated. See [reason codes](rules/reasons.md). A `parent-upgrade` step names the lowest parent release
-whose declaration admits a clearing version, and its reason names that version. When the bound
-runtime is end-of-life, ending or unbound, a forward Node.js or PHP move evaluates
-recommendations on the target line and starts the plan with a `runtime-upgrade` action.
-The target is the newest compatible maintained line at the assessment time. The fallback
-has at least a year of remaining security support. Python keeps its binding and evaluates
+whose declaration admits a clearing version, and its reason names that version. [With an upgrade](rules/runtime.md#runtime-target) of Node.js or PHP, Audit evaluates the
+recommendations on the target line and starts the plan with a `runtime-upgrade` action. Python keeps its binding and evaluates
 targets through projections. Evaluator version 11
 saves the schedule snapshot in the bundle and replays on it. Evaluator 11 also adds the baseline
 fields `current_basis`, `conflicts` and `observed`, `line` and `reason` on `impact` rows with
@@ -245,7 +255,7 @@ replaces a member's action. [Joint rule](rules/planning.md#controllers-moved-tog
 | `candidates[].joint` | Every tried set: `id` (`j-` and 12 hex digits of the SHA-256 of the sorted controller identities and targets), `controllers` (`manifest`, `name`, `location`, `current`, and on a successful entry the `target` it moves to), `origin` (`shared_residual`, `peer_link` or `sibling_target`), `status` (`candidate-found`, `none-available` or `unknown`), `reason` on a failed set (the furthest combination's, such as `no_added_coverage`, `introduces_affected`, `uncovers_planned`, `peer_incompatible`, `range_excludes` or `no_trial_release`), `covered` (the copies the combination clears that the plan's single recommendations do not), `added` (their number), `remaining` (copies in the controllers' subtrees it leaves), `actions`, `unmet_peers` (judged with every controller moved), `trials` (combinations tried), `requires_resolution` and `release_evidence` (each target release). Omitted when no set was tried |
 | `plan.joint` | The IDs of the joint recommendations the plan picked, in set order |
 | `plan.actions[].joint` | The picked joint recommendation the action belongs to; its actions must be applied together |
-| `plan.actions[].basis`, `prerequisite`, `prerequisite_reason` | Set on a package action of a plan that moves Node.js or PHP when the action's target release is not shown to work on the current runtime: `basis: runtime` and `prerequisite: runtime-upgrade`, with `prerequisite_reason: current_runtime_unknown` when the current runtime is unbound and `release_requirement_unknown` when [what the target release needs](rules/runtime.md#prerequisite-links) was not read or cannot be matched; no reason when the release is admitted only on the moved line. On a Python plan with a projection, an action only the projection finds is appended with `basis: projected` and `prerequisite: runtime-upgrade`. Absent on an action admitted on the current line, on one whose target release declares no runtime requirement (under any current runtime) and on the runtime action |
+| `plan.actions[].basis`, `prerequisite`, `prerequisite_reason` | Set on a package action of a plan that moves Node.js or PHP when the action's target release is not shown to work on the current runtime: `basis: runtime` and `prerequisite: runtime-upgrade`, with `prerequisite_reason: release_requirement_unknown` when [what the target release needs](rules/runtime.md#prerequisite-links) was not read or cannot be matched; no reason when the release is admitted only on the moved line. On a Python plan with a projection, an action only the projection finds is appended with `basis: projected` and `prerequisite: runtime-upgrade`. When the current runtime is not known, there is no runtime action: the `basis` stands with `prerequisite_reason: current_runtime_unknown` and without a `prerequisite`. Absent on an action admitted on the current line, on one whose target release declares no runtime requirement (under any current runtime) and on the runtime action |
 | `plan.excluded[].reason: superseded_by_joint` | A picked single recommendation whose lower target a joint pick replaced |
 | `candidates[].reasons: joint_limit` | More than 32 sets existed; the first 32 in set order were tried |
 

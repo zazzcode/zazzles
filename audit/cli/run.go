@@ -88,7 +88,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		return usage(stderr, err.Error())
 	}
 	discoverStart := rc.now()
-	view, err := projectsettings.Resolve(target)
+	settings, err := projectsettings.Load(target)
 	if err != nil {
 		return operational(stderr, err)
 	}
@@ -109,7 +109,8 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		return usage(stderr, err.Error())
 	}
 	b.vars = env.vars
-	b.reportView = view
+	b.reportView = settings.Reports.DefaultView
+	b.Manifest.RuntimeUpgrade = &runtimeUpgrade{settings.Runtime.UpgradeMonths}
 	// Measured releases are checked against the bundle's projects, after --ecosystems marked
 	// the projects it excludes.
 	observed, err := readRuntimeObservations(runtimeSources, b.Manifest.projects(), phpRuntimes)

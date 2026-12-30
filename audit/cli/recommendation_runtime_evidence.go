@@ -39,7 +39,7 @@ func cachedLockImpact(requirements []facts.RuntimeImpact, rules rangeRules) func
 	}
 }
 
-// impactLines lists the target, each newer line it stepped over, and the current bound value.
+// impactLines lists the target, each line it stepped over, and the current bound value.
 // The bound value may admit different packages from the prospective release on its line.
 func impactLines(base *facts.RuntimeBaseline, choice freshness.Choice, legacyTargets bool) []impactLine {
 	var lines []impactLine
@@ -90,8 +90,8 @@ func phpOwnLocation(location string) bool {
 	return location == "composer.json" || location == phpPlatformLocation
 }
 
-// applyLockImpact keeps target, current and step-down evidence in the baseline. Fallback
-// evidence belongs to the fallback so it is never used for prerequisite links.
+// applyLockImpact keeps the evidence of the target, of the smaller lines that the locked packages
+// refuse and of the current version in the baseline.
 func applyLockImpact(base *facts.RuntimeBaseline, choice freshness.Choice, impact func(impactLine) []facts.RuntimeImpact,
 	readable bool, own func(location string) bool, legacyTargets bool) {
 	lines := impactLines(base, choice, legacyTargets)
@@ -205,7 +205,7 @@ func finishImpact(base *facts.RuntimeBaseline, own func(location string) bool, l
 	if recommended != "" && slices.ContainsFunc(base.Impact, func(row facts.RuntimeImpact) bool {
 		return row.Line == recommended && row.Reason == "requires_newer" && (legacyTargets || !own(row.Location))
 	}) {
-		base.Limits = append(base.Limits, "recommended_below_locked_minimum")
+		base.Limits = append(base.Limits, freshness.LimitBelowMinimum)
 	}
 }
 
@@ -335,6 +335,9 @@ var prerequisiteMatch = map[string]func(version, requirement string) (bool, bool
 	"php":  model.MatchComposerConstraint,
 }
 
+// reasonRuntimeUnknown marks an action that Audit judged on a line, because today's version is not known.
+const reasonRuntimeUnknown = "current_runtime_unknown"
+
 type packageRelease struct{ name, version string }
 
 // evidenceNeeds gives what each release needs of the runtime by the evidence of the recommendations.
@@ -389,9 +392,9 @@ func (b bundle) savedNeeds(ecosystem string, candidates *facts.ProjectCandidates
 // declares no runtime requirement, or admits the current bound value, stays independent; one
 // admitted only on the evaluated runtime names the runtime-upgrade action, with the reason
 // release_requirement_unknown when the release has no evidence or its requirement cannot be
-// matched. An unset or unbound current runtime links every other package action with the
-// reason current_runtime_unknown. Actions and their order are unchanged. An entry of saved replaces
-// the evidence of its release.
+// matched. An unset or unbound current runtime has no runtime-upgrade action to name, so every other
+// package action has only the reason current_runtime_unknown. Actions and their order are unchanged.
+// An entry of saved replaces the evidence of its release.
 func linkPrerequisites(base *facts.RuntimeBaseline, platform map[string]string, candidates *facts.ProjectCandidates, saved ...releaseNeed) {
 	match := prerequisiteMatch[base.Runtime]
 	if match == nil {
@@ -425,7 +428,7 @@ func linkPrerequisites(base *facts.RuntimeBaseline, platform map[string]string, 
 			continue
 		}
 		if unknown {
-			action.Basis, action.Prerequisite, action.PrerequisiteReason = "runtime", "runtime-upgrade", "current_runtime_unknown"
+			action.Basis, action.PrerequisiteReason = "runtime", reasonRuntimeUnknown
 			continue
 		}
 		if action.Target == "" {

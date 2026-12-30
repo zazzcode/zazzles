@@ -9,7 +9,12 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
-var heredocDeclaration = regexp.MustCompile(`^<<(-?)(?:['"])?([a-zA-Z_][a-zA-Z0-9_]*)(?:['"])?$`)
+// A word is a heredoc only when it starts with "<<", with or without the number of a file before it, as in
+// BuildKit. So "$((1<<2))" and "s/<<NAME>>/x/" are none, and neither is the here-string "<<<".
+var (
+	heredocStart       = regexp.MustCompile(`^[0-9]*<<(?:[^<]|$)`)
+	heredocDeclaration = regexp.MustCompile(`^[0-9]*<<(-?)(?:['"])?([a-zA-Z_][a-zA-Z0-9_]*)(?:['"])?$`)
+)
 
 type dockerHeredoc struct {
 	delimiter string
@@ -90,11 +95,10 @@ readLines:
 				continue
 			}
 			for _, word := range words[1:] {
-				at := strings.Index(word, "<<")
-				if at < 0 || strings.HasPrefix(word[at:], "<<<") {
+				if !heredocStart.MatchString(word) {
 					continue
 				}
-				if marker := heredocDeclaration.FindStringSubmatch(word[at:]); marker != nil {
+				if marker := heredocDeclaration.FindStringSubmatch(word); marker != nil {
 					heredocs = append(heredocs, dockerHeredoc{delimiter: marker[2], stripTabs: marker[1] != ""})
 					continue
 				}

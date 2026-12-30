@@ -82,8 +82,10 @@ const (
 )
 
 // layered returns a copy of the plan with each action's layer. A basis intake does not know, a
-// prerequisite naming no action of the plan, or a projected action without a prerequisite makes
-// the plan unreadable: every non-runtime action is then dependent, and valid is false.
+// prerequisite naming no action of the plan, or a projected action without a prerequisite or a
+// reason makes the plan unreadable: every non-runtime action is then dependent, and valid is false.
+// An action with only a reason is dependent too: Audit judged it on a line of the runtime, and does not
+// know today's version, so its plan has no action to name.
 func layered(plan *recommendedPlan) (out *recommendedPlan, valid bool) {
 	if plan == nil {
 		return nil, true
@@ -95,7 +97,7 @@ func layered(plan *recommendedPlan) (out *recommendedPlan, valid bool) {
 		named := a.Prerequisite == "" || slices.ContainsFunc(copied.Actions, func(b recommendedAction) bool {
 			return b.Action == a.Prerequisite && b.Prerequisite == ""
 		})
-		if !slices.Contains([]string{"", "runtime", "projected"}, a.Basis) || !named || a.Basis == "projected" && a.Prerequisite == "" {
+		if !slices.Contains([]string{"", "runtime", "projected"}, a.Basis) || !named || a.Basis == "projected" && a.Prerequisite == "" && a.PrerequisiteReason == "" {
 			valid = false
 		}
 	}
@@ -104,7 +106,7 @@ func layered(plan *recommendedPlan) (out *recommendedPlan, valid bool) {
 		switch {
 		case a.Action == "runtime-upgrade":
 			a.Layer = layerRuntime
-		case a.Prerequisite != "" || !valid:
+		case a.Prerequisite != "" || a.PrerequisiteReason != "" || !valid:
 			a.Layer = layerDependent
 		default:
 			a.Layer = layerIndependent

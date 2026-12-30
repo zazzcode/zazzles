@@ -400,7 +400,7 @@ func TestRuntimeStandsWhereTheRecordSays(t *testing.T) {
 		{"juice-shop", 0, false, "Node 22.x → 26.x The next step needs it.", "Runtime Node 22.x → 26.x, needed by sanitize-html.", "1 step waits for it: sanitize-html"},
 		{"F1", 0, false, "Engine 11 → 17 The next step needs it.", "Runtime Engine 11 → 17, needed by platform.version.", "Option B: 1 step waits for it: platform.version"},
 		{"M2", 0, true, "New build of Engine 8 No step is known to need it.", "Runtime The change to the new build of Engine is optional.", "No step is known to need it."},
-		{"python-eol-plan", 0, false, "Python 3.9.x → 3.15.x The next step needs it.", "Runtime Python 3.9.x → 3.15.x, needed by zz-tool and zz-web.", "2 steps wait for it: zz-tool, zz-web"},
+		{"python-eol-plan", 0, false, "Python 3.9.x → 3.13.x The next step needs it.", "Runtime Python 3.9.x → 3.13.x, needed by zz-tool and zz-web.", "2 steps wait for it: zz-tool, zz-web"},
 		{"vuln-symfony", 0, true, "PHP 8.1.x → 8.6.x No step is known to need it. Support of PHP 8.1.x ended on 2025-12-31.", "Runtime Stays on PHP 8.1.x, whose support ended on 2025-12-31. The change to PHP 8.6.x is optional. No step is known to need it. For 2 of 23 steps it is not known whether today's runtime is enough.", "No step is known to need it."},
 	} {
 		doc := drawn(t, saved(t, c.record))

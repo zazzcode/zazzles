@@ -348,11 +348,8 @@ or `--fail-on`.
 
 Each Node.js, Python and PHP row suggests a target and fallback from the saved schedule and its governing line.
 With recommendations, the companion adds the project's target and reason after checking locked
-Node.js or PHP constraints or running the bounded Python projection. The target starts at the
-newest maintained Node.js LTS, Python stable line or PHP supported branch. Audit records why it
-steps down and the impact on a fallback with at least twelve months of security support.
-The report, summary and runtime query surface blockers or uncertainty from a
-recorded Python fallback projection separately from the evaluated target's blockers.
+Node.js or PHP constraints or running the bounded Python projection. That target is the smallest supported
+line with [enough support](reference/rules/runtime.md#runtime-target), so it can be another one than the row suggests.
 
 Use `--runtime-evidence` with a `zazzles.audit.runtime-observation/v1` record to add a release
 measured in an environment, such as `{"schema": "zazzles.audit.runtime-observation/v1",
@@ -411,8 +408,8 @@ date with its precision, suggested target and fallback, evaluation runtime, bloc
 lists its first declaration and folds the rest; 30 rows are shown and the rest fold below them.
 Runtime maintenance, package deprecation, abandoned packages and advisories keep separate
 labels. The digest's run conditions state every project's runtime baseline, in the companion's
-terms, including the current release, the evaluation runtime when it moved, the target and
-the fallback. For a project without a runtime baseline, the digest reports the worst lifecycle
+terms, including the current release, the evaluation runtime when it moved and the target.
+For a project without a runtime baseline, the digest reports the worst lifecycle
 status plus the schedule-based suggestion, reason and fallback when present.
 
 The schedule identity is the snapshot `id` and the SHA-256 of its canonical bytes; its age is

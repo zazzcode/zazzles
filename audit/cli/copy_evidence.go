@@ -425,13 +425,15 @@ func (b bundle) deriveCopies(f *model.Findings) ([]byte, *evaluationTrace, error
 				b.candidates.prefetch(assessment, *graph)
 				var candidates facts.ProjectCandidates
 				if b.candidates.evaluator == recommendationEvaluator {
-					graphV2 := b.recommendationNodeGraph(i, p, *graph)
-					updated := facts.Assess(graphV2, p, f.Scope, b.nodeExact(i, p, f.Scope, graphV2), npm.MatchRange)
-					if !assessment.Complete {
-						updated.Reasons = slices.Compact(slices.Sorted(slices.Values(append(updated.Reasons, assessment.Reasons...))))
-						updated.Complete, updated.Status = false, "partial"
-					}
-					candidates = facts.EvaluateRecommendations(graphV2, p, updated, f.Scope, b.candidates, versionPolicy(p.Ecosystem))
+					candidates = b.evaluateOnRuntime(i, p, func() facts.ProjectCandidates {
+						graphV2 := b.recommendationNodeGraph(i, p, *graph)
+						updated := facts.Assess(graphV2, p, f.Scope, b.nodeExact(i, p, f.Scope, graphV2), npm.MatchRange)
+						if !assessment.Complete {
+							updated.Reasons = slices.Compact(slices.Sorted(slices.Values(append(updated.Reasons, assessment.Reasons...))))
+							updated.Complete, updated.Status = false, "partial"
+						}
+						return facts.EvaluateRecommendations(graphV2, p, updated, f.Scope, b.candidates, versionPolicy(p.Ecosystem))
+					})
 					b.attachRuntime(i, p, &candidates)
 					b.attachReleaseAge(i, p, &candidates)
 					recordCandidateSources(&candidates, p, f.Run)
@@ -447,6 +449,14 @@ func (b bundle) deriveCopies(f *model.Findings) ([]byte, *evaluationTrace, error
 				recordCandidateSources(&candidates, p, f.Run)
 				status.Candidates = candidates.Status
 				collect(&candidates, assessment)
+				companion.Candidates = append(companion.Candidates, candidates)
+				available = true
+			case b.candidates.evaluator == recommendationEvaluator && p.Status == "audited" && model.NodeEcosystem(p.Ecosystem):
+				// Audit does not read this lockfile. The support of the runtime is known without it.
+				candidates := facts.ProjectCandidates{Dir: p.Dir, Ecosystem: p.Ecosystem, Status: "partial", Reasons: assessment.Reasons,
+					Assessments: []facts.CandidateAssessment{}, Groups: []facts.CandidateGroup{}}
+				b.attachRuntime(i, p, &candidates)
+				recordCandidateSources(&candidates, p, f.Run)
 				companion.Candidates = append(companion.Candidates, candidates)
 				available = true
 			}

@@ -13,15 +13,6 @@
     "plan": {
       "actions": [
         {
-          "action": "runtime-upgrade",
-          "current": "",
-          "location": "",
-          "manifest_edit": false,
-          "package": "node",
-          "recommendations": [],
-          "target": "26.x"
-        },
-        {
           "action": "direct-upgrade",
           "change_size": "patch",
           "current": "1.0.0",

@@ -219,10 +219,8 @@ report's lifecycle block. Each further line is one row: `kind` (`runtime`), `pro
 `suggested_end` and `suggested_reason`, with `fallback` and `fallback_end` when available.
 `declarations` contains IDs, or full declarations with `--declarations`. With a companion,
 `baseline` includes `current`, `current_basis`, `current_status`, target `recommended`,
-`recommended_reason`, `fallback` with its line, end and impact, `evaluated`, `schedule_id`,
-`schedule_sha256`, `blockers` and `limits`. A projected Python fallback adds
-`baseline.fallback.projection` with `status`, `blocker_count` and any `limits`, separate from
-the evaluated target's blockers. The full companion keeps the fallback projection details.
+`recommended_reason`, `evaluated`, `schedule_id`, `schedule_sha256`, `blockers` and `limits`. For a run of an
+older build it can include `fallback` with its line, end and impact.
 
 ```bash
 ./bin/audit query runtime --bundle ./audit-results --runtime python --environment ci

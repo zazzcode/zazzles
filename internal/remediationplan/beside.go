@@ -328,9 +328,15 @@ type VersionSet struct {
 	Moves      []SetMove     `json:"moves"`
 	LeftOut    []SetLeftOut  `json:"left_out"`
 	NotChecked []SetUnproven `json:"not_checked"`
-	// Apart are the files that were looked at one by one, each with what it includes, because they state two
-	// versions of one package. It is left out when the files belong together.
-	Apart []string `json:"apart,omitempty"`
+	// Apart are the packages because of which files are not installed together. It is left out when the files
+	// belong together.
+	Apart []SetApart `json:"apart,omitempty"`
+}
+
+// SetApart is a package with different versions in several files.
+type SetApart struct {
+	Package string   `json:"package"`
+	Files   []string `json:"files"`
 }
 
 // SetPart is a package, a release of one, or a line of a file.

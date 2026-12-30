@@ -1901,10 +1901,23 @@
           }
         },
         "apart": {
-          "description": "The files that were looked at one by one, each with what it includes, because they state two versions of one package. Absent when the files belong together.",
+          "description": "The packages with different versions in several files, because of which these files are not installed together. Then each file that no other one includes has to fit by itself. Absent when the files belong together.",
           "type": "array",
           "items": {
-            "type": "string"
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["package", "files"],
+            "properties": {
+              "package": {
+                "description": "The package with different versions.",
+                "type": "string"
+              },
+              "files": {
+                "description": "The files with a version of the package. The line can stand in a file that one of them includes.",
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            }
           }
         },
         "left_out": {

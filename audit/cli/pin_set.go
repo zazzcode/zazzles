@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"cmp"
+	"maps"
 	"slices"
 	"strings"
 
@@ -64,11 +65,7 @@ func (b bundle) findPinSet(i int, p model.Project, today pinSets, python string)
 		for k := range files.problems {
 			files.problems[k].Python, files.problems[k].MinAge, files.problems[k].Now = python, b.candidates.floor, b.assessedTime()
 		}
-		if known := (pinFacts{b, p.Libraries}); files.apart == nil {
-			out = pythonset.Find(files.problems[0], known, pythonset.Share)
-		} else {
-			out = pythonset.FindApart(files.problems, known, pythonset.Share)
-		}
+		out = pythonset.FindApart(files.problems, pinFacts{b, p.Libraries}, pythonset.Share)
 		out.Python, out.Apart = python, files.apart
 		return out
 	}
@@ -170,11 +167,11 @@ func (f pinFacts) compare(name, version string, read []freshness.CandidateAdviso
 	return affected, known
 }
 
-// pinSets is what the requirements files of a project say: one problem for the search, or with apart one for
-// each of these files.
+// pinSets is what the requirements files of a project say: one problem for the search, or one for each file
+// that no other one includes, and in apart the packages because of which.
 type pinSets struct {
 	problems []pythonset.Problem
-	apart    []string
+	apart    []model.PinApart
 	fixed    bool // a pin has a fix
 	unread   model.PinSet
 }
@@ -198,7 +195,28 @@ func readPinSets(b bundle, pr projectRun, environment map[string]string, librari
 		if out.unread.Reason == "" {
 			out.unread = files.unread
 		}
-		out.problems, out.apart = append(out.problems, files.problem), append(out.apart, entry.Source)
+		out.problems = append(out.problems, files.problem)
+	}
+	out.apart = apart(first, out.problems)
+	return out
+}
+
+// apart names each package with different versions, and the files that state one of them.
+func apart(files []pythonRun, problems []pythonset.Problem) (out []model.PinApart) {
+	stated, versions := map[string][]string{}, map[string]map[string]bool{}
+	for i, p := range problems {
+		for _, pin := range p.Pins {
+			if versions[pin.Name] == nil {
+				versions[pin.Name] = map[string]bool{}
+			}
+			versions[pin.Name][model.PythonVersionKey(pin.Version)] = true
+			stated[pin.Name] = append(stated[pin.Name], files[i].Source)
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(versions)) {
+		if len(versions[name]) > 1 {
+			out = append(out, model.PinApart{Package: name, Files: stated[name]})
+		}
 	}
 	return out
 }
@@ -376,16 +394,17 @@ func hasFix(l model.Library) bool {
 	return (l.Fix.Package == "" || l.Fix.Package == l.Name) && model.IsPythonVersion(l.Fix.Target)
 }
 
-// addFixes gives each pin the release that Audit names for its advisories. It reports whether one has it.
+// addFixes marks each pin with an advisory, and gives it the release that Audit names for that. It reports
+// whether one has such a release.
 func (f *pinFiles) addFixes(libraries []model.Library) bool {
 	any := false
 	for _, l := range libraries {
-		if !hasFix(l) {
-			continue
-		}
 		for k := range f.problem.Pins {
 			pin := &f.problem.Pins[k]
-			if pin.Constraint || recordKey("python", pin.Name, pin.Version) != recordKey("python", l.Name, l.Version) {
+			if recordKey("python", pin.Name, pin.Version) != recordKey("python", l.Name, l.Version) {
+				continue
+			}
+			if pin.Affected = pin.Affected || len(l.Advisories) > 0; pin.Constraint || !hasFix(l) {
 				continue
 			}
 			any, pin.Fix, pin.Rank = true, l.Fix.Target, len(depdigest.Bands)

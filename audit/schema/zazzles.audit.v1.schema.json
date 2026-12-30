@@ -2466,7 +2466,6 @@
             "line_unread",
             "line_continued",
             "two_versions",
-            "files_disagree",
             "condition_unknown",
             "address",
             "set_tries",
@@ -2511,10 +2510,23 @@
           }
         },
         "apart": {
-          "description": "The files that Audit searched one by one, each with what it includes, because they state two versions of one package. Then changes has the changes of all of them, and a version that several of them state gets one new version. Absent when the files are one environment.",
+          "description": "The packages with different versions in several files, because of which these files are not one environment. Then each file that no other one includes has to fit by itself, with its includes, and changes has the changes of all of them. Absent when the files are one environment.",
           "type": "array",
           "items": {
-            "type": "string"
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["package", "files"],
+            "properties": {
+              "package": {
+                "description": "The package with different versions.",
+                "type": "string"
+              },
+              "files": {
+                "description": "The files with a version of the package. The line can stand in a file that one of them includes.",
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            }
           }
         },
         "left_out": {

@@ -91,7 +91,7 @@ func (p *project) waitLines(g *group) []line {
 	var out []line
 	for _, part := range p.byPart(p.waitingFor(g)) {
 		n := len(part.steps)
-		out = append(out, line{Text: stepsWait.of(n, part.says, n), Names: stepNames(part.steps)})
+		out = append(out, line{Text: stepsWait.of(n, part.says, n), Names: p.namesOf(part.steps)})
 	}
 	if len(out) == 0 {
 		return []line{{Text: noStepNeeds}}
@@ -131,7 +131,7 @@ func added(steps []plan.Step) plan.Count {
 }
 
 func (p *project) step(s plan.Step) stepView {
-	v := stepView{Name: code(s.Name), Source: code(s.Source), Commands: s.Commands}
+	v := stepView{Name: p.nameOf(s), Source: code(s.Source), Commands: s.Commands}
 	if s.Line == plan.LineLeaves {
 		v.Leaves = leavesItsLine
 	}
@@ -153,7 +153,7 @@ func (p *project) step(s plan.Step) stepView {
 	}
 	var needs []string
 	for _, id := range s.Needs {
-		needs = append(needs, code(p.stepNamed(s.Place, id).Name))
+		needs = append(needs, p.nameOf(p.stepNamed(s.Place, id)))
 	}
 	if len(needs) > 0 {
 		v.Needs = fmt.Sprintf(needsSteps, listed(needs))
@@ -285,7 +285,7 @@ func (p *project) openOf(steps []plan.Step, what noun) []line {
 			if _, ok := found[e]; !ok {
 				order = append(order, e)
 			}
-			found[e] = append(found[e], place{code(s.Name), inGroups(looks[reason])})
+			found[e] = append(found[e], place{p.nameOf(s), inGroups(looks[reason])})
 		}
 	}
 	var out []line

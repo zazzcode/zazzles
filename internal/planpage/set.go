@@ -51,16 +51,63 @@ func (p *project) setLines(steps []plan.Step) []string {
 	return append(out, setNotListed)
 }
 
-// apart says which files Audit looked at one by one, and why.
+// apart says which files are not installed together, and because of which packages.
 func (p *project) apart() []string {
-	var files []string
-	for _, file := range p.set().Apart {
-		files = append(files, code(file))
+	var out []string
+	var said [][]string
+	for _, a := range p.set().Apart {
+		if slices.ContainsFunc(said, func(files []string) bool { return slices.Equal(files, a.Files) }) {
+			continue
+		}
+		said = append(said, a.Files)
+		var packages, files []string
+		for _, o := range p.set().Apart {
+			if slices.Equal(o.Files, a.Files) {
+				packages = append(packages, code(o.Package))
+			}
+		}
+		for _, file := range a.Files {
+			files = append(files, code(file))
+		}
+		out = append(out, setApart.of(len(packages), someNames(packages), someNames(files)))
 	}
-	if files == nil {
+	if out == nil {
 		return nil
 	}
-	return []string{fmt.Sprintf(setApart, listed(files))}
+	return []string{sentences(append(out, setApartEach)...)}
+}
+
+// changesOf counts how often a set changes a package or leaves out a fix of it. Only files that are not
+// installed together have a package more than once.
+func (p *project) changesOf(name string) int {
+	n := len(slices.DeleteFunc(slices.Clone(p.Steps), func(s plan.Step) bool { return s.Name != name || p.setMove(s) == nil }))
+	for _, l := range p.set().LeftOut {
+		if l.Package == name {
+			n++
+		}
+	}
+	return n
+}
+
+// nameOf names a step. When a set changes its package more than once, the versions tell the steps apart.
+func (p *project) nameOf(s plan.Step) string {
+	if p.setMove(s) == nil || p.changesOf(s.Name) < 2 {
+		return code(s.Name)
+	}
+	same := func(o plan.Step) bool { return o.ID != s.ID && o.Name == s.Name && o.Moves[0].From == s.Moves[0].From }
+	if slices.ContainsFunc(p.Steps, same) {
+		return moveText(s.Moves[0])
+	}
+	return code(sentences(s.Name, s.Moves[0].From))
+}
+
+// namesOf is stepNames with the names of nameOf.
+func (p *project) namesOf(steps []plan.Step) names {
+	out := stepNames(steps)
+	for i, s := range steps {
+		out.Items[i] = p.nameOf(s)
+	}
+	return out
 }
 
 // canBeRefused says that the set has a part because of which the package manager can refuse the whole set. What
@@ -220,17 +267,21 @@ func (p *project) causes(all []plan.SetCause, self string) string {
 // setLeftOut says why a release with a fix is not in the set, or with no set, why no fix can be taken.
 func (p *project) setLeftOut(l plan.SetLeftOut) string {
 	release := code(sentences(l.Package, l.Release))
+	name := release
+	if p.changesOf(l.Package) > 1 { // Another change can have this release in the set.
+		name = moveText(plan.Move{Name: l.Package, From: l.Today, To: l.Release})
+	}
 	switch {
 	case l.Open != nil && len(l.Because) == 0:
-		return fmt.Sprintf(setFitOpen, release, cmp.Or(l.Open.Text, l.Open.Code))
+		return fmt.Sprintf(setFitOpen, name, cmp.Or(l.Open.Text, l.Open.Code))
 	case l.Open != nil:
-		return sentences(fmt.Sprintf(setFitOpen, release, cmp.Or(l.Open.Text, l.Open.Code)), fmt.Sprintf(setInTheWay, p.causes(l.Because, release)))
+		return sentences(fmt.Sprintf(setFitOpen, name, cmp.Or(l.Open.Text, l.Open.Code)), fmt.Sprintf(setInTheWay, p.causes(l.Because, release)))
 	}
 	statement := setWithout
 	if p.set().Reason != nil {
 		statement = setBlocks
 	}
-	out := fmt.Sprintf(statement, release, p.causes(l.Because, release))
+	out := fmt.Sprintf(statement, name, p.causes(l.Because, release))
 	if len(l.Because) == 1 && l.Because[0].Problem != nil && partOfSet(l.Because[0].By) == release {
 		out = sentences(out, setNoLater)
 	}
@@ -270,7 +321,7 @@ func (p *project) withoutSet(v *noPlanView) {
 	if p.set() == nil || p.set().Reason == nil {
 		return
 	}
-	// Only files that Audit looked at one by one can state two versions of a package.
+	// Only files that are not installed together can state two versions of a package.
 	tried := func(name, today string) bool {
 		return slices.ContainsFunc(p.set().LeftOut, func(l plan.SetLeftOut) bool {
 			return l.Package == name && (l.Today == today || p.set().Apart == nil)

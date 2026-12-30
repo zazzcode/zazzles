@@ -65,6 +65,8 @@ type Pin struct {
 	// the fixes, the most severe first.
 	Fix  string
 	Rank int
+	// Affected says that the version has a known advisory, with or without a fix.
+	Affected bool
 	// Constraint marks a pin that counts only when something needs the package. It has no fix and no
 	// extras.
 	Constraint bool
@@ -119,74 +121,88 @@ func (c *counted) Index(name string, advisories bool) Index {
 	return c.Facts.Index(name, advisories)
 }
 
-// demand is one requirement that counts in the current choice.
+// demand is one requirement that counts in a file with the versions chosen so far.
 type demand struct {
-	name, spec string
-	block      model.PinBlock
-	// sources are the chosen packages without which the demand would not exist.
-	sources []string
+	file  int
+	on    choice
+	spec  string
+	block model.PinBlock
+	// sources are the choices without which the demand would not exist, and movers those because of which the
+	// file counts.
+	sources, movers []choice
 	// weak marks a constraint, or a line for a package without a pin: it limits the package and does
 	// not bring it in.
 	weak bool
 }
 
+// because are the choices without which the demand would not count.
+func (d demand) because() []choice { return slices.Concat(d.sources, d.movers) }
+
 type search struct {
-	Problem
-	facts *counted
-	share Limits
-	tries int // what is left of the step's tries
-	pins  map[string]Pin
-	// required are the packages whose fix has to be in the set.
-	required map[string]bool
+	Problem // the Python version and the minimum age, which are the same for all files
+	files   []file
+	facts   *counted
+	share   Limits
+	tries   int // what is left of the step's tries
+	pins    map[choice]Pin
+	uses    map[choice]int // how many files have the pin
+	// required are the pins whose fix has to be in the set.
+	required map[choice]bool
 	// relaxed drops each requirement whose condition cannot be decided, and accepts what cannot be
 	// compared. unsure says that the search met one of them while it was not relaxed.
 	relaxed, unsure bool
-	chosen          map[string]string
+	chosen          map[choice]string
 	edges           map[string][]edge
-	lists           map[string][]string
+	lists           map[choice][]string
 	matches         map[[2]string][2]bool
 }
 
-// Find searches for the set.
+// Find searches for the set of files that are installed together.
 func Find(p Problem, facts Facts, share Limits) model.PinSet {
-	s := &search{Problem: p, facts: &counted{Facts: facts, asked: map[string]bool{}}, share: share, pins: map[string]Pin{}, matches: map[[2]string][2]bool{}}
-	var fixes []Pin
-	for _, pin := range p.Pins {
-		s.pins[pin.Name] = pin
+	return FindApart([]Problem{p}, facts, share)
+}
+
+// FindApart searches for one set of versions for files that nobody installs together. Each problem has what one
+// of them says, for the same Python. It is one search: a line has one version in all files that have it, and
+// each file with a change has to fit by itself. So a fix is left out because of what is in the set, and not
+// because of the order of the files.
+func FindApart(files []Problem, facts Facts, share Limits) model.PinSet {
+	s := &search{Problem: files[0], facts: &counted{Facts: facts, asked: map[string]bool{}}, share: share, pins: map[choice]Pin{}, uses: map[choice]int{}, matches: map[[2]string][2]bool{}}
+	s.read(files)
+	var fixes []choice
+	for c, pin := range s.pins {
 		if pin.Fix != "" {
-			fixes = append(fixes, pin)
+			fixes = append(fixes, c)
 		}
 	}
+	slices.SortFunc(fixes, func(a, b choice) int { return cmp.Or(cmp.Compare(s.pins[a].Rank, s.pins[b].Rank), a.compare(b)) })
 	out := model.PinSet{Status: model.PinSetFound, Changes: []model.PinChange{}, LeftOut: []model.PinLeftOut{}}
-	if found, missing := s.collect(fixes, &out); !found {
+	if missing := s.collect(fixes, &out); len(out.LeftOut) == len(fixes) {
 		out.Status, out.Reason = model.PinSetNone, model.PinNoFixFits
 		if missing != nil {
 			out.Status, out.Reason, out.Package, out.Release = model.PinSetNotKnown, missing.reason, missing.name, missing.version
 		}
 	}
 	s.explain(&out)
-	out.NotChecked = append(s.notChecked(), p.NotChecked...)
+	out.NotChecked = s.notChecked()
 	return out
 }
 
 // collect takes all fixes when they fit together. Otherwise it adds them one by one, the most severe
 // first, and leaves out each one that has no set with those before it. A step that does not know its
-// answer costs only its own fix. found says that a set has a fix, or that there is none to take and the pins fit.
-// missing is what the first of the steps did not know.
-func (s *search) collect(fixes []Pin, out *model.PinSet) (found bool, missing *unknown) {
-	kept := map[string]bool{}
-	for _, pin := range fixes {
-		kept[pin.Name] = true
+// answer costs only its own fix. missing is what the first of them did not know.
+func (s *search) collect(fixes []choice, out *model.PinSet) (missing *unknown) {
+	kept := map[choice]bool{}
+	for _, c := range fixes {
+		kept[c] = true
 	}
-	if found, _, missing = s.run(kept, false); found || len(fixes) == 0 {
-		return found, missing
+	if found, _, _ := s.run(kept, false); found {
+		return nil
 	}
-	missing = nil // The steps below tell more.
-	slices.SortStableFunc(fixes, func(a, b Pin) int { return cmp.Or(cmp.Compare(a.Rank, b.Rank), cmp.Compare(a.Name, b.Name)) })
 	clear(kept)
-	last := map[string]string{}
-	for _, pin := range fixes {
-		kept[pin.Name] = true
+	last, left := map[choice]string{}, map[choice]model.PinLeftOut{}
+	for _, c := range fixes {
+		kept[c] = true
 		fits, why, err := s.run(kept, false)
 		if fits {
 			last = s.chosen
@@ -197,21 +213,23 @@ func (s *search) collect(fixes []Pin, out *model.PinSet) (found bool, missing *u
 				err = &unknown{reason: model.PinConditionUnknown}
 			}
 		}
-		left := model.PinLeftOut{Package: pin.Name, From: pin.Version, To: pin.Fix, By: about(pin.Name, why)}
+		one := model.PinLeftOut{Package: c.name, From: c.version, To: s.pins[c].Fix, By: about(c.name, why)}
 		if err != nil {
-			left.Reason, missing = err.reason, cmp.Or(missing, err)
+			one.Reason, missing = err.reason, cmp.Or(missing, err)
 		}
-		delete(kept, pin.Name)
-		out.LeftOut = append(out.LeftOut, left)
+		delete(kept, c)
+		left[c] = one
 	}
 	s.start(kept, false)
 	s.chosen = last
 	// A step that did not end leaves open whether the fix fits. A later set can have it all the same.
-	out.LeftOut = slices.DeleteFunc(out.LeftOut, func(l model.PinLeftOut) bool {
-		version, in := last[l.Package]
-		return in && s.moves(l.Package, version)
-	})
-	return len(out.LeftOut) < len(fixes), missing
+	for _, c := range fixes {
+		one, without := left[c]
+		if version, in := last[c]; without && !(in && c.moves(version)) {
+			out.LeftOut = append(out.LeftOut, one)
+		}
+	}
+	return missing
 }
 
 // about leaves out the name of the package that an entry is about.
@@ -225,29 +243,31 @@ func about(name string, blocks []model.PinBlock) []model.PinBlock {
 	return blocks
 }
 
-func (s *search) start(required map[string]bool, relaxed bool) {
+func (s *search) start(required map[choice]bool, relaxed bool) {
 	s.required, s.relaxed, s.unsure = required, relaxed, false
 	s.tries, s.facts.left = s.share.Tries, s.share.Reads
-	s.chosen, s.edges, s.lists = map[string]string{}, map[string][]edge{}, map[string][]string{}
+	s.chosen, s.edges, s.lists = map[choice]string{}, map[string][]edge{}, map[choice][]string{}
 }
 
 // run looks for a set with the required fixes, and names what stands in the way when there is none.
-func (s *search) run(required map[string]bool, relaxed bool) (bool, []model.PinBlock, *unknown) {
+func (s *search) run(required map[choice]bool, relaxed bool) (bool, []model.PinBlock, *unknown) {
 	s.start(required, relaxed)
-	for _, name := range s.Elsewhere {
-		if required[name] {
-			return false, nil, &unknown{reason: model.PinAddress, name: name}
+	for i, f := range s.files {
+		for _, name := range f.Elsewhere {
+			if required[s.of(i, name)] {
+				return false, nil, &unknown{reason: model.PinAddress, name: name}
+			}
 		}
 	}
 	r, err := s.fill()
 	return r.found, r.why, err
 }
 
-// result is the end of one part of the search. Without a set, blame has the chosen packages because of
+// result is the end of one part of the search. Without a set, blame has the choices because of
 // which there is none, and why says what stands in the way.
 type result struct {
 	found bool
-	blame map[string]bool
+	blame map[choice]bool
 	why   []model.PinBlock
 	// asked marks a version that a requirement of another package excludes.
 	asked bool
@@ -255,10 +275,10 @@ type result struct {
 	apart bool
 }
 
-func rejected(block model.PinBlock, blame ...string) result {
-	r := result{blame: map[string]bool{}, why: []model.PinBlock{block}}
-	for _, name := range blame {
-		r.blame[name] = true
+func rejected(block model.PinBlock, blame ...choice) result {
+	r := result{blame: map[choice]bool{}, why: []model.PinBlock{block}}
+	for _, c := range blame {
+		r.blame[c] = true
 	}
 	return r
 }
@@ -270,23 +290,20 @@ func (s *search) fill() (result, *unknown) {
 	if err != nil {
 		return result{}, err
 	}
-	name := s.next(demands)
-	if name == "" {
+	c, because, open := s.next(demands)
+	if !open {
 		return result{found: true}, nil
 	}
-	own := slices.DeleteFunc(demands, func(d demand) bool { return d.name != name })
-	all := result{blame: map[string]bool{}}
-	if pin, pinned := s.pins[name]; !pinned || !s.present(pin) {
-		// Without the first requirement the package would not be in the set.
-		for _, source := range own[slices.IndexFunc(own, func(d demand) bool { return !d.weak })].sources {
-			all.blame[source] = true
-		}
+	own := slices.DeleteFunc(demands, func(d demand) bool { return d.on != c })
+	all := result{blame: map[choice]bool{}}
+	for _, source := range because {
+		all.blame[source] = true
 	}
 	var other []model.PinBlock
-	list, extended := s.first(name), false
+	list, extended := s.first(c), false
 	for i := 0; ; i++ {
 		if i == len(list) && !extended {
-			later, err := s.later(name)
+			later, err := s.later(c)
 			if err != nil {
 				return result{}, err
 			}
@@ -295,7 +312,7 @@ func (s *search) fill() (result, *unknown) {
 		if i == len(list) {
 			break
 		}
-		r, err := s.try(name, list[i], own)
+		r, err := s.try(c, list[i], own)
 		if err != nil || r.found || r.apart {
 			return r, err
 		}
@@ -306,45 +323,45 @@ func (s *search) fill() (result, *unknown) {
 			other = append(other, r.why...) // After an advisory, the next release says what is in the way.
 		}
 	}
-	delete(all.blame, name)
+	delete(all.blame, c)
 	for _, block := range other {
 		if !slices.Contains(all.why, block) {
 			all.why = append(all.why, block)
 		}
 	}
 	if len(all.why) == 0 {
-		all.why = []model.PinBlock{{Package: name, Problem: model.PinNoRelease}}
+		all.why = []model.PinBlock{{Package: c.name, Problem: model.PinNoRelease}}
 	}
 	return all, nil
 }
 
 // try takes one version of a package and goes on with the others. own are the requirements that the
 // choice so far has for the package.
-func (s *search) try(name, version string, own []demand) (result, *unknown) {
+func (s *search) try(c choice, version string, own []demand) (result, *unknown) {
 	for _, d := range own {
 		if !s.accepts(d, version) {
-			r := rejected(d.block, d.sources...)
+			r := rejected(d.block, d.because()...)
 			r.asked = true
 			return r, nil
 		}
 	}
-	problem, err := s.problem(name, version)
+	problem, err := s.problem(c, version)
 	if err != nil {
 		return result{}, err
 	}
 	if problem != nil {
 		return rejected(*problem), nil
 	}
-	s.chosen[name] = version
-	r, err := s.follow(name)
+	s.chosen[c] = version
+	r, err := s.follow(c)
 	if err == nil && !r.found {
-		delete(s.chosen, name)
+		delete(s.chosen, c)
 	}
 	return r, err
 }
 
 // follow checks the version just chosen against the others and chooses the rest.
-func (s *search) follow(name string) (result, *unknown) {
+func (s *search) follow(c choice) (result, *unknown) {
 	if s.tries--; s.tries < 0 {
 		return result{}, &unknown{reason: model.PinTries}
 	}
@@ -353,46 +370,50 @@ func (s *search) follow(name string) (result, *unknown) {
 		return result{}, err
 	}
 	if len(broken) > 0 {
-		return rejected(broken[0].block, append(broken[0].sources, broken[0].name)...), nil
+		return rejected(broken[0].block, append(broken[0].because(), broken[0].on)...), nil
 	}
 	r, err := s.fill()
-	r.apart = !r.found && !r.blame[name]
+	r.apart = !r.found && !r.blame[c]
 	r.asked = false
 	return r, err
 }
 
-// next gives the package to choose now: the required fixes, then the other pins, then what is not in
-// the files, each by name.
-func (s *search) next(demands []demand) string {
-	wanted := map[string]bool{}
-	for _, pin := range s.pins {
-		wanted[pin.Name] = s.present(pin)
+// next gives the choice to make now: the required fixes, then the other pins, then what no file pins, each by
+// name. because are the choices without which nobody would ask for it.
+func (s *search) next(demands []demand) (best choice, because []choice, open bool) {
+	wanted := map[choice][]choice{}
+	want := func(i int, c choice, because []choice) {
+		_, done := s.chosen[c]
+		if _, held := wanted[c]; !held && !done && !s.fromAddress(i, c.name) {
+			wanted[c] = because
+		}
+	}
+	for i, f := range s.files {
+		movers, counts := s.counts(i)
+		for _, pin := range f.pins {
+			if counts && s.present(i, pin) {
+				want(i, s.of(i, pin.Name), movers)
+			}
+		}
 	}
 	for _, d := range demands {
-		wanted[d.name] = wanted[d.name] || !d.weak
+		if !d.weak {
+			want(d.file, d.on, d.because())
+		}
 	}
-	group := func(name string) int {
-		if s.required[name] {
+	group := func(c choice) int {
+		switch {
+		case s.required[c]:
 			return 0
-		} else if _, pinned := s.pins[name]; pinned {
+		case c.pinned():
 			return 1
 		}
 		return 2
 	}
-	best := ""
-	for _, name := range slices.Sorted(maps.Keys(wanted)) {
-		_, done := s.chosen[name]
-		if !wanted[name] || done || slices.Contains(s.Elsewhere, name) {
-			continue
-		}
-		if best == "" || group(name) < group(best) {
-			best = name
+	for c := range wanted {
+		if !open || cmp.Or(cmp.Compare(group(c), group(best)), c.compare(best)) < 0 {
+			best, open = c, true
 		}
 	}
-	return best
-}
-
-// present reports whether the pin's own line installs the package.
-func (s *search) present(p Pin) bool {
-	return !p.Constraint && (p.Condition == "" || !s.relaxed) || s.required[p.Name]
+	return best, wanted[best], open
 }

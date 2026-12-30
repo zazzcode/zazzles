@@ -60,7 +60,7 @@ func (p *project) acrossLine() (warning, bool) {
 	}
 	add := func(statement plural, says string, steps []plan.Step) {
 		if n := len(steps); n > 0 {
-			w.Lines = append(w.Lines, line{Text: statement.of(n, says, n), Names: stepNames(steps)})
+			w.Lines = append(w.Lines, line{Text: statement.of(n, says, n), Names: p.namesOf(steps)})
 		}
 	}
 	for _, part := range p.byPart(p.Steps) {

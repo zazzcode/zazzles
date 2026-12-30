@@ -82,13 +82,19 @@ func (p *planner) fromSet(set *model.PinSet) remediationplan.Count {
 	return p.count(total, remediationplan.BasisEvaluated)
 }
 
-// setStep names the step of a change. Files that are not installed together can have two versions of a package,
-// and then the version of today tells the steps apart.
+// setStep names the step of a change. Files that are not installed together can change a package more than once.
+// Then the version of today tells the steps apart, and where that is the same, the new one too.
 func setStep(set *model.PinSet, c model.PinChange) string {
-	if slices.ContainsFunc(set.Changes, func(o model.PinChange) bool { return o.Package == c.Package && o.From != c.From }) {
-		return "pin:" + c.Package + "@" + c.From
+	id, from, to := "pin:"+c.Package, "", ""
+	for _, o := range set.Changes {
+		if o.Package == c.Package && (o.From != c.From || o.To != c.To) {
+			from = "@" + c.From
+			if o.From == c.From {
+				to = ":" + c.To
+			}
+		}
 	}
-	return "pin:" + c.Package
+	return id + from + to
 }
 
 // asksForMove says whether a package moves because the new release of another one asks for it.
@@ -184,8 +190,12 @@ func (b *shown) set() *remediationplan.VersionSet {
 			out.At = &at
 		}
 	}
-	for _, file := range set.Apart {
-		out.Apart = append(out.Apart, model.CleanTextUnbounded(file))
+	for _, a := range set.Apart {
+		apart := remediationplan.SetApart{Package: a.Package, Files: []string{}}
+		for _, file := range a.Files {
+			apart.Files = append(apart.Files, model.CleanTextUnbounded(file))
+		}
+		out.Apart = append(out.Apart, apart)
 	}
 	for _, c := range set.Changes {
 		move := remediationplan.SetMove{Step: setStep(set, c), Fixes: c.Why == model.PinFix, Large: large(c), Hashes: []string{}, Because: setCauses(c.Package, c.By)}

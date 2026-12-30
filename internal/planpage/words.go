@@ -613,7 +613,7 @@ const (
 // One set of versions for the pins. A cause is a phrase, and the statement around it ends the sentence.
 const (
 	setFits         = "These versions fit together on %s."
-	setApart        = "These files state two versions of one package, so they are not installed together: %s. Audit looked at each of them alone, with the files that it includes."
+	setApartEach    = "Audit looked at each file alone, with the files that it includes."
 	setFitsAsRead   = "As far as Audit could read, these versions fit together on %s."
 	setFitsSoFar    = "As far as Audit could read, these versions fit together on %s, but the package manager can refuse them because of %s, which Audit could not check."
 	setTogether     = "Take them together or not at all."
@@ -660,6 +660,7 @@ var (
 	setSomeLarge = plural{"%d step has one", "%d steps have one"}
 	setHashes    = plural{"%s has the hashes of today's version. Write those of the new one.", "%s have the hashes of today's version. Write those of the new one."}
 	setLarge     = plural{"The first version number of one changes, so code can need changes: %s.", "The first version number of these changes, so code can need changes: %s."}
+	setApart     = plural{"%s has different versions in %s, so these files are not installed together.", "%s have different versions in %s, so these files are not installed together."}
 	setBuilds    = plural{"Audit read what %s needs, but the package manager has to build it on %s, which can fail.", "Audit read what %s need, but the package manager has to build them on %s, which can fail."}
 
 	// In the details, each part with its reason.

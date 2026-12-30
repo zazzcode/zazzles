@@ -280,7 +280,7 @@ that takes the fixes and fits together. A found set is the plan, as one planned 
 | What the page says | What it means for you |
 |---|---|
 | "These versions fit together on Python `3.10`. Take them together or not at all." | Audit checked the versions with each other, not a part of them |
-| "These files state two versions of one package, so they are not installed together: `requirements-fixed.txt` and `requirements.txt`. …" | The versions fit in each of these files, with the files that it includes. The one pull request changes each file that needs it |
+| "`django` has different versions in `requirements-fixed.txt` and `requirements.txt`, so these files are not installed together. …" | The versions fit in each of these files, with the files that it includes. The one pull request changes each file that needs it |
 | "The first version number of these changes, so code can need changes: …" | Look at these first when a test fails. In the details each has the mark "large step" |
 | "It moves because `flask 3.1.3` needs `itsdangerous >=2.2.0`." | Why a package without an advisory changes too. It stands in the details |
 | "As far as Audit could read, these versions fit together on Python `3.10`, but the package manager can refuse them because of `promise 2.3`, which Audit could not check." | Audit does not know what this package needs. Try the install first. If pip refuses the set, its message names the package |

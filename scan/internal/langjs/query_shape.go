@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // inputFacts records which request fields were read, passed to some other call,
@@ -20,6 +21,7 @@ type inputFacts struct {
 	sunk       map[string]bool
 	// credentialDest maps container+key to a request value written to a credential-named property.
 	credentialDest map[string]credentialDestination
+	logWrites      parse.LogWrites
 }
 
 func newInputFacts() *inputFacts {

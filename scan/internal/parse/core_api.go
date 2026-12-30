@@ -128,11 +128,18 @@ package parse
 //   - TransformKind: one transfer's shape from its source text.
 //   - RequestOrigin: whether a dependency's source is a request input field.
 //
-// SSRF, logging and syntax helpers (ssrf_completeness.go, log_data_class.go, check_context.go):
+// SSRF, logging and syntax helpers (ssrf_completeness.go, log_data_class.go, log_writes.go, log_write_list.go, check_context.go):
 //   - SSRFCompleteness: claim-scoped SSRF completeness shared by every adapter.
 //   - LogDataClass: classifies a logged request container and key.
 //   - FieldHint: classifies a key name as credential or personal data by the project's list.
 //   - AddFieldEntry: adds the entry that found a name to those of a record.
+//   - HoldValue, PutValue, TakeValue, IsWritten: what holds a value, a field that it enters or leaves, and whether one of them had a write.
+//   - LogWrites (Note, Replaced, Passed, Ahead, Around, Between): the writes of an entry, and whether a logged value had a write.
+//   - LogLists (Of), LogWriteList (Met, Clone), LogWriteNode, LogWriteTo: the writes that a function body can lead to, also where the walk does not go.
+//   - LogWriteSyntax, LogWrite, LogScope, LogName, LogLead, LogFunction, LogIndex, LogResultUnused: what the reader of a language tells about writes and names.
+//   - LogObject, LogNames, LogValue, LogPlace: what a name holds, and where a logged value of the request comes from.
+//   - LogWrittenGap, IsLogWritten: the claim gap of a value with a write before the log.
+//   - SeenParts (First): enters each map of fields of a value once.
 //   - NodeAt: the smallest named node that spans a byte range.
 //
 // Used by internal/pipeline rather than the adapters (inventory.go, assemble.go):

@@ -30,6 +30,8 @@ func TestDeclaredFactsCount(t *testing.T) {
 		"python/path/PythonPathCall":           20,
 		"python/path/PythonPathMethod":         8,
 		"python/path/PythonPathTransform":      25,
+		"python/redirect/PythonRedirect":       9,
+		"python/ssrf/PythonNetworkClient":      15,
 	}
 	got := map[string]int{}
 	for _, table := range DeclaredTables() {

@@ -114,6 +114,52 @@ var PythonPathCalls = declare(lang.Python, TagPath, map[string]PythonPathCall{
 	"lzma.LZMAFile":         {Contract: PythonArchiveContract, Keyword: "filename"},
 })
 
+// PythonNetworkClient describes how a qualified client call takes its destination.
+type PythonNetworkClient struct {
+	Keyword       string
+	QualifiedOnly bool // omit the short name from the function index
+}
+
+// PythonNetworkClients holds standard library clients matched by the Python reader.
+var PythonNetworkClients = declare(lang.Python, tagSSRF, map[string]PythonNetworkClient{
+	"ftplib.FTP":                         {Keyword: "host"},
+	"ftplib.FTP_TLS":                     {Keyword: "host"},
+	"smtplib.SMTP":                       {Keyword: "host"},
+	"smtplib.SMTP_SSL":                   {Keyword: "host"},
+	"smtplib.LMTP":                       {Keyword: "host"},
+	"poplib.POP3":                        {Keyword: "host"},
+	"poplib.POP3_SSL":                    {Keyword: "host"},
+	"imaplib.IMAP4":                      {Keyword: "host"},
+	"imaplib.IMAP4_SSL":                  {Keyword: "host"},
+	"telnetlib.Telnet":                   {Keyword: "host"},
+	"socket.create_connection":           {Keyword: "address"}, // a (host, port) pair
+	"asyncio.open_connection":            {Keyword: "host"},
+	"xmlrpc.client.ServerProxy":          {Keyword: "uri"},
+	"xmlrpc.client.Server":               {Keyword: "uri", QualifiedOnly: true}, // Server alone is too common
+	"urllib.robotparser.RobotFileParser": {Keyword: "url"},                      // read() requests it
+})
+
+// PythonFlaskRedirect also identifies a non-HTML response in the framework reader.
+const PythonFlaskRedirect = "flask.redirect"
+
+// PythonRedirect names the keyword used for a redirect destination.
+type PythonRedirect struct {
+	Keyword string
+}
+
+// PythonRedirects holds redirect functions and response classes by qualified name.
+var PythonRedirects = declare(lang.Python, tagRedirect, map[string]PythonRedirect{
+	PythonFlaskRedirect:                         {Keyword: "location"},
+	"django.shortcuts.redirect":                 {Keyword: "to"},
+	"django.http.HttpResponseRedirect":          {Keyword: "redirect_to"},
+	"django.http.HttpResponsePermanentRedirect": {Keyword: "redirect_to"},
+	"starlette.responses.RedirectResponse":      {Keyword: "url"},
+	"fastapi.responses.RedirectResponse":        {Keyword: "url"},
+	"aiohttp.web.HTTPFound":                     {Keyword: "location"},
+	"aiohttp.web.HTTPMovedPermanently":          {Keyword: "location"},
+	"aiohttp.web.HTTPSeeOther":                  {Keyword: "location"},
+})
+
 // The reader also uses these names in its existing switches and smaller sets.
 const (
 	// PythonPathClass names the Path constructor and the prefix of saved file operations.

@@ -53,7 +53,7 @@ func servletHandler(m *method) (handler, bool) {
 		return handler{}, false
 	}
 	params := codeChildren(m.node.ChildByFieldName("parameters"))
-	if len(params) != 2 || !m.servletParameter(params[0], "HttpServletRequest") || !m.servletParameter(params[1], "HttpServletResponse") {
+	if len(params) != 2 || !m.servletParameter(params[0], "HttpServletRequest") || !m.servletParameter(params[1], redirectMethod.SimpleReceiver) {
 		return handler{}, false
 	}
 	_, request := parameterParts(s, params[0])

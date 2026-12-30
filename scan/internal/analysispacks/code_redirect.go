@@ -78,7 +78,7 @@ func CodeContract(id string) *analysis.APIModel {
 // RedirectContract returns semantics for a verified redirect/navigation binding.
 func RedirectContract(id string) *analysis.APIModel {
 	if id == JavaRedirectContract {
-		return &analysis.APIModel{ID: id, Library: "jakarta.servlet.http.HttpServletResponse",
+		return &analysis.APIModel{ID: id, Library: JavaServletResponse,
 			Reference: "https://jakarta.ee/specifications/servlet/6.0/apidocs/jakarta.servlet/jakarta/servlet/http/HttpServletResponse.html#sendRedirect(java.lang.String)",
 			Semantics: "The Jakarta Servlet 6.0 HttpServletResponse.sendRedirect(String) contract uses its only string as the redirect location and sends a 302 response. Relative and absolute references are accepted. The declaration establishes no deployment or response state."}
 	}

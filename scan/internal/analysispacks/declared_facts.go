@@ -44,6 +44,12 @@ const TagCode Tag = "code"
 // TagValidation marks predicates of the validation family.
 const TagValidation Tag = "validation"
 
+// tagOutbound marks calls in the outbound observation family.
+const tagOutbound Tag = "outbound"
+
+// tagDeserialization marks calls in the deserialization family.
+const tagDeserialization Tag = "deserialization"
+
 // tagSSRF marks client calls with a network destination.
 const tagSSRF Tag = "ssrf"
 

@@ -42,19 +42,22 @@ func (f *invocation) redirectReceiver(m *method, call *sitter.Node) (responseBin
 	return binding, binding.typ
 }
 
-const servletResponse = "jakarta.servlet.http.HttpServletResponse"
+const servletResponse = analysispacks.JavaServletResponse
+
+// Load the fixed row once. The servlet handler also uses its simple class name.
+var redirectMethod, _ = analysispacks.JavaRedirectMethods.Get(analysispacks.JavaSendRedirect)
 
 func (f *invocation) recordRedirect(m *method, call *sitter.Node, args []argument) {
 	s := m.class.src
 	name := s.text(call.ChildByFieldName("name"))
 	binding, typ := f.redirectReceiver(m, call)
-	if name != "sendRedirect" && (binding.declaration == nil || !strings.HasSuffix(name, "Redirect")) {
+	if name != analysispacks.JavaSendRedirect && (binding.declaration == nil || !strings.HasSuffix(name, "Redirect")) {
 		return
 	}
 	gap := func(kind, detail string) {
 		f.out.Gaps = append(f.out.Gaps, analysis.Gap{Kind: kind, At: parse.Span(s.file.Span.File, call), Detail: detail})
 	}
-	if name != "sendRedirect" || typ != servletResponse || len(args) != 1 {
+	if name != analysispacks.JavaSendRedirect || typ != servletResponse || len(args) != 1 {
 		gap("java_redirect_unresolved", "Java redirect operation, receiver or destination is unresolved.")
 		return
 	}
@@ -82,7 +85,7 @@ func (f *invocation) recordRedirect(m *method, call *sitter.Node, args []argumen
 	}
 	for _, p := range []*sitter.Node{binding.declaration, binding.formal} {
 		if p != nil && s.text(p.ChildByFieldName("type")) != servletResponse {
-			imported, ok := s.importEvidence("HttpServletResponse")
+			imported, ok := s.importEvidence(redirectMethod.SimpleReceiver)
 			if !ok || imported.Span.EndByte-imported.Span.StartByte > maxExcerptBytes {
 				gap("work_limit", "Java redirect import evidence is incomplete.")
 				return
@@ -114,7 +117,7 @@ func (f *invocation) addRedirect(call *sitter.Node, arg argument, binding, helpe
 		ID: parse.SnapshotID("candidate", sink, f.ctx.ID, key), EntryID: f.ctx.EntryID, InvocationContextID: f.ctx.ID, Kind: kind, Sink: sink,
 		Dependencies: []analysis.Dependency{dep}, Context: append(slices.Clone(binding), helper...),
 		APIModel: analysispacks.RedirectContract(contract),
-		Redirect: &analysis.RedirectFacts{Operation: "HttpServletResponse.sendRedirect", ContractID: contract, DestinationOrigin: analysis.DestinationRequest,
+		Redirect: &analysis.RedirectFacts{Operation: redirectMethod.Operation, ContractID: contract, DestinationOrigin: analysis.DestinationRequest,
 			Paths: []analysis.CommandPath{{Dependency: 0, Operand: "destination", Protection: "raw"}}},
 		Assessment: analysis.Assessment{Status: "not_run"},
 	}

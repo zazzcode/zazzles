@@ -278,6 +278,13 @@ same key constants for the separate comparisons so each consumer keeps
 its own argument rules. A controller method called `file` and words such
 as `file` in report text have separate meanings and stay in the reader.
 
+**Procedural MySQLi calls.** When adding a key to `PHPMySQLiCalls`,
+check the [function selection list](../../scan/internal/langphp/function_danger.go)
+separately from the helper summaries. Only four rows set `SelectFunction`.
+A fifth, `mysqli_real_escape_string`, has a helper summary but stays out
+of that list. Use key constants in the reader's direct comparisons so
+each caller keeps its existing binding and argument checks.
+
 **Adding a name to an existing group.** First check which consumers need the name.
 For example, the Python reader looks up a qualified path function or constructor once in
 `PythonPathTransforms`. A match tells the reader it knows the operation. Only rows with

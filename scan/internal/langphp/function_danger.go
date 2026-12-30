@@ -25,11 +25,17 @@ var phpDangerousNames = func() map[string]bool {
 	for _, op := range analysispacks.PHPFileCalls.Names() {
 		names[op] = true
 	}
+	for _, op := range analysispacks.PHPMySQLiCalls.Names() {
+		row, _ := analysispacks.PHPMySQLiCalls.Get(op)
+		if row.SelectFunction {
+			names[op] = true
+		}
+	}
 	for _, name := range strings.Fields("pcntl_exec " +
 		"copy move_uploaded_file move " +
 		"eval assert create_function template_from_string twig_template_from_string createtemplate " +
 		"print header redirect unserialize curl_init curl_setopt curl_setopt_array " +
-		"mysqli_query mysqli_real_query mysqli_multi_query mysqli_prepare query real_query multi_query exec prepare " +
+		"query real_query multi_query exec prepare " +
 		"createquery createnativequery executequery executestatement setdql setsql where andwhere orwhere having andhaving orhaving orderby addorderby groupby addgroupby " +
 		"fromshellcommandline render renderview") {
 		names[name] = true

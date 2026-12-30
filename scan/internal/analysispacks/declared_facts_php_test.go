@@ -26,6 +26,7 @@ func TestPHPBuiltinNames(t *testing.T) {
 		PHPDigestCalls.Names(), PHPNumberResults.Names(),
 		PHPCommandCalls.Names(), PHPContentEffects.Names(), PHPOutputTransforms.Names(),
 		PHPShellQuotes.Names(), PHPValidators.Names(), PHPFileCalls.Names(), PHPUnknownStringEffects.Names(), PHPStringTransforms.Names(),
+		PHPMySQLiCalls.Names(),
 	} {
 		for _, name := range names {
 			if seen[name] {
@@ -144,5 +145,22 @@ func TestPHPFileLookupAllocatesNothing(t *testing.T) {
 	})
 	if allocations != 0 || found != 6 {
 		t.Fatalf("got %g allocations and %d hits, want zero allocations and six hits", allocations, found)
+	}
+}
+
+func TestPHPMySQLiLookupAllocatesNothing(t *testing.T) {
+	names := []string{"mysqli_connect", "mysqli_query", "mysqli_real_query", "mysqli_multi_query", "mysqli_prepare",
+		"mysqli_real_escape_string", "mysqli_fetch_assoc", "mysqli_fetch_array", "mysqli_fetch_row", "mysqli_fetch_object", "MYSQLI_QUERY", "query", ""}
+	found := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		found = 0
+		for _, name := range names {
+			if _, ok := PHPMySQLiCalls.Get(name); ok {
+				found++
+			}
+		}
+	})
+	if allocations != 0 || found != 10 {
+		t.Fatalf("got %g allocations and %d hits, want zero allocations and ten hits", allocations, found)
 	}
 }

@@ -52,7 +52,7 @@ func plainSQLCall(m *phpModule, n *sitter.Node) *sitter.Node {
 	switch n.Kind() {
 	case "function_call_expression":
 		switch strings.ToLower(phpText(m, phpField(n, "function"))) {
-		case "mysqli_query", "mysqli_real_query", "mysqli_prepare":
+		case analysispacks.PHPMySQLiQuery, analysispacks.PHPMySQLiRealQuery, analysispacks.PHPMySQLiPrepare:
 			if len(args) >= 2 {
 				return args[1]
 			}

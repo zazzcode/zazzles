@@ -180,7 +180,8 @@ func TestDigestDoubtOnTheCountingRow(t *testing.T) {
 				if counts {
 					counted++
 				}
-				if counts != (len(r.Clears.Unconfirmed) == 1) {
+				doubted := slices.ContainsFunc(r.Clears.Unconfirmed, func(d Doubt) bool { return d.Reason == facts.ReasonAffectedMayRemain })
+				if counts != doubted {
 					t.Errorf("%s counts the copy: %v, clears %+v", r.ID, counts, r.Clears)
 				}
 			}

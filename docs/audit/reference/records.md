@@ -31,7 +31,7 @@ counts its advisories instead ([what is open](../guides/results.md#what-was-foun
 | `dependency` | `dep:<manifest path>:<name>` | the fields sit at the top level: `name`, `declared`, `declared_in`, `installed`, `installed_deprecated`, `own_copy_affected`, `opaque`, `support`, `usage`, `target`, `code_change`, `alternatives`, `residual`, `joint_clears`, `fallback` |
 | `runtime` | `rt:<dir>:<runtime>` | `runtime`: `name`, `current`, `current_status`, `recommended`, `recommended_eol`, `recommended_reason`, `impact`, `impact_more` |
 | `set` | `set:<dir>:refresh`, `:parent`, `:override` | `set`: `members`, `members_more`, `packages`, `locations` |
-| `package` | `pkg:<dir>:<set>:<name>` | `package`: `name`, `from`, `to` (the one target, when every location has it) or `moves` (`from`, `to`, `locations`, at most 20, `moves_more`), `locations`, `predicted_status`, `controllers`, `controllers_more`, `set_id`, `releases` |
+| `package` | `pkg:<dir>:<set>:<name>` | `package`: `name`, `from`, `to` (the one target, when every location has it) or `moves` (`from`, `to`, `locations`, at most 20, `moves_more`), `locations`, `predicted_status`, `controllers`, `controllers_more`, `set_id`, `own_moves`, `own_moves_more`, `releases` |
 | `residual-group` | `res:<dir>:shared:<package>`, `res:<dir>:vendored:<owner>`, `res:<dir>:unattributed`, `res:<dir>:selection:<package>` | `group`: `by`, `controllers`, `controllers_more`, `owner`, `packages`, `packages_more`, `by_reason`, `worst_band`, `route`, `refs`, `more`, `members` |
 
 No ID holds a version. Check `kind` before reading action or ordering fields.
@@ -51,6 +51,11 @@ Any kind can also carry `advisories`, `notes` and `ecosystem_detail`.
 In `target`, `runtime_status` is `unknown` for such a release. A release that was read and states no
 requirement has `met_by_current` in both.
 
+`package.own_moves` says of an override which of its moves also move a dependency of the project itself: `from`, `to` and `change`,
+at most 20. It is absent when there is none. `action.declaration` is the project's own declaration, when it
+covers versions that are forced: `section`, `before`, `after` and `covers`. Without `after`, no command writes it. See
+[override commands](rules/planning.md#override-commands).
+
 Action records can also include `other_members` when a workspace selection applies.
 
 | Field | Contents |
@@ -58,7 +63,7 @@ Action records can also include `other_members` when a workspace selection appli
 | `project` | `dir`, `ecosystem`, `tool`, `manifest` |
 | `affected` | `copies`, `by_band`, `prod`, `dev`, `unknown`, `shared` |
 | `advisories` | `ids`, `more`, `kev`, `epss_max` |
-| `action` | `class`, `target`, `change`, `manifest_edit`, `commands`, `commands_more`, `command_reason`, `cwd`, `requires`, `with`, `edits`, `edits_more`, `recommendation` |
+| `action` | `class`, `target`, `change`, `manifest_edit`, `commands`, `commands_more`, `command_reason`, `declaration`, `cwd`, `requires`, `with`, `edits`, `edits_more`, `recommendation` |
 | `clears` | `copies`, `by_band`, `via`, `refs`, `more`, `members`, `unconfirmed`, `unconfirmed_more` |
 | `leaves` | `copies`, `by_band`, `by_reason`, `groups`, `groups_more`, `refs`, `more`, `members` |
 | `basis` | `plan`, `step` or `usage` |
@@ -114,7 +119,8 @@ and [dependency record schema](../schema/zazzles.audit.dependency.v1.schema.json
 
 `clears.unconfirmed` lists at most 3 packages to check before the count is trusted, each with `package`,
 `reason` and `check`, the same in words. The record then has the note `clears_unconfirmed`. See
-[copies that come back](rules/planning.md#copies-that-come-back).
+[copies that come back](rules/planning.md#copies-that-come-back). The reason `forced_copy_can_stay` stands on every version forced with
+npm: the last command of the package's record [checks it](rules/planning.md#override-commands).
 
 `ecosystem_detail.undated_dependencies` lists at most 3 new packages the action installs whose publish time is
 unknown (`undated_dependencies_more` counts the others). The record then has the note `dependency_undated`. See

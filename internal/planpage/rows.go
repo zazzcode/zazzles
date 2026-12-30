@@ -145,11 +145,17 @@ func (p *project) step(s plan.Step) stepView {
 		v.NotKnown = openWords[plan.ReasonRangeNotRead]
 	}
 	v.Asks, v.Edits = p.asksOf(s), editTexts(s.Edits)
+	if declaresToo(s.Edits) {
+		v.Edits = append(v.Edits, declarationToo)
+	}
 	switch {
 	case s.Clears.Value == nil:
 		v.Credit = p.open(*s.Clears.Open)
 	case m == nil || *s.Clears.Value > 0: // Else the step of a set says why it moves.
 		v.Credit.Text = p.credit(s.Clears, creditedStep)
+		if s.Forced != plan.ForcedNo && unconfirmed(s) {
+			v.Credit.Text = sentences(v.Credit.Text, forcedHolds)
+		}
 	}
 	var needs []string
 	for _, id := range s.Needs {
@@ -178,15 +184,18 @@ func (p *project) step(s plan.Step) stepView {
 	return v
 }
 
+// declaresToo says whether a file gets the entry that forces a package and also a new declaration of that package.
+func declaresToo(edits []plan.Edit) bool {
+	return slices.ContainsFunc(edits, func(e plan.Edit) bool {
+		return !e.Forces && !e.Removes && slices.ContainsFunc(edits, func(o plan.Edit) bool { return o.Forces && o.File == e.File && o.Value == e.Value })
+	})
+}
+
 // movesOf lists the packages that a step moves, as far as that was worked out.
 func (p *project) movesOf(s plan.Step, v *stepView) {
 	v.Moves.Of = packageNoun
 	for _, m := range s.Moves {
-		text := moveText(m)
-		if m.Line == plan.LineLeaves {
-			text = fmt.Sprintf(moveAcross, text)
-		}
-		v.Moves.Items = append(v.Moves.Items, text)
+		v.Moves.Items = append(v.Moves.Items, moveSaid(m))
 	}
 	if len(s.Moves) > 0 { // what else moves is said once, below the steps
 		return
@@ -202,6 +211,14 @@ func lowerNot(statement string) string {
 		return lowerFirst(statement)
 	}
 	return statement
+}
+
+// moveSaid says a move and that it crosses a version line.
+func moveSaid(m plan.Move) string {
+	if m.Line == plan.LineLeaves {
+		return fmt.Sprintf(moveAcross, moveText(m))
+	}
+	return moveText(m)
 }
 
 func moveText(m plan.Move) string {

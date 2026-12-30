@@ -58,12 +58,12 @@ func overrideFixture(t *testing.T, stray bool, table Confirmations) Result {
 // R1b: an override command touches only the copies the record covers.
 func TestOverrideCommandsScoped(t *testing.T) {
 	p := byID(overrideFixture(t, false, allConfirmed).Records)["pkg:.:override:zz-x"]
-	want := []string{"npm pkg set 'overrides[zz-x@1.0.0]=2.0.1'", "npm pkg set 'overrides[zz-x@1.1.0]=2.0.1'", "npm install --package-lock-only"}
-	if !slices.Equal(p.Action.Commands, want) {
+	want := []string{"npm pkg set 'overrides[zz-x@1.0.0 || 1.1.0]=2.0.1'", "npm install --package-lock-only"}
+	if !slices.Equal(withoutCheck(p), want) {
 		t.Fatalf("scoped commands %v", p.Action.Commands)
 	}
 	flatOnly := Confirmations{"npm": {TemplateOverride: {12}}}
-	if p := byID(overrideFixture(t, false, flatOnly).Records)["pkg:.:override:zz-x"]; !slices.Equal(p.Action.Commands, []string{"npm pkg set 'overrides[zz-x]=2.0.1'", "npm install --package-lock-only"}) {
+	if p := byID(overrideFixture(t, false, flatOnly).Records)["pkg:.:override:zz-x"]; !slices.Equal(withoutCheck(p), []string{"npm pkg set 'overrides[zz-x]=2.0.1'", "npm install --package-lock-only"}) {
 		t.Fatalf("safe flat key %v", p.Action.Commands)
 	}
 	if p := byID(overrideFixture(t, true, flatOnly).Records)["pkg:.:override:zz-x"]; len(p.Action.Commands) != 0 || p.Action.CommandReason != commandUnverified {

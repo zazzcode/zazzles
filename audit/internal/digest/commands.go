@@ -292,11 +292,11 @@ func (cc commandContext) overrideCommands(members [][2]string) ([]string, string
 }
 
 // OverrideMove is one override of a set member: the package, the installed version it
-// replaces and the forced target.
+// replaces, or several with " || " between them, and the forced target.
 type OverrideMove struct{ Name, From, To string }
 
-// scopedOverrideCommands are the version-scoped override template: one pkg set per (name,
-// installed version) with the exact version in the key, then one lockfile-only install.
+// scopedOverrideCommands are the version-scoped override template: one pkg set per move with
+// the exact versions in the key, then one lockfile-only install.
 func (cc commandContext) scopedOverrideCommands(moves []OverrideMove) ([]string, string) {
 	if !cc.implemented() {
 		return nil, commandNotImpl
@@ -310,7 +310,7 @@ func (cc commandContext) scopedOverrideCommands(moves []OverrideMove) ([]string,
 	}
 	var out []string
 	for _, m := range moves {
-		if !validName(m.Name) || !validVersion(m.From) || !validVersion(m.To) {
+		if !validName(m.Name) || !validVersion(m.To) || slices.ContainsFunc(strings.Split(m.From, " || "), func(from string) bool { return !validVersion(from) }) {
 			continue
 		}
 		out = append(out, cc.tool+" pkg set '"+key+"["+m.Name+"@"+m.From+"]="+m.To+"'")

@@ -12,9 +12,10 @@ type placedMove struct {
 }
 
 // assignCommands decides each package and set row's commands once every row's position is
-// known. An override member writes one version-scoped key per installed version when that
+// known. An override member writes the installed versions into its keys when that
 // template is confirmed; otherwise a flat key only when it is safe. A member command that
-// would change a copy an earlier row moves to another version is withheld.
+// would change a copy an earlier row moves to another version is withheld. A check follows npm's
+// commands of a package, and the set leaves the checks to its packages.
 func (b *projectBuilder) assignCommands() {
 	cc := b.commandContext()
 	moved := b.placedMoves()
@@ -40,6 +41,13 @@ func (b *projectBuilder) assignCommands() {
 				if len(m.commands) > 0 {
 					commands = append(commands, m.commands[:len(m.commands)-1]...)
 					closing = m.commands[len(m.commands)-1]
+				}
+				if len(m.commands) > 0 && cc.tool == "npm" { // the check is npm's own
+					m.commands = append(m.commands, b.overrideCheck(m, moved))
+					doubt := Doubt{Package: m.name, Reason: reasonForcedCopy}
+					doubt.Check = doubt.text(m.name)
+					m.doubt(doubt)
+					s.doubt(doubt)
 				}
 				continue
 			}
@@ -139,9 +147,29 @@ func (b *projectBuilder) overrideMember(cc commandContext, m *row, position int,
 				b.withheld++
 				return nil, commandConflict
 			}
+			// One entry for all old versions with one target. A library's range can hold two of them, and only the first entry
+			// that fits the range counts.
+			if i := slices.IndexFunc(keys, func(k OverrideMove) bool { return k.To == targets[from] }); i >= 0 {
+				keys[i].From += " || " + from
+				continue
+			}
 			keys = append(keys, OverrideMove{Name: m.name, From: from, To: targets[from]})
 		}
-		return cc.scopedOverrideCommands(keys)
+		commands, reason := cc.scopedOverrideCommands(keys)
+		if reason != "" || cc.tool != "npm" || b.graph == nil {
+			return commands, reason
+		}
+		if b.peerOverwrites() {
+			return nil, commandUnverified
+		}
+		m.declaration = b.declarationInTheWay(m, targets, moved)
+		switch {
+		case m.declaration == nil:
+			return commands, ""
+		case m.declaration.After == "":
+			return nil, CommandDeclared
+		}
+		return b.declareCommands(m, commands), ""
 	}
 	to := uniformTarget(m)
 	if to == "" || !cc.confirmations.allows(cc.tool, cc.version, TemplateOverride) {

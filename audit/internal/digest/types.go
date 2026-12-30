@@ -132,11 +132,13 @@ type Action struct {
 	Commands     []string `json:"commands,omitempty"`
 	// CommandsMore counts the commands cut from a set record's list so the record fits its
 	// cap; every member package record carries its own commands.
-	CommandsMore  int      `json:"commands_more,omitempty"`
-	CommandReason string   `json:"command_reason,omitempty"`
-	Cwd           string   `json:"cwd,omitempty"`
-	Requires      []string `json:"requires,omitempty"`
-	With          []string `json:"with,omitempty"`
+	CommandsMore  int    `json:"commands_more,omitempty"`
+	CommandReason string `json:"command_reason,omitempty"`
+	// Declaration is the project's own declaration of the package, where it is in the way of an override.
+	Declaration *Declaration `json:"declaration,omitempty"`
+	Cwd         string       `json:"cwd,omitempty"`
+	Requires    []string     `json:"requires,omitempty"`
+	With        []string     `json:"with,omitempty"`
 	// Edits lists the IDs of the other declarations the row's action also edits: those of the
 	// same installed copy, whose commands follow the row's own, and those of another copy that
 	// must admit what the action installs, which no command of the row changes. Those of another
@@ -296,6 +298,9 @@ type PackageMove struct {
 	// Releases says what each different target release needs. A release whose requirement was not
 	// read has no entry.
 	Releases []PackageRelease `json:"releases,omitempty"`
+	// OwnMoves says of an override which of its moves are also moves of the project's own dependency.
+	OwnMoves     []OwnMove `json:"own_moves,omitempty"`
+	OwnMovesMore int       `json:"own_moves_more,omitempty"`
 }
 
 // PackageRelease is a target release of a package record: its runtime requirement, absent when it

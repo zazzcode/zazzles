@@ -10,6 +10,8 @@ import plan "github.com/zazzcode/zazzles/internal/remediationplan"
 // The statements that stand once, or that more than one part of the page prints.
 const (
 	tradeOfForced = "Another library asks for the old version. We force the fixed one and test it. No pull request if the tests fail."
+	// ownUpgrade follows one of the two for each forced version that the project declares itself.
+	ownUpgrade    = "This also upgrades your own dependency: %s."
 	tradeOfUnread = "Whether a library accepts the fixed version is not known. We force it and test it. No pull request if the tests fail."
 	noKnownWay    = "No known step. Left for a follow-up."
 
@@ -51,7 +53,9 @@ var openWords = map[string]string{
 	plan.ReasonBesideNotBalanced:          "Severity, open entries and dates are left out for this project: their sums did not hold.",
 	plan.ReasonRangeJudgedBeforePlan:      "Compared with what the libraries accept today, not after the plan.",
 	plan.ReasonCommandCoversMore:          "The printed command changes more than this step.",
-	plan.ReasonCountNotWorkedOut:          "Not worked out for this part alone.",
+	plan.ReasonDeclarationCovers: "There is no command: the package manager refuses to force a version on copies that your own declaration covers, " +
+		"and Audit does not write that declaration. Change it by hand, so that it no longer covers the old version.",
+	plan.ReasonCountNotWorkedOut: "Not worked out for this part alone.",
 }
 
 // noPlanWords says why a project has no ordered plan.
@@ -672,6 +676,13 @@ var pinsLeft = plural{"%d more has no release with a fix in this list.", "%d mor
 
 // ---- the details: each pull request ----
 
+// forcedHolds follows the credit of a forced version that can leave an old copy.
+const forcedHolds = "This holds only when no old copy is left after the install: the package manager can leave one and report success. " +
+	"The check at the end of the commands, where there is one, lists every copy at a version that Audit does not know to be good. " +
+	"Such a copy can also be a newer one that no advisory names. " +
+	"Remove the entry of a listed copy from the lockfile, run the install again and repeat the check. " +
+	"A copy that is still there counts as open until the next audit."
+
 const (
 	numbersCount    = "Every number here counts %s that Audit found, where it names nothing else."
 	leavesItsLine   = "leaves its line"
@@ -703,6 +714,7 @@ const (
 	changesUnread   = "%s in %s: to %s"
 	entryForces     = "the entry that forces %s"
 	entryForcesHead = "The entry that forces %s"
+	declarationToo  = "Your own declaration changes too, because the package manager does not force a version on copies that the declaration covers."
 	releaseBehind   = "%s (release %s)"
 	releaseByTool   = "release %s; the package manager writes the text"
 	releaseNotKnown = "a release that is not known"

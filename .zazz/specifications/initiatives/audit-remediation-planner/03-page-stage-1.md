@@ -644,6 +644,7 @@ The page prints the sentence, then "Where to look:" with the entry's `look`.
 | `beside_not_balanced` | Severity, open entries and dates are left out for this project: their sums did not hold. |
 | `range_judged_before_plan` | Compared with what the libraries accept today, not after the plan. |
 | `command_covers_more` | The printed command changes more than this step. |
+| `declaration_covers_override` | There is no command: the package manager refuses to force a version on copies that your own declaration covers, and Audit does not write that declaration. Change it by hand, so that it no longer covers the old version. |
 | `count_not_worked_out` | Not worked out for this part alone. |
 
 Some values can be open without an entry of their own, or say more than their reason:

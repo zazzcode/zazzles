@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
 // Where the plan has no upgrade of the runtime, every page says why, by the support of today's line. Only a supported
@@ -43,4 +45,23 @@ func TestWhyThereIsNoUpgrade(t *testing.T) {
 			}
 		})
 	}
+	// Without a fix for its pin the project has no plan for another reason, and the page gives none that it does not know.
+	t.Run("no fix", func(t *testing.T) {
+		pypi := made()
+		pypi.Fixes = map[string]string{}
+		target, out, raw := filepath.Join(t.TempDir(), "target"), filepath.Join(t.TempDir(), "out"), filepath.Join(t.TempDir(), "pip.json")
+		put(t, filepath.Join(target, "requirements.txt"), []byte("a==1\n"))
+		put(t, filepath.Join(target, ".python-version"), []byte("3.9\n"))
+		put(t, raw, []byte(`{"dependencies":[{"name":"a","version":"1","vulns":[{"id":"GHSA-2222-3333-4444","fix_versions":[]}]}],"fixes":[]}`))
+		env := testEnv()
+		env.Now = setNow
+		env.publicPyPIDefaults = func(string) bool { return true }
+		env.advisoryTransport, env.packageTransport = pypi, pypi
+		expect(t, 0, ownEnv(t, env), "ingest", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--pip-all", ".::requirements.txt="+raw)
+		p := onlyProject(t, out)
+		page := htmlText(string(get(t, filepath.Join(out, planPageName))))
+		if noPlanReason(p) == remediationplan.NoPlanPinsWithoutOrder || !strings.Contains(page, "The upgrade is needed, but this plan has no step for it.") || strings.Contains(page, needed) {
+			t.Errorf("no plan %+v, and the page gives another reason than the saved one", p.NoPlan)
+		}
+	})
 }

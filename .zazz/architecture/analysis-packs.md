@@ -216,6 +216,15 @@ includes only predicates marked `TwigText` in its text set. The [upload reader](
 uses the same membership key when it compiles its expression. None needs to walk the tables
 for each call in the scanned project.
 
+**Callbacks.** The `callback` category means that the reader treats the operation as
+one that can invoke a supplied callable. The [PHP callback table](../../scan/internal/analysispacks/declared_facts_php.go)
+registers the keys of the [reader’s switch](../../scan/internal/langphp/function_uses.go).
+Keep the compiled switch to avoid a map read on every free function call.
+Both `call_user_func` and `call_user_func_array` belong to the table. Only the
+first key participates in the [separate method dispatch check](../../scan/internal/langphp/mass_assignment.go).
+That check also requires an unshadowed builtin and the existing argument shape.
+Membership alone says nothing about which argument is called or when.
+
 **Maintaining an existing catalog.** The PHP reader uses a content effect to
 retain argument dependencies and to tell whether a call changes an argument.
 [The catalog](../../scan/internal/analysispacks/php_effects.go) supplies the rows of

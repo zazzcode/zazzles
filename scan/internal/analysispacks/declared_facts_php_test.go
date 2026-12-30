@@ -18,7 +18,7 @@ func TestPHPContentLookupAllocatesNothing(t *testing.T) {
 	}
 }
 
-// The reader dispatches each name through the call index or a switch.
+// These sets of builtins have separate readers, including the callback check.
 // A duplicate could hide the facts of an earlier row or switch arm.
 func TestPHPBuiltinNames(t *testing.T) {
 	seen := map[string]bool{}
@@ -26,7 +26,7 @@ func TestPHPBuiltinNames(t *testing.T) {
 		PHPDigestCalls.Names(), PHPNumberResults.Names(),
 		PHPCommandCalls.Names(), PHPContentEffects.Names(), PHPOutputTransforms.Names(),
 		PHPShellQuotes.Names(), PHPValidators.Names(), PHPFileCalls.Names(), PHPUnknownStringEffects.Names(), PHPStringTransforms.Names(),
-		PHPMySQLiCalls.Names(),
+		PHPMySQLiCalls.Names(), PHPCallbacks.Names(),
 	} {
 		for _, name := range names {
 			if seen[name] {
@@ -162,5 +162,21 @@ func TestPHPMySQLiLookupAllocatesNothing(t *testing.T) {
 	})
 	if allocations != 0 || found != 10 {
 		t.Fatalf("got %g allocations and %d hits, want zero allocations and ten hits", allocations, found)
+	}
+}
+
+func TestPHPCallbackLookupAllocatesNothing(t *testing.T) {
+	names := append(PHPCallbacks.Names(), "CALL_USER_FUNC", "other", "")
+	hits := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, name := range names {
+			if _, ok := PHPCallbacks.Get(name); ok {
+				hits++
+			}
+		}
+	})
+	if allocations != 0 || hits != len(names)-3 {
+		t.Fatalf("got %g allocations and %d hits, want zero allocations and %d hits", allocations, hits, len(names)-3)
 	}
 }

@@ -60,6 +60,9 @@ const tagSQL Tag = "sql"
 // tagNoSQL marks database clients in the NoSQL family.
 const tagNoSQL Tag = "nosql"
 
+// tagCallback marks operations the reader treats as able to invoke a supplied callable.
+const tagCallback Tag = "callback"
+
 // tagInput marks how a framework exposes request data to an application.
 const tagInput Tag = "input"
 

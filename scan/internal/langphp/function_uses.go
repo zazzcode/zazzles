@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // phpFunctionUse is where the project calls a function and where it hands it over, marks
@@ -168,12 +169,20 @@ func (u *phpFunctionUses) of(key string) *phpFunctionUse {
 // It is the list of what may be left out: a function that is not here hands over.
 func phpLanguageCallback(name string) bool {
 	switch strings.ToLower(strings.TrimPrefix(name, `\`)) {
-	case "array_map", "array_filter", "array_walk", "array_walk_recursive", "array_reduce", "array_find", "array_find_key", "array_any", "array_all",
-		"usort", "uasort", "uksort", "array_diff_ukey", "array_udiff", "array_udiff_assoc", "array_udiff_uassoc", "array_diff_uassoc",
-		"array_uintersect", "array_uintersect_assoc", "array_uintersect_uassoc", "array_intersect_uassoc", "array_intersect_ukey",
-		"call_user_func", "call_user_func_array", "forward_static_call", "forward_static_call_array", "iterator_apply",
-		"preg_replace_callback", "preg_replace_callback_array", "mb_ereg_replace_callback", "ob_start", "spl_autoload_register",
-		"register_shutdown_function", "register_tick_function", "set_error_handler", "set_exception_handler", "header_register_callback":
+	case analysispacks.PHPArrayMap, analysispacks.PHPArrayFilter, analysispacks.PHPArrayWalk,
+		analysispacks.PHPArrayWalkRecursive, analysispacks.PHPArrayReduce, analysispacks.PHPArrayFind,
+		analysispacks.PHPArrayFindKey, analysispacks.PHPArrayAny, analysispacks.PHPArrayAll,
+		analysispacks.PHPUSort, analysispacks.PHPUASort, analysispacks.PHPUKSort, analysispacks.PHPArrayDiffUKey,
+		analysispacks.PHPArrayUDiff, analysispacks.PHPArrayUDiffAssoc, analysispacks.PHPArrayUDiffUAssoc,
+		analysispacks.PHPArrayDiffUAssoc, analysispacks.PHPArrayUIntersect, analysispacks.PHPArrayUIntersectAssoc,
+		analysispacks.PHPArrayUIntersectUAssoc, analysispacks.PHPArrayIntersectUAssoc,
+		analysispacks.PHPArrayIntersectUKey, analysispacks.PHPCallUserFunc, analysispacks.PHPCallUserFuncArray,
+		analysispacks.PHPForwardStaticCall, analysispacks.PHPForwardStaticCallArray,
+		analysispacks.PHPIteratorApply, analysispacks.PHPPregReplaceCallback,
+		analysispacks.PHPPregReplaceCallbackArray, analysispacks.PHPMBEregReplaceCallback,
+		analysispacks.PHPOBStart, analysispacks.PHPSPLAutoloadRegister, analysispacks.PHPRegisterShutdownFunction,
+		analysispacks.PHPRegisterTickFunction, analysispacks.PHPSetErrorHandler,
+		analysispacks.PHPSetExceptionHandler, analysispacks.PHPHeaderRegisterCallback:
 		return true
 	}
 	return false

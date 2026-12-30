@@ -49,16 +49,16 @@ There is no competing PHP row or shared parser match.
 
 ## Decisions
 
-1. The proposed `callback` category means that the reader treats an
+1. The approved `callback` category means that the reader treats an
    operation as one that can invoke a supplied callable. It applies
    across families. Membership says nothing about the position of the
    callable, when it runs or whether the program calls a builtin.
 2. In `scan/internal/analysispacks` register `PHPCallbacks` in
    `declared_facts_php.go` with its category in `declared_facts.go`.
-   Use a named empty row type and one constant for the key shared with
-   `massAssignmentCall`. The table owns spellings. The PHP reader owns
-   syntax and receives only membership from `Table.Get`. A new field
-   would have no consumer. Keep every row unverified.
+   Use a named empty row type. The table owns the spelling of each key
+   as a constant. The PHP reader owns syntax and uses these strings as
+   the labels of its original switch. A map read on every free function
+   call proved slower in the isolated benchmark. Keep every row unverified.
 3. In `phpLanguageCallback` trim one leading namespace separator, then
    lowercase as today. Preserve the checks at `phpFlow.call`,
    `phpCallbackOf` and `routeReader.call`. Keep the narrower comparison
@@ -66,8 +66,10 @@ There is no competing PHP row or shared parser match.
    index. If a lookup proves slower, stop and review the cost before delivery.
 4. Update the plan, both indexes and the architecture section linked above.
    Keep the [scoped names rules](20-python-command-calls.md#d-6--the-names-test)
-   unchanged. Expect all keys to leave the PHP inventory, with one extra
-   declaration and word pair removed for the shared key. No exceptions.
+   unchanged. The scoped PHP inventory fell from 1,861 to 1,824 words and
+   from 7,659 to 7,621 places. Each key left the switch and the shared
+   key left one additional place. No additions or changes to exceptions.
+   The other four inventories stayed unchanged.
 
 ## Acceptance and test strategy
 
@@ -114,14 +116,19 @@ planned feature branch. Open one draft under the
 The lead marks Ready and verifies it on GitHub only after all criteria,
 reviews, decisions, CI and the comparison pass. Michael approves and merges.
 
-## Open question
+## Open questions
 
-Adopt the category in decision 1 or defer the move and keep the switch.
-The lead recommends adoption because several families use this distinction.
-Wait for Michael’s answer before implementation.
+None. Michael approved decision 1 on 2026-12-30.
 
 ## Implementation and review change log
 
 2026-12-30 · Independent contract review identified a coverage gap in
 criterion 1. Added a direct comparison for the single-function consumer
 and existing free-function closure cases. Clarified additive test scope.
+
+2026-12-30 · Owner approved the category as proposed. Implementation can proceed with the original parity checks.
+
+2026-12-30 · The first timing comparison found an extra cost for direct
+map reads. Decision 2 now retains the compiled switch with table keys,
+as in [contract 47](47-php-string-calls.md). Check that reversing the
+substitutions restores both files and compare both builds again.

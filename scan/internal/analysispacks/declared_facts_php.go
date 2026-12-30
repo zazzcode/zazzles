@@ -280,3 +280,125 @@ var PHPMySQLiCalls = declare(lang.PHP, tagSQL, map[string]PHPMySQLiCall{
 	PHPMySQLiFetchRow:         {},
 	PHPMySQLiFetchObject:      {},
 })
+
+const (
+	// PHPArrayMap maps array elements.
+	PHPArrayMap = "array_map"
+	// PHPArrayFilter filters array elements.
+	PHPArrayFilter = "array_filter"
+	// PHPArrayWalk visits array elements.
+	PHPArrayWalk = "array_walk"
+	// PHPArrayWalkRecursive visits nested array elements.
+	PHPArrayWalkRecursive = "array_walk_recursive"
+	// PHPArrayReduce reduces an array.
+	PHPArrayReduce = "array_reduce"
+	// PHPArrayFind finds an element.
+	PHPArrayFind = "array_find"
+	// PHPArrayFindKey finds an element key.
+	PHPArrayFindKey = "array_find_key"
+	// PHPArrayAny checks whether any element matches.
+	PHPArrayAny = "array_any"
+	// PHPArrayAll checks whether every element matches.
+	PHPArrayAll = "array_all"
+	// PHPUSort sorts values.
+	PHPUSort = "usort"
+	// PHPUASort sorts values while preserving keys.
+	PHPUASort = "uasort"
+	// PHPUKSort sorts keys.
+	PHPUKSort = "uksort"
+	// PHPArrayDiffUKey compares keys for a difference.
+	PHPArrayDiffUKey = "array_diff_ukey"
+	// PHPArrayUDiff compares values for a difference.
+	PHPArrayUDiff = "array_udiff"
+	// PHPArrayUDiffAssoc compares values for a difference with a key check.
+	PHPArrayUDiffAssoc = "array_udiff_assoc"
+	// PHPArrayUDiffUAssoc compares values and keys for a difference.
+	PHPArrayUDiffUAssoc = "array_udiff_uassoc"
+	// PHPArrayDiffUAssoc compares keys for a difference with a value check.
+	PHPArrayDiffUAssoc = "array_diff_uassoc"
+	// PHPArrayUIntersect compares values for an intersection.
+	PHPArrayUIntersect = "array_uintersect"
+	// PHPArrayUIntersectAssoc compares values for an intersection with a key check.
+	PHPArrayUIntersectAssoc = "array_uintersect_assoc"
+	// PHPArrayUIntersectUAssoc compares values and keys for an intersection.
+	PHPArrayUIntersectUAssoc = "array_uintersect_uassoc"
+	// PHPArrayIntersectUAssoc compares keys for an intersection with a value check.
+	PHPArrayIntersectUAssoc = "array_intersect_uassoc"
+	// PHPArrayIntersectUKey compares keys for an intersection.
+	PHPArrayIntersectUKey = "array_intersect_ukey"
+	// PHPCallUserFunc also identifies the single name used for method dispatch.
+	PHPCallUserFunc = "call_user_func"
+	// PHPCallUserFuncArray takes the arguments as an array.
+	PHPCallUserFuncArray = "call_user_func_array"
+	// PHPForwardStaticCall forwards a static call.
+	PHPForwardStaticCall = "forward_static_call"
+	// PHPForwardStaticCallArray forwards a static call with array arguments.
+	PHPForwardStaticCallArray = "forward_static_call_array"
+	// PHPIteratorApply applies a function to an iterator.
+	PHPIteratorApply = "iterator_apply"
+	// PHPPregReplaceCallback uses a replacement callback.
+	PHPPregReplaceCallback = "preg_replace_callback"
+	// PHPPregReplaceCallbackArray uses a set of replacement callbacks.
+	PHPPregReplaceCallbackArray = "preg_replace_callback_array"
+	// PHPMBEregReplaceCallback uses a multibyte replacement callback.
+	PHPMBEregReplaceCallback = "mb_ereg_replace_callback"
+	// PHPOBStart starts output buffering.
+	PHPOBStart = "ob_start"
+	// PHPSPLAutoloadRegister registers an autoloader.
+	PHPSPLAutoloadRegister = "spl_autoload_register"
+	// PHPRegisterShutdownFunction registers a shutdown callback.
+	PHPRegisterShutdownFunction = "register_shutdown_function"
+	// PHPRegisterTickFunction registers a tick callback.
+	PHPRegisterTickFunction = "register_tick_function"
+	// PHPSetErrorHandler sets an error handler.
+	PHPSetErrorHandler = "set_error_handler"
+	// PHPSetExceptionHandler sets an exception handler.
+	PHPSetExceptionHandler = "set_exception_handler"
+	// PHPHeaderRegisterCallback registers a header callback.
+	PHPHeaderRegisterCallback = "header_register_callback"
+)
+
+// PHPCallback marks membership only. The reader checks the call and its arguments.
+type PHPCallback struct{}
+
+// PHPCallbacks registers the keys of the callback switch. Keeping the switch
+// avoids hashing the name on every free function call.
+var PHPCallbacks = declare(lang.PHP, tagCallback, map[string]PHPCallback{
+	PHPArrayMap:                 {},
+	PHPArrayFilter:              {},
+	PHPArrayWalk:                {},
+	PHPArrayWalkRecursive:       {},
+	PHPArrayReduce:              {},
+	PHPArrayFind:                {},
+	PHPArrayFindKey:             {},
+	PHPArrayAny:                 {},
+	PHPArrayAll:                 {},
+	PHPUSort:                    {},
+	PHPUASort:                   {},
+	PHPUKSort:                   {},
+	PHPArrayDiffUKey:            {},
+	PHPArrayUDiff:               {},
+	PHPArrayUDiffAssoc:          {},
+	PHPArrayUDiffUAssoc:         {},
+	PHPArrayDiffUAssoc:          {},
+	PHPArrayUIntersect:          {},
+	PHPArrayUIntersectAssoc:     {},
+	PHPArrayUIntersectUAssoc:    {},
+	PHPArrayIntersectUAssoc:     {},
+	PHPArrayIntersectUKey:       {},
+	PHPCallUserFunc:             {},
+	PHPCallUserFuncArray:        {},
+	PHPForwardStaticCall:        {},
+	PHPForwardStaticCallArray:   {},
+	PHPIteratorApply:            {},
+	PHPPregReplaceCallback:      {},
+	PHPPregReplaceCallbackArray: {},
+	PHPMBEregReplaceCallback:    {},
+	PHPOBStart:                  {},
+	PHPSPLAutoloadRegister:      {},
+	PHPRegisterShutdownFunction: {},
+	PHPRegisterTickFunction:     {},
+	PHPSetErrorHandler:          {},
+	PHPSetExceptionHandler:      {},
+	PHPHeaderRegisterCallback:   {},
+})

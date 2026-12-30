@@ -231,15 +231,14 @@ transcribed as facts in `node-schedule-facts.json`, `php-facts.json` and `java-f
    keeping its `id` and `retrieved` values. Java tests use the snapshot that is built in. Copy it to `audit/testdata/runtime/schedules/replacement.json` too,
    keeping that file's `id` and its two changed ends: a Python line's `security_end` and a PHP
    line's `security_end`, each moved earlier so a fresh assessment at the replay instant
-   chooses the next fallback.
+   sees other ends.
 6. Move the tests pinned to the old retrieval date to the new one, and check what they assume
    still holds on the new snapshot:
    - `TestRuntimeScheduleSnapshotLines` states the snapshot `id`, the status of each listed line
      at the retrieval instant, the recommended lines, and the PHP year-end move.
    - `TestRuntimeScheduleReplayIdentity` captures at T1, the retrieval date, and replays at T2.
-     It assumes the PHP and Python fallbacks at T1 (`8.3.x`, `3.12.x`) are the lines
-     `replacement.json` shortens. At T2 those lines have less than 12 months left, so the
-     fresh fallback moves (`8.4.x`, `3.13.x`). The latest maintained targets still qualify.
+     It assumes that `replacement.json` shortens the PHP target at T1 (`8.3.x`). At T2 that line has no more
+     than 6 months left, so a fresh target is `8.4.x`. The Python target stays `3.11.x`.
      Pick T1, T2 and the two changed lines together.
 7. Run `go test ./audit/... -count=1`.
 

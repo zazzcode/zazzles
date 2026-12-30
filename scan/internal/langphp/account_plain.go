@@ -8,6 +8,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -106,7 +107,7 @@ func plainAssignments(m *phpModule) map[string]plainAssigned {
 			return
 		}
 		fn := strings.ToLower(strings.TrimPrefix(phpText(m, phpField(right, "function")), `\`))
-		if fn == "password_hash" {
+		if fn == analysispacks.PHPPasswordHash {
 			vars[name] = plainAssigned{call: right}
 			return
 		}

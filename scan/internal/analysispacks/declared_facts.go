@@ -45,14 +45,39 @@ const TagCode Tag = "code"
 // and whether it changes an argument.
 const tagContentEffect Tag = "content_effect"
 
+// An independent result means the call reads no request source of its own.
+const tagIndependentResult Tag = "independent_result"
+
 // TagValidation marks predicates of the validation family.
 const TagValidation Tag = "validation"
+
+// tagAuthorization marks model operations in the authorization family.
+const tagAuthorization Tag = "authorization"
+
+// tagSQL marks calls matched by the SQL reader.
+const tagSQL Tag = "sql"
+
+// tagNoSQL marks database clients in the NoSQL family.
+const tagNoSQL Tag = "nosql"
+
+// tagInput marks how a framework exposes request data to an application.
+const tagInput Tag = "input"
+
+// tagOutbound marks calls in the outbound observation family.
+const tagOutbound Tag = "outbound"
+
+// tagDeserialization marks calls in the deserialization family.
+const tagDeserialization Tag = "deserialization"
 
 // tagSSRF marks client calls with a network destination.
 const tagSSRF Tag = "ssrf"
 
 // tagRedirect marks calls that specify a redirect destination.
 const tagRedirect Tag = "redirect"
+
+// TagNumericResult marks calls that return a number through conversion,
+// counting or measurement. This describes a result across families.
+const TagNumericResult Tag = "numeric_result"
 
 // Table holds the rows of one category of one language: the name as the reader matches it,
 // and what the reader holds beside it.

@@ -12,27 +12,54 @@ import (
 // removes a row edits the number here, so that the growth of a table shows in review.
 func TestDeclaredFactsCount(t *testing.T) {
 	want := map[string]int{
-		"javascript/code/NodeTemplateEngine":    7,
-		"javascript/command/NodeCommandCall":    6,
-		"javascript/command/NodeCommandModule":  2,
-		"javascript/path/NodeFSCall":            24,
-		"javascript/path/NodeFSModule":          4,
-		"javascript/xss/NodeOutputLibrary":      7,
-		"javascript/xss/NodePageCompiler":       3,
-		"javascript/xss/NodeUnescapedMarkup":    2,
-		"javascript/xss/NodeViewEngine":         4,
-		"php/command/PHPCommandCall":            6,
-		"php/command/PHPShellQuote":             2,
-		"php/content_effect/PHPStringTransform": 12,
-		"php/validation/PHPValidator":           11,
-		"php/xss/PHPOutputTransform":            5,
-		"python/command/PythonCommandCall":      28,
-		"python/path/PythonFileMethod":          6,
-		"python/path/PythonPathCall":            20,
-		"python/path/PythonPathMethod":          8,
-		"python/path/PythonPathTransform":       25,
-		"python/redirect/PythonRedirect":        9,
-		"python/ssrf/PythonNetworkClient":       15,
+		"php/content_effect/PHPStringTransform":          12,
+		"java/command/JavaCommandMethod":                 1,
+		"java/path/JavaPathMethod":                       1,
+		"java/deserialization/JavaDeserializationMethod": 1,
+		"java/outbound/JavaOutboundMethod":               1,
+		"java/redirect/JavaRedirectMethod":               1,
+		"java/code/JavaCodeMethod":                       2,
+		"java/input/JavaRequestMethod":                   74,
+
+		"javascript/sql/JSSQLMethod": 7,
+
+		"javascript/authorization/JSModelWrite": 6,
+		"javascript/nosql/JSDocumentUpdate":     4,
+
+		"javascript/nosql/JSPrismaFilterMethod": 13,
+		"javascript/sql/JSPrismaRawMethod":      2,
+
+		"javascript/nosql/JSStorePackage": 1,
+
+		"javascript/account/JSAccountFinder":     4,
+		"javascript/authorization/JSModelRead":   4,
+		"javascript/sql/JSSequelizeFinderSuffix": 5,
+
+		"javascript/independent_result/JSIndependentResult": 53,
+
+		"javascript/code/NodeTemplateEngine":   7,
+		"javascript/command/NodeCommandCall":   6,
+		"javascript/command/NodeCommandModule": 2,
+		"javascript/path/NodeFSCall":           24,
+		"javascript/path/NodeFSModule":         4,
+		"javascript/xss/NodeOutputLibrary":     7,
+		"javascript/xss/NodePageCompiler":      3,
+		"javascript/xss/NodeUnescapedMarkup":   2,
+		"javascript/xss/NodeViewEngine":        4,
+		"php/account/PHPDigestCall":            6,
+		"php/command/PHPCommandCall":           6,
+		"php/command/PHPShellQuote":            2,
+		"php/content_effect/PHPContentEffect":  6,
+		"php/numeric_result/PHPNumberResult":   6,
+		"php/validation/PHPValidator":          11,
+		"php/xss/PHPOutputTransform":           5,
+		"python/command/PythonCommandCall":     28,
+		"python/path/PythonFileMethod":         6,
+		"python/path/PythonPathCall":           20,
+		"python/path/PythonPathMethod":         8,
+		"python/path/PythonPathTransform":      25,
+		"python/redirect/PythonRedirect":       9,
+		"python/ssrf/PythonNetworkClient":      15,
 	}
 	got := map[string]int{}
 	for _, table := range DeclaredTables() {
@@ -42,9 +69,21 @@ func TestDeclaredFactsCount(t *testing.T) {
 		}
 		got[key] = len(table.Names)
 		family := FamilyForName(string(table.Tag))
-		if table.Tag == tagContentEffect {
+		if table.Tag == tagInput {
+			if family != nil {
+				t.Errorf("%s: the input category %q collides with a family", key, table.Tag)
+			}
+		} else if table.Tag == tagIndependentResult {
+			if family != nil {
+				t.Errorf("%s: the independent result category %q collides with a family", key, table.Tag)
+			}
+		} else if table.Tag == tagContentEffect {
 			if family != nil {
 				t.Errorf("%s: the content category %q collides with a family", key, table.Tag)
+			}
+		} else if table.Tag == TagNumericResult {
+			if family != nil {
+				t.Errorf("%s: the result category %q collides with a family", key, table.Tag)
 			}
 		} else if family == nil {
 			t.Errorf("%s: the category %q is no family of Families", key, table.Tag)

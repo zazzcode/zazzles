@@ -256,7 +256,7 @@ func (scan *pathGuardScan) lookupPreconditions(call *sitter.Node, dep int, names
 					def = unwrapTS(def.NamedChild(0))
 				}
 				if def != nil && def.Kind() == "call_expression" {
-					if fnText := def.ChildByFieldName("function"); fnText != nil && prismaFilterMethods[lastSegment(fnText.Utf8Text(m.src))] {
+					if fnText := def.ChildByFieldName("function"); fnText != nil && prismaFilterMethod(lastSegment(fnText.Utf8Text(m.src))) {
 						if args := def.ChildByFieldName("arguments"); args != nil && strings.Contains(args.Utf8Text(m.src), "where") && parse.MentionsAny(args.Utf8Text(m.src), names) {
 							scan.seen[int(n.StartByte())] = true
 							ev := m.evidence("guard_test", n)

@@ -61,15 +61,18 @@ func (f *invocation) fieldCall(m *method, call *sitter.Node, args []argument) (f
 	return result, true
 }
 
+// Use the catalog name without a lookup on each call.
+var outboundMethod, _ = analysispacks.JavaOutboundMethods.Get(analysispacks.JavaHeadForHeaders)
+
 func (f *invocation) recordOutbound(m *method, call *sitter.Node, args []argument) {
-	const client = "org.springframework.web.client.RestOperations"
+	client := outboundMethod.Receiver
 	s := m.class.src
 	observed, ok := f.fieldCall(m, call, args)
-	if s.text(call.ChildByFieldName("name")) != "headForHeaders" {
+	if s.text(call.ChildByFieldName("name")) != analysispacks.JavaHeadForHeaders {
 		return
 	}
 	gap := func() {
-		f.out.Gaps = append(f.out.Gaps, analysis.Gap{Kind: "java_outbound_unresolved", At: parse.Span(s.file.Span.File, call), Detail: "Java headForHeaders requires a bound client and one ordinary literal destination."})
+		f.out.Gaps = append(f.out.Gaps, analysis.Gap{Kind: "java_outbound_unresolved", At: parse.Span(s.file.Span.File, call), Detail: "Java " + analysispacks.JavaHeadForHeaders + " requires a bound client and one ordinary literal destination."})
 	}
 	if !ok || observed.typ != client || len(args) != 1 || f.handlerEvidence.Kind == "" {
 		gap()
@@ -116,7 +119,7 @@ func (f *invocation) recordOutbound(m *method, call *sitter.Node, args []argumen
 		EntryID: f.ctx.EntryID, InvocationContextID: observed.invocationID, Kind: kind, Sink: sink,
 		Context: context, APIModel: api, Assessment: analysis.Assessment{Status: "not_run"},
 		Outbound: &analysis.OutboundFacts{
-			Operation: "RestOperations.headForHeaders", ContractID: api.ID,
+			Operation: outboundMethod.Operation, ContractID: api.ID,
 			DestinationOrigin: analysis.DestinationConstant,
 			Provenance: &analysis.DestinationProvenance{
 				Operand: arg.expression, Binding: binding,

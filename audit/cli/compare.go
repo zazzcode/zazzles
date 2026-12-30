@@ -658,7 +658,7 @@ func checkReplayedFindings(raw string, saved model.Findings) error {
 		for i := range projects {
 			projects[i].ReleaseAgePolicy = nil
 			projects[i].Support = nil
-			projects[i].RequiresMoves = nil
+			projects[i].RequiresMoves, projects[i].PinSet = nil, nil
 		}
 		return json.Marshal(projects)
 	}

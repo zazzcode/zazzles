@@ -26,9 +26,6 @@ import (
 // result, or a request field that a middleware on the entry's chain overwrites
 // before the handler) is recorded as an ownership_check guard in the
 // query_scope form. Guards never suppress the record. Reads are not covered.
-var sequelizeStaticWrites = map[string]string{"update": "update", "destroy": "delete", "increment": "update", "decrement": "update"}
-var instanceWrites = map[string]string{"update": "update", "destroy": "delete", "save": "update"}
-var collectionWrites = map[string]string{"update": "update", "remove": "delete"}
 
 type authzSelector struct {
 	subject   string
@@ -116,8 +113,9 @@ func (s *moduleSet) authzSelectorOf(m *sourceModule, call *sitter.Node, p handle
 		return authzSelector{}, false
 	}
 	method := memberName(m, fn)
+	row, _ := analysispacks.JSModelWrites.Get(method)
 	// Mongo-style collection write, on a call the nosql family records.
-	if op, ok := collectionWrites[method]; ok && nosqlCalls[authzSpanKey(m.evidence("x", call).Span)] && firstArg(args) != nil {
+	if op := row.Collection; op != "" && nosqlCalls[authzSpanKey(m.evidence("x", call).Span)] && firstArg(args) != nil {
 		name := obj.Utf8Text(m.src)
 		if i := strings.LastIndex(name, "."); i >= 0 {
 			name = name[i+1:]
@@ -133,7 +131,7 @@ func (s *moduleSet) authzSelectorOf(m *sourceModule, call *sitter.Node, p handle
 	}
 	name := obj.Utf8Text(m.src)
 	// Sequelize static write on a verified model.
-	if op, ok := sequelizeStaticWrites[method]; ok && !shadowed(call, name, m.src) && strings.HasPrefix(s.modelIdentity(m, name, 0), "sequelize:") {
+	if op := row.Static; op != "" && !shadowed(call, name, m.src) && strings.HasPrefix(s.modelIdentity(m, name, 0), "sequelize:") {
 		for i := uint(0); i < args.NamedChildCount(); i++ {
 			if o := unwrapTS(args.NamedChild(i)); o != nil && o.Kind() == "object" {
 				if w := property(o, "where", m.src); w != nil {
@@ -145,7 +143,7 @@ func (s *moduleSet) authzSelectorOf(m *sourceModule, call *sitter.Node, p handle
 							sel.written = append(sel.written, v)
 						}
 					}
-					if method == "increment" || method == "decrement" {
+					if method == analysispacks.JSModelIncrement || method == analysispacks.JSModelDecrement {
 						// The amount is the `by` option, 1 when absent (Sequelize v6
 						// API, Model.increment: "options.by: The number to increment by").
 						if by := property(o, "by", m.src); by != nil {
@@ -160,7 +158,7 @@ func (s *moduleSet) authzSelectorOf(m *sourceModule, call *sitter.Node, p handle
 		return authzSelector{}, false
 	}
 	// Instance write on a record that findByPk or findOne returned.
-	if op, ok := instanceWrites[method]; ok {
+	if op := row.Instance; op != "" {
 		init := unwrapTS(localConst(m, call, name))
 		if init != nil && init.Kind() == "await_expression" && init.NamedChildCount() == 1 {
 			init = init.NamedChild(0)
@@ -179,18 +177,18 @@ func (s *moduleSet) authzSelectorOf(m *sourceModule, call *sitter.Node, p handle
 		var written []*sitter.Node
 		opaque := false
 		switch method {
-		case "update":
+		case analysispacks.JSModelUpdate:
 			if v := firstArg(args); v != nil {
 				written = []*sitter.Node{v}
 			}
-		case "save":
+		case analysispacks.JSModelSave:
 			written, opaque = instanceAssignments(m, call, name)
 		}
 		switch memberName(m, ifn) {
-		case "findByPk":
+		case analysispacks.JSFindByPK:
 			sel := authzSelector{subject: "model:" + model.Utf8Text(m.src), operation: op, call: call, pairs: map[string]*sitter.Node{"primary key": firstArg(iargs)}, order: []string{"primary key"}, written: written, opaque: opaque}
 			return sel, true
-		case "findOne":
+		case analysispacks.JSFindOne:
 			if o := unwrapTS(firstArg(iargs)); o != nil && o.Kind() == "object" {
 				if w := property(o, "where", m.src); w != nil {
 					sel := selectorFrom(m, "model:"+model.Utf8Text(m.src), op, call, w)
@@ -441,7 +439,7 @@ func instanceWritten(m *sourceModule, handler, read *sitter.Node) bool {
 			return
 		}
 		if obj := fn.ChildByFieldName("object"); obj != nil && obj.Kind() == "identifier" && obj.Utf8Text(m.src) == id.Utf8Text(m.src) {
-			if _, ok := instanceWrites[memberName(m, fn)]; ok {
+			if row, _ := analysispacks.JSModelWrites.Get(memberName(m, fn)); row.Instance != "" {
 				written = true
 			}
 		}
@@ -536,7 +534,7 @@ func (s *moduleSet) writtenValues(m *sourceModule, p handlerParams, sel authzSel
 		}
 	}
 	if len(sel.written) == 0 {
-		if method := memberName(m, sel.call.ChildByFieldName("function")); (method == "increment" || method == "decrement") && !sel.opaque {
+		if method := memberName(m, sel.call.ChildByFieldName("function")); (method == analysispacks.JSModelIncrement || method == analysispacks.JSModelDecrement) && !sel.opaque {
 			// Model.increment({ where }) with no `by` option adds the default amount of 1.
 			w.RequestDependent = "no"
 		}

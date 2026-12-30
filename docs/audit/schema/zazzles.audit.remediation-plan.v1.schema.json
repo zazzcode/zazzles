@@ -548,6 +548,14 @@
             "type": "string"
           }
         },
+        "order_unknown": {
+          "description": "The IDs of ordinary steps of the plan of which Audit does not know whether this one needs them. Absent when there is none.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
         "edits": {
           "description": "What the step writes to values, or removes. The edits are applied together.",
           "type": "array",
@@ -759,9 +767,23 @@
             "build"
           ]
         },
+        "upgrade": {
+          "description": "Why the line changes: its end of life has passed (ended) or is within the limit of the settings (within_limit), or a step needs a newer line (needed_by_step). Left out by an older build.",
+          "type": "string",
+          "enum": [
+            "ended",
+            "within_limit",
+            "needed_by_step"
+          ]
+        },
         "line": {
           "description": "The line today. Left out when it is open.",
           "type": "string"
+        },
+        "line_eol": {
+          "description": "The end of life of the line today, a day or a month. Left out when the schedule has none.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}(-[0-9]{2})?$"
         },
         "line_status": {
           "description": "The support status of the line today.",
@@ -776,6 +798,15 @@
         "target_line": {
           "description": "The line after the change. Left out when it is open.",
           "type": "string"
+        },
+        "target_eol": {
+          "description": "The end of life of the line after the change, a day or a month. Left out by an older build.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}(-[0-9]{2})?$"
+        },
+        "newest": {
+          "description": "The newest supported line. Left out when it is the line after the change.",
+          "$ref": "#/$defs/RuntimeLine"
         },
         "publisher": {
           "description": "Who publishes the build that runs today. Left out when it is open.",
@@ -815,6 +846,26 @@
         "publisher_status",
         "source",
         "open"
+      ],
+      "additionalProperties": false
+    },
+    "RuntimeLine": {
+      "description": "A line of a runtime with its end of life.",
+      "type": "object",
+      "properties": {
+        "line": {
+          "description": "The line.",
+          "type": "string"
+        },
+        "end": {
+          "description": "Its end of life, a day or a month.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}(-[0-9]{2})?$"
+        }
+      },
+      "required": [
+        "line",
+        "end"
       ],
       "additionalProperties": false
     },
@@ -1030,6 +1081,10 @@
             "$ref": "#/$defs/PinNeeds"
           },
           "minItems": 1
+        },
+        "set": {
+          "description": "What the search for one set of versions for the pins gave. Left out when there was no search.",
+          "$ref": "#/$defs/VersionSet"
         },
         "asked_by": {
           "description": "The libraries that ask for a package in a range that keeps out the version which a step forces. Left out when there is none, never an empty list.",
@@ -1590,7 +1645,7 @@
           ]
         },
         "passed_over": {
-          "description": "The releases that were passed over as too young.",
+          "description": "The releases that were passed over as too young. Empty for a set of versions.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/PackageRelease"
@@ -1811,6 +1866,241 @@
         "package",
         "today",
         "range"
+      ],
+      "additionalProperties": false
+    },
+    "VersionSet": {
+      "description": "What the search for one set of versions for the pins gave. A set that was found is the plan of the project, and its steps hold together only.",
+      "type": "object",
+      "properties": {
+        "runtime": {
+          "description": "The name of the runtime for which the search was made.",
+          "type": "string"
+        },
+        "line": {
+          "description": "Its version or line. Left out when it is not known.",
+          "type": "string"
+        },
+        "none": {
+          "description": "Whether a complete search found that no set exists. With a reason and false, it is not known whether one exists.",
+          "type": "boolean"
+        },
+        "reason": {
+          "description": "Why there is no set, or why that is not known. Left out with a set.",
+          "$ref": "#/$defs/Note"
+        },
+        "at": {
+          "description": "The release or the line behind the reason. Left out when the reason names none.",
+          "$ref": "#/$defs/SetPart"
+        },
+        "moves": {
+          "description": "More about each step of the set; empty without a set.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SetMove"
+          }
+        },
+        "left_out": {
+          "description": "The releases with a fix that are not in a set.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SetLeftOut"
+          }
+        },
+        "not_checked": {
+          "description": "The parts of the set of which nobody knows what they need, and those that the package manager has to build. It can refuse the whole set because of each.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SetUnproven"
+          }
+        }
+      },
+      "required": [
+        "runtime",
+        "none",
+        "moves",
+        "left_out",
+        "not_checked"
+      ],
+      "additionalProperties": false
+    },
+    "SetPart": {
+      "description": "A package, a release of one, or a line of a file. What is not there is left out.",
+      "type": "object",
+      "properties": {
+        "package": {
+          "description": "The package.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Its version.",
+          "type": "string"
+        },
+        "file": {
+          "description": "The file.",
+          "type": "string"
+        },
+        "line": {
+          "description": "The number of the line.",
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "SetMove": {
+      "description": "More about a step of a set.",
+      "type": "object",
+      "properties": {
+        "step": {
+          "description": "The ID of the step.",
+          "type": "string"
+        },
+        "fixes": {
+          "description": "Whether the step is there for advisories of its own package.",
+          "type": "boolean"
+        },
+        "large": {
+          "description": "Whether the first number of the version changes.",
+          "type": "boolean"
+        },
+        "hashes": {
+          "description": "The files with hashes of today's version, in which others must be written.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "open": {
+          "description": "Why it is not known whether the new release has an advisory. Left out when it was compared and has none.",
+          "$ref": "#/$defs/Note"
+        },
+        "because": {
+          "description": "Why the package moves, or for a fix why it does not get the release that is named as the fix; empty when nothing is to say or it is not known.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SetCause"
+          }
+        }
+      },
+      "required": [
+        "step",
+        "fixes",
+        "large",
+        "hashes",
+        "because"
+      ],
+      "additionalProperties": false
+    },
+    "SetLeftOut": {
+      "description": "A release with a fix that is not in a set.",
+      "type": "object",
+      "properties": {
+        "package": {
+          "description": "The package.",
+          "type": "string"
+        },
+        "today": {
+          "description": "The version today.",
+          "type": "string"
+        },
+        "release": {
+          "description": "The release with the fix.",
+          "type": "string"
+        },
+        "advisories": {
+          "description": "The advisories of the version today.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Advisory"
+          }
+        },
+        "later": {
+          "description": "Whether only the runtime of today keeps it out, and it allows the one to which the plan goes.",
+          "type": "boolean"
+        },
+        "open": {
+          "description": "Why it is not known whether it fits. Left out when a complete search found that it does not.",
+          "$ref": "#/$defs/Note"
+        },
+        "because": {
+          "description": "What stands in its way, as far as that is known.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SetCause"
+          }
+        }
+      },
+      "required": [
+        "package",
+        "today",
+        "release",
+        "advisories",
+        "later",
+        "because"
+      ],
+      "additionalProperties": false
+    },
+    "SetCause": {
+      "description": "What stands in the way of a version: a requirement, or a problem of a release.",
+      "type": "object",
+      "properties": {
+        "by": {
+          "description": "The release or the line that asks, or the release that has the problem.",
+          "$ref": "#/$defs/SetPart"
+        },
+        "needs": {
+          "description": "The package that is asked for. Left out for the runtime and for a problem.",
+          "type": "string"
+        },
+        "runtime": {
+          "description": "Whether the range is one of the runtime.",
+          "type": "boolean"
+        },
+        "range": {
+          "description": "The versions that are accepted. Left out for a problem.",
+          "type": "string"
+        },
+        "condition": {
+          "description": "The condition of the requirement, when it could not be decided. Left out otherwise.",
+          "type": "string"
+        },
+        "problem": {
+          "description": "Why the release cannot be taken. Left out for a requirement.",
+          "$ref": "#/$defs/Note"
+        }
+      },
+      "required": [
+        "by",
+        "runtime"
+      ],
+      "additionalProperties": false
+    },
+    "SetUnproven": {
+      "description": "A part for which the package manager can refuse the set.",
+      "type": "object",
+      "properties": {
+        "part": {
+          "description": "The part.",
+          "$ref": "#/$defs/SetPart"
+        },
+        "reason": {
+          "description": "Why it can.",
+          "$ref": "#/$defs/Note"
+        },
+        "needs_read": {
+          "description": "Whether the search knew what the part needs and used it. Then it is only open whether the package manager can build the part. With false nobody knows what it needs.",
+          "type": "boolean"
+        },
+        "needs_can_differ": {
+          "description": "The needs come from the sources of the part, and its build can find others. Absent when that is not so.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "part",
+        "reason",
+        "needs_read"
       ],
       "additionalProperties": false
     },

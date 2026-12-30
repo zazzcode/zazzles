@@ -90,14 +90,15 @@ func TestPythonProjectionEffectiveMarkerEdges(t *testing.T) {
 			if tc.variant != "" {
 				lock += fmt.Sprintf("resolution-markers = [%q]\n", tc.variant)
 			}
-			files := map[string]string{"uv.lock": lock, "pyproject.toml": manifest, "osv-python.json": pythonProjectionAdvisories(t, "zz-easy", "zz-web")}
+			files := map[string]string{"uv.lock": lock, "pyproject.toml": manifest, "osv-python.json": pythonProjectionAdvisories(t, "zz-easy", "zz-web"),
+				".zazzles/settings.yaml": twelveMonths}
 			if tc.flat != "" {
 				files["Pipfile.lock"] = strings.Replace(pipfileLockOn("3.9.18"), `"default":{}`,
 					fmt.Sprintf(`"default":{"zz-web":{"version":"==1.0.0","markers":%q}}`, tc.flat), 1)
 			}
 			out := pythonFixtureRun(t, "python-eol-plan", pythonFixtureRegistry(t, "python-eol-plan", nil), withPythonFiles(t, files))
 			entry, _ := projectionOf(t, out)
-			tc.check(t, fallbackProjection(t, entry))
+			tc.check(t, projectionOn312(t, entry))
 		})
 	}
 }

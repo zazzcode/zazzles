@@ -309,8 +309,8 @@ func queryRuntimeLines(t *testing.T, out string, extra ...string) []string {
 
 // runtimeQueryRow is the key and values of one runtime line of audit query runtime.
 type runtimeQueryRow struct {
-	Kind, Project, Runtime, Environment, Context, Status, Suggested string
-	Baseline                                                        *struct {
+	Kind, Project, Runtime, Environment, Context, Status string
+	Baseline                                             *struct {
 		Evaluated string `json:"evaluated"`
 	} `json:"baseline"`
 }
@@ -422,9 +422,6 @@ func checkSummaryRows(t *testing.T, out string, f model.Findings, baselines map[
 				parts = append(parts, l.End)
 			}
 		}
-		if row.Suggested != "" {
-			parts = append(parts, "; suggested "+row.Suggested)
-		}
 		if row.Conflict {
 			parts = append(parts, ", conflict; end ")
 		}
@@ -451,7 +448,7 @@ func checkSummaryRows(t *testing.T, out string, f model.Findings, baselines map[
 }
 
 // checkRowParity: the report section and the query state each summary row's key, status,
-// suggested line and evaluation runtime, in summary order.
+// and evaluation runtime, in summary order.
 func checkRowParity(t *testing.T, out string, r *model.Runtimes, baselines map[runtimeReportProject]*facts.RuntimeBaseline) {
 	t.Helper()
 	rows := reportRuntimeRows(t, reportDoc(t, out))
@@ -473,21 +470,18 @@ func checkRowParity(t *testing.T, out string, r *model.Runtimes, baselines map[r
 			!slices.Equal([]string{q.Project, q.Runtime, q.Environment, q.Context, q.Status}, key) || q.Kind != "runtime" {
 			t.Errorf("row %d: summary %v, report %+v, query %+v", i, key, row, q)
 		}
-		if q.Suggested != want.Suggested || want.Suggested != "" && !strings.Contains(row.Cells[6], want.Suggested) {
-			t.Errorf("row %d suggested %q: report %q, query %q", i, want.Suggested, row.Cells[6], q.Suggested)
-		}
 		base := baselines[runtimeReportProject{want.Project, want.Ecosystem}]
 		var evaluated string
 		if base != nil {
 			evaluated = base.Evaluated
 		}
 		switch {
-		case base != nil && evaluated != "" && !strings.Contains(row.Cells[7], evaluated):
-			t.Errorf("row %d evaluation runtime %q, want %s", i, row.Cells[7], evaluated)
+		case base != nil && evaluated != "" && !strings.Contains(row.Cells[6], evaluated):
+			t.Errorf("row %d evaluation runtime %q, want %s", i, row.Cells[6], evaluated)
 		case base != nil && (q.Baseline == nil || q.Baseline.Evaluated != evaluated):
 			t.Errorf("row %d query baseline %+v, want %s", i, q.Baseline, evaluated)
-		case base == nil && (row.Cells[7] != "not evaluated" || q.Baseline != nil):
-			t.Errorf("row %d without a baseline: report %q, query %+v", i, row.Cells[7], q.Baseline)
+		case base == nil && (row.Cells[6] != "not evaluated" || q.Baseline != nil):
+			t.Errorf("row %d without a baseline: report %q, query %+v", i, row.Cells[6], q.Baseline)
 		}
 	}
 }
@@ -537,13 +531,9 @@ func checkDigestCondition(t *testing.T, out string, f model.Findings, baselines 
 	digest := string(get(t, filepath.Join(out, digestName)))
 	for _, p := range f.Projects {
 		projectWorst, declared, runtime := "", false, ""
-		var project model.RuntimeRow
 		for _, want := range f.Runtimes.Summary {
 			if want.Project == p.Dir && want.Ecosystem == p.Ecosystem {
 				runtime, declared = want.Runtime, declared || len(want.Declarations) > 0
-				if want.Environment == "project" {
-					project = want
-				}
 				if projectWorst == "" || model.RuntimeStatusRank(want.Status) > model.RuntimeStatusRank(projectWorst) {
 					projectWorst = want.Status
 				}
@@ -563,12 +553,6 @@ func checkDigestCondition(t *testing.T, out string, f model.Findings, baselines 
 			t.Errorf("digest states the lifecycle condition beside the baseline of %s", p.Dir)
 		}
 		if !hasBaseline {
-			if declared && project.Suggested != "" &&
-				(!strings.Contains(line, ", suggested `"+project.Suggested+"`") ||
-					project.SuggestedReason != "" && !strings.Contains(line, "`"+project.SuggestedReason+"`") ||
-					project.Fallback != "" && !strings.Contains(line, ", fallback `"+project.Fallback+"`")) {
-				t.Errorf("digest omits the lifecycle target or fallback: %s", line)
-			}
 			continue
 		}
 		want := "Runtime: `" + base.Runtime + "` "
@@ -651,7 +635,7 @@ func TestRuntimeReportDisclosureAndCaps(t *testing.T) {
 		_, rows, ok := strings.Cut(md.String(), "\n"+attentionHeading+"31 of 31 rows.\n\n")
 		rows, _, _ = strings.Cut(rows, "\n\n")
 		listed := strings.Split(rows, "\n")
-		if !ok || len(listed) != 11 || listed[0] != "- `app-00` `node` `project`: `eol`; end `16: 2023-09-11`; no suggested line; "+
+		if !ok || len(listed) != 11 || listed[0] != "- `app-00` `node` `project`: `eol`; end `16: 2023-09-11`; "+
 			"source `package.json:1 engines.node (engines, direct)`; not evaluated." ||
 			listed[10] != "- 21 more: `audit query runtime --bundle <this folder>`." {
 			t.Errorf("rows needing attention are not capped at 10:\n%s", md.String())

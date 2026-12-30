@@ -558,7 +558,7 @@ func TestDraftSchemaHasTheFieldsOfTheTypes(t *testing.T) {
 		"Count.of": countable, "Count.basis": bases, "End.place": planPlaces, "Part.place": planPlaces,
 		"Step.place": planPlaces, "Step.kind": kinds, "Step.forced": forcings, "Step.line": lines, "Move.line": lines,
 		"InstalledAfter.form": forms, "StepRuntime.state": states, "Runtime.change": changes,
-		"Runtime.line_status": statuses, "Runtime.publisher_status": statuses, "Unit.place": planPlaces,
+		"Runtime.line_status": statuses, "Runtime.upgrade": {UpgradeEnded, UpgradeWithinLimit, UpgradeNeededByStep}, "Runtime.publisher_status": statuses, "Unit.place": planPlaces,
 		"Unit.kind":  {UnitTests, UnitRemovals, UnitRuntime, UnitSteps, UnitForced},
 		"Unit.marks": {MarkRuntime, MarkForcedVersion, MarkMigration},
 		"Run.scope":  scopes, "SeverityRow.at": append([]string{AtToday}, planPlaces...), "StaysOpen.severity": Severities,

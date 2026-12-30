@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -36,11 +37,11 @@ func (s *moduleSet) documentOperandTypes(u *analysis.CandidateUse, c *nodeHTTPCo
 	operands := namedArgs(args)
 	method := memberName(m, fn)
 	switch method {
-	case "find", "findOne", "remove":
+	case analysispacks.JSFind, analysispacks.JSFindOne, analysispacks.JSModelRemove:
 		if len(operands) != 1 {
 			return
 		}
-	case "update":
+	case analysispacks.JSModelUpdate:
 		if len(operands) != 2 {
 			return
 		}
@@ -88,7 +89,7 @@ func (s *moduleSet) documentOperandTypes(u *analysis.CandidateUse, c *nodeHTTPCo
 	if !add(operands[0], "Equality selector value") {
 		return
 	}
-	if method == "update" {
+	if method == analysispacks.JSModelUpdate {
 		if operands[1].Kind() != "object" {
 			return
 		}

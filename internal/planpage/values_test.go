@@ -38,7 +38,7 @@ func TestStepShowsWhatItMoves(t *testing.T) {
 }
 
 func TestRuntimeShowsLineAndPublisher(t *testing.T) {
-	has(t, "M2", rowsOf(t, saved(t, "M2"), 0)[2], "New build of Engine 8 On pull request 1 of 3 Change the build, keep the line: line 8 of Engine, supported. Its build today is from Old Harbor builds, no longer supported. The new build is from North Pier builds.")
+	has(t, "M2", rowsOf(t, saved(t, "M2"), 0)[1], "New build of Engine 8 On pull request 1 of 3 Change the build, keep the line: line 8 of Engine, supported. Its build today is from Old Harbor builds, no longer supported. The new build is from North Pier builds.")
 	for _, name := range []string{"juice-shop", "vuln-symfony", "python-eol-plan"} {
 		has(t, name, warningsOf(t, saved(t, name), "p1"), "The publisher of the build is not read. Where to look: the images and setup steps of project")
 	}

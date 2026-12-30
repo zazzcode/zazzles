@@ -127,16 +127,60 @@ defines `Table[T]`, which holds a map from names to rows of type `T`. At startup
 the language, category tag, row type and sorted keys for tests. The language reader calls its
 table directly. Each key has the spelling the reader already matches.
 
+Most tags name an existing family. A result used by several families can have its own
+category. For example, `numeric_result` covers conversions, counts and lengths. The PHP
+reader uses `PHPNumberResults` to distinguish `intval`, which converts its first argument,
+from `strlen`, which measures length. Both return a value. A predicate such as `is_numeric`
+answers a question about its argument and belongs in `PHPValidators`. A category by itself
+grants no credit to the input or the result.
+
 The [JavaScript and TypeScript tables](../../scan/internal/analysispacks/declared_facts_javascript.go)
 separate module spellings from member names. The [Python tables](../../scan/internal/analysispacks/declared_facts_python.go)
 use qualified names for process calls and record how each function takes its arguments.
 The [PHP tables](../../scan/internal/analysispacks/declared_facts_php.go) use bare builtin names.
 Where an existing catalog owns a name, a table can derive its rows from that catalog.
 
+A function, a method and a saved label can have the same spelling. For example,
+`PHPDigestCalls` owns the bare function `hash`. Use its key constant in a check for
+that function. Keep the method `hash` and the SQL operand label `hash` separate so
+a change to the list of functions cannot rename either one. Check each consumer
+when adding a row. Both `md5` and `sha1` belong to unary summaries, but only
+`md5` belongs in the Twig text set. The row records those answers independently.
+
+The [Java bindings](../../scan/internal/analysispacks/declared_facts_java.go) share receiver
+and operation constants with the catalog. Each method name also appears in two switches in
+the [reader](../../scan/internal/langjava/invocation.go). Use the table key constant in both
+switches so that a spelling change reaches both. The reader loads each fixed row once at
+startup. It still checks the receiver and arguments at each call.
+
+Each of the [Java instance method tables](../../scan/internal/analysispacks/declared_facts_java.go)
+pairs a receiver name with the operation spelling used in reports. The Java reader loads each
+fixed row at startup and uses the key constants in comparisons. Keep the response class name
+used for servlet parameters separate from the qualified Jakarta name used for binding.
+The outbound table shares the client name with the observation catalog.
+
+The [Java runtime and file tables](../../scan/internal/analysispacks/declared_facts_java.go)
+use the reported method as the key. A getter or factory used in the same expression belongs
+in the row as supporting information. The Java reader loads the fixed rows once at startup
+and checks each name at its original call site. Keep class and package names shared with
+their catalogs so that the reader and the report use the same spellings.
+
 The reader still resolves imports, receivers and local definitions and checks the arguments.
 It asks the appropriate table at the point where it used to compare names. A row describes
 the known operation. A name alone cannot establish which function a program called or what
 effect the call had. An unknown name follows the reader's existing fallback.
+
+**Checking a resolved receiver.** The JavaScript reader checks the same method in
+[ordinary flow](../../scan/internal/langjs/call_effects.go), callable summaries and witness
+compilation. They resolve calls at different times. Keep their cache rules separate and
+use `callResolution.independentResult` to check the resulting pair. For instance, `Date.now()`
+matches but `new Date().now()` does not. The call reads no request source of its own.
+A summary still evaluates the receiver and arguments.
+
+Each method in `JSIndependentResults` currently belongs to one receiver. This lets the
+reader look up the method once and compare the receiver stored on that row. If a second
+receiver needs the same method, change the key and test both receivers and a third that
+must miss. Keep the receiver comparison even when a name looks unique.
 
 **Keeping lookups cheap.** `Get` performs one map lookup with no allocations. `Names` allocates
 a sorted list, so readers use it to build indexes at startup. In PHP, the [call reader](../../scan/internal/langphp/calls.go)
@@ -145,6 +189,74 @@ more tables contribute names. The [Twig reader](../../scan/internal/langphp/twig
 includes only predicates marked `TwigText` in its text set. The [upload reader](../../scan/internal/langphp/upload.go)
 uses the same membership key when it compiles its expression. None needs to walk the tables
 for each call in the scanned project.
+
+**Maintaining an existing catalog.** The PHP reader uses a content effect to
+retain argument dependencies and to tell whether a call changes an argument.
+[The catalog](../../scan/internal/analysispacks/php_effects.go) supplies the rows of
+`PHPContentEffects`. Edit the ordinary call and summary bounds there together.
+For example, `base64_decode` takes one or two arguments in the ordinary reader
+and only one in a summary. At startup the reader copies the two summary bounds
+into the call index so summaries can read them directly. Ordinary calls keep the
+matched row until the fallback, after the special case for a decoded request body.
+A match alone says nothing about the binding or the suitability of an encoding.
+
+**Keeping finder lists separate.** A JavaScript method such as `findOne` has a single
+spelling but several meanings. The [model reader](../../scan/internal/langjs/authorization_reads.go)
+looks up `JSModelReads` after binding a model. Both membership and the `PrimaryKey`
+flag matter. For example, only a Mongoose model uses `findById` here. The
+[account reader](../../scan/internal/langjs/enumeration.go) uses `JSAccountFinders`
+before resolving the model. The [suffix check](../../scan/internal/langjs/query_shape.go)
+groups the keys of `JSSequelizeFinderSuffixes` by their last byte once at startup.
+Each group currently has at most two suffixes. Keep the leading dot on each key to accept
+`a.findOne` and reject bare `findOne`. When adding a member, decide each membership
+independently and test a different receiver and argument form. Keep the five middleware
+names independent of those decisions.
+
+**Database package names.** The [JavaScript reader](../../scan/internal/langjs/package_origin.go)
+uses the keys of `JSStorePackages` in two ways. It reads the names once at startup for
+the quoted text check and the set of record kinds. Even a comment can pass the text
+check. The reader must trace the receiver to an exact import path before returning a
+package. The [record reader](../../scan/internal/langjs/package_origin_records.go)
+uses the kind and contract from that same row. Keep the pair together and test both
+a quoted mention and an actual import when maintaining the table.
+
+**Prisma methods.** The [JavaScript reader](../../scan/internal/langjs/sql_libraries.go)
+asks `JSPrismaRawMethods` about the client and `JSPrismaFilterMethods` about a model.
+Keep the two sets separate. The filter contract belongs to the NoSQL family, even
+though both checks live in the same Go file. The path reader checks the last segment
+of a call. The model reader also requires a bound client and a filter object.
+The [storage reader](../../scan/internal/langjs/xss_storage.go) shares spellings but
+chooses its own read and write sets. For example, `count` is in the filter table
+and absent from both storage sets. Test each list separately when editing the rows.
+The `update` field of an upsert remains an object key.
+
+**Model and document writes.** A single set would make `save` look like
+a static model method. In [the JavaScript reader](../../scan/internal/langjs/authorization.go),
+each receiver uses its own operation from `JSModelWrites`. Leave fields empty
+for receivers that lack a method. Keep operation labels separate from method
+names. The [document reader](../../scan/internal/langjs/document_operand_facts.go)
+uses `JSDocumentUpdates` for a different question, whether the second argument
+may be a pipeline. Test each receiver and both argument positions when editing
+the lists. Share the method constants at individual comparisons and keep
+object keys and Prisma calls separate.
+
+**SQL method names.** The [JavaScript statement reader](../../scan/internal/langjs/account.go)
+checks `JSSQLMethods` by final member name. Other checks share individual names.
+For example, [PGlite](../../scan/internal/langjs/pglite.go) uses only `query`
+and `exec` from this set and checks its own receiver. Keep those comparisons
+separate when changing the table. Reuse the constants in dotted method
+suffixes, retaining the dot and any required prefix. Leave HTTP verbs,
+request fields and other unrelated names with their own readers.
+
+**Servlet request methods.** An input table describes how a framework exposes
+request data to an application. This category can serve several families.
+The [Java table](../../scan/internal/analysispacks/declared_facts_java.go) distinguishes
+a read from the kind of result. For example, `getParameter` and `getAttribute`
+both return objects. Only the first counts as a read. When adding a name, set
+both properties and extend the independent interface lists in
+[the servlet tests](../../scan/internal/langjava/servlet_test.go).
+The [reader](../../scan/internal/langjava/flow_calls.go) checks the receiver
+first. On a miss, the zero row preserves ordinary call handling.
 
 **PHP string functions.** A single list would lose distinctions between readers.
 In `PHPStringTransforms`, `strrev` has a unary helper summary and `number_format`

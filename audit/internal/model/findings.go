@@ -75,6 +75,9 @@ type Project struct {
 	// RequiresMoves says which other pins exclude what a recommended Python release requires. Empty
 	// also when it was not collected, which does not mean that nothing has to move.
 	RequiresMoves []TargetNeeds `json:"requires_moves,omitempty"`
+	// PinSet is one set of versions for the pins of a Python project's requirements files; nil when
+	// Audit did not search for one.
+	PinSet *PinSet `json:"pin_set,omitempty"`
 
 	ScopeRule    string         `json:"scope_rule,omitempty"`
 	Markers      *PythonMarkers `json:"python_markers,omitempty"`

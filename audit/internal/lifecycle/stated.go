@@ -1,0 +1,291 @@
+package lifecycle
+
+import (
+	"cmp"
+	"path"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/platform"
+)
+
+// The places that can state the runtime version of a project, in the order in which they are asked.
+const (
+	PlacePin      = "pin"      // a version file, or the version that the package manager obeys
+	PlaceImage    = "image"    // the images in Dockerfiles and Compose files
+	PlaceCI       = "ci"       // what the tests run on
+	PlaceFloor    = "floor"    // the lowest version that the project allows
+	PlaceMeasured = "measured" // a release that was measured outside of the audit
+)
+
+// reach says which declarations of a project are asked together.
+type reach int
+
+const (
+	everywhere reach = iota // all of them, and each one has to name a version
+	upward                  // directory by directory, from the project up, until one states a version. A pin ends at the first that has any
+	nearest                 // only the nearest directory, from the project up, that has any, and each one has to name a version
+)
+
+// statedSource is one question of the order: these sources are asked together.
+type statedSource struct {
+	runtime, place string
+	sources        []string
+	files          []string // names or kinds of the files that can hold a version found nowhere else
+	reach          reach
+	field          string // only declarations of this field
+}
+
+var (
+	imageFiles    = []string{"dockerfile", "compose"}
+	workflowFiles = []string{"github_actions"}
+)
+
+// statedOrder is the order for every language. The rules in stated know no language and no source.
+//
+// composer.lock repeats the platform value of composer.json, and uv.lock, pylock.toml, poetry.lock and
+// pdm.lock the range of pyproject.toml. So they are no files that close a place.
+var statedOrder = []statedSource{
+	{runtime: "node", place: PlacePin, reach: upward, sources: []string{"node_version_file", "nvmrc"}, files: []string{".node-version", ".nvmrc"}},
+	{runtime: "node", place: PlaceImage, reach: nearest, sources: []string{"container_stage"}, files: imageFiles},
+	{runtime: "node", place: PlaceCI, sources: []string{"setup_node", "container_stage"}, files: workflowFiles},
+	{runtime: "node", place: PlaceFloor, reach: upward, sources: []string{"engines"}},
+	{runtime: "node", place: PlaceMeasured, sources: []string{"runtime_evidence"}},
+
+	// Composer obeys its platform value when it picks a release. Only a version manager reads .php-version.
+	{runtime: "php", place: PlacePin, reach: upward, sources: []string{"composer_platform"}, files: []string{"composer.json"}, field: "config.platform.php"},
+	{runtime: "php", place: PlacePin, reach: upward, sources: []string{"lock_platform_override"}},
+	{runtime: "php", place: PlacePin, reach: upward, sources: []string{"php_version_file"}, files: []string{".php-version"}},
+	{runtime: "php", place: PlaceImage, reach: nearest, sources: []string{"container_stage"}, files: imageFiles},
+	{runtime: "php", place: PlaceCI, sources: []string{"setup_php", "container_stage"}, files: workflowFiles},
+	{runtime: "php", place: PlaceFloor, reach: upward, sources: []string{"composer_require"}},
+	{runtime: "php", place: PlaceMeasured, sources: []string{"runtime_evidence"}},
+
+	{runtime: "python", place: PlacePin, reach: upward, sources: []string{"python_version_file"}, files: []string{".python-version"}},
+	{runtime: "python", place: PlacePin, reach: upward, sources: []string{"lock_requires_python"}, files: []string{"Pipfile.lock"}},
+	{runtime: "python", place: PlaceImage, reach: nearest, sources: []string{"container_stage"}, files: imageFiles},
+	{runtime: "python", place: PlaceCI, sources: []string{"setup_python", "container_stage"}, files: workflowFiles},
+	{runtime: "python", place: PlaceFloor, reach: upward, sources: []string{"requires_python"}},
+	{runtime: "python", place: PlaceMeasured, sources: []string{"runtime_evidence"}},
+}
+
+// Statement is the declaration that states the runtime version of a project. Place is "" when none does.
+type Statement struct {
+	Place, Version, Kind string // Kind is exact, line or floor
+	Declaration          model.RuntimeDeclaration
+	// Others are the project's other declarations that name another line or no single one.
+	Others []OtherStatement
+	// Ended is set when the project turned the version off, so nothing after that place is asked.
+	Ended bool
+	// Closed is the place in which something was not read before a version was found. That place and
+	// the later ones state nothing. Only the floor and a measured release are asked after it.
+	Closed string
+}
+
+// OtherStatement is a declaration that does not state the version, and its place.
+type OtherStatement struct {
+	Place       string
+	Declaration model.RuntimeDeclaration
+}
+
+// Stated asks the places in order which version of the runtime a project uses. It reads the saved
+// declarations and limits only, so a replay gives the same answer. A saved declaration keeps the line
+// of a lower bound and not its release, so the caller gives the floor, "" when there is none.
+func Stated(rows []model.RuntimeDeclaration, limits []string, project, runtime, floor string) Statement {
+	return stated(statedOrder, rows, limits, project, runtime, floor)
+}
+
+func stated(order []statedSource, rows []model.RuntimeDeclaration, limits []string, project, runtime, floor string) Statement {
+	var out Statement
+	asked := make([][]model.RuntimeDeclaration, len(order))
+	for i, s := range order {
+		if s.runtime != runtime {
+			continue
+		}
+		for _, d := range rows {
+			if d.Project == project && d.Runtime == runtime && s.has(d) {
+				asked[i] = append(asked[i], d)
+			}
+		}
+		if out.Place != "" {
+			continue
+		}
+		if s.place == PlaceFloor {
+			if floor != "" {
+				out.Place, out.Version, out.Kind = s.place, floor, "floor"
+				if len(asked[i]) > 0 {
+					out.Declaration = asked[i][0]
+				}
+			}
+			continue
+		}
+		if slices.ContainsFunc(asked[i], func(d model.RuntimeDeclaration) bool { return d.Kind == "disabled" }) {
+			return Statement{Ended: true}
+		}
+		if closed := out.Closed; closed == "" {
+			out = s.ask(asked[i], limits, project)
+		} else if s.place == PlaceMeasured {
+			out = s.answer(asked[i])
+			out.Closed = closed
+		}
+	}
+	if out.Place != "" {
+		out.Others = others(order, asked, out)
+	}
+	return out
+}
+
+// has reports whether the question is about a declaration. An image in a file has a role there, and
+// the image of a CI job has none.
+func (s statedSource) has(d model.RuntimeDeclaration) bool {
+	return slices.Contains(s.sources, d.Source) && (s.field == "" || s.field == d.Field) &&
+		(s.place == PlaceImage) == (d.StageRole != "")
+}
+
+// ask gives the answer of one question. A file that was not read can name any version, so the question
+// has no answer when it meets one before it has a version. A Dockerfile whose last stage is an image of the
+// runtime answers with that one, and its earlier stages are not asked.
+func (s statedSource) ask(rows []model.RuntimeDeclaration, limits []string, project string) Statement {
+	if s.reach == everywhere {
+		if s.unread(limits, "") {
+			return Statement{Closed: s.place}
+		}
+		return s.answer(rows)
+	}
+	final := map[string]bool{}
+	for _, d := range rows {
+		final[d.File] = final[d.File] || d.StageRole == "final"
+	}
+	for _, dir := range selfAndAncestors(project) {
+		if s.unread(limits, dir) {
+			return Statement{Closed: s.place}
+		}
+		var here []model.RuntimeDeclaration
+		for _, d := range rows {
+			if path.Dir(d.File) == dir && (d.StageRole != "build" || !final[d.File]) {
+				here = append(here, d)
+			}
+		}
+		if out := s.answer(here); out.Place != "" || len(here) > 0 && (s.reach == nearest || s.place == PlacePin) {
+			return out
+		}
+	}
+	return Statement{}
+}
+
+// unread reports whether a file of this question was not read, in the directory or, for a question that
+// asks everywhere, in any. A limit without a name can stand for each file that the search has to find. A
+// version file has a fixed place, and Audit looks there itself.
+func (s statedSource) unread(limits []string, dir string) bool {
+	return slices.ContainsFunc(limits, func(limit string) bool {
+		if limit == limitDiscovery || limit == limitDeclarations {
+			return s.reach != upward && len(s.files) > 0
+		}
+		file, named := strings.CutPrefix(limit, limitUnreadable)
+		return named && slices.Contains(s.files, cmp.Or(platform.FileKind(file), path.Base(file))) &&
+			(s.reach == everywhere || path.Dir(file) == dir)
+	})
+}
+
+// answer gives the version that the declarations name together. They have to name one line. The only
+// release among them counts, else the line. An image or a setup step that names no version can use any, so
+// there every one has to name it. A pin that names none leaves the other files of its place. Of a version file with
+// several lines the first one counts, as version managers read it.
+func (s statedSource) answer(rows []model.RuntimeDeclaration) Statement {
+	out := Statement{Place: s.place}
+	var line string
+	releases, texts := map[string]bool{}, map[string]bool{}
+	var counted []model.RuntimeDeclaration
+	open := map[string]bool{} // the files that name no single version
+	for _, d := range rows {
+		if d.Environment == "local" && slices.ContainsFunc(counted, func(c model.RuntimeDeclaration) bool { return c.File == d.File }) {
+			continue
+		}
+		counted = append(counted, d)
+		if version, _ := namedVersion(d); version == "" {
+			open[d.File] = true
+		}
+	}
+	if s.reach != upward && len(open) > 0 {
+		return Statement{}
+	}
+	for _, d := range counted {
+		if open[d.File] {
+			continue
+		}
+		version, exact := namedVersion(d)
+		if line != "" && line != d.Normalized[0] {
+			return Statement{}
+		}
+		texts[version] = true
+		if line == "" || exact && len(releases) == 0 {
+			out.Declaration, out.Version = d, version
+		}
+		if line = d.Normalized[0]; exact {
+			releases[version] = true
+		}
+	}
+	switch {
+	case line == "":
+		return Statement{}
+	case len(releases) == 1:
+		out.Kind = "exact"
+	default:
+		out.Kind = "line"
+		if len(texts) > 1 {
+			out.Version = line
+		}
+	}
+	return out
+}
+
+// versionStart is the version at the start of a text, after an operator or a v.
+var versionStart = regexp.MustCompile(`^[=v\s]*([0-9]+(?:\.[0-9]+){0,2})([A-Za-z0-9]*)`)
+
+// namedVersion gives the one version that a declaration names, and whether it is one release. It is
+// "" when the declaration names several lines, a range or something that was not read.
+func namedVersion(d model.RuntimeDeclaration) (version string, exact bool) {
+	if d.Kind != "exact" && d.Kind != "line" || len(d.Normalized) != 1 || slices.ContainsFunc(d.Limits, func(limit string) bool {
+		return limit != "platform_check_disabled" // it says nothing about the version
+	}) {
+		return "", false
+	}
+	text := d.Text()
+	if d.Source == "container_stage" {
+		text = imageTagOf(text)
+	}
+	parts := versionStart.FindStringSubmatch(text)
+	if line := d.Normalized[0]; parts == nil || parts[1] != line && !strings.HasPrefix(parts[1], line+".") {
+		return line, false
+	}
+	if d.Kind == "exact" && strings.Count(parts[1], ".") == 2 {
+		return parts[1] + parts[2], true
+	}
+	return parts[1], false
+}
+
+// others lists what a reader has to see beside the version, in the order of the places.
+func others(order []statedSource, asked [][]model.RuntimeDeclaration, chosen Statement) []OtherStatement {
+	line := strings.Join(chosen.Declaration.Normalized, " ")
+	var out []OtherStatement
+	seen := map[[3]string]bool{}
+	for i, s := range order {
+		for _, d := range asked[i] {
+			version, _ := namedVersion(d)
+			key := [3]string{s.place, d.File, d.Text()}
+			if d.ID == chosen.Declaration.ID || version != "" && d.Normalized[0] == line || seen[key] {
+				continue
+			}
+			seen[key] = true
+			out = append(out, OtherStatement{Place: s.place, Declaration: d})
+		}
+	}
+	return out
+}
+
+// hasOrder reports whether the version of a runtime is looked for.
+func hasOrder(runtime string) bool {
+	return slices.ContainsFunc(statedOrder, func(s statedSource) bool { return s.runtime == runtime })
+}

@@ -241,7 +241,7 @@ func requestFields(values []value) []string {
 }
 
 func queryKind(name string, args *sitter.Node, src []byte, values []value) string {
-	if strings.HasSuffix(name, ".query") {
+	if strings.HasSuffix(name, "."+analysispacks.JSSQLQuery) {
 		return "sql_query_candidate"
 	}
 	text := ""

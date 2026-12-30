@@ -39,7 +39,7 @@ func (s *moduleSet) sqlLibraryCall(m *sourceModule, call *sitter.Node) (contract
 		return analysispacks.PGliteContract, method, append(b, m.evidence("sink_binding", call)), true
 	}
 	switch method {
-	case "exec", "prepare", "pragma":
+	case analysispacks.JSSQLExec, "prepare", "pragma":
 		if b := s.betterSQLite(m, call, name); len(b) > 0 {
 			return analysispacks.BetterSQLite3Contract, method, append(b, m.evidence("sink_binding", call)), true
 		}
@@ -267,7 +267,7 @@ func (s *moduleSet) sqlStatementFact(use analysis.CandidateUse) string {
 	if !ok || (contract != analysispacks.BetterSQLite3Contract && contract != analysispacks.PGliteContract) {
 		return ""
 	}
-	if method == "prepare" || (contract == analysispacks.PGliteContract && method == "query") {
+	if method == "prepare" || (contract == analysispacks.PGliteContract && method == analysispacks.JSSQLQuery) {
 		return "sql_single_statement"
 	}
 	return "sql_multi_statement"

@@ -169,3 +169,17 @@ func TestJSWriteLookupAllocatesNothing(t *testing.T) {
 		t.Errorf("write table lookups allocated %v times, want zero", n)
 	}
 }
+
+// TestJSSQLLookupAllocatesNothing checks an exact match and a case miss.
+func TestJSSQLLookupAllocatesNothing(t *testing.T) {
+	n := testing.AllocsPerRun(1000, func() {
+		_, hit := JSSQLMethods.Get("execute")
+		_, miss := JSSQLMethods.Get("Execute")
+		if !hit || miss {
+			t.Fatal("SQL method membership changed")
+		}
+	})
+	if n != 0 {
+		t.Errorf("SQL method lookups allocated %v times, want zero", n)
+	}
+}

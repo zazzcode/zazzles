@@ -222,6 +222,14 @@ may be a pipeline. Test each receiver and both argument positions when editing
 the lists. Share the method constants at individual comparisons and keep
 object keys and Prisma calls separate.
 
+**SQL method names.** The [JavaScript statement reader](../../scan/internal/langjs/account.go)
+checks `JSSQLMethods` by final member name. Other checks share individual names.
+For example, [PGlite](../../scan/internal/langjs/pglite.go) uses only `query`
+and `exec` from this set and checks its own receiver. Keep those comparisons
+separate when changing the table. Reuse the constants in dotted method
+suffixes, retaining the dot and any required prefix. Leave HTTP verbs,
+request fields and other unrelated names with their own readers.
+
 **Adding a name to an existing group.** First check which consumers need the name.
 For example, the Python reader looks up a qualified path function or constructor once in
 `PythonPathTransforms`. A match tells the reader it knows the operation. Only rows with

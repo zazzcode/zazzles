@@ -2,13 +2,14 @@ package langpy
 
 import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // pyDecodeCalls are percent-decoders (and query-string parsers, which decode): the result keeps the argument's content and
 // provenance. Like str.lower or parse_qs they neither validate nor sanitize.
 var pyDecodeCalls = map[string]bool{
-	"urllib.parse.unquote":          true,
-	"urllib.parse.unquote_plus":     true,
+	analysispacks.PythonUnquote:     true,
+	analysispacks.PythonUnquotePlus: true,
 	"urllib.parse.unquote_to_bytes": true,
 	"urllib.parse.parse_qs":         true,
 	"urllib.parse.parse_qsl":        true,

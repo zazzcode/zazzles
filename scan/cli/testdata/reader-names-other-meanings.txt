@@ -34,5 +34,6 @@ langphp	doctrine_sql.go	doctrineFinderName	count	a Doctrine repository finder me
 langphp	doctrine_storage.go	phpFlow.doctrineFinder	count	the Doctrine method returning a row count
 langphp	function_danger.go	phpDangerousNames	exec	the database method in the list of method names used to select functions
 langphp	function_danger.go	phpStatementWord	exec	a word of SQL statement text
+langpy	http_clients.go	clientMethods	open	the method of an HTTP client that takes a URL in its first argument
 parse	path_claims.go	pathReceivers	fs	the name of a variable that holds a path or file module, matched by its spelling in every language
 parse	stored_census.go	storeCensus.writeSet	open	the scanner's own word for a store whose writes are not all known

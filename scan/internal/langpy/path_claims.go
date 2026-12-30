@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -138,14 +139,17 @@ func (f *pythonFlow) modeledPathGap(g analysis.Gap) (analysis.Evidence, bool) {
 	}
 	fn := node.ChildByFieldName("function")
 	q := f.set.qualified(m, pyText(m, fn))
-	if pyModeledPathCalls[q] || pyPathObjectNames[q] {
+	if _, ok := analysispacks.PythonPathTransforms.Get(q); ok {
 		if f.set.commandTampered(m, strings.Split(q, ".")[0]) {
 			return analysis.Evidence{}, false
 		}
 		return m.evidence("transformation", node), true
 	}
-	if fn != nil && fn.Kind() == "attribute" && pyPathMethods[pyText(m, fn.ChildByFieldName("attribute"))] {
-		return m.evidence("transformation", node), true
+	if fn != nil && fn.Kind() == "attribute" {
+		method := pyText(m, fn.ChildByFieldName("attribute"))
+		if _, ok := analysispacks.PythonPathMethods.Get(method); ok {
+			return m.evidence("transformation", node), true
+		}
 	}
 	return analysis.Evidence{}, false
 }

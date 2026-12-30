@@ -106,6 +106,32 @@ covers the selected text.
 
 ### Declared Facts
 
+**The tables tell Code Scan what a known call means so it can follow the right value through
+the program.** Each language has one file with several small tables. JavaScript and TypeScript
+share a file. Each table answers a specific question.
+
+| Language | What the table records | What the reader checks in the program |
+| --- | --- | --- |
+| [JavaScript and TypeScript](../../scan/internal/analysispacks/declared_facts_javascript.go) | Node’s `readFileSync` returns the contents directly. `readFile` delivers them later through a callback or a promise, depending on the API. | Which function the program calls and where it receives the contents. |
+| [Python](../../scan/internal/analysispacks/declared_facts_python.go) | `pathlib.Path` constructs a path object. | Which later method calls use that object. |
+| [PHP](../../scan/internal/analysispacks/declared_facts_php.go) | `intval($x)` returns an integer. `is_numeric($x)` returns yes or no. | Whether the program uses the converted value or tests the original, and which branch uses it. |
+| [Java](../../scan/internal/analysispacks/declared_facts_java.go) | A servlet request’s `getParameter` can return input from the caller. | Whether the object receiving the call is a servlet request. |
+
+Several readers can share one definition while keeping their own context checks. For example,
+after `$n = intval($x)`, the conversion describes `$n`. A later use of `$x` still needs its own
+evidence.
+
+**Where the table’s job ends.** The [design goal](../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first)
+is to find operations through patterns shared across libraries and database drivers. A known
+name can add precision. Some [readers still depend on names](../../docs/scan/how-it-works/static-analysis.md#the-general-rule-first).
+Moving those names into tables preserves that behavior and makes the dependencies visible.
+
+A table entry alone neither sends code to the model nor assigns a finding. The scanner builds
+a record from the operation, values, checks and gaps. When an answer could change the result,
+the scanner can send selected evidence to the [Judge](trace-judgment.md), the decision model,
+with a specific question. The scanner checks the answer against the evidence and applies
+its [decision policy](decisions.md#the-steps-and-their-code).
+
 **Why the names moved.** A library, validator or sanitizer can appear in a call switch, a list
 of helper functions and a template reader. Editing one list can leave another using the old
 spelling. Even a complete search can leave a maintainer guessing whether a missing entry was

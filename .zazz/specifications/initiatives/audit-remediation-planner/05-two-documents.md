@@ -4,7 +4,7 @@
 [implementation plan](implementation-plan.md)
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
 **Drafted:** 2026-12-30 (model: Claude Opus 5.6) · **State:** 05a is built with [its changed tests and saved files](#existing-tests-and-saved-outputs),
-and repaired after each of its three reviews. It waits for the owner
+and reviewed four times. The fourth found only sentences to correct, and the owner allowed that without a fifth review (2026-12-30)
 **Belongs to:** [milestone 4, two documents](implementation-plan.md)
 
 [Capability](#capability) · [The rule](#the-rule) · [Who has no plan](#which-projects-have-no-plan-on-the-page) ·
@@ -121,7 +121,7 @@ phase. The other projects keep their "Phase 0", and "… of … covered" counts 
 | 6 | A plan of this run that `report` leaves as it is, and a page with the work, are linked | `TestReportWithoutPageKeepsItsPlan` |
 | 7 | The pins that must move leave only when the steps move them | `TestPinsLeaveOnlyWithTheirSteps`, `TestWhatTheReportKnowsOfThePage` |
 | 8 | No link in a report with steps on the page points to a part that it does not have | The helpers of both test files check every report above |
-| 9 | A report without a page keeps its bytes, except that a deprecated release without a link now has its version (`TestDeprecatedReleaseIsNamed`) | The published samples, which `TestAuditPlanningGallery` compares |
+| 9 | A report without a page keeps its bytes, with two exceptions: a deprecated release without a link now has its version (`TestDeprecatedReleaseIsNamed`), and a runtime without a planned upgrade has the words of rows 13 and 15 | The published samples, which `TestAuditPlanningGallery` compares |
 | 10 | `report` on an unchanged folder gives the same bytes | `TestReportHoldsNoPlan`; replays of saved runs |
 | 11 | For a project with steps the report names no proposed release, coverage or sequence of its own, and it keeps the facts | `TestReportStatesOnlyFactsBesideThePage`, `TestWhatStaysOpenKeepsItsFacts`, `TestUsesStayBesideThePage` |
 | 12 | The other projects of the same report keep their runtime prerequisites and their count, and single assessments are no steps | `TestReportStatesOnlyFactsBesideThePage`, `TestCoveredCountsOnlyTheOtherProjects`, `TestNoStepsWithoutAnOrder` |

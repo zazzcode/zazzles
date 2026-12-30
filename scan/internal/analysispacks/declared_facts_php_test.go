@@ -2,13 +2,30 @@ package analysispacks
 
 import "testing"
 
+func TestPHPContentLookupAllocatesNothing(t *testing.T) {
+	names := []string{"array_shift", "json_decode", "base64_decode", "base64_encode", "addslashes", "strrpos", "JSON_DECODE", "other", ""}
+	hits := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, name := range names {
+			if _, ok := PHPContentEffects.Get(name); ok {
+				hits++
+			}
+		}
+	})
+	if allocations != 0 || hits != 6 {
+		t.Fatalf("got %g allocations and %d hits, want zero allocations and six hits", allocations, hits)
+	}
+}
+
 // The reader dispatches each name through the call index or a switch.
 // A duplicate could hide the facts of an earlier row or switch arm.
 func TestPHPBuiltinNames(t *testing.T) {
 	seen := map[string]bool{}
 	for _, names := range [][]string{
-		PHPCommandCalls.Names(), PHPOutputTransforms.Names(), PHPShellQuotes.Names(), PHPValidators.Names(),
-		PHPFileCalls.Names(),
+		PHPDigestCalls.Names(), PHPNumberResults.Names(),
+		PHPCommandCalls.Names(), PHPContentEffects.Names(), PHPOutputTransforms.Names(),
+		PHPShellQuotes.Names(), PHPValidators.Names(), PHPFileCalls.Names(), PHPUnknownStringEffects.Names(), PHPStringTransforms.Names(),
 	} {
 		for _, name := range names {
 			if seen[name] {
@@ -19,6 +36,22 @@ func TestPHPBuiltinNames(t *testing.T) {
 	}
 	if _, ok := PHPCommandCalls.Get(PHPShellExec); !ok {
 		t.Error("the operation for backticks has no process row")
+	}
+}
+
+func TestPHPNumberLookupAllocatesNothing(t *testing.T) {
+	names := []string{"intval", "strlen", "count", "COUNT", "unknown", ""}
+	found := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		found = 0
+		for _, name := range names {
+			if _, ok := PHPNumberResults.Get(name); ok {
+				found++
+			}
+		}
+	})
+	if allocations != 0 || found != 3 {
+		t.Fatalf("got %g allocations and %d hits, want zero allocations and three hits", allocations, found)
 	}
 }
 
@@ -44,6 +77,57 @@ func TestPHPLookupAllocatesNothing(t *testing.T) {
 	})
 	if allocations != 0 || found != 4 {
 		t.Fatalf("got %g allocations and %d hits, want zero allocations and four hits", allocations, found)
+	}
+}
+
+func TestPHPDigestLookupAllocatesNothing(t *testing.T) {
+	names := []string{"md5", "sha1", "hash", "hash_hmac", "crc32", "password_hash", "MD5", "other_hash", ""}
+	hits := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, name := range names {
+			if _, ok := PHPDigestCalls.Get(name); ok {
+				hits++
+			}
+		}
+	})
+	if allocations != 0 || hits != 6 {
+		t.Fatalf("got %g allocations and %d hits, want zero allocations and six hits", allocations, hits)
+	}
+}
+
+func TestPHPStringLookupAllocatesNothing(t *testing.T) {
+	names := []string{"trim", "number_format", "strip_whitespace", "TRIM", "trimmed", ""}
+	found := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		found = 0
+		for _, name := range names {
+			if _, ok := PHPStringTransforms.Get(name); ok {
+				found++
+			}
+		}
+	})
+	if allocations != 0 || found != 3 {
+		t.Fatalf("got %g allocations and %d hits, want zero allocations and three hits", allocations, found)
+	}
+}
+
+func TestPHPStringCallLookupAllocatesNothing(t *testing.T) {
+	names := []string{"preg_replace", "stristr", "stripos", "strpos", "strstr", "substr", "SUBSTR", "substring", ""}
+	found := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		found = 0
+		for _, name := range names {
+			if row, ok := PHPUnknownStringEffects.Get(name); ok {
+				found++
+				if row.TwigText != (name == "substr") {
+					t.Fatalf("unexpected text flag for %q", name)
+				}
+			}
+		}
+	})
+	if allocations != 0 || found != 6 {
+		t.Fatalf("got %g allocations and %d hits, want zero allocations and six hits", allocations, found)
 	}
 }
 

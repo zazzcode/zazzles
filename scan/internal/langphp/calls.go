@@ -10,11 +10,14 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-// Calls and summaries need several categories at the same site. Index their
+// Calls, summaries and logging need several categories at the same site. Index their
 // disjoint names once, so an unrelated call costs a single unsuccessful lookup.
 type phpBuiltinCall struct {
-	command, witness, predicate bool
-	transform                   analysispacks.PHPOutputTransform
+	command, witness, conversion               bool
+	nonContent, logNonContent, stringTransform bool
+	transform                                  analysispacks.PHPOutputTransform
+	summaryMin, summaryMax                     int
+	content                                    *analysispacks.PHPContentEffect
 }
 
 var phpBuiltinCalls = func() map[string]*phpBuiltinCall {
@@ -22,6 +25,14 @@ var phpBuiltinCalls = func() map[string]*phpBuiltinCall {
 	for _, name := range analysispacks.PHPCommandCalls.Names() {
 		row, _ := analysispacks.PHPCommandCalls.Get(name)
 		calls[name] = &phpBuiltinCall{command: true, witness: row.Witness}
+	}
+	// Cache the summary bounds here so a summary needs no second pointer read.
+	// A zero minimum leaves the effect out of the summary set.
+	for _, name := range analysispacks.PHPContentEffects.Names() {
+		row, _ := analysispacks.PHPContentEffects.Get(name)
+		calls[name] = &phpBuiltinCall{
+			content: &row, summaryMin: row.SummaryMin, summaryMax: row.SummaryMax,
+		}
 	}
 	for _, name := range analysispacks.PHPOutputTransforms.Names() {
 		row, _ := analysispacks.PHPOutputTransforms.Get(name)
@@ -33,8 +44,28 @@ var phpBuiltinCalls = func() map[string]*phpBuiltinCall {
 			Protection: row.Protection, Evidence: row.Evidence,
 		}}
 	}
+	// Digest calls keep their direct switch below. Index just the two
+	// unary helpers so other names still miss in summary lookups.
+	for _, name := range analysispacks.PHPDigestCalls.Names() {
+		row, _ := analysispacks.PHPDigestCalls.Get(name)
+		if row.Witness {
+			calls[name] = &phpBuiltinCall{witness: true}
+		}
+	}
 	for _, name := range analysispacks.PHPValidators.Names() {
-		calls[name] = &phpBuiltinCall{predicate: true}
+		row, _ := analysispacks.PHPValidators.Get(name)
+		calls[name] = &phpBuiltinCall{nonContent: true, logNonContent: row.LogNonContent}
+	}
+	for _, name := range analysispacks.PHPNumberResults.Names() {
+		row, _ := analysispacks.PHPNumberResults.Get(name)
+		calls[name] = &phpBuiltinCall{
+			witness: row.Witness, conversion: !row.Length,
+			nonContent: row.Length, logNonContent: row.Length,
+		}
+	}
+	for _, name := range analysispacks.PHPStringTransforms.Names() {
+		row, _ := analysispacks.PHPStringTransforms.Get(name)
+		calls[name] = &phpBuiltinCall{stringTransform: true, witness: row.Witness}
 	}
 	return calls
 }()
@@ -159,12 +190,19 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		}
 	}
 
-	if call := phpBuiltinCalls[qname]; call != nil {
+	call := phpBuiltinCalls[qname]
+	if call != nil {
 		switch {
 		case call.command && f.builtin(qname):
 			return f.commandUse(n, qname, []string{"shell_command"}, values, nodes)
-		case call.predicate:
+		case call.nonContent:
 			return phpTransfer(phpProtect(all, "non_content"), f.module.evidence("non_content", n))
+		case call.conversion && f.builtin(qname) && len(values) >= 1:
+			at := f.module.evidence("numeric_conversion", n)
+			return phpTransfer(phpNumeric(values[0], analysis.CommandValueNumber, at), at)
+		case call.stringTransform && f.builtin(qname) && len(values) >= 1:
+			v := phpTransfer(phpCombine(values[0], phpProtect(sliceFrom(values, 1), "unknown")), f.module.evidence("string_transform", n))
+			return v
 		case call.transform.Protection != "" && len(values) > 0 && f.builtin(qname):
 			row := call.transform
 			v := phpProtect(values[0], row.Protection)
@@ -207,11 +245,6 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 				return phpValue{literals: []phpLiteral{{text: path.Dir(text)}}, constant: true, evidence: []analysis.Evidence{f.module.evidence("path_transform", n)}}
 			}
 		}
-	case "intval", "floatval", "doubleval":
-		if f.builtin(qname) && len(values) >= 1 {
-			at := f.module.evidence("numeric_conversion", n)
-			return phpTransfer(phpNumeric(values[0], analysis.CommandValueNumber, at), at)
-		}
 	case "isset", "empty":
 		return phpTransfer(phpProtect(all, "non_content"), f.module.evidence("non_content", n))
 	case "basename":
@@ -226,7 +259,8 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 			v.escapes = append(v.escapes, f.module.evidence("path_transform", n))
 			return v
 		}
-	case "md5", "sha1", "hash", "password_hash", "crc32", "hash_hmac":
+	case analysispacks.PHPMD5, analysispacks.PHPSHA1, analysispacks.PHPHash,
+		analysispacks.PHPPasswordHash, analysispacks.PHPCRC32, analysispacks.PHPHashHMAC:
 		return phpTransfer(phpProtect(all, "non_content"), f.module.evidence("non_content", n))
 	case "sprintf":
 		if f.builtin(qname) && len(values) >= 1 {
@@ -238,11 +272,6 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 			// sources and protections, no literal identity.
 			v := phpTransfer(all, f.module.evidence("string_transform", n))
 			v.literals, v.constant, v.fields = nil, false, nil
-			return v
-		}
-	case "strtoupper", "strtolower", "trim", "ltrim", "rtrim", "ucfirst", "ucwords", "strrev", "number_format", "nl2br", "stripslashes", "strip_whitespace":
-		if f.builtin(qname) && len(values) >= 1 {
-			v := phpTransfer(phpCombine(values[0], phpProtect(sliceFrom(values, 1), "unknown")), f.module.evidence("string_transform", n))
 			return v
 		}
 	case "str_replace", "str_ireplace":
@@ -259,7 +288,7 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 			v.literals, v.constant = nil, false
 			return v
 		}
-	case "json_decode":
+	case analysispacks.PHPJSONDecode:
 		// Decoding the raw request body is how plain PHP reads a JSON
 		// request: the decoded fields are request values (acquisition, not a
 		// transform). Any other argument keeps the content-effect contract.
@@ -273,13 +302,14 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 			f.bindRegexMatches(n, nodes, values)
 			return phpTransfer(phpProtect(all, "unknown"), f.module.evidence("string_transform", n))
 		}
-	case "preg_replace", "stristr", "stripos", "strpos", "strstr", "substr":
+	case analysispacks.PHPPregReplace, analysispacks.PHPStrIStr, analysispacks.PHPStrIPos,
+		analysispacks.PHPStrPos, analysispacks.PHPStrStr, analysispacks.PHPSubstr:
 		if f.builtin(qname) {
 			// Replacement/removal transforms keep content with unknown effect.
 			v := phpTransfer(phpProtect(all, "unknown"), f.module.evidence("string_transform", n))
 			return v
 		}
-	case "count", "sizeof", "strlen", "array_search":
+	case "array_search":
 		return phpTransfer(phpProtect(all, "non_content"), f.module.evidence("non_content", n))
 	case analysispacks.PHPFileGetContents:
 		if len(values) >= 1 {
@@ -383,7 +413,9 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 
 	// Keep the fallback's dependency/protection/evidence shape. The table closes
 	// only the missing content effect; it does not turn a transform into protection.
-	if effect, ok := analysispacks.PHPBuiltinContentEffect(qname); ok && f.phpBuiltinEffectName(qname) && len(values) >= effect.MinArgs && len(values) <= effect.MaxArgs && len(all.deps) > 0 {
+	if call != nil && call.content != nil && f.phpBuiltinEffectName(qname) &&
+		len(values) >= call.content.MinArgs && len(values) <= call.content.MaxArgs && len(all.deps) > 0 {
+		effect := call.content
 		v := phpContentValue(all)
 		if effect.MutatesArgument {
 			f.invalidateContentReceiver(nodes[effect.Argument])

@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // Call index (source index layer L3, step 1D): each JS/TS call site resolves
@@ -90,7 +91,7 @@ func (s *moduleSet) resolveCallSite(m *sourceModule, call *sitter.Node) callReso
 		return callResolution{Reason: "dynamic_write"}
 	}
 	if s.modelIdentity(m, root, 0) != "" {
-		return callResolution{Kind: callKnownClass, Receiver: "sequelize_model", Method: method}
+		return callResolution{Kind: callKnownClass, Receiver: analysispacks.JSModelReceiver, Method: method}
 	}
 	if imp, ok := m.imports[root]; ok {
 		if s.importModule(m, imp.module) != nil {

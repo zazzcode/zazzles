@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/zazzcode/zazzles/audit/internal/cachedir"
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -74,7 +75,7 @@ const registryRetainedBodyBound = 0
 // publicOrigins are the only origins whose documents are read from or written to the cache.
 // The registry never sends a credential; a project whose registry configuration carries one
 // is never sent to the registry at all (PublicRegistryDefaults).
-var publicOrigins = []string{"https://registry.npmjs.org", "https://" + PyPI, "https://" + Packagist}
+var publicOrigins = []string{"https://registry.npmjs.org", "https://" + PyPI, "https://" + PyPIFiles, "https://" + Packagist}
 
 type registryCall struct {
 	done   chan struct{}
@@ -98,6 +99,10 @@ type registryResult struct {
 type freshView struct {
 	valid    bool
 	releases map[string]release
+	// repository is the field as the latest release states it; hasLatest is false when the document
+	// does not hold that release.
+	repository json.RawMessage
+	hasLatest  bool
 }
 
 // NewRegistry creates the step's registry client. now stamps network responses; a nil store
@@ -150,19 +155,47 @@ func (r *Registry) get(ctx context.Context, address string) registryResult {
 	return call.result
 }
 
+func documentEntry(origin, request string) string {
+	return "packuments/" + cachedir.Key(origin, request) + ".json"
+}
+
+// saved returns a document of a public registry from the shared cache. An entry stamped after this
+// run's fetch instant, written by a later audit or under a skewed clock, is a miss: replay inputs
+// never carry a time after the assessment.
+func (r *Registry) saved(origin, request string) (cachedir.Entry, bool) {
+	if !slices.Contains(publicOrigins, origin) {
+		return cachedir.Entry{}, false
+	}
+	e, ok := r.store.Get(cachedir.Registry, documentEntry(origin, request), request, origin, nil)
+	if ok && textDocument(origin) {
+		var text string
+		ok = json.Unmarshal(e.Body, &text) == nil
+		e.Body = []byte(text)
+	}
+	return e, ok && e.Status == http.StatusOK && !e.FetchedAt.After(r.now)
+}
+
+// textDocument reports whether an origin serves text, which the cache holds as a JSON string.
+func textDocument(origin string) bool { return origin == "https://"+PyPIFiles }
+
+// save keeps a document of a public registry in the shared cache.
+func (r *Registry) save(origin, request string, body []byte) {
+	if textDocument(origin) && utf8.Valid(body) {
+		body, _ = json.Marshal(string(body))
+	}
+	if slices.Contains(publicOrigins, origin) && json.Valid(body) {
+		r.store.Put(documentEntry(origin, request), cachedir.Entry{Source: cachedir.Registry, Request: request, Origin: origin,
+			FetchedAt: r.now, Status: http.StatusOK, Body: body})
+	}
+}
+
 // load reads one document from the shared cache or the network and reduces an npm packument
 // to its views.
 func (r *Registry) load(ctx context.Context, address string) registryResult {
 	origin, request := registryIdentity(address)
-	rel := "packuments/" + cachedir.Key(origin, request) + ".json"
-	cacheable := slices.Contains(publicOrigins, origin)
-	if cacheable {
-		// An entry stamped after this run's fetch instant, written by a later audit or under a
-		// skewed clock, is a miss: replay inputs never carry a time after the assessment.
-		if e, ok := r.store.Get(cachedir.Registry, rel, request, origin, nil); ok && e.Status == http.StatusOK && !e.FetchedAt.After(r.now) {
-			r.store.Hit(cachedir.Registry, e.FetchedAt)
-			return r.reduce(registryResult{status: http.StatusOK, fetched: e.FetchedAt, cached: true}, origin, request, e.Body)
-		}
+	if e, ok := r.saved(origin, request); ok {
+		r.store.Hit(cachedir.Registry, e.FetchedAt)
+		return r.reduce(registryResult{status: http.StatusOK, fetched: e.FetchedAt, cached: true}, origin, request, e.Body)
 	}
 	if r.offline {
 		return registryResult{offline: true}
@@ -171,7 +204,7 @@ func (r *Registry) load(ctx context.Context, address string) registryResult {
 	if err != nil {
 		return registryResult{failed: true}
 	}
-	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Accept", accepted(origin, request))
 	req.Header.Set("User-Agent", "zazzles-audit")
 	r.store.Request(cachedir.Registry)
 	response, err := r.client.Do(req)
@@ -184,11 +217,21 @@ func (r *Registry) load(ctx context.Context, address string) registryResult {
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, responseLimit+1))
 	result := registryResult{status: http.StatusOK, fetched: r.now, failed: err != nil, tooLarge: len(body) > responseLimit}
-	if cacheable && !result.failed && !result.tooLarge && json.Valid(body) {
-		r.store.Put(rel, cachedir.Entry{Source: cachedir.Registry, Request: request, Origin: origin,
-			FetchedAt: r.now, Status: http.StatusOK, Body: body})
+	if !result.failed && !result.tooLarge {
+		r.save(origin, request, body)
 	}
 	return r.reduce(result, origin, request, body)
+}
+
+// accepted is the content type to ask for. PyPI's index answers with HTML unless its own type is named.
+func accepted(origin, request string) string {
+	switch {
+	case textDocument(origin):
+		return "*/*"
+	case origin == "https://"+PyPI && strings.HasPrefix("/"+request, pypiSimple):
+		return "application/vnd.pypi.simple.v1+json"
+	}
+	return "application/json"
 }
 
 // reduce records the body's size and keeps either the npm views or, for any other
@@ -241,6 +284,42 @@ func (r *Registry) each(ctx context.Context, addresses []string, read func(int, 
 	workers.Wait()
 }
 
+// ReadNPM reads the full documents of public npm packages that a later step of the run needs, so
+// that every step before it finds them.
+func (r *Registry) ReadNPM(ctx context.Context, names []string) {
+	var addresses []string
+	for _, name := range names {
+		if model.IsNPMPackageName(name) {
+			addresses = append(addresses, npmAddress(name))
+		}
+	}
+	r.warm(ctx, addresses)
+}
+
+// NPMRepository returns the repository field that the latest release of an npm package states, as the
+// registry's own short document of that release does, and when the document was fetched. It reads a
+// full document that this run or the shared cache holds and sends no request.
+func (r *Registry) NPMRepository(name string) (field json.RawMessage, fetched time.Time, held bool) {
+	origin, request := registryIdentity(npmAddress(name))
+	r.mu.Lock()
+	call := r.calls[origin+"\n"+request]
+	r.mu.Unlock()
+	if call != nil {
+		<-call.done
+		if view := call.result.fresh; view != nil && view.hasLatest {
+			return view.repository, call.result.fetched, true
+		}
+		return nil, time.Time{}, false
+	}
+	if e, ok := r.saved(origin, request); ok {
+		if view := readFreshView(e.Body, request); view.hasLatest {
+			r.store.Hit(cachedir.Registry, e.FetchedAt)
+			return view.repository, e.FetchedAt, true
+		}
+	}
+	return nil, time.Time{}, false
+}
+
 func npmAddress(name string) string { return registry + url.PathEscape(name) }
 
 func fetch(ctx context.Context, reg *Registry, name string, now time.Time) lookup {
@@ -276,13 +355,21 @@ func readFreshView(body []byte, name string) freshView {
 		Times    map[string]json.RawMessage `json:"time"`
 		Versions map[string]struct {
 			Deprecated json.RawMessage `json:"deprecated"`
+			Repository json.RawMessage `json:"repository"`
 		} `json:"versions"`
+		Tags json.RawMessage `json:"dist-tags"`
 	}
 	decoder := json.NewDecoder(bytes.NewReader(body))
 	if decoder.Decode(&input) != nil || decoder.Decode(new(any)) != io.EOF || input.Name != name || input.Versions == nil {
 		return freshView{}
 	}
 	view := freshView{valid: true, releases: make(map[string]release)}
+	var tags struct {
+		Latest string `json:"latest"`
+	}
+	_ = json.Unmarshal(input.Tags, &tags) // Without a readable tag no release is the latest.
+	latest, held := input.Versions[tags.Latest]
+	view.repository, view.hasLatest = latest.Repository, held
 	for version, v := range input.Versions {
 		if !model.IsVersion(version) {
 			continue

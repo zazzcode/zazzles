@@ -23,7 +23,7 @@ var deserializationContracts = []string{PythonPickle, PythonYAML, PythonJSONPick
 // operation, or nil for an unknown identifier.
 func DeserializationContract(id string) *analysis.APIModel {
 	if id == JavaDeserializationContract {
-		return &analysis.APIModel{ID: id, Library: "com.thoughtworks.xstream.XStream",
+		return &analysis.APIModel{ID: id, Library: javaDecoder,
 			Reference: "https://x-stream.github.io/javadoc/com/thoughtworks/xstream/XStream.html",
 			Semantics: "XStream.fromXML(String) takes serialized data in its sole argument. The declaration leaves the installed version, converters, type permissions and integrity checks unresolved."}
 	}
@@ -70,7 +70,7 @@ func deserializationChoices(question string) []string {
 
 func validJavaDeserialization(use analysis.CandidateUse) bool {
 	f := use.Deserialization
-	if f == nil || f.Operation != "XStream.fromXML" || f.ContractID != JavaDeserializationContract ||
+	if f == nil || f.Operation != javaDecoderOperation || f.ContractID != JavaDeserializationContract ||
 		f.Capability != analysis.DeserializationUnresolved || f.OptionGap != "version_unknown" ||
 		f.Option != "" || f.Version != "" || len(f.Controls) != 0 || len(f.Paths) != 1 ||
 		len(use.Dependencies) != 1 || use.Dependencies[0].SinkSlot != "data" {

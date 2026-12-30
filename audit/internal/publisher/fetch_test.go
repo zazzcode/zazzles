@@ -337,7 +337,7 @@ func TestNPMAddress(t *testing.T) {
 		{"unknown package", "", 404, NoRepository, "", true, NoRepository},
 		{"another package", `{"name":"other","repository":"a/pkg"}`, 200, Failed, "unrecognized response", false, Offline},
 		{"refused", "", 403, Failed, "HTTP 403", false, Offline},
-		{"limit used up", "", 429, RateLimited, "", false, Offline},
+		{"limit used up", "", 429, RateLimited, NPMRegistry, false, Offline},
 	} {
 		lookups := 0
 		s := &stub{reply: func(req *http.Request) *http.Response {

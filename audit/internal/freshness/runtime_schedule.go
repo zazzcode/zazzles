@@ -202,40 +202,6 @@ func unlistedStatus(rt *RuntimeSchedule, key string, at time.Time) LineStatus {
 	return result
 }
 
-// Recommend applies the move-target policy: the oldest line released at the instant whose
-// earliest unsupported instant is at least twelve months away, never below the floor
-// version's line. Oldest is by release date, then line. A floor that names no line applies no
-// floor. It returns the line key ("24", "3.12"), its security end, and the reason
-// no_line_with_twelve_months when no line qualifies.
-func (s *Snapshot) Recommend(runtime, floor string, at time.Time) (line, end, reason string) {
-	at = at.UTC()
-	rt := s.Runtime(runtime)
-	if rt == nil {
-		return "", "", "no_line_with_twelve_months"
-	}
-	floorKey := ""
-	if floor != "" {
-		floorKey = LineKey(runtime, floor)
-	}
-	horizon := at.AddDate(1, 0, 0)
-	var best *ScheduleLine
-	for i := range rt.Lines {
-		candidate := &rt.Lines[i]
-		release, _ := parseDay(candidate.Release)
-		ends, _ := parseEnd(candidate.SecurityEnd)
-		if release.After(at) || ends.earliest.Before(horizon) || floorKey != "" && CompareLineKeys(candidate.Line, floorKey) < 0 {
-			continue
-		}
-		if best == nil || candidate.Release < best.Release || candidate.Release == best.Release && CompareLineKeys(candidate.Line, best.Line) < 0 {
-			best = candidate
-		}
-	}
-	if best == nil {
-		return "", "", "no_line_with_twelve_months"
-	}
-	return best.Line, best.SecurityEnd, ""
-}
-
 // Lines lists a runtime's lines released at the instant, in line order.
 func (s *Snapshot) Lines(runtime string, releasedAt time.Time) []string {
 	rt := s.Runtime(runtime)

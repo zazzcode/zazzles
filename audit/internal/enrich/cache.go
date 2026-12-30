@@ -23,6 +23,10 @@ type CacheOptions struct {
 	// NVDNotice is told how many uncached NVD lookups an unkeyed run needs when there are
 	// more than ten.
 	NVDNotice func(lookups int)
+	// OSVRecord returns the whole record of an OSV ID from a package's list that the run already
+	// holds, and when the list was fetched. It sends no request; an ID that no list holds is looked
+	// up by its number. nil holds none.
+	OSVRecord func(id string) (body json.RawMessage, fetchedAt time.Time, held bool)
 }
 
 // Cache answers advisory lookups from the shared cache directory and stores what it fetches.
@@ -101,8 +105,12 @@ func (c *Cache) store(source Source, id string, r response) {
 	if rel == "" || c.client != nil && c.client.containsKey(r.body) {
 		return
 	}
+	fetchedAt := r.fetchedAt
+	if fetchedAt.IsZero() {
+		fetchedAt = c.now()
+	}
 	c.shared.Put(rel, cachedir.Entry{Source: string(source), Request: request, Origin: origin,
-		FetchedAt: c.now().UTC(), Status: r.status, Body: r.body})
+		FetchedAt: fetchedAt.UTC(), Status: r.status, Body: r.body})
 }
 
 // storeEPSS keeps only one CVE's values from a batched response.
@@ -140,8 +148,28 @@ func (c *Cache) network(ctx context.Context, source Source, ids []string) respon
 	return c.client.fetch(ctx, source, ids)
 }
 
+// listed answers a lookup from the record in a package's list. A record that does not read as the
+// one asked for is no answer. The reader of the list counts its use of the cache.
+func (c *Cache) listed(source Source, id string) (response, bool) {
+	if source != OSV || c.options.OSVRecord == nil || c.options.Offline || c.client == nil {
+		return response{}, false
+	}
+	body, fetchedAt, held := c.options.OSVRecord(id)
+	if !held || c.client.containsKey(body) {
+		return response{}, false
+	}
+	r := response{status: http.StatusOK, url: requestURL(source, []string{id}), body: body, fetchedAt: fetchedAt}
+	if _, status := readOSV(r, id); status != success {
+		return response{}, false
+	}
+	return r, true
+}
+
 func (c *Cache) fetch(ctx context.Context, source Source, id string) response {
 	if r, ok := c.lookup(source, id); ok {
+		return r
+	}
+	if r, ok := c.listed(source, id); ok {
 		return r
 	}
 	var ids []string

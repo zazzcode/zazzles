@@ -147,6 +147,83 @@ install and `python -m pip check`.
 
 [Fields in `findings.json`](../../findings-schema.md#pins-that-have-to-move)
 
+### One set of versions for a requirements file
+
+A requirements file does not say which package needs which, so a fix can break another pin. With
+`--remediation-facts`, Audit looks for one complete set of versions: it takes every fix that Audit
+names, and every release in it accepts the others. Example: Flask 3.1.3 needs `itsdangerous>=2.2.0`
+and the file pins 2.1.2. The set then has both changes, and says why `itsdangerous` moves. This is
+information and changes no recommended version. Audit installs nothing and starts no program for it.
+
+- **Files:** all requirements files of the project together, with their includes and constraints. A
+  `Pipfile.lock` and the other lockfiles get no set. A line that is continued with a backslash, as tools
+  write hashes, is not read yet: the answer is then `not_known`.
+- **What moves:** as little as possible in a fixed order. A pin keeps its version while that fits.
+  Otherwise the nearest later release is taken, never an older one. The result is near to today's
+  versions, but not proven to be the smallest change. In rare cases a pin of a constraints file moves
+  although an older release of a package that no file lists would let it stay.
+- **Which releases:** a pin moves only to a release that is not withdrawn, is old enough for
+  `--min-release-age`, allows the project's Python, has a wheel for it and has no known advisory. It is
+  a stable release, unless today's version is not.
+- **The fix is compared too:** a release that closes today's advisories can have others. Django 5.2.19 has
+  some, so the set takes 5.2.20. When each later release has one, the fix is left out with the problem
+  `known_advisory`. When Audit cannot compare the fix, the set can keep it, and its change says
+  `"clear": false` with the reason. The plan does not count such a package as fixed.
+- **When no set is found with a fix:** it is left out with the reason, and the others stay. Audit adds the
+  fixes one by one, the most severe first. "Left out" does not mean that no release helps: for a pin with
+  a fix, Audit tries today's version, the fix and later releases. It does not try a release between today's
+  and the fix, which would close only some of the advisories. If the project's Python is due and only the
+  recommended newer line has a set, the set is for that line.
+- **When Audit does not know whether a fix fits:** a limit or a missing answer costs only the fix that met
+  it. It is left out with the reason, such as `set_tries`, and the others can still be found. The same
+  holds for a package that another line installs from an address.
+- **Conditions:** they are decided on the project's Python. One that Audit cannot decide, such as one
+  on the platform, counts as true.
+- **Not checked:** a line that installs from an address or a path stays as it is. Audit does not know what the
+  package needs, and lists it. The same holds for a pin without a wheel when its
+  [source archive](#needs-from-a-source-archive) does not tell. pip can refuse the whole set because of it.
+- **To build:** a pin whose version has no wheel for the project's Python keeps it while it fits. Audit reads what
+  it needs and uses that. pip has to build it, which can fail, so it is in the same list with a reason of its own.
+- **Lines without an exact version:** the line stays, and its range counts. Its name alone is not sent to
+  PyPI, because Audit has no proof that the package is public. When no pin and no release that Audit read
+  names the package, the line is listed as not checked.
+- **Packages that no file lists:** the search picks the newest release that fits, to see whether one
+  exists. It is not among the changes, because pip chooses it on the day of the install. Audit did not check
+  these packages for advisories.
+- **"None" is said only after a complete search.** When a missing answer or a limit leaves
+  no fix, the answer is `not_known` with the reason. An unknown Python, a line that cannot be read or a
+  possible other package index always gives `not_known`.
+- **Requests:** `https://pypi.org/pypi/<name>/<version>/json` for a release,
+  `https://pypi.org/simple/<name>/` for the list of releases, `https://api.osv.dev/v1/query` for the
+  advisories of a pin that has to move, unless the run has them already, and the small metadata file beside a wheel on
+  `files.pythonhosted.org` when PyPI does not state what the release needs. For a release without any wheel it is the source archive on the same server.
+  Each file counts only with the SHA-256 that PyPI gives for it. The rule for public packages above holds.
+- **Limits:** for each fix that Audit adds, 5,000 tries and 400 releases or indexes that it did not read
+  before. For the run, two minutes of requests.
+
+Install the set in a clean environment and run the tests before you rely on it.
+
+[Fields in `findings.json`](../../findings-schema.md#one-set-of-versions-for-the-pins)
+
+### Needs from a source archive
+
+`flask-graphql-auth` 1.3.3 has no wheel. Its source archive says that it needs `PyJWT==2.0.1`, so a set with
+that pin and a later `pyjwt` does not work. Audit reads this for each release without a wheel that the search looks at.
+
+- **What it reads:** one text file, `requires.txt` in the folder `<name>.egg-info` at the top of the package or one
+  folder below, such as `src`. It has the same needs, extras and conditions as a wheel. Audit unpacks the archive
+  in memory. It runs no code of it, installs nothing and writes no file of it to disk.
+- **What it says:** what held when the publisher built the release. A build on your machine can need something
+  else, so the package stays under "What can stop the install".
+- **When the needs stay unknown:** the file is missing, it is of another package, or a second folder has the same
+  name, for example in the tests. "Missing" never means "needs nothing". An archive with a link, a path that
+  leaves it or has more than 1,024 characters, or a line that Audit cannot read is refused. So is one from
+  another server or with another SHA-256.
+- **Limits:** a `.tar.gz` or `.zip` file of at most 1 MB, with at most 32 MB and 5,000 files and folders unpacked. Its
+  request and the time to fetch and unpack it count within the limits of the search.
+- **Asked once:** what a released file states does not change, so the [shared cache](../../advisory-sources.md#shared-cache)
+  keeps it without an age limit.
+
 ## PHP
 
 See [PHP setup](../../install-tools.md#php-and-composer), the [Composer workflow](../../how-it-works.md#php-audits),

@@ -361,9 +361,9 @@ const (
 // PHPCallback marks membership only. The reader checks the call and its arguments.
 type PHPCallback struct{}
 
-// PHPCallbacks registers the keys of the callback switch. Keeping the switch
+// phpCallbacks registers the keys of the callback switch. Keeping the switch
 // avoids hashing the name on every free function call.
-var PHPCallbacks = declare(lang.PHP, tagCallback, map[string]PHPCallback{
+var phpCallbacks = declare(lang.PHP, tagCallback, map[string]PHPCallback{
 	PHPArrayMap:                 {},
 	PHPArrayFilter:              {},
 	PHPArrayWalk:                {},

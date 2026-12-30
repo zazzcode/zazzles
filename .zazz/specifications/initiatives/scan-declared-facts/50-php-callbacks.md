@@ -53,7 +53,7 @@ There is no competing PHP row or shared parser match.
    operation as one that can invoke a supplied callable. It applies
    across families. Membership says nothing about the position of the
    callable, when it runs or whether the program calls a builtin.
-2. In `scan/internal/analysispacks` register `PHPCallbacks` in
+2. In `scan/internal/analysispacks` register `phpCallbacks` in
    `declared_facts_php.go` with its category in `declared_facts.go`.
    Use a named empty row type. The table owns the spelling of each key
    as a constant. The PHP reader owns syntax and uses these strings as
@@ -85,7 +85,8 @@ There is no competing PHP row or shared parser match.
    separator, a shadowing declaration and too few arguments.
 2. In `declared_facts_test.go` require the exact count and reject category
    collisions with a family. In `declared_facts_php_test.go` check disjoint
-   keys and allocation-free hits and misses. These are additive inventory
+   keys, all 37 expected spellings independently of the table, and
+   allocation-free hits and misses. These are additive inventory
    checks as in [contract 49](49-php-mysqli-calls.md). Keep all existing
    entries and expectations. Disclose both test edits in the PR.
    Verify `TestReaderNames.*` and compare the word lists against the parent.
@@ -132,3 +133,9 @@ and existing free-function closure cases. Clarified additive test scope.
 map reads. Decision 2 now retains the compiled switch with table keys,
 as in [contract 47](47-php-string-calls.md). Check that reversing the
 substitutions restores both files and compare both builds again.
+
+2026-12-30 · [Pass one](https://github.com/zazzcode/zazzles/pull/1007#issuecomment-8233804232)
+found no external use of the table variable. Keep it private. The row
+type stays visible in the registry. Require a missing key to fail even
+if another spelling replaces it and the total stays at 37. Keep the
+reader tests runnable against the original production files.

@@ -49,8 +49,7 @@ func (b bundle) pinSet(i int, p model.Project, inputs []pinnedInput) *model.PinS
 		out.Reason = model.PinPythonUnknown
 	default:
 		files.problem.MinAge, files.problem.Now = b.candidates.floor, b.assessedTime()
-		out = b.findPinSet(i, p, files.problem, out.Python)
-		out.NotChecked = append(out.NotChecked, files.notChecked...)
+		out = b.findPinSet(i, p, files, out.Python)
 	}
 	for _, in := range inputs {
 		out.Inputs = append(out.Inputs, in.name)
@@ -59,12 +58,13 @@ func (b bundle) pinSet(i int, p model.Project, inputs []pinnedInput) *model.PinS
 }
 
 // findPinSet searches on the project's Python. When that one has no set and an upgrade to a newer line
-// is due, it searches once more there.
-func (b bundle) findPinSet(i int, p model.Project, problem pythonset.Problem, python string) model.PinSet {
-	known := pinFacts{b, p.Libraries}
+// is due, it searches once more there. The lines that were not checked are those that count on the Python
+// of the set.
+func (b bundle) findPinSet(i int, p model.Project, today pinFiles, python string) model.PinSet {
+	known, problem := pinFacts{b, p.Libraries}, today.problem
 	problem.Python = python
 	out := pythonset.Find(problem, known, pythonset.Share)
-	out.Python = python
+	out.Python, out.NotChecked = python, append(out.NotChecked, today.notChecked...)
 	base := b.runtimeBaseline(i, "python")
 	if out.Status != model.PinSetNone || base.Upgrade == "" || base.Recommended == "" {
 		return out
@@ -78,7 +78,7 @@ func (b bundle) findPinSet(i int, p model.Project, problem pythonset.Problem, py
 	newer := files.problem
 	newer.Python, newer.MinAge, newer.Now = problem.Python, problem.MinAge, problem.Now
 	if next := pythonset.Find(newer, known, pythonset.Share); next.Status == model.PinSetFound {
-		next.Python = newer.Python
+		next.Python, next.NotChecked = newer.Python, append(next.NotChecked, files.notChecked...)
 		return next
 	}
 	return out

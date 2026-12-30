@@ -42,9 +42,11 @@ Audit run <code>{{.ID}}</code> · {{.Made}} · {{.State}}{{end}}</p>
 {{if .Rows.Rest}}<input type="checkbox" class="more-toggle" id="actions-{{$p}}-more">{{end}}<div class="scroll"><table class="actions-table" data-actions><thead><tr><th>#</th><th>ID</th><th>Subject</th><th>Declared</th><th>Installed</th><th>Scope</th><th>Used</th><th>Affected C/H/M/L/U</th><th>Action</th><th>Target</th><th>Alone</th><th>Clears</th><th>Leaves</th><th>Open</th><th>Runtime</th><th>Flags</th></tr></thead>
 {{range .Rows.Shown}}{{template "actionRow" .}}{{end}}{{range .Rows.Rest}}{{template "actionRow" .}}{{end}}</table></div>
 {{with .Rows.Rest}}<label class="more-label" for="actions-{{$p}}-more">{{quantity (len .) "more row"}}</label>{{end}}
-{{end}}{{else}}<p>No action table: the digest was not written for this bundle.</p>{{end}}</section>{{end}}
+{{end}}{{else}}<p>No action table: the digest was not written for this bundle.</p>{{end}}</section>{{end}}{{if .Uses.Shown}}
+<section class="scope" id="uses"><h2>Where the code uses the dependencies</h2><p class="sub">For each dependency that brings in an affected package. A place is a hint, and does not say that the weak code runs.</p>
+<ul>{{range .Uses.Shown}}{{template "packageUse" .}}{{end}}</ul>{{with .Uses.Rest}}<details><summary>{{pluralize (len .) "more dependency" "more dependencies"}}</summary><ul>{{range .}}{{template "packageUse" .}}{{end}}</ul></details>{{end}}</section>{{end}}
 <section class="scope" id="left-open" data-section="left-open"><h2>Left open</h2>
-{{if .Present}}{{range .Outcomes}}<p>{{.}}</p>{{end}}
+{{if .Present}}{{if $.Results.OnPage}}<p>{{template "leaves" $.Results}}</p>{{end}}{{range .LeftOutcomes}}<p>{{.}}</p>{{end}}
 {{if .Left.Shown}}{{if .Left.Rest}}<input type="checkbox" class="more-toggle" id="left-more">{{end}}<div class="scroll"><table class="left-table"><thead><tr><th>ID</th><th>Kind</th><th>Left copies</th><th>Controllers</th><th>Copies</th><th>Worst band</th><th>Scope</th><th>Route</th></tr></thead>
 {{range .Left.Shown}}{{template "leftRow" .}}{{end}}{{range .Left.Rest}}{{template "leftRow" .}}{{end}}</table></div>
 {{with .Left.Rest}}<label class="more-label" for="left-more">{{quantity (len .) "more line"}}</label>{{end}}
@@ -101,7 +103,7 @@ Audit run <code>{{.ID}}</code> · {{.Made}} · {{.State}}{{end}}</p>
 <p class="sub">Runtime maintenance: the support status of each runtime the projects declare, kept apart from package deprecation, abandoned packages and advisories. It is never a finding and never changes a count or the exit code.</p>
 {{with .Marker}}<p>{{template "segments" .}}</p>{{end}}{{with .Availability}}<p>Not available: {{join . "; "}}.</p>{{end}}
 {{if .Recorded}}{{template "runtimeRows" .Rows.Shown}}{{with .Rows.Rest}}<details><summary>{{quantity (len .) "more runtime row"}}</summary>{{template "runtimeRows" .}}</details>{{end}}
-{{with .Limits}}<p>Limits: {{range $i, $l := .}}{{if $i}}, {{end}}<code>{{$l}}</code>{{end}}</p>{{end}}{{else}}<p class="sub">No runtime lifecycle was recorded for this bundle.</p>{{end}}{{with $.Results}}{{if and .OnPage .Badges}}
+{{with .Limits}}<p>Limits: {{range $i, $l := .}}{{if $i}}, {{end}}<code>{{$l}}</code>{{end}}</p>{{end}}{{else}}<p class="sub">No runtime lifecycle was recorded for this bundle.</p>{{end}}{{with $.Results.Status}}{{if .Badges}}
 <h3>Runtime status</h3><p>{{range .Badges}}<span>{{.Scope}} <b class="badge {{.Status}}">● {{runtimeStatus .Status}}</b></span> {{end}}</p>
 <p>{{template "verificationNote"}}</p>
 {{template "runtimeChecks" .}}{{end}}{{end}}
@@ -315,7 +317,7 @@ Audit run <code>{{.ID}}</code> · {{.Made}} · {{.State}}{{end}}</p>
 <p class="advisory-libraries">Affects: {{range $i, $l := .Libraries}}{{if $i}}, {{end}}<a href="#{{$l.Anchor}}"><code>{{$l.Label}}</code></a>{{end}}</p>
 {{with .Links}}<p class="advisory-links">{{range $i, $l := .}}{{if $i}} · {{end}}<a href="{{$l.URL}}">{{$l.Label}}</a>{{end}}</p>{{end}}
 {{with .Sources}}<p class="sub">{{.}}</p>{{end}}
-{{if .Instances}}<p class="affected"{{if and .Covered .Remaining}} data-mixed="true"{{end}}>{{if or .Covered .Remaining}}{{.Covered}} of {{len .Instances}} covered · {{end}}{{range .Instances}}<a href="#instance-{{.ID}}">{{.Project}} · {{.ID}}</a> {{end}}</p>{{end}}
+{{if .Instances}}<p class="affected"{{if and .Covered .Remaining}} data-mixed="true"{{end}}>{{if or .Covered .Remaining}}{{.Covered}} of {{.Judged}} covered · {{end}}{{range .Instances}}<a href="#instance-{{.ID}}">{{.Project}} · {{.ID}}</a> {{end}}</p>{{end}}
 <p class="advisory-query"><code>audit query advisories --id {{.ID}}</code></p></article>
 {{end -}}
 {{define "cwes"}}{{range .}}{{if cweURL .}}<a href="{{cweURL .}}">{{.}}</a> {{else}}{{.}} {{end}}{{end}}{{end -}}
@@ -328,6 +330,7 @@ Audit run <code>{{.ID}}</code> · {{.Made}} · {{.State}}{{end}}</p>
 {{with .Fallback}}<p class="per-copy-fallback">{{.}}</p>{{end}}{{with .Cleared.Shown}}<p>Clears:</p><ul>{{range .}}<li>{{.Text}}</li>{{end}}</ul>{{end}}{{with .Cleared.Rest}}<details><summary>{{pluralize (len .) "more cleared copy" "more cleared copies"}}</summary><ul>{{range .}}<li>{{.Text}}</li>{{end}}</ul></details>{{end}}
 {{with .Leaves}}<p>Leaves: {{range $i, $l := .}}{{if $i}}, {{end}}<a href="#{{$l.Anchor}}"><code>{{$l.ID}}</code></a>{{end}}</p>{{end}}</details></td></tr></tbody>
 {{end -}}
+{{define "packageUse"}}<li><code>{{.Dir}}</code> · <strong>{{clean .Name}} {{.Version}}</strong>{{with .Usage}} · Used at {{join . ", "}}{{end}}{{range .Pointers}} · <a href="{{.URL}}">{{.Label}}</a>{{end}}</li>{{end -}}
 {{define "leftRow"}}<tbody class="left{{if .More}} more{{end}}" data-line="{{.ID}}" data-kind="{{.Kind}}" id="{{.Anchor}}">
 <tr class="left-row"><td>{{index .Cells 0}}</td><td>{{.Kind}}</td>{{range $i, $c := .Cells}}{{if $i}}<td>{{$c}}</td>{{end}}{{end}}</tr>
 <tr class="left-detail"><td colspan="8">{{with .Fallback}}<p class="per-copy-fallback">{{.}}</p>{{else}}<details><summary>{{pluralize .Count "left copy" "left copies"}}</summary><ul>{{range .Copies.Shown}}<li data-copy="{{.ID}}">{{.Text}}</li>{{end}}</ul>

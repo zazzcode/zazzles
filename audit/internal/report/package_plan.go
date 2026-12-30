@@ -28,7 +28,11 @@ type proposal struct {
 	Phase                                                   int
 	Refactor                                                bool
 	Next                                                    []string
-	Publisher                                               []*advisoryBlock
+	// Count is how many copies the row stands for, 0 for one package. Way is what would go on with a
+	// package that the plan leaves open, in the words of its record.
+	Count     int
+	Way       string
+	Publisher []*advisoryBlock
 }
 
 func (p *resultsPage) packageRecommendations(f model.Findings, x resultIndex) {
@@ -39,7 +43,7 @@ func (p *resultsPage) packageRecommendations(f model.Findings, x resultIndex) {
 	for i, project := range f.Projects {
 		key := projectKey{project.Dir, project.Ecosystem}
 		pr := x.projects[key]
-		if pr.Planned {
+		if pr.Planned || pr.OnPage {
 			continue
 		}
 		var plan *model.CandidatePlanSummary
@@ -50,15 +54,7 @@ func (p *resultsPage) packageRecommendations(f model.Findings, x resultIndex) {
 				break
 			}
 		}
-		if pr.OnPage && plan == nil {
-			// The steps come from another planner than these single assessments, so the page says what stays open.
-			continue
-		}
-		reviews := &out.Reviews
-		if pr.OnPage {
-			reviews = &p.OpenOnPage
-		}
-		start, pending := len(out.Actions), len(*reviews)
+		start, pending := len(out.Actions), len(out.Reviews)
 		summary := packageProject{Label: pr.Label, Source: key.eco, YarnScope: pr.YarnScope}
 		if project.Lockfile != nil {
 			summary.Source = project.Lockfile.Path
@@ -67,33 +63,26 @@ func (p *resultsPage) packageRecommendations(f model.Findings, x resultIndex) {
 			summary.Source = project.PythonInputs[0].Source
 		}
 		add := func(row proposal, review bool) {
-			row.Library = x.libraries[libKey{key, row.Package, row.Current, ""}]
-			if row.Library != "" {
-				for _, lib := range project.Libraries {
-					if lib.Name == row.Package && lib.Version == row.Current {
-						row.Scope = lib.Scope
-						row.Publisher = publisherAdvice(lib, x.advice)
-						break
-					}
-				}
-			}
-			if row.Scope == "" {
-				row.Scope = "unknown"
-			}
+			row.of(project, x)
 			row.Label = pr.Label
 			if review {
-				row.Anchor = fmt.Sprintf("review-%d-%d", i, len(*reviews)-pending+1)
-				*reviews = append(*reviews, &row)
+				row.Anchor = fmt.Sprintf("review-%d-%d", i, len(out.Reviews)-pending+1)
+				out.Reviews = append(out.Reviews, &row)
 				return
 			}
 			number := len(out.Actions) - start + 1
 			row.Label = fmt.Sprintf("%s step %d", pr.Label, number)
+			// The page says that single assessments have no order, so beside it they are no steps.
+			unordered := plan == nil && p.HasPage
+			if unordered {
+				row.Label = fmt.Sprintf("%s recommendation %d", pr.Label, number)
+			}
 			row.Anchor = fmt.Sprintf("proposal-%d-%d", i, number)
 			if number == 1 {
 				summary.First = row.Anchor
 			}
 			out.Actions = append(out.Actions, &row)
-			if row.Phase > 0 {
+			if row.Phase > 0 && !unordered {
 				phase := &p.Phases[row.Phase-1]
 				phase.Proposals = append(phase.Proposals, &row)
 				if row.Refactor {
@@ -105,11 +94,7 @@ func (p *resultsPage) packageRecommendations(f model.Findings, x resultIndex) {
 		if plan != nil {
 			summary.Summary = planSummaryLine(plan)
 			source := shortAnchor("plan-", key.eco+"\x00"+key.dir)
-			actions := plan.Actions
-			if pr.OnPage {
-				actions, source = nil, ""
-			}
-			for _, a := range actions {
+			for _, a := range plan.Actions {
 				add(proposal{Package: a.Package, Current: a.Current, Target: a.Target, Phase: packagePhase(a.Action), Location: a.Location,
 					Refactor: a.RefactorRequired, Kind: strings.ReplaceAll(actionLabel(a.Action), "-", " "), Source: source,
 					Detail: planActionLine(c.RuntimeBaseline(key.dir, a.Package), labels, a)}, false)
@@ -148,7 +133,7 @@ func (p *resultsPage) packageRecommendations(f model.Findings, x resultIndex) {
 			}
 			summary.Summary = quantity(len(out.Actions)-start, "package recommendation") + " · " + quantity(len(out.Reviews)-pending, "decision")
 		}
-		if pr.OnPage || len(out.Actions) == start && len(out.Reviews) == pending {
+		if len(out.Actions) == start && len(out.Reviews) == pending {
 			continue
 		}
 		out.Coordinated = out.Coordinated || plan != nil
@@ -180,6 +165,23 @@ func (p *resultsPage) packageRecommendations(f model.Findings, x resultIndex) {
 	case "mixed":
 		p.Phases[0].Title = "Dependency refresh"
 		p.Phases[2].Title = "Constraint changes"
+	}
+}
+
+// of adds what the findings say of the row's package.
+func (row *proposal) of(project model.Project, x resultIndex) {
+	row.Library = x.libraries[libKey{projectKey{project.Dir, project.Ecosystem}, row.Package, row.Current, ""}]
+	if row.Library != "" {
+		for _, lib := range project.Libraries {
+			if lib.Name == row.Package && lib.Version == row.Current {
+				row.Scope = lib.Scope
+				row.Publisher = publisherAdvice(lib, x.advice)
+				break
+			}
+		}
+	}
+	if row.Scope == "" {
+		row.Scope = "unknown"
 	}
 }
 

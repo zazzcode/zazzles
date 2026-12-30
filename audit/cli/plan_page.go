@@ -52,7 +52,8 @@ func planPageOf(data []byte, w io.Writer) error {
 
 // planPageBeside says what report.html needs to know of the page that will stand beside it, nil when none
 // will. The staged files come first, then those that stay in the saved folder. Rule: a record that is not
-// known to be of these findings gives nil, so the report keeps its own recommendations.
+// known to be of these findings, or a page without their hash, gives nil, so the report keeps its own
+// recommendations.
 func planPageBeside(f model.Findings, stage, saved string) *model.PlanPageView {
 	read := func(name string) (data []byte, folder string) {
 		for _, folder := range []string{stage, saved} {
@@ -66,7 +67,8 @@ func planPageBeside(f model.Findings, stage, saved string) *model.PlanPageView {
 		return nil, ""
 	}
 	data, folder := read(planName)
-	if _, page := read(planPageName); data == nil || page == "" {
+	page, _ := read(planPageName)
+	if data == nil || page == nil {
 		return nil
 	}
 	record, err := remediationplan.Decode(data)
@@ -74,16 +76,10 @@ func planPageBeside(f model.Findings, stage, saved string) *model.PlanPageView {
 		return nil
 	}
 	of := record.Identity.AuditRun
-	if known := of != nil && f.AuditRun != nil; known && of.DataSHA256 != f.AuditRun.DataSHA256 || !known && folder != stage {
+	if known := of != nil && f.AuditRun != nil; known && (of.DataSHA256 != f.AuditRun.DataSHA256 || !bytes.Contains(page, []byte(of.DataSHA256))) || !known && folder != stage {
 		return nil
 	}
-	view := &model.PlanPageView{File: planPageName}
-	for _, p := range record.Projects {
-		if p.NoPlan == nil {
-			view.Steps = append(view.Steps, model.PlanPageProject{Dir: p.Dir, Ecosystem: p.Ecosystem, Pins: p.Source == remediationplan.SourcePlanner})
-		}
-	}
-	return view
+	return model.NewPlanPage(planPageName, record)
 }
 
 // withoutPage adds the notice about the page, "" when there is none, after the lines about the plan.

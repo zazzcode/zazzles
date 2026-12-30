@@ -73,8 +73,8 @@ func TestOneRuntimeTargetInEveryView(t *testing.T) {
 			for name, text := range views {
 				var named []string
 				for _, m := range calledTarget.FindAllStringSubmatch(text, -1) {
-					// 3.0.0 is the target of the package zz-tool, and 1 is a number of copies.
-					if m[1] != "3.0.0" && m[1] != "1" {
+					// These are the fixed releases of zz-tool, zz-easy and zz-web, and 1 is a number of copies.
+					if !slices.Contains([]string{"3.0.0", "1.0.1", "2.0.0", "1"}, m[1]) {
 						named = append(named, m[1])
 					}
 				}

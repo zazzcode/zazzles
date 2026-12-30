@@ -335,7 +335,7 @@ func WriteHTMLEvidence(w io.Writer, f model.Findings, sourceURL string, d *Diges
 	}
 	hash := sha256.Sum256([]byte(script))
 	s := newScreen(f, d)
-	link := newPlanLink(f)
+	link := newPlanLink(f, d)
 	// Rule: a zero is a count only when every requested project was audited.
 	unchecked := f.ExitCode() == 3 && model.ComputeTotals(f).Records == 0
 	f = selectedFindings(f, d)

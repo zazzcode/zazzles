@@ -76,7 +76,7 @@ The report says what is wrong. What to do, and in which order, stands in the
 
 | Section | What to check |
 |---|---|
-| Needs a decision | Check why each instance would remain affected, its possible next step and the saved evidence. |
+| Needs a decision | Check why each instance or package would remain affected, its possible next step and the saved evidence. For a project with steps in the plan these are the packages that the plan leaves open. |
 | All findings | Switch between instances, packages and advisories. The severity of an instance is its highest recorded band. Open its advisory list for individual severities. |
 
 The plan can have no steps for a project, and its page says why. The report then keeps what Audit
@@ -86,7 +86,7 @@ plan page has it for every project, under **Proposed remediation plan**.
 
 | Section, only for these projects | What to check |
 |---|---|
-| Suggested remediation sequence | Follow a numbered phase to its changes. For npm, pnpm and Yarn each change counts the additional instances it would clear in the saved project order. |
+| Suggested remediation sequence | Beside a plan page it is missing for single recommendations, which have no order. Follow a numbered phase to its changes. For npm, pnpm and Yarn each change counts the additional instances it would clear in the saved project order. |
 | Proposed changes, or Package recommendations | Follow a change to its affected instances or packages. **Refactor likely** counts each flagged group once. The remediation agent still needs to review compatibility and test coverage. |
 
 Use **Expandable rows** (the default) to compare selected records, **Report cards** to read open records
@@ -152,9 +152,9 @@ The **Verdict** and **Left open** sections of `digest.md` and `summary.md`, and 
 
 | Text | What it means |
 |---|---|
-| "127 advisories found in 29 package versions: … This report has no step-by-step plan for PHP. All 127 are still open." | Audit counts no installed copies for this project, as for every Python, Composer, Maven and Gradle project. Each advisory counts once. For Maven and Gradle there are no recommendations yet, and the text says so. The text names the file that holds the recommendations. For pinned Python packages with a set of versions it says that the plan is in `remediation-plan.html`. `report.html` leaves this sentence out for a project with steps on that page. For any other project it lists the recommendations and says so. |
+| "127 advisories found in 29 package versions: … This report has no step-by-step plan for PHP. All 127 are still open." | Audit counts no installed copies for this project, as for every Python, Composer, Maven and Gradle project. Each advisory counts once. For Maven and Gradle there are no recommendations yet, and the text says so. The text names the file that holds the recommendations. For pinned Python packages with a set of versions it says that the plan is in `remediation-plan.html`. For a project with steps on that page, `report.html` leaves out this sentence and the name of the file. For any other project it lists the recommendations and says so. |
 | "The plan covers all 7 affected copies. Nothing has been changed yet." | Every counted copy has an action. The copies stay affected until you apply the changes and run Audit again. The text says when the count is incomplete. |
-| A table under **Left open** | The plan leaves these copies affected. |
+| "The plan leaves 6 affected copies open.", or a table under **Left open** | The plan leaves these copies affected. For a project with steps in `remediation-plan.html` the report counts what that plan leaves. |
 | "Not audited: …" or "Not fully audited: …", then "This is not a clean result." | Audit stopped before the project was complete. The text gives the recorded reason. |
 | "No known advisories found." | Every requested project was audited and none has a known advisory. The text says when one of these applies: a scope that was not requested, excluded projects, packages that Audit could not check, advisories in pnpm's own packages, or findings of an [image report](../image-os-evidence.md). |
 | "The packages' own publishers were not asked." or "The check with the packages' own publishers is not complete." | An advisory that only a [publisher](../reference/rules/advisories.md#publishers-own-advisories) lists can be missing. The text stands behind "No known advisories found.", or else behind "The plan covers all …" or "No affected copy is in the selection …". |

@@ -139,7 +139,7 @@ plan as a page. The remediation Agent does not read either file yet.
 
 | File | What it says about the plan |
 |---|---|
-| `report.html` | It links the page. A project with steps on the page has no plan in the report. Every other project keeps Audit's single recommendations there, when there are any. The record says in `no_plan` why it has no steps. The report can number these recommendations ("step 1", "step 2") under "Suggested remediation sequence", also for pinned Python packages, for which the record says `pins_without_order`: Audit saved no order for those. Without a page, or when the saved page is not known to be of these findings, the report has no link and keeps the recommendations of every project |
+| `report.html` | It links the page. A project with steps on the page has no plan in the report. Every other project keeps Audit's single recommendations there, when there are any. The record says in `no_plan` why it has no steps. Beside a page the report numbers single recommendations ("recommendation 1") without a sequence, because Audit saved no order for them. What it lists as open for a project with steps comes from `stays_open` in the record. Without a page, or when the saved page is not known to be of these findings, the report has no link and keeps the recommendations of every project |
 | `digest.md`, `summary.md` | A plan only for projects whose installed copies Audit counts: npm, pnpm and Yarn. For a Composer or Python project they say that there is no step-by-step plan. For pinned Python packages with a set of versions they name `remediation-plan.html` |
 
 So the record can hold steps for a Composer or Python project while `digest.md` says that it has

@@ -336,8 +336,8 @@ The audit retains that declaration separately from native extension evidence.
 ## Runtime lifecycle
 
 Under **Runtime lifecycle**, read **Runtime status** to see each project's saved baseline and
-its source. The line to move to is in the [remediation plan](guides/remediation-plan.md). A report
-whose plan has no steps has the same checks, with a target when one is known, in **Phase 0** under
+its source. The line to move to is in the [remediation plan](guides/remediation-plan.md). A project
+without steps in the plan has the same checks, with a target when one is known, in **Phase 0** under
 **Check runtime**. A declared minimum can be near its support deadline while
 production already uses a newer line. Check the measured versions in development, CI and
 production before using the plan. **Verification required** means the evidence cannot

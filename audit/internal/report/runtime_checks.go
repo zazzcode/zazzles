@@ -13,6 +13,17 @@ type runtimeCheck struct {
 	OnPage bool
 }
 
+// runtimeState is what is known of the runtimes of the projects that the report plans itself, or of the
+// others.
+type runtimeState struct {
+	Checks    []runtimeCheck
+	Guidance  []string
+	Badges    []runtimeBadge
+	Attention []runtimeAttention
+	Supported int
+	Targets   []string
+}
+
 type runtimeBadge struct{ Scope, Status string }
 
 // runtimeAttention is one lifecycle summary row that is not supported, with the environment and
@@ -157,12 +168,26 @@ func setting(v *bool) string {
 }
 
 // Keep the plan baseline separate from measured environments. A declaration
-// cannot establish that a production runtime is supported.
-func (p *resultsPage) runtimeChecks(f model.Findings, d *Digest, x resultIndex) {
+// cannot establish that a production runtime is supported. onPage chooses the projects whose steps are on the
+// plan page, or the others. A runtime of no project goes with the others while there are any.
+func (p *resultsPage) runtimeChecks(f model.Findings, d *Digest, x resultIndex, onPage bool) runtimeState {
+	s := runtimeState{}
+	others := p.Others()
+	if onPage && !p.OnPage {
+		return s
+	}
+	skip := func(k projectKey) bool {
+		if pr := x.projects[k]; pr != nil {
+			return pr.OnPage != onPage
+		}
+		return others == onPage
+	}
 	baselines := map[projectKey]model.CandidateRuntimeSummary{}
 	if f.CandidateReport != nil {
 		for _, b := range f.CandidateReport.Runtimes {
-			baselines[projectKey{b.Project, b.Ecosystem}] = b
+			if k := (projectKey{b.Project, b.Ecosystem}); !skip(k) {
+				baselines[k] = b
+			}
 		}
 	}
 	if d != nil && !d.Mismatch {
@@ -171,6 +196,9 @@ func (p *resultsPage) runtimeChecks(f model.Findings, d *Digest, x resultIndex) 
 				continue
 			}
 			k := projectKey{r.Project.Dir, r.Project.Ecosystem}
+			if skip(k) {
+				continue
+			}
 			link, ok := x.steps[recordKey{k, r.ID}]
 			if !ok {
 				continue
@@ -181,17 +209,17 @@ func (p *resultsPage) runtimeChecks(f model.Findings, d *Digest, x resultIndex) 
 				c.Source, c.End = b.CurrentSource, b.CurrentEOL
 				delete(baselines, k)
 			}
-			p.addCheck(c, move.CurrentStatus)
+			s.addCheck(c, move.CurrentStatus)
 		}
 	}
 	// A saved candidate plan can exist without supported installation evidence.
 	for _, pr := range p.Projects {
 		if b, ok := baselines[projectKey{pr.Dir, pr.Ecosystem}]; ok {
-			c := runtimeCheck{Anchor: shortAnchor("baseline-", pr.Dir+"\x00"+pr.Ecosystem), Project: pr.Label, Name: b.Runtime, Current: b.Current, Source: b.CurrentSource, End: b.CurrentEOL, Recommended: b.Recommended, Record: "Runtime baseline", Evidence: "maintenance", OnPage: pr.OnPage}
+			c := runtimeCheck{Anchor: shortAnchor("baseline-", pr.Dir+"\x00"+pr.Ecosystem), Project: pr.Label, Name: b.Runtime, Current: b.Current, Source: b.CurrentSource, End: b.CurrentEOL, Recommended: b.Recommended, Record: "Runtime baseline", Evidence: "maintenance", OnPage: onPage}
 			if b.Evaluated != "" {
 				c.Target = b.Recommended
 			}
-			p.addCheck(c, b.CurrentStatus)
+			s.addCheck(c, b.CurrentStatus)
 		}
 	}
 	observed := map[projectKey]bool{}
@@ -203,6 +231,9 @@ func (p *resultsPage) runtimeChecks(f model.Findings, d *Digest, x resultIndex) 
 		counts := map[runtimeBadge]int{}
 		var order []runtimeBadge
 		for _, row := range f.Runtimes.Summary {
+			if skip(projectKey{row.Project, row.Ecosystem}) {
+				continue
+			}
 			project := labels[row.Project]
 			if project == "" {
 				project = projectLabel(row.Project)
@@ -218,10 +249,10 @@ func (p *resultsPage) runtimeChecks(f model.Findings, d *Digest, x resultIndex) 
 			}
 			counts[key]++
 			if row.Status != "supported" {
-				p.Attention = append(p.Attention, runtimeAttention{Project: project, Name: name, Where: where,
+				s.Attention = append(s.Attention, runtimeAttention{Project: project, Name: name, Where: where,
 					Lines: lineList(row.Lines), Status: row.Status, Reasons: runtimeReasons(append(slices.Clone(row.Reasons), row.Limits...))})
 			} else {
-				p.Supported++
+				s.Supported++
 			}
 			if row.Environment == "runtime" {
 				// A runtime image counts as a deployment, as lifecycle's deployment_unobserved does.
@@ -229,12 +260,12 @@ func (p *resultsPage) runtimeChecks(f model.Findings, d *Digest, x resultIndex) 
 			}
 			if strings.HasPrefix(row.Environment, "observed:") {
 				observed[projectKey{row.Project, row.Ecosystem}] = true
-				if row.Status == "eol" && !f.PlanPage.Has(row.Project, row.Ecosystem) {
-					p.Guidance = append(p.Guidance, project+" · "+name+" "+where+" — upgrade the measured runtime before dependent changes.")
+				if row.Status == "eol" && !onPage {
+					s.Guidance = append(s.Guidance, project+" · "+name+" "+where+" — upgrade the measured runtime before dependent changes.")
 				}
 			}
 			if row.Governing == "floor" && (row.Status == "eol" || row.Status == "ending") {
-				p.Guidance = append(p.Guidance, project+" · "+name+" "+where+" — update the declared floor separately if measured versions already meet the target.")
+				s.Guidance = append(s.Guidance, project+" · "+name+" "+where+" — update the declared floor separately if measured versions already meet the target.")
 			}
 		}
 		// One badge per project and runtime for each status, worst status first, with the number of
@@ -252,25 +283,26 @@ func (p *resultsPage) runtimeChecks(f model.Findings, d *Digest, x resultIndex) 
 			slices.SortStableFunc(list, func(a, b string) int { return runtimeRank(a) - runtimeRank(b) })
 			for _, status := range list {
 				n := counts[runtimeBadge{scope, status}]
-				p.Badges = append(p.Badges, runtimeBadge{scope + " · " + pluralize(n, "place checked", "places checked"), status})
+				s.Badges = append(s.Badges, runtimeBadge{scope + " · " + pluralize(n, "place checked", "places checked"), status})
 			}
 		}
 	}
-	if len(p.Badges) == 0 {
-		return
+	if len(s.Badges) == 0 {
+		return s
 	}
 	if len(observed) == 0 {
-		p.Badges = append(p.Badges, runtimeBadge{"Deployed version", "unknown"})
-		return
+		s.Badges = append(s.Badges, runtimeBadge{"Deployed version", "unknown"})
+		return s
 	}
 	for _, pr := range p.Projects {
-		if !observed[projectKey{pr.Dir, pr.Ecosystem}] && runtimeRecorded(f, pr.Ecosystem) {
-			p.Badges = append(p.Badges, runtimeBadge{pr.Label + " · deployed version", "unknown"})
+		if pr.OnPage == onPage && !observed[projectKey{pr.Dir, pr.Ecosystem}] && runtimeRecorded(f, pr.Ecosystem) {
+			s.Badges = append(s.Badges, runtimeBadge{pr.Label + " · deployed version", "unknown"})
 		}
 	}
+	return s
 }
 
-func (p *resultsPage) addCheck(c runtimeCheck, status string) {
+func (s *runtimeState) addCheck(c runtimeCheck, status string) {
 	switch c.Name {
 	case "php":
 		c.Name = "PHP"
@@ -288,16 +320,16 @@ func (p *resultsPage) addCheck(c runtimeCheck, status string) {
 	if strings.HasPrefix(c.Source, "ancestor-") {
 		c.Source = "Inherited · " + c.Source
 	}
-	p.Checks = append(p.Checks, c)
+	s.Checks = append(s.Checks, c)
 	badge := runtimeBadge{"Declared " + c.Name + " " + c.Current, status}
 	if c.Current == "" {
 		badge = runtimeBadge{c.Name + " version", "unknown"}
 	}
-	if !slices.Contains(p.Badges, badge) {
-		p.Badges = append(p.Badges, badge)
+	if !slices.Contains(s.Badges, badge) {
+		s.Badges = append(s.Badges, badge)
 	}
 	target := c.Name + " " + c.Target
-	if c.Target != "" && !slices.Contains(p.Targets, target) {
-		p.Targets = append(p.Targets, target)
+	if c.Target != "" && !slices.Contains(s.Targets, target) {
+		s.Targets = append(s.Targets, target)
 	}
 }

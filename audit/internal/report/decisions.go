@@ -35,8 +35,11 @@ type screen struct {
 	Order      template.HTML
 	Projects   []actionProject
 	Left       capped[leftRow]
-	// Outcomes are the digest's paragraphs that open Left open, set by setOutcomes.
-	Outcomes []template.HTML
+	// Outcomes are the digest's paragraphs about the run, and LeftOutcomes those of them that open Left
+	// open. setOutcomes sets both.
+	Outcomes, LeftOutcomes []template.HTML
+	// Uses are the places in the code and the release notes of the dependencies whose steps are on the plan page.
+	Uses     capped[packageUse]
 	NotShown []template.HTML
 	Mismatch bool
 	outcomes []digest.Outcome
@@ -74,15 +77,26 @@ func (s screen) Unmarked(projects []model.Project) bool {
 
 // setOutcomes words the digest's outcomes and verdict for the page. Rule: the page does not say
 // that the report has no plan for a project whose package assessments it lists, or whose steps
-// are on the plan page.
+// are on the plan page. Of those with steps it says what was found, and leaves what stays open and
+// where the recommendations are to the record of the page.
 func (s *screen) setOutcomes(plan *packagePlan, page *model.PlanPageView) {
+	onThePage := func(p digest.ProjectHeader) bool { return page.Has(p.Dir, p.Ecosystem) }
 	for _, o := range s.outcomes {
 		text := o.Text()
+		if o.Counted {
+			// Its copies are those of the record, and it says when their count is incomplete. In Left open the
+			// record speaks for them.
+			s.Outcomes = append(s.Outcomes, outcome(text))
+			if !slices.ContainsFunc(o.Projects, onThePage) {
+				s.LeftOutcomes = append(s.LeftOutcomes, outcome(text))
+			}
+			continue
+		}
 		var listed, rest []digest.ProjectHeader
 		onPage := false
 		for _, p := range o.Projects {
 			switch {
-			case page.Has(p.Dir, p.Ecosystem):
+			case onThePage(p):
 				onPage = true
 			case plan != nil && plan.listed[projectKey{p.Dir, p.Ecosystem}]:
 				listed = append(listed, p)
@@ -107,6 +121,9 @@ func (s *screen) setOutcomes(plan *packagePlan, page *model.PlanPageView) {
 				said = append(said, has+" no plan for "+digest.ProjectNames(rest)+".")
 			}
 			o.NoPlan = strings.Join(said, " ")
+			if onPage {
+				o.Where = ""
+			}
 			for i, line := range s.Verdict {
 				if line == outcome(text) {
 					s.Verdict[i] = outcome(o.Text())
@@ -115,6 +132,9 @@ func (s *screen) setOutcomes(plan *packagePlan, page *model.PlanPageView) {
 			text = o.Text()
 		}
 		s.Outcomes = append(s.Outcomes, outcome(text))
+		if !onPage {
+			s.LeftOutcomes = append(s.LeftOutcomes, outcome(text))
+		}
 	}
 }
 
@@ -165,6 +185,14 @@ type tableRow struct {
 	Cleared      capped[copyLine]
 	Leaves       []lineLink
 	Fallback     template.HTML
+}
+
+// packageUse is where the code refers to a dependency, and the release notes that were found for it. Both are
+// facts, so they stay in the report when the steps are on the plan page.
+type packageUse struct {
+	Dir, Name, Version string
+	Usage              []string
+	Pointers           []adviceLink
 }
 
 // copyLine is one copy in a row's or a Left open line's detail.
@@ -234,12 +262,11 @@ func newScreen(f model.Findings, d *Digest) screen {
 			left[c.Dir+"\x00"+c.Line] = append(left[c.Dir+"\x00"+c.Line], c)
 		}
 	}
+	var uses []packageUse
 	// Rule: rows and lines carry the records' own IDs from the digest's writers; the rendered
 	// cells are shown, never parsed back to find a record.
 	for _, p := range sections.Projects {
-		if f.PlanPage.Has(p.Dir, p.Ecosystem) {
-			continue
-		}
+		onPage := f.PlanPage.Has(p.Dir, p.Ecosystem)
 		heading, _, _ := strings.Cut(p.Table, "\n")
 		project := actionProject{Heading: inline(strings.TrimPrefix(heading, "## ")), YarnScope: scoped[projectKey{p.Dir, p.Ecosystem}]}
 		var rows []tableRow
@@ -252,6 +279,12 @@ func newScreen(f model.Findings, d *Digest) screen {
 				row.Cells = append(row.Cells, plain(c))
 			}
 			rowDetail(&row, r, cleared[key], d.Mismatch)
+			if onPage {
+				if len(row.Usage)+len(row.Pointers) > 0 {
+					uses = append(uses, packageUse{Dir: row.Dir, Name: row.Name, Version: r.Installed, Usage: row.Usage, Pointers: row.Pointers})
+				}
+				continue
+			}
 			for _, cause := range r.Residual {
 				row.Leaves = append(row.Leaves, lineLink{ID: digest.CodeText(cause.ID), Anchor: shortAnchor("l-", p.Dir+"\x00"+cause.ID)})
 			}
@@ -262,6 +295,9 @@ func newScreen(f model.Findings, d *Digest) screen {
 			}
 			rows = append(rows, row)
 		}
+		if onPage {
+			continue
+		}
 		project.Rows = capList(rows)
 		s.HasActions = s.HasActions || len(rows) > 0
 		for i := range project.Rows.Rest {
@@ -269,6 +305,7 @@ func newScreen(f model.Findings, d *Digest) screen {
 		}
 		s.Projects = append(s.Projects, project)
 	}
+	s.Uses = capList(uses)
 	var rows []leftRow
 	for _, l := range sections.Left {
 		key := l.Dir + "\x00" + l.ID

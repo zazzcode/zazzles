@@ -25,17 +25,16 @@ type resultsPage struct {
 	// package figures can include them.
 	LeftOut template.HTML
 	// OnPage is set when the plan page has the steps of a project. OpenOnPage are the packages that such a
-	// plan leaves open, where the project has no counted copies.
+	// plan leaves open, where no counted copies stand for them, and LeavesOpen says how much it is.
 	OnPage, HasPage bool
 	OpenOnPage      []*proposal
+	LeavesOpen      string
 	Counts          map[string]map[string]int
-	Checks          []runtimeCheck
-	Guidance        []string
-	Badges          []runtimeBadge
-	Attention       []runtimeAttention
-	Supported       int
-	Targets         []string
-	Deprecations    []deprecation
+	// The embedded state is that of the projects without steps on the page, for Phase 0. Status is that of
+	// the others.
+	runtimeState
+	Status       runtimeState
+	Deprecations []deprecation
 }
 
 type projectResult struct {
@@ -173,7 +172,8 @@ func newResults(f model.Findings, d *Digest, blocks []advisoryBlock) resultsPage
 	if f.CandidateReport != nil && !f.CopyDetailsUnavailable && (d == nil || !d.Mismatch) {
 		p.packageRecommendations(f, x)
 	}
-	p.runtimeChecks(f, d, x)
+	p.openOnPage(f, x)
+	p.runtimeState, p.Status = p.runtimeChecks(f, d, x, false), p.runtimeChecks(f, d, x, true)
 	return p
 }
 
@@ -291,11 +291,13 @@ func (p *resultsPage) addInstallation(c digest.CopyState, x resultIndex) {
 		if a := x.advice[id]; a != nil && !slices.Contains(item.Advice, a) {
 			item.Advice = append(item.Advice, a)
 			a.Instances = append(a.Instances, item)
-			switch {
-			case pr.OnPage:
-			case c.ClearedBy != "":
+			if pr.OnPage {
+				continue
+			}
+			a.Judged++
+			if c.ClearedBy != "" {
 				a.Covered++
-			case pr.Planned:
+			} else if pr.Planned {
 				a.Remaining++
 			}
 		}
@@ -327,18 +329,10 @@ func (p *resultsPage) addInstallation(c digest.CopyState, x resultIndex) {
 				break
 			}
 		}
-	} else if pr.Planned && c.ClearedBy == "" {
+	} else if pr.Planned && !pr.OnPage && c.ClearedBy == "" {
 		pr.Left++
-		item.Decision = "decision-" + c.ID
 		item.ReasonLabel, item.Why, item.Next = decisionText(c.Reason)
-		for _, o := range opts {
-			for _, step := range o.NextSteps {
-				if !slices.Contains(item.Options, step) {
-					item.Options = append(item.Options, step)
-				}
-			}
-		}
-		p.Decisions = append(p.Decisions, item)
+		p.decide(item, x)
 	}
 	for _, id := range c.Subjects {
 		key := recordKey{k, id}
@@ -352,6 +346,19 @@ func (p *resultsPage) addInstallation(c digest.CopyState, x resultIndex) {
 			item.Links = append(item.Links, link)
 		}
 	}
+}
+
+// decide lists an installed copy that stays affected, with the options that were saved for it.
+func (p *resultsPage) decide(item *installation, x resultIndex) {
+	item.Decision = "decision-" + item.ID
+	for _, o := range x.options[recordKey{projectKey{item.Dir, item.Ecosystem}, item.Location}] {
+		for _, step := range o.NextSteps {
+			if !slices.Contains(item.Options, step) {
+				item.Options = append(item.Options, step)
+			}
+		}
+	}
+	p.Decisions = append(p.Decisions, item)
 }
 
 // Related IDs describe all affected subjects, independent of incremental clears.
@@ -374,7 +381,13 @@ func (p resultsPage) ChangeCount() int {
 	return n
 }
 
-func (p resultsPage) DecisionCount() int { return len(p.Decisions) + len(p.Reviews()) }
+func (p resultsPage) DecisionCount() int {
+	n := len(p.Decisions)
+	for _, r := range p.Reviews() {
+		n += max(1, r.Count)
+	}
+	return n
+}
 
 // Reviews are the packages without counted copies that need a decision.
 func (p resultsPage) Reviews() []*proposal {
@@ -397,6 +410,16 @@ func (p resultsPage) PlanTitle() string {
 		return "Package recommendations"
 	}
 	return "Proposed remediation plan"
+}
+
+// Others reports whether a project has no steps on the plan page.
+func (p resultsPage) Others() bool {
+	return slices.ContainsFunc(p.Projects, func(pr *projectResult) bool { return !pr.OnPage })
+}
+
+// Ordered reports whether what the report lists has an order. Beside a page, single assessments have none.
+func (p resultsPage) Ordered() bool {
+	return !p.HasPage || p.Planned || p.PackagePlan != nil && p.PackagePlan.Coordinated
 }
 
 func addScope(scopes, scope string) string {

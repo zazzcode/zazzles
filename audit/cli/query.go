@@ -429,6 +429,16 @@ func fileFailure(file string, err error) *queryError {
 	return bundleFailure("unreadable", entry{"file", file}, entry{"message", err.Error()})
 }
 
+// otherBuild tells what to do with a run whose files have other fields than this build writes. It is ""
+// for each other error.
+func otherBuild(err error) string {
+	var se *schema.Error
+	if !errors.As(err, &se) || !se.OtherFields() {
+		return ""
+	}
+	return ". Another build of Audit made this run: run the audit again, or use audit ingest --raw with --reevaluate."
+}
+
 // invalidFile reports a file that breaks its schema in the bundle's validation mode.
 func invalidFile(file string, line int, err error) *queryError {
 	fields := []entry{{"file", file}}
@@ -441,7 +451,7 @@ func invalidFile(file string, line int, err error) *queryError {
 		if pointer == "" {
 			pointer = "/"
 		}
-		fields = append(fields, entry{"pointer", pointer}, entry{"message", se.Message})
+		fields = append(fields, entry{"pointer", pointer}, entry{"message", se.Message + otherBuild(err)})
 	} else {
 		fields = append(fields, entry{"message", err.Error()})
 	}

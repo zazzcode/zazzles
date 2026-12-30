@@ -181,6 +181,13 @@ func (p *project) staysRow(e plan.StaysOpen) staysRow {
 	if e.Way.Action == plan.WayNone {
 		r.Way = noKnownWay
 	}
+	if left := p.leftOutOfSet(e); left != nil {
+		r.Reason, r.Exact = p.setLeftOut(*left), ""
+		if left.Later && len(p.Runtimes) == 1 {
+			r.Way = fmt.Sprintf(setAfterRuntime, runtimeTo(p.Runtimes[0]))
+		}
+	}
+	r.Reason = cmp.Or(p.notCompared(e), r.Reason)
 	for _, o := range e.Packages {
 		name := code(o.Name + " " + o.Version)
 		if o.Count > 1 {
@@ -261,6 +268,7 @@ func scheduleLine(s plan.Support) line {
 // releasesOf gives each release that the steps of a part write once.
 func (p *project) releasesOf(place string) []releaseRow {
 	var out []releaseRow
+	dated := p.set() == nil // The findings have no dates for the releases of a set.
 	for _, t := range p.Beside.Targets {
 		if t.Place != place {
 			continue
@@ -269,9 +277,13 @@ func (p *project) releasesOf(place string) []releaseRow {
 		if t.Published != nil {
 			published = moment(*t.Published)
 		}
+		dated = dated || t.Published != nil
 		if row := (releaseRow{linked(code(t.Package+" "+t.Version), t.URL), published}); !slices.Contains(out, row) {
 			out = append(out, row)
 		}
+	}
+	if !dated {
+		return nil // The steps name the releases, so the table would say nothing new.
 	}
 	return out
 }

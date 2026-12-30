@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // Database package operations in code the flow does not otherwise enter.
@@ -58,8 +59,9 @@ func (f *flow) storeSide(run func(child *flow)) {
 // storeKinds are the candidate kinds of the database packages.
 var storeKinds = func() map[string]bool {
 	out := map[string]bool{}
-	for _, p := range storePackages {
-		out[p.kind] = true
+	for _, pkg := range storePackageNames {
+		row, _ := analysispacks.JSStorePackages.Get(pkg)
+		out[row.Kind] = true
 	}
 	return out
 }()

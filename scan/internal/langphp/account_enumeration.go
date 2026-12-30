@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // Account enumeration. The record is a lookup by a request value on an
@@ -186,7 +187,7 @@ func resultTest(m *phpModule, c *sitter.Node, name string) (bool, bool) {
 		args := phpArgs(c)
 		if len(args) == 1 && phpText(m, args[0]) == name {
 			switch fn {
-			case "count", "mysqli_num_rows":
+			case analysispacks.PHPCount, "mysqli_num_rows":
 				return true, true
 			}
 		}

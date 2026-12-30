@@ -16,6 +16,9 @@ out of scanned source and model requests ([reference policy](../../docs/samples/
 | vulnapp-python | `700c477` | 55 | [Guide](vulnapp-python-detection-guide.md), [key](vulnapp-python-key.json) |
 | vuln-django-play-plus | `70ea299` | 201 | [Key in the application](https://github.com/zazzcode/vuln-django-play-plus/blob/70ea2995ae4769b014f699d011e0c97520bc84ca/tests/expected-scanner-findings.json) |
 
+**Not scored yet:** [OSTE-Vulnerable-Web-Application](oste-vulnerable-web-application-detection-guide.md) at `00f65b1`, in PHP, has 16 known
+rows and two safe places. No scanner has run on it, so it is not in the comparison.
+
 ## The two Python keys
 
 Written on 2026-12-22 by an agent (Claude Fable 5.2) that saw no scanner result. It read upstream documents and public

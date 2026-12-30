@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // Express entry access (lane decision D-2). Authentication is established by a
@@ -460,7 +461,7 @@ func inlineRandom(m *sourceModule, n *sitter.Node) bool {
 					obj, prop := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
 					if obj != nil && prop != nil && obj.Kind() == "identifier" && !shadowed(x, obj.Utf8Text(m.src), m.src) {
 						name, member := obj.Utf8Text(m.src), prop.Utf8Text(m.src)
-						if _, imported := m.imports[name]; name == "Math" && member == "random" && !imported {
+						if _, imported := m.imports[name]; name == "Math" && member == analysispacks.JSMathRandom && !imported {
 							found = true
 						}
 						if imp, ok := m.imports[name]; ok && cryptoModule(imp.module) && randomGenerators[member] {

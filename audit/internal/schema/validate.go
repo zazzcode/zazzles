@@ -39,6 +39,13 @@ type Error struct {
 	Message string
 }
 
+const unknownProperty, missingProperty = "unknown property", "missing required property "
+
+// OtherFields says that the document has other fields than this build writes, and not a wrong value.
+func (e *Error) OtherFields() bool {
+	return e.Message == unknownProperty || strings.HasPrefix(e.Message, missingProperty)
+}
+
 func (e *Error) Error() string {
 	pointer := e.Pointer
 	if pointer == "" {
@@ -446,7 +453,7 @@ func (s *Schema) check(n *node, value any, at string, mode Mode, top bool) error
 				continue
 			}
 			if _, present := v[name]; !present {
-				return &Error{at, "missing required property " + strconv.Quote(name)}
+				return &Error{at, missingProperty + strconv.Quote(name)}
 			}
 		}
 		for _, name := range slices.Sorted(maps.Keys(v)) {
@@ -461,7 +468,7 @@ func (s *Schema) check(n *node, value any, at string, mode Mode, top bool) error
 				continue
 			}
 			if n.closed {
-				return &Error{child, "unknown property"}
+				return &Error{child, unknownProperty}
 			}
 			if n.additional != nil {
 				if err := s.check(n.additional, v[name], child, mode, false); err != nil {

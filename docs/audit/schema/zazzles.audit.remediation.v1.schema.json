@@ -987,7 +987,7 @@
           ]
         },
         "prerequisite": {
-          "description": "The action of the plan's runtime action this action depends on (runtime-upgrade). Absent for an independent action and for the runtime action itself.",
+          "description": "The action of the plan's runtime action this action depends on (runtime-upgrade). Absent for an independent action, for the runtime action itself, and when the current runtime is not known: the plan then has no runtime action.",
           "type": "string",
           "enum": [
             "runtime-upgrade"
@@ -2167,11 +2167,11 @@
           "type": "string"
         },
         "current_source": {
-          "description": "Where the bound value came from, such as pin, engines, platform, require, requires-python, .python-version or a lock file name; unbound when nothing binds; platform-disabled for config.platform.php false.",
+          "description": "Where the bound value came from: pin, engines, platform, require, requires-python, .python-version or a lock file name for the project's own pin or floor, measured:<environment> for a measured release, else the file of stated_by; unbound when nothing states a version; platform-disabled for config.platform.php false.",
           "type": "string"
         },
         "current_basis": {
-          "description": "The kind of the bound value: exact (a pin or exact release), line (a bound major or minor), floor (a declared lower bound, never the running release) or unbound. Python binds an exact or line .python-version, then an exact or line lock record, then its Requires-Python floor as written.",
+          "description": "The kind of the bound value: exact (one release), line (a major or minor, which counts as its newest release), floor (a declared lower bound, never the running release) or unbound. stated_by names the declaration.",
           "type": "string",
           "enum": [
             "exact",
@@ -2196,8 +2196,12 @@
             "month"
           ]
         },
+        "stated_by": {
+          "description": "The declaration that states the bound value. Absent when none does, when a platform value that is no full version decides, or when the run saved no runtime declarations.",
+          "$ref": "#/$defs/StatedBy"
+        },
         "recommended": {
-          "description": "The target line, such as 26.x: the newest maintained line at or above the current one that every locked package admits. Maintained means released, not end-of-life and, for Node.js, in long-term support at the assessment time; never a prerelease or a Current-only line.",
+          "description": "The target line, such as 24.x: the smallest supported line above the current one whose end of life is later than the limit and that every locked package accepts, or a larger one that a step needs. Supported means released, not end-of-life and, for Node.js, in long-term support at the assessment time. Without upgrade it is information. Absent when no line above the current one is supported longer.",
           "type": "string"
         },
         "recommended_eol": {
@@ -2213,18 +2217,25 @@
           ]
         },
         "recommended_reason": {
-          "description": "Why the target is that line: newest_maintained, or stepped_down:excludes_line (a locked package's upper bound or exclusion removes each newer maintained line; its rows are listed in impact), stepped_down:projection_blockers (the Python projection on each newer projected line has blockers) or stepped_down:lts_unrecorded (the snapshot records no Node.js LTS start, so the target is the fallback).",
+          "description": "Why the target is that line: enough_support, its end of life is later than the limit; or newest_maintained, no line's is, and it is the newest supported one.",
           "type": "string",
           "enum": [
-            "newest_maintained",
-            "stepped_down:excludes_line",
-            "stepped_down:projection_blockers",
-            "stepped_down:lts_unrecorded"
+            "enough_support",
+            "newest_maintained"
           ]
         },
-        "fallback": {
-          "description": "The smallest compatible maintained line at or above the current one with at least twelve months of security support and its own impact. A Python fallback projection may report blockers. Only the target supplies prerequisite links and plan actions. Absent when no line qualifies.",
-          "$ref": "#/$defs/RuntimeFallback"
+        "newest": {
+          "description": "The newest supported line. Absent when it is the target.",
+          "$ref": "#/$defs/RuntimeNewest"
+        },
+        "upgrade": {
+          "description": "Why the plan has an upgrade of the runtime: the current line has ended (ended), it ends within the limit that raw/run.json has as runtime_upgrade (within_limit), or a step needs a newer line (needed_by_step). Absent when the plan has none, also when the current version is not known.",
+          "type": "string",
+          "enum": [
+            "ended",
+            "within_limit",
+            "needed_by_step"
+          ]
         },
         "evaluated": {
           "description": "The evaluated of this runtime baseline.",
@@ -2248,7 +2259,7 @@
           "type": "string"
         },
         "impact": {
-          "description": "Locked packages, the manifest and the platform pin whose runtime range excludes the target line, a newer maintained line the target stepped over, or the current bound value, for Node.js and PHP. Python records its impact as projections.",
+          "description": "Locked packages, the manifest and the platform pin whose runtime range excludes the target line, a smaller line that the locked packages refuse, or the current bound value, for Node.js and PHP. Python records its impact as projections.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/RuntimeImpact"
@@ -2259,28 +2270,28 @@
           "type": "boolean"
         },
         "conflicts": {
-          "description": "The project's runtime lifecycle rows whose single-valued declarations normalize to different lines. Binding is unchanged.",
+          "description": "The project's runtime lifecycle rows whose single-valued declarations normalize to different lines. They do not change the bound value.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/RuntimeConflict"
           }
         },
         "observed": {
-          "description": "Measured releases of the runtime (--runtime-evidence, or --php-runtime-evidence), kept apart from declared floors and pins. Never copied into current, current_basis or evaluated.",
+          "description": "Measured releases of the runtime (--runtime-evidence, or --php-runtime-evidence), kept apart from what the files state. One is the bound value only when no file states a version; stated_by then has the place measured.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/RuntimeObserved"
           }
         },
         "limits": {
-          "description": "What limits the baseline's conclusions: schedule_assumed:<id> (legacy snapshot), schedule_future (assessed before the retrieval date), schedule_stale:<runtime> (more than 90 days after it), recommended_below_locked_minimum (a locked requirement on the target line has requires_newer), no_line_with_twelve_months (no maintained line at or above the current one has twelve months of security support left at the assessment time, so there is no fallback), no_maintained_line (no maintained line is at or above the current one, so there is no target), no_forward_runtime_target (the selected Python projection is on the bound line, so the plan keeps its current actions), every_maintained_line_excluded (every maintained line has a locked exclusion), no_compatible_maintained_line (a mixture of exclusions and minima leaves no compatible target), no_compatible_fallback (locked ranges rule out the fallback), projection_blocked:<line> (a Python line projected besides the target had blockers), projection_lines_bounded (the three-line projection bound skipped maintained Python lines between the second projected line and the fallback), runtime_lifecycle_unavailable (the runtime lifecycle object could not be derived on the bundle's schedule, so conflicts and observed are empty and not evaluated), python_current_conflict:<local>|<lock> (a .python-version and a lock record on different lines leave Python unbound).",
+          "description": "What limits the baseline's conclusions: schedule_assumed:<id> (legacy snapshot), schedule_future (assessed before the retrieval date), schedule_stale:<runtime> (more than 90 days after it), no_maintained_line (the schedule has no supported line, so there is no target), no_line_with_longer_support (the current line has ended or is due, and no supported line above it ends later, so there is no target), no_compatible_maintained_line (locked packages refuse each line that has enough support, so the target is the newest of them), recommended_below_locked_minimum (a locked requirement on the target line has requires_newer), projection_blocked:<line> (a Python line projected besides the target had blockers), projection_lines_bounded (Audit projects at most three Python lines, and larger ones are left), runtime_lifecycle_unavailable (the runtime lifecycle object could not be derived on the bundle's schedule, so conflicts and observed are empty and not evaluated), python_current_conflict:<local>|<lock> (a .python-version and a lock record on different lines leave Python unbound).",
           "type": "array",
           "items": {
             "type": "string"
           }
         },
         "projections": {
-          "description": "For a Python project on an end-of-life, ending or unbound line with a recommended line: the second, projected assessment on a proposed environment for that line. It never changes the current assessment, its copies, counts or coverage.",
+          "description": "For a Python project with a recommendation: the second, projected assessment on a proposed environment, for the target line, or for the current line when no upgrade is due. It never changes the current assessment, its copies, counts or coverage.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/RuntimeProjection"
@@ -2294,6 +2305,77 @@
         "schedule"
       ],
       "additionalProperties": false
+    },
+    "StatedBy": {
+      "description": "The declaration that states a project's runtime version, and the declarations beside it.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "description": "The file, relative to the target. Absent for a measured release.",
+          "type": "string"
+        },
+        "text": {
+          "description": "The declared text. For the name of a build stage, the image behind it; for a matrix with one version, that version.",
+          "type": "string"
+        },
+        "place": {
+          "description": "The place of the declaration that states the version.",
+          "$ref": "#/$defs/StatedPlace"
+        },
+        "others": {
+          "description": "The project's other declarations that name another line, or no single one, in the order of the places. At most 10.",
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/RuntimeStatement"
+          }
+        },
+        "others_more": {
+          "description": "How many more such declarations there are.",
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "text",
+        "place",
+        "others"
+      ],
+      "additionalProperties": false
+    },
+    "RuntimeStatement": {
+      "description": "One declaration of a runtime version.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "description": "The file, relative to the target. Absent for a measured release.",
+          "type": "string"
+        },
+        "text": {
+          "description": "The declared text, as in stated_by.",
+          "type": "string"
+        },
+        "place": {
+          "description": "The place of this declaration.",
+          "$ref": "#/$defs/StatedPlace"
+        }
+      },
+      "required": [
+        "text",
+        "place"
+      ],
+      "additionalProperties": false
+    },
+    "StatedPlace": {
+      "description": "The place of a declaration, in the order in which Audit asks: pin (a version file or a platform value), image (an image of a Dockerfile or a Compose file), ci, floor (a declared lower bound) or measured.",
+      "type": "string",
+      "enum": [
+        "pin",
+        "image",
+        "ci",
+        "floor",
+        "measured"
+      ]
     },
     "RuntimeConflict": {
       "description": "A runtime lifecycle summary row whose single-valued declarations normalize to different lines.",
@@ -2372,46 +2454,27 @@
       ],
       "additionalProperties": false
     },
-    "RuntimeFallback": {
-      "description": "The fallback line with its security end and the impact computed on it.",
+    "RuntimeNewest": {
+      "description": "The newest supported line and its end of life.",
       "type": "object",
       "properties": {
         "line": {
-          "description": "The fallback line, such as 24.x.",
+          "description": "The line, such as 26.x.",
           "type": "string"
         },
         "end": {
-          "description": "The first unsupported day (YYYY-MM-DD) or month (YYYY-MM) of the fallback line.",
+          "description": "The first unsupported day (YYYY-MM-DD) or month (YYYY-MM) of the line.",
           "type": "string"
-        },
-        "end_precision": {
-          "description": "Precision of end: day or month.",
-          "type": "string",
-          "enum": [
-            "day",
-            "month"
-          ]
-        },
-        "impact": {
-          "description": "Locked packages, the manifest and the platform pin whose runtime range excludes the fallback line, for Node.js and PHP; empty for Python.",
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/RuntimeImpact"
-          }
-        },
-        "projection": {
-          "description": "For Python, the projected assessment of the fallback line when it was projected within the bound, including when it is also the target.",
-          "$ref": "#/$defs/RuntimeProjection"
         }
       },
       "required": [
         "line",
-        "impact"
+        "end"
       ],
       "additionalProperties": false
     },
     "RuntimeImpact": {
-      "description": "RuntimeImpact is a locked package, the project manifest or its platform pin whose declared runtime range excludes a line: the target line, a line the target stepped over, the fallback line or the current one.",
+      "description": "RuntimeImpact is a locked package, the project manifest or its platform pin whose declared runtime range excludes a line: the target line, a smaller line that the locked packages refuse, or the current one.",
       "type": "object",
       "properties": {
         "package": {
@@ -2431,7 +2494,7 @@
           "type": "string"
         },
         "line": {
-          "description": "The line key the row was evaluated on: the target line, a newer line the target stepped over, the fallback line or the current one.",
+          "description": "The line key the row was evaluated on: the target line, a smaller line that the locked packages refuse, or the current one.",
           "type": "string"
         },
         "reason": {

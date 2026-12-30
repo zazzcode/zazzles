@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -109,7 +110,7 @@ func (s *moduleSet) collectionBinding(use analysis.CandidateUse) []analysis.Evid
 		}
 	}
 	switch method.Utf8Text(m.src) {
-	case "find", "findOne", "update", "insert", "remove":
+	case analysispacks.JSFind, analysispacks.JSFindOne, analysispacks.JSModelUpdate, "insert", analysispacks.JSModelRemove:
 	default:
 		return nil
 	}

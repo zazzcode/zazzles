@@ -41,6 +41,13 @@ func (q *queryBundle) release(o queryOptions) ([]outLine, error) {
 	if err != nil {
 		return nil, err
 	}
+	companion, err := q.loadCompanion()
+	if err != nil {
+		return nil, err
+	}
+	if companion != nil && b.candidates != nil {
+		b.candidates.runtimes = savedRuntimes(f, companion.Candidates)
+	}
 	name, version := o.args[0], o.args[1]
 	if !slices.ContainsFunc(f.Projects, func(p model.Project) bool {
 		return (o.project == "" || p.Dir == o.project) && model.NodeEcosystem(p.Ecosystem)
@@ -191,7 +198,7 @@ func (q *queryBundle) validate(o queryOptions) ([]outLine, error) {
 		}
 		if r.Err != nil {
 			invalid = true
-			line = append(line, entry{"error", r.Err.Error()})
+			line = append(line, entry{"error", r.Err.Error() + otherBuild(r.Err)})
 		}
 		lines = append(lines, outLine{obj: line})
 	}

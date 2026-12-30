@@ -343,12 +343,7 @@ func (c *jsWitnessCompiler) nativeCall(call, fn *sitter.Node) bool {
 			return !moduleBinds(m, name) && !m.cachedShadowed(call, name)
 		}
 	}
-	r := c.set.resolveCallSite(m, call)
-	switch r.Kind {
-	case callKnownClass, callBuiltinMethod, callPackageMember:
-		return jsIndependentResults[r.Receiver][r.Method]
-	}
-	return false
+	return c.set.resolveCallSite(m, call).independentResult()
 }
 
 func callArgumentsJS(call *sitter.Node) []*sitter.Node {

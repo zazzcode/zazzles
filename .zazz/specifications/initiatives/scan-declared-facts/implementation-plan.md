@@ -187,7 +187,9 @@ The example of the first slice: `declared_facts_python.go` holds the table `Pyth
 of the category `command`, with `subprocess.run`, `os.system`, `os.popen` and 25 more. A person
 who asks "which process calls of Python does the scanner know?" reads that one table.
 
-- **The tag of a table is its category,** and a test fails for a tag that is no family.
+- **The tag of a table is its category.** A test requires a family with an adapter for the
+  language, or a documented category shared across families. [Contract 33](33-php-numeric-results.md)
+  introduces the first such category for numeric results.
 - **What a row states** follows from the row type of its table. Where a family later has names of a second sort, such as what
   protects against it, they are a second table of the same category with its own row type. The
   proposal's [ten kinds](../../../proposals/unread-code-facts-implementation.md#the-ten-kinds)
@@ -318,7 +320,7 @@ commit. They are upper bounds, because a table can hold words that are no names.
 | T1-3 | JavaScript: what an output library and a template engine do ([contract 26](26-js-output-libraries.md#d-1--the-46-literals-and-what-replaces-each) lists every place) | 16 module names in 23 rows | Low for the output, which is equal. Ten of the rows lead to a credit, and none is checked | T1-2 |
 | T1-4 | PHP: `phpCommandOps` with 6 names, read at two places, with four of them again at two places of `summary_witness.go` and `shell_exec` in `flow.go`; and the 33 builtins that credit, each with its saved word as data | 39 names; 105 occurrences of the 33 in 12 files | Medium: `switch` arms. Byte-identical, so the first plan's question about selectors is gone | T1-1 |
 | T1-5 | Python: the other operation tables. `pyDirectoryOps` 44, `pyNetworkClients` 30, `pyModeledPathCalls` 21, `pythonRedirects` 18, `pyPathlibOps` 18, `pyArchiveOpens` 18, and the list in `dangerousNames` | About 200 | Low | T1-1 |
-| T1-6 | JavaScript: tables by a resolved receiver. `jsIndependentResults` with 60 strings | About 60 | Low. A tag of its own | T1-2 |
+| T1-6 | JavaScript methods on resolved receivers ([contract 36](36-js-independent-results.md)) | 53 methods on seven receivers | Low. The `independent_result` category | T1-2 |
 | T1-7 | JavaScript: method names with no proof of the receiver, such as the finders of Sequelize, Mongoose and Prisma; and `storePackages`, a table of database packages with one row | About 80 | Low to move. None can be `checked` before its receiver is bound | T1-6 |
 | T1-8 | Java: `requestMethods` with 74 strings, and the bindings by receiver class | About 100 | Medium: neither the golden fixtures nor the eight samples hold Java, so the equal output proves nothing here. A test that is green on the base comes first. The first framework tag, for an input | T1-2 |
 | T1-9 | The arms and comparisons, one large function at a time, the largest first | 1,849 less the tables above, inventory | Medium. Each needs its behavior as row data | The steps above |
@@ -336,13 +338,30 @@ code that a move replaces, a test that is green on the base pins that code first
 The contract of each step is in [the table of contracts](#the-contracts-and-their-slices).
 [Contract 28](28-php-builtins.md) starts T1-4 with process calls, encoders, shell quoting
 and type predicates. It includes the matching shell quoting function that the original
-inventory omitted. [Contract 29](29-python-path-calls.md) starts T1-5 with directory
+inventory omitted. [Contract 34](34-php-digests.md) centralizes six PHP digest names
+in T1-4. Only the two unary helpers enter the call index.
+[Contract 29](29-python-path-calls.md) starts T1-5 with directory
 and archive calls. [Contract 30](30-php-predicates.md) continues T1-4 with six array
 and file predicates. [Contract 31](31-python-destinations.md) continues T1-5 with Python
 clients and redirects. [Contract 32](32-python-path-tables.md) moves the remaining
-four path tables in T1-5. [Contract 41](41-js-sql-methods.md) covers SQL
-method names in T1-7. Each remaining outline gets a fresh count at its base when its
+four path tables in T1-5. [Contract 36](36-js-independent-results.md) covers the
+three JavaScript readers of the same receiver and method pairs in T1-6.
+[Contract 37](37-js-model-finders.md) starts T1-7 with
+the different lists of JavaScript model finders.
+[Contract 38](38-js-store-packages.md) covers the JavaScript
+database package table in T1-7.
+[Contract 39](39-js-prisma-methods.md) covers the two
+Prisma method tables in T1-7.
+[Contract 40](40-js-model-writes.md) covers model and
+collection writes in T1-7.
+[Contract 41](41-js-sql-methods.md) covers SQL
+method names in T1-7.
+Each remaining outline gets a fresh count at its base when its
 turn comes. The number of names determines the order of T1-9 to T1-11.
+
+[Contract 35](35-php-content-effects.md) uses the PHP content catalog for
+the remaining four names in the T1-4 estimate. The two other functions in
+that catalog keep their existing behavior and owner.
 
 ### The answer for JavaScript and TypeScript
 
@@ -905,8 +924,16 @@ not used: the first plan gave them to outlines.
 | 30 | T1-4 · PHP array and file predicates | [30](30-php-predicates.md) | `scan-declared-facts-30-php-predicates` | `stage` | 18 | 28 merged and the reader tests on the base | Equal output, zero allocations and the scoped names test |
 | 31 | T1-5 · Python clients and redirects | [31](31-python-destinations.md) | `scan-declared-facts-31-python-destinations` | `stage` | 14 | 29 merged and the reader tests on the base | Equal output, scoped names test and allocation check |
 | 32 | T1-5 · Python path functions, constructors and methods | [32](32-python-path-tables.md) | `scan-declared-facts-32-python-path-tables` | `stage` | 28 | 29 merged and the reader tests on the base | Equal output, scoped names test and allocation check |
+| 33 | T1-4 · PHP numeric results | [33](33-php-numeric-results.md) | `scan-declared-facts-33-php-numeric-results` | `stage` | 14 | 30 merged and the reader tests on the base | Equal output, scoped names test and allocation check |
+| 34 | T1-4 · PHP digest calls | [34](34-php-digests.md) | `scan-declared-facts-34-php-digests` | `stage` | 19 | 30 merged and the reader tests on the base | Equal output, zero allocations and the scoped names test |
+| 35 | T1-4 · PHP content effects | [35](35-php-content-effects.md) | `scan-declared-facts-35-php-content-effects` | `stage` | 16 | 30 merged and the reader tests on the base | Equal output, scoped names test and allocation check |
+| 36 | T1-6 · JavaScript independent results | [36](36-js-independent-results.md) | `scan-declared-facts-36-js-independent-results` | `stage` | 16 | 22 merged and the reader tests on the base | Equal output, scoped names test and allocation check |
+| 37 | T1-7 · JavaScript model finders | [37](37-js-model-finders.md) | `scan-declared-facts-37-js-model-finders` | `stage` | 24 | T1-6 reviewed and the reader tests on the base | Equal output, scoped names test and allocation check |
+| 38 | T1-7 · JavaScript database packages | [38](38-js-store-packages.md) | `scan-declared-facts-38-js-store-packages` | `stage` | 13 | T1-6 reviewed and the reader tests on the base | Equal output, scoped names test and allocation check |
+| 39 | T1-7 · JavaScript Prisma methods | [39](39-js-prisma-methods.md) | `scan-declared-facts-39-js-prisma-methods` | `stage` | 14 | T1-6 reviewed and the reader tests on the base | Equal output, scoped names test and allocation check |
+| 40 | T1-7 · JavaScript model and collection writes | [40](40-js-model-writes.md) | `scan-declared-facts-40-js-model-writes` | `stage` | 19 | T1-6 reviewed and the reader tests on the base | Equal output, scoped names test and allocation check |
 | 41 | T1-7 · JavaScript SQL methods | [41](41-js-sql-methods.md) | `scan-declared-facts-41-js-sql-methods` | `stage` | 19 | T1-6 reviewed and the reader tests on the base | Equal output, scoped names test and allocation check |
-| — | T2-6, the PHP rows, remaining T1-4 and T1-5, T1-6 to T1-11, T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
+| — | T2-6, the PHP rows, remaining T1-4 and T1-5, remaining T1-7, T1-8 to T1-11, T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
 
 ### What a change needs from contract 09
 
@@ -1038,7 +1065,7 @@ holds: when a third review finds one more form of the same problem, the approach
 | **Fragility:** a name stays behind in the spelling logic, as in the first slice | The names test, and the search of the contract for what the test does not see | The builder and the reviewer |
 | **A new quoted name** | [the names test](20-python-command-calls.md#d-6--the-names-test), within what it sees. For a name that is no row yet, the reviewer | The author, in CI; the reviewer |
 | **Indirection grows:** a second lookup method, then a third | Each new method is in the diff of `declared_facts.go`, which contract 20 owns | The reviewer and the owner |
-| **Categories multiply** beyond the scanner's families | The count test fails for a tag that is no family. A category that is no family needs one sentence, and one that repeats another's is refused | The owner, in each pull request that adds a tag |
+| **Categories multiply** beyond the scanner's families | The count test rejects unknown categories. A category outside the families needs one sentence, and one that repeats another's is refused | The owner, in each pull request that adds a tag |
 | **The matching forms of the readers drift apart,** so that one row means two things | A table has one row type and one category. A name with two meanings is two rows in two tables | The reviewer |
 | **Unattended work builds on a branch that was not reviewed, or past an open question** | The order of work: a branch is a base only after its review, and an open question stops the slice. It happened once, with contract 20 ([needed now](#needed-now)) | The lead, each morning |
 | **The scan gets slower** | The allocation test, and the scan time in each pull request | The builder and the owner |

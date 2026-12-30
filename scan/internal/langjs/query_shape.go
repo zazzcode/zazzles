@@ -270,7 +270,11 @@ func queryKind(name string, args *sitter.Node, src []byte, values []value) strin
 }
 
 func collectionWrite(name string) bool {
-	for _, suffix := range []string{".find", ".findOne", ".findById", ".update", ".updateOne", ".updateMany", ".insert", ".insertOne", ".insertMany", ".deleteOne", ".deleteMany", ".remove", ".replaceOne"} {
+	for _, suffix := range []string{
+		"." + analysispacks.JSFind, "." + analysispacks.JSFindOne, "." + analysispacks.JSFindByID,
+		"." + analysispacks.JSModelUpdate, "." + analysispacks.JSModelUpdateOne, "." + analysispacks.JSModelUpdateMany, ".insert", ".insertOne", ".insertMany",
+		".deleteOne", ".deleteMany", "." + analysispacks.JSModelRemove, ".replaceOne",
+	} {
 		if strings.HasSuffix(name, suffix) {
 			return true
 		}
@@ -344,11 +348,22 @@ func (f *flow) finishValidation() {
 	}
 }
 
-// sequelizeFinders take a where object whose values Sequelize binds.
-var sequelizeFinders = []string{".findAll", ".findOne", ".findAndCountAll", ".count", ".findOrCreate"}
+// A last-dot search and map lookup cost more than testing these short
+// suffixes. Group by final byte once so unrelated endings need no checks.
+var sequelizeFindersByEnd = func() [256][]string {
+	var groups [256][]string
+	for _, suffix := range analysispacks.JSSequelizeFinderSuffixes.Names() {
+		last := suffix[len(suffix)-1]
+		groups[last] = append(groups[last], suffix)
+	}
+	return groups
+}()
 
 func sequelizeFinderName(name string) bool {
-	for _, suffix := range sequelizeFinders {
+	if name == "" {
+		return false
+	}
+	for _, suffix := range sequelizeFindersByEnd[name[len(name)-1]] {
 		if strings.HasSuffix(name, suffix) {
 			return true
 		}

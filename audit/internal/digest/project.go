@@ -514,17 +514,12 @@ func (b *projectBuilder) reachable(id string) []*copyInfo {
 }
 
 // digestCandidates gives the digest the runtime baseline it describes: the move and its impact on
-// the move target. Its evaluation omits current-line impact. Modern baselines with a disabled
-// PHP platform still report the prospective target and fallback.
+// the move target. Its evaluation omits current-line impact.
 func digestCandidates(cand *facts.ProjectCandidates) *facts.ProjectCandidates {
 	if cand == nil || cand.Runtime == nil {
 		return cand
 	}
 	out := *cand
-	if cand.Runtime.CurrentSource == "platform-disabled" && cand.Runtime.RecommendedReason == "" {
-		out.Runtime = nil
-		return &out
-	}
 	rt := *cand.Runtime
 	rt.Impact = rt.MoveImpact()
 	out.Runtime = &rt

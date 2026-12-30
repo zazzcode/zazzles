@@ -186,8 +186,8 @@
         {"id": "tests", "kind": "tests", "place": "common", "steps": [], "marks": []},
         {"id": "common", "kind": "steps", "place": "common", "parent": "tests", "steps": ["pdf", "base"], "marks": []},
         {"id": "option_a", "kind": "steps", "place": "option_a", "parent": "common", "steps": ["platform"], "marks": []},
+        {"id": "runtime:engine", "kind": "runtime", "place": "option_b", "parent": "common", "steps": [], "runtime": "engine", "marks": ["runtime"]},
         {"id": "option_b", "kind": "steps", "place": "option_b", "parent": "common", "steps": ["mail"], "marks": ["migration"]},
-        {"id": "runtime:engine", "kind": "runtime", "place": "option_b", "parent": "option_b", "steps": [], "runtime": "engine", "marks": ["runtime", "migration"]},
         {"id": "option_b-on-runtime", "kind": "steps", "place": "option_b", "parent": "runtime:engine", "steps": ["platform"], "marks": ["runtime", "migration"]}
       ],
       "open": []

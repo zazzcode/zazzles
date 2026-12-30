@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/cachedir"
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -204,7 +206,10 @@ func (c *CandidateClient) readAdvisoryPage(ctx context.Context, payload []byte) 
 			return osvPage{}, "advisories_limit"
 		}
 		if page, valid := decodeAdvisoryPage(e.Body); valid {
-			store.Hit(cachedir.OSV, e.FetchedAt)
+			// A page that this run fetched itself saved no request.
+			if e.FetchedAt.Before(c.registry.now) {
+				store.Hit(cachedir.OSV, e.FetchedAt)
+			}
 			return page, ""
 		}
 		limit = min(advisoryPageBytes, c.limits.advisories)
@@ -281,26 +286,91 @@ func advisoryPayload(ecosystem, name, token string) []byte {
 // the later demand-driven read finds it there. It only warms: nothing is added to the evidence
 // set, and neither the advisory byte budget nor the capture time is charged here; the later read
 // charges the stored size exactly as a fetch would. It does nothing offline, without advisory
-// lookups or without an enabled cache, and is safe for concurrent use while no other method of
-// the client runs.
+// lookups or when the cache would not give the page back, and is safe for concurrent use while no
+// other method of the client runs.
 func (c *CandidateClient) WarmAdvisories(ctx context.Context, ecosystem, name string) {
-	store := c.registry.store
-	feed := osvEcosystem(ecosystem)
-	if !c.withAdvisories || c.offline || !store.Enabled() || feed == "" {
-		return
+	if feed := osvEcosystem(ecosystem); feed != "" {
+		c.warmAdvisoryPage(ctx, advisoryPayload(feed, name, ""))
 	}
-	payload := advisoryPayload(feed, name, "")
+}
+
+// PackageName names a package of a project's ecosystem.
+type PackageName struct{ Ecosystem, Name string }
+
+// AdvisoryRecord is a whole OSV record as a package's list holds it.
+type AdvisoryRecord struct {
+	Body    json.RawMessage
+	Fetched time.Time
+}
+
+// AdvisoryRecords warms the OSV lists of the packages as WarmAdvisories does, every page of them, and
+// returns the records they hold by OSV's own ID. A list that cannot be read adds nothing.
+func (c *CandidateClient) AdvisoryRecords(ctx context.Context, packages []PackageName) map[string]AdvisoryRecord {
+	lists := make([][]cachedir.Entry, len(packages))
+	var workers sync.WaitGroup
+	for worker := range min(c.registry.workers, len(packages)) {
+		workers.Go(func() {
+			for i := worker; i < len(packages); i += c.registry.workers {
+				lists[i] = c.warmAdvisoryList(ctx, packages[i])
+			}
+		})
+	}
+	workers.Wait()
+	records := map[string]AdvisoryRecord{}
+	for _, e := range slices.Concat(lists...) {
+		var page struct {
+			Vulns []json.RawMessage `json:"vulns"`
+		}
+		_ = json.Unmarshal(e.Body, &page) // decodeAdvisoryPage read it before.
+		for _, body := range page.Vulns {
+			var record struct {
+				ID string `json:"id"`
+			}
+			if json.Unmarshal(body, &record) == nil && !records[record.ID].Fetched.After(e.FetchedAt) {
+				records[record.ID] = AdvisoryRecord{Body: body, Fetched: e.FetchedAt}
+			}
+		}
+	}
+	return records
+}
+
+func (c *CandidateClient) warmAdvisoryList(ctx context.Context, pkg PackageName) (pages []cachedir.Entry) {
+	feed := osvEcosystem(pkg.Ecosystem)
+	if feed == "" {
+		return nil
+	}
+	token := ""
+	for range advisoryMaxPages {
+		e, page, ok := c.warmAdvisoryPage(ctx, advisoryPayload(feed, pkg.Name, token))
+		if !ok {
+			break
+		}
+		pages = append(pages, e)
+		if token = page.NextPageToken; token == "" {
+			break
+		}
+	}
+	return pages
+}
+
+// warmAdvisoryPage returns one valid page from the shared cache, fetching it first when it is not there.
+func (c *CandidateClient) warmAdvisoryPage(ctx context.Context, payload []byte) (cachedir.Entry, osvPage, bool) {
+	store := c.registry.store
+	none := func() (cachedir.Entry, osvPage, bool) { return cachedir.Entry{}, osvPage{}, false }
+	if !c.withAdvisories || c.offline || !store.Enabled() || store.Limit(cachedir.OSV) <= 0 {
+		return none()
+	}
 	origin, request := cachedir.Origin(osvQuery), string(payload)
 	rel := "advisories/osv/" + cachedir.Key("query", request) + ".json"
 	if e, ok := store.Get(cachedir.OSV, rel, request, origin, nil); ok && e.Status == http.StatusOK &&
 		!e.FetchedAt.After(c.registry.now) && len(e.Body) <= advisoryPageBytes {
-		if _, valid := decodeAdvisoryPage(e.Body); valid {
-			return
+		if page, valid := decodeAdvisoryPage(e.Body); valid {
+			return e, page, true
 		}
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, osvQuery, bytes.NewReader(payload))
 	if err != nil {
-		return
+		return none()
 	}
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("Content-Type", "application/json")
@@ -308,18 +378,22 @@ func (c *CandidateClient) WarmAdvisories(ctx context.Context, ecosystem, name st
 	store.Request(cachedir.OSV)
 	response, err := c.osvClient.Do(req)
 	if err != nil {
-		return
+		return none()
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK || response.ContentLength > advisoryPageBytes {
-		return
+		return none()
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, advisoryPageBytes+1))
 	if err != nil || int64(len(body)) > advisoryPageBytes {
-		return
+		return none()
 	}
-	if _, valid := decodeAdvisoryPage(body); valid {
-		store.Put(rel, cachedir.Entry{Source: cachedir.OSV, Request: request, Origin: origin,
-			FetchedAt: c.registry.now, Status: http.StatusOK, Body: body})
+	page, valid := decodeAdvisoryPage(body)
+	if !valid {
+		return none()
 	}
+	e := cachedir.Entry{Source: cachedir.OSV, Request: request, Origin: origin,
+		FetchedAt: c.registry.now, Status: http.StatusOK, Body: body}
+	store.Put(rel, e)
+	return e, page, true
 }

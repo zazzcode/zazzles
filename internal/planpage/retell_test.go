@@ -80,11 +80,7 @@ func pathText(p plan.Project, id string) string {
 }
 
 func pathStepText(p plan.Project, s *toldStep, id, class string, names map[string]string) string {
-	mark := "Optional"
-	if s.number > 0 {
-		mark = fmt.Sprintf("Step %d", s.number)
-	}
-	text := " {step" + when(s.kind() != plan.UnitTests, " "+class) + when(s.number == 0, " optional") + "} {no} " + mark + " " + titleText(p, s)
+	text := " {step" + when(s.kind() != plan.UnitTests, " "+class) + "} {no} " + fmt.Sprintf("Step %d ", s.number) + titleText(p, s)
 	for _, note := range notesOf(p, s) {
 		text += " {sub} " + note
 	}
@@ -95,10 +91,7 @@ func pathStepText(p plan.Project, s *toldStep, id, class string, names map[strin
 	text += " {requests}"
 	for _, u := range s.units {
 		tests, body := boxText(p, u)
-		text += " {request} " + names[u.ID] + " {tag planned} planned {tag tests} " + tests + " " + body
-		if u.Kind == plan.UnitForced && unitAt(p, u.Parent).Kind == plan.UnitForced {
-			text += " Stands on " + insideText(names[u.Parent]) + "."
-		}
+		text += " {request} " + names[u.ID] + " {tag planned} planned {tag tests} " + tests + labelText(p, u, id) + " " + body
 	}
 	return text
 }
@@ -106,8 +99,7 @@ func pathStepText(p plan.Project, s *toldStep, id, class string, names map[strin
 // insideText writes the name of a pull request as it stands inside a sentence. An option keeps its capital.
 func insideText(name string) string { return strings.Replace(name, "Pull", "pull", 1) }
 
-// carriedOn names each pull request that stands on a forced version of a step, and that one. on has the other steps in
-// which they are.
+// carriedOn names each pull request that stands on one of a step, and that one. on has the other steps in which they are.
 func carriedOn(p plan.Project, s *toldStep) (upper, below []string, on []*toldStep) {
 	names := boxNames(p)
 	for _, other := range slices.Concat(pathOf(p)...) {
@@ -129,100 +121,322 @@ func leftOutLater(p plan.Project, place string) bool {
 	return twoPhases(p) && place == plan.PlaceOptionA
 }
 
-// notesOf says how much a step fixes, who needs it and on what it stands.
+// labelText says on which pull request another one stands, with a link to the label of that one.
+func labelText(p plan.Project, u plan.Unit, id string) string {
+	if u.Parent == "" {
+		return " {order} {#" + id + "-" + strconv.Itoa(placeOnPage(p, u.ID)) + "} {ind} Independent"
+	}
+	return fmt.Sprintf(" {order} {#%s-%d} {st} Stacked on %s [→ #%s-%d]", id, placeOnPage(p, u.ID), shortName(p, u.Parent), id, placeOnPage(p, u.Parent))
+}
+
+// placeOnPage counts the boxes of a part from its first one.
+func placeOnPage(p plan.Project, id string) int {
+	at := 0
+	for _, s := range slices.Concat(pathOf(p)...) {
+		for _, u := range s.units {
+			if at++; u.ID == id {
+				return at
+			}
+		}
+	}
+	return 0
+}
+
+// shortName names a pull request without how many there are, unless it is one of an option.
+func shortName(p plan.Project, id string) string {
+	name := insideText(boxNames(p)[id])
+	if strings.HasPrefix(name, "pull") {
+		name = strings.Join(strings.Fields(strings.ReplaceAll(name, ",", ""))[:3], " ")
+	}
+	return name
+}
+
+func shortNames(p plan.Project, units []plan.Unit) string {
+	var out []string
+	for _, u := range units {
+		out = append(out, shortName(p, u.ID))
+	}
+	return fewNames(out)
+}
+
+// inTrunk holds for a common pull request below which nothing but tests, removals and common steps stands.
+func inTrunk(p plan.Project, u plan.Unit) bool {
+	for ; u.Parent != ""; u = unitAt(p, u.Parent) {
+		if u.Place != plan.PlaceCommon || u.Kind == plan.UnitForced || u.Kind == plan.UnitRuntime {
+			return false
+		}
+	}
+	return true
+}
+
+// howToMerge stands above the path. The first part of the page that has it explains the words.
+func howToMerge(r plan.Record, p plan.Project) string {
+	var trunk []string
+	over, common := 0, false
+	for i, u := range p.Units {
+		if inTrunk(p, u) {
+			trunk = append(trunk, strconv.Itoa(i+1))
+			continue
+		}
+		over++
+		common = common || u.Place == plan.PlaceCommon
+	}
+	text := " {stack} These are stacked branches and stacked pull requests. Merge " + map[bool]string{true: "pull request ", false: "pull requests "}[len(trunk) == 1] + andText(trunk) +
+		when(over > 0, " first") + when(len(trunk) > 1, ", in this order") + "."
+	switch {
+	case over == 0:
+	case p.Shape == plan.ShapeFork:
+		text += " Then merge " + when(common, "the others of both options and ") + "those of the option you choose, each after the one that it names."
+	case over == 1:
+		text += " Then merge the other one."
+	default:
+		text += " Then merge the others in any order, each after the one that it names."
+	}
+	if first := slices.IndexFunc(r.Projects, func(p plan.Project) bool { return p.NoPlan == nil }); r.Projects[first].Dir != p.Dir || r.Projects[first].Ecosystem != p.Ecosystem {
+		return text
+	}
+	return text + " {details} What stacked means Independent: it stands on no other pull request, so you can merge it at any time." +
+		" Stacked on pull request 2: its branch starts from the branch of pull request 2. So it shows only its own change, and you merge it after that one." +
+		" After you merge the lower one, point the next one at the main branch, if your host did not do it." +
+		" When you close the lower one, the next one must be built again without it, or closed too when it needs that one." +
+		" One lockfile: all pull requests of a directory change it. After each merge, bring the next one up to date and run its tests again."
+}
+
+// namedBy finds the step that another one names by an ID: beside it, or among the common ones.
+func namedBy(p plan.Project, s plan.Step, id string) plan.Step {
+	found := where(p.Steps, func(o plan.Step) bool { return o.ID == id && o.Place == s.Place })
+	return append(found, where(p.Steps, func(o plan.Step) bool { return o.ID == id && o.Place == plan.PlaceCommon })...)[0]
+}
+
+func sameStep(a, b plan.Step) bool { return a.ID == b.ID && a.Place == b.Place }
+
+// reaches holds when a step needs another one, by whatever way.
+func reaches(p plan.Project, from, to plan.Step) bool {
+	all := []plan.Step{from}
+	for i := 0; i < len(all); i++ {
+		for _, id := range all[i].Needs {
+			next := namedBy(p, all[i], id)
+			if sameStep(next, to) {
+				return true
+			}
+			if !slices.ContainsFunc(all, func(o plan.Step) bool { return sameStep(o, next) }) {
+				all = append(all, next)
+			}
+		}
+	}
+	return false
+}
+
+// unknownOrder holds for two steps of one plan of which either names the other. A step stands on none of the other option.
+func unknownOrder(a, b plan.Step) bool {
+	return slices.Contains(a.OrderUnknown, b.ID) || slices.Contains(b.OrderUnknown, a.ID)
+}
+
+// unlike names packages for a sentence about others: the same name on both sides is another change of that package.
+func unlike(what, who []string) []string {
+	out := slices.Clone(what)
+	for i, name := range out {
+		if slices.Contains(who, name) {
+			out[i] = "the other change of " + name
+		}
+	}
+	return out
+}
+
+func unitCalled(p plan.Project, name string) plan.Unit {
+	for id, text := range boxNames(p) {
+		if insideText(text) == name {
+			return unitAt(p, id)
+		}
+	}
+	return plan.Unit{}
+}
+
+// becauseOf names the unit that is gone and because of which another one, begun or not, cannot be merged as it is, and says
+// whether it has to be closed too. It asks each unit on the way down. One that has to be closed counts as one that is gone.
+func becauseOf(p plan.Project, state func(id string) string, u plan.Unit) (gone string, closes bool) {
+	isGone := func(id string) bool { return state(id) == plan.WorkClosed || state(id) == plan.WorkNotMade }
+	if isGone(u.ID) || state(u.ID) == plan.WorkMerged {
+		return "", false
+	}
+	var line []string // those below that are not merged, the nearest one first
+	for at := u; at.Parent != ""; {
+		if at = unitAt(p, at.Parent); state(at.ID) != plan.WorkMerged {
+			line = append(line, at.ID)
+		}
+	}
+	reason := func(id string) string { // the one that is gone and because of which this one is or will be closed
+		if isGone(id) {
+			return id
+		}
+		if because, closes := becauseOf(p, state, unitAt(p, id)); closes {
+			return because
+		}
+		return ""
+	}
+	for _, id := range line {
+		if because := reason(id); because != "" && standsOnlyWith(p, u, unitAt(p, id)) {
+			return because, true
+		}
+	}
+	if len(line) > 0 {
+		return reason(line[0]), false
+	}
+	return "", false
+}
+
+// standsOnlyWith holds when a step of a unit waits for the new runtime of another one or names a step of it as a need.
+func standsOnlyWith(p plan.Project, u, below plan.Unit) bool {
+	for _, s := range unitSteps(p, u) {
+		if below.Kind == plan.UnitRuntime && s.Runtime.State == plan.RuntimeNeeded && s.Runtime.Runtime == below.Runtime {
+			return true
+		}
+		for _, id := range s.Needs {
+			if slices.ContainsFunc(unitSteps(p, below), func(o plan.Step) bool { return sameStep(namedBy(p, s, id), o) }) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// fallWith gives the units that have to be closed too when one is closed.
+func fallWith(p plan.Project, id string) []string {
+	var out []string
+	for _, u := range p.Units {
+		if _, closes := becauseOf(p, func(at string) string { return map[bool]string{true: plan.WorkClosed}[at == id] }, u); closes {
+			out = append(out, u.ID)
+		}
+	}
+	return out
+}
+
+// reasonsOf says why each pull request of a step stands where it does.
+func reasonsOf(p plan.Project, s *toldStep) []string {
+	verbs := func(names []string) (string, string, string) {
+		if len(names) == 1 {
+			return names[0] + " is", "it needs", "it needs"
+		}
+		return fewNames(names) + " are", "they need", "they need"
+	}
+	var out, waiting, shared []string
+	engine, free, onUpdates := "", 0, false
+	for _, u := range s.units {
+		below, own := unitAt(p, u.Parent), unitSteps(p, u)
+		lower := unitSteps(p, below)
+		if both := different(namesOf(where(own, func(s plan.Step) bool { return s.Line == plan.LineLeaves || s.Line == plan.LineNotStated }))); majorUnit(p, u) && len(both) > 1 {
+			shared = append(shared, fewNames(both)+" are linked, so they share one pull request.")
+		}
+		pairs := func(holds func(a, b plan.Step) bool) (who, what []string) {
+			for _, a := range own {
+				for _, b := range lower {
+					if holds(a, b) {
+						who = append(who, a.Name)
+					}
+				}
+			}
+			for _, b := range lower {
+				if len(where(own, func(a plan.Step) bool { return holds(a, b) })) > 0 {
+					what = append(what, b.Name)
+				}
+			}
+			return different(who), different(what)
+		}
+		needy := where(own, func(s plan.Step) bool { return s.Runtime.State == plan.RuntimeNeeded })
+		who, what := pairs(func(a, b plan.Step) bool { return reaches(p, a, b) })
+		mayWho, mayWhat := pairs(func(a, b plan.Step) bool { return unknownOrder(a, b) })
+		those := func(names []string) string { return map[bool]string{true: "that one", false: "those"}[len(names) == 1] }
+		base := fewNames(unlike(different(namesOf(lower)), different(namesOf(own))))
+		if below.Kind == plan.UnitRuntime {
+			r := runtimeOf(p, below.Runtime)
+			base = map[bool]string{true: newText(r), false: "the " + titled(r.Name) + " upgrade"}[r.Change == plan.ChangeBuild]
+		}
+		switch {
+		case below.Kind == plan.UnitRuntime && len(needy) > 0:
+			engine, waiting = base, append(waiting, namesOf(needy)...)
+		case len(who) > 0:
+			begin, need, _ := verbs(who)
+			out = append(out, begin+" stacked on "+fewNames(unlike(what, who))+", because "+need+" "+those(what)+".")
+		case len(mayWho) > 0:
+			begin, _, need := verbs(mayWho)
+			out = append(out, begin+" stacked on "+fewNames(unlike(mayWhat, mayWho))+" as a precaution: Audit does not know whether "+need+" "+those(mayWhat)+".")
+		case (inTrunk(p, below) || below.Kind == plan.UnitSteps && !majorUnit(p, below)) && !slices.ContainsFunc(s.units, func(o plan.Unit) bool { return o.ID == below.ID }):
+			free++
+			onUpdates = below.Kind == plan.UnitSteps
+		default:
+			begin, _, _ := verbs(different(namesOf(own)))
+			out = append(out, begin+" stacked on "+base+" by choice of the plan, so that a later pull request can stand on "+map[bool]string{true: "both.", false: "all of them."}[len(different(namesOf(own))) == 1])
+		}
+	}
+	if waiting = different(waiting); len(waiting) > 0 {
+		begin, need, _ := verbs(waiting)
+		out = append([]string{begin + " stacked on " + engine + ", because " + need + " the new version."}, out...)
+	}
+	switch {
+	case free > 0 && len(out) > 0:
+		out = append(out, map[bool]string{true: "The other one is", false: "The others are"}[free == 1]+" stacked on the "+map[bool]string{true: "updates", false: "tests"}[onUpdates]+" by choice of the plan.")
+	case free > 0 && onUpdates:
+		out = append(out, "Stacked by choice of the plan: "+map[bool]string{true: "it", false: "each"}[len(s.units) == 1]+" is tested together with the updates below it.")
+	case free > 0:
+		out = append(out, "Stacked by choice of the plan: the tests of the application come first.")
+	}
+	return append(shared, out...)
+}
+
+// closedAlone says what stands on the pull requests of a step, and which ones can be closed without another.
+func closedAlone(p plan.Project, s *toldStep) []string {
+	var out []string
+	alone := 0
+	for _, u := range s.units {
+		var over []plan.Unit
+		for _, step := range slices.Concat(pathOf(p)...) {
+			for _, o := range step.units {
+				if o.Parent == u.ID {
+					over = append(over, o)
+				}
+			}
+		}
+		if len(over) == 0 {
+			alone++
+			continue
+		}
+		on := map[bool]string{true: "it", false: shortName(p, u.ID)}[len(s.units) == 1]
+		out = append(out, upper(shortNames(p, over))+map[bool]string{true: " is", false: " are"}[len(over) == 1]+" stacked on "+on+".")
+	}
+	if alone > 0 {
+		on := map[bool]string{true: map[bool]string{true: "it", false: "them"}[alone == 1], false: map[bool]string{true: "the other one", false: "the others"}[alone == 1]}[len(out) == 0]
+		out = append(out, "Nothing is stacked on "+on+", so you can close "+map[bool]string{true: "it", false: "each one"}[alone == 1]+" alone.")
+	}
+	return out
+}
+
+// notesOf says how much a step fixes, on what it stands and why, and what stands on it.
 func notesOf(p plan.Project, s *toldStep) []string {
 	var out []string
 	if fixesAddUp(p) && len(s.units[0].Steps) > 0 && !leftOutLater(p, s.place()) {
 		n, _ := creditOf(unitSteps(p, s.units...))
 		out = append(out, map[bool]string{true: "Audit credits it with no fix.", false: upper(shareText(p, s.place(), n)) + "."}[n == 0])
 	}
-	switch {
-	case s.kind() == plan.UnitForced:
-		above, below, on := carriedOn(p, s)
-		switch {
-		case len(on) > 0:
-			if len(s.units) > 1 { // which of them is needed
-				for i := range above {
-					out = append(out, strings.Replace(above[i], "pull", "Pull", 1)+" needs "+below[i]+".")
-				}
-			} else if len(on) == 1 {
-				out = append(out, upper(stepName(p, on[0]))+" needs it.")
-			} else {
-				out = append(out, upper(groupedSteps(p, on))+" need it.")
-			}
-		case len(s.units) == 1:
-			out = append(out, "You can take or leave it: no later step needs it.")
-		case len(above) == 0:
-			out = append(out, "You can take or leave each one: no later step needs them.")
-		default:
-			text := "No later step needs them."
-			for i := range above {
-				text += " " + strings.Replace(above[i], "pull", "Pull", 1) + " needs " + below[i] + "."
-			}
-			out = append(out, text)
-		}
-	case s.number == 0:
-		out = append(out, "No step is known to need it.")
-		if p.Beside != nil {
+	switch u := s.units[0]; {
+	case s.kind() == plan.UnitRuntime:
+		if p.Beside != nil && !carries(p, u.ID) {
 			for _, line := range p.Beside.Support {
-				if line.Runtime != nil && *line.Runtime == s.units[0].Runtime && line.Today != nil && line.Today.End != nil {
+				if line.Runtime != nil && *line.Runtime == u.Runtime && line.Today != nil && line.Today.End != nil {
 					ends := map[bool]string{true: "ended", false: "ends"}[line.Today.Status == plan.StatusEOL]
 					out = append(out, "Support of "+titled(line.Name)+" "+line.Today.Line+" "+ends+" on "+*line.Today.End+".")
 				}
 			}
 		}
-	case s.kind() == plan.UnitRuntime:
-		who, many := waitingSteps(p, s)
-		out = append(out, upper(who)+map[bool]string{true: " need it.", false: " needs it."}[many])
+		out = append(append(out, "It comes early, so problems with the new version show first."), closedAlone(p, s)...)
+	case s.kind() == plan.UnitForced || majorUnit(p, u):
+		out = append(append(out, reasonsOf(p, s)...), closedAlone(p, s)...)
+	case u.Parent != "" && !inTrunk(p, u) && !inTrunk(p, unitAt(p, u.Parent)):
+		out = append(out, reasonsOf(p, s)...)
 	}
 	if leftOutLater(p, s.place()) {
 		out = append(out, onlyInA)
 	}
-	if s.apart {
-		out = append(out, "Stands on "+stepName(p, s.on)+".")
-	}
 	return out
-}
-
-// stepName names a step. The options of a fork count alike, so there the option is named too.
-func stepName(p plan.Project, s *toldStep) string {
-	return fmt.Sprintf("step %d", s.number) + when(p.Shape == plan.ShapeFork, map[string]string{plan.PlaceOptionA: " of Option A", plan.PlaceOptionB: " of Option B"}[s.place()])
-}
-
-// waitingSteps names the steps that stand on a change of the runtime, also through others.
-func waitingSteps(p plan.Project, s *toldStep) (who string, several bool) {
-	var on []*toldStep
-	next := false
-	for _, steps := range pathOf(p) {
-		for i, other := range steps {
-			for at := other.on; at != nil; at = at.on {
-				if at.link == s.link {
-					on = append(on, other)
-					next = i > 0 && steps[i-1].link == s.link
-				}
-			}
-		}
-	}
-	if len(on) == 1 {
-		return map[bool]string{true: "the next step", false: stepName(p, on[0])}[next], false
-	}
-	return groupedSteps(p, on), true
-}
-
-func groupedSteps(p plan.Project, on []*toldStep) string {
-	var groups []string // the common ones, then those of each option
-	for _, option := range []string{"", " of Option A", " of Option B"} {
-		var numbers []string
-		for _, other := range on {
-			if stepName(p, other) == fmt.Sprintf("step %d", other.number)+option {
-				numbers = append(numbers, strconv.Itoa(other.number))
-			}
-		}
-		if len(numbers) > 0 {
-			groups = append(groups, map[bool]string{true: "step ", false: "steps "}[len(numbers) == 1]+andText(numbers)+option)
-		}
-	}
-	return andText(groups)
 }
 
 // tradeOf gives the three sentences of a decision.
@@ -257,7 +471,11 @@ func tradeOf(p plan.Project, s *toldStep) (trade, merge, closed string) {
 		}
 		upper, below, elsewhere := carriedOn(p, s)
 		for i := range upper {
-			closed += " With " + below[i] + ", close " + upper[i] + " too."
+			if u, on := unitCalled(p, upper[i]), unitCalled(p, below[i]); slices.Contains(fallWith(p, on.ID), u.ID) {
+				closed += " With " + below[i] + ", close " + upper[i] + " too."
+			} else {
+				closed += " Without " + below[i] + ", build " + upper[i] + " again."
+			}
 		}
 		if missing := missingShare(p, steps); missing != "" && len(steps) > 1 && len(elsewhere) == 0 && !leftOutLater(p, s.place()) {
 			closed += " All of them closed: " + missing
@@ -265,24 +483,63 @@ func tradeOf(p plan.Project, s *toldStep) (trade, merge, closed string) {
 		return trade, merge, closed
 	}
 	r := runtimeOf(p, s.units[0].Runtime)
-	trade = "The application is then built and run on " + newText(r) + "."
-	if s.number == 0 {
-		closed = "no step is known to need it."
+	name, end, ended := titled(r.Name), "", ""
+	if p.Beside != nil {
+		for _, one := range p.Beside.Support {
+			if one.Runtime == nil || *one.Runtime != r.ID {
+				continue
+			}
+			if one.Suggested != nil && one.Suggested.Line == r.TargetLine && r.TargetLine != "" {
+				end = deref(one.Suggested.End, "")
+			}
+			if one.Today != nil && one.Today.Line == r.Line {
+				ended = deref(one.Today.End, "")
+			}
+		}
+	}
+	trade = "Your builds and servers then run on " + newText(r) + ". All tests of the application run on it first. No merge if they fail."
+	merge = "the application runs on " + newText(r) + "."
+	if end != "" {
+		merge = newText(r) + " gets security fixes until " + end + "."
+	}
+	switch {
+	case r.Change == plan.ChangeBuild:
+		closed = "you stay on the " + name + " build of today."
+	case r.Line == "":
+		closed = "you stay on the " + name + " version of today."
+	default:
+		closed = "you stay on " + name + " " + r.Line + when(ended != "", ", without security fixes after "+ended) + "."
+	}
+	fall := fallWith(p, s.units[0].ID)
+	above := where(waitingFor(p, s.units[0].ID), func(o plan.Step) bool {
+		return slices.ContainsFunc(p.Units, func(u plan.Unit) bool {
+			return slices.Contains(fall, u.ID) && u.Place == o.Place && slices.Contains(u.Steps, o.ID)
+		})
+	})
+	if len(above) == 0 {
 		if p.Beside != nil && p.Beside.JudgedOn != nil {
 			if on := p.Beside.JudgedOn; on.Name == r.Name && on.Line != nil && on.IsToday != plan.IsTodayYes {
 				closed += " Audit worked the counts of this part out for " + titled(on.Name) + " " + *on.Line +
 					when(on.IsToday == plan.IsTodayNotKnown, " and does not know the version of today") + ", so they can differ."
 			}
 		}
-		return trade, "build servers and production need " + newText(r) + ".", closed
+		return trade, merge, closed
 	}
-	who, _ := waitingSteps(p, s)
-	above := waitingFor(p, s.units[0].ID)
-	closed = "close " + who + " too, because " + fewText(above) + " cannot move without it."
+	needy := different(namesOf(where(above, func(s plan.Step) bool { return s.Runtime.State == plan.RuntimeNeeded })))
+	closed += " Close " + shortNames(p, slices.DeleteFunc(over(p, s.units[0].ID), func(u plan.Unit) bool { return !slices.Contains(fall, u.ID) })) + " too: " + fewNames(needy) + map[bool]string{true: " needs", false: " need"}[len(needy) == 1] + " the new version."
 	if missing := missingShare(p, above); missing != "" {
 		closed += " " + upper(missing)
 	}
-	return trade, who + " can be merged too.", closed
+	left := 0 // those that stand on it or on one that is closed with it
+	for _, u := range over(p, s.units[0].ID) {
+		if !slices.Contains(fall, u.ID) && (u.Parent == s.units[0].ID || slices.Contains(fall, u.Parent)) {
+			left++
+		}
+	}
+	if left > 0 {
+		closed += map[bool]string{true: " The other one", false: " The others"}[left == 1] + " stacked on it must be built again without it."
+	}
+	return trade, merge, closed
 }
 
 // boxText says which tests run on a pull request and what it changes.
@@ -507,6 +764,11 @@ func requestRow(p plan.Project, s *toldStep, u plan.Unit, names map[string]strin
 	title, on := titleText(p, s), "On the code of today"
 	if u.Kind == plan.UnitForced {
 		title = "Forced version of " + steps[0].Name
+	} else if len(s.units) > 1 {
+		title = kindsText(steps)
+		if len(where(steps, onLine(plan.LineLeaves))) == len(steps) {
+			title = "Major upgrade of " + andText(different(namesOf(steps)))
+		}
 	}
 	if u.Parent != "" {
 		on = "On " + insideText(names[u.Parent])

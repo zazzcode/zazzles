@@ -117,14 +117,16 @@ func (r ReleaseAgeRecord) MinutesFor(name, version string) int {
 	return ReleaseAgePolicy{Minutes: r.Minutes, FloorMinutes: r.FloorMinutes, Exclude: r.Exclude}.minutesFor(name, version)
 }
 
-// RuntimeBaseline is the language runtime a project's recommendations are evaluated on. Audit
-// recommends a target line: the newest maintained line every locked package admits.
-// When the bound runtime is past or near the end of upstream support, or is unbound, Audit
-// evaluates candidates on the target and lists the locked packages whose declared runtime range
-// excludes it. RecommendedReason says why the target is that line: newest_maintained, or
-// stepped_down:<reason> (excludes_line, projection_blockers, lts_unrecorded). Fallback is the
-// smallest compatible maintained line with twelve months of support and its own impact.
-// Python fallback projection evidence can show blockers. Only the target determines links and actions.
+// RuntimeBaseline is the language runtime a project's recommendations are evaluated on, and the line
+// that the rule for the end of life gives as its target (freshness.Snapshot.Target). RecommendedReason
+// says why the target is that line: enough_support, or newest_maintained when the support of no line
+// ends after the limit. Newest is the newest supported line when that is not the target.
+//
+// Upgrade says why the plan has an upgrade to the target: ended or within_limit for the end of life of
+// today's line, or needed_by_step for a step that needs a newer one. Without it the plan has none, and
+// the target is information. With an upgrade, or when today's version is not known, Audit evaluates
+// Node.js and PHP candidates on the target. Impact lists the locked packages whose declared runtime
+// range excludes it.
 //
 // CurrentEOL and RecommendedEOL are the first unsupported day (YYYY-MM-DD) or month (YYYY-MM)
 // as the schedule states it; the precision fields name which. ScheduleID, ScheduleSHA256 and
@@ -135,50 +137,92 @@ func (r ReleaseAgeRecord) MinutesFor(name, version string) int {
 // recommended one, and runtime_lifecycle_unavailable when the lifecycle object behind Conflicts
 // and Observed could not be derived.
 //
-// CurrentBasis names the kind of the bound value: exact (a pin), line, floor (a declared lower
-// bound, never the running release) or unbound. Conflicts lists the project's lifecycle rows
-// whose single-valued declarations disagree, and Observed the measured releases; neither changes
-// Current, CurrentBasis or Evaluated.
+// CurrentBasis names the kind of the bound value: exact, line, floor (a declared lower bound, never
+// the running release) or unbound. StatedBy is the declaration that states the value; the order of the
+// places is in internal/lifecycle. Conflicts lists the project's lifecycle rows whose single-valued
+// declarations disagree, and Observed the measured releases. Neither changes Current, CurrentBasis or
+// Evaluated: a measured release states the version only when StatedBy names it.
 type RuntimeBaseline struct {
-	Runtime                 string           `json:"runtime"`
-	Current                 string           `json:"current,omitempty"`
-	CurrentSource           string           `json:"current_source"`
-	CurrentBasis            string           `json:"current_basis,omitempty"`
-	CurrentStatus           string           `json:"current_status"`
-	CurrentEOL              string           `json:"current_eol,omitempty"`
-	CurrentEndPrecision     string           `json:"current_end_precision,omitempty"`
-	Recommended             string           `json:"recommended,omitempty"`
-	RecommendedEOL          string           `json:"recommended_eol,omitempty"`
-	RecommendedEndPrecision string           `json:"recommended_end_precision,omitempty"`
-	RecommendedReason       string           `json:"recommended_reason,omitempty"`
-	Fallback                *RuntimeFallback `json:"fallback,omitempty"`
-	Evaluated               string           `json:"evaluated,omitempty"`
-	Schedule                string           `json:"schedule"`
-	ScheduleID              string           `json:"schedule_id,omitempty"`
-	ScheduleSHA256          string           `json:"schedule_sha256,omitempty"`
-	ScheduleRetrieved       string           `json:"schedule_retrieved,omitempty"`
-	Impact                  []RuntimeImpact  `json:"impact,omitempty"`
+	Runtime                 string          `json:"runtime"`
+	Current                 string          `json:"current,omitempty"`
+	CurrentSource           string          `json:"current_source"`
+	CurrentBasis            string          `json:"current_basis,omitempty"`
+	CurrentStatus           string          `json:"current_status"`
+	CurrentEOL              string          `json:"current_eol,omitempty"`
+	CurrentEndPrecision     string          `json:"current_end_precision,omitempty"`
+	StatedBy                *StatedBy       `json:"stated_by,omitempty"`
+	Recommended             string          `json:"recommended,omitempty"`
+	RecommendedEOL          string          `json:"recommended_eol,omitempty"`
+	RecommendedEndPrecision string          `json:"recommended_end_precision,omitempty"`
+	RecommendedReason       string          `json:"recommended_reason,omitempty"`
+	Newest                  *RuntimeNewest  `json:"newest,omitempty"`
+	Upgrade                 string          `json:"upgrade,omitempty"`
+	Evaluated               string          `json:"evaluated,omitempty"`
+	Schedule                string          `json:"schedule"`
+	ScheduleID              string          `json:"schedule_id,omitempty"`
+	ScheduleSHA256          string          `json:"schedule_sha256,omitempty"`
+	ScheduleRetrieved       string          `json:"schedule_retrieved,omitempty"`
+	Impact                  []RuntimeImpact `json:"impact,omitempty"`
 	// ImpactUnavailable marks a lockfile that could not be read for a listed line, the move
 	// target or the current one, so an empty Impact is unknown.
 	ImpactUnavailable bool              `json:"impact_unavailable,omitempty"`
 	Conflicts         []RuntimeConflict `json:"conflicts"`
 	Observed          []RuntimeObserved `json:"observed"`
 	Limits            []string          `json:"limits,omitempty"`
-	// Projections holds, for a Python project on an end-of-life, ending or unbound line, the
-	// second assessment on a proposed environment for the recommended line. It never changes
-	// the current assessment.
+	// Projections holds, for a Python project, the second assessment on a proposed environment: for
+	// the recommended line, or for the current one when no upgrade is due. It never changes the
+	// current assessment.
 	Projections []RuntimeProjection `json:"projections,omitempty"`
 }
 
-// RuntimeFallback is the fallback line ("24.x") with its security end and precision, and the
-// impact rows computed on it as on the target. A Python fallback projected within the bound
-// carries its Projection.
-type RuntimeFallback struct {
-	Line         string             `json:"line"`
-	End          string             `json:"end,omitempty"`
-	EndPrecision string             `json:"end_precision,omitempty"`
-	Impact       []RuntimeImpact    `json:"impact"`
-	Projection   *RuntimeProjection `json:"projection,omitempty"`
+// CurrentRelease is the release that Current stands for when a requirement is compared with it. A line
+// counts as its newest release, because a new installation gets that one. A floor counts as the lowest.
+func (b RuntimeBaseline) CurrentRelease() string {
+	if b.CurrentBasis != "line" {
+		return b.Current
+	}
+	return NewestOfLine(b.Current)
+}
+
+// NewestOfLine is a version above every release of a line: 24.99999.0 for 24, 8.3.99999 for 8.3. It is
+// used only to compare with requirements. A full release is returned unchanged.
+func NewestOfLine(line string) string {
+	switch strings.Count(line, ".") {
+	case 0:
+		return line + ".99999.0"
+	case 1:
+		return line + ".99999"
+	}
+	return line
+}
+
+// StatedBy is the declaration that states the runtime version of a project, and the declarations beside
+// it that name another line or no single one. File is empty for a measured release.
+type StatedBy struct {
+	RuntimeStatement
+	Others     []RuntimeStatement `json:"others"`
+	OthersMore int                `json:"others_more,omitempty"`
+}
+
+// RuntimeStatement is one declaration of a runtime version. Place is pin, image, ci, floor or
+// measured.
+type RuntimeStatement struct {
+	File  string `json:"file,omitempty"`
+	Text  string `json:"text"`
+	Place string `json:"place"`
+}
+
+// The reasons of RuntimeBaseline.Upgrade.
+const (
+	UpgradeEnded        = "ended"
+	UpgradeWithinLimit  = "within_limit"
+	UpgradeNeededByStep = "needed_by_step"
+)
+
+// RuntimeNewest is the newest supported line ("26.x") and its security end.
+type RuntimeNewest struct {
+	Line string `json:"line"`
+	End  string `json:"end"`
 }
 
 // RuntimeProjection is the projected assessment of one line. Status is compatible (nothing

@@ -97,10 +97,16 @@ dd{margin:0}
 .step{background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;padding:9px 14px 12px}
 .step.a{border-color:var(--a);background:var(--a-bg)}
 .step.b{border-color:var(--b);background:var(--b-bg)}
-.step.optional{border-style:dashed}
 .no{display:inline-block;background:var(--ink);color:#fff;border-radius:4px;padding:1px 7px;font-size:12px;font-weight:700}
 .requests{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;margin-top:8px}
 .request{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:14px}
+.order{margin:8px 0 5px}
+.order b{display:inline-block;border-radius:5px;padding:1px 9px;font-size:13px;white-space:nowrap}
+.order .ind{background:var(--a);color:#fff}
+.order .st{background:var(--paper);border:1.5px dashed var(--muted);color:var(--ink)}
+.order a{color:var(--ink)}
+.order:target{outline:3px solid var(--a);outline-offset:3px}
+.stack{background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--ink);border-radius:8px;padding:6px 16px;margin:12px 0}
 .ask summary{display:inline-block;background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn-line);border-radius:4px;padding:1px 7px;font-size:12px;font-weight:700}
 .ask summary::after{content:" ▸"}
 .ask [open]>summary::after{content:" ▾"}
@@ -137,40 +143,76 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
  .bar,table.wide{min-width:0}
  .request,.card,.warn,.note,.dot{break-inside:avoid}
 }
-.tag.pr{background:none;padding:0;font-size:15px;color:var(--a);text-decoration:underline;text-underline-offset:3px}
-.tag.merged{background:var(--b-bg);color:var(--b)}.tag.ready{background:var(--a-bg);color:var(--a)}
+/* The styles that only a page after the work has. Without :has() nothing here hides a list, and the choice does not stand. */
+.tag{white-space:nowrap}
+.tag.pr{background:none;padding:0;font-size:15px;color:var(--a)}
+a.tag.pr{text-decoration:underline;text-underline-offset:3px}
+.tag.merged{background:var(--b-bg);color:var(--b)}
+.tag.ready{background:var(--a-bg);color:var(--a)}
+.tag.go{background:var(--a);color:#fff}
+.tag.stop{background:var(--warn-bg);color:#182d38;border:1px solid var(--warn-line)}
+.tag.failed{background:var(--warn-bg);color:#182d38;border-color:var(--warn-line)}
+.tag.not_run{color:var(--muted);border-color:var(--muted)}
+.choose{border:2px solid var(--ink);border-radius:10px;background:var(--paper);padding:8px 18px 12px;margin:0;min-width:0}
+.choose legend{font-weight:700;font-size:17px;padding:0 6px}
+.choose label{display:inline-block;margin:4px 10px 4px 0;padding:7px 14px;border:1px solid var(--line);border-radius:8px;font-weight:650;cursor:pointer}
+.choose label:has(:checked){outline:3px solid var(--ink)}
+.choose label.a{color:var(--a)}
+.choose label.b{color:var(--b)}
+.choose ol{margin:4px 0;padding-left:22px}
+.path .left-out{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:8px;padding:8px 14px;margin:8px 0 0;color:#182d38}
+.choose,.when-a,.when-b,.path .left-out{display:none}
+@supports selector(:has(*)){
+ .no-choice{display:none}
+ .choose{display:block}
+ .choice:has(.pick-a:checked) .when-a,.choice:has(.pick-b:checked) .when-b{display:revert}
+ .choice:has(.pick-a:checked) .when-none,.choice:has(.pick-b:checked) .when-none{display:none}
+ .choice:has(.pick-a:checked) .not-a,.choice:has(.pick-b:checked) .not-b{display:none}
+ .choice:has(.pick-a:checked) .side-b,.choice:has(.pick-b:checked) .side-a{--a:#5a666b;--b:#5a666b;--ink:#5a666b;--muted:#5a666b;--a-bg:#eceff0;--b-bg:#eceff0;color:#5a666b}
+ .choice:has(.pick-a:checked) .side-b .ask,.choice:has(.pick-b:checked) .side-a .ask{display:none}
+ .choice:has(.pick-a:checked) .side-b .step,.choice:has(.pick-b:checked) .side-a .step{background:#eceff0;border-color:#c3cccf}
+ .choice:has(.pick-a:checked) .side-b .request,.choice:has(.pick-b:checked) .side-a .request{background:#f6f8f8}
+ .choice .left-out a,.choice .tag.pr{color:#1d5747}
+}
 </style>
 </head>
 <body>
 <header>
 <div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Dependency Remediation Plan</span></div>
 <h1>vuln-symfony</h1>
-<p class="sub">Revision <code>086f81f941501bd1170b249e01107ba99beb2962</code> · evidence assessed 2026-12-29 15:30 UTC · scope all</p>
+<p class="sub">Revision <code>086f81f941501bd1170b249e01107ba99beb2962</code> · evidence assessed 2026-12-28 20:12 UTC · scope all</p>
 </header>
 <main>
 <p class="alarm"><strong>Example after the work.</strong> The pull request numbers, states and test results on this page are made up. The links lead nowhere.</p>
 <p>Every pull request of this plan was made and tested. You decide which ones to merge.</p>
+<p class="sub">The states were read on 2026-12-29 10:59 UTC, and this page does not follow the pull requests by itself. All counts are planned, and “today” is the day of the audit. Run Audit again to see what is fixed.</p>
 
 <h2 id="p1">Root directory <small>php · 30 vulnerable packages today (4 critical, 17 high and 9 moderate)</small></h2>
 <p class="lead"><strong>One plan.</strong> There is nothing to choose between.</p>
-<div class="scroll" role="region" aria-label="The plan as a bar" tabindex="0"><svg class="bar" viewBox="0 0 1000 34" role="img" aria-label="Vulnerable packages: 23 fixed, 7 open"><rect class="fill-a" x="0" y="0" width="766" height="34"/><text class="on-a" x="383" y="22" text-anchor="middle">23 fixed</text><rect class="fill-open" x="766" y="0" width="233" height="34"/><text class="on-open" x="882" y="22" text-anchor="middle">7 open</text></svg></div>
+<div class="scroll" role="region" aria-label="The plan as a bar" tabindex="0"><svg class="bar" viewBox="0 0 1000 34" role="img" aria-label="Vulnerable packages: 23 planned, 7 open"><rect class="fill-a" x="0" y="0" width="766" height="34"/><text class="on-a" x="383" y="22" text-anchor="middle">23 planned</text><rect class="fill-open" x="766" y="0" width="233" height="34"/><text class="on-open" x="882" y="22" text-anchor="middle">7 open</text></svg></div>
 <div class="cards one"><section class="card a"><h3>The plan</h3>
 <p class="big">Fixes 23 of 30</p>
-<dl><dt>Rework</dt><dd><strong>None expected.</strong> Every planned change stays within the current major version. The change to PHP <code>8.6.x</code> can need code changes.</dd><dt>Runtime</dt><dd>Stays on PHP <code>8.1.x</code>, whose support ended on 2025-12-31. The change to PHP <code>8.6.x</code> is optional. No step is known to need it. For 2 of 23 steps it is not known whether today&#39;s runtime is enough.</dd><dt>To review</dt><dd>3 pull requests, the first one for tests. 1 is optional.</dd><dt><a href="#p1-decision-3">Decision required</a></dt><dd>Optional: PHP <code>8.1.x</code> → <code>8.6.x</code>.</dd><dt>Still open</dt><dd>7 (5 high and 2 moderate).</dd></dl></section>
+<dl><dt>Rework</dt><dd><strong>None expected.</strong> Every package stays within its current major version. The change to PHP <code>8.6.x</code> can need code changes.</dd><dt>Runtime</dt><dd><strong>PHP <code>8.1.x</code> → <code>8.6.x</code>.</strong> For 2 of 23 steps it is not known whether today&#39;s runtime is enough.</dd><dt>To review</dt><dd>3 pull requests, the first one for tests.</dd><dt><a href="#p1-decision-3">Decision required</a></dt><dd>PHP <code>8.1.x</code> → <code>8.6.x</code>.</dd><dt>Still open</dt><dd>7 (5 high and 2 moderate).</dd></dl></section>
 </div>
 <div class="note"><p><strong>Recommended:</strong> merge the plan in the order below, as far as its tests pass.</p></div>
 <h3 id="p1-path">The path, step by step</h3>
+<div class="stack"><p><strong>These are stacked branches and stacked pull requests.</strong> Merge pull request 2 first. Then merge the other one.</p><details><summary>What stacked means</summary>
+<p><strong>Independent:</strong> it stands on no other pull request, so you can merge it at any time.</p>
+<p><strong>Stacked on pull request 2:</strong> its branch starts from the branch of pull request 2. So it shows only its own change, and you merge it after that one.</p>
+<p><strong>After you merge the lower one,</strong> point the next one at the main branch, if your host did not do it.</p>
+<p><strong>When you close the lower one,</strong> the next one must be built again without it, or closed too when it needs that one.</p>
+<p><strong>One lockfile:</strong> all pull requests of a directory change it. After each merge, bring the next one up to date and run its tests again.</p></details></div>
 <p class="sub">The tests of the application run on every pull request, before and after the change. New tests come with a forced version, and wherever code must change. A normal update needs none.</p>
 <ol class="path"><li><p class="dot ">Today: 30 open</p></li>
 <li><div class="step "><p><span class="no">Step 1</span> <strong>Tests</strong></p>
-<div class="requests"><div class="request"><p><strong>Pull request 1 of 3</strong> <a class="tag pr" href="#example" title="Example link">PR #201</a> <span class="tag merged">merged</span> <span class="tag tests">tests passed</span></p><p>Makes the tests of the application work, before anything changes.</p></div></div></div></li>
+<div class="requests"><div class="request"><p><strong>Pull request 1 of 3</strong> <a class="tag pr" href="https://git.example/vuln-symfony/pull/201">PR #201</a> <span class="tag merged">merged</span> <span class="tag tests">tests passed</span></p><p class="order" id="p1-1"><b class="ind">Independent</b></p><p>Makes the tests of the application work, before anything changes.</p></div></div></div></li>
 <li><div class="step a"><p><span class="no">Step 2</span> <strong>23 updates</strong></p>
-<div class="requests"><div class="request"><p><strong>Pull request 2 of 3</strong> <a class="tag pr" href="#example" title="Example link">PR #202</a> <span class="tag ready">ready for your decision</span> <span class="tag tests">tests passed</span></p><p><code>symfony/cache</code>, <code>symfony/config</code>, <code>symfony/error-handler</code>, <code>symfony/filesystem</code>, <code>symfony/http-foundation</code>, <code>symfony/routing</code>, <code>twig/twig</code>, <code>symfony/security-core</code>, <code>symfony/security-http</code>, <code>symfony/http-client</code>, <code>symfony/mailer</code>, <code>symfony/expression-language</code>, <code>symfony/process</code>, <code>symfony/validator</code>, <code>phpunit/phpunit</code>, <code>symfony/form</code>, <code>symfony/yaml</code>, <code>symfony/mime</code>, <code>symfony/runtime</code>, <code>masterminds/html5</code>, <code>symfony/monolog-bridge</code>, <code>egulias/email-validator</code>, <code>symfony/polyfill-intl-idn</code></p></div></div></div></li>
-<li><div class="step a optional"><p><span class="no">Optional</span> <strong>PHP <code>8.1.x</code> → <code>8.6.x</code></strong> <span class="sub">No step is known to need it.</span> <span class="sub">Support of PHP <code>8.1.x</code> ended on 2025-12-31.</span></p>
-<div class="ask"><details><summary>Decision required</summary><div id="p1-decision-3"><p><strong>Merge or close?</strong> The application is then built and run on PHP <code>8.6.x</code>.</p>
-<ul><li><strong>Merge:</strong> build servers and production need PHP <code>8.6.x</code>.</li><li><strong>Close without merging:</strong> no step is known to need it. Audit worked the counts on this page out for PHP <code>8.6.x</code>, so they can differ.</li></ul></div></details></div>
-<div class="requests"><div class="request"><p><strong>Pull request 3 of 3</strong> <a class="tag pr" href="#example" title="Example link">PR #203</a> <span class="tag ready">ready for your decision</span> <span class="tag tests">tests passed</span></p><p>PHP <code>8.1.x</code> → <code>8.6.x</code></p></div></div></div></li>
-<li><p class="dot a">End of the plan: 23 of 30 fixed</p></li>
+<div class="requests"><div class="request"><p><strong>Pull request 2 of 3</strong> <a class="tag pr" href="https://git.example/vuln-symfony/pull/202">PR #202</a> <span class="tag ready">ready for your decision</span> <span class="tag tests">tests passed</span></p><p class="order" id="p1-2"><b class="ind">Independent</b> Pull request 1 below it is merged. Point this one at the main branch and bring it up to date, if your host did not do it.</p><p><code>symfony/cache</code>, <code>symfony/config</code>, <code>symfony/error-handler</code>, <code>symfony/filesystem</code>, <code>symfony/http-foundation</code>, <code>symfony/routing</code>, <code>twig/twig</code>, <code>symfony/security-core</code>, <code>symfony/security-http</code>, <code>symfony/http-client</code>, <code>symfony/mailer</code>, <code>symfony/expression-language</code>, <code>symfony/process</code>, <code>symfony/validator</code>, <code>phpunit/phpunit</code>, <code>symfony/form</code>, <code>symfony/yaml</code>, <code>symfony/mime</code>, <code>symfony/runtime</code>, <code>masterminds/html5</code>, <code>symfony/monolog-bridge</code>, <code>egulias/email-validator</code>, <code>symfony/polyfill-intl-idn</code></p></div></div></div></li>
+<li><div class="step a"><p><span class="no">Step 3</span> <strong>PHP <code>8.1.x</code> → <code>8.6.x</code></strong> <span class="sub">Support of PHP <code>8.1.x</code> ended on 2025-12-31.</span> <span class="sub">It comes early, so problems with the new version show first.</span> <span class="sub">Nothing is stacked on it, so you can close it alone.</span></p>
+<div class="ask"><details><summary>Decision required</summary><div id="p1-decision-3"><p><strong>Merge or close?</strong> Your builds and servers then run on PHP <code>8.6.x</code>. All tests of the application run on it first. No merge if they fail.</p>
+<ul><li><strong>Merge:</strong> PHP <code>8.6.x</code> gets security fixes until 2030-12-31.</li><li><strong>Close without merging:</strong> you stay on PHP <code>8.1.x</code>, without security fixes after 2025-12-31. Audit worked the counts of this part out for PHP <code>8.6.x</code>, so they can differ.</li></ul></div></details></div>
+<div class="requests"><div class="request"><p><strong>Pull request 3 of 3</strong> <a class="tag pr" href="https://git.example/vuln-symfony/pull/203">PR #203</a> <span class="tag ready">ready for your decision</span> <span class="tag tests">tests passed</span></p><p class="order" id="p1-3"><b class="st">Stacked on <a href="#p1-2">pull request 2</a></b></p><p>PHP <code>8.1.x</code> → <code>8.6.x</code></p></div></div></div></li>
+<li><p class="dot a">End of the plan: 23 of 30 planned to be fixed</p></li>
 </ol>
 <h3 id="p1-open">What the whole plan leaves open</h3>
 
@@ -185,6 +227,7 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
 <tr><th scope="row"><code>symfony/framework-bundle v6.4.22</code></th><td><span class="tag sev-moderate">Moderate</span><details><summary>2 advisories</summary><a href="https://symfony.com/cve-2026-133745"><code>GHSA-q2qh-q4p8-qcmj</code></a><br><a href="https://symfony.com/cve-2026-149621"><code>GHSA-xg54-hm27-cc7c</code></a><br></details></td><td>Another installed package does not accept the fixed version.<details><summary>Audit's own words</summary>conflicting dependency: symfony/console v6.4.22 (&lt;6.4.43|&gt;=7.0)</details></td><td>The upgrade of symfony/framework-bundle to v6.4.53 is blocked.</td></tr>
 </tbody></table></div><p class="sub">Audit worked these numbers out for PHP <code>8.6.x</code>, and not for the version that the project states today.</p>
 <h3 id="p1-details">Details</h3>
+<p class="sub">This is the plan as Audit wrote it before the work. The pull requests show what became of it.</p>
 <details><summary>Every pull request, with its version changes and commands</summary>
 <p class="sub">Every number here counts vulnerable packages that Audit found, where it names nothing else.</p>
 <div class="scroll" role="region" aria-label="Each pull request" tabindex="0"><table class="wide">
@@ -241,7 +284,7 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
 <ul><li><code>symfony/polyfill-intl-idn</code> in <code>composer.lock</code>: <code>v1.32.0</code> to release <code>v1.43.0</code>; the package manager writes the text</li><li>Not worked out for this part alone. <span class="sub">Where to look: <code>remediation.json, plan.actions[23]</code></span></li><li>Needs <code>symfony/mime</code>.</li><li>Moves: <code>symfony/polyfill-intl-idn v1.32.0</code> to <code>v1.43.0</code></li></ul></li>
 </ol></details><ul><li>For 23 of 23 steps: Not known before the package manager runs. This concerns the text that is written, what else moves and what is installed afterwards. <span class="sub">Where to look: <code>the difference after the step</code></span></li><li>For 2 of 23 steps: The runtime that the release needs was not read. This concerns whether today&#39;s runtime is enough. <code>egulias/email-validator</code>: look at <code>release egulias/email-validator 4.0.6 in its registry</code>, <code>symfony/polyfill-intl-idn</code>: look at <code>release symfony/polyfill-intl-idn v1.43.0 in its registry</code></li></ul></td>
 <td><p>23 vulnerable packages fixed, judged with all steps of the plan in place.</p></td><td>At least 1 file. The rest is not known at this stage.</td></tr>
-<tr><th scope="row"><span class="tag ">Pull request 3 of 3</span><br>PHP <code>8.1.x</code> → <code>8.6.x</code><br><span class="sub">On pull request 1 of 3</span></th>
+<tr><th scope="row"><span class="tag ">Pull request 3 of 3</span><br>PHP <code>8.1.x</code> → <code>8.6.x</code><br><span class="sub">On pull request 2 of 3</span></th>
 <td><ul><li>Today: <code>8.1.x</code>, no longer supported (end of support: 2025-12-31).</li><li>Suggested: <code>8.6.x</code>, supported (end of support: 2030-12-31).</li><li>Another supported line: <code>8.3.x</code>, supported (end of support: 2027-12-31).</li><li>1 file names PHP: <code>composer.json</code></li><li>The publisher of the build is not read. <span class="sub">Where to look: <code>the images and setup steps of project .</code></span></li><li>No step is known to need it.</li></ul></td>
 <td><p>Nothing by itself.</p></td><td>Not known at this stage.</td></tr>
 </tbody></table></div></details>
@@ -293,11 +336,12 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
 <details><summary>Where the plan came from</summary>
 <div class="scroll" role="region" aria-label="Where the plan came from" tabindex="0"><table>
 <thead><tr><th scope="col">What</th><th scope="col">Source</th></tr></thead>
-<tbody><tr><th scope="row">What the plan was made from</th><td><p>Audit&#39;s saved data alone. The pull requests are made up.</p></td></tr>
-<tr><th scope="row">The plan&#39;s record</th><td><p><code>remediation-plan.json</code>, written by Audit <code>dev</code>, revision <code>adcb164b6f7516eb38d8bfca516bee366461fc6a</code>, with changes that are not in that revision.</p></td></tr>
+<tbody><tr><th scope="row">What the plan was made from</th><td><p>Audit&#39;s saved data alone. Audit itself installed, built and tested nothing.</p></td></tr>
+<tr><th scope="row">The plan&#39;s record</th><td><p><code>remediation-plan.json</code>, written by Audit <code>dev</code>.</p></td></tr>
+<tr><th scope="row">The pull requests</th><td><p><code>remediation-work.json</code>, read on 2026-12-29 10:59 UTC. The remediation wrote it, and Audit did not check it.</p></td></tr>
 <tr><th scope="row">The plan&#39;s evaluator</th><td><p>Version <code>14</code>.</p></td></tr>
 <tr><th scope="row">The run</th><td><p>Made by Audit <code>dev</code>.</p></td></tr>
-<tr><th scope="row">Advisory sources, with the states that Audit saved</th><td><ul><li>FIRST EPSS: fetched, not_applicable</li><li>CISA KEV: fetched, not_applicable</li><li>NVD: fetched, not_applicable</li><li>OSV: fetched, unavailable (not_found)</li></ul></td></tr>
+<tr><th scope="row">Advisory sources, with the states that Audit saved</th><td><ul><li>FIRST EPSS: fetched, not_applicable</li><li>CISA KEV: fetched, not_applicable</li><li>NVD: fetched, not_applicable, unavailable (not_found)</li><li>OSV: fetched, unavailable (not_found)</li></ul></td></tr>
 <tr><th scope="row">Limits of the run</th><td><p>repository discovery skipped 1 build, cache, metadata or output directories</p></td></tr>
 </tbody></table></div></details>
 <footer>One file, no script, no network.</footer>

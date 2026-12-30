@@ -1,6 +1,6 @@
 {
  "schema": "zazzles.remediation.plan-work/v1",
- "plan_sha256": "984dd2a84f69139710447139f1ee7e0fa6a844fcf660c068db9f3dfb169daabc",
+ "plan_sha256": "4c1bbd58a2ddf723761a9db8a97b189b8ddd1f19316c27c94f42a7755a942a33",
  "read_at": "2026-12-29T10:59:00Z",
  "projects": [
   {
@@ -43,10 +43,38 @@
      "tests": "passed"
     },
     {
-     "unit": "option_b",
+     "unit": "major:option_b:dep:package.json:@cyclonedx/cyclonedx-npm",
      "state": "ready",
      "number": 106,
      "url": "https://git.example/juice-shop/pull/106",
+     "tests": "passed"
+    },
+    {
+     "unit": "major:option_b:dep:package.json:express-jwt",
+     "state": "ready",
+     "number": 125,
+     "url": "https://git.example/juice-shop/pull/125",
+     "tests": "passed"
+    },
+    {
+     "unit": "major:option_b:dep:package.json:pdfkit",
+     "state": "ready",
+     "number": 126,
+     "url": "https://git.example/juice-shop/pull/126",
+     "tests": "passed"
+    },
+    {
+     "unit": "major:option_b:dep:package.json:file-type",
+     "state": "ready",
+     "number": 127,
+     "url": "https://git.example/juice-shop/pull/127",
+     "tests": "passed"
+    },
+    {
+     "unit": "major:option_b:dep:package.json:jsonwebtoken",
+     "state": "ready",
+     "number": 128,
+     "url": "https://git.example/juice-shop/pull/128",
      "tests": "passed"
     },
     {

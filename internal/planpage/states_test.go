@@ -307,7 +307,7 @@ func TestForkNamesItsQuestion(t *testing.T) {
 	in = madeProject("orchard", madeStep("ladder"), madeStep("press", leaves))
 	in.OptionA = ptr(planInput(madeStep("ladder"), madeStep("sieve")))
 	text = firstPart(t, made(t, in), "")
-	has(t, "a fork without such a value", text, "Option A, 1 of 1 planned existing tests sieve", "Option B, 1 of 1 planned new tests if code changes press")
+	has(t, "a fork without such a value", text, "Option A, 1 of 1 planned existing tests Stacked on pull request 2 sieve", "Option B, 1 of 1 planned new tests if code changes Stacked on pull request 2 press")
 	lacks(t, "a fork without such a value", text, "Both write", name)
 }
 
@@ -360,48 +360,48 @@ func TestEveryNumberNamesItsUnit(t *testing.T) {
 	lacks(t, "capital", plain(drawn(t, saved(t, "capital"))), fmt.Sprintf(" %d vulnerable", sum), fmt.Sprintf(" %d open", sum))
 }
 
-// TestForcedVersionsStandApart: they are a step of their own, right after the pull request that they stand on, and each is
-// a pull request of its own.
+// TestForcedVersionsStandApart: those of a phase are a step of their own, the last one, and each is a pull request of its
+// own.
 func TestForcedVersionsStandApart(t *testing.T) {
 	r := saved(t, "juice-shop")
 	doc := drawn(t, r)
 	steps := readPath(t, doc, "p1")
-	is(t, "Phase 1", steps[2].Head, "Step 3 3 forced versions 3 of the plan's 51 fixes. You can take or leave each one: no later step needs them.")
-	want := []pathBox{{"Pull request 3 of 16", "[planned][new tests]", "Pull request 3 of 16 planned new tests handlebars 4.7.9 → 4.7.10"},
-		{"Pull request 4 of 16", "[planned][new tests]", "Pull request 4 of 16 planned new tests moment 2.0.0 → 2.31.0"}, {"Pull request 5 of 16", "[planned][new tests]", "Pull request 5 of 16 planned new tests ws 8.21.0 → 8.23.4"}}
+	is(t, "Phase 1", steps[2].Head, "Step 3 3 forced versions 3 of the plan's 51 fixes. Stacked by choice of the plan: each is tested together with the updates below it. Nothing is stacked on them, so you can close each one alone.")
+	want := []pathBox{{"Pull request 3 of 20", "[planned][new tests]", "Pull request 3 of 20 planned new tests Stacked on pull request 2 handlebars 4.7.9 → 4.7.10"},
+		{"Pull request 4 of 20", "[planned][new tests]", "Pull request 4 of 20 planned new tests Stacked on pull request 2 moment 2.0.0 → 2.31.0"}, {"Pull request 5 of 20", "[planned][new tests]", "Pull request 5 of 20 planned new tests Stacked on pull request 2 ws 8.21.0 → 8.23.4"}}
 	if !slices.Equal(steps[2].Boxes, want) {
 		t.Errorf("the boxes are %q", steps[2].Boxes)
 	}
-	has(t, "Phase 2", steps[4].Head, "Step 5 8 forced versions 10 of the plan's 51 fixes.")
+	has(t, "Phase 2", steps[5].Head, "Step 6 8 forced versions 10 of the plan's 51 fixes.")
 	has(t, "the card", readCard(t, doc, "p1", "Phase 1 · Updates only"), "Decision required 3 forced versions: handlebars, moment and ws.")
 	has(t, "the card", readCard(t, doc, "p1", "Phase 2 · Major upgrades"), "8 forced versions: @fastify/busboy, @tootallnate/once, base64url, glob and 4 more.")
 	has(t, "the warnings", warningsOf(t, r, "p1"), "Phase 1: 3 forced versions: handlebars, moment, ws Audit credits them with 3 vulnerable package copies, in Audit's own order. The count at the end includes that.",
 		"Phase 2: 8 forced versions:", "Audit credits them with 10 vulnerable package copies")
 
-	// The major upgrade waits for a runtime and the forced version of Phase 2 does not, so that one comes before the runtime.
+	// The major upgrade waits for a runtime and the forced version of Phase 2 does not. It comes last all the same.
 	yard := readPath(t, drawn(t, forcedOfB(t)), "p1")
 	at := slices.IndexFunc(yard, func(s pathStop) bool { return strings.Contains(s.Boxes[0].Text, "hook") })
-	if at < 0 || at+1 == len(yard) {
-		t.Fatalf("the path has no hook, or nothing after it: %+v", yard)
+	if at != len(yard)-1 || at < 2 {
+		t.Fatalf("hook is not the last step: %+v", yard)
 	}
-	has(t, "the step after the forced version", yard[at+1].Head, "Kiln 7 → 9")
-	lacks(t, "the runtime", yard[at+1].Ask, "hook")
+	has(t, "the runtime", yard[at-2].Head, "Kiln 7 → 9")
+	has(t, "the major upgrade", yard[at-1].Head, "1 major upgrade on the new Kiln")
+	lacks(t, "the runtime", yard[at-2].Ask, "hook")
 }
 
 func TestRuntimeStandsWhereTheRecordSays(t *testing.T) {
 	for _, c := range []struct {
-		record   string
-		project  int
-		optional bool
-		title    string
-		card     string
-		row      string
+		record  string
+		project int
+		title   string
+		card    string
+		row     string
 	}{
-		{"juice-shop", 0, false, "Node 22.x → 26.x The next step needs it.", "Runtime Node 22.x → 26.x, needed by sanitize-html.", "1 step waits for it: sanitize-html"},
-		{"F1", 0, false, "Engine 11 → 17 The next step needs it.", "Runtime Engine 11 → 17, needed by platform.version.", "Option B: 1 step waits for it: platform.version"},
-		{"M2", 0, true, "New build of Engine 8 No step is known to need it.", "Runtime The change to the new build of Engine is optional.", "No step is known to need it."},
-		{"python-eol-plan", 0, false, "Python 3.9.x → 3.15.x The next step needs it.", "Runtime Python 3.9.x → 3.15.x, needed by zz-tool and zz-web.", "2 steps wait for it: zz-tool, zz-web"},
-		{"vuln-symfony", 0, true, "PHP 8.1.x → 8.6.x No step is known to need it. Support of PHP 8.1.x ended on 2025-12-31.", "Runtime Stays on PHP 8.1.x, whose support ended on 2025-12-31. The change to PHP 8.6.x is optional. No step is known to need it. For 2 of 23 steps it is not known whether today's runtime is enough.", "No step is known to need it."},
+		{"juice-shop", 0, "Node 22.x → 26.x It comes early, so problems with the new version show first. Pull request 12 is stacked on it.", "Runtime Node 22.x → 26.x, needed by sanitize-html.", "1 step waits for it: sanitize-html"},
+		{"F1", 0, "Engine 11 → 17 It comes early, so problems with the new version show first. Option B, 3 of 3 is stacked on it.", "Runtime Engine 11 → 17, needed by platform.version.", "Option B: 1 step waits for it: platform.version"},
+		{"M2", 0, "New build of Engine 8 It comes early, so problems with the new version show first. Nothing is stacked on it, so you can close it alone.", "Runtime New build of Engine 8.", "No step is known to need it."},
+		{"python-eol-plan", 0, "Python 3.9.x → 3.13.x It comes early, so problems with the new version show first. Pull request 4 is stacked on it.", "Runtime Python 3.9.x → 3.13.x, needed by zz-tool and zz-web.", "2 steps wait for it: zz-tool, zz-web"},
+		{"vuln-symfony", 0, "PHP 8.1.x → 8.6.x Support of PHP 8.1.x ended on 2025-12-31. It comes early, so problems with the new version show first. Nothing is stacked on it, so you can close it alone.", "Runtime PHP 8.1.x → 8.6.x. For 2 of 23 steps it is not known whether today's runtime is enough.", "No step is known to need it."},
 	} {
 		doc := drawn(t, saved(t, c.record))
 		steps := readPath(t, doc, fmt.Sprintf("p%d", c.project+1))
@@ -409,9 +409,6 @@ func TestRuntimeStandsWhereTheRecordSays(t *testing.T) {
 		if at < 0 {
 			t.Errorf("%s has no step %q", c.record, c.title)
 			continue
-		}
-		if got := strings.HasPrefix(steps[at].Head, "Optional "); got != c.optional || strings.HasSuffix(steps[at].Class, " optional") != c.optional || c.optional != (at == len(steps)-1) {
-			t.Errorf("%s: step %d of %d is optional: %v, want %v", c.record, at+1, len(steps), got, c.optional)
 		}
 		has(t, c.record, openingOf(t, doc, fmt.Sprintf("p%d", c.project+1)), c.card)
 		rows := rowsIn(t, doc, c.project)
@@ -421,11 +418,11 @@ func TestRuntimeStandsWhereTheRecordSays(t *testing.T) {
 			t.Errorf("%s: no row of %s has %q", c.record, steps[at].Boxes[0].Name, c.row)
 		}
 	}
-	// Two steps can stand on a raise, and one of them in the phase above. The decision names both.
-	has(t, "steps of two phases", readPath(t, drawn(t, richStack(t)), "p1")[7].Head, "Kiln 7 → 9 Steps 8, 9 and 10 need it.")
-	// What does not stand on the step above it says on which one it stands.
+	// Two pull requests can stand on a raise, in two steps. The step of the raise names both.
+	has(t, "steps of two phases", readPath(t, drawn(t, richStack(t)), "p1")[5].Head, "Kiln 7 → 9", "Pull request 9 and pull request 13 are stacked on it.")
+	// What does not stand on the raise says on what it stands.
 	yard := readPath(t, drawn(t, twoOnOne(t)), "p1")
-	has(t, "a major upgrade beside a raise", yard[len(yard)-1].Head, "1 major upgrade", "Stands on step 2.")
+	has(t, "a major upgrade beside a raise", yard[len(yard)-1].Head, "1 major upgrade", "Stacked by choice of the plan: it is tested together with the updates below it.")
 }
 
 func TestLargePlanFoldsAndLosesNothing(t *testing.T) {
@@ -546,7 +543,9 @@ func TestEveryPullRequestHasABox(t *testing.T) {
 				t.Errorf("%s %s: two pull requests have one name: %q", at.name, id, boxes)
 			}
 			for _, href := range hrefForm.FindAllStringSubmatch(part(t, at.doc, id+"-path"), -1) {
-				t.Errorf("%s %s: the path links %q", at.name, id, href[1])
+				if box, ok := strings.CutPrefix(href[1], "#"); !ok || !strings.Contains(part(t, at.doc, id+"-path"), `<p class="order" id="`+box+`">`) {
+					t.Errorf("%s %s: the path links %q", at.name, id, href[1])
+				}
 			}
 		}
 	}
@@ -556,14 +555,14 @@ func TestEveryPullRequestHasABox(t *testing.T) {
 func TestTestsOfEachPullRequest(t *testing.T) {
 	var got []string
 	for _, s := range readPath(t, drawn(t, richStack(t)), "p1") {
-		title, _, _ := strings.Cut(regexp.MustCompile(`^(Step \d+|Optional) `).ReplaceAllString(s.Head, ""), " You can")
+		title, _, _ := strings.Cut(regexp.MustCompile(`^Step \d+ `).ReplaceAllString(s.Head, ""), " Stacked by")
 		got = append(got, title+" "+s.Boxes[0].Tags)
 	}
 	text := strings.Join(got, "\n")
 	for _, want := range []string{"Tests [planned][tests of the application]", "2 packages to remove [planned][existing tests]", "3 updates [planned][existing tests]", "2 forced versions [planned][new tests]"} {
 		has(t, "the path", text, want)
 	}
-	for _, title := range []string{"2 packages for the major upgrades", "Kiln 7 → 9", "Forge to 9", "1 major upgrade on the new Kiln"} {
+	for _, title := range []string{"3 packages for the major upgrades", "Kiln 7 → 9", "Forge to 9"} {
 		if !regexp.MustCompile(`(?m)^` + title + `.*\[planned\]\[new tests if code changes\]$`).MatchString(text) {
 			t.Errorf("%q does not say that new tests come if code changes:\n%s", title, text)
 		}

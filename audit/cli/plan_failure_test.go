@@ -399,6 +399,8 @@ func TestPlanWithoutRawIsNotChecked(t *testing.T) {
 		{"another companion", "remediation.json: digest_mismatch", extend(companionName)},
 		{"other rows", "dependencies.jsonl: digest_mismatch", extend(dependenciesName)},
 		{"no rows", "dependencies.jsonl: ", remove(dependenciesName)},
+		{"no saved releases", candidateInputsPath + ": missing", remove(candidateInputsPath)},
+		{"other saved releases", candidateInputsPath + ": digest_mismatch", extend(candidateInputsPath)},
 		{"another companion beside rows that were not written", "remediation.json: digest_mismatch", func(t *testing.T, out string) {
 			m := runManifest(t, out)
 			m.Digest, m.Dependencies, m.Limits = nil, nil, append(m.Limits, digestUnbalanced)

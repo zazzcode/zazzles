@@ -382,7 +382,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-12-30 · [Declared facts 47 — PHP string calls with unknown effect](initiatives/scan-declared-facts/47-php-string-calls.md) · In review ([#986](https://github.com/zazzcode/zazzles/pull/986))
 - 2026-12-30 · [Declared facts 48 — PHP file call names](initiatives/scan-declared-facts/48-php-file-calls.md) · In review ([#987](https://github.com/zazzcode/zazzles/pull/987))
 - 2026-12-30 · [Declared facts 49 — PHP MySQLi function names](initiatives/scan-declared-facts/49-php-mysqli-calls.md) · In review ([#989](https://github.com/zazzcode/zazzles/pull/989))
-- 2026-12-30 · [Declared facts 50 — PHP callback names](initiatives/scan-declared-facts/50-php-callbacks.md) · In progress
+- 2026-12-30 · [Declared facts 50 — PHP callback names](initiatives/scan-declared-facts/50-php-callbacks.md) · In review ([#1007](https://github.com/zazzcode/zazzles/pull/1007))
 - 2026-12-29 · [Declared facts 26 — The output libraries and template engines of the JavaScript reader, as rows](initiatives/scan-declared-facts/26-js-output-libraries.md) · Merged on 2026-12-29 ([#931](https://github.com/zazzcode/zazzles/pull/931))
 - 2026-12-29 · [Declared facts 28 — PHP process calls, output transforms and validators](initiatives/scan-declared-facts/28-php-builtins.md) · Merged on 2026-12-29 ([#956](https://github.com/zazzcode/zazzles/pull/956))
 - 2026-12-29 · [Declared facts 29 — Python directory and archive calls](initiatives/scan-declared-facts/29-python-path-calls.md) · Merged on 2026-12-29 ([#961](https://github.com/zazzcode/zazzles/pull/961))

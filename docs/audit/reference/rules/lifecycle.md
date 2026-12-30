@@ -69,8 +69,8 @@ and local paths are removed. Text still longer than 256 bytes is cut, states no 
 - **Upstream schedules only.** The status is the upstream project's schedule. A distribution or
   vendor that backports fixes to an end-of-life line is not modeled. Java rows say this in
   `vendor`; see [the Java line](#the-java-line).
-- **Suggestion.** `suggested` is the runtime baseline's recommendation from the row's highest
-  governing line, never below the project row's lowest line.
+- **No line to move to.** A row states only the support of the lines that are declared. Which line comes next also
+  depends on the locked packages, so only the runtime baseline names [the target](runtime.md#runtime-target).
 - **Coverage limits.** `deployment_unobserved` marks a project without a `runtime` or
   `observed:*` row. `runtime_declaration_unreadable:<file>` also names a Dockerfile, a Compose file or a GitHub workflow that is too
   large, is a link or cannot be read in full, for example because of

@@ -10,8 +10,7 @@ for the affected environment. `summary.md` shows up to ten rows needing attentio
 Lifecycle changes no finding count, exit code or `--fail-on` result.
 
 Use `--runtime-evidence FILE` for a [measured deployment release](../how-it-works.md#runtime-lifecycle).
-With `--remediation-facts`, inspect the target, evaluation runtime and blockers
-alongside the schedule-based suggestion.
+With `--remediation-facts`, inspect the target, evaluation runtime and blockers.
 
 ```bash
 ./bin/audit query runtime --bundle ./audit-results --runtime node --declarations

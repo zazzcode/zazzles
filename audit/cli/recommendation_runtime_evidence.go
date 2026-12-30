@@ -41,16 +41,14 @@ func cachedLockImpact(requirements []facts.RuntimeImpact, rules rangeRules) func
 
 // impactLines lists the target, each line it stepped over, and the current bound value.
 // The bound value may admit different packages from the prospective release on its line.
-func impactLines(base *facts.RuntimeBaseline, choice freshness.Choice, legacyTargets bool) []impactLine {
+func impactLines(base *facts.RuntimeBaseline, choice freshness.Choice) []impactLine {
 	var lines []impactLine
 	current := ""
 	if base.Current != "" {
 		current = freshness.LineKey(base.Runtime, base.Current)
 	}
-	if target := freshness.LineKey(base.Runtime, base.Recommended); !legacyTargets && target != "" {
+	if target := freshness.LineKey(base.Runtime, base.Recommended); target != "" {
 		lines = append(lines, prospectiveImpactLine(target))
-	} else if move := runtimeMove(base); legacyTargets && move != "" {
-		lines = append(lines, impactLine{version: move, line: freshness.LineKey(base.Runtime, base.Evaluated)})
 	}
 	for _, line := range choice.SteppedOver {
 		lines = append(lines, prospectiveImpactLine(line))
@@ -93,16 +91,13 @@ func phpOwnLocation(location string) bool {
 // applyLockImpact keeps the evidence of the target, of the smaller lines that the locked packages
 // refuse and of the current version in the baseline.
 func applyLockImpact(base *facts.RuntimeBaseline, choice freshness.Choice, impact func(impactLine) []facts.RuntimeImpact,
-	readable bool, own func(location string) bool, legacyTargets bool) {
-	lines := impactLines(base, choice, legacyTargets)
-	base.ImpactUnavailable = !readable && (len(lines) > 0 || base.Fallback != nil)
+	readable bool, own func(location string) bool) {
+	lines := impactLines(base, choice)
+	base.ImpactUnavailable = !readable && len(lines) > 0
 	for _, at := range lines {
 		base.Impact = append(base.Impact, impact(at)...)
 	}
-	if base.Fallback != nil {
-		base.Fallback.Impact = append(base.Fallback.Impact, impact(prospectiveImpactLine(choice.Fallback))...)
-	}
-	finishImpact(base, own, legacyTargets)
+	finishImpact(base, own)
 }
 
 // rangeRules reads one runtime's ranges for impact reasons: the lowest release a range admits,
@@ -193,17 +188,15 @@ func phpLaterPatch(requires, version, line string) bool {
 
 // finishImpact orders impact by line, then by location and version, and adds the limit
 // recommended_below_locked_minimum when a row on the recommended line needs a newer line.
-func finishImpact(base *facts.RuntimeBaseline, own func(location string) bool, legacyTargets bool) {
+func finishImpact(base *facts.RuntimeBaseline, own func(location string) bool) {
 	slices.SortStableFunc(base.Impact, func(a, b facts.RuntimeImpact) int {
 		return freshness.CompareLineKeys(a.Line, b.Line)
 	})
-	if !legacyTargets {
-		sortImpact(base.Impact)
-		base.Impact = slices.Compact(base.Impact)
-	}
+	sortImpact(base.Impact)
+	base.Impact = slices.Compact(base.Impact)
 	recommended := freshness.LineKey(base.Runtime, base.Recommended)
 	if recommended != "" && slices.ContainsFunc(base.Impact, func(row facts.RuntimeImpact) bool {
-		return row.Line == recommended && row.Reason == "requires_newer" && (legacyTargets || !own(row.Location))
+		return row.Line == recommended && row.Reason == "requires_newer" && !own(row.Location)
 	}) {
 		base.Limits = append(base.Limits, freshness.LimitBelowMinimum)
 	}

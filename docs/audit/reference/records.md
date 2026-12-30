@@ -29,7 +29,7 @@ counts its advisories instead ([what is open](../guides/results.md#what-was-foun
 | Kind | ID | Kind-specific object |
 | --- | --- | --- |
 | `dependency` | `dep:<manifest path>:<name>` | the fields sit at the top level: `name`, `declared`, `declared_in`, `installed`, `installed_deprecated`, `own_copy_affected`, `opaque`, `support`, `usage`, `target`, `code_change`, `alternatives`, `residual`, `joint_clears`, `fallback` |
-| `runtime` | `rt:<dir>:<runtime>` | `runtime`: `name`, `current`, `current_status`, `recommended`, `recommended_eol`, `recommended_reason`, `fallback`, `fallback_eol`, `impact`, `impact_more` |
+| `runtime` | `rt:<dir>:<runtime>` | `runtime`: `name`, `current`, `current_status`, `recommended`, `recommended_eol`, `recommended_reason`, `impact`, `impact_more` |
 | `set` | `set:<dir>:refresh`, `:parent`, `:override` | `set`: `members`, `members_more`, `packages`, `locations` |
 | `package` | `pkg:<dir>:<set>:<name>` | `package`: `name`, `from`, `to` (the one target, when every location has it) or `moves` (`from`, `to`, `locations`, at most 20, `moves_more`), `locations`, `predicted_status`, `controllers`, `controllers_more`, `set_id`, `releases` |
 | `residual-group` | `res:<dir>:shared:<package>`, `res:<dir>:vendored:<owner>`, `res:<dir>:unattributed`, `res:<dir>:selection:<package>` | `group`: `by`, `controllers`, `controllers_more`, `owner`, `packages`, `packages_more`, `by_reason`, `worst_band`, `route`, `refs`, `more`, `members` |
@@ -237,7 +237,7 @@ A record can have these two optional objects. When the saved data does not have 
 | `exploited` | The advisories on the known-exploited list and their state at each end. `list` is `read` only when the saved data proves it for every advisory of the project: each CVE that is named for the advisory was looked up in a catalog that was read, or the run asks the list and the advisory's OSV record, which was read, names no CVE. Else it is `not_read`: also when the list answered for some advisories, when the run does not ask it, and for a project without an advisory |
 | `limits` | Whether the planner reached a limit: `complete` or `partial`, with `reasons`. `null` when nothing was evaluated |
 | `judged_on` | The runtime on which the plan was worked out, and whether the project states it today (`yes`, `no` or `not_known`). `null` when no runtime was looked at |
-| `support` | For each runtime: today's and the suggested line with the end of support, in a record of an older build also the fallback line, the files that name it and the schedule that was read |
+| `support` | For each runtime: today's line and the target (`suggested`) with the end of support, the files that name it and the schedule that was read |
 | `release_age` | The minimum age of a release: whether it was applied, its minutes and source, the releases that were passed over and whether new packages went unchecked |
 | `targets` | Each release that a step writes, with its `published` time and registry `url`, or `null` |
 | `fit` | The planner's facts on versions that a library did not ask for |

@@ -126,7 +126,7 @@ func (r ReleaseAgeRecord) MinutesFor(name, version string) int {
 // today's line, or needed_by_step for a step that needs a newer one. Without it the plan has none, and
 // the target is information. With an upgrade, or when today's version is not known, Audit evaluates
 // Node.js and PHP candidates on the target. Impact lists the locked packages whose declared runtime
-// range excludes it. Fallback is not written any more.
+// range excludes it.
 //
 // CurrentEOL and RecommendedEOL are the first unsupported day (YYYY-MM-DD) or month (YYYY-MM)
 // as the schedule states it; the precision fields name which. ScheduleID, ScheduleSHA256 and
@@ -143,27 +143,26 @@ func (r ReleaseAgeRecord) MinutesFor(name, version string) int {
 // declarations disagree, and Observed the measured releases. Neither changes Current, CurrentBasis or
 // Evaluated: a measured release states the version only when StatedBy names it.
 type RuntimeBaseline struct {
-	Runtime                 string           `json:"runtime"`
-	Current                 string           `json:"current,omitempty"`
-	CurrentSource           string           `json:"current_source"`
-	CurrentBasis            string           `json:"current_basis,omitempty"`
-	CurrentStatus           string           `json:"current_status"`
-	CurrentEOL              string           `json:"current_eol,omitempty"`
-	CurrentEndPrecision     string           `json:"current_end_precision,omitempty"`
-	StatedBy                *StatedBy        `json:"stated_by,omitempty"`
-	Recommended             string           `json:"recommended,omitempty"`
-	RecommendedEOL          string           `json:"recommended_eol,omitempty"`
-	RecommendedEndPrecision string           `json:"recommended_end_precision,omitempty"`
-	RecommendedReason       string           `json:"recommended_reason,omitempty"`
-	Newest                  *RuntimeNewest   `json:"newest,omitempty"`
-	Upgrade                 string           `json:"upgrade,omitempty"`
-	Fallback                *RuntimeFallback `json:"fallback,omitempty"`
-	Evaluated               string           `json:"evaluated,omitempty"`
-	Schedule                string           `json:"schedule"`
-	ScheduleID              string           `json:"schedule_id,omitempty"`
-	ScheduleSHA256          string           `json:"schedule_sha256,omitempty"`
-	ScheduleRetrieved       string           `json:"schedule_retrieved,omitempty"`
-	Impact                  []RuntimeImpact  `json:"impact,omitempty"`
+	Runtime                 string          `json:"runtime"`
+	Current                 string          `json:"current,omitempty"`
+	CurrentSource           string          `json:"current_source"`
+	CurrentBasis            string          `json:"current_basis,omitempty"`
+	CurrentStatus           string          `json:"current_status"`
+	CurrentEOL              string          `json:"current_eol,omitempty"`
+	CurrentEndPrecision     string          `json:"current_end_precision,omitempty"`
+	StatedBy                *StatedBy       `json:"stated_by,omitempty"`
+	Recommended             string          `json:"recommended,omitempty"`
+	RecommendedEOL          string          `json:"recommended_eol,omitempty"`
+	RecommendedEndPrecision string          `json:"recommended_end_precision,omitempty"`
+	RecommendedReason       string          `json:"recommended_reason,omitempty"`
+	Newest                  *RuntimeNewest  `json:"newest,omitempty"`
+	Upgrade                 string          `json:"upgrade,omitempty"`
+	Evaluated               string          `json:"evaluated,omitempty"`
+	Schedule                string          `json:"schedule"`
+	ScheduleID              string          `json:"schedule_id,omitempty"`
+	ScheduleSHA256          string          `json:"schedule_sha256,omitempty"`
+	ScheduleRetrieved       string          `json:"schedule_retrieved,omitempty"`
+	Impact                  []RuntimeImpact `json:"impact,omitempty"`
 	// ImpactUnavailable marks a lockfile that could not be read for a listed line, the move
 	// target or the current one, so an empty Impact is unknown.
 	ImpactUnavailable bool              `json:"impact_unavailable,omitempty"`
@@ -224,17 +223,6 @@ const (
 type RuntimeNewest struct {
 	Line string `json:"line"`
 	End  string `json:"end"`
-}
-
-// RuntimeFallback is the fallback line ("24.x") with its security end and precision, and the
-// impact rows computed on it as on the target. A Python fallback projected within the bound
-// carries its Projection.
-type RuntimeFallback struct {
-	Line         string             `json:"line"`
-	End          string             `json:"end,omitempty"`
-	EndPrecision string             `json:"end_precision,omitempty"`
-	Impact       []RuntimeImpact    `json:"impact"`
-	Projection   *RuntimeProjection `json:"projection,omitempty"`
 }
 
 // RuntimeProjection is the projected assessment of one line. Status is compatible (nothing

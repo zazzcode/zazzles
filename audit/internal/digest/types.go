@@ -259,7 +259,7 @@ type OwnerRef struct {
 }
 
 // RuntimeMove is the runtime record's nested object. Recommended is the target line with its
-// reason; Fallback and FallbackEOL name the fallback line.
+// reason.
 type RuntimeMove struct {
 	Name              string   `json:"name"`
 	Current           string   `json:"current,omitempty"`
@@ -267,8 +267,6 @@ type RuntimeMove struct {
 	Recommended       string   `json:"recommended,omitempty"`
 	RecommendedEOL    string   `json:"recommended_eol,omitempty"`
 	RecommendedReason string   `json:"recommended_reason,omitempty"`
-	Fallback          string   `json:"fallback,omitempty"`
-	FallbackEOL       string   `json:"fallback_eol,omitempty"`
 	Impact            []string `json:"impact,omitempty"`
 	ImpactMore        int      `json:"impact_more,omitempty"`
 }

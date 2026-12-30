@@ -15,7 +15,7 @@ type RecommendationEvidence struct {
 	CaptureScope    string   `json:"capture_scope,omitempty"`
 	CompanionSHA256 string   `json:"companion_sha256,omitempty"`
 	Evaluator       int      `json:"candidate_evaluation_version,omitempty"`
-	// Runtime preserves the companion baseline, including the target reason and nested fallback evidence.
+	// Runtime preserves the companion baseline, including the target and its reason.
 	Runtime         json.RawMessage  `json:"runtime,omitempty"`
 	Recommendations []recommendation `json:"recommendations"`
 	Plan            *recommendedPlan `json:"plan,omitempty"`
@@ -196,7 +196,7 @@ func (s *capture) evidence(id string, bound bool, held string) RecommendationEvi
 		if base != nil {
 			for _, limit := range base.Limits {
 				switch limit {
-				case limitBelowLockedMinimum, "every_maintained_line_excluded", "no_compatible_maintained_line":
+				case limitBelowLockedMinimum, "no_compatible_maintained_line":
 					if !slices.Contains(r.Reasons, limit) {
 						r.Reasons = append(r.Reasons, limit)
 					}

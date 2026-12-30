@@ -82,7 +82,7 @@ onward and checks every target against every published advisory:
 | `evaluated[].blockers` | For a controller release held by `range_excludes`, the excluding selectors as `<declaring package> → <package> <range>`, at most five and a `+N more` entry |
 | `installed_deprecated` | The registry's deprecation flag for the controller's installed release, when known |
 | `covered[].reason: removed_by_target` | The copy leaves the install because no changed release declares its package |
-| `runtime` | The project's runtime baseline. `current`, `current_source`, `current_basis` and `current_status` describe the version in use, and `stated_by` names [the declaration that states it](#where-the-version-comes-from). `recommended`, `recommended_reason` and `recommended_eol` describe the target. `fallback` holds its own `line`, `end`, `end_precision`, `impact` and any Python `projection`. `evaluated` records the runtime for package recommendations. `impact` covers the target, stepped-over lines and the bound version for Node.js and PHP. `projections` holds the selected target's Python assessment. `conflicts` and `observed` preserve declarations that disagree and measured releases. |
+| `runtime` | The project's runtime baseline. `current`, `current_source`, `current_basis` and `current_status` describe the version in use, and `stated_by` names [the declaration that states it](#where-the-version-comes-from). `recommended`, `recommended_reason` and `recommended_eol` describe the target. `evaluated` records the runtime for package recommendations. `impact` covers the target, the smaller lines that locked packages refuse and the bound version for Node.js and PHP. `projections` holds the selected target's Python assessment. `conflicts` and `observed` preserve declarations that disagree and measured releases. |
 
 ## Where the version comes from
 
@@ -139,7 +139,6 @@ of the bound line, or `excludes_line`.
 | `upgrade_without_order` | The line has ended or ends within a year, and Audit has no plan that updates the affected packages of this project or names each as open. So no step can have the upgrade |
 
 The number of months is `months_before_eol` of `runtime_upgrade` in `raw/run.json`. A replay reads it there and never in the target.
-A run of an older build can have `fallback`, the smallest line with a year of support, and the reasons and limits that go with it.
 
 Schedule and lifecycle limits identify assumed, future, stale or unavailable sources.
 

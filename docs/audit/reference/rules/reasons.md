@@ -413,5 +413,5 @@ and [require Audit recommendations](../../../agent/running-a-remediation.md#requ
 | `plan_prerequisite_invalid` | A plan action names an unknown basis or a prerequisite that is not a plan action. Every non-runtime action becomes dependent. | `review_gaps`; read the plan in `remediation.json`. |
 | `runtime_evidence_missing` | Neither a runtime baseline nor lifecycle rows are present. | Record the runtime and audit again. |
 | `recommended_below_locked_minimum` | A locked package needs a newer runtime line than the recommended one. Alone, it still allows planning. | Choose the line; see [runtime constraints](runtime.md). |
-| `no_compatible_maintained_line` | Locked packages refuse each runtime line that has enough support. A run of an older build can say `every_maintained_line_excluded`. | Holds the affected work; resolve the runtime constraint first. |
+| `no_compatible_maintained_line` | Locked packages refuse each runtime line that has enough support. | Holds the affected work; resolve the runtime constraint first. |
 | `capture_or_inputs_incomplete` | The capture is not bound to its inputs or the project was not fully audited. | `recapture` |

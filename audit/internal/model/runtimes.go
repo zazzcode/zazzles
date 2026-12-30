@@ -1,6 +1,7 @@
 package model
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 )
@@ -99,26 +100,33 @@ type RuntimeListed struct {
 // RuntimeDeclaration is one runtime declaration with its provenance. File is target-relative
 // and empty for a measured release; RecordSHA256 is the digest of a measured-release record.
 type RuntimeDeclaration struct {
-	ID           string   `json:"id"`
-	Project      string   `json:"project"`
-	Runtime      string   `json:"runtime"`
-	Source       string   `json:"source"`
-	File         string   `json:"file"`
-	Line         int      `json:"line,omitempty"`
-	Field        string   `json:"field"`
-	Environment  string   `json:"environment"`
-	Context      string   `json:"context"`
-	StageRole    string   `json:"stage_role,omitempty"`
-	ServerRole   string   `json:"server_role,omitempty"`
-	Binding      string   `json:"binding"`
-	Declaration  string   `json:"declaration"`
-	Kind         string   `json:"kind"`
-	Normalized   []string `json:"normalized"`
-	Marker       string   `json:"marker,omitempty"`
+	ID          string   `json:"id"`
+	Project     string   `json:"project"`
+	Runtime     string   `json:"runtime"`
+	Source      string   `json:"source"`
+	File        string   `json:"file"`
+	Line        int      `json:"line,omitempty"`
+	Field       string   `json:"field"`
+	Environment string   `json:"environment"`
+	Context     string   `json:"context"`
+	StageRole   string   `json:"stage_role,omitempty"`
+	ServerRole  string   `json:"server_role,omitempty"`
+	Binding     string   `json:"binding"`
+	Declaration string   `json:"declaration"`
+	Kind        string   `json:"kind"`
+	Normalized  []string `json:"normalized"`
+	Marker      string   `json:"marker,omitempty"`
+	// ResolvesTo is what a declared name stands for: the image behind the stage that FROM names, or
+	// the only version of the matrix key that a setup step names.
+	ResolvesTo   string   `json:"resolves_to,omitempty"`
 	Ref          string   `json:"ref,omitempty"`
 	RecordSHA256 string   `json:"record_sha256,omitempty"`
 	Limits       []string `json:"limits"`
 }
+
+// Text is what the declaration says about the version: the text that a name stands for, else the
+// declared text.
+func (d RuntimeDeclaration) Text() string { return cmp.Or(d.ResolvesTo, d.Declaration) }
 
 // RuntimeObservation is a measured release supplied with --runtime-evidence, or the PHP
 // version of a --php-runtime-evidence record. Flag names the option that supplied it.

@@ -4,33 +4,151 @@
 
 For the status of declared and observed runtimes, see [runtime lifecycle](lifecycle.md#runtime-lifecycle).
 
-[Runtime floor](#runtime-floor) · [Packages above the floor](#packages-above-the-floor) · [Runtime target and fallback](#runtime-target-and-fallback) · [Baseline evidence](#baseline-evidence) · [Python projection](#python-projection) · [Python wheels](#python-wheels) · [Impact by line](#impact-by-line) · [Prerequisite links](#prerequisite-links) · [Runtime schedule boundary](#runtime-schedule-boundary) · [Schedule provenance](#schedule-provenance)
+[The runtime of a project](#the-runtime-of-a-project) · [Packages above the floor](#packages-above-the-floor) · [Runtime target and fallback](#runtime-target-and-fallback) · [Baseline evidence](#baseline-evidence) · [Python projection](#python-projection) · [Python wheels](#python-wheels) · [Impact by line](#impact-by-line) · [Prerequisite links](#prerequisite-links) · [Runtime schedule boundary](#runtime-schedule-boundary) · [Schedule provenance](#schedule-provenance)
 
-## Runtime floor
+## The runtime of a project
 
-Without an exact pin, Node binds to the lowest version the root
-`engines.node` admits, and PHP to the lowest version the root `require.php` admits.
-Extensions bind to that PHP version, and `composer-plugin-api` to the lock's
-`plugin-api-version`. The declared floor binds the current runtime; only the runtime
-baseline below can evaluate on a newer supported line. A nested
-Node project without its own pin or `engines.node` inherits the nearest `.nvmrc`,
-`.node-version` or `engines.node` in a parent directory up to the target root, and the
-companion records where the binding came from. Container files and CI do not change the
-binding. The run conditions of the digest name the runtime's images beside the floor, such as
-``Runtime: `node` `20.0.0` (eol); images declare `node:22-slim`; evaluated on `26.x`;
-target `26.x` (`newest_maintained`; fallback `24.x`).``, from
-the image declarations the platform inventory records (a Dockerfile, a Compose file or a
-workflow container, at or under the project's directory). A Composer or pinned Python project
-whose copies were not computed gets the same runtime clause after its "copies not computed"
-clause. The binding never uses the Node
-version a CI step sets (`actions/setup-node`), so the line names no CI version. Maintenance
-rows and the [runtime lifecycle](lifecycle.md#runtime-lifecycle) do read that step.
+A plan depends on the version of Node, PHP or Python that the project uses today. Audit asks these places in order. The first one
+that states a version wins, and Audit never mixes two places. It reads files only. It starts no container and asks no registry of
+images.
+
+| | Place | Node | PHP | Python | Java, not built |
+|---|---|---|---|---|---|
+| 1 | `pin` | `.node-version` and `.nvmrc` | `config.platform.php`, then `platform-overrides` of the lock, then `.php-version` | `.python-version`, then a lock that names one version | The Gradle toolchain, version files |
+| 2 | `image` | image `node` | image `php` | image `python` | Images |
+| 3 | `ci` | `actions/setup-node` and image `node` | `setup-php` and image `php` | `actions/setup-python` and image `python` | `actions/setup-java`, Azure Pipelines |
+| 4 | `floor` | `engines.node` | `require.php` | `requires-python` | The compiler level |
+| 5 | `measured` | a measured release | a measured release | a measured release | A measured release |
+
+`image` is the images in Dockerfiles and Compose files. `ci` is GitHub Actions: a setup step or the image of a job. `measured` is a
+release from `--runtime-evidence` or `--php-runtime-evidence`, and is used only when no file names a version. For Java, Audit [reads the declarations](lifecycle.md#the-java-line) and makes no plan.
+
+**The rules** are the same for every language:
+
+1. **Usable** is an exact release or one version line. `latest`, `lts/*`, `php:8`, `python:3`, a range and a variable without a
+   value are not.
+2. **Several files in one place** must name one line. When exactly one release is among them, it counts, else the line. When they
+   name different lines, the place states nothing and Audit asks the next one. Of a version file with several lines, the first one
+   counts. In a lock with several lines, all have to name one version line. The images of one directory must all name a
+   version. With `node:22` beside `node:latest`, the place states nothing.
+3. **CI is one place.** It states a version only when every setup step and every job image for the runtime names the same line. A
+   matrix with several lines, a variable, a step with several versions or a step without a version means that CI states nothing. So
+   does a matrix whose `include` adds a version, or is an expression that can add one. A matrix with one version is that version.
+4. **A range is a floor,** also with an upper end: `22 - 26` says from 22.0.0.
+5. **`config.platform.php: false`** ends the search. The version is not known.
+6. **What Audit did not read** can name any version. So that place and every later place state nothing. Only the floor and a measured
+   release are still asked. A version from an earlier place stays.
+7. **Every other declaration** of the project that names another line, or no single one, is listed beside the result.
+
+Version files and `engines.node` are read in the project's directory first, then in each one above it. The first directory that has a
+version file decides, also when the file names no version. With `lts/*` in `web/.nvmrc`, the `.nvmrc` above it does not count for `web`.
+When `.python-version` and a lock name different lines, the search ends and Python is not known, with the
+limit `python_current_conflict`.
+
+**The images of a project.** Each file gives its answer:
+
+- A Dockerfile gives its last stage when that is an image of the runtime. Else it gives its earlier stages, which build.
+- A Compose file gives the image of each service. A service that Compose builds gives none, because its Dockerfile does.
+
+All answers of the nearest directory must name the same line. Audit starts in the project's directory and goes up. It takes the
+first directory in which a file has an image of the runtime, and does not ask those above it. When one answer names another line or no
+version, the images state nothing. Audit lists them and asks CI.
+
+**A file in another directory can differ.** With `Dockerfile.dev` in your project's directory and the production file in `docker/`, only
+`Dockerfile.dev` counts. Name the version in `.nvmrc`, `.php-version` or `.python-version`, and that file decides.
+
+For example, `Dockerfile` builds your page with `node:18` and serves it with nginx, and `Dockerfile.dev` has `node:24`. Audit takes
+neither, because one version does not hold for both. Use the same line in both files, or name the version in `.nvmrc`.
+
+An image states a version only when it is the official one. On any registry, its name is `node`, `php` or `python` alone, such as
+`registry.example/php:8.4`, or its path ends with `library/` and that name, as in a mirror of Docker Hub. So keep your own images out of
+these names. The tag of another image, such as `shop/php:1.2.0` or `registry.example/team/node:18`, can count the releases of that
+image and states nothing. To get the version, name it in a version file.
+
+| Case | Answer |
+|---|---|
+| `frontend/dockerfile`, and a `Dockerfile` in the root | `frontend` gets its own |
+| No file of its own | The nearest one above |
+| A file below the project | Listed, and not used. It can be for something else |
+| Two files in one directory with different lines, also when one only builds with its image | Nothing |
+| Two files in one directory with the same line | That line. When exactly one release is among them, that release |
+| Several stages | The last one runs. `FROM base` has the image of the stage `base`, with its exact release |
+| `node:18` in an earlier stage, then `node:24`, in one file | 24. 18 is listed |
+| `node:24` in an earlier stage, then nginx or a distroless image | 24, from the stage that builds |
+| `node:18` and `node:24` in earlier stages, then nginx | Nothing |
+| `node:24` in an earlier stage, then `node:latest` or `shop/node:1` | Nothing |
+| Compose `image: node:22`, also from a YAML alias or a merged block such as `<<: *common` | 22 |
+| Compose `build:` | Not read. The Dockerfile is found by its place. An `image` beside it only names the result, so it does not count |
+| `ARG V=18` before the first `FROM`, then `FROM node:$V` | 18, the default that the file states |
+| `ARG V=18`, and a Compose file passes another `V` in `args` of a `build`, or a value that is not in the file | Nothing. An argument with another name or with the value `18` changes nothing. A number without quotes has the text that Compose writes: 8.4 stays 8.4, and 3.10 becomes 3.1 |
+| `node:${V:-18}` | 18, the default that the file states |
+| `FROM node:$V` without a default, `node:${V:?message}`, `node:${V:+18}`, `$REGISTRY/node:18` | Nothing, also beside an image that names a version |
+| `node:18@sha256:…` | 18. A digest without a tag states nothing |
+| `registry.example/node:18.5.0`, `public.ecr.aws/docker/library/node:18.5.0` | 18.5.0 |
+| An image of your organization, `registry.example/team/node:18`, `ubuntu:24.04`, `gcr.io/distroless/…` | Nothing |
+
+**What Audit did not read.** Rule 6 needs to know which project a file is for:
+
+| Not read in full | Counts for | The run says |
+|---|---|---|
+| A version file, `composer.json` or `Pipfile.lock` that is a link, is larger than 1 MiB or has an error | The projects in its directory and below, unless a nearer file states a version | `runtime_declaration_unreadable:<file>` |
+| A Dockerfile or Compose file that is a link, is too large, has an error or holds several documents. An image whose name is a variable, such as `${IMAGE}`, a local path or no text. In Compose also a merge key that names no block, and one that merges whole services | The same, unless a nearer directory has an image of the runtime | The same |
+| A workflow with such a cause, with a YAML alias anywhere under `jobs`, or with a job whose name cannot be saved | Every project | The same |
+| A setup step without a version that Audit can read | Every project of that runtime | A declaration with an empty text and the field `uses` |
+| An image file or workflow whose name has a colon, a backslash or a control character, or that comes after a limit of the search | Images and CI of every project | `runtime_discovery_limit` or `runtime_declaration_cap` |
+
+For example, `.nvmrc` is a link and the `Dockerfile` has `FROM node:24`. Audit does not follow the link and does not take 24. It takes the
+floor of `engines.node`. To get the version, make `.nvmrc` a normal file.
+
+Compose `args` count for each Dockerfile of the repository, because Audit does not follow the paths of a build. So `VERSION` for another
+product also counts for `ARG VERSION` in your Dockerfile. A Compose file that was not read can pass any argument, so then no default of an
+`ARG` counts for an image. This errs on the safe side: Audit can lose a version that is right, and does not take one that is wrong. An
+image without a variable keeps its version.
+
+A YAML key that stands twice in one block also means that the file was not read in full. A Compose service that gets its settings
+from an alias or a merged block, such as `<<: *common`, is read as usual.
+
+`composer.lock`, `uv.lock`, `pylock.toml`, `poetry.lock` and `pdm.lock` repeat what a manifest says, so an unread one closes no place.
+
+**What Audit does not look for.** These give no version, and the run does not mention them:
+
+- an image from which files are copied or mounted, such as `COPY --from=node:18` or `RUN --mount=from=node:18`
+- an image file with another name, such as `Containerfile` or `Dockerfile-prod`
+- the image of a service of a CI job, and an image that a command or a step starts, such as `docker run node:18` or
+  `uses: docker://node:18`
+- a setup step inside an action of your own, such as `uses: ./.github/actions/setup`
+- a job that calls another workflow. A workflow of the same repository is read by itself
+- the other settings of `build`, and `extends` and `include`, in a Compose file. Audit reads `args`, and takes the last stage as the one
+  that runs, also when `target` names another one
+- values from `.env`, `--build-arg` or a Bake file. A default in the file counts, although such a value can replace it
+- another setup action, another CI system, and `.tool-versions` for Node, PHP and Python
+- `mise.toml`, Volta, `runtime.txt` and dev containers
+
+**A line and an exact release.** `current_basis` says which one it is. A line counts as its newest release, because a new build
+gets that one. An image that was built long ago can have an older release. A floor counts as its lowest release, because every
+release above it is allowed too.
+
+| A step needs | `node:18.5.0` | `node:18`, or `.nvmrc` with `18` | `engines.node` with `>=18` |
+|---|---|---|---|
+| `>=16` | Enough | Enough | Enough |
+| `>=18.12.0` | Not enough | Enough | Not enough |
+| `>=20` | Not enough | Not enough | Not enough |
+
+**In the results.** `remediation.json` names the file, its text and its place in
+[`stated_by`](../candidate-data.md#where-the-version-comes-from). The run conditions of the digest name the file, and beside it the
+images at or under the project's directory: ``Runtime: `node` `20` (eol), from `.nvmrc`; images declare `node:22-slim`; evaluated on
+`26.x`; target `26.x` (`newest_maintained`; fallback `24.x`).`` A Composer or pinned Python project whose copies were not computed
+gets the same runtime clause after its "copies not computed" clause.
+
+**PHP extensions** that have the version of the declared PHP move with PHP to the version found here. `composer-plugin-api` is the
+lock's `plugin-api-version`.
 
 ## Packages above the floor
 
 `digest.md` and the report warn when locked production packages do not support the lowest Node or Python that
-the project declares. For Python, that is the lower bound of `requires-python`, else the exact bound version. A
-bound line, such as `3.9` in `.python-version`, counts with its newest patch.
+the project declares. That is its pin or its floor, also when an image or CI states the version that the project uses. For Python,
+it is the lower bound of `requires-python`, else the version that `.python-version` or the lock names. A line there, such as `3.9`,
+counts with its newest patch. For Node, a line in `.nvmrc` is not checked, and the floor is checked instead.
 Example: "Node floor, `.` (npm): the project declares Node `18.0.0`, but locked production packages do not
 support it: `undici 7.1.0` needs `>=20.18.1`".
 
@@ -63,23 +181,18 @@ lines through projections.
 
 ## Baseline evidence
 
-`current_basis` names the kind of the bound Node.js or PHP value: an
-`.nvmrc`, `.node-version`, `config.platform.php` or lock `platform-overrides.php` pin is
-`exact`; an `engines.node` or `require.php` lower bound is a `floor`, never the running
-release; nothing bound is `unbound`. A `config.platform.php: false` keeps a visible PHP
+`current` is the version that [the order](#the-runtime-of-a-project) found, and `current_basis` its kind: `exact` for one release,
+`line` for a version line, `floor` for a declared lower bound, never the running release, and `unbound` when nothing states a
+version. A platform value of Composer is always `exact`: Composer takes `8.1` for the release 8.1.0. A `config.platform.php: false` keeps a visible PHP
 baseline with `current_source: platform-disabled`, unknown status, `unbound` and no move;
 Composer still holds its paths as `runtime_incompatible`. Audit reports the target and
 fallback with the locked PHP requirements it can assess. `conflicts` lists the project's
 [runtime lifecycle](lifecycle.md#runtime-lifecycle) rows whose pins disagree, and `observed` the releases
-measured with `--runtime-evidence` or `--php-runtime-evidence`, each with its line's status.
-Neither changes the binding, so a server and a CLI release are both listed and never
-conflict. Python binds an exact or line `.python-version` first, then an exact or line lock
-record (`Pipfile.lock` `python_full_version` or `python_version`), then the project's
-`requires-python` floor as written: `>=3.9.2` is `3.9.2`, `>=3.9` is the line `3.9`, never a
-padded patch; its `current_basis` is `exact` for a release, `line` for a major or minor
-line and `floor` for the floor. A `.python-version` and a lock record on different lines leave Python
-`unbound` with the limit `python_current_conflict:<local>|<lock>`. A Python current that is a
-line is met by a target's `Requires-Python` only when it admits the whole line.
+measured with `--runtime-evidence` or `--php-runtime-evidence`, each with its line's status. A
+server and a CLI release are both listed and never conflict. The floor of Python is
+`requires-python` as written: `>=3.9.2` is `3.9.2`, `>=3.9` is `3.9`, never a padded patch. A `.python-version` and a lock record on different lines leave Python
+`unbound` with the limit `python_current_conflict:<local>|<lock>`. A Python floor without a patch, such as `3.9`,
+is enough for a target's `Requires-Python` only when that admits every release of 3.9.
 
 ## Python projection
 
@@ -195,7 +308,7 @@ and `prerequisite: runtime-upgrade`; one whose requirement was not read or
 cannot be matched gets the same link with
 `prerequisite_reason: release_requirement_unknown`. An unbound current runtime links every
 other package action, with `prerequisite_reason: current_runtime_unknown`. Actions, their
-order and eligibility do not change.
+order and eligibility do not change. A version line is matched as [its newest release](#the-runtime-of-a-project).
 
 ## Runtime schedule boundary
 

@@ -277,7 +277,8 @@ from that text. Text longer than 256 bytes after cleaning is cut to 256 bytes, w
 lists the line keys it names, with up to four digits per component. A declaration outside that
 bound keeps its text with `unsupported_syntax` and no line. A container stage adds `stage_role` (`final`, `build` or
 `undetermined`), `server_role` (`server`, `cli` or `none`) and `ref`, `img:` and the
-`platform.images[].id` it was read from. A lock target adds its environment `marker`, and a
+`platform.images[].id` it was read from. `resolves_to` is what a declared name stands for: the image of the
+stage that `FROM` names, or the only version of the matrix key that a setup step names. A lock target adds its environment `marker`, and a
 measured release its `record_sha256`, the SHA-256 of the record file. No declaration holds both
 a `path` and a `sha256`, so tools that copy a bundle's bound files find no new reference.
 Saved findings must use target-relative declaration files and safe display text. A row's
@@ -475,6 +476,9 @@ and the cause `HTTP 401, token refused`: GitHub refused the token, so renew it o
 and run Audit again. After the first such answer Audit sends no further request to GitHub, and what
 it then does not ask has the same reason and cause. Any other `no_access` has the HTTP status alone as
 its cause.
+
+A package with the reason `rate_limited` and the cause `npm registry` was left open by the limit of the
+npm registry. Without a cause it was GitHub's limit. Older files name no cause for npm either.
 
 Do not call a project clean while `not_checked` or `undecided` has rows.
 

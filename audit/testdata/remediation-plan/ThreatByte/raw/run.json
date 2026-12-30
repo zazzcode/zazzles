@@ -1,14 +1,14 @@
 {
   "schema": "zazzles.audit.run/v1",
   "audit_version": "dev",
-  "generated_at": "2026-12-29T02:02:20.477544Z",
+  "generated_at": "2026-12-30T12:28:22.664703Z",
   "target": "ThreatByte",
   "target_revision": "ede28f27e7e5061866a67b19b6088df4dd11c569",
   "mode": "run",
   "advisory_details": "enabled",
   "advisory_evidence": {
     "path": "findings.json",
-    "sha256": "1d934c62e71aeaf53f1e128305dbd41136d64bedb02745cf1890910906307075"
+    "sha256": "2bfd5a5463bc1f48deadeccd114efea8a17d0ff8a37dc96d893af0f289c57ab7"
   },
   "scope": "all",
   "layout": "single",
@@ -70,7 +70,7 @@
   },
   "remediation": {
     "path": "remediation.json",
-    "sha256": "00311bc0dd2e3e8fd384c086ac90e9aee35e129b81939406c54e11d9f1ca20d3",
+    "sha256": "3302c224ea16ede8461d877cf07be79489300a3ed0f8c2e84ff2dde54369ef73",
     "schema": "zazzles.audit.remediation/v1",
     "projects": [
       {
@@ -87,8 +87,8 @@
   "candidate_assessed_at": "2026-12-22T13:43:21.544594Z",
   "candidate_evaluation_version": 14,
   "reevaluated_from": {
-    "candidate_evaluation_version": 13,
-    "run_sha256": "e4eff821d4695d44a07776b271740a225e6ba83b47adf9cbc1089fd48afeb1fe"
+    "candidate_evaluation_version": 14,
+    "run_sha256": "6ccc998f9e089501bdd6995e67203cb0d23d26198d0553ef0971b8ed738d0232"
   },
   "candidate_inputs": {
     "path": "raw/remediation-inputs.json.gz",
@@ -755,7 +755,7 @@
   },
   "digest": {
     "path": "digest.md",
-    "sha256": "8733d5e781d5f0fcf96156cb22229fb8863e87e0b7d2e746513f82a21d866426"
+    "sha256": "1e3b71252f9ff44302a03128d1a37d8aa887e0094e3787b97ebca807e5a535ef"
   },
   "dependencies": {
     "path": "dependencies.jsonl",
@@ -844,7 +844,7 @@
     }
   ],
   "timings": {
-    "total_ms": 51,
+    "total_ms": 125,
     "phases": [
       {
         "name": "copy_graph",
@@ -852,7 +852,7 @@
       },
       {
         "name": "candidate_evaluation",
-        "ms": 9
+        "ms": 19
       },
       {
         "name": "digest",
@@ -860,11 +860,11 @@
       },
       {
         "name": "render",
-        "ms": 21
+        "ms": 64
       },
       {
         "name": "publish",
-        "ms": 2
+        "ms": 5
       }
     ]
   }

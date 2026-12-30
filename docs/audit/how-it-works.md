@@ -127,7 +127,7 @@ lockfiles, Yarn, Maven and Gradle projects. For a Maven project, Audit also asks
 documents of each package, by its name and version, for the list of versions of a package that a file names with a range, for the releases of each vulnerable package, and for when a release was published if their list changed within the [minimum release age](reference/rules/ecosystems.md#age-of-a-fix-target) or has no time; no other repository is contacted. A module of the project that another module needs is among the packages that OSV-Scanner sends. With a supplied inventory, it asks only for the releases and their times. Advisory enrichment sends validated identifiers to public advisory sources.
 Composer sends package names to public Packagist’s advisory endpoint and matches returned ranges
 against locked versions locally. When package freshness is enabled, Audit looks up eligible public package names at the npm registry.
-With `--publisher-advisories`, public package names go to the npm registry and PyPI, and public
+With `--publisher-advisories`, public package names go to deps.dev, the npm registry and PyPI, and public
 repository names, for some packages with the public package name, go to `api.github.com`
 ([details](reference/rules/advisories.md#publishers-own-advisories)).
 With `--remediation-facts`, Audit also asks PyPI once for each recommended release of a public Python
@@ -284,13 +284,12 @@ reference describes the [plan's record](reference/records.md#remediation-plan) a
 
 ## The runtime line
 
-The run conditions name the runtime the plan assumes. Audit reads the Node.js baseline from an
-exact `.nvmrc` or `.node-version`, else from the lowest version `engines.node` admits, and for
-a nested project from the nearest parent directory that declares one. It reads no CI
-configuration for this. When the project declares container images for the same runtime, they
-are shown beside the baseline, for example a declared floor of 20 next to an image on 22, so a
-reader sees both. The baseline is only compared with the support schedule; the images do not
-change it. [Runtime floor and baseline](reference/rules/runtime.md#runtime-floor)
+The run conditions name the runtime the plan assumes, and the file that states it. Audit looks in a fixed order: version files
+and platform settings, the images in Dockerfiles and Compose files, CI, the lowest version that the project
+supports, and last a measured release. The first place that names one version wins. The images of the project are shown beside it, for
+example a pinned 20 next to an image on 22, so a reader sees both.
+[Where Audit looks for the runtime version](guides/maintenance.md#where-audit-looks-for-the-runtime-version) ·
+[all cases](reference/rules/runtime.md#the-runtime-of-a-project)
 
 ## Advisory sources on a clean result
 
@@ -358,7 +357,8 @@ recorded Python fallback projection separately from the evaluated target's block
 Use `--runtime-evidence` with a `zazzles.audit.runtime-observation/v1` record to add a release
 measured in an environment, such as `{"schema": "zazzles.audit.runtime-observation/v1",
 "project": "services/api", "environment": "production", "runtime": "python", "version":
-"3.11.9"}`. It gets an `observed:production` row of its own and never governs a declared row.
+"3.11.9"}`. It gets an `observed:production` row of its own and never governs a declared row. The plan
+uses it when no file names a version.
 `--php-runtime-evidence` accepts the same record for `"runtime": "php"`. It also accepts its own
 form with `php` and `ext_mongodb`, described above. Both give the same row. A measured-release record is bound to the run by
 its `record_sha256`. The flag accepts release lines with up to four digits per component.
@@ -376,13 +376,11 @@ Dockerfile or `<compose file>#<service>` for images. A summary row
 holds the most severe status of the lines it admits: `eol`, then `ending` (support ends within a
 year of the assessment), `unknown`, `supported`. A row whose pins disagree is marked `conflict`;
 every declaration stays listed. The companion's runtime baseline of every runtime names the
-kind of its bound value in `current_basis`: an exact pin or release is `exact`, a bound major or
+kind of its bound value in `current_basis`: one release is `exact`, a major or
 minor line is `line`, a declared lower bound is a `floor` (never the running release), and
-nothing bound is `unbound`. Node.js binds an `.nvmrc` or `.node-version` pin, then an
-`engines.node` floor; PHP a `config.platform.php` or lock `platform-overrides.php` pin, then a
-`require.php` floor. A disabled Composer platform check remains visible without a PHP manifest
-requirement or pin. Python binds an exact or line `.python-version`, then an exact or line lock record,
-then its `Requires-Python` floor as written, so only Python yields `line`.
+nothing bound is `unbound`. [One order for every language](reference/rules/runtime.md#the-runtime-of-a-project)
+decides which declaration states the value. A disabled Composer platform check remains visible without a PHP manifest
+requirement or pin.
 [Statuses and sources](reference/rules/lifecycle.md#runtime-lifecycle) and
 [baseline fields](reference/candidate-data.md#candidate-evidence)
 

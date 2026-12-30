@@ -178,11 +178,7 @@ func (b bundle) otherCandidateGraphsOnRuntime(index int, p model.Project, scope 
 			result.Reasons = []string{"declarations_unavailable"}
 			return result
 		}
-		override := ""
-		if base := b.runtimeBaseline(index, "php"); runtimeMove(base) != "" {
-			override = runtimeMove(base)
-		}
-		graph, err := composer.CopyGraphOn(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path], override)
+		graph, err := composer.CopyGraphOn(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path], evaluatedRelease(b.runtimeBaseline(index, "php")))
 		if err != nil {
 			result.Reasons = []string{"lockfile_graph_unavailable"}
 			return result

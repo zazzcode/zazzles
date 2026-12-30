@@ -289,10 +289,13 @@ func runtimeCondition(in Input, p model.Project, cand *facts.ProjectCandidates) 
 		line += "Composer platform PHP is disabled"
 	} else if rt.Current != "" {
 		line += "`" + codeText(rt.Current) + "` (" + codeWord(rt.CurrentStatus) + ")"
+		if rt.StatedBy != nil && rt.StatedBy.File != "" {
+			line += ", from `" + codeText(rt.StatedBy.File) + "`"
+		}
 	} else {
 		line += "not bound by the project"
 	}
-	// Rule: the declared floor binds the runtime; the images the project builds and runs on, already
+	// Rule: one declaration states the runtime; the images the project builds and runs on, already
 	// recorded by the platform inventory, are named beside it so a planner sees the difference.
 	if in.Findings.Platform != nil {
 		if images := runtimeImages(rt.Runtime, p.Dir, in.Findings.Platform.Images); images != "" {

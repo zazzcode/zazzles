@@ -82,7 +82,31 @@ onward and checks every target against every published advisory:
 | `evaluated[].blockers` | For a controller release held by `range_excludes`, the excluding selectors as `<declaring package> → <package> <range>`, at most five and a `+N more` entry |
 | `installed_deprecated` | The registry's deprecation flag for the controller's installed release, when known |
 | `covered[].reason: removed_by_target` | The copy leaves the install because no changed release declares its package |
-| `runtime` | The project's runtime baseline. `current`, `current_source`, `current_basis` and `current_status` describe the binding. `recommended`, `recommended_reason` and `recommended_eol` describe the target. `fallback` holds its own `line`, `end`, `end_precision`, `impact` and any Python `projection`. `evaluated` records the runtime for package recommendations. `impact` covers the target, stepped-over lines and the bound version for Node.js and PHP. `projections` holds the selected target's Python assessment. `conflicts` and `observed` preserve declarations that disagree and measured releases without changing the binding. |
+| `runtime` | The project's runtime baseline. `current`, `current_source`, `current_basis` and `current_status` describe the version in use, and `stated_by` names [the declaration that states it](#where-the-version-comes-from). `recommended`, `recommended_reason` and `recommended_eol` describe the target. `fallback` holds its own `line`, `end`, `end_precision`, `impact` and any Python `projection`. `evaluated` records the runtime for package recommendations. `impact` covers the target, stepped-over lines and the bound version for Node.js and PHP. `projections` holds the selected target's Python assessment. `conflicts` and `observed` preserve declarations that disagree and measured releases. |
+
+## Where the version comes from
+
+[One order for every language](rules/runtime.md#the-runtime-of-a-project) decides which declaration states the version.
+`stated_by` is that declaration:
+
+```json
+"stated_by": {"file": "frontend/dockerfile", "text": "node:18.5.0-slim", "place": "image", "others": []}
+```
+
+| Field | Meaning |
+|---|---|
+| `file` | The file, relative to the target. Absent for a measured release |
+| `text` | The declared text. For `FROM base` it is the image of the stage `base`, and for a matrix with one version it is that version. Empty for a setup step without a version that Audit can read |
+| `place` | `pin`, `image`, `ci`, `floor` or `measured` |
+| `others` | The project's other declarations that name another line, or no single one, each with `file`, `text` and `place`. At most 10 |
+| `others_more` | How many more there are |
+
+`stated_by` is absent when nothing states a version. It is also absent when Composer's platform value is only a major version, such
+as `8`: Composer obeys it, and it names no version line. `current_source` keeps a short word for the project's own pin or floor, such as `pin`, `engines` or
+`require`. For another declaration it is the file, and for a measured release `measured:<environment>`.
+
+A replay reads the saved declarations again and gives the same answer. A run of an older build whose answer differs is refused:
+run the audit again.
 
 ## Runtime baseline and impact
 
@@ -300,4 +324,5 @@ record `uncaptured_overrides`, the packages a scoped or nested root override can
 copies are held as unverified overrides. `environment_sources` records where each runtime
 binding came from: `pin`, `engines`, `ancestor-pin:<dir>` or `ancestor-engines:<dir>` for
 Node.js; a nested project inherits the nearest version file or `engines.node` up to the
-target root. For PHP, `runtime.current_source` reports `platform`, `require` or `platform-disabled`.
+target root. For PHP, `runtime.current_source` reports `platform`, `require` or `platform-disabled`. When another file states
+the version, `runtime.current_source` is [that file](#where-the-version-comes-from).

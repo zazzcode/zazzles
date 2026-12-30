@@ -54,6 +54,10 @@ const tagSSRF Tag = "ssrf"
 // tagRedirect marks calls that specify a redirect destination.
 const tagRedirect Tag = "redirect"
 
+// TagNumericResult marks calls that return a number through conversion,
+// counting or measurement. This describes a result across families.
+const TagNumericResult Tag = "numeric_result"
+
 // Table holds the rows of one category of one language: the name as the reader matches it,
 // and what the reader holds beside it.
 type Table[T any] struct {

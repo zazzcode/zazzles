@@ -20,6 +20,44 @@ alongside the schedule-based suggestion.
 [Runtime lifecycle](../how-it-works.md#runtime-lifecycle) explains the sources, statuses, saved
 capture and what the remediation Agent reads.
 
+### Where Audit looks for the runtime version
+
+A plan depends on the Node, PHP or Python that you use today. Audit looks in these places, from top to bottom. The first one that
+names a version wins. `digest.md` and `remediation.json` name the file.
+
+| | Place | Node | PHP | Python |
+|---|---|---|---|---|
+| 1 | A version file or setting | `.node-version`, `.nvmrc` | `config.platform.php` in `composer.json`, `platform-overrides` in `composer.lock`, then `.php-version` | `.python-version`, then a lock that names one version, such as `Pipfile.lock` |
+| 2 | The images in your Dockerfiles and Compose files | `node:…` | `php:…` | `python:…` |
+| 3 | GitHub Actions | `actions/setup-node`, or the image of a job | `setup-php`, or the image of a job | `actions/setup-python`, or the image of a job |
+| 4 | The lowest version that you support | `engines.node` | `require.php` | `requires-python` |
+| 5 | A version that you measured, used when no file names a version | `--runtime-evidence` | `--runtime-evidence`, `--php-runtime-evidence` | `--runtime-evidence` |
+
+- **Your project's directory comes first.** For version files, images and `engines.node`, Audit then looks in the directories
+  above it. The nearest directory with a version file decides, also when the file says too little. An image in a directory below the
+  project is listed and not used.
+- **An exact version is best.** `node:18.5.0` is compared as it is. `node:18` counts as the newest Node 18, because a new build
+  gets that one. If your image is old, build it again or name the exact version.
+- **Some names say too little:** `latest`, `lts/*`, `php:8`, `python:3`, an image of your own such as `shop/node:18`. Audit goes on to
+  the next place. Only the official image counts: `node:18`, also from another registry, as in `registry.example/node:18`.
+- **A default can be replaced.** For `ARG V=18` and `FROM node:$V`, Audit takes 18. When a Compose file passes another `V` to a build,
+  the image says nothing. Audit does not see a value from `.env` or `--build-arg`.
+- **Two files in one place that disagree** say nothing. Audit goes on to the next place. An example is a `Dockerfile` that builds with
+  `node:18` beside a `Dockerfile.dev` with `node:24`. Exception: when `.python-version` and the lock disagree, the Python version is
+  not known.
+- **Of one Dockerfile the last stage counts.** When that is something else, such as nginx, the earlier stages count.
+- **A file that Audit cannot read stops the search,** because it can name any version. Examples are a `.nvmrc` that is a link, a
+  Dockerfile that is too large, an image that is only a variable, and a setup step without a version. Audit then uses only the lowest version that you support, or the
+  one that you measured. The run names the file.
+- **Another place names another version?** `remediation.json` lists it beside the result. Audit never mixes two places.
+- **Nothing found?** The version is not known. Name it in a version file, or measure it on your server and pass it with
+  `--runtime-evidence`.
+
+[The runtime of a project](../reference/rules/runtime.md#the-runtime-of-a-project) has all cases, such as several stages, `ARG` and a
+matrix.
+
+### Java
+
 For a Maven or Gradle project, a row says whether OpenJDK still maintains the Java line. Audit does
 not read the vendor of the build yet, the Java of an image, or the support dates and the age of the
 packages. The report says so. Look up the Java of your build and of your servers with their vendor.

@@ -124,8 +124,15 @@ explicit in the `PHPValidators` rows.
 
 **How a lookup works.** The [shared Go code](../../scan/internal/analysispacks/declared_facts.go)
 defines `Table[T]`, which holds a map from names to rows of type `T`. At startup, `declare` registers
-the language, family tag, row type and sorted keys for tests. The language reader calls its
+the language, category tag, row type and sorted keys for tests. The language reader calls its
 table directly. Each key has the spelling the reader already matches.
+
+Most tags name an existing family. A result used by several families can have its own
+category. For example, `numeric_result` covers conversions, counts and lengths. The PHP
+reader uses `PHPNumberResults` to distinguish `intval`, which converts its first argument,
+from `strlen`, which measures length. Both return a value. A predicate such as `is_numeric`
+answers a question about its argument and belongs in `PHPValidators`. A category by itself
+grants no credit to the input or the result.
 
 The [JavaScript and TypeScript tables](../../scan/internal/analysispacks/declared_facts_javascript.go)
 separate module spellings from member names. The [Python tables](../../scan/internal/analysispacks/declared_facts_python.go)

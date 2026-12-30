@@ -320,7 +320,7 @@ commit. They are upper bounds, because a table can hold words that are no names.
 | T1-3 | JavaScript: what an output library and a template engine do ([contract 26](26-js-output-libraries.md#d-1--the-46-literals-and-what-replaces-each) lists every place) | 16 module names in 23 rows | Low for the output, which is equal. Ten of the rows lead to a credit, and none is checked | T1-2 |
 | T1-4 | PHP: `phpCommandOps` with 6 names, read at two places, with four of them again at two places of `summary_witness.go` and `shell_exec` in `flow.go`; and the 33 builtins that credit, each with its saved word as data | 39 names; 105 occurrences of the 33 in 12 files | Medium: `switch` arms. Byte-identical, so the first plan's question about selectors is gone | T1-1 |
 | T1-5 | Python: the other operation tables. `pyDirectoryOps` 44, `pyNetworkClients` 30, `pyModeledPathCalls` 21, `pythonRedirects` 18, `pyPathlibOps` 18, `pyArchiveOpens` 18, and the list in `dangerousNames` | About 200 | Low | T1-1 |
-| T1-6 | JavaScript: tables by a resolved receiver. `jsIndependentResults` with 60 strings | About 60 | Low. A tag of its own | T1-2 |
+| T1-6 | JavaScript methods on resolved receivers ([contract 36](36-js-independent-results.md)) | 53 methods on seven receivers | Low. The `independent_result` category | T1-2 |
 | T1-7 | JavaScript: method names with no proof of the receiver, such as the finders of Sequelize, Mongoose and Prisma; and `storePackages`, a table of database packages with one row | About 80 | Low to move. None can be `checked` before its receiver is bound | T1-6 |
 | T1-8 | Java: `requestMethods` with 74 strings, and the bindings by receiver class | About 100 | Medium: neither the golden fixtures nor the eight samples hold Java, so the equal output proves nothing here. A test that is green on the base comes first. The first framework tag, for an input | T1-2 |
 | T1-9 | The arms and comparisons, one large function at a time, the largest first | 1,849 less the tables above, inventory | Medium. Each needs its behavior as row data | The steps above |
@@ -344,7 +344,9 @@ in T1-4. Only the two unary helpers enter the call index.
 and archive calls. [Contract 30](30-php-predicates.md) continues T1-4 with six array
 and file predicates. [Contract 31](31-python-destinations.md) continues T1-5 with Python
 clients and redirects. [Contract 32](32-python-path-tables.md) moves the remaining
-four path tables in T1-5. Each remaining outline gets a fresh count at its base when its
+four path tables in T1-5. [Contract 36](36-js-independent-results.md) covers the
+three JavaScript readers of the same receiver and method pairs in T1-6.
+Each remaining outline gets a fresh count at its base when its
 turn comes. The number of names determines the order of T1-9 to T1-11.
 
 [Contract 35](35-php-content-effects.md) uses the PHP content catalog for
@@ -915,7 +917,8 @@ not used: the first plan gave them to outlines.
 | 33 | T1-4 · PHP numeric results | [33](33-php-numeric-results.md) | `scan-declared-facts-33-php-numeric-results` | `stage` | 14 | 30 merged and the reader tests on the base | Equal output, scoped names test and allocation check |
 | 34 | T1-4 · PHP digest calls | [34](34-php-digests.md) | `scan-declared-facts-34-php-digests` | `stage` | 19 | 30 merged and the reader tests on the base | Equal output, zero allocations and the scoped names test |
 | 35 | T1-4 · PHP content effects | [35](35-php-content-effects.md) | `scan-declared-facts-35-php-content-effects` | `stage` | 16 | 30 merged and the reader tests on the base | Equal output, scoped names test and allocation check |
-| — | T2-6, the PHP rows, remaining T1-4 and T1-5, T1-6 to T1-11, T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
+| 36 | T1-6 · JavaScript independent results | [36](36-js-independent-results.md) | `scan-declared-facts-36-js-independent-results` | `stage` | 16 | 22 merged and the reader tests on the base | Equal output, scoped names test and allocation check |
+| — | T2-6, the PHP rows, remaining T1-4 and T1-5, T1-7 to T1-11, T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
 
 ### What a change needs from contract 09
 

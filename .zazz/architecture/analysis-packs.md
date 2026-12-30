@@ -152,6 +152,18 @@ It asks the appropriate table at the point where it used to compare names. A row
 the known operation. A name alone cannot establish which function a program called or what
 effect the call had. An unknown name follows the reader's existing fallback.
 
+**Checking a resolved receiver.** The JavaScript reader checks the same method in
+[ordinary flow](../../scan/internal/langjs/call_effects.go), callable summaries and witness
+compilation. They resolve calls at different times. Keep their cache rules separate and
+use `callResolution.independentResult` to check the resulting pair. For instance, `Date.now()`
+matches but `new Date().now()` does not. The call reads no request source of its own.
+A summary still evaluates the receiver and arguments.
+
+Each method in `JSIndependentResults` currently belongs to one receiver. This lets the
+reader look up the method once and compare the receiver stored on that row. If a second
+receiver needs the same method, change the key and test both receivers and a third that
+must miss. Keep the receiver comparison even when a name looks unique.
+
 **Keeping lookups cheap.** `Get` performs one map lookup with no allocations. `Names` allocates
 a sorted list, so readers use it to build indexes at startup. In PHP, the [call reader](../../scan/internal/langphp/calls.go)
 combines the disjoint builtin tables into one index. An unrelated call costs one miss even as

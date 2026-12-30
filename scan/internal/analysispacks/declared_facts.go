@@ -45,6 +45,9 @@ const TagCode Tag = "code"
 // and whether it changes an argument.
 const tagContentEffect Tag = "content_effect"
 
+// An independent result means the call reads no request source of its own.
+const tagIndependentResult Tag = "independent_result"
+
 // TagValidation marks predicates of the validation family.
 const TagValidation Tag = "validation"
 

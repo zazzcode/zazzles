@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -30,7 +31,7 @@ func (f *flow) configurationRead(m *sourceModule, n *sitter.Node, depth int) par
 		}
 	case "call_expression":
 		fn := n.ChildByFieldName("function")
-		if fn != nil && fn.Kind() == "member_expression" && memberName(m, fn) == "get" {
+		if fn != nil && fn.Kind() == "member_expression" && memberName(m, fn) == analysispacks.JSConfigGet {
 			root := fn.ChildByFieldName("object")
 			arg := firstArg(n.ChildByFieldName("arguments"))
 			if imp, ok := configurationImport(m, n, root, "config"); ok && stringKey(arg, src) != "" {

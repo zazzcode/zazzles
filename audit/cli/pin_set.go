@@ -178,11 +178,12 @@ type pinSets struct {
 
 // readPinSets reads the files as one environment. Files that state two versions of one package cannot be one:
 // pip refuses them together. Then each file that no other one includes is an environment of its own, with its
-// includes and constraints. No name of a file decides this.
+// includes and constraints. A file that another one names only with -c is installed by itself too. No name of a
+// file decides this.
 func readPinSets(b bundle, pr projectRun, environment map[string]string, libraries []model.Library) pinSets {
 	all := readPinFiles(b, pr, environment)
 	out := pinSets{fixed: all.addFixes(libraries), unread: all.unread, problems: []pythonset.Problem{all.problem}}
-	first := firstInputs(pr.Python)
+	first := firstInputs(pr.Python, func(a, b pythonRun) bool { return all.installed[a.Source][b.Source] })
 	if all.unread.Reason != model.PinTwoVersions || len(first) < 2 {
 		return out
 	}
@@ -222,10 +223,8 @@ func apart(files []pythonRun, problems []pythonset.Problem) (out []model.PinApar
 }
 
 // firstInputs are the inputs that no other one includes. Of inputs that include each other it takes the first.
-func firstInputs(inputs []pythonRun) (out []pythonRun) {
-	includes := func(a, b pythonRun) bool {
-		return a.Source != b.Source && slices.ContainsFunc(a.Sources, func(s pythonSource) bool { return s.Source == b.Source })
-	}
+func firstInputs(inputs []pythonRun, installs func(a, b pythonRun) bool) (out []pythonRun) {
+	includes := func(a, b pythonRun) bool { return a.Source != b.Source && installs(a, b) }
 	for i, entry := range inputs {
 		included := false
 		for k, other := range inputs {
@@ -243,12 +242,24 @@ type pinFiles struct {
 	problem pythonset.Problem
 	// unread is the first line or file that keeps Audit from knowing what the project installs.
 	unread model.PinSet
+	// installed has, for each input, the files whose lines it installs. The others are its constraints.
+	installed map[string]map[string]bool
 }
 
-// readPinFiles reads every line of the files with its number. A condition is decided in environment.
+// readPinFiles reads every line of the files with its number. A condition is decided in environment. A file that
+// one of the inputs installs is a constraint for none of them: its lines hold for all in any case.
 func readPinFiles(b bundle, pr projectRun, environment map[string]string) pinFiles {
-	out := pinFiles{problem: pythonset.Problem{Environment: environment}}
-	at := map[string]bool{}
+	out := pinFiles{problem: pythonset.Problem{Environment: environment}, installed: map[string]map[string]bool{}}
+	sources, installed, seen := map[string][]byte{}, map[string]bool{}, map[string]bool{}
+	for _, entry := range pr.Python {
+		for _, source := range entry.Sources {
+			sources[source.Source] = bytes.TrimPrefix(b.Raw[source.Raw.Path], []byte("\xef\xbb\xbf"))
+		}
+		out.installed[entry.Source] = run.InstalledRequirements(entry.Source, sources)
+		for name, is := range out.installed[entry.Source] {
+			installed[name] = installed[name] || is
+		}
+	}
 	var unread []string
 	for _, entry := range pr.Python {
 		// An input whose audit failed still has its text.
@@ -258,20 +269,11 @@ func readPinFiles(b bundle, pr projectRun, environment map[string]string) pinFil
 		case entry.Snapshot == nil:
 			out.problem.NotChecked = append(out.problem.NotChecked, model.PinNotChecked{File: entry.Source, Reason: model.PinNoPins})
 		}
-		sources := map[string][]byte{}
 		for _, source := range entry.Sources {
-			sources[source.Source] = bytes.TrimPrefix(b.Raw[source.Raw.Path], []byte("\xef\xbb\xbf"))
-		}
-		installed := run.InstalledRequirements(entry.Source, sources)
-		for _, source := range entry.Sources {
-			key := source.Source
-			if !installed[key] {
-				key += " -c"
-			}
-			if at[key] {
+			if seen[source.Source] {
 				continue
 			}
-			at[key] = true
+			seen[source.Source] = true
 			for n, text := range strings.Split(string(run.LF(sources[source.Source])), "\n") {
 				text = strings.TrimSpace(text)
 				line := pinLine{file: source.Source, number: n + 1, constraint: !installed[source.Source], hashes: strings.Contains(text, "--hash"), text: pinEnd.ReplaceAllString(text, "")}

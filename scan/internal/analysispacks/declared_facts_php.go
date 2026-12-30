@@ -88,3 +88,31 @@ var PHPValidators = declare(lang.PHP, TagValidation, map[string]PHPValidator{
 	"file_exists":      {},
 	"is_dir":           {},
 })
+
+const (
+	// PHPFileGetContents names the call that reads a file into a string.
+	PHPFileGetContents = "file_get_contents"
+	// PHPFOpen names the call that opens a stream.
+	PHPFOpen = "fopen"
+	// PHPReadFile names the call that writes a file to output.
+	PHPReadFile = "readfile"
+	// PHPFile names the call that reads a file into an array.
+	PHPFile = "file"
+	// PHPFilePutContents names the call that writes content to a file.
+	PHPFilePutContents = "file_put_contents"
+	// PHPUnlink names the call that deletes a file.
+	PHPUnlink = "unlink"
+)
+
+// PHPFileCall marks a file function in the reader's startup list.
+type PHPFileCall struct{}
+
+// PHPFileCalls lists the file operations shared by the call and path readers.
+var PHPFileCalls = declare(lang.PHP, TagPath, map[string]PHPFileCall{
+	PHPFileGetContents: {},
+	PHPFOpen:           {},
+	PHPReadFile:        {},
+	PHPFile:            {},
+	PHPFilePutContents: {},
+	PHPUnlink:          {},
+})

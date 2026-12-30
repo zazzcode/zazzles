@@ -8,6 +8,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -49,7 +50,8 @@ func (f *phpFlow) plainConfiguredOutbound(call *sitter.Node, name string, nodes 
 	switch name {
 	case "curl_init":
 		f.phpConfiguredRole(call, nodes[0], values[0].configured, analysis.ConfiguredDestination)
-	case "file_get_contents", "fopen", "readfile", "file", "copy":
+	case analysispacks.PHPFileGetContents, analysispacks.PHPFOpen, analysispacks.PHPReadFile,
+		analysispacks.PHPFile, "copy":
 		if phpConfiguredHTTPStream(values[0]) {
 			f.phpConfiguredRole(call, nodes[0], values[0].configured, analysis.ConfiguredDestination)
 		}

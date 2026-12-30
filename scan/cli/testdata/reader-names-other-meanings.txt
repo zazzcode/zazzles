@@ -29,8 +29,23 @@ langjs	xss_templates.go	flow.renderTemplate	ejs	the extension of a page file
 langjs	xss_templates.go	flow.writeField	ejs	the extension of a page file
 langphp	account_plain.go	plainSQLCall	exec	a database method on a receiver
 langphp	call_methods.go	phpFlow.methodCall	exec	a method of a database connection
+langphp	code_redirect.go	phpFlow.codeUse	file	a word in the scope description contrasting source text with a file destination
+langphp	configuration.go	phpSet.finishConfiguration	file	a word in the messages for an unread configuration file and a file list limit
+langphp	configuration_deploy.go	phpSet.emitIni	file	a word in the deployment file scope label
+langphp	configuration_schedule.go	phpSet.emitSchedules	file	a word in the explanation of where a schedule was declared
+langphp	configuration_schedule.go	phpSet.scheduledJobs	file	a word in the cron file scope label
+langphp	entries.go	phpSet.phpRoutes	file	the symbol kind of a route handler and its server mapping step
+langphp	flow.go	phpFlow.render	file	the evidence kind for a full PHP source file containing inline markup
 langphp	function_danger.go	phpDangerousNames	exec	the database method in the list of method names used to select functions
 langphp	function_danger.go	phpStatementWord	exec	a word of SQL statement text
+langphp	function_roots.go	phpSet.functionRoots	file	a word in the explanation of reading one entry file
+langphp	modules.go	phpModule.evidence	file	the evidence kind for an entire file
+langphp	modules.go	phpSet.report	file	the evidence kind for source and Twig files and a word in the entry error and report limitations
+langphp	named_operations.go	phpFlow.namedFile	file	a word in the operation or receiver name, including the final class word
+langphp	named_operations.go	phpNamedWords	file	a word in the operation or receiver name used to classify a named operation
+langphp	php_url_open.go	phpFlow.symfonyOperationMethod	file	a method on a Symfony controller receiver
 langpy	http_clients.go	clientMethods	open	the method of an HTTP client that takes a URL in its first argument
+parse	page_templates.go	PageTemplates.list	file	the file kind recorded by the directory walk
 parse	path_claims.go	pathReceivers	fs	the name of a variable that holds a path or file module, matched by its spelling in every language
+parse	sql_text_source.go	AttachSQLTextSource	file	a word in the explanations of source file excerpts and their limits
 parse	stored_census.go	storeCensus.writeSet	open	the scanner's own word for a store whose writes are not all known

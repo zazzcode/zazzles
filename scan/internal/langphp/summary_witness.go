@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -289,7 +290,8 @@ func phpWitnessSinkFamily(name string) string {
 	switch name {
 	case "mysqli_query", "mysqli_real_query", "mysqli_multi_query", "mysqli_prepare":
 		return "sql"
-	case "file_get_contents", "readfile", "file", "unlink", "file_put_contents":
+	case analysispacks.PHPFileGetContents, analysispacks.PHPReadFile, analysispacks.PHPFile,
+		analysispacks.PHPUnlink, analysispacks.PHPFilePutContents:
 		return "path"
 	case "eval":
 		return "code"
@@ -309,7 +311,8 @@ func phpWitnessBuiltin(name string) (bool, int, int) {
 	case "intval", "floatval", "doubleval", "basename", "realpath", "md5", "sha1", "strlen",
 		"strtoupper", "strtolower", "trim", "ltrim", "rtrim", "ucfirst", "ucwords", "strrev",
 		"nl2br", "stripslashes", "base64_encode", "base64_decode", "addslashes",
-		"print", "eval", "file_get_contents", "readfile", "file", "unlink":
+		"print", "eval",
+		analysispacks.PHPFileGetContents, analysispacks.PHPReadFile, analysispacks.PHPFile, analysispacks.PHPUnlink:
 		return true, 1, 1
 	case "mysqli_query", "mysqli_real_query", "mysqli_multi_query", "mysqli_prepare", "mysqli_real_escape_string":
 		return true, 2, 2
@@ -317,7 +320,7 @@ func phpWitnessBuiltin(name string) (bool, int, int) {
 		return true, 1, 4
 	case "strrpos":
 		return true, 2, 3
-	case "file_put_contents":
+	case analysispacks.PHPFilePutContents:
 		return true, 2, 2
 	}
 	return false, 0, 0

@@ -3,6 +3,7 @@
 The latest version that the owner approved of each page (2026-12-29), and no older one. Git history has the earlier ones. A page
 here shows the look and the words. The [page standard](../../../../standards/remediation-plan-page.md) and the
 [contract](../03b-page-form.md) decide where they differ. Open a page in a browser: it is one file, without a script.
+The pages of the product have the [list of pull requests](../09b-pull-request-list.md) and its script since 2026-12-30. The mockups do not.
 
 | Page | What it shows | Its data | Used by |
 |---|---|---|---|

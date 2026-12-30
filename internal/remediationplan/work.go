@@ -112,15 +112,25 @@ func DecodeWork(data []byte) (Work, error) {
 }
 
 // Follows refuses the work of another plan than the one with these bytes.
-func (w Work) Follows(plan []byte) error {
-	if !sha256Form.MatchString(w.PlanSHA256) {
+func (w Work) Follows(plan []byte) error { return follows(w.PlanSHA256, plan) }
+
+// Follows refuses the list of another plan than the one with these bytes.
+func (l List) Follows(plan []byte) error { return follows(l.PlanSHA256, plan) }
+
+func follows(digest string, plan []byte) error {
+	if !sha256Form.MatchString(digest) {
 		return errors.New("its plan_sha256 is no SHA-256 in small letters")
 	}
-	sum := sha256.Sum256(plan)
-	if found := hex.EncodeToString(sum[:]); found != w.PlanSHA256 {
-		return fmt.Errorf("it is about plan %s, and remediation-plan.json is %s", w.PlanSHA256[:12], found[:12])
+	if found := SHA256(plan); found != digest {
+		return fmt.Errorf("it is about plan %s, and remediation-plan.json is %s", digest[:12], found[:12])
 	}
 	return nil
+}
+
+// SHA256 names the bytes of a plan's file, as the record of the work and the list of pull requests do.
+func SHA256(plan []byte) string {
+	sum := sha256.Sum256(plan)
+	return hex.EncodeToString(sum[:])
 }
 
 // Check refuses work that does not fit a plan, or that says of a pull request what its state cannot have.

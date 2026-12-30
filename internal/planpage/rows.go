@@ -48,7 +48,7 @@ func (p *project) rows() []rowView {
 }
 
 func (p *project) row(g *group, u plan.Unit) rowView {
-	r := rowView{Name: p.names[u.ID], Title: g.title, Class: placeClass(u.Place), On: onToday, Clears: []line{{Text: fixesNothing}}}
+	r := rowView{Name: p.names[u.ID], Title: p.titleOfRequest(g, u), Class: placeClass(u.Place), On: onToday, Clears: []line{{Text: fixesNothing}}}
 	if u.Parent != "" {
 		r.On = fmt.Sprintf(onRequest, inSentence(p.names[u.Parent]))
 	}
@@ -56,15 +56,6 @@ func (p *project) row(g *group, u plan.Unit) rowView {
 		r.Note = onlyIfYouStop
 	}
 	steps := p.stepsOfUnit(u)
-	switch { // the step of the path can have several, and this row has one of them
-	case g.forced():
-		r.Title = fmt.Sprintf(titleForcedOf, listed(stepNames(steps).Items))
-	case len(g.units) > 1:
-		r.Title = titleOfSteps(steps)
-		if !slices.ContainsFunc(steps, func(s plan.Step) bool { return s.Line != plan.LineLeaves }) {
-			r.Title = fmt.Sprintf(titleMajorOf, listed(distinct(stepNames(steps).Items)))
-		}
-	}
 	switch u.Kind {
 	case plan.UnitTests:
 		r.What = []line{{Text: rowTests}}
@@ -84,6 +75,20 @@ func (p *project) row(g *group, u plan.Unit) rowView {
 		r.Open, r.Clears, r.Size = p.openOf(steps, what), p.clearsOf(u, steps, what), sizeOf(steps)
 	}
 	return r
+}
+
+// titleOfRequest says what one planned pull request does. The step of the path can have several.
+func (p *project) titleOfRequest(g *group, u plan.Unit) string {
+	steps := p.stepsOfUnit(u)
+	switch {
+	case g.forced():
+		return fmt.Sprintf(titleForcedOf, listed(stepNames(steps).Items))
+	case len(g.units) == 1:
+		return g.title
+	case slices.ContainsFunc(steps, func(s plan.Step) bool { return s.Line != plan.LineLeaves }):
+		return titleOfSteps(steps)
+	}
+	return fmt.Sprintf(titleMajorOf, listed(distinct(stepNames(steps).Items)))
 }
 
 // waitLines lists the steps that wait for a runtime, those of each part for themselves.

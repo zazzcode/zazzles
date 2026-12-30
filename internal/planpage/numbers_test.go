@@ -37,7 +37,7 @@ var speaking = strings.Fields("h1 h2 h3 h4 h5 h6 details ol caption nav svg")
 // the head of the column in which a cell stands. An element for code gives nothing, TestIdentifiersStandInCode asks
 // for it, and no other element says more than its text.
 func told(doc string) string {
-	head, body, _ := strings.Cut(doc, "</head>")
+	head, body, _ := strings.Cut(shown(doc), "</head>")
 	title := head[strings.Index(head, "<title>"):strings.Index(head, "</title>")]
 	body = drawingForm.ReplaceAllStringFunc(body, func(drawing string) string {
 		at := drawingForm.FindStringSubmatch(drawing)
@@ -405,8 +405,11 @@ func directoryText(p plan.Project) string {
 func pageText(r plan.Record) string {
 	const product = "Dependency Remediation Plan"
 	text := r.Identity.Target + " · " + product + " {logo} {aria-hidden true} Z Zazzles " + product + " {h1} " + r.Identity.Target + " {sub} " + aboutText(r) +
-		" {sub} This is a plan: nothing has been installed or tested, and no pull request exists yet." +
+		" {sub} {#plan-now} This is a plan: nothing has been installed or tested, and no pull request exists yet." +
 		" {sub} {#agent-is-behind} The remediation Agent does not follow this page yet. It can group and order its pull requests in another way."
+	if slices.ContainsFunc(r.Projects, func(p plan.Project) bool { return len(p.Units) > 0 }) {
+		text += " {sub} {#needs-script} The boxes show the plan as Audit drew it. What became of each pull request stands in the list at the beginning of this file, and needs a script to be shown."
+	}
 	if n := len(r.Projects); n > 1 {
 		var parts []string
 		for i, p := range r.Projects {
@@ -425,7 +428,7 @@ func pageText(r plan.Record) string {
 	for i, p := range r.Projects {
 		text += projectText(r, p, fmt.Sprintf("p%d", i+1))
 	}
-	return text + sourceText(r) + " One file, no script, no network."
+	return text + sourceText(r) + " One file, one script of its own, no network."
 }
 
 func aboutText(r plan.Record) string {

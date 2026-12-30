@@ -270,19 +270,20 @@ rest. All of them change the same lockfile, so after each merge the next one is 
 phases, and you can stop after Phase 1. Only when two plans write the same value in different versions does the page
 show Option A and Option B, and you merge one of them. Audit's own runs do not produce two options yet.
 
-**4. The page.** It is drawn from `remediation-plan.json` alone. Each planned pull request has one box. Every number is
+**4. The page.** Audit draws it from `remediation-plan.json`. Each planned pull request has one box. Every number is
 from the saved run: the share of a phase or a step, such as "4 of the plan's 51 fixes", is shown only when all shares add
 up to the plan's total. What Audit does not know, the page says in words.
 
 **5. Your decision.** Each pull request is meant to be prepared and tested before you decide. You then merge it or close it
 without merging. "Decision required" marks forced versions and new runtime versions, and says what follows from each answer.
 
-**6. After the work.** A second file beside the plan, `remediation-work.json`, says which planned pull request became which real
+**6. After the work.** The page begins with [one list of its pull requests](guides/remediation-plan.md#write-the-links-and-states-into-the-page).
+Write a link and a state there, and the page shows them. For test results and the choice between two options, a second file beside the plan, `remediation-work.json`, says which planned pull request became which real
 one, its state and whether its tests passed. `audit report` then draws the page again with links and states, and leaves the
 plan as it was. With two options you can choose one on the page: it lists what to merge, in order, and what to close. The page
 asks no server, so it is as old as the time that it names.
 
-**Limits today.** Nothing in Zazzles writes `remediation-work.json` yet: you or your own tool do it. The remediation Agent does
+**Limits today.** Nothing in Zazzles writes the list or `remediation-work.json` yet: you or your own tool do it. The remediation Agent does
 not follow the page yet, so its pull requests can be grouped and ordered in another way. No page shows what is really fixed: run
 Audit again for that.
 

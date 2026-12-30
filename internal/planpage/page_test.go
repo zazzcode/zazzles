@@ -27,17 +27,14 @@ var (
 	foldForm   = regexp.MustCompile(`<details( open)?><summary>[^<]`)
 )
 
-// inert says what in a page could load or run something.
+// inert says what in a page could load or run something, apart from the one script that its policy allows.
 func inert(t *testing.T, name, doc string) {
 	t.Helper()
 	if n := len(iconForm.FindAllString(doc, -1)); n != 1 {
 		t.Errorf("%s has %d icons", name, n)
 	}
-	policy := policyForm.FindStringSubmatch(doc)
-	if policy == nil || !strings.Contains(policy[1], "default-src &#39;none&#39;") && !strings.Contains(policy[1], "default-src 'none'") || strings.Contains(policy[1], "script-src") {
-		t.Errorf("%s has the policy %q", name, policy)
-	}
-	rest := iconForm.ReplaceAllString(doc, "")
+	policyOf(t, name, doc)
+	rest := iconForm.ReplaceAllString(shown(doc), "") + wordsForm.FindString(doc)
 	if found := regexp.MustCompile(`(?i)<(script|iframe|link|img|object|embed|base|form)\b|<[^>]*\s(src|srcset|style|on[a-z]+)\s*=|@import|url\(`).FindString(valueForm.ReplaceAllString(rest, `=""`)); found != "" {
 		t.Errorf("%s has %q", name, found)
 	}
@@ -131,7 +128,8 @@ func TestPageHostileText(t *testing.T) {
 	r, long := hostile(t)
 	doc := drawn(t, r)
 	inert(t, "the page", strings.ReplaceAll(doc, long, "z"))
-	lacks(t, "the page", doc, "\u202e", "\u2066", "\u3164", "\ufe0f", "<script", "<img", "ZgotmplZ", `href="javascript`)
+	lacks(t, "the page", doc, "\u202e", "\u2066", "\u3164", "\ufe0f", "<img", "ZgotmplZ", `href="javascript`)
+	lacks(t, "the page", shown(doc), "<script")
 	has(t, "the page", doc, "&lt;script&gt;alert(1)", long)
 
 	spaced := noLines(t)
@@ -263,7 +261,7 @@ func TestLabelDecidesNothing(t *testing.T) {
 			want = strings.NewReplacer("<small>"+p.Ecosystem+" · ", "<small>"+label+" · ", "("+p.Ecosystem+")", "("+label+")").Replace(want)
 			r.Projects[i].Ecosystem = label
 		}
-		if got := drawn(t, r); !sameLabels(got, want) {
+		if got := drawn(t, r); !sameLabels(shown(got), shown(want)) {
 			t.Errorf("%s: another label changes more than the label", name)
 		}
 	}

@@ -170,7 +170,7 @@ func TestReportDrawsTheWork(t *testing.T) {
 		data := encodedWork(t, work)
 		put(t, filepath.Join(out, planWorkName), data)
 		expect(t, 0, env, "run", "--target", target, "--sources", "osv", "--remediation-facts", "--min-release-age=0", "--out", out, "--replace")
-		if !bytes.Equal(get(t, filepath.Join(out, planWorkName)), data) || bytes.Contains(get(t, filepath.Join(out, planPageName)), []byte("PR #")) {
+		if !bytes.Equal(get(t, filepath.Join(out, planWorkName)), data) || bytes.Contains(get(t, filepath.Join(out, planPageName)), []byte("PR #4")) {
 			t.Error("run used the record of the work")
 		}
 		if got := expect(t, 3, env, "report", "--out", out); !strings.Contains(got.stderr, "it is about plan ") {

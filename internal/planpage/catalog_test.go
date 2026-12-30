@@ -43,7 +43,8 @@ func TestWordsStandInTheCatalog(t *testing.T) {
 	machine := []string{
 		"a", "b", "open", // classes of the styles
 		"p%d", "#p%d", "%s-decision-%d", // places in the page
-		"page", "styles", "add", "spans", // the template
+		"page", "styles", "add", "spans", "script", "hash", // the template
+		`<script type="application/json" id="pull-requests">`, "</script", // where the list of pull requests stands in a page
 		"beside.stays_open", "moves", "remediation-plan.json", // the record
 		"https", "https://", "2006-01-02 15:04 UTC",
 		".", ", %s (%s)", // the folder at the top, and what makes the name of a region one of its kind

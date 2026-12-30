@@ -10,7 +10,7 @@ Some are from earlier audits, so a published sample can show other numbers.
 [Get the page](#get-the-page) · [What it is](#what-the-page-is-and-is-not) · [Phases and options](#phases-and-options) ·
 [Cards](#the-cards) · [Path](#the-path-step-by-step) · [Stacked](#independent-or-stacked) · [Decision required](#decision-required) ·
 [Counts](#how-to-read-the-counts) · [What stays open](#what-stays-open) · [Details](#the-details) ·
-[After the work](#after-the-work) · [Several directories, or no plan](#several-directories-or-no-plan)
+[Links and states](#write-the-links-and-states-into-the-page) · [After the work](#after-the-work) · [Several directories, or no plan](#several-directories-or-no-plan)
 
 ## Get the page
 
@@ -23,12 +23,13 @@ Some are from earlier audits, so a published sample can show other numbers.
 must be new or an empty folder. A second run into the same folder stops with
 `audit: output directory is not empty; use --replace only for an audit run`.
 
-Open `audit-results/remediation-plan.html` in a browser. It is one file with no script.
+Open `audit-results/remediation-plan.html` in a browser. It is one file.
+Its one script shows the [links and states](#write-the-links-and-states-into-the-page) that you write into it, and loads and sends nothing.
 Without [`--remediation-facts`](recommendations.md#read-candidate-recommendations), the plan has no
 ordered steps.
 
 The page is drawn from [`remediation-plan.json`](../reference/records.md#remediation-plan)
-and nothing else. `run`, `ingest` (also `--raw`), `enrich` and `report` write both files.
+and, after the work began, from what was written about its pull requests. `run`, `ingest` (also `--raw`), `enrich` and `report` write both files.
 To draw the page again from a saved run folder that has `raw/`:
 
 ```bash
@@ -48,7 +49,7 @@ The page opens with two sentences:
 > The remediation Agent does not follow this page yet. It can group and order its pull requests in another way.
 
 So read what each real pull request says it stands on before you merge it. The page is a file and does not change
-when you merge. It can [show the real pull requests](#after-the-work) once somebody recorded them. [Run Audit again](#get-the-page) to see what is still open.
+when you merge. It can [show the real pull requests](#write-the-links-and-states-into-the-page) once somebody wrote them into it. [Run Audit again](#get-the-page) to see what is still open.
 
 The header names the audit run that the plan is from: its ID, its time, and whether the checkout had uncommitted changes. The
 "Data hash" in "Where the plan came from" names the data. See [which run is it](saved-audits.md#which-run-is-it).
@@ -231,9 +232,58 @@ phrase up with underscores for spaces. A detail can follow a colon, as in
 | "conflicts with an earlier pick" | `conflict` |
 | "adds no coverage" | `no_added_coverage` |
 
+## Write the links and states into the page
+
+`remediation-plan.html` begins with a list of all planned pull requests, in JSON. Open the file in a text editor, change the entry of
+the pull request, save the file and load the page again. You need no command. A planned one looks like this:
+
+```json
+{
+  "id": "p1-3",
+  "directory": ".",
+  "name": "Pull request 3 of 6",
+  "title": "Forced version of postcss",
+  "status": "planned",
+  "url": "not created yet",
+  "note": ""
+}
+```
+
+After you opened the pull request and its tests passed:
+
+```json
+{
+  "id": "p1-3",
+  "directory": ".",
+  "name": "Pull request 3 of 6",
+  "title": "Forced version of postcss",
+  "status": "ready",
+  "url": "https://git.example/app/pull/123",
+  "note": "All tests passed."
+}
+```
+
+The box then has the link "PR #123", "ready for your decision" and your note. The top of the page counts the states, such as
+"1 of 6 merged, 2 open".
+
+- **Change only `status`, `url` and `note`.** The `id` is the box on the page: `remediation-plan.html#p1-3` opens it.
+- **`status`** is `planned`, `open`, `ready`, `merged`, `closed` or `not_made`. The [table below](#after-the-work) says what they mean.
+- **`url`** is a plain `https` address without a user, a query or a fragment. With `planned` and `not_made` it stays `not created yet`.
+- **`note`** is one text of your own. With `not_made` it has to say why.
+- **Write `<` as `\u003c`.** A text with `</script>` would end the list there, so write `\u003c/script>`.
+
+**With a mistake the page uses nothing of the list.** It shows the plan, and a message at the top names each wrong entry. Without
+a script, the page shows the plan and says that the states need one.
+
+**`audit report` keeps what you wrote** and does not write the plan again. When the list is about another plan or cannot be
+read, `report` leaves the plan and the page as they are, writes its other files, and exits 3 with one line that begins with
+`list: the pull requests in remediation-plan.html were not carried over`. Commands that make a new plan do not keep the list:
+`run --replace`, `ingest --replace` and `enrich`. Put a new audit into a new folder.
+
 ## After the work
 
-The page can show what became of each planned pull request. It needs a second file in the run folder,
+The list has links, states and notes. For test results and the choice between two options, the page needs a second file in the run
+folder. That file then decides alone, and the list only shows what it says. It is
 [`remediation-work.json`](../reference/records.md#the-record-of-the-work). Nothing in Zazzles writes that file yet, so you
 or your own tool write it. The [record's page](../reference/records.md#write-it-by-hand) shows how. Then draw the page again:
 

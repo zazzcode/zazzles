@@ -893,6 +893,7 @@ const (
 // What Write says when it refuses a record.
 const (
 	recordDoesNotHold = "the record does not hold: %w"
+	listNotKept       = "the list of pull requests was not kept: %w"
 	workDoesNotFit    = "the record of the work does not fit the plan: %w"
 	noWordsFor        = "the page has no words for the %s %q"
 
@@ -927,6 +928,20 @@ var (
 	workGoesOn   = plural{"The remediation still works on this plan: %d of %d pull requests is finished.", "The remediation still works on this plan: %d of %d pull requests are finished."}
 	workNoneMade = plural{"The pull request of this plan was not made. Its box says why.", "No pull request of this plan was made. The boxes say why."}
 	workNotMade  = plural{"The box of the other one says why.", "The boxes of the others say why."}
+)
+
+// ---- the list of pull requests ----
+
+// How to change the list. Its text is JSON, so the last sign of the first one is printed as the list needs it.
+const (
+	listAbout = "Change only status, url and note. The statuses are planned, open, ready, merged, closed and not_made. A planned or not_made pull request keeps the url 'not created yet', and any other one has its plain https address. " +
+		"A not_made one says why in its note. Write the less-than sign as <"
+	listAboutWork = "This list is filled from remediation-work.json. Change that file and run audit report again, not this list."
+)
+
+const (
+	listMerged   = "N of %d merged" // the script puts the number of the merged ones in the place of N
+	listNumbered = "%s, %s"
 )
 
 // Sentences of the plan that are no longer true after the work.

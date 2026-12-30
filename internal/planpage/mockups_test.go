@@ -27,6 +27,7 @@ type allowed struct{ why, mockup, page string }
 // update only the first one is left.
 var allowedDifferences = []allowed{
 	{"the paragraph that says what is made up", `[+-] (Example after the work|Mockup)\. .*`, ``},
+	{"the line of a plan for a browser that runs no script", ``, `- The boxes show the plan as Audit drew it\. .*`},
 }
 
 // changesOf gives the lines that the work takes away from a page and those that it adds.

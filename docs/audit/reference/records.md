@@ -141,7 +141,9 @@ beside `findings.json`. `run`, `ingest` (also `--raw`), `enrich` and `report` wr
 on a folder without `raw/` writes none and removes an older one.
 
 The same commands draw [`remediation-plan.html`](../guides/remediation-plan.md) from it, the
-plan as a page. The remediation Agent does not read either file yet.
+plan as a page. The remediation Agent does not read either file yet. The page begins with a list of the planned pull requests
+(schema `zazzles.remediation.pull-requests/v1`), into which you can
+[write links and states](../guides/remediation-plan.md#write-the-links-and-states-into-the-page). `plan_sha256` in it names the plan file.
 
 | File | What it says about the plan |
 |---|---|
@@ -187,7 +189,7 @@ jq -c '.projects[] | {dir, source, no_plan: .no_plan.reason}' <run folder>/remed
 
 `remediation-work.json` (schema `zazzles.remediation.plan-work/v1`) says what became of each planned pull request. It
 stands beside `remediation-plan.json`. Audit reads it and never writes, changes or checks it against the pull
-requests. Only `audit report` reads it, to draw [the page after the work](../guides/remediation-plan.md#after-the-work).
+requests. Only `audit report` reads it, to draw [the page after the work](../guides/remediation-plan.md#after-the-work). For links and states alone, the list in the page is enough.
 Nothing in Zazzles writes it yet.
 
 ```json

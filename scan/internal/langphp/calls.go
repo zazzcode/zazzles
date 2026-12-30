@@ -34,6 +34,14 @@ var phpBuiltinCalls = func() map[string]*phpBuiltinCall {
 			Protection: row.Protection, Evidence: row.Evidence,
 		}}
 	}
+	// Digest calls keep their direct switch below. Index just the two
+	// unary helpers so other names still miss in summary lookups.
+	for _, name := range analysispacks.PHPDigestCalls.Names() {
+		row, _ := analysispacks.PHPDigestCalls.Get(name)
+		if row.Witness {
+			calls[name] = &phpBuiltinCall{witness: true}
+		}
+	}
 	for _, name := range analysispacks.PHPValidators.Names() {
 		row, _ := analysispacks.PHPValidators.Get(name)
 		calls[name] = &phpBuiltinCall{nonContent: true, logNonContent: row.LogNonContent}
@@ -233,7 +241,8 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 			v.escapes = append(v.escapes, f.module.evidence("path_transform", n))
 			return v
 		}
-	case "md5", "sha1", "hash", "password_hash", "crc32", "hash_hmac":
+	case analysispacks.PHPMD5, analysispacks.PHPSHA1, analysispacks.PHPHash,
+		analysispacks.PHPPasswordHash, analysispacks.PHPCRC32, analysispacks.PHPHashHMAC:
 		return phpTransfer(phpProtect(all, "non_content"), f.module.evidence("non_content", n))
 	case "sprintf":
 		if f.builtin(qname) && len(values) >= 1 {

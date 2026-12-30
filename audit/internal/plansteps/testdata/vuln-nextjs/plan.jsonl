@@ -9,5 +9,6 @@
 {"id":"tests","kind":"tests","place":"common","steps":[],"marks":[]}
 {"id":"common","kind":"steps","place":"common","parent":"tests","steps":["pkg:.:refresh:cross-spawn","pkg:.:refresh:dompurify","dep:targets/react2shell/package.json:next"],"marks":[]}
 {"id":"forced:common:pkg:.:override:postcss","kind":"forced","place":"common","parent":"common","steps":["pkg:.:override:postcss"],"marks":["forced_version"]}
-{"id":"option_b","kind":"steps","place":"option_b","parent":"common","steps":["dep:package.json:next","dep:package.json:mongodb-memory-server"],"marks":["migration"]}
-{"id":"forced:option_b:pkg:.:override:minimatch","kind":"forced","place":"option_b","parent":"option_b","steps":["pkg:.:override:minimatch"],"marks":["forced_version","migration"]}
+{"id":"major:option_b:dep:package.json:next","kind":"steps","place":"option_b","parent":"common","steps":["dep:package.json:next"],"marks":["migration"]}
+{"id":"major:option_b:dep:package.json:mongodb-memory-server","kind":"steps","place":"option_b","parent":"common","steps":["dep:package.json:mongodb-memory-server"],"marks":["migration"]}
+{"id":"forced:option_b:pkg:.:override:minimatch","kind":"forced","place":"option_b","parent":"common","steps":["pkg:.:override:minimatch"],"marks":["forced_version"]}

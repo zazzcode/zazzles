@@ -79,6 +79,47 @@ func BenchmarkNodeReaderMapLookup(b *testing.B) {
 	}
 }
 
+// TestJSIndependentLookupAllocatesNothing covers a hit, a wrong receiver
+// and a missing method in a single pass through the table.
+func TestJSIndependentLookupAllocatesNothing(t *testing.T) {
+	calls := []struct{ receiver, method string }{
+		{"builtin:Date", "now"},
+		{"builtin:Date#instance", "now"},
+		{"builtin:Date", "missing"},
+	}
+	hits := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, c := range calls {
+			if r, ok := JSIndependentResults.Get(c.method); ok && r.Receiver == c.receiver {
+				hits++
+			}
+		}
+	})
+	if allocations != 0 || hits != 1 {
+		t.Errorf("got %v allocations and %d hits, want zero allocations and one hit", allocations, hits)
+	}
+}
+
+// TestJSFinderLookupAllocatesNothing covers a hit and a miss in each
+// table, including the dot that distinguishes a suffix from a bare name.
+func TestJSFinderLookupAllocatesNothing(t *testing.T) {
+	n := testing.AllocsPerRun(1000, func() {
+		row, model := JSModelReads.Get("findOne")
+		_, wrongModel := JSModelReads.Get("find")
+		_, account := JSAccountFinders.Get("find")
+		_, wrongAccount := JSAccountFinders.Get("findById")
+		_, suffix := JSSequelizeFinderSuffixes.Get(".findOrCreate")
+		_, bare := JSSequelizeFinderSuffixes.Get("findOrCreate")
+		if !model || !row.Sequelize || !row.Mongoose || wrongModel || !account || wrongAccount || !suffix || bare {
+			t.Fatal("finder membership changed")
+		}
+	})
+	if n != 0 {
+		t.Errorf("finder lookups allocated %v times, want zero", n)
+	}
+}
+
 // TestJSStoreLookupAllocatesNothing checks both fields and exact import paths.
 func TestJSStoreLookupAllocatesNothing(t *testing.T) {
 	n := testing.AllocsPerRun(1000, func() {

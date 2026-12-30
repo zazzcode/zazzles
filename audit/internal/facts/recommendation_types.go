@@ -204,7 +204,8 @@ type PlanAction struct {
 	// not shown to work on the current runtime, and "projected" for an action that exists only in
 	// a Python projection on the recommended line. Prerequisite names the plan's runtime action
 	// the action depends on.
-	// PrerequisiteReason is current_runtime_unknown when the current runtime is unset or unbound,
+	// PrerequisiteReason is current_runtime_unknown when the current runtime is not known. The plan then has
+	// no runtime action, and Prerequisite is absent. It is
 	// release_requirement_unknown when the target release has no evidence or its requirement
 	// cannot be matched, and absent when the action is admitted only on the evaluated runtime.
 	Basis              string `json:"basis,omitempty"`

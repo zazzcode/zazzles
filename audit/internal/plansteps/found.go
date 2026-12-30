@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
@@ -28,6 +29,14 @@ type Found struct {
 	// RequiresMoves says what the recommended releases of pinned packages need of the other pins. It is
 	// left out when nobody asked.
 	RequiresMoves []model.TargetNeeds `json:"requires_moves,omitempty"`
+	// PinSet is one set of versions for the pins. It is left out when Audit did not search for one.
+	PinSet *model.PinSet `json:"pin_set,omitempty"`
+	// SetMinAge is the minimum age of a release in minutes that the search for PinSet used, 0 for none. It is
+	// the one that the run saved, and is left out without PinSet.
+	SetMinAge *int `json:"set_min_age,omitempty"`
+	// RuntimeDue says why the runtime needs an upgrade that Audit saved without an order. With a set it has
+	// one. It is a reason of facts.RuntimeBaseline.Upgrade, and is left out without such an upgrade.
+	RuntimeDue string `json:"runtime_due,omitempty"`
 }
 
 // FoundPackage is an installed version with its advisories, and the worst severity of them.
@@ -83,7 +92,10 @@ func FoundIn(f model.Findings, p model.Project) Found {
 		found.Fix = fixIn(l)
 		out.Packages = append(out.Packages, found)
 	}
-	out.RequiresMoves = p.RequiresMoves
+	out.RequiresMoves, out.PinSet = p.RequiresMoves, p.PinSet
+	if age, err := time.ParseDuration(f.Run.EffectiveAdvisoryOptions().MinReleaseAge); p.PinSet != nil && err == nil {
+		out.SetMinAge = new(int(age / time.Minute))
+	}
 	out.ExploitedRead = asked > 0 && read == asked
 	out.FailedInPart = p.Status == "failed" && len(out.Packages) > 0
 	for _, limit := range f.Limits {

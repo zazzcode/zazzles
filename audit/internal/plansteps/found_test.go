@@ -415,8 +415,7 @@ func TestSchemaAndReaderAgreeOnTheEdges(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := rowsProject()
-	s.Candidates.Runtime = &facts.RuntimeBaseline{Runtime: "engine", Current: "11", CurrentEOL: "2024-10", Evaluated: "17", Recommended: "17", RecommendedEOL: "2029-09-30",
-		Fallback: &facts.RuntimeFallback{Line: "15", End: "2028-01"}}
+	s.Candidates.Runtime = &facts.RuntimeBaseline{Runtime: "engine", Current: "11", CurrentEOL: "2024-10", Evaluated: "17", Recommended: "17", RecommendedEOL: "2029-09-30"}
 	encoded, err := remediationplan.Encode(with(s))
 	if err != nil {
 		t.Fatal(err)
@@ -425,6 +424,11 @@ func TestSchemaAndReaderAgreeOnTheEdges(t *testing.T) {
 	var root map[string]any
 	if json.Unmarshal(encoded, &saved) != nil || json.Unmarshal(published, &root) != nil {
 		t.Fatal("no JSON")
+	}
+	// No run fills this field any more. The record still has it.
+	saved["projects"].([]any)[0].(map[string]any)["beside"].(map[string]any)["support"].([]any)[0].(map[string]any)["fallback"] = map[string]any{"line": "15", "status": "supported", "end": "2028-01"}
+	if encoded, err = json.Marshal(saved); err != nil {
+		t.Fatal(err)
 	}
 	taken, refused, tried := 0, 0, map[string]bool{}
 	try := func(at string, set func(any), was any, values ...any) {

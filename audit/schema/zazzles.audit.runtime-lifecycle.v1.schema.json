@@ -253,6 +253,10 @@
           "description": "The Python environment marker of a lock target or uv environment.",
           "type": "string"
         },
+        "resolves_to": {
+          "description": "What a declared name stands for: the image behind the build stage that FROM names, or the only version of the matrix key that a setup step names.",
+          "type": "string"
+        },
         "ref": {
           "description": "For a container stage: img: and the platform image id it was read from.",
           "type": "string",

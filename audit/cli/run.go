@@ -88,7 +88,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		return usage(stderr, err.Error())
 	}
 	discoverStart := rc.now()
-	view, err := projectsettings.Resolve(target)
+	settings, err := projectsettings.Load(target)
 	if err != nil {
 		return operational(stderr, err)
 	}
@@ -109,7 +109,8 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		return usage(stderr, err.Error())
 	}
 	b.vars = env.vars
-	b.reportView = view
+	b.reportView = settings.Reports.DefaultView
+	b.Manifest.RuntimeUpgrade = &runtimeUpgrade{settings.Runtime.UpgradeMonths}
 	// Measured releases are checked against the bundle's projects, after --ecosystems marked
 	// the projects it excludes.
 	observed, err := readRuntimeObservations(runtimeSources, b.Manifest.projects(), phpRuntimes)
@@ -154,12 +155,12 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	b.captureRecommendationInputs(target, detail, env)
 	b.captureSupportDates(target, env, now)
 	rc.add("native_audit", rc.now().Sub(nativeStart))
-	if err := b.capturePublisherAdvisories(&f, detail, env, rc, stderr); err != nil {
+	if err := b.capturePublisherAdvisories(&f, target, detail, packageFreshness, env, rc, stderr); err != nil {
 		return operational(stderr, err)
 	}
 	f.Remediation = &model.Remediation{}
 	b.candidates = newCandidateEvidence(detail, env, rc, b.publisherAnswers())
-	enrichFindings(&f, b.publisherAnswers(), detail, env, rc, stderr)
+	enrichFindings(&f, b.publisherAnswers(), b.readPackageAdvisories(f, detail, env, rc), detail, env, rc, stderr)
 	walk := b.assessPlatform(&f, target, phpRuntimes, now)
 	collectImageReports(&f, imageReports, now)
 	if err := b.captureRuntimes(f, target, walk, observed, now, "run"); err != nil {

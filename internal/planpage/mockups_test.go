@@ -27,15 +27,6 @@ type allowed struct{ why, mockup, page string }
 // update only the first one is left.
 var allowedDifferences = []allowed{
 	{"the paragraph that says what is made up", `[+-] (Example after the work|Mockup)\. .*`, ``},
-	{"when the states were read", ``, `\+ The states were read on 2026-12-29 10:59 UTC, and this page does not follow the pull requests by itself\. All counts are planned, and “today” is the day of the audit\. Run Audit again to see what is fixed\.`},
-	{"a count is planned and no result: the end", ``, `(- End of (the plan|Option [AB]): \d+ of \d+ fixed|\+ End of (the plan|Option [AB]): \d+ of \d+ planned to be fixed)`},
-	{"a count is planned and no result: the bar", ``, `(- \d+ fixed|\+ \d+ planned)`},
-	{"the details are the plan", ``, `\+ This is the plan as Audit wrote it before the work\. The pull requests show what became of it\.`},
-	{"what the plan was made from", `\+ Audit's saved data alone\. The pull requests are made up\.`, `\+ Audit's saved data alone\. Audit itself installed, built and tested nothing\.`},
-	{"where the pull requests come from", ``, `\+ (The pull requests|remediation-work\.json, read on 2026-12-29 10:59 UTC\. The remediation wrote it, and Audit did not check it\.)`},
-	{"the choice names no host", `\+ Your choice only changes what this page shows\. It is not saved, and it changes nothing on GitHub: you merge and close there\.`,
-		`\+ Your choice only changes what this page shows\. It is not saved, and it changes no pull request: you merge and close them yourself\.`},
-	{"the mark for a browser that cannot follow the choice", `- Choose one option\. Merge its pull requests, and close those of the other\.`, ``},
 }
 
 // changesOf gives the lines that the work takes away from a page and those that it adds.

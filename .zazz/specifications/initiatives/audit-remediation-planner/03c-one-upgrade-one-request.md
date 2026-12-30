@@ -2,7 +2,7 @@
 
 **Worktree / branch:** `audit-remediation-planner` · two branches, see [the slices](#files-and-size) · **Base:** the branch before
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
-**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** draft, waits for the owner's word on [the table](#existing-tests-and-saved-outputs-that-change)
+**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** 03c-1 is built on `planner-one-upgrade` and not reviewed. [The table](#existing-tests-and-saved-outputs-that-change) waits for the owner's word. 03c-3 is a draft
 **Follows:** [03b](03b-page-form.md), [09a](09a-page-after-the-work.md), and [03f-0, 03f-1 and 03f-4](03f-runtime-sources.md#the-slices). [03f-5](03f-runtime-sources.md#the-slices) comes after
 **Mockup:** [maple-shop](mockups/runtime-near-eol-maple-shop.html)
 
@@ -11,7 +11,7 @@
 
 ## Capability
 
-- Each major upgrade of a library has a planned pull request of its own. Upgrades that need each other share one. The owner:
+- Each major upgrade of a library has a planned pull request of its own. Upgrades that are linked, because one needs the other, share one. The owner:
   "if there are interdependencies then the same PR".
 - Directories that take a runtime from the same file share one pull request for it.
 - Each box says "Independent" or "Stacked on pull request N", and the page says why and what that means.
@@ -32,7 +32,7 @@ Today all major upgrades of a directory stand in one planned pull request. To re
 
 ### D-1 — When upgrades share a pull request
 
-**Rule.** Take the ordinary steps of one place (`common`, `option_a`, `option_b`). Steps that need each other, directly or through others,
+**Rule.** Take the ordinary steps of one place (`common`, `option_a`, `option_b`). Steps of which one needs the other, directly or through others,
 are one group. A group with a step that leaves its major version is a major upgrade and has its own unit. All other
 ordinary steps stay together, as today. A step whose line is not known counts as leaving, in a project that states lines.
 
@@ -42,8 +42,14 @@ ordinary steps stay together, as today. A step whose line is not known counts as
 |---|---|
 | Audit joined them in one recommendation | The rows, as today. New: two Composer actions of one joint recommendation. They get no `needs` today |
 | Both write the same value: same file, same key | The edits of the steps |
-| The planned release of A has a required peer B. The version of B today does not satisfy it, and the planned one does | `peer_dependencies` in `raw/remediation-inputs.json.gz` |
+| The planned release of A has a peer B, also an optional one, because it refuses another version of B that is installed. The version of B today does not satisfy it, and the planned one does | `peer_dependencies` in `raw/remediation-inputs.json.gz` |
 | The release of B today or of A today excludes the other's planned version in the same way | The same |
+
+**A forced version** needs the step that writes the project's own declaration of the same package, when today's text covers a copy that is forced or cannot be read (`edits` and `moves` of the steps). A project cannot declare
+one range and force the copies in it to a release outside it: npm refuses with `EOVERRIDE`. So the forced version stands on that upgrade, and with a major upgrade it is in Phase 2. The rule names no package manager. Where one accepts both,
+the forced version only comes later than it could.
+
+*Known and not solved here:* a forced version of a package that the project declares, when no step of the plan writes that declaration. npm refuses it too, and there is nothing in the plan to stand on.
 
 **When Audit does not know** (the release is not in the saved inputs, or a range cannot be read), the two are not joined. The later one is
 stacked on the earlier one as a precaution. On the samples this happens **0 times**: each major upgrade has its saved releases.
@@ -73,14 +79,16 @@ new version. When the plan has a Phase 2, the runtime is its first step, except 
 **Only what needs the runtime stands on it.** All others stand on the updates and do not wait. One exception: a pull request has one base branch. When a waiting change also needs another
 major upgrade or forced version of its phase, that one stands on the runtime too. The alternative is no plan at all, as today.
 
-**In a fork,** major upgrades that both options have are part of the trunk, in one line, because an option has only one start. The runtime then stands on them.
+**In a fork,** major upgrades that both options have are part of the trunk, in one line, because an option has only one start. The runtime then stands on them. The same holds
+whenever Option A was worked out on its own, also when the result is one plan. So the line of a common step decides its place, and both plans must state the same one.
 
 The numbers of the page follow this order, so they are always a valid order to merge.
 
 **One lockfile.** The requests of a directory all write it. After one is merged, each other open one is brought up to date with the main branch,
-its lockfile is written again and its tests run again. After one is closed, only those stacked on it are built again.
+its lockfile is written again and its tests run again. After one is closed, only those stacked on it are built again, or closed when they need it.
 
-**A tree on one trunk, and not one line.** Compared on fresh records of the samples. The counts come from the shape of the plan:
+**A tree on one trunk, and not one line.** Compared on records of the samples of 2026-12-29, before 03f. The counts come from the shape of the plan. On the base of 03c-1 juice-shop has no runtime
+upgrade, so nothing is stacked above its trunk: closing one there means building none again, and in one line up to 17:
 
 | Directory | Tree: brought up to date again until all are merged | One line: built again when the lowest one above the trunk is closed | Tree: the same |
 |---|---:|---:|---:|
@@ -111,8 +119,8 @@ directly below it. Both are literally true, and there is no third label. The lab
 
 A need follows from `needs` and the runtime of the step, a precaution from the new field `order_unknown`.
 
-**What the owner will see:** before the work only the tests are independent. So 20 of 21 are stacked in juice-shop `.`, 7 of 8 in its `frontend`, 25 of 26 in capital, 5 of 6 in vuln-nextjs, 2 of 3 in
-vuln-symfony and DVWA, 3 of 4 in each Yarn sample. None is a precaution. When the trunk is merged, 18 of the other 19 in juice-shop `.` are independent, and all 24 in capital.
+**What the owner will see:** before the work only the tests are independent. So 19 of 20 are stacked in juice-shop `.`, 6 of 7 in its `frontend`, 25 of 26 in capital, 5 of 6 in vuln-nextjs, 2 of 3 in
+vuln-symfony, 3 of 4 in each Yarn sample, 1 of 2 in DVWA. None is a precaution. When the trunk is merged, all 18 others in juice-shop `.` are independent, and 19 of the 24 in capital. The other 5 need another forced version.
 
 ### D-4 — The words of the page
 
@@ -125,29 +133,36 @@ label of that box. The ID stands on the label line and not on the box, so that t
 | Box | "Stacked on pull request 2", without "of 21". In a fork the name of the option: "Stacked on Option A, 1 of 3". In another directory: "Stacked on pull request 3 of `frontend`" |
 | Step, a choice | "Stacked by choice of the plan: each is tested together with the updates below it." For one: "it is tested …". Without updates: "Stacked by choice of the plan: the tests of the application come first." |
 | Step, a need | "`sanitize-html` is stacked on the Node upgrade, because it needs the new version." On another change: "`hook` is stacked on `nail`, because it needs that one." |
+| Step, the same package on both sides: an upgrade and a forced version, or two directories | "`minimist` is stacked on the other change of `minimist`, because it needs that one." The same in the words of a choice and of a precaution: no package is stacked on itself |
+| Step, upgrades that share a pull request | "`ws` and `ethers` are linked, so they share one pull request." It is also true when only one needs the other. Then on what it stands. Only for two or more upgrades |
 | Step, both | The needs first, then "The others are stacked on the updates by choice of the plan." |
 | Step, a precaution | "`a` is stacked on `b` as a precaution: Audit does not know whether it needs that one." |
+| Step, stacked on another one that it does not need | "`a` is stacked on `b` by choice of the plan, so that a later pull request can stand on both." |
 | Step, nothing above | "Nothing is stacked on them, so you can close each one alone." For one: "… on it, so you can close it alone." |
 | Step, something above | "Pull request 13 is stacked on it." |
 | Step of the runtime | "It comes early, so problems with the new version show first." Then what is above |
 | Decision, runtime | "Your builds and servers then run on Node 24.x. All tests of the application run on it first. No merge if they fail." |
 | Merge, runtime | "Node 24.x gets security fixes until 2028-04-30." Without a date: "the application runs on Node 24.x." |
-| Close, runtime | "you stay on Node 22.x, without security fixes after 2027-04-30. Close pull request 13 too: `sanitize-html` needs the new version. 2 of the plan's 53 fixes are missing." Without a date only "you stay on Node 22.x." |
+| Close, runtime | "you stay on Node 22.x, without security fixes after 2027-04-30. Close pull request 13 too: `sanitize-html` needs the new version. 2 of the plan's 53 fixes are missing." Without a date only "you stay on Node 22.x." One that is stacked there without a need is not closed: "The other one stacked on it must be built again without it." |
+| Close, a forced version | "With pull request 3 of 6, close pull request 4 of 6 too." Without a need: "Without pull request 3 of 6, build pull request 4 of 6 again." |
 | Head of a part | "**These are stacked branches and stacked pull requests.** Merge pull requests 1 and 2 first, in this order. Then merge the others in any order, each after the one that it names." |
 | Head, a trunk of one | "Merge pull request 1 first." in place of the second sentence |
+| Head, one other or none | "Then merge the other one." in place of the last. With the trunk alone: "Merge pull requests 1 and 2, in this order." |
+| Head, one was closed or not made, and others stand on it, also when they are not begun | "Pull request 2 was closed. Those stacked on it must be built again without it. Then merge the others …" or "… was not made. …". When some need it: "Pull request 6 was closed. Close pull request 12 too: it needs that one. The others stacked on it must be built again without it." When a part of the trunk is still open: "… Merge pull request 1 first. Then …" |
+| Head, a trunk that is merged | "Now merge the others in any order, each after the one that it names." |
 | Head, a fork | "Then merge those of the option you choose, each after the one that it names." in place of the last |
 
-Title of the majors: "7 major upgrades, one pull request each". All stand in one step, also those that need the runtime. In the table of details each has its own title: "Major upgrade of `pdfkit`".
+Title of the majors: "7 major upgrades, one pull request each". An update whose line is not known counts apart: "1 major upgrade and 1 update, one pull request each". All stand in one step, also those that need the runtime. In the table of details each has its own title: "Major upgrade of `pdfkit`".
 "Stands on step 2.", "You can take or leave it", "You can take or leave each one", "No later step needs them.", "The next step needs it." and "Optional" go.
 
-The words of support in the card and in the step ("because support of Node 22.x ends on …", "in 4 months", the tag "recommended") come with 03f-5. The card then names both reasons: the end of support, and what needs the upgrade.
+The words of support in the card and in the step ("because support of Node 22.x ends on …", "in 4 months", the tag "recommended") come with 03f-5. Until then a runtime on which nothing is stacked keeps today's sentence about the end of support, because it is the only reason to take it. The card then names both reasons: the end of support, and what needs the upgrade.
 
 **One explanation, once on the page,** folded under the head of the first part, titled "What stacked means":
 
 > **Independent:** it stands on no other pull request, so you can merge it at any time.
 > **Stacked on pull request 2:** its branch starts from the branch of pull request 2. So it shows only its own change, and you merge it after that one.
 > **After you merge the lower one,** point the next one at the main branch, if your host did not do it.
-> **When you close the lower one,** the next one must be built again without it.
+> **When you close the lower one,** the next one must be built again without it, or closed too when it needs that one.
 > **One lockfile:** all pull requests of a directory change it. After each merge, bring the next one up to date and run its tests again.
 
 **One word differs from the mockup.** It says "and it is merged after that one". `TestWordsThatThePageNeverUses` forbids "is merged" on a page before the work, and that rule is good. So the page says "you merge it".
@@ -162,7 +177,12 @@ The page names no host and no tool, and needs no stack feature of a host.
 | Open or ready | "Stacked on pull request 2" |
 | Some merged, then an open one | "Stacked on pull request 1. Pull request 2 below it is merged. Point this one at the main branch and bring it up to date, if your host did not do it." Only possible when somebody merged out of order |
 | All merged | "Independent. Pull request 2 below it is merged. Point this one at the main branch and bring it up to date, if your host did not do it." |
-| One closed or not made | "Stacked on pull request 6. That one was closed. This one cannot be merged as it is: it must be built again without that one." or "That one was not made. …" |
+| One closed or not made that it needs, or because of which one that it needs has to be closed | "Stacked on pull request 6. That one was closed. Close this one too: it needs that one." When that one is further down, its number: "Pull request 3 was closed. …" |
+| One closed or not made that it does not need | "Stacked on pull request 6. That one was closed. This one cannot be merged as it is: it must be built again without that one." or "That one was not made. …" |
+
+**One rule for the head, the box and the decision:** a pull request has to be closed too when a step of it needs a step or the new runtime of one below it that was closed, was not made or has to be closed;
+any other one that stands on such a pull request is built again. The rule asks whole pull requests, because the owner closes them whole. What a merged one brought is there.
+A pull request that is not begun keeps the label of the plan, and the head speaks for it.
 
 A merged, closed or not made pull request keeps the label of the plan. These words replace `boxOnClosed` and `boxOnNotMade`.
 
@@ -199,8 +219,8 @@ So there is no optional one. Each has a number, and `group.optional` goes.
 | `parent_project` | A unit | The project of `parent`, when that is another one |
 | `order_unknown` | A step | The IDs of steps for which D-1 knows no answer. Comes with 03c-1, the other three with 03c-3 |
 
-`Build` places each project as today and then joins them in a second pass. `Check` does the same, so it still proves each record from its own inputs. **`algorithm` rises from 2 to 3**, because
-the same evidence gives other bytes. The schema stays v1: the fields are optional.
+`Build` places each project as today and then joins them in a second pass. `Check` does the same, so it still proves each record from its own inputs. **`algorithm` rises from 3 to 4**, because
+the same evidence gives other bytes. (03f-4 took 3.) The schema stays v1: the fields are optional.
 
 **Unit IDs.** A single major upgrade keeps `option_b` or `option_b-on-runtime`. With more than one group in a place, each is `major:<place>:<ID of its first step>`. The kind stays
 `steps`. 09a ties the record of the work to the plan by its hash, so an ID must be unique in one plan only. A shared unit is named there once, under its own directory.
@@ -221,24 +241,26 @@ pull requests with the branch of the trunk as base. **Not verified** (no network
 
 ## Pull requests before and after
 
-Fresh records of 2026-12-29 (`<container>/_test-findings/audit-remediation-planner/slice-03d-2/fresh-2026-12-29/`), built with a throwaway version of D-1 and D-2 on the commit of 09a (`fa2b82c7f`):
+Measured on 2026-12-30 on the base of 03c-1 (`3e1fbcccb`), with the saved runs of 03f-4 drawn again without a network, before and after the change:
 
 | Directory | Before | After | Why |
 |---|---:|---:|---|
-| juice-shop `.` | 16 | 21 | Six major upgrades without a new runtime, each alone |
-| juice-shop `frontend` | 8 | 8 | `ws` and `ethers` need each other |
+| juice-shop `.` | 14 | 20 | Seven major upgrades, each alone |
+| juice-shop `frontend` | 7 | 7 | `ws` and `ethers` are linked |
 | capital `frontend` | 25 | **26** | Two major upgrades. **Above 25.** 21 of them are forced versions, which this contract does not change |
 | vuln-nextjs | 5 | 6 | Two major upgrades |
 | vuln-symfony | 3 | 3 | |
 | vuln-yarn-berry, vuln-yarn-classic | 4 each | 4 each | |
-| DVWA `vulnerabilities/api` | 3 | 3 | |
+| DVWA `vulnerabilities/api` | 2 | 2 | |
+| capital `.`, ThreatByte, Damn-Vulnerable-GraphQL-Application | — | — | Pinned Python packages have no order, so there is no plan |
 
-These numbers are without 03f and without a shared runtime. In these records both directories of juice-shop have a new Node version. With 03f-1 and 03f-4 neither has one, so by calculation 20 and 7. DVWA loses its runtime by the
-rule of 03f, so 2. capital, vuln-symfony and the saved juice-shop fixture keep theirs or change with 03f-4. **They MUST be measured again on the base of 03c-1.** No sample shares a runtime after 03f, so the shared request needs a made-up record.
+No sample has a precaution, and none lost its plan. No recommended version changed. No sample shares a runtime, so the shared request needs a made-up record.
+
+The saved records of the page are older and keep their steps: juice-shop `.` 16 → 20, its `frontend` 8, capital 24 → 25, vuln-nextjs 5 → 6, vuln-symfony 3, each Yarn sample 4, python-eol-plan 4.
 
 ## Existing tests and saved outputs that change
 
-The owner approves this table before any of it is touched. **Each line was seen in a run** of a throwaway build of all of D-1 to D-4 on `fa2b82c7f`, where nothing else is said. A test that is not here MUST NOT change; if one fails, [stop](#order-of-work-and-stop-conditions).
+The owner approves this table before any of it is touched. **Each line of 03c-1 was done and run** with the code of 03c-1 on its base, `3e1fbcccb`, together with the changes that 03f and 13 wait for. A test that is not here MUST NOT change; if one fails, [stop](#order-of-work-and-stop-conditions).
 
 ### Slice 03c-1: major upgrades, the order and the labels
 
@@ -249,16 +271,16 @@ The owner approves this table before any of it is touched. **Each line was seen 
 | `internal/remediationplan/testdata/records/F1.json` | billing, `runtime:engine`: before `option_b`, parent `option_b` → `common`, mark `migration` goes |
 | `…/records/M1.json` | web, `forced:option_b:row-6/matcher`: parent `option_b` → `common`, mark `migration` goes |
 | `…/records/M2.json` | parcels, `runtime:engine`: place `common` → `option_b`. Its parent stays `tests` |
-| `internal/planpage/testdata/records/`, 7 files | `algorithm` 2 → 3 in all. In python-eol-plan, vuln-yarn-berry and vuln-yarn-classic nothing else |
+| `internal/planpage/testdata/records/`, 7 files | `algorithm` 3 → 4 in all. In python-eol-plan, vuln-yarn-berry and vuln-yarn-classic nothing else |
 | of these: capital | `option_b` → two `major:option_b:…` (`cypress`, `start-server-and-test`). `runtime:node` after `common` and on it, place `option_b`. 13 forced versions of `option_b` stand on `common`, mark `migration` goes |
 | juice-shop | `.`: `option_b` → five `major:option_b:…`; `runtime:node` and 8 forced versions on `common`, mark `migration` goes. `frontend`: `runtime:node` after `common` and on it, place `option_b`; the forced `minimatch` on `common` |
 | vuln-nextjs | `option_b` → two `major:option_b:…` (`next`, `mongodb-memory-server`). The forced `minimatch` on `common` |
 | vuln-symfony | `runtime:php` after `common` and on it |
 | `internal/planpage/testdata/work/`, 4 files | `verademo.json`: `algorithm`. The three `*.work.json`: `plan_sha256`. `juice-shop.work.json`: the entry `option_b` of `.` → five entries, one for each new unit, each with its own number and address |
 | `audit/internal/plansteps/testdata/{capital,juice-shop,vuln-nextjs,vuln-symfony}/plan.jsonl` | The same units as above. `TestSamplePlans` writes them with `-update` |
-| `audit/testdata/remediation-plan/expected/3/` | **New:** `DVWA.json`, `ThreatByte.json`, `node-ordering.json`, written by `TestPlanBytesChangeOnlyWithAlgorithm` with `-update`. Folders 1 and 2 stay |
+| `audit/testdata/remediation-plan/expected/4/` | **New:** `DVWA.json`, `ThreatByte.json`, `node-ordering.json`, written by `TestPlanBytesChangeOnlyWithAlgorithm` with `-update`. Folders 1 to 3 stay |
 
-**Tests of the planner, 6.** With these changes and the three records above, the whole package passed.
+**Tests of the planner, 7.** With these changes and the three records above, the whole package passes.
 
 | Test | Exact change |
 |---|---|
@@ -267,26 +289,28 @@ The owner approves this table before any of it is touched. **Each line was seen 
 | `TestUnneededRuntimeStandsBeside` | The case with a removal: `runtime:engine` after `common` and on it, not on `removals` |
 | `TestForcedVersionsStandApart` | `forced:option_b:g` on `common`, without `migration`. **Three cases that are refused today get a plan:** `f` waits and needs `g`, `g` does not wait (both on the runtime); `f` of Option B needs the common `g` (on `g`); `b, g, f` without a common step (`g` on the runtime, `f` on `g`) |
 | `TestRuntimeNeedIsReadOrOpen` | The unit of `mail` is number 5 and not 4: `p.Units[3]` → `p.Units[4]` |
+| `TestEveryFactOfACommonStepIsComparedOrPlacesNothing` | **Not in the first list.** It asks that each field of a step is named: `OrderUnknown` is a new one |
 | `TestRecordsWrittenByHand` | None. It reads the three records |
 
 **Tests of the adapter, 1:** `TestSamplesShowTheirFacts`. juice-shop `.`: the raise stands on `common`, not on `option_b`. juice-shop `frontend`, capital and vuln-symfony: the helper `beside` asks that the runtime stands on `common`, not on the tests. `TestSampleRecords` and `TestSamplePlans` keep their code and read the changed files.
 
-**Tests of the page, 17**
+**Tests of `audit/cli`, 2. Not in the first list.** The peers of D-1 come from `raw/remediation-inputs.json.gz`, so a plan is made from that file too. `TestPlanRebuildNamesTheFile` names it. `TestPlanWithoutRawIsNotChecked` gets two cases: when that file is missing or damaged, `audit report` keeps the saved plan and its page.
+
+**Tests of the page, 16**
 
 | Test | Exact change |
 |---|---|
 | `TestWholePageIsRetold`, `TestCasesThatNoOtherRecordShows`, `TestForkSaysWhatANewRuntimeBrings`, `TestChoice`, `TestWorkStandsInItsBox` | They use the helpers of `retell_test.go` and `recount_test.go`. `pathOf`: the order of the record, the majors of a place in one step, no optional step. `boxText`: the label line. `notesOf`, `tradeOf`: the words of D-4. The card of the runtime |
 | `TestWholePageIsRetold`, also | The list in `numbers_test.go`: "Stands on step", "Stands on pull request", "The next step needs it.", "need it.", "each one: no later step", "No later step needs them.", "is optional.", "Optional: ", "are optional.", "no step is known to need it." and "No change is planned. For" go. The phrases of D-4 come |
 | `TestWorkStandsInItsBox`, also | "Stands on …, which was closed. Check whether it still holds without it." → the words after the work. `look` takes the first link outside the label line, because the label has a link too |
-| `TestApprovedPagesAfterTheWork` | None in its code, unless `look` changes. It needs the mockups, all six at once |
+| `TestApprovedPagesAfterTheWork` | It needs the mockups, all six at once. Eight of its nine allowed differences go: after an `-update` no page has them, and the test asks that each one is used |
 | `TestSentencesAfterTheWork` | Two rows: "Merge or close? The application" → "Merge or close? Your builds". Seen as a failure in "no forced one made". In "a runtime not made" it is a sentence that must be absent, so it would pass without testing anything |
-| `TestStateNotPlaced` | The part that is alone has the explanation. The comparison leaves out "What stacked means" |
 | `TestForkNamesItsQuestion` | The label in the box: "planned existing tests Stacked on pull request 1 sieve", and the same for `press` |
 | `TestForcedVersionsStandApart` | "of 16" → "of 20". Boxes with "Stacked on pull request 2". The new sentence in step 3. The forced versions of Phase 2 are step 6. At the end: `hook` comes after the runtime and the major upgrade, not before |
 | `TestRuntimeStandsWhereTheRecordSays` | The column `optional` goes. Titles without "The next step needs it." and "No step is known to need it.". "Kiln 7 → 9" is stop 6, with "Pull request 9 and pull request 13 are stacked on it.". "Stands on step 2." → the sentence of a choice. Card of M2: "New build of Engine 8." Card of vuln-symfony: "PHP 8.1.x → 8.6.x" |
 | `TestEveryPullRequestHasABox` | The path has no link today. Now links to a label on the same page are right, and all others stay wrong |
-| `TestTestsOfEachPullRequest` | It cuts the title at " You can". It cuts at the first sentence of D-4. "2 packages for the major upgrades" → "3 packages for the major upgrades". "1 major upgrade on the new Kiln" is in that step now |
-| `TestRuntimeShowsLineAndPublisher` | The row of M2 is number 2 and not 3 |
+| `TestTestsOfEachPullRequest` | It cuts the title at " You can". It cuts at the first sentence of D-4. "2 packages for the major upgrades" → "3 packages for the major upgrades". The title "1 major upgrade on the new Kiln" goes: that upgrade is in the step of the majors now |
+| `TestRuntimeShowsLineAndPublisher` | The row of the runtime of M2 is the second and not the third |
 | `TestADecisionSaysWhatFollows` | juice-shop: the runtime is stop 4 and not 6. Both runtimes get the words of D-4 for the trade, the merge and the close |
 | `TestAForcedVersionUnderAnotherOne` | "Stands on pull request 3 of 4." → "Stacked on pull request 3" |
 | `TestAPageSaysNoMoreThanTheRecord` | Six rows. "not known whether it is enough": no "optional", and the runtime stands in Phase 2. "line is not known": the label before `rope`. "Phase 2 needs": "Pull request 6 is stacked on it.", and "close pull request 6 of 6 too". "of which Phase 2 needs one": the same with 7 of 7. "left out later": "needs the new version" in place of "cannot move without it". "an optional raise": Option B costs also a new Kiln version |
@@ -306,30 +330,26 @@ Not tried: `stated_by` of 03f is not in the code yet.
 | A new record in `internal/remediationplan/testdata/records/`, made up | Two directories, one file |
 | Existing tests and saved outputs | None by the rule: no saved project has a file for its runtime, and without one nothing is shared. When a run shows another one, stop |
 
-### What a run could not tell
+### What the first trial could not tell, and what the build showed
 
-- **After the helpers are changed,** whether the five tests that use them need more. They stop at the first difference of a page.
-- The peers, `order_unknown` and the two Composer actions were not in the trial build. The peers become part of what `facts_sha256` covers, so that hash changes in new records. The peers of the samples were compared by a script, today's releases and the planned ones: no two major upgrades name each other.
-- The base. All was measured on `fa2b82c7f`. 03e, 03d-1, 03f-0, 03f-1 and 03f-4 come before this slice and change saved runs, records and the target of the runtime. The run MUST be repeated then, and the numbers here corrected.
-- The words of the precaution, of a step without updates below it, and of a shared runtime. No trial page had them.
-- The new texts of the tests of the page. The planner's tests were changed and passed; those of the page were only seen to fail.
-
-Run: `internal`, `audit/internal`, `audit/cli`, `agent` and `tools`. `audit/cli` had one failing test, `TestPlanBytesChangeOnlyWithAlgorithm`. `agent` and `tools` had none.
+- **The peers are read.** They are part of what `facts_sha256` covers now, so that hash changes in new records. Reading the saved releases costs up to 0.7 seconds for each plan (juice-shop).
+- **No sample has a precaution,** a major upgrade joined by its peers, or a step without updates below it. Made-up records test their words.
+- `agent` and `tools` had no failing test. Nothing in `agent/`, `tools/` or `cmd/` reads the record of the plan today.
 
 ## Files and size
 
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary check |
 |---|---|---|---:|---|---|
-| 03c-1 | `planner-one-upgrade` | The last slice before it in [the order](implementation-plan.md), 03f-4 | 45, about 22 fixtures, 1 mirror | The owner's word on the table, then the mockups approved | Each major upgrade is alone, unless a fact links it. Each box has one of two labels |
+| 03c-1 | `planner-one-upgrade` | The last slice before it in [the order](implementation-plan.md), 13-1 | 57 counted, 22 fixtures, 1 mirror | The owner's word on the table, then the mockups approved | Each major upgrade is alone, unless a fact links it. Each box has one of two labels |
 | 03c-3 | `planner-shared-runtime` | 03f-5 | 14, 2 fixtures, 1 mirror | `stated_by` of 03f-1 | One runtime request for two directories |
 
 **Build order:** 03e, 03d-1, 03f-0, 03f-1, 03f-4, 13, then 03c-1 with 03c-2 in one pull request, 03f-2, 03f-5, and last 03c-3. The names 03c-1 and 03c-2 were the planner and the labels; [the table](#existing-tests-and-saved-outputs-that-change) says why they are one. The shared runtime keeps the number 03c-3.
 
-The numbers are estimates, not a count of a trial diff. 03c-1 is close to the warning of 50 in [PR slices](../../../standards/pr-slices.md) and under the limit of 75. If the trial diff is over 50, the documents become a slice of their own.
+03c-1 is counted, 03c-3 is an estimate. 03c-1 is over the warning of 50 in [PR slices](../../../standards/pr-slices.md) and under the limit of 75. The three guides of Audit can be a slice of their own, after it: then 54 are left. The peers and the other facts of `needs` cannot go first without another change of `algorithm`.
 
 | Slice | Files |
 |---|---|
-| 03c-1 | `internal/remediationplan/units.go`, `build.go`, `record.go`, two tests · `audit/internal/plansteps/plansteps.go`, `samples_test.go` · `audit/cli/plan_output.go`, which passes the peers on · `internal/planpage/groups.go`, `path.go`, `rows.go`, `work.go`, `decide.go`, `words.go`, `page.html`, `work.css`, nine tests · the schema · seven mockups and their README · the documents below |
+| 03c-1 | `internal/remediationplan/units.go`, `place.go`, `check.go`, `build.go`, `record.go`, three tests · `audit/internal/plansteps/links.go`, `actions.go`, `plansteps.go`, two tests · `audit/cli/plan_peers.go`, which reads the peers, `plan_output.go`, `candidate_evidence.go`, `query_bundle.go`, three tests · `internal/planpage/stack.go`, `groups.go`, `path.go`, `rows.go`, `work.go`, `decide.go`, `view.go`, `words.go`, `page.html`, `page.css`, ten tests · the schema · seven mockups and their README · the documents below |
 | 03c-3 | `internal/remediationplan/build.go`, `check.go`, `record.go`, a new test · `plansteps.go` · `internal/planpage/path.go`, `groups.go`, `words.go`, tests · the schema · the documents below |
 
 **Documents that the build brings up to date:**
@@ -353,8 +373,11 @@ One sentence is missing: what a merged or closed pull request says. It keeps the
 
 ## Language-specific conditionals
 
-**None.** Peers are read from one saved field, which is empty where an ecosystem has none. Ranges go through `RangeMatcher` of the ecosystem table, as today. A line is a field of the step. With the same facts,
-another name of the language gives the same units.
+**None in the planner, the adapter and the page.** Ranges go through `RangeMatcher` of the ecosystem table, as today. A line is a field of the step. With the same facts, another name of the language gives the same units.
+
+**One where the saved releases are read,** `releasePeers` in `audit/cli/plan_peers.go`. The run saves npm releases under `packages` and those of PyPI and Packagist under `registries`. An absent `peer_dependencies` means "not read" in
+the first and "this registry has no such field" in the second, where the reader even refuses one. No common fact says which of the two it is, so the reader looks at where the release was saved. It then gives one fact with
+one meaning for all: the peers that the release names, none, or not known. Without this branch each pair of Composer upgrades would be stacked as a precaution, although nothing is unknown.
 
 ## The five questions
 
@@ -364,25 +387,25 @@ another name of the language gives the same units.
 4. **Simplest version:** each major step alone, without groups. It would split `ws` from `ethers`, and neither could be installed.
 5. **How it fails:** a plan that cannot be placed is refused with `plan_not_placed` and the names of the steps. A missing link gives a request whose own tests fail. A missing fact is said on the page.
 
-**A known limit.** Of 200,000 random plans 101,038 have a place today. With D-1 and D-2, 1,017 more get one and 40 lose it. 39 of the 40 are forks in which an upgrade of
-the common part that waits for the runtime and one that does not are both needed by a third step. No sample has this.
+**Random plans.** Of 200,000 random plans 101,277 have a place before and after, and 1,089 more get one. Six lose it: in each, the two options state another line for one common step, and such a record
+contradicts itself. Forks in which a third step needs two upgrades of the common part keep their place, because those upgrades stand in one line.
 
 ## Acceptance
 
 | # | Slice | Criterion | Evidence |
 |---:|---|---|---|
-| 1 | 03c-1 | Two major upgrades without a link have two units. With each fact of D-1 they have one | `units_test.go`, `plansteps` tests, one case for each fact |
-| 2 | 03c-1 | An unknown peer stacks the later one on the earlier one and writes `order_unknown` | A made project |
-| 3 | 03c-1 | The runtime stands on the trunk and right after it, needed or not. Only what needs it, or what a waiting change needs, stands on it | `units_test.go`, and a random test over made plans |
+| 1 | 03c-1 | Two major upgrades without a link have two units. With each fact of D-1 they have one | `majors_test.go`; `links_test.go` in `plansteps`, one case for each fact |
+| 2 | 03c-1 | An unknown peer stacks the later one on the earlier one and writes `order_unknown` | `majors_test.go`, `links_test.go` |
+| 3 | 03c-1 | The runtime stands on the trunk and right after it, needed or not. Only what needs it, or what a waiting change needs, stands on it | `majors_test.go`, also over random plans |
 | 4 | 03c-1 | In random plans, two major steps of one unit are always linked by `needs` | The same test |
 | 5 | 03c-1 | The units of the samples are those of [the table](#pull-requests-before-and-after) | `TestSamplePlans` |
-| 6 | 03c-1 | The order of the page is always a valid order to merge: no box stands on a later one | A random test in `planpage` |
-| 7 | 03c-1 | A runtime that no step needs has a number. A major upgrade that needs the runtime is a box in the step of the majors | `states_test.go` |
-| 8 | 03c-1 | Records of algorithm 1 and 2 are read as before | The saved folders 1 and 2 |
-| 9 | 03c-1 | Each box has exactly one label, and it agrees with `parent`: only the tests are independent | `TestWholePageIsRetold` |
-| 10 | 03c-1 | Need, choice and precaution each give their own words | One made plan for each |
-| 11 | 03c-1 | After the work, the four cases of D-4 give their words | `work_test.go` |
-| 12 | 03c-1 | The page names no host and no tool, and explains "stacked" once | A test of the words |
+| 6 | 03c-1 | The order of the page is always a valid order to merge: no box stands on a later one | `TestEachBoxHasOneLabel` in `planpage`, also over random records |
+| 7 | 03c-1 | A runtime that no step needs has a number. A major upgrade that needs the runtime is a box in the step of the majors | `states_test.go`, `stack_test.go` |
+| 8 | 03c-1 | Records of algorithm 1 to 3 are read as before | The saved folders 1 to 3 |
+| 9 | 03c-1 | Each box has exactly one label, and it agrees with `parent`: only the tests are independent | `TestEachBoxHasOneLabel`, `TestWholePageIsRetold` |
+| 10 | 03c-1 | Need, choice and precaution each give their own words | `TestEachStackHasItsReason`: one made plan for each. `TestNoPackageStandsOnItself` |
+| 11 | 03c-1 | After the work, the cases of D-4 give their words. The head, the box and the decision say the same of a closed one | `TestLabelsAfterTheWork`, `TestWhatNeedsAClosedOneIsClosedToo`, `TestAWholePullRequestFalls`, `TestTheHeadSaysWhatTheBoxesSay` |
+| 12 | 03c-1 | The page names no host and no tool, and explains "stacked" once | `TestStackedIsExplainedOnce` |
 | 13 | 03c-3 | Same file and target: one unit, a box in both directories, counted once | A made record with two directories |
 | 14 | 03c-3 | Other file, or no file known: two units. Other target: two, stacked | The same |
 | 15 | 03c-3 | No update stands on the runtime. Without the runtime only what waits for it falls | The same |

@@ -10,6 +10,9 @@ import (
 // as a forced one.
 func isForced(s Step) bool { return s.Forced != ForcedNo }
 
+// mayLeave says whether a step leaves the line of a version, or nobody knows whether it does.
+func mayLeave(s Step) bool { return s.Line == LineLeaves || s.Line == LineNotStated }
+
 // optionA gives the steps of Option A and how it was found. Without a second
 // plan it is the plan without the steps that leave their line or may leave it,
 // and without the steps that need one of those. Where versions state no line
@@ -23,7 +26,7 @@ func optionA(in ProjectInput) ([]Step, string) {
 	}
 	out := map[string]bool{}
 	for _, s := range in.Plan.Steps {
-		out[s.ID] = s.Line == LineLeaves || s.Line == LineNotStated
+		out[s.ID] = mayLeave(s)
 	}
 	spread(out, in.Plan.Steps)
 	left := func(s Step) bool { return out[s.ID] }
@@ -71,7 +74,7 @@ func place(plan, a []Step) []Step {
 			s.Place = PlaceOptionB
 		} else {
 			// Both plans must find below it what they need for it.
-			s.Needs = union(s.Needs, inA[s.ID].Needs)
+			s.Needs, s.OrderUnknown = union(s.Needs, inA[s.ID].Needs), union(s.OrderUnknown, inA[s.ID].OrderUnknown)
 		}
 		placed = append(placed, s)
 	}
@@ -93,6 +96,12 @@ var decisive = []struct {
 }{
 	{"kind", func(s Step) string { return s.Kind }},
 	{"forced", func(s Step) string { return s.Forced }},
+	{"line", func(s Step) string {
+		if isForced(s) {
+			return "" // Each forced version stands apart, whatever line it is in.
+		}
+		return s.Line
+	}},
 	{"runtime", func(s Step) string { return strings.TrimSpace(s.Runtime.State + " " + s.Runtime.Runtime) }},
 }
 

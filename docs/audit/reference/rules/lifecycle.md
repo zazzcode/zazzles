@@ -74,7 +74,7 @@ and local paths are removed. Text still longer than 256 bytes is cut, states no 
 - **Coverage limits.** `deployment_unobserved` marks a project without a `runtime` or
   `observed:*` row. `runtime_declaration_unreadable:<file>` also names a Dockerfile, a Compose file or a GitHub workflow that is too
   large, is a link or cannot be read in full, for example because of
-  [a YAML alias or an image whose name is a variable](runtime.md#the-runtime-of-a-project), and a `package.json` whose `engines.node`
+  [a YAML alias in a workflow or an image whose name is a variable](runtime.md#the-runtime-of-a-project), and a `package.json` whose `engines.node`
   cannot be read. After 100 such names, and for a file whose name cannot be saved, the limit is
   `runtime_discovery_limit`, as when the search for files stopped early. `runtime_declaration_cap` stops at 2,000 declarations, and
   `runtime_project_excluded:<dir>` names a project `--ecosystems` excluded.

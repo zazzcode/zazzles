@@ -201,8 +201,8 @@ type StatedBy struct {
 	OthersMore int                `json:"others_more,omitempty"`
 }
 
-// RuntimeStatement is one declaration of a runtime version. Place is pin, image_runs, image_builds, ci,
-// floor or measured.
+// RuntimeStatement is one declaration of a runtime version. Place is pin, image, ci, floor or
+// measured.
 type RuntimeStatement struct {
 	File  string `json:"file,omitempty"`
 	Text  string `json:"text"`

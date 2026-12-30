@@ -127,11 +127,11 @@ func TestBuildImageNeedsNoUpgrade(t *testing.T) {
 		if rt.Current != "24" || rt.CurrentBasis != "line" || rt.CurrentSource != "Dockerfile" || rt.CurrentStatus != "supported" || rt.Evaluated != "24" {
 			t.Errorf("%s: %s %s from %s, %s, evaluated on %s", c.Dir, rt.Current, rt.CurrentBasis, rt.CurrentSource, rt.CurrentStatus, rt.Evaluated)
 		}
-		if rt.StatedBy == nil || rt.StatedBy.RuntimeStatement != (facts.RuntimeStatement{File: "Dockerfile", Text: "node:24", Place: "image_builds"}) {
+		if rt.StatedBy == nil || rt.StatedBy.RuntimeStatement != (facts.RuntimeStatement{File: "Dockerfile", Text: "node:24", Place: "image"}) {
 			t.Fatalf("%s: stated by %+v", c.Dir, rt.StatedBy)
 		}
 		// Only the root has the image below it.
-		below := slices.Contains(rt.StatedBy.Others, facts.RuntimeStatement{File: "infrastructure/Dockerfile", Text: "node:20.19.2-bookworm", Place: "image_runs"})
+		below := slices.Contains(rt.StatedBy.Others, facts.RuntimeStatement{File: "infrastructure/Dockerfile", Text: "node:20.19.2-bookworm", Place: "image"})
 		if below != (c.Dir == ".") || !slices.ContainsFunc(rt.StatedBy.Others, func(o facts.RuntimeStatement) bool { return o.Place == "ci" && o.Text == "22" }) {
 			t.Errorf("%s: beside it %+v", c.Dir, rt.StatedBy.Others)
 		}
@@ -190,25 +190,33 @@ func TestStatedVersionInARun(t *testing.T) {
 		{"a pinned line that ended", node(map[string]string{".nvmrc": "18\n"}), "18", "line", ".nvmrc", "eol", "26.x", facts.RuntimeStatement{File: ".nvmrc", Text: "18", Place: "pin"}},
 		{"the newest line, near its end, moves nowhere", node(map[string]string{".nvmrc": "26\n"}), "26", "line", ".nvmrc", "supported", "", facts.RuntimeStatement{File: ".nvmrc", Text: "26", Place: "pin"}},
 		{"the image behind a stage", node(map[string]string{".nvmrc": "", "Dockerfile": "FROM node:18.5.0-slim AS base\nFROM base\n"}),
-			"18.5.0", "exact", "Dockerfile", "eol", "26.x", facts.RuntimeStatement{File: "Dockerfile", Text: "node:18.5.0-slim", Place: "image_runs"}},
+			"18.5.0", "exact", "Dockerfile", "eol", "26.x", facts.RuntimeStatement{File: "Dockerfile", Text: "node:18.5.0-slim", Place: "image"}},
 		{"a matrix with one release", node(map[string]string{".nvmrc": "", ci: matrix}),
 			"22.4.0", "exact", ci, "ending", "26.x", facts.RuntimeStatement{File: ci, Text: "22.4.0", Place: "ci"}},
 		{"the floor", node(map[string]string{".nvmrc": ""}), "18.0.0", "floor", "engines", "eol", "26.x", facts.RuntimeStatement{File: "package.json", Text: ">=18", Place: "floor"}},
-		{"php, an image", php(map[string]string{"Dockerfile": "FROM php:8.4-fpm\n"}), "8.4", "line", "Dockerfile", "supported", "", facts.RuntimeStatement{File: "Dockerfile", Text: "php:8.4-fpm", Place: "image_runs"}},
+		{"php, an image", php(map[string]string{"Dockerfile": "FROM php:8.4-fpm\n"}), "8.4", "line", "Dockerfile", "supported", "", facts.RuntimeStatement{File: "Dockerfile", Text: "php:8.4-fpm", Place: "image"}},
 		{"php, a version file", php(map[string]string{".php-version": "8.1.2\n"}), "8.1.2", "exact", ".php-version", "eol", "8.6.x", facts.RuntimeStatement{File: ".php-version", Text: "8.1.2", Place: "pin"}},
 		{"python, an image", python(map[string]string{".python-version": "", "Dockerfile": "FROM python:3.13.3-alpine\n"}),
-			"3.13.3", "exact", "Dockerfile", "supported", "", facts.RuntimeStatement{File: "Dockerfile", Text: "python:3.13.3-alpine", Place: "image_runs"}},
+			"3.13.3", "exact", "Dockerfile", "supported", "", facts.RuntimeStatement{File: "Dockerfile", Text: "python:3.13.3-alpine", Place: "image"}},
 		{"python, a line", python(map[string]string{".python-version": "", "Dockerfile": "FROM python:3.10\n"}),
-			"3.10", "line", "Dockerfile", "eol", "", facts.RuntimeStatement{File: "Dockerfile", Text: "python:3.10", Place: "image_runs"}},
+			"3.10", "line", "Dockerfile", "eol", "", facts.RuntimeStatement{File: "Dockerfile", Text: "python:3.10", Place: "image"}},
 		{"node, an image that a build makes", node(map[string]string{".nvmrc": "", "Dockerfile": "FROM node:24\n", compose: "services:\n  web:\n    build: .\n    image: shop/node:18.1.0\n"}),
-			"24", "line", "Dockerfile", "supported", "", facts.RuntimeStatement{File: "Dockerfile", Text: "node:24", Place: "image_runs"}},
+			"24", "line", "Dockerfile", "supported", "", facts.RuntimeStatement{File: "Dockerfile", Text: "node:24", Place: "image"}},
 		{"python, a build with other arguments", python(map[string]string{".python-version": "", "Dockerfile": "ARG V=3.13\nARG UID=0\nFROM python:$V\n",
 			compose: "services:\n  web:\n    build:\n      context: .\n      args: {UID: 1000}\n"}),
-			"3.13", "line", "Dockerfile", "supported", "", facts.RuntimeStatement{File: "Dockerfile", Text: "python:3.13", Place: "image_runs"}},
+			"3.13", "line", "Dockerfile", "supported", "", facts.RuntimeStatement{File: "Dockerfile", Text: "python:3.13", Place: "image"}},
 		{"node, a mirror of the official image", node(map[string]string{".nvmrc": "", "Dockerfile": "FROM public.ecr.aws/docker/library/node:24\n"}),
-			"24", "line", "Dockerfile", "supported", "", facts.RuntimeStatement{File: "Dockerfile", Text: "public.ecr.aws/docker/library/node:24", Place: "image_runs"}},
+			"24", "line", "Dockerfile", "supported", "", facts.RuntimeStatement{File: "Dockerfile", Text: "public.ecr.aws/docker/library/node:24", Place: "image"}},
 		{"php, shared settings without an image", php(map[string]string{compose: "x-common: &common\n  restart: always\nservices:\n  web:\n    <<: *common\n    build: .\n  cli:\n    <<: *common\n    image: php:8.4-cli\n"}),
-			"8.4", "line", compose, "supported", "", facts.RuntimeStatement{File: compose, Text: "php:8.4-cli", Place: "image_runs"}},
+			"8.4", "line", compose, "supported", "", facts.RuntimeStatement{File: compose, Text: "php:8.4-cli", Place: "image"}},
+		{"node, a shared block with the image of another product", node(map[string]string{".nvmrc": "", "Dockerfile": "FROM node:24\n",
+			compose: "services:\n  kafka1: &kafka\n    image: confluentinc/cp-kafka:7.6.0\n  kafka2:\n    <<: *kafka\n    hostname: kafka2\n"}),
+			"24", "line", "Dockerfile", "supported", "", facts.RuntimeStatement{File: "Dockerfile", Text: "node:24", Place: "image"}},
+		{"python, a shared block with the image", python(map[string]string{".python-version": "", compose: "x-app: &app\n  image: python:3.13\nservices:\n  web:\n    <<: *app\n  worker: *app\n"}),
+			"3.13", "line", compose, "supported", "", facts.RuntimeStatement{File: compose, Text: "python:3.13", Place: "image"}},
+		{"php, an argument without quotes", php(map[string]string{"Dockerfile": "ARG PHP_VERSION=8.4\nFROM php:${PHP_VERSION}-fpm\nRUN bash -c 'read x <<< \"$Y\"'\n",
+			compose: "services:\n  web:\n    build:\n      context: .\n      args:\n        PHP_VERSION: 8.4\n"}),
+			"8.4", "line", "Dockerfile", "supported", "", facts.RuntimeStatement{File: "Dockerfile", Text: "php:8.4-fpm", Place: "image"}},
 		{"python, a workflow with the name of a Compose file", python(map[string]string{".python-version": "",
 			".github/workflows/docker-compose.yml": "jobs:\n  a:\n    steps:\n      - uses: Actions/Setup-Python@v5\n        with: {python-version: '3.13'}\n"}),
 			"3.13", "line", ".github/workflows/docker-compose.yml", "supported", "", facts.RuntimeStatement{File: ".github/workflows/docker-compose.yml", Text: "3.13", Place: "ci"}},
@@ -240,7 +248,7 @@ func TestUnreadImageFileInARun(t *testing.T) {
 		}
 	})
 	if rt := baselineOf(t, out); rt.Current != "18.0.0" || rt.StatedBy == nil || rt.StatedBy.Place != "floor" ||
-		!slices.Contains(rt.StatedBy.Others, facts.RuntimeStatement{File: "Dockerfile.dev", Text: "node:22", Place: "image_runs"}) {
+		!slices.Contains(rt.StatedBy.Others, facts.RuntimeStatement{File: "Dockerfile.dev", Text: "node:22", Place: "image"}) {
 		t.Errorf("%s, stated by %+v", rt.Current, rt.StatedBy)
 	}
 	if text := string(get(t, filepath.Join(out, "raw", "run.json"))); !strings.Contains(text, `"runtime_declaration_unreadable:Dockerfile"`) {
@@ -306,33 +314,35 @@ func TestUnreadPlaceInARun(t *testing.T) {
 			lint: steps("shivammathur/setup-php@v2", "        with:\n          php-version: '8.4'\n")}},
 			"8.1.0", "require", facts.RuntimeStatement{File: lint, Text: "8.4", Place: "ci"}, unread + ci},
 		{"node, a version file that is a link", node, edit{files: map[string]string{".nvmrc": "", "Dockerfile": "FROM node:24\n"}, links: []string{".nvmrc"}},
-			"18.0.0", "engines", facts.RuntimeStatement{File: "Dockerfile", Text: "node:24", Place: "image_runs"}, unread + ".nvmrc"},
+			"18.0.0", "engines", facts.RuntimeStatement{File: "Dockerfile", Text: "node:24", Place: "image"}, unread + ".nvmrc"},
 		{"node, a link beside a version file", node, edit{files: map[string]string{".nvmrc": "", ".node-version": "24.1.0\n"}, links: []string{".nvmrc"}},
 			"18.0.0", "engines", facts.RuntimeStatement{File: ".node-version", Text: "24.1.0", Place: "pin"}, unread + ".nvmrc"},
 		{"php, a version file that is a link", php, edit{files: map[string]string{"Dockerfile": "FROM php:8.4-fpm\n"}, links: []string{".php-version"}},
-			"8.1.0", "require", facts.RuntimeStatement{File: "Dockerfile", Text: "php:8.4-fpm", Place: "image_runs"}, unread + ".php-version"},
+			"8.1.0", "require", facts.RuntimeStatement{File: "Dockerfile", Text: "php:8.4-fpm", Place: "image"}, unread + ".php-version"},
 		{"python, a version file that is a link", python, edit{files: map[string]string{".python-version": "", "Dockerfile": "FROM python:3.13\n"}, links: []string{".python-version"}},
-			"3.9", "requires-python", facts.RuntimeStatement{File: "Dockerfile", Text: "python:3.13", Place: "image_runs"}, unread + ".python-version"},
+			"3.9", "requires-python", facts.RuntimeStatement{File: "Dockerfile", Text: "python:3.13", Place: "image"}, unread + ".python-version"},
 		{"node, a workflow whose name cannot be saved", node, edit{files: map[string]string{".nvmrc": "", ".github/workflows/ci:test.yml": steps("actions/setup-node@v4", "        with:\n          node-version: 18\n"),
 			lint: steps("actions/setup-node@v4", "        with:\n          node-version: 24\n")}},
 			"18.0.0", "engines", facts.RuntimeStatement{File: lint, Text: "24", Place: "ci"}, "runtime_discovery_limit"},
 		{"php, an image of the organization", php, edit{files: map[string]string{"Dockerfile": "FROM shop/php:8.4.1\n"}},
-			"8.1.0", "require", facts.RuntimeStatement{File: "Dockerfile", Text: "docker.io/shop/php:8.4.1", Place: "image_runs"}, ""},
+			"8.1.0", "require", facts.RuntimeStatement{File: "Dockerfile", Text: "docker.io/shop/php:8.4.1", Place: "image"}, ""},
 		{"python, a version that has to be set", python, edit{files: map[string]string{".python-version": "", "Dockerfile.dev": "FROM python:3.13\n",
 			compose: "services:\n  web:\n    image: python:${V:?set it}\n"}},
-			"3.9", "requires-python", facts.RuntimeStatement{File: compose, Text: "python:${V:?set it}", Place: "image_runs"}, ""},
+			"3.9", "requires-python", facts.RuntimeStatement{File: compose, Text: "python:${V:?set it}", Place: "image"}, ""},
 		{"node, an image that can be any", node, edit{files: map[string]string{".nvmrc": "", "Dockerfile.dev": "FROM node:24\n", compose: "services:\n  web:\n    image: ${IMAGE}\n"}},
-			"18.0.0", "engines", facts.RuntimeStatement{File: "Dockerfile.dev", Text: "node:24", Place: "image_runs"}, unread + compose},
+			"18.0.0", "engines", facts.RuntimeStatement{File: "Dockerfile.dev", Text: "node:24", Place: "image"}, unread + compose},
 		{"node, files that disagree and an earlier stage", node, edit{files: map[string]string{".nvmrc": "", "Dockerfile": "FROM node:22 AS deps\nFROM node:22\n", "Dockerfile.dev": "FROM node:24\n"}},
-			"18.0.0", "engines", facts.RuntimeStatement{File: "Dockerfile", Text: "node:22", Place: "image_builds"}, ""},
+			"18.0.0", "engines", facts.RuntimeStatement{File: "Dockerfile", Text: "node:22", Place: "image"}, ""},
 		{"node, a version that Compose passes to the build", node, edit{files: map[string]string{".nvmrc": "", "Dockerfile": "ARG V=18\nFROM node:$V\n",
 			compose: "services:\n  web:\n    build:\n      context: .\n      args: {V: 22}\n"}},
-			"18.0.0", "engines", facts.RuntimeStatement{File: "Dockerfile", Text: "node:$V", Place: "image_runs"}, ""},
+			"18.0.0", "engines", facts.RuntimeStatement{File: "Dockerfile", Text: "node:$V", Place: "image"}, ""},
 		{"php, an image that Compose passes to the build", php, edit{files: map[string]string{"Dockerfile": "ARG BASE=php:8.4\nFROM $BASE\n", "Dockerfile.dev": "FROM php:8.4-cli\n",
 			compose: "services:\n  web:\n    build:\n      context: .\n      args: ['BASE=php:8.2']\n"}},
-			"8.1.0", "require", facts.RuntimeStatement{File: "Dockerfile.dev", Text: "php:8.4-cli", Place: "image_runs"}, unread + "Dockerfile"},
+			"8.1.0", "require", facts.RuntimeStatement{File: "Dockerfile.dev", Text: "php:8.4-cli", Place: "image"}, unread + "Dockerfile"},
+		{"node, a local path as an image", node, edit{files: map[string]string{".nvmrc": "", "Dockerfile": "FROM /home/me/node:${V}\n", "Dockerfile.dev": "FROM node:24\n"}},
+			"18.0.0", "engines", facts.RuntimeStatement{File: "Dockerfile.dev", Text: "node:24", Place: "image"}, unread + "Dockerfile"},
 		{"node, a registry in a text that is cut", node, edit{files: map[string]string{".nvmrc": "", "Dockerfile": "FROM ${REG:?" + strings.Repeat("x", 300) + "}/node:18\n", "Dockerfile.dev": "FROM node:24\n"}},
-			"18.0.0", "engines", facts.RuntimeStatement{File: "Dockerfile.dev", Text: "node:24", Place: "image_runs"}, ""},
+			"18.0.0", "engines", facts.RuntimeStatement{File: "Dockerfile.dev", Text: "node:24", Place: "image"}, ""},
 		{"node, a matrix to which an expression adds", node, edit{files: map[string]string{".nvmrc": "",
 			ci: "jobs:\n  a:\n    strategy:\n      matrix:\n        v: [24]\n        include: ${{ fromJson(needs.b.outputs.x) }}\n    steps:\n      - uses: actions/setup-node@v4\n        with: {node-version: '${{ matrix.v }}'}\n"}},
 			"18.0.0", "engines", facts.RuntimeStatement{File: ci, Text: "${{ matrix.v }}", Place: "ci"}, ""},
@@ -351,6 +361,99 @@ func TestUnreadPlaceInARun(t *testing.T) {
 			}
 			replaysExactly(t, out)
 		})
+	}
+}
+
+// The images of a project have to agree. In a run and in its replay, a page that nginx serves and a development image
+// of another line state nothing, for each language.
+func TestImagesOfADirectoryInARun(t *testing.T) {
+	const compose, served = "docker-compose.yml", "FROM {a} AS build\nFROM nginx:1.27\n"
+	type language struct {
+		a, b, line, floor, status string // a and b are images, line is the one of b
+		run                       func(*testing.T, func(string)) string
+	}
+	languages := map[string]language{
+		"node": {"node:18", "node:24", "24", "18.0.0 floor engines", "supported", func(t *testing.T, edit func(string)) string {
+			return nodeFixtureRunOn(t, "node-ordering", needing(t, "node-ordering", ">=20", ">=20.1.0"), func(target string) {
+				withFiles(t, map[string]string{".nvmrc": ""})(target)
+				edit(target)
+			})
+		}},
+		"php": {"php:8.2-fpm", "php:8.4-cli", "8.4", "8.1.0 floor require", "supported", func(t *testing.T, edit func(string)) string {
+			return phpFixtureRun(t, "php-conflict", func(target string) {
+				withPHPFloor(t, "^8.1")(target)
+				edit(target)
+			})
+		}},
+		"python": {"python:3.10", "python:3.13-slim", "3.13", "3.9 floor requires-python", "supported", func(t *testing.T, edit func(string)) string {
+			return pythonFixtureRun(t, "python-eol-plan", pythonFixtureRegistry(t, "python-eol-plan", nil), func(target string) {
+				withFiles(t, map[string]string{".python-version": ""})(target)
+				edit(target)
+			})
+		}},
+	}
+	for _, tc := range []struct {
+		name   string
+		files  map[string]string
+		file   string // the file that states the line of b, "" when the images state nothing
+		beside string // a declaration beside it
+	}{
+		{"a page that nginx serves, and a development image", map[string]string{"Dockerfile": served, "Dockerfile.dev": "FROM {b}\n"}, "", "Dockerfile.dev {b}"},
+		{"a page that nginx serves, and a service", map[string]string{"Dockerfile": served, compose: "services:\n  web:\n    image: {b}\n"}, "", compose + " {b}"},
+		{"files that agree", map[string]string{"Dockerfile": "FROM {b} AS build\nFROM nginx\n", "Dockerfile.dev": "FROM {b}\n"}, "Dockerfile", ""},
+		{"one file with two stages", map[string]string{"Dockerfile": "FROM {a} AS build\nFROM {b}\n"}, "Dockerfile", "Dockerfile {a}"},
+		{"build stages that disagree", map[string]string{"Dockerfile": "FROM {a} AS a\nFROM {b} AS b\nFROM nginx\n"}, "", "Dockerfile {b}"},
+		{"an image without a version", map[string]string{"Dockerfile": "FROM {r}:latest AS build\nFROM nginx\n", "Dockerfile.dev": "FROM {b}\n"}, "", "Dockerfile {r}:latest"},
+		// The recorded results of the other two fixtures are for a project in the root.
+		{"a nearer directory", map[string]string{"web/Dockerfile": "FROM {b} AS build\nFROM nginx\n", "Dockerfile": "FROM {a}\n"}, "web/Dockerfile", "Dockerfile {a}"},
+	} {
+		for runtime, l := range languages {
+			if tc.file == "web/Dockerfile" && runtime != "node" {
+				continue
+			}
+			t.Run(runtime+", "+tc.name, func(t *testing.T) {
+				fill := strings.NewReplacer("{a}", l.a, "{b}", l.b, "{r}", runtime).Replace
+				out := l.run(t, func(target string) {
+					if tc.file == "web/Dockerfile" {
+						entries, err := os.ReadDir(target)
+						if err != nil {
+							t.Fatal(err)
+						}
+						put(t, filepath.Join(target, "web", "README"), nil)
+						for _, entry := range entries {
+							if err := os.Rename(filepath.Join(target, entry.Name()), filepath.Join(target, "web", entry.Name())); err != nil {
+								t.Fatal(err)
+							}
+						}
+					}
+					for name, content := range tc.files {
+						put(t, filepath.Join(target, filepath.FromSlash(name)), []byte(fill(content)))
+					}
+				})
+				rt := baselineOf(t, out)
+				want, stated := l.floor, facts.RuntimeStatement{Place: "floor"}
+				if tc.file != "" {
+					want, stated = l.line+" line "+tc.file, facts.RuntimeStatement{File: tc.file, Text: l.b, Place: "image"}
+				}
+				if got := rt.Current + " " + rt.CurrentBasis + " " + rt.CurrentSource; got != want {
+					t.Errorf("%s, want %s", got, want)
+				}
+				if rt.StatedBy == nil || rt.StatedBy.Place != stated.Place || tc.file != "" && rt.StatedBy.RuntimeStatement != stated {
+					t.Fatalf("stated by %+v, want %+v", rt.StatedBy, stated)
+				}
+				if file, text, found := strings.Cut(fill(tc.beside), " "); found && !slices.Contains(rt.StatedBy.Others, facts.RuntimeStatement{File: file, Text: text, Place: "image"}) {
+					t.Errorf("beside it %+v, want %s", rt.StatedBy.Others, tc.beside)
+				}
+				for _, p := range savedPlan(t, out).Projects {
+					for _, s := range p.Steps {
+						if met := s.Runtime.State == remediationplan.RuntimeMet; runtime == "node" && met != (tc.file != "") {
+							t.Errorf("a step that needs >=20.1.0 is %s", s.Runtime.State)
+						}
+					}
+				}
+				replaysExactly(t, out)
+			})
+		}
 	}
 }
 

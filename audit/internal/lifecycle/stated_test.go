@@ -107,17 +107,17 @@ func TestStatedOrder(t *testing.T) {
 	}{
 		"node": {"16.20.2", "18.0.0", "app/package.json", `{"engines":{"node":">=18"}}`, "floor 18.0.0 floor app/package.json", []step{
 			{".github/workflows/ci.yml", workflow("node", "19"), "ci 19 line .github/workflows/ci.yml"},
-			{"Dockerfile", "FROM node:20 AS build\nFROM nginx:1\n", "image_builds 20 line Dockerfile"},
-			{"compose.yaml", "services:\n  web:\n    image: node:21.7.3\n", "image_runs 21.7.3 exact compose.yaml"},
-			{"app/Dockerfile", "FROM node:22-slim\n", "image_runs 22 line app/Dockerfile"},
+			{"Dockerfile", "FROM node:20 AS build\nFROM nginx:1\n", "image 20 line Dockerfile"},
+			{"compose.yaml", "services:\n  web:\n    image: node:21.7.3\n", "ci 19 line .github/workflows/ci.yml"}, // two files that disagree
+			{"app/Dockerfile", "FROM node:22-slim\n", "image 22 line app/Dockerfile"},
 			{".nvmrc", "v23\n", "pin 23 line .nvmrc"},
 			{"app/.nvmrc", "24\n", "pin 24 line app/.nvmrc"},
 			{"app/.node-version", "24.1.0\n", "pin 24.1.0 exact app/.node-version"},
 		}},
 		"php": {"7.4.33", "8.0.0", "app/composer.json", `{"require":{"php":">=8.0"}}`, "floor 8.0.0 floor app/composer.json", []step{
 			{".github/workflows/ci.yml", workflow("php", "8.1"), "ci 8.1 line .github/workflows/ci.yml"},
-			{"Dockerfile", "FROM php:8.2-cli AS build\nFROM nginx:1\n", "image_builds 8.2 line Dockerfile"},
-			{"app/Dockerfile", "FROM php:8.3.4-fpm\n", "image_runs 8.3.4 exact app/Dockerfile"},
+			{"Dockerfile", "FROM php:8.2-cli AS build\nFROM nginx:1\n", "image 8.2 line Dockerfile"},
+			{"app/Dockerfile", "FROM php:8.3.4-fpm\n", "image 8.3.4 exact app/Dockerfile"},
 			{".php-version", "8.4\n", "pin 8.4 line .php-version"},
 			{"app/.php-version", "8.5.1\n", "pin 8.5.1 exact app/.php-version"},
 			{"app/composer.lock", `{"platform-overrides":{"php":"8.1.2"}}`, "pin 8.1.2 exact app/composer.lock"},
@@ -126,8 +126,8 @@ func TestStatedOrder(t *testing.T) {
 		}},
 		"python": {"3.7.17", "3.8", "app/pyproject.toml", "[project]\nrequires-python = \">=3.8\"\n", "floor 3.8 floor app/pyproject.toml", []step{
 			{".github/workflows/ci.yml", workflow("python", "3.9"), "ci 3.9 line .github/workflows/ci.yml"},
-			{"Dockerfile", "FROM python:3.10 AS build\nFROM gcr.io/distroless/python3\n", "image_builds 3.10 line Dockerfile"},
-			{"app/Dockerfile", "FROM python:3.11.4-slim\n", "image_runs 3.11.4 exact app/Dockerfile"},
+			{"Dockerfile", "FROM python:3.10 AS build\nFROM gcr.io/distroless/python3\n", "image 3.10 line Dockerfile"},
+			{"app/Dockerfile", "FROM python:3.11.4-slim\n", "image 3.11.4 exact app/Dockerfile"},
 			{"app/Pipfile.lock", `{"_meta":{"requires":{"python_version":"3.12"}}}`, "pin 3.12 line app/Pipfile.lock"},
 			{".python-version", "3.13\n", "pin 3.13 line .python-version"},
 			{"app/.python-version", "3.14.0\n", "pin 3.14.0 exact app/.python-version"},
@@ -169,58 +169,58 @@ func TestStatedImages(t *testing.T) {
 		others                 []string
 	}{
 		{"its own file, in lower case", "node", "frontend", map[string]string{"frontend/dockerfile": "FROM node:18.5.0-slim\n", "Dockerfile": "FROM node:20\n"},
-			"image_runs 18.5.0 exact frontend/dockerfile", []string{"image_runs node:20 Dockerfile"}},
+			"image 18.5.0 exact frontend/dockerfile", []string{"image node:20 Dockerfile"}},
 		{"the nearest one above", "node", "a/b", map[string]string{"a/Dockerfile": "FROM node:22\n", "Dockerfile": "FROM node:20\n"},
-			"image_runs 22 line a/Dockerfile", []string{"image_runs node:20 Dockerfile"}},
+			"image 22 line a/Dockerfile", []string{"image node:20 Dockerfile"}},
 		{"a file below the project", "node", ".", map[string]string{"infrastructure/Dockerfile": "FROM node:20.19.2\n"},
 			"", nil},
 		{"a file below, beside its own", "node", ".", map[string]string{"Dockerfile": "FROM node:24\n", "infrastructure/Dockerfile": "FROM node:20.19.2-bookworm AS base\nFROM base\n"},
-			"image_runs 24 line Dockerfile", []string{"image_runs node:20.19.2-bookworm infrastructure/Dockerfile", "image_builds node:20.19.2-bookworm infrastructure/Dockerfile"}},
+			"image 24 line Dockerfile", []string{"image node:20.19.2-bookworm infrastructure/Dockerfile"}},
 		{"a folder beside the project", "node", "frontend", map[string]string{"backend/Dockerfile": "FROM node:20\n"}, "", nil},
 		{"a folder whose name starts the same", "node", "app", map[string]string{"app2/Dockerfile": "FROM node:20\n"}, "", nil},
 		{"two files that disagree", "node", ".", map[string]string{"Dockerfile": "FROM node:22\n", "Dockerfile.dev": "FROM node:24\n"}, "", nil},
 		{"two files that agree, one of them exact", "node", ".", map[string]string{"Dockerfile": "FROM node:22\n", "Dockerfile.dev": "FROM node:22.4.1\n"},
-			"image_runs 22.4.1 exact Dockerfile.dev", []string{}},
+			"image 22.4.1 exact Dockerfile.dev", []string{}},
 		{"two exact releases of one line", "node", ".", map[string]string{"Dockerfile": "FROM node:22.1.0\n", "Dockerfile.dev": "FROM node:22.4.1\n"},
-			"image_runs 22 line Dockerfile", []string{}},
+			"image 22 line Dockerfile", []string{}},
 		{"the last stage runs", "node", ".", map[string]string{"Dockerfile": "FROM node:24 AS build\nFROM node:22.4.1\nCOPY --from=build /app /app\n"},
-			"image_runs 22.4.1 exact Dockerfile", []string{"image_builds node:24 Dockerfile"}},
+			"image 22.4.1 exact Dockerfile", []string{"image node:24 Dockerfile"}},
 		{"a stage names a stage", "node", ".", map[string]string{"Dockerfile": "FROM node:18.5.0 AS Base\nFROM base AS deps\nFROM DEPS\n"},
-			"image_runs 18.5.0 exact Dockerfile", []string{}},
+			"image 18.5.0 exact Dockerfile", []string{}},
 		{"two releases of one line, the last stage names the first", "node", ".", map[string]string{"Dockerfile": "FROM node:18.5.0 AS a\nFROM node:18.20.1 AS b\nFROM a\n"},
-			"image_runs 18.5.0 exact Dockerfile", []string{}},
+			"image 18.5.0 exact Dockerfile", []string{}},
 		{"the page is served by nginx", "node", ".", map[string]string{"Dockerfile": "FROM node:24 AS build\nFROM nginx:1.27\n"},
-			"image_builds 24 line Dockerfile", []string{}},
+			"image 24 line Dockerfile", []string{}},
 		{"the image of the stage that runs says too little", "node", ".", map[string]string{"Dockerfile": "FROM node:24 AS build\nFROM gcr.io/distroless/nodejs24-debian13\n"},
-			"image_builds 24 line Dockerfile", []string{}},
+			"image 24 line Dockerfile", []string{}},
 		{"its own build stage goes before a stage that runs above", "node", "app", map[string]string{"app/Dockerfile": "FROM node:24 AS build\nFROM nginx\n", "Dockerfile": "FROM node:20\n"},
-			"image_builds 24 line app/Dockerfile", []string{"image_runs node:20 Dockerfile"}},
+			"image 24 line app/Dockerfile", []string{"image node:20 Dockerfile"}},
 		{"its own image says too little, the one above is not asked", "node", "app", map[string]string{"app/Dockerfile": "FROM node:lts\n", "Dockerfile": "FROM node:20\n"}, "", nil},
-		{"a Compose image", "node", ".", map[string]string{"docker-compose.yml": "services:\n  web:\n    image: node:22\n"}, "image_runs 22 line docker-compose.yml", []string{}},
+		{"a Compose image", "node", ".", map[string]string{"docker-compose.yml": "services:\n  web:\n    image: node:22\n"}, "image 22 line docker-compose.yml", []string{}},
 		{"a Compose build is not read", "node", ".", map[string]string{"compose.yaml": "services:\n  web:\n    build: ./web\n", "web/Dockerfile": "FROM node:22\n"}, "", nil},
-		{"a default of ARG", "node", ".", map[string]string{"Dockerfile": "ARG V=18\nFROM node:$V\n"}, "image_runs 18 line Dockerfile", []string{}},
-		{"a default inside the variable", "node", ".", map[string]string{"Dockerfile": "FROM node:${V:-18.5.0}-slim\n"}, "image_runs 18.5.0 exact Dockerfile", []string{}},
+		{"a default of ARG", "node", ".", map[string]string{"Dockerfile": "ARG V=18\nFROM node:$V\n"}, "image 18 line Dockerfile", []string{}},
+		{"a default inside the variable", "node", ".", map[string]string{"Dockerfile": "FROM node:${V:-18.5.0}-slim\n"}, "image 18.5.0 exact Dockerfile", []string{}},
 		{"ARG without a default", "node", ".", map[string]string{"Dockerfile": "ARG V\nFROM node:$V\n"}, "", nil},
 		{"a variable without a value beside an image with a version", "node", ".", map[string]string{"Dockerfile": "ARG V\nFROM node:$V\n", "Dockerfile.dev": "FROM node:22\n"}, "", nil},
 		{"latest beside an image with a version, Compose", "php", ".", map[string]string{"compose.yml": "services:\n  a:\n    image: php:8.4-fpm\n  b:\n    image: php:latest\n"}, "", nil},
 		{"a major beside an image with a version, two build stages", "python", ".", map[string]string{"Dockerfile": "FROM python:3 AS tools\nFROM python:3.12 AS build\nFROM nginx\n"}, "", nil},
-		{"a variable in the build stage does not touch the stage that runs", "node", ".", map[string]string{"Dockerfile": "ARG V\nFROM node:$V AS build\nFROM node:22\n"}, "image_runs 22 line Dockerfile", []string{"image_builds node:$V Dockerfile"}},
+		{"a variable in the build stage does not touch the stage that runs", "node", ".", map[string]string{"Dockerfile": "ARG V\nFROM node:$V AS build\nFROM node:22\n"}, "image 22 line Dockerfile", []string{"image node:$V Dockerfile"}},
 		{"ARG after FROM is for the stage only", "node", ".", map[string]string{"Dockerfile": "FROM nginx AS a\nARG V=18\nFROM node:$V\n"}, "", nil},
-		{"a digest beside a tag", "node", ".", map[string]string{"Dockerfile": "FROM node:18" + digest + "\n"}, "image_runs 18 line Dockerfile", []string{}},
-		{"an exact tag with a digest", "python", ".", map[string]string{"Dockerfile": "FROM python:3.9.10-slim" + digest + "\n"}, "image_runs 3.9.10 exact Dockerfile", []string{}},
+		{"a digest beside a tag", "node", ".", map[string]string{"Dockerfile": "FROM node:18" + digest + "\n"}, "image 18 line Dockerfile", []string{}},
+		{"an exact tag with a digest", "python", ".", map[string]string{"Dockerfile": "FROM python:3.9.10-slim" + digest + "\n"}, "image 3.9.10 exact Dockerfile", []string{}},
 		{"a digest without a tag", "node", ".", map[string]string{"Dockerfile": "FROM node" + digest + "\n"}, "", nil},
-		{"another registry with a port", "node", ".", map[string]string{"Dockerfile": "FROM registry.example:5000/library/node:18.5.0\n"}, "image_runs 18.5.0 exact Dockerfile", []string{}},
+		{"another registry with a port", "node", ".", map[string]string{"Dockerfile": "FROM registry.example:5000/library/node:18.5.0\n"}, "image 18.5.0 exact Dockerfile", []string{}},
 		{"a registry with a port and no tag", "node", ".", map[string]string{"Dockerfile": "FROM registry.example:5000/node\n"}, "", nil},
 		{"an image of the organization", "node", ".", map[string]string{"Dockerfile": "FROM acme/base:18\n"}, "", nil},
 		{"a distribution", "python", ".", map[string]string{"Dockerfile": "FROM ubuntu:24.04\nRUN apt-get install python3.12\n"}, "", nil},
 		{"php:8", "php", ".", map[string]string{"Dockerfile": "FROM php:8-apache\n"}, "", nil},
 		{"python:3", "python", ".", map[string]string{"Dockerfile": "FROM python:3-slim\n"}, "", nil},
 		{"no tag", "node", ".", map[string]string{"Dockerfile": "FROM node\n"}, "", nil},
-		{"a minor of Node", "node", ".", map[string]string{"Dockerfile": "FROM node:18.12-alpine\n"}, "image_runs 18.12 line Dockerfile", []string{}},
+		{"a minor of Node", "node", ".", map[string]string{"Dockerfile": "FROM node:18.12-alpine\n"}, "image 18.12 line Dockerfile", []string{}},
 		{"capital letters, comments and Windows line ends", "node", ".", map[string]string{"Dockerfile": "# FROM node:16\r\n\r\nfrom --platform=linux/amd64 node:22.1.0 as X\r\n# FROM node:14\r\n"},
-			"image_runs 22.1.0 exact Dockerfile", []string{}},
+			"image 22.1.0 exact Dockerfile", []string{}},
 		{"a byte order mark", "node", "app", map[string]string{"app/Dockerfile": bom + "FROM node:22\n", "Dockerfile": "FROM node:20\n"},
-			"image_runs 22 line app/Dockerfile", []string{"image_runs node:20 Dockerfile"}},
+			"image 22 line app/Dockerfile", []string{"image node:20 Dockerfile"}},
 		{"COPY takes files from an image", "node", ".", map[string]string{"Dockerfile": "FROM nginx\nCOPY --from=node:20 /usr/local/bin/node /bin/node\n"}, "", nil},
 		{"a file that was read in part", "node", "app", map[string]string{"app/Dockerfile": "FROM node:22\nRUN cat <<$X\nFROM node:24\n", "Dockerfile": "FROM node:20\n"}, "", nil},
 		{"a file that was read in part, without the runtime", "node", "app", map[string]string{"app/Dockerfile": "FROM nginx\nRUN cat <<$X\nFROM node:24\n", "Dockerfile": "FROM node:20\n"}, "", nil},
@@ -248,12 +248,12 @@ func TestStatedNothing(t *testing.T) {
 		tree map[string]string
 		want string
 	}{
-		{"two pins of different lines", map[string]string{".nvmrc": "22.1.0", ".node-version": "24.1.0", "Dockerfile": "FROM node:23"}, "image_runs 23 line Dockerfile"},
+		{"two pins of different lines", map[string]string{".nvmrc": "22.1.0", ".node-version": "24.1.0", "Dockerfile": "FROM node:23"}, "image 23 line Dockerfile"},
 		{"two pins of one line", map[string]string{".nvmrc": "22", ".node-version": "22.1.0"}, "pin 22.1.0 exact .node-version"},
 		{"two releases of one line", map[string]string{".nvmrc": "22.4.0", ".node-version": "22.1.0"}, "pin 22 line .node-version"},
-		{"an alias", map[string]string{".nvmrc": "lts/*", "Dockerfile": "FROM node:23"}, "image_runs 23 line Dockerfile"},
+		{"an alias", map[string]string{".nvmrc": "lts/*", "Dockerfile": "FROM node:23"}, "image 23 line Dockerfile"},
 		{"an alias beside a version", map[string]string{".nvmrc": "lts/*", ".node-version": "22.1.0"}, "pin 22.1.0 exact .node-version"},
-		{"a range in a version file", map[string]string{".nvmrc": ">=22", "Dockerfile": "FROM node:23"}, "image_runs 23 line Dockerfile"},
+		{"a range in a version file", map[string]string{".nvmrc": ">=22", "Dockerfile": "FROM node:23"}, "image 23 line Dockerfile"},
 		{"a matrix of lines", map[string]string{ci: matrix("22, 24, 26")}, "floor 18.0.0 floor package.json"},
 		{"a matrix with one line", map[string]string{ci: matrix("22")}, "ci 22 line " + ci},
 		{"a matrix with one release", map[string]string{ci: matrix("22.1.0")}, "ci 22.1.0 exact " + ci},
@@ -277,9 +277,9 @@ func TestStatedNothing(t *testing.T) {
 		})
 	}
 	for _, tc := range []struct{ name, config, want string }{
-		{"the platform check is off", `"platform-check":false`, "image_runs 8.3.4 exact Dockerfile"},
+		{"the platform check is off", `"platform-check":false`, "image 8.3.4 exact Dockerfile"},
 		{"the platform check is off beside a platform", `"platform-check":false,"platform":{"php":"8.1.2"}`, "pin 8.1.2 exact composer.json"},
-		{"a platform of the major only", `"platform":{"php":"8"}`, "image_runs 8.3.4 exact Dockerfile"},
+		{"a platform of the major only", `"platform":{"php":"8"}`, "image 8.3.4 exact Dockerfile"},
 	} {
 		raw := captured(t, map[string]string{"composer.json": `{"config":{` + tc.config + `}}`, "Dockerfile": "FROM php:8.3.4\n"}, nil, model.Project{Dir: ".", Ecosystem: "php"})
 		if got := said(ask(raw, ".", "php", "")); got != tc.want {
@@ -325,7 +325,7 @@ func TestStatedNotRead(t *testing.T) {
 		add  func(root string) error
 		want string
 	}{
-		{"all was read", nil, "image_runs 20 line Dockerfile"},
+		{"all was read", nil, "image 20 line Dockerfile"},
 		{"a Dockerfile that is too large", func(root string) error {
 			return os.WriteFile(filepath.Join(root, "app", "Dockerfile"), []byte(big), 0o644)
 		}, ""},
@@ -338,7 +338,7 @@ func TestStatedNotRead(t *testing.T) {
 				return err
 			}
 			return os.WriteFile(filepath.Join(root, "other", "Dockerfile"), []byte(big), 0o644)
-		}, "image_runs 20 line Dockerfile"},
+		}, "image 20 line Dockerfile"},
 		{"a Compose file with an error", func(root string) error {
 			return os.WriteFile(filepath.Join(root, "app", "compose.yml"), []byte("services: [\n"), 0o644)
 		}, ""},
@@ -457,7 +457,7 @@ func TestStatedOrderIsTheGuides(t *testing.T) {
 	}
 	runtimes := []string{"node", "php", "python"}
 	var want []string
-	for _, place := range []string{PlacePin, PlaceImageRuns, PlaceImageBuilds, PlaceCI, PlaceFloor, PlaceMeasured} {
+	for _, place := range []string{PlacePin, PlaceImage, PlaceCI, PlaceFloor, PlaceMeasured} {
 		var cells []string
 		for _, runtime := range runtimes {
 			var steps []string
@@ -489,7 +489,7 @@ func TestStatedOrderIsTheGuides(t *testing.T) {
 			places = append(places, s.place)
 		}
 	}
-	if !slices.Equal(places, []string{PlacePin, PlaceImageRuns, PlaceImageBuilds, PlaceCI, PlaceFloor, PlaceMeasured}) {
+	if !slices.Equal(places, []string{PlacePin, PlaceImage, PlaceCI, PlaceFloor, PlaceMeasured}) {
 		t.Errorf("the order of the places is %q", places)
 	}
 	page, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "audit", "reference", "rules", "runtime.md"))
@@ -649,7 +649,7 @@ func TestStatedGapClosesTheOrder(t *testing.T) {
 	} {
 		stranger := map[string]string{"node": ".php-version", "php": ".python-version", "python": ".nvmrc"}[runtime]
 		tag := strings.TrimSuffix(v.image[strings.Index(v.image, ":")+1:], "-fpm")
-		image := func(file string) string { return "image_runs " + tag + " line " + file }
+		image := func(file string) string { return "image " + tag + " line " + file }
 		for _, tc := range []struct {
 			name  string
 			tree  map[string]string
@@ -673,9 +673,9 @@ func TestStatedGapClosesTheOrder(t *testing.T) {
 			{"an image file whose name has a line break", map[string]string{"Dockerfile.a\nb": "FROM " + v.image, "Dockerfile": "FROM " + v.image}, nil, "", limitDiscovery},
 			{"a version file beside such a name", map[string]string{"Dockerfile.a:b": "FROM " + v.image, v.version: v.pin}, nil, "pin " + v.pin + " exact " + v.version, limitDiscovery},
 			{"another file with such a name", map[string]string{"a:b.yml": "a: 1", "Dockerfile": "FROM " + v.image}, nil, image("Dockerfile"), ""},
-			{"a service is an alias", map[string]string{"compose.yml": "x: &x {image: '" + v.image + "'}\nservices:\n  a: *x\n  b:\n    image: " + v.image + "\n"}, nil, "", limitUnreadable + "compose.yml"},
-			{"a service can get an image from a merge key", map[string]string{"compose.yml": "x: &x {image: '" + v.image + "'}\nservices:\n  a: {<<: *x}\n  b:\n    image: " + v.image + "\n"}, nil, "", limitUnreadable + "compose.yml"},
-			{"an image is an alias", map[string]string{"compose.yml": "x: &x " + v.image + "\nservices:\n  a: {image: *x}\n  b:\n    image: " + v.image + "\n"}, nil, "", limitUnreadable + "compose.yml"},
+			{"a service is an alias", map[string]string{"compose.yml": "x: &x {image: '" + v.image + "'}\nservices:\n  a: *x\n  b:\n    image: " + v.image + "\n"}, nil, image("compose.yml"), ""},
+			{"a service can get an image from a merge key", map[string]string{"compose.yml": "x: &x {image: '" + v.image + "'}\nservices:\n  a: {<<: *x}\n  b:\n    image: " + v.image + "\n"}, nil, image("compose.yml"), ""},
+			{"an image is an alias", map[string]string{"compose.yml": "x: &x " + v.image + "\nservices:\n  a: {image: *x}\n  b:\n    image: " + v.image + "\n"}, nil, image("compose.yml"), ""},
 			{"an alias of a service that has its image", map[string]string{"compose.yml": "x: &x {A: b}\nservices:\n  a: {image: '" + v.image + "', environment: *x}\n"}, nil, image("compose.yml"), ""},
 		} {
 			t.Run(runtime+", "+tc.name, func(t *testing.T) {
@@ -726,9 +726,9 @@ func TestStatedGapInAManifestOrLock(t *testing.T) {
 	big := strings.Repeat("#\n", 1<<20)
 	for _, tc := range []struct{ name, runtime, file, content, want string }{
 		{"composer.json", "php", "composer.json", `{"require":[],"config":{"platform":{"php":"8.1.2"}}}`, ""},
-		{"composer.lock", "php", "composer.lock", big, "image_runs 8.4 line Dockerfile"},
+		{"composer.lock", "php", "composer.lock", big, "image 8.4 line Dockerfile"},
 		{"Pipfile.lock", "python", "Pipfile.lock", big, ""},
-		{"uv.lock", "python", "uv.lock", big, "image_runs 3.13 line Dockerfile"},
+		{"uv.lock", "python", "uv.lock", big, "image 3.13 line Dockerfile"},
 	} {
 		image := map[string]string{"php": "FROM php:8.4\n", "python": "FROM python:3.13\n"}[tc.runtime]
 		raw := captured(t, map[string]string{tc.file: tc.content, "Dockerfile": image}, nil, model.Project{Dir: ".", Ecosystem: ecosystemOf[tc.runtime]})

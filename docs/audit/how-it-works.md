@@ -285,7 +285,7 @@ reference describes the [plan's record](reference/records.md#remediation-plan) a
 ## The runtime line
 
 The run conditions name the runtime the plan assumes, and the file that states it. Audit looks in a fixed order: version files
-and platform settings, the image that runs the application, the image that builds it, CI, the lowest version that the project
+and platform settings, the images in Dockerfiles and Compose files, CI, the lowest version that the project
 supports, and last a measured release. The first place that names one version wins. The images of the project are shown beside it, for
 example a pinned 20 next to an image on 22, so a reader sees both.
 [Where Audit looks for the runtime version](guides/maintenance.md#where-audit-looks-for-the-runtime-version) ·

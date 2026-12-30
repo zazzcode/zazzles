@@ -344,6 +344,7 @@ func ImageName(reference string) string {
 // unresolvedImage keeps the text of an image that was not resolved. When a project can run on it and the text does
 // not even say which image it is, it can be the image of any runtime. Then its file counts as not read.
 func (d *discovery) unresolvedImage(image model.PlatformImage, text string, candidate bool) {
+	text = model.CleanTextUnbounded(text) // a run saves no local path, and a replay reads the name from what is saved
 	d.sites.Bases = append(d.sites.Bases, ImageText{ImageID: image.ID, Text: text})
 	if candidate && ImageName(text) == "" {
 		d.openImage(image.File, image.Source)

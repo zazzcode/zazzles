@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/url"
 	"path"
@@ -141,18 +142,16 @@ func (d *discovery) readCompose(file string, root *yaml.Node) {
 	}
 	environment, known, read := composeEnvironment(file), composeServices{}, map[*yaml.Node]bool{}
 	for _, service := range yamlEntries(services) {
-		node := yamlValue(service.value, "image")
-		if service.value.Kind == yaml.AliasNode || node == nil && yamlValue(service.value, "<<") != nil {
+		settings := known.read(service.value)
+		node := settings.image
+		if node == nil && (service.value.Kind == yaml.AliasNode || yamlValue(service.value, "<<") != nil) {
 			d.limits = append(d.limits, "platform_yaml_alias_unresolved")
 		}
-		settings := known.read(service.value)
-		// Merged services are not followed, and neither is an image that only a merged block has. The image of a
-		// build names the result, and the Dockerfile says what it runs on.
+		// Merged services are not followed. The image of a build names the result, and the Dockerfile says what it
+		// runs on.
 		build := known.read(settings.build)
 		if service.key == "<<" || settings.open || build.open || !d.readArguments(build.args, read) {
 			d.notRead(file, "compose")
-		} else if node == nil && settings.image != nil && !settings.built() {
-			d.openImage(file, "compose")
 		}
 		if node == nil {
 			continue
@@ -162,15 +161,15 @@ func (d *discovery) readCompose(file string, root *yaml.Node) {
 		if settings.built() {
 			d.sites.Built = append(d.sites.Built, site.declaration().ID)
 		}
-		d.readImageScalar(site, node, yamlText(yamlValue(service.value, "platform")), true)
+		d.readImageScalar(site, aliased(node), yamlText(aliased(settings.platform)), true)
 	}
 }
 
 // composeService is what decides whether the image of a Compose service says what the project runs on. Each
 // setting is the nearest one, from the service or a merged block. The arguments are those of its build.
 type composeService struct {
-	image, build, args *yaml.Node
-	open               bool // a merge key names something that is no block
+	image, build, args, platform *yaml.Node
+	open                         bool // a merge key names something that is no block
 }
 
 // composeServices reads each block once, however many services merge it.
@@ -182,11 +181,12 @@ func (known composeServices) read(node *yaml.Node) composeService {
 		return service
 	}
 	known[node] = composeService{} // a block that merges itself adds nothing
-	service := composeService{image: yamlValue(node, "image"), build: yamlValue(node, "build"), args: yamlValue(node, "args")}
+	service := composeService{image: yamlValue(node, "image"), build: yamlValue(node, "build"), args: yamlValue(node, "args"),
+		platform: yamlValue(node, "platform")}
 	for _, block := range mergedBlocks(yamlValue(node, "<<")) {
 		merged := known.read(block)
 		service.image, service.build = cmp.Or(service.image, merged.image), cmp.Or(service.build, merged.build)
-		service.args = cmp.Or(service.args, merged.args)
+		service.args, service.platform = cmp.Or(service.args, merged.args), cmp.Or(service.platform, merged.platform)
 		service.open = service.open || merged.open || block.ShortTag() != "!!map"
 	}
 	known[node] = service
@@ -247,11 +247,13 @@ func (d *discovery) readArguments(node *yaml.Node, read map[*yaml.Node]bool) boo
 	return known
 }
 
-// passArgument keeps the value of an argument, with the default of a variable in it. A value that is not known,
-// or that YAML can write in another way, such as 3.10, stays "$", which is no default of a Dockerfile.
+// passArgument keeps the value of an argument, with the default of a variable in it. Compose reads a value without
+// quotes and writes it again: 8.4 stays 8.4, and 3.10 becomes 3.1. A value that does not stay the same, or is not
+// known, is "$", which is no default of a Dockerfile.
 func (d *discovery) passArgument(name string, node *yaml.Node) {
 	value := "$"
-	if tag := node.ShortTag(); node.Kind == yaml.ScalarNode && (tag == "!!str" || tag == "!!int") {
+	var read any
+	if node.Kind == yaml.ScalarNode && node.Decode(&read) == nil && fmt.Sprint(read) == node.Value {
 		if expanded, _, ok := expandImageDefault(node.Value, nil); ok {
 			value = expanded
 		}

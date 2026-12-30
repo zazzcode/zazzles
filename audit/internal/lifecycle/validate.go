@@ -243,7 +243,12 @@ func containerDeclarations(raw Raw, images []model.PlatformImage, byID map[strin
 	type stageName struct{ file, name string }
 	stages := map[stageName]model.PlatformImage{}
 	for _, image := range images {
-		if text, ok := texts[image.ID]; ok {
+		text, saved := texts[image.ID]
+		if !saved && image.Source == "compose" {
+			// A build makes it, or the rows were cut before it. Its rows would take the room of saved ones.
+			in.Built = append(in.Built, image.ID)
+		}
+		if saved {
 			switch {
 			case image.State == "stage_alias":
 				if named, found := stages[stageName{image.File, strings.ToLower(text)}]; found && named.Line < image.Line {

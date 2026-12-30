@@ -28,11 +28,10 @@ names a version wins. `digest.md` and `remediation.json` name the file.
 | | Place | Node | PHP | Python |
 |---|---|---|---|---|
 | 1 | A version file or setting | `.node-version`, `.nvmrc` | `config.platform.php` in `composer.json`, `platform-overrides` in `composer.lock`, then `.php-version` | `.python-version`, then a lock that names one version, such as `Pipfile.lock` |
-| 2 | The image that runs the application | Last stage of the Dockerfile, or a Compose service: `node:…` | `php:…` | `python:…` |
-| 3 | The image that builds it | An earlier stage: `node:…` | `php:…` | `python:…` |
-| 4 | GitHub Actions | `actions/setup-node`, or the image of a job | `setup-php`, or the image of a job | `actions/setup-python`, or the image of a job |
-| 5 | The lowest version that you support | `engines.node` | `require.php` | `requires-python` |
-| 6 | A version that you measured, used when no file names a version | `--runtime-evidence` | `--runtime-evidence`, `--php-runtime-evidence` | `--runtime-evidence` |
+| 2 | The images in your Dockerfiles and Compose files | `node:…` | `php:…` | `python:…` |
+| 3 | GitHub Actions | `actions/setup-node`, or the image of a job | `setup-php`, or the image of a job | `actions/setup-python`, or the image of a job |
+| 4 | The lowest version that you support | `engines.node` | `require.php` | `requires-python` |
+| 5 | A version that you measured, used when no file names a version | `--runtime-evidence` | `--runtime-evidence`, `--php-runtime-evidence` | `--runtime-evidence` |
 
 - **Your project's directory comes first.** For version files, images and `engines.node`, Audit then looks in the directories
   above it. The nearest directory with a version file decides, also when the file says too little. An image in a directory below the
@@ -43,8 +42,10 @@ names a version wins. `digest.md` and `remediation.json` name the file.
   the next place. Only the official image counts: `node:18`, also from another registry, as in `registry.example/node:18`.
 - **A default can be replaced.** For `ARG V=18` and `FROM node:$V`, Audit takes 18. When a Compose file passes another `V` to a build,
   the image says nothing. Audit does not see a value from `.env` or `--build-arg`.
-- **Two files in one place that disagree** say nothing. Audit goes on to the next place. Exception: when `.python-version` and the
-  lock disagree, the Python version is not known.
+- **Two files in one place that disagree** say nothing. Audit goes on to the next place. An example is a `Dockerfile` that builds with
+  `node:18` beside a `Dockerfile.dev` with `node:24`. Exception: when `.python-version` and the lock disagree, the Python version is
+  not known.
+- **Of one Dockerfile the last stage counts.** When that is something else, such as nginx, the earlier stages count.
 - **A file that Audit cannot read stops the search,** because it can name any version. Examples are a `.nvmrc` that is a link, a
   Dockerfile that is too large, an image that is only a variable, and a setup step without a version. Audit then uses only the lowest version that you support, or the
   one that you measured. The run names the file.

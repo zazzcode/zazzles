@@ -13,12 +13,11 @@ import (
 
 // The places that can state the runtime version of a project, in the order in which they are asked.
 const (
-	PlacePin         = "pin"          // a version file, or the version that the package manager obeys
-	PlaceImageRuns   = "image_runs"   // the image of the stage or service that runs
-	PlaceImageBuilds = "image_builds" // the image of an earlier stage
-	PlaceCI          = "ci"           // what the tests run on
-	PlaceFloor       = "floor"        // the lowest version that the project allows
-	PlaceMeasured    = "measured"     // a release that was measured outside of the audit
+	PlacePin      = "pin"      // a version file, or the version that the package manager obeys
+	PlaceImage    = "image"    // the images in Dockerfiles and Compose files
+	PlaceCI       = "ci"       // what the tests run on
+	PlaceFloor    = "floor"    // the lowest version that the project allows
+	PlaceMeasured = "measured" // a release that was measured outside of the audit
 )
 
 // reach says which declarations of a project are asked together.
@@ -37,7 +36,6 @@ type statedSource struct {
 	files          []string // names or kinds of the files that can hold a version found nowhere else
 	reach          reach
 	field          string // only declarations of this field
-	stage          string // only images with this role in their file; "" for every other declaration
 }
 
 var (
@@ -51,8 +49,7 @@ var (
 // pdm.lock the range of pyproject.toml. So they are no files that close a place.
 var statedOrder = []statedSource{
 	{runtime: "node", place: PlacePin, reach: upward, sources: []string{"node_version_file", "nvmrc"}, files: []string{".node-version", ".nvmrc"}},
-	{runtime: "node", place: PlaceImageRuns, reach: nearest, sources: []string{"container_stage"}, files: imageFiles, stage: "final"},
-	{runtime: "node", place: PlaceImageBuilds, reach: nearest, sources: []string{"container_stage"}, files: imageFiles, stage: "build"},
+	{runtime: "node", place: PlaceImage, reach: nearest, sources: []string{"container_stage"}, files: imageFiles},
 	{runtime: "node", place: PlaceCI, sources: []string{"setup_node", "container_stage"}, files: workflowFiles},
 	{runtime: "node", place: PlaceFloor, reach: upward, sources: []string{"engines"}},
 	{runtime: "node", place: PlaceMeasured, sources: []string{"runtime_evidence"}},
@@ -61,16 +58,14 @@ var statedOrder = []statedSource{
 	{runtime: "php", place: PlacePin, reach: upward, sources: []string{"composer_platform"}, files: []string{"composer.json"}, field: "config.platform.php"},
 	{runtime: "php", place: PlacePin, reach: upward, sources: []string{"lock_platform_override"}},
 	{runtime: "php", place: PlacePin, reach: upward, sources: []string{"php_version_file"}, files: []string{".php-version"}},
-	{runtime: "php", place: PlaceImageRuns, reach: nearest, sources: []string{"container_stage"}, files: imageFiles, stage: "final"},
-	{runtime: "php", place: PlaceImageBuilds, reach: nearest, sources: []string{"container_stage"}, files: imageFiles, stage: "build"},
+	{runtime: "php", place: PlaceImage, reach: nearest, sources: []string{"container_stage"}, files: imageFiles},
 	{runtime: "php", place: PlaceCI, sources: []string{"setup_php", "container_stage"}, files: workflowFiles},
 	{runtime: "php", place: PlaceFloor, reach: upward, sources: []string{"composer_require"}},
 	{runtime: "php", place: PlaceMeasured, sources: []string{"runtime_evidence"}},
 
 	{runtime: "python", place: PlacePin, reach: upward, sources: []string{"python_version_file"}, files: []string{".python-version"}},
 	{runtime: "python", place: PlacePin, reach: upward, sources: []string{"lock_requires_python"}, files: []string{"Pipfile.lock"}},
-	{runtime: "python", place: PlaceImageRuns, reach: nearest, sources: []string{"container_stage"}, files: imageFiles, stage: "final"},
-	{runtime: "python", place: PlaceImageBuilds, reach: nearest, sources: []string{"container_stage"}, files: imageFiles, stage: "build"},
+	{runtime: "python", place: PlaceImage, reach: nearest, sources: []string{"container_stage"}, files: imageFiles},
 	{runtime: "python", place: PlaceCI, sources: []string{"setup_python", "container_stage"}, files: workflowFiles},
 	{runtime: "python", place: PlaceFloor, reach: upward, sources: []string{"requires_python"}},
 	{runtime: "python", place: PlaceMeasured, sources: []string{"runtime_evidence"}},
@@ -146,12 +141,12 @@ func stated(order []statedSource, rows []model.RuntimeDeclaration, limits []stri
 // the image of a CI job has none.
 func (s statedSource) has(d model.RuntimeDeclaration) bool {
 	return slices.Contains(s.sources, d.Source) && (s.field == "" || s.field == d.Field) &&
-		(s.stage == "") == (d.StageRole == "")
+		(s.place == PlaceImage) == (d.StageRole != "")
 }
 
 // ask gives the answer of one question. A file that was not read can name any version, so the question
-// has no answer when it meets one before it has a version. The images of earlier stages have none beside an image
-// that runs and names the runtime: that one was asked before, and what it says too little is not known from them.
+// has no answer when it meets one before it has a version. A Dockerfile whose last stage is an image of the
+// runtime answers with that one, and its earlier stages are not asked.
 func (s statedSource) ask(rows []model.RuntimeDeclaration, limits []string, project string) Statement {
 	if s.reach == everywhere {
 		if s.unread(limits, "") {
@@ -159,27 +154,21 @@ func (s statedSource) ask(rows []model.RuntimeDeclaration, limits []string, proj
 		}
 		return s.answer(rows)
 	}
+	final := map[string]bool{}
+	for _, d := range rows {
+		final[d.File] = final[d.File] || d.StageRole == "final"
+	}
 	for _, dir := range selfAndAncestors(project) {
 		if s.unread(limits, dir) {
 			return Statement{Closed: s.place}
 		}
-		found, runs := false, false
 		var here []model.RuntimeDeclaration
 		for _, d := range rows {
-			if path.Dir(d.File) != dir {
-				continue
-			}
-			found = true
-			if d.StageRole == s.stage {
+			if path.Dir(d.File) == dir && (d.StageRole != "build" || !final[d.File]) {
 				here = append(here, d)
-			} else if d.StageRole != "build" {
-				runs = true
 			}
 		}
-		if runs {
-			return Statement{}
-		}
-		if out := s.answer(here); out.Place != "" || found && (s.reach == nearest || s.place == PlacePin) {
+		if out := s.answer(here); out.Place != "" || len(here) > 0 && (s.reach == nearest || s.place == PlacePin) {
 			return out
 		}
 	}
@@ -286,7 +275,7 @@ func others(order []statedSource, asked [][]model.RuntimeDeclaration, chosen Sta
 		for _, d := range asked[i] {
 			version, _ := namedVersion(d)
 			key := [3]string{s.place, d.File, d.Text()}
-			if d.ID == chosen.Declaration.ID || version != "" && d.Normalized[0] == line || seen[key] || s.stage != "" && d.StageRole != s.stage {
+			if d.ID == chosen.Declaration.ID || version != "" && d.Normalized[0] == line || seen[key] {
 				continue
 			}
 			seen[key] = true

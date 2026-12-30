@@ -4,7 +4,8 @@
 each in the [implementation plan](implementation-plan.md)
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
 **Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** 03f-0 is [built](#built-on-2026-12-29), and repaired after
-one review. 03f-1 is [built](#built-03f-1-on-2026-12-29), repaired after its [first](#repaired-after-the-first-review) and its [second review](#repaired-after-the-second-review), and waits for the owner's word on
+one review. 03f-1 is [built](#built-03f-1-on-2026-12-29), repaired after its [first](#repaired-after-the-first-review) and its [second review](#repaired-after-the-second-review),
+changed after its [third](#changed-after-the-third-review-one-question-about-images), and waits for the owner's word on
 [one test and 26 saved files](#existing-tests-and-saved-outputs). The rest is a draft, tried on nine saved runs. 03f-3, 03f-4 and 03f-5 change
 existing tests or saved outputs too
 **Belongs to:** the [improvements of Audit's data](implementation-plan.md#the-data-that-the-page-is-missing), after fact 5 of
@@ -56,10 +57,9 @@ the floor "so a planner sees the difference". What stands behind it still holds,
 |---|---|---|
 | 1. A measured release | What ran when somebody looked | A fact about the running system, given on purpose. **Until [03f-3](#the-slices) it is asked last**, when no file states a version |
 | 2. A pin of the project | What the project says that it uses | One file, made for this question. It cannot belong to another application |
-| 3. The image that runs the application | What the application runs on when it is built from this repository | Real, but a repository can have several |
-| 4. The image that builds it | What installs the packages | For a page that nginx serves, this is the only Node there is |
-| 5. CI | What the tests run on | Can be there for a tool only |
-| 6. A floor | The lowest version that the project promises to support | It says what is allowed and not what is used. So it is last |
+| 3. The images | What the application runs on, or is built with, in this repository | Real, but a repository can have several. So [all of them](#which-image-belongs-to-a-project) have to agree |
+| 4. CI | What the tests run on | Can be there for a tool only |
+| 5. A floor | The lowest version that the project promises to support | It says what is allowed and not what is used. So it is last |
 
 **Why a pin stands above an image:** it does today, and an image can be for another purpose. When the two name different lines, both
 are shown, so a wrong pin is seen.
@@ -76,9 +76,8 @@ parent directories count.
 | 1 | `--runtime-evidence` | the same, and `--php-runtime-evidence` | `--runtime-evidence` | `--runtime-evidence` |
 | 2 | `.node-version` and `.nvmrc`, here, then above | `config.platform.php`, else `platform-overrides` of the lock; then `.php-version`, here, then above | `.python-version`, here, then above; the Python that `Pipfile.lock` names | Gradle toolchain; `.java-version`, `.sdkmanrc`, `.tool-versions` |
 | 3 | image `node` | image `php` | image `python` | [images of 37h](../../audit/37-java/37h-java-runtime-support.md) |
-| 4 | the same, in a build stage | the same | the same | the same |
-| 5 | `actions/setup-node` | `setup-php` | `actions/setup-python` | `actions/setup-java`, Azure Pipelines |
-| 6 | `engines.node`, here, then above | `require.php` | `requires-python` | the compiler level: "a floor", as 37h says |
+| 4 | `actions/setup-node` | `setup-php` | `actions/setup-python` | `actions/setup-java`, Azure Pipelines |
+| 5 | `engines.node`, here, then above | `require.php` | `requires-python` | the compiler level: "a floor", as 37h says |
 
 **Why the languages differ in place 2:** Composer obeys `config.platform.php` when it picks a release, so it comes before a file that
 only a version manager reads. No package manager obeys `.nvmrc` or `.python-version`.
@@ -88,8 +87,8 @@ Rules, the same for every language:
 1. **Usable** is an exact release or one line. `latest`, `lts/*`, `php:8`, `python:3`, a variable without a value and a range are not.
 2. **Several files in one place** must name one line. When exactly one release is among them, it counts, else the line. When they
    name different lines, the place states nothing and the next one is asked. Node does this today with two pins that disagree. Python
-   ends the search there today, and keeps that until 03f-3. The images of one role in one directory MUST all name a version, as the jobs
-   of CI do. Else that place states nothing.
+   ends the search there today, and keeps that until 03f-3. The [images of one directory](#which-image-belongs-to-a-project) MUST all name
+   a version, as the jobs of CI do. Else that place states nothing.
 3. **CI** is one place. It states a version only when every job of the project names the same line. A matrix with 22, 24 and 26 names
    three, so CI states nothing. A job whose version is a variable that Audit does not read, such as `${{ env.NODE_VERSION }}`, could
    name any line, so CI states nothing then too. The same holds for a step with several versions and for one without a version that
@@ -110,15 +109,15 @@ that needs Node 20 looked "enough". The reason for closing a place holds for eac
 | Not read | Counts for | Saved as |
 |---|---|---|
 | `.node-version`, `.nvmrc`, `.php-version`, `.python-version`, `composer.json`, `Pipfile.lock`: a link, too large, or an error | The projects in its directory and below, unless a nearer directory states a version first | The limit `runtime_declaration_unreadable:<file>` |
-| A Dockerfile or a Compose file: a link, too large, an error, several documents, a Dockerfile read in part. An image that can be any: the last part of its name is a variable, or it is no text. In Compose also an image that is a YAML alias, an image that a service has only from an alias or a merged block, a merge key that names no block or merges whole services, and a key that stands twice | The same, unless a nearer directory has an image of the runtime | The same |
+| A Dockerfile or a Compose file: a link, too large, an error, several documents, a Dockerfile read in part. An image that can be any: the last part of its name is a variable or a local path, or it is no text. In Compose also a merge key that names no block or merges whole services, and a key that stands twice | The same, unless a nearer directory has an image of the runtime | The same |
 | A workflow: the same causes, a YAML alias anywhere under `jobs`, or a job whose name cannot be saved | Every project | The same |
 | A setup step without a version that Audit can read: no version input, a list, an alias | Every project of its runtime | A row with an empty text, the field `uses` and the kind `unsupported_syntax` |
 | An image file or a workflow whose name cannot be saved, more than 100 unread names, a search or a list of rows that was cut | Images and CI of every project | `runtime_discovery_limit` or `runtime_declaration_cap` |
 
 - **Links are not followed,** also not a link to a file that is read itself.
-- **An alias is not followed.** It can stand for a step, a job, a version or an image. Under `jobs` one question answers all of these: is there an
-  alias? A list of the places where an alias matters would miss one. In a Compose file aliases are common for other things, so there only
-  the places count that can hold an image.
+- **An alias under `jobs` is not followed.** It can stand for a step, a job, a version or an image. One question answers all of these: is there an
+  alias? A list of the places where an alias matters would miss one. In a Compose file, blocks that services share are common. There Audit
+  follows the alias or the merge key to the image, and reads it like any other.
 - **The other locks close nothing.** `composer.lock` repeats the platform value of `composer.json`. `uv.lock`, `pylock.toml`, `poetry.lock` and
   `pdm.lock` repeat the range of `pyproject.toml`. They are often larger than the 1 MiB that Audit reads here, so a rule for them would take
   the version from many large projects.
@@ -131,9 +130,18 @@ that needs Node 20 looked "enough". The reason for closing a place holds for eac
 
 ## Which image belongs to a project
 
-Start in the directory of the project and go up to the root. Take the first directory in which a stage, or a Compose service, has an
-image of the runtime. There, ask the images that run (place 3). Ask the stages before them (place 4) only when no image that runs in that
-directory names the runtime.
+The owner, 2026-12-29, on one question about images in place of two: "Yes, simpler rule".
+
+1. **Each file gives its answer.** A Dockerfile: its last stage when that is an image of the runtime, else its build stages. A Compose
+   file: each service that runs a ready image is an answer. A service that Compose builds gives none, because its Dockerfile does.
+2. **Only the nearest directory counts.** Start in the directory of the project and go up to the root. Take the first directory in which
+   a file has an image of the runtime. The directories above it are not asked.
+3. **All answers there MUST name the same line.** When one differs or names no version, the images state nothing, and
+   [CI is asked next](#the-order). Each of them that is not the answer is listed.
+4. **What was not read** in that directory, or in a nearer one, [closes the order](#what-was-not-read).
+
+**Why one question:** an image that runs in one file says nothing about what another file builds with. With two questions, `Dockerfile.dev` with
+`node:24` hid that `Dockerfile` builds the page for production with `node:18`. The plan then said that Node 24 is enough.
 
 **An image gives a version only when it is the official one:** its repository is the name of the runtime alone, or its path ends with
 `library/` and that name, on any registry host. `shop/php:1.2.0` has a row without a version, because its tag can count the releases of
@@ -151,16 +159,21 @@ in the table of platform images. Its declaration has the text of the file, `node
 | No file of its own | The nearest one above. juice-shop `frontend` gets `node:24` of the root, which builds it |
 | A file below the project, such as `infrastructure/Dockerfile` in juice-shop | Not used, and listed. It is for something else there (Node 20, for Terraform) |
 | Two files in one directory, `Dockerfile` and `Dockerfile.dev`, with different lines | States nothing |
+| `Dockerfile` builds with `node:18` and serves with nginx. Beside it, `Dockerfile.dev` or a Compose service has `node:24` | States nothing. Both are listed |
+| The same, and both name 24 | 24 |
 | Several stages | The last one runs. `FROM base` has the image of the stage `base`, with its exact release |
+| `node:18`, then `node:24`, in one file | 24, from the last stage. 18 is listed |
 | `node:24`, then nginx or a distroless image | The build stage: 24 |
+| `node:18` and `node:24`, then nginx, in one file | States nothing. The build stages name different lines |
 | `node:24`, then `node:latest` or `shop/node:1` | States nothing. The image that runs names the runtime, and not its version |
-| Compose `image: node:22` | As a stage that runs |
+| Compose `image: node:22` | 22. Each service with a ready image is an answer |
+| The same image from a YAML alias or a merged block, `<<: *common` | The same. An image of another product there, such as Kafka, changes nothing |
 | Compose `build:` | Not read. The Dockerfile is found by its place. An `image` beside it names the result, so it is no source |
 | `ARG V=18`, `FROM node:$V` | 18, the default that the file states |
-| The same, and Compose passes `V: 22` in `build.args` | States nothing. With `V: 18` it is 18 |
+| The same, and Compose passes `V: 22` in `build.args` | States nothing. With `V: 18` it is 18. A number without quotes is its text when Compose writes it the same way: 8.4 is, 3.10 becomes 3.1 |
 | Compose `build.target` | Not read. The last stage counts |
 | `node:${V:-18}`, `node:${V-18}` | 18, the default that the file states |
-| `FROM node:$V` without a default, `node:${V:?m}`, `node:${V:+18}`, `$R/node:18`, or `node:latest` | States nothing, also when another image of the same role in the directory names a version |
+| `FROM node:$V` without a default, `node:${V:?m}`, `node:${V:+18}`, `$R/node:18`, or `node:latest` | States nothing, also when another image of the directory names a version |
 | A Dockerfile or Compose file in that directory, or in a nearer one, that was not read | States nothing, and [closes the order](#what-was-not-read) |
 | `node:18@sha256:…` | 18. A digest without a tag states nothing |
 | `host/node:18`, `host:5000/library/node:18`, `public.ecr.aws/docker/library/node:18` | 18 |
@@ -214,7 +227,7 @@ missing, and 03f-1 saves them:
 In `remediation.json` the runtime gets one object:
 
 ```json
-"stated_by": {"file": "frontend/dockerfile", "text": "node:18.5.0-slim", "place": "image_runs", "others": []}
+"stated_by": {"file": "frontend/dockerfile", "text": "node:18.5.0-slim", "place": "image", "others": []}
 ```
 
 - **Written whenever a version was found,** so that each result names its file. A measured release has no `file`.
@@ -263,11 +276,11 @@ The owner, 2026-12-29: "Node 26 is not required since node 24LTS is good for ove
 |---|---|---|
 | 2 | None | — |
 | 3 | `gcr.io/distroless/nodejs24-debian13` runs it | States nothing, as [the table of images](#which-image-belongs-to-a-project) says |
-| 4 | `node:24` in `Dockerfile`, bound to the root directly and to `frontend` from above | **24. The search ends** |
-| 5 | `ci.yml` and `release.yml`: a matrix of 22, 24 and 26, and a variable. `lint-fixer.yml`: 22 | Not asked. Alone it would state nothing. Without rule 3 the 22 of `lint-fixer.yml` could win |
-| 6 | `engines.node` `22 - 26` | Not asked |
+| 3 | `node:24` builds in the same `Dockerfile`, bound to the root directly and to `frontend` from above | **24. The search ends** |
+| 4 | `ci.yml` and `release.yml`: a matrix of 22, 24 and 26, and a variable. `lint-fixer.yml`: 22 | Not asked. Alone it would state nothing. Without rule 3 the 22 of `lint-fixer.yml` could win |
+| 5 | `engines.node` `22 - 26` | Not asked |
 
-**No new reader is needed.** The rows of places 4 to 6 are in `raw/run.json` today, with source, file, kind and binding. The value of
+**No new reader is needed.** The rows of places 3 to 5 are in `raw/run.json` today, with source, file, kind and binding. The value of
 `NODE_DEFAULT_VERSION`, 24, stays unread.
 
 Measured: both projects have Node 24, supported until 2028-04-30. All 36 and all 12 steps are "enough", with `sanitize-html` 2.19.0
@@ -490,7 +503,7 @@ leaves a declaration or a limit.** A declaration that names no single version st
 | `include: ${{ … }}` beside a matrix with one version | That version | CI states nothing |
 | `Actions/Setup-Node` | It vanished | Read. GitHub ignores the case |
 | `pdm.lock` with several lines | The first target | Nothing, when they differ |
-| `<<: *common` in a service, without an image | The place was closed | It closes only when the merged block has an image and there is no `build`, or when it is no block |
+| `<<: *common` in a service, without an image | The place was closed | It closes only when it is no block. Until the [third review](#changed-after-the-third-review-one-question-about-images) also when the merged block had an image and there was no `build` |
 | Found by the builder: `${IMAGE}`, a key that stands twice, a job whose name cannot be saved, `FROM` in a form that Audit does not know | It vanished | The file counts as not read |
 | Found by the builder: `ARG V=18`, then `ARG V=$X` | 18 | No version. The earlier default does not hold any more |
 | Found by the builder: `engines.node` that is no text | It vanished | `runtime_declaration_unreadable:package.json` |
@@ -508,6 +521,32 @@ names another version. Full runs that replay are in `runtime_sources_test.go`.
 
 **Measured again** on the nine samples, with new runs of the old and the new code: every declaration, image, version, kind, file and place is
 the same.
+
+### Changed after the third review: one question about images
+
+By Claude Opus 5.6, on 2026-12-29. Three reviews found the same kind of fault: an image of one role hid another image of the other role in the
+same directory. By the [stop rule](../../../standards/design-principles.md#4-nothing-fragile) the approach changed, and no form was added.
+
+| Finding | Before | Now |
+|---|---|---|
+| `Dockerfile` builds with `node:18` and serves with nginx, `Dockerfile.dev` or a Compose service has `node:24` | 24, and a step that needs Node 20 was "enough" | Nothing from the images. [One question](#which-image-belongs-to-a-project), decided by the owner. The places `image_runs` and `image_builds` are one, `image` |
+| A shared Compose block with the image of another product | The place was closed | The image is read like any other, also behind an alias. It is in the table of platform images too |
+| `PHP_VERSION: 8.4` without quotes in Compose `args` | It could be any version | It is `8.4`. The value counts when the number, written again, is the same text: `passArgument` in `platform/discover_yaml.go` |
+| A run with more than 2,000 rows of images, and images that Compose builds | Its own replay was refused | It replays. An image of Compose that no saved row names is left out when the rows are made again: `containerDeclarations` in `validate.go`. The run needs no new field |
+| `<<<` in a `RUN` line | The Dockerfile was not read in full | It is no heredoc |
+| A version of 300 digits in a matrix | The run ended without a plan | The row has its line only |
+| A local path as the name of an image | The run was refused by its own check | The file counts as not read |
+
+**Kept:** the build arguments of all Compose files of the repository count for each Dockerfile. That errs on the safe side: an argument of the same
+name for another product, or one Compose file that cannot be read, takes the version from an image whose version is an `ARG`. An `include` that repeats the value of a matrix also
+still counts as another value.
+
+**Not solved by this rule:** only the nearest directory is asked. With `node:24` in `app/compose.yaml` and a production `Dockerfile` with
+`node:18` in the root, `app` has 24, and 18 is listed.
+
+**The tests:** `TestImagesOfADirectory` for the three languages, and full runs that replay in `TestImagesOfADirectoryInARun`.
+
+**Measured again** on the nine samples, with new runs: every declaration, limit, image, version, kind and file is the same.
 
 ## A runtime near its end of life
 
@@ -682,10 +721,9 @@ This section goes into `docs/audit/guides/maintenance.md`, below "Check runtime 
 > |---|---|---|---|---|
 > | 1 | A version that you measured | `--runtime-evidence` | `--runtime-evidence`, `--php-runtime-evidence` | `--runtime-evidence` |
 > | 2 | A version file or setting | `.node-version`, `.nvmrc` | `config.platform.php` in `composer.json`, `platform-overrides` in `composer.lock`, then `.php-version` | `.python-version`, `Pipfile.lock` |
-> | 3 | The image that runs the application | Last stage of the Dockerfile, or a Compose service: `node:…` | `php:…` | `python:…` |
-> | 4 | The image that builds it | An earlier stage: `node:…` | `php:…` | `python:…` |
-> | 5 | GitHub Actions | `actions/setup-node` | `setup-php` | `actions/setup-python` |
-> | 6 | The lowest version that you support | `engines.node` | `require.php` | `requires-python` |
+> | 3 | The images in your Dockerfiles and Compose files | `node:…` | `php:…` | `python:…` |
+> | 4 | GitHub Actions | `actions/setup-node` | `setup-php` | `actions/setup-python` |
+> | 5 | The lowest version that you support | `engines.node` | `require.php` | `requires-python` |
 >
 > - **Your project's directory comes first.** For version files, images and `engines.node`, Audit then looks in the directories
 >   above it. An image in a directory below the project is listed and not used.
@@ -693,7 +731,9 @@ This section goes into `docs/audit/guides/maintenance.md`, below "Check runtime 
 >   gets that one. If your image is old, build it again or name the exact version.
 > - **Some names say too little:** `latest`, `lts/*`, `php:8`, `python:3`, an image of your own such as `shop/node:18`. Audit goes on
 >   to the next place. Only the official image counts: `node:18`, also from another registry, as in `registry.example/node:18`.
-> - **Two files in one place that disagree** say nothing. Audit goes on to the next place.
+> - **Two files in one place that disagree** say nothing. Audit goes on to the next place. An example is a `Dockerfile` that builds with
+>   `node:18` beside a `Dockerfile.dev` with `node:24`. Of one Dockerfile the last stage counts, and the earlier ones when the last one is
+>   something else, such as nginx.
 > - **A file that Audit cannot read stops the search,** because it can name any version. Examples are a `.nvmrc` that is a link, a
 >   Dockerfile that is too large, an image that is only a variable, and a setup step without a version. Audit then uses only the lowest version that you support, or
 >   the one that you measured. The run names the file.

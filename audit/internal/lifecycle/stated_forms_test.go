@@ -1,6 +1,7 @@
 package lifecycle
 
 import (
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -92,6 +93,8 @@ func TestImageForms(t *testing.T) {
 			// The registry or the name stands in a variable, so it can be the image of the runtime.
 			"$REG/{r}:{a}", "${REG}/{r}:{a}", "${REG:?set_it}/{r}:{a}", "${REG:+registry.example/}{r}:{a}", "${IMAGE}", "$IMAGE", "${IMAGE}:{a}", "${IMAGE:?set_it}", "${PREFIX}{r}:{a}",
 			"{r}${V:+:$V}", "registry.example/${NAME}:{a}",
+			// No image has the name of a local path.
+			"/home/me/{r}:{a}", "/home/me/{r}:${V}",
 		},
 		other: {
 			"shop/base:{a}", "{r}js:{a}", "{r}/base:{a}", "shop/base:${V}", "shop/base:${V:?{r}:{a}}", "shop/base:${V:-${W}}", "${REG}/base:{a}", "ubuntu:24.04", "registry.example:5000/base:{a}",
@@ -101,10 +104,10 @@ func TestImageForms(t *testing.T) {
 		for class, list := range forms {
 			for _, form := range list {
 				t.Run(runtime+" Dockerfile "+form, func(t *testing.T) {
-					checkForm(t, runtime, class, PlaceImageRuns, "Dockerfile", map[string]string{"Dockerfile": "FROM " + form + "\n"}, map[string]string{"Dockerfile.dev": "FROM {r}:{b}\n"})
+					checkForm(t, runtime, class, PlaceImage, "Dockerfile", map[string]string{"Dockerfile": "FROM " + form + "\n"}, map[string]string{"Dockerfile.dev": "FROM {r}:{b}\n"})
 				})
 				t.Run(runtime+" Compose "+form, func(t *testing.T) {
-					checkForm(t, runtime, class, PlaceImageRuns, "compose.yaml", map[string]string{"compose.yaml": "services:\n  web:\n    image: \"" + form + "\"\n"}, map[string]string{"Dockerfile": "FROM {r}:{b}\n"})
+					checkForm(t, runtime, class, PlaceImage, "compose.yaml", map[string]string{"compose.yaml": "services:\n  web:\n    image: \"" + form + "\"\n"}, map[string]string{"Dockerfile": "FROM {r}:{b}\n"})
 				})
 				t.Run(runtime+" job "+form, func(t *testing.T) {
 					class := class
@@ -141,17 +144,23 @@ func TestSourceForms(t *testing.T) {
 		{"a merged block without an image", other, compose, "x: &x {restart: always}\nservices:\n  web:\n    <<: *x\n    build: .\n"},
 		{"a merged block without an image and no build", other, compose, "x: &x {restart: always}\nservices:\n  web:\n    <<: *x\n"},
 		{"a list of merged blocks without an image", other, compose, "x: &x {restart: always}\ny: &y {init: true}\nservices:\n  web:\n    <<: [*x, *y]\n"},
-		{"a merged block with an image", opens, compose, "x: &x {image: '{r}:{a}'}\nservices:\n  web:\n    <<: *x\n"},
-		{"the second merged block has an image", opens, compose, "x: &x {restart: always}\ny: &y {image: '{r}:{a}'}\nservices:\n  web:\n    <<: [*x, *y]\n"},
-		{"a merged block with a merged block", opens, compose, "x: &x {image: '{r}:{a}'}\ny: &y {<<: *x}\nservices:\n  web:\n    <<: *y\n"},
+		{"a merged block with an image", states, compose, "x: &x {image: '{r}:{a}'}\nservices:\n  web:\n    <<: *x\n"},
+		{"the second merged block has an image", states, compose, "x: &x {restart: always}\ny: &y {image: '{r}:{a}'}\nservices:\n  web:\n    <<: [*x, *y]\n"},
+		{"a merged block with a merged block", states, compose, "x: &x {image: '{r}:{a}'}\ny: &y {<<: *x}\nservices:\n  web:\n    <<: *y\n"},
+		{"a merged block with the image of another product", other, compose, "services:\n  a: &a\n    image: confluentinc/cp-kafka:7.6.0\n  b:\n    <<: *a\n    hostname: b\n"},
+		{"a merged block with an image of the organization", opens, compose, "x: &x {image: 'shop/{r}:{a}'}\nservices:\n  web:\n    <<: *x\n"},
+		{"a merged block with an image that can be any", opens, compose, "x: &x {image: '${IMAGE}'}\nservices:\n  web:\n    <<: *x\n"},
+		{"the image of a service goes before the one of a merged block", states, compose, "x: &x {image: '{r}:{b}'}\nservices:\n  web:\n    <<: *x\n    image: {r}:{a}\n"},
 		{"a merged block that holds itself", other, compose, "services:\n  web: &w\n    <<: *w\n"},
 		{"a merged block that is no block", opens, compose, "x: &x text\nservices:\n  web:\n    <<: *x\n"},
 		{"a service that is an alias without an image", other, compose, "x: &x {restart: always}\nservices:\n  web: *x\n"},
-		{"a service that is an alias with an image", opens, compose, "x: &x {image: '{r}:{a}'}\nservices:\n  web: *x\n"},
+		{"a service that is an alias with an image", states, compose, "x: &x {image: '{r}:{a}'}\nservices:\n  web: *x\n"},
 		{"merged services", opens, compose, "x: &x\n  web: {image: '{r}:{a}'}\nservices:\n  <<: *x\n"},
 		{"a list of merged services", opens, compose, "x: &x\n  web: {image: '{r}:{a}'}\nservices:\n  <<: [*x]\n"},
 		{"all services are an alias", opens, compose, "x: &x\n  web: {image: '{r}:{a}'}\nservices: *x\n"},
-		{"an image that is an alias", opens, compose, "x: &x '{r}:{a}'\nservices:\n  web: {image: *x}\n"},
+		{"an image that is an alias", states, compose, "x: &x '{r}:{a}'\nservices:\n  web: {image: *x}\n"},
+		{"an alias of an image of another product", other, compose, "x: &x shop/base:{a}\nservices:\n  web: {image: *x}\n"},
+		{"an alias of an image that is no text", opens, compose, "x: &x {name: '{r}:{a}'}\nservices:\n  web: {image: *x}\n"},
 		{"an image that is no text", opens, compose, "services:\n  web:\n    image: {name: '{r}:{a}'}\n"},
 		{"an image with a tag of Compose", opens, compose, "services:\n  web:\n    image: !override {r}:{a}\n"},
 		{"an image without a value", other, compose, "services:\n  web:\n    image:\n"},
@@ -182,6 +191,7 @@ func TestSourceForms(t *testing.T) {
 		{"options beside a default", states, docker, "ARG V={a}\nARG OPTIONS=\"--a=1 --b-c=2\"\nFROM --platform=$BUILDPLATFORM {r}:$V\n"},
 		{"a default whose name stands in quotes", opens, docker, "ARG V={a}\nARG \"V={b}\"\nFROM {r}:$V\n"},
 		{"another escape character", states, docker, "#escape=`\nFROM nginx AS web\nCOPY . C:\\\nFROM {r}:{a}\n"},
+		{"a text for a command in the shell", states, docker, "FROM nginx AS web\nRUN bash -c 'read x <<< \"$Y\"' && cat <<<x\nFROM {r}:{a}\n"},
 		{"files copied from an image", other, docker, "FROM nginx\nCOPY --from={r}:{a} /x /x\n"},
 
 		// Workflows.
@@ -203,7 +213,7 @@ func TestSourceForms(t *testing.T) {
 	} {
 		for runtime := range formVersions {
 			t.Run(runtime+", "+tc.name, func(t *testing.T) {
-				place, good := PlaceImageRuns, map[string]string{"Dockerfile.dev": "FROM {r}:{b}\n"}
+				place, good := PlaceImage, map[string]string{"Dockerfile.dev": "FROM {r}:{b}\n"}
 				if tc.name == twoStages {
 					good["Dockerfile.dev"] = "FROM {r}:{b} AS deps\nFROM {r}:{b}\n"
 				}
@@ -284,6 +294,8 @@ func TestBuildArguments(t *testing.T) {
 		{"another name in a list", states, args(" [UID=1000, GID]"), plain},
 		{"a name that starts the same", states, args(" {VERSION: '{b}'}"), plain},
 		{"the same value", states, args(" {V: '{a}'}"), plain},
+		{"the same value without quotes", states, args(" {V: {a}}"), plain},
+		{"another value without quotes", opens, args(" {V: {b}}"), plain},
 		{"the same value in a list", states, args(" [V={a}]"), plain},
 		{"the same value as a default", states, args(" {V: '${V:-{a}}'}"), plain},
 		{"a name that the Dockerfile does not declare", states, args(" {V: '{b}'}"), "FROM {r}:${V:-{a}}\n"},
@@ -300,7 +312,7 @@ func TestBuildArguments(t *testing.T) {
 						model.Project{Dir: "app", Ecosystem: ecosystemOf[runtime]})
 					want := "floor 1.0.0 floor"
 					if tc.class == states {
-						want = PlaceImageRuns + " " + formVersions[runtime]["{a}"] + " line " + dir + "Dockerfile"
+						want = PlaceImage + " " + formVersions[runtime]["{a}"] + " line " + dir + "Dockerfile"
 					}
 					if got := said(ask(raw, "app", runtime, "1.0.0")); got != want {
 						t.Errorf("%q, want %q, limits %q", got, want, raw.Limits)
@@ -363,9 +375,9 @@ func TestLockWithSeveralLines(t *testing.T) {
 	}{
 		"one line":              {map[string]string{"pdm.lock": targets("==3.9.*")}, "pin 3.9 line pdm.lock"},
 		"one line twice":        {map[string]string{"pdm.lock": targets("==3.9.*", "==3.9.*")}, "pin 3.9 line pdm.lock"},
-		"two lines":             {map[string]string{"pdm.lock": targets("==3.9.*", "==3.12.*")}, "image_runs 3.13 line Dockerfile"},
-		"a line and a range":    {map[string]string{"pdm.lock": targets("==3.9.*", ">=3.10")}, "image_runs 3.13 line Dockerfile"},
-		"a range and a line":    {map[string]string{"pdm.lock": targets(">=3.10", "==3.9.*")}, "image_runs 3.13 line Dockerfile"},
+		"two lines":             {map[string]string{"pdm.lock": targets("==3.9.*", "==3.12.*")}, "image 3.13 line Dockerfile"},
+		"a line and a range":    {map[string]string{"pdm.lock": targets("==3.9.*", ">=3.10")}, "image 3.13 line Dockerfile"},
+		"a range and a line":    {map[string]string{"pdm.lock": targets(">=3.10", "==3.9.*")}, "image 3.13 line Dockerfile"},
 		"a range beside a lock": {map[string]string{"uv.lock": "requires-python = \">=3.9\"\n", "Pipfile.lock": `{"_meta":{"requires":{"python_version":"3.12"}}}`}, "pin 3.12 line Pipfile.lock"},
 		"a version file":        {map[string]string{".python-version": "3.9\n3.12\n"}, "pin 3.9 line .python-version"},
 	} {
@@ -374,6 +386,114 @@ func TestLockWithSeveralLines(t *testing.T) {
 		raw := captured(t, tree, nil, model.Project{Dir: ".", Ecosystem: "python"})
 		if got := said(ask(raw, ".", "python", "")); got != tc.want {
 			t.Errorf("%s: %q, want %q", name, got, tc.want)
+		}
+	}
+}
+
+// TestImagesOfADirectory: each file of the nearest directory with an image of the runtime gives one answer, and all
+// of them have to name one line. Else the images state nothing, and CI is asked.
+func TestImagesOfADirectory(t *testing.T) {
+	const served = "FROM {r}:{a} AS build\nFROM nginx:1.27\n"
+	service := func(image string) string { return "services:\n  web:\n    image: " + image + "\n" }
+	for _, tc := range []struct {
+		name   string
+		files  map[string]string
+		want   string // "" when CI answers
+		beside []string
+	}{
+		{"a page that nginx serves, and a development image", map[string]string{"Dockerfile": served, "Dockerfile.dev": "FROM {r}:{b}\n"}, "", []string{"image {r}:{a} Dockerfile", "image {r}:{b} Dockerfile.dev"}},
+		{"a page that nginx serves, and a service", map[string]string{"Dockerfile": served, "compose.yaml": service("{r}:{b}")}, "", []string{"image {r}:{a} Dockerfile", "image {r}:{b} compose.yaml"}},
+		{"a page that nginx serves, and a service of the same line", map[string]string{"Dockerfile": served, "compose.yaml": service("{r}:{a}-slim")}, "image {a} line Dockerfile", []string{}},
+		{"a page that nginx serves, and a development image of the same line", map[string]string{"Dockerfile": served, "Dockerfile.dev": "FROM {r}:{a}\n"}, "image {a} line Dockerfile", []string{}},
+		{"two pages that nginx serves", map[string]string{"Dockerfile": served, "Dockerfile.admin": "FROM {r}:{b} AS build\nFROM nginx\n"}, "", []string{"image {r}:{a} Dockerfile", "image {r}:{b} Dockerfile.admin"}},
+		{"one file with two stages", map[string]string{"Dockerfile": "FROM {r}:{a} AS build\nFROM {r}:{b}\n"}, "image {b} line Dockerfile", []string{"image {r}:{a} Dockerfile"}},
+		{"two files with two stages, and the last ones agree", map[string]string{"Dockerfile": "FROM {r}:{a} AS build\nFROM {r}:{b}\n", "Dockerfile.dev": "FROM {r}:{b}\n"}, "image {b} line Dockerfile", []string{"image {r}:{a} Dockerfile"}},
+		{"build stages that disagree", map[string]string{"Dockerfile": "FROM {r}:{a} AS a\nFROM {r}:{b} AS b\nFROM nginx\n"}, "", []string{"image {r}:{a} Dockerfile", "image {r}:{b} Dockerfile"}},
+		{"build stages that agree", map[string]string{"Dockerfile": "FROM {r}:{a} AS a\nFROM {r}:{a}-slim AS b\nFROM nginx\n"}, "image {a} line Dockerfile", []string{}},
+		{"an image without a version that builds", map[string]string{"Dockerfile": "FROM {r}:latest AS build\nFROM nginx\n", "Dockerfile.dev": "FROM {r}:{b}\n"}, "", []string{"image {r}:latest Dockerfile", "image {r}:{b} Dockerfile.dev"}},
+		{"an image without a version that runs", map[string]string{"Dockerfile": served, "compose.yaml": service("{r}:latest")}, "", []string{"image {r}:{a} Dockerfile", "image {r}:latest compose.yaml"}},
+		{"an image of the organization that runs", map[string]string{"Dockerfile": served, "compose.yaml": service("shop/{r}:{a}")}, "", []string{"image {r}:{a} Dockerfile", "image docker.io/shop/{r}:{a} compose.yaml"}},
+		{"two services that disagree", map[string]string{"compose.yaml": service("{r}:{a}") + "  worker:\n    image: {r}:{b}\n"}, "", []string{"image {r}:{a} compose.yaml", "image {r}:{b} compose.yaml"}},
+		{"a service that is built", map[string]string{"Dockerfile": served, "compose.yaml": "services:\n  web:\n    build: .\n    image: {r}:{b}\n"}, "image {a} line Dockerfile", []string{}},
+		{"a nearer directory", map[string]string{"app/Dockerfile": served, "Dockerfile": "FROM {r}:{b}\n"}, "image {a} line app/Dockerfile", []string{"image {r}:{b} Dockerfile"}},
+		{"a nearer directory that disagrees", map[string]string{"app/Dockerfile": served, "app/Dockerfile.dev": "FROM {r}:{b}\n", "Dockerfile": "FROM {r}:{b}\n"}, "",
+			[]string{"image {r}:{a} app/Dockerfile", "image {r}:{b} Dockerfile", "image {r}:{b} app/Dockerfile.dev"}},
+		{"a nearer directory without the runtime", map[string]string{"app/Dockerfile": "FROM nginx\n", "app/compose.yaml": service("nginx"), "Dockerfile": served}, "image {a} line Dockerfile", []string{}},
+	} {
+		for runtime := range formVersions {
+			t.Run(runtime+", "+tc.name, func(t *testing.T) {
+				const ci = ".github/workflows/ci.yml"
+				ciLine := map[string]string{"node": "22", "php": "8.3", "python": "3.12"}[runtime]
+				tree := map[string]string{ci: workflow(runtime, ciLine)}
+				for name, content := range tc.files {
+					tree[name] = fill(runtime, content)
+				}
+				raw := captured(t, tree, nil, model.Project{Dir: "app", Ecosystem: ecosystemOf[runtime]})
+				got := ask(raw, "app", runtime, "")
+				want, beside := fill(runtime, tc.want), []string{}
+				for _, text := range tc.beside {
+					beside = append(beside, fill(runtime, text))
+				}
+				if want == "" {
+					want = "ci " + ciLine + " line " + ci
+				} else {
+					beside = append(beside, "ci "+ciLine+" "+ci)
+				}
+				if said(got) != want || !slices.Equal(listed(got), beside) || len(raw.Limits) != 0 {
+					t.Errorf("%q beside %q, want %q beside %q, limits %q", said(got), listed(got), want, beside, raw.Limits)
+				}
+			})
+		}
+	}
+}
+
+// TestNumberInBuildArguments: Compose reads a value without quotes as a number and writes it again. Only a number that
+// stays the same text is the value of the file.
+func TestNumberInBuildArguments(t *testing.T) {
+	for _, tc := range []struct{ runtime, value, want string }{
+		{"node", "18", "image 18 line Dockerfile"}, {"node", "18.12", "image 18.12 line Dockerfile"}, {"node", "18.1.0", "image 18.1.0 exact Dockerfile"},
+		{"node", "18.0", ""}, {"node", "018", ""}, {"node", "020", ""}, {"node", "18.10", ""},
+		{"php", "8.4", "image 8.4 line Dockerfile"}, {"php", "8.0", ""}, {"python", "3.13", "image 3.13 line Dockerfile"}, {"python", "3.10", ""},
+		{"python", "'3.10'", "image 3.10 line Dockerfile"},
+	} {
+		text := strings.Trim(tc.value, "'")
+		raw := captured(t, map[string]string{"Dockerfile": "ARG V=" + text + "\nFROM " + tc.runtime + ":$V\n",
+			"compose.yaml": "services:\n  web:\n    build:\n      context: .\n      args:\n        V: " + tc.value + "\n"}, nil, model.Project{Dir: ".", Ecosystem: ecosystemOf[tc.runtime]})
+		if got := said(ask(raw, ".", tc.runtime, "")); got != tc.want {
+			t.Errorf("%s %s: %q, want %q", tc.runtime, tc.value, got, tc.want)
+		}
+	}
+}
+
+// TestManyImagesReplay: a run that had to cut its rows replays, also when Compose builds some of the images.
+// The checks of a replay are in captured.
+func TestManyImagesReplay(t *testing.T) {
+	for runtime := range formVersions {
+		services := "services:\n"
+		for i := range 5 {
+			services += fmt.Sprintf("  a%d:\n    build: .\n    image: shop/{r}:%d\n  b%d:\n    image: {r}:{a}\n", i, i, i)
+		}
+		var projects []model.Project
+		for i := range 210 {
+			projects = append(projects, model.Project{Dir: fmt.Sprintf("p%03d", i), Ecosystem: ecosystemOf[runtime]})
+		}
+		tree := map[string]string{"compose.yaml": fill(runtime, services), "Dockerfile": fill(runtime, strings.Repeat("FROM {r}:{a}\n", 6))}
+		raw := captured(t, tree, nil, projects...)
+		if len(raw.Declarations) != declarationCap || !slices.Contains(raw.Limits, limitDeclarations) {
+			t.Errorf("%s: %d rows, limits %q", runtime, len(raw.Declarations), raw.Limits)
+		}
+	}
+}
+
+// TestLongVersionInAMatrix: a release that no publisher has does not end the run.
+func TestLongVersionInAMatrix(t *testing.T) {
+	const ci = ".github/workflows/ci.yml"
+	for runtime, version := range map[string]string{"node": "22.1.", "php": "8.4.", "python": "3.13."} {
+		content := "jobs:\n  a:\n    strategy:\n      matrix:\n        v: ['" + version + strings.Repeat("9", 300) + "']\n    steps:\n      - uses: {action}@v4\n        with: {{r}-version: '${{ matrix.v }}'}\n"
+		raw := captured(t, map[string]string{ci: fill(runtime, content)}, nil, model.Project{Dir: ".", Ecosystem: ecosystemOf[runtime]})
+		line := VersionLine(runtime, version+"0")
+		if got := said(ask(raw, ".", runtime, "")); got != "ci "+line+" line "+ci {
+			t.Errorf("%s: %q", runtime, got)
 		}
 	}
 }

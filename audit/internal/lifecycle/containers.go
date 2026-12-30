@@ -275,7 +275,7 @@ func (c *collector) setupSteps(p model.Project, runtime string) {
 				n := matrixNorm(runtime, step.Matrix)
 				if step.Include {
 					n.limits = append(n.limits, "matrix_include_unsupported")
-				} else if len(step.Matrix) == 1 && (n.kind == "exact" || n.kind == "line") {
+				} else if len(step.Matrix) == 1 && len(step.Matrix[0]) <= textLimit && (n.kind == "exact" || n.kind == "line") {
 					n.resolves = strings.TrimSpace(step.Matrix[0])
 				}
 				return n

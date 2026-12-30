@@ -91,7 +91,7 @@ readLines:
 			}
 			for _, word := range words[1:] {
 				at := strings.Index(word, "<<")
-				if at < 0 {
+				if at < 0 || strings.HasPrefix(word[at:], "<<<") {
 					continue
 				}
 				if marker := heredocDeclaration.FindStringSubmatch(word[at:]); marker != nil {

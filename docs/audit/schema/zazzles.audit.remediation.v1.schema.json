@@ -2360,12 +2360,11 @@
       "additionalProperties": false
     },
     "StatedPlace": {
-      "description": "The place of a declaration, in the order in which Audit asks: pin (a version file or a platform value), image_runs (the image of the stage or service that runs), image_builds (the image of an earlier stage), ci, floor (a declared lower bound) or measured.",
+      "description": "The place of a declaration, in the order in which Audit asks: pin (a version file or a platform value), image (an image of a Dockerfile or a Compose file), ci, floor (a declared lower bound) or measured.",
       "type": "string",
       "enum": [
         "pin",
-        "image_runs",
-        "image_builds",
+        "image",
         "ci",
         "floor",
         "measured"

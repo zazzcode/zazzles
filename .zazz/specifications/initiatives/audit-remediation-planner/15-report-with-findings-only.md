@@ -14,7 +14,7 @@ The owner, 2026-12-30: the plan page "superceeds" what the report had, and "the 
 1. `report.html` says what is wrong and never what to do about it, for every project and every ecosystem, with or without a plan page.
    This is one rule in place of three: a page with steps, a page without steps, and no page.
 2. One sentence at the top links to the Remediation Plan page, or says why there is none.
-3. `findings.json`, `remediation.json`, `digest.md` and `summary.md` stay the same, byte for byte. The recommendations stay there.
+3. `findings.json`, `remediation.json`, `digest.md` and `summary.md` stay the same, byte for byte, but for one file name ([D-9](#d-9--one-pointer-in-summarymd)). The recommendations stay there.
 4. Every fact about a finding that the report shows today is still there.
 
 ## Fact or advice
@@ -101,7 +101,8 @@ them too from now on, so all 13 samples follow the rule. `candidate-recommendati
 ### D-9 — One pointer in `summary.md`
 
 When `summary.md` is over 60,000 bytes, its block about Python pins becomes one line that ends in "See `report.html`". The report no longer
-has that list, and `findings.json` does. The owner said that `summary.md` does not change, so the word waits for the owner.
+has that list, and `findings.json` does. So the line ends in "See `findings.json`" (owner, 2026-12-30: "Yes, change it").
+This is the only change to `summary.md`. A summary under the limit has the whole list and does not change.
 
 ## What leaves
 
@@ -131,7 +132,7 @@ workspace members and selected copies, coverage, run conditions, evidence, count
 | P2 | Every fact of `findings.json` about a vulnerable package is on the page: name, version, scope, severity, recorded fix, paths, each advisory with its IDs, title, score, ranges and fixed versions; each affected copy with its location; deprecated and abandoned packages; each runtime row with its end | New `TestReportShowsEveryFinding`, which reads the data and not a saved page, over the same inputs |
 | P3 | The sentence at the top is the one of [D-2](#d-2--the-sentence-at-the-top) | A table with a case for each row |
 | P4 | [D-3](#d-3--no-fix-available-was-not-true): capital, vuln-symfony and Maven | A table; a control where one advisory of two names a fix |
-| P5 | The data files do not change | Replay of the saved bundles: the four files are byte for byte those of `stage`. The existing goldens of `digest.md` and `summary.md` pass unchanged |
+| P5 | The data files do not change | Replay of the saved bundles: the four files are byte for byte those of `stage`, except the pointer of [D-9](#d-9--one-pointer-in-summarymd), which has its own test. The existing goldens of `digest.md` and `summary.md` pass unchanged |
 | P6 | Before and after, all 13 samples: every line of text that left is advice under [Fact or advice](#fact-or-advice) | Lead's comparison, attached to the pull request |
 | P7 | The page works with and without scripts, narrow, in print and in the three views | Browser check of juice-shop, capital and DVWA |
 

@@ -233,7 +233,7 @@ func runtimeWarningText(r plan.Record, p plan.Project) (text string, eye bool) {
 	}
 	for _, s := range p.Beside.Support {
 		if s.Runtime == nil {
-			text += " No change of " + titled(s.Name) + " is planned. " + supportedText(s)
+			text += " No change of " + titled(s.Name) + " is planned. " + supportedText(s, false)
 			eye = eye || s.Today == nil || s.Today.Status != plan.StatusSupported
 		}
 	}

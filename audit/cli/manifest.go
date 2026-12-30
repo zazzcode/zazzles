@@ -179,6 +179,8 @@ type bundle struct {
 	legacyNPMGraphLimits bool
 	// run measures the publishing command; nil measures nothing.
 	run *runContext
+	// runningBuild is the running Audit build when supplied by the command, for replay mismatch diagnosis.
+	runningBuild *model.RunBuild
 	// reevaluate runs the current evaluator on saved inputs of another evaluator.
 	reevaluate bool
 	// oldLayout marks a bundle written before Audit 13.02, whose findings, companion and

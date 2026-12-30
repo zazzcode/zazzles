@@ -51,14 +51,17 @@ If a scanner reports one of these, it is neither one of the 16 nor a false posit
 | Place | Weakness |
 |---|---|
 | `SQL/page1.php:228` | Stored XSS: the names that visitors entered are printed without encoding |
+| `SQL/page4.php:221`, `SQL/page5.php:221`, `SQL/page6.php:221` | XSS through the SQL injection: a `UNION SELECT` chooses the text that is printed without encoding |
 | The four command lines above | The output of the command is printed without encoding |
 | `SQL/page1.php:212` | Passwords are stored as plain text |
 | `options/restore.php:10` | Anyone can delete and rebuild the database with a GET request |
-| `options/create.php:119`, `options/restore.php:122`, `SQL/page1.php:206` and the same line in similar pages | Database error text goes to the visitor |
-| `options/config.php:3` | The database user is `root` with an empty password |
+| `SQL/page1.php:206`, `SQL/page2.php:203`, `SQL/page3.php:203`, `SQL/page4.php:189`, `SQL/page5.php:189`, `SQL/page6.php:189` | Database error text goes to the visitor |
+| `XSS/index.php:178`, `XSS/page6.php:217` and `:246`, `XSS/page7.php:217` and `:247`, `XSS/page8.php:217` and `:247`, `options/create.php:119`, `options/restore.php:122` | The same, with a PDO exception |
+| `options/config.php:3`, `XSS/index.php:167`, `XSS/page6.php:202`, `XSS/page7.php:202`, `XSS/page8.php:202` | The database user is `root` with an empty password |
 
 This second list comes from the same reading. It is not complete.
 
 ## Limits
 
-One agent read the source once. A second reader has not checked the key.
+One agent wrote the key. A second agent compared the 16 rows and the two safe places with the source on 2026-12-30
+and found no error ([review](https://github.com/zazzcode/zazzles/pull/995#issuecomment-8222565497)). It also found the three XSS places after an SQL injection.

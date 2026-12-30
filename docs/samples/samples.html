@@ -116,14 +116,18 @@
 <table>
 <thead><tr><th scope="col">Application</th><th scope="col" class="n">Known</th><th scope="col" class="n">Zazzles Code Scan</th><th scope="col" class="n">Semgrep CE</th><th scope="col" class="n">OpenGrep</th><th scope="col" class="n">Bearer</th><th scope="col" class="n">CodeQL, out of the box</th><th scope="col" class="n">CodeQL, tuned</th></tr></thead>
 <tbody>
-<tr class="language"><th scope="colgroup" colspan="8">JavaScript and TypeScript</th></tr>
+<tr class="language"><th scope="rowgroup" colspan="8">JavaScript and TypeScript</th></tr>
 <tr><th scope="row"><a href="https://github.com/juice-shop/juice-shop">OWASP Juice Shop</a></th><td class="n">75</td><td class="n">44 (5)</td><td class="n">18 (34)</td><td class="n">20 (33)</td><td class="n">11 (21)</td><td class="n">10 (34)</td><td class="n">12 (14)</td></tr>
 <tr><th scope="row"><a href="https://github.com/kOaDT/oss-oopssec-store">OSS OopsSec Store</a>, <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/scanner-comparison.md#short-keys">short key</a></th><td class="n">13</td><td class="n">13 (1)</td><td class="n">3 (12)</td><td class="n">4 (15)</td><td class="n">10 (2)</td><td class="n">0 (3)</td><td class="n">2 (7)</td></tr>
 <tr><th scope="row"><a href="https://github.com/zazzcode/vuln-nextjs">vuln-nextjs</a>, our lab, <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/scanner-comparison.md#short-keys">short key</a></th><td class="n">77</td><td class="n">68 (3)</td><td class="n">12 (9)</td><td class="n">12 (9)</td><td class="n">11 (6)</td><td class="n">11 (0)</td><td class="n">6 (2)</td></tr>
-<tr class="language"><th scope="colgroup" colspan="8">PHP</th></tr>
+</tbody>
+<tbody>
+<tr class="language"><th scope="rowgroup" colspan="8">PHP</th></tr>
 <tr><th scope="row"><a href="https://github.com/digininja/DVWA">DVWA</a>, <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/scanner-comparison.md#short-keys">short key</a></th><td class="n">11</td><td class="n">11 (8)</td><td class="n">6 (14)</td><td class="n">8 (15)</td><td class="n">6 (43)</td><td class="n">No PHP</td><td class="n">No PHP</td></tr>
 <tr><th scope="row"><a href="https://github.com/Secureaks/VulnerableSymfony">VulnerableSymfony</a>, <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/scanner-comparison.md#short-keys">short key</a></th><td class="n">30</td><td class="n">29 (1)</td><td class="n">8 (6)</td><td class="n">8 (6)</td><td class="n">7 (2)</td><td class="n">No PHP</td><td class="n">No PHP</td></tr>
-<tr class="language"><th scope="colgroup" colspan="8">Python</th></tr>
+</tbody>
+<tbody>
+<tr class="language"><th scope="rowgroup" colspan="8">Python</th></tr>
 <tr><th scope="row"><a href="https://github.com/Checkmarx/capital">capital</a></th><td class="n">21</td><td class="n">0 (2)</td><td class="n">4 (2)</td><td class="n">4 (3)</td><td class="n">1 (7)</td><td class="n">1 (0)</td><td class="n">2 (2)</td></tr>
 <tr><th scope="row"><a href="https://github.com/AquilaX-AI/vulnapp-python">vulnapp-python</a></th><td class="n">55</td><td class="n">18 (0)</td><td class="n">21 (5)</td><td class="n">21 (5)</td><td class="n">19 (5)</td><td class="n">21 (7)</td><td class="n">28 (8)</td></tr>
 <tr><th scope="row"><a href="https://github.com/anotherik/ThreatByte">ThreatByte</a>, <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/scanner-comparison.md#short-keys">short key</a></th><td class="n">5</td><td class="n">5 (0)</td><td class="n">3 (15)</td><td class="n">3 (16)</td><td class="n">1 (3)</td><td class="n">1 (4)</td><td class="n">3 (3)</td></tr>
@@ -156,17 +160,21 @@
 <table>
 <thead><tr><th scope="col">Report</th><th scope="col">What it shows</th><th scope="col" class="n">Vulnerable</th><th scope="col" class="n">Exposed</th><th scope="col" class="n">Poor practice</th><th scope="col" class="n">Protected</th><th scope="col" class="n">Review</th><th scope="col">Scanned</th></tr></thead>
 <tbody>
-<tr class="language"><th scope="colgroup" colspan="8">JavaScript and TypeScript</th></tr>
+<tr class="language"><th scope="rowgroup" colspan="8">JavaScript and TypeScript</th></tr>
 <tr><th scope="row"><a href="juice-shop/findings.html">OWASP Juice Shop</a></th><td class="wide">Express and Angular. 44 of 75 known vulnerabilities detected.</td><td class="n">51</td><td class="n">5</td><td class="n">2</td><td class="n">5</td><td class="n">309</td><td class="date">2026-12-23</td></tr>
 <tr><th scope="row"><a href="vuln-nextjs/findings.html">vuln-nextjs</a></th><td class="wide">Next.js Pages Router and MongoDB, our own lab. 68 of 77 known vulnerabilities detected.</td><td class="n">73</td><td class="n">0</td><td class="n">2</td><td class="n">35</td><td class="n">337</td><td class="date">2026-12-24</td></tr>
 <tr><th scope="row"><a href="vuln-nextjs/reports/prototype-pollution/findings.html">vuln-nextjs prototype pollution fixtures</a></th><td class="wide">Lodash by version, and prototype writes in the source. 14 of 15 known vulnerabilities are Vulnerable, and one is in Review. Two more cases, in other packages, have no prototype pollution record.</td><td class="n">14</td><td class="n">0</td><td class="n">0</td><td class="n">2</td><td class="n">49</td><td class="date">2026-12-24</td></tr>
 <tr><th scope="row"><a href="oss-oopssec-store/findings.html">OSS OopsSec Store</a></th><td class="wide">Next.js App Router. All 13 known vulnerabilities detected: SQL injection, path traversal, SSRF, logging and client XSS.</td><td class="n">23</td><td class="n">2</td><td class="n">0</td><td class="n">0</td><td class="n">106</td><td class="date">2026-12-23</td></tr>
 <tr><th scope="row"><a href="nodejs-goof/findings.html">Node.js Goof</a></th><td class="wide">Express. Command injection, XSS, NoSQL injection and Lodash prototype pollution. All 8 known vulnerabilities are Vulnerable.</td><td class="n">8</td><td class="n">2</td><td class="n">0</td><td class="n">2</td><td class="n">27</td><td class="date">2026-12-24</td></tr>
 <tr><th scope="row"><a href="vulnerable-typescript-app/findings.html">Vulnerable TypeScript app</a></th><td class="wide">Express. Command and code injection, reflected XSS, open redirect and prototype pollution. All 7 known vulnerabilities are Vulnerable.</td><td class="n">9</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">20</td><td class="date">2026-12-24</td></tr>
-<tr class="language"><th scope="colgroup" colspan="8">PHP</th></tr>
+</tbody>
+<tbody>
+<tr class="language"><th scope="rowgroup" colspan="8">PHP</th></tr>
 <tr><th scope="row"><a href="dvwa/findings.html">DVWA</a></th><td class="wide">Plain PHP. All 11 known vulnerabilities detected. 111 of the Vulnerable records are one redirect in a shared function, which our review calls a false positive.</td><td class="n">275</td><td class="n">2</td><td class="n">47</td><td class="n">41</td><td class="n">62</td><td class="date">2026-12-23</td></tr>
 <tr><th scope="row"><a href="vuln-symfony/findings.html">VulnerableSymfony</a></th><td class="wide">Symfony, Doctrine and Twig. 29 of 30 known vulnerabilities detected. The other one is Poor practice. Source excerpts are by Secureaks under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> (<a href="vuln-symfony/UPSTREAM-LICENSE.txt">license</a>).</td><td class="n">54</td><td class="n">1</td><td class="n">1</td><td class="n">25</td><td class="n">3</td><td class="date">2026-12-23</td></tr>
-<tr class="language"><th scope="colgroup" colspan="8">Python</th></tr>
+</tbody>
+<tbody>
+<tr class="language"><th scope="rowgroup" colspan="8">Python</th></tr>
 <tr><th scope="row"><a href="vulnapp-python/findings.html">vulnapp-python</a></th><td class="wide">Flask, FastAPI and SQLAlchemy. 18 of 55 known vulnerabilities detected.</td><td class="n">20</td><td class="n">0</td><td class="n">9</td><td class="n">5</td><td class="n">123</td><td class="date">2026-12-23</td></tr>
 <tr><th scope="row"><a href="vuln-django-play-plus/findings.html">vuln-django-play-plus</a></th><td class="wide">Django, our own lab. 44 of 201 known vulnerabilities detected.</td><td class="n">59</td><td class="n">2</td><td class="n">8</td><td class="n">0</td><td class="n">138</td><td class="date">2026-12-23</td></tr>
 <tr><th scope="row"><a href="capital/findings.html">capital</a></th><td class="wide">FastAPI and React. None of the 21 known vulnerabilities detected: Code Scan has no check for 20 of them in Python. Both Vulnerable records are false. Source excerpts are by Checkmarx under <a href="capital/UPSTREAM-LICENSE.txt">AGPL-3.0</a>.</td><td class="n">2</td><td class="n">0</td><td class="n">5</td><td class="n">13</td><td class="n">74</td><td class="date">2026-12-24</td></tr>

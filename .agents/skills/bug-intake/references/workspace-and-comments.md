@@ -3,6 +3,14 @@
 Load this reference during Step 1 (cloud sessions) or Step 4 (closing an issue,
 creating the worktree, and posting the start checkpoint).
 
+## GitHub CLI working directory
+
+`<repo-container>` and `.bare/` are not Git checkouts. Run `gh` commands either:
+- from inside a worktree (for example `<repo-container>/<integration>/` during
+  read-only triage, or `<repo-container>/Issue-<num>-<three-to-four-words>/`
+  after creation), or
+- from `<repo-container>` with `--repo <owner>/<repo>` explicitly set.
+
 ## Worktree creation
 
 ### Local bare-repo container (Worktrunk preferred)
@@ -13,20 +21,20 @@ integration worktree such as `stage/`). Worktrunk is preferred because its
 sibling checkout automatically.
 
 ```bash
-# 1. Update local integration worktree and bare remote-tracking ref
+# 1. Confirm the local integration worktree is clean (stop if anything appears)
+git -C <integration> status --short --branch
+
+# 2. Update local integration worktree and bare remote-tracking ref
 git -C <integration> pull --ff-only
 git --git-dir=.bare fetch origin <integration>:refs/remotes/origin/<integration>
 
-# 2. Check existing worktrees so you do not duplicate active work
+# 3. Check existing worktrees so you do not duplicate active work
 wt -C .bare list
 
-# 3. Create the sibling worktree and flat branch
+# 4. Create the sibling worktree and flat branch
 wt -C .bare switch --create Issue-<num>-<three-to-four-words> \
   --base origin/<integration> \
   --path "<repo-container>/Issue-<num>-<three-to-four-words>"
-
-# 4. Allow .envrc when direnv is used
-direnv allow "<repo-container>/Issue-<num>-<three-to-four-words>"
 ```
 
 If Worktrunk (`wt`) is unavailable, use native `git worktree` and copy only the
@@ -35,6 +43,12 @@ required gitignored local files deliberately without printing secrets:
 ```bash
 git --git-dir=.bare worktree add Issue-<num>-<three-to-four-words> \
   -b Issue-<num>-<three-to-four-words> origin/<integration>
+```
+
+After either creation method, run `direnv allow` when the repository has `.envrc`:
+
+```bash
+direnv allow "<repo-container>/Issue-<num>-<three-to-four-words>"
 ```
 
 **Environment note for sandboxed agents:** `git fetch`, `git pull`, `gh`, `wt`
@@ -52,26 +66,29 @@ pwd
 git branch --show-current
 git status --short --branch
 git rev-parse --path-format=absolute --git-common-dir
+git worktree list
 ```
 
 Confirm `git rev-parse --path-format=absolute --git-common-dir` resolves to
-`<repo-container>/.bare`.
+`<repo-container>/.bare` and `git worktree list` shows the new sibling checkout.
 
 ### Cloud sessions
 
 When working in a cloud checkout that does not use a local `.bare/` sibling
 container:
 
-1. Fetch the integration branch directly from GitHub:
+1. Confirm the working tree is clean (`git status --short --branch`); stop if
+   uncommitted work exists.
+2. Fetch the integration branch directly from GitHub:
    `git fetch origin <integration>`
-2. Assess and reproduce read-only against `origin/<integration>` (for example on
+3. Assess and reproduce read-only against `origin/<integration>` (for example on
    a clean detached checkout at `origin/<integration>`).
-3. When authorized to fix, create the flat branch directly from
+4. When authorized to fix, create the flat branch directly from
    `origin/<integration>`:
    `git checkout -b Issue-<num>-<three-to-four-words> origin/<integration>`
    (or a linked worktree beside the repo root if the cloud environment uses
    worktrees, keeping the same `Issue-<num>-<three-to-four-words>` name).
-4. Verify `git branch --show-current`, `git status --short --branch`, and the
+5. Verify `git branch --show-current`, `git status --short --branch`, and the
    toolchain declared by the repo's linked-computer or cloud setup guide before
    editing.
 

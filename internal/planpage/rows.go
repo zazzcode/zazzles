@@ -55,8 +55,14 @@ func (p *project) row(g *group, u plan.Unit) rowView {
 		r.Note = onlyIfYouStop
 	}
 	steps := p.stepsOfUnit(u)
-	if g.forced() { // the step of the path can have several, and this row has one of them
+	switch { // the step of the path can have several, and this row has one of them
+	case g.forced():
 		r.Title = fmt.Sprintf(titleForcedOf, listed(stepNames(steps).Items))
+	case len(g.units) > 1:
+		r.Title = titleOfSteps(steps)
+		if !slices.ContainsFunc(steps, func(s plan.Step) bool { return s.Line != plan.LineLeaves }) {
+			r.Title = fmt.Sprintf(titleMajorOf, listed(distinct(stepNames(steps).Items)))
+		}
 	}
 	switch u.Kind {
 	case plan.UnitTests:
@@ -139,11 +145,7 @@ func (p *project) step(s plan.Step) stepView {
 	}
 	var needs []string
 	for _, id := range s.Needs {
-		need, ok := p.steps[stepKey{s.Place, id}]
-		if !ok {
-			need = p.steps[stepKey{plan.PlaceCommon, id}]
-		}
-		needs = append(needs, code(need.Name))
+		needs = append(needs, code(p.stepNamed(s.Place, id).Name))
 	}
 	if len(needs) > 0 {
 		v.Needs = fmt.Sprintf(needsSteps, listed(needs))

@@ -148,14 +148,16 @@ none. Then use the page, `report.html` or the record. Both are made from the sam
 
 | Part | Contents |
 |---|---|
-| `algorithm` | The number of the rules that made the record. It is now 3 |
+| `algorithm` | The number of the rules that made the record. It is now 4 |
 | `run` | What the page says about the run: the fields are [below](#run-and-beside) |
 | `identity` | What it was made from: `target`, `revision`, `evaluator`, the `build` that wrote it, `inputs` and `facts_sha256` |
 | `identity.audit_run` | The run that collected the data: its `id`, `generated_at` and `worktree` as in [`run`](../findings-schema.md#run-provenance), and `data_sha256`. Left out for a run of an earlier build |
 | `identity.audit_run.data_sha256` | The [hash of the audit data](#the-hash-of-the-audit-data) |
-| `identity.facts_sha256` | The digest of what was taken from `findings.json` and `raw/run.json`. It shows other evidence when the `inputs` are unchanged |
+| `identity.facts_sha256` | The digest of what was taken from `findings.json`, `raw/run.json` and, for the packages that a release needs beside it, `raw/remediation-inputs.json.gz`. It shows other evidence when the `inputs` are unchanged |
 | `projects[]` | `dir`, `ecosystem`, `affected` and, when there is one, the plan: `shape`, `steps` with their edits, `runtimes`, `units` (planned pull requests), `ends` and `parts` with their counts |
 | `runtimes[]` | In a project: the change of a runtime, with its `line`, `target_line` and `line_status`. `upgrade` says [why](rules/runtime.md#runtime-target): `ended`, `within_limit` or `needed_by_step`. `line_eol` and `target_eol` are the ends of the two lines, and `newest` is the newest supported line with its `end`, when that is not the target. A record of an older build has none of these four |
+| `units[]` | `parent` is the planned pull request that this one is stacked on. Without it, it is independent |
+| `steps[].order_unknown` | The steps of which Audit does not know whether this one needs them. It is then stacked on one of them [as a precaution](../how-it-works.md#the-dependency-remediation-plan). Left out when there is none, and in records of an older build |
 | `source` | Where the steps come from: `rows` (the records of `dependencies.jsonl`), `plan_actions` (the saved plan in `remediation.json`), `planner` (a planner that gives steps itself; no command uses it yet) or `none` (no steps were made) |
 | `beside` | In a project: what the page shows beside the plan. Its fields are [below](#run-and-beside). No planning rule reads it |
 | `versions_state_lines` | Whether version numbers in this ecosystem say which releases are compatible. For Python it is `false` |
@@ -164,7 +166,7 @@ none. Then use the page, `report.html` or the record. Both are made from the sam
 | `no_plan` | In a project without an ordered plan: the `reason`, what it is `about` and where to `look` |
 | `open` | A value that is not known: the field, why, and where to look |
 
-It is made from `findings.json`, `raw/run.json`, `remediation.json` and `dependencies.jsonl`.
+It is made from `findings.json`, `raw/run.json`, `raw/remediation-inputs.json.gz`, `remediation.json` and `dependencies.jsonl`.
 `identity.inputs` names the last two with their digests, when the run has them.
 
 ```bash

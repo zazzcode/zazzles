@@ -1,0 +1,255 @@
+package planpage
+
+import (
+	"fmt"
+	"slices"
+	"strconv"
+
+	plan "github.com/zazzcode/zazzles/internal/remediationplan"
+)
+
+// This file says on what each planned pull request stands, and why. The label of a box follows from the parent in the
+// record alone. A need follows from what the steps need, and a precaution from what nobody knows of them. Any other parent
+// is a choice of the plan.
+
+// orderView is the label of a box: independent, or stacked on another pull request.
+type orderView struct {
+	ID      string
+	Stacked bool
+	Label   line
+	// Says is what the work changed below it, "" for a plan.
+	Says string
+}
+
+// stackView stands above the path: how the pull requests are merged.
+type stackView struct {
+	words2
+	Explained bool // the first one of the page says what stacked means
+}
+
+// orderOf gives the label of a planned pull request. One that is open after the work stands on the nearest one below it
+// that is not merged. One that is decided keeps the label of the plan.
+func (p *project) orderOf(u plan.Unit) orderView {
+	on, waits := u.Parent, p.stateOf(u) == plan.WorkOpen || p.stateOf(u) == plan.WorkReady
+	for waits && on != "" && p.stateOf(p.unit(on)) == plan.WorkMerged {
+		on = p.unit(on).Parent
+	}
+	v := orderView{ID: p.labels[u.ID], Label: line{Text: labelIndependent}}
+	if on != "" {
+		v.Stacked, v.Label = true, line{Text: labelStacked, Links: []ref{{p.short[on], "#" + p.labels[on]}}}
+	}
+	if on != u.Parent {
+		v.Says = fmt.Sprintf(belowMerged, capital(p.short[u.Parent]))
+	}
+	if waits && on != "" {
+		switch p.stateOf(p.unit(on)) {
+		case plan.WorkClosed:
+			v.Says = sentences(v.Says, belowClosed)
+		case plan.WorkNotMade:
+			v.Says = sentences(v.Says, belowNotMade)
+		}
+	}
+	return v
+}
+
+// trunk says whether a planned pull request is one that all others of its part come after: the tests, the removals and
+// the common steps that wait for no runtime.
+func (p *project) trunk(u plan.Unit) bool {
+	switch u.Kind {
+	case plan.UnitTests, plan.UnitRemovals:
+		return true
+	case plan.UnitSteps:
+		return u.Place == plan.PlaceCommon && p.trunk(p.unit(u.Parent))
+	}
+	return false
+}
+
+// shared says whether a planned pull request is one that others are stacked on by choice of the plan: one of the trunk, or
+// the updates of an option.
+func (p *project) shared(u plan.Unit) bool {
+	return p.trunk(u) || u.Kind == plan.UnitSteps && !p.upgrades(u)
+}
+
+// stack says in which order the pull requests are merged that are not decided yet. It is nil when nothing is stacked.
+func (p *project) stack() *stackView {
+	if len(p.Units) < 2 {
+		return nil
+	}
+	var trunk []string
+	others, common := 0, 0
+	for i, u := range p.Units {
+		switch {
+		case p.stateOf(u) == plan.WorkMerged || p.requests[u.ID].Gone():
+		case p.trunk(u):
+			trunk = append(trunk, strconv.Itoa(i+1)) // the trunk comes first in the record, and so on the page
+		default:
+			others++
+			if u.Place == plan.PlaceCommon {
+				common++
+			}
+		}
+	}
+	v := &stackView{words2: words2{Strong: stackedAll}}
+	numbers, rest := listed(trunk), ""
+	switch {
+	case others == 0 && len(trunk) > 0:
+		v.Text = mergeTrunk.of(len(trunk), numbers)
+		return v
+	case others == 0:
+		return v
+	case p.Shape == plan.ShapeFork && common > 0:
+		rest = mergeCommonAndOption
+	case p.Shape == plan.ShapeFork:
+		rest = mergeOption
+	default:
+		rest = mergeOthers.of(others)
+	}
+	if len(trunk) == 0 {
+		v.Text = fmt.Sprintf(mergeNow, rest)
+		return v
+	}
+	v.Text = sentences(mergeFirst.of(len(trunk), numbers), fmt.Sprintf(mergeThen, rest))
+	return v
+}
+
+// ---- why ----
+
+// needs says whether a step needs another one, directly or through others.
+func (p *project) needs(s, other plan.Step) bool {
+	seen, left := map[stepKey]bool{}, []plan.Step{s}
+	for len(left) > 0 {
+		at := left[0]
+		left = left[1:]
+		for _, id := range at.Needs {
+			next := p.stepNamed(at.Place, id)
+			key := stepKey{next.Place, next.ID}
+			if key == (stepKey{other.Place, other.ID}) {
+				return true
+			}
+			if !seen[key] {
+				seen[key], left = true, append(left, next)
+			}
+		}
+	}
+	return false
+}
+
+// notOrdered says whether nobody knows if one of two steps of a plan needs the other. One of them has it in the record.
+func notOrdered(s, other plan.Step) bool {
+	return slices.Contains(s.OrderUnknown, other.ID) || slices.Contains(other.OrderUnknown, s.ID)
+}
+
+// stepNamed gives the step that another one at the place names by its ID: one of the same place, or a common one.
+func (p *project) stepNamed(place, id string) plan.Step {
+	if s, ok := p.steps[stepKey{place, id}]; ok {
+		return s
+	}
+	return p.steps[stepKey{plan.PlaceCommon, id}]
+}
+
+// linkedBy gives the names of the steps of two pull requests between which something holds.
+func linkedBy(steps, below []plan.Step, holds func(s, other plan.Step) bool) (who, what []string) {
+	for _, s := range steps {
+		if slices.ContainsFunc(below, func(o plan.Step) bool { return holds(s, o) }) {
+			who = append(who, code(s.Name))
+		}
+	}
+	for _, o := range below {
+		if slices.ContainsFunc(steps, func(s plan.Step) bool { return holds(s, o) }) {
+			what = append(what, code(o.Name))
+		}
+	}
+	return distinct(who), distinct(what)
+}
+
+// whyStacked says why the pull requests of a step stand on what is below them. The trunk has no reason of its own: the
+// words above the path say that it comes first.
+func (p *project) whyStacked(g *group) []string {
+	var out, waiting, chosen []string
+	var runtime, base plan.Unit
+	for _, u := range g.units {
+		below, steps := p.unit(u.Parent), p.stepsOfUnit(u)
+		if below.Kind == plan.UnitRuntime {
+			waits := slices.DeleteFunc(slices.Clone(steps), func(s plan.Step) bool { return s.Runtime.State != plan.RuntimeNeeded })
+			if len(waits) > 0 {
+				runtime, waiting = below, append(waiting, stepNames(waits).Items...)
+				continue
+			}
+		}
+		if who, what := linkedBy(steps, p.stepsOfUnit(below), p.needs); len(who) > 0 {
+			out = append(out, stackedNeed.of(len(who), someNames(who), someNames(what), thatOne.of(len(what))))
+			continue
+		}
+		if who, what := linkedBy(steps, p.stepsOfUnit(below), notOrdered); len(who) > 0 {
+			out = append(out, stackedUnsure.of(len(who), someNames(who), someNames(what), thatOne.of(len(what))))
+			continue
+		}
+		if who := distinct(stepNames(steps).Items); p.shared(below) && !p.together(below, u) {
+			base, chosen = below, append(chosen, u.ID)
+		} else {
+			out = append(out, stackedLine.of(len(who), someNames(who), p.changeOf(below)))
+		}
+	}
+	if waiting = distinct(waiting); len(waiting) > 0 {
+		out = append([]string{stackedRuntime.of(len(waiting), someNames(waiting), p.changeOf(runtime))}, out...)
+	}
+	updates := base.Kind == plan.UnitSteps
+	switch n := len(chosen); {
+	case n == 0:
+	case len(out) > 0 && updates:
+		out = append(out, othersOnUpdates.of(n))
+	case len(out) > 0:
+		out = append(out, othersOnTests.of(n))
+	case updates:
+		out = append(out, stackedByChoice.of(len(g.units)))
+	default:
+		out = append(out, stackedOnTests)
+	}
+	return out
+}
+
+// changeOf names what a planned pull request changes, inside a sentence.
+func (p *project) changeOf(u plan.Unit) string {
+	if u.Kind != plan.UnitRuntime {
+		return someNames(distinct(stepNames(p.stepsOfUnit(u)).Items))
+	}
+	r := p.runtime(u.Runtime)
+	if r.Change == plan.ChangeBuild {
+		return runtimeTo(r)
+	}
+	return fmt.Sprintf(upgradeOfRuntime, runtimeName(r.Name))
+}
+
+// whatIsAbove says what stands on the pull requests of a step, and which of them can be closed alone.
+func (p *project) whatIsAbove(g *group) []string {
+	var out []string
+	alone := 0
+	for _, u := range g.units {
+		above := p.stackedOn(u)
+		switch {
+		case len(above) == 0:
+			alone++
+		case len(g.units) == 1:
+			out = append(out, areStackedOnIt.of(len(above), capital(p.shortly(above))))
+		default:
+			out = append(out, areStackedOn.of(len(above), capital(p.shortly(above)), p.short[u.ID]))
+		}
+	}
+	switch {
+	case alone == 0:
+	case len(out) == 0:
+		out = append(out, nothingAbove.of(alone))
+	default:
+		out = append(out, nothingAboveOthers.of(alone))
+	}
+	return out
+}
+
+// shortly names some pull requests inside a sentence.
+func (p *project) shortly(units []plan.Unit) string {
+	var out []string
+	for _, u := range units {
+		out = append(out, p.short[u.ID])
+	}
+	return someNames(out)
+}

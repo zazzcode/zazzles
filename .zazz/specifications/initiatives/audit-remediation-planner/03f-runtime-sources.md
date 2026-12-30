@@ -397,8 +397,8 @@ More tests are red until those files are written again, and need no change thems
 | The digest had an older sentence for old runs | None | `digest.md` of `two-controllers`, `partial-unknown` and the two `workspace-members` in `digest/`: "targets assume" becomes "target" |
 | The plan reads no fallback | `TestBesideOfTheRuntime`, `TestRandomProjectsAreCountedTwice`, `TestSchemaAndReaderAgreeOnTheEdges` | `rows.jsonl` of `capital` and `juice-shop` in `plansteps/testdata`, without the two fields |
 
-**03f-5** changes the tests that hold the word "Optional": `numbers_test.go`, `retell_test.go`, `states_test.go` and `choice_test.go` in
-`internal/planpage`, and the mockups of vuln-symfony, juice-shop and capital. Read in the code, not tried.
+**03f-5** changes the tests of the step of a runtime in `internal/planpage`, and the mockups of vuln-symfony, juice-shop and capital. Not tried. The tests that held the word "Optional" change
+[with 03c-1](03c-one-upgrade-one-request.md#existing-tests-and-saved-outputs-that-change).
 
 When any other test or saved output must change, the implementer stops and lists it.
 
@@ -700,11 +700,9 @@ on 2027-10-31:
 
 `findings.runtimes` keeps its rows, with the status and the end of each line. Since [03f-6](#built-03f-6-one-target) a row names no line to move to.
 
-**"Optional" has no case left.** An upgrade is planned because of its date or because of a step. The word goes away in `words.go`
-(`stepOptional`, `reviewOptional`, `reworkByOption`, `runtimeIsOptional`, `decisionOptional`, `mergeOptional`, `closeOptional`), in the
-functions that use them in `decide.go` and `path.go`, in the
-[standard of the page](../../../standards/remediation-plan-page.md), in the guide and in the mockups. An older record can still have an
-upgrade that no step needs. Its box stays, without the word, and says "No step is known to need it."
+**"Optional" has no case left.** An upgrade is planned because of its date or because of a step. [03c-1](03c-one-upgrade-one-request.md) took the word
+away, because an upgrade with a number cannot be optional. An older record can still have an upgrade that no step needs. Its box has a number too, and says "Nothing is stacked on it, so you
+can close it alone."
 
 ### Rejected
 
@@ -904,7 +902,7 @@ With the same declarations, places and schedule, another label of the runtime gi
 | 03f-1 | `planner-runtime-sources` | 03f-0 | 38 (built), 3 mirrors | 03f-0; decision 1; the owner's word for [the list](#existing-tests-and-saved-outputs) | The table of [what changes](#what-changes-measured); a new run replays to its own bytes |
 | 03f-2 | `planner-runtime-sources-page` | 03f-1, or the last slice that changed the record | 14, 1 mirror | 03f-1, 03d-1 | The page names the file |
 | 03f-4 | `planner-runtime-eol` | 03f-1 | 28, 3 mirrors, 4 saved runs | 03f-1; decisions 6 and 7 | The table of [what it gives](#what-it-gives); a new run replays to its own bytes |
-| 03f-5 | `planner-runtime-eol-page` | 03f-4, after 03f-2 | 15, 3 mockups | 03c, 03f-2, 03f-4; the owner has seen a mockup | No "Optional"; the step has both dates |
+| 03f-5 | `planner-runtime-eol-page` | 03f-4, after 03f-2 | 15, 3 mockups | 03c, 03f-2, 03f-4; the owner has seen a mockup | The step has both dates |
 | 03f-6 | `planner-runtime-eol`, a commit of its own | 03f-4 | 27, 3 mirrors | 03f-4; the owner's word for [the list](#existing-tests-and-saved-outputs) | No view names two lines for one project |
 | 03f-3 | `planner-runtime-measured-first` | 03f-1 | 10, 11 fixtures | 03f-1; decisions 2 and 3; the owner's word for the card | Audit and the Agent agree on a measured release |
 

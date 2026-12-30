@@ -1,0 +1,203 @@
+package planpage
+
+import (
+	"fmt"
+	"go/ast"
+	"math/rand/v2"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	plan "github.com/zazzcode/zazzles/internal/remediationplan"
+)
+
+// These tests read the labels of a page: on what each pull request stands, and why.
+
+var labelForm = regexp.MustCompile(`<p class="order" id="([^"]+)"><b class="(ind|st)">(.*?)</b>`)
+
+type readLabel struct{ id, class, text, link string }
+
+// labelsOf reads the labels of a part, in the order of the page.
+func labelsOf(t *testing.T, doc, id string) []readLabel {
+	t.Helper()
+	var out []readLabel
+	for _, m := range labelForm.FindAllStringSubmatch(part(t, doc, id+"-path"), -1) {
+		l := readLabel{id: m[1], class: m[2], text: plain(m[3])}
+		if href := hrefForm.FindStringSubmatch(m[3]); href != nil {
+			l.link = strings.TrimPrefix(href[1], "#")
+		}
+		out = append(out, l)
+	}
+	return out
+}
+
+// notOrdering leaves open whether a step needs others.
+func notOrdering(ids ...string) func(*plan.Step) {
+	return func(s *plan.Step) { s.OrderUnknown = ids }
+}
+
+// unsureRecords are plans made at random in which it is not known whether some steps need each other.
+func unsureRecords(t *testing.T) []plan.Record {
+	t.Helper()
+	var out []plan.Record
+	for i := range 150 {
+		d := dice{rand.New(rand.NewPCG(uint64(i), 31)), ""}
+		in := d.project("loom")
+		for _, steps := range [][]plan.Step{in.Plan.Steps, optionSteps(in)} {
+			for j := range steps {
+				if other := steps[d.IntN(len(steps))]; d.one(2) && other.ID != steps[j].ID && ordinaryStep(steps[j]) && ordinaryStep(other) {
+					steps[j].OrderUnknown = []string{other.ID}
+				}
+			}
+		}
+		r, err := plan.Build(plan.Input{Projects: []plan.ProjectInput{in}, Identity: plan.Identity{Target: "clay-shop", Build: plan.ToolBuild{AuditVersion: "0.0.1"}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.Projects[0].NoPlan == nil {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+func optionSteps(in plan.ProjectInput) []plan.Step {
+	if in.OptionA == nil {
+		return nil
+	}
+	return in.OptionA.Steps
+}
+
+// TestEachBoxHasOneLabel: a label follows from the parent alone, only the tests are independent, and no pull request stands
+// on a later one of the page. So the numbers of the page are an order to merge in.
+func TestEachBoxHasOneLabel(t *testing.T) {
+	pages := slices.Clone(allPages(t))
+	unsure := 0
+	for i, r := range unsureRecords(t) {
+		doc := drawn(t, r)
+		pages = append(pages, drawnPage{fmt.Sprintf("unsure-%03d", i), doc, r})
+		if difference := differenceOf(doc, r); difference != "" {
+			t.Errorf("unsure-%03d %s", i, difference)
+		}
+		unsure += strings.Count(plain(doc), "as a precaution: Audit does not know whether")
+	}
+	if unsure < 20 {
+		t.Errorf("only %d precautions were read", unsure)
+	}
+	for _, at := range pages {
+		for i, p := range at.record.Projects {
+			if p.NoPlan != nil {
+				continue
+			}
+			labels := labelsOf(t, at.doc, fmt.Sprintf("p%d", i+1))
+			if len(labels) != len(p.Units) {
+				t.Fatalf("%s: %d labels for %d pull requests", at.name, len(labels), len(p.Units))
+			}
+			// The page has the units in the order of the record, so a label belongs to the unit at its place.
+			seen := map[string]string{}
+			for j, u := range p.Units {
+				l := labels[j]
+				if u.Parent == "" {
+					if u.Kind != plan.UnitTests || l.class != "ind" || l.text != "Independent" || l.link != "" {
+						t.Errorf("%s: %s has the label %+v", at.name, u.ID, l)
+					}
+				} else if l.class != "st" || !strings.HasPrefix(l.text, "Stacked on ") || seen[u.Parent] == "" || l.link != seen[u.Parent] {
+					t.Errorf("%s: %s stands on %s and has the label %+v", at.name, u.ID, u.Parent, l)
+				}
+				seen[u.ID] = l.id
+			}
+		}
+	}
+}
+
+// TestEachStackHasItsReason has a plan for each reason.
+func TestEachStackHasItsReason(t *testing.T) {
+	const alone = " Nothing is stacked on them, so you can close each one alone."
+	for _, c := range []struct {
+		name  string
+		steps []plan.Step
+		want  string
+	}{
+		{"a choice", []plan.Step{madeStep("rope"), madeStep("mast", leaves), madeStep("keel", leaves)},
+			"2 major upgrades, one pull request each 2 of the plan's 3 fixes. Stacked by choice of the plan: each is tested together with the updates below it." + alone},
+		{"a choice without updates", []plan.Step{madeStep("mast", leaves), madeStep("keel", leaves)},
+			"2 major upgrades, one pull request each All of the plan's 2 fixes. Stacked by choice of the plan: the tests of the application come first." + alone},
+		{"a need of the runtime", []plan.Step{madeStep("rope"), madeStep("mast", leaves, waits), madeStep("keel", leaves)},
+			"2 major upgrades, one pull request each 2 of the plan's 3 fixes. mast is stacked on the Kiln upgrade, because it needs the new version. The other one is stacked on the updates by choice of the plan." + alone},
+		{"a need of another one", []plan.Step{madeStep("rope"), madeStep("mast", leaves), madeStep("sail", forced, needing("mast"))},
+			"1 forced version 1 of the plan's 3 fixes. sail is stacked on mast, because it needs that one. Nothing is stacked on it, so you can close it alone."},
+		{"a precaution", []plan.Step{madeStep("rope"), madeStep("mast", leaves), madeStep("keel", leaves, notOrdering("mast"))},
+			"keel is stacked on mast as a precaution: Audit does not know whether it needs that one. The other one is stacked on the updates by choice of the plan. Pull request 4 is stacked on pull request 3. Nothing is stacked on the other one, so you can close it alone."},
+		{"one line for a third one", []plan.Step{madeStep("rope"), madeStep("mast", leaves), madeStep("keel", leaves), madeStep("sail", forced, needing("mast", "keel"))},
+			"keel is stacked on mast by choice of the plan, so that a later pull request can stand on both."},
+		{"upgrades that need each other", []plan.Step{madeStep("rope"), madeStep("mast", leaves, needing("keel")), madeStep("keel", leaves)},
+			"2 major upgrades 2 of the plan's 3 fixes. Stacked by choice of the plan: it is tested together with the updates below it."},
+	} {
+		in := madeProject("yard", c.steps...)
+		if slices.ContainsFunc(c.steps, func(s plan.Step) bool { return s.Runtime.Runtime != "" }) {
+			in.Runtimes = []plan.Runtime{kiln()}
+		}
+		has(t, c.name, plain(part(t, drawn(t, made(t, in)), "p1-path")), c.want)
+	}
+}
+
+// TestLabelsAfterTheWork has the cases of a pull request that is still open: what is below it is open, merged in part,
+// merged or gone. One that is decided keeps the label of the plan.
+func TestLabelsAfterTheWork(t *testing.T) {
+	r := made(t, madeProject("yard", madeStep("rope"), madeStep("mast", leaves), madeStep("keel", leaves)))
+	units := r.Projects[0].Units // tests, the update, and two major upgrades on it
+	const point = " below it is merged. Point this one at the main branch and bring it up to date, if your host did not do it."
+	const again = " This one cannot be merged as it is: it must be built again without that one."
+	for name, c := range map[string]struct {
+		tests, update, major string
+		says, head           string
+	}{
+		"below is open":        {plan.WorkReady, plan.WorkOpen, plan.WorkReady, "Stacked on pull request 2", "Merge pull requests 1 and 2 first, in this order. Then merge the others in any order"},
+		"below is not begun":   {plan.WorkMerged, "", plan.WorkReady, "Stacked on pull request 2", "Merge pull request 2 first. Then"},
+		"merged out of order":  {plan.WorkReady, plan.WorkMerged, plan.WorkOpen, "Stacked on pull request 1 Pull request 2" + point, "Merge pull request 1 first. Then"},
+		"all below is merged":  {plan.WorkMerged, plan.WorkMerged, plan.WorkReady, "Independent Pull request 2" + point, "Now merge the others in any order, each after the one that it names."},
+		"below was closed":     {plan.WorkMerged, plan.WorkClosed, plan.WorkReady, "Stacked on pull request 2 That one was closed." + again, "Now merge"},
+		"below was not made":   {plan.WorkMerged, plan.WorkNotMade, plan.WorkOpen, "Stacked on pull request 2 That one was not made." + again, "Now merge"},
+		"merged itself":        {plan.WorkMerged, plan.WorkMerged, plan.WorkMerged, "Stacked on pull request 2", "stacked pull requests. What stacked means"},
+		"closed itself":        {plan.WorkMerged, plan.WorkMerged, plan.WorkClosed, "Stacked on pull request 2", "stacked pull requests. What stacked means"},
+		"a gap further down":   {plan.WorkClosed, plan.WorkMerged, plan.WorkReady, "Stacked on pull request 1 Pull request 2" + point + " That one was closed." + again, "Now merge"},
+		"not begun itself yet": {plan.WorkMerged, plan.WorkMerged, "", "Stacked on pull request 2", "Now merge"},
+	} {
+		doc := drawnWork(t, r, workOf(r, but(c.major, map[string]string{units[0].ID: c.tests, units[1].ID: c.update})))
+		for _, b := range look(t, doc, "none").boxes[2:] {
+			if b.lines[0] != c.says {
+				t.Errorf("%s: %s says %q, want %q", name, b.name, b.lines[0], c.says)
+			}
+		}
+		has(t, name, plain(part(t, doc, "p1-path")), c.head)
+	}
+}
+
+// TestStackedIsExplainedOnce: the first part that has a plan says what the words mean. The page names no host and no tool.
+func TestStackedIsExplainedOnce(t *testing.T) {
+	const title = "What stacked means"
+	host := regexp.MustCompile(`(?i)git ?hub|git ?lab|bitbucket|gitea|azure|gh[ -]stack|graphite`)
+	for _, at := range allPages(t) {
+		first := slices.IndexFunc(at.record.Projects, func(p plan.Project) bool { return p.NoPlan == nil })
+		if n := strings.Count(at.doc, title); n != min(1, first+1) {
+			t.Errorf("%s explains it %d times", at.name, n)
+		}
+		if first >= 0 && !strings.Contains(part(t, at.doc, fmt.Sprintf("p%d-path", first+1)), title) {
+			t.Errorf("%s does not explain it in its first plan", at.name)
+		}
+	}
+	if found := host.FindString(regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(pageSource, "")); found != "" {
+		t.Errorf("the page names %s", found)
+	}
+	_, files := productFiles(t)
+	ast.Inspect(files[catalogFile], func(n ast.Node) bool {
+		if _, ok := n.(*ast.ImportSpec); ok {
+			return false
+		}
+		if literal, ok := n.(*ast.BasicLit); ok && host.MatchString(literal.Value) {
+			t.Errorf("the catalog names a host: %s", literal.Value)
+		}
+		return true
+	})
+}

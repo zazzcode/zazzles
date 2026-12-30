@@ -130,10 +130,22 @@ func planProblem(in ProjectInput, p PlanInput) string {
 		}
 		ids[s.ID] = true
 	}
+	// A common step has what either plan says of it, also about a step of one option.
+	both := in.Plan.Steps
+	if in.OptionA != nil {
+		both = slices.Concat(both, in.OptionA.Steps)
+	}
 	for _, s := range p.Steps {
 		for _, need := range s.Needs {
 			if !ids[need] {
 				return fmt.Sprintf("%s: it needs %q, which is no step of its plan", label(s), need)
+			}
+		}
+		for _, id := range s.OrderUnknown {
+			// Nothing stands on a forced version as a precaution, because each of those can be refused alone.
+			ordinary := func(o Step) bool { return o.ID == id && !isForced(o) }
+			if isForced(s) || id == s.ID || !slices.ContainsFunc(both, ordinary) {
+				return fmt.Sprintf("%s: its order to %q is not known, and the two are no ordinary steps of the project", label(s), id)
 			}
 		}
 	}

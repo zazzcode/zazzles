@@ -3,7 +3,6 @@ package planpage
 import (
 	"fmt"
 	"slices"
-	"strconv"
 	"strings"
 
 	plan "github.com/zazzcode/zazzles/internal/remediationplan"
@@ -30,17 +29,17 @@ type pathItem struct {
 }
 
 type pathStep struct {
-	Number   string // "Step 3", or "Optional"
-	Title    string
-	Notes    []string
-	Ask      *askView
-	Optional bool
-	Boxes    []box
+	Number string // "Step 3"
+	Title  string
+	Notes  []string
+	Ask    *askView
+	Boxes  []box
 }
 
 // box is one planned pull request.
 type box struct {
 	Name, Tests string
+	Order       orderView
 	What        names
 	Lines       []string
 	State       string    // of a planned pull request that was not begun
@@ -60,37 +59,32 @@ func (p *project) path() pathView {
 	columns := p.columns()
 	switch {
 	case p.Shape == plan.ShapeFork:
-		common, last := p.stretch(nil, "a", columns[0])
-		v.Items = append(append(v.Items, common...), p.split())
+		v.Items = append(append(v.Items, p.stretch("a", columns[0])...), p.split())
 		for i, places := range columns[1:] {
 			class := placeClass(places[0])
-			items, _ := p.stretch(last, class, places)
 			head, column := pathItem{Class: class, Phase: p.heading(places[0], plan.PlaceCommon, places[0])}, pathColumn{}
 			if p.choosing() {
 				head.LeftOut, column.Side = p.leftOut(places[0], columns[2-i][0]), class
 			}
-			column.Items = append(append([]pathItem{head}, items...), pathItem{Class: class, Dot: p.endAt(p.stopName(places[0]), places[0])})
+			column.Items = append(append([]pathItem{head}, p.stretch(class, places)...), pathItem{Class: class, Dot: p.endAt(p.stopName(places[0]), places[0])})
 			v.Split = append(v.Split, column)
 		}
 	case p.phases():
-		first, last := p.stretch(nil, "a", columns[0])
-		second, _ := p.stretch(last, "b", columns[1])
 		stop := dotStop
 		if text := p.firstText(); text == stepNoFix {
 			stop = fmt.Sprintf(dotStopNoFix, phaseOne)
 		} else if text != "" {
 			stop = p.planned(fmt.Sprintf(dotStopFixed, text), plan.PlaceOptionA)
 		}
-		v.Items = slices.Concat(v.Items, []pathItem{{Class: "a", Phase: p.heading(plan.PlaceOptionA, columns[0]...)}}, first,
-			[]pathItem{{Class: "a", Dot: stop}, {Class: "b", Phase: p.heading(plan.PlaceOptionB, plan.PlaceOptionB)}}, second,
+		v.Items = slices.Concat(v.Items, []pathItem{{Class: "a", Phase: p.heading(plan.PlaceOptionA, columns[0]...)}}, p.stretch("a", columns[0]),
+			[]pathItem{{Class: "a", Dot: stop}, {Class: "b", Phase: p.heading(plan.PlaceOptionB, plan.PlaceOptionB)}}, p.stretch("b", columns[1]),
 			[]pathItem{{Class: "b", Dot: p.endAt(thePlan, plan.PlaceOptionB)}})
 	default:
 		class := "a"
 		if p.major() {
 			class = "b"
 		}
-		all, _ := p.stretch(nil, class, columns[0])
-		v.Items = append(append(v.Items, all...), pathItem{Class: class, Dot: p.endAt(thePlan, p.Ends[len(p.Ends)-1].Place)})
+		v.Items = append(append(v.Items, p.stretch(class, columns[0])...), pathItem{Class: class, Dot: p.endAt(thePlan, p.Ends[len(p.Ends)-1].Place)})
 	}
 	return v
 }
@@ -107,54 +101,43 @@ func (p *project) endAt(name, place string) string {
 	return fmt.Sprintf(dotEnd, name)
 }
 
-// stretch draws the steps of some places, above the last one that was drawn before them.
-func (p *project) stretch(last *group, class string, places []string) ([]pathItem, *group) {
+// stretch draws the steps of some places.
+func (p *project) stretch(class string, places []string) []pathItem {
 	var out []pathItem
 	for _, g := range p.groupsIn(places...) {
-		s := p.pathStep(g)
-		if g.on != last && !g.optional() {
-			s.Notes = append(s.Notes, fmt.Sprintf(standsOn, p.refsOf([]*group{g.on})))
-		}
-		if !g.beside() {
-			last = g
-		}
 		tone := class
 		if g.first().Kind == plan.UnitTests {
 			tone = ""
 		}
-		out = append(out, pathItem{Class: tone, Step: s})
+		out = append(out, pathItem{Class: tone, Step: p.pathStep(g)})
 	}
-	return out, last
+	return out
 }
 
 func (p *project) pathStep(g *group) *pathStep {
-	s := &pathStep{Number: stepOptional, Title: g.title, Optional: g.optional(), Notes: p.notes(g), Ask: p.askOf(g)}
-	if !g.optional() {
-		s.Number = fmt.Sprintf(stepNumber, g.number)
-	}
+	s := &pathStep{Number: fmt.Sprintf(stepNumber, g.number), Title: g.title, Notes: p.notes(g), Ask: p.askOf(g)}
 	for _, u := range g.units {
-		s.Boxes = append(s.Boxes, p.box(g, u))
+		s.Boxes = append(s.Boxes, p.box(u))
 	}
 	return s
 }
 
-// notes says what a step fixes, and whether another one needs it.
+// notes says what a step fixes, why it stands where it does, and what stands on it.
 func (p *project) notes(g *group) []string {
 	var out []string
 	if n := p.stepFixes(p.stepsOf(g)); n != nil {
 		out = append(out, p.fixesOf(*n, g.first().Place))
 	}
-	switch {
-	case g.forced():
-		out = append(out, p.eitherWay(g))
-	case g.optional():
-		out = append(out, noStepNeeds)
-		if end := p.supportEnd(g.first().Runtime); end != "" {
+	switch u := g.first(); {
+	case u.Kind == plan.UnitRuntime:
+		if end := p.supportEnd(u.Runtime); end != "" && len(p.stackedOn(u)) == 0 {
 			out = append(out, fmt.Sprintf(supportSaid, capital(end)))
 		}
-	case g.first().Kind == plan.UnitRuntime:
-		_, needs := p.laterSteps(g)
-		out = append(out, needs)
+		out = append(append(out, runtimeIsEarly), p.whatIsAbove(g)...)
+	case g.forced() || p.upgrades(u):
+		out = slices.Concat(out, p.whyStacked(g), p.whatIsAbove(g))
+	case !p.trunk(u) && !p.trunk(p.unit(u.Parent)):
+		out = append(out, p.whyStacked(g)...)
 	}
 	if p.leftOutLater(g) {
 		out = append(out, onlyIfYouStop)
@@ -167,49 +150,6 @@ func (p *project) fixesOf(n int, place string) string {
 		return stepNoFix
 	}
 	return fmt.Sprintf(shareSaid, capital(p.shareOf(n, place)))
-}
-
-// carried is a forced version that needs another one, by the names of their pull requests.
-type carried struct {
-	by          *group // the step that it is in
-	name, below string
-}
-
-// carriedBy gives each forced version that stands on one of a step, in whatever step it is itself.
-func (p *project) carriedBy(g *group) []carried {
-	var out []carried
-	for _, other := range p.groups {
-		for _, u := range other.units {
-			if below := other.unitBelow(u); below != "" && slices.ContainsFunc(g.units, func(u plan.Unit) bool { return u.ID == below }) {
-				out = append(out, carried{other, p.names[u.ID], inSentence(p.names[below])})
-			}
-		}
-	}
-	return out
-}
-
-// eitherWay says whether the forced versions of a step can be taken or left, and what needs one of them.
-func (p *project) eitherWay(g *group) string {
-	var steps []*group
-	var needs []string
-	for _, c := range p.carriedBy(g) {
-		if c.by != g && !slices.Contains(steps, c.by) {
-			steps = append(steps, c.by)
-		}
-		needs = append(needs, fmt.Sprintf(requestNeeds, c.name, c.below))
-	}
-	single := len(g.units) == 1
-	switch {
-	case len(needs) == 0 && single:
-		return stepTakeOne
-	case len(needs) == 0:
-		return stepTakeEach
-	case single:
-		return needIt.of(len(steps), capital(p.refsOf(steps)))
-	case len(steps) == 0:
-		return sentences(append([]string{stepNoneNeeds}, needs...)...)
-	}
-	return sentences(needs...)
 }
 
 // inSentence gives the name of a pull request as it stands inside a sentence. An option keeps its capital.
@@ -253,42 +193,8 @@ func (p *project) supportEnd(id string) string {
 	return ""
 }
 
-// laterSteps names the steps that stand on a change of a runtime, and says that they need it.
-func (p *project) laterSteps(g *group) (who, needs string) {
-	above := slices.DeleteFunc(slices.Clone(p.groups), func(other *group) bool { return !other.standsOn(g) })
-	if who = p.refsOf(above); len(above) == 1 { // a runtime stands directly below the steps that need it
-		who = stepNext
-	}
-	return who, needIt.of(len(above), capital(who))
-}
-
-// refsOf names steps in a sentence. The two options of a fork number their steps alike, so there the option is named too.
-func (p *project) refsOf(groups []*group) string {
-	parts := [][]string{{plan.PlaceCommon, plan.PlaceOptionA, plan.PlaceOptionB}}
-	if p.Shape == plan.ShapeFork {
-		parts = p.columns()
-	}
-	var refs []string
-	for _, places := range parts {
-		var at []string
-		for _, g := range groups {
-			if slices.Contains(places, g.first().Place) {
-				at = append(at, strconv.Itoa(g.number))
-			}
-		}
-		switch n := len(at); {
-		case n == 0:
-		case p.Shape == plan.ShapeFork && places[0] != plan.PlaceCommon:
-			refs = append(refs, stepRefsOfOption.of(n, listed(at), p.stopName(places[0])))
-		default:
-			refs = append(refs, stepRefs.of(n, listed(at)))
-		}
-	}
-	return listed(refs)
-}
-
-func (p *project) box(g *group, u plan.Unit) box {
-	b := box{Name: p.names[u.ID], Tests: testsExisting, State: statePlanned}
+func (p *project) box(u plan.Unit) box {
+	b := box{Name: p.names[u.ID], Order: p.orderOf(u), Tests: testsExisting, State: statePlanned}
 	steps := p.stepsOfUnit(u)
 	switch u.Kind {
 	case plan.UnitTests:
@@ -311,9 +217,6 @@ func (p *project) box(g *group, u plan.Unit) box {
 		if u.Kind == plan.UnitSteps && len(steps) == 1 {
 			b.Lines = ownMoves(steps[0])
 		}
-	}
-	if parent := g.unitBelow(u); parent != "" {
-		b.Lines = append(b.Lines, fmt.Sprintf(standsOn, inSentence(p.names[parent])))
 	}
 	p.made(&b, u)
 	return b
@@ -384,9 +287,11 @@ func (p *project) askForced(g *group) *askView {
 		a.Merge = mergeForcedTested
 	}
 	alone := true // no pull request of another step has to be closed too
-	for _, c := range p.carriedBy(g) {
-		alone = alone && c.by == g
-		a.Close = sentences(a.Close, fmt.Sprintf(closeTogether, c.below, inSentence(c.name)))
+	for _, u := range g.units {
+		for _, above := range p.stackedOn(u) {
+			alone = alone && slices.ContainsFunc(g.units, func(u plan.Unit) bool { return u.ID == above.ID })
+			a.Close = sentences(a.Close, fmt.Sprintf(closeTogether, inSentence(p.names[u.ID]), inSentence(p.names[above.ID])))
+		}
 	}
 	if n := p.stepFixes(steps); alone && n != nil && *n > 0 && len(g.units) > 1 {
 		a.Close = sentences(a.Close, closeAllForced.of(*n, p.shareOf(*n, steps[0].Place)))
@@ -419,22 +324,56 @@ func forcedAnswers(steps []plan.Step) (merge, closed string) {
 }
 
 func (p *project) askRuntime(g *group) *askView {
-	a := &askView{}
 	r := p.runtime(g.first().Runtime)
 	to := runtimeTo(r)
-	a.Trade = fmt.Sprintf(tradeOfRuntime, to)
-	if g.optional() {
-		a.Merge, a.Close = fmt.Sprintf(mergeOptional, to), sentences(closeOptional, p.countedOn(r))
+	a := &askView{Trade: fmt.Sprintf(tradeOfRuntime, to), Merge: fmt.Sprintf(mergeRuntime, to)}
+	if end := p.supportOf(r); end != "" {
+		a.Merge = fmt.Sprintf(mergeSupported, to, end)
+	}
+	above := p.allAbove(g.first())
+	if len(above) == 0 {
+		a.Close = sentences(p.stayOn(r), p.countedOn(r))
 		return a
 	}
-	who, _ := p.laterSteps(g)
-	waiting := p.waitingFor(g)
-	a.Merge = fmt.Sprintf(mergeRuntime, who)
-	a.Close = fmt.Sprintf(closeRuntime, who, firstNames(waiting))
+	waiting := p.stepsOfUnits(above)
+	needs := distinct(stepNames(slices.DeleteFunc(slices.Clone(waiting), func(s plan.Step) bool { return s.Runtime.State != plan.RuntimeNeeded })).Items)
+	a.Close = sentences(p.stayOn(r), closeRuntime.of(len(needs), p.shortly(above), someNames(needs)))
 	if n := p.stepFixes(waiting); n != nil && *n > 0 {
 		a.Close = sentences(a.Close, closeMissing.of(*n, capital(p.shareOf(*n, waiting[0].Place))))
 	}
 	return a
+}
+
+// supportOf gives the day until which the new line of a runtime gets fixes, "" when it is not saved.
+func (p *project) supportOf(r plan.Runtime) string {
+	if p.Beside == nil || r.TargetLine == "" {
+		return ""
+	}
+	for _, s := range p.Beside.Support {
+		if s.Runtime != nil && *s.Runtime == r.ID && s.Suggested != nil && s.Suggested.Line == r.TargetLine && s.Suggested.End != nil {
+			return *s.Suggested.End
+		}
+	}
+	return ""
+}
+
+// stayOn says what stays when the change of a runtime is closed, and until when that gets fixes.
+func (p *project) stayOn(r plan.Runtime) string {
+	name := runtimeName(r.Name)
+	if r.Change == plan.ChangeBuild {
+		return fmt.Sprintf(stayOnBuild, name)
+	}
+	if r.Line == "" {
+		return fmt.Sprintf(stayOnToday, name)
+	}
+	if p.Beside != nil {
+		for _, s := range p.Beside.Support {
+			if s.Runtime != nil && *s.Runtime == r.ID && s.Today != nil && s.Today.Line == r.Line && s.Today.End != nil {
+				return fmt.Sprintf(stayOnUntil, name, code(r.Line), *s.Today.End)
+			}
+		}
+	}
+	return fmt.Sprintf(stayOnLine, name, code(r.Line))
 }
 
 // countedOn says that the counts of the page were worked out on the new runtime, when they were.

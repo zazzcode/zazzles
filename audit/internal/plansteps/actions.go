@@ -96,7 +96,13 @@ func (p *planner) fromActions() (remediationplan.Count, string) {
 		case a.Target != "":
 			a.held = true
 			s := p.actionStep(*a)
-			if !a.about() {
+			if a.about() {
+				// A joint recommendation is about several declared dependencies, which move together.
+				for _, id := range a.Recommendations {
+					s.Needs = union(s.Needs, declared[id])
+				}
+				s.Needs = slices.DeleteFunc(s.Needs, func(id string) bool { return id == s.ID })
+			} else {
 				s.Needs = following(a.Recommendations, declared)
 			}
 			p.steps = append(p.steps, s)

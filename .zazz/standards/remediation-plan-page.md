@@ -84,21 +84,20 @@ The path is a flowchart from today to the end of the plan, also for a simple seq
   equal the number of planned pull requests in the record, and a test compares them.
 - A box has its name, its state and what it changes. Before the work the name is "Pull request 3 of 16"
   and the state is "planned". A box with one step also shows its versions, such as "2.3.1 → 4.2.1".
-- A change of the runtime that no step needs has a box too, marked "Optional".
+- A change of the runtime that no step needs has a box and a number too.
 - "You can stop here" stands after a phase that can be merged alone.
 
 ## Independent or stacked
 
-Decided by the owner on 2026-12-29 and not built yet. It comes with
-[slice 03c](../specifications/initiatives/audit-remediation-planner/implementation-plan.md#the-specifications), which settles the
-exact words. "independent OR stacked": each planned pull request MUST have one of these two labels, and there is no third one.
+Decided by the owner on 2026-12-29. [Slice 03c](../specifications/initiatives/audit-remediation-planner/03c-one-upgrade-one-request.md#d-4--the-words-of-the-page)
+has the exact words. "independent OR stacked": each planned pull request MUST have one of these two labels, and there is no third one.
 
 | Label | What it means for the owner |
 |---|---|
-| **Independent** | It can be merged or closed in any order |
+| **Independent** | It stands on no other pull request, so it can be merged at any time. When it is closed, those stacked on it must be built again |
 | **Stacked** on pull request N | Its branch starts from the branch of N. N is merged first. When N is closed, this one cannot be merged as it is |
 
-**Why the plan stacks.** The page MUST say which reason holds, because only the first is a need:
+**Why the plan stacks.** The page MUST say which reason holds, because only the first is a need. Removals and updates get no reason in their step: the head of the path says that they come first.
 
 | Reason | Example |
 |---|---|
@@ -110,6 +109,7 @@ exact words. "independent OR stacked": each planned pull request MUST have one o
   well refuse, such as a forced version, SHOULD NOT stand below changes that do not need it.
 - **A change of the runtime** has a pull request of its own, and only those that need it stand on it. An update that does not need
   the new runtime MUST NOT wait for it. Directories that take the runtime from one file share that pull request.
+- **A merged, closed or not made pull request** keeps the label of the plan. An open one takes its label from the nearest one below it that is not merged.
 - **The page MUST say plainly that these are stacked branches and stacked pull requests,** and explain once what that means.
 - **It MUST work on every host.** GitHub can point the next pull request at the main branch after a merge. On Azure DevOps a person
   does it, or a tool. So the page says what to do on any host, and names none.

@@ -79,7 +79,7 @@ func buildProject(in ProjectInput) Project {
 	if bad := undecided(steps, a); bad != nil {
 		return refused(bad)
 	}
-	units, bad := stackUnits(steps, in.Runtimes)
+	units, bad := stackUnits(steps, in.Runtimes, in.VersionsStateLines)
 	if bad == nil {
 		bad = checkUnits(steps, units)
 	}

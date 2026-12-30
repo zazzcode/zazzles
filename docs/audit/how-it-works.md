@@ -238,25 +238,28 @@ Flat Python requirements have fixed releases but no known order, so such a proje
 |---:|---|---|
 | 1 | Working tests | Later pull requests need tests that can fail |
 | 2 | Removals of unused packages | What is gone needs no upgrade |
-| 3 | Updates that stay in their major version, together | Least rework |
-| 4 | Forced versions, one each | You can take or leave each one, unless a later one needs it. One that needs a pull request below stands after that one |
-| 5 | Major upgrades that need no new runtime | They can need code changes |
-| 6 | A new runtime version, when a step needs it | It stands directly below the steps that need it. Nothing else waits for it |
-| 7 | Major upgrades that need the new runtime | They can need code changes |
+| 3 | Updates that stay in their major version, together | Least rework, and all others are tested on them |
+| 4 | A new runtime version, when the plan has one | Problems with it show first, before other changes hide them |
+| 5 | Major upgrades, one each. Last those that need the new runtime | They can need code changes, and you can refuse one and take the others |
+| 6 | Forced versions, one each | You can take or leave each one |
 
-A new runtime version that no step is known to need stands apart and is optional. A smaller update can need the new
-runtime too, and then it stands above it.
+This is the order in each phase, and the runtime then stands in Phase 2. It stands in Phase 1 when an update there needs it. That update then
+comes after it.
+
+**Major upgrades that need each other share one pull request,** because one alone cannot be installed. Audit joins them only when its
+saved data shows it: they are one recommendation, they write the same value, or a release accepts the other package only in one of the two versions.
 
 **Why some pull requests are stacked.** In the plan a later pull request can stand on another one: its branch is meant to
-start from the branch of the one below it. There are two reasons:
+start from the branch of the one below it. The page says for each one which reason holds:
 
 - **It needs what is below it.** A release that runs only on a new Node version stands on the pull request that raises Node.
   Without it, the application may not install or start.
-- **Both change the same lockfile.** Side by side, each would have to be brought up to date after every merge. Stacked, it is
-  tested together with the changes below it.
+- **The plan chooses it.** The tests and the updates come first, and each other pull request is tested together with them.
+- **Audit does not know whether it needs the other one.** The saved data does not say it. It is then stacked as a precaution.
 
-Merge a stack from the bottom. When you close one, those that stand on it cannot be merged as they are. So a forced version
-stands apart, unless a later pull request needs it: you can close it and keep the rest.
+Merge a stack from the bottom. When you close one, those that stand on it cannot be merged as they are. So major upgrades, forced
+versions and the new runtime stand beside each other and not in one line, unless one needs another: you can close one and keep the
+rest. All of them change the same lockfile, so after each merge the next one is brought up to date and its tests run again.
 
 **3. One plan or two options.** The normal result is one plan. When it has major upgrades and also smaller steps, it has two
 phases, and you can stop after Phase 1. Only when two plans write the same value in different versions does the page

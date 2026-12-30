@@ -7,7 +7,7 @@ merge, and what stays open. The examples here are from the audit of
 [Vulnerable Next.js](https://github.com/zazzcode/vuln-nextjs), a pnpm project.
 
 [Get the page](#get-the-page) · [What it is](#what-the-page-is-and-is-not) · [Phases and options](#phases-and-options) ·
-[Cards](#the-cards) · [Path](#the-path-step-by-step) · [Decision required](#decision-required) ·
+[Cards](#the-cards) · [Path](#the-path-step-by-step) · [Stacked](#independent-or-stacked) · [Decision required](#decision-required) ·
 [Counts](#how-to-read-the-counts) · [What stays open](#what-stays-open) · [Details](#the-details) ·
 [After the work](#after-the-work) · [Several directories, or no plan](#several-directories-or-no-plan)
 
@@ -61,7 +61,7 @@ The header names the audit run that the plan is from: its ID, its time, and whet
 | "One plan, and it is a major upgrade." | Whether to take the upgrade. The plan has no smaller step |
 | "Two separate plans." | Option A or Option B. Both write the same value in another version, so you merge one of them |
 
-**Phase 1** has the updates that stay in their major version. **Phase 2** has the major upgrades and what stands on them.
+**Phase 1** has the updates that stay in their major version. **Phase 2** has the major upgrades, one pull request for each, and what stands on them.
 Below 1.0, a new second number counts as a major version, such as 0.2 to 0.3.
 
 Below the cards stands a recommendation with its trade. For `vuln-nextjs`:
@@ -94,8 +94,10 @@ no answer for those steps. [Every pull request](#the-details) names them and the
 ## The path, step by step
 
 The path goes from today to the end of the plan. Each step has a box for each planned pull request, and you merge
-from the top. "You can stop here" marks the end of Phase 1. A change of the runtime that no step is known to need is
-marked "Optional".
+from the top. "You can stop here" marks the end of Phase 1.
+
+A new runtime version comes right after the updates. Problems with it then show before a major upgrade can hide them. Major
+upgrades that need each other share one pull request, and every other one has its own.
 
 Each box says which tests come with it:
 
@@ -105,6 +107,30 @@ Each box says which tests come with it:
 | "existing tests" | An update in its major version, or a removal |
 | "new tests" | A forced version |
 | "new tests if code changes" | A major upgrade or a new runtime |
+
+### Independent or stacked
+
+Each box also says on what its pull request stands:
+
+| The box says | What it means |
+|---|---|
+| "Independent" | It stands on no other pull request, so you can merge it at any time. Before the work only the first one, for the tests, is independent |
+| "Stacked on pull request 2" | Its branch starts from the branch of pull request 2. So it shows only its own change, and you merge it after that one |
+
+**Why not make all of them independent?** Sometimes a change needs the one below it: a release that runs only on the new
+runtime cannot start without it. And all pull requests of a directory change one lockfile. On the same updates, each one is tested as
+it will be merged. The step says which reason holds: "because it needs the new version", "by choice of the plan", or "as a
+precaution" when Audit does not know whether one needs the other.
+
+**How to merge them:**
+
+1. Merge the first ones in the order that the page names. They are the tests, the removals and the updates.
+2. Point the others at the main branch. Some hosts do it by themselves after a merge. Elsewhere change the target branch of each pull request by hand.
+3. Merge the others in any order, but each after the one that it names. After each merge, bring the next one up to date with the main
+   branch, let the package manager write the lockfile again, and run the tests again.
+
+**When you close one in the middle,** those stacked on it cannot be merged as they are, because their branches have its
+change too. Build each one again without it, or close it as well. The page names them. All others stay as they are.
 
 ## Decision required
 
@@ -116,8 +142,9 @@ tested first, so your answer is to merge it or to close it without merging.
 - **A forced version.** Another library asks for the old version, and the project installs the fixed one in spite of
   that. The box names the library and what it asks for, such as "`hbs` asks for `4.7.9`." If the tests fail, there is no pull request. If you close it, the old version stays. When a later pull request
   stands on it, the page says which one to close too.
-- **A new runtime version.** Your build servers and production need it after the merge. If a later step
-  needs it, the page names that step: close it too when you close the runtime change.
+- **A new runtime version.** Your builds and servers run on it after the merge. All tests of the application run on it first, and
+  you do not merge when they fail. When you close it, you stay on the version of today. The page says until when that one gets security
+  fixes, and which pull requests to close too because they need the new version.
 
 A major upgrade needs no separate answer. You decide by merging or closing it. Look at its code changes first.
 

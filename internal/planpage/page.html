@@ -47,7 +47,8 @@
 {{end}}{{if .NoPlan}}{{template "no-plan" .}}{{else}}{{template "opening" .}}
 {{if .Stays.ID}}<div class="choice">
 {{end}}<h3 id="{{.ID}}-path">The path, step by step</h3>
-<p class="sub">The tests of the application run on every pull request, before and after the change. New tests come with a forced version, and wherever code must change. A normal update needs none.</p>
+{{with .Stack}}<div class="stack"><p>{{template "lead" .}}</p>{{if .Explained}}{{template "stacked"}}{{end}}</div>
+{{end}}<p class="sub">The tests of the application run on every pull request, before and after the change. New tests come with a forced version, and wherever code must change. A normal update needs none.</p>
 {{template "path" .Path}}
 <h3 id="{{.ID}}-open">{{.Stays.Title}}</h3>
 {{template "stays" .Stays}}{{range .JudgedOn}}<p class="sub">{{template "line" .}}</p>{{end}}{{if .Stays.ID}}</div>{{end}}{{end}}
@@ -95,11 +96,20 @@
 
 {{define "path"}}{{template "chain" .Items}}{{with .Split}}<div class="cards">{{range .}}<div{{with .Side}} class="side-{{.}}"{{end}}>{{template "chain" .Items}}</div>{{end}}</div>{{end}}{{end -}}
 
-{{define "chain"}}<ol class="path">{{range .}}<li>{{if .Dot}}<p class="dot {{.Class}}">{{.Dot}}</p>{{else if .Phase}}<h4 class="phase {{.Class}}">{{.Phase}}</h4>{{with .LeftOut}}<p class="left-out when-{{.When}}">{{template "lead" .}}{{template "requests" .List}}</p>{{end}}{{else if .Choice}}{{template "choice" .Choice}}{{else}}{{$class := .Class}}{{with .Step}}<div class="step {{$class}}{{if .Optional}} optional{{end}}"><p><span class="no">{{.Number}}</span> <strong>{{template "text" .Title}}</strong>{{range .Notes}} <span class="sub">{{template "text" .}}</span>{{end}}</p>
+{{define "chain"}}<ol class="path">{{range .}}<li>{{if .Dot}}<p class="dot {{.Class}}">{{.Dot}}</p>{{else if .Phase}}<h4 class="phase {{.Class}}">{{.Phase}}</h4>{{with .LeftOut}}<p class="left-out when-{{.When}}">{{template "lead" .}}{{template "requests" .List}}</p>{{end}}{{else if .Choice}}{{template "choice" .Choice}}{{else}}{{$class := .Class}}{{with .Step}}<div class="step {{$class}}"><p><span class="no">{{.Number}}</span> <strong>{{template "text" .Title}}</strong>{{range .Notes}} <span class="sub">{{template "text" .}}</span>{{end}}</p>
 {{with .Ask}}<div class="ask"><details><summary>{{.Label}}</summary><div id="{{.ID}}"><p>{{if .Merge}}<strong>Merge or close?</strong> {{end}}{{template "text" .Trade}}</p>{{if .Merge}}
 <ul><li><strong>Merge:</strong> {{template "text" .Merge}}</li><li><strong>Close without merging:</strong> {{template "text" .Close}}</li></ul>{{end}}</div></details></div>
-{{end}}<div class="requests">{{range .Boxes}}<div class="request"><p><strong>{{.Name}}</strong> {{if .Made}}{{template "made" .Made}}{{else}}<span class="tag planned">{{.State}}</span> <span class="tag tests">{{.Tests}}</span>{{end}}</p>{{if .What.Items}}<p>{{template "many" .What}}</p>{{end}}{{range .Lines}}<p>{{template "text" .}}</p>{{end}}</div>{{end}}</div></div>{{end}}{{end}}</li>
+{{end}}<div class="requests">{{range .Boxes}}<div class="request"><p><strong>{{.Name}}</strong> {{if .Made}}{{template "made" .Made}}{{else}}<span class="tag planned">{{.State}}</span> <span class="tag tests">{{.Tests}}</span>{{end}}</p>{{template "order" .Order}}{{if .What.Items}}<p>{{template "many" .What}}</p>{{end}}{{range .Lines}}<p>{{template "text" .}}</p>{{end}}</div>{{end}}</div></div>{{end}}{{end}}</li>
 {{end}}</ol>{{end -}}
+
+{{define "order"}}<p class="order" id="{{.ID}}"><b class="{{if .Stacked}}st{{else}}ind{{end}}">{{template "line" .Label}}</b>{{with .Says}} {{.}}{{end}}</p>{{end -}}
+
+{{define "stacked"}}<details><summary>What stacked means</summary>
+<p><strong>Independent:</strong> it stands on no other pull request, so you can merge it at any time.</p>
+<p><strong>Stacked on pull request 2:</strong> its branch starts from the branch of pull request 2. So it shows only its own change, and you merge it after that one.</p>
+<p><strong>After you merge the lower one,</strong> point the next one at the main branch, if your host did not do it.</p>
+<p><strong>When you close the lower one,</strong> the next one must be built again without it.</p>
+<p><strong>One lockfile:</strong> all pull requests of a directory change it. After each merge, bring the next one up to date and run its tests again.</p></details>{{end -}}
 
 {{define "requests"}}{{range .}} {{if .URL}}<a href="{{.URL}}">{{.Text}}</a>{{else}}{{.Text}}{{end}}{{end}}{{end -}}
 

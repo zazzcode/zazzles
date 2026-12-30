@@ -40,6 +40,7 @@ type Source struct {
 	VersionsStateLines bool
 	Versions           *model.VersionScheme // nil when a change cannot be measured
 	Ranges             model.RangeMatcher   // nil when no range can be read
+	Peers              PeersOf              // nil when the run saved no releases
 	ReleasePage        string               // the address of a release's page, "" when the registry has none
 	// SameVersion says that two spellings name one version, by the rule that counts the affected packages.
 	// Without it only equal text is one version.
@@ -80,6 +81,7 @@ func Project(s Source) remediationplan.ProjectInput {
 	} else if unbalanced == "" {
 		cleared, unbalanced = p.fromActions()
 	}
+	p.link()
 	out.Runtimes = p.runtimes
 	switch {
 	case unbalanced != "":

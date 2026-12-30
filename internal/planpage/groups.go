@@ -7,35 +7,25 @@ import (
 	plan "github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
-// group is one step of the path: a planned pull request, or the forced versions that stand on the same
-// one, each a planned pull request of its own.
+// group is one step of the path: a planned pull request, or several of one kind that a person decides one by one. These
+// are the major upgrades of a place and its forced versions.
 type group struct {
 	units  []plan.Unit
-	on     *group // what it stands on, nil for the first
-	above  []*group
-	number int // its step on the path, 0 for an optional one
+	number int // its step on the path
 	title  string
-	ask    string            // the ID of its decision, "" without one
-	below  map[string]string // the forced version that one of the group stands on, by their units
+	ask    string // the ID of its decision, "" without one
 }
 
 func (g *group) first() plan.Unit { return g.units[0] }
 
 func (g *group) forced() bool { return g.first().Kind == plan.UnitForced }
 
-// optional says whether a group is the change of a runtime on which nothing stands.
-func (g *group) optional() bool { return g.first().Kind == plan.UnitRuntime && len(g.above) == 0 }
-
-// beside says whether a group stands next to the trunk, so that no trunk stands on it.
-func (g *group) beside() bool { return g.forced() || g.optional() }
-
-// unitBelow gives the forced version that a unit stands on, in this group or in another one, "" without one.
-func (g *group) unitBelow(u plan.Unit) string { return g.below[u.ID] }
-
 // stepsOf gives the steps of a group in the order of the record.
-func (p *project) stepsOf(g *group) []plan.Step {
+func (p *project) stepsOf(g *group) []plan.Step { return p.stepsOfUnits(g.units) }
+
+func (p *project) stepsOfUnits(units []plan.Unit) []plan.Step {
 	var out []plan.Step
-	for _, u := range g.units {
+	for _, u := range units {
 		out = append(out, p.stepsOfUnit(u)...)
 	}
 	return out
@@ -49,77 +39,52 @@ func (p *project) stepsOfUnit(u plan.Unit) []plan.Step {
 	return out
 }
 
-// group makes the steps of the path from the planned pull requests, in the order of the page.
+// group makes the steps of the path from the planned pull requests. It keeps the order of the record, which is an order
+// to merge them in.
 func (p *project) group() []*group {
-	type part struct {
-		place string
-		on    *group
-	}
-	at := map[string]*group{}
-	forced := map[part]*group{}
-	var found []*group
+	var out []*group
 	for _, u := range p.Units {
-		on := at[u.Parent]
-		if u.Kind == plan.UnitForced {
-			// A forced version always stands on another pull request. One that needs another forced version stands beside
-			// the same pull request as that one.
-			below := ""
-			if on.forced() {
-				on, below = on.on, u.Parent
-			}
-			key := part{u.Place, on}
-			same := forced[key]
-			if same == nil {
-				same = &group{on: on, below: map[string]string{}}
-				forced[key], found = same, append(found, same)
-				on.above = append(on.above, same)
-			}
-			same.units, at[u.ID] = append(same.units, u), same
-			if below != "" {
-				same.below[u.ID] = below
-			}
+		if n := len(out); n > 0 && p.together(out[n-1].first(), u) {
+			out[n-1].units = append(out[n-1].units, u)
 			continue
 		}
-		g := &group{units: []plan.Unit{u}, on: on}
-		at[u.ID] = g
-		if on != nil {
-			on.above = append(on.above, g)
-		}
-		found = append(found, g)
-	}
-	var out []*group
-	for _, places := range p.columns() {
-		out = append(out, ordered(found, places)...)
+		out = append(out, &group{units: []plan.Unit{u}})
 	}
 	return out
 }
 
-// ordered gives the groups of some places as the page shows them: the forced versions right after what they
-// stand on, and before the trunk when that is not here, and the optional ones last.
-func ordered(groups []*group, places []string) []*group {
-	here := func(g *group) bool { return slices.Contains(places, g.first().Place) }
-	var out, last []*group
-	for _, g := range groups {
-		if here(g) && g.forced() && !here(g.on) {
-			out = append(out, g)
+// together says whether two planned pull requests, one after the other, are of one step of the path.
+func (p *project) together(a, b plan.Unit) bool {
+	return a.Place == b.Place && a.Kind == b.Kind && (a.Kind == plan.UnitForced || p.upgrades(a) && p.upgrades(b))
+}
+
+// upgrades says whether a planned pull request has a step that leaves its line, or of which nobody knows whether it does.
+// Where versions state no line nobody can say so, and the steps stay together as updates do.
+func (p *project) upgrades(u plan.Unit) bool {
+	return p.VersionsStateLines && u.Kind == plan.UnitSteps && slices.ContainsFunc(p.stepsOfUnit(u), func(s plan.Step) bool {
+		return s.Line == plan.LineLeaves || s.Line == plan.LineNotStated
+	})
+}
+
+func (p *project) unit(id string) plan.Unit {
+	return p.Units[slices.IndexFunc(p.Units, func(u plan.Unit) bool { return u.ID == id })]
+}
+
+// stackedOn gives the planned pull requests right above another one.
+func (p *project) stackedOn(u plan.Unit) []plan.Unit {
+	return slices.DeleteFunc(slices.Clone(p.Units), func(above plan.Unit) bool { return above.Parent != u.ID })
+}
+
+// allAbove gives the planned pull requests above another one, also through others.
+func (p *project) allAbove(u plan.Unit) []plan.Unit {
+	on := map[string]bool{u.ID: true}
+	var out []plan.Unit
+	for _, above := range p.Units {
+		if on[above.Parent] {
+			on[above.ID], out = true, append(out, above)
 		}
 	}
-	for _, g := range groups {
-		switch {
-		case !here(g) || g.forced():
-			continue
-		case g.optional():
-			last = append(last, g)
-			continue
-		}
-		out = append(out, g)
-		for _, above := range groups {
-			if here(above) && above.forced() && above.on == g {
-				out = append(out, above)
-			}
-		}
-	}
-	return append(out, last...)
+	return out
 }
 
 // name numbers the steps and the pull requests in the order of the page, and gives each decision its ID.
@@ -127,7 +92,7 @@ func (p *project) name(id string) {
 	fork := p.Shape == plan.ShapeFork
 	step, pull, common := 0, 0, 0
 	place := plan.PlaceCommon
-	p.names = map[string]string{}
+	p.names, p.short, p.labels = map[string]string{}, map[string]string{}, map[string]string{}
 	for i, g := range p.groups {
 		if at := g.first().Place; fork && at != place { // each option goes on from the common steps
 			if place == plan.PlaceCommon {
@@ -135,16 +100,15 @@ func (p *project) name(id string) {
 			}
 			step, pull, place = common, 0, at
 		}
-		if !g.optional() {
-			step++
-			g.number = step
-		}
+		step++
+		g.number = step
 		if g.forced() || g.first().Kind == plan.UnitRuntime {
 			g.ask = fmt.Sprintf("%s-decision-%d", id, i+1)
 		}
 		g.title = p.titleOf(g)
 		for _, u := range g.units {
 			pull++
+			p.short[u.ID], p.labels[u.ID] = fmt.Sprintf(requestShortly, pull), fmt.Sprintf("%s-%d", id, len(p.labels)+1)
 			switch {
 			case !fork:
 				p.names[u.ID] = fmt.Sprintf(requestOf, pull, len(p.Units))
@@ -153,6 +117,7 @@ func (p *project) name(id string) {
 			default:
 				of := len(slices.DeleteFunc(slices.Clone(p.Units), func(u plan.Unit) bool { return u.Place != place }))
 				p.names[u.ID] = fmt.Sprintf(requestInOne, p.stopName(place), pull, of)
+				p.short[u.ID] = p.names[u.ID]
 			}
 		}
 	}
@@ -173,6 +138,39 @@ func (p *project) titleOf(g *group) string {
 	default:
 		p.missing(setRequest, u.Kind)
 	}
+	title, each := titleOfSteps(steps), len(g.units) > 1 && len(g.units) == len(steps)
+	if each { // no package only comes with another one
+		major := len(slices.DeleteFunc(slices.Clone(steps), func(s plan.Step) bool { return s.Line != plan.LineLeaves }))
+		var parts []string
+		if major > 0 {
+			parts = append(parts, majorNoun.count(major))
+		}
+		if rest := len(steps) - major; rest > 0 {
+			parts = append(parts, updateNoun.count(rest))
+		}
+		title = listed(parts)
+	}
+	if on := p.runtimeBelow(g.units); on != nil {
+		title = fmt.Sprintf(titleOnNew, title, runtimeName(on.Name))
+	}
+	if each {
+		title = fmt.Sprintf(titleOneEach, title)
+	}
+	return title
+}
+
+// runtimeBelow gives the change of a runtime on which some pull requests stand directly, nil when one of them does not.
+func (p *project) runtimeBelow(units []plan.Unit) *plan.Runtime {
+	if on := units[0].Parent; on != "" && p.unit(on).Kind == plan.UnitRuntime &&
+		!slices.ContainsFunc(units, func(u plan.Unit) bool { return u.Parent != on }) {
+		r := p.runtime(p.unit(on).Runtime)
+		return &r
+	}
+	return nil
+}
+
+// titleOfSteps says how many updates, major upgrades and removals some steps are.
+func titleOfSteps(steps []plan.Step) string {
 	var removed, rest, major []plan.Step
 	for _, s := range steps {
 		if s.Kind == plan.KindRemove {
@@ -196,12 +194,7 @@ func (p *project) titleOf(g *group) string {
 	if len(removed) > 0 {
 		parts = append(parts, removalNoun.count(packagesOf(removed)))
 	}
-	title := listed(parts)
-	if g.on != nil && g.on.first().Kind == plan.UnitRuntime {
-		r := p.runtime(g.on.first().Runtime)
-		title = fmt.Sprintf(titleOnNew, title, runtimeName(r.Name))
-	}
-	return title
+	return listed(parts)
 }
 
 // packagesOf counts the packages of some steps. Two steps can be about one package.
@@ -210,11 +203,6 @@ func packagesOf(steps []plan.Step) int { return len(distinct(stepNames(steps).It
 func (p *project) runtime(id string) plan.Runtime {
 	i := slices.IndexFunc(p.Runtimes, func(r plan.Runtime) bool { return r.ID == id })
 	return p.Runtimes[i]
-}
-
-// standsOn says whether a group stands on another one, also through others.
-func (g *group) standsOn(other *group) bool {
-	return g.on != nil && (g.on == other || g.on.standsOn(other))
 }
 
 // partSteps are the steps that one part of a plan has: the common pull requests, or what only one option has.
@@ -250,15 +238,7 @@ func stepsAt(steps []plan.Step, place string) []plan.Step {
 }
 
 // waitingFor gives the steps that stand above a runtime, in the order of the record.
-func (p *project) waitingFor(g *group) []plan.Step {
-	var out []plan.Step
-	for _, above := range p.groups {
-		if above.standsOn(g) {
-			out = append(out, p.stepsOf(above)...)
-		}
-	}
-	return out
-}
+func (p *project) waitingFor(g *group) []plan.Step { return p.stepsOfUnits(p.allAbove(g.first())) }
 
 // leftOutLater says whether a group is merged only when the owner stops after Phase 1.
 func (p *project) leftOutLater(g *group) bool {

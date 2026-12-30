@@ -8,6 +8,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -34,7 +35,7 @@ func (f *phpFlow) phpConfigurationCall(call *sitter.Node, name string, nodes []*
 		if node, key := f.deserializationArgument(call, nodes, values, 2, "key"); node != nil {
 			f.phpConfiguredRole(call, node, key.configured, analysis.ConfiguredSigningKey)
 		}
-	case "mysqli_connect":
+	case analysispacks.PHPMySQLiConnect:
 		if node, key := f.deserializationArgument(call, nodes, values, 2, "password"); node != nil {
 			f.phpConfiguredRole(call, node, key.configured, analysis.ConfiguredDriverPassword)
 		}

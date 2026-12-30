@@ -88,3 +88,46 @@ var PHPValidators = declare(lang.PHP, TagValidation, map[string]PHPValidator{
 	"file_exists":      {},
 	"is_dir":           {},
 })
+
+const (
+	// PHPMySQLiConnect names the procedural connection function.
+	PHPMySQLiConnect = "mysqli_connect"
+	// PHPMySQLiQuery names the query function and the guard used by the query group.
+	PHPMySQLiQuery = "mysqli_query"
+	// PHPMySQLiRealQuery names the real_query function in the procedural group.
+	PHPMySQLiRealQuery = "mysqli_real_query"
+	// PHPMySQLiMultiQuery names the call for multiple statements.
+	PHPMySQLiMultiQuery = "mysqli_multi_query"
+	// PHPMySQLiPrepare names the statement preparation call.
+	PHPMySQLiPrepare = "mysqli_prepare"
+	// PHPMySQLiRealEscapeString names the string operation in the plain call list.
+	PHPMySQLiRealEscapeString = "mysqli_real_escape_string"
+	// PHPMySQLiFetchAssoc names the associative row fetch.
+	PHPMySQLiFetchAssoc = "mysqli_fetch_assoc"
+	// PHPMySQLiFetchArray names the array fetch.
+	PHPMySQLiFetchArray = "mysqli_fetch_array"
+	// PHPMySQLiFetchRow names the indexed row fetch.
+	PHPMySQLiFetchRow = "mysqli_fetch_row"
+	// PHPMySQLiFetchObject names the object fetch.
+	PHPMySQLiFetchObject = "mysqli_fetch_object"
+)
+
+// PHPMySQLiCall records whether a procedural call belongs in the
+// function selection list built at startup.
+type PHPMySQLiCall struct {
+	SelectFunction bool
+}
+
+// PHPMySQLiCalls lists the ten procedural names in the PHP call reader.
+var PHPMySQLiCalls = declare(lang.PHP, tagSQL, map[string]PHPMySQLiCall{
+	PHPMySQLiConnect:          {},
+	PHPMySQLiQuery:            {SelectFunction: true},
+	PHPMySQLiRealQuery:        {SelectFunction: true},
+	PHPMySQLiMultiQuery:       {SelectFunction: true},
+	PHPMySQLiPrepare:          {SelectFunction: true},
+	PHPMySQLiRealEscapeString: {},
+	PHPMySQLiFetchAssoc:       {},
+	PHPMySQLiFetchArray:       {},
+	PHPMySQLiFetchRow:         {},
+	PHPMySQLiFetchObject:      {},
+})

@@ -131,29 +131,31 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 
 	// Procedural SQL operations.
 	switch qname {
-	case "mysqli_connect":
-		if f.builtin("mysqli_connect") {
+	case analysispacks.PHPMySQLiConnect:
+		if f.builtin(analysispacks.PHPMySQLiConnect) {
 			return phpValue{binding: "db_connection", driver: "mysqli", evidence: []analysis.Evidence{f.module.evidence("sink_binding", n)}}
 		}
-	case "mysqli_query", "mysqli_real_query", "mysqli_multi_query":
-		if f.builtin("mysqli_query") && len(values) >= 2 {
+	case analysispacks.PHPMySQLiQuery, analysispacks.PHPMySQLiRealQuery,
+		analysispacks.PHPMySQLiMultiQuery:
+		if f.builtin(analysispacks.PHPMySQLiQuery) && len(values) >= 2 {
 			return f.sql(n, nodes, values, values[0], values[1], qname)
 		}
-		if f.builtin("mysqli_query") && len(values) == 1 {
+		if f.builtin(analysispacks.PHPMySQLiQuery) && len(values) == 1 {
 			return f.sql(n, nodes, values, phpValue{}, values[0], qname)
 		}
-	case "mysqli_prepare":
-		if f.builtin("mysqli_prepare") && len(values) >= 2 {
+	case analysispacks.PHPMySQLiPrepare:
+		if f.builtin(analysispacks.PHPMySQLiPrepare) && len(values) >= 2 {
 			return f.sqlPrepare(n, nodes, values, values[0], values[1], "mysqli", "")
 		}
-	case "mysqli_real_escape_string":
-		if f.builtin("mysqli_real_escape_string") && len(values) >= 2 {
+	case analysispacks.PHPMySQLiRealEscapeString:
+		if f.builtin(analysispacks.PHPMySQLiRealEscapeString) && len(values) >= 2 {
 			// A value transform recorded as evidence, never a protection verdict.
 			v := phpTransfer(values[1], f.module.evidence("escape_transform", n))
 			v = phpProtect(v, "escaped_routine")
 			return v
 		}
-	case "mysqli_fetch_assoc", "mysqli_fetch_array", "mysqli_fetch_row", "mysqli_fetch_object":
+	case analysispacks.PHPMySQLiFetchAssoc, analysispacks.PHPMySQLiFetchArray,
+		analysispacks.PHPMySQLiFetchRow, analysispacks.PHPMySQLiFetchObject:
 		if f.builtin(qname) && len(values) >= 1 {
 			return f.sqlFetch(n, values[0])
 		}

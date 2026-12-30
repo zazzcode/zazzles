@@ -23,6 +23,7 @@ func TestDeclaredFactsCount(t *testing.T) {
 		"javascript/xss/NodeViewEngine":        4,
 		"php/command/PHPCommandCall":           6,
 		"php/command/PHPShellQuote":            2,
+		"php/sql/PHPMySQLiCall":                10,
 		"php/validation/PHPValidator":          11,
 		"php/xss/PHPOutputTransform":           5,
 		"python/command/PythonCommandCall":     28,

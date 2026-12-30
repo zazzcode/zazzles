@@ -146,6 +146,13 @@ includes only predicates marked `TwigText` in its text set. The [upload reader](
 uses the same membership key when it compiles its expression. None needs to walk the tables
 for each call in the scanned project.
 
+**Procedural MySQLi calls.** When adding a key to `PHPMySQLiCalls`,
+check the [function selection list](../../scan/internal/langphp/function_danger.go)
+separately from the helper summaries. Only four rows set `SelectFunction`.
+A fifth, `mysqli_real_escape_string`, has a helper summary but stays out
+of that list. Use key constants in the reader's direct comparisons so
+each caller keeps its existing binding and argument checks.
+
 **Adding a name to an existing group.** First check which consumers need the name.
 For example, the Python reader looks up a qualified path function or constructor once in
 `PythonPathTransforms`. A match tells the reader it knows the operation. Only rows with

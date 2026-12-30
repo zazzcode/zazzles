@@ -21,6 +21,10 @@ var PHPCommandCalls = declare(lang.PHP, TagCommand, map[string]PHPCommandCall{
 	"proc_open":  {},
 })
 
+// PHPContentEffects registers the catalog from php_effects.go. The caller
+// keeps binding checks and applies these rows only at the content fallback.
+var PHPContentEffects = declare(lang.PHP, tagContentEffect, phpContentEffects())
+
 // PHPOutputTransform describes the first argument of an output call. All
 // these functions also occur in unary helper summaries and the Twig text set.
 // Protection and Evidence are the reader's existing saved words.

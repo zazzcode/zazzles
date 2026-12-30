@@ -43,12 +43,12 @@ var redirectContracts = []string{JavaRedirectContract, "express-redirect-v1", "n
 // CodeContract returns semantics only for a verified interpreter binding.
 func CodeContract(id string) *analysis.APIModel {
 	if id == JavaTemplateContract {
-		return &analysis.APIModel{ID: id, Library: "com.github.jknack.handlebars.Handlebars",
+		return &analysis.APIModel{ID: id, Library: javaHandlebars,
 			Reference: "https://experienceleague.adobe.com/en/tools/aem-api-documentation/6-5/javadoc/com/github/jknack/handlebars/Handlebars.html",
 			Semantics: "Handlebars.compileInline(String) compiles its only argument as inline template source. This is distinct from loading a named resource or applying data to a compiled template. The declaration supplies no evidence of helpers, actual rendering, HTML output or execution."}
 	}
 	if id == JavaScriptEngineContract {
-		return &analysis.APIModel{ID: id, Library: "javax.script.ScriptEngine",
+		return &analysis.APIModel{ID: id, Library: javaScriptEngine,
 			Reference: "https://docs.oracle.com/en/java/javase/21/docs/api/java.scripting/javax/script/ScriptEngine.html#eval(java.lang.String)",
 			Semantics: "ScriptEngine.eval(String) evaluates argument 0 as script source. Its declared interface does not identify an installed engine, scripting language, privileges, sandbox or runtime outcome."}
 	}
@@ -280,11 +280,11 @@ func validJavaCode(use analysis.CandidateUse, id string) bool {
 	}
 	switch id {
 	case JavaScriptEngineContract:
-		if use.Kind != "code_execution_candidate" || facts.Operation != "ScriptEngine.eval" || facts.ExecutionContext != "server" {
+		if use.Kind != "code_execution_candidate" || facts.Operation != javaScriptEval || facts.ExecutionContext != "server" {
 			return false
 		}
 	case JavaTemplateContract:
-		if use.Kind != TemplateKind || facts.Operation != "Handlebars.compileInline" || facts.ExecutionContext != "template_engine" {
+		if use.Kind != TemplateKind || facts.Operation != javaHandlebarsCompileInline || facts.ExecutionContext != "template_engine" {
 			return false
 		}
 	default:

@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -250,9 +251,9 @@ func (f *invocation) recordOperation(m *method, call *sitter.Node, args []argume
 	switch m.class.src.text(call.ChildByFieldName("name")) {
 	case "fromXML":
 		f.recordDeserialization(m, call, args)
-	case "compileInline":
+	case analysispacks.JavaCompileInline:
 		f.recordCode(m, call, args, templateBinding)
-	case "eval":
+	case analysispacks.JavaEval:
 		f.recordCode(m, call, args, scriptBinding)
 	case "sendRedirect":
 		f.recordRedirect(m, call, args)
@@ -394,9 +395,9 @@ func (m *method) unboundOperations(out *analysis.AnalysisReport) {
 			gap.Kind, gap.Detail = "java_outbound_unresolved", "Java HTTP signature cannot establish the client and its destination."
 		case "fromXML":
 			gap.Kind, gap.Detail = "java_deserialization_unresolved", "Java HTTP signature cannot establish the object decoder and its data."
-		case "compileInline":
+		case analysispacks.JavaCompileInline:
 			gap.Kind, gap.Detail = "java_template_unresolved", "Java HTTP signature cannot establish a template compiler and its input."
-		case "eval":
+		case analysispacks.JavaEval:
 			gap.Kind, gap.Detail = "java_code_unresolved", "Java HTTP signature cannot establish the script receiver and its input."
 		case "sendRedirect":
 			gap.Kind, gap.Detail = "java_redirect_unresolved", "Java HTTP signature cannot establish the redirect receiver and its input."

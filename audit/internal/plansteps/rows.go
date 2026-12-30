@@ -358,7 +358,38 @@ func (p *planner) member(r digest.Record, forced bool, declared map[string][]str
 	if len(steps) > 1 {
 		p.split(steps, parts, r)
 	}
+	if d := r.Action.Declaration; d != nil {
+		p.declare(steps, d, r)
+	}
 	return steps
+}
+
+// declare adds the project's own declaration to the steps of a forced version whose copies it covers. One of them writes
+// it: the one that also moves the project's own copy, when there is one. The others need that step.
+func (p *planner) declare(steps []made, d *digest.Declaration, r digest.Record) {
+	var covered []*made
+	for i := range steps {
+		if slices.ContainsFunc(steps[i].Moves, func(m remediationplan.Move) bool { return slices.Contains(d.Covers, m.From) }) {
+			covered = append(covered, &steps[i])
+		}
+	}
+	if d.After == "" { // the row has no command at all, so this is the reason of each of its steps
+		for i := range steps {
+			steps[i].say("commands", remediationplan.ReasonDeclarationCovers, inRows+r.ID)
+		}
+		return
+	}
+	own := func(s *made) bool {
+		return slices.ContainsFunc(s.Moves, func(m remediationplan.Move) bool { return m.Own })
+	}
+	at := max(0, slices.IndexFunc(covered, own))
+	for i, s := range covered {
+		if i != at {
+			s.Needs = union(s.Needs, []string{covered[at].ID})
+			continue
+		}
+		s.Edits = slices.Insert(s.Edits, 0, remediationplan.Edit{File: p.Manifest, Value: s.Name, Before: d.Before, After: d.After, Target: d.Version()})
+	}
 }
 
 // linkVersions gives each version the declared steps that its copies come with. While a copy is not
@@ -391,7 +422,7 @@ func (p *planner) memberStep(r digest.Record, versions []versionMove, forced boo
 		// The file is known only where Audit printed the command that writes it, and what stands there today
 		// is not saved.
 		file, s.Kind, s.Forced = "", remediationplan.KindChange, remediationplan.ForcedNotKnown
-		if len(r.Action.Commands) > 0 {
+		if len(r.Action.Commands) > 0 || r.Action.Declaration != nil {
 			file = p.Manifest
 		}
 	}
@@ -404,6 +435,7 @@ func (p *planner) memberStep(r digest.Record, versions []versionMove, forced boo
 		for _, to := range v.to {
 			s.Edits = append(s.Edits, remediationplan.Edit{File: file, Value: r.Package.Name, Forces: forced, Before: before, Target: to})
 			s.move(r.Package.Name, v.from, to, p.line(p.memberSize(r, v.from, to), v.from))
+			s.Moves[len(s.Moves)-1].Own = slices.ContainsFunc(r.Package.OwnMoves, func(m digest.OwnMove) bool { return m.From == v.from && m.To == to })
 			if to == "" {
 				s.say("edits.target", remediationplan.ReasonListCut, inRows+r.ID+": moves; remediation.json")
 			}

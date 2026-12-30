@@ -54,6 +54,9 @@ func (d Doubt) text(name string) string {
 	case facts.ReasonAffectedMayRemain:
 		return fmt.Sprintf("%s can still be at an affected version, by the order of the upgrades or the releases the package manager picks: check this copy after the step and after the last step, and update it if it is affected.", name)
 	}
+	if d.Reason == reasonForcedCopy {
+		return fmt.Sprintf("The package manager can leave an old copy of %s and report success, so the count holds only when the check after the install lists none.", name)
+	}
 	return fmt.Sprintf("Audit could not follow what %s installs (%s): check the lockfile for affected versions after the step.", name, d.Reason)
 }
 
@@ -84,14 +87,25 @@ func CountText(c *Cleared) string {
 	return count
 }
 
-// doubtText is what digest.md says beside a row whose count is not confirmed.
+// doubtText is what digest.md says beside a row whose count is not confirmed. One sentence stands for all forced versions.
 func doubtText(c *Cleared) string {
-	var parts []string
+	var parts, forced []string
 	for _, d := range c.Unconfirmed {
+		if d.Reason == reasonForcedCopy {
+			forced = append(forced, span(d.Package))
+			continue
+		}
 		parts = append(parts, d.text(span(d.Package)))
 	}
-	if c.UnconfirmedMore > 0 {
-		parts = append(parts, fmt.Sprintf("%d more to check are in %s of the plan.", c.UnconfirmedMore, span("unconfirmed")))
+	names, more := strings.Join(forced, ", "), c.UnconfirmedMore
+	if more > 0 && names != "" {
+		names, more = fmt.Sprintf("%s and %d more", names, more), 0
+	}
+	if more > 0 {
+		parts = append(parts, fmt.Sprintf("%d more to check are in %s of the plan.", more, span("unconfirmed")))
+	}
+	if names != "" {
+		parts = append(parts, Doubt{Reason: reasonForcedCopy}.text(names))
 	}
 	return fmt.Sprintf("Clears %d is not confirmed. %s", c.Copies, strings.Join(parts, " "))
 }

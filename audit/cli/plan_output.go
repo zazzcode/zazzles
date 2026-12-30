@@ -358,6 +358,14 @@ func (p reportPlan) names() []string {
 	return []string{planName, planPageName}
 }
 
+// saved is the folder of a record that report leaves as it is, "" when it replaces the record.
+func (p reportPlan) saved(out string) string {
+	if slices.Contains(p.names(), planName) {
+		return ""
+	}
+	return out
+}
+
 // write writes the record into the staged folder and adds to the summary what finish prints.
 func (p reportPlan) write(out, stage string, build model.RunBuild, summary *digestSummary) (err error) {
 	switch {

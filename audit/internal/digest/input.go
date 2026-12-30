@@ -41,6 +41,9 @@ type Input struct {
 	// Notes lists warnings about the projects from the saved evidence and the given candidates; nil
 	// without saved evidence.
 	Notes func(candidates []facts.ProjectCandidates) []Note
+	// RuntimeDue reports whether a project whose plan is a set of versions has the upgrade of its runtime
+	// beside it; nil without saved evidence.
+	RuntimeDue func(p model.Project, base *facts.RuntimeBaseline) bool
 	// Archives counts the archive entries of the saved candidate inputs: the published archives
 	// inspected for vendored contents.
 	Archives int

@@ -85,7 +85,13 @@ func TestPlanNotWrittenIsSaid(t *testing.T) {
 			}
 			delete(want, planName)
 			delete(want, "remediation-plan.html") // Slice 03 adds the page: without the record there is no page.
-			if files := treeDigests(t, out); !maps.Equal(files, want) {
+			files := treeDigests(t, out)
+			if files["report.html"] == want["report.html"] {
+				t.Error("the report links a page that is not there")
+			}
+			delete(want, "report.html") // Without the page the report keeps its own recommendations.
+			delete(files, "report.html")
+			if !maps.Equal(files, want) {
 				t.Errorf("files\n%v\nwant\n%v", files, want)
 			}
 		})

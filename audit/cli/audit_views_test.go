@@ -65,7 +65,7 @@ func renderSample(t *testing.T, out string, args ...string) string {
 	if code := reportCommand(append([]string{"--out", out}, args...), &stdout, &stderr); code != 0 {
 		t.Fatalf("report %d %s", code, stderr.String())
 	}
-	return reportDoc(t, out)
+	return string(get(t, filepath.Join(out, "report.html")))
 }
 
 // The published sample omits raw/. Exercise the renderer on the original pinned
@@ -135,7 +135,7 @@ func TestAuditReportViewParity(t *testing.T) {
 	put(t, filepath.Join(project, ".zazzles/settings.yaml"), []byte("version: 1\nreports: {default_view: sensitive-example}\n"))
 	for _, bad := range []string{project, filepath.Join(project, "missing"), ""} {
 		var diag strings.Builder
-		if reportCommand([]string{"--out", out, "--report-project", bad}, &diag, &diag) == 0 || strings.Contains(diag.String(), "sensitive-example") || reportDoc(t, out) != first {
+		if reportCommand([]string{"--out", out, "--report-project", bad}, &diag, &diag) == 0 || strings.Contains(diag.String(), "sensitive-example") || string(get(t, filepath.Join(out, "report.html"))) != first {
 			t.Errorf("invalid project published or leaked %s", diag.String())
 		}
 	}
@@ -252,7 +252,7 @@ func TestAuditRecommendationsWithoutInstallationDigest(t *testing.T) {
 func TestAuditPythonBesideYarnSample(t *testing.T) {
 	parallel(t)
 	_, page := samplePage(t, "capital")
-	for _, want := range []string{"Package recommendations", "fastapi 0.79.0 → 0.109.1", "Needs investigation", "search was inconclusive", "Project root", "Coverage gap", "individual installations", "python:3.9.10-slim", "Recommended Python 3.15.x", "Verify the deployed version", "Proposed remediation plan", "94 affected copies in computed projects", "frontend (yarn)"} {
+	for _, want := range []string{"Package recommendations", "fastapi 0.79.0 → 0.109.1", "Needs investigation", "search was inconclusive", "Project root", "Coverage gap", "individual installations", "python:3.9.10-slim", "Line with enough support: 3.15.x (until 2031-10). Whether an upgrade is needed is not known, so none is planned.", "Verify the deployed version", "Proposed remediation plan", "94 affected copies in computed projects", "frontend (yarn)"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("missing explanation %q", want)
 		}

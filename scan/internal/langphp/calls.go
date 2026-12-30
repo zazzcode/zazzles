@@ -16,6 +16,8 @@ type phpBuiltinCall struct {
 	command, witness, conversion bool
 	nonContent, logNonContent    bool
 	transform                    analysispacks.PHPOutputTransform
+	summaryMin, summaryMax       int
+	content                      *analysispacks.PHPContentEffect
 }
 
 var phpBuiltinCalls = func() map[string]*phpBuiltinCall {
@@ -23,6 +25,14 @@ var phpBuiltinCalls = func() map[string]*phpBuiltinCall {
 	for _, name := range analysispacks.PHPCommandCalls.Names() {
 		row, _ := analysispacks.PHPCommandCalls.Get(name)
 		calls[name] = &phpBuiltinCall{command: true, witness: row.Witness}
+	}
+	// Cache the summary bounds here so a summary needs no second pointer read.
+	// A zero minimum leaves the effect out of the summary set.
+	for _, name := range analysispacks.PHPContentEffects.Names() {
+		row, _ := analysispacks.PHPContentEffects.Get(name)
+		calls[name] = &phpBuiltinCall{
+			content: &row, summaryMin: row.SummaryMin, summaryMax: row.SummaryMax,
+		}
 	}
 	for _, name := range analysispacks.PHPOutputTransforms.Names() {
 		row, _ := analysispacks.PHPOutputTransforms.Get(name)
@@ -176,7 +186,8 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		}
 	}
 
-	if call := phpBuiltinCalls[qname]; call != nil {
+	call := phpBuiltinCalls[qname]
+	if call != nil {
 		switch {
 		case call.command && f.builtin(qname):
 			return f.commandUse(n, qname, []string{"shell_command"}, values, nodes)
@@ -275,7 +286,7 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 			v.literals, v.constant = nil, false
 			return v
 		}
-	case "json_decode":
+	case analysispacks.PHPJSONDecode:
 		// Decoding the raw request body is how plain PHP reads a JSON
 		// request: the decoded fields are request values (acquisition, not a
 		// transform). Any other argument keeps the content-effect contract.
@@ -398,7 +409,9 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 
 	// Keep the fallback's dependency/protection/evidence shape. The table closes
 	// only the missing content effect; it does not turn a transform into protection.
-	if effect, ok := analysispacks.PHPBuiltinContentEffect(qname); ok && f.phpBuiltinEffectName(qname) && len(values) >= effect.MinArgs && len(values) <= effect.MaxArgs && len(all.deps) > 0 {
+	if call != nil && call.content != nil && f.phpBuiltinEffectName(qname) &&
+		len(values) >= call.content.MinArgs && len(values) <= call.content.MaxArgs && len(all.deps) > 0 {
+		effect := call.content
 		v := phpContentValue(all)
 		if effect.MutatesArgument {
 			f.invalidateContentReceiver(nodes[effect.Argument])

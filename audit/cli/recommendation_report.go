@@ -102,7 +102,7 @@ func projectCandidateView(overview *model.CandidateOverview, entry facts.Project
 			Evaluated: rt.Evaluated, Schedule: rt.Schedule, ImpactUnavailable: rt.ImpactUnavailable,
 			CurrentEndPrecision: rt.CurrentEndPrecision, RecommendedEndPrecision: rt.RecommendedEndPrecision,
 			ScheduleID: rt.ScheduleID, ScheduleSHA256: rt.ScheduleSHA256, CurrentBasis: rt.CurrentBasis, Limits: rt.Limits,
-			RecommendedReason: rt.RecommendedReason,
+			RecommendedReason: rt.RecommendedReason, Stays: rt.Recommended != "" && !entry.UpgradesRuntime(),
 		}
 		for _, impact := range rt.MoveImpact() {
 			out.Impact = append(out.Impact, model.CandidateRuntimeImpact{Package: impact.Package, Version: impact.Version, Location: impact.Location, Requires: impact.Requires})

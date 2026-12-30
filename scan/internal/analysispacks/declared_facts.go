@@ -14,7 +14,7 @@ import (
 // reader asks its table where it would have compared strings. A row is the known answer for
 // a name; it is never needed to find a weakness (.zazz/standards/general-detection.md).
 
-// Tag identifies a table's family or a result category shared across families.
+// Tag names a family or a category shared across families.
 type Tag string
 
 // TagCommand marks the process calls that make a record of the family "command".
@@ -40,6 +40,10 @@ const TagXSS Tag = "xss"
 
 // TagCode marks the calls that make a record of the family "code".
 const TagCode Tag = "code"
+
+// A content effect describes how a call retains argument dependencies
+// and whether it changes an argument.
+const tagContentEffect Tag = "content_effect"
 
 // TagValidation marks predicates of the validation family.
 const TagValidation Tag = "validation"

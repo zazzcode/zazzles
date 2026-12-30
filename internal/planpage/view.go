@@ -291,9 +291,7 @@ func notes(r plan.Record, plans, options bool) []string {
 	unit(packages, countsPackages)
 	if planned {
 		out = append(out, countsAssume)
-		if slices.ContainsFunc(r.Projects, func(p plan.Project) bool {
-			return p.NoPlan == nil && p.Beside != nil && p.Beside.Set != nil && len(p.Beside.Set.NotChecked) > 0
-		}) {
+		if slices.ContainsFunc(r.Projects, plan.Project.CanBeRefused) {
 			out = append(out, setAssumed)
 		}
 	}

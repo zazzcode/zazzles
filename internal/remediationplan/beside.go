@@ -410,11 +410,13 @@ type SetCause struct {
 
 // SetUnproven is a part for which the package manager can refuse the set, with the reason. With NeedsRead the
 // search knew what the part needs and used it. What is open is whether the package manager can build it. Without
-// it, nobody knows what the part needs.
+// it, nobody knows what the part needs. NeedsCanDiffer says that the needs come from the sources of the part, and
+// that its build can find others.
 type SetUnproven struct {
-	Part      SetPart `json:"part"`
-	Reason    Note    `json:"reason"`
-	NeedsRead bool    `json:"needs_read"`
+	Part           SetPart `json:"part"`
+	Reason         Note    `json:"reason"`
+	NeedsRead      bool    `json:"needs_read"`
+	NeedsCanDiffer bool    `json:"needs_can_differ,omitempty"`
 }
 
 // AskedBy is a library that asks for a package in a range that keeps out the version which a step forces.

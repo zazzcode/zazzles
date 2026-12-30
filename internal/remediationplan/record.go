@@ -147,6 +147,7 @@ const (
 	ReasonBesideNotBalanced          = "beside_not_balanced"
 	ReasonRangeJudgedBeforePlan      = "range_judged_before_plan"
 	ReasonCommandCoversMore          = "command_covers_more"
+	ReasonDeclarationCovers          = "declaration_covers_override"
 	ReasonCountNotWorkedOut          = "count_not_worked_out"
 )
 
@@ -319,12 +320,13 @@ type Edit struct {
 	Target  string `json:"target,omitempty"`
 }
 
-// Move is a package that a step moves.
+// Move is a package that a step moves. Own is true of a forced version that also moves the project's own dependency.
 type Move struct {
 	Name string `json:"name"`
 	From string `json:"from,omitempty"`
 	To   string `json:"to,omitempty"`
 	Line string `json:"line"`
+	Own  bool   `json:"own,omitempty"`
 }
 
 // InstalledAfter is what must be installed after a step. File is the lockfile.

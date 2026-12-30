@@ -312,6 +312,7 @@
             "beside_not_balanced",
             "range_judged_before_plan",
             "command_covers_more",
+            "declaration_covers_override",
             "count_not_worked_out"
           ]
         },
@@ -686,6 +687,10 @@
             "not_stated",
             "no_value"
           ]
+        },
+        "own": {
+          "description": "True for a forced version that also moves the project's own dependency, because a manifest of the project declares the copy. Left out otherwise.",
+          "type": "boolean"
         }
       },
       "required": [
@@ -2106,6 +2111,10 @@
         },
         "needs_read": {
           "description": "Whether the search knew what the part needs and used it. Then it is only open whether the package manager can build the part. With false nobody knows what it needs.",
+          "type": "boolean"
+        },
+        "needs_can_differ": {
+          "description": "The needs come from the sources of the part, and its build can find others. Absent when that is not so.",
           "type": "boolean"
         }
       },

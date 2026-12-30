@@ -119,9 +119,10 @@ newer one, the search runs once more for that one, and the updates then stand on
 |---|---|
 | `pypi.org/pypi/<name>/<version>/json`, as today | What a chosen release needs, its files and its Python |
 | `<address of the wheel>.metadata` on `files.pythonhosted.org`, **a new address** | The same, when PyPI states nothing. Checked against the SHA-256 that PyPI gives for it |
+| The source archive on `files.pythonhosted.org`, since issue 988 | What a release without any wheel needs. [Limits and rules](../../../../docs/audit/reference/rules/ecosystems.md#needs-from-a-source-archive) |
 | `pypi.org/simple/<name>/` as JSON | Which releases exist, only for a package that must move or is not in the file |
 
-- **No code runs**, neither of a package nor of the target. No archive is downloaded and nothing is unpacked. A source distribution is never opened.
+- **No code runs**, neither of a package nor of the target. Of a source archive Audit reads one text file, in memory. Nothing of it is written to disk or installed.
 - **When:** only with `--remediation-facts`, and only when each input passes the strict checks of today: `PublicPyPIDefaults`, `PinSourcesPublic`, and each pin proven public.
 - **Limits for one step:** 5,000 tries, and 400 releases and indexes that no step before asked for. A step tries all fixes together, or adds one fix to those that fit.
   - **What a step does not know costs only its own fix.** That fix is left out with the reason, such as `set_tries`, and the next one starts with a new share. So one hard
@@ -146,7 +147,7 @@ newer one, the search runs once more for that one, and the updates then stand on
 | Made by `pip-compile`, as its head says | The step names the source file. That one is changed and compiled again. [Not built](#known-after-the-build-of-13-2) |
 
 A pin whose version of today has no wheel, such as `promise` 2.3, is like every other pin: it keeps that version while it fits, and then moves to the nearest later
-release with a wheel. While it stays, what it needs itself is "not checked".
+release with a wheel. While it stays, what it needs itself comes from its source archive. When that does not tell, it is "not checked".
 
 ### D-4 — What is saved
 
@@ -184,6 +185,7 @@ release with a wheel. While it stays, what it needs itself is "not checked".
 | Found, and everything was read | "These versions fit together on Python 3.13. Take them together or not at all." |
 | Found, with parts that Audit could not check | "As far as Audit could read, these versions fit together on Python 3.10, but the package manager can refuse them because of `promise` 2.3, which Audit could not check. Take them together or not at all." The sentence names at most four, then "and 8 more". No other sentence says without this limit that they fit |
 | Found, with parts that have no wheel for this Python | "Audit read what `sqlalchemy` 1.4.44 needs, but the package manager has to build it on Python 3.13, which can fail." It is never called unchecked: its needs were read and used. The record has `needs_read` for it |
+| Found, with needs from a source archive | "As far as Audit could read, these versions fit together on Python 3.10.", and the sentence of the row above. The archive states what held when the publisher built the release. The record has `needs_can_differ` for it |
 | Counts with one of these parts | The card, the end and the line about an exploited advisory have ", if the package manager accepts the set", and the green bar has "13 fixed if accepted". "About this page" says that the counts assume it |
 | All of these parts | "What can stop the install" in the warnings lists each once, with its reason |
 | A move | "It moves because `flask` 3.1.3 needs `itsdangerous` >=2.2.0." |
@@ -276,7 +278,10 @@ with a lockfile. The first rule is for a Python that is not due; the second is f
 - **pip refuses the set of Damn-Vulnerable-GraphQL-Application.** The lead installed the sets on 2026-12-30 in containers. ThreatByte (3.13.3) and capital (3.9.10 and 3.11) install,
   and `pip check` finds nothing. In the third one `flask-graphql-auth` 1.3.3 needs `PyJWT==2.0.1`, and the set has 2.15.0. That package has no wheel, so Audit
   cannot read this. The set had it under `not_checked`, but the page said without a limit that the versions fit together. Now the first sentence and the counts have the limit.
-- **Not built:** reading the needs from the source archive of such a package. It is a new kind of request, so the owner decides.
+- **Built with issue 988:** the needs come from the source archive of such a package. The owner on 2026-12-30: "YES - Audit also read a package's source archive on PyPI, without running its code."
+  - Damn-Vulnerable-GraphQL-Application now has 15 changes and fixes 12 of 13. `pyjwt` is left out, because `flask-graphql-auth` 1.3.3 needs `==2.0.1`. The archives of its four pins without a wheel all state their needs.
+  - The changes of ThreatByte, capital and the file of 240 pins stay the same. Of the nine pins without a wheel in the last file, three archives state their needs, four have no list and two are larger than 1 MB.
+  - **An archive without the list stays "not checked".** `docopt` needs nothing and has no list. An archive that another tool than setuptools built has none either, but can state its needs in `PKG-INFO`. Audit does not read that yet.
 
 ### Known after the first review of 13-2
 
@@ -309,7 +314,8 @@ with a lockfile. The first rule is for a Python that is not due; the second is f
 | `facts.PythonAffected` | Python versions | It joins two functions that the evaluator already uses for Python: a commit range beside a version range does not count. A listed version that pip does not take, such as `0.9-eevee`, does not count either |
 | `plansteps`, `upgradeBesideSet` in `audit/cli` | Whether `pin_set` is there and found | They ask for the field and for no name |
 | `fitsLater` in `plansteps/pin_set.go` | Whether a range allows the version of the planned runtime | It uses the comparison that the plan has for each ecosystem, and no name |
-| `set` in `plansteps/pin_set.go` | Whether the reason of an unchecked part is `no_wheel_for_python` | Only this reason of `pin_set` says that Audit read what the release needs. The adapter turns it into `needs_read`, a fact without a language, and the page reads only that |
+| `set` in `plansteps/pin_set.go` | Whether Audit read what an unchecked part needs, and whether from its sources | Only the reasons `no_wheel_for_python` and `source_needs` of `pin_set` say so. The adapter turns them into `needs_read` and `needs_can_differ`, facts without a language, and the page reads only those |
+| `freshness/python_source.go` | `<name>.egg-info/requires.txt` and its sections | Only Python source archives have this file. Walking an archive within limits is shared with the npm archives in `candidate_archive.go` |
 | `beside.set` in the plan's record, a field that only a project with `pin_set` has | Whether it is there | The planner and the page read a set of versions, not a language. A test gives the same project another language and gets the same plan |
 
 The planner and the page get steps and facts of the types that they have. With the same facts, another name of the language gives the same plan.

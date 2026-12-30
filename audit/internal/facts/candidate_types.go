@@ -1,6 +1,7 @@
 package facts
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -178,6 +179,13 @@ type RuntimeBaseline struct {
 	// the recommended line, or for the current one when no upgrade is due. It never changes the
 	// current assessment.
 	Projections []RuntimeProjection `json:"projections,omitempty"`
+}
+
+// UpgradesRuntime reports whether the plan of the project has the upgrade of its runtime. An older run does
+// not say why it has one, only that the plan does.
+func (c ProjectCandidates) UpgradesRuntime() bool {
+	return c.Runtime != nil && c.Runtime.Upgrade != "" ||
+		c.Plan != nil && slices.ContainsFunc(c.Plan.Actions, func(a PlanAction) bool { return a.Action == "runtime-upgrade" })
 }
 
 // CurrentRelease is the release that Current stands for when a requirement is compared with it. A line

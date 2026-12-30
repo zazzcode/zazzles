@@ -243,48 +243,16 @@ func (p *project) openRow(place string) cardRow {
 	return cardRow{Label: labelOpen, words2: words2{Text: text}}
 }
 
-// undecidedAt are the planned releases at an end that an advisory does not settle.
-func (p *project) undecidedAt(place string) []plan.UndecidedRelease {
-	if p.Beside == nil {
-		return nil
-	}
-	steps := p.stepsIn(plan.PlaceCommon, place)
-	return slices.DeleteFunc(slices.Clone(p.Beside.Undecided), func(u plan.UndecidedRelease) bool { return !slices.ContainsFunc(steps, movesTo(u)) })
-}
-
-func movesTo(u plan.UndecidedRelease) func(plan.Step) bool {
-	return func(s plan.Step) bool {
-		return slices.ContainsFunc(s.Moves, func(m plan.Move) bool { return m.Name == u.Package && m.To == u.Version })
-	}
-}
-
-// doubtAt names those releases and their advisories, "" when there is none.
+// doubtAt says what the counts at an end take for fixed although it is not certain, "" when there is nothing.
 func (p *project) doubtAt(place string) string {
-	var releases []string
-	advisories := map[string][]string{}
-	for _, u := range p.undecidedAt(place) {
-		release := code(u.Package + " " + u.Version)
-		releases = append(releases, release)
-		advisories[release] = append(advisories[release], code(u.Advisory.ID))
-	}
-	var out []string
-	for _, release := range distinct(releases) {
-		out = append(out, fmt.Sprintf(undecidedOf, release, listed(advisories[release])))
-	}
-	if len(out) == 0 {
-		return ""
-	}
-	return undecidedSaid.of(len(out), len(out), inGroups(out))
+	said, _ := p.Doubt(place)
+	return withCode(said)
 }
 
-// withDoubt sets the number of those releases beside a count.
+// withDoubt sets the short form of it beside a count.
 func (p *project) withDoubt(count, place string) string {
-	var releases []string
-	for _, u := range p.undecidedAt(place) {
-		releases = append(releases, u.Package+" "+u.Version)
-	}
-	if n := len(distinct(releases)); n > 0 {
-		return undecidedCount.of(n, count, n)
+	if _, beside := p.Doubt(place); beside != "" {
+		return fmt.Sprintf(countDoubt, count, beside)
 	}
 	return count
 }
@@ -523,7 +491,15 @@ func (p *project) runtimeRow(places []string, steps []plan.Step) words2 {
 	if open == 0 {
 		return p.runtimeChange(places, steps, runtimeNoChange)
 	}
-	row := p.runtimeChange(places, steps, runtimeNonePlanned)
+	none := runtimeNonePlanned
+	if p.Beside != nil {
+		for _, s := range p.Beside.Support {
+			if s.Runtime == nil {
+				none = cmp.Or(p.noUpgrade(s), none)
+			}
+		}
+	}
+	row := p.runtimeChange(places, steps, none)
 	row.Text = sentences(row.Text, fmt.Sprintf(runtimeUnverified, open, len(steps)))
 	return row
 }

@@ -10,23 +10,21 @@ import plan "github.com/zazzcode/zazzles/internal/remediationplan"
 // The statements that stand once, or that more than one part of the page prints.
 const (
 	tradeOfForced = "Another library asks for the old version. We force the fixed one and test it. No pull request if the tests fail."
+	// ownUpgrade follows one of the two for each forced version that the project declares itself.
+	ownUpgrade    = "This also upgrades your own dependency: %s."
 	tradeOfUnread = "Whether a library accepts the fixed version is not known. We force it and test it. No pull request if the tests fail."
 	noKnownWay    = "No known step. Left for a follow-up."
 
-	notInRecord       = "Not in this record."
-	notAtThisTime     = "Not known at this stage."
-	restNotKnown      = "The rest is not known at this stage."
-	noStatedLines     = "The versions of this project state no line, so the plan cannot say which step is likely to need a code change."
-	pinsAreSome       = "It has only the packages for which Audit found a release with a fix. A package without one can be the most severe."
-	nothingOpen       = "Nothing of what Audit found, " + whenAllMerged
-	nothingOpenOption = "Nothing of what Audit found, " + whenOptionMerged
-	nothingElse       = "Nothing else of what Audit found, " + whenAllMerged
-	nothingElseOption = "Nothing else of what Audit found, " + whenOptionMerged
-	whenAllMerged     = "when every planned pull request is merged and holds. Run Audit again after the work to confirm."
-	whenOptionMerged  = "when every pull request of the option that you choose is merged and holds. Run Audit again after the work to confirm."
-	onlyIfYouStop     = "Only if you stop after Phase 1. Leave it out if you go on to Phase 2."
-	affectedOpen      = "how many are affected today was not worked out"
-	moreThanToday     = "more is counted as cleared than is affected today"
+	notInRecord   = "Not in this record."
+	notAtThisTime = "Not known at this stage."
+	restNotKnown  = "The rest is not known at this stage."
+	noStatedLines = "The versions of this project state no line, so the plan cannot say which step is likely to need a code change."
+	pinsAreSome   = "It has only the packages for which Audit found a release with a fix. A package without one can be the most severe."
+	nothingOpen   = "Nothing of what Audit found, %s. Run Audit again after the work to confirm."
+	nothingElse   = "Nothing else of what Audit found, %s. Run Audit again after the work to confirm."
+	onlyIfYouStop = "Only if you stop after Phase 1. Leave it out if you go on to Phase 2."
+	affectedOpen  = "how many are affected today was not worked out"
+	moreThanToday = "more is counted as cleared than is affected today"
 	// listNotWhole holds when nobody asked the list, when it answered for some advisories only, and when nothing
 	// that is saved shows that it answered.
 	listNotWhole = "The list of known-exploited advisories is not known to have answered for every advisory of this project, so one that is not named here can still be on it."
@@ -56,7 +54,9 @@ var openWords = map[string]string{
 	plan.ReasonBesideNotBalanced:          "Severity, open entries and dates are left out for this project: their sums did not hold.",
 	plan.ReasonRangeJudgedBeforePlan:      "Compared with what the libraries accept today, not after the plan.",
 	plan.ReasonCommandCoversMore:          "The printed command changes more than this step.",
-	plan.ReasonCountNotWorkedOut:          "Not worked out for this part alone.",
+	plan.ReasonDeclarationCovers: "There is no command: the package manager refuses to force a version on copies that your own declaration covers, " +
+		"and Audit does not write that declaration. Change it by hand, so that it no longer covers the old version.",
+	plan.ReasonCountNotWorkedOut: "Not worked out for this part alone.",
 }
 
 // noPlanWords says why a project has no ordered plan.
@@ -339,13 +339,9 @@ const (
 	shareAll    = "all of %s's %d fixes"
 )
 
-// A planned version that an advisory does not settle. The counts take it for fixed, so it stands beside them.
-var (
-	undecidedSaid  = plural{"For %d planned version Audit could not decide about an advisory: %s.", "For %d planned versions Audit could not decide about an advisory: %s."}
-	undecidedCount = plural{"%s, %d planned version not decided", "%s, %d planned versions not decided"}
-)
-
+// What the counts take for fixed although it is not certain stands beside them.
 const (
+	countDoubt    = "%s, %s"
 	undecidedOf   = "%s (%s)"
 	undecidedStay = "%sThe plan moves %s to %s. The text of this advisory does not settle whether it names that version, and the counts take it for fixed. Severity %s:"
 )
@@ -650,10 +646,11 @@ const (
 // One set of versions for the pins. A cause is a phrase, and the statement around it ends the sentence.
 const (
 	setFits         = "These versions fit together on %s."
+	setFitsAsRead   = "As far as Audit could read, these versions fit together on %s."
 	setFitsSoFar    = "As far as Audit could read, these versions fit together on %s, but the package manager can refuse them because of %s, which Audit could not check."
 	setTogether     = "Take them together or not at all."
-	setIfAccepted   = "%s, if the package manager accepts the set"
-	setFixesIt      = "The plan fixes it, if the package manager accepts the set."
+	setIfAccepted   = "%s, " + plan.IfSetAccepted
+	setFixesIt      = "The plan fixes it, " + plan.IfSetAccepted + "."
 	setAssumed      = "Where a part of a set can stop the install, they also assume that the package manager accepts the set."
 	setBarFixed     = "fixed if accepted"
 	setNotListed    = "The package manager chooses the packages that no file lists on the day of the install. Audit did not check them for advisories."
@@ -709,6 +706,13 @@ var pinsLeft = plural{"%d more has no release with a fix in this list.", "%d mor
 
 // ---- the details: each pull request ----
 
+// forcedHolds follows the credit of a forced version that can leave an old copy.
+const forcedHolds = "This holds only when no old copy is left after the install: the package manager can leave one and report success. " +
+	"The check at the end of the commands, where there is one, lists every copy at a version that Audit does not know to be good. " +
+	"Such a copy can also be a newer one that no advisory names. " +
+	"Remove the entry of a listed copy from the lockfile, run the install again and repeat the check. " +
+	"A copy that is still there counts as open until the next audit."
+
 const (
 	numbersCount    = "Every number here counts %s that Audit found, where it names nothing else."
 	leavesItsLine   = "leaves its line"
@@ -740,6 +744,7 @@ const (
 	changesUnread   = "%s in %s: to %s"
 	entryForces     = "the entry that forces %s"
 	entryForcesHead = "The entry that forces %s"
+	declarationToo  = "Your own declaration changes too, because the package manager does not force a version on copies that the declaration covers."
 	releaseBehind   = "%s (release %s)"
 	releaseByTool   = "release %s; the package manager writes the text"
 	releaseNotKnown = "a release that is not known"

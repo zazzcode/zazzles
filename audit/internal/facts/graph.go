@@ -15,6 +15,9 @@ type Graph struct {
 	// SourceNames lists packages from a path, git or URL that are locked without a node, so a
 	// declaration of one is not taken for a missing release.
 	SourceNames []string
+	// Followed holds, for a name that one manifest declares in several sections, the declaration that the package
+	// manager follows, where Edges has another one.
+	Followed []Edge
 }
 
 // Origins of a node that is no registry release.

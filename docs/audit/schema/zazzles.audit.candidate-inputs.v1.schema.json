@@ -190,6 +190,20 @@
             "metadata_unavailable",
             "metadata_timeout"
           ]
+        },
+        "source": {
+          "description": "With no_wheel, why the source archive of the release does not give its needs either, as in PinNotChecked of the findings. Absent in a run of an older build and when the release has no .tar.gz or .zip file.",
+          "type": "string",
+          "enum": [
+            "source_unclear",
+            "source_unreadable",
+            "source_limit",
+            "source_unproven",
+            "set_time",
+            "metadata_limit",
+            "metadata_missing",
+            "metadata_unavailable"
+          ]
         }
       },
       "additionalProperties": false

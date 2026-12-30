@@ -2717,7 +2717,7 @@
       "additionalProperties": false
     },
     "PinNotChecked": {
-      "description": "PinNotChecked is a pin that stays, a package that no file lists, or a line. Its own needs are not known, except with no_wheel_for_python: then Audit read and used them, and only the build by pip is open.",
+      "description": "PinNotChecked is a pin that stays, a package that no file lists, or a line. Its own needs are not known, except with no_wheel_for_python and source_needs: then Audit read and used them, and only the build by pip is open.",
       "type": "object",
       "properties": {
         "package": {
@@ -2738,14 +2738,29 @@
           "minimum": 1
         },
         "reason": {
-          "description": "no_wheel: the release has no wheel, so what it needs is not stated. no_wheel_for_python: it has none for this Python. Audit read what the release needs and used it, but pip has to build it, which can fail. address: a line installs from an address or a path. no_pins: the file has no exact version. no_exact_version: a line names the package without one, so Audit did not look it up.",
+          "description": "no_wheel: the release has no wheel, and Audit could not read its needs from its source archive. source_needs: it has no wheel, and Audit used the needs that its source archive states, but its build can need others. no_wheel_for_python: it has none for this Python. Audit read what the release needs and used it, but pip has to build it, which can fail. address: a line installs from an address or a path. no_pins: the file has no exact version. no_exact_version: a line names the package without one, so Audit did not look it up.",
           "type": "string",
           "enum": [
             "no_wheel",
             "no_wheel_for_python",
+            "source_needs",
             "address",
             "no_pins",
             "no_exact_version"
+          ]
+        },
+        "source": {
+          "description": "With no_wheel, why the source archive does not give the needs. source_unclear: it has no list of them, that of another package, or more than one folder that can have it. source_unreadable: it is damaged, or it has something that Audit does not read, such as a link. source_limit: it is too large. source_unproven: PyPI gives no SHA-256 for it, the file has another one, or it is on another server. metadata_limit: the run used up its bytes for documents. The others say why it was not fetched or not read to its end. Absent in a run of an older build and when the release has no .tar.gz or .zip file.",
+          "type": "string",
+          "enum": [
+            "source_unclear",
+            "source_unreadable",
+            "source_limit",
+            "source_unproven",
+            "set_time",
+            "metadata_limit",
+            "metadata_missing",
+            "metadata_unavailable"
           ]
         }
       },

@@ -299,7 +299,7 @@ func TestSetCommandsRenderWhole(t *testing.T) {
 		t.Fatal("the refresh set's whole command is not printed")
 	}
 	entry := entryLine(string(fresh), override.ID)
-	if strings.Count(entry, "npm pkg set") != 120 || !strings.HasSuffix(entry, "`npm install --package-lock-only`.") {
+	if strings.Count(entry, "npm pkg set") != 120 || !strings.Contains(entry, "then `npm install --package-lock-only`. ") {
 		t.Fatalf("the override set's whole command is not printed: %d pkg set", strings.Count(entry, "npm pkg set"))
 	}
 }

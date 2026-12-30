@@ -106,7 +106,9 @@ func runtimeLines(rt *model.CandidateRuntimeSummary) []string {
 		current += " · support ends " + rt.CurrentEOL
 	}
 	lines = append(lines, current)
-	if rt.Recommended != "" {
+	if rt.Stays {
+		lines = append(lines, rt.Later())
+	} else if rt.Recommended != "" {
 		line := "Recommended runtime: " + rt.Runtime + " " + rt.Recommended
 		if rt.RecommendedEOL != "" {
 			line += " · support ends " + rt.RecommendedEOL

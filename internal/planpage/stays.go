@@ -54,13 +54,11 @@ func (p *project) staysOnPlan() *staysView {
 		v.Title = staysTitle
 	}
 	if !slices.ContainsFunc(p.Ends, func(e plan.End) bool { return p.openNotKnown(e) != "" || *e.Cleared.Value < *p.Affected.Value }) {
-		whole, option := nothingOpen, nothingOpenOption
+		words, fork := nothingOpen, p.Shape == plan.ShapeFork
 		if p.Beside != nil && len(p.Beside.Undecided) > 0 {
-			whole, option = nothingElse, nothingElseOption
+			words = nothingElse
 		}
-		if v.Lines = []line{{Text: whole}}; p.Shape == plan.ShapeFork {
-			v.Lines = []line{{Text: option}}
-		}
+		v.Lines = []line{{Text: fmt.Sprintf(words, plan.WhenMerged(!fork, fork))}}
 		if p.Beside == nil {
 			return v
 		}
@@ -82,7 +80,7 @@ func (p *project) staysOnPlan() *staysView {
 func (p *project) undecidedLines() []line {
 	var out []line
 	for _, u := range p.Beside.Undecided {
-		for _, part := range p.byPart(slices.DeleteFunc(slices.Clone(p.Steps), func(s plan.Step) bool { return !movesTo(u)(s) })) {
+		for _, part := range p.byPart(slices.DeleteFunc(slices.Clone(p.Steps), func(s plan.Step) bool { return !s.MovesTo(u) })) {
 			out = append(out, line{Text: fmt.Sprintf(undecidedStay, part.says, code(u.Package), code(u.Version), lowerFirst(p.severity(u.Severity))),
 				Links: []ref{linked(code(u.Advisory.ID), u.Advisory.URL)}, option: part.place})
 		}

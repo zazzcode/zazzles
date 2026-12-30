@@ -316,11 +316,13 @@ func attentionRow(row model.RuntimeRow, declarations map[string]model.RuntimeDec
 		line = append(line, words("; not evaluated"))
 	} else {
 		line = append(line, words("; evaluated "), code(evaluationRuntime(baseline)))
-		line = append(line, words("; target "))
-		if baseline.Recommended == "" {
-			line = append(line, words("none"))
-		} else {
-			line = append(line, code(baseline.Recommended))
+		switch {
+		case baseline.Stays:
+			line = append(line, words("; "+baseline.NoTarget()))
+		case baseline.Recommended == "":
+			line = append(line, words("; target none"))
+		default:
+			line = append(line, words("; target "), code(baseline.Recommended))
 			if baseline.RecommendedReason != "" {
 				line = append(line, words(" ("), code(baseline.RecommendedReason), words(")"))
 			}
@@ -488,8 +490,11 @@ func evaluationRuntime(b *model.CandidateRuntimeSummary) string {
 }
 
 // targetText is a baseline's target line with its reason, in the
-// companion's terms.
+// companion's terms. A runtime that stays has none.
 func targetText(b *model.CandidateRuntimeSummary) string {
+	if b.Stays {
+		return b.NoTarget()
+	}
 	out := "no target"
 	if b.Recommended != "" {
 		out = "target " + b.Recommended
@@ -523,4 +528,23 @@ func capShown(items []string, n int) capped[string] {
 		return capped[string]{Shown: items}
 	}
 	return capped[string]{Shown: items[:n], Rest: items[n:]}
+}
+
+// runtimesThatStay marks the runtimes whose upgrade is not planned. The digest knows of an upgrade beside a set
+// of versions, which the candidates of the run do not have.
+func runtimesThatStay(f model.Findings, d *Digest) model.Findings {
+	if d == nil || f.CandidateReport == nil {
+		return f
+	}
+	c := *f.CandidateReport
+	c.Runtimes = slices.Clone(c.Runtimes)
+	for i := range c.Runtimes {
+		for _, p := range d.Header.Projects {
+			if r := &c.Runtimes[i]; p.Dir == r.Project && p.Ecosystem == r.Ecosystem {
+				r.Stays = r.Stays && p.RuntimeStays
+			}
+		}
+	}
+	f.CandidateReport = &c
+	return f
 }

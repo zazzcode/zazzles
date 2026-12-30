@@ -316,6 +316,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 ### Audit remediation planner
 
+- 2026-12-30 · [Audit remediation planner 05 — Two documents, one plan](initiatives/audit-remediation-planner/05-two-documents.md) · 05a built and reviewed four times
 - 2026-12-29 · [Audit remediation planner 13 — Python: one set of versions that fit together](initiatives/audit-remediation-planner/13-python-version-set.md) · Draft, not reviewed
 - 2026-12-29 · [Audit remediation planner 03f — Where Audit looks for the runtime version](initiatives/audit-remediation-planner/03f-runtime-sources.md) · Draft, not reviewed
 - 2026-12-29 · [Audit remediation planner 03c — One upgrade, one pull request](initiatives/audit-remediation-planner/03c-one-upgrade-one-request.md) · Draft, not reviewed
@@ -376,6 +377,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-12-29 · [Declared facts 32 — Python path functions, constructors and methods](initiatives/scan-declared-facts/32-python-path-tables.md) · Merged on 2026-12-29 ([#967](https://github.com/zazzcode/zazzles/pull/967))
 - 2026-12-29 · [Declared facts 33 — PHP numeric results](initiatives/scan-declared-facts/33-php-numeric-results.md) · In review ([#969](https://github.com/zazzcode/zazzles/pull/969))
 - 2026-12-29 · [Declared facts 34 — PHP digest calls](initiatives/scan-declared-facts/34-php-digests.md) · In review ([#973](https://github.com/zazzcode/zazzles/pull/973))
+- 2026-12-29 · [Declared facts 35 — PHP content effects](initiatives/scan-declared-facts/35-php-content-effects.md) · In review ([#974](https://github.com/zazzcode/zazzles/pull/974))
 - 2026-12-28 · [Declared facts 09 — The baseline, the census and the sample fixtures](initiatives/scan-declared-facts/09-findings-baseline.md) · Specified and reviewed in #894, not approved, not built
 - 2026-12-28 · [Declared facts 20 — The first slice: the command calls of Python](initiatives/scan-declared-facts/20-python-command-calls.md) · Merged on 2026-12-29 ([#899](https://github.com/zazzcode/zazzles/pull/899)), after three review passes
 - 2026-12-28 · [Declared facts 21 — The import and the version of a package, shown to the decision model](initiatives/scan-declared-facts/21-package-evidence-in-requests.md) · Specified and reviewed in #894, not approved, not built

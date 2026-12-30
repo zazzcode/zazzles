@@ -693,7 +693,11 @@ func TestSupportReport(t *testing.T) {
 		"That does not mean supported."}
 	section := func(out, name, start, end string) string {
 		t.Helper()
-		_, text, found := strings.Cut(string(get(t, filepath.Join(out, name))), start)
+		doc := string(get(t, filepath.Join(out, name)))
+		if name == "report.html" {
+			doc = reportDoc(t, out)
+		}
+		_, text, found := strings.Cut(doc, start)
 		text, _, closed := strings.Cut(text, end)
 		if !found || !closed {
 			t.Fatalf("%s has no support section", name)

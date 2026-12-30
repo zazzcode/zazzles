@@ -383,7 +383,7 @@ func (b *projectBuilder) packageRecord(p *row) Record {
 	}
 	target := uniformTarget(p)
 	action := &Action{Class: p.class, Target: target, Change: change, Cwd: b.dir(), ManifestEdit: p.set == setOverride,
-		Commands: p.commands, CommandReason: p.commandReason}
+		Commands: p.commands, CommandReason: p.commandReason, Declaration: p.declaration}
 	if len(action.Commands) > 0 {
 		action.CommandReason = ""
 	}
@@ -416,12 +416,15 @@ func (b *projectBuilder) packageRecord(p *row) Record {
 // packageMove carries the one target when every location has it, else the capped moves.
 func (b *projectBuilder) packageMove(p *row, from []string, target string, groups []Move, predicted string, controllers []string, more int) *PackageMove {
 	pm := &PackageMove{Name: p.name, From: from, To: target, Locations: len(p.locations), PredictedStatus: predicted,
-		Controllers: controllers, ControllersMore: more, SetID: setID(b.dir(), p.set), Releases: b.releaseNeeds(p.name, target, groups)}
+		Controllers: controllers, ControllersMore: more, SetID: setID(b.dir(), p.set), Releases: b.releaseNeeds(p.name, target, groups), OwnMoves: b.ownMoves(p)}
 	if target == "" {
 		pm.Moves = groups
 		if len(groups) > capMoves {
 			pm.Moves, pm.MovesMore = slices.Clone(groups[:capMoves]), len(groups)-capMoves
 		}
+	}
+	if more := len(pm.OwnMoves) - capMoves; more > 0 {
+		pm.OwnMoves, pm.OwnMovesMore = slices.Clone(pm.OwnMoves[:capMoves]), more
 	}
 	return pm
 }

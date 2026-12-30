@@ -158,6 +158,44 @@ func TestPythonFinalNameSQLWords(t *testing.T) {
 	}
 }
 
+// Test the result of executing a method independently of the words in its name.
+// A cursor can stay a cursor even when the reader skips the operation.
+func TestPythonFinalNameExecution(t *testing.T) {
+	for _, tc := range []struct {
+		method, driver, want string
+	}{
+		{"executescript", "sqlite3", "db_cursor"},
+		{"executescript", "psycopg", "db_connection"},
+		{"executescript", "psycopg2", "db_connection"},
+		{"execute", "sqlite3", "db_cursor"},
+		{"execute", "psycopg", "db_cursor"},
+		{"executemany", "sqlite3", "db_cursor"},
+		{"executemany", "psycopg", "db_cursor"},
+		{"sql", "sqlite3", "db_connection"},
+		{"sql", "psycopg", "db_connection"},
+	} {
+		t.Run(tc.method+"/"+tc.driver, func(t *testing.T) {
+			s, m, _, _ := pythonWitnessTestFixture(t, "def f(x):\n    db."+tc.method+"('SELECT 1')\n")
+			var call *sitter.Node
+			pyWalk(m.funcs["f"], func(n *sitter.Node) {
+				if n.Kind() == "call" {
+					call = n
+				}
+			})
+			if call == nil {
+				t.Fatal("missing operation")
+			}
+			work := 0
+			f := pythonWitnessTestFlow(s, m, &work)
+			f.env["db"] = pythonValue{binding: "db_connection", driver: tc.driver}
+			got := f.call(call)
+			if got.binding != tc.want || got.driver != tc.driver {
+				t.Errorf("got %s with %s, want %s with %s", got.binding, got.driver, tc.want, tc.driver)
+			}
+		})
+	}
+}
+
 func TestPythonFinalNameKeywords(t *testing.T) {
 	for _, tc := range []struct {
 		expr           string

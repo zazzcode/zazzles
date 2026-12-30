@@ -156,6 +156,12 @@ indexes, the plan and the declared facts section of the architecture.
    both summary switches by reversing their substitutions. Check
    SQL word recognition separately from the SQLite-only operation.
    `executemany` and `RawSQL` match the word check. `sql` alone does not.
+   In `TestPythonFinalNameExecution` call `executescript` on
+   connections for SQLite, psycopg and psycopg2. Only SQLite
+   returns a cursor. On SQLite and psycopg check that `execute`
+   and `executemany` return cursors and `sql` leaves the connection.
+   Require the same driver throughout. A cursor as the starting
+   value can hide a missed operation.
    Run the same focused tests twice on each build. Include `TestEachDangerousCallOfAFunction`,
    `TestDangerousNamesKnowEachRecordedOperation`, `TestPythonDestinationNames`,
    `TestPathPythonOperands`, `TestCodeRedirectPython`, `TestNamedTemplates`,
@@ -223,3 +229,7 @@ and the exact exception and qualified-name inventory.
 the expected count of places from 6,674 to 6,675 because the saved
 suffix still occupies one place after both whole literals move.
 The collector and saved suffix stay unchanged.
+
+2026-12-30 · [Review one](https://github.com/zazzcode/zazzles/pull/1010#issuecomment-8236140407)
+found that the word test missed a change to the SQLite condition.
+Added independent reader cases for the returned binding and driver.

@@ -147,6 +147,12 @@ a change to the list of functions cannot rename either one. Check each consumer
 when adding a row. Both `md5` and `sha1` belong to unary summaries, but only
 `md5` belongs in the Twig text set. The row records those answers independently.
 
+The [Java bindings](../../scan/internal/analysispacks/declared_facts_java.go) share receiver
+and operation constants with the catalog. Each method name also appears in two switches in
+the [reader](../../scan/internal/langjava/invocation.go). Use the table key constant in both
+switches so that a spelling change reaches both. The reader loads each fixed row once at
+startup. It still checks the receiver and arguments at each call.
+
 The reader still resolves imports, receivers and local definitions and checks the arguments.
 It asks the appropriate table at the point where it used to compare names. A row describes
 the known operation. A name alone cannot establish which function a program called or what

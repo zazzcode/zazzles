@@ -358,6 +358,8 @@ collection writes in T1-7.
 method names in T1-7.
 [Contract 42](42-java-servlet-methods.md) covers Java
 servlet request methods in T1-8.
+[Contract 43](43-java-receiver-names.md) covers two Java
+receiver bindings in T1-8.
 Each remaining outline gets a fresh count at its base when its
 turn comes. The number of names determines the order of T1-9 to T1-11.
 
@@ -936,6 +938,7 @@ not used: the first plan gave them to outlines.
 | 40 | T1-7 · JavaScript model and collection writes | [40](40-js-model-writes.md) | `scan-declared-facts-40-js-model-writes` | `stage` | 19 | T1-6 reviewed and the reader tests on the base | Equal output, scoped names test and allocation check |
 | 41 | T1-7 · JavaScript SQL methods | [41](41-js-sql-methods.md) | `scan-declared-facts-41-js-sql-methods` | `stage` | 19 | T1-6 reviewed and the reader tests on the base | Equal output, scoped names test and allocation check |
 | 42 | T1-8 · Java servlet request methods | [42](42-java-servlet-methods.md) | `scan-declared-facts-42-java-servlet-methods` | `stage` | 13 | T1-2 and the Java reader tests on the base | Equal output, scoped names test and allocation check |
+| 43 | T1-8 · Java receiver names | [43](43-java-receiver-names.md) | `scan-declared-facts-43-java-receiver-names` | `stage` | 12 | T1-2 and the Java reader tests on the base | Equal output, scoped names test and allocation check |
 | — | T2-6, the PHP rows, remaining T1-4 and T1-5, remaining T1-7, T1-8 to T1-11, T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
 
 ### What a change needs from contract 09

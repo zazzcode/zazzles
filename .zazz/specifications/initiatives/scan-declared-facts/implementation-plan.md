@@ -377,6 +377,7 @@ in the PHP call switch in T1-9.
 [Contract 50](50-php-callbacks.md) covers PHP callbacks in T1-9.
 [Contract 51](51-symfony-inputs.md) covers Symfony input methods in T1-10.
 [Contract 52](52-python-final-names.md) covers the remaining Python names for function selection in T1-5.
+[Contract 53](53-python-framework-calls.md) covers qualified Python framework calls in T1-10.
 Each remaining outline gets a fresh count at its base when its
 turn comes. The number of names determines the order of T1-9 to T1-11.
 
@@ -1059,6 +1060,7 @@ the chosen base contains all separately delivered prerequisites.
 | 50 | T1-9 · PHP callback names | [50](50-php-callbacks.md) | `scan-declared-facts-50-php-callbacks` | `stage` | 12 | Approved callback category and T1-4 | Equal output, scoped names test and allocation check |
 | 51 | T1-10 · Symfony request, bag and upload method names | [51](51-symfony-inputs.md) | `scan-declared-facts-51-symfony-inputs` | `scan-declared-facts-50-php-callbacks` | 13 | Input category and reviewed PHP registrations in #1007 | Equal output, scoped names test and allocation check |
 | 52 | T1-5 · Python final names for function selection | [52](52-python-final-names.md) | `scan-declared-facts-52-python-final-names` | `scan-declared-facts-51-symfony-inputs` | 19 | Reviewed inventory and scoped fixture in #1009 | Same 104 final names, original consumer subsets, equal output and allocation checks |
+| 53 | T1-10 · Qualified Python framework calls | [53](53-python-framework-calls.md) | `scan-declared-facts-53-python-framework-calls` | `stage` | 18 | Merged Python inventory in #1010 | Same compiled comparisons, early returns, narrower uses and project reports |
 | — | T2-6, the PHP rows, remaining T1-4 and T1-5, remaining T1-7, T1-8 to T1-11, T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
 
 ### What a change needs from contract 09

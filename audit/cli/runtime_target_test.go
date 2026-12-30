@@ -333,7 +333,7 @@ func TestRuntimeTargetViewsKeepBoundEvaluation(t *testing.T) {
 				t.Fatalf("target %s, evaluated on %s", base.Recommended, base.Evaluated)
 			}
 			digest := string(get(t, filepath.Join(out, digestName)))
-			if !strings.Contains(digest, "`"+tc.current+"` (supported); target `"+tc.target+"`") {
+			if !strings.Contains(digest, "`"+tc.current+"` (supported), from `.nvmrc`; target `"+tc.target+"`") {
 				t.Errorf("digest conflates bound release and target: %s", digest)
 			}
 			query := strings.Join(queryRuntimeLines(t, out), "\n")

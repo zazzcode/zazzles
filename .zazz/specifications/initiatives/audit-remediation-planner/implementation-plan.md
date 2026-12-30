@@ -423,7 +423,7 @@ on it](../../../standards/pr-process.md#review-before-stacking).
 | 03c-3 | `planner-shared-runtime` | 03f-5 | about 14 | 03c-1, 03f-1 | One runtime pull request for two directories | Checkpoint 2 |
 | 03d-1 | `planner-audit-data-record` | the branch before it | 37, 11 fixtures, 1 mirror | 03b, 03d-2; the owner's go: given | Facts 1 to 4 of the samples in the record and on the page | Checkpoint 2 |
 | 03d-2 | `planner-audit-data-evaluator` | 03b | 13 | 03b; the owner's go: given. Built first | Fact 5 for npm, pnpm and Yarn; replays of the samples | Checkpoint 2 |
-| 03f-0 to 03f-5 | [six branches](03f-runtime-sources.md#the-slices) | the branch before each | 10 to 28 | 03d-2; for the page 03c; the owner's go | A new run replays to its own bytes. An old run that differs is refused with a clear message | Checkpoint 2 |
+| 03f-0 to 03f-5 | [six branches](03f-runtime-sources.md#the-slices) | the branch before each | 10 to 38 | 03d-2; for the page 03c; the owner's go | A new run replays to its own bytes. An old run that differs is refused with a clear message | Checkpoint 2 |
 | 03e | `planner-audit-run-identity` | the branch before it | 41, 1 fixture, 3 mirrors | 03b, the owner's go | A replay keeps ID and hash; old folders stay valid | Checkpoint 2 |
 | 04 | `planner-04-agent-reads` | `stage` | 30 | 03, card texts approved, the decisions that [block it](#the-list) | Consumers agree | Checkpoint 3 |
 | 05a | `planner-05a-report-html` | `stage` | 25 | 04, tests approved, the decisions that [block it](#the-list) | No plan section in `report.html` | The report links the page; `digest.md` still has rows |
@@ -506,7 +506,7 @@ The owner asked for this piece on 2026-12-29, to be built after the page. What P
 repository and a hash. That is [03e](03e-audit-run-identity.md). It does not depend on the facts above.
 
 **The order of building** (owner, 2026-12-29: "prioritized the audit data bundle since the rememdation plan builds on that"). First what
-the bundle saves: 03e, 03d-1, 03f-0, 03f-1, 03f-4. Then [13](13-python-version-set.md) (owner, 2026-12-29: "do spec 13 right after the
+the bundle saves: 03e, 03d-1, 03f-0, 03f-1 (built, [waits for the owner](03f-runtime-sources.md#existing-tests-and-saved-outputs)), 03f-4. Then [13](13-python-version-set.md) (owner, 2026-12-29: "do spec 13 right after the
 two runtime slices"). Then the plan and its page: 03c-1, 03f-2, 03f-5, 03c-3. Last 03f-3.
 
 **What stays open for Python.** A flat `requirements.txt` does not say which package brought in which. Fact 3 says what must move

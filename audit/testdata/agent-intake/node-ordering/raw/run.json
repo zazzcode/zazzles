@@ -7,7 +7,7 @@
   "advisory_details": "enabled",
   "advisory_evidence": {
     "path": "findings.json",
-    "sha256": "db55066e720090edc4a23a9e1dc47071e8e2d44fa4aa886325ad6a5dbee94d43"
+    "sha256": "628e81529a6b458f3a422bd729d55213cc192859c780acbf86110704406b1ff5"
   },
   "scope": "all",
   "layout": "single",
@@ -60,7 +60,7 @@
   },
   "remediation": {
     "path": "remediation.json",
-    "sha256": "1b102ce90f7197f3e86eec23c2be694791e2b25dedcf5e5112c4eb4bc45d2fdf",
+    "sha256": "3cd19232f6fe1d32c457b5efaeba22443796e1305bf97541c72f2428de2c6001",
     "schema": "zazzles.audit.remediation/v1",
     "projects": [
       {
@@ -879,7 +879,7 @@
   },
   "digest": {
     "path": "digest.md",
-    "sha256": "a7f7a99ed722266e9f00d46e213fb8c474f64136236eaa5f007d894aac1dd397"
+    "sha256": "eed42118a0079f7c87af8a1fef7d76229861562ac4748803eab3738358b29b2e"
   },
   "dependencies": {
     "path": "dependencies.jsonl",

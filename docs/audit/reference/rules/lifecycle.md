@@ -31,8 +31,8 @@ and local paths are removed. Text still longer than 256 bytes is cut, states no 
 | Java | `gradle_toolchain`, `gradle_compatibility` | Literals in the project's `build.gradle` or `build.gradle.kts`, in [the places that Audit reads](#the-java-line): the `languageVersion` of the toolchain, `sourceCompatibility`, `targetCompatibility` | `project` |
 | Java | `java_version_file`, `sdkmanrc`, `tool_versions` | `.java-version`, `java=` in `.sdkmanrc`, `java` in `.tool-versions` | `local` |
 | Java | `azure_task` | `jdkVersionOption` of a Maven or Gradle task in an `azure-pipelines*.yml` file | `ci` |
-| All | `setup_node`, `setup_python`, `setup_php`, `setup_java` | GitHub Actions setup step: a literal, a finite `matrix` list or a `*-version-file` input | `ci` |
-| All | `container_stage` | A `node`, `python` or `php` image in a Dockerfile stage, Compose service or workflow container | `build`, `runtime`, `ci` |
+| All | `setup_node`, `setup_python`, `setup_php`, `setup_java` | GitHub Actions setup step: a literal, a finite `matrix` list or a `*-version-file` input. The case of the action's name does not matter. Several versions, or none, name no line | `ci` |
+| All | `container_stage` | An image whose name ends in `node`, `python` or `php`, in a Dockerfile stage, a Compose service without `build` or a workflow container. Only [the official image](runtime.md#the-runtime-of-a-project) names a line | `build`, `runtime`, `ci` |
 | All | `runtime_evidence` | A `--runtime-evidence` or `--php-runtime-evidence` record | `observed:<environment>` |
 
 - **Rows.** `findings.runtimes.summary` has one row per project, runtime, environment and
@@ -50,15 +50,20 @@ and local paths are removed. Text still longer than 256 bytes is cut, states no 
   `.node-version`, `engines.node`, `.python-version` or `.php-version` binds `inherited`. The
   Node pin walk matches Node binding: a directory whose pins name no exact release, such as
   `lts/*`, `20` or two pins that disagree, is kept and passed, and the nearest exact pin above
-  it is read too. A
+  it is read too. That is for this table only. The version of a plan comes from
+  [the nearest directory with a version file](runtime.md#the-runtime-of-a-project). A
   repository workflow, an image file above the project or a file reference binds `indirect`. A
   measured release binds `observed`, and the auditor's own interpreter `detector`, which never
   governs a row.
+- **The version of the plan.** Several of these declarations can name a version. Which one a plan uses follows from
+  [one order for every language](runtime.md#the-runtime-of-a-project).
+- **Names that stand for something.** For `FROM base`, where `base` is an earlier stage, `resolves_to` is the image of that stage.
+  For a matrix key with one version it is that version.
 - **No guessed line.** A floating alias (`lts/*`, `python:3`, `php:8`, `latest`), a disabled
   platform (`config.platform.php: false`), a file reference, an unresolved variable or a
   `matrix.include`-only key states no line, so its row is `unknown`. A matrix list that
   `matrix.include` entries extend keeps its listed lines with `matrix_include_unsupported`,
-  because the included values are not read. `pypy3.10` is
+  because the included values are not read. So does a list beside an `include` that is an expression. `pypy3.10` is
   `unsupported_implementation`. A distribution image such as `ubuntu:24.04` yields no line, and a
   distribution suffix such as `-slim-bookworm` never changes the upstream line's status.
 - **Upstream schedules only.** The status is the upstream project's schedule. A distribution or
@@ -67,8 +72,15 @@ and local paths are removed. Text still longer than 256 bytes is cut, states no 
 - **Suggestion.** `suggested` is the runtime baseline's recommendation from the row's highest
   governing line, never below the project row's lowest line.
 - **Coverage limits.** `deployment_unobserved` marks a project without a `runtime` or
-  `observed:*` row. `runtime_declaration_cap` stops at 2,000 declarations, and
+  `observed:*` row. `runtime_declaration_unreadable:<file>` also names a Dockerfile, a Compose file or a GitHub workflow that is too
+  large, is a link or cannot be read in full, for example because of
+  [a YAML alias in a workflow or an image whose name is a variable](runtime.md#the-runtime-of-a-project), and a `package.json` whose `engines.node`
+  cannot be read. After 100 such names, and for a file whose name cannot be saved, the limit is
+  `runtime_discovery_limit`, as when the search for files stopped early. `runtime_declaration_cap` stops at 2,000 declarations, and
   `runtime_project_excluded:<dir>` names a project `--ecosystems` excluded.
+- **Setup steps.** Several versions in one step, one on each line, stay apart with a space: `3.9 3.10`. That is no
+  single version, so the kind is `unsupported_syntax`. For Node, PHP and Python a step without a version that Audit can read has a
+  row too, with an empty text and the field `uses`. Its version is not known.
 - **Measured releases.** `--runtime-evidence FILE` (repeatable, at most 100 files of 32 KiB)
   records one measured release:
   ``{"schema": "zazzles.audit.runtime-observation/v1", "project": "services/api", "environment": "production", "runtime": "python", "version": "3.11.9"}``.

@@ -73,9 +73,9 @@ func (b *bundle) captureRuntimes(f model.Findings, target string, walk platformW
 	}
 	raw, err := lifecycle.Discover(lifecycle.Input{
 		Projects: f.Projects, Images: walk.images, Steps: walk.sites.Steps, Aliases: walk.sites.Aliases,
-		Bases: walk.sites.Bases, PlatformLimits: walk.limits, Observed: observed, Markers: markers, Files: files, JavaLevels: levels,
-		Unreadable: walk.sites.Unreadable,
-		Schedule:   schedule, AssessedAt: now, CapturedBy: capturedBy,
+		Bases: walk.sites.Bases, Built: walk.sites.Built, PlatformLimits: walk.limits, Observed: observed, Markers: markers, Files: files, JavaLevels: levels,
+		Unreadable: walk.sites.Unreadable, NotRead: walk.sites.NotRead,
+		Schedule: schedule, AssessedAt: now, CapturedBy: capturedBy,
 	})
 	if err != nil {
 		return err
@@ -144,7 +144,7 @@ func (b *bundle) restoreLifecycle() error {
 		}
 	}
 	if err := lifecycle.Validate(*raw, lifecycleProjects(b.Manifest, schedule), schedule); err != nil {
-		return err
+		return fmt.Errorf("%w"+otherBuildHelp, err)
 	}
 	b.lifecycleSchedule = schedule
 	return nil
@@ -172,7 +172,7 @@ func (b *bundle) replayRuntimes(f model.Findings, saved *model.Runtimes, compare
 	}
 	if f.Platform != nil && !slices.Contains(f.Platform.Limits, "platform_evidence_limit") {
 		if err := lifecycle.ValidateRefs(*raw, f.Platform.Images); err != nil {
-			return model.Findings{}, err
+			return model.Findings{}, fmt.Errorf("%w"+otherBuildHelp, err)
 		}
 	} else if f.Platform == nil && slices.ContainsFunc(raw.Declarations, func(d model.RuntimeDeclaration) bool { return d.Ref != "" }) {
 		return model.Findings{}, errors.New("saved runtime lifecycle names platform images the bundle does not hold")
@@ -189,11 +189,11 @@ func (b *bundle) replayRuntimes(f model.Findings, saved *model.Runtimes, compare
 			if b.lifecycleSchedule.HasNodeLTS() || saved == nil || slices.ContainsFunc(saved.Summary, func(row model.RuntimeRow) bool {
 				return row.SuggestedReason != "" || row.Fallback != "" || row.FallbackEnd != ""
 			}) {
-				return model.Findings{}, errors.New("saved runtime lifecycle findings differ from the saved declarations")
+				return model.Findings{}, errors.New("saved runtime lifecycle findings differ from the saved declarations" + otherBuildHelp)
 			}
 			old, err := lifecycle.DeriveWithoutTargets(current, b.lifecycleSchedule)
 			if err != nil || !reflect.DeepEqual(saved, &old) {
-				return model.Findings{}, errors.New("saved runtime lifecycle findings differ from the saved declarations")
+				return model.Findings{}, errors.New("saved runtime lifecycle findings differ from the saved declarations" + otherBuildHelp)
 			}
 			if !b.reevaluate {
 				b.legacyLifecycleRows, derived = true, old

@@ -57,6 +57,6 @@ generates the inventory. [Regenerating HTML offline](saved-audits.md#replay-or-r
 also rebuilds it when the raw bundle passes verification. A findings-only export cannot
 reconstruct the inventory and omits the file. Managed replacement clears a stale export.
 
-The public sample inventories were built separately from pinned project inputs. They can be
+The public sample inventories come from the audit runs of the samples. They can be
 used without the private raw run folders. Review application names, package names, revision,
 project paths and input digests before sharing a private inventory.

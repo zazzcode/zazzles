@@ -13,11 +13,11 @@ import (
 // Calls, summaries and logging need several categories at the same site. Index their
 // disjoint names once, so an unrelated call costs a single unsuccessful lookup.
 type phpBuiltinCall struct {
-	command, witness, conversion bool
-	nonContent, logNonContent    bool
-	transform                    analysispacks.PHPOutputTransform
-	summaryMin, summaryMax       int
-	content                      *analysispacks.PHPContentEffect
+	command, witness, conversion               bool
+	nonContent, logNonContent, stringTransform bool
+	transform                                  analysispacks.PHPOutputTransform
+	summaryMin, summaryMax                     int
+	content                                    *analysispacks.PHPContentEffect
 }
 
 var phpBuiltinCalls = func() map[string]*phpBuiltinCall {
@@ -62,6 +62,10 @@ var phpBuiltinCalls = func() map[string]*phpBuiltinCall {
 			witness: row.Witness, conversion: !row.Length,
 			nonContent: row.Length, logNonContent: row.Length,
 		}
+	}
+	for _, name := range analysispacks.PHPStringTransforms.Names() {
+		row, _ := analysispacks.PHPStringTransforms.Get(name)
+		calls[name] = &phpBuiltinCall{stringTransform: true, witness: row.Witness}
 	}
 	return calls
 }()
@@ -196,6 +200,9 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		case call.conversion && f.builtin(qname) && len(values) >= 1:
 			at := f.module.evidence("numeric_conversion", n)
 			return phpTransfer(phpNumeric(values[0], analysis.CommandValueNumber, at), at)
+		case call.stringTransform && f.builtin(qname) && len(values) >= 1:
+			v := phpTransfer(phpCombine(values[0], phpProtect(sliceFrom(values, 1), "unknown")), f.module.evidence("string_transform", n))
+			return v
 		case call.transform.Protection != "" && len(values) > 0 && f.builtin(qname):
 			row := call.transform
 			v := phpProtect(values[0], row.Protection)
@@ -265,11 +272,6 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 			// sources and protections, no literal identity.
 			v := phpTransfer(all, f.module.evidence("string_transform", n))
 			v.literals, v.constant, v.fields = nil, false, nil
-			return v
-		}
-	case "strtoupper", "strtolower", "trim", "ltrim", "rtrim", "ucfirst", "ucwords", "strrev", "number_format", "nl2br", "stripslashes", "strip_whitespace":
-		if f.builtin(qname) && len(values) >= 1 {
-			v := phpTransfer(phpCombine(values[0], phpProtect(sliceFrom(values, 1), "unknown")), f.module.evidence("string_transform", n))
 			return v
 		}
 	case "str_replace", "str_ireplace":

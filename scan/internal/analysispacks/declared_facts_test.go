@@ -12,6 +12,7 @@ import (
 // removes a row edits the number here, so that the growth of a table shows in review.
 func TestDeclaredFactsCount(t *testing.T) {
 	want := map[string]int{
+		"php/content_effect/PHPStringTransform":          12,
 		"java/command/JavaCommandMethod":                 1,
 		"java/path/JavaPathMethod":                       1,
 		"java/deserialization/JavaDeserializationMethod": 1,

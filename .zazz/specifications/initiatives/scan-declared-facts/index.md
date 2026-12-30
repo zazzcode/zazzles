@@ -72,6 +72,7 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 | 2026-12-30 | [43 — Java receiver names](43-java-receiver-names.md) |
 | 2026-12-30 | [44 — Java instance method names](44-java-instance-methods.md) |
 | 2026-12-30 | [45 — Java static binding names](45-java-static-bindings.md) |
+| 2026-12-30 | [46 — PHP string transform names](46-php-string-transforms.md) |
 | 2026-12-29 | [26 — The output libraries and template engines of the JavaScript reader, as rows](26-js-output-libraries.md) |
 | 2026-12-29 | [28 — PHP process calls, output transforms and validators](28-php-builtins.md) |
 | 2026-12-29 | [29 — Python directory and archive calls](29-python-path-calls.md) |

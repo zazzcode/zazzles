@@ -149,3 +149,32 @@ var PHPNumberResults = declare(lang.PHP, TagNumericResult, map[string]PHPNumberR
 	"sizeof":             {Length: true},
 	"strlen":             {Length: true, Witness: true, TwigText: true},
 })
+
+// PHPTrim is also a key in the plain call and transfer lists.
+const PHPTrim = "trim"
+
+// PHPStripSlashes is also a key in the plain call and transfer lists.
+const PHPStripSlashes = "stripslashes"
+
+// PHPStringTransform describes calls that keep the first argument's
+// dependencies and treat any further arguments separately.
+type PHPStringTransform struct {
+	Witness  bool // the helper summary accepts one argument
+	TwigText bool // the PHP call is in the text set for Twig
+}
+
+// PHPStringTransforms lists the bare names for the same string operation.
+var PHPStringTransforms = declare(lang.PHP, tagContentEffect, map[string]PHPStringTransform{
+	"strtoupper":       {Witness: true, TwigText: true},
+	"strtolower":       {Witness: true, TwigText: true},
+	PHPTrim:            {Witness: true, TwigText: true},
+	"ltrim":            {Witness: true, TwigText: true},
+	"rtrim":            {Witness: true, TwigText: true},
+	"ucfirst":          {Witness: true, TwigText: true},
+	"ucwords":          {Witness: true, TwigText: true},
+	"strrev":           {Witness: true},
+	"number_format":    {TwigText: true},
+	"nl2br":            {Witness: true, TwigText: true},
+	PHPStripSlashes:    {Witness: true},
+	"strip_whitespace": {},
+})

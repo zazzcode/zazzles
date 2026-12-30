@@ -211,6 +211,12 @@ langphp	recovery_delivery.go	hashOutputBits	sha1	the name of an algorithm
 langphp	security_fields.go	phpSet.passwordHashCall	hash	a method on a password hasher
 langphp	sql_facts.go	phpFlow.operandValue	hash	the kind of an operand
 langphp	sql_facts.go	phpFlow.sqlOperandFacts	hash	the kind of an operand
+langphp	twig_functions.go	twigScope.apply	nl2br	the name of a Twig filter applied to a template value
+langphp	twig_functions.go	twigScope.apply	number_format	the name of a Twig filter applied to a template value
+langphp	twig_functions.go	twigScope.apply	trim	the name of a Twig filter applied to a template value
+langphp	twig_write.go	twigScope.callWrite	nl2br	the name in a Twig filter label used to check template writes
+langphp	twig_write.go	twigScope.callWrite	number_format	the name in a Twig filter label used to check template writes
+langphp	twig_write.go	twigScope.callWrite	trim	the name in a Twig filter label used to check template writes
 langpy	http_clients.go	clientMethods	open	the method of an HTTP client that takes a URL in its first argument
 parse	command_completeness.go	FinishOperandPaths	raw	a protection label
 parse	log_data_class.go	LogDataClass	query	the name of the query part of a request
@@ -219,6 +225,7 @@ parse	log_writes.go	logParts	query	a request part name and the label for several
 parse	path_claims.go	FinishPathFlows	raw	a protection label and a word in the explanation of a selected value
 parse	path_claims.go	guardDescription	release	a software version in the text of a claim
 parse	path_claims.go	pathReceivers	fs	the name of a variable that holds a path or file module, matched by its spelling in every language
+parse	path_claims.go	pathTransformKinds	trim	the last part of a callee name in the shared path transformation table
 parse	regex_capture.go	ApplyCaptureRule	raw	a protection label
 parse	sql_text_source.go	AttachSQLTextSource	all	a word in the explanation of source excerpt limits
 parse	sql_text_source.go	AttachSQLTextSource	get	a verb in the text about excerpt limits

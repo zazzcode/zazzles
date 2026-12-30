@@ -14,7 +14,7 @@ import (
 var phpPlainCalls = map[string]bool{
 	"mysqli_real_escape_string": true,
 	analysispacks.PHPMD5:        true, analysispacks.PHPSHA1: true,
-	"stripslashes": true, "trim": true,
+	analysispacks.PHPStripSlashes: true, analysispacks.PHPTrim: true,
 	analysispacks.PHPIntegerConversion: true, "isset": true, "empty": true, "is_object": true, "trigger_error": true,
 }
 

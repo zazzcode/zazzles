@@ -312,8 +312,6 @@ func phpWitnessBuiltin(name string) (bool, int, int) {
 	}
 	switch name {
 	case "basename", "realpath",
-		"strtoupper", "strtolower", "trim", "ltrim", "rtrim", "ucfirst", "ucwords", "strrev",
-		"nl2br", "stripslashes",
 		"print", "eval", "file_get_contents", "readfile", "file", "unlink":
 		return true, 1, 1
 	case "mysqli_query", "mysqli_real_query", "mysqli_multi_query", "mysqli_prepare", "mysqli_real_escape_string":

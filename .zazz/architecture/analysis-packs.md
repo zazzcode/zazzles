@@ -258,6 +258,12 @@ both properties and extend the independent interface lists in
 The [reader](../../scan/internal/langjava/flow_calls.go) checks the receiver
 first. On a miss, the zero row preserves ordinary call handling.
 
+**PHP string functions.** A single list would lose distinctions between readers.
+In `PHPStringTransforms`, `strrev` has a unary helper summary and `number_format`
+belongs to the PHP text set for Twig. Only `trim` and `stripslashes` from the group
+appear in the plain call and transfer lists. Keep the two flags independent and use
+the shared constants for those narrower lists. Twig filter names have their own meaning.
+
 **Adding a name to an existing group.** First check which consumers need the name.
 For example, the Python reader looks up a qualified path function or constructor once in
 `PythonPathTransforms`. A match tells the reader it knows the operation. Only rows with

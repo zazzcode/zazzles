@@ -25,7 +25,7 @@ func TestPHPBuiltinNames(t *testing.T) {
 	for _, names := range [][]string{
 		PHPDigestCalls.Names(), PHPNumberResults.Names(),
 		PHPCommandCalls.Names(), PHPContentEffects.Names(), PHPOutputTransforms.Names(),
-		PHPShellQuotes.Names(), PHPValidators.Names(),
+		PHPShellQuotes.Names(), PHPValidators.Names(), PHPStringTransforms.Names(),
 	} {
 		for _, name := range names {
 			if seen[name] {
@@ -93,5 +93,21 @@ func TestPHPDigestLookupAllocatesNothing(t *testing.T) {
 	})
 	if allocations != 0 || hits != 6 {
 		t.Fatalf("got %g allocations and %d hits, want zero allocations and six hits", allocations, hits)
+	}
+}
+
+func TestPHPStringLookupAllocatesNothing(t *testing.T) {
+	names := []string{"trim", "number_format", "strip_whitespace", "TRIM", "trimmed", ""}
+	found := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		found = 0
+		for _, name := range names {
+			if _, ok := PHPStringTransforms.Get(name); ok {
+				found++
+			}
+		}
+	})
+	if allocations != 0 || found != 3 {
+		t.Fatalf("got %g allocations and %d hits, want zero allocations and three hits", allocations, found)
 	}
 }

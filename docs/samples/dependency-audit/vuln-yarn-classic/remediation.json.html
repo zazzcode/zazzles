@@ -18,14 +18,14 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
 </head>
 <body>
 <main>
-<nav><a href="../../samples.html">← Samples</a><a href="report.html">Audit report</a>
+<nav><a href="../../samples.html">← Samples</a><a href="report.html">Audit report</a><a href="remediation-plan.html">Remediation Plan</a>
 <a href="findings.json.html">Findings</a><a href="remediation.json.html">Recommendations</a>
 <a href="remediation.json" download>Download original remediation.json</a></nav>
 <h1>vuln-yarn-classic · Recommendations</h1>
-<small>Original file SHA-256 <code>789cce9682e60a6adcb3bb4e1c4d6c1511c5724e4a68f8d1b70d877f191bc236</code></small>
+<small>Original file SHA-256 <code>7965f1e2195d26c78b76bd804145ff8bb2e229822be72991c27c44f9368f17c1</code></small>
 <pre>{
   "schema": "zazzles.audit.remediation/v1",
-  "candidate_evaluation_version": 13,
+  "candidate_evaluation_version": 15,
   "projects": [
     {
       "dir": ".",
@@ -325,7 +325,11 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "CVE-2024-37890",
             "CVE-2026-140009",
             "CVE-2026-45736",
-            "CVE-2026-48779"
+            "CVE-2026-48779",
+            "GHSA-25qv-j4h4-x525",
+            "GHSA-8862-65x6-997w",
+            "GHSA-rx28-c24h-x234",
+            "GHSA-w7p6-25gg-jppr"
           ],
           "record": {
             "name": "ws",
@@ -450,7 +454,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       "advisory_sources": [
         {
           "name": "FIRST EPSS",
-          "status": "fetched"
+          "status": "fetched, unavailable (not_found)"
         },
         {
           "name": "CISA KEV",
@@ -458,11 +462,11 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         },
         {
           "name": "NVD",
-          "status": "fetched"
+          "status": "fetched, unavailable (not_found)"
         },
         {
           "name": "OSV",
-          "status": "fetched"
+          "status": "fetched, unavailable (not_found)"
         }
       ],
       "dir": ".",
@@ -649,7 +653,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "ws",
               "location": "ws@8.17.0",
               "current": "8.17.0",
-              "target": "8.23.0",
+              "target": "8.23.4",
               "change_size": "minor",
               "status": "candidate-found",
               "basis": "declared_ranges_and_locked_routes",
@@ -725,12 +729,12 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "uncovered": []
         },
         {
-          "id": "93f8b7dff92a076499aa42561734b3cadcf8892f444b8b7d9d7ecc27d6878a79",
+          "id": "16e4f1d7ad625b501991772ce2ea530d07a268e8a741217fa01a32a970d43807",
           "action": "direct-upgrade",
           "package": "ws",
           "location": "ws@8.17.0",
           "current": "8.17.0",
-          "target": "8.23.0",
+          "target": "8.23.4",
           "change_size": "minor",
           "scope": "prod",
           "basis": "declared_ranges_and_locked_routes",
@@ -848,7 +852,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "status": "candidate-found",
           "coverage": "complete",
           "eligibility": "eligible",
-          "advisory_scope": "complete-for-snapshot",
+          "advisory_scope": "partial",
           "covered": [
             {
               "location": "cookie@0.4.1",
@@ -985,7 +989,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "status": "candidate-found",
           "coverage": "complete",
           "eligibility": "eligible",
-          "advisory_scope": "complete-for-snapshot",
+          "advisory_scope": "partial",
           "covered": [
             {
               "location": "json5@2.2.1",
@@ -1136,7 +1140,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "status": "candidate-found",
           "coverage": "complete",
           "eligibility": "eligible",
-          "advisory_scope": "complete-for-snapshot",
+          "advisory_scope": "partial",
           "covered": [
             {
               "location": "json5@2.2.1",
@@ -1271,7 +1275,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "status": "candidate-found",
           "coverage": "complete",
           "eligibility": "eligible",
-          "advisory_scope": "complete-for-snapshot",
+          "advisory_scope": "partial",
           "covered": [
             {
               "location": "minimist@1.2.5",
@@ -1396,7 +1400,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "status": "none-available",
           "coverage": "complete",
           "eligibility": "eligible",
-          "advisory_scope": "complete-for-snapshot",
+          "advisory_scope": "partial",
           "covered": [],
           "remaining": [
             {
@@ -1485,7 +1489,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "status": "none-available",
           "coverage": "complete",
           "eligibility": "eligible",
-          "advisory_scope": "complete-for-snapshot",
+          "advisory_scope": "partial",
           "covered": [],
           "remaining": [
             {
@@ -1595,7 +1599,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "status": "candidate-found",
           "coverage": "complete",
           "eligibility": "eligible",
-          "advisory_scope": "complete-for-snapshot",
+          "advisory_scope": "partial",
           "covered": [
             {
               "location": "ws@8.17.0",
@@ -1610,7 +1614,11 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "CVE-2024-37890",
                 "CVE-2026-140009",
                 "CVE-2026-45736",
-                "CVE-2026-48779"
+                "CVE-2026-48779",
+                "GHSA-25qv-j4h4-x525",
+                "GHSA-8862-65x6-997w",
+                "GHSA-rx28-c24h-x234",
+                "GHSA-w7p6-25gg-jppr"
               ],
               "selectors": [
                 {
@@ -1642,33 +1650,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               },
               "deprecated": false,
               "support": "unknown"
-            }
-          ],
-          "alternatives": [
-            {
-              "kind": "minimum",
-              "target": "8.23.0",
-              "change_size": "minor",
-              "coverage": "complete",
-              "covered": 1
-            },
-            {
-              "target": "8.23.1",
-              "change_size": "patch",
-              "coverage": "complete",
-              "covered": 1
-            },
-            {
-              "target": "8.23.2",
-              "change_size": "patch",
-              "coverage": "complete",
-              "covered": 1
-            },
-            {
-              "target": "8.23.3",
-              "change_size": "patch",
-              "coverage": "complete",
-              "covered": 1
             }
           ],
           "conditional_copies": 0,
@@ -1834,31 +1815,43 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             },
             {
               "target": "8.23.0",
-              "status": "candidate-found",
-              "coverage": "complete",
+              "status": "none-available",
+              "coverage": "unknown",
               "eligibility": "eligible",
-              "covered": 1
+              "covered": 0,
+              "held": [
+                "affected_release"
+              ]
             },
             {
               "target": "8.23.1",
-              "status": "candidate-found",
-              "coverage": "complete",
+              "status": "none-available",
+              "coverage": "unknown",
               "eligibility": "eligible",
-              "covered": 1
+              "covered": 0,
+              "held": [
+                "affected_release"
+              ]
             },
             {
               "target": "8.23.2",
-              "status": "candidate-found",
-              "coverage": "complete",
+              "status": "none-available",
+              "coverage": "unknown",
               "eligibility": "eligible",
-              "covered": 1
+              "covered": 0,
+              "held": [
+                "affected_release"
+              ]
             },
             {
               "target": "8.23.3",
-              "status": "candidate-found",
-              "coverage": "complete",
+              "status": "none-available",
+              "coverage": "unknown",
               "eligibility": "eligible",
-              "covered": 1
+              "covered": 0,
+              "held": [
+                "affected_release"
+              ]
             },
             {
               "target": "8.23.4",
@@ -2164,26 +2157,32 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       },
       "runtime": {
         "runtime": "node",
-        "current": "24.0.0",
-        "current_source": "engines",
-        "current_basis": "floor",
+        "current": "24",
+        "current_source": ".nvmrc",
+        "current_basis": "line",
         "current_status": "supported",
         "current_eol": "2028-04-30",
         "current_end_precision": "day",
+        "stated_by": {
+          "file": ".nvmrc",
+          "text": "24",
+          "place": "pin",
+          "others": [
+            {
+              "file": "package.json",
+              "text": "24",
+              "place": "floor"
+            }
+          ]
+        },
         "recommended": "26.x",
         "recommended_eol": "2029-04-30",
         "recommended_end_precision": "day",
-        "recommended_reason": "newest_maintained",
-        "fallback": {
-          "line": "24.x",
-          "end": "2028-04-30",
-          "end_precision": "day",
-          "impact": []
-        },
-        "evaluated": "24.0.0",
+        "recommended_reason": "enough_support",
+        "evaluated": "24",
         "schedule": "https://github.com/nodejs/Release/blob/c3e8696312969c95643cb52f05f124c161db87b2/schedule.json",
-        "schedule_id": "runtime-schedules-2026-12-12",
-        "schedule_sha256": "384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2",
+        "schedule_id": "runtime-schedules-2026-12-26",
+        "schedule_sha256": "a70ac548f057429fbe78e153ab112b0e681e449c08465b766406824dcefd6cae",
         "schedule_retrieved": "2026-12-12",
         "impact": [
           {
@@ -2201,7 +2200,8 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       },
       "release_age": {
         "minutes": 1440,
-        "source": "zazzles-floor"
+        "source": "zazzles-floor",
+        "new_packages_unchecked": true
       }
     }
   ]

@@ -18,14 +18,14 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
 </head>
 <body>
 <main>
-<nav><a href="../../samples.html">← Samples</a><a href="report.html">Audit report</a>
+<nav><a href="../../samples.html">← Samples</a><a href="report.html">Audit report</a><a href="remediation-plan.html">Remediation Plan</a>
 <a href="findings.json.html">Findings</a><a href="remediation.json.html">Recommendations</a>
 <a href="remediation.json" download>Download original remediation.json</a></nav>
 <h1>vuln-symfony · Recommendations</h1>
-<small>Original file SHA-256 <code>ee9e8b2efd70c98a63008613fdebe7c7fc8f298d5b74e8e99ff36ab122ab4105</code></small>
+<small>Original file SHA-256 <code>c204bf0789a4094fec757d3a9b96563f985f8df772e733ce0c1d9ef9815daa12</code></small>
 <pre>{
   "schema": "zazzles.audit.remediation/v1",
-  "candidate_evaluation_version": 13,
+  "candidate_evaluation_version": 15,
   "projects": [
     {
       "dir": ".",
@@ -54,7 +54,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         },
         {
           "name": "NVD",
-          "status": "fetched, not_applicable, unavailable (not_found)"
+          "status": "fetched, not_applicable"
         },
         {
           "name": "OSV",
@@ -80,30 +80,83 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       ],
       "assessments": [
         {
+          "location": "egulias/email-validator",
+          "record": {
+            "name": "egulias/email-validator",
+            "version": "4.0.4"
+          },
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
+          "results": [
+            {
+              "action": "range-refresh",
+              "package": "egulias/email-validator",
+              "location": "egulias/email-validator",
+              "current": "4.0.4",
+              "status": "unknown",
+              "reason": "inconclusive_search",
+              "application_declared": false,
+              "minimum_known": false
+            },
+            {
+              "action": "parent-upgrade",
+              "package": "symfony/mailer",
+              "location": "symfony/mailer",
+              "current": "v6.4.21",
+              "status": "none-available",
+              "reason": "releases_exhausted",
+              "application_declared": true,
+              "minimum_known": false
+            }
+          ],
+          "gap_ids": [
+            "97b97f34391638a9afb05e408fb8da3b94eac3dd9c9cf8d6bd4a5ac8e8725e70",
+            "a6f6fb28b22eed87783ed616ba100816b5d6e2c45c8329e010e113708de224c1",
+            "d6a28abc6f0146cdccbfcc4d2f29113d081f6dec130f1a1ac1a53439c4c8bbc2",
+            "e34155562ddbcc26267602b9bcdbf7b4fb98b44c5673b5d7b3f0387e786597a1",
+            "e8dd5d8bd5d168328088d55cff8a80b2201f0b77e4287d4d420f8e42a9f2c12a",
+            "cc1911f308bc4042ec4593c0ae5a6a59b6174011f390081f769c1fdf393ea7fa",
+            "2dcfa0c5239b4157beb5e821fd172e6016b698290ac9e3e292e92ca5e11eb129",
+            "f0832b6fa7fc0e1b27c4e4bf2034a3fbbd7f9c6b089802f73a68bb1989ec81e3",
+            "25ed22c4ca49de848384f33da9cc49bfe92725bba9cf6c2c20f3b2c2374f8be5",
+            "a9b5440bb3cfe5f54875ef213bf6620f61437bcadbeaf4ef6b18354791566f91",
+            "d5c42525df08ab11a35adf05282f96fc938f27e593038240e305bc32e9177b10",
+            "288f4232c90d1b73b944b9f1b0ba9816a46a63175e6ba2e80c17f716fec2661b",
+            "93ebe9ca62ce6a47aaf061920069541ed795a7ed6a332626e400254326c99295",
+            "a5baa54d6239b2686a2cc2f1c7b105bd94550f9282e6eef802fe894d63ce6c08",
+            "8008fe167658a79d9c32b78d867a3f165d8c6a4cf3fbe0a02a32f554ead78874",
+            "6ea5a308a69bbdb03c534f79a90cc203dcbf36964dbc4cfdd090540d30c5c8bb",
+            "eb0e308195bfe0da526ffbb51e5861ac23b4ce4322a60fafa673b3d8c92c27ab",
+            "f9093a0d3670174076bcf0d7dde9b73c519f912a53c5042e44b3ed6121f2c871",
+            "af1f1b39a5f31d2720c6657a16ca6ba07ebf0e341a3293d6ea30f04e8b258f68",
+            "dd1e265a1eb9ed31f9c8d52108d0e94d88ef51ac72d7631a5766dea8cdf1da10",
+            "27a4d3ae3168fa485aaee7d4afd775671c07ba83caf6bcef7758b9f5a1cf8a19",
+            "98dfab5104fcab3d8d6459157890f98f8cab9aa4a3dbfea5e8a50a8f0b79a3e5",
+            "42e67e67f57675e006a342a8d31dd3bd7351889cb9cbbb6d63ac7dc4c62bb7e1",
+            "27b7daec5dc1a106e3f8d7c71248f23e16cbba8e028cfeccf77bda9dea4189bb",
+            "466664ec9d825410d9f33acbb6952984a701d2fa294d80bac52f9df8e3855fdc",
+            "d2a4b2eacfd9715b15eeafd3e370bf878b037a835203987741cacab0f3203020",
+            "748649aefd3ccccd30ed35314314fef2a4a589a19e4496621ffcb7a94b5ee37e"
+          ]
+        },
+        {
           "location": "masterminds/html5",
           "record": {
             "name": "masterminds/html5",
             "version": "2.9.0"
           },
-          "status": "candidate-found",
+          "status": "none-available",
+          "reason": "all_actions_exhausted",
           "results": [
             {
               "action": "range-refresh",
               "package": "masterminds/html5",
               "location": "masterminds/html5",
               "current": "2.9.0",
-              "target": "2.12.0",
-              "change_size": "minor",
-              "status": "candidate-found",
-              "basis": "declared_ranges_and_locked_routes",
+              "status": "none-available",
+              "reason": "releases_exhausted",
               "application_declared": false,
-              "manifest_edit": false,
-              "minimum_known": true,
-              "engines": {
-                "ext-dom": "*",
-                "ext-mbstring": "*",
-                "php": "&gt;=7.4"
-              }
+              "minimum_known": false
             },
             {
               "action": "parent-upgrade",
@@ -899,7 +952,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "symfony/expression-language",
               "location": "symfony/expression-language",
               "current": "v6.4.13",
-              "target": "v6.4.48",
+              "target": "v6.4.53",
               "change_size": "patch",
               "status": "candidate-found",
               "basis": "declared_ranges_and_locked_routes",
@@ -2348,23 +2401,18 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "name": "symfony/security-core",
             "version": "v6.4.22"
           },
-          "status": "candidate-found",
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
           "results": [
             {
               "action": "range-refresh",
               "package": "symfony/security-core",
               "location": "symfony/security-core",
               "current": "v6.4.22",
-              "target": "v6.4.53",
-              "change_size": "patch",
-              "status": "candidate-found",
-              "basis": "declared_ranges_and_locked_routes",
+              "status": "none-available",
+              "reason": "releases_exhausted",
               "application_declared": false,
-              "manifest_edit": false,
-              "minimum_known": true,
-              "engines": {
-                "php": "&gt;=8.1"
-              }
+              "minimum_known": false
             },
             {
               "action": "parent-upgrade",
@@ -2433,23 +2481,18 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "name": "symfony/security-http",
             "version": "v6.4.22"
           },
-          "status": "candidate-found",
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
           "results": [
             {
               "action": "range-refresh",
               "package": "symfony/security-http",
               "location": "symfony/security-http",
               "current": "v6.4.22",
-              "target": "v6.4.53",
-              "change_size": "patch",
-              "status": "candidate-found",
-              "basis": "declared_ranges_and_locked_routes",
+              "status": "none-available",
+              "reason": "releases_exhausted",
               "application_declared": false,
-              "manifest_edit": false,
-              "minimum_known": true,
-              "engines": {
-                "php": "&gt;=8.1"
-              }
+              "minimum_known": false
             },
             {
               "action": "parent-upgrade",
@@ -2818,23 +2861,23 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "uncovered": []
         },
         {
-          "id": "5adaafb315923e41195dc184391c3c45dcc521a93126add06512f3b629765c9f",
+          "id": "e5f6c2459f259d9f84a9b7c1b75d743ba5b2fdcf56b448382a5bafc45bb2289a",
           "action": "range-refresh",
-          "package": "symfony/security-http",
-          "location": "symfony/security-http",
-          "current": "v6.4.22",
+          "package": "symfony/expression-language",
+          "location": "symfony/expression-language",
+          "current": "v6.4.13",
           "target": "v6.4.53",
           "change_size": "patch",
           "scope": "prod",
           "basis": "declared_ranges_and_locked_routes",
-          "application_declared": false,
+          "application_declared": true,
           "manifest_edit": false,
           "covered": [
             {
-              "location": "symfony/security-http",
+              "location": "symfony/expression-language",
               "record": {
-                "name": "symfony/security-http",
-                "version": "v6.4.22"
+                "name": "symfony/expression-language",
+                "version": "v6.4.13"
               }
             }
           ],
@@ -2858,29 +2901,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "record": {
                 "name": "symfony/http-foundation",
                 "version": "v6.4.22"
-              }
-            }
-          ],
-          "uncovered": []
-        },
-        {
-          "id": "1e357a6c7c0503b2f70da6a564ea447f8257a06c00daaae170a3baefb7ebb637",
-          "action": "range-refresh",
-          "package": "symfony/expression-language",
-          "location": "symfony/expression-language",
-          "current": "v6.4.13",
-          "target": "v6.4.48",
-          "change_size": "patch",
-          "scope": "prod",
-          "basis": "declared_ranges_and_locked_routes",
-          "application_declared": true,
-          "manifest_edit": false,
-          "covered": [
-            {
-              "location": "symfony/expression-language",
-              "record": {
-                "name": "symfony/expression-language",
-                "version": "v6.4.13"
               }
             }
           ],
@@ -3048,29 +3068,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "uncovered": []
         },
         {
-          "id": "c11fb99a2f7abb6df740b66ac507bf568ba5fd7c00bb9103a65081af758dd1b5",
-          "action": "range-refresh",
-          "package": "symfony/security-core",
-          "location": "symfony/security-core",
-          "current": "v6.4.22",
-          "target": "v6.4.53",
-          "change_size": "patch",
-          "scope": "prod",
-          "basis": "declared_ranges_and_locked_routes",
-          "application_declared": false,
-          "manifest_edit": false,
-          "covered": [
-            {
-              "location": "symfony/security-core",
-              "record": {
-                "name": "symfony/security-core",
-                "version": "v6.4.22"
-              }
-            }
-          ],
-          "uncovered": []
-        },
-        {
           "id": "defec1e87ea43c518af31110ede6c1fe7094d9d170b985528f2273f78fbdee38",
           "action": "range-refresh",
           "package": "symfony/process",
@@ -3088,29 +3085,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "record": {
                 "name": "symfony/process",
                 "version": "v6.4.20"
-              }
-            }
-          ],
-          "uncovered": []
-        },
-        {
-          "id": "42f2c49c52a5e2a455963219a36c64da96d6ae671d385defdc49c71256166025",
-          "action": "range-refresh",
-          "package": "masterminds/html5",
-          "location": "masterminds/html5",
-          "current": "2.9.0",
-          "target": "2.12.0",
-          "change_size": "minor",
-          "scope": "dev",
-          "basis": "declared_ranges_and_locked_routes",
-          "application_declared": false,
-          "manifest_edit": false,
-          "covered": [
-            {
-              "location": "masterminds/html5",
-              "record": {
-                "name": "masterminds/html5",
-                "version": "2.9.0"
               }
             }
           ],
@@ -4235,13 +4209,11 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "reason": "affected_release",
               "next_steps": [
                 {
-                  "action": "upgrade-blocked",
+                  "action": "replace",
                   "package": "symfony/http-kernel",
                   "location": "symfony/http-kernel",
-                  "target": "v6.4.53",
-                  "reason": "conflicting_dependency:symfony/serializer v6.4.22 (&lt;6.4.53|&gt;=7,&lt;7.4.27)",
-                  "current": "v6.4.22",
-                  "change_size": "patch"
+                  "reason": "no_clearing_release",
+                  "current": "v6.4.22"
                 }
               ]
             }
@@ -5538,13 +5510,11 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "reason": "affected_release",
               "next_steps": [
                 {
-                  "action": "upgrade-blocked",
+                  "action": "replace",
                   "package": "symfony/http-kernel",
                   "location": "symfony/http-kernel",
-                  "target": "v6.4.53",
-                  "reason": "conflicting_dependency:symfony/serializer v6.4.22 (&lt;6.4.53|&gt;=7,&lt;7.4.27)",
-                  "current": "v6.4.22",
-                  "change_size": "patch"
+                  "reason": "no_clearing_release",
+                  "current": "v6.4.22"
                 }
               ]
             }
@@ -5708,22 +5678,22 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             },
             {
               "target": "4.0.0",
-              "status": "candidate-found",
-              "coverage": "partial",
-              "eligibility": "eligible",
-              "covered": 6,
+              "status": "none-available",
+              "coverage": "unknown",
+              "eligibility": "ineligible",
+              "covered": 0,
               "held": [
-                "affected_release"
+                "runtime_incompatible"
               ]
             },
             {
               "target": "4.0.1",
-              "status": "candidate-found",
-              "coverage": "partial",
-              "eligibility": "eligible",
-              "covered": 6,
+              "status": "none-available",
+              "coverage": "unknown",
+              "eligibility": "ineligible",
+              "covered": 0,
               "held": [
-                "affected_release"
+                "runtime_incompatible"
               ]
             }
           ]
@@ -6579,13 +6549,11 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "reason": "affected_release",
               "next_steps": [
                 {
-                  "action": "upgrade-blocked",
+                  "action": "replace",
                   "package": "symfony/http-kernel",
                   "location": "symfony/http-kernel",
-                  "target": "v6.4.53",
-                  "reason": "conflicting_dependency:symfony/serializer v6.4.22 (&lt;6.4.53|&gt;=7,&lt;7.4.27)",
-                  "current": "v6.4.22",
-                  "change_size": "patch"
+                  "reason": "no_clearing_release",
+                  "current": "v6.4.22"
                 }
               ]
             }
@@ -6691,7 +6659,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "installed_deprecated": true
         },
         {
-          "id": "3974be97911614a4430d70b7208f8e9d2ee923b53fe39dadfd6e3d8d6fe933b9",
+          "id": "41b7644973c5d3df38ac3badea96455857239278e6f43f0bc7ee6713e4a4d489",
           "controller": {
             "to": "symfony/browser-kit",
             "manifest": "composer.json",
@@ -6720,23 +6688,23 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             },
             {
               "action": "child-refresh",
-              "package": "masterminds/html5",
-              "location": "masterminds/html5",
-              "current": "2.9.0",
-              "target": "2.12.0",
+              "package": "symfony/dom-crawler",
+              "location": "symfony/dom-crawler",
+              "current": "v6.4.19",
+              "target": "v6.4.53",
               "manifest_edit": false,
               "selectors": [
                 {
-                  "from": "symfony/dom-crawler",
-                  "to": "masterminds/html5",
-                  "name": "masterminds/html5",
-                  "range": "^2.6",
+                  "from": "symfony/browser-kit",
+                  "to": "symfony/dom-crawler",
+                  "name": "symfony/dom-crawler",
+                  "range": "^5.4|^6.0|^7.0",
                   "kind": "prod"
                 }
               ],
-              "resolves_to": "2.13.0",
+              "resolves_to": "v6.4.53",
               "resolves_status": "clears",
-              "change_size": "minor"
+              "change_size": "patch"
             }
           ],
           "minimum_known": false,
@@ -6747,6 +6715,32 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "advisory_scope": "partial",
           "covered": [
             {
+              "location": "symfony/dom-crawler",
+              "record": {
+                "name": "symfony/dom-crawler",
+                "version": "v6.4.19"
+              },
+              "name": "symfony/dom-crawler",
+              "version": "v6.4.19",
+              "advisory_ids": [
+                "PKSA-5r1g-c7b7-y1zg",
+                "PKSA-8w7r-6fx9-v1x9"
+              ],
+              "selectors": [
+                {
+                  "from": "symfony/browser-kit",
+                  "to": "symfony/dom-crawler",
+                  "name": "symfony/dom-crawler",
+                  "range": "^5.4|^6.0|^7.0",
+                  "kind": "prod"
+                }
+              ],
+              "target": "v6.4.53",
+              "reason": "requires_resolution"
+            }
+          ],
+          "remaining": [
+            {
               "location": "masterminds/html5",
               "record": {
                 "name": "masterminds/html5",
@@ -6755,8 +6749,16 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "name": "masterminds/html5",
               "version": "2.9.0",
               "advisory_ids": [
+                "PKSA-544v-v37x-16cr",
+                "PKSA-6wck-thwd-6py1",
+                "PKSA-7dv8-vm1j-5q8t",
+                "PKSA-bhsb-cczp-5nys",
+                "PKSA-c9ft-2xk7-hwc7",
                 "PKSA-cnsr-z4mf-dxg5",
-                "PKSA-hwqc-tm2g-7g35"
+                "PKSA-hwqc-tm2g-7g35",
+                "PKSA-j9pz-585s-n1x9",
+                "PKSA-nxgs-rkrn-22zr",
+                "PKSA-xf6q-n387-v9qt"
               ],
               "selectors": [
                 {
@@ -6767,11 +6769,17 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "kind": "prod"
                 }
               ],
-              "target": "2.12.0",
-              "reason": "requires_child_resolution"
-            }
-          ],
-          "remaining": [
+              "reason": "affected_release",
+              "next_steps": [
+                {
+                  "action": "replace",
+                  "package": "masterminds/html5",
+                  "location": "masterminds/html5",
+                  "reason": "no_clearing_release",
+                  "current": "2.9.0"
+                }
+              ]
+            },
             {
               "location": "symfony/browser-kit",
               "record": {
@@ -6801,42 +6809,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "location": "symfony/browser-kit",
                   "target": "v6.4.53",
                   "reason": "conflicting_dependency:symfony/http-client v6.4.19 (&lt;5.4.57|&gt;=6.0,&lt;6.4.51|&gt;=7.0,&lt;7.4.24|&gt;=8.0,&lt;8.1.12)",
-                  "current": "v6.4.19",
-                  "change_size": "patch"
-                }
-              ]
-            },
-            {
-              "location": "symfony/dom-crawler",
-              "record": {
-                "name": "symfony/dom-crawler",
-                "version": "v6.4.19"
-              },
-              "name": "symfony/dom-crawler",
-              "version": "v6.4.19",
-              "advisory_ids": [
-                "PKSA-5r1g-c7b7-y1zg",
-                "PKSA-8w7r-6fx9-v1x9"
-              ],
-              "selectors": [
-                {
-                  "from": "symfony/browser-kit",
-                  "to": "symfony/dom-crawler",
-                  "name": "symfony/dom-crawler",
-                  "range": "^5.4|^6.0|^7.0",
-                  "kind": "prod"
-                }
-              ],
-              "reason": "child_routes_unverified",
-              "next_steps": [
-                {
-                  "action": "refresh",
-                  "package": "symfony/dom-crawler",
-                  "location": "symfony/dom-crawler",
-                  "target": "v6.4.53",
-                  "reason": "selectors_admit",
-                  "resolves_to": "v6.4.53",
-                  "resolves_status": "clears",
                   "current": "v6.4.19",
                   "change_size": "patch"
                 }
@@ -6875,13 +6847,11 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "reason": "affected_release",
           "release_evidence": [
             {
-              "package": "masterminds/html5",
-              "version": "2.12.0",
+              "package": "symfony/dom-crawler",
+              "version": "v6.4.53",
               "source": "repo.packagist.org",
               "engines": {
-                "ext-dom": "*",
-                "ext-mbstring": "*",
-                "php": "&gt;=7.4"
+                "php": "&gt;=8.1"
               },
               "support": "unknown"
             }
@@ -6894,8 +6864,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "eligibility": "eligible",
               "covered": 1,
               "held": [
-                "affected_release",
-                "child_routes_unverified"
+                "affected_release"
               ]
             },
             {
@@ -7909,13 +7878,11 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "reason": "affected_release",
               "next_steps": [
                 {
-                  "action": "upgrade-blocked",
+                  "action": "replace",
                   "package": "symfony/http-kernel",
                   "location": "symfony/http-kernel",
-                  "target": "v6.4.53",
-                  "reason": "conflicting_dependency:symfony/serializer v6.4.22 (&lt;6.4.53|&gt;=7,&lt;7.4.27)",
-                  "current": "v6.4.22",
-                  "change_size": "patch"
+                  "reason": "no_clearing_release",
+                  "current": "v6.4.22"
                 }
               ]
             }
@@ -8223,7 +8190,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           ]
         },
         {
-          "id": "2ee5465baf08fb0ec23b5326a539b045e32daa1be1919091b13a6cfebb34bfc1",
+          "id": "b7b44e0dd49e38a75c6dca42feb4f7769930d8e8f8f8a47f709310682c45cb30",
           "controller": {
             "to": "symfony/expression-language",
             "manifest": "composer.json",
@@ -8238,7 +8205,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "symfony/expression-language",
               "location": "symfony/expression-language",
               "current": "v6.4.13",
-              "target": "v6.4.48",
+              "target": "v6.4.53",
               "declaration": "6.4.*",
               "manifest_edit": false,
               "selectors": [
@@ -8280,7 +8247,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "kind": "prod"
                 }
               ],
-              "target": "v6.4.48",
+              "target": "v6.4.53",
               "reason": "clearing_controller_release"
             }
           ],
@@ -8370,23 +8337,12 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "release_evidence": [
             {
               "package": "symfony/expression-language",
-              "version": "v6.4.48",
+              "version": "v6.4.53",
               "source": "repo.packagist.org",
               "engines": {
                 "php": "&gt;=8.1"
               },
               "support": "unknown"
-            }
-          ],
-          "alternatives": [
-            {
-              "kind": "within_line",
-              "target": "v6.4.53",
-              "change_size": "patch",
-              "coverage": "partial",
-              "covered": 1,
-              "reason": "child_routes_unverified",
-              "projected": true
             }
           ],
           "conditional_copies": 0,
@@ -8452,22 +8408,22 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             },
             {
               "target": "v6.4.48",
-              "status": "candidate-found",
-              "coverage": "partial",
+              "status": "none-available",
+              "coverage": "unknown",
               "eligibility": "eligible",
-              "covered": 1,
+              "covered": 0,
               "held": [
-                "child_routes_unverified"
+                "affected_release"
               ]
             },
             {
               "target": "v6.4.51",
-              "status": "candidate-found",
-              "coverage": "partial",
+              "status": "none-available",
+              "coverage": "unknown",
               "eligibility": "eligible",
-              "covered": 1,
+              "covered": 0,
               "held": [
-                "child_routes_unverified"
+                "affected_release"
               ]
             },
             {
@@ -9772,13 +9728,11 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "reason": "affected_release",
               "next_steps": [
                 {
-                  "action": "upgrade-blocked",
+                  "action": "replace",
                   "package": "symfony/http-kernel",
                   "location": "symfony/http-kernel",
-                  "target": "v6.4.53",
-                  "reason": "conflicting_dependency:symfony/serializer v6.4.22 (&lt;6.4.53|&gt;=7,&lt;7.4.27)",
-                  "current": "v6.4.22",
-                  "change_size": "patch"
+                  "reason": "no_clearing_release",
+                  "current": "v6.4.22"
                 }
               ]
             }
@@ -11718,6 +11672,43 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           ],
           "remaining": [
             {
+              "location": "egulias/email-validator",
+              "record": {
+                "name": "egulias/email-validator",
+                "version": "4.0.4"
+              },
+              "name": "egulias/email-validator",
+              "version": "4.0.4",
+              "advisory_ids": [
+                "PKSA-drj8-zmg7-q2hs",
+                "PKSA-q5t3-8g8c-p7t9",
+                "PKSA-vkg8-98zx-4wms"
+              ],
+              "selectors": [
+                {
+                  "from": "symfony/mailer",
+                  "to": "egulias/email-validator",
+                  "name": "egulias/email-validator",
+                  "range": "^2.1.10|^3|^4",
+                  "kind": "prod"
+                }
+              ],
+              "reason": "child_routes_unverified",
+              "next_steps": [
+                {
+                  "action": "refresh",
+                  "package": "egulias/email-validator",
+                  "location": "egulias/email-validator",
+                  "target": "4.0.7",
+                  "reason": "selectors_admit",
+                  "resolves_to": "4.0.7",
+                  "resolves_status": "clears",
+                  "current": "4.0.4",
+                  "change_size": "patch"
+                }
+              ]
+            },
+            {
               "location": "symfony/mime",
               "record": {
                 "name": "symfony/mime",
@@ -12000,7 +11991,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "child_routes_unverified"
               ],
               "projected": true,
-              "remaining": 2
+              "remaining": 3
             },
             {
               "target": "v7.0.0",
@@ -13181,13 +13172,11 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "reason": "affected_release",
               "next_steps": [
                 {
-                  "action": "upgrade-blocked",
+                  "action": "replace",
                   "package": "symfony/http-kernel",
                   "location": "symfony/http-kernel",
-                  "target": "v6.4.53",
-                  "reason": "conflicting_dependency:symfony/serializer v6.4.22 (&lt;6.4.53|&gt;=7,&lt;7.4.27)",
-                  "current": "v6.4.22",
-                  "change_size": "patch"
+                  "reason": "no_clearing_release",
+                  "current": "v6.4.22"
                 }
               ]
             },
@@ -15028,13 +15017,11 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "reason": "affected_release",
               "next_steps": [
                 {
-                  "action": "upgrade-blocked",
+                  "action": "replace",
                   "package": "symfony/http-kernel",
                   "location": "symfony/http-kernel",
-                  "target": "v6.4.53",
-                  "reason": "conflicting_dependency:symfony/serializer v6.4.22 (&lt;6.4.53|&gt;=7,&lt;7.4.27)",
-                  "current": "v6.4.22",
-                  "change_size": "patch"
+                  "reason": "no_clearing_release",
+                  "current": "v6.4.22"
                 }
               ]
             }
@@ -15463,7 +15450,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           ]
         },
         {
-          "id": "ebd7d8d7831269c98bb76af5fdf486eba16d3205616a2f44a8abfd4c5451b540",
+          "id": "b9b3426b0dc2542a644a0f2658416e3051c7a0d0f075bdda8f67bab895e2bc62",
           "controller": {
             "to": "symfony/security-bundle",
             "manifest": "composer.json",
@@ -15661,60 +15648,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "to": "symfony/http-foundation",
                   "name": "symfony/http-foundation",
                   "range": "^5.4|^6.0|^7.0",
-                  "kind": "prod"
-                }
-              ],
-              "resolves_to": "v6.4.53",
-              "resolves_status": "clears",
-              "change_size": "patch"
-            },
-            {
-              "action": "child-refresh",
-              "package": "symfony/security-core",
-              "location": "symfony/security-core",
-              "current": "v6.4.22",
-              "target": "v6.4.53",
-              "manifest_edit": false,
-              "selectors": [
-                {
-                  "from": "symfony/security-bundle",
-                  "to": "symfony/security-core",
-                  "name": "symfony/security-core",
-                  "range": "^6.2|^7.0",
-                  "kind": "prod"
-                },
-                {
-                  "from": "symfony/security-csrf",
-                  "to": "symfony/security-core",
-                  "name": "symfony/security-core",
-                  "range": "^5.4|^6.0|^7.0",
-                  "kind": "prod"
-                },
-                {
-                  "from": "symfony/security-http",
-                  "to": "symfony/security-core",
-                  "name": "symfony/security-core",
-                  "range": "^6.4|^7.0",
-                  "kind": "prod"
-                }
-              ],
-              "resolves_to": "v6.4.53",
-              "resolves_status": "clears",
-              "change_size": "patch"
-            },
-            {
-              "action": "child-refresh",
-              "package": "symfony/security-http",
-              "location": "symfony/security-http",
-              "current": "v6.4.22",
-              "target": "v6.4.53",
-              "manifest_edit": false,
-              "selectors": [
-                {
-                  "from": "symfony/security-bundle",
-                  "to": "symfony/security-http",
-                  "name": "symfony/security-http",
-                  "range": "^6.3.6|^7.0",
                   "kind": "prod"
                 }
               ],
@@ -15932,76 +15865,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               ],
               "target": "v6.4.53",
               "reason": "requires_resolution"
-            },
-            {
-              "location": "symfony/security-core",
-              "record": {
-                "name": "symfony/security-core",
-                "version": "v6.4.22"
-              },
-              "name": "symfony/security-core",
-              "version": "v6.4.22",
-              "advisory_ids": [
-                "PKSA-59pp-zpks-w3hf",
-                "PKSA-t743-pz5n-fgxz",
-                "PKSA-t9zy-5kqy-wd3v"
-              ],
-              "selectors": [
-                {
-                  "from": "symfony/security-bundle",
-                  "to": "symfony/security-core",
-                  "name": "symfony/security-core",
-                  "range": "^6.2|^7.0",
-                  "kind": "prod"
-                },
-                {
-                  "from": "symfony/security-csrf",
-                  "to": "symfony/security-core",
-                  "name": "symfony/security-core",
-                  "range": "^5.4|^6.0|^7.0",
-                  "kind": "prod"
-                },
-                {
-                  "from": "symfony/security-http",
-                  "to": "symfony/security-core",
-                  "name": "symfony/security-core",
-                  "range": "^6.4|^7.0",
-                  "kind": "prod"
-                }
-              ],
-              "target": "v6.4.53",
-              "reason": "requires_resolution"
-            },
-            {
-              "location": "symfony/security-http",
-              "record": {
-                "name": "symfony/security-http",
-                "version": "v6.4.22"
-              },
-              "name": "symfony/security-http",
-              "version": "v6.4.22",
-              "advisory_ids": [
-                "PKSA-c28x-6bj5-8spx",
-                "PKSA-c91g-6tpw-158v",
-                "PKSA-df26-3374-7rf4",
-                "PKSA-jvjt-tspc-256s",
-                "PKSA-jzjr-4n2h-knvd",
-                "PKSA-k1xt-28gt-fw9y",
-                "PKSA-kpd5-qvyw-byqh",
-                "PKSA-pm75-yx3g-tqr8",
-                "PKSA-tbsf-h7vc-j7hn"
-              ],
-              "selectors": [
-                {
-                  "from": "symfony/security-bundle",
-                  "to": "symfony/security-http",
-                  "name": "symfony/security-http",
-                  "range": "^6.3.6|^7.0",
-                  "kind": "prod"
-                }
-              ],
-              "target": "v6.4.53",
-              "reason": "requires_resolution"
             }
           ],
           "remaining": [
@@ -16099,13 +15962,11 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "reason": "affected_release",
               "next_steps": [
                 {
-                  "action": "upgrade-blocked",
+                  "action": "replace",
                   "package": "symfony/http-kernel",
                   "location": "symfony/http-kernel",
-                  "target": "v6.4.53",
-                  "reason": "conflicting_dependency:symfony/serializer v6.4.22 (&lt;6.4.53|&gt;=7,&lt;7.4.27)",
-                  "current": "v6.4.22",
-                  "change_size": "patch"
+                  "reason": "no_clearing_release",
+                  "current": "v6.4.22"
                 }
               ]
             },
@@ -16141,6 +16002,92 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "reason": "runtime_unbound:composer-runtime-api",
                   "current": "v6.4.22",
                   "change_size": "patch"
+                }
+              ]
+            },
+            {
+              "location": "symfony/security-core",
+              "record": {
+                "name": "symfony/security-core",
+                "version": "v6.4.22"
+              },
+              "name": "symfony/security-core",
+              "version": "v6.4.22",
+              "advisory_ids": [
+                "PKSA-59pp-zpks-w3hf",
+                "PKSA-t743-pz5n-fgxz",
+                "PKSA-t9zy-5kqy-wd3v"
+              ],
+              "selectors": [
+                {
+                  "from": "symfony/security-bundle",
+                  "to": "symfony/security-core",
+                  "name": "symfony/security-core",
+                  "range": "^6.2|^7.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "symfony/security-csrf",
+                  "to": "symfony/security-core",
+                  "name": "symfony/security-core",
+                  "range": "^5.4|^6.0|^7.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "symfony/security-http",
+                  "to": "symfony/security-core",
+                  "name": "symfony/security-core",
+                  "range": "^6.4|^7.0",
+                  "kind": "prod"
+                }
+              ],
+              "reason": "affected_release",
+              "next_steps": [
+                {
+                  "action": "replace",
+                  "package": "symfony/security-core",
+                  "location": "symfony/security-core",
+                  "reason": "no_clearing_release",
+                  "current": "v6.4.22"
+                }
+              ]
+            },
+            {
+              "location": "symfony/security-http",
+              "record": {
+                "name": "symfony/security-http",
+                "version": "v6.4.22"
+              },
+              "name": "symfony/security-http",
+              "version": "v6.4.22",
+              "advisory_ids": [
+                "PKSA-c28x-6bj5-8spx",
+                "PKSA-c91g-6tpw-158v",
+                "PKSA-df26-3374-7rf4",
+                "PKSA-jvjt-tspc-256s",
+                "PKSA-jzjr-4n2h-knvd",
+                "PKSA-k1xt-28gt-fw9y",
+                "PKSA-kpd5-qvyw-byqh",
+                "PKSA-pm75-yx3g-tqr8",
+                "PKSA-tbsf-h7vc-j7hn"
+              ],
+              "selectors": [
+                {
+                  "from": "symfony/security-bundle",
+                  "to": "symfony/security-http",
+                  "name": "symfony/security-http",
+                  "range": "^6.3.6|^7.0",
+                  "kind": "prod"
+                }
+              ],
+              "reason": "affected_release",
+              "next_steps": [
+                {
+                  "action": "replace",
+                  "package": "symfony/security-http",
+                  "location": "symfony/security-http",
+                  "reason": "no_clearing_release",
+                  "current": "v6.4.22"
                 }
               ]
             }
@@ -16211,33 +16158,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "php": "&gt;=8.1"
               },
               "support": "unknown"
-            },
-            {
-              "package": "symfony/security-core",
-              "version": "v6.4.53",
-              "source": "repo.packagist.org",
-              "engines": {
-                "php": "&gt;=8.1"
-              },
-              "support": "unknown"
-            },
-            {
-              "package": "symfony/security-http",
-              "version": "v6.4.53",
-              "source": "repo.packagist.org",
-              "engines": {
-                "php": "&gt;=8.1"
-              },
-              "support": "unknown"
             }
           ],
-          "conditional_copies": 6,
+          "conditional_copies": 4,
           "evaluated": [
             {
               "status": "candidate-found",
               "coverage": "partial",
               "eligibility": "eligible",
-              "covered": 6,
+              "covered": 4,
               "held": [
                 "affected_release"
               ]
@@ -19104,13 +19033,11 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "reason": "affected_release",
               "next_steps": [
                 {
-                  "action": "upgrade-blocked",
+                  "action": "replace",
                   "package": "symfony/http-kernel",
                   "location": "symfony/http-kernel",
-                  "target": "v6.4.53",
-                  "reason": "conflicting_dependency:symfony/serializer v6.4.22 (&lt;6.4.53|&gt;=7,&lt;7.4.27)",
-                  "current": "v6.4.22",
-                  "change_size": "patch"
+                  "reason": "no_clearing_release",
+                  "current": "v6.4.22"
                 }
               ]
             }
@@ -20792,13 +20719,11 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "reason": "affected_release",
               "next_steps": [
                 {
-                  "action": "upgrade-blocked",
+                  "action": "replace",
                   "package": "symfony/http-kernel",
                   "location": "symfony/http-kernel",
-                  "target": "v6.4.53",
-                  "reason": "conflicting_dependency:symfony/serializer v6.4.22 (&lt;6.4.53|&gt;=7,&lt;7.4.27)",
-                  "current": "v6.4.22",
-                  "change_size": "patch"
+                  "reason": "no_clearing_release",
+                  "current": "v6.4.22"
                 }
               ]
             }
@@ -21047,16 +20972,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "covered": 3,
               "held": [
                 "recommendation_limit"
-              ]
-            },
-            {
-              "target": "v6.4.48",
-              "status": "candidate-found",
-              "coverage": "partial",
-              "eligibility": "eligible",
-              "covered": 7,
-              "held": [
-                "affected_release"
               ]
             },
             {
@@ -22068,13 +21983,11 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "reason": "affected_release",
               "next_steps": [
                 {
-                  "action": "upgrade-blocked",
+                  "action": "replace",
                   "package": "symfony/http-kernel",
                   "location": "symfony/http-kernel",
-                  "target": "v6.4.53",
-                  "reason": "conflicting_dependency:symfony/serializer v6.4.22 (&lt;6.4.53|&gt;=7,&lt;7.4.27)",
-                  "current": "v6.4.22",
-                  "change_size": "patch"
+                  "reason": "no_clearing_release",
+                  "current": "v6.4.22"
                 }
               ]
             }
@@ -22725,18 +22638,17 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       "plan": {
         "recommendations": [
           "07668c6b957280b4a865921a83df60f280fbbdddffd3e8138f32b1f5c70f270c",
-          "ebd7d8d7831269c98bb76af5fdf486eba16d3205616a2f44a8abfd4c5451b540",
           "135ebfd61d19e19d0229f59a7eb8cdc1dba3dcd3160a375fa667fec1b994306f",
           "23aa53c1df62e1c90ddc60c05963db1270e484ed8ffd2e37b5078b3520d43040",
-          "2ee5465baf08fb0ec23b5326a539b045e32daa1be1919091b13a6cfebb34bfc1",
           "5b6c254f1c2b48c74fc9778455bdcbd12d6dbbea92e54e891fe3d7697859f121",
           "5d7364dc69b3be5b3db91b2aecd5f70eb0bc685396b3711af7baf1e9958f6aa0",
           "5f45b46b65081de4049578fd5173edbf4be8c1b3a6b62aca5cff39a65c061778",
           "785851db1f3f9a790c8225bf3b1965a38d17a1ad6c0818377319399d97efacbb",
           "a2a98d4abacc9fac7bcbb8593fd565ce6e2ad7dc448b53c8a349fde79c67a2fd",
+          "b7b44e0dd49e38a75c6dca42feb4f7769930d8e8f8f8a47f709310682c45cb30",
           "c3e47e8fb8e080a45c46d5b352f09f367f2300cd222eb16528c2dbf491820e6f",
           "cb24b1b371d6bcdb34b6bdaa37d428a1b1a8881687040bda7ac7f6b3c70d2b64",
-          "3974be97911614a4430d70b7208f8e9d2ee923b53fe39dadfd6e3d8d6fe933b9",
+          "41b7644973c5d3df38ac3badea96455857239278e6f43f0bc7ee6713e4a4d489",
           "c096b8c3d98215529b7ac31292765f7241a13ace47ba9490a21b84561b1d5f6b"
         ],
         "actions": [
@@ -22745,7 +22657,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "package": "php",
             "location": "",
             "current": "8.1.0",
-            "target": "8.6.x",
+            "target": "8.3.x",
             "manifest_edit": false,
             "recommendations": []
           },
@@ -22856,7 +22768,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "change_size": "patch",
             "recommendations": [
               "07668c6b957280b4a865921a83df60f280fbbdddffd3e8138f32b1f5c70f270c",
-              "ebd7d8d7831269c98bb76af5fdf486eba16d3205616a2f44a8abfd4c5451b540",
               "c096b8c3d98215529b7ac31292765f7241a13ace47ba9490a21b84561b1d5f6b"
             ]
           },
@@ -22888,7 +22799,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "change_size": "patch",
             "recommendations": [
               "07668c6b957280b4a865921a83df60f280fbbdddffd3e8138f32b1f5c70f270c",
-              "ebd7d8d7831269c98bb76af5fdf486eba16d3205616a2f44a8abfd4c5451b540",
               "c096b8c3d98215529b7ac31292765f7241a13ace47ba9490a21b84561b1d5f6b"
             ]
           },
@@ -22927,7 +22837,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "change_size": "patch",
             "recommendations": [
               "07668c6b957280b4a865921a83df60f280fbbdddffd3e8138f32b1f5c70f270c",
-              "ebd7d8d7831269c98bb76af5fdf486eba16d3205616a2f44a8abfd4c5451b540",
               "c096b8c3d98215529b7ac31292765f7241a13ace47ba9490a21b84561b1d5f6b"
             ]
           },
@@ -22980,7 +22889,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "change_size": "patch",
             "recommendations": [
               "07668c6b957280b4a865921a83df60f280fbbdddffd3e8138f32b1f5c70f270c",
-              "ebd7d8d7831269c98bb76af5fdf486eba16d3205616a2f44a8abfd4c5451b540",
               "c096b8c3d98215529b7ac31292765f7241a13ace47ba9490a21b84561b1d5f6b"
             ]
           },
@@ -23073,66 +22981,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             ]
           },
           {
-            "action": "child-refresh",
-            "package": "symfony/security-core",
-            "location": "symfony/security-core",
-            "current": "v6.4.22",
-            "target": "v6.4.53",
-            "manifest_edit": false,
-            "selectors": [
-              {
-                "from": "symfony/security-bundle",
-                "to": "symfony/security-core",
-                "name": "symfony/security-core",
-                "range": "^6.2|^7.0",
-                "kind": "prod"
-              },
-              {
-                "from": "symfony/security-csrf",
-                "to": "symfony/security-core",
-                "name": "symfony/security-core",
-                "range": "^5.4|^6.0|^7.0",
-                "kind": "prod"
-              },
-              {
-                "from": "symfony/security-http",
-                "to": "symfony/security-core",
-                "name": "symfony/security-core",
-                "range": "^6.4|^7.0",
-                "kind": "prod"
-              }
-            ],
-            "resolves_to": "v6.4.53",
-            "resolves_status": "clears",
-            "change_size": "patch",
-            "recommendations": [
-              "ebd7d8d7831269c98bb76af5fdf486eba16d3205616a2f44a8abfd4c5451b540"
-            ]
-          },
-          {
-            "action": "child-refresh",
-            "package": "symfony/security-http",
-            "location": "symfony/security-http",
-            "current": "v6.4.22",
-            "target": "v6.4.53",
-            "manifest_edit": false,
-            "selectors": [
-              {
-                "from": "symfony/security-bundle",
-                "to": "symfony/security-http",
-                "name": "symfony/security-http",
-                "range": "^6.3.6|^7.0",
-                "kind": "prod"
-              }
-            ],
-            "resolves_to": "v6.4.53",
-            "resolves_status": "clears",
-            "change_size": "patch",
-            "recommendations": [
-              "ebd7d8d7831269c98bb76af5fdf486eba16d3205616a2f44a8abfd4c5451b540"
-            ]
-          },
-          {
             "action": "range-refresh",
             "package": "symfony/http-client",
             "location": "symfony/http-client",
@@ -23176,28 +23024,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "change_size": "patch",
             "recommendations": [
               "23aa53c1df62e1c90ddc60c05963db1270e484ed8ffd2e37b5078b3520d43040"
-            ]
-          },
-          {
-            "action": "direct-upgrade",
-            "package": "symfony/expression-language",
-            "location": "symfony/expression-language",
-            "current": "v6.4.13",
-            "target": "v6.4.48",
-            "declaration": "6.4.*",
-            "manifest_edit": false,
-            "selectors": [
-              {
-                "to": "symfony/expression-language",
-                "manifest": "composer.json",
-                "name": "symfony/expression-language",
-                "range": "6.4.*",
-                "kind": "prod"
-              }
-            ],
-            "change_size": "patch",
-            "recommendations": [
-              "2ee5465baf08fb0ec23b5326a539b045e32daa1be1919091b13a6cfebb34bfc1"
             ]
           },
           {
@@ -23329,6 +23155,28 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           },
           {
             "action": "direct-upgrade",
+            "package": "symfony/expression-language",
+            "location": "symfony/expression-language",
+            "current": "v6.4.13",
+            "target": "v6.4.53",
+            "declaration": "6.4.*",
+            "manifest_edit": false,
+            "selectors": [
+              {
+                "to": "symfony/expression-language",
+                "manifest": "composer.json",
+                "name": "symfony/expression-language",
+                "range": "6.4.*",
+                "kind": "prod"
+              }
+            ],
+            "change_size": "patch",
+            "recommendations": [
+              "b7b44e0dd49e38a75c6dca42feb4f7769930d8e8f8f8a47f709310682c45cb30"
+            ]
+          },
+          {
+            "action": "direct-upgrade",
             "package": "symfony/mime",
             "location": "symfony/mime",
             "current": "v6.4.21",
@@ -23382,25 +23230,25 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           },
           {
             "action": "child-refresh",
-            "package": "masterminds/html5",
-            "location": "masterminds/html5",
-            "current": "2.9.0",
-            "target": "2.12.0",
+            "package": "symfony/dom-crawler",
+            "location": "symfony/dom-crawler",
+            "current": "v6.4.19",
+            "target": "v6.4.53",
             "manifest_edit": false,
             "selectors": [
               {
-                "from": "symfony/dom-crawler",
-                "to": "masterminds/html5",
-                "name": "masterminds/html5",
-                "range": "^2.6",
+                "from": "symfony/browser-kit",
+                "to": "symfony/dom-crawler",
+                "name": "symfony/dom-crawler",
+                "range": "^5.4|^6.0|^7.0",
                 "kind": "prod"
               }
             ],
-            "resolves_to": "2.13.0",
+            "resolves_to": "v6.4.53",
             "resolves_status": "clears",
-            "change_size": "minor",
+            "change_size": "patch",
             "recommendations": [
-              "3974be97911614a4430d70b7208f8e9d2ee923b53fe39dadfd6e3d8d6fe933b9"
+              "41b7644973c5d3df38ac3badea96455857239278e6f43f0bc7ee6713e4a4d489"
             ]
           },
           {
@@ -23428,17 +23276,40 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           },
           {
             "action": "child-refresh",
+            "package": "egulias/email-validator",
+            "location": "egulias/email-validator",
+            "current": "4.0.4",
+            "target": "4.0.7",
+            "manifest_edit": false,
+            "selectors": [
+              {
+                "from": "symfony/mailer",
+                "to": "egulias/email-validator",
+                "name": "egulias/email-validator",
+                "range": "^2.1.10|^3|^4",
+                "kind": "prod"
+              }
+            ],
+            "resolves_to": "4.0.7",
+            "resolves_status": "clears",
+            "change_size": "patch",
+            "recommendations": [
+              "23aa53c1df62e1c90ddc60c05963db1270e484ed8ffd2e37b5078b3520d43040"
+            ]
+          },
+          {
+            "action": "child-refresh",
             "package": "symfony/polyfill-intl-idn",
             "location": "symfony/polyfill-intl-idn",
             "current": "v1.32.0",
-            "target": "v1.38.1",
+            "target": "v1.43.0",
             "manifest_edit": false,
             "selectors": [
               {
                 "from": "egulias/email-validator",
                 "to": "symfony/polyfill-intl-idn",
                 "name": "symfony/polyfill-intl-idn",
-                "range": "^1.26",
+                "range": "^1.43",
                 "kind": "prod"
               },
               {
@@ -23454,17 +23325,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "change_size": "minor",
             "recommendations": [
               "c3e47e8fb8e080a45c46d5b352f09f367f2300cd222eb16528c2dbf491820e6f"
-            ],
-            "basis": "runtime",
-            "prerequisite": "runtime-upgrade",
-            "prerequisite_reason": "release_requirement_unknown"
+            ]
           }
         ],
         "covered": [
-          "masterminds/html5",
+          "egulias/email-validator",
           "phpunit/phpunit",
           "symfony/cache",
           "symfony/config",
+          "symfony/dom-crawler",
           "symfony/error-handler",
           "symfony/expression-language",
           "symfony/filesystem",
@@ -23478,8 +23347,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "symfony/process",
           "symfony/routing",
           "symfony/runtime",
-          "symfony/security-core",
-          "symfony/security-http",
           "symfony/validator",
           "symfony/yaml",
           "twig/twig"
@@ -23505,10 +23372,49 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "",
           "",
           "",
-          "",
           ""
         ],
         "remaining": [
+          {
+            "location": "masterminds/html5",
+            "record": {
+              "name": "masterminds/html5",
+              "version": "2.9.0"
+            },
+            "name": "masterminds/html5",
+            "version": "2.9.0",
+            "advisory_ids": [
+              "PKSA-544v-v37x-16cr",
+              "PKSA-6wck-thwd-6py1",
+              "PKSA-7dv8-vm1j-5q8t",
+              "PKSA-bhsb-cczp-5nys",
+              "PKSA-c9ft-2xk7-hwc7",
+              "PKSA-cnsr-z4mf-dxg5",
+              "PKSA-hwqc-tm2g-7g35",
+              "PKSA-j9pz-585s-n1x9",
+              "PKSA-nxgs-rkrn-22zr",
+              "PKSA-xf6q-n387-v9qt"
+            ],
+            "selectors": [
+              {
+                "from": "symfony/dom-crawler",
+                "to": "masterminds/html5",
+                "name": "masterminds/html5",
+                "range": "^2.6",
+                "kind": "prod"
+              }
+            ],
+            "reason": "affected_release",
+            "next_steps": [
+              {
+                "action": "replace",
+                "package": "masterminds/html5",
+                "location": "masterminds/html5",
+                "reason": "no_clearing_release",
+                "current": "2.9.0"
+              }
+            ]
+          },
           {
             "location": "symfony/browser-kit",
             "record": {
@@ -23572,42 +23478,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "target": "v6.4.51",
                 "reason": "conflicting_dependency:symfony/validator v6.4.22 (&lt;6.4.44|&gt;=7.0,&lt;7.4.17|&gt;=8.0,&lt;8.1.5)",
                 "current": "v6.4.22",
-                "change_size": "patch"
-              }
-            ]
-          },
-          {
-            "location": "symfony/dom-crawler",
-            "record": {
-              "name": "symfony/dom-crawler",
-              "version": "v6.4.19"
-            },
-            "name": "symfony/dom-crawler",
-            "version": "v6.4.19",
-            "advisory_ids": [
-              "PKSA-5r1g-c7b7-y1zg",
-              "PKSA-8w7r-6fx9-v1x9"
-            ],
-            "selectors": [
-              {
-                "from": "symfony/browser-kit",
-                "to": "symfony/dom-crawler",
-                "name": "symfony/dom-crawler",
-                "range": "^5.4|^6.0|^7.0",
-                "kind": "prod"
-              }
-            ],
-            "reason": "child_routes_unverified",
-            "next_steps": [
-              {
-                "action": "refresh",
-                "package": "symfony/dom-crawler",
-                "location": "symfony/dom-crawler",
-                "target": "v6.4.53",
-                "reason": "selectors_admit",
-                "resolves_to": "v6.4.53",
-                "resolves_status": "clears",
-                "current": "v6.4.19",
                 "change_size": "patch"
               }
             ]
@@ -23782,13 +23652,11 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "reason": "affected_release",
             "next_steps": [
               {
-                "action": "upgrade-blocked",
+                "action": "replace",
                 "package": "symfony/http-kernel",
                 "location": "symfony/http-kernel",
-                "target": "v6.4.53",
-                "reason": "conflicting_dependency:symfony/serializer v6.4.22 (&lt;6.4.53|&gt;=7,&lt;7.4.27)",
-                "current": "v6.4.22",
-                "change_size": "patch"
+                "reason": "no_clearing_release",
+                "current": "v6.4.22"
               }
             ]
           },
@@ -23824,6 +23692,92 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "reason": "runtime_unbound:composer-runtime-api",
                 "current": "v6.4.22",
                 "change_size": "patch"
+              }
+            ]
+          },
+          {
+            "location": "symfony/security-core",
+            "record": {
+              "name": "symfony/security-core",
+              "version": "v6.4.22"
+            },
+            "name": "symfony/security-core",
+            "version": "v6.4.22",
+            "advisory_ids": [
+              "PKSA-59pp-zpks-w3hf",
+              "PKSA-t743-pz5n-fgxz",
+              "PKSA-t9zy-5kqy-wd3v"
+            ],
+            "selectors": [
+              {
+                "from": "symfony/security-bundle",
+                "to": "symfony/security-core",
+                "name": "symfony/security-core",
+                "range": "^6.2|^7.0",
+                "kind": "prod"
+              },
+              {
+                "from": "symfony/security-csrf",
+                "to": "symfony/security-core",
+                "name": "symfony/security-core",
+                "range": "^5.4|^6.0|^7.0",
+                "kind": "prod"
+              },
+              {
+                "from": "symfony/security-http",
+                "to": "symfony/security-core",
+                "name": "symfony/security-core",
+                "range": "^6.4|^7.0",
+                "kind": "prod"
+              }
+            ],
+            "reason": "affected_release",
+            "next_steps": [
+              {
+                "action": "replace",
+                "package": "symfony/security-core",
+                "location": "symfony/security-core",
+                "reason": "no_clearing_release",
+                "current": "v6.4.22"
+              }
+            ]
+          },
+          {
+            "location": "symfony/security-http",
+            "record": {
+              "name": "symfony/security-http",
+              "version": "v6.4.22"
+            },
+            "name": "symfony/security-http",
+            "version": "v6.4.22",
+            "advisory_ids": [
+              "PKSA-c28x-6bj5-8spx",
+              "PKSA-c91g-6tpw-158v",
+              "PKSA-df26-3374-7rf4",
+              "PKSA-jvjt-tspc-256s",
+              "PKSA-jzjr-4n2h-knvd",
+              "PKSA-k1xt-28gt-fw9y",
+              "PKSA-kpd5-qvyw-byqh",
+              "PKSA-pm75-yx3g-tqr8",
+              "PKSA-tbsf-h7vc-j7hn"
+            ],
+            "selectors": [
+              {
+                "from": "symfony/security-bundle",
+                "to": "symfony/security-http",
+                "name": "symfony/security-http",
+                "range": "^6.3.6|^7.0",
+                "kind": "prod"
+              }
+            ],
+            "reason": "affected_release",
+            "next_steps": [
+              {
+                "action": "replace",
+                "package": "symfony/security-http",
+                "location": "symfony/security-http",
+                "reason": "no_clearing_release",
+                "current": "v6.4.22"
               }
             ]
           },
@@ -23909,6 +23863,10 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "reason": "no_added_coverage"
           },
           {
+            "recommendation": "b9b3426b0dc2542a644a0f2658416e3051c7a0d0f075bdda8f67bab895e2bc62",
+            "reason": "no_added_coverage"
+          },
+          {
             "recommendation": "d5b5ac852e1e66a544b5bcac387f03c7bc10490ef9c72dcb6df7f09934187010",
             "reason": "no_added_coverage"
           },
@@ -23918,6 +23876,17 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           }
         ],
         "reconciled": [
+          {
+            "location": "egulias/email-validator",
+            "name": "egulias/email-validator",
+            "version": "4.0.4",
+            "change": "covered",
+            "reason": "requires_resolution",
+            "recommendations": [
+              "23aa53c1df62e1c90ddc60c05963db1270e484ed8ffd2e37b5078b3520d43040"
+            ],
+            "moved_by": "23aa53c1df62e1c90ddc60c05963db1270e484ed8ffd2e37b5078b3520d43040"
+          },
           {
             "location": "symfony/polyfill-intl-idn",
             "name": "symfony/polyfill-intl-idn",
@@ -23955,7 +23924,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "remaining": [],
           "actions": [],
           "unmet_peers": [],
-          "trials": 2,
+          "trials": 1,
           "requires_resolution": false
         },
         {
@@ -24264,20 +24233,25 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         "current_status": "eol",
         "current_eol": "2025-12-31",
         "current_end_precision": "day",
-        "recommended": "8.6.x",
-        "recommended_eol": "2030-12-31",
-        "recommended_end_precision": "day",
-        "recommended_reason": "newest_maintained",
-        "fallback": {
-          "line": "8.3.x",
-          "end": "2027-12-31",
-          "end_precision": "day",
-          "impact": []
+        "stated_by": {
+          "file": "composer.json",
+          "text": "&gt;=8.1",
+          "place": "floor",
+          "others": []
         },
-        "evaluated": "8.6.x",
+        "recommended": "8.3.x",
+        "recommended_eol": "2027-12-31",
+        "recommended_end_precision": "day",
+        "recommended_reason": "enough_support",
+        "newest": {
+          "line": "8.6.x",
+          "end": "2030-12-31"
+        },
+        "upgrade": "ended",
+        "evaluated": "8.3.x",
         "schedule": "https://www.php.net/supported-versions.php",
-        "schedule_id": "runtime-schedules-2026-12-12",
-        "schedule_sha256": "384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2",
+        "schedule_id": "runtime-schedules-2026-12-26",
+        "schedule_sha256": "a70ac548f057429fbe78e153ab112b0e681e449c08465b766406824dcefd6cae",
         "schedule_retrieved": "2026-12-12",
         "conflicts": [],
         "observed": []

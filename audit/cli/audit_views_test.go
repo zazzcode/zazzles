@@ -11,11 +11,15 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/report"
 )
 
+// savedViews holds the saved results of four samples from 2026-12-22. The tests of the views read them, so a new
+// audit of the published samples changes no expectation here. TestAuditPlanningGallery checks the published pages.
+const savedViews = "../testdata/views"
+
 func auditSample(t *testing.T) string {
 	t.Helper()
 	out := t.TempDir()
 	for _, name := range []string{"findings.json", companionName} {
-		data := get(t, filepath.Join("../../docs/samples/dependency-audit/juice-shop", name))
+		data := get(t, filepath.Join(savedViews, "juice-shop", name))
 		if err := os.WriteFile(filepath.Join(out, name), data, 0600); err != nil {
 			t.Fatal(err)
 		}
@@ -279,10 +283,10 @@ func TestAuditPythonBesideYarnSample(t *testing.T) {
 	}
 }
 
-// samplePage renders a curated gallery sample's report as the gallery test does.
+// samplePage renders the report of a saved sample as the gallery test does.
 func samplePage(t *testing.T, name string) (model.Findings, string) {
 	t.Helper()
-	dir := filepath.Join("../../docs/samples/dependency-audit", name)
+	dir := filepath.Join(savedViews, name)
 	f, err := loadFindings(dir)
 	if err != nil {
 		t.Fatal(err)

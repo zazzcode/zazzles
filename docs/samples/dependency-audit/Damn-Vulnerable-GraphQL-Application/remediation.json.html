@@ -18,14 +18,14 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
 </head>
 <body>
 <main>
-<nav><a href="../../samples.html">← Samples</a><a href="report.html">Audit report</a>
+<nav><a href="../../samples.html">← Samples</a><a href="report.html">Audit report</a><a href="remediation-plan.html">Remediation Plan</a>
 <a href="findings.json.html">Findings</a><a href="remediation.json.html">Recommendations</a>
 <a href="remediation.json" download>Download original remediation.json</a></nav>
 <h1>Damn-Vulnerable-GraphQL-Application · Recommendations</h1>
-<small>Original file SHA-256 <code>2ad3632e2355fb1e1b46c918d2f9eae8ce8d8340ed334b856c7a3456ead7a70e</code></small>
+<small>Original file SHA-256 <code>784f3971dde7d366207bb86be29997c8f55435ee928a8d23df842aeee59b1135</code></small>
 <pre>{
   "schema": "zazzles.audit.remediation/v1",
-  "candidate_evaluation_version": 13,
+  "candidate_evaluation_version": 15,
   "projects": [
     {
       "dir": ".",
@@ -46,7 +46,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       "advisory_sources": [
         {
           "name": "FIRST EPSS",
-          "status": "fetched, not_applicable"
+          "status": "fetched, not_applicable, unavailable (not_found)"
         },
         {
           "name": "CISA KEV",
@@ -54,20 +54,19 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         },
         {
           "name": "NVD",
-          "status": "fetched, not_applicable"
+          "status": "fetched, not_applicable, unavailable (not_found)"
         },
         {
           "name": "OSV",
-          "status": "fetched"
+          "status": "fetched, unavailable (not_found)"
         }
       ],
       "dir": ".",
       "ecosystem": "python",
       "status": "partial",
       "reasons": [
-        "action_evidence_incomplete",
+        "audit_incomplete",
         "flat_directness_unknown",
-        "inconclusive_search",
         "minimum_unknown"
       ],
       "assessments": [
@@ -252,18 +251,22 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "name": "pyjwt",
             "version": "2.0.1"
           },
-          "status": "unknown",
-          "reason": "action_evidence_incomplete",
+          "status": "candidate-found",
           "results": [
             {
               "action": "published-fix",
               "package": "pyjwt",
               "location": "requirements.txt#pyjwt@2.0.1",
               "current": "2.0.1",
-              "status": "unknown",
-              "reason": "inconclusive_search",
+              "target": "2.15.0",
+              "change_size": "minor",
+              "status": "candidate-found",
+              "basis": "published_release_directness_unknown",
               "application_declared": false,
-              "minimum_known": false
+              "minimum_known": true,
+              "engines": {
+                "python_full_version": "&gt;=3.9"
+              }
             }
           ],
           "gap_ids": [
@@ -388,6 +391,35 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           ]
         },
         {
+          "location": "requirements.txt#sqlalchemy@1.4.44",
+          "record": {
+            "name": "sqlalchemy",
+            "version": "1.4.44"
+          },
+          "status": "candidate-found",
+          "results": [
+            {
+              "action": "published-fix",
+              "package": "sqlalchemy",
+              "location": "requirements.txt#sqlalchemy@1.4.44",
+              "current": "1.4.44",
+              "target": "2.0.59",
+              "change_size": "major",
+              "status": "candidate-found",
+              "basis": "published_release_directness_unknown",
+              "application_declared": false,
+              "minimum_known": true,
+              "engines": {
+                "python_full_version": "&gt;=3.7"
+              }
+            }
+          ],
+          "gap_ids": [
+            "bacc641474220aa04f8614d44001eabd41fce64a497e70eb405ef9b9379b9f57",
+            "5d1b6622f2aafdb923f86d1d87641cdb957161ab4a0495a9f73871cfc2e81678"
+          ]
+        },
+        {
           "location": "requirements.txt#urllib3@1.26.13",
           "record": {
             "name": "urllib3",
@@ -400,7 +432,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "urllib3",
               "location": "requirements.txt#urllib3@1.26.13",
               "current": "1.26.13",
-              "target": "2.8.0",
+              "target": "2.8.1",
               "change_size": "major",
               "status": "candidate-found",
               "basis": "published_release_directness_unknown",
@@ -447,6 +479,72 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         }
       ],
       "groups": [
+        {
+          "id": "7355257c57e5cb883fd6efb4e445c8d1e77897857624d0fe9a3978cccc30a361",
+          "action": "published-fix",
+          "package": "sqlalchemy",
+          "location": "requirements.txt#sqlalchemy@1.4.44",
+          "current": "1.4.44",
+          "target": "2.0.59",
+          "change_size": "major",
+          "scope": "prod",
+          "basis": "published_release_directness_unknown",
+          "application_declared": false,
+          "covered": [
+            {
+              "location": "requirements.txt#sqlalchemy@1.4.44",
+              "record": {
+                "name": "sqlalchemy",
+                "version": "1.4.44"
+              }
+            }
+          ],
+          "uncovered": []
+        },
+        {
+          "id": "663137fa6a1d89748970aaa13da05b2e6e5f77612096c221c81cd7a83f2116c7",
+          "action": "published-fix",
+          "package": "urllib3",
+          "location": "requirements.txt#urllib3@1.26.13",
+          "current": "1.26.13",
+          "target": "2.8.1",
+          "change_size": "major",
+          "scope": "prod",
+          "basis": "published_release_directness_unknown",
+          "application_declared": false,
+          "covered": [
+            {
+              "location": "requirements.txt#urllib3@1.26.13",
+              "record": {
+                "name": "urllib3",
+                "version": "1.26.13"
+              }
+            }
+          ],
+          "uncovered": []
+        },
+        {
+          "id": "f26f9744c3cb1d347b7ac5c7d209f79a4996fdb6520efdc396e56384f4969989",
+          "action": "published-fix",
+          "package": "pyjwt",
+          "location": "requirements.txt#pyjwt@2.0.1",
+          "current": "2.0.1",
+          "target": "2.15.0",
+          "change_size": "minor",
+          "scope": "prod",
+          "basis": "published_release_directness_unknown",
+          "application_declared": false,
+          "covered": [
+            {
+              "location": "requirements.txt#pyjwt@2.0.1",
+              "record": {
+                "name": "pyjwt",
+                "version": "2.0.1"
+              }
+            }
+          ],
+          "uncovered": []
+        },
         {
           "id": "0fbb4bdcc72c7c1ecd79077838f97784cae49cc566bc38487430a866ddbacbb4",
           "action": "published-fix",
@@ -574,28 +672,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "record": {
                 "name": "certifi",
                 "version": "2022.12.7"
-              }
-            }
-          ],
-          "uncovered": []
-        },
-        {
-          "id": "544a8b175f47d664f8cd2e0161ce6e707bdbda15562050ae0f983f2b054cbab5",
-          "action": "published-fix",
-          "package": "urllib3",
-          "location": "requirements.txt#urllib3@1.26.13",
-          "current": "1.26.13",
-          "target": "2.8.0",
-          "change_size": "major",
-          "scope": "prod",
-          "basis": "published_release_directness_unknown",
-          "application_declared": false,
-          "covered": [
-            {
-              "location": "requirements.txt#urllib3@1.26.13",
-              "record": {
-                "name": "urllib3",
-                "version": "1.26.13"
               }
             }
           ],
@@ -737,25 +813,42 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       "recommendations": [],
       "runtime": {
         "runtime": "python",
-        "current_source": "unbound",
-        "current_basis": "unbound",
-        "current_status": "unknown",
-        "recommended": "3.15.x",
-        "recommended_eol": "2031-10",
-        "recommended_end_precision": "month",
-        "recommended_reason": "newest_maintained",
-        "fallback": {
-          "line": "3.12.x",
-          "end": "2028-10",
-          "end_precision": "month",
-          "impact": []
+        "current": "3.10",
+        "current_source": "Dockerfile",
+        "current_basis": "line",
+        "current_status": "eol",
+        "current_eol": "2026-10-01",
+        "current_end_precision": "day",
+        "stated_by": {
+          "file": "Dockerfile",
+          "text": "python:3.10",
+          "place": "image",
+          "others": [
+            {
+              "file": ".github/workflows/test.yaml",
+              "text": "${{ matrix.pyver }}",
+              "place": "ci"
+            }
+          ]
         },
+        "recommended": "3.11.x",
+        "recommended_eol": "2027-10",
+        "recommended_end_precision": "month",
+        "recommended_reason": "enough_support",
+        "newest": {
+          "line": "3.15.x",
+          "end": "2031-10"
+        },
+        "evaluated": "3.10",
         "schedule": "https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml",
-        "schedule_id": "runtime-schedules-2026-12-12",
-        "schedule_sha256": "384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2",
+        "schedule_id": "runtime-schedules-2026-12-26",
+        "schedule_sha256": "a70ac548f057429fbe78e153ab112b0e681e449c08465b766406824dcefd6cae",
         "schedule_retrieved": "2026-12-12",
         "conflicts": [],
-        "observed": []
+        "observed": [],
+        "limits": [
+          "upgrade_without_order"
+        ]
       }
     }
   ]

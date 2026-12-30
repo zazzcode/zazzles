@@ -10,41 +10,38 @@
 </head>
 <body data-default-view="rows">
 <header><div class="logo"><b aria-hidden="true">Z</b>Zazzles</div><h1>ThreatByte <small>Dependency Audit</small></h1>
-<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub">Revision <code>ede28f27e7e5061866a67b19b6088df4dd11c569</code> · <time>2026-12-22T13:43:21.544594Z</time> · all scope</p>
-<nav><a href="#actions">Proposed changes (3)</a> <a href="#decisions">Needs a decision (1)</a> <a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
+<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub">Revision <code>ede28f27e7e5061866a67b19b6088df4dd11c569</code> · <time>2026-12-30T20:07:28.202028Z</time> · all scope<br>
+Audit run <code>01a2c890-94ca-7072-9eab-91c4195b8d63</code> · made 2026-12-30 20:07 UTC · no uncommitted changes</p>
+<nav><a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
 <section class="scope" id="verdict">
 
 <h2>Remediation overview</h2>
-<p>22 advisories found in 4 package versions: 2 critical, 8 high, 11 moderate, 1 low. This page lists Audit&#39;s assessment of each package, without a count of installed copies. All 22 are still open. Audit&#39;s recommendations are in <code>remediation.json</code>.</p>
-<a href="#actions">Proposed remediation plan</a> · Some upgrade options could not be verified. Package assessment only.
+<p>23 advisories found in 4 package versions: 2 critical, 8 high, 12 moderate, 1 low. All 23 are still open.</p>
+<p>What to do, and in which order: <a href="remediation-plan.html">remediation plan</a>. The plan leaves nothing open of what Audit found, when every planned pull request is merged and holds.</p>
+Some upgrade options could not be verified.
 
 <div class="metrics">
 <a href="#packages">Affected packages<b>4</b><small>Package versions by project</small></a>
 
 
-<a href="#changes">Package recommendations<b>3</b></a>
-<a class="warn" href="#decisions">Needs a decision<b>1</b></a>
-<a href="#advisories">Security advisories<b>22</b><small>Distinct advisory IDs</small></a></div>
-<p>Publishers&#39; own advisories: not checked. An advisory that only a package&#39;s publisher lists would be missing here. <a href="#publisher-check">Details</a></p>
+<a href="#advisories">Security advisories<b>23</b><small>Distinct advisory IDs</small></a></div>
+<p>Publishers&#39; own advisories: they list more than the audit tool reports, and OSV has it too. <a href="#publisher-check">Details</a></p>
 
 <details><summary>How instances are counted</summary>Each affected installation at a location in a project counts once, at its highest recorded severity. A package version can have multiple installations. Advisory IDs can affect multiple projects.</details>
 <details class="no-print"><summary>Saved verdict</summary><section data-section="verdict">
-<p>22 advisories found in 4 package versions: 2 critical, 8 high, 11 moderate, 1 low. This page lists Audit&#39;s assessment of each package, without a count of installed copies. All 22 are still open. Audit&#39;s recommendations are in <code>remediation.json</code>.</p><p>Publishers&#39; own advisories: not checked. An advisory that only a package&#39;s publisher lists would be missing here.</p>
+<p>23 advisories found in 4 package versions: 2 critical, 8 high, 12 moderate, 1 low. All 23 are still open.</p><p>Publishers&#39; own advisories: they list more than the audit tool reports, and OSV has it too.</p>
 
 </section></details></section>
 <section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Some upgrade options could not be verified · Usage and test coverage require verification. </small></summary>
 <a href="#run-settings">Run settings</a> · <a href="#limits">Project status and limits</a><h3>Run conditions</h3>
-<dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>ede28f27</code>.</dd><dt>Project root (python)</dt><dd><span class="flag">Coverage gap</span> tool <code>pip-audit 2.10.1</code>. Audit can report package versions for this ecosystem, but cannot count individual installations or predict how many a change would clear. The project does not specify a Python version. Declared container images include <code>python:3.13.3-alpine</code>. Line with enough support: <code>3.15.x</code> (until 2031-10). Whether an upgrade is needed is not known, so none is planned. Verify the deployed version before applying changes.</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched, not_applicable</code>, <code>CISA KEV</code> <code>fetched, not_applicable</code>, <code>NVD</code> <code>fetched, not_applicable</code>, <code>OSV</code> <code>fetched</code>.</dd><dt>Publisher advisories</dt><dd><span class="flag">Coverage gap</span> not checked (<code>--publisher-advisories</code> was not used).</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd>inspected, 0 archives (<code>--inspect-artifacts</code>).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 1 build, cache, metadata or output directories</code>; <code>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</code>; <code>. (python): directness is unknown from flattened requirements pins</code>.</dd><dt>Other units</dt><dd>4 affected package versions; 22 advisories; 22 advisory ID sets; 22 occurrences.</dd></dl>
+<dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>ede28f27</code>.</dd><dt>Project root (python)</dt><dd><span class="flag">Coverage gap</span> tool <code>pip-audit 2.10.1</code>. Audit can report package versions for this ecosystem, but cannot count individual installations or predict how many a change would clear. Runtime: <code>python</code> <code>3.13.3</code> (supported), from <code>Dockerfile</code>; images declare <code>python:3.13.3-alpine</code>. Next line with enough support: <code>3.14.x</code> (until 2030-10). No change is planned.</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched, not_applicable</code>, <code>CISA KEV</code> <code>fetched, not_applicable</code>, <code>NVD</code> <code>fetched, not_applicable</code>, <code>OSV</code> <code>fetched</code>.</dd><dt>Publisher advisories</dt><dd>complete; 5 of 5 repositories answered; 5 of 5 public packages checked; answers from 2026-12-29 22:10 UTC.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd>inspected, 0 archives (<code>--inspect-artifacts</code>).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 1 build, cache, metadata or output directories</code>; <code>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</code>; <code>. (python): directness is unknown from flattened requirements pins</code>.</dd><dt>Other units</dt><dd>4 affected package versions; 23 advisories; 23 advisory ID sets; 23 occurrences.</dd></dl>
 
-<div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Runtime status: <code>python</code> <code>ending</code> (1 <code>ending</code>, 2 <code>unknown</code>, 1 <code>supported</code> of 4 rows).</li><li>Lifecycle assessed <code>2026-12-22T13:43:21.544594Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>, 10 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>.</li><li>Not available: package freshness not requested.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
-<details class="ledger no-print" id="ledger"><summary>Installation records unavailable</summary>
-<section class="scope" id="saved-actions" data-section="actions"><h2>Actions</h2>
-<p>Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). <code>Clears</code> and <code>Open</code> hold only in this order; <code>Alone</code> holds in any order; <code>Leaves</code> is what stays open after every row.</p>
+<div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Runtime status: <code>python</code> <code>ending</code> (1 <code>ending</code>, 2 <code>unknown</code>, 1 <code>supported</code> of 4 rows).</li><li>Lifecycle assessed <code>2026-12-30T20:07:28.202028Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-26</code> <code>sha256:a70ac548</code>, 18 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-26</code> <code>sha256:a70ac548</code>.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
+<details class="ledger no-print" id="ledger"><summary>Saved dependency records</summary>
 
-</section>
 <section class="scope" id="left-open" data-section="left-open"><h2>Left open</h2>
-<p>22 advisories found in 4 package versions: 2 critical, 8 high, 11 moderate, 1 low. This page lists Audit&#39;s assessment of each package, without a count of installed copies. All 22 are still open. Audit&#39;s recommendations are in <code>remediation.json</code>.</p>
-<p>Audit's assessment of each package is under <a href="#actions">Proposed remediation plan</a>.</p></section></details>
+<p>The plan leaves nothing open of what Audit found, when every planned pull request is merged and holds.</p>
+</section></details>
 <style>:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
@@ -271,55 +268,11 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 </style>
 
 
-<section id="actions" class="scope">
-<h2>Proposed remediation plan</h2>
-
-<p class="project-effect"><strong>Root</strong> · <code>requirements.txt</code> · 3 package recommendations · 1 decision <a href="#proposal-0-1">First change</a></p>
-<p>Package recommendations are individual candidates. Verify direct dependencies and compatibility together before applying changes.</p>
-<details class="phase-zero"><summary><strong>Phase <b>0</b> — Runtime prerequisites</strong>
-<span>Python version <b class="badge unknown">● Verification required</b></span><span>Root · Python · 1 place checked <b class="badge ending">● Support ending</b></span><span>Root · Python · 2 places checked <b class="badge unknown">● Verification required</b></span><span>Root · Python · 1 place checked <b class="badge supported">● Supported</b></span>
-<strong>Check runtime</strong></summary>
-<p>Verify development, CI and production before dependent changes. Upgrade an unsupported runtime first. If a measured supported version already meets the target, review the declared minimum separately. <b>Verification required</b> means Audit could not establish support from the evidence: check the version that actually runs.</p>
-<p id="baseline-04bd866347"><b>Root</b> · Python version unconfirmed · Line with enough support: 3.15.x (until 2031-10). Whether an upgrade is needed is not known, so none is planned. · <a href="#maintenance"><code>Runtime baseline</code></a></p>
-<ul class="runtime-attention"><li><b>Root</b> · Python project declaration <b class="badge unknown">● Verification required</b> · no version declared (<code>no_declaration</code>)</li><li><b>Root</b> · Python CI .github/workflows/dast-zap.yml#zap_scan · 3.11 <b class="badge ending">● Support ending</b></li><li><b>Root</b> · Python audit tool <b class="badge unknown">● Verification required</b> · the audit tool&#39;s own interpreter, not the application&#39;s (<code>detector_interpreter</code>)</li></ul>
-<p>1 other place checked is supported.</p>
-<a href="#runtime">Runtime lifecycle and sources</a></details>
-<h3>Suggested remediation sequence</h3>
-<div class="sequence"><ol><li><a href="#phase-1" data-filter-plan="1"><b>1</b> Requirements refresh<strong>None proposed</strong>No saved action</a></li><li><a href="#phase-2" data-filter-plan="2"><b>2</b> Package upgrades<strong>3 changes</strong>Verify compatibility</a></li><li><a href="#phase-3" data-filter-plan="3"><b>3</b> Constraint changes<strong>None proposed</strong>No saved action</a></li></ol>
-<a class="decision" href="#decisions">Needs a decision<strong>1 review</strong>Review before or during any phase</a></div>
-<p>Counts refer to saved package actions. Runtime upgrades are prerequisites in Phase 0. The remediation agent confirms sequencing, reviews compatibility, plans any refactor and checks test coverage before changing code. Verification is unassessed.</p>
-<details class="no-print"><summary>Change groups and saved steps</summary>
-<p id="phase-1">Requirements refresh · </p><p id="phase-2">Package upgrades · <a href="#proposal-0-1">Root step 1</a> <a href="#proposal-0-2">Root step 2</a> <a href="#proposal-0-3">Root step 3</a> </p><p id="phase-3">Constraint changes · </p>
-</details></section>
 
 
-<section id="changes" class="scope dataset" data-list="change"><h2>Package recommendations · 3</h2>
-<div class="tools" hidden></div><div class="status" role="status"></div>
-<div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
-<details data-record="proposal" id="proposal-0-1" data-phase="2">
-<summary><strong>requests 2.32.3 → 2.33.0</strong> <span>Root step 1</span> <small>prod</small> <b>minor</b></summary>
-<h4>Proposed change</h4><p>Published fix. The parent and directness are unknown. Check the requirements and test compatibility before changing the pin.</p>
 
-<pre>requirements.txt#requests@2.32.3</pre><p><a href="#lib-0-requests_402.32.3_40prod">Affected package and advisories</a> · <a href="#candidate-groups">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-2" data-phase="2">
-<summary><strong>flask 2.2.5 → 3.1.3</strong> <span>Root step 2</span> <small>prod</small> <b>major</b></summary>
-<h4>Proposed change</h4><p>Published fix. The parent and directness are unknown. Check the requirements and test compatibility before changing the pin.</p>
-
-<pre>requirements.txt#flask@2.2.5</pre><p><a href="#lib-0-flask_402.2.5_40prod">Affected package and advisories</a> · <a href="#candidate-groups">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-3" data-phase="2">
-<summary><strong>werkzeug 3.0.6 → 3.1.9</strong> <span>Root step 3</span> <small>prod</small> <b>minor</b></summary>
-<h4>Proposed change</h4><p>Published fix. The parent and directness are unknown. Check the requirements and test compatibility before changing the pin.</p>
-
-<pre>requirements.txt#werkzeug@3.0.6</pre><p><a href="#lib-0-werkzeug_403.0.6_40prod">Affected package and advisories</a> · <a href="#candidate-groups">Saved assessment</a></p></details></section>
-<section class="scope dataset" id="decisions" data-list="decision"><h2>Needs a decision · 1</h2>
-<div class="tools" hidden></div><div class="status" role="status"></div>
-<div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
-<details data-record="review" id="review-0-1" data-reason="Needs investigation">
-<summary><strong>pyjwt 2.8.0</strong> <span>Root</span> <small>prod</small> <b>Needs investigation</b></summary>
-<h4>Why it remains</h4><p>candidate evidence incomplete · The audit tool names 2.15.0 as its fix. That release leaves CVE-2025-45768 open. The saved search was inconclusive. A suitable fix may still exist. Check the project&#39;s version constraints and test compatible releases.</p>
-<h4>Next decision</h4><p>Can this version be upgraded safely, or should the dependency be removed or replaced? Verify how it is used before choosing.</p>
-
-<pre>requirements.txt#pyjwt@2.8.0</pre><p><a href="#lib-0-pyjwt_402.8.0_40prod">Affected package and advisories</a> · <a href="#coverage">Coverage &amp; limitations</a></p></details></section>
 <h2 id="findings">All findings</h2>
-<nav class="indexes"><a href="#instances">Dependency instances (unavailable)</a> <a href="#packages">Affected packages (4)</a> <a href="#advisories">Security advisories (22)</a></nav>
+<nav class="indexes"><a href="#instances">Dependency instances (unavailable)</a> <a href="#packages">Affected packages (4)</a> <a href="#advisories">Security advisories (23)</a></nav>
 <section class="scope dataset" id="instances" data-list="instance"><h2>Dependency instances</h2><div class="tools" hidden></div><div class="status" role="status"></div>
 <div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
 <p>No installation records available. See <a href="#packages">affected packages</a>.</p></section>
@@ -330,12 +283,12 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p>Findings are ordered by CVSS, with critical and high findings first, using NVD 3.1, NVD 4.0, OSV or tool CVSS, then the tool severity. KEV, EPSS and package name break ties.</p>
 <h3>Repository overview</h3><p>Layout: single · Ecosystems: python · Scope: all</p>
 <div class="scroll"><table><thead><tr><th>Directory</th><th>Project</th><th>Language</th><th>Tool</th><th>Status</th><th>Advisories by severity</th><th>Fixes</th></tr></thead>
-<tbody><tr><td><a href="#project-0-python">.</a></td><td>.</td><td>Python</td><td>pip-audit 2.10.1</td><td>audited</td><td>2 critical · 8 high · 11 moderate · 1 low · 0 info · 0 unknown</td><td>4</td></tr></tbody></table></div>
+<tbody><tr><td><a href="#project-0-python">.</a></td><td>.</td><td>Python</td><td>pip-audit 2.10.1</td><td>audited</td><td>2 critical · 8 high · 12 moderate · 1 low · 0 info · 0 unknown</td><td>4</td></tr></tbody></table></div>
 
 <section class="dependency-group" id="project-0-python">
 <h3>. <small>. · python</small></h3>
 <p>Members: . · Status: audited</p>
-<p>Scope rule: single file, all production · Python 3.12.16 · darwin/arm64</p>
+<p>Scope rule: single file, all production · Python 3.15.2 · darwin/arm64</p>
 <ul><li><code>requirements.txt</code> · prod · audited</li></ul>
 
 
@@ -344,7 +297,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-group prod" aria-labelledby="dependencies-0-prod">
 <h4 class="dependency-heading" id="dependencies-0-prod">Production dependencies</h4>
 
-<p class="sub">Advisories by severity · 2 critical · 8 high · 11 moderate · 1 low · 0 info · 0 unknown</p>
+<p class="sub">Advisories by severity · 2 critical · 8 high · 12 moderate · 1 low · 0 info · 0 unknown</p>
 
 
 <div class="scroll dependency-scroll"><table class="dependency-table" data-sortable data-cap="30" aria-labelledby="dependencies-0-prod">
@@ -362,19 +315,19 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <td class="scope-column">prod</td><td class="severity-column">critical</td>
 <td class="fix-column">
 
-<span class="fix-target">Candidate <code>pyjwt 2.15.0</code></span>
-<span class="fix-note">minor</span>
+<span class="fix-target"><code>pyjwt 2.15.0</code></span>
+<span class="fix-note">minor · tool</span>
 
-<span class="fix-note">1 unresolved</span>
+
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-0" hidden>15 advisories · 0 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-0" hidden>16 advisories · 0 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-0"><summary>15 advisories · 0 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-0"><summary>16 advisories · 0 paths</summary>
 <h5>Advisories</h5>
-<ul class="advisory-list"><li><a href="#adv-GHSA-ffc3-869f-jxw9">GHSA-ffc3-869f-jxw9</a> · <span class="advisory-severity">critical</span></li><li><a href="#adv-GHSA-9v7f-9g4p-ffgj">GHSA-9v7f-9g4p-ffgj</a> · <span class="advisory-severity">critical</span></li><li><a href="#adv-GHSA-x33g-cr3x-6449">GHSA-x33g-cr3x-6449</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-2gx3-rcp4-g85q">GHSA-2gx3-rcp4-g85q</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-42vr-xj54-vc7v">GHSA-42vr-xj54-vc7v</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-752w-5fwx-jx9f">GHSA-752w-5fwx-jx9f</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-xgmm-8j9v-c9wx">GHSA-xgmm-8j9v-c9wx</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-p4g4-x82p-q773">GHSA-p4g4-x82p-q773</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-pxh4-856f-4h89">GHSA-pxh4-856f-4h89</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-CVE-2025-45768">CVE-2025-45768</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-hxm8-2xgr-2p9m">GHSA-hxm8-2xgr-2p9m</a> · <span class="advisory-severity">moderate</span></li><li><a href="#adv-GHSA-w7vc-732c-9m39">GHSA-w7vc-732c-9m39</a> · <span class="advisory-severity">moderate</span></li><li><a href="#adv-GHSA-jwrc-g2q2-pq5p">GHSA-jwrc-g2q2-pq5p</a> · <span class="advisory-severity">moderate</span></li><li><a href="#adv-GHSA-993g-76c3-p5m4">GHSA-993g-76c3-p5m4</a> · <span class="advisory-severity">moderate</span></li><li><a href="#adv-GHSA-fhv5-28vv-h8m8">GHSA-fhv5-28vv-h8m8</a> · <span class="advisory-severity">low</span></li></ul>
+<ul class="advisory-list"><li><a href="#adv-GHSA-ffc3-869f-jxw9">GHSA-ffc3-869f-jxw9</a> · <span class="advisory-severity">critical</span></li><li><a href="#adv-GHSA-9v7f-9g4p-ffgj">GHSA-9v7f-9g4p-ffgj</a> · <span class="advisory-severity">critical</span></li><li><a href="#adv-GHSA-x33g-cr3x-6449">GHSA-x33g-cr3x-6449</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-2gx3-rcp4-g85q">GHSA-2gx3-rcp4-g85q</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-42vr-xj54-vc7v">GHSA-42vr-xj54-vc7v</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-752w-5fwx-jx9f">GHSA-752w-5fwx-jx9f</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-xgmm-8j9v-c9wx">GHSA-xgmm-8j9v-c9wx</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-p4g4-x82p-q773">GHSA-p4g4-x82p-q773</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-pxh4-856f-4h89">GHSA-pxh4-856f-4h89</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-CVE-2025-45768">CVE-2025-45768</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-hxm8-2xgr-2p9m">GHSA-hxm8-2xgr-2p9m</a> · <span class="advisory-severity">moderate</span></li><li><a href="#adv-GHSA-jq35-7prp-9v3f">GHSA-jq35-7prp-9v3f</a> · <span class="advisory-severity">moderate</span> · Algorithm allow-list bypass when decoding with `PyJWK` / `PyJWKClient` keys · <a href="https://github.com/jpadilla/pyjwt/security/advisories/GHSA-jq35-7prp-9v3f">from the publisher</a></li><li><a href="#adv-GHSA-w7vc-732c-9m39">GHSA-w7vc-732c-9m39</a> · <span class="advisory-severity">moderate</span></li><li><a href="#adv-GHSA-jwrc-g2q2-pq5p">GHSA-jwrc-g2q2-pq5p</a> · <span class="advisory-severity">moderate</span></li><li><a href="#adv-GHSA-993g-76c3-p5m4">GHSA-993g-76c3-p5m4</a> · <span class="advisory-severity">moderate</span></li><li><a href="#adv-GHSA-fhv5-28vv-h8m8">GHSA-fhv5-28vv-h8m8</a> · <span class="advisory-severity">low</span></li></ul>
 
-<p>Unresolved: CVE-2025-45768</p>
+<p>CVE-2025-45768: 2.15.0 is above the last affected version 2.10.1.</p>
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-werkzeug_403.0.6_40prod" data-name="werkzeug" data-severity="-2" data-rank="2">
 <td class="library-column"><code>werkzeug</code><span class="dependency-kind">Directness unknown</span></td>
@@ -442,7 +395,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 </section>
 <section class="dependency-group dev" aria-labelledby="dependencies-0-dev">
 <h4 class="dependency-heading" id="dependencies-0-dev">Development and test dependencies</h4>
-<p class="sub">No vulnerable dependencies found in this scope. The packages&#39; own publishers were not asked. See <a href="#publisher-check">Publisher advisories</a>.</p>
+<p class="sub">No vulnerable dependencies found in this scope.</p>
 </section>
 </section>
 <h3>No fix available</h3>
@@ -587,10 +540,10 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <article class="advisory" data-record="advisory" data-title="CVE-2025-45768" id="adv-CVE-2025-45768" data-advisory="CVE-2025-45768">
 <h4>CVE-2025-45768</h4>
 <p class="sub">Aliases: PYSEC-2025-183</p>
-<p><strong class="advisory-severity">high</strong> · CVE-2025-45768 · CVSS 7 (nvd cvss 3.1) · EPSS 0.19%</p>
+<p><strong class="advisory-severity">high</strong> · CVE-2025-45768 · CVSS 7 (nvd cvss 3.1) · EPSS 0.20%</p>
 <p class="advisory-description">pyjwt v2.10.1 was discovered to contain weak encryption. NOTE: this is disputed by the Supplier because the key length is chosen by the application that uses the library (admittedly, library users may benefit from a minimum value and a mechanism for opting in to strict enforcement).</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/311.html">CWE-311</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p>
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;=2.10.1</code></p>
 
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.8.0_40prod"><code>pyjwt 2.8.0</code></a></p>
@@ -612,10 +565,25 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 <p class="advisory-query"><code>audit query advisories --id GHSA-hxm8-2xgr-2p9m</code></p></article>
+<article class="advisory" data-record="advisory" data-title="Algorithm allow-list bypass when decoding with `PyJWK` / `PyJWKClient` keys" id="adv-GHSA-jq35-7prp-9v3f" data-advisory="GHSA-jq35-7prp-9v3f">
+<h4>GHSA-jq35-7prp-9v3f</h4>
+<p class="sub">Aliases: CVE-2026-48523, PYSEC-2026-176</p>
+<p><strong class="advisory-severity">moderate</strong> · Algorithm allow-list bypass when decoding with `PyJWK` / `PyJWKClient` keys · CVSS 5.4 (nvd cvss 3.1) · EPSS 0.13%</p>
+<p class="advisory-publisher"><span class="flag">from the publisher</span> · <a href="https://github.com/jpadilla/pyjwt/security/advisories/GHSA-jq35-7prp-9v3f">jpadilla/pyjwt</a> · published 2026-05-21 · range as written <code>&lt;= 2.12.1</code>, fix <code>2.13.0</code></p>
+<p class="advisory-description">&gt; [!NOTE] &gt; Scored assuming a deployment where algorithm policy functions as an authentication/authorization boundary. In deployments where the algorithm policy enforces crypto agility only, the practical confidentiality impact is lower and the issue is closer to an integrity-of-policy-enforcement bug.</p>
+<p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/347.html">CWE-347</a> </p>
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=2.9.0 &lt;2.13.0</code>, <code>&gt;=2.9.0 &lt;2.12.1</code>; first fixed <code>2.13.0</code>, <code>2.12.1</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.8.0_40prod"><code>pyjwt 2.8.0</code></a></p>
+<p class="advisory-links"><a href="https://github.com/jpadilla/pyjwt/security/advisories/GHSA-jq35-7prp-9v3f">Publisher&#39;s advisory</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48523">NVD CVE-2026-48523</a></p>
+
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-jq35-7prp-9v3f</code></p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-w7vc-732c-9m39" id="adv-GHSA-w7vc-732c-9m39" data-advisory="GHSA-w7vc-732c-9m39">
 <h4>GHSA-w7vc-732c-9m39</h4>
 <p class="sub">Aliases: CVE-2026-48525, PYSEC-2026-178</p>
-<p><strong class="advisory-severity">moderate</strong> · GHSA-w7vc-732c-9m39 · CVSS 5.3 (nvd cvss 3.1) · EPSS 0.37%</p>
+<p><strong class="advisory-severity">moderate</strong> · GHSA-w7vc-732c-9m39 · CVSS 5.3 (nvd cvss 3.1) · EPSS 0.38%</p>
 <p class="advisory-description">&gt; [!NOTE] &gt; Practical impact depends on whether request body-size limits are enforced upstream (proxy/web-server/framework). Deployments with typical body-size caps (≤2 MB) bound the amplifier significantly; deployments accepting larger token inputs are more exposed.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=2.8.0 &lt;2.13.0</code>; first fixed <code>2.13.0</code></p>
@@ -643,7 +611,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <article class="advisory" data-record="advisory" data-title="GHSA-993g-76c3-p5m4" id="adv-GHSA-993g-76c3-p5m4" data-advisory="GHSA-993g-76c3-p5m4">
 <h4>GHSA-993g-76c3-p5m4</h4>
 <p class="sub">Aliases: CVE-2026-48522, PYSEC-2026-175</p>
-<p><strong class="advisory-severity">moderate</strong> · GHSA-993g-76c3-p5m4 · CVSS 4.2 (nvd cvss 3.1) · EPSS 0.21%</p>
+<p><strong class="advisory-severity">moderate</strong> · GHSA-993g-76c3-p5m4 · CVSS 4.2 (nvd cvss 3.1) · EPSS 0.22%</p>
 <p class="advisory-description">&gt; [!NOTE] &gt; The library does not directly return non-HTTP(S) URI contents to the attacker; the chained &#34;plant a JWKS to forge tokens&#34; scenario described in the original report requires additional application-layer flaws (attacker write access to a filesystem path, untrusted jku derivation) that this fix does not address. Severity is scored for the scheme-acceptance bug in isolation.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/441.html">CWE-441</a> <a href="https://cwe.mitre.org/data/definitions/918.html">CWE-918</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=2.0.0 &lt;2.13.0</code>; first fixed <code>2.13.0</code></p>
@@ -657,7 +625,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <article class="advisory" data-record="advisory" data-title="GHSA-fhv5-28vv-h8m8" id="adv-GHSA-fhv5-28vv-h8m8" data-advisory="GHSA-fhv5-28vv-h8m8">
 <h4>GHSA-fhv5-28vv-h8m8</h4>
 <p class="sub">Aliases: CVE-2026-48524, PYSEC-2026-177</p>
-<p><strong class="advisory-severity">low</strong> · GHSA-fhv5-28vv-h8m8 · CVSS 3.7 (nvd cvss 3.1) · EPSS 0.40%</p>
+<p><strong class="advisory-severity">low</strong> · GHSA-fhv5-28vv-h8m8 · CVSS 3.7 (nvd cvss 3.1) · EPSS 0.41%</p>
 <p class="advisory-description">&gt; [!NOTE] &gt; The vulnerability surfaces only when a JWKS fetch fails; an attacker can attempt to provoke that with sustained unknown-kid traffic, but the outcome depends on upstream JWKS-endpoint behavior (rate limiting, transient errors) which is beyond the attacker&#39;s control. Impact is reduced auth availability until the next successful fetch, not complete denial of service.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/460.html">CWE-460</a> <a href="https://cwe.mitre.org/data/definitions/755.html">CWE-755</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=2.0.0 &lt;2.13.0</code>; first fixed <code>2.13.0</code></p>
@@ -770,39 +738,65 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 </section>
 <section class="scope" id="runtime" data-section="runtime" data-category="runtime-maintenance"><h2>Runtime lifecycle</h2>
 <p class="sub">Runtime maintenance: the support status of each runtime the projects declare, kept apart from package deprecation, abandoned packages and advisories. It is never a finding and never changes a count or the exit code.</p>
-<p>Lifecycle assessed <code>2026-12-22T13:43:21.544594Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2</code>, 10 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2</code>.</p><p>Not available: package freshness not requested.</p>
+<p>Lifecycle assessed <code>2026-12-30T20:07:28.202028Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-26</code> <code>sha256:a70ac548f057429fbe78e153ab112b0e681e449c08465b766406824dcefd6cae</code>, 18 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-26</code> <code>sha256:a70ac548f057429fbe78e153ab112b0e681e449c08465b766406824dcefd6cae</code>.</p>
 <div class="scroll"><table class="runtime-lifecycle"><thead><tr><th>Affected root</th><th>Runtime</th><th>Environment</th><th>Declaration source</th><th>Status</th><th>End</th><th>Evaluation runtime</th><th><abbr title="Blockers: what stops a move to the target. Gaps: evidence Audit could not verify for this row.">Blockers /<br>gaps</abbr></th></tr></thead><tbody>
 <tr data-runtime-row data-project="." data-runtime="python" data-environment="project" data-context="" data-status="unknown"><td><code>.</code></td><td>python</td><td>project</td>
 <td>none</td>
-<td><code>unknown</code> · <code>no_declaration</code></td><td>—</td><td>python none (current unbound, unbound); no upgrade planned</td>
+<td><code>unknown</code> · <code>no_declaration</code></td><td>—</td><td>python 3.13.3 (current 3.13.3, exact); no change planned</td>
 <td>none</td></tr>
 <tr data-runtime-row data-project="." data-runtime="python" data-environment="ci" data-context=".github/workflows/dast-zap.yml#zap_scan" data-status="ending"><td><code>.</code></td><td>python</td><td>ci <code>.github/workflows/dast-zap.yml#zap_scan</code></td>
 <td><code>.github/workflows/dast-zap.yml:20 with.python-version 3.11 (setup_python, indirect)</code></td>
-<td><code>ending</code></td><td>3.11: 2027-10 (month)</td><td>python none (current unbound, unbound); no upgrade planned</td>
+<td><code>ending</code></td><td>3.11: 2027-10 (month)</td><td>python 3.13.3 (current 3.13.3, exact); no change planned</td>
 <td>none</td></tr>
 <tr data-runtime-row data-project="." data-runtime="python" data-environment="runtime" data-context="Dockerfile" data-status="supported"><td><code>.</code></td><td>python</td><td>runtime <code>Dockerfile</code></td>
 <td><code>Dockerfile:2 FROM python:3.13.3-alpine (container_stage, direct)</code></td>
-<td><code>supported</code></td><td>3.13: 2029-10 (month)</td><td>python none (current unbound, unbound); no upgrade planned</td>
+<td><code>supported</code></td><td>3.13: 2029-10 (month)</td><td>python 3.13.3 (current 3.13.3, exact); no change planned</td>
 <td>none</td></tr>
 <tr data-runtime-row data-project="." data-runtime="python" data-environment="audit_tool" data-context="" data-status="unknown"><td><code>.</code></td><td>python</td><td>audit_tool</td>
-<td><code>detector_interpreter 3.12.16 (detector)</code></td>
-<td><code>unknown</code> · <code>detector_interpreter</code></td><td>—</td><td>python none (current unbound, unbound); no upgrade planned</td>
+<td><code>detector_interpreter 3.15.2 (detector)</code></td>
+<td><code>unknown</code> · <code>detector_interpreter</code></td><td>—</td><td>python 3.13.3 (current 3.13.3, exact); no change planned</td>
 <td>none</td></tr>
 </tbody></table></div>
 
+<h3>Runtime status</h3><p><span>Declared Python 3.13.3 <b class="badge supported">● Supported</b></span> <span>Root · Python · 1 place checked <b class="badge ending">● Support ending</b></span> <span>Root · Python · 2 places checked <b class="badge unknown">● Verification required</b></span> <span>Root · Python · 1 place checked <b class="badge supported">● Supported</b></span> </p>
+<p><b>Verification required</b> means Audit could not establish support from the evidence: check the version that actually runs.</p>
+<p id="baseline-04bd866347"><b>Root</b> · Python 3.13.3 · Dockerfile · support ends 2029-10 · <a href="#maintenance"><code>Runtime baseline</code></a></p>
+<ul class="runtime-attention"><li><b>Root</b> · Python project declaration <b class="badge unknown">● Verification required</b> · no version declared (<code>no_declaration</code>)</li><li><b>Root</b> · Python CI .github/workflows/dast-zap.yml#zap_scan · 3.11 <b class="badge ending">● Support ending</b></li><li><b>Root</b> · Python audit tool <b class="badge unknown">● Verification required</b> · the audit tool&#39;s own interpreter, not the application&#39;s (<code>detector_interpreter</code>)</li></ul>
+<p>1 other place checked is supported.</p>
+
 </section>
 <section class="scope" id="support" data-section="support"><h2>Support dates</h2>
-<p>Support dates were not recorded in this bundle. That does not mean that the versions are supported.</p></section>
+<p class="sub">Until when each version line gets security fixes. This is information: it changes no recommended version. The source page of each date is in <code>findings.json</code>.</p>
+<h3><code>.</code> <small>python</small></h3><p class="sub">Status on 2026-12-30, from dates read on or after 2026-12-23.</p><ul><li><code>flask</code> <code>2.2.5</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>3.1.3</code>: end unknown (no source has a date for this package).</li><li><code>pyjwt</code> <code>2.8.0</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>2.15.0</code>: end unknown (no source has a date for this package).</li><li><code>requests</code> <code>2.32.3</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>2.33.0</code>: end unknown (no source has a date for this package).</li><li><code>werkzeug</code> <code>3.0.6</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>3.1.9</code>: end unknown (no source has a date for this package).</li></ul><p>1 other installed package: the end is unknown. That does not mean supported.</p>
+</section>
 <section class="scope" id="maintenance" data-section="maintenance"><h2>Package and runtime maintenance</h2>
+<h3>. <small>. · python</small></h3>
+<section class="dependency-group">
+<h3 class="dependency-heading">Runtime and dependency maintenance</h3>
 
-<h3>Runtime baseline · . (python)</h3><ul><li>Current runtime: python unbound · source unbound · unknown</li><li>Line with enough support: 3.15.x (until 2031-10). Whether an upgrade is needed is not known, so none is planned.</li><li>Release schedule: https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml</li></ul>
+<p>As of 2026-12-30 · 0 locked package versions · 0 locked releases at least 365 days old · 0 with no npm release in 365 days · 0 updates overdue · 0 deprecated · 0 unknown release ages</p>
+<p>Package freshness covers npm, pnpm and Yarn.</p>
+
+<div class="scroll maintenance-scroll"><table class="maintenance-table runtime-table">
+<colgroup><col style="width:33%"><col style="width:20%"><col style="width:19%"><col></colgroup>
+<thead><tr><th scope="col" data-category="runtime-maintenance">Runtime evidence</th><th scope="col">Declaration</th><th scope="col">Version checked</th><th scope="col">Lifecycle</th></tr></thead>
+<tbody><tr><td class="maintenance-evidence"><code>Dockerfile</code></td><td class="maintenance-evidence"><code>python:3.13.3-alpine</code></td>
+<td class="compact-data">3.13</td>
+<td class="maintenance-evidence">Supported release line<span class="maintenance-note">EOL 2029-10</span> <a class="maintenance-note" href="https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml">Release schedule</a></td></tr><tr><td class="maintenance-evidence"><code>.github/workflows/dast-zap.yml</code></td><td class="maintenance-evidence"><code>3.11</code></td>
+<td class="compact-data">3.11</td>
+<td class="maintenance-evidence">Support ends within twelve months<span class="maintenance-note">EOL 2027-10</span> <a class="maintenance-note" href="https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml">Release schedule</a></td></tr></tbody>
+</table></div>
+
+</section>
+
+<h3>Runtime baseline · . (python)</h3><ul><li>Current runtime: python 3.13.3 · source Dockerfile · supported · support ends 2029-10</li><li>Next line with enough support: 3.14.x (until 2030-10). No change is planned.</li><li>Recommendations evaluated on python 3.13.3</li><li>Release schedule: https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml</li></ul>
 
 </section>
 <section class="scope" id="services" data-section="services"><h2>Services and images</h2>
 
 <div aria-label="Database and image declarations">
 <h3>Database and image declarations</h3>
-<p>Assessment date <time>2026-12-22</time> · 3 image declarations · 0 locked driver records</p>
+<p>Assessment date <time>2026-12-30</time> · 3 image declarations · 0 locked driver records</p>
 
 
 
@@ -828,10 +822,13 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="scope" id="limits" data-section="coverage"><h2>Coverage and limits</h2>
 <h3>Project status</h3><ul></ul>
 <h3>Scope and limits</h3><p>Scope: all. Reachability was not assessed. An empty report is not a safety verdict.</p><ul><li>repository discovery skipped 1 build, cache, metadata or output directories</li><li>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</li><li>. (python): directness is unknown from flattened requirements pins</li></ul>
-<h3 id="publisher-check">Publisher advisories</h3><p>Publishers&#39; own advisories: not checked. An advisory that only a package&#39;s publisher lists would be missing here.</p>
+<h3 id="publisher-check">Publisher advisories</h3><p>Publishers&#39; own advisories: they list more than the audit tool reports, and OSV has it too.</p><p>complete; 5 of 5 repositories answered; 5 of 5 public packages checked; answers from 2026-12-29 22:10 UTC.</p>
+
+
+<h4>What this check can miss</h4><ul><li>A part of a larger project can be announced in the main project&#39;s repository. Audit finds that place when the vendor is known to it, or when GitHub&#39;s database already has an advisory for the package. The first advisory can be missed.</li><li>A publisher can announce some advisories in one repository and others in a second place.</li><li>A Python name that mixes <code>-</code>, <code>_</code> and <code>.</code> may not be found in GitHub&#39;s database.</li><li>A package that an upgrade newly brings in was not checked. Run Audit again after the upgrade.</li><li>An advisory whose text settles no version at all is listed as undecided and does not hold back a target.</li></ul>
 <details><summary>Assessment details</summary>
-<p>. (python) · Candidate coverage partial · candidate evidence incomplete, flat directness unknown, inconclusive search</p>
-<ul><li>candidate evidence incomplete · 1</li></ul>
+<p>. (python) · Candidate coverage partial · flat directness unknown</p>
+
 
 </details>
 <details id="candidate-edge-details"><summary>2 lock edge details</summary>
@@ -843,38 +840,30 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="scope" id="units" data-section="units"><h2>Other counting units</h2>
 <p>These units are not used for clears or leaves, which count affected copies.</p>
 <ul>
-<li><strong>22 distinct advisory IDs</strong> (advisory ID sets as the tools report them, by ordering band) · 2 critical · 8 high · 11 moderate · 1 low · 0 info · 0 unknown</li>
-<li>By tool severity · 0 critical · 0 high · 0 moderate · 0 low · 0 info · 22 unknown</li>
+<li><strong>23 distinct advisory IDs</strong> (advisory ID sets as the tools report them, by ordering band) · 2 critical · 8 high · 12 moderate · 1 low · 0 info · 0 unknown</li>
+<li>By tool severity · 0 critical · 0 high · 1 moderate · 0 low · 0 info · 22 unknown</li>
 <li>4 affected package-version records (distinct package name and version with an advisory)</li>
-<li>22 advisory occurrences (advisory and package-version pairs)</li>
+<li>23 advisory occurrences (advisory and package-version pairs)</li>
 
-<li>Production records: 4 · 22 distinct advisory IDs · Development-only records: 0 · 0 distinct advisory IDs</li>
+<li>Production records: 4 · 23 distinct advisory IDs · Development-only records: 0 · 0 distinct advisory IDs</li>
 <li>Records with a fix: 4 · Records without a fix: 0</li>
 </ul>
 <p>Native tool count, per project as the native tool prints it, in that tool's unit:</p><p class="sub">Not stated: this bundle has no run evidence.</p>
 </section>
 <section class="scope" id="evidence" data-section="evidence"><h2>Evidence</h2><details class="disclosure" id="run-settings"><summary>Run settings</summary>
-<a href="#coverage">Return to coverage</a><p>Scope all · 2026-12-22T13:43:21.544594Z · Audit dev · pip-audit 2.10.1</p>
-<p>Command run · build 255e5e59c47b371ea035ee3f0017b72e663ac0a5</p>
+<a href="#coverage">Return to coverage</a><p>Scope all · 2026-12-30T20:07:28.202028Z · Audit dev · pip-audit 2.10.1</p>
+<p>Command run · build 7e0dce33f6a8dfe8105f99e6cf0c6d192613e7e0</p>
 <p>Sources osv, nvd, kev, epss · online · cache age 24h0m0s · timeout 5m0s</p>
-<p>Candidate evaluation Enabled · minimum release age 24h0m0s · package freshness Disabled · archive inspection Enabled</p>
+<p>Candidate evaluation Enabled · minimum release age 24h0m0s · package freshness Enabled · archive inspection Enabled</p>
 </details>
 <h3>Run evidence</h3>
 <p>No run evidence was built for this bundle.</p></section>
 <details class="no-print"><summary>Supporting records and recommendations</summary><nav class="scope index" id="index" data-section="index" aria-label="Sections"><h2>Sections</h2><ul>
-<li><a href="#ledger">Saved rows</a></li><li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#support">Support dates</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
+<li><a href="#ledger">Saved rows</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#support">Support dates</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
 <li><a href="#services">Services and images</a></li><li><a href="#coverage">Coverage and limits</a></li><li><a href="#units">Other counting units</a></li><li><a href="#evidence">Run evidence</a></li><li><a href="#provenance">Run provenance</a></li></ul></nav>
-<section class="scope" id="dependency-detail" data-section="dependency-detail"><h2>Per-dependency detail</h2>
-
-
-
-<details id="candidate-groups"><summary>3 exact-version candidate groups</summary>
-<div class="scroll"><table><thead><tr><th>Project</th><th>Action</th><th>Package</th><th>Version change</th><th>Size</th><th>Copy coverage</th></tr></thead>
-<tbody><tr><td>.</td><td>published-fix <small>Parent and directness unknown</small></td><td><code>requests</code></td><td><code>2.32.3 → 2.33.0</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>published-fix <small>Parent and directness unknown</small></td><td><code>flask</code></td><td><code>2.2.5 → 3.1.3</code></td><td>major</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>published-fix <small>Parent and directness unknown</small></td><td><code>werkzeug</code></td><td><code>3.0.6 → 3.1.9</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr></tbody></table></div></details>
-<p>0 copies without an available candidate · 1 copy with unknown candidate coverage</p>
-</section>
 </details><section class="scope" id="provenance" data-section="provenance"><h2>Run provenance</h2>
-<p><strong>ThreatByte</strong> · <a href="https://github.com/anotherik/ThreatByte">Source repository</a> · <code>ede28f27e7e5061866a67b19b6088df4dd11c569</code> · <time>2026-12-22T13:43:21.544594Z</time> · Scope: all</p>
+<p><strong>ThreatByte</strong> · <a href="https://github.com/anotherik/ThreatByte">Source repository</a> · <code>ede28f27e7e5061866a67b19b6088df4dd11c569</code> · <time>2026-12-30T20:07:28.202028Z</time> · Scope: all</p>
+<p>Data hash: <code>f4520260aed4e75e082e6da2d6a4b07182d94cea7abbde90f9bc94b941e88b9f</code></p>
 <p>Audit dev · pip-audit 2.10.1</p>
 
 <p><a href="remediation.json">Recommendation evidence</a> · <code>remediation.json</code></p>

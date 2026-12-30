@@ -18,14 +18,14 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
 </head>
 <body>
 <main>
-<nav><a href="../../samples.html">← Samples</a><a href="report.html">Audit report</a>
+<nav><a href="../../samples.html">← Samples</a><a href="report.html">Audit report</a><a href="remediation-plan.html">Remediation Plan</a>
 <a href="findings.json.html">Findings</a><a href="remediation.json.html">Recommendations</a>
 <a href="findings.json" download>Download original findings.json</a></nav>
 <h1>vuln-yarn-classic · Findings</h1>
-<small>Original file SHA-256 <code>b994b69ccc8bb40653a6d4a1d74c4850117a0b10f14e01771751afe96f8eca24</code></small>
+<small>Original file SHA-256 <code>55353c75a607bcd5a819696bd280360c6d6d621bd263a4215e6e10fdc3c5ac80</code></small>
 <pre>{
   "schema": "zazzles.audit/v1",
-  "generated_at": "2026-12-22T13:07:32.249187Z",
+  "generated_at": "2026-12-30T20:07:26.68795Z",
   "audit_version": "dev",
   "target": "vuln-yarn-classic",
   "target_revision": "8430e794839efe2c513f3afd4e3910d8989a9d53",
@@ -59,13 +59,13 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       "inputs": [
         {
           "path": "raw/projects/1/osv-scanner-all.json",
-          "sha256": "e3f7fd8917594e337d50d37386bf490747fbebcdc594a7e0ef5ed1e514d426c6",
+          "sha256": "b35ed0c538ca938d054e4df8b1bab38dcf7654c8a21918a6ea3550fc43361776",
           "scope": "all"
         }
       ],
       "counts": {
         "critical": 2,
-        "high": 5,
+        "high": 9,
         "moderate": 1,
         "low": 0,
         "info": 0,
@@ -142,6 +142,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                         }
                       ]
                     }
+                  ],
+                  "alias_records": [
+                    "CVE-2017-5941"
                   ],
                   "references": [
                     {
@@ -278,15 +281,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2017-5941",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2017-5941",
                     "score": 0.61285,
-                    "percentile": 0.99201,
-                    "date": "2026-12-21"
+                    "percentile": 0.99207,
+                    "date": "2026-12-29"
                   }
                 ],
                 "status": {
@@ -595,15 +598,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2021-44906",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2021-44906",
                     "score": 0.04581,
-                    "percentile": 0.92083,
-                    "date": "2026-12-21"
+                    "percentile": 0.9213,
+                    "date": "2026-12-29"
                   }
                 ],
                 "status": {
@@ -884,15 +887,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2022-46175",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2022-46175",
                     "score": 0.12121,
-                    "percentile": 0.96358,
-                    "date": "2026-12-21"
+                    "percentile": 0.96382,
+                    "date": "2026-12-29"
                   }
                 ],
                 "status": {
@@ -1310,15 +1313,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-48779",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-48779",
                     "score": 0.01426,
-                    "percentile": 0.74423,
-                    "date": "2026-12-21"
+                    "percentile": 0.74569,
+                    "date": "2026-12-29"
                   }
                 ],
                 "status": {
@@ -1570,15 +1573,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-37890",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-37890",
                     "score": 0.01357,
-                    "percentile": 0.73195,
-                    "date": "2026-12-21"
+                    "percentile": 0.73338,
+                    "date": "2026-12-29"
                   }
                 ],
                 "status": {
@@ -1804,15 +1807,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-140009",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-140009",
                     "score": 0.00994,
-                    "percentile": 0.64427,
-                    "date": "2026-12-21"
+                    "percentile": 0.64528,
+                    "date": "2026-12-29"
                   }
                 ],
                 "status": {
@@ -2069,15 +2072,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-45736",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-45736",
-                    "score": 0.00758,
-                    "percentile": 0.57037,
-                    "date": "2026-12-21"
+                    "score": 0.0073,
+                    "percentile": 0.55999,
+                    "date": "2026-12-29"
                   }
                 ],
                 "status": {
@@ -2100,14 +2103,264 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "source": "nvd_cvss_3.1",
                 "band": "high"
               }
+            },
+            {
+              "id": "GHSA-25qv-j4h4-x525",
+              "ids": [
+                "GHSA-25qv-j4h4-x525",
+                "CVE-2026-162251"
+              ],
+              "severity": "high",
+              "cvss": {
+                "score": 7.5,
+                "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+              },
+              "cwe": [
+                "CWE-400",
+                "CWE-407"
+              ],
+              "title": "DoS via event loop blocking when parsing WebSocket frames",
+              "url": "https://github.com/websockets/ws/security/advisories/GHSA-25qv-j4h4-x525",
+              "affected": "&gt;=2.0.0 &lt;5.2.10 || &gt;=6.0.0 &lt;6.2.9 || &gt;=7.0.0 &lt;7.5.16 || &gt;=8.0.0 &lt;8.23.4",
+              "patched": "&gt;=8.23.4",
+              "source": "publisher",
+              "enrichment": {
+                "aliases": [],
+                "kev": [
+                  {
+                    "cve": "CVE-2026-162251",
+                    "listed": false,
+                    "catalog_version": "2026.12.29"
+                  }
+                ],
+                "status": {
+                  "osv": "not_found",
+                  "nvd": "not_found",
+                  "kev": "fetched",
+                  "epss": "not_found"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-162251",
+                    "nvd": "not_found",
+                    "kev": "fetched",
+                    "epss": "not_found"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 7.5,
+                "source": "tool_cvss",
+                "band": "high"
+              },
+              "publisher": {
+                "repository": "websockets/ws",
+                "published_at": "2026-12-18T17:11:20Z",
+                "entries": [
+                  {
+                    "ecosystem": "npm",
+                    "package": "ws",
+                    "range": "&gt;= 2.0.0 &lt; 5.2.10, &gt;= 6.0.0 &lt; 6.2.9, &gt;= 7.0.0 &lt; 7.5.16, &gt;= 8.0.0 &lt; 8.23.4",
+                    "patched": "5.2.10, 6.2.9, 7.5.16, 8.23.4"
+                  }
+                ]
+              },
+              "publisher_only": true
+            },
+            {
+              "id": "GHSA-8862-65x6-997w",
+              "ids": [
+                "GHSA-8862-65x6-997w",
+                "CVE-2026-162250"
+              ],
+              "severity": "high",
+              "cvss": {
+                "score": 7.5,
+                "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+              },
+              "cwe": [
+                "CWE-409"
+              ],
+              "title": "DoS via unaborted decompression after payload limit exceeded",
+              "url": "https://github.com/websockets/ws/security/advisories/GHSA-8862-65x6-997w",
+              "affected": "&gt;=2.0.0 &lt;5.2.10 || &gt;=6.0.0 &lt;6.2.9 || &gt;=7.0.0 &lt;7.5.16 || &gt;=8.0.0 &lt;8.23.4",
+              "patched": "&gt;=8.23.4",
+              "source": "publisher",
+              "enrichment": {
+                "aliases": [],
+                "kev": [
+                  {
+                    "cve": "CVE-2026-162250",
+                    "listed": false,
+                    "catalog_version": "2026.12.29"
+                  }
+                ],
+                "status": {
+                  "osv": "not_found",
+                  "nvd": "not_found",
+                  "kev": "fetched",
+                  "epss": "not_found"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-162250",
+                    "nvd": "not_found",
+                    "kev": "fetched",
+                    "epss": "not_found"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 7.5,
+                "source": "tool_cvss",
+                "band": "high"
+              },
+              "publisher": {
+                "repository": "websockets/ws",
+                "published_at": "2026-12-18T17:11:59Z",
+                "entries": [
+                  {
+                    "ecosystem": "npm",
+                    "package": "ws",
+                    "range": "&gt;= 2.0.0 &lt; 5.2.10, &gt;= 6.0.0 &lt; 6.2.9, &gt;= 7.0.0 &lt; 7.5.16, &gt;= 8.0.0 &lt; 8.23.4",
+                    "patched": "5.2.10, 6.2.9, 7.5.16, 8.23.4"
+                  }
+                ]
+              },
+              "publisher_only": true
+            },
+            {
+              "id": "GHSA-rx28-c24h-x234",
+              "ids": [
+                "GHSA-rx28-c24h-x234",
+                "CVE-2026-162253"
+              ],
+              "severity": "high",
+              "cvss": {
+                "score": 7.5,
+                "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+              },
+              "cwe": [
+                "CWE-400",
+                "CWE-770"
+              ],
+              "title": "Memory exhaustion DoS via retained backing buffers",
+              "url": "https://github.com/websockets/ws/security/advisories/GHSA-rx28-c24h-x234",
+              "affected": "&lt;5.2.9 || &gt;=6.0.0 &lt;6.2.8 || &gt;=7.0.0 &lt;7.5.15 || &gt;=8.0.0 &lt;8.23.2",
+              "patched": "&gt;=8.23.2",
+              "source": "publisher",
+              "enrichment": {
+                "aliases": [],
+                "kev": [
+                  {
+                    "cve": "CVE-2026-162253",
+                    "listed": false,
+                    "catalog_version": "2026.12.29"
+                  }
+                ],
+                "status": {
+                  "osv": "not_found",
+                  "nvd": "not_found",
+                  "kev": "fetched",
+                  "epss": "not_found"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-162253",
+                    "nvd": "not_found",
+                    "kev": "fetched",
+                    "epss": "not_found"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 7.5,
+                "source": "tool_cvss",
+                "band": "high"
+              },
+              "publisher": {
+                "repository": "websockets/ws",
+                "published_at": "2026-12-09T21:20:24Z",
+                "entries": [
+                  {
+                    "ecosystem": "npm",
+                    "package": "ws",
+                    "range": "&lt; 5.2.9, &gt;= 6.0.0 &lt; 6.2.8, &gt;= 7.0.0 &lt; 7.5.15, &gt;= 8.0.0 &lt; 8.23.2",
+                    "patched": "5.2.9, 6.2.8, 7.5.15, 8.23.2"
+                  }
+                ]
+              },
+              "publisher_only": true
+            },
+            {
+              "id": "GHSA-w7p6-25gg-jppr",
+              "ids": [
+                "GHSA-w7p6-25gg-jppr",
+                "CVE-2026-162252"
+              ],
+              "severity": "high",
+              "cvss": {
+                "score": 7.5,
+                "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+              },
+              "cwe": [
+                "CWE-476"
+              ],
+              "title": "DoS via uncaught TypeError when parsing WebSocket frames",
+              "url": "https://github.com/websockets/ws/security/advisories/GHSA-w7p6-25gg-jppr",
+              "affected": "&gt;=5.0.0 &lt;5.2.9 || &gt;=6.0.0 &lt;6.2.8 || &gt;=7.0.0 &lt;7.5.15 || &gt;=8.0.0 &lt;8.23.2",
+              "patched": "&gt;=8.23.2",
+              "source": "publisher",
+              "enrichment": {
+                "aliases": [],
+                "kev": [
+                  {
+                    "cve": "CVE-2026-162252",
+                    "listed": false,
+                    "catalog_version": "2026.12.29"
+                  }
+                ],
+                "status": {
+                  "osv": "not_found",
+                  "nvd": "not_found",
+                  "kev": "fetched",
+                  "epss": "not_found"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-162252",
+                    "nvd": "not_found",
+                    "kev": "fetched",
+                    "epss": "not_found"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 7.5,
+                "source": "tool_cvss",
+                "band": "high"
+              },
+              "publisher": {
+                "repository": "websockets/ws",
+                "published_at": "2026-12-09T21:21:10Z",
+                "entries": [
+                  {
+                    "ecosystem": "npm",
+                    "package": "ws",
+                    "range": "&gt;= 5.0.0 &lt; 5.2.9, &gt;= 6.0.0 &lt; 6.2.8, &gt;= 7.0.0 &lt; 7.5.15, &gt;= 8.0.0 &lt; 8.23.2",
+                    "patched": "5.2.9, 6.2.8, 7.5.15, 8.23.2"
+                  }
+                ]
+              },
+              "publisher_only": true
             }
           ],
           "fix": {
             "available": true,
             "package": "ws",
-            "target": "8.23.0",
+            "target": "8.23.4",
             "change": "minor",
-            "source": "tool",
+            "source": "publisher",
             "unresolved": []
           },
           "rank": 4,
@@ -2142,6 +2395,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "score": 7.7
               },
               "title": "path-to-regexp outputs backtracking regular expressions",
+              "url": "https://github.com/advisories/GHSA-9wv6-86v2-598j",
               "affected": "&lt;0.1.10 || &gt;=0.2.0 &lt;1.9.0 || &gt;=2.0.0 &lt;3.3.0 || &gt;=4.0.0 &lt;6.3.0 || &gt;=7.0.0 &lt;8.0.0",
               "patched": "&gt;=1.9.0",
               "source": "osv-scanner",
@@ -2149,12 +2403,12 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "aliases": [
                   "CVE-2024-45296",
                   "CVE-2026-4867",
-                  "GHSA-9wv6-86v2-598j"
+                  "GHSA-37ch-88jc-xwx2"
                 ],
                 "osv": {
-                  "id": "GHSA-37ch-88jc-xwx2",
+                  "id": "GHSA-9wv6-86v2-598j",
                   "mechanism": {
-                    "text": "### Impact A bad regular expression is generated any time you have three or more parameters within a single segment, separated by something that is not a period (`.`). For example, `[local path] or `[local path] The backtrack protection added in `path-to-regexp@0.1.12` only prevents ambiguity for two parameters. With three or more, the generated lookahead does not block single separator characters, so capture groups overlap and cause catastrophic backtracking. ### Patches Upgrade to [path-to-regexp@0.1.13](https://github.com/pillarjs/path-to-regexp/releases/tag/v.0.1.13) Custom regex patterns in route definitions (e.g., `[local path] are not affected because they override the default capture group. ### Workarounds All versions can be patched by providing a custom regular expression for parameters after the first in a single segment. As long as the custom regular expression does not match the text before the parameter, you will be safe. For example, change `[local path] to `[local path]",
+                    "text": "### Impact A bad regular expression is generated any time you have two parameters within a single segment, separated by something that is not a period (`.`). For example, `[local path] ### Patches For users of 0.1, upgrade to `0.1.10`. All other users should upgrade to `8.0.0`. These versions add backtrack protection when a custom regex pattern is not provided: - [0.1.10](https://github.com/pillarjs/path-to-regexp/releases/tag/v0.1.10) - [1.9.0](https://github.com/pillarjs/path-to-regexp/releases/tag/v1.9.0) - [3.3.0](https://github.com/pillarjs/path-to-regexp/releases/tag/v3.3.0) - [6.3.0](https://github.com/pillarjs/path-to-regexp/releases/tag/v6.3.0) They do not protect against vulnerable user supplied capture groups. Protecting against explicit user patterns is out of scope for old versions and not considered a vulnerability. Version [7.1.0](https://github.com/pillarjs/path-to-regexp/releases/tag/v7.1.0) can enable `strict: true` and get an error when the regular expression might b",
                     "source_field": "details"
                   },
                   "cwe": [
@@ -2168,6 +2422,13 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                       "severity": "high",
                       "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
                       "source": "osv"
+                    },
+                    {
+                      "version": "4.0",
+                      "base_score": 8.7,
+                      "severity": "high",
+                      "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N/E:P",
+                      "source": "osv"
                     }
                   ],
                   "affected": [
@@ -2179,10 +2440,78 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                           "type": "SEMVER",
                           "events": [
                             {
+                              "introduced": "0.2.0"
+                            },
+                            {
+                              "fixed": "1.9.0"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "ecosystem": "npm",
+                      "package": "path-to-regexp",
+                      "ranges": [
+                        {
+                          "type": "SEMVER",
+                          "events": [
+                            {
                               "introduced": "0"
                             },
                             {
-                              "fixed": "0.1.13"
+                              "fixed": "0.1.10"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "ecosystem": "npm",
+                      "package": "path-to-regexp",
+                      "ranges": [
+                        {
+                          "type": "SEMVER",
+                          "events": [
+                            {
+                              "introduced": "7.0.0"
+                            },
+                            {
+                              "fixed": "8.0.0"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "ecosystem": "npm",
+                      "package": "path-to-regexp",
+                      "ranges": [
+                        {
+                          "type": "SEMVER",
+                          "events": [
+                            {
+                              "introduced": "2.0.0"
+                            },
+                            {
+                              "fixed": "3.3.0"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "ecosystem": "npm",
+                      "package": "path-to-regexp",
+                      "ranges": [
+                        {
+                          "type": "SEMVER",
+                          "events": [
+                            {
+                              "introduced": "4.0.0"
+                            },
+                            {
+                              "fixed": "6.3.0"
                             }
                           ]
                         }
@@ -2191,31 +2520,43 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   ],
                   "references": [
                     {
-                      "url": "https://github.com/pillarjs/path-to-regexp/security/advisories/GHSA-37ch-88jc-xwx2",
+                      "url": "https://github.com/pillarjs/path-to-regexp/security/advisories/GHSA-9wv6-86v2-598j",
                       "type": "WEB"
                     },
                     {
-                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-4867",
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-45296",
                       "type": "ADVISORY"
                     },
                     {
-                      "url": "https://blakeembrey.com/posts/2024-09-web-redos",
+                      "url": "https://github.com/pillarjs/path-to-regexp/commit/29b96b4a1de52824e1ca0f49a701183cc4ed476f",
                       "type": "WEB"
                     },
                     {
-                      "url": "https://cna.openjsf.org/security-advisories.html",
+                      "url": "https://github.com/pillarjs/path-to-regexp/commit/60f2121e9b66b7b622cc01080df0aabda9eedee6",
                       "type": "WEB"
                     },
                     {
-                      "url": "https://github.com/advisories/GHSA-9wv6-86v2-598j",
-                      "type": "ADVISORY"
+                      "url": "https://github.com/pillarjs/path-to-regexp/commit/925ac8e3c5780b02f58cbd4e52f95da8ad2ac485",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/pillarjs/path-to-regexp/commit/d31670ae8f6e69cbfd56e835742195b7d10942ef",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/pillarjs/path-to-regexp/commit/f1253b47b347dcb909e3e80b0eb2649109e59894",
+                      "type": "WEB"
                     },
                     {
                       "url": "https://github.com/pillarjs/path-to-regexp",
                       "type": "PACKAGE"
                     },
                     {
-                      "url": "https://github.com/pillarjs/path-to-regexp/releases/tag/v.0.1.13",
+                      "url": "https://github.com/pillarjs/path-to-regexp/releases/tag/v6.3.0",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://security.netapp.com/advisory/ntap-20250124-0001",
                       "type": "WEB"
                     }
                   ]
@@ -2306,26 +2647,26 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-45296",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   },
                   {
                     "cve": "CVE-2026-4867",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-45296",
                     "score": 0.00932,
-                    "percentile": 0.62506,
-                    "date": "2026-12-21"
+                    "percentile": 0.62598,
+                    "date": "2026-12-29"
                   },
                   {
                     "cve": "CVE-2026-4867",
                     "score": 0.00766,
-                    "percentile": 0.57318,
-                    "date": "2026-12-21"
+                    "percentile": 0.57292,
+                    "date": "2026-12-29"
                   }
                 ],
                 "status": {
@@ -2502,15 +2843,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-47764",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-47764",
                     "score": 0.00744,
-                    "percentile": 0.56565,
-                    "date": "2026-12-21"
+                    "percentile": 0.56517,
+                    "date": "2026-12-29"
                   }
                 ],
                 "status": {
@@ -2547,6 +2888,159 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "affected_copies": 1
         }
       ],
+      "maintenance": {
+        "as_of": "2026-12-30",
+        "packages": [
+          {
+            "name": "cookie-parser",
+            "version": "1.4.6",
+            "scope": "prod",
+            "direct": true,
+            "metadata": "fetched",
+            "published": "2021-11-16T17:32:19.335Z",
+            "publication_source": "npm_registry",
+            "release_age_days": 1870,
+            "stale_locked_version": true,
+            "no_recent_release": true,
+            "last_published": "2024-10-08T18:26:16.21Z",
+            "last_published_version": "1.4.7",
+            "latest": "1.4.7",
+            "update_since": "2024-10-08T18:26:16.21Z",
+            "update_status": "requires_range_change",
+            "overdue": true
+          },
+          {
+            "name": "escape-html",
+            "version": "1.0.3",
+            "scope": "prod",
+            "direct": true,
+            "metadata": "fetched",
+            "published": "2015-09-01T04:47:22.713Z",
+            "publication_source": "npm_registry",
+            "release_age_days": 4138,
+            "stale_locked_version": true,
+            "no_recent_release": true,
+            "last_published": "2015-09-01T04:47:22.713Z",
+            "last_published_version": "1.0.3"
+          },
+          {
+            "name": "json5",
+            "version": "2.2.1",
+            "scope": "prod",
+            "direct": true,
+            "metadata": "fetched",
+            "published": "2022-03-21T16:32:20.181Z",
+            "publication_source": "npm_registry",
+            "release_age_days": 1745,
+            "stale_locked_version": true,
+            "no_recent_release": true,
+            "last_published": "2022-12-31T17:11:32.047Z",
+            "last_published_version": "2.2.3",
+            "latest": "2.2.3",
+            "update_since": "2022-12-16T06:38:31.044Z",
+            "update_status": "requires_range_change",
+            "overdue": true
+          },
+          {
+            "name": "minimist",
+            "version": "1.2.5",
+            "scope": "dev",
+            "direct": true,
+            "metadata": "fetched",
+            "published": "2020-03-12T22:16:19.463Z",
+            "publication_source": "npm_registry",
+            "release_age_days": 2483,
+            "stale_locked_version": true,
+            "no_recent_release": true,
+            "last_published": "2023-02-25T06:18:06.349Z",
+            "last_published_version": "0.2.4",
+            "latest": "1.2.8",
+            "update_since": "2022-03-22T02:50:30.352Z",
+            "update_status": "requires_range_change",
+            "overdue": true
+          },
+          {
+            "name": "node-serialize",
+            "version": "0.0.4",
+            "scope": "prod",
+            "direct": true,
+            "metadata": "fetched",
+            "published": "2014-05-26T12:10:25.687Z",
+            "publication_source": "npm_registry",
+            "release_age_days": 4601,
+            "stale_locked_version": true,
+            "no_recent_release": true,
+            "last_published": "2014-05-26T12:10:25.687Z",
+            "last_published_version": "0.0.4"
+          },
+          {
+            "name": "page",
+            "version": "1.11.6",
+            "scope": "prod",
+            "direct": true,
+            "metadata": "fetched",
+            "published": "2020-04-21T11:13:16.795Z",
+            "publication_source": "npm_registry",
+            "release_age_days": 2444,
+            "stale_locked_version": true,
+            "no_recent_release": true,
+            "last_published": "2020-04-21T11:13:16.795Z",
+            "last_published_version": "1.11.6"
+          },
+          {
+            "name": "strip-ansi",
+            "version": "4.0.0",
+            "scope": "prod",
+            "direct": true,
+            "metadata": "fetched",
+            "published": "2017-06-20T19:28:26.51Z",
+            "publication_source": "npm_registry",
+            "release_age_days": 3480,
+            "stale_locked_version": true,
+            "last_published": "2026-12-17T12:32:52.739Z",
+            "last_published_version": "8.0.0",
+            "latest": "8.0.0",
+            "update_since": "2018-09-29T19:25:44.295Z",
+            "update_status": "requires_range_change",
+            "overdue": true
+          },
+          {
+            "name": "ws",
+            "version": "8.17.0",
+            "scope": "prod",
+            "direct": true,
+            "metadata": "fetched",
+            "published": "2024-04-28T05:52:58.033Z",
+            "publication_source": "npm_registry",
+            "release_age_days": 976,
+            "stale_locked_version": true,
+            "last_published": "2026-12-18T17:28:10.094Z",
+            "last_published_version": "7.5.16",
+            "latest": "8.23.4",
+            "update_since": "2024-06-16T14:49:10.217Z",
+            "update_status": "requires_range_change",
+            "overdue": true
+          }
+        ],
+        "runtime": [
+          {
+            "file": "package.json",
+            "declaration": "24",
+            "version": "24.0.0",
+            "status": "supported",
+            "eol": "2028-04-30",
+            "source": "https://github.com/nodejs/Release/blob/c3e8696312969c95643cb52f05f124c161db87b2/schedule.json"
+          },
+          {
+            "file": ".nvmrc",
+            "declaration": "24",
+            "version": "24",
+            "status": "supported",
+            "eol": "2028-04-30",
+            "source": "https://github.com/nodejs/Release/blob/c3e8696312969c95643cb52f05f124c161db87b2/schedule.json"
+          }
+        ]
+      },
       "release_age_policy": {
         "declared": {
           "state": "none"
@@ -2557,6 +3051,194 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "source": "zazzles-floor"
         }
       },
+      "support": {
+        "as_of": "2026-12-30",
+        "snapshot": "support-dates-2026-12-23",
+        "retrieved": "2026-12-23",
+        "packages": [
+          {
+            "name": "@tidepool/shared",
+            "scope": "prod",
+            "support": {
+              "status": "unknown",
+              "reason": "not_a_release"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "cookie-parser",
+            "version": "1.4.6",
+            "scope": "prod",
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "proposed": [
+              {
+                "version": "1.4.7",
+                "role": "recommended",
+                "support": {
+                  "status": "unknown",
+                  "reason": "no_policy"
+                }
+              }
+            ]
+          },
+          {
+            "name": "escape-html",
+            "version": "1.0.3",
+            "scope": "prod",
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "json5",
+            "version": "2.2.1",
+            "scope": "prod",
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "proposed": [
+              {
+                "version": "2.2.2",
+                "role": "fix",
+                "support": {
+                  "status": "unknown",
+                  "reason": "no_policy"
+                }
+              },
+              {
+                "version": "2.2.3",
+                "role": "recommended",
+                "support": {
+                  "status": "unknown",
+                  "reason": "no_policy"
+                }
+              },
+              {
+                "version": "2.2.2",
+                "role": "alternative",
+                "support": {
+                  "status": "unknown",
+                  "reason": "no_policy"
+                }
+              }
+            ]
+          },
+          {
+            "name": "manifest-check",
+            "version": "1.0.0",
+            "scope": "dev",
+            "support": {
+              "status": "unknown",
+              "reason": "not_a_release"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "minimist",
+            "version": "1.2.5",
+            "scope": "dev",
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "proposed": [
+              {
+                "version": "1.2.6",
+                "role": "fix",
+                "support": {
+                  "status": "unknown",
+                  "reason": "no_policy"
+                }
+              },
+              {
+                "version": "1.2.8",
+                "role": "recommended",
+                "support": {
+                  "status": "unknown",
+                  "reason": "no_policy"
+                }
+              },
+              {
+                "version": "1.2.6",
+                "role": "alternative",
+                "support": {
+                  "status": "unknown",
+                  "reason": "no_policy"
+                }
+              },
+              {
+                "version": "1.2.7",
+                "role": "alternative",
+                "support": {
+                  "status": "unknown",
+                  "reason": "no_policy"
+                }
+              }
+            ]
+          },
+          {
+            "name": "node-serialize",
+            "version": "0.0.4",
+            "scope": "prod",
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            }
+          },
+          {
+            "name": "page",
+            "version": "1.11.6",
+            "scope": "prod",
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            }
+          },
+          {
+            "name": "strip-ansi",
+            "version": "4.0.0",
+            "scope": "prod",
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "ws",
+            "version": "8.17.0",
+            "scope": "prod",
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "proposed": [
+              {
+                "version": "8.23.4",
+                "role": "fix",
+                "support": {
+                  "status": "unknown",
+                  "reason": "no_policy"
+                }
+              },
+              {
+                "version": "8.23.4",
+                "role": "recommended",
+                "support": {
+                  "status": "unknown",
+                  "reason": "no_policy"
+                }
+              }
+            ]
+          }
+        ]
+      },
       "scope_rule": "manifest roots and lockfile graph"
     }
   ],
@@ -2565,6 +3247,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
   ],
   "advisory_details": "enabled",
   "run": {
+    "id": "01a2c890-8edf-7f33-9aaa-9825d784b59d",
+    "generated_at": "2026-12-30T20:07:26.68795Z",
+    "worktree": "clean",
     "command": "run",
     "options": {
       "scope": "all",
@@ -2581,7 +3266,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       "remediation_facts": true,
       "inspect_artifacts": true,
       "min_release_age": "24h0m0s",
-      "package_freshness": false,
+      "package_freshness": true,
       "package_freshness_include": [],
       "timeout": "5m0s",
       "no_input": true
@@ -2594,13 +3279,13 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       "--remediation-facts=true",
       "--inspect-artifacts=true",
       "--min-release-age=24h0m0s",
-      "--package-freshness=false",
+      "--package-freshness=true",
       "--timeout=5m0s",
       "--no-input=true"
     ],
     "build": {
       "audit_version": "dev",
-      "vcs_revision": "255e5e59c47b371ea035ee3f0017b72e663ac0a5",
+      "vcs_revision": "7e0dce33f6a8dfe8105f99e6cf0c6d192613e7e0",
       "vcs_modified": false
     },
     "tools": [
@@ -2621,17 +3306,17 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
     "copies": 6,
     "advisories": {
       "critical": 2,
-      "high": 6,
+      "high": 10,
       "moderate": 1,
       "low": 0,
       "info": 0,
       "unknown": 0
     },
-    "advisories_prod": 8,
+    "advisories_prod": 12,
     "advisories_dev": 1,
     "advisories_by_tool_severity": {
       "critical": 2,
-      "high": 5,
+      "high": 9,
       "moderate": 1,
       "low": 0,
       "info": 0,
@@ -2639,7 +3324,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
     },
     "occurrences": {
       "critical": 2,
-      "high": 6,
+      "high": 10,
       "moderate": 1,
       "low": 0,
       "info": 0,
@@ -2647,17 +3332,26 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
     },
     "project_advisory_sum": {
       "critical": 2,
-      "high": 6,
+      "high": 10,
       "moderate": 1,
       "low": 0,
       "info": 0,
       "unknown": 0
     },
-    "band_source": "ordering"
+    "band_source": "ordering",
+    "publisher_only": {
+      "critical": 0,
+      "high": 4,
+      "moderate": 0,
+      "low": 0,
+      "info": 0,
+      "unknown": 0
+    },
+    "publisher_not_compared": 0
   },
   "remediation": {
     "path": "remediation.json",
-    "sha256": "789cce9682e60a6adcb3bb4e1c4d6c1511c5724e4a68f8d1b70d877f191bc236",
+    "sha256": "7965f1e2195d26c78b76bd804145ff8bb2e229822be72991c27c44f9368f17c1",
     "schema": "zazzles.audit.remediation/v1",
     "projects": [
       {
@@ -2669,13 +3363,13 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
     ]
   },
   "runtimes": {
-    "algorithm": "audit-lifecycle-1",
-    "assessed_at": "2026-12-22T13:07:32.249187Z",
+    "algorithm": "audit-lifecycle-2",
+    "assessed_at": "2026-12-30T20:07:26.68795Z",
     "schedule": {
-      "id": "runtime-schedules-2026-12-12",
-      "sha256": "384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2",
+      "id": "runtime-schedules-2026-12-26",
+      "sha256": "a70ac548f057429fbe78e153ab112b0e681e449c08465b766406824dcefd6cae",
       "retrieved": "2026-12-12",
-      "age_days": 10
+      "age_days": 18
     },
     "summary": [
       {
@@ -2698,11 +3392,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         ],
         "listed": [],
         "conflict": false,
-        "suggested": "26",
-        "suggested_end": "2029-04-30",
-        "suggested_reason": "newest_maintained",
-        "fallback": "24",
-        "fallback_end": "2028-04-30",
         "declarations": [
           "rd:db7cd400840effe0a116249943433fa0b6eb93d57770f574920d9b27df9829cb"
         ],
@@ -2730,11 +3419,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         ],
         "listed": [],
         "conflict": false,
-        "suggested": "26",
-        "suggested_end": "2029-04-30",
-        "suggested_reason": "newest_maintained",
-        "fallback": "24",
-        "fallback_end": "2028-04-30",
         "declarations": [
           "rd:735369f1cb5180d9ef4a04da7233075d899a632d6bd4fd3b2b47affd4d20c830"
         ],
@@ -2780,6 +3464,55 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       }
     ],
     "limits": []
+  },
+  "publisher_advisories": {
+    "state": "partial",
+    "from": "2026-12-29T22:11:11.969936Z",
+    "to": "2026-12-30T12:27:51.810238Z",
+    "packages": 14,
+    "packages_checked": 10,
+    "repositories": 14,
+    "repositories_answered": 14,
+    "not_checked": [
+      {
+        "project": ".",
+        "ecosystem": "yarn",
+        "reason": "inventory_incomplete"
+      },
+      {
+        "ecosystem": "npm",
+        "package": "ansi-regex",
+        "repositories": [
+          "chalk/ansi-regex"
+        ],
+        "reason": "published_elsewhere"
+      },
+      {
+        "ecosystem": "npm",
+        "package": "cookie-signature",
+        "repositories": [
+          "visionmedia/node-cookie-signature"
+        ],
+        "reason": "published_elsewhere"
+      },
+      {
+        "ecosystem": "npm",
+        "package": "minimist",
+        "repositories": [
+          "minimistjs/minimist"
+        ],
+        "reason": "published_elsewhere"
+      },
+      {
+        "ecosystem": "npm",
+        "package": "node-serialize",
+        "repositories": [
+          "luin/serialize"
+        ],
+        "reason": "published_elsewhere"
+      }
+    ],
+    "undecided": []
   }
 }</pre>
 </main>

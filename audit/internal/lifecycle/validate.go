@@ -207,8 +207,11 @@ func ValidateRefs(raw Raw, images []model.PlatformImage) error {
 			continue
 		}
 		want, found := derived[d.ID]
-		if found && slices.Contains(d.Limits, "declaration_oversized") && byID[d.Ref].State == "unresolved" {
-			// The saved text of an unresolved base is all that remains of it; it was cut.
+		if slices.Contains(d.Limits, "declaration_oversized") && openImage(byID[d.Ref], d.Declaration) {
+			// The saved text is all that remains of it; it was cut, maybe before the name of the image.
+			if !found {
+				continue
+			}
 			want.Declaration, want.Kind, want.Normalized, want.Limits = d.Declaration, d.Kind, d.Normalized, d.Limits
 		}
 		if !found || !reflect.DeepEqual(d, want) {
@@ -216,6 +219,12 @@ func ValidateRefs(raw Raw, images []model.PlatformImage) error {
 		}
 	}
 	return nil
+}
+
+// openImage reports an image whose saved text has no version: it was not resolved, or Compose can pass
+// another value for a variable in it than the default that the image has.
+func openImage(image model.PlatformImage, text string) bool {
+	return image.State == "unresolved" || strings.Contains(text, "$")
 }
 
 // containerDeclarations derives every container declaration again from the saved platform
@@ -235,12 +244,12 @@ func containerDeclarations(raw Raw, images []model.PlatformImage, byID map[strin
 	stages := map[stageName]model.PlatformImage{}
 	for _, image := range images {
 		if text, ok := texts[image.ID]; ok {
-			switch image.State {
-			case "stage_alias":
+			switch {
+			case image.State == "stage_alias":
 				if named, found := stages[stageName{image.File, strings.ToLower(text)}]; found && named.Line < image.Line {
 					in.Aliases = append(in.Aliases, platform.StageAlias{ImageID: image.ID, Named: named.ID, Text: text})
 				}
-			case "unresolved":
+			case openImage(image, text):
 				in.Bases = append(in.Bases, platform.ImageText{ImageID: image.ID, Text: text})
 			}
 		}

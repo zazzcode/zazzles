@@ -26,7 +26,7 @@ type reach int
 
 const (
 	everywhere reach = iota // all of them, and each one has to name a version
-	upward                  // directory by directory, from the project up, until one states a version
+	upward                  // directory by directory, from the project up, until one states a version. A pin ends at the first that has any
 	nearest                 // only the nearest directory, from the project up, that has any, and each one has to name a version
 )
 
@@ -150,7 +150,8 @@ func (s statedSource) has(d model.RuntimeDeclaration) bool {
 }
 
 // ask gives the answer of one question. A file that was not read can name any version, so the question
-// has no answer when it meets one before it has a version.
+// has no answer when it meets one before it has a version. The images of earlier stages have none beside an image
+// that runs and names the runtime: that one was asked before, and what it says too little is not known from them.
 func (s statedSource) ask(rows []model.RuntimeDeclaration, limits []string, project string) Statement {
 	if s.reach == everywhere {
 		if s.unread(limits, "") {
@@ -162,17 +163,23 @@ func (s statedSource) ask(rows []model.RuntimeDeclaration, limits []string, proj
 		if s.unread(limits, dir) {
 			return Statement{Closed: s.place}
 		}
-		found := false
+		found, runs := false, false
 		var here []model.RuntimeDeclaration
 		for _, d := range rows {
-			if path.Dir(d.File) == dir {
-				found = true
-				if d.StageRole == s.stage {
-					here = append(here, d)
-				}
+			if path.Dir(d.File) != dir {
+				continue
+			}
+			found = true
+			if d.StageRole == s.stage {
+				here = append(here, d)
+			} else if d.StageRole != "build" {
+				runs = true
 			}
 		}
-		if out := s.answer(here); out.Place != "" || s.reach == nearest && found {
+		if runs {
+			return Statement{}
+		}
+		if out := s.answer(here); out.Place != "" || found && (s.reach == nearest || s.place == PlacePin) {
 			return out
 		}
 	}
@@ -195,25 +202,31 @@ func (s statedSource) unread(limits []string, dir string) bool {
 
 // answer gives the version that the declarations name together. They have to name one line. The only
 // release among them counts, else the line. An image or a setup step that names no version can use any, so
-// there every one has to name it. Of a version file with several lines the first one counts, as version
-// managers read it.
+// there every one has to name it. A pin that names none leaves the other files of its place. Of a version file with
+// several lines the first one counts, as version managers read it.
 func (s statedSource) answer(rows []model.RuntimeDeclaration) Statement {
 	out := Statement{Place: s.place}
 	var line string
 	releases, texts := map[string]bool{}, map[string]bool{}
-	files := map[string]bool{}
+	var counted []model.RuntimeDeclaration
+	open := map[string]bool{} // the files that name no single version
 	for _, d := range rows {
-		if s.reach == upward && files[d.File] {
+		if d.Environment == "local" && slices.ContainsFunc(counted, func(c model.RuntimeDeclaration) bool { return c.File == d.File }) {
 			continue
 		}
-		files[d.File] = true
+		counted = append(counted, d)
+		if version, _ := namedVersion(d); version == "" {
+			open[d.File] = true
+		}
+	}
+	if s.reach != upward && len(open) > 0 {
+		return Statement{}
+	}
+	for _, d := range counted {
+		if open[d.File] {
+			continue
+		}
 		version, exact := namedVersion(d)
-		if version == "" {
-			if s.reach != upward {
-				return Statement{}
-			}
-			continue
-		}
 		if line != "" && line != d.Normalized[0] {
 			return Statement{}
 		}
@@ -262,12 +275,6 @@ func namedVersion(d model.RuntimeDeclaration) (version string, exact bool) {
 		return parts[1] + parts[2], true
 	}
 	return parts[1], false
-}
-
-// imageTagOf is the tag of an image reference. A colon before the last slash belongs to the registry.
-func imageTagOf(reference string) string {
-	name, _, _ := strings.Cut(reference, "@")
-	return name[strings.LastIndexByte(name, ':')+1:]
 }
 
 // others lists what a reader has to see beside the version, in the order of the places.

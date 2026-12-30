@@ -8,6 +8,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/platform"
 )
 
 // container is one platform image that names a runtime, with the line read from its tag or, for
@@ -25,7 +26,8 @@ type container struct {
 var runtimeRepositories = map[string]string{"node": "node", "python": "python", "php": "php"}
 
 // containerSites lists every Dockerfile stage, Compose service and workflow job container whose
-// image is a node, python or php image, in platform order.
+// image is a node, python or php image, in platform order. An image that a build of Compose makes, a service of a
+// job and the image of one docker run command are no such site: no project runs on them.
 func (c *collector) containerSites() []container {
 	incomplete := map[string]bool{}
 	for _, image := range c.in.Images {
@@ -47,6 +49,10 @@ func (c *collector) containerSites() []container {
 	for _, base := range c.in.Bases {
 		bases[base.ImageID] = base.Text
 	}
+	built := map[string]bool{}
+	for _, id := range c.in.Built {
+		built[id] = true
+	}
 	var sites []container
 	stages := map[string]stageLine{}
 	occurrences := map[sourceLine]int{}
@@ -64,9 +70,9 @@ func (c *collector) containerSites() []container {
 			if incomplete[image.File] {
 				site.stageRole = "undetermined"
 			}
-		case image.Source == "compose":
+		case image.Source == "compose" && !built[image.ID]:
 			site.environment, site.stageRole = "runtime", "final"
-		case image.Source == "github_actions" && image.Role == "job":
+		case image.Source == "github_actions" && image.Role == "job" && image.Name != "":
 			site.environment = "ci"
 		default:
 			continue
@@ -108,23 +114,34 @@ type stageLine struct {
 // resolveStage reads the runtime and line of an image. Platform order puts an alias after
 // the earlier stage it uses, so a previously resolved stage also carries transitive aliases.
 func resolveStage(image model.PlatformImage, stages map[string]stageLine, aliases, aliasText, bases map[string]string) (stageLine, string) {
-	switch image.State {
-	case "stage_alias":
+	// The text comes first: a build argument can change an image that has a default.
+	text, open := bases[image.ID]
+	name := text
+	switch {
+	case open || image.State == "unresolved":
+	case image.State == "stage_alias":
 		return stages[aliases[image.ID]], aliasText[image.ID]
-	case "unresolved":
-		declared := bases[image.ID]
-		runtime := repositoryRuntime(declared)
-		n := norm{kind: "unresolved"}
-		if strings.ContainsAny(declared, "${") {
-			n.limits = []string{"variable_unresolved"}
-		}
-		return stageLine{runtime: runtime, serverRole: serverRole(runtime, declared), text: declared, n: n}, declared
-	case "scratch":
+	case image.State == "scratch":
 		return stageLine{}, ""
+	default:
+		name, text = image.Repository, displayReference(image)
 	}
-	runtime := runtimeRepositories[path.Base(image.Repository)]
-	text := displayReference(image)
-	return stageLine{runtime: runtime, serverRole: serverRole(runtime, image.Tag), text: text, n: containerTag(runtime, image.Tag)}, text
+	runtime, n := runtimeRepositories[platform.ImageName(name)], norm{kind: "unresolved"}
+	switch {
+	case strings.ContainsAny(text, "${"):
+		n.limits = []string{"variable_unresolved"}
+	case officialImage(image.Repository, runtime):
+		n = containerTag(runtime, image.Tag)
+	}
+	return stageLine{runtime: runtime, serverRole: serverRole(runtime, imageTagOf(text)), text: text, n: n}, text
+}
+
+// officialImage reports whether a repository is the image that the publisher of the runtime names after it, on any
+// registry. A mirror keeps its path, library/node. Its tag is the version of the runtime. The tag of shop/node
+// counts the releases of that image.
+func officialImage(repository, runtime string) bool {
+	_, name, _ := strings.Cut(repository, "/")
+	return name != "" && name == runtime || strings.HasSuffix(repository, "/library/"+runtime)
 }
 
 // displayReference is an image reference without Docker Hub's implied registry and namespace.
@@ -132,17 +149,10 @@ func displayReference(image model.PlatformImage) string {
 	return strings.TrimPrefix(image.Reference, "docker.io/library/")
 }
 
-// repositoryRuntime is the runtime an unresolved reference's literal repository names, "" when
-// the repository itself is an expression or names another image.
-func repositoryRuntime(reference string) string {
-	name, _, _ := strings.Cut(reference, "@")
-	if colon := strings.LastIndexByte(name, ':'); colon > strings.LastIndexByte(name, '/') {
-		name = name[:colon]
-	}
-	if strings.ContainsAny(name, "${}") {
-		return ""
-	}
-	return runtimeRepositories[strings.ToLower(path.Base(name))]
+// imageTagOf is the tag of an image reference, "" when it has none.
+func imageTagOf(reference string) string {
+	_, tag, _ := platform.SplitImage(reference)
+	return strings.TrimPrefix(tag, ":")
 }
 
 var imageVersion = regexp.MustCompile(`^v?([0-9]+(?:\.[0-9]+){0,2})(?:-[A-Za-z0-9._-]+)?$`)

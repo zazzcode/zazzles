@@ -73,7 +73,7 @@ func (b *bundle) captureRuntimes(f model.Findings, target string, walk platformW
 	}
 	raw, err := lifecycle.Discover(lifecycle.Input{
 		Projects: f.Projects, Images: walk.images, Steps: walk.sites.Steps, Aliases: walk.sites.Aliases,
-		Bases: walk.sites.Bases, PlatformLimits: walk.limits, Observed: observed, Markers: markers, Files: files, JavaLevels: levels,
+		Bases: walk.sites.Bases, Built: walk.sites.Built, PlatformLimits: walk.limits, Observed: observed, Markers: markers, Files: files, JavaLevels: levels,
 		Unreadable: walk.sites.Unreadable, NotRead: walk.sites.NotRead,
 		Schedule: schedule, AssessedAt: now, CapturedBy: capturedBy,
 	})

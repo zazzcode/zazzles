@@ -35,14 +35,18 @@ names a version wins. `digest.md` and `remediation.json` name the file.
 | 6 | A version that you measured, used when no file names a version | `--runtime-evidence` | `--runtime-evidence`, `--php-runtime-evidence` | `--runtime-evidence` |
 
 - **Your project's directory comes first.** For version files, images and `engines.node`, Audit then looks in the directories
-  above it. An image in a directory below the project is listed and not used.
+  above it. The nearest directory with a version file decides, also when the file says too little. An image in a directory below the
+  project is listed and not used.
 - **An exact version is best.** `node:18.5.0` is compared as it is. `node:18` counts as the newest Node 18, because a new build
   gets that one. If your image is old, build it again or name the exact version.
-- **Some names say too little:** `latest`, `lts/*`, `php:8`, `python:3`, an image of your own. Audit goes on to the next place.
+- **Some names say too little:** `latest`, `lts/*`, `php:8`, `python:3`, an image of your own such as `shop/node:18`. Audit goes on to
+  the next place. Only the official image counts: `node:18`, also from another registry, as in `registry.example/node:18`.
+- **A default can be replaced.** For `ARG V=18` and `FROM node:$V`, Audit takes 18. When a Compose file passes another `V` to a build,
+  the image says nothing. Audit does not see a value from `.env` or `--build-arg`.
 - **Two files in one place that disagree** say nothing. Audit goes on to the next place. Exception: when `.python-version` and the
   lock disagree, the Python version is not known.
 - **A file that Audit cannot read stops the search,** because it can name any version. Examples are a `.nvmrc` that is a link, a
-  Dockerfile that is too large, and a setup step without a version. Audit then uses only the lowest version that you support, or the
+  Dockerfile that is too large, an image that is only a variable, and a setup step without a version. Audit then uses only the lowest version that you support, or the
   one that you measured. The run names the file.
 - **Another place names another version?** `remediation.json` lists it beside the result. Audit never mixes two places.
 - **Nothing found?** The version is not known. Name it in a version file, or measure it on your server and pass it with

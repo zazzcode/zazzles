@@ -77,6 +77,7 @@ type Input struct {
 	Steps          []platform.RuntimeStep
 	Aliases        []platform.StageAlias
 	Bases          []platform.ImageText
+	Built          []string // the images that a build of Compose makes
 	PlatformLimits []string
 	Observed       []model.RuntimeObservation
 	Markers        map[int]*model.PythonMarkers

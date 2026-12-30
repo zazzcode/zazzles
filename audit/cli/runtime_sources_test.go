@@ -161,7 +161,7 @@ func TestBuildImageNeedsNoUpgrade(t *testing.T) {
 
 // Each place gives the version and its file to the plan, and the run replays to its own bytes.
 func TestStatedVersionInARun(t *testing.T) {
-	const ci = ".github/workflows/ci.yml"
+	const ci, compose = ".github/workflows/ci.yml", "docker-compose.yml"
 	node := func(files map[string]string, extra ...string) func(t *testing.T) string {
 		return func(t *testing.T) string { return nodeFixtureRun(t, "node-ordering", withFiles(t, files), extra...) }
 	}
@@ -200,6 +200,18 @@ func TestStatedVersionInARun(t *testing.T) {
 			"3.13.3", "exact", "Dockerfile", "supported", "", facts.RuntimeStatement{File: "Dockerfile", Text: "python:3.13.3-alpine", Place: "image_runs"}},
 		{"python, a line", python(map[string]string{".python-version": "", "Dockerfile": "FROM python:3.10\n"}),
 			"3.10", "line", "Dockerfile", "eol", "", facts.RuntimeStatement{File: "Dockerfile", Text: "python:3.10", Place: "image_runs"}},
+		{"node, an image that a build makes", node(map[string]string{".nvmrc": "", "Dockerfile": "FROM node:24\n", compose: "services:\n  web:\n    build: .\n    image: shop/node:18.1.0\n"}),
+			"24", "line", "Dockerfile", "supported", "", facts.RuntimeStatement{File: "Dockerfile", Text: "node:24", Place: "image_runs"}},
+		{"python, a build with other arguments", python(map[string]string{".python-version": "", "Dockerfile": "ARG V=3.13\nARG UID=0\nFROM python:$V\n",
+			compose: "services:\n  web:\n    build:\n      context: .\n      args: {UID: 1000}\n"}),
+			"3.13", "line", "Dockerfile", "supported", "", facts.RuntimeStatement{File: "Dockerfile", Text: "python:3.13", Place: "image_runs"}},
+		{"node, a mirror of the official image", node(map[string]string{".nvmrc": "", "Dockerfile": "FROM public.ecr.aws/docker/library/node:24\n"}),
+			"24", "line", "Dockerfile", "supported", "", facts.RuntimeStatement{File: "Dockerfile", Text: "public.ecr.aws/docker/library/node:24", Place: "image_runs"}},
+		{"php, shared settings without an image", php(map[string]string{compose: "x-common: &common\n  restart: always\nservices:\n  web:\n    <<: *common\n    build: .\n  cli:\n    <<: *common\n    image: php:8.4-cli\n"}),
+			"8.4", "line", compose, "supported", "", facts.RuntimeStatement{File: compose, Text: "php:8.4-cli", Place: "image_runs"}},
+		{"python, a workflow with the name of a Compose file", python(map[string]string{".python-version": "",
+			".github/workflows/docker-compose.yml": "jobs:\n  a:\n    steps:\n      - uses: Actions/Setup-Python@v5\n        with: {python-version: '3.13'}\n"}),
+			"3.13", "line", ".github/workflows/docker-compose.yml", "supported", "", facts.RuntimeStatement{File: ".github/workflows/docker-compose.yml", Text: "3.13", Place: "ci"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			out := tc.run(t)
@@ -240,7 +252,7 @@ func TestUnreadImageFileInARun(t *testing.T) {
 // What was not read, and a setup step that names no single version, take the answer from their place and from
 // each later one. The run shows it, plans on the floor and replays to its own bytes.
 func TestUnreadPlaceInARun(t *testing.T) {
-	const ci, lint = ".github/workflows/ci.yml", ".github/workflows/lint.yml"
+	const ci, lint, compose = ".github/workflows/ci.yml", ".github/workflows/lint.yml", "docker-compose.yml"
 	type edit struct {
 		files map[string]string
 		links []string
@@ -304,6 +316,26 @@ func TestUnreadPlaceInARun(t *testing.T) {
 		{"node, a workflow whose name cannot be saved", node, edit{files: map[string]string{".nvmrc": "", ".github/workflows/ci:test.yml": steps("actions/setup-node@v4", "        with:\n          node-version: 18\n"),
 			lint: steps("actions/setup-node@v4", "        with:\n          node-version: 24\n")}},
 			"18.0.0", "engines", facts.RuntimeStatement{File: lint, Text: "24", Place: "ci"}, "runtime_discovery_limit"},
+		{"php, an image of the organization", php, edit{files: map[string]string{"Dockerfile": "FROM shop/php:8.4.1\n"}},
+			"8.1.0", "require", facts.RuntimeStatement{File: "Dockerfile", Text: "docker.io/shop/php:8.4.1", Place: "image_runs"}, ""},
+		{"python, a version that has to be set", python, edit{files: map[string]string{".python-version": "", "Dockerfile.dev": "FROM python:3.13\n",
+			compose: "services:\n  web:\n    image: python:${V:?set it}\n"}},
+			"3.9", "requires-python", facts.RuntimeStatement{File: compose, Text: "python:${V:?set it}", Place: "image_runs"}, ""},
+		{"node, an image that can be any", node, edit{files: map[string]string{".nvmrc": "", "Dockerfile.dev": "FROM node:24\n", compose: "services:\n  web:\n    image: ${IMAGE}\n"}},
+			"18.0.0", "engines", facts.RuntimeStatement{File: "Dockerfile.dev", Text: "node:24", Place: "image_runs"}, unread + compose},
+		{"node, files that disagree and an earlier stage", node, edit{files: map[string]string{".nvmrc": "", "Dockerfile": "FROM node:22 AS deps\nFROM node:22\n", "Dockerfile.dev": "FROM node:24\n"}},
+			"18.0.0", "engines", facts.RuntimeStatement{File: "Dockerfile", Text: "node:22", Place: "image_builds"}, ""},
+		{"node, a version that Compose passes to the build", node, edit{files: map[string]string{".nvmrc": "", "Dockerfile": "ARG V=18\nFROM node:$V\n",
+			compose: "services:\n  web:\n    build:\n      context: .\n      args: {V: 22}\n"}},
+			"18.0.0", "engines", facts.RuntimeStatement{File: "Dockerfile", Text: "node:$V", Place: "image_runs"}, ""},
+		{"php, an image that Compose passes to the build", php, edit{files: map[string]string{"Dockerfile": "ARG BASE=php:8.4\nFROM $BASE\n", "Dockerfile.dev": "FROM php:8.4-cli\n",
+			compose: "services:\n  web:\n    build:\n      context: .\n      args: ['BASE=php:8.2']\n"}},
+			"8.1.0", "require", facts.RuntimeStatement{File: "Dockerfile.dev", Text: "php:8.4-cli", Place: "image_runs"}, unread + "Dockerfile"},
+		{"node, a registry in a text that is cut", node, edit{files: map[string]string{".nvmrc": "", "Dockerfile": "FROM ${REG:?" + strings.Repeat("x", 300) + "}/node:18\n", "Dockerfile.dev": "FROM node:24\n"}},
+			"18.0.0", "engines", facts.RuntimeStatement{File: "Dockerfile.dev", Text: "node:24", Place: "image_runs"}, ""},
+		{"node, a matrix to which an expression adds", node, edit{files: map[string]string{".nvmrc": "",
+			ci: "jobs:\n  a:\n    strategy:\n      matrix:\n        v: [24]\n        include: ${{ fromJson(needs.b.outputs.x) }}\n    steps:\n      - uses: actions/setup-node@v4\n        with: {node-version: '${{ matrix.v }}'}\n"}},
+			"18.0.0", "engines", facts.RuntimeStatement{File: ci, Text: "${{ matrix.v }}", Place: "ci"}, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			out := tc.run(t, tc.edit)
@@ -320,6 +352,34 @@ func TestUnreadPlaceInARun(t *testing.T) {
 			replaysExactly(t, out)
 		})
 	}
+}
+
+// The version file of a project governs it, also when it names no version. The exact pin above it is for the root.
+func TestNearestVersionFileInARun(t *testing.T) {
+	out := nodeFixtureRun(t, "node-ordering", func(target string) {
+		entries, err := os.ReadDir(target)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, entry := range entries {
+			put(t, filepath.Join(target, "web", entry.Name()), get(t, filepath.Join(target, entry.Name())))
+		}
+		withFiles(t, map[string]string{"web/.nvmrc": "lts/*\n"})(target)
+	})
+	want := map[string]string{".": "18.19.0 exact pin", "web": "18.0.0 floor engines"}
+	for _, c := range readRecommendationCompanion(t, out).Candidates {
+		if got := c.Runtime.Current + " " + c.Runtime.CurrentBasis + " " + c.Runtime.CurrentSource; got != want[c.Dir] {
+			t.Errorf("%s: %s, want %s", c.Dir, got, want[c.Dir])
+		}
+		delete(want, c.Dir)
+		if c.Dir == "web" && !slices.Contains(c.Runtime.StatedBy.Others, facts.RuntimeStatement{File: "web/.nvmrc", Text: "lts/*", Place: "pin"}) {
+			t.Errorf("beside it %+v", c.Runtime.StatedBy.Others)
+		}
+	}
+	if len(want) > 0 {
+		t.Errorf("no project %v", want)
+	}
+	replaysExactly(t, out)
 }
 
 // Two version files that name different lines state nothing, also when only one of them names a release.

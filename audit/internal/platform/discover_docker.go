@@ -3,6 +3,7 @@ package platform
 import (
 	"bytes"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -20,7 +21,7 @@ func (d *discovery) readDockerfile(file string, data []byte) {
 	data = bytes.TrimPrefix(data, []byte("\xef\xbb\xbf"))
 	var stages []model.PlatformImage
 	aliases := map[string]string{}
-	args := map[string]string{}
+	args := dockerArgs{defaults: map[string]string{}, open: map[string]bool{}}
 	var pending strings.Builder
 	escape := "\\"
 	start := 0
@@ -43,7 +44,7 @@ readLines:
 		value := strings.TrimSpace(raw)
 		if value == "" || strings.HasPrefix(value, "#") {
 			if !body {
-				if directive, ok := strings.CutPrefix(strings.ToLower(value), "# escape="); ok && (directive == "\\" || directive == "\x60") {
+				if directive, ok := strings.CutPrefix(strings.ToLower(strings.ReplaceAll(value, " ", "")), "#escape="); ok && (directive == "\\" || directive == "\x60") {
 					escape = directive
 				}
 			}
@@ -66,17 +67,20 @@ readLines:
 		switch strings.ToUpper(words[0]) {
 		case "ARG":
 			if len(stages) == 0 {
-				addDockerArgs(args, words[1:])
+				d.addDockerArgs(args, words[1:])
 			}
 		case "FROM":
 			site := imageSite{file: file, source: "dockerfile", environment: "build", role: "build", line: start}
-			image, base := dockerBase(site, words[1:], args, aliases)
+			image, base := dockerBase(site, words[1:], args.defaults, aliases)
 			stages = append(stages, image)
-			switch image.State {
-			case "stage_alias":
+			declared, open := args.passed(words[1:])
+			switch {
+			case open:
+				d.unresolvedImage(image, declared, true)
+			case image.State == "stage_alias":
 				d.sites.Aliases = append(d.sites.Aliases, StageAlias{ImageID: image.ID, Named: aliases[strings.ToLower(base)], Text: base})
-			case "unresolved":
-				d.sites.Bases = append(d.sites.Bases, ImageText{ImageID: image.ID, Text: base})
+			case image.State == "unresolved":
+				d.unresolvedImage(image, base, true)
 			}
 			if image.Name != "" {
 				aliases[strings.ToLower(image.Name)] = image.ID
@@ -113,19 +117,59 @@ readLines:
 	d.images = append(d.images, stages...)
 }
 
-func addDockerArgs(args map[string]string, words []string) {
+// dockerArgs are the arguments that a Dockerfile declares before its first stage.
+type dockerArgs struct {
+	defaults map[string]string
+	open     map[string]bool // Compose can pass another value than the default
+}
+
+var dockerVariable = regexp.MustCompile(`\$\{?([A-Za-z_][A-Za-z0-9_]*)`)
+
+// opens reports whether a text uses an argument for which Compose can pass another value.
+func (a dockerArgs) opens(text string) bool {
+	return slices.ContainsFunc(dockerVariable.FindAllStringSubmatch(text, -1), func(name []string) bool { return a.open[name[1]] })
+}
+
+// passed gives the word of a FROM instruction that such an argument can change.
+func (a dockerArgs) passed(words []string) (string, bool) {
+	for _, word := range words {
+		if !strings.HasPrefix(word, "--") {
+			return word, a.opens(word)
+		}
+	}
+	return "", false
+}
+
+func (d *discovery) addDockerArgs(args dockerArgs, words []string) {
 	for _, word := range words {
 		name, value, eq := strings.Cut(word, "=")
-		if !eq || !shellVariable.MatchString(name) {
+		if plain := strings.Trim(name, `"'`); eq && plain != name {
+			delete(args.defaults, plain) // quotes around the whole word are not read, and the earlier default does not hold any more
+			continue
+		}
+		if !shellVariable.MatchString(name) {
+			continue
+		}
+		if !eq {
+			args.open[name] = args.open[name] || d.passes(name, args.defaults[name])
 			continue
 		}
 		if len(value) >= 2 && (value[0] == '\'' || value[0] == '"') && value[0] == value[len(value)-1] {
 			value = value[1 : len(value)-1]
 		}
-		if resolved, _, ok := expandImageDefault(value, args); ok && len(resolved) <= 512 {
-			args[name] = resolved
+		if resolved, _, ok := expandImageDefault(value, args.defaults); ok && len(resolved) <= 512 {
+			args.defaults[name] = resolved
+		} else {
+			delete(args.defaults, name) // an earlier default does not hold any more
 		}
+		args.open[name] = args.opens(value) || d.passes(name, args.defaults[name])
 	}
+}
+
+// passes reports whether a Compose file can pass another value for an argument than its default.
+func (d *discovery) passes(name, value string) bool {
+	passed := d.arguments[name]
+	return d.anyArgument || len(passed) > 1 || len(passed) == 1 && !passed[value]
 }
 
 // dockerBase reads a FROM instruction. It also returns the base text: the expanded base, or the

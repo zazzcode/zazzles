@@ -31,23 +31,30 @@ when no file names a version. For Java, Audit [reads the declarations](lifecycle
    value are not.
 2. **Several files in one place** must name one line. When exactly one release is among them, it counts, else the line. When they
    name different lines, the place states nothing and Audit asks the next one. Of a version file with several lines, the first one
-   counts. The images of one role in one directory must all name a version. With `node:22` beside `node:latest`, the place states
-   nothing.
+   counts. In a lock with several lines, all have to name one version line. The images of one role in one directory must all name a
+   version. With `node:22` beside `node:latest`, the place states nothing.
 3. **CI is one place.** It states a version only when every setup step and every job image for the runtime names the same line. A
-   matrix with several lines, a variable, a step with several versions or a step without a version means that CI states nothing. A
-   matrix with one version is that version.
+   matrix with several lines, a variable, a step with several versions or a step without a version means that CI states nothing. So
+   does a matrix whose `include` adds a version, or is an expression that can add one. A matrix with one version is that version.
 4. **A range is a floor,** also with an upper end: `22 - 26` says from 22.0.0.
 5. **`config.platform.php: false`** ends the search. The version is not known.
 6. **What Audit did not read** can name any version. So that place and every later place state nothing. Only the floor and a measured
    release are still asked. A version from an earlier place stays.
 7. **Every other declaration** of the project that names another line, or no single one, is listed beside the result.
 
-Version files and `engines.node` are read in the project's directory first, then in each one above it. The first directory that
-states a version wins. When `.python-version` and a lock name different lines, the search ends and Python is not known, with the
+Version files and `engines.node` are read in the project's directory first, then in each one above it. The first directory that has a
+version file decides, also when the file names no version. With `lts/*` in `web/.nvmrc`, the `.nvmrc` above it does not count for `web`.
+When `.python-version` and a lock name different lines, the search ends and Python is not known, with the
 limit `python_current_conflict`.
 
 **The images of a project.** Audit starts in the project's directory and goes up. It takes the first directory in which a Dockerfile
-or a Compose file has an image of the runtime. There it asks the stage that runs, then the earlier stages.
+or a Compose file has an image of the runtime. There it asks the images that run. It asks the earlier stages only when no image that
+runs there is one of the runtime.
+
+An image states a version only when it is the official one. On any registry, its name is `node`, `php` or `python` alone, such as
+`registry.example/php:8.4`, or its path ends with `library/` and that name, as in a mirror of Docker Hub. So keep your own images out of
+these names. The tag of another image, such as `shop/php:1.2.0` or `registry.example/team/node:18`, can count the releases of that
+image and states nothing. To get the version, name it in a version file.
 
 | Case | Answer |
 |---|---|
@@ -57,35 +64,51 @@ or a Compose file has an image of the runtime. There it asks the stage that runs
 | Two files in one directory with different lines | Nothing |
 | Several stages | The last one runs. `FROM base` has the image of the stage `base`, with its exact release |
 | `node:24` in an earlier stage, then nginx or a distroless image | 24, from the stage that builds |
+| `node:24` in an earlier stage, then `node:latest` or `shop/node:1` | Nothing |
 | Compose `image: node:22` | 22, as a stage that runs |
-| Compose `build:` | Not read. The Dockerfile is found by its place |
+| Compose `build:` | Not read. The Dockerfile is found by its place. An `image` beside it only names the result, so it does not count |
 | `ARG V=18` before the first `FROM`, then `FROM node:$V` | 18, the default that the file states |
-| `FROM node:$V` without a default | Nothing, also beside an image of the same role that names a version |
+| `ARG V=18`, and a Compose file passes another `V` in `args` of a `build`, or a value that is not in the file | Nothing. An argument with another name or with the value `18` changes nothing |
+| `node:${V:-18}` | 18, the default that the file states |
+| `FROM node:$V` without a default, `node:${V:?message}`, `node:${V:+18}`, `$REGISTRY/node:18` | Nothing, also beside an image of the same role that names a version |
 | `node:18@sha256:…` | 18. A digest without a tag states nothing |
-| `node:18.5.0` of another registry | 18.5.0 |
-| An image of your organization, `ubuntu:24.04`, `gcr.io/distroless/…` | Nothing |
+| `registry.example/node:18.5.0`, `public.ecr.aws/docker/library/node:18.5.0` | 18.5.0 |
+| An image of your organization, `registry.example/team/node:18`, `ubuntu:24.04`, `gcr.io/distroless/…` | Nothing |
 
 **What Audit did not read.** Rule 6 needs to know which project a file is for:
 
 | Not read in full | Counts for | The run says |
 |---|---|---|
 | A version file, `composer.json` or `Pipfile.lock` that is a link, is larger than 1 MiB or has an error | The projects in its directory and below, unless a nearer file states a version | `runtime_declaration_unreadable:<file>` |
-| A Dockerfile or Compose file that is a link, is too large, has an error or holds several documents. A Compose service or image that is a YAML alias, or a service without `image` that has a merge key | The same, unless a nearer directory has an image of the runtime | The same |
-| A workflow with such a cause, or with a YAML alias anywhere under `jobs` | Every project | The same |
+| A Dockerfile or Compose file that is a link, is too large, has an error or holds several documents. An image whose name is a variable, such as `${IMAGE}`, or is no text. In Compose also an image that is a YAML alias, an image that comes from an alias or a merged block, a merge key that names no block, and one that merges whole services | The same, unless a nearer directory has an image of the runtime | The same |
+| A workflow with such a cause, with a YAML alias anywhere under `jobs`, or with a job whose name cannot be saved | Every project | The same |
 | A setup step without a version that Audit can read | Every project of that runtime | A declaration with an empty text and the field `uses` |
 | An image file or workflow whose name has a colon, a backslash or a control character, or that comes after a limit of the search | Images and CI of every project | `runtime_discovery_limit` or `runtime_declaration_cap` |
 
 For example, `.nvmrc` is a link and the `Dockerfile` has `FROM node:24`. Audit does not follow the link and does not take 24. It takes the
 floor of `engines.node`. To get the version, make `.nvmrc` a normal file.
 
+Compose `args` count for each Dockerfile of the repository, because Audit does not follow the paths of a build. A Compose file that was
+not read can pass any argument, so then no default of an `ARG` counts for an image.
+
+A YAML key that stands twice in one block also means that the file was not read in full. A Compose service that merges shared settings
+without an image, such as `<<: *common`, is read as usual.
+
 `composer.lock`, `uv.lock`, `pylock.toml`, `poetry.lock` and `pdm.lock` repeat what a manifest says, so an unread one closes no place.
 
 **What Audit does not look for.** These give no version, and the run does not mention them:
 
-- an image whose registry or name is a variable, such as `FROM $R/node:18`
+- an image from which files are copied or mounted, such as `COPY --from=node:18` or `RUN --mount=from=node:18`
+- an image file with another name, such as `Containerfile` or `Dockerfile-prod`
+- the image of a service of a CI job, and an image that a command or a step starts, such as `docker run node:18` or
+  `uses: docker://node:18`
 - a setup step inside an action of your own, such as `uses: ./.github/actions/setup`
 - a job that calls another workflow. A workflow of the same repository is read by itself
-- `build`, `extends` and `include` in a Compose file
+- the other settings of `build`, and `extends` and `include`, in a Compose file. Audit reads `args`, and takes the last stage as the one
+  that runs, also when `target` names another one
+- values from `.env`, `--build-arg` or a Bake file. A default in the file counts, although such a value can replace it
+- another setup action, another CI system, and `.tool-versions` for Node, PHP and Python
+- `mise.toml`, Volta, `runtime.txt` and dev containers
 
 **A line and an exact release.** `current_basis` says which one it is. A line counts as its newest release, because a new build
 gets that one. An image that was built long ago can have an older release. A floor counts as its lowest release, because every

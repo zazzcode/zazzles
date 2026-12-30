@@ -36,7 +36,7 @@ func captured(t *testing.T, tree map[string]string, observed []model.RuntimeObse
 func capturedAt(t *testing.T, root string, observed []model.RuntimeObservation, projects ...model.Project) Raw {
 	t.Helper()
 	images, _, limits, sites := platform.DiscoverRuntimes(root)
-	raw, err := Discover(Input{Projects: projects, Images: images, Steps: sites.Steps, Aliases: sites.Aliases, Bases: sites.Bases,
+	raw, err := Discover(Input{Projects: projects, Images: images, Steps: sites.Steps, Aliases: sites.Aliases, Bases: sites.Bases, Built: sites.Built,
 		PlatformLimits: limits, NotRead: sites.NotRead, Observed: observed, Schedule: harness(t), AssessedAt: assessed, CapturedBy: "run",
 		Files: func(rel string) ([]byte, error) {
 			name := filepath.Join(root, filepath.FromSlash(rel))
@@ -591,7 +591,7 @@ func TestStatedSetupSteps(t *testing.T) {
 			{"an alias as a step", "x: &s\n  uses: " + v.action + "\n  with: {" + runtime + "-version: " + v.a + "}\n" + job("      - *s\n"), "", nil, true},
 			{"an alias as a job", "x: &j\n  steps:\n    - uses: " + v.action + "\njobs:\n  test: *j\n", "", nil, true},
 			{"an alias as the image of a job", "x: &i " + runtime + ":" + v.a + "\njobs:\n  test:\n    container: *i\n    steps: []\n", "", nil, true},
-			{"an alias that adds to a matrix", "x: &m [{v: '" + v.a + "'}]\njobs:\n  test:\n    strategy:\n      matrix:\n        v: ['" + v.b + "']\n        include: *m\n    steps:\n" + with("${{ matrix.v }}"), "", []string{"ci " + v.b + " " + ci}, true},
+			{"an alias that adds to a matrix", "x: &m [{v: '" + v.a + "'}]\njobs:\n  test:\n    strategy:\n      matrix:\n        v: ['" + v.b + "']\n        include: *m\n    steps:\n" + with("${{ matrix.v }}"), "", []string{"ci ${{ matrix.v }} " + ci}, true},
 			{"an alias outside of the jobs", "on:\n  push: {paths: &p [src]}\n  pull_request: {paths: *p}\n" + job(with(v.b)), "ci " + v.b + " line " + ci, nil, false},
 			{"a step of another runtime", job(with(v.b) + "      - uses: " + map[string]string{"node": "actions/setup-node@v4", "php": "shivammathur/setup-php@v2", "python": "actions/setup-python@v5"}[v.other] + "\n"), "ci " + v.b + " line " + ci, nil, false},
 		} {

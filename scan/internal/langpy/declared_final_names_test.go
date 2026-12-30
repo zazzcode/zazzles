@@ -54,6 +54,20 @@ func TestPythonFinalNames(t *testing.T) {
 	}
 }
 
+func finalNameCalls(t testing.TB, fn *sitter.Node, want int) []*sitter.Node {
+	t.Helper()
+	var calls []*sitter.Node
+	pyWalk(fn, func(n *sitter.Node) {
+		if n.Kind() == "call" {
+			calls = append(calls, n)
+		}
+	})
+	if len(calls) != want {
+		t.Fatalf("got %d calls, want %d", len(calls), want)
+	}
+	return calls
+}
+
 func TestPythonFinalNameSites(t *testing.T) {
 	for _, tc := range []struct {
 		name, imports, body, resolved string
@@ -78,15 +92,7 @@ func TestPythonFinalNameSites(t *testing.T) {
 				}
 				return
 			}
-			var call *sitter.Node
-			pyWalk(fn, func(n *sitter.Node) {
-				if n.Kind() == "call" {
-					call = n
-				}
-			})
-			if call == nil {
-				t.Fatal("missing call")
-			}
+			call := finalNameCalls(t, fn, 1)[0]
 			name := pyText(m, calledFunction(call))
 			if q := s.qualified(m, name); q != tc.resolved {
 				t.Fatalf("resolved %s to %s", name, q)
@@ -136,16 +142,11 @@ func TestPythonFinalNameSQLWords(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s, m, _, _ := pythonWitnessTestFixture(t, "def f(x):\n    db."+tc.name+"(x)\n")
-			var call *sitter.Node
-			pyWalk(m.funcs["f"], func(n *sitter.Node) {
-				if n.Kind() == "call" {
-					call = n
-				}
-			})
-			if call == nil || len(pyArgs(call)) != 1 {
+			call := finalNameCalls(t, m.funcs["f"], 1)[0]
+			args := pyArgs(call)
+			if len(args) != 1 {
 				t.Fatal("missing argument")
 			}
-			args := pyArgs(call)
 			work := 0
 			f := pythonWitnessTestFlow(s, m, &work)
 			source := m.evidence("input_source", args[0])
@@ -176,15 +177,7 @@ func TestPythonFinalNameExecution(t *testing.T) {
 	} {
 		t.Run(tc.method+"/"+tc.driver, func(t *testing.T) {
 			s, m, _, _ := pythonWitnessTestFixture(t, "def f(x):\n    db."+tc.method+"('SELECT 1')\n")
-			var call *sitter.Node
-			pyWalk(m.funcs["f"], func(n *sitter.Node) {
-				if n.Kind() == "call" {
-					call = n
-				}
-			})
-			if call == nil {
-				t.Fatal("missing operation")
-			}
+			call := finalNameCalls(t, m.funcs["f"], 1)[0]
 			work := 0
 			f := pythonWitnessTestFlow(s, m, &work)
 			f.env["db"] = pythonValue{binding: "db_connection", driver: tc.driver}
@@ -251,13 +244,9 @@ func BenchmarkPythonFinalSelection(b *testing.B) {
 	}
 	defer s.close()
 	m := s.modules["app.py"]
-	var names []*sitter.Node
-	pyWalk(m.funcs["f"], func(n *sitter.Node) {
-		if n.Kind() == "call" {
-			names = append(names, calledFunction(n))
-		}
-	})
-	if len(names) != 2 || !s.dangerousName(m, names[0]) || s.dangerousName(m, names[1]) {
+	calls := finalNameCalls(b, m.funcs["f"], 2)
+	names := []*sitter.Node{calledFunction(calls[0]), calledFunction(calls[1])}
+	if !s.dangerousName(m, names[0]) || s.dangerousName(m, names[1]) {
 		b.Fatal("expected only the imported name")
 	}
 	i := 0

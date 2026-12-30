@@ -159,6 +159,12 @@ fixed row at startup and uses the key constants in comparisons. Keep the respons
 used for servlet parameters separate from the qualified Jakarta name used for binding.
 The outbound table shares the client name with the observation catalog.
 
+The [Java runtime and file tables](../../scan/internal/analysispacks/declared_facts_java.go)
+use the reported method as the key. A getter or factory used in the same expression belongs
+in the row as supporting information. The Java reader loads the fixed rows once at startup
+and checks each name at its original call site. Keep class and package names shared with
+their catalogs so that the reader and the report use the same spellings.
+
 The reader still resolves imports, receivers and local definitions and checks the arguments.
 It asks the appropriate table at the point where it used to compare names. A row describes
 the known operation. A name alone cannot establish which function a program called or what

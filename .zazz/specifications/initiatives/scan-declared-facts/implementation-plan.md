@@ -362,6 +362,8 @@ servlet request methods in T1-8.
 receiver bindings in T1-8.
 [Contract 44](44-java-instance-methods.md) covers three Java
 instance methods in T1-8.
+[Contract 45](45-java-static-bindings.md) covers Java
+static binding names in T1-8.
 Each remaining outline gets a fresh count at its base when its
 turn comes. The number of names determines the order of T1-9 to T1-11.
 
@@ -942,6 +944,7 @@ not used: the first plan gave them to outlines.
 | 42 | T1-8 · Java servlet request methods | [42](42-java-servlet-methods.md) | `scan-declared-facts-42-java-servlet-methods` | `stage` | 13 | T1-2 and the Java reader tests on the base | Equal output, scoped names test and allocation check |
 | 43 | T1-8 · Java receiver names | [43](43-java-receiver-names.md) | `scan-declared-facts-43-java-receiver-names` | `stage` | 12 | T1-2 and the Java reader tests on the base | Equal output, scoped names test and allocation check |
 | 44 | T1-8 · Java instance method names | [44](44-java-instance-methods.md) | `scan-declared-facts-44-java-instance-methods` | `stage` | 16 | T1-2 and the Java reader tests on the base | Equal output, scoped names test and allocation check |
+| 45 | T1-8 · Java static binding names | [45](45-java-static-bindings.md) | `scan-declared-facts-45-java-static-bindings` | `stage` | 12 | T1-2 and the Java reader tests on the base | Equal output, scoped names test and allocation check |
 | — | T2-6, the PHP rows, remaining T1-4 and T1-5, remaining T1-7, T1-8 to T1-11, T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
 
 ### What a change needs from contract 09

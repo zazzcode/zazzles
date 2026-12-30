@@ -195,7 +195,7 @@ func (f *invocation) visit(m *method, statements []*sitter.Node, phase pass) {
 		}
 		args, ok := src.arguments(call, f.values)
 		receiver := call.ChildByFieldName("object")
-		if receiver != nil && receiver.Kind() == "method_invocation" && src.text(call.ChildByFieldName("name")) == "exec" {
+		if receiver != nil && receiver.Kind() == "method_invocation" && src.text(call.ChildByFieldName("name")) == analysispacks.JavaExec {
 			ok = false
 		}
 		if !ok {
@@ -326,14 +326,14 @@ func mixedArguments(args []argument) bool {
 // argument have been read. Each new form gets the remaining work budget.
 func (f *invocation) nestedCall(m *method, call *sitter.Node, rest []*sitter.Node, phase pass) bool {
 	s := m.class.src
-	if s.text(call.ChildByFieldName("name")) == "exec" && commandForm(call) {
+	if s.text(call.ChildByFieldName("name")) == analysispacks.JavaExec && commandForm(call) {
 		if phase < launches {
 			s.pending = append(s.pending, pendingCall{phase: launches, frame: *f, method: m, statements: rest, at: len(f.out.Uses)})
 			return false
 		}
 		return f.recordCommand(m, call)
 	}
-	if s.text(call.ChildByFieldName("name")) == "readString" {
+	if s.text(call.ChildByFieldName("name")) == analysispacks.JavaReadString {
 		if phase < fileReads {
 			s.pending = append(s.pending, pendingCall{phase: fileReads, frame: *f, method: m, statements: rest, at: len(f.out.Uses)})
 			return false

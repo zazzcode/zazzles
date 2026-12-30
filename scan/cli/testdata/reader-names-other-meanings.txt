@@ -199,23 +199,39 @@ langjs	xss_tokens.go	flow.noteTokenSigning	sign	a signing operation on a token l
 langjs	xss_versions.go	sanitizerAdvisories	raw	a word in the message about raw text
 langphp	account_enumeration.go	phpFlow.lookupCriteria	count	a Doctrine repository method taking a criteria array
 langphp	account_plain.go	plainSQLCall	exec	a database method on a receiver
+langphp	authorization_guards.go	phpFlow.storedGetter	get	prefix of a possible stored getter
+langphp	authorization_guards.go	phpFlow.unclassified	has	word in the description of an unclassified check
+langphp	authorization_guards.go	phpFlow.writesComparedField	get	prefix stripped from a getter to find the field
 langphp	call_methods.go	phpFlow.methodCall	exec	a method of a database connection
+langphp	class_index.go	phpFlow.propertyRead	all	word in a property resolution message
 langphp	code_redirect.go	phpFlow.codeUse	file	a word in the scope description contrasting source text with a file destination
+langphp	configuration.go	phpSet.emitConfig	has	word in a configuration message
 langphp	configuration.go	phpSet.finishConfiguration	file	a word in the messages for an unread configuration file and a file list limit
 langphp	configuration_deploy.go	phpSet.emitIni	file	a word in the deployment file scope label
 langphp	configuration_schedule.go	phpSet.emitSchedules	file	a word in the explanation of where a schedule was declared
 langphp	configuration_schedule.go	phpSet.scheduledJobs	file	a word in the cron file scope label
 langphp	doctrine_sql.go	doctrineFinderName	count	a Doctrine repository finder method
+langphp	doctrine_sql.go	phpFlow.doctrineSQLCall	has	word in a receiver resolution message
 langphp	doctrine_storage.go	phpFlow.doctrineFinder	count	the Doctrine method returning a row count
 langphp	entries.go	phpSet.phpRoutes	file	the symbol kind of a route handler and its server mapping step
 langphp	flow.go	phpFlow.render	file	the evidence kind for a full PHP source file containing inline markup
 langphp	function_danger.go	phpDangerousNames	exec	the database method in the list of method names used to select functions
 langphp	function_danger.go	phpStatementWord	exec	a word of SQL statement text
+langphp	function_records.go	recordPicker.commit	has	word in a limit message
 langphp	function_roots.go	phpSet.functionRoots	file	a word in the explanation of reading one entry file
+langphp	logging.go	phpLogOrigin	get	lowercase name of the GET container
 langphp	modules.go	phpModule.evidence	file	the evidence kind for an entire file
 langphp	modules.go	phpSet.report	file	the evidence kind for source and Twig files and a word in the entry error and report limitations
 langphp	named_operations.go	phpFlow.namedFile	file	a word in the operation or receiver name, including the final class word
+langphp	named_operations.go	phpFlow.namedFile	get	verb in a possible file operation
+langphp	named_operations.go	phpFlow.namedHTTPRequest	get	verb in a possible outbound request
+langphp	named_operations.go	phpFlow.namedRedirect	get	word that excludes a possible redirect
+langphp	named_operations.go	phpFlow.namedRedirect	has	word that excludes a possible redirect
 langphp	named_operations.go	phpNamedWords	file	a word in the operation or receiver name used to classify a named operation
+langphp	named_operations.go	phpNamedWords	get	word in a function or method name
+langphp	outside_entry.go	phpInputName	get	prefix stripped from a possible input name
+langphp	outside_entry.go	phpRequestName	get	prefix stripped from a possible request name
+langphp	page_calls.go	phpFlow.recordValues	has	word in a page limit message
 langphp	password_hash.go	emitPasswordHash	password_hash	the saved kind of a claim
 langphp	password_hash.go	phpSet.finishPasswordHashers	hash	a method on a password hasher
 langphp	php_url_open.go	phpFlow.symfonyOperationMethod	file	a method on a Symfony controller receiver
@@ -224,12 +240,17 @@ langphp	recovery_delivery.go	hashOutputBits	sha1	the name of an algorithm
 langphp	security_fields.go	phpSet.passwordHashCall	hash	a method on a password hasher
 langphp	sql_facts.go	phpFlow.operandValue	hash	the kind of an operand
 langphp	sql_facts.go	phpFlow.sqlOperandFacts	hash	the kind of an operand
+langphp	sql_fragment.go	phpSQLRawWord	get	word that excludes a possible raw operation
 langphp	twig_functions.go	twigScope.apply	nl2br	the name of a Twig filter applied to a template value
 langphp	twig_functions.go	twigScope.apply	number_format	the name of a Twig filter applied to a template value
 langphp	twig_functions.go	twigScope.apply	trim	the name of a Twig filter applied to a template value
+langphp	twig_functions.go	twigScope.property	get	prefix for building the name of a property getter
+langphp	twig_functions.go	twigScope.property	has	prefix for building the name of a property getter
 langphp	twig_write.go	twigScope.callWrite	nl2br	the name in a Twig filter label used to check template writes
 langphp	twig_write.go	twigScope.callWrite	number_format	the name in a Twig filter label used to check template writes
 langphp	twig_write.go	twigScope.callWrite	trim	the name in a Twig filter label used to check template writes
+langphp	values.go	phpFlow.held	has	word in a value limit message
+langphp	values.go	phpFullGap	has	word in a value limit message
 langpy	http_clients.go	clientMethods	open	the method of an HTTP client that takes a URL in its first argument
 parse	command_completeness.go	FinishOperandPaths	raw	a protection label
 parse	log_data_class.go	LogDataClass	query	the name of the query part of a request

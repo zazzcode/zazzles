@@ -402,3 +402,122 @@ var phpCallbacks = declare(lang.PHP, tagCallback, map[string]PHPCallback{
 	PHPSetExceptionHandler:      {},
 	PHPHeaderRegisterCallback:   {},
 })
+
+const (
+	// PHPSymfonyGetPayload selects the request payload bag.
+	PHPSymfonyGetPayload = "getPayload"
+	// PHPSymfonyToArray reads the decoded request body.
+	PHPSymfonyToArray = "toArray"
+	// PHPSymfonyGetContent reads a request body or the uploaded content.
+	PHPSymfonyGetContent = "getContent"
+	// PHPSymfonyGet reads a field from a request or bag.
+	PHPSymfonyGet = "get"
+	// PHPSymfonyGetURI reads the full request URI.
+	PHPSymfonyGetURI = "getUri"
+	// PHPSymfonyGetRequestURI reads the requested URI.
+	PHPSymfonyGetRequestURI = "getRequestUri"
+	// PHPSymfonyGetPathInfo reads the URL path.
+	PHPSymfonyGetPathInfo = "getPathInfo"
+	// PHPSymfonyGetQueryString reads the query string.
+	PHPSymfonyGetQueryString = "getQueryString"
+	// PHPSymfonyGetSchemeAndHTTPHost reads the scheme and host.
+	PHPSymfonyGetSchemeAndHTTPHost = "getSchemeAndHttpHost"
+	// PHPSymfonyGetHost reads the host.
+	PHPSymfonyGetHost = "getHost"
+	// PHPSymfonyGetClientIP reads the client IP address.
+	PHPSymfonyGetClientIP = "getClientIp"
+	// PHPSymfonyGetClientIPs reads the list of client IP addresses.
+	PHPSymfonyGetClientIPs = "getClientIps"
+	// PHPSymfonyGetMethod reads the request method.
+	PHPSymfonyGetMethod = "getMethod"
+	// PHPSymfonyIsMethod tests the request method.
+	PHPSymfonyIsMethod = "isMethod"
+	// PHPSymfonyGetString reads a string from a bag.
+	PHPSymfonyGetString = "getString"
+	// PHPSymfonyAll reads the fields of a supported bag.
+	PHPSymfonyAll = "all"
+	// PHPSymfonyHas checks for a query field.
+	PHPSymfonyHas = "has"
+	// PHPSymfonyGetInt reads an integer field.
+	PHPSymfonyGetInt = "getInt"
+	// PHPSymfonyGetBoolean reads a boolean field.
+	PHPSymfonyGetBoolean = "getBoolean"
+	// PHPSymfonyGetDigits reads the digits in a field.
+	PHPSymfonyGetDigits = "getDigits"
+	// PHPSymfonyGetAlpha reads the letters in a field.
+	PHPSymfonyGetAlpha = "getAlpha"
+	// PHPSymfonyGetAlnum reads letters and digits in a field.
+	PHPSymfonyGetAlnum = "getAlnum"
+	// PHPSymfonyGetEnum reads an enumeration field.
+	PHPSymfonyGetEnum = "getEnum"
+	// PHPSymfonyGetClientOriginalName reads the client filename.
+	PHPSymfonyGetClientOriginalName = "getClientOriginalName"
+	// PHPSymfonyGetClientOriginalExtension reads the extension in the client filename.
+	PHPSymfonyGetClientOriginalExtension = "getClientOriginalExtension"
+	// PHPSymfonyGetClientMIMEType reads the media type supplied by the client.
+	PHPSymfonyGetClientMIMEType = "getClientMimeType"
+	// PHPSymfonyGuessExtension infers an extension from the contents.
+	PHPSymfonyGuessExtension = "guessExtension"
+	// PHPSymfonyGetMIMEType reads the media type inferred from the contents.
+	PHPSymfonyGetMIMEType = "getMimeType"
+	// PHPSymfonyGetPathname returns the path of the uploaded file.
+	PHPSymfonyGetPathname = "getPathname"
+	// PHPSymfonyGetRealPath returns the resolved path of the uploaded file.
+	PHPSymfonyGetRealPath = "getRealPath"
+)
+
+// The guard and upload readers compare these seven names after lowercasing.
+const (
+	// PHPSymfonyGetClientIPLower is the folded form of PHPSymfonyGetClientIP.
+	PHPSymfonyGetClientIPLower = "getclientip"
+	// PHPSymfonyGetClientIPsLower is the folded form of PHPSymfonyGetClientIPs.
+	PHPSymfonyGetClientIPsLower = "getclientips"
+	// PHPSymfonyGetClientOriginalNameLower is the folded form of PHPSymfonyGetClientOriginalName.
+	PHPSymfonyGetClientOriginalNameLower = "getclientoriginalname"
+	// PHPSymfonyGetClientOriginalExtensionLower is the folded form of PHPSymfonyGetClientOriginalExtension.
+	PHPSymfonyGetClientOriginalExtensionLower = "getclientoriginalextension"
+	// PHPSymfonyGetClientMIMETypeLower is the folded form of PHPSymfonyGetClientMIMEType.
+	PHPSymfonyGetClientMIMETypeLower = "getclientmimetype"
+	// PHPSymfonyGuessExtensionLower is the folded form of PHPSymfonyGuessExtension.
+	PHPSymfonyGuessExtensionLower = "guessextension"
+	// PHPSymfonyGetMIMETypeLower is the folded form of PHPSymfonyGetMIMEType.
+	PHPSymfonyGetMIMETypeLower = "getmimetype"
+)
+
+// PHPSymfonyInputMethod identifies a request, bag or upload method.
+// The receiver and arguments determine its result in the reader.
+type PHPSymfonyInputMethod struct{}
+
+// Register the exact spellings. The reader uses the keys in its compiled switches.
+var phpSymfonyInputMethods = declare(lang.PHP, tagInput, map[string]PHPSymfonyInputMethod{
+	PHPSymfonyGetPayload:                 {},
+	PHPSymfonyToArray:                    {},
+	PHPSymfonyGetContent:                 {},
+	PHPSymfonyGet:                        {},
+	PHPSymfonyGetURI:                     {},
+	PHPSymfonyGetRequestURI:              {},
+	PHPSymfonyGetPathInfo:                {},
+	PHPSymfonyGetQueryString:             {},
+	PHPSymfonyGetSchemeAndHTTPHost:       {},
+	PHPSymfonyGetHost:                    {},
+	PHPSymfonyGetClientIP:                {},
+	PHPSymfonyGetClientIPs:               {},
+	PHPSymfonyGetMethod:                  {},
+	PHPSymfonyIsMethod:                   {},
+	PHPSymfonyGetString:                  {},
+	PHPSymfonyAll:                        {},
+	PHPSymfonyHas:                        {},
+	PHPSymfonyGetInt:                     {},
+	PHPSymfonyGetBoolean:                 {},
+	PHPSymfonyGetDigits:                  {},
+	PHPSymfonyGetAlpha:                   {},
+	PHPSymfonyGetAlnum:                   {},
+	PHPSymfonyGetEnum:                    {},
+	PHPSymfonyGetClientOriginalName:      {},
+	PHPSymfonyGetClientOriginalExtension: {},
+	PHPSymfonyGetClientMIMEType:          {},
+	PHPSymfonyGuessExtension:             {},
+	PHPSymfonyGetMIMEType:                {},
+	PHPSymfonyGetPathname:                {},
+	PHPSymfonyGetRealPath:                {},
+})

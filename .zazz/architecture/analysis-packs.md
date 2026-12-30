@@ -293,6 +293,20 @@ both properties and extend the independent interface lists in
 The [reader](../../scan/internal/langjava/flow_calls.go) checks the receiver
 first. On a miss, the zero row preserves ordinary call handling.
 
+**Symfony input methods.** The [PHP declarations](../../scan/internal/analysispacks/declared_facts_php.go)
+own the exact names for requests, bags and uploaded files. The
+[method reader](../../scan/internal/langphp/symfony_request.go) retains
+its compiled comparisons. A request and an uploaded file both accept
+`getContent` but name different inputs. A bag accepts `has` only for
+the query. Check each receiver separately when adding a method.
+The [upload reader](../../scan/internal/langphp/upload.go) and
+[guard reader](../../scan/internal/langphp/authorization_guards.go)
+also use folded spellings. Keep their original case checks. Verify each
+folded constant against the corresponding exact spelling. A
+[scoped exception](../../scan/cli/testdata/reader-names-other-meanings.txt)
+for a prefix such as `get` covers a whole declaration. Check each
+literal in that declaration independently.
+
 **PHP string functions.** A single list would lose distinctions between readers.
 In `PHPStringTransforms`, `strrev` has a unary helper summary and `number_format`
 belongs to the PHP text set for Twig. Only `trim` and `stripslashes` from the group

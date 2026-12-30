@@ -41,9 +41,11 @@
     if (typeof note !== 'string' || status === 'not_made' && !note.trim()) report('note', id);
   };
   try {
-    const list = JSON.parse(document.getElementById('pull-requests').textContent).pull_requests;
-    list.forEach(entry => check(Object(entry)));
-    for (const id of boxes.keys()) if (!entries.has(id)) report('missing', id);
+    const list = JSON.parse(document.getElementById('pull-requests').textContent)?.pull_requests;
+    if (Array.isArray(list)) {
+      list.forEach(entry => check(Object(entry)));
+      for (const id of boxes.keys()) if (!entries.has(id)) report('missing', id);
+    } else report('form');
   } catch (error) {
     report('broken', error.message);
   }
@@ -81,5 +83,5 @@
   if (count.get('planned') === boxes.size) return;
   const others = [...count].filter(([status, n]) => n && status !== 'planned' && status !== 'merged');
   now.textContent = [word('merged').replace('N', count.get('merged')), ...others.map(([status, n]) => `${n} ${states.get(status).textContent}`)].join(', ') + '. ' + word('read');
-  document.getElementById('agent-is-behind').remove();
+  if (count.get('closed') || count.get('not_made')) add(now, 'strong', ' ' + word('fewer'));
 })();

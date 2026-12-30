@@ -935,7 +935,7 @@ var (
 // How to change the list. Its text is JSON, so the last sign of the first one is printed as the list needs it.
 const (
 	listAbout = "Change only status, url and note. The statuses are planned, open, ready, merged, closed and not_made. A planned or not_made pull request keeps the url 'not created yet', and any other one has its plain https address. " +
-		"A not_made one says why in its note. Write the less-than sign as <"
+		"A not_made one says why in its note. In this file, write the less-than sign as a backslash and u003c."
 	listAboutWork = "This list is filled from remediation-work.json. Change that file and run audit report again, not this list."
 )
 

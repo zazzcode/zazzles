@@ -259,9 +259,9 @@ func TestListIsKept(t *testing.T) {
 
 // readPage is what a reader sees after the script ran.
 type readPage struct {
-	Alarm, Now    string
-	Behind, Needs bool // the sentence about the Agent, and the one for a browser without a script
-	Boxes         []struct{ ID, Head, Last, Link, Tags, Elements string }
+	Alarm, Now string
+	Needs      bool // the sentence for a browser without a script
+	Boxes      []struct{ ID, Head, Last, Link, Tags, Elements string }
 }
 
 // readByScript runs the script of a page with node on a small document. Without node it skips on the machine of a
@@ -295,9 +295,10 @@ const mergedOne = "https://git.example/app/pull/123"
 // TestListScript runs the script of the page on lists as somebody could write them.
 func TestListScript(t *testing.T) {
 	const nothingYet = "This is a plan: nothing has been installed or tested, and no pull request exists yet."
+	const fewer = "At least one pull request was closed or not made, so fewer packages can be fixed than this page says below."
 	doc := drawn(t, saved(t, "vuln-nextjs"))
 	seen := readByScript(t, doc)
-	if seen.Now != nothingYet || !seen.Behind || seen.Needs || seen.Alarm != "" || seen.Boxes[1].Head != "Pull request 2 of 6 not created yet planned existing tests" || seen.Boxes[1].Link != "" {
+	if seen.Now != nothingYet || seen.Needs || seen.Alarm != "" || seen.Boxes[1].Head != "Pull request 2 of 6 not created yet planned existing tests" || seen.Boxes[1].Link != "" {
 		t.Errorf("a plan shows %+v", seen)
 	}
 
@@ -308,7 +309,7 @@ func TestListScript(t *testing.T) {
 		l[3].Status, l[3].URL = plan.WorkReady, "https://git.example/app/pull/125/"
 		l[4].Status, l[4].URL = plan.WorkClosed, "https://git.example/app/pull/126"
 	}))
-	if want := "1 of 6 merged, 1 open, 1 ready for your decision, 1 closed, 1 not made. The states are from the list at the beginning of this file"; !strings.HasPrefix(seen.Now, want) || seen.Behind || seen.Needs || seen.Alarm != "" {
+	if want := "1 of 6 merged, 1 open, 1 ready for your decision, 1 closed, 1 not made. The states are from the list at the beginning of this file"; !strings.HasPrefix(seen.Now, want) || !strings.HasSuffix(seen.Now, fewer) || seen.Needs || seen.Alarm != "" {
 		t.Errorf("a mix shows %+v", seen)
 	}
 	for i, want := range []struct{ head, last, link, tag string }{
@@ -321,6 +322,19 @@ func TestListScript(t *testing.T) {
 	} {
 		if box := seen.Boxes[i]; box.Head != want.head || want.last != "" && box.Last != want.last || box.Link != want.link || box.Tags != want.tag+",tag tests" {
 			t.Errorf("box %d is %+v, want %+v", i, box, want)
+		}
+	}
+
+	// The parts below the top count every planned fix, so one that is lost has to be said, and only then.
+	for status, lost := range map[string]bool{plan.WorkOpen: false, plan.WorkReady: false, plan.WorkMerged: false, plan.WorkClosed: true, plan.WorkNotMade: true} {
+		seen := readByScript(t, changedList(t, doc, func(l []plan.Listed) {
+			l[3].Status, l[3].URL, l[3].Note = status, mergedOne, "Why."
+			if status == plan.WorkNotMade {
+				l[3].URL = plan.NoAddress
+			}
+		}))
+		if seen.Alarm != "" || strings.Contains(seen.Now, fewer) != lost {
+			t.Errorf("one that is %s shows %q and %q", status, seen.Alarm, seen.Now)
 		}
 	}
 
@@ -347,12 +361,13 @@ func TestListScript(t *testing.T) {
 		}
 		return withList(t, doc, string(data))
 	}
-	const address, broken, none = "The url has to be a plain https address", "The list is not valid JSON.", "With this status there is no pull request"
+	const address, broken, form, none = "The url has to be a plain https address", "The list is not valid JSON.", "The list needs the key pull_requests, with an entry for each planned pull request.", "With this status there is no pull request"
 	for name, c := range map[string]struct{ doc, says string }{
 		"a comma too many":       {withList(t, doc, strings.Replace(block, "},", "},,", 1)), broken},
 		"the end of a script":    {withList(t, doc, strings.Replace(block, `"note": ""`, `"note": "</script>"`, 1)), broken},
-		"nothing":                {withList(t, doc, "null"), broken},
-		"no list":                {withList(t, doc, `{"pull_requests": {}}`), broken},
+		"nothing":                {withList(t, doc, "null"), form},
+		"no list":                {withList(t, doc, `{"pull_requests": {}}`), form},
+		"only the entries":       {withList(t, doc, "[]"), form},
 		"an unknown status":      {first(func(l *plan.Listed) { l.Status = "Merged" }), "p1-1: Merged: This status is not known."},
 		"a name of the language": {first(func(l *plan.Listed) { l.Status = "constructor" }), "p1-1: constructor: This status is not known."},
 		"an unknown ID":          {first(func(l *plan.Listed) { l.ID = "p1-path" }), "p1-path: No box of this page has this ID.p1-1: This pull request is missing in the list."},

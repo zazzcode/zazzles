@@ -65,7 +65,6 @@ const main = document.querySelector('main');
 console.log(JSON.stringify({
   alarm: main.children[0].attributes?.role === 'alert' ? read(main.children[0]) : '',
   now: read(document.getElementById('plan-now')),
-  behind: read(document.getElementById('agent-is-behind')) !== '',
   needs: read(document.getElementById('needs-script')) !== '',
   boxes: root.querySelectorAll('.request').map((box) => ({
     id: box.querySelector('.order').id,

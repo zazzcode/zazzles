@@ -217,7 +217,6 @@ Every new sentence that depends on the plan or the work stands in `words.go`. Fi
 | · all are made, with tests `passed` or `failed` | "Every pull request of this plan was made and tested." |
 | · else | "The work on this plan is finished: 14 of 16 pull requests were made." With "The boxes of the others say why." when some are not made |
 | · added to the last two | "You decide which ones to merge." while one is `ready`, else "Each of them is decided." |
-| "The remediation Agent does not follow this page yet. …" | Left out. The record names a unit for each pull request |
 | — | New: "The states were read on 2026-12-29 10:59 UTC, and this page does not follow the pull requests by itself. All counts are planned, and “today” is the day of the audit. Run Audit again to see what is fixed." |
 
 "The remediation still works" also when it stopped halfway: the record does not know that, and `read_at` shows its age.

@@ -42,13 +42,12 @@ removes both. `audit query validate` checks the record, not the page.
 
 ## What the page is and is not
 
-The page opens with two sentences:
+The page opens with this sentence:
 
 > This is a plan: nothing has been installed or tested, and no pull request exists yet.
->
-> The remediation Agent does not follow this page yet. It can group and order its pull requests in another way.
 
-So read what each real pull request says it stands on before you merge it. The page is a file and does not change
+The remediation Agent does not follow the page yet, so it can group and order its pull requests in another way.
+Read what each real pull request says it stands on before you merge it. The page is a file and does not change
 when you merge. It can [show the real pull requests](#write-the-links-and-states-into-the-page) once somebody wrote them into it. [Run Audit again](#get-the-page) to see what is still open.
 
 The header names the audit run that the plan is from: its ID, its time, and whether the checkout had uncommitted changes. The
@@ -264,7 +263,7 @@ After you opened the pull request and its tests passed:
 ```
 
 The box then has the link "PR #123", "ready for your decision" and your note. The top of the page counts the states, such as
-"1 of 6 merged, 2 open".
+"1 of 6 merged, 2 open". When one was closed or not made, it also says that fewer packages can be fixed than the plan below says.
 
 - **Change only `status`, `url` and `note`.** The `id` is the box on the page: `remediation-plan.html#p1-3` opens it.
 - **`status`** is `planned`, `open`, `ready`, `merged`, `closed` or `not_made`. The [table below](#after-the-work) says what they mean.

@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-TSZA4vfg/wYd&#43;t11gjNcONRQ0yABx2oTcVbDMSa/s3M='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-ZP13vCErDI7HUK59aSoq09VO/FckFbS1xQvwkagK0vI='; base-uri 'none'; form-action 'none'">
 <title>capital · Dependency Remediation Plan</title>
 <script type="application/json" id="pull-requests">
 {
-  "about": "Change only status, url and note. The statuses are planned, open, ready, merged, closed and not_made. A planned or not_made pull request keeps the url 'not created yet', and any other one has its plain https address. A not_made one says why in its note. Write the less-than sign as \u003c",
+  "about": "Change only status, url and note. The statuses are planned, open, ready, merged, closed and not_made. A planned or not_made pull request keeps the url 'not created yet', and any other one has its plain https address. A not_made one says why in its note. In this file, write the less-than sign as a backslash and u003c.",
   "schema": "zazzles.remediation.pull-requests/v1",
   "plan_sha256": "57dd48e5c09a540471d67a7c48b890412519f7eabcc539103ed7131a856f02a9",
   "pull_requests": [
@@ -435,7 +435,6 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
 </header>
 <main>
 <p class="sub" id="plan-now">This is a plan: nothing has been installed or tested, and no pull request exists yet.</p>
-<p class="sub" id="agent-is-behind">The remediation Agent does not follow this page yet. It can group and order its pull requests in another way.</p>
 <p class="sub" id="needs-script">The boxes show the plan as Audit drew it. What became of each pull request stands in the list at the beginning of this file, and needs a script to be shown.</p>
 <p class="lead"><strong><code>capital</code> is a monorepo.</strong> 2 directories have their own dependencies, and each has its own part below: <a href="#p1">Root directory</a>, <a href="#p2"><code>frontend</code> directory</a>.</p>
 <h2 id="p1">Root directory <small>python · 3 vulnerable packages today (1 critical and 2 high)</small></h2>
@@ -940,7 +939,9 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
 <p data-word="merged">N of 30 merged</p>
 <p data-word="read">The states are from the list at the beginning of this file, and this page does not follow the pull requests by itself. All counts below are planned. Run Audit again to see what is fixed.</p>
 <div class="alarm" role="alert"><p><strong>The list of pull requests at the beginning of this file is not used.</strong> It has a mistake, so the boxes show what they had before somebody changed it. Correct the list and load the page again.</p></div>
+<p data-word="fewer">At least one pull request was closed or not made, so fewer packages can be fixed than this page says below.</p>
 <p data-word="broken">The list is not valid JSON.</p>
+<p data-word="form">The list needs the key pull_requests, with an entry for each planned pull request.</p>
 <p data-word="unknown-id">No box of this page has this ID.</p>
 <p data-word="twice">This ID stands in the list twice.</p>
 <p data-word="missing">This pull request is missing in the list.</p>
@@ -994,9 +995,11 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
     if (typeof note !== 'string' || status === 'not_made' && !note.trim()) report('note', id);
   };
   try {
-    const list = JSON.parse(document.getElementById('pull-requests').textContent).pull_requests;
-    list.forEach(entry => check(Object(entry)));
-    for (const id of boxes.keys()) if (!entries.has(id)) report('missing', id);
+    const list = JSON.parse(document.getElementById('pull-requests').textContent)?.pull_requests;
+    if (Array.isArray(list)) {
+      list.forEach(entry => check(Object(entry)));
+      for (const id of boxes.keys()) if (!entries.has(id)) report('missing', id);
+    } else report('form');
   } catch (error) {
     report('broken', error.message);
   }
@@ -1034,7 +1037,7 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
   if (count.get('planned') === boxes.size) return;
   const others = [...count].filter(([status, n]) => n && status !== 'planned' && status !== 'merged');
   now.textContent = [word('merged').replace('N', count.get('merged')), ...others.map(([status, n]) => `${n} ${states.get(status).textContent}`)].join(', ') + '. ' + word('read');
-  document.getElementById('agent-is-behind').remove();
+  if (count.get('closed') || count.get('not_made')) add(now, 'strong', ' ' + word('fewer'));
 })();
 </script>
 </body>

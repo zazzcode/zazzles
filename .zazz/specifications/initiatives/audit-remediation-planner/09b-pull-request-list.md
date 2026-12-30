@@ -1,7 +1,7 @@
 # Audit remediation planner 09b — The list of pull requests in the page
 
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
-**Drafted and built:** 2026-12-30 (model: Claude Opus 5.6) · **State:** built, not reviewed
+**Drafted and built:** 2026-12-30 (model: Claude Opus 5.6) · **State:** built, review 1 answered
 **Follows:** [09a](09a-page-after-the-work.md), whose record of the work stays
 
 [Scope](#scope) · [Decisions](#decisions) · [Five questions](#the-five-questions) · [Acceptance](#acceptance) · [Open](#open)
@@ -46,6 +46,9 @@ change the hash. The script loads, stores and sends nothing. Its words stand in 
 
 It fills each box, and replaces "no pull request exists yet" by a count such as "2 of 28 merged, 2 open".
 
+The rest of the page keeps the counts and sentences of the plan. So when an entry is `closed` or `not_made`, one sentence at the top
+says that fewer packages can be fixed than the page says below. The page of 09a says it at each place, because Audit draws it again.
+
 *Rejected:* a page without a script that a command draws again after each change. That is 09a, and it needs Audit on the machine.
 
 ### D-3 — One mistake, and no value is used
@@ -55,7 +58,8 @@ nothing is shown as merged by mistake. An address must be plain HTTPS without a 
 value is written as text or as a checked address, never as markup.
 
 A text with `</script>` MUST be written `\u003c/script>`. Otherwise the browser ends the list there. The page then says that the list
-is broken, and the policy still lets no other script run.
+is broken, and the policy still lets no other script run. After an unescaped `<!--` with `<script` the browser shows an empty page.
+`audit report` can read such a list and writes it correctly.
 
 ### D-4 — `audit report` keeps the list
 

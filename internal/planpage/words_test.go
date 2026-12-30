@@ -503,7 +503,7 @@ func TestAFolderDoesNotReadAsAFullStop(t *testing.T) {
 func TestTheRepositoryNamesItsParts(t *testing.T) {
 	lead := func(r plan.Record) string {
 		doc := drawn(t, r)
-		return plain(doc[strings.Index(doc, `id="agent-is-behind"`):strings.Index(doc, `<h2 id="p1"`)])
+		return plain(doc[strings.Index(doc, "<main>"):strings.Index(doc, `<h2 id="p1"`)])
 	}
 	lacks(t, "one part", lead(noLines(t)), "monorepo", "directory", "directories")
 	has(t, "two directories", lead(saved(t, "juice-shop")), "juice-shop is a monorepo. 2 directories have their own dependencies, and each has its own part below: Root directory , frontend directory .")

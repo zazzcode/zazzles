@@ -405,8 +405,7 @@ func directoryText(p plan.Project) string {
 func pageText(r plan.Record) string {
 	const product = "Dependency Remediation Plan"
 	text := r.Identity.Target + " · " + product + " {logo} {aria-hidden true} Z Zazzles " + product + " {h1} " + r.Identity.Target + " {sub} " + aboutText(r) +
-		" {sub} {#plan-now} This is a plan: nothing has been installed or tested, and no pull request exists yet." +
-		" {sub} {#agent-is-behind} The remediation Agent does not follow this page yet. It can group and order its pull requests in another way."
+		" {sub} {#plan-now} This is a plan: nothing has been installed or tested, and no pull request exists yet."
 	if slices.ContainsFunc(r.Projects, func(p plan.Project) bool { return len(p.Units) > 0 }) {
 		text += " {sub} {#needs-script} The boxes show the plan as Audit drew it. What became of each pull request stands in the list at the beginning of this file, and needs a script to be shown."
 	}

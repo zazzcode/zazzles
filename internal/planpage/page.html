@@ -22,7 +22,6 @@
 {{with .Work}}<p>{{.Said}}</p>
 <p class="sub">{{.Read}}</p>
 {{else}}<p class="sub" id="plan-now">This is a plan: nothing has been installed or tested, and no pull request exists yet.</p>
-<p class="sub" id="agent-is-behind">The remediation Agent does not follow this page yet. It can group and order its pull requests in another way.</p>
 {{if .List.Any}}<p class="sub" id="needs-script">The boxes show the plan as Audit drew it. What became of each pull request stands in the list at the beginning of this file, and needs a script to be shown.</p>
 {{end}}{{end}}{{with .Parts}}<p class="lead">{{template "lead" .}}{{range $i, $part := .Links}}{{if $i}},{{end}} {{template "ref" $part}}{{end}}.</p>{{end}}
 {{range .Projects}}{{template "project" .}}{{end}}
@@ -43,7 +42,9 @@
 <p data-word="merged">{{.List.Merged}}</p>
 <p data-word="read">The states are from the list at the beginning of this file, and this page does not follow the pull requests by itself. All counts below are planned. Run Audit again to see what is fixed.</p>
 <div class="alarm" role="alert"><p><strong>The list of pull requests at the beginning of this file is not used.</strong> It has a mistake, so the boxes show what they had before somebody changed it. Correct the list and load the page again.</p></div>
+<p data-word="fewer">At least one pull request was closed or not made, so fewer packages can be fixed than this page says below.</p>
 <p data-word="broken">The list is not valid JSON.</p>
+<p data-word="form">The list needs the key pull_requests, with an entry for each planned pull request.</p>
 <p data-word="unknown-id">No box of this page has this ID.</p>
 <p data-word="twice">This ID stands in the list twice.</p>
 <p data-word="missing">This pull request is missing in the list.</p>

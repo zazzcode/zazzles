@@ -162,6 +162,7 @@ The owner decided on 2026-12-30 that the links and states stand in "a Json objec
 - The page MUST have one list of all planned pull requests, before its styles. What changes over time MUST be written only there.
 - Only `status`, `url` and `note` may be changed. A planned pull request has "not created yet" in place of an address, as plain text.
 - The script MUST check the whole list before it shows a value. With a mistake it uses none, and one message at the top names each wrong entry.
+- When an entry is `closed` or `not_made`, the script MUST say at the top that fewer packages can be fixed than the page says below.
 - A value of the list MUST become text or a checked address, never markup.
 - Without a script the page MUST show the whole plan, and say that the states need a script.
 - `audit report` MUST NOT lose what was written: it keeps it for the same plan, and leaves the page of another plan as it is.

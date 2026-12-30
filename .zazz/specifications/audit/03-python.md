@@ -179,7 +179,9 @@ URLs and editable installs do not qualify. Validate the complete local `-r` and 
 graph before invocation. Paths resolve relative to the including file. Reject remote includes,
 project escapes, symlink escapes, non-regular files and cycles. Use validated snapshots for tool
 inputs so the bytes read match the raw evidence. Constraints alone do not add packages to
-coverage. Confirm the tested parser's treatment of constraints, markers and hash continuations
+coverage. A requirements file that Audit finds stays an input when another one names it with `-c`, unless its
+path has the word `constraint` or `constraints`. A limit names each constraints file that the run does not audit
+(2026-12-30 entry). Confirm the tested parser's treatment of constraints, markers and hash continuations
 during phase 1.
 
 Record the Python interpreter version and platform used for marker evaluation. A run covers the
@@ -804,6 +806,7 @@ the advisories of every other package in the file. Branch `audit-python-unchecka
 **Summary.** With `-c requirements.txt` in `requirements-dev.txt`, Audit left out the production file and did
 not say so. Now each requirements file that Audit finds is an input. Only one with the word `constraint` or
 `constraints` in its path inside the project stays out when others name it only with `-c`. A run limit names
-each file that serves only as constraints, and a clean result says that its packages were not checked.
+each constraints file that no input of the run covers, and a clean result says that its packages were not checked.
 
-**Verification Impact.** `TestInputsOfConstraints` and `TestRunAuditsAConstrainingFile`.
+**Verification Impact.** `TestInputsOfConstraints`, `TestRunAuditsAConstrainingFile` and
+`TestConstraintsThatTheRunAudits`.

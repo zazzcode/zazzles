@@ -139,11 +139,7 @@ func collectPython(root string, dirs map[string]*directory, order []string, resu
 		case len(files) != 0:
 			p.Tool.Name = PipAudit
 			p.ScopeRule = "file names"
-			var out []string
-			files, out = requirementInputs(filepath.Join(root, rel), files)
-			for _, name := range out {
-				limit(model.LimitConstraintsOnly + model.CleanTextUnbounded(name))
-			}
+			files = requirementInputs(filepath.Join(root, rel), files)
 			if len(files) == 1 && PythonInputScope(rel, files[0]) == "prod" {
 				p.ScopeRule = "single file, all production"
 			}
@@ -213,37 +209,38 @@ type requirementGraph struct {
 
 // requirementInputs gives the files to audit: the discovered ones, and what they include with -r. That another
 // file names one with -c says nothing about whether it is installed itself. So it stays, unless its path says that
-// it holds constraints. out has the files that serve only as constraints, and the report has to name them.
-func requirementInputs(dir string, discovered []string) (files, out []string) {
-	roots := make(map[string]bool, len(discovered))
+// it holds constraints, and a file whose path does not say so names it.
+func requirementInputs(dir string, discovered []string) []string {
 	required, constraints := map[string]bool{}, map[string]bool{}
+	holdsConstraints := func(name string) bool { return hasWord(name, "constraint", "constraints") }
 	for _, name := range discovered {
-		roots[name] = true
-		graph := prepareRequirements(dir, name)
-		for file := range graph.included {
+		installed, obeyed := RequirementNames(dir, name)
+		for _, file := range installed {
 			required[file] = true
 		}
-		for file := range graph.constraints {
-			constraints[file] = true
+		for _, file := range obeyed {
+			constraints[file] = constraints[file] || !holdsConstraints(name)
 		}
 	}
-	for name := range required {
-		roots[name] = true
-	}
-	for name := range constraints {
-		roots[name] = required[name] || roots[name] && !hasWord(name, "constraint", "constraints")
-	}
-	for _, name := range slices.Sorted(maps.Keys(roots)) {
-		if roots[name] {
-			files = append(files, name)
-		} else {
-			out = append(out, name)
+	for _, name := range discovered {
+		if !constraints[name] || !holdsConstraints(name) {
+			required[name] = true
 		}
 	}
-	if len(files) == 0 {
-		return discovered, nil // Retain evidence of a cycle between candidate files.
+	return slices.Sorted(maps.Keys(required))
+}
+
+// RequirementNames gives the files that a requirements file names, itself or through another one: those that it
+// installs with -r, and those that it only obeys with -c.
+func RequirementNames(dir, name string) (installed, obeyed []string) {
+	g := prepareRequirements(dir, name)
+	for file := range g.constraints {
+		if !g.included[file] {
+			obeyed = append(obeyed, file)
+		}
 	}
-	return files, out
+	slices.Sort(obeyed)
+	return slices.Sorted(maps.Keys(g.included)), obeyed
 }
 
 func PreparePython(dir, name string) PythonInput {

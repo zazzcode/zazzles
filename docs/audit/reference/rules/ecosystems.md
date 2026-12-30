@@ -20,8 +20,9 @@ says nothing about production, so Audit checks both. The exception is a file wit
 `constraints` in its path inside the project, such as `requirements/constraints.txt` or
 `requirements/constraints/shared.txt`. When others name it only with `-c`, Audit leaves it out.
 
-The run limits name each file that serves only as constraints, also a `constraints.txt` beside
-`requirements.txt`. A package that such a file lists and no requirements file does can still be installed,
+The run limits name each file that serves only as constraints of an audited file, also a `constraints.txt`
+beside `requirements.txt`. They leave out a file that the same run audits for another project, and with
+`--scope prod` a file that only development files use. A package that such a file lists and no requirements file does can still be installed,
 because another package needs it. A result without advisories names the first such file as not checked.
 
 Example: line 47 of `requirements.txt` installs `flask-sockets` from GitHub. Audit checks the other packages,

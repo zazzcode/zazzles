@@ -8,12 +8,10 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 // A discovered file stays an input, whatever another file says of it with -c. Only one whose path says that it
-// holds constraints is left out. A limit names each file that serves only as constraints.
+// holds constraints is left out.
 func TestInputsOfConstraints(t *testing.T) {
 	const pin = "django==3.2.0\n"
 	many, names := map[string]string{"requirements/base.txt": pin}, map[string]bool{}
@@ -25,7 +23,7 @@ func TestInputsOfConstraints(t *testing.T) {
 	for name, tc := range map[string]struct {
 		files map[string]string
 		want  string
-		out   string // the files that limits name
+		out   string // the files that the inputs only obey
 	}{
 		"-c to the requirements": {map[string]string{"requirements.txt": pin, "requirements-dev.txt": "-c requirements.txt\npytest==8.3.4\n"},
 			"requirements-dev.txt requirements.txt", ""},
@@ -54,6 +52,10 @@ func TestInputsOfConstraints(t *testing.T) {
 			"requirements/base.txt requirements/constraints.txt", ""},
 		"only constraints, each for the other": {map[string]string{"requirements/constraints.txt": "-c constraints-2.txt\n", "requirements/constraints-2.txt": "-c constraints.txt\n"},
 			"requirements/constraints-2.txt requirements/constraints.txt", ""},
+		"constraints of constraints": {map[string]string{"requirements/base.txt": "-c constraints.txt\n" + pin, "requirements/constraints.txt": "-c constraints-2.txt\n", "requirements/constraints-2.txt": pin},
+			"requirements/base.txt", "requirements/constraints-2.txt requirements/constraints.txt"},
+		"two that no other file names": {map[string]string{"requirements/base.txt": pin, "requirements/constraints.txt": "-c constraints-2.txt\n", "requirements/constraints-2.txt": "-c constraints.txt\n"},
+			"requirements/base.txt requirements/constraints-2.txt requirements/constraints.txt", ""},
 		"many of them": {many, "requirements/base.txt", strings.Join(slices.Sorted(maps.Keys(names)), " ")},
 	} {
 		dir := t.TempDir()
@@ -70,13 +72,16 @@ func TestInputsOfConstraints(t *testing.T) {
 			t.Errorf("%s: inputs %q, want %q", name, got, tc.want)
 		}
 		var out []string
-		for _, limit := range d.Limits {
-			if _, files, named := strings.Cut(limit, model.LimitConstraintsOnly); named {
-				out = append(out, files)
+		for _, input := range d.Python["."].Files {
+			_, obeyed := RequirementNames(dir, input)
+			for _, file := range obeyed {
+				if !slices.Contains(d.Python["."].Files, file) && !slices.Contains(out, file) {
+					out = append(out, file)
+				}
 			}
 		}
 		if strings.Join(out, " ") != tc.out {
-			t.Errorf("%s: named as left out %q, want %q", name, out, tc.out)
+			t.Errorf("%s: only obeyed %q, want %q", name, out, tc.out)
 		}
 	}
 }

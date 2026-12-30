@@ -269,10 +269,10 @@ func unit(t *testing.T, p remediationplan.Project, id string) remediationplan.Un
 	return p.Units[i]
 }
 
-// beside checks that a raise stands on the unit of the tests and nothing stands on it.
+// beside checks that a raise stands on the common steps and nothing stands on it.
 func beside(t *testing.T, p remediationplan.Project, id string) {
 	t.Helper()
-	if u := unit(t, p, id); u.Parent != remediationplan.UnitTests || slices.ContainsFunc(p.Units, func(o remediationplan.Unit) bool { return o.Parent == id }) {
+	if u := unit(t, p, id); u.Parent != remediationplan.PlaceCommon || slices.ContainsFunc(p.Units, func(o remediationplan.Unit) bool { return o.Parent == id }) {
 		t.Errorf("%s does not stand beside: %+v", id, p.Units)
 	}
 }
@@ -303,7 +303,7 @@ func TestSamplesShowTheirFacts(t *testing.T) {
 		same(t, "shape", p.Shape, remediationplan.ShapeMigrationOnTop)
 		same(t, "waits for the raise", waiting(p, remediationplan.RuntimeNeeded), []string{"dep:package.json:sanitize-html"})
 		same(t, "on the raise", unitOf(t, p, "dep:package.json:sanitize-html").Parent, "runtime:node")
-		same(t, "the raise stands on", unit(t, p, "runtime:node").Parent, optionB)
+		same(t, "the raise stands on", unit(t, p, "runtime:node").Parent, common)
 		same(t, "common clears", counted(p, common), "33+3")
 		same(t, "Option B clears", counted(p, optionB), "5+10")
 

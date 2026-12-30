@@ -21,6 +21,10 @@ var PHPCommandCalls = declare(lang.PHP, TagCommand, map[string]PHPCommandCall{
 	"proc_open":  {},
 })
 
+// PHPContentEffects registers the catalog from php_effects.go. The caller
+// keeps binding checks and applies these rows only at the content fallback.
+var PHPContentEffects = declare(lang.PHP, tagContentEffect, phpContentEffects())
+
 // PHPOutputTransform describes the first argument of an output call. All
 // these functions also occur in unary helper summaries and the Twig text set.
 // Protection and Evidence are the reader's existing saved words.
@@ -58,6 +62,38 @@ var PHPShellQuotes = declare(lang.PHP, TagCommand, map[string]PHPShellQuote{
 	phpEscapeCommand: {Protection: "shell_quoted", Evidence: "shell_quote"},
 })
 
+const (
+	// PHPMD5 names the digest function used in unary summaries and Twig text.
+	PHPMD5 = "md5"
+	// PHPSHA1 names the other digest function used in unary summaries.
+	PHPSHA1 = "sha1"
+	// PHPHash names the bare function. The hasher method and SQL label are separate.
+	PHPHash = "hash"
+	// PHPHashHMAC names the keyed digest function used in argument checks.
+	PHPHashHMAC = "hash_hmac"
+	// PHPCRC32 names the checksum function in the digest group.
+	PHPCRC32 = "crc32"
+	// PHPPasswordHash names the function. The saved claim kind has its own spelling.
+	PHPPasswordHash = "password_hash"
+)
+
+// PHPDigestCall records membership in unary summaries and the Twig text set.
+// All six call results carry their arguments' dependencies as non-content.
+type PHPDigestCall struct {
+	Witness  bool
+	TwigText bool
+}
+
+// PHPDigestCalls lists the bare digest function names used by the account reader.
+var PHPDigestCalls = declare(lang.PHP, accountFamilyName, map[string]PHPDigestCall{
+	PHPMD5:          {Witness: true, TwigText: true},
+	PHPSHA1:         {Witness: true},
+	PHPHash:         {},
+	PHPHashHMAC:     {},
+	PHPCRC32:        {},
+	PHPPasswordHash: {},
+})
+
 // PHPDigitsGuard is the branch label for a string of digits.
 const PHPDigitsGuard = "numeric_digits"
 
@@ -87,4 +123,29 @@ var PHPValidators = declare(lang.PHP, TagValidation, map[string]PHPValidator{
 	"is_file":          {},
 	"file_exists":      {},
 	"is_dir":           {},
+})
+
+// PHPIntegerConversion is the only numeric conversion in the plain SQL call set.
+const PHPIntegerConversion = "intval"
+
+// PHPCount is also used for a unary test on a lookup result.
+const PHPCount = "count"
+
+// PHPNumberResult distinguishes lengths and counts from conversions of
+// argument one. Witness marks the subset accepted in unary helper summaries.
+// TwigText marks the separate subset accepted by the Twig text reader.
+type PHPNumberResult struct {
+	Length   bool
+	Witness  bool
+	TwigText bool
+}
+
+// PHPNumberResults lists numeric conversions, counts and lengths by builtin name.
+var PHPNumberResults = declare(lang.PHP, TagNumericResult, map[string]PHPNumberResult{
+	PHPIntegerConversion: {Witness: true, TwigText: true},
+	"floatval":           {Witness: true},
+	"doubleval":          {Witness: true},
+	PHPCount:             {Length: true, TwigText: true},
+	"sizeof":             {Length: true},
+	"strlen":             {Length: true, Witness: true, TwigText: true},
 })

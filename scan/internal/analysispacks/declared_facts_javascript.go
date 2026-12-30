@@ -233,6 +233,95 @@ var NodeTemplateEngines = declare(lang.JavaScript, TagCode, map[string]NodeTempl
 	"lodash.template": {Methods: []string{"default"}, Itself: true},
 })
 
+// These receiver labels must match the JavaScript call index exactly.
+const (
+	jsOS           = "module:os"
+	jsConfig       = "module:config"
+	jsJSON         = "builtin:JSON"
+	jsMath         = "builtin:Math"
+	jsDate         = "builtin:Date"
+	jsDateInstance = "builtin:Date#instance"
+
+	// JSModelReceiver is the existing index label shared by Sequelize and Mongoose models.
+	JSModelReceiver = "sequelize_model"
+	// JSConfigGet is the getter also used when reading a configuration key.
+	JSConfigGet = "get"
+	// JSMathRandom is the Math method also matched when checking for a fresh random value.
+	JSMathRandom = "random"
+)
+
+// JSIndependentResult names the required receiver of a method that reads
+// no request source of its own. The reader still evaluates arguments.
+type JSIndependentResult struct {
+	// Receiver distinguishes a bound method from an unrelated call of the same name.
+	Receiver string
+}
+
+// JSIndependentResults is keyed by method because each method belongs to
+// just one receiver here. Compare the resolved receiver on every hit. A
+// second receiver for a method would require a different key.
+var JSIndependentResults = declare(lang.JavaScript, tagIndependentResult, map[string]JSIndependentResult{
+	"hostname":          {Receiver: jsOS},
+	"type":              {Receiver: jsOS},
+	"release":           {Receiver: jsOS},
+	"platform":          {Receiver: jsOS},
+	"arch":              {Receiver: jsOS},
+	"cpus":              {Receiver: jsOS},
+	"totalmem":          {Receiver: jsOS},
+	"freemem":           {Receiver: jsOS},
+	"uptime":            {Receiver: jsOS},
+	"homedir":           {Receiver: jsOS},
+	"tmpdir":            {Receiver: jsOS},
+	"endianness":        {Receiver: jsOS},
+	"loadavg":           {Receiver: jsOS},
+	"networkInterfaces": {Receiver: jsOS},
+	"userInfo":          {Receiver: jsOS},
+
+	JSConfigGet: {Receiver: jsConfig},
+	"has":       {Receiver: jsConfig},
+
+	"stringify": {Receiver: jsJSON},
+
+	"abs":        {Receiver: jsMath},
+	"ceil":       {Receiver: jsMath},
+	"floor":      {Receiver: jsMath},
+	"round":      {Receiver: jsMath},
+	"trunc":      {Receiver: jsMath},
+	"max":        {Receiver: jsMath},
+	"min":        {Receiver: jsMath},
+	"pow":        {Receiver: jsMath},
+	JSMathRandom: {Receiver: jsMath},
+	"sqrt":       {Receiver: jsMath},
+	"sign":       {Receiver: jsMath},
+	"log":        {Receiver: jsMath},
+	"exp":        {Receiver: jsMath},
+
+	"now": {Receiver: jsDate},
+	"UTC": {Receiver: jsDate},
+
+	"toISOString":        {Receiver: jsDateInstance},
+	"toString":           {Receiver: jsDateInstance},
+	"toJSON":             {Receiver: jsDateInstance},
+	"toDateString":       {Receiver: jsDateInstance},
+	"toTimeString":       {Receiver: jsDateInstance},
+	"toLocaleString":     {Receiver: jsDateInstance},
+	"toLocaleDateString": {Receiver: jsDateInstance},
+	"toLocaleTimeString": {Receiver: jsDateInstance},
+	"toUTCString":        {Receiver: jsDateInstance},
+	"getTime":            {Receiver: jsDateInstance},
+	"valueOf":            {Receiver: jsDateInstance},
+	"getFullYear":        {Receiver: jsDateInstance},
+	"getMonth":           {Receiver: jsDateInstance},
+	"getDate":            {Receiver: jsDateInstance},
+	"getDay":             {Receiver: jsDateInstance},
+	"getHours":           {Receiver: jsDateInstance},
+	"getMinutes":         {Receiver: jsDateInstance},
+	"getSeconds":         {Receiver: jsDateInstance},
+	"getMilliseconds":    {Receiver: jsDateInstance},
+
+	"count": {Receiver: JSModelReceiver},
+})
+
 // These finder spellings recur in readers that make different decisions
 // about the model, arguments and result.
 const (

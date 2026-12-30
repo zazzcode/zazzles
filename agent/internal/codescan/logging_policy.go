@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/zazzcode/zazzles/internal/projectsettings"
 	"github.com/zazzcode/zazzles/internal/sensitivefields"
 )
 
@@ -28,13 +29,6 @@ type loggingDeclaration struct {
 	Policy   struct {
 		Event string `json:"approved_event"`
 	} `json:"logging_privacy"`
-}
-
-type projectSettings struct {
-	Version int
-	Logging struct {
-		Marker string `yaml:"redaction_marker"`
-	}
 }
 
 var (
@@ -57,8 +51,8 @@ func LoggingCheck(repository, requestPath string) (any, error) {
 		return nil, errors.New("cannot open target repository")
 	}
 	defer root.Close()
-	var settings projectSettings
-	if sensitivefields.Decode(root, ".zazzles/settings.yaml", &settings) != nil || settings.Version != 1 {
+	settings, err := projectsettings.Read(root)
+	if err != nil {
 		return nil, invalidSettings
 	}
 	marker := settings.Logging.Marker

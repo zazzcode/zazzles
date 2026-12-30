@@ -21,7 +21,7 @@ func TestIntakePythonProjectionLayers(t *testing.T) {
 		t.Fatalf("no plan: %+v", evidence)
 	}
 	actions := evidence.Plan.Actions
-	if first := actions[0]; first.Action != "runtime-upgrade" || first.Package != "python" || first.Target != "3.15.x" || first.Layer != "runtime" {
+	if first := actions[0]; first.Action != "runtime-upgrade" || first.Package != "python" || first.Target != "3.13.x" || first.Layer != "runtime" {
 		t.Errorf("runtime action %+v", first)
 	}
 	web := slices.IndexFunc(actions, func(a recommendedAction) bool { return a.Package == "zz-web" })
@@ -144,6 +144,9 @@ func TestIntakeAudit19RecommendationsBundle(t *testing.T) {
 						Conflicts json.RawMessage `json:"conflicts"`
 						Excluded  json.RawMessage `json:"excluded"`
 					} `json:"plan"`
+					Runtime struct {
+						Upgrade string `json:"upgrade"`
+					} `json:"runtime"`
 				} `json:"candidates"`
 			}
 			if err := json.Unmarshal(fixtureFile(t, filepath.Join(dir, companionPath)), &companion); err != nil {
@@ -185,7 +188,8 @@ func TestIntakeAudit19RecommendationsBundle(t *testing.T) {
 				}
 			}
 			for i, a := range evidence.Plan.Actions {
-				if (a.Action == "runtime-upgrade") != (i == 0) || (a.Action == "runtime-upgrade") != (a.Layer == layerRuntime) {
+				// The recommendations bundle states no Node version, so its plan has no upgrade.
+				if (a.Action == "runtime-upgrade") != (i == 0 && want.Runtime.Upgrade != "") || (a.Action == "runtime-upgrade") != (a.Layer == layerRuntime) {
 					t.Errorf("action %d %s %s in layer %q", i, a.Action, a.Package, a.Layer)
 				}
 			}
@@ -504,7 +508,7 @@ func TestRuntimeLayerBasis(t *testing.T) {
 				t.Errorf("observed not copied: %+v", evidence.RuntimeLayer)
 			}
 			floor := strings.HasPrefix(tc.name, "node-floor")
-			if slices.Contains(evidence.Reasons, "every_maintained_line_excluded") != floor ||
+			if slices.Contains(evidence.Reasons, "no_compatible_maintained_line") != floor ||
 				floor && evidence.planningReady() {
 				t.Errorf("reasons %v, ready %t", evidence.Reasons, evidence.planningReady())
 			}
@@ -602,13 +606,13 @@ func TestRuntimeEvidenceMissingNeedsBothAbsent(t *testing.T) {
 	})
 }
 
-func TestIntakeRuntimeTargetAndFallback(t *testing.T) {
+func TestIntakeRuntimeTarget(t *testing.T) {
 	for _, tc := range []struct {
-		bundle, target, fallback, end string
+		bundle, target, newest string
 	}{
-		{"node-ordering", "26.x", "24.x", "2028-04-30"},
-		{"node-floor", "26.x", "", ""},
-		{"python-eol-plan", "3.15.x", "3.12.x", "2028-10"},
+		{"node-ordering", "24.x", "26.x"},
+		{"node-floor", "26.x", ""},
+		{"python-eol-plan", "3.13.x", "3.15.x"},
 	} {
 		t.Run(tc.bundle, func(t *testing.T) {
 			saved, id := agentIntakeBundle(t, "agent-intake", tc.bundle)
@@ -617,39 +621,19 @@ func TestIntakeRuntimeTargetAndFallback(t *testing.T) {
 				t.Fatal("intake changed the saved runtime baseline")
 			}
 			var got struct {
-				Recommended string   `json:"recommended"`
-				Reason      string   `json:"recommended_reason"`
-				Limits      []string `json:"limits"`
-				Fallback    struct {
-					Line, End  string
-					Precision  string            `json:"end_precision"`
-					Impact     []json.RawMessage `json:"impact"`
-					Projection *struct {
-						Line     string `json:"line"`
-						Blockers []struct {
-							Kind, Package, Requires string
-						} `json:"blockers"`
-					} `json:"projection"`
-				} `json:"fallback"`
+				Recommended string `json:"recommended"`
+				Reason      string `json:"recommended_reason"`
+				Upgrade     string `json:"upgrade"`
+				Newest      struct {
+					Line string `json:"line"`
+				} `json:"newest"`
+				Fallback json.RawMessage `json:"fallback"`
 			}
 			if err := json.Unmarshal(evidence.Runtime, &got); err != nil {
 				t.Fatal(err)
 			}
-			if got.Recommended != tc.target || got.Reason != "newest_maintained" ||
-				got.Fallback.Line != tc.fallback || got.Fallback.End != tc.end ||
-				tc.fallback != "" && (got.Fallback.Impact == nil || got.Fallback.Precision == "") {
-				t.Errorf("runtime target %s (%s), fallback %+v", got.Recommended, got.Reason, got.Fallback)
-			}
-			if tc.bundle == "node-floor" && !slices.Contains(got.Limits, "no_compatible_fallback") {
-				t.Errorf("missing fallback diagnostic in %v", got.Limits)
-			}
-			if tc.bundle == "python-eol-plan" {
-				p := got.Fallback.Projection
-				if p == nil || p.Line != "3.12" || !slices.ContainsFunc(p.Blockers, func(b struct{ Kind, Package, Requires string }) bool {
-					return b.Kind == "candidate_requires_python" && b.Package == "zz-tool" && b.Requires == ">=3.13"
-				}) {
-					t.Errorf("Python fallback projection %+v", p)
-				}
+			if got.Recommended != tc.target || got.Reason != "enough_support" || got.Upgrade != "ended" || got.Newest.Line != tc.newest || got.Fallback != nil {
+				t.Errorf("runtime target %+v", got)
 			}
 		})
 	}

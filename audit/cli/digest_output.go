@@ -230,6 +230,19 @@ func candidateFacts(snapshot freshness.CandidateSnapshot) map[string]depdigest.P
 	return out
 }
 
+// savedRuntimes gives each project the baseline on which its saved plan was evaluated. The plan can have
+// asked for another line than the rule, so a reader of a saved plan never makes the baseline again.
+func savedRuntimes(f model.Findings, candidates []facts.ProjectCandidates) map[int]*facts.RuntimeBaseline {
+	out := map[int]*facts.RuntimeBaseline{}
+	for i, p := range f.Projects {
+		at := slices.IndexFunc(candidates, func(c facts.ProjectCandidates) bool { return c.Dir == p.Dir && c.Ecosystem == p.Ecosystem })
+		if at >= 0 && candidates[at].Runtime != nil {
+			out[i] = candidates[at].Runtime
+		}
+	}
+	return out
+}
+
 // trialReplays counts the trial replays prepared; tests read it.
 var trialReplays atomic.Int64
 
@@ -244,7 +257,7 @@ func (b bundle) trialReplay(f model.Findings, candidates []facts.ProjectCandidat
 	}
 	cache := map[int]prepared{}
 	replay := &candidateEvidence{evaluator: b.candidates.evaluator, assessedAt: b.candidates.assessedAt, floor: b.candidates.floor,
-		inspect: b.candidates.inspect, snapshot: b.candidates.snapshot, runtimes: b.candidates.runtimes, reevaluate: b.candidates.reevaluate,
+		inspect: b.candidates.inspect, snapshot: b.candidates.snapshot, runtimes: savedRuntimes(f, candidates), reevaluate: b.candidates.reevaluate,
 		publishers: b.candidates.publishers}
 	saved := b
 	saved.candidates = replay

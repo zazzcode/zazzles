@@ -257,8 +257,8 @@ func TestCasesThatNoOtherRecordShows(t *testing.T) {
 		say    []string
 		not    string
 	}{
-		{"a forced version carries another step", made(t, carrying), []string{"Step 4 needs it.", "With pull request 3 of 6, close pull request 4 of 6 too. With pull request 3 of 6, close pull request 5 of 6 too."}, "do not agree"},
-		{"a step that Phase 2 leaves out waits", made(t, waiting), []string{"because mast and nail cannot move without it. 1 of the plan's 3 fixes is missing."}, "2 of the plan's 3 fixes are missing"},
+		{"a forced version carries another step", made(t, carrying), []string{"Pull request 4 and pull request 5 are stacked on it.", "With pull request 3 of 6, close pull request 4 of 6 too. With pull request 3 of 6, close pull request 5 of 6 too."}, "do not agree"},
+		{"a step that Phase 2 leaves out waits", made(t, waiting), []string{"too: mast needs the new version. 1 of the plan's 3 fixes is missing."}, "2 of the plan's 3 fixes are missing"},
 		{"the fix is left out later", attacked, []string{"shaft 2.0.0 (CVE-2024-0001). The plan fixes it."}, "The fix is in"},
 		{"one directory twice", made(t, madeProject("mill", madeStep("wheel")), kind("python", madeProject("mill", madeStep("cog")))), []string{"has 2 kinds of dependencies in one directory."}, "monorepo"},
 		{"two of three directories", made(t, madeProject("barn", madeStep("wheel")), madeProject("mill", madeStep("wheel")), kind("python", madeProject("mill", madeStep("cog")))), []string{"stand in 3 parts below: barn directory (made-up)"}, "3 directories"},
@@ -328,17 +328,22 @@ var rareSentences = []string{
 	// the cards
 	"Phase 1 · Updates only", "Option A · Updates and forced versions", "Phase 1 · Upgrades", "Phase 1 · Major upgrades", "Phase 2 · Updates only", "Phase 2 · Upgrades", "Phase 2 · Major upgrades", "Option A · Upgrades", "Option B · Updates only", "The plan · Major upgrade",
 	"{big} Fixes all", "Fixes the one", "How much it fixes was not worked out", "All of the plan's", "The plan's one fix", "Both phases fix", "None expected.", "across a version line as part of a step.", "Rework Not known.",
-	"crosses a major version", "cross a major version", "whose support ended on", "whose support has ended", "version the project uses today is not known.", "is optional.", "from Phase 1, for", "No change needed.", "No change is planned. For", "is optional. No step is known to need it.", "can need code changes.", "None expected. 1 package moves across", "are optional.",
-	"only for a stop after Phase 1.", "total for both phases", " and 2 more", "Optional: ", "of Phase 2 is missing", "of Phase 2 are missing", "No fix of the plan is missing.", "How much stays open was not worked out.",
+	"crosses a major version", "cross a major version", "whose support ended on", "whose support has ended", "version the project uses today is not known.", "from Phase 1, for", "No change needed.", "can need code changes.", "None expected. 1 package moves across",
+	"only for a stop after Phase 1.", "total for both phases", " and 2 more", "of Phase 2 is missing", "of Phase 2 are missing", "No fix of the plan is missing.", "How much stays open was not worked out.",
 	"Not known: more is counted", "Not known: how many", "Not known: how much", "Still open Nothing that Audit found.", " stay open (", "1 stays open (",
 	// the recommendation
 	"Recommended: merge the plan", "Recommended: merge the major upgrade", "Recommended: merge Phase 1 first.", "Leave out what Phase 1 marks", "Recommended: stop after Phase 1.", "do not merge the major upgrade.", "do not merge the plan.",
 	"Recommended: Option A, if", "Recommended: Option B, if", "in place, and here at least one was not", "this record does not hold them", "Audit has not worked that out", "at the two ends do not agree.", "with no fix, apart from its forced versions.", "fewer are fixed", "How much Phase 2 fixes was not",
 	"more, and costs", "and no code change is expected.", "Which option fixes more was not", "Both fix the same number.", "Option A fixes", "Option B fixes", "perhaps code changes", "a new build of", "ended on 2024-01.", "ends on 2027-04-30.", "no longer is.",
 	// the path
-	"You can stop here: ", "{dot a} You can stop here {h4}", "End of Option A: ", "End of Option B {", "Stands on step", "Stands on pull request", "packages for the major upgrades", "to remove", "on the new", "2 of Option A's", "in both options.",
-	"All of Option B's", "Option A's one fix", "Audit credits it with no fix.", "You can stop here: Audit credits Phase 1 with no fix.", "no step is known to need it.", "The next step needs it.", "need it.", "Support of", "each one: no later step", "No later step needs them.", "Whether a library accepts the fixed version",
-	"the forced version is in place, and the tests passed. Close", "A new audit shows whether it is fixed.", "A new audit shows which ones are fixed. Close without merging: the old version stays.", "of Option A and step", "close pull request", "All of them closed: ", "in both options are missing.", "so they can differ.", "does not know the version of today", onlyInA,
+	"You can stop here: ", "{dot a} You can stop here {h4}", "End of Option A: ", "End of Option B {", "packages for the major upgrades", "to remove", "on the new", "2 of Option A's", "in both options.",
+	"All of Option B's", "Option A's one fix", "Audit credits it with no fix.", "You can stop here: Audit credits Phase 1 with no fix.", "Support of", "Whether a library accepts the fixed version",
+	"the forced version is in place, and the tests passed. Close", "A new audit shows whether it is fixed.", "A new audit shows which ones are fixed. Close without merging: the old version stays.", "close pull request", "All of them closed: ", "in both options are missing.", "so they can differ.", "does not know the version of today", onlyInA,
+	// on what a pull request stands
+	"{ind} Independent", "{st} Stacked on pull request ", "{st} Stacked on Option A, 1", "Merge pull request 1 first. Then", ", in this order. Then merge the others in any order", "Then merge those of the option you choose", "Then merge the others of both options",
+	"each is tested together", "it is tested together", "the tests of the application come first.", " upgrade, because", "because it needs the new version.", "because they need the new version.", "because it needs that one.", "because it needs those.", "can stand on both.",
+	"The other one is stacked on the updates", "The others are stacked on the updates", "stacked on the tests by choice", "It comes early", "is stacked on it.", "are stacked on it.", "is stacked on pull request", "Nothing is stacked on it", "Nothing is stacked on them", "Nothing is stacked on the other one", "Nothing is stacked on the others",
+	"one pull request each", "Major upgrade of ", "gets security fixes until", "the application runs on", "without security fixes after", "version of today. Close", "build of today.", " too: ", "Then merge the other one.", "Merge pull requests 1 and 2, in this order. {details}",
 	// what stays open, and the details
 	"Nothing of what Audit found, when every planned", "of the option that you choose is merged", "Which packages stay open, and why", "Open after Phase 1 and after Phase 2", "Open only after Phase 1", "Open after Option A and after Option B", "Open after the first pull request and after the plan",
 	"that waits for the change of", "for the version that the project states today", "on a line that is not known", "Which version the project uses today is not known. {sub}", "Audit's own words", "No known step.",
@@ -453,8 +458,8 @@ func projectText(r plan.Record, p plan.Project, id string) string {
 	if p.NoPlan != nil {
 		text += noPlanText(r, p)
 	} else {
-		text += openingText(r, p, id) + headText("h3", id+"-path", "The path, step by step") +
-			"{sub} The tests of the application run on every pull request, before and after the change. New tests come with a forced version, and wherever code must change. A normal update needs none." +
+		text += openingText(r, p, id) + headText("h3", id+"-path", "The path, step by step") + howToMerge(r, p) +
+			" {sub} The tests of the application run on every pull request, before and after the change. New tests come with a forced version, and wherever code must change. A normal update needs none." +
 			pathText(p, id) + openPartText(r, p, id)
 	}
 	return text + detailsText(r, p, id)
@@ -598,10 +603,9 @@ func reworkText(p plan.Project, c toldCard) string {
 		return s.Line == plan.LineNotStated || s.Line != plan.LineLeaves && slices.ContainsFunc(s.Moves, func(m plan.Move) bool { return m.Line == plan.LineNotStated })
 	})
 	raised := ""
-	needed, idle := raisesOf(p, c)
-	for i, r := range slices.Concat(needed, idle) {
+	for _, r := range raisesOf(p, c) {
 		if r.Change == plan.ChangeRaise {
-			raised += when(i < len(needed), " The change to ") + when(i >= len(needed), " The optional change to ") + newText(r) + " can need code changes."
+			raised += " The change to " + newText(r) + " can need code changes."
 		}
 	}
 	major, forced := where(leaving, ordinaryStep), where(leaving, forcedStep)
@@ -625,27 +629,26 @@ func reworkText(p plan.Project, c toldCard) string {
 	return "None expected. Every package stays within its current major version." + raised
 }
 
-// raisesOf gives the changes of a runtime that the steps of a card stand on, and those that nothing needs.
-func raisesOf(p plan.Project, c toldCard) (needed, idle []plan.Runtime) {
+// raisesOf gives the changes of a runtime of a card.
+func raisesOf(p plan.Project, c toldCard) []plan.Runtime {
+	var out []plan.Runtime
 	for _, u := range p.Units {
-		if u.Kind != plan.UnitRuntime || !slices.Contains(c.places, u.Place) {
-			continue
-		}
-		if carries(p, u.ID) {
-			needed = append(needed, runtimeOf(p, u.Runtime))
-		} else {
-			idle = append(idle, runtimeOf(p, u.Runtime))
+		if u.Kind == plan.UnitRuntime && slices.Contains(c.places, u.Place) {
+			out = append(out, runtimeOf(p, u.Runtime))
 		}
 	}
-	return needed, idle
+	return out
 }
 
 func runtimeRowText(p plan.Project, c toldCard, card int) string {
-	needed, idle := raisesOf(p, c)
-	var out []string
-	for _, r := range needed {
-		waiting := where(where(p.Steps, at(c.places...)), func(s plan.Step) bool { return s.Runtime.State == plan.RuntimeNeeded })
-		out = append(out, raiseText(r)+when(len(waiting) > 0, ", needed by "+fewText(waiting))+".")
+	var out, rest []string
+	waiting := where(where(p.Steps, at(c.places...)), func(s plan.Step) bool { return s.Runtime.State == plan.RuntimeNeeded })
+	for _, r := range raisesOf(p, c) {
+		if len(waiting) > 0 && waiting[0].Runtime.Runtime == r.ID {
+			out = append(out, raiseText(r)+", needed by "+fewText(waiting)+".")
+		} else {
+			rest = append(rest, raiseText(r)+".")
+		}
 	}
 	if twoPhases(p) && card == 1 {
 		for _, u := range p.Units { // a new version that Phase 1 brings already
@@ -655,7 +658,8 @@ func runtimeRowText(p plan.Project, c toldCard, card int) string {
 			}
 		}
 	}
-	if len(needed) == 0 && !(twoPhases(p) && card == 1) && p.Beside != nil {
+	out = append(out, rest...)
+	if len(raisesOf(p, c)) == 0 && !(twoPhases(p) && card == 1) && p.Beside != nil {
 		for _, s := range p.Beside.Support {
 			if s.Today == nil && s.Runtime != nil && runtimeOf(p, *s.Runtime).Line != "" { // the change itself names it
 				change := runtimeOf(p, *s.Runtime)
@@ -670,11 +674,6 @@ func runtimeRowText(p plan.Project, c toldCard, card int) string {
 				text += map[bool]string{true: ", whose support has ended", false: ", whose support ended on " + deref(s.Today.End, "")}[s.Today.End == nil]
 			}
 			out = append(out, text+".")
-		}
-	}
-	for _, r := range idle {
-		if len(needed) == 0 {
-			out = append(out, "The change to "+newText(r)+" is optional. No step is known to need it.")
 		}
 	}
 	steps := where(p.Steps, at(c.places...))
@@ -696,24 +695,17 @@ func reviewText(p plan.Project, c toldCard, card int) string {
 		return fmt.Sprintf("%s. %d total for both phases.", many(all, "more pull request", "more pull requests"), len(p.Units))
 	}
 	text := requestText(all) + ", the first one for tests."
-	if _, idle := raisesOf(p, c); len(idle) > 0 {
-		text += " " + many(len(idle), "is", "are") + " optional."
-	}
 	return text + when(onlyIf > 0, " "+many(onlyIf, "is", "are")+" only for a stop after Phase 1.")
 }
 
 // askedText names what a card asks a decision for, and the place of the first one.
 func askedText(p plan.Project, c toldCard) (text string, link int) {
-	needed, idle := raisesOf(p, c)
 	var out []string
-	for _, r := range needed {
+	for _, r := range raisesOf(p, c) {
 		out = append(out, raiseText(r)+".")
 	}
 	if forced := where(where(p.Steps, at(c.places...)), forcedStep); len(forced) > 0 {
 		out = append(out, forcedText(len(forced))+": "+fewText(forced)+".")
-	}
-	for _, r := range idle {
-		out = append(out, "Optional: "+raiseText(r)+".")
 	}
 	for _, steps := range pathOf(p) {
 		for _, s := range steps {
@@ -818,20 +810,15 @@ func costText(p plan.Project, c toldCard) string {
 	case strings.HasPrefix(rework, "Not known"):
 		out = append(out, "perhaps code changes")
 	}
-	needed, _ := raisesOf(p, c)
-	for _, r := range needed {
+	for _, r := range raisesOf(p, c) {
 		out = append(out, map[bool]string{true: "a new build of " + titled(r.Name), false: "a new " + titled(r.Name) + " version"}[r.Change == plan.ChangeBuild])
 	}
 	return andText(out)
 }
 
-// costSentence says nothing when the one thing that can need code changes is a new runtime that no step needs.
 func costSentence(p plan.Project, c toldCard) string {
 	if cost := costText(p, c); cost != "" {
 		return c.name + " costs " + cost + "."
-	}
-	if _, idle := raisesOf(p, c); slices.ContainsFunc(idle, func(r plan.Runtime) bool { return r.Change == plan.ChangeRaise }) {
-		return ""
 	}
 	return "For " + c.name + " no code change is expected."
 }
@@ -839,9 +826,8 @@ func costSentence(p plan.Project, c toldCard) string {
 // easierText says what a new runtime brings, only when its support is known to be good and that of today ends or ended.
 func easierText(p plan.Project, c toldCard) string {
 	c.places = c.places[len(c.places)-1:]
-	needed, _ := raisesOf(p, c)
 	var out []string
-	for _, r := range needed {
+	for _, r := range raisesOf(p, c) {
 		if p.Beside == nil || r.Change != plan.ChangeRaise {
 			continue
 		}

@@ -1028,7 +1028,7 @@
           ]
         },
         "recommended": {
-          "description": "The target line: the newest maintained line every locked package admits.",
+          "description": "The target line of the runtime baseline in remediation.json.",
           "type": "string"
         },
         "recommended_eol": {
@@ -1036,15 +1036,7 @@
           "type": "string"
         },
         "recommended_reason": {
-          "description": "Why the target is that line: newest_maintained or stepped_down:<reason>, as the companion baseline states it.",
-          "type": "string"
-        },
-        "fallback": {
-          "description": "The smallest compatible maintained line with twelve months of security support. For Python, read the companion for any blockers on the fallback projection.",
-          "type": "string"
-        },
-        "fallback_eol": {
-          "description": "End of support of the fallback line.",
+          "description": "Why the target is that line: enough_support or newest_maintained, as that baseline states it.",
           "type": "string"
         },
         "impact": {

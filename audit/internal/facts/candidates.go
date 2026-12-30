@@ -668,10 +668,25 @@ func recoverPNPMSelectors(graph Graph, source CandidateSource, policy *VersionPo
 	search := candidateSearch{graph: graphIndex{nodes: graph.Nodes}, source: source, policy: policy, match: policy.Match, snapshots: map[string]ReleaseSnapshot{}}
 	edges := slices.Clone(graph.Edges)
 	for i, edge := range edges {
-		if edge.Range == "" && edge.Reason == "unavailable_range" && graph.Nodes[edge.From].Ecosystem == "pnpm" {
+		if graph.recoversRange(edge) {
 			edges[i] = search.pnpmLockedSelector(edge)
 		}
 	}
 	graph.Edges = edges
 	return graph
+}
+
+func (g Graph) recoversRange(edge Edge) bool {
+	return edge.Range == "" && edge.Reason == "unavailable_range" && g.Nodes[edge.From].Ecosystem == "pnpm"
+}
+
+// RangeParents returns the installed packages whose release metadata recoverPNPMSelectors reads.
+func (g Graph) RangeParents() []Node {
+	var parents []Node
+	for _, edge := range g.Edges {
+		if g.recoversRange(edge) {
+			parents = append(parents, g.Nodes[edge.From])
+		}
+	}
+	return parents
 }

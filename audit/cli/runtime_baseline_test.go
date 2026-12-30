@@ -366,8 +366,8 @@ func TestPHPRuntimeDisabledVisible(t *testing.T) {
 	base := entry.Runtime
 	if base == nil || base.Runtime != "php" || base.Current != "" || base.CurrentStatus != "unknown" ||
 		base.CurrentSource != "platform-disabled" || base.CurrentBasis != "unbound" || base.Evaluated != "" ||
-		base.Recommended != "8.6.x" || fallbackLine(base) != "8.3.x" || base.Conflicts == nil || base.Observed == nil ||
-		!slices.ContainsFunc(base.Impact, func(row facts.RuntimeImpact) bool { return row.Line == "8.6" && row.Location == "composer.json" }) {
+		base.Recommended != "8.3.x" || base.Conflicts == nil || base.Observed == nil ||
+		!slices.ContainsFunc(base.Impact, func(row facts.RuntimeImpact) bool { return row.Line == "8.3" && row.Location == "composer.json" }) {
 		t.Fatalf("disabled baseline: %+v", base)
 	}
 	if entry.Plan != nil && slices.ContainsFunc(entry.Plan.Actions, func(a facts.PlanAction) bool { return a.Action == "runtime-upgrade" }) {
@@ -391,12 +391,12 @@ func TestPHPRuntimeConflictImpact(t *testing.T) {
 	entry := readRecommendationCompanion(t, out).Candidates[0]
 	base := entry.Runtime
 	if base == nil || base.Current != "8.1.27" || base.CurrentSource != "platform" || base.CurrentBasis != "exact" ||
-		base.CurrentStatus != "eol" || base.Recommended != "8.6.x" || base.Evaluated != "8.6.x" || fallbackLine(base) != "8.3.x" {
+		base.CurrentStatus != "eol" || base.Recommended != "8.3.x" || base.Evaluated != "8.3.x" {
 		t.Fatalf("baseline: %+v", base)
 	}
 	wantImpact := []facts.RuntimeImpact{
-		{Package: "php", Version: "", Location: "composer.json", Requires: ">=8.1 <8.3", Line: "8.6", Reason: "excludes_line"},
-		{Package: "php", Version: "8.1.27", Location: "composer.json config.platform", Requires: "8.1.27", Line: "8.6", Reason: "excludes_line"},
+		{Package: "php", Version: "", Location: "composer.json", Requires: ">=8.1 <8.3", Line: "8.3", Reason: "excludes_line"},
+		{Package: "php", Version: "8.1.27", Location: "composer.json config.platform", Requires: "8.1.27", Line: "8.3", Reason: "excludes_line"},
 	}
 	if !slices.Equal(base.Impact, wantImpact) {
 		t.Errorf("impact:\n got %+v\nwant %+v", base.Impact, wantImpact)
@@ -416,7 +416,7 @@ func TestPHPRuntimeConflictImpact(t *testing.T) {
 	if !slices.Equal(base.Observed, wantObserved) {
 		t.Errorf("observed:\n got %+v\nwant %+v", base.Observed, wantObserved)
 	}
-	if entry.Plan == nil || entry.Plan.Actions[0].Action != "runtime-upgrade" || entry.Plan.Actions[0].Target != "8.6.x" {
+	if entry.Plan == nil || entry.Plan.Actions[0].Action != "runtime-upgrade" || entry.Plan.Actions[0].Target != "8.3.x" {
 		t.Errorf("runtime-upgrade is not first: %+v", entry.Plan)
 	}
 }
@@ -489,7 +489,7 @@ func TestRuntimeImpactCurrentLine(t *testing.T) {
 	if base.Recommended != "26.x" || base.CurrentBasis != "floor" || !slices.Equal(base.Impact, want) {
 		t.Errorf("recommended %s basis %s impact:\n got %+v\nwant %+v", base.Recommended, base.CurrentBasis, base.Impact, want)
 	}
-	if !slices.Equal(base.Limits, []string{"every_maintained_line_excluded", "no_compatible_fallback"}) {
+	if !slices.Equal(base.Limits, []string{"no_compatible_maintained_line"}) {
 		t.Errorf("limits %v", base.Limits)
 	}
 	// A supported current line with no move keeps its own rows. A minimum on that line
@@ -534,22 +534,22 @@ func TestRuntimePrerequisiteLinks(t *testing.T) {
 		{"node floor", "node-floor", func(t *testing.T) string { return nodeFixtureRun(t, "node-floor", nil) },
 			map[string]link{"zz-easy": {}, "zz-hard": {"runtime", "runtime-upgrade", ""}}},
 		{"node unbound", "node-floor-unbound", func(t *testing.T) string { return nodeFixtureRun(t, "node-floor", withoutNodeEngines(t)) },
-			map[string]link{"zz-easy": {"runtime", "runtime-upgrade", "current_runtime_unknown"}, "zz-hard": {"runtime", "runtime-upgrade", "current_runtime_unknown"}}},
+			map[string]link{"zz-easy": {"runtime", "", "current_runtime_unknown"}, "zz-hard": {"runtime", "", "current_runtime_unknown"}}},
 		{"composer pin", "php-conflict", func(t *testing.T) string { return phpFixtureRun(t, "php-conflict", nil) },
 			map[string]link{"zz/easy": {}, "zz/fixable": {"runtime", "runtime-upgrade", ""}}},
 		{"composer unbound", "php-unbound", func(t *testing.T) string { return phpFixtureRun(t, "php-conflict", withPHPFloor(t, "")) },
-			map[string]link{"zz/easy": {"runtime", "runtime-upgrade", "current_runtime_unknown"}, "zz/fixable": {"runtime", "runtime-upgrade", "current_runtime_unknown"}}},
+			map[string]link{"zz/easy": {"runtime", "", "current_runtime_unknown"}, "zz/fixable": {"runtime", "", "current_runtime_unknown"}}},
 		// A target release that declares no runtime requirement works on any runtime, so it
 		// stays independent even when the current runtime is unknown.
 		// Their release evidence differs from the recorded base, so no ordering view is compared.
 		{"node unbound, requirement-free release", "", func(t *testing.T) string {
 			registry := withoutRuntimeRequirement(t, runtimeFixtureRegistry(t, "node-floor"), "zz-easy", "1.0.1")
 			return nodeFixtureRunOn(t, "node-floor", registry, withoutNodeEngines(t))
-		}, map[string]link{"zz-easy": {}, "zz-hard": {"runtime", "runtime-upgrade", "current_runtime_unknown"}}},
+		}, map[string]link{"zz-easy": {}, "zz-hard": {"runtime", "", "current_runtime_unknown"}}},
 		{"composer unbound, requirement-free release", "", func(t *testing.T) string {
 			registry := withoutRuntimeRequirement(t, runtimeFixtureRegistry(t, "php-conflict"), "zz/easy", "1.0.1")
 			return phpFixtureRunOn(t, "php-conflict", registry, withPHPFloor(t, ""))
-		}, map[string]link{"zz/easy": {}, "zz/fixable": {"runtime", "runtime-upgrade", "current_runtime_unknown"}}},
+		}, map[string]link{"zz/easy": {}, "zz/fixable": {"runtime", "", "current_runtime_unknown"}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			out := tc.run(t)
@@ -557,13 +557,18 @@ func TestRuntimePrerequisiteLinks(t *testing.T) {
 				checkOrderingBase(t, tc.base, out)
 			}
 			plan := readRecommendationCompanion(t, out).Candidates[0].Plan
-			if plan == nil || len(plan.Actions) != 1+len(tc.want) || plan.Actions[0].Action != "runtime-upgrade" {
+			// Without a known version there is no upgrade to put first.
+			upgrades := 1
+			if strings.Contains(tc.name, "unbound") {
+				upgrades = 0
+			}
+			if plan == nil || len(plan.Actions) != upgrades+len(tc.want) || (plan.Actions[0].Action == "runtime-upgrade") != (upgrades == 1) {
 				t.Fatalf("plan: %+v", plan)
 			}
-			if first := plan.Actions[0]; first.Basis != "" || first.Prerequisite != "" || first.PrerequisiteReason != "" {
+			if first := plan.Actions[0]; upgrades == 1 && (first.Basis != "" || first.Prerequisite != "" || first.PrerequisiteReason != "") {
 				t.Errorf("the runtime action carries a link: %+v", first)
 			}
-			for _, action := range plan.Actions[1:] {
+			for _, action := range plan.Actions[upgrades:] {
 				want, ok := tc.want[action.Package]
 				got := link{action.Basis, action.Prerequisite, action.PrerequisiteReason}
 				if !ok || got != want {

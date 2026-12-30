@@ -72,36 +72,41 @@ func (b *bundle) checkMaintenance(f *model.Findings, target string, detail enric
 		m := &model.Maintenance{AsOf: now.Format(time.DateOnly), Packages: []model.PackageHealth{},
 			Runtime: freshness.NodeEvidence(dir, now, schedule)}
 		p.Maintenance, reports[i] = m, m
-		e := b.Manifest.Projects[i].Lock
-		if e == nil {
-			m.Notice = "No saved lockfile inventory."
-			continue
-		}
-		var err error
-		switch p.Ecosystem {
-		case "npm":
-			inventories[i], err = npm.Inventory(b.Raw[e.Path], p.Workspaces, f.Scope)
-		case "pnpm":
-			inventories[i], err = pnpm.Inventory(b.Raw[e.Path], p.Workspaces, f.Scope)
-		default:
-			// Each Yarn copy is public only as its source and the saved registry settings say (D-9).
-			inventories[i], err = yarn.Inventory(b.Raw[e.Path], b.yarnDeclarationBytes(i), f.Scope)
-		}
-		if err != nil {
-			m.Notice = err.Error()
-			continue
-		}
-		inventories[i] = slices.DeleteFunc(inventories[i], func(p model.LockedPackage) bool {
-			return !p.Direct && !packages.include[p.Name]
-		})
-		if !freshness.PublicRegistryFor(env.vars, dir, p.Ecosystem) {
-			m.Notice = "Public npm registry provenance could not be established."
-			for j := range inventories[i] {
-				inventories[i][j].Public = false
-			}
-		}
+		inventories[i], m.Notice = b.maintenanceInventory(i, *p, f.Scope, target, packages, env)
 	}
 	freshness.Evaluate(env.Context, inventories, reports, now, rc.packageRegistry(env, detail.offline))
+}
+
+// maintenanceInventory lists the packages of an npm, pnpm or Yarn project that the maintenance table
+// holds, with a notice when they cannot be read or are not proven public. Only the public ones are
+// looked up.
+func (b *bundle) maintenanceInventory(i int, p model.Project, scope, target string, packages freshnessFlags, env Env) (rows []model.LockedPackage, notice string) {
+	saved := b.Manifest.Projects[i].Lock
+	if saved == nil {
+		return nil, "No saved lockfile inventory."
+	}
+	lock := b.Raw[saved.Path]
+	var err error
+	switch p.Ecosystem {
+	case "npm":
+		rows, err = npm.Inventory(lock, p.Workspaces, scope)
+	case "pnpm":
+		rows, err = pnpm.Inventory(lock, p.Workspaces, scope)
+	default:
+		// Each Yarn copy is public only as its source and the saved registry settings say (D-9).
+		rows, err = yarn.Inventory(lock, b.yarnDeclarationBytes(i), scope)
+	}
+	if err != nil {
+		return rows, err.Error()
+	}
+	rows = slices.DeleteFunc(rows, func(p model.LockedPackage) bool { return !p.Direct && !packages.include[p.Name] })
+	if !freshness.PublicRegistryFor(env.vars, filepath.Join(target, p.Dir), p.Ecosystem) {
+		for j := range rows {
+			rows[j].Public = false
+		}
+		notice = "Public npm registry provenance could not be established."
+	}
+	return rows, notice
 }
 
 // lifecycleMaintenanceRows lists a Python or PHP project's maintenance runtime rows: the

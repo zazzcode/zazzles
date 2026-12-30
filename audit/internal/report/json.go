@@ -200,8 +200,7 @@ func validRuntimeRow(row model.RuntimeRow, declarations map[string]model.Runtime
 	if !slices.Contains(model.RuntimeStatuses, row.Status) ||
 		!slices.Contains([]string{"exact", "floor", "none"}, row.Governing) || row.Reasons == nil || row.Lines == nil ||
 		row.Listed == nil || row.Declarations == nil || row.Limits == nil ||
-		slices.ContainsFunc([]string{row.Environment, row.Context, row.Suggested, row.SuggestedEnd, row.SuggestedReason,
-			row.Fallback, row.FallbackEnd}, unsafeText) || !slices.Contains([]string{"", "not_read"}, row.Vendor) ||
+		slices.ContainsFunc([]string{row.Environment, row.Context}, unsafeText) || !slices.Contains([]string{"", "not_read"}, row.Vendor) ||
 		slices.ContainsFunc(row.Sources, func(page model.RuntimeSource) bool {
 			return !strings.HasPrefix(page.URL, "https://") || unsafeText(page.URL) || unsafeText(page.Retrieved)
 		}) ||

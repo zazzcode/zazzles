@@ -13,7 +13,7 @@ No test and no command writes into this folder, apart from new files under `expe
 ## The two real bundles
 
 They come from the runs of the published samples DVWA at `a1978a2fed195acd093010af6395f86a281537ca` and ThreatByte at
-`ede28f27e7e5061866a67b19b6088df4dd11c569`. Each saved run was evaluated again with evaluator 14, without the network:
+`ede28f27e7e5061866a67b19b6088df4dd11c569`. Each saved run was evaluated again with evaluator 15, without the network:
 
 ```bash
 audit ingest --raw <saved run> --reevaluate --out <new folder>

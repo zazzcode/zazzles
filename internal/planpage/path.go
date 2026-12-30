@@ -288,10 +288,11 @@ func (p *project) askForced(g *group) *askView {
 	}
 	alone := true // no pull request of another step has to be closed too
 	for _, u := range g.units {
+		falls := p.closing(u)
 		for _, above := range p.stackedOn(u) {
 			alone = alone && slices.ContainsFunc(g.units, func(u plan.Unit) bool { return u.ID == above.ID })
 			words := buildWithout
-			if p.needsUnit(above, u) {
+			if falls[above.ID].close {
 				words = closeTogether
 			}
 			a.Close = sentences(a.Close, fmt.Sprintf(words, inSentence(p.names[u.ID]), inSentence(p.names[above.ID])))
@@ -334,7 +335,8 @@ func (p *project) askRuntime(g *group) *askView {
 	if end := p.supportOf(r); end != "" {
 		a.Merge = fmt.Sprintf(mergeSupported, to, end)
 	}
-	closed, again := p.closing(g.first())
+	falls := p.closing(g.first())
+	closed := slices.DeleteFunc(slices.Clone(p.Units), func(u plan.Unit) bool { return !falls[u.ID].close })
 	if len(closed) == 0 {
 		a.Close = sentences(p.stayOn(r), p.countedOn(r))
 		return a
@@ -345,8 +347,8 @@ func (p *project) askRuntime(g *group) *askView {
 	if n := p.stepFixes(waiting); n != nil && *n > 0 {
 		a.Close = sentences(a.Close, closeMissing.of(*n, capital(p.shareOf(*n, waiting[0].Place))))
 	}
-	if len(again) > 0 {
-		a.Close = sentences(a.Close, buildOthers.of(len(again)))
+	if again := len(falls) - len(closed); again > 0 {
+		a.Close = sentences(a.Close, buildOthers.of(again))
 	}
 	return a
 }

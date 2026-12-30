@@ -177,11 +177,11 @@ The page names no host and no tool, and needs no stack feature of a host.
 | Open or ready | "Stacked on pull request 2" |
 | Some merged, then an open one | "Stacked on pull request 1. Pull request 2 below it is merged. Point this one at the main branch and bring it up to date, if your host did not do it." Only possible when somebody merged out of order |
 | All merged | "Independent. Pull request 2 below it is merged. Point this one at the main branch and bring it up to date, if your host did not do it." |
-| One closed or not made that it needs, directly or through others | "Stacked on pull request 6. That one was closed. Close this one too: it needs that one." When that one is further down, its number: "Pull request 3 was closed. …" |
+| One closed or not made that it needs, or because of which one that it needs has to be closed | "Stacked on pull request 6. That one was closed. Close this one too: it needs that one." When that one is further down, its number: "Pull request 3 was closed. …" |
 | One closed or not made that it does not need | "Stacked on pull request 6. That one was closed. This one cannot be merged as it is: it must be built again without that one." or "That one was not made. …" |
 
-**One rule for the head, the box and the decision:** a pull request needs another one when a step of it needs a step or the new runtime of that one, directly or through others. Then it is closed too. One that
-stands there by choice of the plan or as a precaution is built again, and so is one that stands on a pull request that has to be closed.
+**One rule for the head, the box and the decision:** a pull request has to be closed too when a step of it needs a step or the new runtime of one below it that was closed, was not made or has to be closed;
+any other one that stands on such a pull request is built again. The rule asks whole pull requests, because the owner closes them whole. What a merged one brought is there.
 A pull request that is not begun keeps the label of the plan, and the head speaks for it.
 
 A merged, closed or not made pull request keeps the label of the plan. These words replace `boxOnClosed` and `boxOnNotMade`.
@@ -404,7 +404,7 @@ contradicts itself. Forks in which a third step needs two upgrades of the common
 | 8 | 03c-1 | Records of algorithm 1 to 3 are read as before | The saved folders 1 to 3 |
 | 9 | 03c-1 | Each box has exactly one label, and it agrees with `parent`: only the tests are independent | `TestEachBoxHasOneLabel`, `TestWholePageIsRetold` |
 | 10 | 03c-1 | Need, choice and precaution each give their own words | `TestEachStackHasItsReason`: one made plan for each. `TestNoPackageStandsOnItself` |
-| 11 | 03c-1 | After the work, the cases of D-4 give their words. The head, the box and the decision say the same of a closed one | `TestLabelsAfterTheWork`, `TestWhatNeedsAClosedOneIsClosedToo`, `TestTheHeadSaysWhatTheBoxesSay` |
+| 11 | 03c-1 | After the work, the cases of D-4 give their words. The head, the box and the decision say the same of a closed one | `TestLabelsAfterTheWork`, `TestWhatNeedsAClosedOneIsClosedToo`, `TestAWholePullRequestFalls`, `TestTheHeadSaysWhatTheBoxesSay` |
 | 12 | 03c-1 | The page names no host and no tool, and explains "stacked" once | `TestStackedIsExplainedOnce` |
 | 13 | 03c-3 | Same file and target: one unit, a box in both directories, counted once | A made record with two directories |
 | 14 | 03c-3 | Other file, or no file known: two units. Other target: two, stacked | The same |

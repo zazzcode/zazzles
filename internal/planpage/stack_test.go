@@ -281,3 +281,29 @@ func TestNoPackageStandsOnItself(t *testing.T) {
 		"mast is stacked on the other change of mast, because it needs that one.")
 	lacks(t, "two directories", text, "stacked on mast")
 }
+
+// TestAWholePullRequestFalls: the owner closes whole pull requests. One of them can bring two linked upgrades of which only
+// one needs what was closed. What needs the other one is closed too.
+func TestAWholePullRequestFalls(t *testing.T) {
+	in := madeProject("yard", madeStep("rope"), madeStep("keel", leaves), madeStep("mast", leaves, waits, needing("keel")), madeStep("keel", forced, called("keel-inside"), needing("keel")))
+	in.Runtimes = []plan.Runtime{kiln()}
+	r := made(t, in)
+	units := r.Projects[0].Units // tests, the update, the runtime, keel with mast, and the forced keel on them
+	if len(units) != 5 || len(units[3].Steps) != 2 || units[3].Parent != units[2].ID || units[4].Parent != units[3].ID {
+		t.Fatalf("the plan is another one: %+v", units)
+	}
+	const decision = "Close pull request 4 and pull request 5 too: mast needs the new version."
+	before := plain(part(t, drawn(t, r), "p1-path"))
+	has(t, "before the work", before, decision)
+	lacks(t, "before the work", before, "stacked on it must be built again")
+	doc := drawnWork(t, r, workOf(r, but(plan.WorkReady, map[string]string{units[0].ID: plan.WorkMerged, units[1].ID: plan.WorkMerged, units[2].ID: plan.WorkClosed})))
+	has(t, "after the work", plain(part(t, doc, "p1-path")), "stacked pull requests. Pull request 3 was closed. Close pull request 4 and pull request 5 too: they need that one. What", decision)
+	for i, want := range []string{"Stacked on pull request 3 That one was closed. Close this one too: it needs that one.", "Stacked on pull request 4 Pull request 3 was closed. Close this one too: it needs that one."} {
+		if b := look(t, doc, "none").boxes[3+i]; b.lines[0] != want {
+			t.Errorf("%s says %q, want %q", b.name, b.lines[0], want)
+		}
+	}
+	// One that is merged is there, so nothing falls because of what it needed.
+	doc = drawnWork(t, r, workOf(r, but(plan.WorkMerged, map[string]string{units[2].ID: plan.WorkClosed, units[4].ID: plan.WorkReady})))
+	lacks(t, "the one between is merged", plain(part(t, doc, "p1-path")), "Close this one too", "Close pull request 5 too: it needs")
+}

@@ -38,18 +38,18 @@ func (p *project) orderOf(u plan.Unit) orderView {
 	if on != u.Parent {
 		v.Says = fmt.Sprintf(belowMerged, capital(p.short[u.Parent]))
 	}
-	gone, needed := p.goneUnder(u)
-	if gone == nil || !p.undecided(u) {
+	f, falls := p.falls(p.requests)[u.ID]
+	if !falls || !p.undecided(u) {
 		return v
 	}
 	name := thatPull
-	if gone.ID != on {
-		name = capital(p.short[gone.ID])
+	if f.gone.ID != on {
+		name = capital(p.short[f.gone.ID])
 	}
-	if needed { // nobody has to point a pull request at another branch that is to be closed
-		v.Says = sentences(p.saysGone(*gone, name), closeThis)
+	if f.close { // nobody has to point a pull request at another branch that is to be closed
+		v.Says = sentences(p.saysGone(f.gone, name), closeThis)
 	} else {
-		v.Says = sentences(v.Says, p.saysGone(*gone, name), buildThis)
+		v.Says = sentences(v.Says, p.saysGone(f.gone, name), buildThis)
 	}
 	return v
 }
@@ -61,16 +61,8 @@ func (p *project) undecided(u plan.Unit) bool {
 
 // standsOn gives the unit that the label of a planned pull request names, "" for an independent one.
 func (p *project) standsOn(u plan.Unit) string {
-	if p.undecided(u) {
-		return p.notMergedBelow(u)
-	}
-	return u.Parent
-}
-
-// notMergedBelow gives the nearest unit below another one that is not merged, "" when there is none.
-func (p *project) notMergedBelow(u plan.Unit) string {
 	on := u.Parent
-	for on != "" && p.stateOf(p.unit(on)) == plan.WorkMerged {
+	for on != "" && p.undecided(u) && p.stateOf(p.unit(on)) == plan.WorkMerged {
 		on = p.unit(on).Parent
 	}
 	return on
@@ -78,57 +70,54 @@ func (p *project) notMergedBelow(u plan.Unit) string {
 
 // ---- when one is closed ----
 
-// needsUnit says whether a planned pull request cannot be built without one below it: a step of it needs a step or the new
-// runtime of that one, directly or through others. What stands there by choice of the plan or as a precaution can.
-func (p *project) needsUnit(u, below plan.Unit) bool {
-	lower := p.stepsOfUnit(below)
-	return slices.ContainsFunc(p.stepsOfUnit(u), func(s plan.Step) bool {
-		return slices.ContainsFunc(append(p.allNeeds(s), s), func(needed plan.Step) bool {
-			if below.Kind == plan.UnitRuntime {
-				return needed.Runtime.State == plan.RuntimeNeeded && needed.Runtime.Runtime == below.Runtime
+// fall says why a pull request that is not decided cannot be merged as it is: because of which one that was closed or not
+// made, and whether it has to be closed too.
+type fall struct {
+	gone  plan.Unit
+	close bool
+}
+
+// falls goes through the pull requests from the first one up. One that needs one that is gone, or one that has to be closed,
+// has to be closed too, because the owner closes whole pull requests. One that only stands on such a one is built again.
+func (p *project) falls(requests map[string]plan.Request) map[string]fall {
+	out := map[string]fall{}
+	for _, u := range p.Units {
+		if requests[u.ID].State == plan.WorkMerged || requests[u.ID].Gone() {
+			continue
+		}
+		nearest := true
+		for at := u.Parent; at != "" && !out[u.ID].close; at = p.unit(at).Parent {
+			if requests[at].State == plan.WorkMerged {
+				continue // what it needs of that one is there
 			}
-			return slices.ContainsFunc(lower, func(o plan.Step) bool { return keyOf(needed) == keyOf(o) })
+			below := out[at]
+			if requests[at].Gone() {
+				below = fall{p.unit(at), true}
+			}
+			if needed := p.needsUnit(u, p.unit(at)); below.close && (needed || nearest) {
+				out[u.ID] = fall{below.gone, needed}
+			}
+			nearest = false
+		}
+	}
+	return out
+}
+
+// closing says what follows when a planned pull request is closed.
+func (p *project) closing(u plan.Unit) map[string]fall {
+	return p.falls(map[string]plan.Request{u.ID: {State: plan.WorkClosed}})
+}
+
+// needsUnit says whether a step of a planned pull request needs a step or the new runtime of one below it.
+func (p *project) needsUnit(u, below plan.Unit) bool {
+	return slices.ContainsFunc(p.stepsOfUnit(u), func(s plan.Step) bool {
+		if below.Kind == plan.UnitRuntime {
+			return s.Runtime.State == plan.RuntimeNeeded && s.Runtime.Runtime == below.Runtime
+		}
+		return slices.ContainsFunc(p.stepsOfUnit(below), func(o plan.Step) bool {
+			return slices.Contains(s.Needs, o.ID) && p.stepNamed(s.Place, o.ID).Place == o.Place
 		})
 	})
-}
-
-// closing says what follows when a planned pull request is closed: which ones above it are closed too because they need it,
-// and which ones are built again because they stand on it or on one of those.
-func (p *project) closing(u plan.Unit) (closed, again []plan.Unit) {
-	gone := map[string]bool{u.ID: true}
-	for _, above := range p.allAbove(u) {
-		if p.needsUnit(above, u) {
-			gone[above.ID], closed = true, append(closed, above)
-		} else if gone[above.Parent] {
-			again = append(again, above)
-		}
-	}
-	return closed, again
-}
-
-// goneUnder gives the pull request that was closed or not made and because of which one that is not decided cannot be
-// merged as it is, and whether the latter needs the former. A need counts before a place in the stack, however far below it is.
-func (p *project) goneUnder(u plan.Unit) (gone *plan.Unit, needed bool) {
-	if !p.undecided(u) && p.stateOf(u) != "" {
-		return nil, false
-	}
-	for at := u.Parent; at != ""; at = p.unit(at).Parent {
-		if below := p.unit(at); p.requests[at].Gone() && p.needsUnit(u, below) {
-			return &below, true
-		}
-	}
-	on := p.notMergedBelow(u)
-	if on == "" {
-		return nil, false
-	}
-	below := p.unit(on)
-	if p.requests[on].Gone() {
-		return &below, false
-	}
-	if gone, needed = p.goneUnder(below); !needed { // the one below is not closed, so this one stays on it
-		return nil, false
-	}
-	return gone, false
 }
 
 func (p *project) saysGone(u plan.Unit, name string) string {
@@ -139,13 +128,13 @@ func (p *project) saysGone(u plan.Unit, name string) string {
 }
 
 // goneBelowOthers says which pull requests were closed or not made although others need them or are stacked on them.
-func (p *project) goneBelowOthers() string {
+func (p *project) goneBelowOthers(falls map[string]fall) string {
 	closed, again := map[string][]plan.Unit{}, map[string]int{}
 	for _, u := range p.Units {
-		if gone, needed := p.goneUnder(u); needed {
-			closed[gone.ID] = append(closed[gone.ID], u)
-		} else if gone != nil {
-			again[gone.ID]++
+		if f, falls := falls[u.ID]; f.close {
+			closed[f.gone.ID] = append(closed[f.gone.ID], u)
+		} else if falls {
+			again[f.gone.ID]++
 		}
 	}
 	var out []string
@@ -192,11 +181,10 @@ func (p *project) stack() *stackView {
 		return nil
 	}
 	var trunk []string
-	others, common := 0, 0
+	others, common, falls := 0, 0, p.falls(p.requests)
 	for i, u := range p.Units {
-		_, needed := p.goneUnder(u)
 		switch {
-		case needed || p.stateOf(u) == plan.WorkMerged || p.requests[u.ID].Gone():
+		case falls[u.ID].close || p.stateOf(u) == plan.WorkMerged || p.requests[u.ID].Gone():
 		case p.trunk(u):
 			trunk = append(trunk, strconv.Itoa(i+1)) // the trunk comes first in the record, and so on the page
 		default:
@@ -206,7 +194,7 @@ func (p *project) stack() *stackView {
 			}
 		}
 	}
-	v := &stackView{words2: words2{Strong: stackedAll, Text: p.goneBelowOthers()}}
+	v := &stackView{words2: words2{Strong: stackedAll, Text: p.goneBelowOthers(falls)}}
 	numbers, rest := listed(trunk), ""
 	switch {
 	case others == 0 && len(trunk) > 0:
@@ -234,28 +222,24 @@ func (p *project) stack() *stackView {
 
 // ---- why ----
 
-func keyOf(s plan.Step) stepKey { return stepKey{s.Place, s.ID} }
-
 // needs says whether a step needs another one, directly or through others.
 func (p *project) needs(s, other plan.Step) bool {
-	return slices.ContainsFunc(p.allNeeds(s), func(needed plan.Step) bool { return keyOf(needed) == keyOf(other) })
-}
-
-// allNeeds gives the steps that a step needs, directly or through others.
-func (p *project) allNeeds(s plan.Step) []plan.Step {
-	var out []plan.Step
 	seen, left := map[stepKey]bool{}, []plan.Step{s}
 	for len(left) > 0 {
 		at := left[0]
 		left = left[1:]
 		for _, id := range at.Needs {
 			next := p.stepNamed(at.Place, id)
-			if key := keyOf(next); !seen[key] {
-				seen[key], out, left = true, append(out, next), append(left, next)
+			key := stepKey{next.Place, next.ID}
+			if key == (stepKey{other.Place, other.ID}) {
+				return true
+			}
+			if !seen[key] {
+				seen[key], left = true, append(left, next)
 			}
 		}
 	}
-	return out
+	return false
 }
 
 // notOrdered says whether nobody knows if one of two steps of a plan needs the other. One of them has it in the record.

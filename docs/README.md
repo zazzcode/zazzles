@@ -37,7 +37,7 @@ The tools also work independently.
 - [How Audit works](audit/how-it-works.md) covers discovery, tools, artifacts and replay.
   See also the [findings schema](audit/findings-schema.md) and [saved-bundle queries](audit/query.md).
 - [Audit samples](samples/dependency-audit/README.md) include eleven reports with recommendation evidence
-  and eight [CycloneDX inventories](audit/guides/sbom.md). Check revision and coverage before comparing products.
+  and eleven [CycloneDX inventories](audit/guides/sbom.md). Check revision and coverage before comparing products.
 
 <a id="fix-findings"></a>
 

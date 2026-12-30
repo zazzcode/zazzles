@@ -188,6 +188,11 @@ func TestDoubtOfAPlanReachesThePage(t *testing.T) {
 			e.page, e.lacks = append(e.page, page), append(e.lacks, lack)
 			return e
 		}
+		alone := refuses(python, "b", "1.2.0")
+		if alone.Needs == nil {
+			alone.Needs = claims{}
+		}
+		alone.Needs["d"] = "<2.0"
 		for name, tc := range map[string]expected{
 			"two planned releases refuse each other": refusal(
 				madeProject{[]string{"a", "b"}, claims{"a": "1.4.0", "b": "1.4.0"}, map[string]releases{"a": {"1.0.0": {}, "1.4.0": refuses(python, "b", "1.4.0")}, "b": none}},
@@ -227,6 +232,15 @@ func TestDoubtOfAPlanReachesThePage(t *testing.T) {
 				madeProject{[]string{"a", "c"}, claims{"a": "1.4.0"}, map[string]releases{"a": {"1.0.0": needs("f", ">=1.0"), "1.4.0": needs("f", ">=1.2")},
 					"c": {"1.0.0": {}}, "f": {"1.0.0": {}, "1.2.0": {}, "1.4.0": needs("c", ">=2.0")}}},
 				[]string{"Fixes the one", nothing}, []string{"nothing open of what Audit found"}, []string{"can refuse", "ot confirmed"}},
+			// No recommendation leaves open what moves alone here. Its action still has a list, so the plan is written.
+			"what follows moves alone, and no recommendation is about it": {
+				madeProject{[]string{"b"}, claims{"a": "1.2.0", "b": "1.2.0"}, map[string]releases{"a": {"1.0.0": {}, "1.2.0": {}, "1.4.0": alone},
+					"b": {"1.0.0": needs("a", "<1.4"), "1.2.0": {}, "1.4.0": needs("a", ">=1.4.0")}}},
+				[]string{"Fixes all 2", nothing}, []string{"nothing open of what Audit found"}, []string{"can refuse", "ot confirmed"}},
+			"a declared package moves alone, and no recommendation is about it": {
+				madeProject{[]string{"a", "f"}, claims{"a": "1.2.0", "e": "1.1.0"}, map[string]releases{"a": {"1.0.0": {}, "1.4.0": {}, "2.0.0": needs("e", ">=2.0")},
+					"b": {"1.0.0": {}}, "e": {"1.0.0": {}, "1.2.0": {}}, "f": {"1.0.0": {Needs: claims{"a": ">=1.0", "e": ">=1.0"}}, "1.2.0": needs("b", ">=1.0")}}},
+				[]string{"Fixes all 2", nothing}, []string{"nothing open of what Audit found"}, []string{"can refuse", "ot confirmed"}},
 			"a new package that was not read and nothing that it could bring back": {
 				madeProject{[]string{"a"}, claims{"a": "1.4.0"}, map[string]releases{"a": {"1.0.0": {}, "1.4.0": {Needs: claims{"new": ">=1.0"}}}}},
 				[]string{"Fixes the one", nothing}, []string{"nothing open of what Audit found"}, []string{"can refuse", "ot confirmed"}},

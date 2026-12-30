@@ -632,7 +632,7 @@ func (t *together) act(plan *ConsolidatedPlan, c JointController, ids []string, 
 		if root := t.declaration(c.Location); root != nil {
 			a.Action, a.Declaration = rangeRefresh, root.Range
 		}
-		plan.Actions = append(plan.Actions, PlanAction{RecommendationAction: a})
+		plan.Actions = append(plan.Actions, PlanAction{RecommendationAction: a, Recommendations: []string{}})
 		i = len(plan.Actions) - 1
 	}
 	a := &plan.Actions[i]

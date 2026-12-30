@@ -2298,7 +2298,7 @@
           }
         },
         "projections": {
-          "description": "For a Python project on an end-of-life, ending or unbound line with a recommended line: the second, projected assessment on a proposed environment for that line. It never changes the current assessment, its copies, counts or coverage.",
+          "description": "For a Python project with a recommendation: the second, projected assessment on a proposed environment, for the target line, or for the current line when no upgrade is due. It never changes the current assessment, its copies, counts or coverage.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/RuntimeProjection"

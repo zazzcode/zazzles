@@ -264,7 +264,7 @@ A `no_plan.reason` is one of these. It is not an error of the run.
 | Reason | Meaning |
 |---|---|
 | `project_not_audited` | Audit did not audit the project |
-| `nothing_affected` | Nothing in the project is affected |
+| `nothing_affected` | Nothing in the project is affected, and no upgrade of its runtime is due |
 | `recommendations_not_computed` | The run has no recommendations, as without `--remediation-facts` |
 | `evaluation_unsupported` | Recommendations were asked for, and Audit cannot make them for this project |
 | `digest_unbalanced` | The [dependency records were not written](manifest.md#digest-availability) |

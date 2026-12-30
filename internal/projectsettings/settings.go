@@ -53,7 +53,7 @@ func defaults() (s Settings) {
 // Read accepts an absent file but never treats an invalid one as missing.
 func Read(root *os.Root) (Settings, error) {
 	s := defaults()
-	err := sensitivefields.Decode(root, file, &s)
+	err := sensitivefields.Decode(root, file, &s, "version", "upgrade_months_before_eol")
 	if errors.Is(err, fs.ErrNotExist) {
 		return s, nil
 	}

@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"regexp"
+	"slices"
 
 	"gopkg.in/yaml.v3"
 )
@@ -36,8 +37,8 @@ type Observer func(name string, data []byte, before, after fs.FileInfo)
 
 // Decode reads a small YAML policy file below root into dst. It refuses the same
 // files as the list: a link or special file, a large one, an unknown key, and
-// YAML with anchors, aliases, tags or values other than strings and whole numbers.
-func Decode(root *os.Root, name string, dst any) error {
+// YAML with anchors, aliases, tags or values other than strings. A key in numbers takes a whole number.
+func Decode(root *os.Root, name string, dst any, numbers ...string) error {
 	raw, err := read(root, name, nil)
 	if err != nil {
 		return err
@@ -46,7 +47,7 @@ func Decode(root *os.Root, name string, dst any) error {
 	if err != nil {
 		return err
 	}
-	if !plainValues(doc) {
+	if !plainValues(doc, numbers, false) {
 		return notYAML
 	}
 	strict := yaml.NewDecoder(bytes.NewReader(raw))
@@ -151,12 +152,13 @@ func plainNodes(n *yaml.Node, depth int) bool {
 // wholeNumber is a number in plain digits. YAML also reads 0x6, 06 and 1_2 as numbers.
 var wholeNumber = regexp.MustCompile(`^(?:0|[1-9][0-9]*)$`)
 
-func plainValues(n *yaml.Node) bool {
+func plainValues(n *yaml.Node, numbers []string, number bool) bool {
 	if n.Kind == yaml.ScalarNode {
-		return n.Tag == "!!str" || n.Tag == "!!int" && wholeNumber.MatchString(n.Value)
+		return n.Tag == "!!str" || number && n.Tag == "!!int" && wholeNumber.MatchString(n.Value)
 	}
-	for _, child := range n.Content {
-		if !plainValues(child) {
+	for i, child := range n.Content {
+		value := n.Kind == yaml.MappingNode && i%2 == 1
+		if !plainValues(child, numbers, value && slices.Contains(numbers, n.Content[i-1].Value)) {
 			return false
 		}
 	}

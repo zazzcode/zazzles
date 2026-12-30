@@ -461,7 +461,11 @@ func (b bundle) attachRuntime(index int, p model.Project, candidates *facts.Proj
 	if base != nil {
 		b.attachLifecycle(base, p.Dir)
 	}
-	if runtimeMove(base) == "" || candidates.Plan == nil {
+	if candidates.Plan == nil {
+		planUpgradeAlone(candidates, p.Status == "audited")
+		return
+	}
+	if runtimeMove(base) == "" {
 		return
 	}
 	var platform map[string]string
@@ -474,6 +478,29 @@ func (b bundle) attachRuntime(index int, p model.Project, candidates *facts.Proj
 	}
 }
 
+// limitUpgradeWithoutOrder says that the support of the runtime ends and that no plan can have a step for it.
+const limitUpgradeWithoutOrder = "upgrade_without_order"
+
+// planUpgradeAlone gives a project without an update to plan a plan with the upgrade of its runtime.
+// When there are updates and Audit has no order for them, or the project was not audited, no plan can
+// hold the upgrade, now or later, and a limit says so.
+func planUpgradeAlone(candidates *facts.ProjectCandidates, audited bool) {
+	base := candidates.Runtime
+	if base == nil || base.Recommended == "" || base.Upgrade == "" && base.CurrentStatus != "ending" {
+		return
+	}
+	switch {
+	case !audited || len(candidates.Groups) > 0:
+		// The baseline is shared by different views of the assessment.
+		unplanned := *base
+		unplanned.Upgrade, unplanned.Limits = "", append(slices.Clone(base.Limits), limitUpgradeWithoutOrder)
+		candidates.Runtime = &unplanned
+	case base.Upgrade != "":
+		candidates.Plan = &facts.ConsolidatedPlan{Recommendations: []string{}, Actions: []facts.PlanAction{upgradeAction(base)},
+			Covered: []string{}, Remaining: []facts.RecommendationCopy{}}
+	}
+}
+
 func upgradeAction(base *facts.RuntimeBaseline) facts.PlanAction {
 	return facts.PlanAction{RecommendationAction: facts.RecommendationAction{Action: "runtime-upgrade",
 		Package: base.Runtime, Current: base.Current, Target: base.Recommended}, Recommendations: []string{}}
@@ -481,6 +508,16 @@ func upgradeAction(base *facts.RuntimeBaseline) facts.PlanAction {
 
 // maxTriedLines bounds the runtime lines on which one project's plan is evaluated.
 const maxTriedLines = 3
+
+// noteUntriedLines adds the limit that a larger line can be enough for what is still open and was not tried.
+func noteUntriedLines(base *facts.RuntimeBaseline, open bool, untried int) *facts.RuntimeBaseline {
+	if !open || untried <= 0 {
+		return base
+	}
+	noted := *base
+	noted.Limits = append(slices.Clone(base.Limits), "projection_lines_bounded")
+	return &noted
+}
 
 // evaluateOnRuntime evaluates a project's plan on the line that its baseline gives. While a copy stays
 // open only because its fixed release needs a newer line, it tries the next one. It keeps the smallest
@@ -500,7 +537,8 @@ func (b bundle) evaluateOnRuntime(index int, p model.Project, evaluate func() fa
 		lines = append([]string{strings.TrimSuffix(kept.Recommended, ".x")}, lines...)
 	}
 	open := b.needsNewerLine(kept, p.Ecosystem, best.Plan)
-	for i := 0; open && i < len(lines) && i < maxTriedLines-1; i++ {
+	tried := min(len(lines), maxTriedLines-1)
+	for i := 0; open && i < tried; i++ {
 		moved, _ := b.baselineOn(index, p.Ecosystem, lines[i])
 		c.runtimes[index] = moved
 		next := evaluate()
@@ -509,6 +547,7 @@ func (b bundle) evaluateOnRuntime(index int, p model.Project, evaluate func() fa
 		}
 		open = b.needsNewerLine(moved, p.Ecosystem, next.Plan)
 	}
+	kept = noteUntriedLines(kept, open, len(lines)-tried)
 	c.runtimes[index] = kept
 	return best
 }

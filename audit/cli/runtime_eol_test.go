@@ -266,7 +266,9 @@ func TestEndOfLifeNote(t *testing.T) {
 			b.CurrentStatus, b.CurrentEOL, b.Limits = "eol", "2025-10-31", []string{freshness.LimitNoMaintainedLine}
 		}), 6, "Python 3.11 has had no security fixes since 2025-10-31. No supported version line has longer support, so the plan has no upgrade."},
 		{"supported for more than a year", base(func(b *facts.RuntimeBaseline) { b.CurrentStatus = "supported" }), 6, ""},
-		{"an upgrade is planned", base(func(b *facts.RuntimeBaseline) { b.Upgrade = facts.UpgradeWithinLimit }), 6, ""},
+		{"an upgrade is planned", base(func(b *facts.RuntimeBaseline) { b.Upgrade, b.Recommended = facts.UpgradeWithinLimit, "3.13.x" }), 6,
+			fixes + "The plan has the upgrade to 3.13.x."},
+		{"a step needs the upgrade", base(func(b *facts.RuntimeBaseline) { b.CurrentStatus, b.Upgrade = "supported", facts.UpgradeNeededByStep }), 6, ""},
 		{"a version that is not known", base(func(b *facts.RuntimeBaseline) { b.Current = "" }), 6, ""},
 		{"no runtime", nil, 6, ""},
 	} {

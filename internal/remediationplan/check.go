@@ -59,7 +59,7 @@ func checkInput(in ProjectInput) *Open {
 		problem = noPlanProblem(in)
 	case in.Source == SourceNone:
 		problem = "the plan: its steps have no source"
-	case len(in.Plan.Steps) == 0:
+	case len(in.Plan.Steps)+len(in.Runtimes) == 0:
 		problem = "the plan: it has no step, and no reason says why"
 	default:
 		problem = planProblem(in, in.Plan)

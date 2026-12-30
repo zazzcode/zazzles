@@ -62,7 +62,9 @@ EOL, end of life, is the day after which a runtime gets no security fixes. Audit
 6 months before that day, and when the day has passed. The target is the smallest supported version line with more than 6
 months left. After you upgrade, the next audits do not ask again until that line comes near its own EOL.
 
-A fix can need a newer runtime earlier. Then the upgrade is in the plan for that fix.
+The upgrade is in the plan also when no package has a known vulnerability. A fix can need a newer runtime earlier. Then the upgrade is
+in the plan for that fix. For pinned Python packages Audit has no order of updates yet, so the reports name the date and the target, and
+the plan has no step.
 
 To change the 6 months, add this to `.zazzles/settings.yaml` in your project:
 

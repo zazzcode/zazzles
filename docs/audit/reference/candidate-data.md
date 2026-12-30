@@ -128,7 +128,7 @@ of the bound line, or `excludes_line`.
 | `recommended`, `recommended_eol` | [The target](rules/runtime.md#runtime-target) and its end. Also present when no upgrade is planned |
 | `recommended_reason` | `enough_support`, or `newest_maintained` when no line has enough |
 | `newest` | The newest supported line and its `end`, when that is not the target |
-| `upgrade` | Why the plan has an upgrade of the runtime: `ended`, `within_limit` or `needed_by_step`. Absent without one |
+| `upgrade` | Why the plan has an upgrade of the runtime: `ended`, `within_limit` or `needed_by_step`. Absent when the plan has none |
 
 | Limit | Meaning |
 |---|---|
@@ -136,6 +136,7 @@ of the bound line, or `excludes_line`.
 | `no_compatible_maintained_line` | The locked packages refuse each line with enough support. The target is the newest of them |
 | `no_line_with_longer_support` | Today's line is due, and no supported line ends later. There is no target |
 | `no_maintained_line` | The schedule has no supported line. There is no target |
+| `upgrade_without_order` | The line has ended or ends within a year, and Audit has no order for the updates of this project. So no plan can have the upgrade |
 
 The number of months is `months_before_eol` of `runtime_upgrade` in `raw/run.json`. A replay reads it there and never in the target.
 A run of an older build can have `fallback`, the smallest line with a year of support, and the reasons and limits that go with it.
@@ -145,7 +146,7 @@ Schedule and lifecycle limits identify assumed, future, stale or unavailable sou
 A Python projection records `line`, `tested`, `status`, recommendation `changes`,
 `blockers`, marker `edges`, `regeneration` and `limits`. Baseline limits
 `projection_blocked:<line>` and `projection_lines_bounded` describe blocked lines
-and the three-line bound. The current package assessment
+and the three-line bound. The second is also a limit for Node.js and PHP. The current package assessment
 stays on its recorded environment. See the
 [selection and impact rules](rules/runtime.md#runtime-target).
 

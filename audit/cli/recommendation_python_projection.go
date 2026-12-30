@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/lifecycle"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	python "github.com/zazzcode/zazzles/audit/internal/parse/python"
@@ -28,7 +29,7 @@ type pythonPass struct {
 // its version is not known, and when a copy stays open only because its fixed release needs a newer
 // line. While the projection has blockers it tries the next larger line, at most maxTriedLines, and
 // keeps the smallest line with the fewest. For a step that needs it, only a line on which the projection
-// finds an action counts.
+// finds an action counts. A line that is not due is projected on itself.
 //
 // With an upgrade the plan starts with the runtime-upgrade action to the target. Then it keeps the
 // current actions in order and appends the actions that only the target's projection finds, each with
@@ -37,15 +38,13 @@ type pythonPass struct {
 // and coverage are unchanged.
 func (b bundle) projectPython(index int, scope string, passes []pythonPass, result *facts.ProjectCandidates) {
 	base := b.runtimeBaseline(index, "python")
-	if base == nil || base.Recommended == "" || len(passes) == 0 || b.candidates == nil {
+	if base == nil || len(passes) == 0 || b.candidates == nil {
 		return
 	}
-	known, due := base.Current != "", base.Upgrade != ""
-	if known && !due && !slices.ContainsFunc(passes, func(pass pythonPass) bool {
+	stays := base.Current != "" && base.Upgrade == ""
+	needed := stays && slices.ContainsFunc(passes, func(pass pythonPass) bool {
 		return b.needsNewerLine(base, "python", pass.assessment.Plan)
-	}) {
-		return
-	}
+	})
 	// Only a project with a recommendation has something to project.
 	if !slices.ContainsFunc(passes, func(pass pythonPass) bool {
 		return pass.assessment.Recommendations != nil && len(*pass.assessment.Recommendations) > 0
@@ -54,8 +53,10 @@ func (b bundle) projectPython(index int, scope string, passes []pythonPass, resu
 	}
 	target := strings.TrimSuffix(base.Recommended, ".x")
 	var chosen *lineProjection
-	var blocked []string
-	lines := append([]string{target}, b.candidates.nextLines[index]...)
+	var blocked, lines []string
+	if target != "" && (!stays || needed) {
+		lines = append([]string{target}, b.candidates.nextLines[index]...)
+	}
 	for i, line := range lines {
 		if i == maxTriedLines || chosen != nil && len(chosen.projection.Blockers) == 0 {
 			break
@@ -64,21 +65,24 @@ func (b bundle) projectPython(index int, scope string, passes []pythonPass, resu
 		if len(run.projection.Blockers) > 0 {
 			blocked = append(blocked, line)
 		}
-		if !due && known && len(run.appended) == 0 {
+		if stays && len(run.appended) == 0 {
 			continue
 		}
 		if chosen == nil || len(run.projection.Blockers) < len(chosen.projection.Blockers) {
 			chosen = &run
 		}
 	}
-	if chosen == nil {
-		return
-	}
 	// The cached baseline is shared by different views of the assessment, so the projection changes its
 	// own copy only.
 	projected := *base
-	if line := chosen.projection.Line; known && !due || line != target {
-		moved, _ := b.baselineOn(index, "python", line)
+	switch {
+	case chosen == nil && !stays:
+		return
+	case chosen == nil:
+		run := b.projectLine(index, scope, passes, freshness.LineKey("python", base.Current), result)
+		run.appended, chosen, blocked = nil, &run, nil
+	case stays || chosen.projection.Line != target:
+		moved, _ := b.baselineOn(index, "python", chosen.projection.Line)
 		projected = *moved
 	}
 	projected.Limits = slices.Clone(projected.Limits)
@@ -87,9 +91,7 @@ func (b bundle) projectPython(index int, scope string, passes []pythonPass, resu
 			projected.Limits = append(projected.Limits, "projection_blocked:"+line)
 		}
 	}
-	if len(chosen.projection.Blockers) > 0 && len(lines) > maxTriedLines {
-		projected.Limits = append(projected.Limits, "projection_lines_bounded")
-	}
+	projected = *noteUntriedLines(&projected, len(chosen.projection.Blockers) > 0 || needed && projected.Upgrade == "", len(lines)-maxTriedLines)
 	projected.Projections = []facts.RuntimeProjection{chosen.projection}
 	plan := &facts.ConsolidatedPlan{Recommendations: []string{}, Actions: []facts.PlanAction{}, Covered: []string{},
 		Remaining: []facts.RecommendationCopy{}}

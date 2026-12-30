@@ -57,9 +57,10 @@ func (b bundle) digestNotes(f model.Findings, candidates []facts.ProjectCandidat
 	return notes
 }
 
-// endOfLifeNote says why the plan has no upgrade of a runtime whose line has ended or ends within a year.
+// endOfLifeNote says when the support of a runtime's line ends, and whether the plan has its upgrade or
+// why not. It is silent about a line that is supported for more than a year and needs no upgrade.
 func endOfLifeNote(base *facts.RuntimeBaseline, months int) string {
-	if base == nil || base.Current == "" || base.Upgrade != "" || base.CurrentEOL == "" {
+	if base == nil || base.Current == "" || base.CurrentEOL == "" {
 		return ""
 	}
 	name := runtimeLabels[base.Runtime] + " " + freshness.LineKey(base.Runtime, base.Current)
@@ -68,6 +69,12 @@ func endOfLifeNote(base *facts.RuntimeBaseline, months int) string {
 		fixes = name + " has had no security fixes since " + base.CurrentEOL + "."
 	}
 	switch {
+	case base.Upgrade == facts.UpgradeEnded, base.Upgrade == facts.UpgradeWithinLimit:
+		return fixes + " The plan has the upgrade to " + base.Recommended + "."
+	case base.Upgrade != "":
+		return ""
+	case slices.Contains(base.Limits, limitUpgradeWithoutOrder):
+		return fixes + " The plan has no step for the upgrade to " + base.Recommended + ", because Audit found no order for the updates of this project."
 	case slices.Contains(base.Limits, freshness.LimitNoLongerSupport), slices.Contains(base.Limits, freshness.LimitNoMaintainedLine):
 		return fixes + " No supported version line has longer support, so the plan has no upgrade."
 	case base.CurrentStatus == "ending":

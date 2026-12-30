@@ -170,9 +170,9 @@ type RuntimeBaseline struct {
 	Conflicts         []RuntimeConflict `json:"conflicts"`
 	Observed          []RuntimeObserved `json:"observed"`
 	Limits            []string          `json:"limits,omitempty"`
-	// Projections holds, for a Python project on an end-of-life, ending or unbound line, the
-	// second assessment on a proposed environment for the recommended line. It never changes
-	// the current assessment.
+	// Projections holds, for a Python project, the second assessment on a proposed environment: for
+	// the recommended line, or for the current one when no upgrade is due. It never changes the
+	// current assessment.
 	Projections []RuntimeProjection `json:"projections,omitempty"`
 }
 

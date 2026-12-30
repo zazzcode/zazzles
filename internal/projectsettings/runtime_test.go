@@ -27,6 +27,8 @@ func TestUpgradeMonths(t *testing.T) {
 		{key + "0x6", 0}, {key + "06", 0}, {key + "1_2", 0}, {key + "six", 0}, {key + "true", 0}, {key + "null", 0}, {key, 0}, {key + "[6]", 0},
 		{key + "99999999999999999999", 0}, {"runtime: 6", 0}, {"runtime: null", 0}, {"runtime: {months: 6}", 0},
 		{"runtime: {upgrade_months_before_eol: 6, upgrade_months_before_eol: 7}", 0}, {"runtimes: {upgrade_months_before_eol: 6}", 0},
+		// No other setting takes a number.
+		{"logging: {redaction_marker: 12345}", 0}, {"reports: {default_view: 1}", 0},
 	} {
 		if err := os.WriteFile(dir+"/.zazzles/settings.yaml", []byte("version: 1\n"+tc.yaml+"\n"), 0600); err != nil {
 			t.Fatal(err)

@@ -179,8 +179,13 @@ dates and is the same for Node.js, PHP and Python.
 accept. `recommended_reason` is then `enough_support`. A supported line is released and has not ended, and for Node.js it has reached
 long-term support. The target is also given when no upgrade is planned.
 
+**The upgrade does not need a vulnerable package.** A project in which nothing is affected gets a plan with the upgrade alone. When Audit
+has no order for the updates of a project, as for pinned Python packages, or could not audit it, the plan has no step for the runtime
+either. Then `upgrade` is absent, the limit `upgrade_without_order` stands beside the target, and the reports name the EOL and this reason.
+
 - **A fix can need a larger line.** While a copy stays open only because its fixed release needs a newer line, Audit evaluates the plan
-  on the next one. It evaluates at most three lines and keeps the smallest one that clears the most copies.
+  on the next one. It evaluates at most three lines and keeps the smallest one that clears the most copies. The limit
+  `projection_lines_bounded` says that a larger line was left.
 - **No line has an EOL after the limit.** The target is the newest supported line, with the reason `newest_maintained`, and only when its
   EOL is later than that of today's line. Else there is no target, with the limit `no_line_with_longer_support`.
 - **The locked packages refuse each line** that has enough support. The target is the newest of them, and the impact names the packages.
@@ -198,7 +203,8 @@ package.
 With an upgrade of Node.js or PHP, Audit evaluates the plan on the target and puts the action of the runtime first. Every other version
 stays, so Audit never plans an older line. Python keeps its current assessment and evaluates other lines through projections.
 
-**Between a year and the limit** the digest and the report say: "Python 3.11 gets security fixes until 2027-10. The plan has no upgrade
+The digest, the summary and the report name the EOL of a line that has ended or ends within a year, and whether the plan has the upgrade.
+**Between a year and the limit** they say: "Python 3.11 gets security fixes until 2027-10. The plan has no upgrade
 yet. Audit adds it 6 months before that month."
 
 ## Baseline evidence
@@ -219,7 +225,8 @@ is enough for a target's `Requires-Python` only when that admits every release o
 ## Python projection
 
 Audit projects the target when an upgrade of Python is due, when the version is not known, or when a fixed
-release needs a newer line, and when the project has a recommendation. While the projection has blockers, Audit tries the next larger
+release needs a newer line, and when the project has a recommendation. A line that is not due is projected on itself, so the plan has
+the other updates in order. While the projection has blockers, Audit tries the next larger
 line, at most three lines. The smallest line with the fewest blockers becomes the target. The limits name every other line that was
 tried (`projection_blocked:<line>`), and say when larger lines are left (`projection_lines_bounded`).
 

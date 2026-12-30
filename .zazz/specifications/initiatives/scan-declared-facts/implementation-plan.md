@@ -372,6 +372,7 @@ in the PHP call switch in T1-9.
 in the PHP call switch in T1-9.
 [Contract 49](49-php-mysqli-calls.md) covers MySQLi names
 in the PHP call switch in T1-9.
+[Contract 50](50-php-callbacks.md) covers PHP callbacks in T1-9.
 Each remaining outline gets a fresh count at its base when its
 turn comes. The number of names determines the order of T1-9 to T1-11.
 
@@ -863,6 +864,7 @@ Each stands in its contract, with its options and its recommendation.
 
 | Contract | Question | Where it is asked |
 | --- | --- | --- |
+| 50 | Adopt the callback category or defer the move | [Contract 50](50-php-callbacks.md#open-question) |
 | 21 | OQ-1 · Build it alone, as an exception to [the requirement on the report](#what-a-protected-rests-on), or together with the checked rows | [Contract 21, section 10](21-package-evidence-in-requests.md#10-open-questions) |
 | 21 | OQ-2 · What happens below the minimum release | The same |
 | 21 | OQ-3 · Where the minimum release is compared | The same |
@@ -957,6 +959,7 @@ not used: the first plan gave them to outlines.
 | 47 | T1-9 · PHP string calls with unknown effect | [47](47-php-string-calls.md) | `scan-declared-facts-47-php-string-calls` | `stage` | 13 | T1-4 and the call index on the base | Equal output, scoped names test and allocation check |
 | 48 | T1-9 · PHP file call names | [48](48-php-file-calls.md) | `scan-declared-facts-48-php-file-calls` | `stage` | 17 | T1-4 and the PHP startup lists on the base | Equal output, scoped names test and allocation check |
 | 49 | T1-9 · PHP MySQLi function names | [49](49-php-mysqli-calls.md) | `scan-declared-facts-49-php-mysqli-calls` | `stage` | 16 | T1-4 and the PHP startup lists on the base | Equal output, scoped names test and allocation check |
+| 50 | T1-9 · PHP callback names | [50](50-php-callbacks.md) | `scan-declared-facts-50-php-callbacks` | `stage` | 12 | Owner decision on the callback category | Equal output, scoped names test and allocation check |
 | — | T2-6, the PHP rows, remaining T1-4 and T1-5, remaining T1-7, T1-8 to T1-11, T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
 
 ### What a change needs from contract 09

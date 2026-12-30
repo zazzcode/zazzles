@@ -50,6 +50,42 @@ func planPageOf(data []byte, w io.Writer) error {
 	return drawPlanPage(w, record)
 }
 
+// planPageBeside says what report.html needs to know of the page that will stand beside it, nil when none
+// will. The staged files come first, then those that stay in the saved folder. Rule: a record that is not
+// known to be of these findings gives nil, so the report keeps its own recommendations.
+func planPageBeside(f model.Findings, stage, saved string) *model.PlanPageView {
+	read := func(name string) (data []byte, folder string) {
+		for _, folder := range []string{stage, saved} {
+			if folder == "" {
+				continue
+			}
+			if data, err := savedPlanFile(folder, name, remediationplan.FileLimit); err == nil {
+				return data, folder
+			}
+		}
+		return nil, ""
+	}
+	data, folder := read(planName)
+	if _, page := read(planPageName); data == nil || page == "" {
+		return nil
+	}
+	record, err := remediationplan.Decode(data)
+	if err != nil {
+		return nil
+	}
+	of := record.Identity.AuditRun
+	if known := of != nil && f.AuditRun != nil; known && of.DataSHA256 != f.AuditRun.DataSHA256 || !known && folder != stage {
+		return nil
+	}
+	view := &model.PlanPageView{File: planPageName}
+	for _, p := range record.Projects {
+		if p.NoPlan == nil {
+			view.Steps = append(view.Steps, model.PlanPageProject{Dir: p.Dir, Ecosystem: p.Ecosystem, Pins: p.Source == remediationplan.SourcePlanner})
+		}
+	}
+	return view
+}
+
 // withoutPage adds the notice about the page, "" when there is none, after the lines about the plan.
 // A missing page ends the command as a missing record does.
 func (s *digestSummary) withoutPage(notice string) {

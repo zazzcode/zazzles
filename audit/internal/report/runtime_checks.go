@@ -9,6 +9,8 @@ import (
 
 type runtimeCheck struct {
 	Anchor, Project, Name, Current, Source, End, Target, Recommended, Record, Evidence string
+	// OnPage leaves the line to move to, because the plan page says it.
+	OnPage bool
 }
 
 type runtimeBadge struct{ Scope, Status string }
@@ -185,7 +187,7 @@ func (p *resultsPage) runtimeChecks(f model.Findings, d *Digest, x resultIndex) 
 	// A saved candidate plan can exist without supported installation evidence.
 	for _, pr := range p.Projects {
 		if b, ok := baselines[projectKey{pr.Dir, pr.Ecosystem}]; ok {
-			c := runtimeCheck{Anchor: shortAnchor("baseline-", pr.Dir+"\x00"+pr.Ecosystem), Project: pr.Label, Name: b.Runtime, Current: b.Current, Source: b.CurrentSource, End: b.CurrentEOL, Recommended: b.Recommended, Record: "Runtime baseline", Evidence: "maintenance"}
+			c := runtimeCheck{Anchor: shortAnchor("baseline-", pr.Dir+"\x00"+pr.Ecosystem), Project: pr.Label, Name: b.Runtime, Current: b.Current, Source: b.CurrentSource, End: b.CurrentEOL, Recommended: b.Recommended, Record: "Runtime baseline", Evidence: "maintenance", OnPage: pr.OnPage}
 			if b.Evaluated != "" {
 				c.Target = b.Recommended
 			}
@@ -227,7 +229,7 @@ func (p *resultsPage) runtimeChecks(f model.Findings, d *Digest, x resultIndex) 
 			}
 			if strings.HasPrefix(row.Environment, "observed:") {
 				observed[projectKey{row.Project, row.Ecosystem}] = true
-				if row.Status == "eol" {
+				if row.Status == "eol" && !f.PlanPage.Has(row.Project, row.Ecosystem) {
 					p.Guidance = append(p.Guidance, project+" · "+name+" "+where+" — upgrade the measured runtime before dependent changes.")
 				}
 			}

@@ -73,24 +73,40 @@ func (s screen) Unmarked(projects []model.Project) bool {
 }
 
 // setOutcomes words the digest's outcomes and verdict for the page. Rule: the page does not say
-// that the report has no plan for a project whose package assessments it lists.
-func (s *screen) setOutcomes(plan *packagePlan) {
+// that the report has no plan for a project whose package assessments it lists, or whose steps
+// are on the plan page.
+func (s *screen) setOutcomes(plan *packagePlan, page *model.PlanPageView) {
 	for _, o := range s.outcomes {
 		text := o.Text()
 		var listed, rest []digest.ProjectHeader
+		onPage := false
 		for _, p := range o.Projects {
-			if plan != nil && plan.listed[projectKey{p.Dir, p.Ecosystem}] {
+			switch {
+			case page.Has(p.Dir, p.Ecosystem):
+				onPage = true
+			case plan != nil && plan.listed[projectKey{p.Dir, p.Ecosystem}]:
 				listed = append(listed, p)
-			} else {
+			default:
 				rest = append(rest, p)
 			}
 		}
-		if len(listed) > 0 {
-			o.NoPlan = "This page lists Audit's assessment of each package, without a count of installed copies."
-			if len(rest) > 0 {
-				o.NoPlan = "This page lists Audit's assessment of each package of " + digest.ProjectNames(listed) +
-					", without a count of installed copies. It has no plan for " + digest.ProjectNames(rest) + "."
+		if len(listed) > 0 || onPage {
+			var said []string
+			if len(listed) > 0 {
+				of := ""
+				if len(rest) > 0 || onPage {
+					of = " of " + digest.ProjectNames(listed)
+				}
+				said = append(said, "This page lists Audit's assessment of each package"+of+", without a count of installed copies.")
 			}
+			if len(rest) > 0 {
+				has := "There is"
+				if len(listed) > 0 {
+					has = "It has"
+				}
+				said = append(said, has+" no plan for "+digest.ProjectNames(rest)+".")
+			}
+			o.NoPlan = strings.Join(said, " ")
 			for i, line := range s.Verdict {
 				if line == outcome(text) {
 					s.Verdict[i] = outcome(o.Text())
@@ -201,7 +217,7 @@ func newScreen(f model.Findings, d *Digest) screen {
 	for _, p := range d.Header.Projects {
 		s.headers[projectKey{p.Dir, p.Ecosystem}] = p
 	}
-	verdictLines(&s, sections.Verdict)
+	verdictLines(&s, sections.Verdict, f.PlanPage != nil && len(f.PlanPage.Steps) > 0)
 	s.Conditions = conditions(f, d.Header, sections)
 	scoped := yarnScoped(f)
 	memberTables(&s, d.Header.Scope, d.Header.Projects, scoped)
@@ -221,6 +237,9 @@ func newScreen(f model.Findings, d *Digest) screen {
 	// Rule: rows and lines carry the records' own IDs from the digest's writers; the rendered
 	// cells are shown, never parsed back to find a record.
 	for _, p := range sections.Projects {
+		if f.PlanPage.Has(p.Dir, p.Ecosystem) {
+			continue
+		}
 		heading, _, _ := strings.Cut(p.Table, "\n")
 		project := actionProject{Heading: inline(strings.TrimPrefix(heading, "## ")), YarnScope: scoped[projectKey{p.Dir, p.Ecosystem}]}
 		var rows []tableRow
@@ -298,10 +317,12 @@ func installPath(location string) string {
 	return strings.Join(parts, " › ")
 }
 
-// verdictLines splits the digest's verdict into its sentences and its table.
-func verdictLines(s *screen, verdict string) {
+// verdictLines splits the digest's verdict into its sentences and its table. onPage says that the plan page
+// has steps: the two lines about the rows of the digest then stay in the digest.
+func verdictLines(s *screen, verdict string, onPage bool) {
 	for _, line := range strings.Split(verdict, "\n") {
 		switch {
+		case onPage && (strings.HasPrefix(line, "Planned: ") || strings.HasPrefix(line, "Decision set: ")):
 		case line == "" || strings.HasPrefix(line, "## ") || strings.HasPrefix(line, "| ---"):
 		case strings.HasPrefix(line, "| Scope"):
 			s.TableHead = tableCells(line)

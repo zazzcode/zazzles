@@ -135,16 +135,15 @@ beside `findings.json`. `run`, `ingest` (also `--raw`), `enrich` and `report` wr
 on a folder without `raw/` writes none and removes an older one.
 
 The same commands draw [`remediation-plan.html`](../guides/remediation-plan.md) from it, the
-plan as a page. The remediation Agent does not read either file yet. The reports are as before
-and show the plan too:
+plan as a page. The remediation Agent does not read either file yet.
 
-| File | Whose plan it shows |
+| File | What it says about the plan |
 |---|---|
-| `report.html` | Every project that has a plan. For flat Python requirements it numbers its recommendations ("step 1", "step 2") under "Suggested remediation sequence", although Audit saved no order for them: the record has the steps of the [found set](../findings-schema.md#one-set-of-versions-for-the-pins), or none and says `pins_without_order`. An affected package can have no recommendation. It then stands under "Needs a decision" |
-| `digest.md`, `summary.md` | Only projects whose installed copies Audit counts: npm, pnpm and Yarn. For a Composer or Python project they say that there is no step-by-step plan. For pinned Python packages with a set of versions they name `remediation-plan.html` |
+| `report.html` | It links the page. A project with steps on the page has no plan in the report. Every other project keeps Audit's single recommendations there, when there are any. The record says in `no_plan` why it has no steps. The report can number these recommendations ("step 1", "step 2") under "Suggested remediation sequence", also for pinned Python packages, for which the record says `pins_without_order`: Audit saved no order for those. Without a page, or when the saved page is not known to be of these findings, the report has no link and keeps the recommendations of every project |
+| `digest.md`, `summary.md` | A plan only for projects whose installed copies Audit counts: npm, pnpm and Yarn. For a Composer or Python project they say that there is no step-by-step plan. For pinned Python packages with a set of versions they name `remediation-plan.html` |
 
 So the record can hold steps for a Composer or Python project while `digest.md` says that it has
-none. Then use the page, `report.html` or the record. Both are made from the same saved data.
+none. Then use the page or the record.
 
 | Part | Contents |
 |---|---|

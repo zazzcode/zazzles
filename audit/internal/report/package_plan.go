@@ -50,7 +50,15 @@ func (p *resultsPage) packageRecommendations(f model.Findings, x resultIndex) {
 				break
 			}
 		}
-		start, pending := len(out.Actions), len(out.Reviews)
+		if pr.OnPage && plan == nil {
+			// The steps come from another planner than these single assessments, so the page says what stays open.
+			continue
+		}
+		reviews := &out.Reviews
+		if pr.OnPage {
+			reviews = &p.OpenOnPage
+		}
+		start, pending := len(out.Actions), len(*reviews)
 		summary := packageProject{Label: pr.Label, Source: key.eco, YarnScope: pr.YarnScope}
 		if project.Lockfile != nil {
 			summary.Source = project.Lockfile.Path
@@ -74,8 +82,8 @@ func (p *resultsPage) packageRecommendations(f model.Findings, x resultIndex) {
 			}
 			row.Label = pr.Label
 			if review {
-				row.Anchor = fmt.Sprintf("review-%d-%d", i, len(out.Reviews)-pending+1)
-				out.Reviews = append(out.Reviews, &row)
+				row.Anchor = fmt.Sprintf("review-%d-%d", i, len(*reviews)-pending+1)
+				*reviews = append(*reviews, &row)
 				return
 			}
 			number := len(out.Actions) - start + 1
@@ -97,8 +105,11 @@ func (p *resultsPage) packageRecommendations(f model.Findings, x resultIndex) {
 		if plan != nil {
 			summary.Summary = planSummaryLine(plan)
 			source := shortAnchor("plan-", key.eco+"\x00"+key.dir)
-			for _, a := range plan.Actions {
-
+			actions := plan.Actions
+			if pr.OnPage {
+				actions, source = nil, ""
+			}
+			for _, a := range actions {
 				add(proposal{Package: a.Package, Current: a.Current, Target: a.Target, Phase: packagePhase(a.Action), Location: a.Location,
 					Refactor: a.RefactorRequired, Kind: strings.ReplaceAll(actionLabel(a.Action), "-", " "), Source: source,
 					Detail: planActionLine(c.RuntimeBaseline(key.dir, a.Package), labels, a)}, false)
@@ -137,7 +148,7 @@ func (p *resultsPage) packageRecommendations(f model.Findings, x resultIndex) {
 			}
 			summary.Summary = quantity(len(out.Actions)-start, "package recommendation") + " · " + quantity(len(out.Reviews)-pending, "decision")
 		}
-		if len(out.Actions) == start && len(out.Reviews) == pending {
+		if pr.OnPage || len(out.Actions) == start && len(out.Reviews) == pending {
 			continue
 		}
 		out.Coordinated = out.Coordinated || plan != nil

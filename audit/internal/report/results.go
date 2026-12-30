@@ -23,15 +23,19 @@ type resultsPage struct {
 	Planned, Partial                       bool
 	// LeftOut names the projects that the counts of instances say nothing about. The refactor and
 	// package figures can include them.
-	LeftOut      template.HTML
-	Counts       map[string]map[string]int
-	Checks       []runtimeCheck
-	Guidance     []string
-	Badges       []runtimeBadge
-	Attention    []runtimeAttention
-	Supported    int
-	Targets      []string
-	Deprecations []deprecation
+	LeftOut template.HTML
+	// OnPage is set when the plan page has the steps of a project. OpenOnPage are the packages that such a
+	// plan leaves open, where the project has no counted copies.
+	OnPage, HasPage bool
+	OpenOnPage      []*proposal
+	Counts          map[string]map[string]int
+	Checks          []runtimeCheck
+	Guidance        []string
+	Badges          []runtimeBadge
+	Attention       []runtimeAttention
+	Supported       int
+	Targets         []string
+	Deprecations    []deprecation
 }
 
 type projectResult struct {
@@ -39,6 +43,8 @@ type projectResult struct {
 	Label, Dir, Ecosystem, Manifest, First, Prerequisite string
 	Affected, Covered, Left                              int
 	Planned, YarnScope                                   bool
+	// OnPage is set when the plan page has the project's steps. The report then lists none.
+	OnPage bool
 }
 
 type deprecation struct{ Project, Controller, Version, Scope, Anchor string }
@@ -71,6 +77,7 @@ type installation struct {
 	Links                                                      []stepLink
 	Advice                                                     []*advisoryBlock
 	Options                                                    []string
+	OnPage                                                     bool
 }
 
 type projectKey struct{ dir, eco string }
@@ -98,13 +105,15 @@ type resultIndex struct {
 func newResults(f model.Findings, d *Digest, blocks []advisoryBlock) resultsPage {
 	p := resultsPage{BySource: map[string]*change{}, Counts: map[string]map[string]int{"prod": {}, "dev": {}, "all": {}},
 		Phases: []phase{{Number: 1, Title: "Lockfile refresh"}, {Number: 2, Title: "Dependency upgrades"}, {Number: 3, Title: "Grouped overrides"}}}
+	p.HasPage = f.PlanPage != nil
 	x := resultIndex{first: map[string]*installation{}, projects: map[projectKey]*projectResult{}, libraries: map[libKey]string{}, advice: map[string]*advisoryBlock{}, steps: map[recordKey]stepLink{}, changes: map[recordKey]*change{}, options: map[recordKey][]model.CandidateLocationSummary{}}
 	for i := range blocks {
 		x.advice[blocks[i].ID] = &blocks[i]
 	}
 	for i, proj := range f.Projects {
 		k := projectKey{proj.Dir, proj.Ecosystem}
-		pr := &projectResult{Index: i, Label: projectLabel(proj.Dir), Dir: k.dir, Ecosystem: k.eco, YarnScope: yarnScope(proj)}
+		pr := &projectResult{Index: i, Label: projectLabel(proj.Dir), Dir: k.dir, Ecosystem: k.eco, YarnScope: yarnScope(proj), OnPage: f.PlanPage.Has(k.dir, k.eco)}
+		p.OnPage = p.OnPage || pr.OnPage
 		x.projects[k] = pr
 		p.Projects = append(p.Projects, pr)
 		for _, l := range proj.Libraries {
@@ -125,7 +134,9 @@ func newResults(f model.Findings, d *Digest, blocks []advisoryBlock) resultsPage
 					for _, row := range d.Records {
 						if row.Project.Dir == r.Project && row.Project.Ecosystem == r.Ecosystem && row.Name == r.Controller && row.Order != nil {
 							notice.Version = row.Installed
-							notice.Anchor = shortAnchor("d-", r.Project+"\x00"+row.ID)
+							if !f.PlanPage.Has(r.Project, r.Ecosystem) {
+								notice.Anchor = shortAnchor("d-", r.Project+"\x00"+row.ID)
+							}
 							break
 						}
 					}
@@ -193,16 +204,19 @@ func (p *resultsPage) indexSteps(d *Digest, x resultIndex) {
 		if pr := x.projects[projectKey{h.Dir, h.Ecosystem}]; pr != nil {
 			pr.Manifest = h.Manifest
 			pr.Planned = h.Candidates == "on" && h.CopiesComputed && !h.LeftOut()
-			p.Planned = p.Planned || pr.Planned
+			p.Planned = p.Planned || pr.Planned && !pr.OnPage
 		}
 	}
 	for _, r := range d.Records {
 		if r.Order == nil || r.Action == nil {
 			continue
 		}
-		p.Rows++
 		k := projectKey{r.Project.Dir, r.Project.Ecosystem}
 		pr := x.projects[k]
+		if pr != nil && pr.OnPage {
+			continue
+		}
+		p.Rows++
 		if pr == nil {
 			continue
 		}
@@ -270,16 +284,18 @@ func (p *resultsPage) addInstallation(c digest.CopyState, x resultIndex) {
 	if lib == "" {
 		lib = x.libraries[libKey{k, c.Name, c.Version, ""}]
 	}
-	item := &installation{CopyState: c, Project: pr.Label, Package: lib}
+	item := &installation{CopyState: c, Project: pr.Label, Package: lib, OnPage: pr.OnPage}
 	p.Instances = append(p.Instances, item)
 
 	for _, id := range c.Advisories {
 		if a := x.advice[id]; a != nil && !slices.Contains(item.Advice, a) {
 			item.Advice = append(item.Advice, a)
 			a.Instances = append(a.Instances, item)
-			if c.ClearedBy != "" {
+			switch {
+			case pr.OnPage:
+			case c.ClearedBy != "":
 				a.Covered++
-			} else if pr.Planned {
+			case pr.Planned:
 				a.Remaining++
 			}
 		}
@@ -358,12 +374,29 @@ func (p resultsPage) ChangeCount() int {
 	return n
 }
 
-func (p resultsPage) DecisionCount() int {
-	n := len(p.Decisions)
-	if p.PackagePlan != nil {
-		n += len(p.PackagePlan.Reviews)
+func (p resultsPage) DecisionCount() int { return len(p.Decisions) + len(p.Reviews()) }
+
+// Reviews are the packages without counted copies that need a decision.
+func (p resultsPage) Reviews() []*proposal {
+	if p.PackagePlan == nil {
+		return p.OpenOnPage
 	}
-	return n
+	return append(slices.Clone(p.PackagePlan.Reviews), p.OpenOnPage...)
+}
+
+// Lists reports whether the report has recommendations of its own, for a project whose steps are not on
+// the plan page.
+func (p resultsPage) Lists() bool { return p.Planned || p.PackagePlan != nil }
+
+// PlanTitle names what the report lists itself. It is no plan beside the page of one.
+func (p resultsPage) PlanTitle() string {
+	switch {
+	case p.OnPage:
+		return "Recommendations for the other projects"
+	case p.HasPage:
+		return "Package recommendations"
+	}
+	return "Proposed remediation plan"
 }
 
 func addScope(scopes, scope string) string {

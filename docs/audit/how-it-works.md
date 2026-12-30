@@ -145,11 +145,11 @@ Keep the full folder for replay. Start with the file that answers your question.
 | File | What it tells you |
 |---|---|
 | [`sbom.cdx.json`](guides/sbom.md) | CycloneDX 1.7 package inventory, input scope and coverage limits. |
-| [`report.html`](guides/results.md) | Standalone decision and drill-down views. Works with scripts off. |
+| [`report.html`](guides/results.md) | What is wrong, with a link to the plan. Standalone, and works with scripts off. |
 | [`summary.md`](guides/ci.md#reading-the-job-summary) | Bounded Markdown view for CI. Rows may be omitted. |
 | [`digest.md` and `dependencies.jsonl`](reference/records.md#digest-and-dependency-records) | Ordered actions and records. Check [publication limits](reference/manifest.md#digest-availability) if absent. |
 | [`remediation-plan.html`](guides/remediation-plan.md) | The remediation plan in pull requests, for you to read. Drawn from the record beside it. |
-| [`remediation-plan.json`](reference/records.md#remediation-plan) | The remediation plan in one file, for programs. `report.html`, and `digest.md` for npm, pnpm and Yarn, show the plan too. |
+| [`remediation-plan.json`](reference/records.md#remediation-plan) | The remediation plan in one file, for programs. `digest.md` shows a plan of its own for npm, pnpm and Yarn. |
 | [`findings.json`](findings-schema.md) | Project status, scope, advisories, fixes, totals, options and tool provenance. |
 | [`remediation.json`](findings-schema.md#installed-copy-evidence) | Companion with version-independent copy IDs when copies were assessed, plus optional candidates. |
 | [`evidence.json`](reference/records.md#run-evidence) | Counts by unit, scope and project, source states, disagreements, lock consistency and excluded member locks. Rebuilt from the folder. [Size limits](reference/records.md#run-evidence) can prevent publication. |
@@ -335,8 +335,10 @@ The audit retains that declaration separately from native extension evidence.
 
 ## Runtime lifecycle
 
-In **Phase 0**, open **Check runtime** to see each project's saved baseline, source and
-plan target when available. A declared minimum can be near its support deadline while
+Under **Runtime lifecycle**, read **Runtime status** to see each project's saved baseline and
+its source. The line to move to is in the [remediation plan](guides/remediation-plan.md). A report
+whose plan has no steps has the same checks, with a target when one is known, in **Phase 0** under
+**Check runtime**. A declared minimum can be near its support deadline while
 production already uses a newer line. Check the measured versions in development, CI and
 production before using the plan. **Verification required** means the evidence cannot
 establish support. Review the declaration separately if the deployed version meets the target.

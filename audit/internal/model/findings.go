@@ -45,11 +45,47 @@ type Findings struct {
 	RuntimeContext *RuntimeContext `json:"-"`
 	// AuditRun is what the report says of the run and of these findings; nil when the run has no ID.
 	AuditRun *AuditRunView `json:"-"`
+	// PlanPage is the page of the remediation plan beside the report; nil when none stands there.
+	PlanPage *PlanPageView `json:"-"`
 }
 
 // AuditRunView names the run that collected the data, when it was made and the state of the checkout, in
 // the words of the plan's page. DataSHA256 is the hash of the findings.
 type AuditRunView struct{ ID, Made, State, DataSHA256 string }
+
+// PlanPageView is the page of the remediation plan that stands beside the report. File is its name in the
+// folder, and Steps are the projects that have steps there.
+type PlanPageView struct {
+	File  string
+	Steps []PlanPageProject
+}
+
+// PlanPageProject is a project of the plan page. Pins says that its steps already move the pins that have
+// to move with each other.
+type PlanPageProject struct {
+	Dir, Ecosystem string
+	Pins           bool
+}
+
+// Has reports whether the page has the steps of a project. Without a page it has none.
+func (p *PlanPageView) Has(dir, ecosystem string) bool { return p.project(dir, ecosystem) != nil }
+
+// MovesPins reports whether the steps on the page move the project's pins together.
+func (p *PlanPageView) MovesPins(dir, ecosystem string) bool {
+	steps := p.project(dir, ecosystem)
+	return steps != nil && steps.Pins
+}
+
+func (p *PlanPageView) project(dir, ecosystem string) *PlanPageProject {
+	if p != nil {
+		for i, s := range p.Steps {
+			if s.Dir == dir && s.Ecosystem == ecosystem {
+				return &p.Steps[i]
+			}
+		}
+	}
+	return nil
+}
 
 // Project describes coverage and findings for one ecosystem at a directory.
 type Project struct {

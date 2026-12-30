@@ -114,19 +114,56 @@ func (f pinFacts) Index(name string, advisories bool) pythonset.Index {
 	case advisories && !index.AdvisoriesChecked && index.Reason == "":
 		return pythonset.Index{Reason: cmp.Or(index.AdvisoryReason, model.PinAdvisories)}
 	}
+	return pythonset.Index{Releases: index.Releases, Reason: index.Reason, Affected: func(version string) (affected, known bool) {
+		return f.compare(name, version, index.Advisories)
+	}}
+}
+
+// Affected compares a release with the advisories that the evaluation read for its package. Without them
+// it asks as the search does for a pin that has to move.
+func (f pinFacts) Affected(name, version string) (affected bool, reason string) {
+	c := f.bundle.candidates
+	read := c.snapshot.Registries[freshness.RegistryCandidateKey("python", name)]
+	if !read.AdvisoriesChecked && read.AdvisoryReason == "" {
+		if c.live != nil {
+			c.live.ReadPythonIndex(c.ctx, name, true)
+		}
+		index := c.snapshot.PythonSet.Indexes[name]
+		read.Advisories, read.AdvisoriesChecked, read.AdvisoryReason = index.Advisories, index.AdvisoriesChecked, cmp.Or(index.AdvisoryReason, index.Reason)
+	}
+	if !read.AdvisoriesChecked {
+		return false, cmp.Or(read.AdvisoryReason, model.PinAdvisories)
+	}
+	affected, known := f.compare(name, version, read.Advisories)
+	if !known {
+		return false, model.PinAdvisoryRange
+	}
+	return affected, ""
+}
+
+// compare says whether one of the published advisories names a release, and whether that could be decided.
+func (f pinFacts) compare(name, version string, read []freshness.CandidateAdvisory) (affected, known bool) {
 	var published []facts.PackageAdvisory
-	for _, a := range index.Advisories {
+	for _, a := range read {
 		published = append(published, facts.PackageAdvisory{ID: a.ID, Affected: a.Affected})
 	}
-	return pythonset.Index{Releases: index.Releases, Reason: index.Reason, Affected: func(version string) (affected, known bool) {
-		// The audit tool can know a range that OSV does not have.
-		for _, l := range f.libraries {
-			if l.Name == name && slices.ContainsFunc(l.Advisories, func(a model.Advisory) bool { return a.PythonFix != nil && a.PythonFix.Holds(version) }) {
+	affected, known = facts.PythonAffected(versionPolicy("python"), published, version)
+	// The audit tool can know a range or an advisory that OSV does not have.
+	for _, l := range f.libraries {
+		if l.Name != name {
+			continue
+		}
+		for _, a := range l.Advisories {
+			if a.PythonFix != nil && a.PythonFix.Holds(version) {
 				return true, true
 			}
+			if slices.ContainsFunc(a.IDs, func(id string) bool { return slices.Contains(l.Fix.Unresolved, id) }) &&
+				!slices.ContainsFunc(read, func(o freshness.CandidateAdvisory) bool { return slices.Contains(a.IDs, o.ID) }) {
+				known = known && affected // No source names a release that fixes it.
+			}
 		}
-		return facts.PythonAffected(versionPolicy("python"), published, version)
-	}}
+	}
+	return affected, known
 }
 
 // pinFiles is what the requirements files of a project say, as a problem for the search.

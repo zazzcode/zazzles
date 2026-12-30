@@ -168,6 +168,11 @@ func (w madeWorld) Index(name string, _ bool) Index {
 	return index
 }
 
+func (w madeWorld) Affected(name, version string) (bool, string) {
+	affected, _ := w.Index(name, true).Affected(version)
+	return affected, ""
+}
+
 // allowed says whether a version of a package can be in a set that has to take the given fixes.
 func (w madeWorld) allowed(name string, v int, required map[string]bool, relaxed bool) bool {
 	pin, pinned := w.pins[name]
@@ -187,7 +192,7 @@ func (w madeWorld) allowed(name string, v int, required map[string]bool, relaxed
 	case release.noWheel || release.source:
 		return false
 	case pin.fix != 0:
-		return v == pin.fix || v > pin.fix && !release.affected
+		return v >= pin.fix && !release.affected
 	}
 	return v > pin.today && !release.affected
 }

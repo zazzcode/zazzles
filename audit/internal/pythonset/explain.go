@@ -16,7 +16,11 @@ func (s *search) explain(out *model.PinSet) {
 			if !s.moves(name, to) || (pin.Fix != "") != (why == model.PinFix) {
 				continue
 			}
-			change := model.PinChange{Package: name, From: pin.Version, To: to, Why: why}
+			change := model.PinChange{Package: name, From: pin.Version, To: to, Why: why, Clear: true}
+			if to == pin.Fix {
+				_, change.Reason = s.facts.Affected(name, to)
+				change.Clear = change.Reason == ""
+			}
 			if first := s.first(name)[0]; to != first {
 				change.By, _ = s.against(name, first)
 			}

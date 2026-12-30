@@ -38,8 +38,19 @@ func (x index) Index(name string, advisories bool) Index {
 	return out
 }
 
-// affectedMark stands among the wheel tags of a release that has an advisory.
-const affectedMark = "affected"
+func (x index) Affected(name, version string) (bool, string) {
+	tags := x[name+"@"+version].Wheels
+	if slices.Contains(tags, notComparedMark) {
+		return false, "advisories_unavailable"
+	}
+	return slices.Contains(tags, affectedMark), ""
+}
+
+// These stand among the wheel tags of a release that has an advisory, and of one that was not compared.
+const (
+	affectedMark    = "affected"
+	notComparedMark = "not compared"
+)
 
 // release has a wheel for every Python and the given needs.
 func release(needs ...string) model.PythonRelease {
@@ -61,7 +72,11 @@ func on(python string, pins ...Pin) Problem {
 func short(s model.PinSet) string {
 	parts := []string{strings.TrimSpace(s.Status + " " + s.Reason)}
 	for _, c := range s.Changes {
-		parts = append(parts, c.Package+" "+c.To+by(c.By))
+		text := c.Package + " " + c.To
+		if !c.Clear {
+			text += " (" + c.Reason + ")"
+		}
+		parts = append(parts, text+by(c.By))
 	}
 	for _, l := range s.LeftOut {
 		parts = append(parts, strings.TrimSpace("without "+l.Package+" "+l.Reason)+by(l.By))
@@ -163,6 +178,37 @@ func TestFind(t *testing.T) {
 }
 
 // Lines without an exact version, constraints and lines with an address limit the set as pip reads them.
+// A fix is compared with the advisories like every other release. The next one without an advisory takes its
+// place, and without one the fix is left out for that reason. A fix that was not compared stays, and says so.
+func TestFindComparesTheFix(t *testing.T) {
+	marked := func(mark string, needs ...string) model.PythonRelease {
+		return with(release(needs...), func(r *model.PythonRelease) { r.Wheels = append(r.Wheels, mark) })
+	}
+	a, c := Pin{Name: "a", Version: "1", Fix: "2"}, Pin{Name: "c", Version: "1", Fix: "2"}
+	for _, tc := range []struct {
+		name  string
+		p     Problem
+		index index
+		want  string
+	}{
+		{"a later release has none", on("3.12", a, c), index{"a@2": marked(affectedMark), "a@3": marked(affectedMark), "a@4": release(), "c@2": release()},
+			"found; a 4 [a 2 known_advisory]; c 2"},
+		{"every later release has one", on("3.12", a, c), index{"a@2": marked(affectedMark), "a@3": marked(affectedMark), "a@1": release(), "c@2": release()},
+			"found; c 2; without a [a 2 known_advisory]"},
+		{"the only fix", on("3.12", a), index{"a@2": marked(affectedMark)}, "none no_fix_fits; without a [a 2 known_advisory]"},
+		{"the later release does not fit", on("3.12", a, Pin{Name: "b", Version: "1"}), index{"a@2": marked(affectedMark), "a@3": release("b>=2"), "b@1": release()},
+			"none no_fix_fits; without a [a 2 known_advisory] [a 3 b >=2]"},
+		{"the fix was not compared", on("3.12", a, c), index{"a@2": marked(notComparedMark), "a@3": release(), "c@2": release()}, "found; a 2 (advisories_unavailable); c 2"},
+		// A pin does not move to such a fix for another package either.
+		{"another package needs it", on("3.12", a, c), index{"a@1": release(), "a@2": marked(affectedMark), "c@2": release("a>=2")},
+			"none no_fix_fits; without a [a 2 known_advisory]; without c [c 2 a >=2] [a 2 known_advisory]"},
+	} {
+		if got := short(Find(tc.p, tc.index, Share)); got != tc.want {
+			t.Errorf("%s:\ngot  %s\nwant %s", tc.name, got, tc.want)
+		}
+	}
+}
+
 func TestFindLines(t *testing.T) {
 	facts := index{"a@2": release("b>=2", "c"), "b@1": release(), "b@2": release(), "b@3": release(), "c@1": release(), "c@2": release(), "d@1": release("b<3")}
 	fix := Pin{Name: "a", Version: "1", Fix: "2"}
@@ -248,7 +294,7 @@ func TestFindRefusesReleases(t *testing.T) {
 		"age_unknown":         func(r *model.PythonRelease) { r.Published = "" },
 		"no_wheel_for_python": func(r *model.PythonRelease) { r.Wheels = []string{"cp39-cp39"} },
 		"Python >=3.13":       func(r *model.PythonRelease) { r.Python = ">=3.13" },
-		"advisory":            func(r *model.PythonRelease) { r.Wheels = append(r.Wheels, affectedMark) },
+		"known_advisory":      func(r *model.PythonRelease) { r.Wheels = append(r.Wheels, affectedMark) },
 	} {
 		// b moves over the release to the next one.
 		p := on("3.12", Pin{Name: "a", Version: "1", Fix: "2"}, Pin{Name: "b", Version: "1"})
@@ -257,9 +303,6 @@ func TestFindRefusesReleases(t *testing.T) {
 		needs := old(func(r *model.PythonRelease) { r.Needs = &[]string{"b>=2"} })
 		if got := short(Find(p, index{"a@2": needs, "b@1": old(same), "b@2": old(change), "b@3": old(same)}, Share)); got != "found; a 2; b 3 [a 2 >=2]" {
 			t.Errorf("%s, a pin: %s", problem, got)
-		}
-		if problem == "advisory" {
-			continue // The evaluation names no fix with an advisory.
 		}
 		want := "found; a 3 [a 2 " + problem + "]"
 		if got := short(Find(p, index{"a@2": old(change), "a@3": old(same), "b@1": old(same)}, Share)); got != want {

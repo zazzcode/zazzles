@@ -35,6 +35,10 @@ type PinChange struct {
 	To      string `json:"to"`
 	// Why is fix or needed.
 	Why string `json:"why"`
+	// Clear says that To was compared with the published advisories of the package and has none. Otherwise
+	// Reason says why that is not known. Only a fix that Audit names is taken without it.
+	Clear  bool   `json:"clear"`
+	Reason string `json:"reason,omitempty"`
 	// By says why the version of today, or the fix that Audit names, does not fit.
 	By []PinBlock `json:"by,omitempty"`
 }
@@ -105,6 +109,7 @@ const (
 	PinTime             = "set_time"
 	PinDigest           = "metadata_digest"
 	PinAdvisories       = "advisories_not_checked"
+	PinAdvisoryRange    = "advisory_not_compared"
 )
 
 // Reasons of a PinNotChecked and problems of a PinBlock.
@@ -117,6 +122,7 @@ const (
 	PinTooNew           = "too_new"
 	PinAgeUnknown       = "age_unknown"
 	PinNoRelease        = "no_release"
+	PinAffected         = "known_advisory"
 )
 
 // PythonRelease is what PyPI states of one release, as far as a set of versions needs it.

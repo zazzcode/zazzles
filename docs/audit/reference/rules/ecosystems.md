@@ -165,6 +165,10 @@ information and changes no recommended version. Audit installs nothing and start
 - **Which releases:** a pin moves only to a release that is not withdrawn, is old enough for
   `--min-release-age`, allows the project's Python, has a wheel for it and has no known advisory. It is
   a stable release, unless today's version is not.
+- **The fix is compared too:** a release that closes today's advisories can have others. Django 5.2.19 has
+  some, so the set takes 5.2.20. When each later release has one, the fix is left out with the problem
+  `known_advisory`. When Audit cannot compare the fix, the set can keep it, and its change says
+  `"clear": false` with the reason. The plan does not count such a package as fixed.
 - **When no set is found with a fix:** it is left out with the reason, and the others stay. Audit adds the
   fixes one by one, the most severe first. "Left out" does not mean that no release helps: for a pin with
   a fix, Audit tries today's version, the fix and later releases. It does not try a release between today's
@@ -188,7 +192,7 @@ information and changes no recommended version. Audit installs nothing and start
   possible other package index always gives `not_known`.
 - **Requests:** `https://pypi.org/pypi/<name>/<version>/json` for a release,
   `https://pypi.org/simple/<name>/` for the list of releases, `https://api.osv.dev/v1/query` for the
-  advisories of a pin that has to move, and the small metadata file beside a wheel on
+  advisories of a pin that has to move, unless the run has them already, and the small metadata file beside a wheel on
   `files.pythonhosted.org` when PyPI does not state what the release needs. That file counts only with the
   SHA-256 that PyPI gives for it. No package is downloaded. The rule for public packages above holds.
 - **Limits:** for each fix that Audit adds, 5,000 tries and 400 releases or indexes that it did not read

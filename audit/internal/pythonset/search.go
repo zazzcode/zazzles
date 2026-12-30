@@ -28,6 +28,8 @@ type Facts interface {
 	Release(name, version string) model.PythonRelease
 	// Index lists the releases of a package. With advisories it also says which of them are affected.
 	Index(name string, advisories bool) Index
+	// Affected says whether a known advisory names a release, or gives the reason why that is not known.
+	Affected(name, version string) (affected bool, reason string)
 }
 
 // Index lists the releases of a package that are not withdrawn, without what they need.
@@ -294,8 +296,8 @@ func (s *search) fill() (result, *unknown) {
 		maps.Copy(all.blame, r.blame)
 		if r.asked && !slices.Contains(all.why, r.why[0]) {
 			all.why = append(all.why, r.why[0])
-		} else if !r.asked && other == nil {
-			other = r.why
+		} else if !r.asked && (other == nil || i == 1 && other[0].Problem == model.PinAffected) {
+			other = append(other, r.why...) // After an advisory, the next release says what is in the way.
 		}
 	}
 	delete(all.blame, name)

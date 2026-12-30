@@ -94,6 +94,11 @@ func (s *search) doubt() bool {
 // project's Python.
 func (s *search) problem(name, version string) (*model.PinBlock, *unknown) {
 	moves := s.moves(name, version)
+	if moves && version == s.pins[name].Fix { // The later releases were compared when they were listed.
+		if affected, _ := s.facts.Affected(name, version); affected {
+			return &model.PinBlock{Package: name, Release: version, Problem: model.PinAffected}, nil
+		}
+	}
 	if moves && s.facts.Release(name, version).Reason == model.PinNoWheel {
 		return &model.PinBlock{Package: name, Release: version, Problem: model.PinNoWheel}, nil
 	}

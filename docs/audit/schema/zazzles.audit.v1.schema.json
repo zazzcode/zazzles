@@ -2557,6 +2557,14 @@
             "needed"
           ]
         },
+        "clear": {
+          "description": "The version in the set was compared with the published advisories of the package and has none.",
+          "type": "boolean"
+        },
+        "reason": {
+          "description": "Why it is not known whether the version in the set has an advisory. Present only when clear is false.",
+          "type": "string"
+        },
         "by": {
           "description": "What the pinned version does not meet, or what the fix that Audit names does not meet when the set has a later one. Absent when that could not be read.",
           "type": "array",
@@ -2569,7 +2577,8 @@
         "package",
         "from",
         "to",
-        "why"
+        "why",
+        "clear"
       ],
       "additionalProperties": false
     },
@@ -2662,7 +2671,7 @@
           "type": "string"
         },
         "problem": {
-          "description": "Why the release cannot be taken: no_wheel, no_wheel_for_python, withdrawn, too_new or age_unknown. no_release: no release of the package can be taken.",
+          "description": "Why the release cannot be taken: no_wheel, no_wheel_for_python, withdrawn, too_new, age_unknown or known_advisory. no_release: no release of the package can be taken.",
           "type": "string",
           "enum": [
             "no_wheel",
@@ -2670,7 +2679,8 @@
             "withdrawn",
             "too_new",
             "age_unknown",
-            "no_release"
+            "no_release",
+            "known_advisory"
           ]
         }
       },

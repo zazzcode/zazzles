@@ -160,6 +160,9 @@ func (p *setPyPI) advisories(req *http.Request) (*http.Response, error) {
 		return nil, err
 	}
 	name := query.Package.Name
+	p.mu.Lock()
+	p.asked = append(p.asked, "advisories of "+name)
+	p.mu.Unlock()
 	if len(p.affected[name]) == 0 {
 		return releaseReply([]byte("{}"))
 	}
@@ -222,7 +225,9 @@ func setText(t *testing.T, out string) string {
 		text += fmt.Sprintf(":%d", set.Line)
 	}
 	for _, c := range set.Changes {
-		text += "; " + c.Why + " " + c.Package + " " + c.To
+		if text += "; " + c.Why + " " + c.Package + " " + c.To; !c.Clear {
+			text += " (" + c.Reason + ")"
+		}
 	}
 	for _, l := range set.LeftOut {
 		text += strings.TrimSuffix("; without "+l.Package+" "+l.Reason, " ")
@@ -395,9 +400,15 @@ func TestPinSetFacts(t *testing.T) {
 		"a release that is withdrawn": {change("b@2", func(r *setRelease) { r.Yanked = true }), "found; fix a 2; needed b 3"},
 		"one that is too young":       {change("b@2", func(r *setRelease) { r.Published = "2026-12-30" }), "found; fix a 2; needed b 3"},
 		"one with an advisory":        {func(p *setPyPI) { p.affected = map[string][]string{"b": {"2"}} }, "found; fix a 2; needed b 3"},
-		"one without a wheel":         {change("b@2", func(r *setRelease) { r.Wheels = nil }), "found; fix a 2; needed b 3"},
-		"one for another Python":      {change("b@2", func(r *setRelease) { r.Python = ">=3.13" }), "found; fix a 2; needed b 3"},
-		"one without a wheel for it":  {change("b@2", func(r *setRelease) { r.Wheels = []string{"cp39-cp39"} }), "found; fix a 2; needed b 3"},
+		"the fix has an advisory": {func(p *setPyPI) {
+			p.affected, p.Releases["a@3"] = map[string][]string{"a": {"1", "2"}}, p.Releases["a@2"]
+		}, "found; fix a 3; needed b 2"},
+		"the fix has one, and no later release is clear": {func(p *setPyPI) { p.affected = map[string][]string{"a": {"1", "2"}} }, "none no_fix_fits; without a [a 2 known_advisory]"},
+		"the fix is not compared": {func(p *setPyPI) { p.Releases["a@2"], p.fail = p.Releases["b@1"], "osv.dev/v1/query" },
+			"found; fix a 2 (advisories_unavailable)"},
+		"one without a wheel":        {change("b@2", func(r *setRelease) { r.Wheels = nil }), "found; fix a 2; needed b 3"},
+		"one for another Python":     {change("b@2", func(r *setRelease) { r.Python = ">=3.13" }), "found; fix a 2; needed b 3"},
+		"one without a wheel for it": {change("b@2", func(r *setRelease) { r.Wheels = []string{"cp39-cp39"} }), "found; fix a 2; needed b 3"},
 	} {
 		p, requirements := made(), "a==1\nb==1\n"
 		if tc.change(p); p.Fixes["c"] != "" {

@@ -208,7 +208,7 @@ func (c *CandidateClient) ReadPythonIndex(ctx context.Context, name string, advi
 	}
 	if advisories && index.Releases != nil && !index.AdvisoriesChecked && index.AdvisoryReason == "" {
 		known := c.used.Registries[RegistryCandidateKey("python", name)]
-		if !known.AdvisoriesChecked {
+		if !known.AdvisoriesChecked && known.AdvisoryReason == "" {
 			known = CandidatePackage{Releases: map[string]CandidateRelease{}}
 			if limit := c.withinSet(ctx, func(bounded context.Context) string {
 				known = c.attachAdvisories(bounded, known, "python", name)

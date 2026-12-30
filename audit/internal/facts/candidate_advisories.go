@@ -164,13 +164,15 @@ func besideVersionRange(entry model.OSVAffected) []model.OSVRange {
 }
 
 // PythonAffected is PublishedAffected for a Python package. As in the evaluation of candidates, a
-// commit range beside a version range does not count.
+// commit range beside a version range does not count. A listed version that the policy cannot read, such as
+// 0.9-eevee, is none that pip takes, so it is not the version that is asked for.
 func PythonAffected(policy VersionPolicy, advisories []PackageAdvisory, version string) (affected, known bool) {
 	decided := make([]PackageAdvisory, len(advisories))
 	for i, a := range advisories {
 		decided[i] = PackageAdvisory{ID: a.ID, Affected: slices.Clone(a.Affected)}
 		for j, entry := range a.Affected {
 			decided[i].Affected[j].Ranges = besideVersionRange(entry)
+			decided[i].Affected[j].Versions = slices.DeleteFunc(slices.Clone(entry.Versions), func(v string) bool { return !policy.Valid(v) })
 		}
 	}
 	return PublishedAffected(policy, decided, version)

@@ -91,13 +91,15 @@ ranges, conditions, requirement lines and wheel tags in `audit/internal/model`. 
 
    | Package | Candidates |
    |---|---|
-   | With a vulnerability | The fixed release that Audit names, then later ones that the evaluator holds clear of its advisories |
+   | With a vulnerability | The fixed release that Audit names, then later ones, the nearest first. Each only when no published advisory of the package names it |
    | Another pin | Today's version, then later releases, the nearest first. Never an older one |
    | Not in the file | The newest that fits, as pip would take it. Releases that are not stable, or that pip has to build, come last |
 
 3. **A pin moves only to a release** that is stable (unless today's version is not), not withdrawn, old enough for `--min-release-age`, allowed on the project's
    Python, and has a wheel for it. OSV names no advisory for it. So a release between today's and the fix, which closes only some advisories, is not tried. For a package that is not in the file, the advisories, the wheel and "stable" decide nothing:
    [what the build showed](#what-the-build-showed).
+   The release that Audit names as the fix is compared like the others, with the advisories that the run already has. When they cannot be compared, the fix may stay in the
+   set, because it closes today's advisories. Its change then says `clear: false` with the reason, and the plan does not count it as fixed.
 4. **Choose** in a fixed order: packages with a fix, other pins, the rest, each by name. Take a candidate only when everything chosen so far accepts it
    and each package that it needs still has a candidate. Otherwise take the next one, and go back when there is none. The build does not look ahead.
    It goes back to the last choice that has a part in the failure. The first set that it finds is the same.
@@ -252,7 +254,7 @@ with a lockfile. The first rule is for a Python that is not due; the second is f
 | `audit/cli/pin_set.go`, called inside that check | Whether an input is a lockfile (`run.PythonLock`, which exists) | A lockfile names one version for each package and its own tool resolves them, see [D-6](#d-6--other-forms) |
 | `projects[].pin_set` and `python_set_inputs`, fields that only Python sets | Nothing. No shared rule reads them | The same reason: no other supported package manager has a file of pins without what brought in what |
 | `freshness/registry.go`, which content type to ask for, and that a metadata file is text | The address, not the language | PyPI's index answers HTML unless JSON is asked for. A metadata file is no JSON, so the cache holds it as a string |
-| `facts.PythonAffected` | Python versions | It joins two functions that the evaluator already uses for Python: a commit range beside a version range does not count |
+| `facts.PythonAffected` | Python versions | It joins two functions that the evaluator already uses for Python: a commit range beside a version range does not count. A listed version that pip does not take, such as `0.9-eevee`, does not count either |
 | `plansteps` | Whether `pin_set` is there | It asks for the field and for no name |
 
 The planner and the page get steps and facts of the types that they have. With the same facts, another name of the language gives the same plan.
@@ -307,7 +309,7 @@ Saved bundles of today have no `pin_set`, so their findings and plans keep their
 | 6 | 13-1 | A fix that does not fit is left out with its blocker, and the others stay | ThreatByte on 3.9 |
 | 7 | 13-1 | Each row of the two tables on [what the file has](#d-3--what-it-reads-and-what-is-safe) gives its result; another index gives no request at all | A table test with a transport that records requests |
 | 8 | 13-1 | No process starts, and no address ends in `.whl`, `.tar.gz` or `.zip` | The same transport |
-| 9 | 13-1 | No pin moves to a release that is withdrawn, too young or has a known advisory | A table test |
+| 9 | 13-1 | No pin moves to a release that is withdrawn, too young or has a known advisory, not even to the fix that Audit names | A table test, `TestFindComparesTheFix`, the random test |
 | 10 | 13-1 | A replay without a network gives equal bytes, and `remediation.json` is the same with and without the search | `TestPinSetReplays` |
 | 11 | 13-2 | A found set is one planned pull request with each change as a step | A replay of the samples |
 | 12 | 13-2 | Each statement of [D-5](#d-5--what-the-plan-shows) stands for its case and for no other | A test of the words |

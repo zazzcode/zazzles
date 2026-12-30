@@ -1,6 +1,9 @@
 package analysispacks
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestPHPContentLookupAllocatesNothing(t *testing.T) {
 	names := []string{"array_shift", "json_decode", "base64_decode", "base64_encode", "addslashes", "strrpos", "JSON_DECODE", "other", ""}
@@ -18,7 +21,7 @@ func TestPHPContentLookupAllocatesNothing(t *testing.T) {
 	}
 }
 
-// The reader dispatches each name through the call index or a switch.
+// These sets of builtins have separate readers, including the callback check.
 // A duplicate could hide the facts of an earlier row or switch arm.
 func TestPHPBuiltinNames(t *testing.T) {
 	seen := map[string]bool{}
@@ -26,7 +29,7 @@ func TestPHPBuiltinNames(t *testing.T) {
 		PHPDigestCalls.Names(), PHPNumberResults.Names(),
 		PHPCommandCalls.Names(), PHPContentEffects.Names(), PHPOutputTransforms.Names(),
 		PHPShellQuotes.Names(), PHPValidators.Names(), PHPFileCalls.Names(), PHPUnknownStringEffects.Names(), PHPStringTransforms.Names(),
-		PHPMySQLiCalls.Names(),
+		PHPMySQLiCalls.Names(), phpCallbacks.Names(),
 	} {
 		for _, name := range names {
 			if seen[name] {
@@ -162,5 +165,35 @@ func TestPHPMySQLiLookupAllocatesNothing(t *testing.T) {
 	})
 	if allocations != 0 || found != 10 {
 		t.Fatalf("got %g allocations and %d hits, want zero allocations and ten hits", allocations, found)
+	}
+}
+
+func TestPHPCallbackLookupAllocatesNothing(t *testing.T) {
+	// Pin the original names independently. A wrong key can leave the count unchanged.
+	names := strings.Fields(`
+		array_map array_filter array_walk array_walk_recursive array_reduce array_find array_find_key array_any array_all
+		usort uasort uksort array_diff_ukey array_udiff array_udiff_assoc array_udiff_uassoc array_diff_uassoc
+		array_uintersect array_uintersect_assoc array_uintersect_uassoc array_intersect_uassoc array_intersect_ukey
+		call_user_func call_user_func_array forward_static_call forward_static_call_array iterator_apply
+		preg_replace_callback preg_replace_callback_array mb_ereg_replace_callback ob_start spl_autoload_register
+		register_shutdown_function register_tick_function set_error_handler set_exception_handler header_register_callback
+	`)
+	for _, name := range names {
+		if _, ok := phpCallbacks.Get(name); !ok {
+			t.Errorf("missing callback %q", name)
+		}
+	}
+	names = append(names, "CALL_USER_FUNC", "other", "")
+	hits := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, name := range names {
+			if _, ok := phpCallbacks.Get(name); ok {
+				hits++
+			}
+		}
+	})
+	if allocations != 0 || hits != len(names)-3 {
+		t.Fatalf("got %g allocations and %d hits, want zero allocations and %d hits", allocations, hits, len(names)-3)
 	}
 }

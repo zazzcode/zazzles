@@ -12,6 +12,7 @@ import (
 // removes a row edits the number here, so that the growth of a table shows in review.
 func TestDeclaredFactsCount(t *testing.T) {
 	want := map[string]int{
+		"php/callback/PHPCallback":                       37,
 		"php/sql/PHPMySQLiCall":                          10,
 		"php/path/PHPFileCall":                           6,
 		"php/content_effect/PHPUnknownStringEffect":      6,
@@ -72,7 +73,11 @@ func TestDeclaredFactsCount(t *testing.T) {
 		}
 		got[key] = len(table.Names)
 		family := FamilyForName(string(table.Tag))
-		if table.Tag == tagInput {
+		if table.Tag == tagCallback {
+			if family != nil {
+				t.Errorf("%s: the callback category %q collides with a family", key, table.Tag)
+			}
+		} else if table.Tag == tagInput {
 			if family != nil {
 				t.Errorf("%s: the input category %q collides with a family", key, table.Tag)
 			}

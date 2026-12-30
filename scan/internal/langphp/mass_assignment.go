@@ -160,7 +160,7 @@ func (f *phpFlow) massAssignmentCall(n *sitter.Node, nodes []*sitter.Node, value
 		}
 	case "function_call_expression":
 		name := strings.ToLower(strings.TrimPrefix(f.callName(n), `\`))
-		if name != "call_user_func" || !f.builtin(name) || len(nodes) < 2 {
+		if name != analysispacks.PHPCallUserFunc || !f.builtin(name) || len(nodes) < 2 {
 			return
 		}
 		callable := nodes[0]

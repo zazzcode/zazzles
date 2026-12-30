@@ -76,6 +76,7 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 | 2026-12-30 | [47 — PHP string calls with unknown effect](47-php-string-calls.md) |
 | 2026-12-30 | [48 — PHP file call names](48-php-file-calls.md) |
 | 2026-12-30 | [49 — PHP MySQLi function names](49-php-mysqli-calls.md) |
+| 2026-12-30 | [50 — PHP callback names](50-php-callbacks.md) |
 | 2026-12-29 | [26 — The output libraries and template engines of the JavaScript reader, as rows](26-js-output-libraries.md) |
 | 2026-12-29 | [28 — PHP process calls, output transforms and validators](28-php-builtins.md) |
 | 2026-12-29 | [29 — Python directory and archive calls](29-python-path-calls.md) |

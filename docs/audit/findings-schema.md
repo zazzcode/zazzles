@@ -475,6 +475,9 @@ and run Audit again. After the first such answer Audit sends no further request 
 it then does not ask has the same reason and cause. Any other `no_access` has the HTTP status alone as
 its cause.
 
+A package with the reason `rate_limited` and the cause `npm registry` was left open by the limit of the
+npm registry. Without a cause it was GitHub's limit. Older files name no cause for npm either.
+
 Do not call a project clean while `not_checked` or `undecided` has rows.
 
 ### Enrichment and ordering

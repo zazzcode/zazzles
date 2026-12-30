@@ -255,11 +255,8 @@ func (f *pythonFlow) log(n *sitter.Node, v pythonValue) {
 	var claims []analysis.Gap
 	var entries []string
 	for _, d := range v.deps {
-		key := d.key
-		if pyWholePart(d) != "" {
-			key = "" // the whole part, every field of it
-		}
-		class, hint, entry := parse.LogDataClass(f.set.sensitiveFields, pyLogContainer(d), key)
+		at := f.logPlace(d)
+		class, hint, entry := parse.LogDataClass(f.set.sensitiveFields, at.Container, at.Key)
 		if d.container == "session" {
 			class = "container"
 		}
@@ -273,6 +270,8 @@ func (f *pythonFlow) log(n *sitter.Node, v pythonValue) {
 			kind, detail = "log_non_content_only", "only a derived non-content fact is emitted"
 		case d.protection == "unknown":
 			kind, detail = "log_transform_unresolved", "unmodeled content transformation"
+		case class != "container" && f.logWrites.Between(d.dep, at):
+			kind, detail = parse.LogWrittenGap(d.key)
 		case class == "protocol_credential":
 			kind, detail = "log_protocol_credential", "HTTP credential content is emitted"
 		case class == "container":
@@ -310,7 +309,7 @@ func (f *pythonFlow) recordLoggingPrivacy(n *sitter.Node, nodes []*sitter.Node, 
 		var sources []analysis.LoggingInput
 		if i < len(values) {
 			for _, d := range values[i].deps {
-				if d.dep.Source.Kind == "input_source" && d.container != "" && d.key != "" && (d.protection == "" || d.protection == "raw") && len(d.dep.Transforms) == 0 {
+				if d.dep.Source.Kind == "input_source" && d.container != "" && d.key != "" && (d.protection == "" || d.protection == "raw") && len(d.dep.Transforms) == 0 && !f.logWrites.Between(d.dep, f.logPlace(d)) {
 					sources = append(sources, parse.LoggingInput(d.key, d.dep))
 				}
 			}

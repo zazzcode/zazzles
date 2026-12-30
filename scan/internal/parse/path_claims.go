@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // pathRequiredRoles are the mandatory evidence obligations of the claim,
@@ -45,7 +46,7 @@ func PathCompleteness(u *analysis.CandidateUse, extraRoles map[string][]analysis
 
 // pathTransformKinds maps a callee's last member name to its transformation kind.
 var pathTransformKinds = map[string]string{
-	"join": analysis.PathTransformJoin, "resolve": analysis.PathTransformResolve, "normalize": analysis.PathTransformNormalize,
+	"join": analysis.PathTransformJoin, analysispacks.PathResolveName: analysis.PathTransformResolve, "normalize": analysis.PathTransformNormalize,
 	"basename": analysis.PathTransformReduce, "dirname": analysis.PathTransformReduce, "extname": analysis.PathTransformReduce,
 	"realpath": analysis.PathTransformRealpath, "realpathSync": analysis.PathTransformRealpath, "native": analysis.PathTransformRealpath,
 	"decodeURIComponent": analysis.PathTransformDecode, "decodeURI": analysis.PathTransformDecode, "unescape": analysis.PathTransformDecode,
@@ -57,7 +58,7 @@ var pathTransformKinds = map[string]string{
 }
 
 // pathOperationNames are the path-module members whose receiver must be a path module.
-var pathOperationNames = map[string]bool{"join": true, "resolve": true, "normalize": true, "basename": true, "dirname": true, "extname": true, "abspath": true, "normpath": true, "realpath": true}
+var pathOperationNames = map[string]bool{"join": true, analysispacks.PathResolveName: true, "normalize": true, "basename": true, "dirname": true, "extname": true, "abspath": true, "normpath": true, "realpath": true}
 
 var pathReceivers = map[string]bool{"path": true, "posix": true, "posixpath": true, "ntpath": true, "fs": true}
 

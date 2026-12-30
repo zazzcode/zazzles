@@ -51,6 +51,8 @@ func (f *flow) classifyLogDeps(deps []analysis.Dependency, at *sitter.Node) (out
 			add("log_non_content_only", "only a derived non-content fact of "+label+" is logged")
 		case state == "unresolved":
 			add("log_transform_unresolved", label+" passes through a call whose effect on content is not modeled before logging: "+call)
+		case class != "container" && f.writtenBeforeLog(d, container, key):
+			add(parse.LogWrittenGap(label))
 		case class == "protocol_credential":
 			add("log_protocol_credential", label+" carries a credential under HTTP semantics and its content is written to the log")
 		case class == "container":

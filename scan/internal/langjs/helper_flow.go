@@ -147,6 +147,9 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 	}
 	var conditions []modeledCondition
 	child.conditions = &conditions
+	if functionAround(helper) != nil {
+		child.around = f
+	}
 	if ofPage {
 		if f.helpers.pageEntered == nil {
 			f.helpers.pageEntered = map[string]bool{}

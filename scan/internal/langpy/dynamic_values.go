@@ -3,6 +3,7 @@ package langpy
 import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -470,16 +471,16 @@ func (f *pythonStatic) libraryCall(n *sitter.Node, q string, args []*pythonStati
 		return &pythonStaticValue{receiver: true, kind: "bottle"}, true
 	case "pyramid.config.Configurator":
 		return &pythonStaticValue{receiver: true, kind: "pyramid", routes: map[string]string{}}, true
-	case "os.path.dirname", "os.path.basename":
+	case analysispacks.PythonPathDirname, analysispacks.PythonPathBasename:
 		a, ok := arg(0)
 		if !ok {
 			return staticUnknown(), true
 		}
-		if q == "os.path.dirname" {
+		if q == analysispacks.PythonPathDirname {
 			return staticText(filepath.ToSlash(filepath.Dir(a))), true
 		}
 		return staticText(filepath.Base(a)), true
-	case "os.path.join":
+	case analysispacks.PythonPathJoin:
 		parts := []string{}
 		for i := range args {
 			v, ok := arg(i)

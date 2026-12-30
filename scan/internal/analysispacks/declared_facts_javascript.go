@@ -232,3 +232,58 @@ var NodeTemplateEngines = declare(lang.JavaScript, TagCode, map[string]NodeTempl
 	"underscore":      {Methods: []string{"template"}},
 	"lodash.template": {Methods: []string{"default"}, Itself: true},
 })
+
+// These finder spellings recur in readers that make different decisions
+// about the model, arguments and result.
+const (
+	// JSFind is shared by collection and account lookups.
+	JSFind = "find"
+	// JSFindOne is shared by both model readers and the Sequelize suffix check.
+	JSFindOne = "findOne"
+	// JSFindAll is the plural lookup in the Sequelize and account lists.
+	JSFindAll = "findAll"
+	// JSFindByID selects the primary key of a Mongoose model.
+	JSFindByID = "findById"
+	// JSFindByPK selects the primary key of a Sequelize model.
+	JSFindByPK = "findByPk"
+)
+
+// JSModelRead keeps each model's membership separate. A name cannot
+// establish which model received the call.
+type JSModelRead struct {
+	// Sequelize includes the where form and the separate primary key form.
+	Sequelize bool
+	// Mongoose includes the argument object and the separate ID form.
+	Mongoose bool
+	// PrimaryKey means the first argument itself is the key.
+	PrimaryKey bool
+}
+
+// JSModelReads lists the methods the reader checks on an owned model.
+var JSModelReads = declare(lang.JavaScript, tagAuthorization, map[string]JSModelRead{
+	JSFindOne:  {Sequelize: true, Mongoose: true},
+	JSFindAll:  {Sequelize: true},
+	JSFindByPK: {Sequelize: true, PrimaryKey: true},
+	JSFindByID: {Mongoose: true, PrimaryKey: true},
+})
+
+// JSAccountFinder marks a name considered before checking the lookup criteria.
+type JSAccountFinder struct{}
+
+// JSAccountFinders includes find but excludes findById. Its callers
+// still require a bound model and a natural key.
+var JSAccountFinders = declare(lang.JavaScript, accountFamilyName, map[string]JSAccountFinder{
+	JSFindOne: {}, JSFindAll: {}, JSFindByPK: {}, JSFind: {},
+})
+
+// JSSequelizeFinderSuffix marks a dotted suffix of a callee expression.
+type JSSequelizeFinderSuffix struct{}
+
+// JSSequelizeFinderSuffixes retains the leading dot so a bare name misses.
+var JSSequelizeFinderSuffixes = declare(lang.JavaScript, tagSQL, map[string]JSSequelizeFinderSuffix{
+	"." + JSFindAll:    {},
+	"." + JSFindOne:    {},
+	".findAndCountAll": {},
+	".count":           {},
+	".findOrCreate":    {},
+})

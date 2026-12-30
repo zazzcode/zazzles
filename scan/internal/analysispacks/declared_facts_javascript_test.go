@@ -78,3 +78,22 @@ func BenchmarkNodeReaderMapLookup(b *testing.B) {
 		_, _ = commands["findOne"]
 	}
 }
+
+// TestJSFinderLookupAllocatesNothing covers a hit and a miss in each
+// table, including the dot that distinguishes a suffix from a bare name.
+func TestJSFinderLookupAllocatesNothing(t *testing.T) {
+	n := testing.AllocsPerRun(1000, func() {
+		row, model := JSModelReads.Get("findOne")
+		_, wrongModel := JSModelReads.Get("find")
+		_, account := JSAccountFinders.Get("find")
+		_, wrongAccount := JSAccountFinders.Get("findById")
+		_, suffix := JSSequelizeFinderSuffixes.Get(".findOrCreate")
+		_, bare := JSSequelizeFinderSuffixes.Get("findOrCreate")
+		if !model || !row.Sequelize || !row.Mongoose || wrongModel || !account || wrongAccount || !suffix || bare {
+			t.Fatal("finder membership changed")
+		}
+	})
+	if n != 0 {
+		t.Errorf("finder lookups allocated %v times, want zero", n)
+	}
+}

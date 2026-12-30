@@ -4,6 +4,7 @@ langjs	account.go	sqlSinkMethods	exec	a method of an SQL client, matched by its 
 langjs	code_redirect.go	flow.interpreterCall	open	window.open of a browser
 langjs	command_claims.go	jsRegexCall	exec	the method exec of a regular expression
 langjs	command_node.go	flow.nodeShellOption	exec	a word of the saved text of the gap command_shell_option_ignored
+langjs	function_uses.go	languageCallbacks	find	an array method that receives a callback
 langjs	page_calls.go	nodeStandard	child_process	a module of Node itself, in a list with another meaning: a module that renders no page
 langjs	page_calls.go	nodeStandard	fs	a module of Node itself, in a list with another meaning: a module that renders no page
 langjs	path_render.go	flow.pathRenderCall	hbs	the view engine of Express whose layout option names a file: the setting, the extension and the package, of a path record
@@ -13,12 +14,15 @@ langjs	pollution_lodash.go	lodashMergeVersion	lodash	the same package, read for 
 langjs	pollution_lodash.go	lodashPollutionVersion	lodash	the same package, read for the family pollution: its names have not moved to a table yet
 langjs	pollution_lodash.go	pollutionImport	lodash	the same package, read for the family pollution: its names have not moved to a table yet
 langjs	pollution_path_parts.go	pollutionExecParts	exec	the method exec of a regular expression
+langjs	react_flow.go	flow.reactCall	find	an array search in a React expression
+langjs	route_values.go	readingMethods	find	an array method that reads its elements
 langjs	sql_libraries.go	moduleSet.sqlLibraryCall	exec	the method exec of a better-sqlite3 database
 langjs	template_tags.go	readTemplate	ejs	the extension of a page file, which selects the reader of its tags
 langjs	template_tags.go	readTemplate	handlebars	the extension of a page file, which selects the reader of its tags
 langjs	template_tags.go	readTemplate	hbs	the extension of a page file, which selects the reader of its tags
 langjs	template_tags.go	readTemplate	pug	the extension of a page file, which selects the reader of its tags
 langjs	xss_angular_links.go	dialogOpener	open	the method open of an Angular Material dialog
+langjs	xss_client_calls.go	flow.clientCall	find	a client-side selector method
 langjs	xss_protection.go	flow.xssPathProtection	marked	a word of the saved reason of the protection "ineffective"
 langjs	xss_protection.go	flow.xssPathProtection	sanitize-html	a word of the saved reason of the protection "ineffective"
 langjs	xss_sql_storage.go	moduleSet.sqlCensus	open	the scanner's own word for a table whose writes are not all known

@@ -20,7 +20,8 @@ var (
 
 // uploadCall records a file_upload_candidate at FileStorage.save(dst).
 func (f *pythonFlow) uploadCall(n, fn, object *sitter.Node, receiver pythonValue, method string, nodes []*sitter.Node, values []pythonValue) {
-	if method != "save" || object == nil || fn.Kind() != "attribute" || !uploadReceiver(receiver) || len(nodes) == 0 || len(values) == 0 {
+	if method != analysispacks.PythonSave || object == nil || fn.Kind() != "attribute" ||
+		!uploadReceiver(receiver) || len(nodes) == 0 || len(values) == 0 {
 		return
 	}
 	m := f.module

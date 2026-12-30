@@ -167,11 +167,11 @@ func (f *pythonFlow) pathOperation(call, fn *sitter.Node, receiver pythonValue, 
 		return q, spec.Contract, role, path, dest, nil, f.rootImportEvidence(name, fn), true
 	}
 	switch {
-	case method == "extractall" && object != nil && fn.Kind() == "attribute" && tarfileReceiver(receiver):
+	case method == analysispacks.PythonExtractAll && object != nil && fn.Kind() == "attribute" && tarfileReceiver(receiver):
 		// path may be nil (defaults to '.'); archive members come from the TarFile receiver.
 		path = argument(0, "path")
 		return analysispacks.PythonTarExtractOperation, analysispacks.PythonTarExtractContract, "write", path, nil, nil, []analysis.Evidence{m.evidence("sink_binding", object), m.evidence("sink_binding", fn)}, true
-	case method == "save" && object != nil && fn.Kind() == "attribute" && uploadReceiver(receiver):
+	case method == analysispacks.PythonSave && object != nil && fn.Kind() == "attribute" && uploadReceiver(receiver):
 		if path = argument(0, "dst"); path == nil || path.Kind() == "list_splat" {
 			return
 		}

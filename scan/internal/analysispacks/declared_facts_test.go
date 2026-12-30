@@ -8,10 +8,9 @@ import (
 	"testing"
 )
 
-// TestDeclaredFactsCount holds the number of rows of each table. A change that adds or
-// removes a row edits the number here, so that the growth of a table shows in review.
-func TestDeclaredFactsCount(t *testing.T) {
-	want := map[string]int{
+// expectedDeclaredCounts makes additions and removals visible in review.
+func expectedDeclaredCounts() map[string]int {
+	return map[string]int{
 		"php/callback/PHPCallback":                       37,
 		"php/input/PHPSymfonyInputMethod":                30,
 		"php/sql/PHPMySQLiCall":                          10,
@@ -65,7 +64,18 @@ func TestDeclaredFactsCount(t *testing.T) {
 		"python/path/PythonPathTransform":      25,
 		"python/redirect/PythonRedirect":       9,
 		"python/ssrf/PythonNetworkClient":      15,
+
+		"python/code/PythonCodeRoot":                       6,
+		"python/path/PythonPathRoot":                       10,
+		"python/deserialization/PythonDeserializationRoot": 8,
+		"python/sql/PythonSQLRoot":                         4,
+		"python/xss/PythonPageRoot":                        5,
+		"python/ssrf/PythonNetworkRoot":                    1,
 	}
+}
+
+func TestDeclaredFactsCount(t *testing.T) {
+	want := expectedDeclaredCounts()
 	got := map[string]int{}
 	for _, table := range DeclaredTables() {
 		key := fmt.Sprintf("%s/%s/%s", table.Language, table.Tag, table.Row)

@@ -229,7 +229,7 @@ func (c *pythonWitnessCompiler) expression(n *sitter.Node, depth int) *pythonWit
 		if target == nil || target.funcs[key] == nil {
 			q := c.set.qualified(m, name)
 			switch name {
-			case "print", "eval", "exec", analysispacks.PythonOpen:
+			case "print", analysispacks.PythonEval, analysispacks.PythonExec, analysispacks.PythonOpen:
 				e.effectful = true
 			}
 			if strings.HasPrefix(q, "os.") || strings.HasPrefix(q, "subprocess.") || strings.HasPrefix(q, "logging.") {
@@ -276,7 +276,8 @@ func (c *pythonWitnessCompiler) nativeCall(n *sitter.Node) bool {
 		}
 		if m.imports[name].node == nil {
 			switch name {
-			case "str", "int", "float", "bool", "len", "print", "eval", "exec", analysispacks.PythonOpen:
+			case "str", "int", "float", "bool", "len", "print",
+				analysispacks.PythonEval, analysispacks.PythonExec, analysispacks.PythonOpen:
 				return true
 			}
 		}

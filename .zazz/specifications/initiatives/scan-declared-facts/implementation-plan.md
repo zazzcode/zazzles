@@ -373,6 +373,7 @@ in the PHP call switch in T1-9.
 [Contract 49](49-php-mysqli-calls.md) covers MySQLi names
 in the PHP call switch in T1-9.
 [Contract 50](50-php-callbacks.md) covers PHP callbacks in T1-9.
+[Contract 51](51-symfony-inputs.md) covers Symfony input methods in T1-10.
 Each remaining outline gets a fresh count at its base when its
 turn comes. The number of names determines the order of T1-9 to T1-11.
 
@@ -859,6 +860,25 @@ The quotes are the owner's words, with the spelling corrected.
 
 Michael approved the [callback category](50-php-callbacks.md#decisions) on 2026-12-30.
 
+Michael approved four additional framework meanings on 2026-12-30.
+Use a family tag or `input` first. Use `entry` for how a framework
+registers or exposes a handler, `access_rule` for how it declares who
+may use it, `data_model` for how it describes entities, fields or
+relationships and `setting` for how it identifies an option.
+[Contract 51](51-symfony-inputs.md) uses `input`.
+
+On the same day Michael approved a single language-independent lookup
+in `parse` for T1-11. Compose language-owned declarations at startup,
+give common spellings one owner and reject conflicts. Preserve the full
+set and receiver guards for every file language. Record the shared
+design justification before implementation.
+
+Plan the analyzer dependency separately in item 27. Neither
+`golang.org/x/tools/go/analysis` nor `analysistest` resolved offline.
+The owner decision to plan the dependency leaves adoption and CI open.
+Retain the scoped checks. Include comparisons in an already exempt
+declaration among the tooling test cases.
+
 ### Needed now
 
 N-1 to N-9 are answered. **This is the one list of the questions that are open for the owner.**
@@ -892,10 +912,7 @@ Each is asked when its item starts, with the count that the baseline gives.
 - Does a row of the language itself apply at any version of the language? T2-2 and T2-6.
 - How a row is found for a call with named or unpacked arguments, with T2-6.
 - The wording of the two rewritten sentences, with the first checked crediting row.
-- The first tag for a framework name, with T1-8, and the tags for entries, access rules and data
-  models, with T1-10.
 - Whether framework calls of Python get rows, with T2-7.
-- How the shared tables of `parse` are split by language, with T1-11.
 - The Twig path, when it reopens.
 
 ## Pull requests
@@ -961,6 +978,7 @@ not used: the first plan gave them to outlines.
 | 48 | T1-9 · PHP file call names | [48](48-php-file-calls.md) | `scan-declared-facts-48-php-file-calls` | `stage` | 17 | T1-4 and the PHP startup lists on the base | Equal output, scoped names test and allocation check |
 | 49 | T1-9 · PHP MySQLi function names | [49](49-php-mysqli-calls.md) | `scan-declared-facts-49-php-mysqli-calls` | `stage` | 16 | T1-4 and the PHP startup lists on the base | Equal output, scoped names test and allocation check |
 | 50 | T1-9 · PHP callback names | [50](50-php-callbacks.md) | `scan-declared-facts-50-php-callbacks` | `stage` | 12 | Approved callback category and T1-4 | Equal output, scoped names test and allocation check |
+| 51 | T1-10 · Symfony request, bag and upload method names | [51](51-symfony-inputs.md) | `scan-declared-facts-51-symfony-inputs` | `scan-declared-facts-50-php-callbacks` | 13 | Input category and reviewed PHP registrations in #1007 | Equal output, scoped names test and allocation check |
 | — | T2-6, the PHP rows, remaining T1-4 and T1-5, remaining T1-7, T1-8 to T1-11, T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
 
 ### What a change needs from contract 09

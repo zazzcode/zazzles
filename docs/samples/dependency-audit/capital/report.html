@@ -10,7 +10,7 @@
 </head>
 <body data-default-view="rows">
 <header><div class="logo"><b aria-hidden="true">Z</b>Zazzles</div><h1>capital <small>Dependency Audit</small></h1>
-<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub">Revision <code>70c0bfd93d83b266f8e85fb7b21509718b657ac0</code> · <time>2026-12-30T20:07:11.220996Z</time> · all scope<br>
+<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub">Revision <code>70c0bfd93d83b266f8e85fb7b21509718b657ac0</code> · <time>2026-12-30T22:13:38.118604Z</time> · all scope<br>
 Audit run <code>01a2c890-5274-7fef-bd40-3c2f801d5054</code> · made 2026-12-30 20:07 UTC · no uncommitted changes</p>
 <nav><a href="#decisions">Needs a decision (6)</a> <a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
 <section class="scope" id="verdict">
@@ -51,8 +51,8 @@ Some upgrade options could not be verified.
 <tr class="left-row"><td>dep:frontend/package.json:@cypress/code-coverage#no_clearing_release</td><td>dependency residual</td><td>elliptic 6.5.4</td><td>@cypress/code-coverage</td><td>1</td><td>critical</td><td>dev</td><td>replace elliptic</td></tr>
 <tr class="left-detail"><td colspan="8"><details><summary>1 left copy</summary><ul><li data-copy="c-e1447d887c">elliptic 6.5.4 · elliptic@6.5.4</li></ul>
 </details></td></tr></tbody>
-<tbody class="left" data-line="dep:frontend/package.json:start-server-and-test#no_clearing_release" data-kind="dependency residual" id="l-8e4a8a81dd">
-<tr class="left-row"><td>dep:frontend/package.json:start-server-and-test#no_clearing_release</td><td>dependency residual</td><td>axios 0.21.4</td><td>start-server-and-test</td><td>1</td><td>critical</td><td>dev</td><td>replace axios</td></tr>
+<tbody class="left" data-line="dep:frontend/package.json:start-server-and-test#affected_release" data-kind="dependency residual" id="l-45babed5e7">
+<tr class="left-row"><td>dep:frontend/package.json:start-server-and-test#affected_release</td><td>dependency residual</td><td>axios 0.21.4</td><td>start-server-and-test</td><td>1</td><td>critical</td><td>dev</td><td>none axios</td></tr>
 <tr class="left-detail"><td colspan="8"><details><summary>1 left copy</summary><ul><li data-copy="c-8c683ffc01">axios 0.21.4 · axios@0.21.4</li></ul>
 </details></td></tr></tbody>
 <tbody class="left" data-line="dep:frontend/package.json:cypress#no_clearing_release" data-kind="dependency residual" id="l-81877152d5">
@@ -303,15 +303,15 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="scope dataset" id="decisions" data-list="decision"><h2>Needs a decision · 6</h2>
 <div class="tools" hidden></div><div class="status" role="status"></div>
 <div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
-<details data-record="decision" id="decision-c-8c683ffc01" data-reason="Replacement needed"><summary><strong>axios 0.21.4</strong> <span>Frontend · yarn</span> <small>dev</small> <b class="badge critical">critical</b> Replacement needed</summary>
-<h4>Why it remains</h4>no clearing release · The remediation plan leaves this copy open. <h4>Next decision</h4>Replace axios.
-<h4>Recorded options</h4><ul><li>replace axios: no clearing release</li></ul>
+<details data-record="decision" id="decision-c-8c683ffc01" data-reason="Review needed"><summary><strong>axios 0.21.4</strong> <span>Frontend · yarn</span> <small>dev</small> <b class="badge critical">critical</b> Review needed</summary>
+<h4>Why it remains</h4>affected release: GHSA-5gxj-9r28-x6r4 · The remediation plan leaves this copy open. <h4>Next decision</h4>The upgrade of axios to 1.23.0 is blocked.
+<h4>Recorded options</h4><ul><li>axios at axios@0.21.4 → 1.23.0 fixes it but has an advisory of its own: GHSA-5gxj-9r28-x6r4 · major change: refactor specification</li></ul>
 <h4>Related evidence</h4><a href="#instance-c-8c683ffc01">Exact instance</a>
 
 <h4>Installed location · <a href="#lib-1-axios_400.21.4_40dev">Package</a></h4><pre>axios@0.21.4</pre>
 <p><a href="#decision-c-8c683ffc01">Needs a decision</a></p>
 <details class="linked"><summary>Security advisories (31)</summary><p><b class="badge critical">critical</b> <a href="#adv-GHSA-3p68-rc4w-qgx5">Axios has a NO_PROXY Hostname Normalization Bypass that Leads to SSRF · GHSA-3p68-rc4w-qgx5</a> CVE-2025-62718</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-pmwg-cvhr-8vh7">Axios: Incomplete Fix for CVE-2025-62718 — NO_PROXY Protection Bypassed via RFC 1122 Loopback Subnet (127.0.0.0/8) in Axios 1.15.0 · GHSA-pmwg-cvhr-8vh7</a> CVE-2026-42043</p><p><b class="badge high">high</b> <a href="#adv-GHSA-43fc-jf86-j433">Axios is Vulnerable to Denial of Service via __proto__ Key in mergeConfig · GHSA-43fc-jf86-j433</a> CVE-2026-25639</p><p><b class="badge high">high</b> <a href="#adv-GHSA-pf86-5x62-jrwf">Axios: Prototype Pollution Gadgets - Response Tampering, Data Exfiltration, and Request Hijacking · GHSA-pf86-5x62-jrwf</a> CVE-2026-42033</p><p><b class="badge high">high</b> <a href="#adv-GHSA-6chq-wfr3-2hj9">Axios: Header Injection via Prototype Pollution · GHSA-6chq-wfr3-2hj9</a> CVE-2026-42035</p><p><b class="badge high">high</b> <a href="#adv-GHSA-m7pr-hjqh-92cm">Axios: no_proxy bypass via IP alias allows SSRF · GHSA-m7pr-hjqh-92cm</a> CVE-2026-42038</p><p><b class="badge high">high</b> <a href="#adv-GHSA-62hf-57xw-28j9">Axios: unbounded recursion in toFormData causes DoS via deeply nested request data · GHSA-62hf-57xw-28j9</a> CVE-2026-42039</p><p><b class="badge high">high</b> <a href="#adv-GHSA-j5f8-grm9-p9fc">Axios: Proxy-Authorization header leaks to redirect target when proxy is re-evaluated to direct connection · GHSA-j5f8-grm9-p9fc</a> CVE-2026-44486</p><p><b class="badge high">high</b> <a href="#adv-GHSA-p92q-9vqr-4j8v">Axios: Proxy-Authorization Credential Leak to Origin Server Across HTTP-to-HTTPS Redirect in Axios Node.js HTTP Adapter · GHSA-p92q-9vqr-4j8v</a> CVE-2026-44487</p><p><b class="badge high">high</b> <a href="#adv-GHSA-898c-q2cr-xwhg">axios has DoS &amp; Header Injection via Prototype Pollution Read-Side Gadgets in axios merge functions · GHSA-898c-q2cr-xwhg</a> CVE-2026-44490</p><p><b class="badge high">high</b> <a href="#adv-GHSA-pjwm-pj3p-43mv">axios&#39;s shouldBypassProxy does not recognize IPv4-mapped IPv6 addresses, allowing NO_PROXY bypass (incomplete fix for CVE-2025-62718) · GHSA-pjwm-pj3p-43mv</a> CVE-2026-44492</p><p><b class="badge high">high</b> <a href="#adv-GHSA-3g43-6gmg-66jw">axios Vulnerable to Credential Theft and Response Hijacking via Prototype Pollution Gadget in Config Merge · GHSA-3g43-6gmg-66jw</a> CVE-2026-44495</p><p><b class="badge high">high</b> <a href="#adv-GHSA-hfxv-24rg-xrqf">Axios: Regular Expression Denial of Service (ReDoS) via Cookie Name Injection · GHSA-hfxv-24rg-xrqf</a> CVE-2026-44496</p><p><b class="badge high">high</b> <a href="#adv-GHSA-mmx7-hfxf-jppx">Axios: Prototype pollution gadgets can alter axios request construction · GHSA-mmx7-hfxf-jppx</a> CVE-2026-67316</p><p><b class="badge high">high</b> <a href="#adv-GHSA-g987-ghpm-49w8">NO_PROXY entries do not match equivalent IDN and IPv6 host forms · GHSA-g987-ghpm-49w8</a> CVE-2026-155327 · <a href="https://github.com/axios/axios/security/advisories/GHSA-g987-ghpm-49w8">publisher only</a></p><p><b class="badge high">high</b> <a href="#adv-GHSA-vwp8-gcp6-rrjw">Axios Node.js HTTP adapter uses proxy environment variables inherited from a polluted Object.prototype · GHSA-vwp8-gcp6-rrjw</a> CVE-2026-144328 · <a href="https://github.com/axios/axios/security/advisories/GHSA-vwp8-gcp6-rrjw">publisher only</a></p><p><b class="badge high">high</b> <a href="#adv-GHSA-wwgw-vggh-5g74">Axios proxy: false bypassed by Node’s native proxy agent · GHSA-wwgw-vggh-5g74</a>  · <a href="https://github.com/axios/axios/security/advisories/GHSA-wwgw-vggh-5g74">publisher only</a></p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-wf5p-g6vw-rhxx">Axios Cross-Site Request Forgery Vulnerability · GHSA-wf5p-g6vw-rhxx</a> CVE-2023-45857</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-jr5f-v2jv-69x6">axios Requests Vulnerable To Possible SSRF and Credential Leakage via Absolute URL · GHSA-jr5f-v2jv-69x6</a> CVE-2025-27152</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-26pv-57r2-4g6r">Axios: allowAbsoluteUrls bypass can redirect requests from a slash-only baseURL · GHSA-26pv-57r2-4g6r</a> CVE-2026-144616</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-fvcv-3m26-pcqx">Axios has Unrestricted Cloud Metadata Exfiltration via Header Injection Chain · GHSA-fvcv-3m26-pcqx</a> CVE-2026-40175</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-5c9x-8gcm-mpgx">Axios&#39; HTTP adapter-streamed uploads bypass maxBodyLength when maxRedirects: 0 · GHSA-5c9x-8gcm-mpgx</a> CVE-2026-42034</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-vf2m-468p-8v99">Axios: HTTP adapter streamed responses bypass maxContentLength · GHSA-vf2m-468p-8v99</a> CVE-2026-42036</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-w9j2-pvgh-6h63">Axios: Authentication Bypass via Prototype Pollution Gadget in `validateStatus` Merge Strategy · GHSA-w9j2-pvgh-6h63</a> CVE-2026-42041</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-xx6v-rp6x-q39c">Axios: XSRF Token Cross-Origin Leakage via Prototype Pollution Gadget in `withXSRFToken` Boolean Coercion · GHSA-xx6v-rp6x-q39c</a> CVE-2026-42042</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-2wqf-6cw6-52qw">Prototype pollution of request-interceptor options (`synchronous`, `runWhen`) can fail requests or skip interceptors · GHSA-2wqf-6cw6-52qw</a> CVE-2026-144326 · <a href="https://github.com/axios/axios/security/advisories/GHSA-2wqf-6cw6-52qw">publisher only</a></p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-h3x3-jpp4-wjp8">String streams can exceed Axios maxBodyLength on the default Node.js transport · GHSA-h3x3-jpp4-wjp8</a>  · <a href="https://github.com/axios/axios/security/advisories/GHSA-h3x3-jpp4-wjp8">publisher only</a></p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-m3mp-849r-88jp">Polluted Object.prototype reaches follow-redirects options in the Node HTTP adapter, hijacking relative redirects with credentials or disabling redirects · GHSA-m3mp-849r-88jp</a> CVE-2026-144325 · <a href="https://github.com/axios/axios/security/advisories/GHSA-m3mp-849r-88jp">publisher only</a></p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-mw39-9473-h7mr">Deep params can throw before Axios returns a Promise · GHSA-mw39-9473-h7mr</a>  · <a href="https://github.com/axios/axios/security/advisories/GHSA-mw39-9473-h7mr">publisher only</a></p><p><b class="badge low">low</b> <a href="#adv-GHSA-xhjh-pmcv-23jw">Axios: Null Byte Injection via Reverse-Encoding in AxiosURLSearchParams · GHSA-xhjh-pmcv-23jw</a> CVE-2026-42040</p><p><b class="badge low">low</b> <a href="#adv-GHSA-7q8q-rj6j-mhjq">Axios: Nested axios option objects can consume polluted prototype values · GHSA-7q8q-rj6j-mhjq</a> CVE-2026-67319</p></details>
-<details><summary>Decision evidence</summary><a href="#l-8e4a8a81dd">dep:frontend/package.json:start-server-and-test#no_clearing_release</a> · no_clearing_release</details></details><details data-record="decision" id="decision-c-9370d27d98" data-reason="Replacement needed"><summary><strong>extract-zip 2.0.1</strong> <span>Frontend · yarn</span> <small>dev</small> <b class="badge high">high</b> Replacement needed</summary>
+<details><summary>Decision evidence</summary><a href="#l-45babed5e7">dep:frontend/package.json:start-server-and-test#affected_release</a> · affected_release</details></details><details data-record="decision" id="decision-c-9370d27d98" data-reason="Replacement needed"><summary><strong>extract-zip 2.0.1</strong> <span>Frontend · yarn</span> <small>dev</small> <b class="badge high">high</b> Replacement needed</summary>
 <h4>Why it remains</h4>no clearing release · The remediation plan leaves this copy open. <h4>Next decision</h4>Replace extract-zip.
 <h4>Recorded options</h4><ul><li>replace extract-zip: no clearing release</li></ul>
 <h4>Related evidence</h4><a href="#instance-c-9370d27d98">Exact instance</a>
@@ -321,7 +321,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <details class="linked"><summary>Security advisories (2)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-7pqw-9j4j-h8q3">extract-zip allows arbitrary file writes through symlink archive entries · GHSA-7pqw-9j4j-h8q3</a> CVE-2026-19693</p><p><b class="badge high">high</b> <a href="#adv-GHSA-jmr9-qjv8-65gv">extract-zip unvalidated symlink path traversal · GHSA-jmr9-qjv8-65gv</a> CVE-2026-56876</p></details>
 <details><summary>Decision evidence</summary><a href="#l-81877152d5">dep:frontend/package.json:cypress#no_clearing_release</a> · no_clearing_release</details></details><details data-record="decision" id="decision-c-e1447d887c" data-reason="Replacement needed"><summary><strong>elliptic 6.5.4</strong> <span>Frontend · yarn</span> <small>dev</small> <b class="badge critical">critical</b> Replacement needed</summary>
 <h4>Why it remains</h4>no clearing release · The remediation plan leaves this copy open. <h4>Next decision</h4>Replace elliptic.
-<h4>Recorded options</h4><ul><li>replace elliptic: no clearing release</li></ul>
+<h4>Recorded options</h4><ul><li>replace elliptic: no clearing release; 6.6.1 leaves the fewest advisories (1)</li></ul>
 <h4>Related evidence</h4><a href="#instance-c-e1447d887c">Exact instance</a>
 
 <h4>Installed location · <a href="#lib-1-elliptic_406.5.4_40dev">Package</a></h4><pre>elliptic@6.5.4</pre>
@@ -592,7 +592,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h4>Installed location · <a href="#lib-1-micromatch_404.0.5_40dev">Package</a></h4><pre>micromatch@4.0.5</pre>
 
 <details class="linked"><summary>Security advisories (1)</summary><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-952p-6rrq-rcjv">Regular Expression Denial of Service (ReDoS) in micromatch · GHSA-952p-6rrq-rcjv</a> CVE-2024-4067</p></details>
-</details><details data-record="instance" id="instance-c-8c683ffc01"><summary><strong>axios 0.21.4</strong> <span>Frontend · yarn</span> <small>dev</small> <b class="badge critical">critical</b> Replacement needed</summary>
+</details><details data-record="instance" id="instance-c-8c683ffc01"><summary><strong>axios 0.21.4</strong> <span>Frontend · yarn</span> <small>dev</small> <b class="badge critical">critical</b> Review needed</summary>
 <h4>Installed location · <a href="#lib-1-axios_400.21.4_40dev">Package</a></h4><pre>axios@0.21.4</pre>
 <p><a href="#decision-c-8c683ffc01">Needs a decision</a></p>
 <details class="linked"><summary>Security advisories (31)</summary><p><b class="badge critical">critical</b> <a href="#adv-GHSA-3p68-rc4w-qgx5">Axios has a NO_PROXY Hostname Normalization Bypass that Leads to SSRF · GHSA-3p68-rc4w-qgx5</a> CVE-2025-62718</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-pmwg-cvhr-8vh7">Axios: Incomplete Fix for CVE-2025-62718 — NO_PROXY Protection Bypassed via RFC 1122 Loopback Subnet (127.0.0.0/8) in Axios 1.15.0 · GHSA-pmwg-cvhr-8vh7</a> CVE-2026-42043</p><p><b class="badge high">high</b> <a href="#adv-GHSA-43fc-jf86-j433">Axios is Vulnerable to Denial of Service via __proto__ Key in mergeConfig · GHSA-43fc-jf86-j433</a> CVE-2026-25639</p><p><b class="badge high">high</b> <a href="#adv-GHSA-pf86-5x62-jrwf">Axios: Prototype Pollution Gadgets - Response Tampering, Data Exfiltration, and Request Hijacking · GHSA-pf86-5x62-jrwf</a> CVE-2026-42033</p><p><b class="badge high">high</b> <a href="#adv-GHSA-6chq-wfr3-2hj9">Axios: Header Injection via Prototype Pollution · GHSA-6chq-wfr3-2hj9</a> CVE-2026-42035</p><p><b class="badge high">high</b> <a href="#adv-GHSA-m7pr-hjqh-92cm">Axios: no_proxy bypass via IP alias allows SSRF · GHSA-m7pr-hjqh-92cm</a> CVE-2026-42038</p><p><b class="badge high">high</b> <a href="#adv-GHSA-62hf-57xw-28j9">Axios: unbounded recursion in toFormData causes DoS via deeply nested request data · GHSA-62hf-57xw-28j9</a> CVE-2026-42039</p><p><b class="badge high">high</b> <a href="#adv-GHSA-j5f8-grm9-p9fc">Axios: Proxy-Authorization header leaks to redirect target when proxy is re-evaluated to direct connection · GHSA-j5f8-grm9-p9fc</a> CVE-2026-44486</p><p><b class="badge high">high</b> <a href="#adv-GHSA-p92q-9vqr-4j8v">Axios: Proxy-Authorization Credential Leak to Origin Server Across HTTP-to-HTTPS Redirect in Axios Node.js HTTP Adapter · GHSA-p92q-9vqr-4j8v</a> CVE-2026-44487</p><p><b class="badge high">high</b> <a href="#adv-GHSA-898c-q2cr-xwhg">axios has DoS &amp; Header Injection via Prototype Pollution Read-Side Gadgets in axios merge functions · GHSA-898c-q2cr-xwhg</a> CVE-2026-44490</p><p><b class="badge high">high</b> <a href="#adv-GHSA-pjwm-pj3p-43mv">axios&#39;s shouldBypassProxy does not recognize IPv4-mapped IPv6 addresses, allowing NO_PROXY bypass (incomplete fix for CVE-2025-62718) · GHSA-pjwm-pj3p-43mv</a> CVE-2026-44492</p><p><b class="badge high">high</b> <a href="#adv-GHSA-3g43-6gmg-66jw">axios Vulnerable to Credential Theft and Response Hijacking via Prototype Pollution Gadget in Config Merge · GHSA-3g43-6gmg-66jw</a> CVE-2026-44495</p><p><b class="badge high">high</b> <a href="#adv-GHSA-hfxv-24rg-xrqf">Axios: Regular Expression Denial of Service (ReDoS) via Cookie Name Injection · GHSA-hfxv-24rg-xrqf</a> CVE-2026-44496</p><p><b class="badge high">high</b> <a href="#adv-GHSA-mmx7-hfxf-jppx">Axios: Prototype pollution gadgets can alter axios request construction · GHSA-mmx7-hfxf-jppx</a> CVE-2026-67316</p><p><b class="badge high">high</b> <a href="#adv-GHSA-g987-ghpm-49w8">NO_PROXY entries do not match equivalent IDN and IPv6 host forms · GHSA-g987-ghpm-49w8</a> CVE-2026-155327 · <a href="https://github.com/axios/axios/security/advisories/GHSA-g987-ghpm-49w8">publisher only</a></p><p><b class="badge high">high</b> <a href="#adv-GHSA-vwp8-gcp6-rrjw">Axios Node.js HTTP adapter uses proxy environment variables inherited from a polluted Object.prototype · GHSA-vwp8-gcp6-rrjw</a> CVE-2026-144328 · <a href="https://github.com/axios/axios/security/advisories/GHSA-vwp8-gcp6-rrjw">publisher only</a></p><p><b class="badge high">high</b> <a href="#adv-GHSA-wwgw-vggh-5g74">Axios proxy: false bypassed by Node’s native proxy agent · GHSA-wwgw-vggh-5g74</a>  · <a href="https://github.com/axios/axios/security/advisories/GHSA-wwgw-vggh-5g74">publisher only</a></p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-wf5p-g6vw-rhxx">Axios Cross-Site Request Forgery Vulnerability · GHSA-wf5p-g6vw-rhxx</a> CVE-2023-45857</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-jr5f-v2jv-69x6">axios Requests Vulnerable To Possible SSRF and Credential Leakage via Absolute URL · GHSA-jr5f-v2jv-69x6</a> CVE-2025-27152</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-26pv-57r2-4g6r">Axios: allowAbsoluteUrls bypass can redirect requests from a slash-only baseURL · GHSA-26pv-57r2-4g6r</a> CVE-2026-144616</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-fvcv-3m26-pcqx">Axios has Unrestricted Cloud Metadata Exfiltration via Header Injection Chain · GHSA-fvcv-3m26-pcqx</a> CVE-2026-40175</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-5c9x-8gcm-mpgx">Axios&#39; HTTP adapter-streamed uploads bypass maxBodyLength when maxRedirects: 0 · GHSA-5c9x-8gcm-mpgx</a> CVE-2026-42034</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-vf2m-468p-8v99">Axios: HTTP adapter streamed responses bypass maxContentLength · GHSA-vf2m-468p-8v99</a> CVE-2026-42036</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-w9j2-pvgh-6h63">Axios: Authentication Bypass via Prototype Pollution Gadget in `validateStatus` Merge Strategy · GHSA-w9j2-pvgh-6h63</a> CVE-2026-42041</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-xx6v-rp6x-q39c">Axios: XSRF Token Cross-Origin Leakage via Prototype Pollution Gadget in `withXSRFToken` Boolean Coercion · GHSA-xx6v-rp6x-q39c</a> CVE-2026-42042</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-2wqf-6cw6-52qw">Prototype pollution of request-interceptor options (`synchronous`, `runWhen`) can fail requests or skip interceptors · GHSA-2wqf-6cw6-52qw</a> CVE-2026-144326 · <a href="https://github.com/axios/axios/security/advisories/GHSA-2wqf-6cw6-52qw">publisher only</a></p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-h3x3-jpp4-wjp8">String streams can exceed Axios maxBodyLength on the default Node.js transport · GHSA-h3x3-jpp4-wjp8</a>  · <a href="https://github.com/axios/axios/security/advisories/GHSA-h3x3-jpp4-wjp8">publisher only</a></p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-m3mp-849r-88jp">Polluted Object.prototype reaches follow-redirects options in the Node HTTP adapter, hijacking relative redirects with credentials or disabling redirects · GHSA-m3mp-849r-88jp</a> CVE-2026-144325 · <a href="https://github.com/axios/axios/security/advisories/GHSA-m3mp-849r-88jp">publisher only</a></p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-mw39-9473-h7mr">Deep params can throw before Axios returns a Promise · GHSA-mw39-9473-h7mr</a>  · <a href="https://github.com/axios/axios/security/advisories/GHSA-mw39-9473-h7mr">publisher only</a></p><p><b class="badge low">low</b> <a href="#adv-GHSA-xhjh-pmcv-23jw">Axios: Null Byte Injection via Reverse-Encoding in AxiosURLSearchParams · GHSA-xhjh-pmcv-23jw</a> CVE-2026-42040</p><p><b class="badge low">low</b> <a href="#adv-GHSA-7q8q-rj6j-mhjq">Axios: Nested axios option objects can consume polluted prototype values · GHSA-7q8q-rj6j-mhjq</a> CVE-2026-67319</p></details>
@@ -3467,7 +3467,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">1. Executive Summary This report documents an incomplete security patch for the previously disclosed vulnerability GHSA-3p68-rc4w-qgx5 (CVE-2025-62718), which affects the NO_PROXY hostname resolution logic in the Axios HTTP library.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/183.html">CWE-183</a> <a href="https://cwe.mitre.org/data/definitions/441.html">CWE-441</a> <a href="https://cwe.mitre.org/data/definitions/918.html">CWE-918</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.0.0 &lt;1.15.1</code>, <code>&lt;0.31.1</code>; first fixed <code>1.15.1</code>, <code>0.31.1</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-pmwg-cvhr-8vh7">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-42043">NVD CVE-2026-42043</a></p>
@@ -3481,7 +3481,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">Axios does not correctly handle hostname normalization when checking NO_PROXY rules. Requests to loopback addresses like localhost. (with a trailing dot) or [::1] (IPv6 literal) skip NO_PROXY matching and go through the configured proxy. This goes against what developers expect and lets attackers force requests through a proxy, even if NO_PROXY is set up to protect loopback or internal services.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/441.html">CWE-441</a> <a href="https://cwe.mitre.org/data/definitions/918.html">CWE-918</a> <a href="https://cwe.mitre.org/data/definitions/1289.html">CWE-1289</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.0.0 &lt;1.15.0</code>, <code>&lt;0.31.0</code>; first fixed <code>1.15.0</code>, <code>0.31.0</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-3p68-rc4w-qgx5">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-62718">NVD CVE-2025-62718</a> · <a href="https://github.com/axios/axios/commit/03cdfc99e8db32a390e12128208b6778492cee9c">Commit</a> · <a href="https://github.com/axios/axios/commit/fb3befb6daac6cad26b2e54094d0f2d9e47f24df">Commit</a> · <a href="https://github.com/axios/axios/pull/10661">Pull request</a></p>
@@ -3495,7 +3495,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">shouldBypassProxy, introduced in v1.15.0 to fix CVE-2025-62718, does not normalise IPv4-mapped IPv6 addresses. When NO_PROXY lists an IPv4 address such as 127.0.0.1 or 169.254.169.254, a request URL using the IPv4-mapped IPv6 form (::ffff:7f00:1, ::ffff:a9fe:a9fe) still routes through the configured proxy.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/289.html">CWE-289</a> <a href="https://cwe.mitre.org/data/definitions/918.html">CWE-918</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.15.0 &lt;1.16.0</code>, <code>&lt;0.32.0</code>; first fixed <code>1.16.0</code>, <code>0.32.0</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-pjwm-pj3p-43mv">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-44492">NVD CVE-2026-44492</a></p>
@@ -3510,7 +3510,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">Rejected reason: REJECT DO NOT USE THIS CANDIDATE NUMBER. ConsultIDs: CVE-2026-149495. Reason: This candidate is a duplicate of CVE-2026-149495. Notes: All CVE users should reference CVE-2026-149495 instead of this candidate.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1289.html">CWE-1289</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Publisher (<code>axios</code>): affected <code>&gt;=0.19.0 &lt;0.35.0 || &gt;=1.0.0 &lt;1.21.0</code>; patched <code>&gt;=0.35.0</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/axios/axios/security/advisories/GHSA-g987-ghpm-49w8">Publisher&#39;s advisory</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-155327">NVD CVE-2026-155327</a></p>
@@ -3525,7 +3525,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/200.html">CWE-200</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Publisher (<code>axios</code>): affected <code>&gt;=0.17.0 &lt;0.35.0 || &gt;=1.0.0 &lt;1.21.0</code>; patched <code>&gt;=0.35.0</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/axios/axios/security/advisories/GHSA-wwgw-vggh-5g74">Publisher&#39;s advisory</a></p>
@@ -3539,7 +3539,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">axios 1.15.2 exposes two read-side prototype-pollution gadgets.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1321.html">CWE-1321</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.0.0 &lt;1.16.0</code>, <code>&lt;0.32.0</code>; first fixed <code>1.16.0</code>, <code>0.32.0</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-898c-q2cr-xwhg">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-44490">NVD CVE-2026-44490</a></p>
@@ -3553,7 +3553,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">Axios versions before the fixed releases contain prototype-pollution gadgets in request config processing. If another vulnerability in the same JavaScript process has already polluted Object.prototype.transformResponse, affected Axios versions may treat that inherited value as request configuration or as an option validator. Axios does not itself create the prototype pollution.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1321.html">CWE-1321</a> <a href="https://cwe.mitre.org/data/definitions/94.html">CWE-94</a> <a href="https://cwe.mitre.org/data/definitions/915.html">CWE-915</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.0.0 &lt;1.15.2</code>, <code>&gt;=0.19.0 &lt;0.31.1</code>; first fixed <code>1.15.2</code>, <code>0.31.1</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-3g43-6gmg-66jw">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-44495">NVD CVE-2026-44495</a></p>
@@ -3568,7 +3568,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/441.html">CWE-441</a> <a href="https://cwe.mitre.org/data/definitions/1321.html">CWE-1321</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Publisher (<code>axios</code>): affected <code>&gt;=0.14.0 &lt;=0.34.0 || &gt;=1.0.0 &lt;=1.21.0</code>; patched <code>&gt;=0.36.0</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/axios/axios/security/advisories/GHSA-vwp8-gcp6-rrjw">Publisher&#39;s advisory</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-144328">NVD CVE-2026-144328</a></p>
@@ -3582,7 +3582,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">Axios versions before 0.32.0 on the 0.x line and before 1.16.0 on the 1.x line build a regular expression from the configured XSRF cookie name without escaping regex metacharacters. In standard browser environments, an attacker who can influence the cookie name passed to axios can cause expensive regex backtracking while axios reads document.cookie.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.0.0 &lt;1.16.0</code>, <code>&lt;0.32.0</code>; first fixed <code>1.16.0</code>, <code>0.32.0</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-hfxv-24rg-xrqf">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-44496">NVD CVE-2026-44496</a> · <a href="https://github.com/axios/axios/releases/tag/v0.32.0">Release</a> · <a href="https://github.com/axios/axios/releases/tag/v1.16.0">Release</a></p>
@@ -3596,7 +3596,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">The mergeConfig function in axios crashes with a TypeError when processing configuration objects containing proto as an own property. An attacker can trigger this by providing a malicious configuration object created via JSON.parse(), causing complete denial of service.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1321.html">CWE-1321</a> <a href="https://cwe.mitre.org/data/definitions/754.html">CWE-754</a> <a href="https://cwe.mitre.org/data/definitions/1287.html">CWE-1287</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.0.0 &lt;1.13.5</code>, <code>&lt;0.30.3</code>; first fixed <code>1.13.5</code>, <code>0.30.3</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-43fc-jf86-j433">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-25639">NVD CVE-2026-25639</a> · <a href="https://github.com/axios/axios/commit/28c721588c7a77e7503d0a434e016f852c597b57">Commit</a> · <a href="https://github.com/axios/axios/commit/d7ff1409c68168d3057fc3891f911b2b92616f9e">Commit</a> · <a href="https://github.com/axios/axios/pull/7369">Pull request</a></p>
@@ -3610,7 +3610,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">toFormData recursively walks nested objects with no depth limit, so a deeply nested value passed as request data crashes the Node.js process with a RangeError.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/674.html">CWE-674</a> <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.0.0 &lt;1.15.1</code>, <code>&lt;0.31.1</code>; first fixed <code>1.15.1</code>, <code>0.31.1</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-62hf-57xw-28j9">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-42039">NVD CVE-2026-42039</a> · <a href="https://github.com/axios/axios/commit/85132ffba1a77609ea5d101c8a413dea7174932f">Commit</a> · <a href="https://github.com/axios/axios/releases/tag/v1.15.1">Release</a></p>
@@ -3624,7 +3624,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">Axios’s Node.js HTTP adapter may forward a Proxy-Authorization header to a redirected origin during specific proxy-to-direct redirect flows. This affects Node.js usage, where an initial HTTP request is sent through an authenticated HTTP proxy, redirects are followed, and the redirected URL is no longer proxied.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/201.html">CWE-201</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.0.0 &lt;1.16.0</code>, <code>&lt;0.32.0</code>; first fixed <code>1.16.0</code>, <code>0.32.0</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-p92q-9vqr-4j8v">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-44487">NVD CVE-2026-44487</a> · <a href="https://github.com/axios/axios/releases/tag/v0.32.0">Release</a> · <a href="https://github.com/axios/axios/releases/tag/v1.16.0">Release</a></p>
@@ -3638,7 +3638,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">Axios’ Node.js HTTP adapter can leak proxy credentials to a redirect target in affected versions. When a request is sent through an authenticated proxy, Axios may add a Proxy-Authorization header.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/200.html">CWE-200</a> <a href="https://cwe.mitre.org/data/definitions/201.html">CWE-201</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.0.0 &lt;1.16.0</code>, <code>&lt;0.32.0</code>; first fixed <code>1.16.0</code>, <code>0.32.0</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-j5f8-grm9-p9fc">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-44486">NVD CVE-2026-44486</a> · <a href="https://github.com/axios/axios/commit/afca61a070728e717203c2bc21e7b589b59b858b">Commit</a> · <a href="https://github.com/axios/axios/pull/10794">Pull request</a> · <a href="https://github.com/axios/axios/releases/tag/v0.32.0">Release</a></p>
@@ -3652,7 +3652,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">The fix for no_proxy hostname normalization bypass (#10661) is incomplete.When no_proxy=localhost is set, requests to 127.0.0.1 and [::1] still route through the proxy instead of bypassing it. The shouldBypassProxy() function does pure string matching — it does not resolve IP aliases or loopback equivalents.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/918.html">CWE-918</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.0.0 &lt;1.15.1</code>, <code>&lt;0.31.1</code>; first fixed <code>1.15.1</code>, <code>0.31.1</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-m7pr-hjqh-92cm">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-42038">NVD CVE-2026-42038</a></p>
@@ -3666,7 +3666,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">When Object.prototype has been polluted by any co-dependency with keys that axios reads without a hasOwnProperty guard, an attacker can (a) silently intercept and modify every JSON response before the application sees it, or (b) fully hijack the underlying HTTP transport, gaining access to request credentials, headers, and body.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1321.html">CWE-1321</a> <a href="https://cwe.mitre.org/data/definitions/915.html">CWE-915</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.0.0 &lt;1.15.1</code>, <code>&lt;0.31.1</code>; first fixed <code>1.15.1</code>, <code>0.31.1</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-pf86-5x62-jrwf">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-42033">NVD CVE-2026-42033</a></p>
@@ -3680,7 +3680,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">A prototype pollution gadget exists in the Axios HTTP adapter (lib/adapters/http.js) that allows an attacker to inject arbitrary HTTP headers into outgoing requests.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/113.html">CWE-113</a> <a href="https://cwe.mitre.org/data/definitions/1321.html">CWE-1321</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.0.0 &lt;1.15.1</code>, <code>&lt;0.31.1</code>; first fixed <code>1.15.1</code>, <code>0.31.1</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-6chq-wfr3-2hj9">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-42035">NVD CVE-2026-42035</a></p>
@@ -3694,7 +3694,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">axios is vulnerable to read-side prototype-pollution gadgets when Object.prototype has already been polluted by another vulnerability or dependency.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1321.html">CWE-1321</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.0.0 &lt;1.18.0</code>, <code>&lt;0.33.0</code>; first fixed <code>1.18.0</code>, <code>0.33.0</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-mmx7-hfxf-jppx">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-67316">NVD CVE-2026-67316</a> · <a href="https://github.com/axios/axios/commit/1417285c69344bbcc6420a021f67dee0c6fedb2d">Commit</a> · <a href="https://github.com/axios/axios/commit/32fc489632377d214db55bfa4e2c48486a7d7ce2">Commit</a> · <a href="https://github.com/axios/axios/pull/11000">Pull request</a></p>
@@ -3708,7 +3708,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">An issue discovered in Axios 0.8.1 through 1.5.1 inadvertently reveals the confidential XSRF-TOKEN stored in cookies by including it in the HTTP header X-XSRF-TOKEN for every request made to any host allowing attackers to view sensitive information.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/352.html">CWE-352</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.0.0 &lt;1.6.0</code>, <code>&gt;=0.8.1 &lt;0.28.0</code>; first fixed <code>1.6.0</code>, <code>0.28.0</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-wf5p-g6vw-rhxx">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-45857">NVD CVE-2023-45857</a> · <a href="https://github.com/axios/axios/commit/2755df562b9c194fba6d8b609a383443f6a6e967">Commit</a> · <a href="https://github.com/axios/axios/commit/96ee232bd3ee4de2e657333d4d2191cd389e14d0">Commit</a> · <a href="https://github.com/axios/axios/pull/6028">Pull request</a></p>
@@ -3722,7 +3722,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">The Axios library is vulnerable to a Prototype Pollution &#34;Gadget&#34; attack that allows any Object.prototype pollution to silently suppress all HTTP error responses (401, 403, 500, etc.), causing them to be treated as successful responses. This completely bypasses application-level authentication and error handling.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1321.html">CWE-1321</a> <a href="https://cwe.mitre.org/data/definitions/287.html">CWE-287</a> <a href="https://cwe.mitre.org/data/definitions/915.html">CWE-915</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.0.0 &lt;1.15.1</code>, <code>&lt;0.31.1</code>; first fixed <code>1.15.1</code>, <code>0.31.1</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-w9j2-pvgh-6h63">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-42041">NVD CVE-2026-42041</a></p>
@@ -3737,7 +3737,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1321.html">CWE-1321</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Publisher (<code>axios</code>): affected <code>&gt;=0.21.2 &lt;=0.34.0 || &gt;=1.0.0 &lt;=1.21.0</code>; patched <code>&gt;=0.36.0</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/axios/axios/security/advisories/GHSA-2wqf-6cw6-52qw">Publisher&#39;s advisory</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-144326">NVD CVE-2026-144326</a></p>
@@ -3752,7 +3752,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Publisher (<code>axios</code>): affected <code>&gt;=0.20.0 &lt;0.35.0 || &gt;=1.0.0 &lt;1.21.0</code>; patched <code>&gt;=0.35.0</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/axios/axios/security/advisories/GHSA-h3x3-jpp4-wjp8">Publisher&#39;s advisory</a></p>
@@ -3767,7 +3767,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> <a href="https://cwe.mitre.org/data/definitions/674.html">CWE-674</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Publisher (<code>axios</code>): affected <code>&gt;=0.20.0 &lt;0.35.0 || &gt;=1.0.0 &lt;1.21.0</code>; patched <code>&gt;=0.35.0</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/axios/axios/security/advisories/GHSA-mw39-9473-h7mr">Publisher&#39;s advisory</a></p>
@@ -3782,7 +3782,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1321.html">CWE-1321</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Publisher (<code>axios</code>): affected <code>&gt;=0.15.3 &lt;=0.34.0 || &gt;=1.0.0 &lt;=1.21.0</code>; patched <code>&gt;=0.36.0</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/axios/axios/security/advisories/GHSA-m3mp-849r-88jp">Publisher&#39;s advisory</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-144325">NVD CVE-2026-144325</a></p>
@@ -3796,7 +3796,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">Axios before 0.36.0 and 1.x before 1.22.0 contains an allowAbsoluteUrls bypass in combineURLs() that allows attackers to redirect browser requests to attacker-chosen hosts using backslash or tab-prefixed paths.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/918.html">CWE-918</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;0.36.0</code>, <code>&gt;=1.0.0 &lt;1.22.0</code>; first fixed <code>0.36.0</code>, <code>1.22.0</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-26pv-57r2-4g6r">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-144616">NVD CVE-2026-144616</a> · <a href="https://github.com/axios/axios/commit/644097e2222d092c3cff5690bd6170f12f0f7303">Commit</a> · <a href="https://github.com/axios/axios/commit/7c281d8f7a054a5a1527a50cbe444e217599274a">Commit</a> · <a href="https://github.com/axios/axios/pull/11476">Pull request</a></p>
@@ -3810,7 +3810,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">The Axios library&#39;s XSRF token protection logic uses JavaScript truthy/falsy semantics instead of strict boolean comparison for the withXSRFToken config property.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/183.html">CWE-183</a> <a href="https://cwe.mitre.org/data/definitions/201.html">CWE-201</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.0.0 &lt;1.15.1</code>, <code>&lt;0.31.1</code>; first fixed <code>1.15.1</code>, <code>0.31.1</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-xx6v-rp6x-q39c">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-42042">NVD CVE-2026-42042</a></p>
@@ -3824,7 +3824,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">A previously reported issue in axios demonstrated that using protocol-relative URLs could lead to SSRF (Server-Side Request Forgery). Reference: axios/axios#6463 A similar problem that occurs when passing absolute URLs rather than protocol-relative URLs to axios has been identified.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/918.html">CWE-918</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.0.0 &lt;1.8.2</code>, <code>&lt;0.30.0</code>; first fixed <code>1.8.2</code>, <code>0.30.0</code></p><p>NVD <code>CVE-2025-27152</code>: fixed release <code>1.8.2</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-jr5f-v2jv-69x6">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-27152">NVD CVE-2025-27152</a> · <a href="https://github.com/axios/axios/commit/02c3c69ced0f8fd86407c23203835892313d7fde">Commit</a> · <a href="https://github.com/axios/axios/commit/fb8eec214ce7744b5ca787f2c3b8339b2f54b00f">Commit</a> · <a href="https://github.com/axios/axios/pull/6829">Pull request</a></p>
@@ -3838,7 +3838,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">For stream request bodies, maxBodyLength is bypassed when maxRedirects is set to 0 (native http/https transport path). Oversized streamed uploads are sent fully even when the caller sets strict body limits.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.0.0 &lt;1.15.1</code>, <code>&lt;0.31.1</code>; first fixed <code>1.15.1</code>, <code>0.31.1</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-5c9x-8gcm-mpgx">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-42034">NVD CVE-2026-42034</a></p>
@@ -3852,7 +3852,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">When responseType: &#39;stream&#39; is used, Axios returns the response stream without enforcing maxContentLength. This bypasses configured response-size limits and allows unbounded downstream consumption.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.0.0 &lt;1.15.1</code>, <code>&lt;0.31.1</code>; first fixed <code>1.15.1</code>, <code>0.31.1</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-vf2m-468p-8v99">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-42036">NVD CVE-2026-42036</a></p>
@@ -3866,7 +3866,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">The Axios library is vulnerable to a specific gadget-style attack chain in which prototype pollution in a third-party dependency may be leveraged to inject unsanitized header values into outbound requests.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/113.html">CWE-113</a> <a href="https://cwe.mitre.org/data/definitions/444.html">CWE-444</a> <a href="https://cwe.mitre.org/data/definitions/918.html">CWE-918</a> <a href="https://cwe.mitre.org/data/definitions/915.html">CWE-915</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.0.0 &lt;1.15.0</code>, <code>&lt;0.31.0</code>; first fixed <code>1.15.0</code>, <code>0.31.0</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-fvcv-3m26-pcqx">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-40175">NVD CVE-2026-40175</a> · <a href="https://github.com/axios/axios/commit/03cdfc99e8db32a390e12128208b6778492cee9c">Commit</a> · <a href="https://github.com/axios/axios/commit/363185461b90b1b78845dc8a99a1f103d9b122a1">Commit</a> · <a href="https://github.com/axios/axios/pull/10660">Pull request</a></p>
@@ -3880,7 +3880,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">Axios can consume inherited properties from nested request option objects when the JavaScript process already has a polluted Object.prototype. The top-level merged config is protected with a null prototype, but nested plain objects such as auth and paramsSerializer are cloned into ordinary objects.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1321.html">CWE-1321</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=0.8.0 &lt;0.33.0</code>, <code>&gt;=1.0.0 &lt;1.18.0</code>; first fixed <code>0.33.0</code>, <code>1.18.0</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-7q8q-rj6j-mhjq">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-67319">NVD CVE-2026-67319</a> · <a href="https://github.com/axios/axios/commit/1417285c69344bbcc6420a021f67dee0c6fedb2d">Commit</a> · <a href="https://github.com/axios/axios/commit/32fc489632377d214db55bfa4e2c48486a7d7ce2">Commit</a> · <a href="https://github.com/axios/axios/pull/11000">Pull request</a></p>
@@ -3894,7 +3894,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">The encode() function in lib/helpers/AxiosURLSearchParams.js contains a character mapping (charMap) at line 21 that reverses the safe percent-encoding of null bytes. After encodeURIComponent(&#39;[local path]&#39;) correctly produces the safe sequence %00, the charMap entry &#39;%00&#39;: &#39;[local path]&#39; converts it back to a raw null byte.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/116.html">CWE-116</a> <a href="https://cwe.mitre.org/data/definitions/626.html">CWE-626</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.0.0 &lt;1.15.1</code>, <code>&lt;0.31.1</code>; first fixed <code>1.15.1</code>, <code>0.31.1</code></p>
-<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+<ul><li><code>axios 0.21.4</code> at <code>axios@0.21.4</code>: left open (<code>affected_release</code>)</li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-1-axios_400.21.4_40dev"><code>axios 0.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-xhjh-pmcv-23jw">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-42040">NVD CVE-2026-42040</a></p>
@@ -8080,7 +8080,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p>Native tool count, per project as the native tool prints it, in that tool's unit:</p><p class="sub">Not stated: this bundle has no run evidence.</p>
 </section>
 <section class="scope" id="evidence" data-section="evidence"><h2>Evidence</h2><details class="disclosure" id="run-settings"><summary>Run settings</summary>
-<a href="#coverage">Return to coverage</a><p>Scope all · 2026-12-30T20:07:11.220996Z · Audit dev · osv-scanner 2.7.1, pip-audit 2.10.1</p>
+<a href="#coverage">Return to coverage</a><p>Scope all · 2026-12-30T22:13:38.118604Z · Audit dev · osv-scanner 2.7.1, pip-audit 2.10.1</p>
 <p>Command run · build 7e0dce33f6a8dfe8105f99e6cf0c6d192613e7e0</p>
 <p>Sources osv, nvd, kev, epss · online · cache age 24h0m0s · timeout 5m0s</p>
 <p>Candidate evaluation Enabled · minimum release age 24h0m0s · package freshness Enabled · archive inspection Enabled</p>
@@ -8091,8 +8091,8 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <li><a href="#ledger">Saved rows</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#support">Support dates</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
 <li><a href="#services">Services and images</a></li><li><a href="#coverage">Coverage and limits</a></li><li><a href="#units">Other counting units</a></li><li><a href="#evidence">Run evidence</a></li><li><a href="#provenance">Run provenance</a></li></ul></nav>
 </details><section class="scope" id="provenance" data-section="provenance"><h2>Run provenance</h2>
-<p><strong>capital</strong> · <a href="https://github.com/Checkmarx/capital">Source repository</a> · <code>70c0bfd93d83b266f8e85fb7b21509718b657ac0</code> · <time>2026-12-30T20:07:11.220996Z</time> · Scope: all</p>
-<p>Data hash: <code>2ff55f987bd373258f0c58c4cdeb3a500ae7379ce5dd249804cfc06d3a7caafb</code></p>
+<p><strong>capital</strong> · <a href="https://github.com/Checkmarx/capital">Source repository</a> · <code>70c0bfd93d83b266f8e85fb7b21509718b657ac0</code> · <time>2026-12-30T22:13:38.118604Z</time> · Scope: all</p>
+<p>Data hash: <code>4be1294221b20bc923701caae8cf4ce59c689dd2b460f596329cb53ab03ede61</code></p>
 <p>Audit dev · osv-scanner 2.7.1, pip-audit 2.10.1</p>
 
 <p><a href="remediation.json">Recommendation evidence</a> · <code>remediation.json</code></p>

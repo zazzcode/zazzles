@@ -10,13 +10,13 @@
 </head>
 <body data-default-view="rows">
 <header><div class="logo"><b aria-hidden="true">Z</b>Zazzles</div><h1>juice-shop <small>Dependency Audit</small></h1>
-<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub">Revision <code>bbcf269708853b5b0456566e66f812e9104117cc</code> · <time>2026-12-30T20:07:11.225803Z</time> · all scope<br>
+<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub">Revision <code>bbcf269708853b5b0456566e66f812e9104117cc</code> · <time>2026-12-30T22:13:41.135165Z</time> · all scope<br>
 Audit run <code>01a2c890-5279-7cd9-99a5-221da6dd19eb</code> · made 2026-12-30 20:07 UTC · no uncommitted changes</p>
 <nav><a href="#decisions">Needs a decision (10)</a> <a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
 <section class="scope" id="verdict">
 
 <h2>Remediation overview</h2>
-<p>What to do, and in which order: <a href="remediation-plan.html">remediation plan</a>. The plan leaves <a href="#decisions">10 affected copies</a> open, when every planned pull request is merged and holds.</p>
+<p>What to do, and in which order: <a href="remediation-plan.html">remediation plan</a>. The plan leaves <a href="#decisions">10 affected copies</a> open, when every planned pull request is merged and holds. For 1 planned version Audit could not decide about an advisory: <code>tar 8.2.3</code> (<code>GHSA-7p36-m9mf-cxv7</code>).</p>
 Some upgrade options could not be verified.
 
 <div class="metrics">
@@ -39,7 +39,7 @@ Some upgrade options could not be verified.
 <details class="ledger no-print" id="ledger"><summary>Saved dependency records</summary>
 
 <section class="scope" id="left-open" data-section="left-open"><h2>Left open</h2>
-<p>The plan leaves <a href="#decisions">10 affected copies</a> open, when every planned pull request is merged and holds.</p>
+<p>The plan leaves <a href="#decisions">10 affected copies</a> open, when every planned pull request is merged and holds. For 1 planned version Audit could not decide about an advisory: <code>tar 8.2.3</code> (<code>GHSA-7p36-m9mf-cxv7</code>).</p>
 <div class="scroll"><table class="left-table"><thead><tr><th>ID</th><th>Kind</th><th>Left copies</th><th>Controllers</th><th>Copies</th><th>Worst band</th><th>Scope</th><th>Route</th></tr></thead>
 <tbody class="left" data-line="dep:package.json:express-jwt#higher_step_available" data-kind="dependency residual" id="l-e214819bf2">
 <tr class="left-row"><td>dep:package.json:express-jwt#higher_step_available</td><td>dependency residual</td><td>jsonwebtoken 0.1.0</td><td>express-jwt</td><td>1</td><td>critical</td><td>prod</td><td>major express-jwt</td></tr>
@@ -351,7 +351,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <details class="linked"><summary>Security advisories (1)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-4qp7-r2qx-v8fx">Regular Expression Denial of Service (ReDoS) in PEM parsing · GHSA-4qp7-r2qx-v8fx</a>  · <a href="https://github.com/PeculiarVentures/x509/security/advisories/GHSA-4qp7-r2qx-v8fx">publisher only</a></p></details>
 <details><summary>Decision evidence</summary><a href="#l-9b965515ec">dep:package.json:@simplewebauthn/server#peer_context_unbound</a> · peer_context_unbound</details></details><details data-record="decision" id="decision-c-52435ede1d" data-reason="Replacement needed"><summary><strong>hbs 4.2.1</strong> <span>Root · npm</span> <small>prod</small> <b class="badge high">high</b> Replacement needed</summary>
 <h4>Why it remains</h4>no clearing release · The remediation plan leaves this copy open. <h4>Next decision</h4>Replace hbs.
-<h4>Recorded options</h4><ul><li>replace hbs: no clearing release</li></ul>
+<h4>Recorded options</h4><ul><li>replace hbs: no clearing release; 4.4.0 leaves the fewest advisories (1)</li></ul>
 <h4>Related evidence</h4><a href="#instance-c-52435ede1d">Exact instance</a>
 
 <h4>Installed location · <a href="#lib-0-hbs_404.2.1_40prod">Package</a></h4><pre>node_modules/hbs</pre>
@@ -382,7 +382,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><a href="#decision-c-f7142a889f">Needs a decision</a></p>
 <details class="linked"><summary>Security advisories (2)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-gjcw-v447-2w7q">Forgeable Public/Private Tokens in jws · GHSA-gjcw-v447-2w7q</a> npm-advisory:1087397, CVE-2016-1000223</p><p><b class="badge high">high</b> <a href="#adv-GHSA-869p-cjfg-cm3x">auth0/node-jws Improperly Verifies HMAC Signature · GHSA-869p-cjfg-cm3x</a> npm-advisory:1111244, CVE-2025-65945</p></details>
 <details><summary>Decision evidence</summary><a href="#l-0bc1d85a34">res:.:shared:jws</a> · higher_step_available</details></details><details data-record="decision" id="decision-c-727b12347d" data-reason="Review needed"><summary><strong>@angular/build 22.2.3</strong> <span>Frontend · npm</span> <small>prod</small> <b class="badge high">high</b> Review needed</summary>
-<h4>Why it remains</h4>runtime unbound · The remediation plan leaves this copy open. <h4>Next decision</h4>The upgrade of @angular/build to 22.2.5 is blocked.
+<h4>Why it remains</h4>runtime unbound: yarn · The remediation plan leaves this copy open. <h4>Next decision</h4>The upgrade of @angular/build to 22.2.5 is blocked.
 <h4>Recorded options</h4><ul><li>@angular/build at node_modules/@angular/build → 22.2.5 clears it but is blocked: runtime unbound:yarn</li></ul>
 <h4>Related evidence</h4><a href="#instance-c-727b12347d">Exact instance</a>
 
@@ -8681,7 +8681,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p>Native tool count, per project as the native tool prints it, in that tool's unit:</p><p class="sub">Not stated: this bundle has no run evidence.</p>
 </section>
 <section class="scope" id="evidence" data-section="evidence"><h2>Evidence</h2><details class="disclosure" id="run-settings"><summary>Run settings</summary>
-<a href="#coverage">Return to coverage</a><p>Scope all · 2026-12-30T20:07:11.225803Z · Audit dev · npm 12.2.0</p>
+<a href="#coverage">Return to coverage</a><p>Scope all · 2026-12-30T22:13:41.135165Z · Audit dev · npm 12.2.0</p>
 <p>Command run · build 7e0dce33f6a8dfe8105f99e6cf0c6d192613e7e0</p>
 <p>Sources osv, nvd, kev, epss · online · cache age 24h0m0s · timeout 5m0s</p>
 <p>Candidate evaluation Enabled · minimum release age 24h0m0s · package freshness Enabled · archive inspection Enabled</p>
@@ -8692,8 +8692,8 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <li><a href="#ledger">Saved rows</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#support">Support dates</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
 <li><a href="#services">Services and images</a></li><li><a href="#coverage">Coverage and limits</a></li><li><a href="#units">Other counting units</a></li><li><a href="#evidence">Run evidence</a></li><li><a href="#provenance">Run provenance</a></li></ul></nav>
 </details><section class="scope" id="provenance" data-section="provenance"><h2>Run provenance</h2>
-<p><strong>juice-shop</strong> · <a href="https://github.com/juice-shop/juice-shop">Source repository</a> · <code>bbcf269708853b5b0456566e66f812e9104117cc</code> · <time>2026-12-30T20:07:11.225803Z</time> · Scope: all</p>
-<p>Data hash: <code>4c7169f4c32ef9aa4553d093c87ce553e76acfc772a78f0adf4b062ec1ac66b3</code></p>
+<p><strong>juice-shop</strong> · <a href="https://github.com/juice-shop/juice-shop">Source repository</a> · <code>bbcf269708853b5b0456566e66f812e9104117cc</code> · <time>2026-12-30T22:13:41.135165Z</time> · Scope: all</p>
+<p>Data hash: <code>cd6381359c9f3ab9a3c63539d24f4f3bbb9c854b10d98dd5c0a6f4b6a1c8560b</code></p>
 <p>Audit dev · npm 12.2.0</p>
 
 <p><a href="remediation.json">Recommendation evidence</a> · <code>remediation.json</code></p>

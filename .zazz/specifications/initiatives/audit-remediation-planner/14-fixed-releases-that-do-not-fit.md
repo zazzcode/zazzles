@@ -1,7 +1,7 @@
 # Audit remediation planner 14 — Fixed releases that do not fit today
 
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
-**Drafted and built:** 2026-12-30 (model: Claude Opus 5.6) · **State:** built, reviews 1 to 5 answered
+**Drafted and built:** 2026-12-30 (model: Claude Opus 5.6) · **State:** built, reviews 1 to 7 answered
 **Follows:** [publisher advisories](../../audit/30-publisher-advisories.md), [03d](03d-audit-data.md)
 
 [Decisions](#decisions) · [Language-specific conditions](#language-specific-conditions) · [The five questions](#the-five-questions) ·

@@ -151,8 +151,8 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
 <header>
 <div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Dependency Remediation Plan</span></div>
 <h1>vulnapp-python</h1>
-<p class="sub">Revision <code>700c477dd9ce5997a1e891dfc112487ae5027a57</code> · evidence assessed 2026-12-30 20:07 UTC · scope all</p>
-<p class="sub">Audit run <code>01a2c890-9d87-7547-99ab-055dc68eb09e</code> · made 2026-12-30 20:07 UTC · no uncommitted changes</p>
+<p class="sub">Revision <code>700c477dd9ce5997a1e891dfc112487ae5027a57</code> · evidence assessed 2026-12-30 22:12 UTC · scope all</p>
+<p class="sub">Audit run <code>01a2c902-fe0b-7ba1-bf00-459b6ca1a63c</code> · made 2026-12-30 22:12 UTC · no uncommitted changes</p>
 </header>
 <main>
 <p class="sub">This is a plan: nothing has been installed or tested, and no pull request exists yet.</p>
@@ -224,10 +224,10 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
 <p>The schedule of support of Python, read on 2026-12-12: <a href="https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml"><code>github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml</code></a></p></details>
 <h2 id="p2"><code>portal</code> directory <small>python · 5 vulnerable packages today (3 high and 2 moderate)</small></h2>
 <p class="lead"><strong>One plan.</strong> There is nothing to choose between.</p>
-<div class="scroll" role="region" aria-label="The plan as a bar, portal (python)" tabindex="0"><svg class="bar" viewBox="0 0 1000 34" role="img" aria-label="Vulnerable packages: 4 fixed, 1 open"><rect class="fill-a" x="0" y="0" width="800" height="34"/><text class="on-a" x="400" y="22" text-anchor="middle">4 fixed</text><rect class="fill-open" x="800" y="0" width="200" height="34"/><text class="on-open" x="900" y="22" text-anchor="middle">1 open</text></svg></div>
+<div class="scroll" role="region" aria-label="The plan as a bar, portal (python)" tabindex="0"><svg class="bar" viewBox="0 0 1000 34" role="img" aria-label="Vulnerable packages: 5 fixed"><rect class="fill-a" x="0" y="0" width="1000" height="34"/><text class="on-a" x="500" y="22" text-anchor="middle">5 fixed</text></svg></div>
 <div class="cards one"><section class="card a"><h3>The plan</h3>
-<p class="big">Fixes 4 of 5</p>
-<dl><dt>Rework</dt><dd><strong>Not known.</strong> The versions do not say whether 4 steps are a major upgrade.</dd><dt>Runtime</dt><dd>Stays on Python <code>3.11</code>.</dd><dt>To review</dt><dd>2 pull requests, the first one for tests.</dd><dt>Still open</dt><dd>1 (1 moderate).</dd></dl></section>
+<p class="big">Fixes 5 of 5, 1 planned version not decided</p>
+<dl><dt>Rework</dt><dd><strong>Not known.</strong> The versions do not say whether 5 steps are a major upgrade.</dd><dt>Runtime</dt><dd>Stays on Python <code>3.11</code>.</dd><dt>To review</dt><dd>2 pull requests, the first one for tests.</dd><dt>Still open</dt><dd>For 1 planned version Audit could not decide about an advisory: <code>pydantic 2.14.2</code> (<code>GHSA-5jqp-qgf6-3pvh</code>).</dd></dl></section>
 </div>
 <div class="note"><p><strong>Recommended:</strong> merge the plan in the order below, as far as its tests pass.</p></div>
 <h3 id="p2-path">The path, step by step</h3>
@@ -236,16 +236,13 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
 <ol class="path"><li><p class="dot ">Today: 5 open</p></li>
 <li><div class="step "><p><span class="no">Step 1</span> <strong>Tests</strong></p>
 <div class="requests"><div class="request"><p><strong>Pull request 1 of 2</strong> <span class="tag planned">planned</span> <span class="tag tests">tests of the application</span></p><p class="order" id="p2-1"><b class="ind">Independent</b></p><p>Makes the tests of the application work, before anything changes.</p></div></div></div></li>
-<li><div class="step a"><p><span class="no">Step 2</span> <strong>4 updates</strong> <span class="sub">All of the plan&#39;s 4 fixes.</span></p>
-<div class="requests"><div class="request"><p><strong>Pull request 2 of 2</strong> <span class="tag planned">planned</span> <span class="tag tests">new tests if code changes</span></p><p class="order" id="p2-2"><b class="st">Stacked on <a href="#p2-1">pull request 1</a></b></p><p><code>lxml</code>, <code>pyjwt</code>, <code>python-multipart</code>, <code>sqlalchemy</code></p><p>These versions fit together on Python <code>3.11</code>. Take them together or not at all.</p><p>The package manager chooses the packages that no file lists on the day of the install. Audit did not check them for advisories.</p></div></div></div></li>
-<li><p class="dot a">End of the plan: 4 of 5 fixed</p></li>
+<li><div class="step a"><p><span class="no">Step 2</span> <strong>5 updates</strong> <span class="sub">All of the plan&#39;s 5 fixes.</span></p>
+<div class="requests"><div class="request"><p><strong>Pull request 2 of 2</strong> <span class="tag planned">planned</span> <span class="tag tests">new tests if code changes</span></p><p class="order" id="p2-2"><b class="st">Stacked on <a href="#p2-1">pull request 1</a></b></p><p><code>lxml</code>, <code>pydantic</code>, <code>pyjwt</code>, <code>python-multipart</code>, <code>sqlalchemy</code></p><p>These versions fit together on Python <code>3.11</code>. Take them together or not at all.</p><p>The package manager chooses the packages that no file lists on the day of the install. Audit did not check them for advisories.</p></div></div></div></li>
+<li><p class="dot a">End of the plan: 5 of 5 fixed, 1 planned version not decided</p></li>
 </ol>
 <h3 id="p2-open">What the whole plan leaves open</h3>
+<p>The plan moves <code>pydantic</code> to <code>2.14.2</code>. The text of this advisory does not settle whether it names that version, and the counts take it for fixed. Severity moderate: <a href="https://github.com/pydantic/pydantic/security/advisories/GHSA-5jqp-qgf6-3pvh"><code>GHSA-5jqp-qgf6-3pvh</code></a></p><p>Nothing else of what Audit found, when every planned pull request is merged and holds. Run Audit again after the work to confirm.</p>
 
-<div class="scroll" role="region" aria-label="What the whole plan leaves open, portal (python)" tabindex="0"><table class="wide">
-<thead><tr><th scope="col">Package</th><th scope="col">Severity</th><th scope="col">Why</th><th scope="col">What could be done</th></tr></thead>
-<tbody><tr><th scope="row"><code>pydantic 2.10.4</code></th><td><span class="tag sev-moderate">Moderate</span><details><summary>3 advisories</summary><a href="https://github.com/pydantic/pydantic/security/advisories/GHSA-3r8g-cqwr-jr29"><code>GHSA-3r8g-cqwr-jr29</code></a><br><a href="https://github.com/pydantic/pydantic/security/advisories/GHSA-955g-x97g-8mcp"><code>GHSA-955g-x97g-8mcp</code></a><br><a href="https://github.com/pydantic/pydantic/security/advisories/GHSA-gj4f-r7mf-jjxh"><code>GHSA-gj4f-r7mf-jjxh</code></a><br></details></td><td>Audit found no release with a fix.</td><td>No known step. Left for a follow-up.</td></tr>
-</tbody></table></div>
 <h3 id="p2-details">Details</h3>
 <details><summary>Every pull request, with its version changes and commands</summary>
 <p class="sub">Every number here counts vulnerable packages that Audit found, where it names nothing else.</p>
@@ -254,17 +251,19 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
 <tbody><tr><th scope="row"><span class="tag ">Pull request 1 of 2</span><br>Tests<br><span class="sub">On the code of today</span></th>
 <td><p>Working tests for the application, so that a later pull request can fail them. Audit did not look for tests.</p></td>
 <td><p>Nothing by itself.</p></td><td>Not known until they are written.</td></tr>
-<tr><th scope="row"><span class="tag ">Pull request 2 of 2</span><br>4 updates<br><span class="sub">On pull request 1 of 2</span></th>
-<td><details><summary>4 steps</summary><ol class="steps"><li class="step"><strong><code>lxml</code></strong> <span class="sub">(<code>pin_set.changes[0]</code>)</span>
+<tr><th scope="row"><span class="tag ">Pull request 2 of 2</span><br>5 updates<br><span class="sub">On pull request 1 of 2</span></th>
+<td><details><summary>5 steps</summary><ol class="steps"><li class="step"><strong><code>lxml</code></strong> <span class="sub">(<code>pin_set.changes[0]</code>)</span>
 <ul><li><code>lxml</code> in <code>portal/requirements.txt</code>: <code>6.1.3</code> to <code>6.2.0</code></li><li>1 vulnerable package fixed, judged with all steps of the plan in place.</li></ul></li>
-<li class="step"><strong><code>pyjwt</code></strong> <span class="sub">(<code>pin_set.changes[1]</code>)</span>
+<li class="step"><strong><code>pydantic</code></strong> <span class="sub">(<code>pin_set.changes[1]</code>)</span>
+<ul><li><code>pydantic</code> in <code>portal/requirements.txt</code>: <code>2.10.4</code> to <code>2.14.2</code></li><li>1 vulnerable package fixed, judged with all steps of the plan in place.</li></ul></li>
+<li class="step"><strong><code>pyjwt</code></strong> <span class="sub">(<code>pin_set.changes[2]</code>)</span>
 <ul><li><code>pyjwt</code> in <code>portal/requirements.txt</code>: <code>2.14.0</code> to <code>2.15.0</code></li><li>1 vulnerable package fixed, judged with all steps of the plan in place.</li></ul></li>
-<li class="step"><strong><code>python-multipart</code></strong> <span class="sub">(<code>pin_set.changes[2]</code>)</span>
+<li class="step"><strong><code>python-multipart</code></strong> <span class="sub">(<code>pin_set.changes[3]</code>)</span>
 <ul><li><code>python-multipart</code> in <code>portal/requirements.txt</code>: <code>0.0.32</code> to <code>0.0.36</code></li><li>1 vulnerable package fixed, judged with all steps of the plan in place.</li></ul></li>
-<li class="step"><strong><code>sqlalchemy</code></strong> <span class="sub">(<code>pin_set.changes[3]</code>)</span>
+<li class="step"><strong><code>sqlalchemy</code></strong> <span class="sub">(<code>pin_set.changes[4]</code>)</span>
 <ul><li><code>sqlalchemy</code> in <code>portal/requirements.txt</code>: <code>2.0.36</code> to <code>2.0.59</code></li><li>1 vulnerable package fixed, judged with all steps of the plan in place.</li></ul></li>
-</ol></details><p>For 4 of 4 steps: Not known before the package manager runs. This concerns what else moves and what is installed afterwards. <span class="sub">Where to look: <code>the difference after the step</code></span></p></td>
-<td><p>4 vulnerable packages fixed, judged with all steps of the plan in place.</p></td><td>At least 1 file. The rest is not known at this stage.</td></tr>
+</ol></details><p>For 5 of 5 steps: Not known before the package manager runs. This concerns what else moves and what is installed afterwards. <span class="sub">Where to look: <code>the difference after the step</code></span></p></td>
+<td><p>5 vulnerable packages fixed, judged with all steps of the plan in place.</p></td><td>At least 1 file. The rest is not known at this stage.</td></tr>
 </tbody></table></div></details>
 <details><summary>Warnings requiring attention</summary>
 <div class="warn"><h4>Across a line</h4><div><p>The versions of this project state no line. The only hint at code changes is a new first version number: no step has one.</p></div></div>
@@ -272,7 +271,7 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
 <div class="warn"><h4>Limits of this plan</h4><div><p>Audit&#39;s recommendations for single packages are partial. Their reasons: flat directness unknown</p></div></div>
 <div class="warn"><h4>What the plan cannot see</h4><div><p>The plan is made from saved dependency data. It does not say that the project installs, builds or runs, and it does not see an API that moved to another name.</p></div></div>
 <div class="warn"><h4>Tests</h4><div><p>Audit did not look for tests.</p></div></div>
-<div class="warn"><h4>New advisories</h4><div><p>Each new version of a listed package has none that Audit knows. Nobody checked the packages that no file lists.</p></div></div>
+<div class="warn"><h4>New advisories</h4><div><p>The plan names each new version of a listed package for which this is not known. The others have none that Audit knows. Nobody checked the packages that no file lists.</p></div></div>
 <div class="warn"><h4>Known to be exploited</h4><div><p>The list of known-exploited advisories is not known to have answered for every advisory of this project, so one that is not named here can still be on it.</p></div></div>
 <div class="warn"><h4>Under the minimum age</h4><div><p>Each new version of a listed package was at least 1440 minutes (24 hours) old when Audit looked. Nobody checked the age of the packages that no file lists.</p></div></div>
 <div class="warn info"><h4>Size</h4><div><p>The size of each pull request is not known at this stage.</p></div></div>
@@ -291,9 +290,9 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
 <div class="scroll" role="region" aria-label="Where the plan came from" tabindex="0"><table>
 <thead><tr><th scope="col">What</th><th scope="col">Source</th></tr></thead>
 <tbody><tr><th scope="row">What the plan was made from</th><td><p>Audit&#39;s saved data alone. Nothing was installed, built or tested.</p></td></tr>
-<tr><th scope="row">The plan&#39;s record</th><td><p><code>remediation-plan.json</code>, written by Audit <code>dev</code>, revision <code>7e0dce33f6a8dfe8105f99e6cf0c6d192613e7e0</code>.</p></td></tr>
+<tr><th scope="row">The plan&#39;s record</th><td><p><code>remediation-plan.json</code>, written by Audit <code>dev</code>, revision <code>876236d7ea75b21a71770fdc3975efb010c398e4</code>.</p></td></tr>
 <tr><th scope="row">The plan&#39;s evaluator</th><td><p>Version <code>15</code>.</p></td></tr>
-<tr><th scope="row">Data hash</th><td><p><code>0e9a02637632a26c69e457b6fca3e723c46b6b310f30f2ff5c071dd635a0016e</code></p></td></tr>
+<tr><th scope="row">Data hash</th><td><p><code>1369995b3524d3c64fcb54eea2e028aef139b01f68af70934c8254a37cbee568</code></p></td></tr>
 <tr><th scope="row">The run</th><td><p>Made by Audit <code>dev</code>.</p></td></tr>
 <tr><th scope="row">Advisory sources, with the states that Audit saved</th><td><ul><li>FIRST EPSS: fetched, not_applicable, unavailable (not_found)</li><li>CISA KEV: fetched, not_applicable</li><li>NVD: fetched, not_applicable, unavailable (not_found)</li><li>OSV: fetched, unavailable (not_found)</li></ul></td></tr>
 <tr><th scope="row">Limits of the run</th><td><ul><li>repository discovery skipped 1 build, cache, metadata or output directories</li><li>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</li><li>. (python): directness is unknown from flattened requirements pins</li><li>portal (python): only listed packages were audited; transitive dependencies not listed are outside coverage</li><li>portal (python): directness is unknown from flattened requirements pins</li></ul></td></tr>

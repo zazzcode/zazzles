@@ -85,23 +85,22 @@ func TestBuildBaselineMovePolicy(t *testing.T) {
 		name, runtime, current, evaluated, status string
 		compare                                   func(a, b string) int
 	}{
-		// The legacy snapshot records no Node.js LTS start, so an ending Node line moves to the
-		// fallback, the oldest line with a year of support.
+		// An ending Node line moves to the smallest line with more than six months of support.
 		{"node ending", "node", "22.0.0", "24.x", "ending", model.CompareVersions},
 		// A supported runtime stays where the project declared it.
 		{"node supported", "node", "24.2.0", "24.2.0", "supported", model.CompareVersions},
-		// An unbound runtime is evaluated on the recommendation.
+		// An unbound runtime is evaluated on the target.
 		{"node unbound", "node", "", "24.x", "unknown", model.CompareVersions},
-		// An end-of-life runtime newer than the recommended line still moves, to the oldest qualifying line at or above it.
+		// An end-of-life runtime moves to the smallest line above it that has enough support.
 		{"node eol newer than recommended", "node", "25.1.0", "26.x", "eol", model.CompareVersions},
-		// PHP moves to the newest supported branch.
-		{"php eol", "php", "8.1.0", "8.5.x", "eol", model.CompareComposerVersions},
+		// The same rule for PHP: 8.2 ends in the month of the audit.
+		{"php eol", "php", "8.1.0", "8.3.x", "eol", model.CompareComposerVersions},
 		// Never move to a lower release than the declared one.
-		{"php newer than recommended", "php", "8.5.0", "8.5.0", "supported", model.CompareComposerVersions},
+		{"php on the newest line", "php", "8.5.0", "8.5.0", "supported", model.CompareComposerVersions},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			base, _ := buildBaseline(freshness.Legacy(), tc.runtime, tc.current, "engines", at, tc.compare, true, nil, false)
-			if base.Evaluated != tc.evaluated || base.CurrentStatus != tc.status || base.Schedule == "" || base.Recommended == "" {
+			if base.Evaluated != tc.evaluated || base.CurrentStatus != tc.status || base.Schedule == "" || (base.Recommended == "") != (tc.name == "php on the newest line") {
 				t.Fatalf("unexpected baseline: %+v", base)
 			}
 		})
@@ -112,7 +111,7 @@ func TestBuildBaselineMovePolicy(t *testing.T) {
 	if got := lineCeiling("24.x"); got != "24.99999.0" || lineCeiling("8.3.x") != "8.3.99999" || lineCeiling("8.2.4") != "8.2.4" {
 		t.Fatalf("line ceiling: %s", got)
 	}
-	if py.Evaluated != "3.10.0" || py.CurrentStatus != "eol" || py.Recommended != "3.14.x" || py.Fallback == nil || py.Fallback.Line != "3.12.x" {
+	if py.Evaluated != "3.10.0" || py.CurrentStatus != "eol" || py.Recommended != "3.11.x" || py.Fallback != nil || py.Upgrade != facts.UpgradeEnded {
 		t.Fatalf("python baseline: %+v", py)
 	}
 	// The legacy snapshot carries its identity and its limit, and no retrieval date.
@@ -122,8 +121,7 @@ func TestBuildBaselineMovePolicy(t *testing.T) {
 	}
 }
 
-// TestBaselineExplainsUnavailableDestination: when no line has twelve months of security support
-// left at the assessment time, the baseline names no recommended line and keeps the schedule's
+// TestBaselineExplainsUnavailableDestination: when no line is supported at the assessment time, the baseline names no recommended line and keeps the schedule's
 // reason as a limit, as the lifecycle row does, so the missing destination is explained.
 func TestBaselineExplainsUnavailableDestination(t *testing.T) {
 	// Every line of the legacy snapshot ends before 2041.
@@ -139,13 +137,13 @@ func TestBaselineExplainsUnavailableDestination(t *testing.T) {
 		{"python", "3.10.0", false, nil},
 	} {
 		base, _ := buildBaseline(freshness.Legacy(), tc.runtime, tc.current, "engines", at, tc.compare, tc.rebind, nil, false)
-		if base.Recommended != "" || base.Evaluated != tc.current || !slices.Contains(base.Limits, "no_line_with_twelve_months") {
+		if base.Recommended != "" || base.Evaluated != tc.current || !slices.Contains(base.Limits, "no_maintained_line") {
 			t.Errorf("%s %q: recommended %q, evaluated %q, limits %v", tc.runtime, tc.current, base.Recommended, base.Evaluated, base.Limits)
 		}
 	}
 	// A destination that exists records no such limit.
 	if base, _ := buildBaseline(freshness.Legacy(), "node", "22.0.0", "engines", time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC),
-		model.CompareVersions, true, nil, false); slices.Contains(base.Limits, "no_line_with_twelve_months") {
+		model.CompareVersions, true, nil, false); slices.Contains(base.Limits, "no_maintained_line") {
 		t.Errorf("limit with a destination: %v", base.Limits)
 	}
 }
@@ -246,12 +244,10 @@ func TestComposerRuntimeBaselineEvaluatesOnRecommendedAndReplays(t *testing.T) {
 	entry := readRecommendationCompanion(t, out).Candidates[0]
 	base := entry.Runtime
 	if base == nil || base.Runtime != "php" || base.Current != "8.2.4" || base.CurrentSource != "platform" || base.CurrentStatus != "ending" ||
-		base.Recommended != "8.3.x" || base.Evaluated != "8.3.x" || base.RecommendedReason != freshness.ReasonExcludesLine ||
+		base.Recommended != "8.3.x" || base.Evaluated != "8.3.x" || base.RecommendedReason != freshness.ReasonEnoughSupport ||
 		!slices.ContainsFunc(base.Impact, func(row facts.RuntimeImpact) bool {
 			return row.Line == "8.3" && row.Location == phpPlatformLocation && row.Requires == "8.2.4"
-		}) || !slices.ContainsFunc(base.Impact, func(row facts.RuntimeImpact) bool {
-		return row.Line == "8.4" && row.Package == "fixture/cache" && row.Reason == "excludes_line"
-	}) {
+		}) {
 		t.Fatalf("unexpected baseline: %+v", base)
 	}
 	if entry.Plan == nil || len(entry.Plan.Actions) == 0 || entry.Plan.Actions[0].Action != "runtime-upgrade" ||

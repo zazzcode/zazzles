@@ -20,8 +20,8 @@ func TestRuntimeTargetLinkedNodeDependency(t *testing.T) {
 		name, target, reason string
 		workspace            bool
 	}{
-		{"file dependency", "24.x", "stepped_down:excludes_line", false},
-		{"declared workspace", "26.x", "newest_maintained", true},
+		{"file dependency", "26.x", "enough_support", false},
+		{"declared workspace", "24.x", "enough_support", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			member := "vendor/zz-local"
@@ -29,7 +29,7 @@ func TestRuntimeTargetLinkedNodeDependency(t *testing.T) {
 				member = "packages/zz-local"
 			}
 			out := nodeFixtureRun(t, "node-ordering", func(target string) {
-				put(t, filepath.Join(target, member, "package.json"), []byte(`{"name":"zz-local","version":"1.0.0","engines":{"node":">=18 <26"}}`))
+				put(t, filepath.Join(target, member, "package.json"), []byte(`{"name":"zz-local","version":"1.0.0","engines":{"node":">=18 <24 || >=26"}}`))
 				editJSON(t, filepath.Join(target, "package.json"), func(doc map[string]any) {
 					if tc.workspace {
 						doc["workspaces"] = []string{"packages/*"}
@@ -46,18 +46,18 @@ func TestRuntimeTargetLinkedNodeDependency(t *testing.T) {
 						root["dependencies"].(map[string]any)["zz-local"] = "file:" + member
 					}
 					packages["node_modules/zz-local"] = map[string]any{"resolved": member, "link": true}
-					packages[member] = map[string]any{"name": "zz-local", "version": "1.0.0", "engines": map[string]any{"node": ">=18 <26"}}
+					packages[member] = map[string]any{"name": "zz-local", "version": "1.0.0", "engines": map[string]any{"node": ">=18 <24 || >=26"}}
 				})
 			})
 			if got := runManifest(t, out).Projects[0].Project.Workspaces; slices.Contains(got, member) != tc.workspace {
 				t.Fatalf("wrong captured workspace members %v", got)
 			}
 			b := baselineOf(t, out)
-			if b.Recommended != tc.target || b.RecommendedReason != tc.reason || fallbackLine(b) != "24.x" ||
+			if b.Recommended != tc.target || b.RecommendedReason != tc.reason ||
 				!slices.ContainsFunc(b.Impact, func(row facts.RuntimeImpact) bool {
-					return row.Location == member && row.Line == "26" && row.Reason == "excludes_line"
+					return row.Location == member && row.Line == "24" && row.Reason == "excludes_line"
 				}) {
-				t.Errorf("target %s (%s), fallback %s, impact %+v", b.Recommended, b.RecommendedReason, fallbackLine(b), b.Impact)
+				t.Errorf("target %s (%s), impact %+v", b.Recommended, b.RecommendedReason, b.Impact)
 			}
 		})
 	}
@@ -108,20 +108,18 @@ func TestRuntimeTargetNodeManifestImpact(t *testing.T) {
 				expect(t, 0, env, "run", "--target", target, "--out", out, "--no-input", "--sources", "osv", "--remediation-facts", "--min-release-age=0")
 			}
 			b := baselineOf(t, out)
-			if b.Recommended != "26.x" || b.RecommendedReason != "newest_maintained" ||
-				fallbackLine(b) != "24.x" || slices.Contains(b.Limits, "recommended_below_locked_minimum") {
+			if b.Recommended != "24.x" || b.RecommendedReason != "enough_support" ||
+				slices.Contains(b.Limits, "recommended_below_locked_minimum") {
 				t.Fatalf("project range interfered with admission: %+v", b)
 			}
-			for line, impact := range map[string][]facts.RuntimeImpact{"26": b.Impact, "24": b.Fallback.Impact} {
-				var own []facts.RuntimeImpact
-				for _, row := range impact {
-					if row.Line == line && row.Location == "package.json" {
-						own = append(own, row)
-					}
+			var own []facts.RuntimeImpact
+			for _, row := range b.Impact {
+				if row.Line == "24" && row.Location == "package.json" {
+					own = append(own, row)
 				}
-				if len(own) != 1 || own[0].Requires != tc.engines || own[0].Reason != tc.reason {
-					t.Errorf("line %s needs one manifest impact for %s (%s), got %+v", line, tc.engines, tc.reason, own)
-				}
+			}
+			if len(own) != 1 || own[0].Requires != tc.engines || own[0].Reason != tc.reason {
+				t.Errorf("the target needs one manifest impact for %s (%s), got %+v", tc.engines, tc.reason, own)
 			}
 			replay := filepath.Join(t.TempDir(), "replay")
 			expect(t, 0, replayEnv(t, lifecycleTime), "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
@@ -132,6 +130,8 @@ func TestRuntimeTargetNodeManifestImpact(t *testing.T) {
 	}
 }
 
+// Python on the newest line, near its end: no line has longer support, so the plan has no upgrade and
+// Audit judges no other line.
 func TestRuntimeTargetPythonSameLine(t *testing.T) {
 	serial(t)
 	savedTime := lifecycleTime
@@ -141,19 +141,19 @@ func TestRuntimeTargetPythonSameLine(t *testing.T) {
 		withPythonFiles(t, map[string]string{".python-version": "3.16\n"}))
 	entry, projection := projectionOf(t, out)
 	b := entry.Runtime
-	if b.Current != "3.16" || b.CurrentStatus != "ending" || b.Recommended != "3.16.x" || projection.Line != "3.16" {
+	if b.Current != "3.16" || b.CurrentStatus != "ending" || b.Recommended != "" || b.Upgrade != "" || projection.Line != "3.16" {
 		t.Fatalf("want a diagnostic projection of the ending, bound line: %+v", b)
 	}
-	if !slices.Contains(b.Limits, "no_forward_runtime_target") {
-		t.Errorf("no explanation for the missing forward target in %v", b.Limits)
+	if !slices.Contains(b.Limits, "no_line_with_longer_support") {
+		t.Errorf("no explanation for the missing target in %v", b.Limits)
 	}
 	if entry.Plan == nil {
 		t.Fatal("missing current plan")
 	}
-	if got := entry.Plan.Actions; len(got) != 1 || got[0].Package != "zz-easy" || slices.ContainsFunc(got, func(action facts.PlanAction) bool {
+	if got := entry.Plan.Actions; len(got) != 3 || slices.ContainsFunc(got, func(action facts.PlanAction) bool {
 		return action.Action == "runtime-upgrade" || action.Basis == "projected" || action.Prerequisite != ""
 	}) {
-		t.Errorf("want only the independent current action, got %+v", got)
+		t.Errorf("want the three updates on today's line and nothing before them, got %+v", got)
 	}
 }
 
@@ -197,50 +197,6 @@ func TestRuntimeTargetHistoricalEnrichReplay(t *testing.T) {
 	expect(t, 0, env, "ingest", "--raw", filepath.Join(migrated, "raw"), "--out", replay)
 	if replayed := findings(t, replay).Runtimes; !reflect.DeepEqual(refreshed, replayed) {
 		t.Errorf("plain replay changed enriched lifecycle rows\nenriched: %+v\nreplayed: %+v", refreshed, replayed)
-	}
-}
-
-func TestRuntimeTargetFallbackProjectionViews(t *testing.T) {
-	parallel(t)
-	for _, tc := range []struct {
-		name, pin, query, warning, limit string
-		registryStatus                   map[string]int
-	}{
-		{"blocked", "", `"projection":{"status":"conditional","blocker_count":1`, "fallback projection has 1 blocker", "", nil},
-		{"partially known", "", `"projection":{"status":"conditional","blocker_count":1`, "fallback projection has 1 blocker and uncertain evidence",
-			"metadata_unavailable:zz-web", map[string]int{"zz-web/2.0.0": 500}},
-		{"unknown", "", `"projection":{"status":"unknown","blocker_count":0`, "fallback projection uncertain", "metadata_unavailable:zz-web",
-			map[string]int{"zz-web/2.0.0": 500, "zz-tool/3.0.0": 500, "zz-easy/1.0.1": 500}},
-		{"absent", "3.15\n", "", "", "", nil},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			var edit func(string)
-			if tc.pin != "" {
-				edit = withPythonFiles(t, map[string]string{".python-version": tc.pin})
-			}
-			out := pythonFixtureRun(t, "python-eol-plan", pythonFixtureRegistry(t, "python-eol-plan", tc.registryStatus), edit)
-			query := queryRuntimeLines(t, out, "--environment", "project")[1]
-			if tc.query == "" {
-				if strings.Contains(query, `"projection":`) {
-					t.Error("query invented fallback projection evidence")
-				}
-			} else if !strings.Contains(query, tc.query) || !strings.Contains(query, `"blockers":[]`) {
-				t.Errorf("query must show fallback projection %s with no evaluated target blockers: %s", tc.query, query)
-			}
-			if tc.limit != "" && !strings.Contains(query, tc.limit) {
-				t.Errorf("query lost fallback projection limit %q: %s", tc.limit, query)
-			}
-			for _, name := range []string{"report.html", "summary.md"} {
-				content := string(get(t, filepath.Join(out, name)))
-				if tc.warning == "" {
-					if strings.Contains(content, "fallback projection") {
-						t.Errorf("%s invented a fallback projection warning", name)
-					}
-				} else if !strings.Contains(content, tc.warning) {
-					t.Errorf("%s missing %q", name, tc.warning)
-				}
-			}
-		})
 	}
 }
 

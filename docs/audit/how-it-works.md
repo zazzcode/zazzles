@@ -250,7 +250,9 @@ comes after it.
 when its saved data shows it: they are one recommendation, they write the same value, or a release accepts the other package only in one of the two versions.
 
 **A forced version stands on the upgrade of the same package,** when the plan has one. A project cannot ask for one version and force
-another one on it, and npm refuses to install that.
+another one on it, and npm refuses to install that. When no upgrade of it is in the plan, the pull request of the forced version also raises
+the project's own declaration. It then begins at the version that the project has. When the project shares the old copy with the library, its own dependency moves to the forced
+version too, and the decision on the page says so.
 
 **Why some pull requests are stacked.** In the plan a later pull request can stand on another one: its branch is meant to
 start from the branch of the one below it. The page says for each one which reason holds:

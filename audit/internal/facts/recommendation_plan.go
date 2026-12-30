@@ -254,9 +254,13 @@ func (s *coordinatedSearch) copyEvidence(copy Copy, edges []Edge, target, reason
 	if edges == nil {
 		edges = []Edge{}
 	}
+	advisories := copy.AdvisoryIDs
+	if advisories == nil { // the copy was not assessed, for example because the lockfile and the manifests disagree on its scope
+		advisories = []string{}
+	}
 	return RecommendationCopy{
 		Location: copy.Location, Record: copy.Record, Name: copy.Name, Version: copy.Version,
-		AdvisoryIDs: copy.AdvisoryIDs, Selectors: edges, Target: target, Reason: reason,
+		AdvisoryIDs: advisories, Selectors: edges, Target: target, Reason: reason,
 	}
 }
 

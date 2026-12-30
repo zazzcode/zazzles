@@ -92,6 +92,9 @@ const (
 	NoteDependencyUndated = "dependency_undated"
 )
 
+// CommandDeclared is the reason of an override without a command: the project's own declaration is in its way.
+const CommandDeclared = "declaration_covers_override"
+
 // Builder reason codes.
 const (
 	ReasonHigherStep    = "higher_step_available"

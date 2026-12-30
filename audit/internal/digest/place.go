@@ -29,11 +29,13 @@ type row struct {
 	// row's position is known.
 	commands      []string
 	commandReason string
-	predicted     string
-	plan          bool
-	step          bool
-	recs          []string
-	peers         []string
+	// declaration is the project's own declaration that is in the way of an override.
+	declaration *Declaration
+	predicted   string
+	plan        bool
+	step        bool
+	recs        []string
+	peers       []string
 	// undated holds the new packages the row installs whose publish time is unknown.
 	undated []string
 	// attributed holds the copies whose disposition names this row; clearSet the copies its

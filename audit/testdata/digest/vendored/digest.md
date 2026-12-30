@@ -41,7 +41,7 @@ Publishers' own advisories: not checked. An advisory that only a package's publi
 | 2 | `dep:package.json:zz-lib` | `zz-lib` | `^1.0.0` | `1.0.0` | prod | config | 0/1/1/0/0 | bump | `1.0.1` | 1 | 1 | 1 | 10 | `-` |  |
 | 3 | `dep:package.json:zz-q` | `zz-q` | `^1.0.0` | `1.0.0` | prod | config | 0/1/0/0/0 | bump | `1.0.1` | 1 | 1 | 0 | 9 | `-` |  |
 | 4 | `dep:package.json:zz-tool` | `zz-tool` | `^2.0.0` | `2.0.0` | prod | config | 0/0/1/1/0 | bump | `2.1.0` | 1 | 1 | 1 | 8 | `-` |  |
-| 5 | `set:.:override` | override set | `-` | `-` | dev | n/a | 0/1/0/0/0 | override | `-` | 1 | 1 | 0 | 7 | `-` | `step` |
+| 5 | `set:.:override` | override set | `-` | `-` | dev | n/a | 0/1/0/0/0 | override | `-` | 1 | 1? | 0 | 7 | `-` | `step` |
 | 6 | `dep:package.json:zz-plugin` | `zz-plugin` | `^0.3.0` | `0.3.1` | dev | config | 1/2/0/0/0 | override | `-` | 0 | in #5 | 2 | 7 | `-` |  |
 | 7 | `dep:package.json:zz-runner` | `zz-runner` | `^1.0.0` | `1.0.0` | prod | config | 1/0/0/0/0 | replace | `-` | 0 | 0 | 1 | 7 | `-` |  |
 | 8 | `dep:package.json:zz-p` | `zz-p` | `^1.0.0` | `1.0.0` | prod | config | 0/2/0/0/0 | replace | `-` | 0 | 0 | 1 | 7 | `-` |  |
@@ -54,7 +54,7 @@ Publishers' own advisories: not checked. An advisory that only a package's publi
 2. `dep:package.json:zz-lib`: `npm install zz-lib@1.0.1`. Used at `Gruntfile.js:111`. Code change unlikely: within the installed line. Leaves 1 (see Left open). Notes: `partial_replace`, `vendored_owner_kept`.
 3. `dep:package.json:zz-q`: `npm install zz-q@1.0.1`. Used at `Gruntfile.js:111`. Code change unlikely: within the installed line.
 4. `dep:package.json:zz-tool`: `npm install zz-tool@2.1.0`. Used at `Gruntfile.js:111`. Code change unlikely: within the installed line. Leaves 1 (see Left open).
-5. `set:.:override`: `npm pkg set 'overrides[zz-pm@3.10.10]=6.14.18'`, then `npm install --package-lock-only`.
+5. `set:.:override`: `npm pkg set 'overrides[zz-pm@3.10.10]=6.14.18'`, then `npm install --package-lock-only`. Clears 1 is not confirmed. The package manager can leave an old copy of `zz-pm` and report success, so the count holds only when the check after the install lists none. Notes: `clears_unconfirmed`.
 6. `dep:package.json:zz-plugin`: No package-manager command. Used at `Gruntfile.js:111`. Its copies not left open are cleared by row 5 (`set:.:override`). Leaves 2 (see Left open). Notes: `partial_replace`.
 7. `dep:package.json:zz-runner`: No package-manager command. Used at `Gruntfile.js:111`. Leaves 1 (see Left open). Notes: `vendored_owner_no_later_release`.
 8. `dep:package.json:zz-p`: No package-manager command. Used at `Gruntfile.js:111`. Leaves 1 (see Left open). Notes: `vendored_owner_no_later_release`.
@@ -64,6 +64,9 @@ Publishers' own advisories: not checked. An advisory that only a package's publi
 ## Override set
 
 - `zz-pm` `3.10.10` to `6.14.18`, 1 location
+  - Check: `npm query '[name="zz-pm"]:not([version="6.14.18"])' --package-lock-only --expect-results=false`
+
+Run each check after the install. It lists every copy at a version that Audit does not know to be good. Remove the entry of a listed copy from the lockfile, run the install again and repeat the check. A copy that is still listed counts as open until the next audit.
 
 ## Left open
 

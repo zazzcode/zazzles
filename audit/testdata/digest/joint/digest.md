@@ -39,19 +39,22 @@ Publishers' own advisories: not checked. An advisory that only a package's publi
 | ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
 | 1 | `dep:package.json:zz-host` | `zz-host` | `^1.0.0` | `1.0.0` | prod | n/a | 1/1/0/0/0 | major | `2.0.0` | 1 | 1 | 0 | 3 | `-` | `code-change` `joint:#2` |
 | 2 | `dep:package.json:zz-kit` | `zz-kit` | `^1.0.0` | `1.0.0` | prod | n/a | 1/0/1/0/0 | major | `2.0.0` | 1 | 2 | 0 | 1 | `-` | `code-change` `joint:#1` |
-| 3 | `set:.:override` | override set | `-` | `-` | dev | n/a | 0/0/0/1/0 | override | `-` | 1 | 1 | 0 | 0 | `-` | `step` |
+| 3 | `set:.:override` | override set | `-` | `-` | dev | n/a | 0/0/0/1/0 | override | `-` | 1 | 1? | 0 | 0 | `-` | `step` |
 | 4 | `dep:package.json:zz-solo` | `zz-solo` | `^1.0.0` | `1.0.0` | dev | n/a | 0/0/0/1/0 | override | `-` | 0 | in #3 | 0 | 0 | `-` |  |
 
 ### Commands and notes
 
 1. `dep:package.json:zz-host`: `npm install zz-host@2.0.0`. Code change likely: crosses a breaking boundary (lines `2`); usage not assessed. Notes: `no_within_line_evaluated`, `joint_clears_counted_at_last`.
 2. `dep:package.json:zz-kit`: `npm install zz-kit@2.0.0`. Code change likely: crosses a breaking boundary (lines `2`); usage not assessed. Notes: `no_within_line_evaluated`, `joint_clears_counted_here`.
-3. `set:.:override`: `npm pkg set 'overrides[zz-sp@1.0.0]=1.0.1'`, then `npm install --package-lock-only`.
+3. `set:.:override`: `npm pkg set 'overrides[zz-sp@1.0.0]=1.0.1'`, then `npm install --package-lock-only`. Clears 1 is not confirmed. The package manager can leave an old copy of `zz-sp` and report success, so the count holds only when the check after the install lists none. Notes: `clears_unconfirmed`.
 4. `dep:package.json:zz-solo`: No package-manager command. Its copies are cleared by row 3 (`set:.:override`).
 
 ## Override set
 
 - `zz-sp` `1.0.0` to `1.0.1`, 1 location
+  - Check: `npm query '[name="zz-sp"]:not([version="1.0.1"])' --package-lock-only --expect-results=false`
+
+Run each check after the install. It lists every copy at a version that Audit does not know to be good. Remove the entry of a listed copy from the lockfile, run the install again and repeat the check. A copy that is still listed counts as open until the next audit.
 
 ## Left open
 

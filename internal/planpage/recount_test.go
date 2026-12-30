@@ -33,6 +33,7 @@ var (
 		plan.ReasonBesideNotBalanced:          "Severity, open entries and dates are left out for this project: their sums did not hold.",
 		plan.ReasonRangeJudgedBeforePlan:      "Compared with what the libraries accept today, not after the plan.",
 		plan.ReasonCommandCoversMore:          "The printed command changes more than this step.",
+		plan.ReasonDeclarationCovers:          "There is no command: the package manager refuses to force a version on copies that your own declaration covers, and Audit does not write that declaration. Change it by hand, so that it no longer covers the old version.",
 		plan.ReasonCountNotWorkedOut:          "Not worked out for this part alone.",
 	}
 

@@ -167,7 +167,7 @@ one target and, when available, a [verified command](#read-action-commands).
 | Column | How to read the forecast |
 |---|---|
 | `Alone` | Copies this row could clear on its own. Two rows can reach the same copy, so avoid summing this column. |
-| `Clears` | Copies credited to this row after the earlier rows run. `in #n` means row `n` clears this row's copies. A `?`, as in `2?`, means the count is not confirmed: the row's entry says which package to check after the step. |
+| `Clears` | Copies credited to this row after the earlier rows run. `in #n` means row `n` clears this row's copies. A `?`, as in `2?`, means the count is not confirmed: the row's entry says which package to check after the step. Every version forced with npm has one, and [a check](../reference/rules/planning.md#override-commands) after its commands. |
 | `Open` | Copies still affected immediately after this row in the printed order. |
 | `Leaves` | Copies attributed to this row that remain after the entire plan. See **Needs a decision** for the remaining instances. |
 
@@ -244,6 +244,7 @@ not fit.
 | Reason | What to do |
 |---|---|
 | `command_conflicts_earlier_row` | [Review the earlier action](../reference/rules/planning.md#override-commands). Resolve the conflicting targets before applying either change. |
+| `declaration_covers_override` | [Change your own declaration first](../reference/rules/planning.md#override-commands), so that it no longer covers the copies that are forced. |
 | `opaque_declaration` | Inspect the original dependency declaration to understand what it resolves to. |
 | `no_command_for_class` | Review the action class to determine whether a package-manager command applies. |
 | `template_not_implemented` or `template_unverified` | Consult the documentation for your package manager and version before choosing a command. |

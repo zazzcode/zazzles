@@ -49,7 +49,30 @@ ordinary steps stay together, as today. A step whose line is not known counts as
 one range and force the copies in it to a release outside it: npm refuses with `EOVERRIDE`. So the forced version stands on that upgrade, and with a major upgrade it is in Phase 2. The rule names no package manager. Where one accepts both,
 the forced version only comes later than it could.
 
-*Known and not solved here:* a forced version of a package that the project declares, when no step of the plan writes that declaration. npm refuses it too, and there is nothing in the plan to stand on.
+**When no step of the plan writes that declaration,** the forced version writes it too, in its own form. Both edits are in one step and one pull request. The page shows both and says why.
+
+- **The project's own copy is another one:** the declaration begins at the version that the project has.
+- **It is one of the forced copies,** because a library shares it: the declaration begins at the forced version. The step is then also an upgrade of the project's own dependency. The decision says so, with both versions and
+  "across a version line" when it leaves its major version: "This also upgrades your own dependency: `zz-x 1.1.2` to `2.0.0`, across a version line." `own` of the move has the fact.
+- **Two steps of one package:** only a step with a copy that the declaration covers has to do with it. When it covers copies of two steps, the one with the project's own copy writes it, and the other needs that step.
+- **Its place stays that of a forced version.** It has a pull request of its own in any case, and with a major version it is in Phase 2 when the plan has one.
+
+- **Where the rule stands:** `audit/internal/digest/override_declared.go`, where the command is made. `plansteps` copies the edit from the row (`action.declaration`).
+- **Why it asks for npm:** npm alone refuses such an entry, seen in real runs on 2026-12-30. pnpm and Yarn accept it, so raising the declaration there would be an edit without need. The condition stands beside the command, which is one of npm already.
+- **Which line npm follows** when a manifest has a package in two sections: the npm reader says it (`Followed` of the copy graph), because only npm's order decides it: dev, optional, peer, prod. The edges of the graph stay as they are: scopes, sections and commands of other rows read them.
+- **What it cannot raise** gets no command, with the reason `declaration_covers_override`. The forms and the evidence are in [the rules](../../../../docs/audit/reference/rules/planning.md#override-commands).
+- **Rejected:** the reference `$name` (npm reports success and leaves the old copy while a lockfile is there), the exact version (it pins the project's own dependency), and an entry below each library (one for each of them, and new ones for each new library).
+
+**After a version forced with npm stands a check.** npm can leave an old copy and report success. Audit prints the simplest commands, and then one that lists every copy of the package at a version that Audit does not know to be good.
+The rule, the check and what to do with a listed copy are in [the rules](../../../../docs/audit/reference/rules/planning.md#override-commands). The code is `audit/internal/digest/override_check.go`.
+
+- **No command only where npm refuses it** (`declaration_covers_override`), or where `npm pkg set` would write a peer range over another range of the project (`template_unverified`).
+- **The page does not say "fixed" as a certainty.** The count stays, the step says that it holds only when no old copy is left, and the decision points to the next audit. No new field: the doubt stands in `clears.unconfirmed` of the row
+  (`forced_copy_can_stay`) and as `clears_unconfirmed` in the plan's record.
+- **Why it is only for npm:** the check is a command of npm. The condition stands beside the command. The reason in the record names no package manager.
+- **Rejected: predicting npm's result.** Three reviews each found one more form in which npm left an old copy: below a workspace member, with two old versions in one range, and with a package that has dependencies of its own.
+  The result depends on the whole tree, so Audit looks at it afterwards.
+- **Rejected: `npm ls` as the check.** It goes by the ranges, and passes when a new release of a library asks for another affected version.
 
 **When Audit does not know** (the release is not in the saved inputs, or a range cannot be read), the two are not joined. The later one is
 stacked on the earlier one as a precaution. On the samples this happens **0 times**: each major upgrade has its saved releases.

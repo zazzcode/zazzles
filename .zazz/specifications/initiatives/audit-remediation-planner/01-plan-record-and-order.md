@@ -271,6 +271,7 @@ or the failed check when the reason is `plan_not_placed`.
 | `beside_not_balanced` | From 03 on: what the page shows beside the plan did not add up for this project and is left out | The failed sum |
 | `range_judged_before_plan` | A forced version that is an action of the plan: the ranges compared are those of today | The action |
 | `command_covers_more` | A member was split, and its command changes both halves | The member's record |
+| `declaration_covers_override` | A forced version without a command: the project's own declaration covers its copies, and Audit cannot write that text | The member's record |
 | `count_not_worked_out` | The credit of a plan action, of a split that the saved IDs do not decide, or of a part with such a step | `remediation.json` |
 
 | `no_plan.reason` | Said when |

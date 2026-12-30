@@ -197,6 +197,10 @@ func (d dice) change(s *plan.Step, lines bool) {
 			c.change(s)
 		}
 	}
+	// Some forced versions are of a package that the project declares itself.
+	if s.Forced != plan.ForcedNo && len(s.Moves) > 0 && len(s.Edits) == 1 {
+		s.Moves[0].Own = true
+	}
 	stays := s.Line == plan.LineInside && !slices.ContainsFunc(s.Moves, func(m plan.Move) bool { return m.Line != plan.LineInside })
 	if !lines && !(stays && d.one(2)) { // a record can say so of a step also where the versions state no line
 		withoutLines(s)

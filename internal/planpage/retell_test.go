@@ -447,6 +447,16 @@ func tradeOf(p plan.Project, s *toldStep) (trade, merge, closed string) {
 		if len(where(steps, func(s plan.Step) bool { return s.Forced == plan.ForcedYes })) > 0 {
 			trade = "Another library asks for the old version. We force the fixed one and test it. No pull request if the tests fail."
 		}
+		var own []string
+		for _, s := range steps {
+			for _, m := range s.Moves {
+				if !m.Own {
+					continue
+				}
+				own = append(own, flat(m.Name+" "+m.From)+" to "+cmp.Or(m.To, "a version that is not known")+when(m.Line == plan.LineLeaves, ", across a version line"))
+			}
+		}
+		trade += when(len(own) > 0, " This also upgrades your own dependency: "+andText(own)+".")
 		merge = "the forced version is in place, and the tests passed."
 		none, open := 0, 0
 		for _, s := range steps {
@@ -896,6 +906,12 @@ func stepText(p plan.Project, s plan.Step) string {
 		out = append(out, unitText(p, *s.Clears.Value)+" fixed, judged with all steps of the plan in place.")
 	default:
 		out = append(out, "Audit credits it with "+unitText(p, *s.Clears.Value)+", in Audit's own order.")
+	}
+	if s.Clears.Value != nil && s.Forced != plan.ForcedNo && slices.ContainsFunc(s.Open, func(o plan.Open) bool { return o.Reason == plan.ReasonClearsUnconfirmed }) {
+		out = append(out, "This holds only when no old copy is left after the install: the package manager can leave one and report success. "+
+			"The check at the end of the commands, where there is one, lists such copies. "+
+			"Remove the entry of a listed copy from the lockfile, run the install again and repeat the check. "+
+			"A copy that is still there counts as open until the next audit.")
 	}
 	if s.Forced == plan.ForcedNotKnown {
 		out = append(out, "Whether a library accepts this version is not known: its range could not be read.")

@@ -187,7 +187,7 @@ type commonFlags struct {
 }
 
 func (o *commonFlags) bind(fs *flag.FlagSet, defaultTarget string) {
-	fs.StringVar(&o.out, "out", "", "audit output directory (required)")
+	fs.StringVar(&o.out, "out", "", "audit output directory; run can take it from .zazzles/settings.yaml")
 	fs.StringVar(&o.target, "target", defaultTarget, "repository to audit")
 	fs.StringVar(&o.scope, "scope", "all", "dependency scope: all, prod, dev")
 	fs.StringVar(&o.failOn, "fail-on", "", "fail when advisory severity reaches this threshold")
@@ -196,8 +196,11 @@ func (o *commonFlags) bind(fs *flag.FlagSet, defaultTarget string) {
 }
 
 func (o *commonFlags) validate(fs *flag.FlagSet) error {
-	if fs.NArg() != 0 || o.out == "" {
+	if fs.NArg() != 0 || o.out == "" && (fs.Name() != "run" || explicitlySet(fs, "out")) {
 		return errors.New("expected --out and no positional arguments")
+	}
+	if o.out == "" && o.replace {
+		return errors.New("--replace needs --out")
 	}
 	if o.scope != "all" && o.scope != "prod" && o.scope != "dev" {
 		return errors.New("--scope must be all, prod or dev")

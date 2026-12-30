@@ -80,6 +80,15 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	if root, member := run.MemberTarget(target); root != "" {
 		return usage(stderr, fmt.Sprintf("%q uses the workspace lockfile at %q. Run Audit with --target %q --member %q", target, root, root, member))
 	}
+	settings, err := projectsettings.Load(target)
+	if err != nil {
+		return operational(stderr, err)
+	}
+	if options.out == "" {
+		if options.out, err = configuredOutput(target, settings.Reports.AuditFolder, rc.started, env.vars); err != nil {
+			return usage(stderr, err.Error())
+		}
+	}
 	out, err := destination(options.out, target, "", options.replace)
 	if err != nil {
 		return usage(stderr, err.Error())
@@ -88,10 +97,6 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		return usage(stderr, err.Error())
 	}
 	discoverStart := rc.now()
-	settings, err := projectsettings.Load(target)
-	if err != nil {
-		return operational(stderr, err)
-	}
 	inventories, err := javaInventories(suppliedInventories, out)
 	if err != nil {
 		return usage(stderr, err.Error())

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"maps"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -24,7 +25,7 @@ func TestFilesThatAreNotInstalledTogether(t *testing.T) {
 		r.Needs = []string{text}
 		return r
 	}
-	const fits = "The versions of each file that installs a new one fit together on Python 3.13. Take them together or not at all. Audit did not check files that install no new version."
+	const fits = "The versions of each file that installs a new one fit together on Python 3.13. Take them together or not at all. Audit did not check whether the other files can be installed."
 	for name, tc := range map[string]struct {
 		files map[string]string
 		fixes map[string]string
@@ -148,6 +149,9 @@ func TestFirstInputs(t *testing.T) {
 		}
 		return entry
 	}
+	installs := func(a, b pythonRun) bool {
+		return slices.ContainsFunc(a.Sources, func(s pythonSource) bool { return s.Source == b.Source })
+	}
 	for name, tc := range map[string]struct {
 		inputs []pythonRun
 		want   string
@@ -158,7 +162,7 @@ func TestFirstInputs(t *testing.T) {
 		"nothing in common":       {[]pythonRun{input("a"), input("b")}, "a b"},
 	} {
 		var got []string
-		for _, entry := range firstInputs(tc.inputs) {
+		for _, entry := range firstInputs(tc.inputs, installs) {
 			got = append(got, entry.Source)
 		}
 		if strings.Join(got, " ") != tc.want {

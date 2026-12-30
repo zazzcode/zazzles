@@ -652,7 +652,7 @@ const (
 	setFitsAsRead   = "As far as Audit could read, %s on %s."
 	setFitsSoFar    = "As far as Audit could read, %s on %s, but the package manager can refuse them because of %s, which Audit could not check."
 	setApart        = "%s are not installed together, because they have different versions of %s."
-	setApartOthers  = "Audit did not check files that install no new version."
+	setApartOthers  = "Audit did not check whether the other files can be installed."
 	setTogether     = "Take them together or not at all."
 	setIfAccepted   = "%s, " + plan.IfSetAccepted
 	setFixesIt      = "The plan fixes it, " + plan.IfSetAccepted + "."

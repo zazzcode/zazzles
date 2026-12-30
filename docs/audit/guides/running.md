@@ -47,10 +47,39 @@ or `--scope dev` for development and test. An advisory in both scopes counts onc
 in each and once in the project total. `--ecosystems npm,pnpm` marks other projects
 as excluded. Review [scope rules](../reference/rules/discovery.md#production-and-development) before comparing totals.
 
-`--out` is required for `run` and `ingest`. Choose a new or empty directory, or use
+`--out` names the exact folder for the reports. `ingest` always needs it, and `run` needs it unless
+your project has a [default folder](#set-a-default-folder-for-reports). Choose a new or empty directory, or use
 `--replace` to replace [managed files](../reference/rules/evidence.md#run-folders) in a previous output folder.
 To include OS package evidence, supply a [digest-bound Trivy report](../image-os-evidence.md)
 with `--image-report`.
+
+## Set a default folder for reports
+
+To leave out `--out`, name a root folder in `.zazzles/settings.yaml` in your project:
+
+```yaml
+version: 1
+reports:
+  audit_folder: ~/audits
+```
+
+Audit creates a folder with the name of the project there, and in it a new folder for each run, with the time in UTC:
+
+```text
+~/audits/juice-shop/audit-20261230-185552/report.html
+~/audits/juice-shop/audit-20261230-185552/remediation-plan.html
+```
+
+- **The name** is the name of the folder that you audit, as in the title of the report.
+- **The root** is a full path, a path after `~/` for your home directory, or a path from the project. Inside the project it
+  must be below `.zazzles`, such as `.zazzles/runs`. Audit skips `.zazzles` when it looks for packages, so the next run does
+  not read old reports. Add that folder to `.gitignore` if Git does not ignore it yet.
+- **`--out` wins** over the setting. It names the exact folder, and Audit adds no project name to it.
+- **A remediation Agent install** sets the root to `.zazzles/runs/audit` in a new settings file. `scan_folder` beside it is
+  kept for Code Scan, which does not read it yet.
+- **Older tools** stop at a setting that they do not know. Update all installed Zazzles tools first.
+
+`audit run` prints the path of the report at the end.
 
 ## Workspace members
 

@@ -13,6 +13,8 @@ const (
 	LimitUnread              = " locked packages are not read (exec:, a file: tarball, a local path Audit does not follow, another protocol or a patch without its base); they are not in the inventory"
 	LimitNotLocked           = " package.json declarations are not in yarn.lock"
 	LimitSkippedRequirements = "requirements skipped because a lockfile is present: "
+	// LimitConstraintsOnly names one file that serves only as constraints of the audited ones.
+	LimitConstraintsOnly = "not audited, because the requirements name it only as constraints: "
 )
 
 // The run limits that name packages Audit reports as production because it does not know their
@@ -30,7 +32,7 @@ const LimitSources = " locked packages come from git or a URL; their own depende
 
 // inventoryRank is the rank of the first kind of inventoryLimits. The others follow in the order of the
 // table, before the kinds that only a lockfile has.
-const inventoryRank = 4
+const inventoryRank = 5
 
 // NotChecked words what a project's run limit leaves unchecked in an audit of the scope. rank
 // orders the reasons, the most important first. ok is false for a limit that is not about coverage.
@@ -51,14 +53,17 @@ func NotChecked(limit, scope string) (rank int, text string, ok bool) {
 	if scope == "dev" && (limit == LimitNoScopeSplit || limit == LimitSuppliedScope || unreached || notRegistry) {
 		return 0, "packages that Audit cannot tell apart from production packages", true
 	}
+	if file, ok := strings.CutPrefix(limit, LimitConstraintsOnly); ok {
+		return 1, "the packages in the constraints file `" + strings.ReplaceAll(file, "`", "'") + "` that no requirements file lists", true
+	}
 	if limit == LimitUnlisted {
-		return 1, "the packages that the listed ones bring in, if the requirements files do not list them", true
+		return 2, "the packages that the listed ones bring in, if the requirements files do not list them", true
 	}
 	if strings.HasPrefix(limit, "osv-scanner.toml beside ") && strings.HasSuffix(limit, LimitSuppressed) {
-		return 2, "what `osv-scanner.toml` tells OSV-Scanner to ignore", true
+		return 3, "what `osv-scanner.toml` tells OSV-Scanner to ignore", true
 	}
 	if text, ok = counted(LimitUnread, "locked package whose source Audit does not read", "locked packages whose source Audit does not read"); ok {
-		return 3, text, true
+		return 4, text, true
 	}
 	if place, text, ok := inventoryGap(limit); ok {
 		return inventoryRank + place, text, true

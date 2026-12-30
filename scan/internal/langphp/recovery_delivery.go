@@ -154,7 +154,7 @@ func (f *phpFlow) adjustSecret(name string, nodes []*sitter.Node, v phpValue) ph
 			binary = 3
 		}
 		sec.encoding = f.digestEncoding(nodes, binary)
-	case "substr":
+	case analysispacks.PHPSubstr:
 		length, ok := literalInt(f.module, nthNode(nodes, 2))
 		scale := 4.0
 		if sec.encoding == "base64" {

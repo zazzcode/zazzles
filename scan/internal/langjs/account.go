@@ -25,7 +25,6 @@ import (
 // bcrypt, argon2, scrypt and crypto.pbkdf2 are not digest operations here, and
 // a digest that reaches neither form (a file checksum) records nothing.
 var fastDigests = map[string]bool{"md5": true, "sha1": true, "sha224": true, "sha256": true, "sha384": true, "sha512": true}
-var sqlSinkMethods = map[string]bool{"query": true, "run": true, "all": true, "get": true, "exec": true, "execute": true, "raw": true}
 
 type digestOp struct {
 	module    *sourceModule
@@ -304,6 +303,12 @@ func compareColumn(m *sourceModule, tmpl, node *sitter.Node) (string, bool) {
 	return text[start:end], true
 }
 
+// sqlStatementMethod checks the final member name only.
+func sqlStatementMethod(name string) bool {
+	_, ok := analysispacks.JSSQLMethods.Get(name)
+	return ok
+}
+
 // sqlStatement reports whether a template string is the statement argument of
 // a query-running call.
 func sqlStatement(m *sourceModule, tmpl *sitter.Node) bool {
@@ -315,7 +320,7 @@ func sqlStatement(m *sourceModule, tmpl *sitter.Node) bool {
 		return false
 	}
 	fn := p.Parent().ChildByFieldName("function")
-	return fn != nil && fn.Kind() == "member_expression" && sqlSinkMethods[memberName(m, fn)]
+	return fn != nil && fn.Kind() == "member_expression" && sqlStatementMethod(memberName(m, fn))
 }
 
 func (s *moduleSet) recordPasswordHash(out *analysis.AnalysisReport, op digestOp, site digestSite) {

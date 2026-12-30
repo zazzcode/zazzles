@@ -10,11 +10,14 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
+// Load the file and factory names together at startup.
+var pathMethod, _ = analysispacks.JavaPathMethods.Get(analysispacks.JavaReadString)
+
 // A fully resolved read can continue the prefix, including a literal with
 // no request source. Keep nested calls out of the ordinary argument reader.
 func (f *invocation) recordPath(m *method, call *sitter.Node) bool {
 	s := m.class.src
-	if s.text(call.ChildByFieldName("name")) != "readString" {
+	if s.text(call.ChildByFieldName("name")) != analysispacks.JavaReadString {
 		return false
 	}
 	// Field lookups can walk every comment between declaration tokens.
@@ -30,7 +33,7 @@ func (f *invocation) recordPath(m *method, call *sitter.Node) bool {
 		return f.pathGap(call, "work_limit")
 	}
 	outer := codeChildren(call.ChildByFieldName("arguments"))
-	if len(outer) != 1 || outer[0].Kind() != "method_invocation" || s.text(outer[0].ChildByFieldName("name")) != "of" {
+	if len(outer) != 1 || outer[0].Kind() != "method_invocation" || s.text(outer[0].ChildByFieldName("name")) != pathMethod.Factory {
 		return f.pathGap(call, "java_path_unresolved")
 	}
 	operand := outer[0]
@@ -42,8 +45,8 @@ func (f *invocation) recordPath(m *method, call *sitter.Node) bool {
 	for _, binding := range []struct {
 		call *sitter.Node
 		name string
-	}{{call, "Files"}, {operand, "Path"}} {
-		evidence, ok := f.staticBinding(m, binding.call, binding.call, "java.nio.file."+binding.name)
+	}{{call, pathMethod.Class}, {operand, pathMethod.FactoryClass}} {
+		evidence, ok := f.staticBinding(m, binding.call, binding.call, analysispacks.JavaFilePackage+"."+binding.name)
 		if !ok {
 			return f.pathGap(call, "java_path_unresolved")
 		}
@@ -73,9 +76,9 @@ func (f *invocation) recordPath(m *method, call *sitter.Node) bool {
 }
 
 func (f *invocation) pathGap(call *sitter.Node, kind string) bool {
-	detail := "Java readString receiver or operand is unresolved."
+	detail := "Java " + analysispacks.JavaReadString + " receiver or operand is unresolved."
 	if kind == "work_limit" {
-		detail = "Java readString evidence exceeds the excerpt limit."
+		detail = "Java " + analysispacks.JavaReadString + " evidence exceeds the excerpt limit."
 	}
 	f.out.Gaps = append(f.out.Gaps, analysis.Gap{Kind: kind, At: parse.Span(f.handler.class.src.file.Span.File, call), Detail: detail})
 	return false
@@ -101,7 +104,7 @@ func (f *invocation) addPath(call *sitter.Node, arg argument, context []analysis
 		Dependencies: []analysis.Dependency{dep}, Context: context,
 		APIModel: analysispacks.PathContract(contract),
 		Path: &analysis.PathFacts{
-			Operation: "Files.readString", ContractID: contract, Platform: "posix", Role: "read",
+			Operation: pathMethod.Operation, ContractID: contract, Platform: "posix", Role: "read",
 			Operands: []analysis.PathOperand{{Slot: slot, Dynamic: true, Dependencies: []int{0}, Context: []int{0}}},
 			Paths:    []analysis.PathFlow{{Dependency: 0, Operand: slot, Protection: "raw", Transforms: []string{analysis.PathTransformPathObject}}},
 			Guards:   []analysis.PathGuard{},

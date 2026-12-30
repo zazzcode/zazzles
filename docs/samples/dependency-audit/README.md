@@ -22,10 +22,11 @@ Nothing in a plan has been installed or tested. [How to read a plan](../../audit
 
 ## Apps with matching Code Scan reports
 
-[ThreatByte](../ThreatByte/README.md) and [vuln-symfony](../vuln-symfony/README.md)
-have both reports at the same revision. The [juice-shop](../juice-shop/README.md) and
-[vuln-nextjs](../vuln-nextjs/README.md) Scan reports use different revisions.
-capital's Audit covers the Python requirements and the Yarn frontend.
+These have both reports at the same revision: [ThreatByte](../ThreatByte/README.md), [vuln-symfony](../vuln-symfony/README.md),
+[vuln-nextjs](../vuln-nextjs/README.md), [capital](../capital/README.md), [vulnapp-python](../vulnapp-python/README.md)
+and [DVWA](../dvwa/README.md).
+The reports of [juice-shop](../juice-shop/README.md) and [vuln-django-play-plus](../vuln-django-play-plus/README.md) use
+different revisions. capital's Audit covers the Python requirements and the Yarn frontend.
 The two Yarn samples have no Code Scan report.
 
 ## OSTE-Vulnerable-Web-Application has no packages
@@ -51,8 +52,8 @@ with all dependency scopes. On that date the pull requests were drafts, and noth
 Each advisory counts once for each application, as under "Security advisories" in the reports above.
 The drafts count in their own way, so their totals can differ.
 
-The first runs also read some advisories from the packages' own publishers, so their counts can
-differ from the reports above. The runs of December 24 did not ask the publishers, so an advisory
+The counts can also differ from the reports above, which are from a later date. The runs of December 24 did not ask the packages'
+own publishers, so an advisory
 that only a publisher lists would be missing. The linked drafts say what was checked there.
 
 "None reported" covers the installed package versions. It does not cover weaknesses in the
@@ -105,8 +106,8 @@ Corepack, with `yarn install --immutable` and scripts off. No `.npmrc`, `.yarnrc
 - a lockfile refresh of `ansi-regex` inside its parent's range, with `yarn up -R`;
 - the removal of the unused `node-serialize`, which has no fixed release.
 
-The release-age policy is 4,320 minutes from `.yarnrc.yml`. The run finds nothing beyond the
-catalog. Besides the planted limit for the patched copy of `escape-html`, it records that
+The release-age policy is 4,320 minutes from `.yarnrc.yml`. Beyond the catalog, the run finds four new advisories of `ws`,
+and 8.23.4 fixes them all. Besides the planted limit for the patched copy of `escape-html`, it records that
 repository discovery skipped 2 directories: the checkout's `.git` and `node_modules`.
 
 ### vuln-yarn-classic
@@ -124,7 +125,7 @@ in the home directory or above the checkout set a registry or a gate.
 
 **What the run planned.** All 6 affected installations, in 6 rows, with Yarn 1 commands: the
 same upgrades, parent upgrade, override and removal as vuln-yarn-berry. No release-age policy
-is declared. The run finds nothing beyond the catalog, and records that repository discovery
+is declared. Beyond the catalog, the run finds the same four new advisories of `ws`. It records that repository discovery
 skipped 4 directories: the checkout's `.git` and three `node_modules`.
 
 ## Provenance

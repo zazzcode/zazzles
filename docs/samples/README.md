@@ -96,7 +96,7 @@ inconclusive result. A remediation run needs a complete baseline.
 ## Refresh the saved views
 
 The [Audit gallery](dependency-audit/README.md#provenance) documents offline regeneration.
-Run `python3 docs/samples/inventory.py` to rebuild the eight inventory pages from the saved
+Run `python3 docs/samples/inventory.py` to rebuild the eleven inventory pages from the saved
 SBOMs. Add `--check` to compare without writing.
 For Code Scan, build Scan and use `python3 docs/samples/refresh.py --scan ./bin/scan`.
 Add `--sample ThreatByte` to update one app. This reads saved JSON and writes HTML and

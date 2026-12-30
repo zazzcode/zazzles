@@ -41,7 +41,7 @@ Start with a [short walkthrough](guides/results.md#worked-example) to see how to
 the verdict and check what a proposed change would leave open.
 
 Browse the shared [Dependency Audit sample gallery](../samples/dependency-audit/README.md)
-for HTML reports, saved findings, recommendations and [CycloneDX inventories](guides/sbom.md).
+for HTML reports, Remediation Plan pages, saved findings, recommendations and [CycloneDX inventories](guides/sbom.md).
 
 | Language and tool | Example | What to look for |
 |---|---|---|
@@ -49,7 +49,7 @@ for HTML reports, saved findings, recommendations and [CycloneDX inventories](gu
 | JavaScript · pnpm | [Vulnerable Next.js](https://github.com/zazzcode/vuln-nextjs) | Follow a transitive dependency back to its parent. |
 | PHP · Composer | [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) | Review the PHP prerequisite and blocked package changes. |
 | Python · pip-audit | [ThreatByte](https://github.com/anotherik/ThreatByte) | A small project: four affected packages, each with a candidate. |
-| Python · pip-audit and JavaScript · Yarn | [Capital](https://github.com/Checkmarx/capital) | Check the Python runtime assumption. A run gives Yarn 1 commands for two frontend upgrades and part of the override set. The sample report shows none, because it is rendered without the lockfile. |
+| Python · pip-audit and JavaScript · Yarn | [Capital](https://github.com/Checkmarx/capital) | Check the Python runtime assumption. The Remediation Plan page shows the Yarn 1 commands. |
 | Python · pip-audit | [Damn Vulnerable GraphQL Application](https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application) | Review the 46 PyPI pins. The Git dependency and frontend assets are outside this report. |
 
 Use the [paired Audit and Code Scan reports](../samples/dependency-audit/README.md#apps-with-matching-code-scan-reports)

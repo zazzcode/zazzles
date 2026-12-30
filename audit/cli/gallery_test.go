@@ -68,6 +68,9 @@ func TestAuditPlanningGallery(t *testing.T) {
 			if sample.auditOnly != errors.Is(err, fs.ErrNotExist) {
 				t.Fatal("record of the plan", err)
 			}
+			if _, page := os.Stat(filepath.Join(dir, planPageName)); sample.auditOnly != errors.Is(page, fs.ErrNotExist) {
+				t.Fatal("page of the plan", page)
+			}
 			if !sample.auditOnly {
 				var plan bytes.Buffer
 				if err := planPageOf(record, &plan); err != nil {

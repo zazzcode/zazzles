@@ -6,6 +6,10 @@ Each audit makes two pages. The **Report** lists the packages with known vulnera
 fix them, in which order and in how many pull requests, and what stays open. Start with the plan of **juice-shop**.
 Nothing in a plan has been installed or tested. [How to read a plan](../../audit/guides/remediation-plan.md)
 
+**Known error in two of these plans:** they say "The package has no release with a fix" for `security-http`, `http-kernel` and
+`security-core` in vuln-symfony and for `axios` in capital. Fixed releases of these packages exist. Do not replace the packages
+because of that sentence.
+
 | Project home and source revision | Input | Audit evidence | CycloneDX inventory | What to look for |
 | --- | --- | --- | ---: | --- |
 | [juice-shop](https://github.com/juice-shop/juice-shop) · [`bbcf269`](https://github.com/juice-shop/juice-shop/tree/bbcf269708853b5b0456566e66f812e9104117cc) | npm · root and frontend | [Report](https://zazzcode.github.io/zazzles/dependency-audit/juice-shop/report.html) · [Remediation Plan](https://zazzcode.github.io/zazzles/dependency-audit/juice-shop/remediation-plan.html) · [Findings](https://zazzcode.github.io/zazzles/dependency-audit/juice-shop/findings.json.html) · [Recommendations](https://zazzcode.github.io/zazzles/dependency-audit/juice-shop/remediation.json.html) | [1,879 components](https://zazzcode.github.io/zazzles/dependency-audit/juice-shop/inventory.html) · [JSON](juice-shop/sbom.cdx.json) | Two plans in two phases: 73 of 81 affected package copies in the root and 25 of 27 in the frontend. |

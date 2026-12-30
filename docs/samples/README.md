@@ -4,7 +4,7 @@
 
 This page has twelve applications with a full row, sorted by language, and six more with a Code Scan report only.
 Eleven of the twelve have a Dependency Audit report, and eight of those a Code Scan report too. Ten also have a Remediation Plan.
-DVWA has too few packages for one.
+For DVWA only the report is published, because just one package is affected.
 OSTE-Vulnerable-Web-Application is new and has [no report yet](OSTE-Vulnerable-Web-Application/README.md#status): it has
 no packages to audit, and Code Scan has not run on it. Damn-Vulnerable-GraphQL-Application has no Code Scan report.
 capital is a Python application with a Yarn frontend.

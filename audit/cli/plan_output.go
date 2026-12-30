@@ -9,6 +9,7 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
+	"time"
 
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
@@ -145,6 +146,11 @@ func (q *queryBundle) planEvidence(f model.Findings, companion copyCompanion) pl
 			// Several files can fix the versions of such a project, so it has a list and no Lockfile.
 			// With more inputs the saved data does not say which one a step changes.
 			s.Lockfile = path.Join(p.Dir, p.PythonInputs[0].Source)
+		}
+		for _, c := range companion.Candidates {
+			if at, err := time.Parse(time.RFC3339, q.m.CandidateAssessedAt); err == nil && c.Dir == p.Dir && c.Ecosystem == p.Ecosystem {
+				s.RuntimeDue = upgradeBesideSet(p.PinSet, c.Runtime, at, bundle{Manifest: q.m}.upgradeMonths())
+			}
 		}
 		if f.Remediation != nil {
 			for _, status := range f.Remediation.Projects {

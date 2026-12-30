@@ -133,7 +133,10 @@ func (p *project) notes(g *group) []string {
 		if end := p.supportEnd(u.Runtime); end != "" && len(p.stackedOn(u)) == 0 {
 			out = append(out, fmt.Sprintf(supportSaid, capital(end)))
 		}
-		out = append(append(out, runtimeIsEarly), p.whatIsAbove(g)...)
+		if p.set() == nil || len(p.stackedOn(u)) > 0 { // Else the set comes first.
+			out = append(out, runtimeIsEarly)
+		}
+		out = append(out, p.whatIsAbove(g)...)
 	case g.forced() || p.upgrades(u):
 		out = slices.Concat(out, p.whyStacked(g), p.whatIsAbove(g))
 	case !p.trunk(u) && !p.trunk(p.unit(u.Parent)):
@@ -216,6 +219,9 @@ func (p *project) box(u plan.Unit) box {
 		}
 		if u.Kind == plan.UnitSteps && len(steps) == 1 {
 			b.Lines = ownMoves(steps[0])
+		}
+		if u.Kind == plan.UnitSteps && p.set() != nil {
+			b.Lines = append(b.Lines, p.setLines(steps)...)
 		}
 	}
 	p.made(&b, u)

@@ -372,7 +372,7 @@ text just before the slice starts. "Rows" are those of the
 | 10 | `10-plan-pull-request.md` | The owner needs one place in the morning | The text of the plan's pull request from the same records; how a new run updates it | 08, 09; the decisions that [block it](#the-list) | — | Two runs, one pull request, no lost commit of the owner |
 | 11 | `11-failed-target.md` | A target that failed would be planned again | A list of failed targets as an input of a run, at most two tries for a value | 07 | 20 | A replay with the list gives equal bytes and never the failed target |
 | 12 | `12-unattended-rounds.md` | Parts that work alone can fail together | Rounds with nobody attending, and the guides walked through | All above | 18, 19 in a run | Each sample ends with a plan, its drafts, nothing merged, and a page that agrees with them |
-| 13 | [`13-python-version-set.md`](13-python-version-set.md) | A Python project with a flat `requirements.txt` gets no ordered plan | One set of versions that fit together, as one planned pull request. In two slices: the data, then plan and page. Built right after 03f-4 (owner, 2026-12-29) | 03d-1, 03f-1; the owner's decisions in the file | — | Each of the three Python samples gets a set, or the page says why not |
+| 13 | [`13-python-version-set.md`](13-python-version-set.md) | A Python project with a flat `requirements.txt` gets no ordered plan | One set of versions that fit together, as one planned pull request. In three slices: the data, plan and page, and one evaluation for Python lockfiles. 13-1 and 13-2 are built, 13-3 is not started | 03d-1, 03f-1; the owner's decisions in the file | — | Each of the three Python samples gets a set, or the page says why not |
 | Docs | No contract file of its own; [the task is below](#user-guide-and-workflow-documentation) | Nobody can use a plan whose way from audit to merge is not written down (owner, 2026-12-29) | The user guide of the plan and the workflow from audit to merge | 04, and the page in the form of its [standard](../../../standards/remediation-plan-page.md) | — | A reader who knows only the guides takes one sample from audit to a decision on each pull request |
 
 ### What changed against the outline
@@ -769,7 +769,7 @@ Observations. None is repaired here.
 
 - No Java, Maven or Gradle code. The [requirements page](java-requirements.md) says how Java joins later.
 - No "clears the most" for Option B. It is recorded under decision A.
-- No order for flat Python requirements. Their page says why. A set of versions that fit together is [specification 13](13-python-version-set.md).
+- Flat Python requirements without a set of versions that fits together have no order. Their page says why ([specification 13](13-python-version-set.md)).
 - No statement that an application compiles, starts or passes its tests before the Agent tried it.
 - No model plans, and no model writes a part of the page. The Agent merges nothing.
 - No signed route for forced versions and removals (the rest of issue 478).

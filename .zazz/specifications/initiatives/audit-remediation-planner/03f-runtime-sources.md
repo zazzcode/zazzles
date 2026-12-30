@@ -797,7 +797,7 @@ the cleared copies and those left open are the same. Each new run replays to its
   a right step. With `requires-python = "==3.12.4"` in the lockfile the counts are right.
 - **Two releases for one package.** Today's result and the projection can choose different ones. The record then has no plan, with the
   reason `plan_not_placed`. It needs a later release that states no `Requires-Python`, and no real project is known to meet it.
-- Both are [requirements of 13](13-python-version-set.md#d-7--one-evaluation-for-the-steps-and-the-counts), and the code here stays as it is.
+- Both are [requirements of 13-3](13-python-version-set.md#d-7--one-evaluation-for-the-steps-and-the-counts), and the code here stays as it is.
 - **An ended Node whose only vulnerable package is an extraneous entry of the lockfile** gets no upgrade. The digest says that Audit found no
   order, and the record says `nothing_affected`.
 

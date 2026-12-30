@@ -117,6 +117,7 @@ type Beside struct {
 	Pins       []Pin           `json:"pins"`
 	PinsOpen   []PinOpen       `json:"pins_open,omitempty"`
 	PinNeeds   []PinNeeds      `json:"pin_needs,omitempty"`
+	Set        *VersionSet     `json:"set,omitempty"`
 	AskedBy    []AskedBy       `json:"asked_by,omitempty"`
 	Checks     Checks          `json:"checks"`
 }
@@ -311,6 +312,74 @@ type PinMove struct {
 	Today   *string `json:"today"`
 	Range   string  `json:"range"`
 	Open    *Note   `json:"open,omitempty"`
+}
+
+// VersionSet is what Audit's search for one set of versions gave for the pins of a project. A set that was
+// found is the plan of the project: each of its moves is a step, and the steps hold together only.
+type VersionSet struct {
+	// Runtime and Line name the runtime for which the search was made. Line is left out when it is not known.
+	Runtime string `json:"runtime"`
+	Line    string `json:"line,omitempty"`
+	// Reason says why there is no set, or why that is not known, and At where. A set has neither. None says
+	// that a complete search found that no set exists.
+	None       bool          `json:"none"`
+	Reason     *Note         `json:"reason,omitempty"`
+	At         *SetPart      `json:"at,omitempty"`
+	Moves      []SetMove     `json:"moves"`
+	LeftOut    []SetLeftOut  `json:"left_out"`
+	NotChecked []SetUnproven `json:"not_checked"`
+}
+
+// SetPart is a package, a release of one, or a line of a file.
+type SetPart struct {
+	Package string `json:"package,omitempty"`
+	Version string `json:"version,omitempty"`
+	File    string `json:"file,omitempty"`
+	Line    int    `json:"line,omitempty"`
+}
+
+// SetMove says more of a step of the set. Large says that the first number of the version changes, and
+// Hashes has the files with hashes of today's version. Because says why the package moves, or why it does
+// not get the release that Audit names as its fix. Open says why it is not known whether the new release has
+// an advisory, and is left out when it was compared and has none.
+type SetMove struct {
+	Step    string     `json:"step"`
+	Fixes   bool       `json:"fixes"`
+	Large   bool       `json:"large"`
+	Hashes  []string   `json:"hashes"`
+	Open    *Note      `json:"open,omitempty"`
+	Because []SetCause `json:"because"`
+}
+
+// SetLeftOut is a release with a fix that is not in the set. Open says why nobody knows whether it fits,
+// and is left out when the search was complete and found that it does not. Later says that only the runtime
+// of today keeps it out, and that it allows the one to which the plan goes. Advisories are those of today.
+type SetLeftOut struct {
+	Package    string     `json:"package"`
+	Today      string     `json:"today"`
+	Release    string     `json:"release"`
+	Advisories []Advisory `json:"advisories"`
+	Later      bool       `json:"later"`
+	Open       *Note      `json:"open,omitempty"`
+	Because    []SetCause `json:"because"`
+}
+
+// SetCause is what stands in the way of a version: By asks for Needs in the range, or By cannot be taken
+// for the problem. Runtime says that the range is one of the runtime. Condition is one that nobody could
+// decide.
+type SetCause struct {
+	By        SetPart `json:"by"`
+	Needs     string  `json:"needs,omitempty"`
+	Runtime   bool    `json:"runtime"`
+	Range     string  `json:"range,omitempty"`
+	Condition string  `json:"condition,omitempty"`
+	Problem   *Note   `json:"problem,omitempty"`
+}
+
+// SetUnproven is a part of which it is not known whether it fits, with the reason.
+type SetUnproven struct {
+	Part   SetPart `json:"part"`
+	Reason Note    `json:"reason"`
 }
 
 // AskedBy is a library that asks for a package in a range that keeps out the version which a step forces.
@@ -521,7 +590,38 @@ func (p Project) balance(b Beside) string {
 			return fmt.Sprintf("support: the project has no runtime %s", *s.Runtime)
 		}
 	}
+	if problem := p.setProblem(b.Set); problem != "" {
+		return problem
+	}
 	return p.pinsProblem(b)
+}
+
+// setProblem asks what holds for a set of versions: one that was found is the plan, with one move for each
+// step, and without one the project has no order and the reason is named.
+func (p Project) setProblem(set *VersionSet) string {
+	if set == nil {
+		return ""
+	}
+	found := set.Reason == nil
+	switch {
+	case found != (p.NoPlan == nil):
+		return fmt.Sprintf("set: one was found: %t, and the project has an order: %t", found, p.NoPlan == nil)
+	case found && set.None:
+		return "set: none exists, and no reason is named"
+	case found && set.Line == "":
+		return "set: it does not name the runtime that it is for"
+	}
+	var steps, moves []string
+	for _, s := range p.Steps {
+		steps = append(steps, s.ID)
+	}
+	for _, m := range set.Moves {
+		moves = append(moves, m.Step)
+	}
+	if slices.Sort(steps); !slices.Equal(steps, slices.Sorted(slices.Values(moves))) {
+		return fmt.Sprintf("set: it moves %q, and the plan has the steps %q", moves, steps)
+	}
+	return ""
 }
 
 // pinsProblem asks what holds for a project without an order: a package has a release that fixes all of it,

@@ -136,7 +136,7 @@ of the bound line, or `excludes_line`.
 | `no_compatible_maintained_line` | The locked packages refuse each line with enough support. The target is the newest of them |
 | `no_line_with_longer_support` | Today's line is due, and no supported line ends later. There is no target |
 | `no_maintained_line` | The schedule has no supported line. There is no target |
-| `upgrade_without_order` | The line has ended or ends within a year, and Audit has no plan that updates the affected packages of this project or names each as open. So no step can have the upgrade |
+| `upgrade_without_order` | The line has ended or ends within a year, and Audit has no plan that updates the affected packages of this project or names each as open. So no step here can have the upgrade. With a found [set of versions](../findings-schema.md#one-set-of-versions-for-the-pins) it stands in `remediation-plan.json` |
 
 The number of months is `months_before_eol` of `runtime_upgrade` in `raw/run.json`. A replay reads it there and never in the target.
 

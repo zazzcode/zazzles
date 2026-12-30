@@ -2571,6 +2571,13 @@
           "items": {
             "$ref": "#/$defs/PinBlock"
           }
+        },
+        "at": {
+          "description": "The lines that state the pinned version. Absent in a run of a build that did not save them.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PinLine"
+          }
         }
       },
       "required": [
@@ -2579,6 +2586,29 @@
         "to",
         "why",
         "clear"
+      ],
+      "additionalProperties": false
+    },
+    "PinLine": {
+      "description": "PinLine is a line of a requirements file.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "description": "The file.",
+          "type": "string"
+        },
+        "line": {
+          "description": "The number of the line.",
+          "type": "integer"
+        },
+        "hashes": {
+          "description": "The line has hashes of the pinned version, so another version needs others. Absent when it has none.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "file",
+        "line"
       ],
       "additionalProperties": false
     },

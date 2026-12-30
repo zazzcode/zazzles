@@ -47,7 +47,7 @@
 {{end}}{{if .NoPlan}}{{template "no-plan" .}}{{else}}{{template "opening" .}}
 {{if .Stays.ID}}<div class="choice">
 {{end}}<h3 id="{{.ID}}-path">The path, step by step</h3>
-{{with .Stack}}<div class="stack"><p>{{template "lead" .}}</p>{{if .Explained}}{{template "stacked"}}{{end}}</div>
+{{with .Stack}}<div class="stack"><p>{{template "lead" .}}</p>{{if .Explained}}{{template "stacked" .}}{{end}}</div>
 {{end}}<p class="sub">The tests of the application run on every pull request, before and after the change. New tests come with a forced version, and wherever code must change. A normal update needs none.</p>
 {{template "path" .Path}}
 <h3 id="{{.ID}}-open">{{.Stays.Title}}</h3>
@@ -75,7 +75,11 @@
 {{template "lines" .NoPlan.Reason}}{{if not .NoPlan.Empty}}<div class="cards one"><section class="card plain"><h3>What Audit has instead</h3>
 <p class="big">{{.NoPlan.Fixed}}</p>
 <dl><dt>Rework</dt><dd><strong>Not known.</strong></dd><dt>To review</dt><dd>No pull request is planned here.</dd></dl></section></div>
-{{with .NoPlan.Pins}}<h3>Releases with a fix</h3>
+{{with .NoPlan.Tried}}<h3>What is in the way of each fix</h3>
+<div class="scroll" role="region" aria-label="Fixes that fit in no set of versions{{$.In}}" tabindex="0"><table class="wide">
+<thead><tr><th scope="col">Package</th><th scope="col">Pinned today</th><th scope="col">Advisories</th><th scope="col">Release with a fix</th><th scope="col">What is in the way</th></tr></thead>
+<tbody>{{range .}}<tr><th scope="row">{{template "code" .Package}}</th><td>{{template "code" .Today}}</td><td><details><summary>{{.AdvisoriesTitle}}</summary>{{range .Advisories}}{{template "ref" .}}<br>{{end}}</details></td><td>{{template "code" .Release}}</td><td>{{template "text" .Why}}</td></tr>
+{{end}}</tbody></table></div>{{end}}{{with .NoPlan.Pins}}<h3>Releases with a fix</h3>
 <div class="scroll" role="region" aria-label="Pinned packages with a fixed release{{$.In}}" tabindex="0"><table>
 <thead><tr><th scope="col">Package</th><th scope="col">Pinned today</th><th scope="col">Release with a fix</th></tr></thead>
 <tbody>{{range .}}<tr><th scope="row">{{template "code" .Package}}</th><td>{{template "code" .Today}}</td><td>{{template "code" .Fixed}}</td></tr>
@@ -109,7 +113,7 @@
 <p><strong>Stacked on pull request 2:</strong> its branch starts from the branch of pull request 2. So it shows only its own change, and you merge it after that one.</p>
 <p><strong>After you merge the lower one,</strong> point the next one at the main branch, if your host did not do it.</p>
 <p><strong>When you close the lower one,</strong> the next one must be built again without it, or closed too when it needs that one.</p>
-<p><strong>One lockfile:</strong> all pull requests of a directory change it. After each merge, bring the next one up to date and run its tests again.</p></details>{{end -}}
+{{if .Lockfile}}<p><strong>One lockfile:</strong> all pull requests of a directory change it. After each merge, bring the next one up to date and run its tests again.</p>{{end}}</details>{{end -}}
 
 {{define "requests"}}{{range .}} {{if .URL}}<a href="{{.URL}}">{{.Text}}</a>{{else}}{{.Text}}{{end}}{{end}}{{end -}}
 
@@ -130,7 +134,7 @@
 {{end}}</tbody></table></div>{{end -}}
 
 {{define "step"}}<li class="step"><strong>{{template "text" .Name}}</strong>{{with .Leaves}} <span class="tag b">{{.}}</span>{{end}} <span class="sub">({{template "text" .Source}})</span>
-<ul>{{range .Edits}}<li>{{template "text" .}}</li>{{end}}<li>{{template "line" .Credit}}</li>{{with .NotKnown}}<li>{{.}}</li>{{end}}{{range .Asks}}<li>{{template "text" .}}</li>{{end}}{{with .Needs}}<li>{{template "text" .}}</li>{{end}}{{with .Runtime}}<li>{{template "text" .}}</li>{{end}}{{range .Release}}<li>{{template "line" .}}</li>{{end}}{{if .Moves.Items}}<li>Moves: {{template "names" .Moves}}</li>{{end}}{{if .MovesNote.Text}}<li>{{template "line" .MovesNote}}</li>{{end}}{{with .Commands}}<li>As Audit prints it:{{range .}}<br>{{template "code" .}}{{end}}</li>{{end}}</ul></li>
+<ul>{{range .Edits}}<li>{{template "text" .}}</li>{{end}}{{if .Credit.Text}}<li>{{template "line" .Credit}}</li>{{end}}{{with .NotKnown}}<li>{{.}}</li>{{end}}{{range .Asks}}<li>{{template "text" .}}</li>{{end}}{{range .Set}}<li>{{template "text" .}}</li>{{end}}{{with .Needs}}<li>{{template "text" .}}</li>{{end}}{{with .Runtime}}<li>{{template "text" .}}</li>{{end}}{{range .Release}}<li>{{template "line" .}}</li>{{end}}{{if .Moves.Items}}<li>Moves: {{template "names" .Moves}}</li>{{end}}{{if .MovesNote.Text}}<li>{{template "line" .MovesNote}}</li>{{end}}{{with .Commands}}<li>As Audit prints it:{{range .}}<br>{{template "code" .}}{{end}}</li>{{end}}</ul></li>
 {{end -}}
 
 {{define "stays"}}{{$id := .ID}}{{range .Lines}}<p{{with .When}} class="when-{{.}}"{{end}}{{with .Not}} class="not-{{.}}"{{end}}>{{template "line" .}}</p>{{end}}{{$in := .In}}{{$title := .Title}}
@@ -138,5 +142,5 @@
 {{if $id}}<caption id="{{$id}}-open-{{$i}}">{{if .Chosen}}<span class="when-none">{{.Caption}}</span>{{range .Chosen}}<span class="when-{{.When}}">{{.Text}}</span>{{end}}{{else}}{{.Caption}}{{end}}</caption>
 {{else}}{{with .Caption}}<caption>{{.}}</caption>
 {{end}}{{end}}<thead><tr><th scope="col">Package</th><th scope="col">Severity</th><th scope="col">Why</th><th scope="col">What could be done</th></tr></thead>
-<tbody>{{range .Rows}}<tr><th scope="row">{{template "names" .Packages}}{{with .More}} {{.}}{{end}}</th><td><span class="tag sev-{{.SeverityClass}}">{{.Severity}}</span><details><summary>{{.AdvisoriesTitle}}</summary>{{range .Advisories}}{{template "ref" .}}<br>{{end}}</details></td><td>{{.Reason}}{{with .Exact}}<details><summary>Audit's own words</summary>{{.}}</details>{{end}}</td><td>{{.Way}}</td></tr>
+<tbody>{{range .Rows}}<tr><th scope="row">{{template "names" .Packages}}{{with .More}} {{.}}{{end}}</th><td><span class="tag sev-{{.SeverityClass}}">{{.Severity}}</span><details><summary>{{.AdvisoriesTitle}}</summary>{{range .Advisories}}{{template "ref" .}}<br>{{end}}</details></td><td>{{template "text" .Reason}}{{with .Exact}}<details><summary>Audit's own words</summary>{{.}}</details>{{end}}</td><td>{{template "text" .Way}}</td></tr>
 {{end}}</tbody></table></div>{{end}}{{end -}}

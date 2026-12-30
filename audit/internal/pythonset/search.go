@@ -68,6 +68,8 @@ type Pin struct {
 	Constraint bool
 	// Condition is the condition of the pin's line when it cannot be decided.
 	Condition string
+	// At are the lines that state the version.
+	At []model.PinLine
 }
 
 // Line is a requirement of a file without an exact version. Its package is looked up only when it has

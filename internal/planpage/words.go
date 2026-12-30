@@ -113,6 +113,10 @@ var reasonWords = map[string]string{
 	"runtime_unbound":                "Whether the runtime of the project is enough for the fixed version is not known.",
 	"peer_context_unbound":           "Whether the packages beside it accept the fixed version is not known.",
 	"child_routes_unverified":        "What the fixed version brings in was not verified.",
+	plan.PinFixTooYoung:              pinTooYoung,
+	plan.PinNoFixFound:               pinNoFix,
+	plan.PinFixIncomplete:            "The new version fixes its other advisories. It is not known to fix these.",
+	"not_in_set":                     "The set of versions does not move it. Audit did not check whether its fix fits.",
 }
 
 // runtimeNames are the names that a person does not write with one capital letter.
@@ -603,6 +607,40 @@ const (
 	needsNone      = "For these no other pin must move:"
 	needsNotKnown  = "Whether other pins must move with these is not known, because %s:"
 	needsNoOrder   = "This is no order. Audit did not ask what the moved packages need in turn, or whether the other pins accept the new releases."
+)
+
+// One set of versions for the pins. A cause is a phrase, and the statement around it ends the sentence.
+const (
+	setFits         = "These versions fit together on %s. Take them together or not at all."
+	setNotListed    = "The package manager chooses the packages that no file lists on the day of the install. Audit did not check them for advisories."
+	setMoved        = "It moves because %s."
+	setPastFix      = "Audit names an earlier release as the fix. The set has a later one, because %s."
+	setNotCompared  = "Whether %s has advisories of its own is not known: %s."
+	setAfterRuntime = "It can fit after the change to %s. Run Audit again then."
+	setIsLarge      = "large step"
+	setWithout      = "%s is not in the set: %s."
+	setFitOpen      = "Audit does not know whether %s fits: %s."
+	setInTheWay     = "In its way: %s."
+	setNone         = "No set of versions fits together with any of the fixes."
+	setBlocks       = "With %s no set fits together: %s."
+	setNotKnown     = "Audit does not know whether a set fits together: %s."
+	needsAreNoOrder = "This is no order."
+
+	setNeeds        = "%s needs %s %s"
+	setNeedsRuntime = "%s needs %s %s, and Audit looked for a set on %s"
+	setNeedsOwn     = "it needs %s %s"
+	setRuntimeOwn   = "it needs %s %s, and Audit looked for a set on %s"
+	setNoLater      = "Audit found no later release that can be taken."
+	setProblem      = "%s cannot be taken: %s"
+	setCondition    = "%s under the condition %s, which Audit could not decide"
+	setNoCause      = "it does not fit the other versions"
+	setLine         = "line %d of %s"
+)
+
+var (
+	setHashes   = plural{"%s has the hashes of today's version. Write those of the new one.", "%s have the hashes of today's version. Write those of the new one."}
+	setLarge    = plural{"The first version number of one changes, so code can need changes: %s.", "The first version number of these changes, so code can need changes: %s."}
+	setUnproven = plural{"Whether %[2]s fits is not known: %[1]s.", "Whether each of these fits is not known, because %[1]s: %[2]s."}
 )
 
 // asksFor names a library that keeps out a forced version, and the ranges that it asks for.

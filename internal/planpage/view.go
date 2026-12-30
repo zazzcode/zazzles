@@ -70,16 +70,25 @@ type noPlanView struct {
 	Reason []line
 	Fixed  string
 	Pins   []plan.Pin
-	Open   []openPin // the packages without a release that is known to fix all of them
-	Some   words2    // that the tables of pins are not the whole list
-	Needs  []line    // what must move together, when Audit asked for it
-	Order  string    // that this is no order
+	Tried  []triedFix // the fixes that the search for a set of versions tried, which are in no other table
+	Open   []openPin  // the packages without a release that is known to fix all of them
+	Some   words2     // that the tables of pins are not the whole list
+	Needs  []line     // what must move together, when Audit asked for it
+	Order  string     // that this is no order
 }
 
 // openPin is a pinned package without a complete fix, and what is known about it.
 type openPin struct {
 	Package, Today string
+	HasFix         bool // that Audit names a release for all of its advisories
 	Known          line
+}
+
+// triedFix is a release with a fix for which no set of versions was found, and what is in its way.
+type triedFix struct {
+	Package, Today, Release, Why string
+	Advisories                   []ref
+	AdvisoriesTitle              string
 }
 
 type sourceView struct {
@@ -156,6 +165,8 @@ func view(r plan.Record, work *plan.Work) (pageView, error) {
 	}
 	if i := slices.IndexFunc(v.Projects, func(p projectView) bool { return p.Stack != nil }); i >= 0 {
 		v.Projects[i].Stack.Explained = true
+		// A project whose plan is a set of versions has no lockfile, and one pull request with updates.
+		v.Projects[i].Stack.Lockfile = slices.ContainsFunc(r.Projects, func(p plan.Project) bool { return p.Beside == nil || p.Beside.Set == nil })
 	}
 	v.Parts, v.Notes = parts(r), notes(r, shares[false], shares[true])
 	return v, w.err
@@ -334,8 +345,16 @@ func (p *project) noPlan() *noPlanView {
 		}
 	}
 	v.Reason = []line{reason}
-	n := len(v.Pins)
+	p.withoutSet(v)
+	n := len(v.Tried) + len(v.Pins)
 	named := n + len(v.Open)
+	if p.set() != nil { // Its search says that a fix exists, also where the evaluation did not confirm it.
+		for _, o := range v.Open {
+			if o.HasFix {
+				n++
+			}
+		}
+	}
 	switch {
 	case n == 0:
 		v.Fixed = pinsNone
@@ -377,7 +396,7 @@ func (p *project) openPins() []openPin {
 				row.Known.Links = append(row.Known.Links, linked(code(a.ID), a.URL))
 			}
 		default: // The check of the record knows no fifth reason.
-			row.Known.Text = fmt.Sprintf(pinNotConfirmed, release)
+			row.HasFix, row.Known.Text = true, fmt.Sprintf(pinNotConfirmed, release)
 		}
 		out = append(out, row)
 	}

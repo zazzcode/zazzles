@@ -459,6 +459,15 @@ func planUpgradeAlone(candidates *facts.ProjectCandidates, p model.Project) {
 	}
 }
 
+// upgradeBesideSet says why the runtime needs the upgrade that planUpgradeAlone took out for want of an
+// order. A set of versions for the pins gives one: the upgrade stands beside it in the remediation plan.
+func upgradeBesideSet(set *model.PinSet, base *facts.RuntimeBaseline, at time.Time, months int) string {
+	if set == nil || set.Status != model.PinSetFound || base == nil || !slices.Contains(base.Limits, limitUpgradeWithoutOrder) {
+		return ""
+	}
+	return freshness.UpgradeDue(base.CurrentStatus, base.CurrentEOL, at, months)
+}
+
 func upgradeAction(base *facts.RuntimeBaseline) facts.PlanAction {
 	return facts.PlanAction{RecommendationAction: facts.RecommendationAction{Action: "runtime-upgrade",
 		Package: base.Runtime, Current: base.Current, Target: base.Recommended}, Recommendations: []string{}}

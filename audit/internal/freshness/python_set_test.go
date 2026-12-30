@@ -227,3 +227,22 @@ func TestInvalidPythonSet(t *testing.T) {
 		}
 	}
 }
+
+// Each reason that a source of the search gives has words of its own. Only PyPI's reasons name PyPI, and a
+// value that nobody knows names no source.
+func TestPythonSetReasonsHaveWords(t *testing.T) {
+	unknown := model.PinReasonText("a value of another build")
+	if strings.Contains(unknown, "PyPI") {
+		t.Errorf("an unknown reason says %q", unknown)
+	}
+	for _, reason := range pythonSetReasons {
+		if model.PinReasonText(reason) == unknown {
+			t.Errorf("%s has no words", reason)
+		}
+	}
+	for _, reason := range append([]string{model.PinAdvisories, model.PinAdvisoryRange, model.PinAffected, model.PinNoFixFits}, advisoryReasons[1:]...) {
+		if text := model.PinReasonText(reason); text == unknown || strings.Contains(text, "PyPI") {
+			t.Errorf("%s: %q", reason, text)
+		}
+	}
+}

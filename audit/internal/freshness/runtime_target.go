@@ -87,12 +87,7 @@ func (s *Snapshot) Target(runtime, current string, at time.Time, rule TargetRule
 		status := s.Status(runtime, current, at)
 		end, dated := parseEnd(status.End)
 		today = end.earliest
-		switch {
-		case status.Status == "eol":
-			choice.Due = facts.UpgradeEnded
-		case status.Status != "unknown" && dated && !today.After(limit):
-			choice.Due = facts.UpgradeWithinLimit
-		}
+		choice.Due = due(status.Status, dated && !today.After(limit))
 	}
 	key := LineKey(runtime, current)
 	above := s.supported(rt, at)
@@ -147,6 +142,23 @@ func (s *Snapshot) Target(runtime, current string, at time.Time, rule TargetRule
 		choice.Newest, choice.NewestEnd = newest.Line, newest.SecurityEnd
 	}
 	return choice
+}
+
+// UpgradeDue says why a line with this status and end of support needs an upgrade at an instant:
+// facts.UpgradeEnded, facts.UpgradeWithinLimit or "".
+func UpgradeDue(status, end string, at time.Time, months int) string {
+	day, dated := parseEnd(end)
+	return due(status, dated && !day.earliest.After(monthsAfter(at.UTC(), months)))
+}
+
+func due(status string, near bool) string {
+	switch {
+	case status == "eol":
+		return facts.UpgradeEnded
+	case status != "unknown" && near:
+		return facts.UpgradeWithinLimit
+	}
+	return ""
 }
 
 // monthsAfter is the day n calendar months after the instant's day, or the last day of a shorter month.

@@ -9,8 +9,9 @@ from pathlib import Path
 from inventory import APPS
 
 
-def page(title, label, filename, data):
+def page(title, label, filename, data, plan):
     text = json.dumps(json.loads(data), indent=2, ensure_ascii=False, allow_nan=False)
+    link = '<a href="remediation-plan.html">Remediation Plan</a>' if plan else ""
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -31,7 +32,7 @@ pre{{background:var(--paper);padding:1rem;border:1px solid var(--line);border-ra
 </head>
 <body>
 <main>
-<nav><a href="../../samples.html">← Samples</a><a href="report.html">Audit report</a>
+<nav><a href="../../samples.html">← Samples</a><a href="report.html">Audit report</a>{link}
 <a href="findings.json.html">Findings</a><a href="remediation.json.html">Recommendations</a>
 <a href="{filename}" download>Download original {filename}</a></nav>
 <h1>{escape(title)} · {label}</h1>
@@ -53,12 +54,15 @@ def main():
         folder = root / "dependency-audit" / key
         findings = (folder / "findings.json").read_bytes()
         companion = (folder / "remediation.json").read_bytes()
+        plan = (folder / "remediation-plan.html").is_file()
+        if plan and (folder / "remediation-plan.html").relative_to(root).as_posix() not in index:
+            raise SystemExit(f"Unlinked remediation plan for {title}")
         if json.loads(findings)["remediation"]["sha256"] != sha256(companion).hexdigest():
             raise SystemExit(f"Companion mismatch for {title}")
         for name, label, data in (("findings.json", "Findings", findings),
                                   ("remediation.json", "Recommendations", companion)):
             dest = folder / (name + ".html")
-            html = page(title, label, name, data)
+            html = page(title, label, name, data, plan)
             if args.check:
                 if dest.read_bytes() != html or dest.relative_to(root).as_posix() not in index:
                     raise SystemExit(f"Stale or unlinked view for {dest}")

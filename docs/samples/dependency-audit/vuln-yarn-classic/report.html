@@ -12,24 +12,23 @@
 <header><div class="logo"><b aria-hidden="true">Z</b>Zazzles</div><h1>vuln-yarn-classic <small>Dependency Audit</small></h1>
 <div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub">Revision <code>8430e794839efe2c513f3afd4e3910d8989a9d53</code> · <time>2026-12-30T20:07:26.68795Z</time> · all scope<br>
 Audit run <code>01a2c890-8edf-7f33-9aaa-9825d784b59d</code> · made 2026-12-30 20:07 UTC · no uncommitted changes</p>
-<nav><a href="#actions">Proposed changes (5)</a> <a href="#decisions">Needs a decision (1)</a> <a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
+<nav><a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
 <section class="scope" id="verdict">
 
 <h2>Remediation overview</h2>
-<a href="#actions">Proposed remediation plan</a> · Assumes every proposed step succeeds. Changes are unverified.
+<p>What to do, and in which order: <a href="remediation-plan.html">remediation plan</a>. The plan leaves nothing open of what Audit found, when every planned pull request is merged and holds.</p>
+
 
 <div class="metrics">
 <a href="#instances">Affected dependency instances<b>6</b></a>
-<a href="#actions">Covered by proposed plan<b>5</b></a>
-<a class="warn" href="#decisions">Remaining after proposed changes<b>1</b><small>Still affected if all steps succeed</small></a>
-<a href="#refactors" data-filter-plan="refactor">Refactor likely<b>0</b></a>
+
 <a href="#advisories">Security advisories<b>13</b><small>Distinct advisory IDs</small></a></div>
 <p>Publishers&#39; own advisories: 4 high advisories listed by the publisher only, not by OSV. The check is not complete: 4 public packages not checked, 1 project not audited or not fully read. <a href="#publisher-check">Details</a></p>
 <div class="severity"><b>Instance severity</b><b>Critical</b><b>High</b><b>Moderate</b><b>Low</b><b>Unknown</b><b>Total</b>
 <span>Production</span><b>1</b><b>3</b><b>1</b><b>0</b><b>0</b><b>5</b><span>Development</span><b>1</b><b>0</b><b>0</b><b>0</b><b>0</b><b>1</b><span>All scopes</span><b>2</b><b>3</b><b>1</b><b>0</b><b>0</b><b>6</b></div>
 <details><summary>How instances are counted</summary>Each affected installation at a location in a project counts once, at its highest recorded severity. A package version can have multiple installations. Advisory IDs can affect multiple projects.</details>
 <details class="no-print"><summary>Saved verdict</summary><section data-section="verdict">
-<p>6 affected copies in 1 project: 5 production, 1 development.</p><p>Planned: 5 cleared by 5 rows. Left: 1 in 1 line. Code change likely: 0 rows.</p><p>Decision set: rows 5, 6, 7, 8, 9, 10. Open their records; every other row is complete here.</p><p>Publishers&#39; own advisories: 4 high advisories listed by the publisher only, not by OSV. The check is not complete: 4 public packages not checked, 1 project not audited or not fully read.</p>
+<p>6 affected copies in 1 project: 5 production, 1 development.</p><p>Publishers&#39; own advisories: 4 high advisories listed by the publisher only, not by OSV. The check is not complete: 4 public packages not checked, 1 project not audited or not fully read.</p>
 <div class="scroll"><table><thead><tr><th>Scope</th><th>Critical</th><th>High</th><th>Moderate</th><th>Low</th><th>Total</th></tr></thead><tbody><tr><td>prod</td><td>1</td><td>3</td><td>1</td><td>0</td><td>5</td></tr><tr><td>dev</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td></tr></tbody></table></div>
 </section></details></section>
 <section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Usage and test coverage require verification. </small></summary>
@@ -37,102 +36,13 @@ Audit run <code>01a2c890-8edf-7f33-9aaa-9825d784b59d</code> · made 2026-12-30 2
 <dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>8430e794</code>.</dd><dt>Project root (yarn)</dt><dd>tool <code>osv-scanner 2.7.1</code>, lockfile <code>yarn.lock</code> <code>sha256:1fba9425</code>. Candidate evaluation: on. Runtime: <code>node</code> <code>24</code> (supported), from <code>.nvmrc</code>. Next line with enough support: <code>26.x</code> (until 2029-04-30). No change is planned.</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched, unavailable (not_found)</code>, <code>CISA KEV</code> <code>fetched</code>, <code>NVD</code> <code>fetched, unavailable (not_found)</code>, <code>OSV</code> <code>fetched, unavailable (not_found)</code>.</dd><dt>Publisher advisories</dt><dd><span class="flag">Coverage gap</span> not complete; 14 of 14 repositories answered; 10 of 14 public packages checked; 4 public packages not checked, 1 project not audited or not fully read; answers from 2026-12-29 22:11 UTC to 2026-12-30 12:27 UTC.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd>inspected, 0 archives (<code>--inspect-artifacts</code>).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 4 build, cache, metadata or output directories</code>.</dd><dt>Other units</dt><dd>6 affected package versions; 13 advisories; 13 advisory ID sets; 13 occurrences.</dd></dl>
 <ul class="release-age"><li><code>.</code> (yarn): Release age: declared none; effective 1440 minutes (<code>zazzles-floor</code>). Age of new packages: not checked, because the project sets overrides or they could not be read; look up when each was published.</li></ul>
 <div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Runtime status: <code>node</code> <code>supported</code> (2 <code>supported</code> of 2 rows).</li><li>Lifecycle assessed <code>2026-12-30T20:07:26.68795Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-26</code> <code>sha256:a70ac548</code>, 18 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-26</code> <code>sha256:a70ac548</code>.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
-<details class="ledger no-print" id="ledger"><summary>Saved dependency records · 10 rows</summary>
+<details class="ledger no-print" id="ledger"><summary>Saved dependency records</summary>
 <section class="scope"><h2>Workspace members of <code>.</code> (yarn)</h2><p class="note-callout"><span class="flag">Note</span> Yarn’s lockfile does not mark development packages. Audit works out production and development from each <code>package.json</code> and the lockfile; a locked package that no <code>dependencies</code>, <code>optionalDependencies</code> or <code>devDependencies</code> entry reaches counts as production.</p>
 <div class="scroll"><table><thead><tr><th>Member</th><th>Prod C/H/M/L/U</th><th>Dev C/H/M/L/U</th><th>Exclusive</th></tr></thead><tbody>
 <tr><td><code>.</code></td><td>0/0/0/0/0</td><td>0/0/0/0/0</td><td>0</td></tr><tr><td><code>packages/api</code></td><td>0/3/1/0/0</td><td>0/0/0/0/0</td><td>2</td></tr><tr><td><code>packages/shared</code></td><td>0/0/1/0/0</td><td>0/0/0/0/0</td><td>0</td></tr><tr><td><code>packages/web</code></td><td>1/1/1/0/0</td><td>1/0/0/0/0</td><td>2</td></tr></tbody></table></div></section>
-<section class="scope" id="saved-actions" data-section="actions"><h2>Actions</h2>
-<p>Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). <code>Clears</code> and <code>Open</code> hold only in this order; <code>Alone</code> holds in any order; <code>Leaves</code> is what stays open after every row.</p>
-<div class="action-filter" data-filters><label>Scope <select data-filter="scope"><option value="">all</option><option>prod</option><option>dev</option><option>unknown</option></select></label>
-<label>Action <select data-filter="class"><option value="">all</option><option>runtime-prerequisite</option><option>remove-unused</option><option>refresh-in-range</option><option>bump</option><option>major</option><option>parent-led</option><option>override</option><option>replace</option><option>none</option></select></label>
-<label>Text <input type="search" data-filter="text"></label></div>
-<h3>Actions in order: <code>.</code> (yarn, <code>package.json</code>)</h3><p class="note-callout"><span class="flag">Note</span> Yarn’s lockfile does not mark development packages. Audit works out production and development from each <code>package.json</code> and the lockfile; a locked package that no <code>dependencies</code>, <code>optionalDependencies</code> or <code>devDependencies</code> entry reaches counts as production.</p>
-<div class="scroll"><table class="actions-table" data-actions><thead><tr><th>#</th><th>ID</th><th>Subject</th><th>Declared</th><th>Installed</th><th>Scope</th><th>Used</th><th>Affected C/H/M/L/U</th><th>Action</th><th>Target</th><th>Alone</th><th>Clears</th><th>Leaves</th><th>Open</th><th>Runtime</th><th>Flags</th></tr></thead>
-<tbody class="action" data-id="dep:packages/web/package.json:minimist" data-scope="dev" data-class="bump">
-<tr class="action-row"><td>1</td><td>dep:packages/web/package.json:minimist</td><td><a href="#d-ba855402cc">minimist</a></td><td>1.2.5</td><td>1.2.5</td><td>dev</td><td>n/a</td><td>1/0/0/0/0</td><td>bump</td><td>1.2.8</td><td>1</td><td>1</td><td>0</td><td>5</td><td>-</td><td></td></tr>
-<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No command (<code>template_not_implemented</code>). Code change unlikely: within the installed line.</p>
 
-
-
-<p>Clears:</p><ul><li>minimist 1.2.5 · minimist@1.2.5 → 1.2.8</li></ul>
-</details></td></tr></tbody>
-<tbody class="action" data-id="dep:packages/web/package.json:json5" data-scope="prod" data-class="bump">
-<tr class="action-row"><td>2</td><td>dep:packages/web/package.json:json5</td><td><a href="#d-5f38ad89c5">json5</a></td><td>2.2.1</td><td>2.2.1</td><td>prod</td><td>n/a</td><td>0/1/0/0/0</td><td>bump</td><td>2.2.3</td><td>1</td><td>1</td><td>0</td><td>4</td><td>node &gt;=6</td><td></td></tr>
-<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No command (<code>template_not_implemented</code>). Also edit <code>dep:packages/api/package.json:json5</code>. Code change unlikely: within the installed line.</p>
-
-
-
-<p>Clears:</p><ul><li>json5 2.2.1 · json5@2.2.1 → 2.2.3</li></ul>
-</details></td></tr></tbody>
-<tbody class="action" data-id="dep:packages/api/package.json:ws" data-scope="prod" data-class="bump">
-<tr class="action-row"><td>3</td><td>dep:packages/api/package.json:ws</td><td><a href="#d-044969c73a">ws</a></td><td>8.17.0</td><td>8.17.0</td><td>prod</td><td>n/a</td><td>0/1/0/0/0</td><td>bump</td><td>8.23.4</td><td>1</td><td>1</td><td>0</td><td>3</td><td>node &gt;=10.0.0</td><td></td></tr>
-<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No command (<code>template_not_implemented</code>). Code change unlikely: within the installed line.</p>
-
-
-
-<p>Clears:</p><ul><li>ws 8.17.0 · ws@8.17.0 → 8.23.4</li></ul>
-</details></td></tr></tbody>
-<tbody class="action" data-id="dep:packages/shared/package.json:cookie-parser" data-scope="prod" data-class="parent-led">
-<tr class="action-row"><td>4</td><td>dep:packages/shared/package.json:cookie-parser</td><td><a href="#d-96dc1a929d">cookie-parser</a></td><td>1.4.6</td><td>1.4.6</td><td>prod</td><td>n/a</td><td>0/0/1/0/0</td><td>parent-led</td><td>1.4.7</td><td>1</td><td>1</td><td>0</td><td>2</td><td>node &gt;= 0.8.0</td><td></td></tr>
-<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No command (<code>template_not_implemented</code>). Code change unlikely: within the installed line.</p>
-
-
-
-<p>Clears:</p><ul><li>cookie 0.4.1 · cookie@0.4.1</li></ul>
-</details></td></tr></tbody>
-<tbody class="action" data-id="set:.:override" data-scope="prod" data-class="override" data-flags="step">
-<tr class="action-row"><td>5</td><td>set:.:override</td><td><a href="#d-d325e01dc9">override set</a></td><td>-</td><td>-</td><td>prod</td><td>n/a</td><td>0/1/0/0/0</td><td>override</td><td>-</td><td>1</td><td>1</td><td>0</td><td>1</td><td>-</td><td>step</td></tr>
-<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No command (<code>template_not_implemented</code>). Packages: <code>path-to-regexp</code>.</p>
-
-
-
-<p>Clears:</p><ul><li>path-to-regexp 1.2.1 · path-to-regexp@1.2.1 → 1.9.0</li></ul>
-</details></td></tr></tbody>
-<tbody class="action" data-id="dep:packages/api/package.json:page" data-scope="prod" data-class="override">
-<tr class="action-row"><td>6</td><td>dep:packages/api/package.json:page</td><td><a href="#d-652911e045">page</a></td><td>1.11.6</td><td>1.11.6</td><td>prod</td><td>n/a</td><td>0/1/0/0/0</td><td>override</td><td>-</td><td>0</td><td>in #5</td><td>0</td><td>1</td><td>-</td><td></td></tr>
-<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No package-manager command. Its copies are cleared by row 5 (<code>set:.:override</code>).</p>
-
-
-
-
-</details></td></tr></tbody>
-<tbody class="action" data-id="dep:packages/web/package.json:node-serialize" data-scope="prod" data-class="replace">
-<tr class="action-row"><td>7</td><td>dep:packages/web/package.json:node-serialize</td><td><a href="#d-a1a046260d">node-serialize</a></td><td>0.0.4</td><td>0.0.4</td><td>prod</td><td>n/a</td><td>1/0/0/0/0</td><td>replace</td><td>-</td><td>0</td><td>0</td><td>1</td><td>1</td><td>-</td><td></td></tr>
-<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No package-manager command. Leaves 1 (see Left open).</p>
-
-
-
-
-<p>Leaves: <a href="#l-d75bba9327"><code>dep:packages/web/package.json:node-serialize#no_clearing_release</code></a></p></details></td></tr></tbody>
-<tbody class="action" data-id="dep:packages/api/package.json:json5" data-scope="prod" data-class="none">
-<tr class="action-row"><td>8</td><td>dep:packages/api/package.json:json5</td><td><a href="#d-6b7777c3fc">json5</a></td><td>2.2.1</td><td>2.2.1</td><td>prod</td><td>n/a</td><td>0/1/0/0/0</td><td>none</td><td>-</td><td>0</td><td>in #2</td><td>0</td><td>1</td><td>-</td><td></td></tr>
-<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No package-manager command. Its copies are cleared by row 2 (<code>dep:packages/web/package.json:json5</code>).</p>
-
-
-
-
-</details></td></tr></tbody>
-<tbody class="action" data-id="dep:packages/api/package.json:@tidepool/shared" data-scope="prod" data-class="none">
-<tr class="action-row"><td>9</td><td>dep:packages/api/package.json:@tidepool/shared</td><td><a href="#d-fb33fca114">@tidepool/shared</a></td><td>1.0.0</td><td>-</td><td>prod</td><td>n/a</td><td>0/0/1/0/0</td><td>none</td><td>-</td><td>0</td><td>in #4</td><td>0</td><td>1</td><td>-</td><td></td></tr>
-<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No package-manager command. Its copies are cleared by row 4 (<code>dep:packages/shared/package.json:cookie-parser</code>).</p>
-
-
-
-
-</details></td></tr></tbody>
-<tbody class="action" data-id="dep:packages/web/package.json:@tidepool/shared" data-scope="prod" data-class="none">
-<tr class="action-row"><td>10</td><td>dep:packages/web/package.json:@tidepool/shared</td><td><a href="#d-17dc059d9b">@tidepool/shared</a></td><td>1.0.0</td><td>-</td><td>prod</td><td>n/a</td><td>0/0/1/0/0</td><td>none</td><td>-</td><td>0</td><td>in #4</td><td>0</td><td>1</td><td>-</td><td></td></tr>
-<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No package-manager command. Its copies are cleared by row 4 (<code>dep:packages/shared/package.json:cookie-parser</code>).</p>
-
-
-
-
-</details></td></tr></tbody>
-</table></div>
-
-</section>
 <section class="scope" id="left-open" data-section="left-open"><h2>Left open</h2>
-
+<p>The plan leaves nothing open of what Audit found, when every planned pull request is merged and holds.</p>
 <div class="scroll"><table class="left-table"><thead><tr><th>ID</th><th>Kind</th><th>Left copies</th><th>Controllers</th><th>Copies</th><th>Worst band</th><th>Scope</th><th>Route</th></tr></thead>
 <tbody class="left" data-line="dep:packages/web/package.json:node-serialize#no_clearing_release" data-kind="dependency residual" id="l-d75bba9327">
 <tr class="left-row"><td>dep:packages/web/package.json:node-serialize#no_clearing_release</td><td>dependency residual</td><td>node-serialize 0.0.4</td><td>node-serialize</td><td>1</td><td>critical</td><td>prod</td><td>replace node-serialize</td></tr>
@@ -367,169 +277,36 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 </style>
 
 
-<section id="actions" class="scope">
-<h2>Proposed remediation plan</h2>
-<p class="project-effect"><strong>Root</strong> · <code>package.json</code> · 6 affected · 5 projected clears · 1 remaining <a href="#act-0-1">First change</a> </p><p class="note-callout"><span class="flag">Note</span> Yarn’s lockfile does not mark development packages. Audit works out production and development from each <code>package.json</code> and the lockfile; a locked package that no <code>dependencies</code>, <code>optionalDependencies</code> or <code>devDependencies</code> entry reaches counts as production.</p>
-
-<details class="phase-zero"><summary><strong>Phase <b>0</b> — Runtime prerequisites</strong>
-<span>Declared Node.js 24 <b class="badge supported">● Supported</b></span><span>Root · Node.js · 2 places checked <b class="badge supported">● Supported</b></span><span>Deployed version <b class="badge unknown">● Verification required</b></span>
-<strong>Check runtime</strong></summary>
-<p>Verify development, CI and production before dependent changes. Upgrade an unsupported runtime first. If a measured supported version already meets the target, review the declared minimum separately. <b>Verification required</b> means Audit could not establish support from the evidence: check the version that actually runs.</p>
-<p id="baseline-932b278634"><b>Root</b> · Node.js 24 · .nvmrc · support ends 2028-04-30 · Next line with enough support: 26.x (until 2029-04-30). No change is planned. · <a href="#maintenance"><code>Runtime baseline</code></a></p>
-
-<p>2 places checked are supported.</p>
-<a href="#runtime">Runtime lifecycle and sources</a></details>
-<h3>Suggested remediation sequence</h3>
-<div class="sequence"><ol><li><a href="#phase-1" data-filter-plan="1"><b>1</b> Lockfile refresh<strong>0 instances</strong>0 changes · 0 refactor likely</a></li><li><a href="#phase-2" data-filter-plan="2"><b>2</b> Dependency upgrades<strong>4 instances</strong>4 changes · 0 refactor likely</a></li><li><a href="#phase-3" data-filter-plan="3"><b>3</b> Grouped overrides<strong>1 instance</strong>1 change · 0 refactor likely</a></li></ol>
-<a class="decision" href="#decisions">Needs a decision<strong>1 instance</strong>Review before or during any phase</a></div>
-<p>Each change counts only additional instances in its project’s saved order. The remediation agent confirms sequencing, reviews compatibility, plans any refactor and checks test coverage before changing code. Verification is unassessed.</p>
-<details class="no-print"><summary>Change groups and saved steps</summary>
-<p id="phase-1">Lockfile refresh · </p><p id="phase-2">Dependency upgrades · <a href="#act-0-1">Root step 1</a> <a href="#act-0-2">Root step 2</a> <a href="#act-0-3">Root step 3</a> <a href="#act-0-4">Root step 4</a> </p><p id="phase-3">Grouped overrides · <a href="#act-0-5">Root step 5</a> </p>
-<p id="refactors">Refactor likely · </p></details></section>
-<details class="scope"><summary>Package maintenance · 0 installed-version deprecation notices</summary>
-<p>Publication activity · <a href="#maintenance">Recorded package checks</a></p>
-</details>
-
-<section id="changes" class="scope dataset" data-list="change"><h2>Proposed changes · 5</h2>
-<div class="tools" hidden></div><div class="status" role="status"></div>
-<div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
-
-<details data-record="change" id="act-0-1" data-phase="2">
-<summary><strong>minimist 1.2.5 → 1.2.8</strong> <span>Root step 1</span> <small>dev</small>
-<span class="bands"><span>Severity by instance</span><b class="critical">Critical 1</b><b class="high">High 0</b><b class="moderate">Moderate 0</b><b class="low">Low 0</b></span>
-<b>1 clear</b><small>Check compatibility</small></summary>
-<h4>Why this step</h4><p>Review the proposed bump change. · 1 affected · 1 standalone clear · 1 additional clear · 1 related advisory ID · 0 remaining for this dependency · 5 open in project after step</p>
-
-<p>within_line</p>
 
 
 
-
-
-<p class="links"><a data-group="instance" href="#copies-act-0-1">View 1 instance</a> <a data-group="package" href="#packages-act-0-1">View 1 package</a></p>
-<details><summary>Installed locations and packages</summary><div id="copies-act-0-1"><a href="#instance-c-08b4d3a265">Root · minimist@1.2.5</a><br></div>
-<div id="packages-act-0-1"><a href="#lib-0-minimist_401.2.5_40dev">minimist 1.2.5</a> </div></details>
-<details><summary>Saved assessment</summary><a href="#d-ba855402cc">dep:packages/web/package.json:minimist</a> · declared 1.2.5 · installed 1.2.5 · usage not-assessed
-<p>No command recorded · template_not_implemented</p></details>
-</details>
-<details data-record="change" id="act-0-2" data-phase="2">
-<summary><strong>json5 2.2.1 → 2.2.3</strong> <span>Root step 2</span> <small>prod</small>
-<span class="bands"><span>Severity by instance</span><b class="critical">Critical 0</b><b class="high">High 1</b><b class="moderate">Moderate 0</b><b class="low">Low 0</b></span>
-<b>1 clear</b><small>Check compatibility</small></summary>
-<h4>Why this step</h4><p>Review the proposed bump change. · 1 affected · 1 standalone clear · 1 additional clear · 1 related advisory ID · 0 remaining for this dependency · 4 open in project after step</p>
-
-<p>within_line</p>
-
-
-<details><summary>Grouped attributions · 1</summary>#8 json5</details>
-
-
-<p class="links"><a data-group="instance" href="#copies-act-0-2">View 1 instance</a> <a data-group="package" href="#packages-act-0-2">View 1 package</a></p>
-<details><summary>Installed locations and packages</summary><div id="copies-act-0-2"><a href="#instance-c-4869a0d49d">Root · json5@2.2.1</a><br></div>
-<div id="packages-act-0-2"><a href="#lib-0-json5_402.2.1_40prod">json5 2.2.1</a> </div></details>
-<details><summary>Saved assessment</summary><a href="#d-5f38ad89c5">dep:packages/web/package.json:json5</a> · declared 2.2.1 · installed 2.2.1 · usage not-assessed
-<p>No command recorded · template_not_implemented</p></details>
-</details>
-<details data-record="change" id="act-0-3" data-phase="2">
-<summary><strong>ws 8.17.0 → 8.23.4</strong> <span>Root step 3</span> <small>prod</small>
-<span class="bands"><span>Severity by instance</span><b class="critical">Critical 0</b><b class="high">High 1</b><b class="moderate">Moderate 0</b><b class="low">Low 0</b></span>
-<b>1 clear</b><small>Check compatibility</small></summary>
-<h4>Why this step</h4><p>Review the proposed bump change. · 1 affected · 1 standalone clear · 1 additional clear · 8 related advisory IDs · 0 remaining for this dependency · 3 open in project after step</p><p>From the publisher: <a href="#adv-GHSA-25qv-j4h4-x525">GHSA-25qv-j4h4-x525</a> · <a href="https://github.com/websockets/ws/security/advisories/GHSA-25qv-j4h4-x525">publisher only</a>, <a href="#adv-GHSA-8862-65x6-997w">GHSA-8862-65x6-997w</a> · <a href="https://github.com/websockets/ws/security/advisories/GHSA-8862-65x6-997w">publisher only</a>, <a href="#adv-GHSA-rx28-c24h-x234">GHSA-rx28-c24h-x234</a> · <a href="https://github.com/websockets/ws/security/advisories/GHSA-rx28-c24h-x234">publisher only</a>, <a href="#adv-GHSA-w7p6-25gg-jppr">GHSA-w7p6-25gg-jppr</a> · <a href="https://github.com/websockets/ws/security/advisories/GHSA-w7p6-25gg-jppr">publisher only</a></p>
-
-<p>within_line</p>
-
-
-
-
-
-<p class="links"><a data-group="instance" href="#copies-act-0-3">View 1 instance</a> <a data-group="package" href="#packages-act-0-3">View 1 package</a></p>
-<details><summary>Installed locations and packages</summary><div id="copies-act-0-3"><a href="#instance-c-4b67f4ff0a">Root · ws@8.17.0</a><br></div>
-<div id="packages-act-0-3"><a href="#lib-0-ws_408.17.0_40prod">ws 8.17.0</a> </div></details>
-<details><summary>Saved assessment</summary><a href="#d-044969c73a">dep:packages/api/package.json:ws</a> · declared 8.17.0 · installed 8.17.0 · usage not-assessed
-<p>No command recorded · template_not_implemented</p></details>
-</details>
-<details data-record="change" id="act-0-4" data-phase="2">
-<summary><strong>cookie-parser 1.4.6 → 1.4.7</strong> <span>Root step 4</span> <small>prod</small>
-<span class="bands"><span>Severity by instance</span><b class="critical">Critical 0</b><b class="high">High 0</b><b class="moderate">Moderate 1</b><b class="low">Low 0</b></span>
-<b>1 clear</b><small>Check compatibility</small></summary>
-<h4>Why this step</h4><p>Review the proposed parent-led change. · 1 affected · 1 standalone clear · 1 additional clear · 1 related advisory ID · 0 remaining for this dependency · 2 open in project after step</p>
-
-<p>within_line</p>
-
-
-<details><summary>Grouped attributions · 2</summary>#9 @tidepool/shared, #10 @tidepool/shared</details>
-
-
-<p class="links"><a data-group="instance" href="#copies-act-0-4">View 1 instance</a> <a data-group="package" href="#packages-act-0-4">View 1 package</a></p>
-<details><summary>Installed locations and packages</summary><div id="copies-act-0-4"><a href="#instance-c-19358ecfdf">Root · cookie@0.4.1</a><br></div>
-<div id="packages-act-0-4"><a href="#lib-0-cookie_400.4.1_40prod">cookie 0.4.1</a> </div></details>
-<details><summary>Saved assessment</summary><a href="#d-96dc1a929d">dep:packages/shared/package.json:cookie-parser</a> · declared 1.4.6 · installed 1.4.6 · usage not-assessed
-<p>No command recorded · template_not_implemented</p></details>
-</details>
-<details data-record="change" id="act-0-5" data-phase="3">
-<summary><strong>Grouped overrides</strong> <span>Root step 5</span> <small>prod</small>
-<span class="bands"><span>Severity by instance</span><b class="critical">Critical 0</b><b class="high">High 1</b><b class="moderate">Moderate 0</b><b class="low">Low 0</b></span>
-<b>1 clear</b><small>Check compatibility</small></summary>
-<h4>Why this step</h4><p>Review the selected overrides together. · 1 affected · 1 standalone clear · 1 additional clear · 1 related advisory ID · 0 remaining for this dependency · 1 open in project after step</p>
-
-<p>Further compatibility rationale unavailable.</p>
-
-
-<details><summary>Grouped attributions · 1</summary>#6 page</details>
-
-
-<p class="links"><a data-group="instance" href="#copies-act-0-5">View 1 instance</a> <a data-group="package" href="#packages-act-0-5">View 1 package</a></p>
-<details><summary>Installed locations and packages</summary><div id="copies-act-0-5"><a href="#instance-c-0151cabdd2">Root · path-to-regexp@1.2.1</a><br></div>
-<div id="packages-act-0-5"><a href="#lib-0-path-to-regexp_401.2.1_40prod">path-to-regexp 1.2.1</a> </div></details>
-<details><summary>Saved assessment</summary><a href="#d-d325e01dc9">set:.:override</a> · declared  · installed  · usage unassessed
-<p>No command recorded · template_not_implemented</p></details>
-</details></section>
-<section class="scope dataset" id="decisions" data-list="decision"><h2>Needs a decision · 1</h2>
-<div class="tools" hidden></div><div class="status" role="status"></div>
-<div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
-<details data-record="decision" id="decision-c-1fecde897d" data-reason="Replacement needed"><summary><strong>node-serialize 0.0.4</strong> <span>Root · yarn</span> <small>prod</small> <b class="badge critical">critical</b> Replacement needed</summary>
-<h4>Why it remains</h4>No eligible release cleared this instance. <h4>Next decision</h4>Can the dependency be removed, or which replacement preserves the behavior its callers need?
-<h4>Recorded options</h4><ul><li>replace node-serialize: no clearing release</li></ul>
-<h4>Related evidence</h4><a href="#instance-c-1fecde897d">Exact instance</a>
-
-<h4>Installed location · <a href="#lib-0-node-serialize_400.0.4_40prod">Package</a></h4><pre>node-serialize@0.0.4</pre>
-<p>Plan coverage · <a href="#decision-c-1fecde897d">Needs a decision</a>
- · <a href="#d-a1a046260d">Root step 7</a></p>
-<details class="linked"><summary>Security advisories (1)</summary><p><b class="badge critical">critical</b> <a href="#adv-GHSA-q4v7-4rhw-9hqm">Code Execution through IIFE in node-serialize · GHSA-q4v7-4rhw-9hqm</a> CVE-2017-5941</p></details>
-<details><summary>Decision evidence</summary><a href="#l-d75bba9327">dep:packages/web/package.json:node-serialize#no_clearing_release</a> · no_clearing_release</details></details></section>
 <h2 id="findings">All findings</h2>
 <nav class="indexes"><a href="#instances">Dependency instances (6)</a> <a href="#packages">Affected packages (6)</a> <a href="#advisories">Security advisories (13)</a></nav>
 <section class="scope dataset" id="instances" data-list="instance"><h2>Dependency instances</h2><div class="tools" hidden></div><div class="status" role="status"></div>
 <div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
 <details data-record="instance" id="instance-c-0151cabdd2"><summary><strong>path-to-regexp 1.2.1</strong> <span>Root · yarn</span> <small>prod</small> <b class="badge high">high</b></summary>
 <h4>Installed location · <a href="#lib-0-path-to-regexp_401.2.1_40prod">Package</a></h4><pre>path-to-regexp@1.2.1</pre>
-<p>Plan coverage · Covered → 1.9.0
- · <a href="#act-0-5">Root step 5</a> · <a href="#d-652911e045">Root step 6</a></p>
+
 <details class="linked"><summary>Security advisories (1)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-37ch-88jc-xwx2">path-to-regexp outputs backtracking regular expressions · GHSA-9wv6-86v2-598j</a> CVE-2024-45296, CVE-2026-4867, GHSA-37ch-88jc-xwx2</p></details>
 </details><details data-record="instance" id="instance-c-08b4d3a265"><summary><strong>minimist 1.2.5</strong> <span>Root · yarn</span> <small>dev</small> <b class="badge critical">critical</b></summary>
 <h4>Installed location · <a href="#lib-0-minimist_401.2.5_40dev">Package</a></h4><pre>minimist@1.2.5</pre>
-<p>Plan coverage · Covered → 1.2.8
- · <a href="#act-0-1">Root step 1</a></p>
+
 <details class="linked"><summary>Security advisories (1)</summary><p><b class="badge critical">critical</b> <a href="#adv-GHSA-xvch-5gv4-984h">Prototype Pollution in minimist · GHSA-xvch-5gv4-984h</a> CVE-2021-44906</p></details>
 </details><details data-record="instance" id="instance-c-19358ecfdf"><summary><strong>cookie 0.4.1</strong> <span>Root · yarn</span> <small>prod</small> <b class="badge moderate">moderate</b></summary>
 <h4>Installed location · <a href="#lib-0-cookie_400.4.1_40prod">Package</a></h4><pre>cookie@0.4.1</pre>
-<p>Plan coverage · Covered · version not predicted
- · <a href="#act-0-4">Root step 4</a> · <a href="#d-fb33fca114">Root step 9</a> · <a href="#d-17dc059d9b">Root step 10</a></p>
+
 <details class="linked"><summary>Security advisories (1)</summary><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-pxg6-pf52-xh8x">cookie accepts cookie name, path, and domain with out of bounds characters · GHSA-pxg6-pf52-xh8x</a> CVE-2024-47764</p></details>
-</details><details data-record="instance" id="instance-c-1fecde897d"><summary><strong>node-serialize 0.0.4</strong> <span>Root · yarn</span> <small>prod</small> <b class="badge critical">critical</b> Replacement needed</summary>
+</details><details data-record="instance" id="instance-c-1fecde897d"><summary><strong>node-serialize 0.0.4</strong> <span>Root · yarn</span> <small>prod</small> <b class="badge critical">critical</b></summary>
 <h4>Installed location · <a href="#lib-0-node-serialize_400.0.4_40prod">Package</a></h4><pre>node-serialize@0.0.4</pre>
-<p>Plan coverage · <a href="#decision-c-1fecde897d">Needs a decision</a>
- · <a href="#d-a1a046260d">Root step 7</a></p>
+
 <details class="linked"><summary>Security advisories (1)</summary><p><b class="badge critical">critical</b> <a href="#adv-GHSA-q4v7-4rhw-9hqm">Code Execution through IIFE in node-serialize · GHSA-q4v7-4rhw-9hqm</a> CVE-2017-5941</p></details>
 </details><details data-record="instance" id="instance-c-4869a0d49d"><summary><strong>json5 2.2.1</strong> <span>Root · yarn</span> <small>prod</small> <b class="badge high">high</b></summary>
 <h4>Installed location · <a href="#lib-0-json5_402.2.1_40prod">Package</a></h4><pre>json5@2.2.1</pre>
-<p>Plan coverage · Covered → 2.2.3
- · <a href="#act-0-2">Root step 2</a> · <a href="#d-6b7777c3fc">Root step 8</a></p>
+
 <details class="linked"><summary>Security advisories (1)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-9c47-m6qq-7p4h">Prototype Pollution in JSON5 via Parse Method · GHSA-9c47-m6qq-7p4h</a> CVE-2022-46175</p></details>
 </details><details data-record="instance" id="instance-c-4b67f4ff0a"><summary><strong>ws 8.17.0</strong> <span>Root · yarn</span> <small>prod</small> <b class="badge high">high</b></summary>
 <h4>Installed location · <a href="#lib-0-ws_408.17.0_40prod">Package</a></h4><pre>ws@8.17.0</pre>
-<p>Plan coverage · Covered → 8.23.4
- · <a href="#act-0-3">Root step 3</a></p>
+
 <details class="linked"><summary>Security advisories (8)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-3h5v-q93c-6h6q">ws affected by a DoS when handling a request with many HTTP headers · GHSA-3h5v-q93c-6h6q</a> CVE-2024-37890</p><p><b class="badge high">high</b> <a href="#adv-GHSA-37g9-w4hg-h9qr">ws: Memory exhaustion DoS via unbounded automatic pong responses · GHSA-37g9-w4hg-h9qr</a> CVE-2026-140009</p><p><b class="badge high">high</b> <a href="#adv-GHSA-58qx-3vcg-4xpx">ws: Uninitialized memory disclosure · GHSA-58qx-3vcg-4xpx</a> CVE-2026-45736</p><p><b class="badge high">high</b> <a href="#adv-GHSA-96hv-2xvq-fx4p">ws: Memory exhaustion DoS from tiny fragments and data chunks · GHSA-96hv-2xvq-fx4p</a> CVE-2026-48779</p><p><b class="badge high">high</b> <a href="#adv-GHSA-25qv-j4h4-x525">DoS via event loop blocking when parsing WebSocket frames · GHSA-25qv-j4h4-x525</a> CVE-2026-162251 · <a href="https://github.com/websockets/ws/security/advisories/GHSA-25qv-j4h4-x525">publisher only</a></p><p><b class="badge high">high</b> <a href="#adv-GHSA-8862-65x6-997w">DoS via unaborted decompression after payload limit exceeded · GHSA-8862-65x6-997w</a> CVE-2026-162250 · <a href="https://github.com/websockets/ws/security/advisories/GHSA-8862-65x6-997w">publisher only</a></p><p><b class="badge high">high</b> <a href="#adv-GHSA-rx28-c24h-x234">Memory exhaustion DoS via retained backing buffers · GHSA-rx28-c24h-x234</a> CVE-2026-162253 · <a href="https://github.com/websockets/ws/security/advisories/GHSA-rx28-c24h-x234">publisher only</a></p><p><b class="badge high">high</b> <a href="#adv-GHSA-w7p6-25gg-jppr">DoS via uncaught TypeError when parsing WebSocket frames · GHSA-w7p6-25gg-jppr</a> CVE-2026-162252 · <a href="https://github.com/websockets/ws/security/advisories/GHSA-w7p6-25gg-jppr">publisher only</a></p></details>
 </details></section>
 
@@ -595,7 +372,6 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">patch</span>
 
 
-<span class="fix-note">Plan: <code>2.2.3</code></span>
 
 </td>
 <td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-1" hidden>1 advisory · 2 paths</button></td>
@@ -662,7 +438,6 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">major</span>
 
 
-<span class="fix-note">Plan: <code>0.7.2</code></span>
 
 </td>
 <td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-4" hidden>1 advisory · 3 paths</button></td>
@@ -704,7 +479,6 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">patch</span>
 
 
-<span class="fix-note">Plan: <code>1.2.8</code></span>
 
 </td>
 <td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-dev-detail-0" hidden>1 advisory · 1 path</button></td>
@@ -749,7 +523,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-libraries">Affects: <a href="#lib-0-node-serialize_400.0.4_40prod"><code>node-serialize 0.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-q4v7-4rhw-9hqm">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2017-5941">NVD CVE-2017-5941</a></p>
 
-<p class="affected">0 of 1 covered · <a href="#instance-c-1fecde897d">Root · c-1fecde897d</a> </p>
+<p class="affected"><a href="#instance-c-1fecde897d">Root · c-1fecde897d</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-q4v7-4rhw-9hqm</code></p></article>
 <article class="advisory" data-record="advisory" data-title="Prototype Pollution in minimist" id="adv-GHSA-xvch-5gv4-984h" data-advisory="GHSA-xvch-5gv4-984h">
 <h4>GHSA-xvch-5gv4-984h</h4>
@@ -763,7 +537,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-libraries">Affects: <a href="#lib-0-minimist_401.2.5_40dev"><code>minimist 1.2.5</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-xvch-5gv4-984h">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2021-44906">NVD CVE-2021-44906</a> · <a href="https://github.com/minimistjs/minimist/commit/34e20b8461118608703d6485326abbb8e35e1703">Commit</a> · <a href="https://github.com/minimistjs/minimist/commit/bc8ecee43875261f4f17eb20b1243d3ed15e70eb">Commit</a> · <a href="https://github.com/minimistjs/minimist/commit/c2b981977fa834b223b408cfb860f933c9811e4d">Commit</a></p>
 
-<p class="affected">1 of 1 covered · <a href="#instance-c-08b4d3a265">Root · c-08b4d3a265</a> </p>
+<p class="affected"><a href="#instance-c-08b4d3a265">Root · c-08b4d3a265</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-xvch-5gv4-984h</code></p></article>
 <article class="advisory" data-record="advisory" data-title="Prototype Pollution in JSON5 via Parse Method" id="adv-GHSA-9c47-m6qq-7p4h" data-advisory="GHSA-9c47-m6qq-7p4h">
 <h4>GHSA-9c47-m6qq-7p4h</h4>
@@ -777,7 +551,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-libraries">Affects: <a href="#lib-0-json5_402.2.1_40prod"><code>json5 2.2.1</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-9c47-m6qq-7p4h">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2022-46175">NVD CVE-2022-46175</a> · <a href="https://github.com/json5/json5/commit/62a65408408d40aeea14c7869ed327acead12972">Commit</a> · <a href="https://github.com/json5/json5/commit/7774c1097993bc3ce9f0ac4b722a32bf7d6871c8">Commit</a> · <a href="https://github.com/json5/json5/pull/298">Pull request</a></p>
 
-<p class="affected">1 of 1 covered · <a href="#instance-c-4869a0d49d">Root · c-4869a0d49d</a> </p>
+<p class="affected"><a href="#instance-c-4869a0d49d">Root · c-4869a0d49d</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-9c47-m6qq-7p4h</code></p></article>
 <article class="advisory" data-record="advisory" data-title="ws: Memory exhaustion DoS from tiny fragments and data chunks" id="adv-GHSA-96hv-2xvq-fx4p" data-advisory="GHSA-96hv-2xvq-fx4p">
 <h4>GHSA-96hv-2xvq-fx4p</h4>
@@ -791,7 +565,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-libraries">Affects: <a href="#lib-0-ws_408.17.0_40prod"><code>ws 8.17.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-96hv-2xvq-fx4p">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48779">NVD CVE-2026-48779</a> · <a href="https://github.com/websockets/ws/commit/fd36cd864fcdf62a08273a99e19a7d975401fee8">Commit</a> · <a href="https://github.com/websockets/ws/commit/bca91adf15677e47dbe4f959653452727be28b94">Commit</a> · <a href="https://github.com/websockets/ws/commit/b5372ac67bb97a773727b8e9f5035a8123556d53">Commit</a></p>
 
-<p class="affected">1 of 1 covered · <a href="#instance-c-4b67f4ff0a">Root · c-4b67f4ff0a</a> </p>
+<p class="affected"><a href="#instance-c-4b67f4ff0a">Root · c-4b67f4ff0a</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-96hv-2xvq-fx4p</code></p></article>
 <article class="advisory" data-record="advisory" data-title="ws affected by a DoS when handling a request with many HTTP headers" id="adv-GHSA-3h5v-q93c-6h6q" data-advisory="GHSA-3h5v-q93c-6h6q">
 <h4>GHSA-3h5v-q93c-6h6q</h4>
@@ -805,7 +579,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-libraries">Affects: <a href="#lib-0-ws_408.17.0_40prod"><code>ws 8.17.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-3h5v-q93c-6h6q">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-37890">NVD CVE-2024-37890</a> · <a href="https://github.com/websockets/ws/commit/22c28763234aa75a7e1b76f5c01c181260d7917f">Commit</a> · <a href="https://github.com/websockets/ws/commit/4abd8f6de4b0b65ef80b3ff081989479ed93377e">Commit</a> · <a href="https://github.com/websockets/ws/commit/e55e5106f10fcbaac37cfa89759e4cc0d073a52c">Commit</a></p>
 
-<p class="affected">1 of 1 covered · <a href="#instance-c-4b67f4ff0a">Root · c-4b67f4ff0a</a> </p>
+<p class="affected"><a href="#instance-c-4b67f4ff0a">Root · c-4b67f4ff0a</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-3h5v-q93c-6h6q</code></p></article>
 <article class="advisory" data-record="advisory" data-title="ws: Memory exhaustion DoS via unbounded automatic pong responses" id="adv-GHSA-37g9-w4hg-h9qr" data-advisory="GHSA-37g9-w4hg-h9qr">
 <h4>GHSA-37g9-w4hg-h9qr</h4>
@@ -819,7 +593,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-libraries">Affects: <a href="#lib-0-ws_408.17.0_40prod"><code>ws 8.17.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-37g9-w4hg-h9qr">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-140009">NVD CVE-2026-140009</a> · <a href="https://github.com/websockets/ws/commit/560e071478550f1227271b09993caff97753f1a1">Commit</a> · <a href="https://github.com/websockets/ws/commit/718c33c8e1ca09a01403eaddea9119b02a63ccfe">Commit</a> · <a href="https://github.com/websockets/ws/commit/8a10a6ad25b04b6a02c56d7237792b7e4ade12b7">Commit</a></p>
 
-<p class="affected">1 of 1 covered · <a href="#instance-c-4b67f4ff0a">Root · c-4b67f4ff0a</a> </p>
+<p class="affected"><a href="#instance-c-4b67f4ff0a">Root · c-4b67f4ff0a</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-37g9-w4hg-h9qr</code></p></article>
 <article class="advisory" data-record="advisory" data-title="ws: Uninitialized memory disclosure" id="adv-GHSA-58qx-3vcg-4xpx" data-advisory="GHSA-58qx-3vcg-4xpx">
 <h4>GHSA-58qx-3vcg-4xpx</h4>
@@ -833,7 +607,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-libraries">Affects: <a href="#lib-0-ws_408.17.0_40prod"><code>ws 8.17.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-58qx-3vcg-4xpx">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-45736">NVD CVE-2026-45736</a> · <a href="https://github.com/websockets/ws/commit/c0327ec15a54d701eb6ccefaa8bef328cfc03086">Commit</a> · <a href="https://github.com/websockets/ws/security/advisories/GHSA-58qx-3vcg-4xpx">Fix reference</a></p>
 
-<p class="affected">1 of 1 covered · <a href="#instance-c-4b67f4ff0a">Root · c-4b67f4ff0a</a> </p>
+<p class="affected"><a href="#instance-c-4b67f4ff0a">Root · c-4b67f4ff0a</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-58qx-3vcg-4xpx</code></p></article>
 <article class="advisory" data-record="advisory" data-title="DoS via event loop blocking when parsing WebSocket frames" id="adv-GHSA-25qv-j4h4-x525" data-advisory="GHSA-25qv-j4h4-x525">
 <h4>GHSA-25qv-j4h4-x525</h4>
@@ -848,7 +622,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-libraries">Affects: <a href="#lib-0-ws_408.17.0_40prod"><code>ws 8.17.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/websockets/ws/security/advisories/GHSA-25qv-j4h4-x525">Publisher&#39;s advisory</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-162251">NVD CVE-2026-162251</a></p>
 
-<p class="affected">1 of 1 covered · <a href="#instance-c-4b67f4ff0a">Root · c-4b67f4ff0a</a> </p>
+<p class="affected"><a href="#instance-c-4b67f4ff0a">Root · c-4b67f4ff0a</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-25qv-j4h4-x525</code></p></article>
 <article class="advisory" data-record="advisory" data-title="DoS via unaborted decompression after payload limit exceeded" id="adv-GHSA-8862-65x6-997w" data-advisory="GHSA-8862-65x6-997w">
 <h4>GHSA-8862-65x6-997w</h4>
@@ -863,7 +637,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-libraries">Affects: <a href="#lib-0-ws_408.17.0_40prod"><code>ws 8.17.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/websockets/ws/security/advisories/GHSA-8862-65x6-997w">Publisher&#39;s advisory</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-162250">NVD CVE-2026-162250</a></p>
 
-<p class="affected">1 of 1 covered · <a href="#instance-c-4b67f4ff0a">Root · c-4b67f4ff0a</a> </p>
+<p class="affected"><a href="#instance-c-4b67f4ff0a">Root · c-4b67f4ff0a</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-8862-65x6-997w</code></p></article>
 <article class="advisory" data-record="advisory" data-title="Memory exhaustion DoS via retained backing buffers" id="adv-GHSA-rx28-c24h-x234" data-advisory="GHSA-rx28-c24h-x234">
 <h4>GHSA-rx28-c24h-x234</h4>
@@ -878,7 +652,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-libraries">Affects: <a href="#lib-0-ws_408.17.0_40prod"><code>ws 8.17.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/websockets/ws/security/advisories/GHSA-rx28-c24h-x234">Publisher&#39;s advisory</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-162253">NVD CVE-2026-162253</a></p>
 
-<p class="affected">1 of 1 covered · <a href="#instance-c-4b67f4ff0a">Root · c-4b67f4ff0a</a> </p>
+<p class="affected"><a href="#instance-c-4b67f4ff0a">Root · c-4b67f4ff0a</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-rx28-c24h-x234</code></p></article>
 <article class="advisory" data-record="advisory" data-title="DoS via uncaught TypeError when parsing WebSocket frames" id="adv-GHSA-w7p6-25gg-jppr" data-advisory="GHSA-w7p6-25gg-jppr">
 <h4>GHSA-w7p6-25gg-jppr</h4>
@@ -893,7 +667,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-libraries">Affects: <a href="#lib-0-ws_408.17.0_40prod"><code>ws 8.17.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/websockets/ws/security/advisories/GHSA-w7p6-25gg-jppr">Publisher&#39;s advisory</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-162252">NVD CVE-2026-162252</a></p>
 
-<p class="affected">1 of 1 covered · <a href="#instance-c-4b67f4ff0a">Root · c-4b67f4ff0a</a> </p>
+<p class="affected"><a href="#instance-c-4b67f4ff0a">Root · c-4b67f4ff0a</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-w7p6-25gg-jppr</code></p></article>
 <article class="advisory" data-record="advisory" data-title="path-to-regexp outputs backtracking regular expressions" id="adv-GHSA-37ch-88jc-xwx2" data-advisory="GHSA-37ch-88jc-xwx2">
 <h4>GHSA-9wv6-86v2-598j</h4>
@@ -907,7 +681,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-libraries">Affects: <a href="#lib-0-path-to-regexp_401.2.1_40prod"><code>path-to-regexp 1.2.1</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-9wv6-86v2-598j">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-45296">NVD CVE-2024-45296</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-4867">NVD CVE-2026-4867</a> · <a href="https://github.com/pillarjs/path-to-regexp/commit/29b96b4a1de52824e1ca0f49a701183cc4ed476f">Commit</a> · <a href="https://github.com/pillarjs/path-to-regexp/commit/60f2121e9b66b7b622cc01080df0aabda9eedee6">Commit</a></p>
 
-<p class="affected">1 of 1 covered · <a href="#instance-c-0151cabdd2">Root · c-0151cabdd2</a> </p>
+<p class="affected"><a href="#instance-c-0151cabdd2">Root · c-0151cabdd2</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-37ch-88jc-xwx2</code></p></article>
 <article class="advisory" data-record="advisory" data-title="cookie accepts cookie name, path, and domain with out of bounds characters" id="adv-GHSA-pxg6-pf52-xh8x" data-advisory="GHSA-pxg6-pf52-xh8x">
 <h4>GHSA-pxg6-pf52-xh8x</h4>
@@ -921,7 +695,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-libraries">Affects: <a href="#lib-0-cookie_400.4.1_40prod"><code>cookie 0.4.1</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-pxg6-pf52-xh8x">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-47764">NVD CVE-2024-47764</a> · <a href="https://github.com/jshttp/cookie/commit/e10042845354fea83bd8f34af72475eed1dadf5c">Commit</a> · <a href="https://github.com/jshttp/cookie/pull/167">Pull request</a></p>
 
-<p class="affected">1 of 1 covered · <a href="#instance-c-19358ecfdf">Root · c-19358ecfdf</a> </p>
+<p class="affected"><a href="#instance-c-19358ecfdf">Root · c-19358ecfdf</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-pxg6-pf52-xh8x</code></p></article>
 
 </section>
@@ -939,10 +713,16 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <td>none</td></tr>
 </tbody></table></div>
 
+<h3>Runtime status</h3><p><span>Declared Node.js 24 <b class="badge supported">● Supported</b></span> <span>Root · Node.js · 2 places checked <b class="badge supported">● Supported</b></span> <span>Deployed version <b class="badge unknown">● Verification required</b></span> </p>
+<p><b>Verification required</b> means Audit could not establish support from the evidence: check the version that actually runs.</p>
+<p id="baseline-932b278634"><b>Root</b> · Node.js 24 · .nvmrc · support ends 2028-04-30 · <a href="#maintenance"><code>Runtime baseline</code></a></p>
+
+<p>2 places checked are supported.</p>
+
 </section>
 <section class="scope" id="support" data-section="support"><h2>Support dates</h2>
 <p class="sub">Until when each version line gets security fixes. This is information: it changes no recommended version. The source page of each date is in <code>findings.json</code>.</p>
-<h3><code>.</code> <small>yarn</small></h3><p class="sub">Status on 2026-12-30, from dates read on or after 2026-12-23.</p><ul><li><code>cookie-parser</code> <code>1.4.6</code>: end unknown (no source has a date for this package). Proposed <code>1.4.7</code>: end unknown (no source has a date for this package).</li><li><code>json5</code> <code>2.2.1</code>: end unknown (no source has a date for this package). Fix target <code>2.2.2</code>: end unknown (no source has a date for this package). Proposed <code>2.2.3</code>: end unknown (no source has a date for this package).</li><li><code>minimist</code> <code>1.2.5</code>: end unknown (no source has a date for this package). Fix target <code>1.2.6</code>: end unknown (no source has a date for this package). Proposed <code>1.2.8</code>: end unknown (no source has a date for this package). Alternative <code>1.2.7</code>: end unknown (no source has a date for this package).</li><li><code>ws</code> <code>8.17.0</code>: end unknown (no source has a date for this package). Proposed <code>8.23.4</code>: end unknown (no source has a date for this package).</li></ul><p>6 other direct dependencies: the end is unknown. That does not mean supported.</p>
+<h3><code>.</code> <small>yarn</small></h3><p class="sub">Status on 2026-12-30, from dates read on or after 2026-12-23.</p><ul><li><code>json5</code> <code>2.2.1</code>: end unknown (no source has a date for this package). Fix target <code>2.2.2</code>: end unknown (no source has a date for this package).</li><li><code>minimist</code> <code>1.2.5</code>: end unknown (no source has a date for this package). Fix target <code>1.2.6</code>: end unknown (no source has a date for this package).</li><li><code>ws</code> <code>8.17.0</code>: end unknown (no source has a date for this package). Fix target <code>8.23.4</code>: end unknown (no source has a date for this package).</li></ul><p>7 other direct dependencies: the end is unknown. That does not mean supported.</p>
 </section>
 <section class="scope" id="maintenance" data-section="maintenance"><h2>Package and runtime maintenance</h2>
 <h3>vuln-yarn-classic <small>. · yarn</small></h3>
@@ -1100,113 +880,8 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h3>Run evidence</h3>
 <p>No run evidence was built for this bundle.</p></section>
 <details class="no-print"><summary>Supporting records and recommendations</summary><nav class="scope index" id="index" data-section="index" aria-label="Sections"><h2>Sections</h2><ul>
-<li><a href="#ledger">Saved rows</a></li><li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#support">Support dates</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
+<li><a href="#ledger">Saved rows</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#support">Support dates</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
 <li><a href="#services">Services and images</a></li><li><a href="#coverage">Coverage and limits</a></li><li><a href="#units">Other counting units</a></li><li><a href="#evidence">Run evidence</a></li><li><a href="#provenance">Run provenance</a></li></ul></nav>
-<section class="scope" id="dependency-detail" data-section="dependency-detail"><h2>Per-dependency detail</h2>
-<details id="plan-5d35b3bf8e"><summary>Consolidated plan · . (yarn)</summary><p>5 actions serving 4 recommendations · 4 covered · 2 remaining</p>
-<ol><li title="recommendation 69ff1dc7e0f0cc5ed885c12c6d98acede85c705472fff9c54a024d5cdebf910b">direct-upgrade ws · 8.17.0 → 8.23.4 · manifest edit · packages/api/package.json → ws 8.17.0 (prod) · serves ws</li><li title="recommendation 764aca11b4707ad78c0119b334618c923c8119d3a87069aab466bfcaef8f1db3">direct-upgrade json5 · 2.2.1 → 2.2.3 · manifest edit · packages/api/package.json → json5 2.2.1 (prod), packages/web/package.json → json5 2.2.1 (prod) · serves json5 (packages/web/package.json)</li><li title="recommendation c9b20ecaa25d0a739f1deb4ab5985a7fa00ad07f98698d1fc4c1bd2d0ee9cc3f">direct-upgrade minimist · 1.2.5 → 1.2.8 · manifest edit · packages/web/package.json → minimist 1.2.5 (dev) · serves minimist</li><li title="recommendation d38b5a1a21cc754812901f7399a034bcad3cfdee61b742484e34ed57d2fdf278">parent-upgrade cookie-parser · 1.4.6 → 1.4.7 · manifest edit · packages/shared/package.json → cookie-parser 1.4.6 (prod) · serves cookie-parser</li><li title="recommendation d38b5a1a21cc754812901f7399a034bcad3cfdee61b742484e34ed57d2fdf278">child-refresh cookie · 0.4.1 → 0.7.2 (resolves to 0.7.2, clears) · serves cookie-parser</li></ol>
-<ul><li title="recommendation 002c71dc8648005dd17436987451681dba997a9da37f2dc2e37f154b8f1d2554">Not in the plan: page — none-available</li><li title="recommendation 7a31a9258bacf62eec5ee98d237bf6cb9c9344d2334ee413d02ac14bae0ac337">Not in the plan: json5 (packages/api/package.json) — adds no coverage</li><li title="recommendation dee38965843401b8e0d402773195f05f888fbc0267952a1a44f7126182f4bf82">Not in the plan: node-serialize — none-available</li><li>Remaining <code>node-serialize@0.0.4</code> · no clearing child release<ul><li>Next step: replace node-serialize: no clearing release</li></ul></li><li>Remaining <code>path-to-regexp@1.2.1</code> · range excludes<ul><li>Next step: override path-to-regexp at path-to-regexp@1.2.1 → 1.9.0 (blocked by page@1.11.6 → path-to-regexp ~1.2.1 (prod))</li></ul></li></ul>
-<p>For grouped remaining instances, see the <a href="#left-open">Left open</a> table.</p></details>
-<section class="dependency-detail" id="d-ba855402cc"><h3><code>minimist</code> <small><code>dep:packages/web/package.json:minimist</code></small></h3>
-<p>No command (<code>template_not_implemented</code>). Code change unlikely: within the installed line.</p>
-<p><a href="#act-0-1">Root step 1</a> · <a href="#packages-act-0-1" data-group="package">View 1 package</a></p>
-<details class="controller"><summary><code>minimist</code> · . (yarn) · <code>1.2.5 → 1.2.8</code> · complete coverage · 1 covered · 0 require a named child resolution · 0 remaining</summary>
-<p>packages/web/package.json <code>1.2.5</code> · dev scope · Eligibility eligible · Advisory evidence partial</p>
-<p>Proposed actions</p><ul><li>direct-upgrade <code>minimist</code> at <code>minimist@1.2.5</code> · <code>1.2.5 → 1.2.8</code> · Manifest edit · packages/web/package.json → minimist 1.2.5 (dev)</li></ul>
-<p>Minimum clearing release: 1.2.6 (covers 1, change size patch)</p>
-<ul><li>Covered <code>minimist@1.2.5</code> · clearing controller release · <code>1.2.8</code> · CVE-2021-44906 · packages/web/package.json → minimist 1.2.5 (dev)</li></ul>
-
-
-<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
-</details>
-</section><section class="dependency-detail" id="d-5f38ad89c5"><h3><code>json5</code> <small><code>dep:packages/web/package.json:json5</code></small></h3>
-<p>No command (<code>template_not_implemented</code>). Also edit <code>dep:packages/api/package.json:json5</code>. Code change unlikely: within the installed line.</p>
-<p><a href="#act-0-2">Root step 2</a> · <a href="#packages-act-0-2" data-group="package">View 1 package</a></p>
-<details class="controller"><summary><code>json5</code> · . (yarn) · <code>2.2.1 → 2.2.3</code> · complete coverage · 1 covered · 0 require a named child resolution · 0 remaining</summary>
-<p>packages/web/package.json <code>2.2.1</code> · prod scope · Eligibility eligible · Advisory evidence partial</p>
-<p>Proposed actions</p><ul><li>direct-upgrade <code>json5</code> at <code>json5@2.2.1</code> · <code>2.2.1 → 2.2.3</code> · Manifest edit · packages/api/package.json → json5 2.2.1 (prod), packages/web/package.json → json5 2.2.1 (prod)</li></ul>
-<p>Minimum clearing release: 2.2.2 (covers 1, change size patch)</p>
-<ul><li>Covered <code>json5@2.2.1</code> · clearing controller release · <code>2.2.3</code> · CVE-2022-46175 · packages/api/package.json → json5 2.2.1 (prod), packages/web/package.json → json5 2.2.1 (prod)</li></ul>
-
-
-<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
-</details>
-</section><section class="dependency-detail" id="d-044969c73a"><h3><code>ws</code> <small><code>dep:packages/api/package.json:ws</code></small></h3>
-<p>No command (<code>template_not_implemented</code>). Code change unlikely: within the installed line.</p>
-<p><a href="#act-0-3">Root step 3</a> · <a href="#packages-act-0-3" data-group="package">View 1 package</a></p>
-<details class="controller"><summary><code>ws</code> · . (yarn) · <code>8.17.0 → 8.23.4</code> · complete coverage · 1 covered · 0 require a named child resolution · 0 remaining</summary>
-<p>packages/api/package.json <code>8.17.0</code> · prod scope · Eligibility eligible · Advisory evidence partial</p>
-<p>Proposed actions</p><ul><li>direct-upgrade <code>ws</code> at <code>ws@8.17.0</code> · <code>8.17.0 → 8.23.4</code> · Manifest edit · packages/api/package.json → ws 8.17.0 (prod)</li></ul>
-
-<ul><li>Covered <code>ws@8.17.0</code> · clearing controller release · <code>8.23.4</code> · CVE-2024-37890, CVE-2026-140009, CVE-2026-45736, CVE-2026-48779, GHSA-25qv-j4h4-x525, GHSA-8862-65x6-997w, GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr · packages/api/package.json → ws 8.17.0 (prod)</li></ul>
-
-
-<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
-</details>
-</section><section class="dependency-detail" id="d-96dc1a929d"><h3><code>cookie-parser</code> <small><code>dep:packages/shared/package.json:cookie-parser</code></small></h3>
-<p>No command (<code>template_not_implemented</code>). Code change unlikely: within the installed line.</p>
-<p><a href="#act-0-4">Root step 4</a> · <a href="#packages-act-0-4" data-group="package">View 1 package</a></p>
-<details class="controller"><summary><code>cookie-parser</code> · . (yarn) · <code>1.4.6 → 1.4.7</code> · complete coverage · 1 covered · 1 require a named child resolution · 0 remaining</summary>
-<p>packages/shared/package.json <code>1.4.6</code> · prod scope · Eligibility eligible · Advisory evidence partial</p>
-<p>Proposed actions</p><ul><li>parent-upgrade <code>cookie-parser</code> at <code>cookie-parser@1.4.6</code> · <code>1.4.6 → 1.4.7</code> · Manifest edit · packages/shared/package.json → cookie-parser 1.4.6 (prod), importer:packages/shared → cookie-parser 1.4.6 (prod)</li><li>child-refresh <code>cookie</code> at <code>cookie@0.4.1</code> · <code>0.4.1 → 0.7.2</code> (resolves to 0.7.2, clears) · cookie-parser@1.4.6 → cookie 0.7.2 (prod)</li></ul>
-
-<ul><li>Covered <code>cookie@0.4.1</code> · requires child resolution · <code>0.7.2</code> · CVE-2024-47764 · cookie-parser@1.4.6 → cookie 0.7.2 (prod)</li></ul>
-
-
-<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
-</details>
-</section><section class="dependency-detail" id="d-d325e01dc9"><h3><code>override set</code> <small><code>set:.:override</code></small></h3>
-<p>No command (<code>template_not_implemented</code>). Packages: <code>path-to-regexp</code>.</p>
-<p><a href="#act-0-5">Root step 5</a> · <a href="#packages-act-0-5" data-group="package">View 1 package</a></p>
-</section><section class="dependency-detail" id="d-652911e045"><h3><code>page</code> <small><code>dep:packages/api/package.json:page</code></small></h3>
-<p>No package-manager command. Its copies are cleared by row 5 (<code>set:.:override</code>).</p>
-
-<details class="controller"><summary><code>page</code> · . (yarn) · No clearing candidate found · range excludes · 1 remaining · Check path-to-regexp 1.2.1</summary>
-<p>packages/api/package.json <code>1.11.6</code> · prod scope · Eligibility eligible · Advisory evidence partial</p>
-<p>Actions assessed</p><ul><li>range-refresh <code>page</code> at <code>page@1.11.6</code> · <code>1.11.6</code> · packages/api/package.json → page 1.11.6 (prod)</li></ul>
-
-
-<p>1 remaining: listed once in <a href="#left-open">Left open</a>.</p>
-
-
-</details>
-</section><section class="dependency-detail" id="d-a1a046260d"><h3><code>node-serialize</code> <small><code>dep:packages/web/package.json:node-serialize</code></small></h3>
-<p>No package-manager command. Leaves 1 (see Left open).</p><p>Leaves: <a href="#l-d75bba9327"><code>dep:packages/web/package.json:node-serialize#no_clearing_release</code></a></p>
-
-<details class="controller"><summary><code>node-serialize</code> · . (yarn) · No clearing candidate found · no clearing child release · 1 remaining · Check node-serialize 0.0.4</summary>
-<p>packages/web/package.json <code>0.0.4</code> · prod scope · Eligibility eligible · Advisory evidence partial</p>
-<p>Actions assessed</p><ul><li>range-refresh <code>node-serialize</code> at <code>node-serialize@0.0.4</code> · <code>0.0.4</code> · packages/web/package.json → node-serialize 0.0.4 (prod)</li></ul>
-
-
-<p>1 remaining: listed once in <a href="#left-open">Left open</a>.</p>
-
-
-</details>
-</section><section class="dependency-detail" id="d-6b7777c3fc"><h3><code>json5</code> <small><code>dep:packages/api/package.json:json5</code></small></h3>
-<p>No package-manager command. Its copies are cleared by row 2 (<code>dep:packages/web/package.json:json5</code>).</p>
-
-<details class="controller"><summary><code>json5</code> · . (yarn) · <code>2.2.1 → 2.2.3</code> · complete coverage · 1 covered · 0 require a named child resolution · 0 remaining</summary>
-<p>packages/api/package.json <code>2.2.1</code> · prod scope · Eligibility eligible · Advisory evidence partial</p>
-<p>Proposed actions</p><ul><li>direct-upgrade <code>json5</code> at <code>json5@2.2.1</code> · <code>2.2.1 → 2.2.3</code> · Manifest edit · packages/api/package.json → json5 2.2.1 (prod), packages/web/package.json → json5 2.2.1 (prod)</li></ul>
-<p>Minimum clearing release: 2.2.2 (covers 1, change size patch)</p>
-<ul><li>Covered <code>json5@2.2.1</code> · clearing controller release · <code>2.2.3</code> · CVE-2022-46175 · packages/api/package.json → json5 2.2.1 (prod), packages/web/package.json → json5 2.2.1 (prod)</li></ul>
-
-
-<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
-</details>
-</section><section class="dependency-detail" id="d-fb33fca114"><h3><code>@tidepool/shared</code> <small><code>dep:packages/api/package.json:@tidepool/shared</code></small></h3>
-<p>No package-manager command. Its copies are cleared by row 4 (<code>dep:packages/shared/package.json:cookie-parser</code>).</p>
-
-</section><section class="dependency-detail" id="d-17dc059d9b"><h3><code>@tidepool/shared</code> <small><code>dep:packages/web/package.json:@tidepool/shared</code></small></h3>
-<p>No package-manager command. Its copies are cleared by row 4 (<code>dep:packages/shared/package.json:cookie-parser</code>).</p>
-
-</section>
-
-<details id="candidate-groups"><summary>4 exact-version candidate groups</summary>
-<div class="scroll"><table><thead><tr><th>Project</th><th>Action</th><th>Package</th><th>Version change</th><th>Size</th><th>Copy coverage</th></tr></thead>
-<tbody><tr><td>.</td><td>direct-upgrade <small>Application-declared package</small></td><td><code>minimist</code></td><td><code>1.2.5 → 1.2.6</code></td><td>patch</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>direct-upgrade <small>Application-declared package</small></td><td><code>json5</code></td><td><code>2.2.1 → 2.2.2</code></td><td>patch</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>direct-upgrade <small>Application-declared package</small></td><td><code>ws</code></td><td><code>8.17.0 → 8.23.4</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>parent-upgrade <small>Application-declared package</small></td><td><code>cookie-parser</code></td><td><code>1.4.6 → 1.4.7</code></td><td>patch</td><td>1 covered · 0 uncovered</td></tr></tbody></table></div></details>
-<p>2 copies without an available candidate · 0 copies with unknown candidate coverage</p>
-</section>
 </details><section class="scope" id="provenance" data-section="provenance"><h2>Run provenance</h2>
 <p><strong>vuln-yarn-classic</strong> · <a href="https://github.com/zazzcode/vuln-yarn-classic">Source repository</a> · <code>8430e794839efe2c513f3afd4e3910d8989a9d53</code> · <time>2026-12-30T20:07:26.68795Z</time> · Scope: all</p>
 <p>Data hash: <code>ad209d11c3093724d967ef8565c688166baf26ad9355180da3af5c2f648277d5</code></p>

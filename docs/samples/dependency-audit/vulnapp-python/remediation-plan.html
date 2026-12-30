@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>vulnapp-python · Dependency Remediation Plan</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23165f52'/%3E%3Cpath d='M6 7H19L7 19H20' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E"><style>
+:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+header{background:white;border-bottom:1px solid var(--line);padding:20px max(4%,(100% - 1320px)/2)}
+main{width:92%;max-width:1320px;margin:auto;padding-bottom:60px}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.22;margin:12px 0}
+h1{font-size:clamp(24px,3vw,34px)}h2{font-size:22px}h3{font-size:17px}
+.logo,.view,.tools,.pager,.pane-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.logo{font-size:17px;color:var(--green);font-weight:750}
+.logo b{background:var(--green);color:white;border-radius:6px;font:bold italic 20px/26px system-ui;width:26px;text-align:center}
+button,input,select{font:inherit;max-width:100%;padding:7px 11px;border:1px solid #abc0c2;background:white;color:var(--green);border-radius:6px}
+button,summary{cursor:pointer;font-weight:650}
+button:disabled{cursor:default;color:var(--muted);background:var(--bg)}
+button:hover:enabled,summary:hover{background:#eaf4f1;color:#10473e}
+button[aria-pressed=true],button[aria-pressed=true]:hover{background:var(--green);color:white}
+:focus-visible{outline:3px solid #1570ad;outline-offset:2px}
+a,summary{color:var(--green)}a:hover{color:#0d473d}
+code,pre{font:13px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+pre{background:var(--ink);color:white;border-radius:6px;padding:12px}
+.disclosure>summary{font-size:17px;padding:8px}
+.disclosure>summary small{display:block;color:var(--muted);font-weight:400;margin:5px 0 0 18px}
+.pager,.pane-nav,.tools{margin:12px 0}
+.pane-nav strong{margin-right:auto}
+.split{display:grid;grid-template-columns:minmax(220px,32%) minmax(0,1fr);align-items:start;gap:16px}
+.choices{position:relative;max-height:65vh;overflow:auto;display:grid;gap:5px;padding:6px}
+.choices button{text-align:left;white-space:pre-line}
+.choices button[aria-current=true]{background:#e1f2ea;box-shadow:inset 4px 0 var(--green);border-color:var(--green)}
+@media(max-width:760px){.split{display:block}.choices{max-height:32vh}}
+@media print{
+ .tools,.view,.pager,.choices,.pane-nav,button,.no-print{display:none!important}
+ main{width:100%;padding:0}.split{display:block}
+ details::details-content{content-visibility:visible!important;display:block!important}
+ .scroll{overflow:visible}table{min-width:0!important;table-layout:fixed;font-size:10px}
+ td,th{white-space:normal!important;overflow-wrap:anywhere!important}
+}
+/* A rule that sets a text color also sets its background, or stands on one of the light grounds. A test reads that. */
+:root{--warn-bg:#fff6dc;--warn-line:#e2b93b;--a:#165f52;--a-bg:#eaf4f1;--b:#5b3f8f;--b-bg:#f1edf8;--head-bg:#f7faf9;--plain-bg:#e8eef0;--alarm-bg:#fdecea;
+ --s-critical:#0e3d7e;--s-high:#2272cf;--s-moderate:#84b9f3;--s-low:#c9e0fa;--s-unknown:#a9b4b8}
+body{font-size:15px}
+header{padding:18px max(4%,(100% - 1080px)/2)}
+main{max-width:1080px}
+.logo{font-size:18px}
+.logo span{border-left:2px solid var(--line);padding-left:10px;font-weight:650}
+h2{font-size:23px;margin-top:40px;padding-top:14px;border-top:3px solid var(--ink)}
+h2 small{display:block;font-size:14px;font-weight:400;letter-spacing:0;color:var(--muted)}
+h3{font-size:18px;margin-top:28px}
+h4{font-size:16px;line-height:1.3;margin:12px 0 8px}
+/* A folder in a heading keeps the heading's size. */
+:is(h2,h3,h4) code{font-size:.88em}
+:is(strong,th,h2,h3,h4) code{font-weight:inherit}
+p{margin:8px 0}
+ul,ol{margin:4px 0;padding-left:20px}
+details{margin:6px 0}
+summary{font-weight:650}
+.sub{color:var(--muted)}
+.lead{font-size:17px}
+.alarm{background:var(--alarm-bg);border:1px solid #d9685c;border-left-width:6px;border-radius:8px;padding:10px 16px}
+.note{background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--ink);border-radius:8px;padding:6px 16px;margin:16px 0}
+.cards,.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}
+.cards.one{grid-template-columns:minmax(0,1fr)}
+.card{background:var(--paper);border:1px solid var(--line);border-top:6px solid var(--a);border-radius:10px;padding:10px 18px 14px;height:100%}
+.card.b{border-top-color:var(--b)}
+.card.plain{border-top-color:var(--muted)}
+.card h3{font-size:15px;letter-spacing:0;margin:0;color:var(--a)}
+.card.b h3{color:var(--b)}
+.card.plain h3{color:var(--muted)}
+.big{font-size:25px;font-weight:750;line-height:1.2;margin:4px 0 12px}
+dl{display:grid;grid-template-columns:104px minmax(0,1fr);gap:9px 12px;margin:0}
+dt{font-weight:700;font-size:13px;color:var(--muted);padding-top:2px}
+dd{margin:0}
+.bar+.bar{margin-top:6px}
+.bar{display:block;min-width:560px;width:100%;height:auto;border-radius:8px;font:600 14px system-ui,sans-serif}
+.fill-a{fill:var(--a)}
+.fill-b{fill:var(--b)}
+.fill-open{fill:var(--plain-bg)}
+.on-a,.on-b{fill:#fff}
+.on-open{fill:var(--ink)}
+.path{list-style:none;margin:0;padding:0}
+.path>li{position:relative;padding-bottom:20px}
+.path>li:not(:last-child)::after{content:"";position:absolute;left:30px;bottom:0;height:20px;border-left:2px solid var(--muted)}
+.path p,.path h4{margin:0}
+.dot{display:table;background:var(--ink);color:#fff;border-radius:18px;padding:5px 15px;font-weight:650}
+.dot.a{background:var(--a);color:#fff}
+.dot.b{background:var(--b);color:#fff}
+.phase{font-size:17px;padding-left:44px}
+.phase.a{color:var(--a)}
+.phase.b{color:var(--b)}
+.step{background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;padding:9px 14px 12px}
+.step.a{border-color:var(--a);background:var(--a-bg)}
+.step.b{border-color:var(--b);background:var(--b-bg)}
+.no{display:inline-block;background:var(--ink);color:#fff;border-radius:4px;padding:1px 7px;font-size:12px;font-weight:700}
+.requests{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;margin-top:8px}
+.request{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:14px}
+.order{margin:8px 0 5px}
+.order b{display:inline-block;border-radius:5px;padding:1px 9px;font-size:13px;white-space:nowrap}
+.order .ind{background:var(--a);color:#fff}
+.order .st{background:var(--paper);border:1.5px dashed var(--muted);color:var(--ink)}
+.order a{color:var(--ink)}
+.order:target{outline:3px solid var(--a);outline-offset:3px}
+.stack{background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--ink);border-radius:8px;padding:6px 16px;margin:12px 0}
+.ask summary{display:inline-block;background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn-line);border-radius:4px;padding:1px 7px;font-size:12px;font-weight:700}
+.ask summary::after{content:" ▸"}
+.ask [open]>summary::after{content:" ▾"}
+.ask details>div{background:var(--paper);border:1px solid var(--warn-line);border-radius:8px;padding:6px 14px;margin-top:6px}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:4px;padding:1px 7px;background:var(--plain-bg);color:var(--ink)}
+.tag.a{background:var(--a-bg);color:var(--a)}
+.tag.b{background:var(--b-bg);color:var(--b)}
+.tag.planned{background:var(--plain-bg);color:#475961}
+.tag.tests{background:var(--paper);color:var(--a);border:1px solid var(--a)}
+.tag.sev-critical{background:var(--s-critical);color:#fff}
+.tag.sev-high{background:var(--s-high);color:#fff}
+.tag.sev-moderate{background:var(--s-moderate);color:var(--ink)}
+.tag.sev-low{background:var(--s-low);color:var(--ink)}
+.tag.sev-unknown{background:var(--s-unknown);color:var(--ink)}
+.scroll{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;background:var(--paper);border:1px solid var(--line)}
+table.wide{min-width:760px}
+caption{text-align:left;padding:4px 0;font-weight:650}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+thead th{font-size:12px;background:var(--head-bg);color:var(--muted)}
+tbody th{font-weight:600}
+.w20{width:20%}
+.w12{width:12%}
+/* Neither a heading nor the name in the first column breaks inside a word. */
+.wide th,.wide tr>:first-child,.wide tr>:first-child code{overflow-wrap:break-word}
+.wide td .tag+details summary{white-space:nowrap}
+.steps>li{margin-bottom:8px}
+.warn{display:grid;grid-template-columns:170px minmax(0,1fr);gap:6px 14px;background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--warn-line);border-radius:8px;padding:10px 16px;margin:10px 0}
+.warn.info{border-left-color:#9fb4ba}
+.warn h4{margin:0;font-size:13px}
+.warn p:first-child,.warn ul:first-child{margin-top:0}
+footer{color:var(--muted);font-size:13px;margin-top:40px}
+@media(max-width:820px){.cards,.options,.warn,dl{grid-template-columns:minmax(0,1fr)}}
+@media print{
+ body{background:#fff}
+ .bar,table.wide{min-width:0}
+ .request,.card,.warn,.note,.dot{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Dependency Remediation Plan</span></div>
+<h1>vulnapp-python</h1>
+<p class="sub">Revision <code>700c477dd9ce5997a1e891dfc112487ae5027a57</code> · evidence assessed 2026-12-30 20:07 UTC · scope all</p>
+<p class="sub">Audit run <code>01a2c890-9d87-7547-99ab-055dc68eb09e</code> · made 2026-12-30 20:07 UTC · no uncommitted changes</p>
+</header>
+<main>
+<p class="sub">This is a plan: nothing has been installed or tested, and no pull request exists yet.</p>
+<p class="sub" id="agent-is-behind">The remediation Agent does not follow this page yet. It can group and order its pull requests in another way.</p>
+<p class="lead"><strong><code>vulnapp-python</code> is a monorepo.</strong> 2 directories have their own dependencies, and each has its own part below: <a href="#p1">Root directory</a>, <a href="#p2"><code>portal</code> directory</a>.</p>
+<h2 id="p1">Root directory <small>python · 5 vulnerable packages today (1 critical, 1 high and 3 moderate)</small></h2>
+<p class="lead"><strong>One plan.</strong> There is nothing to choose between.</p>
+<div class="scroll" role="region" aria-label="The plan as a bar, . (python)" tabindex="0"><svg class="bar" viewBox="0 0 1000 34" role="img" aria-label="Vulnerable packages: 5 fixed"><rect class="fill-a" x="0" y="0" width="1000" height="34"/><text class="on-a" x="500" y="22" text-anchor="middle">5 fixed</text></svg></div>
+<div class="cards one"><section class="card a"><h3>The plan</h3>
+<p class="big">Fixes all 5</p>
+<dl><dt>Rework</dt><dd><strong>Not known.</strong> The versions do not say whether 5 steps are a major upgrade.</dd><dt>Runtime</dt><dd>Stays on Python <code>3.11</code>.</dd><dt>To review</dt><dd>2 pull requests, the first one for tests.</dd><dt>Still open</dt><dd>Nothing that Audit found.</dd></dl></section>
+</div>
+<div class="note"><p><strong>Recommended:</strong> merge the plan in the order below, as far as its tests pass.</p></div>
+<h3 id="p1-path">The path, step by step</h3>
+<div class="stack"><p><strong>These are stacked branches and stacked pull requests.</strong> Merge pull requests 1 and 2, in this order.</p><details><summary>What stacked means</summary>
+<p><strong>Independent:</strong> it stands on no other pull request, so you can merge it at any time.</p>
+<p><strong>Stacked on pull request 2:</strong> its branch starts from the branch of pull request 2. So it shows only its own change, and you merge it after that one.</p>
+<p><strong>After you merge the lower one,</strong> point the next one at the main branch, if your host did not do it.</p>
+<p><strong>When you close the lower one,</strong> the next one must be built again without it, or closed too when it needs that one.</p>
+</details></div>
+<p class="sub">The tests of the application run on every pull request, before and after the change. New tests come with a forced version, and wherever code must change. A normal update needs none.</p>
+<ol class="path"><li><p class="dot ">Today: 5 open</p></li>
+<li><div class="step "><p><span class="no">Step 1</span> <strong>Tests</strong></p>
+<div class="requests"><div class="request"><p><strong>Pull request 1 of 2</strong> <span class="tag planned">planned</span> <span class="tag tests">tests of the application</span></p><p class="order" id="p1-1"><b class="ind">Independent</b></p><p>Makes the tests of the application work, before anything changes.</p></div></div></div></li>
+<li><div class="step a"><p><span class="no">Step 2</span> <strong>5 updates</strong> <span class="sub">All of the plan&#39;s 5 fixes.</span></p>
+<div class="requests"><div class="request"><p><strong>Pull request 2 of 2</strong> <span class="tag planned">planned</span> <span class="tag tests">new tests if code changes</span></p><p class="order" id="p1-2"><b class="st">Stacked on <a href="#p1-1">pull request 1</a></b></p><p><code>certifi</code>, <code>flask</code>, <code>pylint</code>, <code>requests</code>, <code>urllib3</code></p><p>These versions fit together on Python <code>3.11</code>. Take them together or not at all.</p><p>The first version number of these changes, so code can need changes: <code>certifi</code> <code>2023.11.17</code> → <code>2026.10.18</code> and <code>pylint</code> <code>3.0.3</code> → <code>4.1.5</code>.</p><p>The package manager chooses the packages that no file lists on the day of the install. Audit did not check them for advisories.</p></div></div></div></li>
+<li><p class="dot a">End of the plan: 5 of 5 fixed</p></li>
+</ol>
+<h3 id="p1-open">What the whole plan leaves open</h3>
+<p>Nothing of what Audit found, when every planned pull request is merged and holds. Run Audit again after the work to confirm.</p>
+
+<h3 id="p1-details">Details</h3>
+<details><summary>Every pull request, with its version changes and commands</summary>
+<p class="sub">Every number here counts vulnerable packages that Audit found, where it names nothing else.</p>
+<div class="scroll" role="region" aria-label="Each pull request, . (python)" tabindex="0"><table class="wide">
+<thead><tr><th scope="col" class="w20">Pull request</th><th scope="col">What it changes</th><th scope="col" class="w20">What it fixes</th><th scope="col" class="w12">Size</th></tr></thead>
+<tbody><tr><th scope="row"><span class="tag ">Pull request 1 of 2</span><br>Tests<br><span class="sub">On the code of today</span></th>
+<td><p>Working tests for the application, so that a later pull request can fail them. Audit did not look for tests.</p></td>
+<td><p>Nothing by itself.</p></td><td>Not known until they are written.</td></tr>
+<tr><th scope="row"><span class="tag ">Pull request 2 of 2</span><br>5 updates<br><span class="sub">On pull request 1 of 2</span></th>
+<td><details><summary>5 steps</summary><ol class="steps"><li class="step"><strong><code>certifi</code></strong> <span class="tag b">large step</span> <span class="sub">(<code>pin_set.changes[0]</code>)</span>
+<ul><li><code>certifi</code> in <code>requirements.txt</code>: <code>2023.11.17</code> to <code>2026.10.18</code></li><li>1 vulnerable package fixed, judged with all steps of the plan in place.</li></ul></li>
+<li class="step"><strong><code>flask</code></strong> <span class="sub">(<code>pin_set.changes[1]</code>)</span>
+<ul><li><code>flask</code> in <code>requirements.txt</code>: <code>3.0.0</code> to <code>3.1.3</code></li><li>1 vulnerable package fixed, judged with all steps of the plan in place.</li></ul></li>
+<li class="step"><strong><code>pylint</code></strong> <span class="tag b">large step</span> <span class="sub">(<code>pin_set.changes[2]</code>)</span>
+<ul><li><code>pylint</code> in <code>requirements.txt</code>: <code>3.0.3</code> to <code>4.1.5</code></li><li>1 vulnerable package fixed, judged with all steps of the plan in place.</li></ul></li>
+<li class="step"><strong><code>requests</code></strong> <span class="sub">(<code>pin_set.changes[3]</code>)</span>
+<ul><li><code>requests</code> in <code>requirements.txt</code>: <code>2.31.0</code> to <code>2.33.0</code></li><li>1 vulnerable package fixed, judged with all steps of the plan in place.</li></ul></li>
+<li class="step"><strong><code>urllib3</code></strong> <span class="sub">(<code>pin_set.changes[4]</code>)</span>
+<ul><li><code>urllib3</code> in <code>requirements.txt</code>: <code>2.1.0</code> to <code>2.8.1</code></li><li>1 vulnerable package fixed, judged with all steps of the plan in place.</li></ul></li>
+</ol></details><p>For 5 of 5 steps: Not known before the package manager runs. This concerns what else moves and what is installed afterwards. <span class="sub">Where to look: <code>the difference after the step</code></span></p></td>
+<td><p>5 vulnerable packages fixed, judged with all steps of the plan in place.</p></td><td>At least 1 file. The rest is not known at this stage.</td></tr>
+</tbody></table></div></details>
+<details><summary>Warnings requiring attention</summary>
+<div class="warn"><h4>Across a line</h4><div><p>The versions of this project state no line. The only hint at code changes is a new first version number: 2 steps have one.</p></div></div>
+<div class="warn"><h4>Runtime</h4><div><ul><li>The support of today&#39;s line ends soon, and the plan has no upgrade.</li><li>Today: <code>3.11</code>, support ends soon (end of support: 2027-10).</li><li>Next line with enough support: <code>3.12.x</code> (until 2028-10).</li><li>2 files name Python: <code>.github/workflows/aquilax-scan.yml</code>, <code>Dockerfile</code></li></ul></div></div>
+<div class="warn"><h4>Limits of this plan</h4><div><p>Audit&#39;s recommendations for single packages are partial. Their reasons: flat directness unknown</p></div></div>
+<div class="warn"><h4>What the plan cannot see</h4><div><p>The plan is made from saved dependency data. It does not say that the project installs, builds or runs, and it does not see an API that moved to another name.</p></div></div>
+<div class="warn"><h4>Tests</h4><div><p>Audit did not look for tests.</p></div></div>
+<div class="warn"><h4>New advisories</h4><div><p>Each new version of a listed package has none that Audit knows. Nobody checked the packages that no file lists.</p></div></div>
+<div class="warn"><h4>Known to be exploited</h4><div><p>The list of known-exploited advisories is not known to have answered for every advisory of this project, so one that is not named here can still be on it.</p></div></div>
+<div class="warn"><h4>Under the minimum age</h4><div><p>Each new version of a listed package was at least 1440 minutes (24 hours) old when Audit looked. Nobody checked the age of the packages that no file lists.</p></div></div>
+<div class="warn info"><h4>Size</h4><div><p>The size of each pull request is not known at this stage.</p></div></div>
+</details>
+<details><summary>What was checked</summary>
+<div class="options"><div><h4>Checked</h4><ul><li>Installed versions were compared with the advisories.</li><li>The new versions were compared with what each package of the set asks for.</li><li>Each new version of a listed package was compared with the advisories.</li></ul></div><div><h4>Not checked</h4><ul><li>The packages that the listed ones bring in, if the requirements files do not list them.</li><li>That the project installs, builds, runs or passes its tests with the new versions.</li></ul></div></div></details>
+<details><summary>References</summary>
+<p>An address that the registry's rule gives was not opened. The list of known-exploited advisories is <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog">the catalog of CISA</a>.</p>
+<p>The schedule of support of Python, read on 2026-12-12: <a href="https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml"><code>github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml</code></a></p></details>
+<h2 id="p2"><code>portal</code> directory <small>python · 5 vulnerable packages today (3 high and 2 moderate)</small></h2>
+<p class="lead"><strong>One plan.</strong> There is nothing to choose between.</p>
+<div class="scroll" role="region" aria-label="The plan as a bar, portal (python)" tabindex="0"><svg class="bar" viewBox="0 0 1000 34" role="img" aria-label="Vulnerable packages: 4 fixed, 1 open"><rect class="fill-a" x="0" y="0" width="800" height="34"/><text class="on-a" x="400" y="22" text-anchor="middle">4 fixed</text><rect class="fill-open" x="800" y="0" width="200" height="34"/><text class="on-open" x="900" y="22" text-anchor="middle">1 open</text></svg></div>
+<div class="cards one"><section class="card a"><h3>The plan</h3>
+<p class="big">Fixes 4 of 5</p>
+<dl><dt>Rework</dt><dd><strong>Not known.</strong> The versions do not say whether 4 steps are a major upgrade.</dd><dt>Runtime</dt><dd>Stays on Python <code>3.11</code>.</dd><dt>To review</dt><dd>2 pull requests, the first one for tests.</dd><dt>Still open</dt><dd>1 (1 moderate).</dd></dl></section>
+</div>
+<div class="note"><p><strong>Recommended:</strong> merge the plan in the order below, as far as its tests pass.</p></div>
+<h3 id="p2-path">The path, step by step</h3>
+<div class="stack"><p><strong>These are stacked branches and stacked pull requests.</strong> Merge pull requests 1 and 2, in this order.</p></div>
+<p class="sub">The tests of the application run on every pull request, before and after the change. New tests come with a forced version, and wherever code must change. A normal update needs none.</p>
+<ol class="path"><li><p class="dot ">Today: 5 open</p></li>
+<li><div class="step "><p><span class="no">Step 1</span> <strong>Tests</strong></p>
+<div class="requests"><div class="request"><p><strong>Pull request 1 of 2</strong> <span class="tag planned">planned</span> <span class="tag tests">tests of the application</span></p><p class="order" id="p2-1"><b class="ind">Independent</b></p><p>Makes the tests of the application work, before anything changes.</p></div></div></div></li>
+<li><div class="step a"><p><span class="no">Step 2</span> <strong>4 updates</strong> <span class="sub">All of the plan&#39;s 4 fixes.</span></p>
+<div class="requests"><div class="request"><p><strong>Pull request 2 of 2</strong> <span class="tag planned">planned</span> <span class="tag tests">new tests if code changes</span></p><p class="order" id="p2-2"><b class="st">Stacked on <a href="#p2-1">pull request 1</a></b></p><p><code>lxml</code>, <code>pyjwt</code>, <code>python-multipart</code>, <code>sqlalchemy</code></p><p>These versions fit together on Python <code>3.11</code>. Take them together or not at all.</p><p>The package manager chooses the packages that no file lists on the day of the install. Audit did not check them for advisories.</p></div></div></div></li>
+<li><p class="dot a">End of the plan: 4 of 5 fixed</p></li>
+</ol>
+<h3 id="p2-open">What the whole plan leaves open</h3>
+
+<div class="scroll" role="region" aria-label="What the whole plan leaves open, portal (python)" tabindex="0"><table class="wide">
+<thead><tr><th scope="col">Package</th><th scope="col">Severity</th><th scope="col">Why</th><th scope="col">What could be done</th></tr></thead>
+<tbody><tr><th scope="row"><code>pydantic 2.10.4</code></th><td><span class="tag sev-moderate">Moderate</span><details><summary>3 advisories</summary><a href="https://github.com/pydantic/pydantic/security/advisories/GHSA-3r8g-cqwr-jr29"><code>GHSA-3r8g-cqwr-jr29</code></a><br><a href="https://github.com/pydantic/pydantic/security/advisories/GHSA-955g-x97g-8mcp"><code>GHSA-955g-x97g-8mcp</code></a><br><a href="https://github.com/pydantic/pydantic/security/advisories/GHSA-gj4f-r7mf-jjxh"><code>GHSA-gj4f-r7mf-jjxh</code></a><br></details></td><td>Audit found no release with a fix.</td><td>No known step. Left for a follow-up.</td></tr>
+</tbody></table></div>
+<h3 id="p2-details">Details</h3>
+<details><summary>Every pull request, with its version changes and commands</summary>
+<p class="sub">Every number here counts vulnerable packages that Audit found, where it names nothing else.</p>
+<div class="scroll" role="region" aria-label="Each pull request, portal (python)" tabindex="0"><table class="wide">
+<thead><tr><th scope="col" class="w20">Pull request</th><th scope="col">What it changes</th><th scope="col" class="w20">What it fixes</th><th scope="col" class="w12">Size</th></tr></thead>
+<tbody><tr><th scope="row"><span class="tag ">Pull request 1 of 2</span><br>Tests<br><span class="sub">On the code of today</span></th>
+<td><p>Working tests for the application, so that a later pull request can fail them. Audit did not look for tests.</p></td>
+<td><p>Nothing by itself.</p></td><td>Not known until they are written.</td></tr>
+<tr><th scope="row"><span class="tag ">Pull request 2 of 2</span><br>4 updates<br><span class="sub">On pull request 1 of 2</span></th>
+<td><details><summary>4 steps</summary><ol class="steps"><li class="step"><strong><code>lxml</code></strong> <span class="sub">(<code>pin_set.changes[0]</code>)</span>
+<ul><li><code>lxml</code> in <code>portal/requirements.txt</code>: <code>6.1.3</code> to <code>6.2.0</code></li><li>1 vulnerable package fixed, judged with all steps of the plan in place.</li></ul></li>
+<li class="step"><strong><code>pyjwt</code></strong> <span class="sub">(<code>pin_set.changes[1]</code>)</span>
+<ul><li><code>pyjwt</code> in <code>portal/requirements.txt</code>: <code>2.14.0</code> to <code>2.15.0</code></li><li>1 vulnerable package fixed, judged with all steps of the plan in place.</li></ul></li>
+<li class="step"><strong><code>python-multipart</code></strong> <span class="sub">(<code>pin_set.changes[2]</code>)</span>
+<ul><li><code>python-multipart</code> in <code>portal/requirements.txt</code>: <code>0.0.32</code> to <code>0.0.36</code></li><li>1 vulnerable package fixed, judged with all steps of the plan in place.</li></ul></li>
+<li class="step"><strong><code>sqlalchemy</code></strong> <span class="sub">(<code>pin_set.changes[3]</code>)</span>
+<ul><li><code>sqlalchemy</code> in <code>portal/requirements.txt</code>: <code>2.0.36</code> to <code>2.0.59</code></li><li>1 vulnerable package fixed, judged with all steps of the plan in place.</li></ul></li>
+</ol></details><p>For 4 of 4 steps: Not known before the package manager runs. This concerns what else moves and what is installed afterwards. <span class="sub">Where to look: <code>the difference after the step</code></span></p></td>
+<td><p>4 vulnerable packages fixed, judged with all steps of the plan in place.</p></td><td>At least 1 file. The rest is not known at this stage.</td></tr>
+</tbody></table></div></details>
+<details><summary>Warnings requiring attention</summary>
+<div class="warn"><h4>Across a line</h4><div><p>The versions of this project state no line. The only hint at code changes is a new first version number: no step has one.</p></div></div>
+<div class="warn"><h4>Runtime</h4><div><ul><li>The support of today&#39;s line ends soon, and the plan has no upgrade.</li><li>Today: <code>3.11</code>, support ends soon (end of support: 2027-10).</li><li>Next line with enough support: <code>3.12.x</code> (until 2028-10).</li><li>2 files name Python: <code>.github/workflows/aquilax-scan.yml</code>, <code>Dockerfile</code></li></ul></div></div>
+<div class="warn"><h4>Limits of this plan</h4><div><p>Audit&#39;s recommendations for single packages are partial. Their reasons: flat directness unknown</p></div></div>
+<div class="warn"><h4>What the plan cannot see</h4><div><p>The plan is made from saved dependency data. It does not say that the project installs, builds or runs, and it does not see an API that moved to another name.</p></div></div>
+<div class="warn"><h4>Tests</h4><div><p>Audit did not look for tests.</p></div></div>
+<div class="warn"><h4>New advisories</h4><div><p>Each new version of a listed package has none that Audit knows. Nobody checked the packages that no file lists.</p></div></div>
+<div class="warn"><h4>Known to be exploited</h4><div><p>The list of known-exploited advisories is not known to have answered for every advisory of this project, so one that is not named here can still be on it.</p></div></div>
+<div class="warn"><h4>Under the minimum age</h4><div><p>Each new version of a listed package was at least 1440 minutes (24 hours) old when Audit looked. Nobody checked the age of the packages that no file lists.</p></div></div>
+<div class="warn info"><h4>Size</h4><div><p>The size of each pull request is not known at this stage.</p></div></div>
+</details>
+<details><summary>What was checked</summary>
+<div class="options"><div><h4>Checked</h4><ul><li>Installed versions were compared with the advisories.</li><li>The new versions were compared with what each package of the set asks for.</li><li>Each new version of a listed package was compared with the advisories.</li></ul></div><div><h4>Not checked</h4><ul><li>The packages that the listed ones bring in, if the requirements files do not list them.</li><li>That the project installs, builds, runs or passes its tests with the new versions.</li></ul></div></div></details>
+<details><summary>References</summary>
+<p>An address that the registry's rule gives was not opened. The list of known-exploited advisories is <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog">the catalog of CISA</a>.</p>
+<p>The schedule of support of Python, read on 2026-12-12: <a href="https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml"><code>github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml</code></a></p></details>
+
+<h2 id="source">About this page</h2>
+<p>Counts are packages: each vulnerable package counts once.</p>
+<p>They assume that every planned pull request passes its tests.</p>
+<p>A share such as “4 of the plan&#39;s 51 fixes” is counted with the whole plan merged. When you merge only a part, a new audit gives the exact number.</p>
+<details><summary>Where the plan came from</summary>
+<div class="scroll" role="region" aria-label="Where the plan came from" tabindex="0"><table>
+<thead><tr><th scope="col">What</th><th scope="col">Source</th></tr></thead>
+<tbody><tr><th scope="row">What the plan was made from</th><td><p>Audit&#39;s saved data alone. Nothing was installed, built or tested.</p></td></tr>
+<tr><th scope="row">The plan&#39;s record</th><td><p><code>remediation-plan.json</code>, written by Audit <code>dev</code>, revision <code>7e0dce33f6a8dfe8105f99e6cf0c6d192613e7e0</code>.</p></td></tr>
+<tr><th scope="row">The plan&#39;s evaluator</th><td><p>Version <code>15</code>.</p></td></tr>
+<tr><th scope="row">Data hash</th><td><p><code>0e9a02637632a26c69e457b6fca3e723c46b6b310f30f2ff5c071dd635a0016e</code></p></td></tr>
+<tr><th scope="row">The run</th><td><p>Made by Audit <code>dev</code>.</p></td></tr>
+<tr><th scope="row">Advisory sources, with the states that Audit saved</th><td><ul><li>FIRST EPSS: fetched, not_applicable, unavailable (not_found)</li><li>CISA KEV: fetched, not_applicable</li><li>NVD: fetched, not_applicable, unavailable (not_found)</li><li>OSV: fetched, unavailable (not_found)</li></ul></td></tr>
+<tr><th scope="row">Limits of the run</th><td><ul><li>repository discovery skipped 1 build, cache, metadata or output directories</li><li>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</li><li>. (python): directness is unknown from flattened requirements pins</li><li>portal (python): only listed packages were audited; transitive dependencies not listed are outside coverage</li><li>portal (python): directness is unknown from flattened requirements pins</li></ul></td></tr>
+</tbody></table></div></details>
+<footer>One file, no script, no network.</footer>
+</main>
+</body>
+</html>

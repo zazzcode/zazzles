@@ -5,6 +5,7 @@
 `remediation-plan.html` shows how to repair a project's dependencies in pull requests: what to decide, in which order to
 merge, and what stays open. The examples here are from the audit of
 [Vulnerable Next.js](https://github.com/zazzcode/vuln-nextjs), a pnpm project.
+Some are from earlier audits, so a published sample can show other numbers.
 
 [Get the page](#get-the-page) · [What it is](#what-the-page-is-and-is-not) · [Phases and options](#phases-and-options) ·
 [Cards](#the-cards) · [Path](#the-path-step-by-step) · [Stacked](#independent-or-stacked) · [Decision required](#decision-required) ·

@@ -24,6 +24,7 @@ func TestDeclaredFactsCount(t *testing.T) {
 		"php/account/PHPDigestCall":            6,
 		"php/command/PHPCommandCall":           6,
 		"php/command/PHPShellQuote":            2,
+		"php/content_effect/PHPContentEffect":  6,
 		"php/numeric_result/PHPNumberResult":   6,
 		"php/validation/PHPValidator":          11,
 		"php/xss/PHPOutputTransform":           5,
@@ -43,7 +44,11 @@ func TestDeclaredFactsCount(t *testing.T) {
 		}
 		got[key] = len(table.Names)
 		family := FamilyForName(string(table.Tag))
-		if table.Tag == TagNumericResult {
+		if table.Tag == tagContentEffect {
+			if family != nil {
+				t.Errorf("%s: the content category %q collides with a family", key, table.Tag)
+			}
+		} else if table.Tag == TagNumericResult {
 			if family != nil {
 				t.Errorf("%s: the result category %q collides with a family", key, table.Tag)
 			}

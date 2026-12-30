@@ -15,7 +15,7 @@ func TestFilesThatAreNotInstalledTogether(t *testing.T) {
 	parallel(t)
 	fakeTools(t)
 	apart := func(name, files string) string {
-		return name + " has different versions in " + files + ", so these files are not installed together. Audit looked at each file alone, with the files that it includes."
+		return files + " are not installed together, because they have different versions of " + name + "."
 	}
 	const both = "requirements-x.txt and requirements.txt"
 	free := setRelease{Needs: []string{}, Wheels: []string{"py3-none"}, Published: "2026-01-01"}
@@ -24,7 +24,7 @@ func TestFilesThatAreNotInstalledTogether(t *testing.T) {
 		r.Needs = []string{text}
 		return r
 	}
-	const fits = "These versions fit together on Python 3.13. Take them together or not at all."
+	const fits = "The versions of each file that installs a new one fit together on Python 3.13. Take them together or not at all. Audit did not check files that install no new version."
 	for name, tc := range map[string]struct {
 		files map[string]string
 		fixes map[string]string
@@ -49,16 +49,21 @@ func TestFilesThatAreNotInstalledTogether(t *testing.T) {
 			[]string{apart("b", both), "b 1, b 2"}, "requirements-z.txt", nil},
 		"another package too": {map[string]string{"requirements.txt": "a==1\nb==1\nc==1\n", "requirements-x.txt": "b==3\nc==2\n"},
 			map[string]string{"a": "2"}, "found; fix a 2; needed b 2", "a 1 2 requirements.txt:1; b 1 2 requirements.txt:2",
-			[]string{"b and c have different versions in " + both + ", so these files are not installed together."}, "b has", nil},
-		// c 2 does not fit in the file with b. So it does not keep out d, whatever the names of the files are.
+			[]string{apart("b and c", both)}, "No ordered plan", nil},
+		// c 2 does not fit in the file with b, and the other one gets it, whatever the names of the files are.
 		"a fix that one file refuses": {map[string]string{"requirements.txt": "b==1\nc==1\nw==2\n", "requirements-a.txt": "c==1\nd==1\nw==1\n"},
-			map[string]string{"c": "2", "d": "2"}, "found; fix d 2; without c [b 1 <2]", "d 1 2 requirements-a.txt:2", nil, "No ordered plan",
+			map[string]string{"c": "2", "d": "2"}, "found; fix c 2; without c [b 1 <2]; without d [c 2 <2]", "c 1 2 requirements-a.txt:1",
+			[]string{"Fixes 0 of 2", "The set puts c 2 in requirements-a.txt. requirements.txt keeps c 1, because b 1 needs c <2. c counts as still open.", "requirements-a.txt keeps d 1, because c 2 needs d <2."}, "No ordered plan",
 			map[string]setRelease{"b@1": needs("c<2"), "b@2": needs("c<2"), "b@3": needs("c<2"), "c@2": needs("d<2"), "d@1": free, "d@2": free}},
 		"the same with other names": {map[string]string{"requirements-x.txt": "b==1\nc==1\nw==2\n", "requirements.txt": "c==1\nd==1\nw==1\n"},
-			map[string]string{"c": "2", "d": "2"}, "found; fix d 2; without c [b 1 <2]", "d 1 2 requirements.txt:2", nil, "No ordered plan",
+			map[string]string{"c": "2", "d": "2"}, "found; fix c 2; without c [b 1 <2]; without d [c 2 <2]", "c 1 2 requirements.txt:1",
+			[]string{"Fixes 0 of 2", "The set puts c 2 in requirements.txt. requirements-x.txt keeps c 1, because b 1 needs c <2. c counts as still open.", "requirements.txt keeps d 1, because c 2 needs d <2."}, "No ordered plan",
 			map[string]setRelease{"b@1": needs("c<2"), "b@2": needs("c<2"), "b@3": needs("c<2"), "c@2": needs("d<2"), "d@1": free, "d@2": free}},
 		"files that share no line": {map[string]string{"requirements.txt": "a==1\nb==1\nw==1\n", "requirements-x.txt": "b==1\nd==1\nw==2\n"},
 			map[string]string{"a": "2"}, "found; fix a 2; needed b 2", "a 1 2 requirements.txt:1; b 1 2 requirements.txt:2", nil, "No ordered plan", nil},
+		"one version, two new ones": {map[string]string{"requirements.txt": "z==1\nb==1\nw==1\n", "requirements-x.txt": "y==1\nb==1\nw==2\n"},
+			map[string]string{"z": "2", "y": "2"}, "found; fix y 2; fix z 2; needed b 3; needed b 2", "y 1 2 requirements-x.txt:1; z 1 2 requirements.txt:1; b 1 3 requirements-x.txt:2; b 1 2 requirements.txt:2",
+			[]string{fits, "b 1 to 3, y, b 1 to 2, z"}, "these versions fit together", map[string]setRelease{"z@1": free, "z@2": needs("b==2"), "y@1": free, "y@2": needs("b>=3")}},
 		"no set": {map[string]string{"requirements.txt": "a==1\nb==1\nd==1\n", "requirements-x.txt": "b==2\n"},
 			map[string]string{"a": "2"}, "none no_fix_fits; without a [a 2 b >=2] [d 1 b <2]", "",
 			[]string{apart("b", both) + " No set of versions fits together with any of the fixes."}, fits, nil},

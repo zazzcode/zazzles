@@ -1,6 +1,7 @@
 package pythonset
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -17,8 +18,9 @@ import (
 // stands in a line of its own, or in the file that all of them include.
 type madeFiles struct {
 	files []madeWorld
-	// line names the line of each pin of each file, and choice the lines that have to change together.
+	// line names the file with the line of each pin, and choice the line itself.
 	line, choice []map[string]string
+	affected     map[string]bool // the versions with an advisory
 }
 
 func makeFiles(r *rand.Rand) madeFiles {
@@ -72,18 +74,14 @@ func makeFiles(r *rand.Rand) madeFiles {
 		}
 		out.files, out.line = append(out.files, w), append(out.line, lines)
 	}
-	affected := map[string]bool{}
-	for _, w := range out.files {
-		for name, pin := range w.pins {
-			affected[fmt.Sprint(name, pin.today)] = affected[fmt.Sprint(name, pin.today)] || pin.fix != 0
-		}
+	out.affected = map[string]bool{}
+	for key := range fixes {
+		out.affected[key] = true
 	}
 	for i, w := range out.files {
 		choices := map[string]string{}
-		for name, pin := range w.pins {
-			if choices[name] = name + " " + out.line[i][name]; affected[fmt.Sprint(name, pin.today)] {
-				choices[name] = fmt.Sprint(name, pin.today)
-			}
+		for name := range w.pins {
+			choices[name] = name + " " + out.line[i][name]
 		}
 		out.choice = append(out.choice, choices)
 	}
@@ -95,6 +93,7 @@ func (m madeFiles) problems() (out []Problem) {
 		p := w.problem()
 		for k := range p.Pins {
 			p.Pins[k].At = []model.PinLine{{File: m.line[i][p.Pins[k].Name], Line: 1}}
+			p.Pins[k].Affected = m.affected[p.Pins[k].Name+p.Pins[k].Version]
 		}
 		for k := range p.Lines {
 			p.Lines[k].File = fmt.Sprint("own", i)
@@ -167,24 +166,27 @@ func (m madeFiles) any(required map[string]bool, relaxed bool, only map[string]i
 // check compares an answer with all combinations, and gives what is wrong.
 func (m madeFiles) check(got model.PinSet) string {
 	type fix struct {
-		choice string
-		rank   int
+		choice, name      string
+		rank, today, file int
 	}
-	held, fixes, today, lines := map[string]bool{}, []fix{}, map[string]int{}, map[string][]string{}
-	for i, w := range m.files {
-		for name, pin := range w.pins {
+	// Of one version in two files, the file whose text comes first is tried first.
+	problems, order := m.problems(), []int{}
+	for i := range problems {
+		order = append(order, i)
+	}
+	slices.SortFunc(order, func(a, b int) int { return problems[a].compare(problems[b]) })
+	held, fixes, today := map[string]bool{}, []fix{}, map[string]int{}
+	for n, i := range order {
+		for name, pin := range m.files[i].pins {
 			choice := m.choice[i][name]
-			if one := (fix{choice, pin.rank}); pin.fix != 0 && !slices.Contains(fixes, one) {
-				fixes = append(fixes, one)
+			if pin.fix != 0 && !slices.ContainsFunc(fixes, func(f fix) bool { return f.choice == choice }) {
+				fixes = append(fixes, fix{choice, name, pin.rank, pin.today, n})
 			}
-			today[choice], lines[choice] = pin.today, append(lines[choice], m.line[i][name])
+			today[choice] = pin.today
 		}
 	}
 	slices.SortFunc(fixes, func(a, b fix) int {
-		if a.rank != b.rank {
-			return a.rank - b.rank
-		}
-		return slices.Compare([]byte(a.choice), []byte(b.choice))
+		return cmp.Or(a.rank-b.rank, strings.Compare(a.name, b.name), a.today-b.today, a.file-b.file)
 	})
 	kept, left, doubt := map[string]bool{}, map[string]string{}, false
 	for _, f := range fixes {
@@ -203,10 +205,19 @@ func (m madeFiles) check(got model.PinSet) string {
 			want = model.PinSetNotKnown
 		}
 	}
-	gone := map[string]string{}
+	gone, stays := map[string]string{}, map[string]bool{}
 	for _, l := range got.LeftOut {
-		if gone[l.Package+l.From] = l.Reason; len(l.By) == 0 {
-			return l.Package + " is left out without a reason"
+		for _, at := range l.At {
+			choice := l.Package + " " + at.File
+			if stays[choice] {
+				return choice + " is named twice"
+			}
+			if stays[choice] = true; l.To != "" {
+				gone[choice] = l.Reason
+			}
+		}
+		if len(l.At) == 0 || (l.To == "") != (len(l.By) == 0) {
+			return l.Package + " is left out without a line or a reason"
 		}
 	}
 	if got.Status != want || !maps.Equal(gone, left) {
@@ -219,13 +230,28 @@ func (m madeFiles) check(got model.PinSet) string {
 	for _, c := range got.Changes {
 		var to int
 		_, _ = fmt.Sscan(c.To, &to)
-		for choice := range today {
-			if choice[:1] == c.Package && fmt.Sprint(today[choice]) == c.From && slices.ContainsFunc(c.At, func(at model.PinLine) bool { return slices.Contains(lines[choice], at.File) }) {
-				versions[choice] = to
-			}
+		fixed := false
+		for _, at := range c.At {
+			choice := c.Package + " " + at.File
+			versions[choice], fixed = to, fixed || kept[choice]
 		}
-		if (c.Why == model.PinFix) != kept[c.Package+c.From] || c.Why == model.PinNeeded && len(c.By) == 0 {
+		if (c.Why == model.PinFix) != fixed || c.Why == model.PinNeeded && len(c.By) == 0 {
 			return c.Package + " moves without a reason"
+		}
+	}
+	// A version with an advisory that one file changes and another one keeps is named.
+	moves := map[string]bool{}
+	for choice, version := range versions {
+		if version != today[choice] {
+			moves[fmt.Sprint(choice[:1], today[choice])] = true
+		}
+	}
+	for choice, version := range versions {
+		key, _, _ := strings.Cut(choice, " ")
+		key += fmt.Sprint(today[choice])
+		_, left := left[choice]
+		if stays[choice] != (version == today[choice] && (left || m.affected[key] && moves[key])) {
+			return choice + " keeps its version, or not, and the answer says something else"
 		}
 	}
 	if !m.any(kept, false, versions, held) {

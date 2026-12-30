@@ -6,15 +6,15 @@ T2-1 are another contract, "the checked rows" ([D-3](#d-3--what-stops-a-wrong-pr
 built before the owner answers [OQ-1](#10-open-questions).** The state of the work is in
 [the specification history](../../index.md#declared-facts).
 
-**Worktree / branch:** `scan-app-iteration` · `scan-declared-facts-21-package-evidence`
-**Initiative:** [Declared facts](index.md), track 2, item T2-1. It needs no other contract
+**Worktree / branch:** [Session B’s assigned worktree](implementation-plan.md#two-sessions-after-track-1) · `scan-declared-facts-21-package-evidence`
+**Initiative:** [Declared facts](index.md), track 2, item T2-1. See the [start gates](#start-gates) for independent delivery.
 **Milestone:** none assigned
 **Deliverable:** a request about an XSS record of JavaScript or TypeScript server code shows, for each package whose
 function the value passes, the line that imports the package and the exact version that the project resolves. Where
 anything of that is not proven for one package of the record, the request is the one of today
 **Project Owner / Deliverable Owner:** the project owner
 **Delivery topology:** one branch, one pull request
-**Base of the pull request:** `scan-declared-facts-plan`, which is a documentation-only pull request to `stage`
+**Base of the pull request:** [`stage` for the independent slice](implementation-plan.md#the-contracts-and-their-slices)
 **Integration branch:** `stage` · **Merge policy:** human review; agents push the feature branch only
 **Drafted:** 2026-12-28 (model: Fable, spec writer G), from the record of the trial, the code and a prototype
 **Run log:** `.zazz/ephemeral/scan-declared-facts-run-log.md`, section "21" · **Tracking:** the run log only
@@ -203,7 +203,7 @@ packages of a record or for none, and only for the forms that [D-1](#d-1--the-ru
 
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary checks |
 | --- | --- | --- | ---: | --- | --- |
-| 21 | `scan-declared-facts-21-package-evidence` | `scan-declared-facts-plan` | 22, and 7 fixtures or generated files | [Start gates](#start-gates) | Criteria 14 and 19 of [section 6](#6-acceptance-criteria) |
+| 21 | `scan-declared-facts-21-package-evidence` | [`stage`](implementation-plan.md#the-contracts-and-their-slices) | 22, and 7 fixtures or generated files | [Start gates](#start-gates) | Criteria 14 and 19 of [section 6](#6-acceptance-criteria) |
 
 | File | State | Why |
 | --- | --- | --- |
@@ -969,11 +969,15 @@ None in shared code.
 
 ## 5. Agent implementation rules
 
-- Work in the worktree `scan-app-iteration`, on `scan-declared-facts-21-package-evidence`, created from the tip of
-  `scan-declared-facts-plan`. Verify `pwd`, `git branch --show-current`, `git status --short --branch` and
-  `git worktree list` first. No other worktree or clone. A scratch copy outside the checkout is allowed for the
-  probes and for the run on both builds, and nothing of it is committed.
-- Push that branch only. Open a **draft** pull request against `scan-declared-facts-plan`. Never merge, never
+Check the owner’s permissions for this session before starting. These instructions
+grant no access to additional checkouts, downloads, samples or model calls.
+
+- Work only in the assigned worktree for session B. Start `scan-declared-facts-21-package-evidence`
+  at the [pinned `stage` commit](implementation-plan.md#the-contracts-and-their-slices).
+  Check `pwd`, `git branch --show-current`, `git status --short --branch`, `git worktree list`
+  and `git rev-parse HEAD` first. No other worktree or clone. Confirm current permissions
+  before any use of a scratch copy for probes or comparisons. Commit nothing from it.
+- Push that branch only. Open a **draft** pull request against `stage`. Never merge, never
   force-push.
 - **May be adapted:** the names of unexported helpers, the layout of the test tables, the wording of comments and
   of the documentation. **May not:** the invariants, the five conditions of [D-1](#d-1--the-rule), the five stops,
@@ -1030,8 +1034,10 @@ None in shared code.
 ## 6. Acceptance criteria
 
 "Added" and "withheld" are the two outcomes of [D-7](#d-7--the-named-cases), and a class is a class of its table.
-"Unchanged" means: every member of the record but the context and the identifiers is equal. `<base>` is the tip of
-`scan-declared-facts-plan`. **No criterion needs a file outside the repository,** but for the eight samples at
+"Unchanged" means: every member of the record but the context and the identifiers is equal. `<base>` is the `stage` commit
+[pinned for this slice](implementation-plan.md#the-contracts-and-their-slices).
+Repeat affected comparisons [after a merge](implementation-plan.md#two-sessions-after-track-1).
+**No criterion needs a file outside the repository,** but for the eight samples at
 their public pins and the paid requests.
 
 | # | Criterion | Test or check |
@@ -1311,10 +1317,10 @@ model. No key, no content of an answer key. A session starts by reading this pag
 
 ```text
 You are the lead (model: Opus) for deliverable 21 of the initiative "Declared facts" in the Zazzles repository.
-Worktree: scan-app-iteration. Branch: scan-declared-facts-21-package-evidence, created from the tip of
-scan-declared-facts-plan. Verify pwd, the branch, git status and git worktree list first. Use no other worktree or
-clone. A scratch copy outside the checkout is allowed for the probes and for runs on both builds; commit nothing
-of it.
+Use only the assigned worktree for session B. Start scan-declared-facts-21-package-evidence
+from the stage commit pinned for this slice under “The contracts and their slices” in the implementation plan.
+Verify pwd, the branch, git status, git worktree list and HEAD first. Follow the plan’s rechecks after a merge.
+No other worktree or clone. Confirm current permissions before using a scratch copy. Commit nothing from it.
 
 Contract: .zazz/specifications/initiatives/scan-declared-facts/21-package-evidence-in-requests.md. Read it end to
 end. You have not read the proposal, and you do not need it: the contract is complete, and section 1 lists what
@@ -1370,7 +1376,7 @@ principles, its stop rule and its five questions bind this work), .zazz/standard
     brackets at the start of its description, design-principles.md named as required reading, and no checkout of
     its own.
 13. Ask the lead of the initiative to file the issues of D-2 and of the override limit, and link them.
-14. Open a draft pull request against scan-declared-facts-plan. Title:
+14. Open a draft pull request against stage. Title:
     "[PARSE+ANALYSIS+AGENT+DOC] Declared facts 21: show the import and the version of a package to the decision
     model". The first line of the body is the test change alert with its table. Then the exception that the owner
     accepted with OQ-1, in one paragraph, and the sentence that the new build refuses the judged manifests of the
@@ -1478,3 +1484,18 @@ changes.
 | Finding | Answer |
 | --- | --- |
 | P4-Spec-2 · The builder was told to write the state in `index.md` and in the plan | [Section 3](#3-scope), step 12 of [section 8](#8-execution-sequence) and [the definition of done](#9-definition-of-done) name the root specifications index, which is the one place for the state and is now in scope |
+
+### 2026-12-30 23:24 UTC — Start independent work from stage
+
+**Source.** The owner’s [two-session decision](implementation-plan.md#two-sessions-after-track-1)
+and [review of #1015](https://github.com/zazzcode/zazzles/pull/1015#issuecomment-8237905599).
+
+**Changed sections.** Updated the header and sections 3, 5, 6 and 12.
+
+**Rationale.** The original planning branch predates the reader changes already on stage.
+
+**Summary.** Use the checkout assigned to session B and the stage commit recorded for this slice.
+Target `stage` with the independent PR. The prerequisites and expected results stay the same.
+
+**Verification impact.** Check the checkout, base and PR target together. Repeat affected
+comparisons after either session merges a change.

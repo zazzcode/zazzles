@@ -850,6 +850,7 @@ The quotes are the owner's words, with the spelling corrected.
 | N-7 · The decisions of contract 09 | "yes, agree to all of these": both meanings of "false positive" are reported; a separate evaluator on Opus reads the keys; the list of judged scans with its ceiling: the baseline, a repeat of three samples for the noise, one small scan for each change of track 2 that moves records, and none for track 1; `input_helper_unresolved` joins the gap kinds of the census; the pass rule in two parts. 2026-12-28 |
 | N-8 and N-9 · The order, and the trial | "do cheap items first but we will do all, we have a couple of days and this will run over night". The six requests of the trial were approved and are spent. Track 1 does not wait for the launch. 2026-12-28 |
 | The defects of T2-3 | The owner approved filing the reproduced wrong credit and two further defects of the Express reader as issues, with the comparison work. 2026-12-28 |
+| Contract 25 scope | “Narrowed version”. Keep the argument accounting rule, corrected positions and `env`. Leave `cwd` unchanged as a listed exception for later work on shared policy. 2026-12-29. The [hold](#the-hold-on-contract-25) remains. |
 | The positional `shell` of `Popen` | "lets just fix here and add to the implementation plan and not create a new issue". It is [T2-10](#the-ordered-list). 2026-12-28. See the [subsequent hold](#the-hold-on-contract-25). |
 | Unattended work | "keep going, I'll check in the morning", and the expected work product of the night is one or more pull requests ready for review. 2026-12-28 |
 | The three questions of contract 20 | "yes to all three": a printed count and no tracked list of words; no status field on a row until the first checked row; the narrow failing rule of the names test now, and the decision on a gate for the count after the launch. 2026-12-29, in the review of [#899](https://github.com/zazzcode/zazzles/pull/899). [Contract 20, section 10](20-python-command-calls.md#10-open-questions) |
@@ -893,7 +894,7 @@ Each points to its contract or to the decision that must precede implementation.
 | 21 | OQ-2 · What happens below the minimum release | The same |
 | 21 | OQ-3 · Where the minimum release is compared | The same |
 | 21 | OQ-4 · Its request budget | The same |
-| 25 | After the assessment, decide the scope for `env` and `cwd`, acceptable performance limits, any proposed changes to tests or golden files and whether to lift the hold. | [Contract 25 on hold](#the-hold-on-contract-25) |
+| 25 | Decide acceptable performance limits, whether to approve the two proposed changes to test expectations, any golden file changes and whether to lift the hold. A change to the [agreed scope](#answered) needs a new decision. | [Contract 25 on hold](#the-hold-on-contract-25) |
 | 26 | OQ-1 to OQ-3 · Where the six package names of the catalog are written, the rule of the names test for a package name, and whether a reading of T2-14 is an issue of its own | [Contract 26, section 10](26-js-output-libraries.md#10-open-questions) |
 | 09 | Its approval as a whole, and which files of vuln-django-play-plus are ours, if a case from it is wanted | [Contract 09, section 10](09-findings-baseline.md#10-open-questions) |
 
@@ -951,7 +952,7 @@ New work in one session never depends on an unreviewed branch in the other.
 | Session | Why we need this | First task | What can proceed |
 | --- | --- | --- | --- |
 | A · T2-10, contract 25 | The reader can lose an argument. | Assess the design and performance of [held draft #921](#the-hold-on-contract-25). | Revise the contract and obtain independent review. The hold stays in place pending the owner’s decisions. |
-| B · Other Track 2 items | Unrelated changes need their own evidence. | Reconcile [the baseline](09-findings-baseline.md), the [ordered list](#the-ordered-list) and [open decisions](#needed-now). | Work on independent items as their prerequisites and approvals allow. Contract 21 waits for its [answers](21-package-evidence-in-requests.md#10-open-questions). Contract 24 precedes the first crediting change. |
+| B · Other Track 2 items | Unrelated changes need their own evidence. | Reconcile [the baseline](09-findings-baseline.md), the [ordered list](#the-ordered-list) and [open decisions](#needed-now). | Work on independent items as their prerequisites and approvals allow. Contract 21 waits for its [answers](21-package-evidence-in-requests.md#10-open-questions). Contract 24 precedes the first crediting change. Use [the contract table](#the-contracts-and-their-slices) to select the base. |
 
 Session B can start alongside the assessment. It need not wait for #921 to
 merge. Defer any item that depends on a decision or change in session A.
@@ -985,7 +986,8 @@ and [hold](https://github.com/zazzcode/zazzles/pull/921#issuecomment-8175454327)
 Do not patch the old approach. **T2-13** is reserved for the
 [separate observations from contract 25](https://github.com/zazzcode/zazzles/blob/406abb2c8132a90d437d8e12a85d16bff8f3bc67/.zazz/specifications/initiatives/scan-declared-facts/implementation-plan.md#the-ordered-list).
 
-The revised contract must say how to account for every relevant value and how
+Assess the [narrowed scope](#answered). Keep the exception visible in the
+revised contract. The contract must say how to account for every other value and how
 to test that rule. Show the owner which records would change and why.
 Before implementation, obtain independent review of the revised contract
 and the [owner’s decisions](#needed-now). Preserve the original evidence
@@ -1011,16 +1013,25 @@ prerequisites.** A number without a link has no contract in the tree yet. The st
 and its pull request, are in [the specification history](../../index.md#declared-facts), which owns the recorded state. Numbers 10 to 19 are
 not used: the first plan gave them to outlines.
 
+For open Track 2 work follow [the two sessions](#two-sessions-after-track-1).
+This replaces the original checkout and plan branch assignments. Merged
+slices keep their historical bases. Use the recorded `stage` commit for the
+first comparison in each session. For each later independent slice pin the
+current fetched `stage` commit. Keep the original common start for the combined
+check. For a dependent slice compare with its reviewed parent in the same
+worktree, or with `stage` once its prerequisites have merged. Check that
+the chosen base contains all separately delivered prerequisites.
+
 | # | Item | Contract | Branch | Base | Est. counted | Needs before it is built | Boundary check |
 | ---: | --- | --- | --- | --- | ---: | --- | --- |
 | 20 | T1-1 · The table, the lookup, the names test and the command calls of Python | [20](20-python-command-calls.md) | `scan-declared-facts-20-python-command-calls` | `scan-declared-facts-plan` | 13 | Its contract, reviewed | Its test that was green on the base, unchanged. Equal output on the eight samples. The names test |
-| 25 | T2-10 · Python process call arguments | [Held draft](#the-hold-on-contract-25) | `scan-declared-facts-25-popen-positions` (held) | `stage` | Recount on revision | [Session A](#two-sessions-after-track-1) and owner release of the hold | Argument accounting, [records that move](#what-a-change-needs-from-contract-09) and equivalent performance |
+| 25 | T2-10 · Python process call arguments | [Held draft](#the-hold-on-contract-25) | Fresh branch in session A. Keep `scan-declared-facts-25-popen-positions` held | `stage` | Recount on revision | [Session A](#two-sessions-after-track-1) and owner release of the hold | Argument accounting, [records that move](#what-a-change-needs-from-contract-09) and equivalent performance |
 | 22 | T1-2 · The module operations of JavaScript: 36 rows, and the names test for a name of one word | [22](22-js-module-operations.md) | `scan-declared-facts-22-js-module-operations` | The branch of 20 | 19 | 20, reviewed. Its contract | Its test on the base. Equal output |
 | 26 | T1-3 · The output libraries and template engines of JavaScript | [26](26-js-output-libraries.md) | `scan-declared-facts-26-js-output-libraries` | The branch of 22 | 15 | 22, reviewed. Its contract | Its test on the base. Equal output, and every XSS record of the three JavaScript samples with the same protection |
-| 21 | T2-1 · The import and the version of a package, shown to the decision model | [21](21-package-evidence-in-requests.md) | `scan-declared-facts-21-package-evidence` | `scan-declared-facts-plan` | As its contract states | The owner's answers to its four questions, with option (a) of the first. With option (b) it is built together with 23 | As its contract states |
-| 24 | What a Protected rests on: the saved reference on a record and the line of the report | — | `scan-declared-facts-24-protected-basis` | The branch of 20 | To estimate in its contract | 20, reviewed | A hand-made report through every reader of it |
-| 23 | T2-1 · The checked rows of DOMPurify, the rewritten sentences and the download rule | — | `scan-declared-facts-23-dompurify` | The branch of 24 | 14 | 21, 24 | [The records that move](#what-a-change-needs-from-contract-09): the two of vuln-nextjs, and no other |
-| 09 | The baseline, the census and the sample fixtures | [09](09-findings-baseline.md) | `scan-declared-facts-09-findings-baseline` | `scan-declared-facts-plan` | As its contract states | The approval of the plan and of its contract. For its names section only: the names test in its base | As its contract states |
+| 21 | T2-1 · The import and the version of a package, shown to the decision model | [21](21-package-evidence-in-requests.md) | `scan-declared-facts-21-package-evidence` | `stage` | As its contract states | The owner's answers to its four questions, with option (a) of the first. With option (b) it is built together with 23 | As its contract states |
+| 24 | What a Protected rests on: the saved reference on a record and the line of the report | — | `scan-declared-facts-24-protected-basis` | `stage` | To estimate in its contract | 20, reviewed | A hand-made report through every reader of it |
+| 23 | T2-1 · The checked rows of DOMPurify, the rewritten sentences and the download rule | — | `scan-declared-facts-23-dompurify` | Reviewed branch of 24 or `stage` after it merges | 14 | 24 and the evidence from 21. If the owner combines 21 and 23, revise the contract first | [The records that move](#what-a-change-needs-from-contract-09): the two of vuln-nextjs, and no other |
+| 09 | The baseline, the census and the sample fixtures | [09](09-findings-baseline.md) | `scan-declared-facts-09-findings-baseline` | `stage` | As its contract states | The approval of the plan and of its contract. For its names section only: the names test in its base | As its contract states |
 | 27 | [The analyzer for reader names](#enforcement-by-an-analyzer) | — | None yet | None yet | To estimate in its contract | The first moves of two or three languages, merged. Its contract, with the new module dependency | Its `analysistest` cases, and a clean run on each reader package that it is turned on for |
 | 28 | T1-4 · PHP process calls, output transforms and validators | [28](28-php-builtins.md) | `scan-declared-facts-28-php-builtins` | `stage` | 18 | 20, 22 and 26 merged. Its reader tests on the base | Equal output, zero allocations and the scoped names test |
 | 29 | T1-5 · Python directory and archive calls | [29](29-python-path-calls.md) | `scan-declared-facts-29-python-path-calls` | `stage` | 11 | 20 merged and the reader tests on the base | Equal output, scoped names test and allocation check |

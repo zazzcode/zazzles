@@ -109,7 +109,7 @@ proposal. A Python version states no line, so a Python project gets one stack.
 | 02 | [The record in the bundle](02-record-in-the-bundle.md) | Built and reviewed on `planner-02-bundle-record`; [#903](https://github.com/zazzcode/zazzles/pull/903) is marked ready and not merged |
 | 03 | [The plan's page, stage 1](03-page-stage-1.md) | Being built on `planner-03-page`, on top of 02; draft [#928](https://github.com/zazzcode/zazzles/pull/928) |
 | 03b | [The page in the owner's form](03b-page-form.md) | Being built on `planner-page-form`, on top of 03. It replaces the form that 03 describes |
-| 03c | [One upgrade, one pull request](03c-one-upgrade-one-request.md) | Draft, not reviewed. The owner gave the go for the specification and approved the [mockup](mockups/runtime-near-eol-maple-shop.html) on 2026-12-29. The tests and saved outputs that change wait for the owner |
+| 03c | [One upgrade, one pull request](03c-one-upgrade-one-request.md) | 03c-1 is built on `planner-one-upgrade`, not reviewed. 03c-3, the shared runtime, is a draft. The owner gave the go for the specification and approved the [mockup](mockups/runtime-near-eol-maple-shop.html) on 2026-12-29. The tests and saved outputs that change wait for the owner |
 | 03d | [The facts that the page is missing](03d-audit-data.md) | Built: 03d-2 on `planner-audit-data-evaluator`, 03d-1 on `planner-audit-data-record`. Both are reviewed |
 | 03e | [Which audit run a plan belongs to](03e-audit-run-identity.md) | Built on `planner-audit-run-identity`, not reviewed. The owner gave the go for the improvements of Audit's data and allowed Git, read-only, on 2026-12-29 |
 | 03f | [Where Audit looks for the runtime version](03f-runtime-sources.md) | 03f-0 is built on `planner-release-requirements`, and 03f-1 on `planner-runtime-sources`, repaired after its reviews. 03f-4 is built on `planner-runtime-eol` and repaired after its first review, and 03f-6 on the same branch, not reviewed. The rest is a draft, tried on nine saved runs. The owner decided the order of the places, one plan, and the limit of 6 months for every language on 2026-12-29. The tests and saved outputs that change wait for the owner |
@@ -132,7 +132,7 @@ replace the mockup of 2026-12-28 with two places to stop.
 | 2026-12-29 | [Mockups: the approved pages](mockups/README.md) |
 | 2026-12-29 | [13 — Python: one set of versions that fit together](13-python-version-set.md) (draft) |
 | 2026-12-29 | [03f — Where Audit looks for the runtime version](03f-runtime-sources.md) (draft) |
-| 2026-12-29 | [03c — One upgrade, one pull request](03c-one-upgrade-one-request.md) (draft) |
+| 2026-12-29 | [03c — One upgrade, one pull request](03c-one-upgrade-one-request.md) (03c-1 built, not reviewed) |
 | 2026-12-29 | [03d — The facts that the page is missing](03d-audit-data.md) (draft) |
 | 2026-12-29 | [03e — Which audit run a plan belongs to](03e-audit-run-identity.md) (built, not reviewed) |
 | 2026-12-29 | [09a — The page after the work](09a-page-after-the-work.md) (built, not reviewed) |

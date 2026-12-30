@@ -383,15 +383,10 @@ func (s *candidateEvidence) useLimitedSnapshot() {
 	}
 }
 
-func (b *bundle) restoreCandidateInputs() error {
-	ref := b.Manifest.CandidateInputs
-	if ref == nil {
-		return nil
-	}
-	data := b.Raw[ref.Path]
+func decodeCandidateInputs(path string, data []byte) (freshness.CandidateSnapshot, error) {
 	var snapshot freshness.CandidateSnapshot
 	var err error
-	if ref.Path == legacyCandidateInputsPath {
+	if path == legacyCandidateInputsPath {
 		snapshot, err = freshness.DecodeLegacyCandidateSnapshot(data)
 	} else {
 		var plain []byte
@@ -400,7 +395,19 @@ func (b *bundle) restoreCandidateInputs() error {
 		}
 	}
 	if err != nil {
-		return errors.New("invalid saved remediation candidate inputs")
+		return freshness.CandidateSnapshot{}, errors.New("invalid saved remediation candidate inputs")
+	}
+	return snapshot, nil
+}
+
+func (b *bundle) restoreCandidateInputs() error {
+	ref := b.Manifest.CandidateInputs
+	if ref == nil {
+		return nil
+	}
+	snapshot, err := decodeCandidateInputs(ref.Path, b.Raw[ref.Path])
+	if err != nil {
+		return err
 	}
 	_, inspect := b.Manifest.Run.CandidateOptions()
 	b.candidates = &candidateEvidence{inspect: inspect, snapshot: snapshot, reevaluate: b.reevaluate, publishers: b.publisherAnswers()}

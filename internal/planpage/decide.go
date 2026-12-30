@@ -357,11 +357,7 @@ func (p *project) costRows(places []string, review string) []cardRow {
 	work := rework(steps)
 	if work.Strong != reworkLikely {
 		for _, g := range p.raised(places...) {
-			statement := reworkByRaise
-			if g.optional() {
-				statement = reworkByOption
-			}
-			work.Text = sentences(work.Text, fmt.Sprintf(statement, runtimeTo(p.runtime(g.first().Runtime))))
+			work.Text = sentences(work.Text, fmt.Sprintf(reworkByRaise, runtimeTo(p.runtime(g.first().Runtime))))
 		}
 	}
 	rows := []cardRow{{Label: labelRework, words2: work}, {Label: labelRuntime, words2: p.runtimeRow(places, steps)}, {Label: labelReview, words2: words2{Text: review}}}
@@ -377,37 +373,23 @@ func (p *project) costRows(places []string, review string) []cardRow {
 	return rows
 }
 
-// raised gives the steps that bring a runtime to a newer line in some places, the optional ones last.
+// raised gives the steps that bring a runtime to a newer line in some places.
 func (p *project) raised(places ...string) []*group {
-	var needed, optional []*group
-	for _, g := range p.groupsIn(places...) {
-		switch u := g.first(); {
-		case u.Kind != plan.UnitRuntime || p.runtime(u.Runtime).Change != plan.ChangeRaise:
-		case g.optional():
-			optional = append(optional, g)
-		default:
-			needed = append(needed, g)
-		}
-	}
-	return append(needed, optional...)
+	return slices.DeleteFunc(p.groupsIn(places...), func(g *group) bool {
+		return g.first().Kind != plan.UnitRuntime || p.runtime(g.first().Runtime).Change != plan.ChangeRaise
+	})
 }
 
 // reviewText counts the planned pull requests of some places.
 func (p *project) reviewText(places []string, statement string, what noun) string {
-	count, optional, onlyHere := 0, 0, 0
+	count, onlyHere := 0, 0
 	for _, g := range p.groupsIn(places...) {
 		count += len(g.units)
-		if g.optional() {
-			optional++
-		}
 		if p.leftOutLater(g) {
 			onlyHere += len(g.units)
 		}
 	}
 	text := fmt.Sprintf(statement, what.count(count))
-	if optional > 0 {
-		text = sentences(text, reviewOptional.of(optional, optional))
-	}
 	if onlyHere > 0 {
 		text = sentences(text, reviewForStop.of(onlyHere, onlyHere))
 	}
@@ -489,15 +471,25 @@ func (p *project) runtimeRow(places []string, steps []plan.Step) words2 {
 	return row
 }
 
-// runtimeChange gives the change that steps wait for, or what stays. Without either it says none.
+// runtimeChange gives the changes that are planned, first the one that steps wait for, or else what stays. Without
+// either it says none.
 func (p *project) runtimeChange(places []string, steps []plan.Step, none string) words2 {
 	waiting := slices.DeleteFunc(slices.Clone(steps), func(s plan.Step) bool { return s.Runtime.State != plan.RuntimeNeeded })
+	moves := ""
+	for _, g := range p.groupsIn(places...) {
+		if u := g.first(); u.Kind == plan.UnitRuntime && (len(waiting) == 0 || u.Runtime != waiting[0].Runtime.Runtime) {
+			moves = sentences(moves, fmt.Sprintf(decisionMove, runtimeMove(p.runtime(u.Runtime))))
+		}
+	}
 	if len(waiting) > 0 { // a plan has one runtime that steps wait for
 		r := p.runtime(waiting[0].Runtime.Runtime)
 		if !slices.ContainsFunc(p.groupsIn(places...), func(g *group) bool { return g.first().Runtime == r.ID }) {
-			return words2{Text: fmt.Sprintf(runtimeFromFirst, runtimeTo(r), firstNames(waiting))}
+			return words2{Text: sentences(fmt.Sprintf(runtimeFromFirst, runtimeTo(r), firstNames(waiting)), moves)}
 		}
-		return words2{fmt.Sprintf(runtimeNeeded, runtimeMove(r)), fmt.Sprintf(runtimeNeededBy, firstNames(waiting))}
+		return words2{fmt.Sprintf(runtimeNeeded, runtimeMove(r)), sentences(fmt.Sprintf(runtimeNeededBy, firstNames(waiting)), moves)}
+	}
+	if moves != "" {
+		return words2{Strong: moves}
 	}
 	if places[0] == plan.PlaceOptionB {
 		return words2{Text: none}
@@ -512,11 +504,6 @@ func (p *project) runtimeChange(places []string, steps []plan.Step, none string)
 				}
 			}
 			out = append(out, supportText(s.Name, today))
-		}
-	}
-	for _, g := range p.groupsIn(places...) {
-		if g.optional() {
-			out = append(out, fmt.Sprintf(runtimeIsOptional, runtimeTo(p.runtime(g.first().Runtime))))
 		}
 	}
 	return words2{Text: cmp.Or(sentences(out...), none)}
@@ -538,25 +525,20 @@ func supportText(runtime string, today *plan.SupportLine) string {
 
 // decisions lists what asks for a decision in some places, and where the first one stands.
 func (p *project) decisions(places []string, steps []plan.Step) (text, target string) {
-	var needed, optional []string
+	var needed []string
 	for _, g := range p.groupsIn(places...) {
 		if g.ask == "" {
 			continue
 		}
 		target = cmp.Or(target, "#"+g.ask)
 		if g.first().Kind == plan.UnitRuntime {
-			move := runtimeMove(p.runtime(g.first().Runtime))
-			if g.optional() {
-				optional = append(optional, fmt.Sprintf(decisionOptional, move))
-			} else {
-				needed = append(needed, fmt.Sprintf(decisionMove, move))
-			}
+			needed = append(needed, fmt.Sprintf(decisionMove, runtimeMove(p.runtime(g.first().Runtime))))
 		}
 	}
 	if _, forced := split(steps); len(forced) > 0 {
 		needed = append(needed, fmt.Sprintf(decisionForced, forcedNoun.count(len(forced)), firstNames(forced)))
 	}
-	return sentences(append(needed, optional...)...), target
+	return sentences(needed...), target
 }
 
 // ---- the recommendation ----
@@ -630,7 +612,7 @@ func (p *project) price(places ...string) []string {
 		out = append(out, costPerhaps)
 	}
 	for _, g := range p.groupsIn(places...) {
-		if g.first().Kind == plan.UnitRuntime && !g.optional() {
+		if g.first().Kind == plan.UnitRuntime {
 			if r := p.runtime(g.first().Runtime); r.Change == plan.ChangeBuild {
 				out = append(out, fmt.Sprintf(costBuild, runtimeName(r.Name)))
 			} else {
@@ -641,14 +623,10 @@ func (p *project) price(places ...string) []string {
 	return out
 }
 
-// costs says what a part of the plan costs. An optional raise of a runtime is no price of it, and still it can need code
-// changes, so then nothing is said.
+// costs says what a part of the plan costs.
 func (p *project) costs(who string, places ...string) string {
-	switch price := p.price(places...); {
-	case len(price) > 0:
+	if price := p.price(places...); len(price) > 0 {
 		return fmt.Sprintf(costsThis, who, listed(price))
-	case len(p.raised(places...)) > 0:
-		return ""
 	}
 	return fmt.Sprintf(costsNothing, who)
 }
@@ -668,7 +646,7 @@ func (p *project) tradeOfPhases() string {
 		return sentences(tradePhaseNotKnown, p.costs(phaseTwo, plan.PlaceOptionB), p.maintenance(plan.PlaceOptionB))
 	}
 	price := p.price(plan.PlaceOptionB)
-	if len(price) == 0 { // an optional raise of a runtime is a common pull request, so it is in Phase 1
+	if len(price) == 0 {
 		return fmt.Sprintf(tradePhaseFree, *n)
 	}
 	return sentences(fmt.Sprintf(tradePhase, *n, listed(price)), p.maintenance(plan.PlaceOptionB))
@@ -680,10 +658,7 @@ func (p *project) maintenance(place string) string {
 	if p.Beside == nil {
 		return ""
 	}
-	for _, g := range p.groupsIn(place) {
-		if g.first().Kind != plan.UnitRuntime || g.optional() {
-			continue
-		}
+	for _, g := range p.raised(place) {
 		r := p.runtime(g.first().Runtime)
 		for _, s := range p.Beside.Support {
 			if s.Runtime == nil || *s.Runtime != r.ID || s.Today == nil || s.Suggested == nil || s.Suggested.Line != r.TargetLine ||

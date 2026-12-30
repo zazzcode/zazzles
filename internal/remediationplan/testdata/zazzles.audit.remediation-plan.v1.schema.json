@@ -548,6 +548,14 @@
             "type": "string"
           }
         },
+        "order_unknown": {
+          "description": "The IDs of ordinary steps of the plan of which Audit does not know whether this one needs them. Absent when there is none.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
         "edits": {
           "description": "What the step writes to values, or removes. The edits are applied together.",
           "type": "array",

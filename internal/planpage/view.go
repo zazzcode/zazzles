@@ -51,6 +51,7 @@ type projectView struct {
 	Exploited       []alarm
 	NoPlan          *noPlanView
 	Opening         openingView
+	Stack           *stackView // nil when nothing is stacked
 	Path            pathView
 	Stays           *staysView
 	JudgedOn        []line
@@ -106,6 +107,8 @@ type project struct {
 	counts  map[stepsLike]int
 	groups  []*group
 	names   map[string]string // the name of each planned pull request, by its ID
+	short   map[string]string // the same without how many there are
+	labels  map[string]string // the place on the page where its label stands
 	raising map[string]int    // how many projects have a planned raise of a runtime, by its name
 	id      string            // its place on the page
 	// requests has what became of each planned pull request that was begun, by its ID. It is nil before the work.
@@ -151,6 +154,9 @@ func view(r plan.Record, work *plan.Work) (pageView, error) {
 			shares[p.Shape == plan.ShapeFork] = true
 		}
 	}
+	if i := slices.IndexFunc(v.Projects, func(p projectView) bool { return p.Stack != nil }); i >= 0 {
+		v.Projects[i].Stack.Explained = true
+	}
 	v.Parts, v.Notes = parts(r), notes(r, shares[false], shares[true])
 	return v, w.err
 }
@@ -168,7 +174,7 @@ func (p *project) view(id string) projectView {
 	if !slices.Contains(shapes, p.Shape) {
 		p.missing(setShape, p.Shape)
 	}
-	v.Opening, v.Path, v.Stays, v.JudgedOn, v.Both, v.Rows = p.opening(), p.path(), p.stays(), p.judgedOn(), p.writtenByBoth(), p.rows()
+	v.Opening, v.Stack, v.Path, v.Stays, v.JudgedOn, v.Both, v.Rows = p.opening(), p.stack(), p.path(), p.stays(), p.judgedOn(), p.writtenByBoth(), p.rows()
 	v.AfterWork = p.requests != nil
 	return v
 }

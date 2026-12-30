@@ -194,15 +194,14 @@ func (p *project) planned(mark, place string) string {
 	return mark
 }
 
-// goneBelow gives the first pull request below another one that was closed or not made, and nil without one.
-func (p *project) goneBelow(u plan.Unit) *plan.Unit {
+// goneBelow says whether a pull request below another one was closed or not made.
+func (p *project) goneBelow(u plan.Unit) bool {
 	for u.Parent != "" {
-		u = p.Units[slices.IndexFunc(p.Units, func(below plan.Unit) bool { return below.ID == u.Parent })]
-		if p.requests[u.ID].Gone() {
-			return &u
+		if u = p.unit(u.Parent); p.requests[u.ID].Gone() {
+			return true
 		}
 	}
-	return nil
+	return false
 }
 
 // link gives a real pull request in one of its two forms.
@@ -229,13 +228,6 @@ func (p *project) made(b *box, u plan.Unit) {
 	if request.State != plan.WorkOpen && request.State != plan.WorkReady {
 		return
 	}
-	if below := p.goneBelow(u); below != nil {
-		statement := boxOnClosed
-		if p.stateOf(*below) == plan.WorkNotMade {
-			statement = boxOnNotMade
-		}
-		b.Lines = append(b.Lines, fmt.Sprintf(statement, inSentence(p.names[below.ID])))
-	}
 	if !p.choosing() {
 		return
 	}
@@ -244,7 +236,7 @@ func (p *project) made(b *box, u plan.Unit) {
 		switch {
 		case u.Place != plan.PlaceCommon && u.Place != option:
 			told.Says, told.Close = boxClose, true
-		case p.goneBelow(u) == nil:
+		case !p.goneBelow(u):
 			told.Says, told.Merge = boxMerge, true
 		}
 		b.Made.Told = append(b.Made.Told, told)
@@ -310,9 +302,8 @@ func (p *project) choice() *choiceView {
 		other, units := options[1-i], p.ready(plan.PlaceCommon, option)
 		o := choiceOption{Class: placeClass(option), Title: p.heading(option, plan.PlaceCommon, option), First: merged(option) && !merged(other),
 			Made: fmt.Sprintf(choiceMade, p.stopName(option)), Still: p.stillToDecide(units), Close: p.links(p.ready(other))}
-		onGone := func(u plan.Unit) bool { return p.goneBelow(u) != nil }
-		o.Review = p.links(slices.DeleteFunc(slices.Clone(units), onGone))
-		o.Check = p.links(slices.DeleteFunc(units, func(u plan.Unit) bool { return !onGone(u) }))
+		o.Review = p.links(slices.DeleteFunc(slices.Clone(units), p.goneBelow))
+		o.Check = p.links(slices.DeleteFunc(units, func(u plan.Unit) bool { return !p.goneBelow(u) }))
 		v.Options = append(v.Options, o)
 	}
 	v.Open = !v.Options[0].First && !v.Options[1].First

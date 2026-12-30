@@ -9,7 +9,7 @@ const (
 	// Schema is the schema identifier of the record.
 	Schema = "zazzles.audit.remediation-plan/v1"
 	// Algorithm goes up whenever the same evidence gives other bytes.
-	Algorithm = 3
+	Algorithm = 4
 )
 
 // Where the steps of a project come from.
@@ -281,7 +281,8 @@ type Value struct {
 }
 
 // Step is one matter that is applied or left out as a whole. Needs has the IDs
-// of the steps without which it does not hold. Build sets Place.
+// of the steps without which it does not hold, and OrderUnknown those of which nobody
+// knows whether it needs them. Build sets Place.
 type Step struct {
 	ID             string         `json:"id"`
 	Place          string         `json:"place"`
@@ -291,6 +292,7 @@ type Step struct {
 	Forced         string         `json:"forced"`
 	Line           string         `json:"line"`
 	Needs          []string       `json:"needs"`
+	OrderUnknown   []string       `json:"order_unknown,omitempty"`
 	Edits          []Edit         `json:"edits"`
 	Commands       []string       `json:"commands"`
 	Moves          []Move         `json:"moves"`

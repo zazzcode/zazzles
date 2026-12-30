@@ -419,7 +419,7 @@ on it](../../../standards/pr-process.md#review-before-stacking).
 | 02 | `planner-02-bundle-record` | `stage` | 37 (35 in the sketch, two guides added by hand), 42 fixtures, 1 mirror | 01; the decisions that [block it](#the-list) | Run and replay equal; no old expected output changed | Checkpoint 1 |
 | 03 | `planner-03-page` | `stage` | 46 (38 in the sketch, eight added by hand), 16 fixtures, 1 mirror | 02; the decisions that [block it](#the-list) | Page from the file alone | Checkpoint 2 |
 | 03b | `planner-page-form` | `planner-03-page` | 44 | 03 | The page retold from the record | Checkpoint 2 |
-| 03c-1 | `planner-one-upgrade` | the last slice of the bundle (03f-4) | about 45, 22 fixtures | 03f-4, the owner's go for the tests | Each major upgrade alone, unless a saved fact links it. Each box has one of two labels | Checkpoint 2 |
+| 03c-1 | `planner-one-upgrade` | 13-1 | 57, 22 fixtures | 03f-6, 13-1, the owner's go for the tests | Each major upgrade alone, unless a saved fact links it. Each box has one of two labels | Checkpoint 2 |
 | 03c-3 | `planner-shared-runtime` | 03f-5 | about 14 | 03c-1, 03f-1 | One runtime pull request for two directories | Checkpoint 2 |
 | 03d-1 | `planner-audit-data-record` | the branch before it | 37, 11 fixtures, 1 mirror | 03b, 03d-2; the owner's go: given | Facts 1 to 4 of the samples in the record and on the page | Checkpoint 2 |
 | 03d-2 | `planner-audit-data-evaluator` | 03b | 13 | 03b; the owner's go: given. Built first | Fact 5 for npm, pnpm and Yarn; replays of the samples | Checkpoint 2 |
@@ -507,7 +507,7 @@ repository and a hash. That is [03e](03e-audit-run-identity.md). It does not dep
 
 **The order of building** (owner, 2026-12-29: "prioritized the audit data bundle since the rememdation plan builds on that"). First what
 the bundle saves: 03e, 03d-1, 03f-0, 03f-1 (built, [waits for the owner](03f-runtime-sources.md#existing-tests-and-saved-outputs)), 03f-4 and 03f-6 (built, wait for the same). Then [13](13-python-version-set.md) (owner, 2026-12-29: "do spec 13 right after the
-two runtime slices"). Then the plan and its page: 03c-1, 03f-2, 03f-5, 03c-3. Last 03f-3.
+two runtime slices"). Then the plan and its page: 03c-1 (built, waits for the same), 03f-2, 03f-5, 03c-3. Last 03f-3.
 
 **What stays open for Python.** A flat `requirements.txt` does not say which package brought in which. Fact 3 says what must move
 together; it does not give the order or the parent. The specification decides whether that is enough for an ordered plan. It is not.

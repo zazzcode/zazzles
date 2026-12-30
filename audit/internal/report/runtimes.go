@@ -318,7 +318,7 @@ func attentionRow(row model.RuntimeRow, declarations map[string]model.RuntimeDec
 		line = append(line, words("; evaluated "), code(evaluationRuntime(baseline)))
 		switch {
 		case baseline.Stays:
-			line = append(line, words("; no change planned"))
+			line = append(line, words("; "+baseline.NoTarget()))
 		case baseline.Recommended == "":
 			line = append(line, words("; target none"))
 		default:
@@ -493,7 +493,7 @@ func evaluationRuntime(b *model.CandidateRuntimeSummary) string {
 // companion's terms. A runtime that stays has none.
 func targetText(b *model.CandidateRuntimeSummary) string {
 	if b.Stays {
-		return "no change planned"
+		return b.NoTarget()
 	}
 	out := "no target"
 	if b.Recommended != "" {

@@ -330,7 +330,7 @@ Audit run <code>{{.ID}}</code> · {{.Made}} · {{.State}}{{end}}</p>
 {{with .Fallback}}<p class="per-copy-fallback">{{.}}</p>{{end}}{{with .Cleared.Shown}}<p>Clears:</p><ul>{{range .}}<li>{{.Text}}</li>{{end}}</ul>{{end}}{{with .Cleared.Rest}}<details><summary>{{pluralize (len .) "more cleared copy" "more cleared copies"}}</summary><ul>{{range .}}<li>{{.Text}}</li>{{end}}</ul></details>{{end}}
 {{with .Leaves}}<p>Leaves: {{range $i, $l := .}}{{if $i}}, {{end}}<a href="#{{$l.Anchor}}"><code>{{$l.ID}}</code></a>{{end}}</p>{{end}}</details></td></tr></tbody>
 {{end -}}
-{{define "packageUse"}}<li><code>{{.Dir}}</code> · <strong>{{clean .Name}} {{.Version}}</strong>{{with .Usage}} · Used at {{join . ", "}}{{end}}{{range .Pointers}} · <a href="{{.URL}}">{{.Label}}</a>{{end}}</li>{{end -}}
+{{define "packageUse"}}<li><code>{{.Dir}}</code> · <strong>{{clean .Name}}{{with .Version}} {{.}}{{end}}</strong>{{with .Usage}} · Used at {{join . ", "}}{{end}}{{range .Pointers}} · <a href="{{.URL}}">{{.Label}}</a>{{end}}</li>{{end -}}
 {{define "leftRow"}}<tbody class="left{{if .More}} more{{end}}" data-line="{{.ID}}" data-kind="{{.Kind}}" id="{{.Anchor}}">
 <tr class="left-row"><td>{{index .Cells 0}}</td><td>{{.Kind}}</td>{{range $i, $c := .Cells}}{{if $i}}<td>{{$c}}</td>{{end}}{{end}}</tr>
 <tr class="left-detail"><td colspan="8">{{with .Fallback}}<p class="per-copy-fallback">{{.}}</p>{{else}}<details><summary>{{pluralize .Count "left copy" "left copies"}}</summary><ul>{{range .Copies.Shown}}<li data-copy="{{.ID}}">{{.Text}}</li>{{end}}</ul>

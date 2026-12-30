@@ -11,6 +11,8 @@ import (
 type PlanPageView struct {
 	File  string
 	Steps []PlanPageProject
+	// When is the condition under which the plan leaves no more open than it says, in the words of the page.
+	When string
 }
 
 // PlanPageProject is a project of the plan page. Pins says that its steps already move the pins that have
@@ -28,6 +30,7 @@ type PlanPageProject struct {
 // open gives nil, as if there were no page.
 func NewPlanPage(file string, r remediationplan.Record) *PlanPageView {
 	view := &PlanPageView{File: file}
+	var whole, options, refused bool
 	for _, p := range r.Projects {
 		if p.NoPlan != nil {
 			continue
@@ -35,6 +38,8 @@ func NewPlanPage(file string, r remediationplan.Record) *PlanPageView {
 		if p.Beside == nil {
 			return nil
 		}
+		fork := p.Shape == remediationplan.ShapeFork
+		whole, options, refused = whole || !fork, options || fork, refused || p.CanBeRefused()
 		project := PlanPageProject{Dir: p.Dir, Ecosystem: p.Ecosystem, Pins: p.Source == remediationplan.SourcePlanner, Of: p.Affected.Of}
 		if len(p.Ends) > 0 {
 			last := p.Ends[len(p.Ends)-1].Place
@@ -45,6 +50,9 @@ func NewPlanPage(file string, r remediationplan.Record) *PlanPageView {
 			}
 		}
 		view.Steps = append(view.Steps, project)
+	}
+	if view.When = remediationplan.WhenMerged(whole, options); refused {
+		view.When += ", and " + remediationplan.IfSetAccepted
 	}
 	return view
 }

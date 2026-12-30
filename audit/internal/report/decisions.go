@@ -195,6 +195,26 @@ type packageUse struct {
 	Pointers           []adviceLink
 }
 
+// withUse adds a use. Several records can have the same version of a package, and it stands once.
+func withUse(uses []packageUse, u packageUse) []packageUse {
+	i := slices.IndexFunc(uses, func(o packageUse) bool { return o.Dir == u.Dir && o.Name == u.Name && o.Version == u.Version })
+	if i < 0 {
+		return append(uses, u)
+	}
+	uses[i].Usage, uses[i].Pointers = withNew(uses[i].Usage, u.Usage), withNew(uses[i].Pointers, u.Pointers)
+	return uses
+}
+
+func withNew[T comparable](list, more []T) []T {
+	list = slices.Clone(list)
+	for _, x := range more {
+		if !slices.Contains(list, x) {
+			list = append(list, x)
+		}
+	}
+	return list
+}
+
 // copyLine is one copy in a row's or a Left open line's detail.
 type copyLine struct {
 	ID   string
@@ -281,7 +301,7 @@ func newScreen(f model.Findings, d *Digest) screen {
 			rowDetail(&row, r, cleared[key], d.Mismatch)
 			if onPage {
 				if len(row.Usage)+len(row.Pointers) > 0 {
-					uses = append(uses, packageUse{Dir: row.Dir, Name: row.Name, Version: r.Installed, Usage: row.Usage, Pointers: row.Pointers})
+					uses = withUse(uses, packageUse{Dir: row.Dir, Name: row.Name, Version: r.Installed, Usage: row.Usage, Pointers: row.Pointers})
 				}
 				continue
 			}

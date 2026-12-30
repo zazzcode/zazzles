@@ -1,6 +1,7 @@
 package planpage
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 
@@ -99,7 +100,11 @@ func (p *project) runtimeWarning() (warning, bool) {
 		for _, s := range p.Beside.Support {
 			if s.Runtime == nil {
 				w.Amber = w.Amber || s.Today == nil || s.Today.Status != plan.StatusSupported
-				w.Lines = append(w.Lines, line{Text: fmt.Sprintf(runtimeNoMove, runtimeName(s.Name))})
+				today := plan.StatusUnknown
+				if s.Today != nil {
+					today = s.Today.Status
+				}
+				w.Lines = append(w.Lines, line{Text: cmp.Or(plan.NoUpgrade(today, s.Suggested != nil), fmt.Sprintf(runtimeNoMove, runtimeName(s.Name)))})
 				w.Lines = append(w.Lines, p.supportLines(s)...)
 			}
 		}

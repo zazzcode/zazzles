@@ -54,10 +54,8 @@ func (p *project) staysOnPlan() *staysView {
 		v.Title = staysTitle
 	}
 	if !slices.ContainsFunc(p.Ends, func(e plan.End) bool { return p.openNotKnown(e) != "" || *e.Cleared.Value < *p.Affected.Value }) {
-		v.Lines = []line{{Text: nothingOpen}}
-		if p.Shape == plan.ShapeFork {
-			v.Lines = []line{{Text: nothingOpenOption}}
-		}
+		fork := p.Shape == plan.ShapeFork
+		v.Lines = []line{{Text: fmt.Sprintf(nothingOpen, plan.WhenMerged(!fork, fork))}}
 		if p.Beside == nil {
 			return v
 		}

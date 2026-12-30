@@ -13,6 +13,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/publisher"
+	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
 // maxNotedPackages bounds the packages a note names; the rest is counted.
@@ -89,7 +90,7 @@ func endOfLifeNote(base *facts.RuntimeBaseline, months int) string {
 	case slices.Contains(base.Limits, limitUpgradeWithoutOrder):
 		return fixes + " The plan has no step for the upgrade to " + base.Recommended + ", because Audit found no order for the updates of this project."
 	case slices.Contains(base.Limits, freshness.LimitNoLongerSupport), slices.Contains(base.Limits, freshness.LimitNoMaintainedLine):
-		return fixes + " No supported version line has longer support, so the plan has no upgrade."
+		return fixes + " " + remediationplan.NoLongerSupport
 	case base.CurrentStatus == "ending":
 		return fixes + " The plan has no upgrade yet. Audit adds it " + plural(months, "month") + " before that " + base.CurrentEndPrecision + "."
 	}

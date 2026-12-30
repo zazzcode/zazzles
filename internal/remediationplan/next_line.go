@@ -18,3 +18,22 @@ func NextLine(line, end string, todayKnown, supported bool) string {
 	}
 	return fmt.Sprintf("%s: %s.", label, line)
 }
+
+// NoUpgrade says why a plan has no upgrade of a runtime, by the support of today's line. later says whether a line has
+// longer support. It is empty for a supported line, which can stay.
+func NoUpgrade(today string, later bool) string {
+	switch {
+	case today == StatusSupported:
+		return ""
+	case today != StatusEOL && today != StatusEnding:
+		return "Whether an upgrade is needed is not known, so none is planned."
+	case !later:
+		return NoLongerSupport
+	case today == StatusEnding:
+		return "The support of today's line ends soon, and the plan has no upgrade."
+	}
+	return "The upgrade is needed, but Audit found no order for it. So the plan has no step for it."
+}
+
+// NoLongerSupport is the reason when no other line of a runtime helps.
+const NoLongerSupport = "No supported version line has longer support, so the plan has no upgrade."

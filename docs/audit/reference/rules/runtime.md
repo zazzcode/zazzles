@@ -178,7 +178,8 @@ dates and is the same for Node.js, PHP and Python.
 **The target** (`recommended`) is the smallest supported line above today's whose EOL is after the limit and that the locked packages
 accept. `recommended_reason` is then `enough_support`. A supported line is released and has not ended, and for Node.js it has reached
 long-term support. `recommended` is also given when no upgrade is planned. The reports and the plan's page then call it no target. They say
-"Next line with enough support: 26.x (until 2029-04-30)" and that no change is planned.
+"Next line with enough support: 26.x (until 2029-04-30)" and why there is no upgrade: no change is planned when today's line is supported, and when
+its support has ended, the upgrade is needed but Audit found no order for it.
 
 **The upgrade does not need a vulnerable package.** A project in which nothing is affected gets a plan with the upgrade alone, also when
 Audit does not read the packages of its lockfile. An affected package that gets no update stands in the plan as open, beside the upgrade.

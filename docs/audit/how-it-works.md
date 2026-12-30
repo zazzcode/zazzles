@@ -337,8 +337,8 @@ The audit retains that declaration separately from native extension evidence.
 
 Under **Runtime lifecycle**, read **Runtime status** to see each project's saved baseline and
 its source. The line to move to is in the [remediation plan](guides/remediation-plan.md). A project
-without steps in the plan has the same checks, with a target when one is known, in **Phase 0** under
-**Check runtime**. A declared minimum can be near its support deadline while
+without steps in the plan has the same checks in **Phase 0** under
+**Check runtime**, with the target when an upgrade is planned and else the next line with enough support. A declared minimum can be near its support deadline while
 production already uses a newer line. Check the measured versions in development, CI and
 production before using the plan. **Verification required** means the evidence cannot
 establish support. Review the declaration separately if the deployed version meets the target.
@@ -412,7 +412,7 @@ when a runtime baseline exists, else "not evaluated", and the missing evidence (
 limits); a last line counts the rest and points to `audit query runtime`. When `summary.md` would exceed 60,000 bytes, the block and the
 rows collapse to one line after the run evidence block does. The `Runtime lifecycle` section of the report lists one row per project,
 runtime, environment and context: affected root, environment, declaration source, status, end
-date with its precision, evaluation runtime with the target or "no change planned", blockers and missing evidence. A row
+date with its precision, evaluation runtime with the target or, without a planned upgrade, "no change planned", "no upgrade planned" or "upgrade needed, no order found", blockers and missing evidence. A row
 lists its first declaration and folds the rest; 30 rows are shown and the rest fold below them.
 Runtime maintenance, package deprecation, abandoned packages and advisories keep separate
 labels. The digest's run conditions state every project's runtime baseline, in the companion's

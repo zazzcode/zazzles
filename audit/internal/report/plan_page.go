@@ -109,6 +109,9 @@ func (p *resultsPage) openOnPage(f model.Findings, x resultIndex) {
 		}
 	}
 	p.LeavesOpen = strings.Join(parts, " and ")
+	if f.PlanPage != nil {
+		p.When = f.PlanPage.When
+	}
 }
 
 // nextSteps are the options that were saved for what a consolidated plan leaves, by location.

@@ -336,8 +336,9 @@ code that a move replaces, a test that is green on the base pins that code first
 The contract of each step is in [the table of contracts](#the-contracts-and-their-slices).
 [Contract 28](28-php-builtins.md) starts T1-4 with process calls, encoders, shell quoting
 and type predicates. It includes the matching shell quoting function that the original
-inventory omitted. [Contract 34](34-php-digests.md) uses the same index for six PHP
-digest functions in T1-4. [Contract 29](29-python-path-calls.md) starts T1-5 with directory
+inventory omitted. [Contract 34](34-php-digests.md) centralizes six PHP digest names
+in T1-4. Only the two unary helpers enter the call index.
+[Contract 29](29-python-path-calls.md) starts T1-5 with directory
 and archive calls. [Contract 30](30-php-predicates.md) continues T1-4 with six array
 and file predicates. [Contract 31](31-python-destinations.md) continues T1-5 with Python
 clients and redirects. [Contract 32](32-python-path-tables.md) moves the remaining

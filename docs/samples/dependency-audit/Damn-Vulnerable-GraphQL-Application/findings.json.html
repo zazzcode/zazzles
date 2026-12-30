@@ -22,13 +22,13 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
 <a href="findings.json.html">Findings</a><a href="remediation.json.html">Recommendations</a>
 <a href="findings.json" download>Download original findings.json</a></nav>
 <h1>Damn-Vulnerable-GraphQL-Application · Findings</h1>
-<small>Original file SHA-256 <code>d24df31342f95457a67ea6d7226afe7227673aca16c3c3f24697fdae09411b2b</code></small>
+<small>Original file SHA-256 <code>bf82f59c9faa39954167757df3128b25580148dfd6a30a0e75c18e7d904397fe</code></small>
 <pre>{
   "schema": "zazzles.audit/v1",
-  "generated_at": "2026-12-22T13:43:30.482869Z",
+  "generated_at": "2026-12-30T20:07:27.403851Z",
   "audit_version": "dev",
   "target": "Damn-Vulnerable-GraphQL-Application",
-  "target_revision": "e6210a6878613f8030a2c581bd88a9a064367e5e",
+  "target_revision": "a961308c02d1fb462b192681c336b0739e432da7",
   "scope": "all",
   "layout": "single",
   "ecosystems": [
@@ -47,22 +47,23 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         "name": "pip-audit",
         "version": "2.10.1"
       },
-      "status": "audited",
+      "status": "failed",
+      "reason": "requirements.txt: 1 requirements line not audited: requirements.txt line 47 (flask-sockets, installed from a source repository on github.com)",
       "inputs": [
         {
           "path": "raw/projects/1/python/1/stdout.json",
-          "sha256": "3906691f976bd34f9ca8ee0f2f1ffe29407d20b3c5483c8f94192e39504c8957",
+          "sha256": "d2d8ca22952f0422de2faf20bd83e5ae544aa2df97642f2a10879f9c49758598",
           "scope": "prod"
         }
       ],
       "counts": {
         "critical": 0,
-        "high": 0,
-        "moderate": 0,
+        "high": 3,
+        "moderate": 1,
         "low": 0,
         "info": 0,
         "unknown": 56,
-        "libraries": 13
+        "libraries": 14
       },
       "libraries": [
         {
@@ -294,15 +295,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2023-41419",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2023-41419",
                     "score": 0.01793,
-                    "percentile": 0.79623,
-                    "date": "2026-12-21"
+                    "percentile": 0.79784,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -575,15 +576,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2023-37920",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2023-37920",
                     "score": 0.00568,
-                    "percentile": 0.48553,
-                    "date": "2026-12-21"
+                    "percentile": 0.4834,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -767,15 +768,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-144304",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-144304",
-                    "score": 0.0035,
-                    "percentile": 0.30326,
-                    "date": "2026-12-21"
+                    "score": 0.00459,
+                    "percentile": 0.41157,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -973,15 +974,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-39689",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-39689",
                     "score": 0.01049,
-                    "percentile": 0.65979,
-                    "date": "2026-12-21"
+                    "percentile": 0.66136,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -1159,15 +1160,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-43859",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-43859",
                     "score": 0.00601,
-                    "percentile": 0.50344,
-                    "date": "2026-12-21"
+                    "percentile": 0.50153,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -1404,15 +1405,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-102268",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-102268",
                     "score": 0.00266,
-                    "percentile": 0.19526,
-                    "date": "2026-12-21"
+                    "percentile": 0.19208,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -1633,15 +1634,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-102267",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-102267",
                     "score": 0.00159,
-                    "percentile": 0.05024,
-                    "date": "2026-12-21"
+                    "percentile": 0.04843,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -1876,15 +1877,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2022-29217",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2022-29217",
                     "score": 0.01355,
-                    "percentile": 0.73152,
-                    "date": "2026-12-21"
+                    "percentile": 0.73337,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -2108,15 +2109,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-101917",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-101917",
                     "score": 0.00428,
-                    "percentile": 0.38737,
-                    "date": "2026-12-21"
+                    "percentile": 0.38479,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -2299,15 +2300,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-101918",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-101918",
                     "score": 0.00354,
-                    "percentile": 0.30756,
-                    "date": "2026-12-21"
+                    "percentile": 0.30434,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -2622,15 +2623,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-32597",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-32597",
                     "score": 0.00294,
-                    "percentile": 0.2329,
-                    "date": "2026-12-21"
+                    "percentile": 0.22992,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -2942,15 +2943,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-48526",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-48526",
-                    "score": 0.00427,
-                    "percentile": 0.38674,
-                    "date": "2026-12-21"
+                    "score": 0.00434,
+                    "percentile": 0.39056,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -3143,6 +3144,82 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                       "source": "osv"
                     }
                   ],
+                  "affected": [
+                    {
+                      "ecosystem": "PyPI",
+                      "package": "pyjwt",
+                      "versions": [
+                        "0.1.1",
+                        "0.1.2",
+                        "0.1.3",
+                        "0.1.4",
+                        "0.1.5",
+                        "0.1.6",
+                        "0.1.7",
+                        "0.1.8",
+                        "0.1.9",
+                        "0.2.0",
+                        "0.2.1",
+                        "0.2.3",
+                        "0.3.0",
+                        "0.3.1",
+                        "0.3.2",
+                        "0.4.0",
+                        "0.4.1",
+                        "0.4.2",
+                        "0.4.3",
+                        "1.0.0",
+                        "1.0.1",
+                        "1.1.0",
+                        "1.3.0",
+                        "1.4.0",
+                        "1.4.1",
+                        "1.4.2",
+                        "1.5.0",
+                        "1.5.1",
+                        "1.5.2",
+                        "1.5.3",
+                        "1.6.0",
+                        "1.6.1",
+                        "1.6.3",
+                        "1.6.4",
+                        "1.7.0",
+                        "1.7.1",
+                        "2.0.0",
+                        "2.0.0a1",
+                        "2.0.0a2",
+                        "2.0.1",
+                        "2.1.0",
+                        "2.10.0",
+                        "2.10.1",
+                        "2.2.0",
+                        "2.3.0",
+                        "2.4.0",
+                        "2.5.0",
+                        "2.6.0",
+                        "2.7.0",
+                        "2.8.0",
+                        "2.9.0"
+                      ],
+                      "ranges": [
+                        {
+                          "type": "ECOSYSTEM",
+                          "events": [
+                            {
+                              "introduced": "0"
+                            },
+                            {
+                              "last_affected": "2.10.1"
+                            }
+                          ]
+                        }
+                      ],
+                      "record": "PYSEC-2025-183"
+                    }
+                  ],
+                  "alias_records": [
+                    "PYSEC-2025-183"
+                  ],
                   "references": [
                     {
                       "url": "https://gist.github.com/ZupeiNie/6f65e564f2067b876321d3dfdbb76569",
@@ -3215,15 +3292,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-45768",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-45768",
-                    "score": 0.00195,
-                    "percentile": 0.09263,
-                    "date": "2026-12-21"
+                    "score": 0.00203,
+                    "percentile": 0.10153,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -3438,15 +3515,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-102269",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-102269",
                     "score": 0.00224,
-                    "percentile": 0.13423,
-                    "date": "2026-12-21"
+                    "percentile": 0.13088,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -3472,6 +3549,216 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "fix_versions": [
                 "2.14.0"
               ]
+            },
+            {
+              "id": "GHSA-jq35-7prp-9v3f",
+              "ids": [
+                "GHSA-jq35-7prp-9v3f",
+                "CVE-2026-48523"
+              ],
+              "severity": "moderate",
+              "cvss": {
+                "score": 5.4,
+                "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:N"
+              },
+              "cwe": [
+                "CWE-347"
+              ],
+              "title": "Algorithm allow-list bypass when decoding with `PyJWK` / `PyJWKClient` keys",
+              "url": "https://github.com/jpadilla/pyjwt/security/advisories/GHSA-jq35-7prp-9v3f",
+              "affected": "&lt;=2.12.1",
+              "source": "publisher",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-48523",
+                  "PYSEC-2026-176"
+                ],
+                "osv": {
+                  "id": "GHSA-jq35-7prp-9v3f",
+                  "mechanism": {
+                    "text": "&gt; [!NOTE] &gt; Scored assuming a deployment where algorithm policy functions as an authentication/authorization boundary. In deployments where the algorithm policy enforces crypto agility only, the practical confidentiality impact is lower and the issue is closer to an integrity-of-policy-enforcement bug. PyJWT `2.9.0` through `2.12.1` allows a verifier-side algorithm allow-list bypass when `jwt.decode()` or `jwt.decode_complete()` are called with a `PyJWK` key. The token header `alg` is checked against the caller-supplied `algorithms` allow-list, but signature verification is performed with the algorithm bound to the `PyJWK` object instead of the header algorithm. An attacker who controls a registered JWK/JWKS private key can sign with a disallowed algorithm, advertise an allowed algorithm in the JWT header, and still be accepted. The issue affects the documented `PyJWKClient.get_signing_key_from_jwt(...)` flow. ### Summary PyJWT's `PyJWK` verification path allows a verifier-side algorit",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-347"
+                  ],
+                  "severity": "MODERATE",
+                  "cvss": [
+                    {
+                      "version": "3.1",
+                      "base_score": 5.4,
+                      "severity": "medium",
+                      "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "PyPI",
+                      "package": "pyjwt",
+                      "versions": [
+                        "2.10.0",
+                        "2.10.1",
+                        "2.11.0",
+                        "2.12.0",
+                        "2.12.1",
+                        "2.9.0"
+                      ],
+                      "ranges": [
+                        {
+                          "type": "ECOSYSTEM",
+                          "events": [
+                            {
+                              "introduced": "2.9.0"
+                            },
+                            {
+                              "fixed": "2.13.0"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "ecosystem": "PyPI",
+                      "package": "pyjwt",
+                      "versions": [
+                        "2.10.0",
+                        "2.10.1",
+                        "2.11.0",
+                        "2.12.0",
+                        "2.9.0"
+                      ],
+                      "ranges": [
+                        {
+                          "type": "ECOSYSTEM",
+                          "events": [
+                            {
+                              "introduced": "2.9.0"
+                            },
+                            {
+                              "fixed": "2.12.1"
+                            }
+                          ]
+                        }
+                      ],
+                      "record": "PYSEC-2026-176"
+                    }
+                  ],
+                  "alias_records": [
+                    "CVE-2026-48523",
+                    "PYSEC-2026-176"
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/security/advisories/GHSA-jq35-7prp-9v3f",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-48523",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/pypa/advisory-database/tree/main/vulns/pyjwt/PYSEC-2026-176.yaml",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "nvd": [
+                  {
+                    "cve": "CVE-2026-48523",
+                    "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-48523",
+                    "analysis_status": "Analyzed",
+                    "published": "2026-05-28T16:16:29.280",
+                    "last_modified": "2026-10-25T23:10:00.167",
+                    "mechanism": {
+                      "text": "PyJWT is a JSON Web Token implementation in Python. From 2.9.0 to 2.12.1, there is a verifier-side algorithm allow-list bypass when jwt.decode() or jwt.decode_complete() are called with a PyJWK key. The token header alg is checked against the caller-supplied algorithms allow-list, but signature verification is performed with the algorithm bound to the PyJWK object instead of the header algorithm. An attacker who controls a registered JWK/JWKS private key can sign with a disallowed algorithm, advertise an allowed algorithm in the JWT header, and still be accepted. The issue affects the documented PyJWKClient.get_signing_key_from_jwt(...) flow. This vulnerability is fixed in 2.13.0.",
+                      "source_field": "descriptions[lang=en].value"
+                    },
+                    "cwe": [
+                      "CWE-347"
+                    ],
+                    "cvss": [
+                      {
+                        "version": "3.1",
+                        "base_score": 5.4,
+                        "severity": "MEDIUM",
+                        "vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:N",
+                        "source": "security-advisories@github.com"
+                      }
+                    ],
+                    "references": [
+                      {
+                        "url": "https://github.com/jpadilla/pyjwt/security/advisories/GHSA-jq35-7prp-9v3f",
+                        "tags": [
+                          "Exploit",
+                          "Vendor Advisory"
+                        ]
+                      },
+                      {
+                        "url": "https://github.com/jpadilla/pyjwt/security/advisories/GHSA-jq35-7prp-9v3f",
+                        "tags": [
+                          "Exploit",
+                          "Vendor Advisory"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "kev": [
+                  {
+                    "cve": "CVE-2026-48523",
+                    "listed": false,
+                    "catalog_version": "2026.12.29"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-48523",
+                    "score": 0.00129,
+                    "percentile": 0.02454,
+                    "date": "2026-12-29"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "fetched",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-48523",
+                    "nvd": "fetched",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 5.4,
+                "source": "nvd_cvss_3.1",
+                "band": "medium"
+              },
+              "fix_versions": [
+                "2.13.0"
+              ],
+              "publisher": {
+                "repository": "jpadilla/pyjwt",
+                "published_at": "2026-05-21T20:34:37Z",
+                "entries": [
+                  {
+                    "ecosystem": "pip",
+                    "package": "PyJWT",
+                    "range": "&lt;= 2.12.1",
+                    "patched": "2.13.0"
+                  }
+                ]
+              },
+              "publisher_only": false
             },
             {
               "id": "GHSA-jwrc-g2q2-pq5p",
@@ -3672,15 +3959,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-102270",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-102270",
                     "score": 0.00212,
-                    "percentile": 0.11751,
-                    "date": "2026-12-21"
+                    "percentile": 0.11458,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -3849,15 +4136,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-48522",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-48522",
-                    "score": 0.00214,
-                    "percentile": 0.12,
-                    "date": "2026-12-21"
+                    "score": 0.00217,
+                    "percentile": 0.12235,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -4017,15 +4304,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-48524",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-48524",
-                    "score": 0.004,
-                    "percentile": 0.36086,
-                    "date": "2026-12-21"
+                    "score": 0.00407,
+                    "percentile": 0.36525,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -4059,11 +4346,25 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "target": "2.15.0",
             "change": "minor",
             "source": "tool",
+            "unresolved": [],
+            "above_last_affected": [
+              {
+                "id": "CVE-2025-45768",
+                "last_affected": "2.10.1"
+              }
+            ]
+          },
+          "rank": 4,
+          "tool_fix": {
+            "available": true,
+            "package": "pyjwt",
+            "target": "2.15.0",
+            "change": "minor",
+            "source": "tool",
             "unresolved": [
               "CVE-2025-45768"
             ]
           },
-          "rank": 4,
           "directness_unknown": true
         },
         {
@@ -4278,15 +4579,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-27516",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-27516",
                     "score": 0.00508,
-                    "percentile": 0.44867,
-                    "date": "2026-12-21"
+                    "percentile": 0.44619,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -4472,15 +4773,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-56201",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-56201",
                     "score": 0.00307,
-                    "percentile": 0.24935,
-                    "date": "2026-12-21"
+                    "percentile": 0.24613,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -4705,15 +5006,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-56326",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-56326",
                     "score": 0.00522,
-                    "percentile": 0.45811,
-                    "date": "2026-12-21"
+                    "percentile": 0.4561,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -4974,15 +5275,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-22195",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-22195",
                     "score": 0.00892,
-                    "percentile": 0.61258,
-                    "date": "2026-12-21"
+                    "percentile": 0.61365,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -5026,7 +5327,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "osv": {
                   "id": "GHSA-h75v-3vvj-5mfj",
                   "mechanism": {
-                    "text": "The `xmlattr` filter in affected versions of Jinja accepts keys containing non-attribute characters. XML/HTML attributes cannot contain spaces, `[local path] `&gt;`, or `=`, as each would then be interpreted as starting a separate attribute. If an application accepts keys (as opposed to only values) as user input, and renders these in pages that other users see as well, an attacker could use this to inject other attributes and perform XSS. The fix for the previous GHSA-h5c8-rqwp-cp95 CVE-2024-22195 only addressed spaces but not other characters. Accepting keys as user input is now explicitly considered an unintended use case of the `xmlattr` filter, and code that does so without otherwise validating the input should be flagged as insecure, regardless of Jinja version. Accepting _values_ as user input continues to be safe.",
+                    "text": "The `xmlattr` filter in affected versions of Jinja accepts keys containing non-attribute characters. XML/HTML attributes cannot contain spaces, `/`, `&gt;`, or `=`, as each would then be interpreted as starting a separate attribute. If an application accepts keys (as opposed to only values) as user input, and renders these in pages that other users see as well, an attacker could use this to inject other attributes and perform XSS. The fix for the previous GHSA-h5c8-rqwp-cp95 CVE-2024-22195 only addressed spaces but not other characters. Accepting keys as user input is now explicitly considered an unintended use case of the `xmlattr` filter, and code that does so without otherwise validating the input should be flagged as insecure, regardless of Jinja version. Accepting _values_ as user input continues to be safe.",
                     "source_field": "details"
                   },
                   "cwe": [
@@ -5159,7 +5460,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                     "published": "2024-05-06T15:15:23.803",
                     "last_modified": "2026-06-17T07:32:50.200",
                     "mechanism": {
-                      "text": "Jinja is an extensible templating engine. The `xmlattr` filter in affected versions of Jinja accepts keys containing non-attribute characters. XML/HTML attributes cannot contain spaces, `[local path] `&gt;`, or `=`, as each would then be interpreted as starting a separate attribute. If an application accepts keys (as opposed to only values) as user input, and renders these in pages that other users see as well, an attacker could use this to inject other attributes and perform XSS. The fix for CVE-2024-22195 only addressed spaces but not other characters. Accepting keys as user input is now explicitly considered an unintended use case of the `xmlattr` filter, and code that does so without otherwise validating the input should be flagged as insecure, regardless of Jinja version. Accepting _values_ as user input continues to be safe. This vulnerability is fixed in 3.1.4.",
+                      "text": "Jinja is an extensible templating engine. The `xmlattr` filter in affected versions of Jinja accepts keys containing non-attribute characters. XML/HTML attributes cannot contain spaces, `/`, `&gt;`, or `=`, as each would then be interpreted as starting a separate attribute. If an application accepts keys (as opposed to only values) as user input, and renders these in pages that other users see as well, an attacker could use this to inject other attributes and perform XSS. The fix for CVE-2024-22195 only addressed spaces but not other characters. Accepting keys as user input is now explicitly considered an unintended use case of the `xmlattr` filter, and code that does so without otherwise validating the input should be flagged as insecure, regardless of Jinja version. Accepting _values_ as user input continues to be safe. This vulnerability is fixed in 3.1.4.",
                       "source_field": "descriptions[lang=en].value"
                     },
                     "cwe": [
@@ -5264,15 +5565,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-34064",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-34064",
                     "score": 0.00979,
-                    "percentile": 0.6398,
-                    "date": "2026-12-21"
+                    "percentile": 0.64123,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -5319,6 +5620,136 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "paths": [],
           "path_count": 0,
           "advisories": [
+            {
+              "id": "GHSA-3964-798m-7ccq",
+              "ids": [
+                "GHSA-3964-798m-7ccq",
+                "CVE-2026-141414"
+              ],
+              "severity": "high",
+              "cvss": {
+                "score": 8.2,
+                "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N"
+              },
+              "cwe": [
+                "CWE-770",
+                "CWE-1284"
+              ],
+              "title": "Denial of service when reading chunked responses with negative chunk sizes",
+              "url": "https://github.com/urllib3/urllib3/security/advisories/GHSA-3964-798m-7ccq",
+              "affected": "&gt;=1.10.3,&lt;2.8.1",
+              "source": "publisher",
+              "enrichment": {
+                "aliases": [],
+                "kev": [
+                  {
+                    "cve": "CVE-2026-141414",
+                    "listed": false,
+                    "catalog_version": "2026.12.29"
+                  }
+                ],
+                "status": {
+                  "osv": "not_found",
+                  "nvd": "not_found",
+                  "kev": "fetched",
+                  "epss": "not_found"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-141414",
+                    "nvd": "not_found",
+                    "kev": "fetched",
+                    "epss": "not_found"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 8.2,
+                "source": "tool_cvss",
+                "band": "high"
+              },
+              "fix_versions": [
+                "2.8.1"
+              ],
+              "publisher": {
+                "repository": "urllib3/urllib3",
+                "published_at": "2026-12-15T07:05:29Z",
+                "entries": [
+                  {
+                    "ecosystem": "pip",
+                    "package": "urllib3",
+                    "range": "&gt;=1.10.3,&lt;2.8.1",
+                    "patched": "2.8.1"
+                  }
+                ]
+              },
+              "publisher_only": true
+            },
+            {
+              "id": "GHSA-rhw4-jf8v-p749",
+              "ids": [
+                "GHSA-rhw4-jf8v-p749",
+                "CVE-2026-141412"
+              ],
+              "severity": "high",
+              "cvss": {
+                "score": 8.2,
+                "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"
+              },
+              "cwe": [
+                "CWE-200",
+                "CWE-522"
+              ],
+              "title": "Sensitive proxy headers disclosed through tunnels in low-level redirects",
+              "url": "https://github.com/urllib3/urllib3/security/advisories/GHSA-rhw4-jf8v-p749",
+              "affected": "&gt;=1.26.0,&lt;2.8.1",
+              "source": "publisher",
+              "enrichment": {
+                "aliases": [],
+                "kev": [
+                  {
+                    "cve": "CVE-2026-141412",
+                    "listed": false,
+                    "catalog_version": "2026.12.29"
+                  }
+                ],
+                "status": {
+                  "osv": "not_found",
+                  "nvd": "not_found",
+                  "kev": "fetched",
+                  "epss": "not_found"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-141412",
+                    "nvd": "not_found",
+                    "kev": "fetched",
+                    "epss": "not_found"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 8.2,
+                "source": "tool_cvss",
+                "band": "high"
+              },
+              "fix_versions": [
+                "2.8.1"
+              ],
+              "publisher": {
+                "repository": "urllib3/urllib3",
+                "published_at": "2026-12-15T07:04:26Z",
+                "entries": [
+                  {
+                    "ecosystem": "pip",
+                    "package": "urllib3",
+                    "range": "&gt;=1.26.0, &lt;2.8.1",
+                    "patched": "2.8.1"
+                  }
+                ]
+              },
+              "publisher_only": true
+            },
             {
               "id": "GHSA-v845-jxx5-vc9f",
               "ids": [
@@ -5680,15 +6111,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2023-43804",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2023-43804",
                     "score": 0.0136,
-                    "percentile": 0.73272,
-                    "date": "2026-12-21"
+                    "percentile": 0.73461,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -5918,15 +6349,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-97687",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-97687",
                     "score": 0.00245,
-                    "percentile": 0.16322,
-                    "date": "2026-12-21"
+                    "percentile": 0.16038,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -6504,15 +6935,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-21441",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-21441",
                     "score": 0.03131,
-                    "percentile": 0.8857,
-                    "date": "2026-12-21"
+                    "percentile": 0.88664,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -6719,15 +7150,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-66418",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-66418",
                     "score": 0.00731,
-                    "percentile": 0.56078,
-                    "date": "2026-12-21"
+                    "percentile": 0.56045,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -6991,15 +7422,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-66471",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-66471",
                     "score": 0.00731,
-                    "percentile": 0.56078,
-                    "date": "2026-12-21"
+                    "percentile": 0.56045,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -7242,15 +7673,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-97689",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-97689",
                     "score": 0.0044,
-                    "percentile": 0.39829,
-                    "date": "2026-12-21"
+                    "percentile": 0.39578,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -7562,15 +7993,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-37891",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-37891",
                     "score": 0.01141,
-                    "percentile": 0.68363,
-                    "date": "2026-12-21"
+                    "percentile": 0.68522,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -7831,15 +8262,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-50181",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-50181",
                     "score": 0.00503,
-                    "percentile": 0.44584,
-                    "date": "2026-12-21"
+                    "percentile": 0.44326,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -8052,15 +8483,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-44431",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-44431",
-                    "score": 0.00403,
-                    "percentile": 0.36387,
-                    "date": "2026-12-21"
+                    "score": 0.00411,
+                    "percentile": 0.36984,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -8414,15 +8845,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2023-45803",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2023-45803",
                     "score": 0.00593,
-                    "percentile": 0.49934,
-                    "date": "2026-12-21"
+                    "percentile": 0.49731,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -8454,12 +8885,86 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "fix": {
             "available": true,
             "package": "urllib3",
-            "target": "2.8.0",
+            "target": "2.8.1",
             "change": "major",
-            "source": "tool",
+            "source": "publisher",
             "unresolved": []
           },
           "rank": 6,
+          "directness_unknown": true
+        },
+        {
+          "name": "sqlalchemy",
+          "version": "1.4.44",
+          "scope": "prod",
+          "direct": false,
+          "paths": [],
+          "path_count": 0,
+          "advisories": [
+            {
+              "id": "GHSA-r8f3-r58r-x62g",
+              "ids": [
+                "GHSA-r8f3-r58r-x62g"
+              ],
+              "severity": "high",
+              "cvss": {
+                "score": 7.7,
+                "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"
+              },
+              "cwe": [
+                "CWE-89"
+              ],
+              "title": "SQL injection: compiler placeholder tokens are replaced inside quoted identifiers",
+              "url": "https://github.com/sqlalchemy/sqlalchemy/security/advisories/GHSA-r8f3-r58r-x62g",
+              "affected": "&lt;2.0.59 || &gt;=2.1.0b1,&lt;2.1.10",
+              "source": "publisher",
+              "enrichment": {
+                "aliases": [],
+                "status": {
+                  "osv": "not_found",
+                  "nvd": "not_applicable",
+                  "kev": "not_applicable",
+                  "epss": "not_applicable"
+                }
+              },
+              "ordering": {
+                "score": 7.7,
+                "source": "tool_cvss",
+                "band": "high"
+              },
+              "fix_versions": [
+                "2.0.59"
+              ],
+              "publisher": {
+                "repository": "sqlalchemy/sqlalchemy",
+                "published_at": "2026-12-04T21:44:27Z",
+                "entries": [
+                  {
+                    "ecosystem": "pip",
+                    "package": "sqlalchemy",
+                    "range": "&lt; 2.0.59",
+                    "patched": "2.0.59"
+                  },
+                  {
+                    "ecosystem": "pip",
+                    "package": "sqlalchemy",
+                    "range": "&gt;= 2.1.0b1, &lt; 2.1.10",
+                    "patched": "2.1.10"
+                  }
+                ]
+              },
+              "publisher_only": true
+            }
+          ],
+          "fix": {
+            "available": true,
+            "package": "sqlalchemy",
+            "target": "2.0.59",
+            "change": "major",
+            "source": "publisher",
+            "unresolved": []
+          },
+          "rank": 7,
           "directness_unknown": true
         },
         {
@@ -8766,15 +9271,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-34069",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-34069",
                     "score": 0.03397,
-                    "percentile": 0.89472,
-                    "date": "2026-12-21"
+                    "percentile": 0.89558,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -9057,15 +9562,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2023-25577",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2023-25577",
                     "score": 0.01488,
-                    "percentile": 0.75479,
-                    "date": "2026-12-21"
+                    "percentile": 0.75658,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -9301,15 +9806,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2023-46136",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2023-46136",
                     "score": 0.01288,
-                    "percentile": 0.71798,
-                    "date": "2026-12-21"
+                    "percentile": 0.71963,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -9540,15 +10045,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-49767",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-49767",
                     "score": 0.01095,
-                    "percentile": 0.67272,
-                    "date": "2026-12-21"
+                    "percentile": 0.6743,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -9805,15 +10310,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-102598",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-102598",
                     "score": 0.0037,
-                    "percentile": 0.32657,
-                    "date": "2026-12-21"
+                    "percentile": 0.32342,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -10079,15 +10584,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-49766",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-49766",
                     "score": 0.00776,
-                    "percentile": 0.57643,
-                    "date": "2026-12-21"
+                    "percentile": 0.5766,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -10350,15 +10855,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-27199",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-27199",
-                    "score": 0.00622,
-                    "percentile": 0.51458,
-                    "date": "2026-12-21"
+                    "score": 0.00623,
+                    "percentile": 0.51331,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -10619,15 +11124,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-66221",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-66221",
                     "score": 0.00547,
-                    "percentile": 0.47391,
-                    "date": "2026-12-21"
+                    "percentile": 0.47176,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -10886,15 +11391,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-21860",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-21860",
                     "score": 0.00509,
-                    "percentile": 0.44966,
-                    "date": "2026-12-21"
+                    "percentile": 0.44722,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -11176,15 +11681,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2023-23934",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2023-23934",
                     "score": 0.00521,
-                    "percentile": 0.45773,
-                    "date": "2026-12-21"
+                    "percentile": 0.45572,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -11220,7 +11725,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "source": "tool",
             "unresolved": []
           },
-          "rank": 7,
+          "rank": 8,
           "directness_unknown": true
         },
         {
@@ -11448,15 +11953,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-3651",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-3651",
                     "score": 0.01386,
-                    "percentile": 0.73746,
-                    "date": "2026-12-21"
+                    "percentile": 0.73933,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -11645,15 +12150,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-45409",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-45409",
                     "score": 0.00441,
-                    "percentile": 0.39929,
-                    "date": "2026-12-21"
+                    "percentile": 0.39674,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -11689,7 +12194,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "source": "tool",
             "unresolved": []
           },
-          "rank": 8,
+          "rank": 9,
           "directness_unknown": true
         },
         {
@@ -11996,15 +12501,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2023-30861",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2023-30861",
-                    "score": 0.0125,
-                    "percentile": 0.71001,
-                    "date": "2026-12-21"
+                    "score": 0.01261,
+                    "percentile": 0.71388,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -12229,15 +12734,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-27205",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-27205",
                     "score": 0.00405,
-                    "percentile": 0.36644,
-                    "date": "2026-12-21"
+                    "percentile": 0.36346,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -12273,7 +12778,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "source": "tool",
             "unresolved": []
           },
-          "rank": 9,
+          "rank": 10,
           "directness_unknown": true
         },
         {
@@ -12529,15 +13034,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-48802",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-48802",
                     "score": 0.00318,
-                    "percentile": 0.26323,
-                    "date": "2026-12-21"
+                    "percentile": 0.25985,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -12809,15 +13314,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-48809",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-48809",
                     "score": 0.00279,
-                    "percentile": 0.21326,
-                    "date": "2026-12-21"
+                    "percentile": 0.20982,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -12853,7 +13358,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "source": "tool",
             "unresolved": []
           },
-          "rank": 10,
+          "rank": 11,
           "directness_unknown": true
         },
         {
@@ -13073,15 +13578,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-48804",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-48804",
                     "score": 0.00279,
-                    "percentile": 0.21324,
-                    "date": "2026-12-21"
+                    "percentile": 0.2098,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -13315,15 +13820,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-61765",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-61765",
-                    "score": 0.00512,
-                    "percentile": 0.45173,
-                    "date": "2026-12-21"
+                    "score": 0.00523,
+                    "percentile": 0.45688,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -13359,7 +13864,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "source": "tool",
             "unresolved": []
           },
-          "rank": 11,
+          "rank": 12,
           "directness_unknown": true
         },
         {
@@ -13681,15 +14186,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-71176",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-71176",
-                    "score": 0.00154,
-                    "percentile": 0.04471,
-                    "date": "2026-12-21"
+                    "score": 0.00165,
+                    "percentile": 0.0543,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -13725,7 +14230,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "source": "tool",
             "unresolved": []
           },
-          "rank": 12,
+          "rank": 13,
           "directness_unknown": true
         },
         {
@@ -14005,15 +14510,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2023-32681",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2023-32681",
                     "score": 0.02974,
-                    "percentile": 0.87981,
-                    "date": "2026-12-21"
+                    "percentile": 0.88078,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -14337,15 +14842,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-35195",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-35195",
                     "score": 0.0034,
-                    "percentile": 0.2912,
-                    "date": "2026-12-21"
+                    "percentile": 0.28765,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -14662,15 +15167,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-25645",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-25645",
                     "score": 0.00301,
-                    "percentile": 0.24216,
-                    "date": "2026-12-21"
+                    "percentile": 0.23897,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -15030,15 +15535,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-47081",
                     "listed": false,
-                    "catalog_version": "2026.12.18"
+                    "catalog_version": "2026.12.29"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-47081",
                     "score": 0.0104,
-                    "percentile": 0.65728,
-                    "date": "2026-12-21"
+                    "percentile": 0.65884,
+                    "date": "2026-12-30"
                   }
                 ],
                 "status": {
@@ -15074,13 +15579,1189 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "source": "tool",
             "unresolved": []
           },
-          "rank": 13,
+          "rank": 14,
           "directness_unknown": true
         }
       ],
+      "maintenance": {
+        "as_of": "2026-12-30",
+        "packages": [],
+        "runtime": [
+          {
+            "file": "Dockerfile",
+            "declaration": "python:3.10",
+            "version": "3.10",
+            "status": "eol",
+            "eol": "2026-10-01",
+            "source": "https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml"
+          },
+          {
+            "file": ".github/workflows/test.yaml",
+            "declaration": "3.6",
+            "version": "3.6",
+            "status": "eol",
+            "eol": "2021-12-23",
+            "source": "https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml"
+          },
+          {
+            "file": ".github/workflows/test.yaml",
+            "declaration": "3.7",
+            "version": "3.7",
+            "status": "eol",
+            "eol": "2023-06-27",
+            "source": "https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml"
+          },
+          {
+            "file": ".github/workflows/test.yaml",
+            "declaration": "3.8",
+            "version": "3.8",
+            "status": "eol",
+            "eol": "2024-10-07",
+            "source": "https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml"
+          },
+          {
+            "file": ".github/workflows/test.yaml",
+            "declaration": "3.9",
+            "version": "3.9",
+            "status": "eol",
+            "eol": "2025-10-31",
+            "source": "https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml"
+          },
+          {
+            "file": ".github/workflows/test.yaml",
+            "declaration": "3.10",
+            "version": "3.10",
+            "status": "eol",
+            "eol": "2026-10-01",
+            "source": "https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml"
+          }
+        ],
+        "notice": "Package freshness covers npm, pnpm and Yarn."
+      },
+      "support": {
+        "as_of": "2026-12-30",
+        "snapshot": "support-dates-2026-12-23",
+        "retrieved": "2026-12-23",
+        "packages": [
+          {
+            "name": "aniso8601",
+            "version": "7.0.0",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "attrs",
+            "version": "22.1.0",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "bidict",
+            "version": "0.22.0",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "certifi",
+            "version": "2022.12.7",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "proposed": [
+              {
+                "version": "2026.10.18",
+                "role": "fix",
+                "support": {
+                  "status": "unknown",
+                  "reason": "no_policy"
+                }
+              }
+            ]
+          },
+          {
+            "name": "charset-normalizer",
+            "version": "2.1.1",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "click",
+            "version": "8.1.3",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "exceptiongroup",
+            "version": "1.0.4",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "flask",
+            "version": "2.2.2",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "proposed": [
+              {
+                "version": "3.1.3",
+                "role": "fix",
+                "support": {
+                  "status": "unknown",
+                  "reason": "no_policy"
+                }
+              }
+            ]
+          },
+          {
+            "name": "flask-graphql",
+            "version": "2.0.1",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "flask-graphql-auth",
+            "version": "1.3.3",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "flask-socketio",
+            "version": "5.3.2",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "flask-sqlalchemy",
+            "version": "3.0.2",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "gevent",
+            "version": "22.10.2",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "proposed": [
+              {
+                "version": "23.9.0",
+                "role": "fix",
+                "support": {
+                  "status": "unknown",
+                  "reason": "no_policy"
+                }
+              }
+            ],
+            "newest": {
+              "version": "26.9.0",
+              "support": {
+                "status": "unknown",
+                "reason": "no_policy"
+              }
+            }
+          },
+          {
+            "name": "gevent-websocket",
+            "version": "0.10.1",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "graphene",
+            "version": "2.1.9",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "graphene-sqlalchemy",
+            "version": "2.3.0",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "graphql-core",
+            "version": "2.3.2",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "graphql-relay",
+            "version": "2.0.1",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "graphql-server-core",
+            "version": "1.2.0",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "graphql-ws",
+            "version": "0.4.4",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "greenlet",
+            "version": "2.0.1",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "h11",
+            "version": "0.14.0",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "proposed": [
+              {
+                "version": "0.16.0",
+                "role": "fix",
+                "support": {
+                  "status": "unknown",
+                  "reason": "no_policy"
+                }
+              }
+            ]
+          },
+          {
+            "name": "idna",
+            "version": "3.4",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "proposed": [
+              {
+                "version": "3.15",
+                "role": "fix",
+                "support": {
+                  "status": "unknown",
+                  "reason": "no_policy"
+                }
+              }
+            ]
+          },
+          {
+            "name": "iniconfig",
+            "version": "1.1.1",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "itsdangerous",
+            "version": "2.1.2",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "jinja2",
+            "version": "3.1.2",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "proposed": [
+              {
+                "version": "3.1.6",
+                "role": "fix",
+                "support": {
+                  "status": "unknown",
+                  "reason": "no_policy"
+                }
+              }
+            ]
+          },
+          {
+            "name": "markupsafe",
+            "version": "2.1.1",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "packaging",
+            "version": "22.0",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "pluggy",
+            "version": "1.0.0",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "promise",
+            "version": "2.3",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "pyjwt",
+            "version": "2.0.1",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "proposed": [
+              {
+                "version": "2.15.0",
+                "role": "fix",
+                "support": {
+                  "status": "unknown",
+                  "reason": "no_policy"
+                }
+              }
+            ]
+          },
+          {
+            "name": "pytest",
+            "version": "7.2.0",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "proposed": [
+              {
+                "version": "9.0.3",
+                "role": "fix",
+                "support": {
+                  "status": "unknown",
+                  "reason": "no_policy"
+                }
+              }
+            ]
+          },
+          {
+            "name": "python-engineio",
+            "version": "4.3.4",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "proposed": [
+              {
+                "version": "4.13.2",
+                "role": "fix",
+                "support": {
+                  "status": "unknown",
+                  "reason": "no_policy"
+                }
+              }
+            ]
+          },
+          {
+            "name": "python-socketio",
+            "version": "5.7.2",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "proposed": [
+              {
+                "version": "5.16.2",
+                "role": "fix",
+                "support": {
+                  "status": "unknown",
+                  "reason": "no_policy"
+                }
+              }
+            ]
+          },
+          {
+            "name": "requests",
+            "version": "2.28.1",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "proposed": [
+              {
+                "version": "2.33.0",
+                "role": "fix",
+                "support": {
+                  "status": "unknown",
+                  "reason": "no_policy"
+                }
+              }
+            ]
+          },
+          {
+            "name": "rx",
+            "version": "1.6.1",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "simple-websocket",
+            "version": "0.9.0",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "singledispatch",
+            "version": "3.7.0",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "six",
+            "version": "1.16.0",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "sqlalchemy",
+            "version": "1.4.44",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "proposed": [
+              {
+                "version": "2.0.59",
+                "role": "fix",
+                "support": {
+                  "status": "unknown",
+                  "reason": "no_policy"
+                }
+              }
+            ]
+          },
+          {
+            "name": "tomli",
+            "version": "2.0.1",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "urllib3",
+            "version": "1.26.13",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "proposed": [
+              {
+                "version": "2.8.1",
+                "role": "fix",
+                "support": {
+                  "status": "unknown",
+                  "reason": "no_policy"
+                }
+              }
+            ]
+          },
+          {
+            "name": "werkzeug",
+            "version": "2.2.2",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "proposed": [
+              {
+                "version": "3.1.9",
+                "role": "fix",
+                "support": {
+                  "status": "unknown",
+                  "reason": "no_policy"
+                }
+              }
+            ]
+          },
+          {
+            "name": "wsproto",
+            "version": "1.2.0",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "zope-event",
+            "version": "4.5.0",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          },
+          {
+            "name": "zope-interface",
+            "version": "5.5.2",
+            "scope": "prod",
+            "directness_unknown": true,
+            "support": {
+              "status": "unknown",
+              "reason": "no_policy"
+            },
+            "newest_reason": "not_captured"
+          }
+        ]
+      },
+      "requires_moves": [
+        {
+          "inputs": [
+            "requirements.txt"
+          ],
+          "package": "gevent",
+          "version": "22.10.2",
+          "target": "23.9.0",
+          "python": "3.10",
+          "status": "partial",
+          "reason": "input_incomplete"
+        },
+        {
+          "inputs": [
+            "requirements.txt"
+          ],
+          "package": "certifi",
+          "version": "2022.12.7",
+          "target": "2026.10.18",
+          "python": "3.10",
+          "status": "unknown",
+          "reason": "requirements_not_stated"
+        },
+        {
+          "inputs": [
+            "requirements.txt"
+          ],
+          "package": "h11",
+          "version": "0.14.0",
+          "target": "0.16.0",
+          "python": "3.10",
+          "status": "unknown",
+          "reason": "requirements_not_stated"
+        },
+        {
+          "inputs": [
+            "requirements.txt"
+          ],
+          "package": "pyjwt",
+          "version": "2.0.1",
+          "target": "2.15.0",
+          "python": "3.10",
+          "status": "partial",
+          "reason": "input_incomplete"
+        },
+        {
+          "inputs": [
+            "requirements.txt"
+          ],
+          "package": "jinja2",
+          "version": "3.1.2",
+          "target": "3.1.6",
+          "python": "3.10",
+          "status": "partial",
+          "reason": "input_incomplete"
+        },
+        {
+          "inputs": [
+            "requirements.txt"
+          ],
+          "package": "urllib3",
+          "version": "1.26.13",
+          "target": "2.8.1",
+          "python": "3.10",
+          "status": "partial",
+          "reason": "input_incomplete"
+        },
+        {
+          "inputs": [
+            "requirements.txt"
+          ],
+          "package": "sqlalchemy",
+          "version": "1.4.44",
+          "target": "2.0.59",
+          "python": "3.10",
+          "status": "partial",
+          "reason": "input_incomplete"
+        },
+        {
+          "inputs": [
+            "requirements.txt"
+          ],
+          "package": "werkzeug",
+          "version": "2.2.2",
+          "target": "3.1.9",
+          "python": "3.10",
+          "status": "partial",
+          "reason": "input_incomplete"
+        },
+        {
+          "inputs": [
+            "requirements.txt"
+          ],
+          "package": "idna",
+          "version": "3.4",
+          "target": "3.15",
+          "python": "3.10",
+          "status": "partial",
+          "reason": "input_incomplete"
+        },
+        {
+          "inputs": [
+            "requirements.txt"
+          ],
+          "package": "flask",
+          "version": "2.2.2",
+          "target": "3.1.3",
+          "python": "3.10",
+          "status": "partial",
+          "reason": "input_incomplete",
+          "moves": [
+            {
+              "package": "itsdangerous",
+              "range": "&gt;=2.2.0",
+              "pinned": "2.1.2"
+            },
+            {
+              "package": "werkzeug",
+              "range": "&gt;=3.1.0",
+              "pinned": "2.2.2"
+            }
+          ]
+        },
+        {
+          "inputs": [
+            "requirements.txt"
+          ],
+          "package": "python-engineio",
+          "version": "4.3.4",
+          "target": "4.13.2",
+          "python": "3.10",
+          "status": "partial",
+          "reason": "input_incomplete",
+          "moves": [
+            {
+              "package": "simple-websocket",
+              "range": "&gt;=0.10.0",
+              "pinned": "0.9.0"
+            }
+          ]
+        },
+        {
+          "inputs": [
+            "requirements.txt"
+          ],
+          "package": "python-socketio",
+          "version": "5.7.2",
+          "target": "5.16.2",
+          "python": "3.10",
+          "status": "partial",
+          "reason": "input_incomplete",
+          "moves": [
+            {
+              "package": "python-engineio",
+              "range": "&gt;=4.13.2",
+              "pinned": "4.3.4"
+            }
+          ]
+        },
+        {
+          "inputs": [
+            "requirements.txt"
+          ],
+          "package": "pytest",
+          "version": "7.2.0",
+          "target": "9.0.3",
+          "python": "3.10",
+          "status": "partial",
+          "reason": "input_incomplete",
+          "moves": [
+            {
+              "package": "pluggy",
+              "range": "&lt;2,&gt;=1.5",
+              "pinned": "1.0.0"
+            }
+          ]
+        },
+        {
+          "inputs": [
+            "requirements.txt"
+          ],
+          "package": "requests",
+          "version": "2.28.1",
+          "target": "2.33.0",
+          "python": "3.10",
+          "status": "partial",
+          "reason": "input_incomplete",
+          "moves": [
+            {
+              "package": "certifi",
+              "range": "&gt;=2023.5.7",
+              "pinned": "2022.12.7"
+            }
+          ]
+        }
+      ],
+      "pin_set": {
+        "inputs": [
+          "requirements.txt"
+        ],
+        "python": "3.10",
+        "status": "found",
+        "changes": [
+          {
+            "package": "certifi",
+            "from": "2022.12.7",
+            "to": "2026.10.18",
+            "why": "fix",
+            "clear": true,
+            "at": [
+              {
+                "file": "requirements.txt",
+                "line": 4
+              }
+            ]
+          },
+          {
+            "package": "flask",
+            "from": "2.2.2",
+            "to": "3.1.3",
+            "why": "fix",
+            "clear": true,
+            "at": [
+              {
+                "file": "requirements.txt",
+                "line": 8
+              }
+            ]
+          },
+          {
+            "package": "gevent",
+            "from": "22.10.2",
+            "to": "23.9.0",
+            "why": "fix",
+            "clear": true,
+            "at": [
+              {
+                "file": "requirements.txt",
+                "line": 13
+              }
+            ]
+          },
+          {
+            "package": "h11",
+            "from": "0.14.0",
+            "to": "0.16.0",
+            "why": "fix",
+            "clear": true,
+            "at": [
+              {
+                "file": "requirements.txt",
+                "line": 22
+              }
+            ]
+          },
+          {
+            "package": "idna",
+            "from": "3.4",
+            "to": "3.15",
+            "why": "fix",
+            "clear": true,
+            "at": [
+              {
+                "file": "requirements.txt",
+                "line": 23
+              }
+            ]
+          },
+          {
+            "package": "jinja2",
+            "from": "3.1.2",
+            "to": "3.1.6",
+            "why": "fix",
+            "clear": true,
+            "at": [
+              {
+                "file": "requirements.txt",
+                "line": 26
+              }
+            ]
+          },
+          {
+            "package": "pytest",
+            "from": "7.2.0",
+            "to": "9.0.3",
+            "why": "fix",
+            "clear": true,
+            "at": [
+              {
+                "file": "requirements.txt",
+                "line": 32
+              }
+            ]
+          },
+          {
+            "package": "python-engineio",
+            "from": "4.3.4",
+            "to": "4.13.2",
+            "why": "fix",
+            "clear": true,
+            "at": [
+              {
+                "file": "requirements.txt",
+                "line": 33
+              }
+            ]
+          },
+          {
+            "package": "python-socketio",
+            "from": "5.7.2",
+            "to": "5.16.2",
+            "why": "fix",
+            "clear": true,
+            "at": [
+              {
+                "file": "requirements.txt",
+                "line": 34
+              }
+            ]
+          },
+          {
+            "package": "requests",
+            "from": "2.28.1",
+            "to": "2.33.0",
+            "why": "fix",
+            "clear": true,
+            "at": [
+              {
+                "file": "requirements.txt",
+                "line": 35
+              }
+            ]
+          },
+          {
+            "package": "urllib3",
+            "from": "1.26.13",
+            "to": "2.8.1",
+            "why": "fix",
+            "clear": true,
+            "at": [
+              {
+                "file": "requirements.txt",
+                "line": 42
+              }
+            ]
+          },
+          {
+            "package": "werkzeug",
+            "from": "2.2.2",
+            "to": "3.1.9",
+            "why": "fix",
+            "clear": true,
+            "at": [
+              {
+                "file": "requirements.txt",
+                "line": 43
+              }
+            ]
+          },
+          {
+            "package": "itsdangerous",
+            "from": "2.1.2",
+            "to": "2.2.0",
+            "why": "needed",
+            "clear": true,
+            "at": [
+              {
+                "file": "requirements.txt",
+                "line": 25
+              }
+            ],
+            "by": [
+              {
+                "package": "flask",
+                "release": "3.1.3",
+                "range": "&gt;=2.2.0"
+              }
+            ]
+          },
+          {
+            "package": "pluggy",
+            "from": "1.0.0",
+            "to": "1.5.0",
+            "why": "needed",
+            "clear": true,
+            "at": [
+              {
+                "file": "requirements.txt",
+                "line": 29
+              }
+            ],
+            "by": [
+              {
+                "package": "pytest",
+                "release": "9.0.3",
+                "range": "&lt;2,&gt;=1.5"
+              }
+            ]
+          },
+          {
+            "package": "simple-websocket",
+            "from": "0.9.0",
+            "to": "0.10.0",
+            "why": "needed",
+            "clear": true,
+            "at": [
+              {
+                "file": "requirements.txt",
+                "line": 37
+              }
+            ],
+            "by": [
+              {
+                "package": "python-engineio",
+                "release": "4.13.2",
+                "range": "&gt;=0.10.0"
+              }
+            ]
+          }
+        ],
+        "left_out": [
+          {
+            "package": "pyjwt",
+            "from": "2.0.1",
+            "to": "2.15.0",
+            "by": [
+              {
+                "package": "flask-graphql-auth",
+                "release": "1.3.3",
+                "range": "==2.0.1"
+              }
+            ]
+          },
+          {
+            "package": "sqlalchemy",
+            "from": "1.4.44",
+            "to": "2.0.59",
+            "by": [
+              {
+                "package": "graphene-sqlalchemy",
+                "release": "2.3.0",
+                "range": "&lt;2,&gt;=1.2"
+              }
+            ]
+          }
+        ],
+        "not_checked": [
+          {
+            "package": "flask-graphql",
+            "version": "2.0.1",
+            "reason": "source_needs"
+          },
+          {
+            "package": "flask-graphql-auth",
+            "version": "1.3.3",
+            "reason": "source_needs"
+          },
+          {
+            "package": "graphql-server-core",
+            "version": "1.2.0",
+            "reason": "source_needs"
+          },
+          {
+            "package": "promise",
+            "version": "2.3",
+            "reason": "source_needs"
+          },
+          {
+            "package": "flask-sockets",
+            "file": "requirements.txt",
+            "line": 47,
+            "reason": "address"
+          }
+        ]
+      },
       "scope_rule": "single file, all production",
       "python_markers": {
-        "version": "3.12.16",
+        "version": "3.15.2",
         "platform": "darwin",
         "machine": "arm64"
       },
@@ -15088,7 +16769,8 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         {
           "source": "requirements.txt",
           "scope": "prod",
-          "status": "audited",
+          "status": "partial",
+          "reason": "1 requirements line not audited: requirements.txt line 47 (flask-sockets, installed from a source repository on github.com)",
           "snapshot": {
             "path": "raw/projects/1/python/1/input",
             "sha256": "dc090dc9063adc17733ea8ac42673d8a65bab56a37094bd373c767a92368284f",
@@ -15096,9 +16778,18 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           },
           "output": {
             "path": "raw/projects/1/python/1/stdout.json",
-            "sha256": "3906691f976bd34f9ca8ee0f2f1ffe29407d20b3c5483c8f94192e39504c8957",
+            "sha256": "d2d8ca22952f0422de2faf20bd83e5ae544aa2df97642f2a10879f9c49758598",
             "scope": "prod"
-          }
+          },
+          "not_audited": [
+            {
+              "file": "requirements.txt",
+              "line": 47,
+              "kind": "vcs",
+              "package": "flask-sockets",
+              "host": "github.com"
+            }
+          ]
         }
       ]
     }
@@ -15106,10 +16797,14 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
   "limits": [
     "repository discovery skipped 1 build, cache, metadata or output directories",
     ". (python): only listed packages were audited; transitive dependencies not listed are outside coverage",
-    ". (python): directness is unknown from flattened requirements pins"
+    ". (python): directness is unknown from flattened requirements pins",
+    ". (python): 1 requirements line not audited: requirements.txt line 47 (flask-sockets, installed from a source repository on github.com)"
   ],
   "advisory_details": "enabled",
   "run": {
+    "id": "01a2c890-91ab-7da1-b060-e5d879b93d49",
+    "generated_at": "2026-12-30T20:07:27.403851Z",
+    "worktree": "clean",
     "command": "run",
     "options": {
       "scope": "all",
@@ -15126,7 +16821,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       "remediation_facts": true,
       "inspect_artifacts": true,
       "min_release_age": "24h0m0s",
-      "package_freshness": false,
+      "package_freshness": true,
       "package_freshness_include": [],
       "timeout": "5m0s",
       "no_input": true
@@ -15139,13 +16834,13 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       "--remediation-facts=true",
       "--inspect-artifacts=true",
       "--min-release-age=24h0m0s",
-      "--package-freshness=false",
+      "--package-freshness=true",
       "--timeout=5m0s",
       "--no-input=true"
     ],
     "build": {
       "audit_version": "dev",
-      "vcs_revision": "255e5e59c47b371ea035ee3f0017b72e663ac0a5",
+      "vcs_revision": "7e0dce33f6a8dfe8105f99e6cf0c6d192613e7e0",
       "vcs_modified": false
     },
     "tools": [
@@ -15155,57 +16850,66 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         "origin": "observed",
         "runtime": {
           "name": "python",
-          "version": "3.12.16"
+          "version": "3.15.2"
         }
       }
     ],
     "prompt_allowed": false
   },
   "totals": {
-    "records": 13,
-    "records_prod": 13,
+    "records": 14,
+    "records_prod": 14,
     "records_dev": 0,
-    "records_with_fix": 13,
+    "records_with_fix": 14,
     "records_without_fix": 0,
     "advisories": {
       "critical": 6,
-      "high": 26,
-      "moderate": 22,
+      "high": 29,
+      "moderate": 23,
       "low": 2,
       "info": 0,
       "unknown": 0
     },
-    "advisories_prod": 56,
+    "advisories_prod": 60,
     "advisories_dev": 0,
     "advisories_by_tool_severity": {
       "critical": 0,
-      "high": 0,
-      "moderate": 0,
+      "high": 3,
+      "moderate": 1,
       "low": 0,
       "info": 0,
       "unknown": 56
     },
     "occurrences": {
       "critical": 6,
-      "high": 26,
-      "moderate": 22,
+      "high": 29,
+      "moderate": 23,
       "low": 2,
       "info": 0,
       "unknown": 0
     },
     "project_advisory_sum": {
       "critical": 6,
-      "high": 26,
-      "moderate": 22,
+      "high": 29,
+      "moderate": 23,
       "low": 2,
       "info": 0,
       "unknown": 0
     },
-    "band_source": "ordering"
+    "band_source": "ordering",
+    "publisher_only": {
+      "critical": 0,
+      "high": 3,
+      "moderate": 0,
+      "low": 0,
+      "info": 0,
+      "unknown": 0
+    },
+    "publisher_not_compared": 0
   },
   "remediation": {
     "path": "remediation.json",
-    "sha256": "2ad3632e2355fb1e1b46c918d2f9eae8ce8d8340ed334b856c7a3456ead7a70e",
+    "sha256": "784f3971dde7d366207bb86be29997c8f55435ee928a8d23df842aeee59b1135",
     "schema": "zazzles.audit.remediation/v1",
     "projects": [
       {
@@ -15220,7 +16924,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
     ]
   },
   "platform": {
-    "as_of": "2026-12-22",
+    "as_of": "2026-12-30",
     "table_sha256": "065f194574da55fadd48dfa978136396ff4a17b2bf7907c54f513ae230015b2e",
     "images": [
       {
@@ -15250,16 +16954,19 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
     },
     "drivers": [],
     "services": [],
-    "compatibility": []
+    "compatibility": [],
+    "limits": [
+      "driver_inventory_incomplete: . (python)"
+    ]
   },
   "runtimes": {
-    "algorithm": "audit-lifecycle-1",
-    "assessed_at": "2026-12-22T13:43:30.482869Z",
+    "algorithm": "audit-lifecycle-2",
+    "assessed_at": "2026-12-30T20:07:27.403851Z",
     "schedule": {
-      "id": "runtime-schedules-2026-12-12",
-      "sha256": "384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2",
+      "id": "runtime-schedules-2026-12-26",
+      "sha256": "a70ac548f057429fbe78e153ab112b0e681e449c08465b766406824dcefd6cae",
       "retrieved": "2026-12-12",
-      "age_days": 10
+      "age_days": 18
     },
     "summary": [
       {
@@ -15327,11 +17034,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         ],
         "listed": [],
         "conflict": false,
-        "suggested": "3.15",
-        "suggested_end": "2031-10",
-        "suggested_reason": "newest_maintained",
-        "fallback": "3.12",
-        "fallback_end": "2028-10",
         "declarations": [
           "rd:c898a553cca9b92e74f297928cd049e2f2c2836e72c1fe0d9de4a34404965ed1"
         ],
@@ -15357,11 +17059,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         ],
         "listed": [],
         "conflict": false,
-        "suggested": "3.15",
-        "suggested_end": "2031-10",
-        "suggested_reason": "newest_maintained",
-        "fallback": "3.12",
-        "fallback_end": "2028-10",
         "declarations": [
           "rd:f96d6f99d71830df61deccb20fb3d3a40c34569640dc7f83d9704f9855498f3a"
         ],
@@ -15381,7 +17078,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         "lines": [],
         "listed": [
           {
-            "line": "3.12",
+            "line": "3.15",
             "kind": "exact"
           }
         ],
@@ -15446,15 +17143,83 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         "environment": "audit_tool",
         "context": "",
         "binding": "detector",
-        "declaration": "3.12.16",
+        "declaration": "3.15.2",
         "kind": "exact",
         "normalized": [
-          "3.12"
+          "3.15"
         ],
         "limits": []
       }
     ],
     "limits": []
+  },
+  "publisher_advisories": {
+    "state": "partial",
+    "from": "2026-12-29T22:10:54.563756Z",
+    "to": "2026-12-29T22:14:27.766621Z",
+    "packages": 46,
+    "packages_checked": 37,
+    "repositories": 39,
+    "repositories_answered": 39,
+    "not_checked": [
+      {
+        "project": ".",
+        "ecosystem": "python",
+        "reason": "inventory_incomplete"
+      },
+      {
+        "ecosystem": "python",
+        "package": "aniso8601",
+        "reason": "not_on_github"
+      },
+      {
+        "ecosystem": "python",
+        "package": "flask-socketio",
+        "reason": "not_on_github"
+      },
+      {
+        "ecosystem": "python",
+        "package": "gevent",
+        "repositories": [
+          "gevent/gevent"
+        ],
+        "reason": "published_elsewhere"
+      },
+      {
+        "ecosystem": "python",
+        "package": "gevent-websocket",
+        "reason": "not_on_github"
+      },
+      {
+        "ecosystem": "python",
+        "package": "pytest",
+        "repositories": [
+          "pytest-dev/pytest"
+        ],
+        "reason": "published_elsewhere"
+      },
+      {
+        "ecosystem": "python",
+        "package": "python-engineio",
+        "reason": "not_on_github"
+      },
+      {
+        "ecosystem": "python",
+        "package": "python-socketio",
+        "reason": "not_on_github"
+      },
+      {
+        "ecosystem": "python",
+        "package": "rx",
+        "reason": "no_repository"
+      },
+      {
+        "ecosystem": "python",
+        "package": "simple-websocket",
+        "reason": "not_on_github"
+      }
+    ],
+    "undecided": []
   }
 }</pre>
 </main>

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the eight public inventory previews offline from saved CycloneDX JSON."""
+"""Render the public inventory previews offline from saved CycloneDX JSON."""
 import argparse
 from html import escape
 import json
@@ -14,6 +14,9 @@ APPS = {
     "Damn-Vulnerable-GraphQL-Application": ("Damn-Vulnerable-GraphQL-Application", "dolevf/Damn-Vulnerable-GraphQL-Application"),
     "vuln-yarn-berry": ("vuln-yarn-berry", "zazzcode/vuln-yarn-berry"),
     "vuln-yarn-classic": ("vuln-yarn-classic", "zazzcode/vuln-yarn-classic"),
+    "vulnapp-python": ("vulnapp-python", "AquilaX-AI/vulnapp-python"),
+    "vuln-django-play-plus": ("vuln-django-play-plus", "zazzcode/vuln-django-play-plus"),
+    "DVWA": ("DVWA", "digininja/DVWA"),
 }
 
 

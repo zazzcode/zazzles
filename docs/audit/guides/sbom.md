@@ -22,7 +22,7 @@ answer different questions.
 | Which installations would a step clear? | `dependencies.jsonl` and `digest.md` record incremental plan credit where available. |
 | What should I review next? | `remediation-plan.html` has the steps. `report.html` has the findings, the decisions and the supporting records. |
 
-[Compare all eight sample inventories](../../samples/dependency-audit/README.md).
+[Compare all eleven sample inventories](../../samples/dependency-audit/README.md).
 
 ## Scope and confidence
 

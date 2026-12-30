@@ -25,14 +25,17 @@ func TestAuditPlanningGallery(t *testing.T) {
 		name, source                string
 		packages, sets, occurrences int
 	}{
-		{"juice-shop", "https://github.com/juice-shop/juice-shop", 59, 162, 193},
-		{"vuln-nextjs", "https://github.com/zazzcode/vuln-nextjs", 10, 79, 107},
-		{"vuln-symfony", "https://github.com/zazzcode/vuln-symfony", 29, 135, 135},
-		{"ThreatByte", "https://github.com/anotherik/ThreatByte", 4, 22, 22},
-		{"capital", "https://github.com/Checkmarx/capital", 97, 235, 286},
-		{"Damn-Vulnerable-GraphQL-Application", "https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application", 13, 56, 56},
-		{"vuln-yarn-berry", "https://github.com/zazzcode/vuln-yarn-berry", 7, 10, 10},
-		{"vuln-yarn-classic", "https://github.com/zazzcode/vuln-yarn-classic", 6, 9, 9},
+		{"juice-shop", "https://github.com/juice-shop/juice-shop", 91, 271, 350},
+		{"vuln-nextjs", "https://github.com/zazzcode/vuln-nextjs", 16, 106, 138},
+		{"vuln-symfony", "https://github.com/zazzcode/vuln-symfony", 30, 146, 146},
+		{"ThreatByte", "https://github.com/anotherik/ThreatByte", 4, 23, 23},
+		{"capital", "https://github.com/Checkmarx/capital", 106, 309, 378},
+		{"Damn-Vulnerable-GraphQL-Application", "https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application", 14, 60, 60},
+		{"vuln-yarn-berry", "https://github.com/zazzcode/vuln-yarn-berry", 7, 14, 14},
+		{"vuln-yarn-classic", "https://github.com/zazzcode/vuln-yarn-classic", 6, 13, 13},
+		{"vulnapp-python", "https://github.com/AquilaX-AI/vulnapp-python", 10, 30, 30},
+		{"vuln-django-play-plus", "https://github.com/zazzcode/vuln-django-play-plus", 11, 88, 107},
+		{"DVWA", "https://github.com/digininja/DVWA", 1, 2, 2},
 	} {
 		t.Run(sample.name, func(t *testing.T) {
 			dir := filepath.Join("../../docs/samples/dependency-audit", sample.name)
@@ -57,11 +60,6 @@ func TestAuditPlanningGallery(t *testing.T) {
 			}
 			completeSampleVersions(t, in, built.Records)
 			displayCandidates(&f, in.Candidates)
-			// Preserve the baseline identity while explaining how the archived input
-			// relates to the upstream repository. Never relabel a projection as a full audit.
-			if sample.name == "Damn-Vulnerable-GraphQL-Application" {
-				f.Target += " · projection of upstream a961308 · 46 PyPI pins only (Git dependency excluded)"
-			}
 			var page bytes.Buffer
 			if err := report.WriteHTMLEvidence(&page, f, sample.source, &report.Digest{Header: built.Header, Records: built.Records, Copies: built.Copies}, nil); err != nil {
 				t.Fatal(err)

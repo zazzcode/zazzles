@@ -249,9 +249,9 @@ func (f *phpFlow) addressExpr(n *sitter.Node) (string, bool) {
 	case "member_call_expression":
 		name := strings.ToLower(phpText(f.module, phpField(n, "name")))
 		switch name {
-		case "getclientip", "getclientips":
+		case analysispacks.PHPSymfonyGetClientIPLower, analysispacks.PHPSymfonyGetClientIPsLower:
 			return analysis.AddressFrameworkIP, true
-		case "get":
+		case analysispacks.PHPSymfonyGet:
 			key := ""
 			if args := phpArgs(n); len(args) > 0 {
 				key, _ = phpStringLiteral(f.module, args[0])
@@ -474,7 +474,8 @@ func (f *phpFlow) storedGetter(n *sitter.Node) bool {
 		return false
 	}
 	switch strings.ToLower(name) {
-	case "getid", "getuser", "getowner", "getclientip", "getclientips":
+	case "getid", "getuser", "getowner", analysispacks.PHPSymfonyGetClientIPLower,
+		analysispacks.PHPSymfonyGetClientIPsLower:
 		return false
 	}
 	return true
@@ -487,7 +488,7 @@ func (f *phpFlow) requestSide(n *sitter.Node) bool {
 	if n.Kind() == "variable_name" {
 		return true
 	}
-	if n.Kind() == "member_call_expression" && strings.EqualFold(phpText(f.module, phpField(n, "name")), "get") {
+	if n.Kind() == "member_call_expression" && strings.EqualFold(phpText(f.module, phpField(n, "name")), analysispacks.PHPSymfonyGet) {
 		return true
 	}
 	return false

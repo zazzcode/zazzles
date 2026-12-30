@@ -197,3 +197,45 @@ func TestPHPCallbackLookupAllocatesNothing(t *testing.T) {
 		t.Fatalf("got %g allocations and %d hits, want zero allocations and %d hits", allocations, hits, len(names)-3)
 	}
 }
+
+// Keep the expected keys independent of the table and its constants.
+func TestPHPSymfonyInputLookupAllocatesNothing(t *testing.T) {
+	names := strings.Fields(`
+ getPayload toArray getContent get getUri getRequestUri getPathInfo getQueryString
+ getSchemeAndHttpHost getHost getClientIp getClientIps getMethod isMethod
+ getString all has getInt getBoolean getDigits getAlpha getAlnum getEnum
+ getClientOriginalName getClientOriginalExtension getClientMimeType guessExtension
+ getMimeType getPathname getRealPath
+ `)
+	for _, name := range names {
+		if _, ok := phpSymfonyInputMethods.Get(name); !ok {
+			t.Errorf("missing method %q", name)
+		}
+	}
+	for exact, folded := range map[string]string{
+		"getClientIp":                PHPSymfonyGetClientIPLower,
+		"getClientIps":               PHPSymfonyGetClientIPsLower,
+		"getClientOriginalName":      PHPSymfonyGetClientOriginalNameLower,
+		"getClientOriginalExtension": PHPSymfonyGetClientOriginalExtensionLower,
+		"getClientMimeType":          PHPSymfonyGetClientMIMETypeLower,
+		"guessExtension":             PHPSymfonyGuessExtensionLower,
+		"getMimeType":                PHPSymfonyGetMIMETypeLower,
+	} {
+		if strings.ToLower(exact) != folded {
+			t.Errorf("%s folded to %q", exact, folded)
+		}
+	}
+	probes := append(names, "GET", "getclientip", "other", "")
+	hits := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, name := range probes {
+			if _, ok := phpSymfonyInputMethods.Get(name); ok {
+				hits++
+			}
+		}
+	})
+	if allocations != 0 || hits != 30 {
+		t.Fatalf("got %g allocations and %d hits, want zero allocations and 30 hits", allocations, hits)
+	}
+}

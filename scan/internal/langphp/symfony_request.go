@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 const symfonyRequestClass = `Symfony\Component\HttpFoundation\Request`
@@ -29,50 +30,54 @@ func (f *phpFlow) requestCall(n *sitter.Node, receiver phpValue, method string, 
 	switch receiver.binding {
 	case "symfony_request":
 		switch method {
-		case "getPayload":
+		case analysispacks.PHPSymfonyGetPayload:
 			return phpValue{binding: "symfony_bag", driver: "body"}, true
-		case "toArray":
+		case analysispacks.PHPSymfonyToArray:
 			// The decoded body's keys are request-controlled; the source
 			// rides as a side fact so no other claim's value changes.
 			bag := f.source(n, "body", "http.body", "")
 			return phpValue{binding: "symfony_body_array", wholeBag: bag.deps}, true
-		case "getContent":
+		case analysispacks.PHPSymfonyGetContent:
 			return f.source(n, "body", "http.body", ""), true
-		case "get":
+		case analysispacks.PHPSymfonyGet:
 			return f.source(n, "any", "http.path_query_or_form", key), true
-		case "getUri", "getRequestUri", "getPathInfo", "getQueryString", "getSchemeAndHttpHost":
+		case analysispacks.PHPSymfonyGetURI, analysispacks.PHPSymfonyGetRequestURI,
+			analysispacks.PHPSymfonyGetPathInfo, analysispacks.PHPSymfonyGetQueryString,
+			analysispacks.PHPSymfonyGetSchemeAndHTTPHost:
 			return f.source(n, "url", "http.url", method), true
-		case "getHost", "getClientIp", "getClientIps":
+		case analysispacks.PHPSymfonyGetHost, analysispacks.PHPSymfonyGetClientIP, analysispacks.PHPSymfonyGetClientIPs:
 			return f.source(n, "headers", "http.headers", method), true
-		case "getMethod", "isMethod":
+		case analysispacks.PHPSymfonyGetMethod, analysispacks.PHPSymfonyIsMethod:
 			return phpValue{unknown: true}, true
 		}
 	case "symfony_bag":
 		switch method {
-		case "get", "getString":
-			if method == "getString" && receiver.driver == "files" {
+		case analysispacks.PHPSymfonyGet, analysispacks.PHPSymfonyGetString:
+			if method == analysispacks.PHPSymfonyGetString && receiver.driver == "files" {
 				return phpValue{}, false
 			}
 			return f.symfonyBagInput(n, receiver.driver, key), true
-		case "all":
+		case analysispacks.PHPSymfonyAll:
 			switch receiver.driver {
 			case "query", "request", "body", "attributes", "cookies", "headers":
 				return f.symfonyBagInput(n, receiver.driver, key), true
 			}
-		case "has":
+		case analysispacks.PHPSymfonyHas:
 			if receiver.driver == "query" {
 				return f.symfonyBagInput(n, receiver.driver, key), true
 			}
-		case "getInt", "getBoolean", "getDigits", "getAlpha", "getAlnum", "getEnum":
+		case analysispacks.PHPSymfonyGetInt, analysispacks.PHPSymfonyGetBoolean,
+			analysispacks.PHPSymfonyGetDigits, analysispacks.PHPSymfonyGetAlpha,
+			analysispacks.PHPSymfonyGetAlnum, analysispacks.PHPSymfonyGetEnum:
 			if receiver.driver == "files" {
 				return phpValue{}, false
 			}
 			v := f.symfonyBagInput(n, receiver.driver, key)
 			v = phpTransfer(v, f.module.evidence("typed_conversion", n))
 			switch method {
-			case "getInt", "getDigits":
+			case analysispacks.PHPSymfonyGetInt, analysispacks.PHPSymfonyGetDigits:
 				v = phpProtect(v, "numeric")
-			case "getBoolean":
+			case analysispacks.PHPSymfonyGetBoolean:
 				v = phpProtect(v, "non_content")
 			}
 			return v, true
@@ -80,18 +85,19 @@ func (f *phpFlow) requestCall(n *sitter.Node, receiver phpValue, method string, 
 	case "symfony_upload":
 		origin := ""
 		switch method {
-		case "getClientOriginalName", "getClientOriginalExtension":
+		case analysispacks.PHPSymfonyGetClientOriginalName, analysispacks.PHPSymfonyGetClientOriginalExtension:
 			origin = "http.upload_filename"
-		case "getClientMimeType":
+		case analysispacks.PHPSymfonyGetClientMIMEType:
 			origin = "http.upload_content_type"
-		case "getContent", "guessExtension", "getMimeType":
+		case analysispacks.PHPSymfonyGetContent, analysispacks.PHPSymfonyGuessExtension,
+			analysispacks.PHPSymfonyGetMIMEType:
 			origin = "http.upload_content"
-		case "getPathname", "getRealPath":
+		case analysispacks.PHPSymfonyGetPathname, analysispacks.PHPSymfonyGetRealPath:
 			return phpValue{evidence: receiver.evidence}, true
 		}
 		if origin != "" {
 			v := f.source(n, "files", origin, receiver.driver)
-			if method == "guessExtension" || method == "getMimeType" {
+			if method == analysispacks.PHPSymfonyGuessExtension || method == analysispacks.PHPSymfonyGetMIMEType {
 				v = phpTransfer(v, f.module.evidence("content_derived", n))
 			}
 			return v, true
@@ -138,7 +144,7 @@ func (f *phpFlow) symfonyMethodCondition(test *sitter.Node) (bool, bool) {
 		receiver := phpField(n, "object")
 		return f.env[phpVarName(f.module, receiver)].binding == "symfony_request"
 	}
-	if requestMethod(test, "isMethod") {
+	if requestMethod(test, analysispacks.PHPSymfonyIsMethod) {
 		args := phpArgs(test)
 		if len(args) == 1 {
 			method, ok := phpStringLiteral(f.module, args[0])
@@ -150,10 +156,10 @@ func (f *phpFlow) symfonyMethodCondition(test *sitter.Node) (bool, bool) {
 		switch op {
 		case "==", "===", "!=", "!==":
 			left, right := phpField(test, "left"), phpField(test, "right")
-			if requestMethod(right, "getMethod") {
+			if requestMethod(right, analysispacks.PHPSymfonyGetMethod) {
 				left, right = right, left
 			}
-			if requestMethod(left, "getMethod") && len(phpArgs(left)) == 0 {
+			if requestMethod(left, analysispacks.PHPSymfonyGetMethod) && len(phpArgs(left)) == 0 {
 				method, ok := phpStringLiteral(f.module, right)
 				equal := strings.EqualFold(method, f.entry.HTTP.Method)
 				return equal != strings.HasPrefix(op, "!"), ok

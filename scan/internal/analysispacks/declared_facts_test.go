@@ -13,6 +13,7 @@ import (
 func TestDeclaredFactsCount(t *testing.T) {
 	want := map[string]int{
 		"php/callback/PHPCallback":                       37,
+		"php/input/PHPSymfonyInputMethod":                30,
 		"php/sql/PHPMySQLiCall":                          10,
 		"php/path/PHPFileCall":                           6,
 		"php/content_effect/PHPUnknownStringEffect":      6,

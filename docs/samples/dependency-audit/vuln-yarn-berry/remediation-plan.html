@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>vuln-yarn-berry · Dependency Remediation Plan</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23165f52'/%3E%3Cpath d='M6 7H19L7 19H20' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E"><style>
+:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+header{background:white;border-bottom:1px solid var(--line);padding:20px max(4%,(100% - 1320px)/2)}
+main{width:92%;max-width:1320px;margin:auto;padding-bottom:60px}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.22;margin:12px 0}
+h1{font-size:clamp(24px,3vw,34px)}h2{font-size:22px}h3{font-size:17px}
+.logo,.view,.tools,.pager,.pane-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.logo{font-size:17px;color:var(--green);font-weight:750}
+.logo b{background:var(--green);color:white;border-radius:6px;font:bold italic 20px/26px system-ui;width:26px;text-align:center}
+button,input,select{font:inherit;max-width:100%;padding:7px 11px;border:1px solid #abc0c2;background:white;color:var(--green);border-radius:6px}
+button,summary{cursor:pointer;font-weight:650}
+button:disabled{cursor:default;color:var(--muted);background:var(--bg)}
+button:hover:enabled,summary:hover{background:#eaf4f1;color:#10473e}
+button[aria-pressed=true],button[aria-pressed=true]:hover{background:var(--green);color:white}
+:focus-visible{outline:3px solid #1570ad;outline-offset:2px}
+a,summary{color:var(--green)}a:hover{color:#0d473d}
+code,pre{font:13px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+pre{background:var(--ink);color:white;border-radius:6px;padding:12px}
+.disclosure>summary{font-size:17px;padding:8px}
+.disclosure>summary small{display:block;color:var(--muted);font-weight:400;margin:5px 0 0 18px}
+.pager,.pane-nav,.tools{margin:12px 0}
+.pane-nav strong{margin-right:auto}
+.split{display:grid;grid-template-columns:minmax(220px,32%) minmax(0,1fr);align-items:start;gap:16px}
+.choices{position:relative;max-height:65vh;overflow:auto;display:grid;gap:5px;padding:6px}
+.choices button{text-align:left;white-space:pre-line}
+.choices button[aria-current=true]{background:#e1f2ea;box-shadow:inset 4px 0 var(--green);border-color:var(--green)}
+@media(max-width:760px){.split{display:block}.choices{max-height:32vh}}
+@media print{
+ .tools,.view,.pager,.choices,.pane-nav,button,.no-print{display:none!important}
+ main{width:100%;padding:0}.split{display:block}
+ details::details-content{content-visibility:visible!important;display:block!important}
+ .scroll{overflow:visible}table{min-width:0!important;table-layout:fixed;font-size:10px}
+ td,th{white-space:normal!important;overflow-wrap:anywhere!important}
+}
+/* A rule that sets a text color also sets its background, or stands on one of the light grounds. A test reads that. */
+:root{--warn-bg:#fff6dc;--warn-line:#e2b93b;--a:#165f52;--a-bg:#eaf4f1;--b:#5b3f8f;--b-bg:#f1edf8;--head-bg:#f7faf9;--plain-bg:#e8eef0;--alarm-bg:#fdecea;
+ --s-critical:#0e3d7e;--s-high:#2272cf;--s-moderate:#84b9f3;--s-low:#c9e0fa;--s-unknown:#a9b4b8}
+body{font-size:15px}
+header{padding:18px max(4%,(100% - 1080px)/2)}
+main{max-width:1080px}
+.logo{font-size:18px}
+.logo span{border-left:2px solid var(--line);padding-left:10px;font-weight:650}
+h2{font-size:23px;margin-top:40px;padding-top:14px;border-top:3px solid var(--ink)}
+h2 small{display:block;font-size:14px;font-weight:400;letter-spacing:0;color:var(--muted)}
+h3{font-size:18px;margin-top:28px}
+h4{font-size:16px;line-height:1.3;margin:12px 0 8px}
+/* A folder in a heading keeps the heading's size. */
+:is(h2,h3,h4) code{font-size:.88em}
+:is(strong,th,h2,h3,h4) code{font-weight:inherit}
+p{margin:8px 0}
+ul,ol{margin:4px 0;padding-left:20px}
+details{margin:6px 0}
+summary{font-weight:650}
+.sub{color:var(--muted)}
+.lead{font-size:17px}
+.alarm{background:var(--alarm-bg);border:1px solid #d9685c;border-left-width:6px;border-radius:8px;padding:10px 16px}
+.note{background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--ink);border-radius:8px;padding:6px 16px;margin:16px 0}
+.cards,.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}
+.cards.one{grid-template-columns:minmax(0,1fr)}
+.card{background:var(--paper);border:1px solid var(--line);border-top:6px solid var(--a);border-radius:10px;padding:10px 18px 14px;height:100%}
+.card.b{border-top-color:var(--b)}
+.card.plain{border-top-color:var(--muted)}
+.card h3{font-size:15px;letter-spacing:0;margin:0;color:var(--a)}
+.card.b h3{color:var(--b)}
+.card.plain h3{color:var(--muted)}
+.big{font-size:25px;font-weight:750;line-height:1.2;margin:4px 0 12px}
+dl{display:grid;grid-template-columns:104px minmax(0,1fr);gap:9px 12px;margin:0}
+dt{font-weight:700;font-size:13px;color:var(--muted);padding-top:2px}
+dd{margin:0}
+.bar+.bar{margin-top:6px}
+.bar{display:block;min-width:560px;width:100%;height:auto;border-radius:8px;font:600 14px system-ui,sans-serif}
+.fill-a{fill:var(--a)}
+.fill-b{fill:var(--b)}
+.fill-open{fill:var(--plain-bg)}
+.on-a,.on-b{fill:#fff}
+.on-open{fill:var(--ink)}
+.path{list-style:none;margin:0;padding:0}
+.path>li{position:relative;padding-bottom:20px}
+.path>li:not(:last-child)::after{content:"";position:absolute;left:30px;bottom:0;height:20px;border-left:2px solid var(--muted)}
+.path p,.path h4{margin:0}
+.dot{display:table;background:var(--ink);color:#fff;border-radius:18px;padding:5px 15px;font-weight:650}
+.dot.a{background:var(--a);color:#fff}
+.dot.b{background:var(--b);color:#fff}
+.phase{font-size:17px;padding-left:44px}
+.phase.a{color:var(--a)}
+.phase.b{color:var(--b)}
+.step{background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;padding:9px 14px 12px}
+.step.a{border-color:var(--a);background:var(--a-bg)}
+.step.b{border-color:var(--b);background:var(--b-bg)}
+.no{display:inline-block;background:var(--ink);color:#fff;border-radius:4px;padding:1px 7px;font-size:12px;font-weight:700}
+.requests{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;margin-top:8px}
+.request{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:14px}
+.order{margin:8px 0 5px}
+.order b{display:inline-block;border-radius:5px;padding:1px 9px;font-size:13px;white-space:nowrap}
+.order .ind{background:var(--a);color:#fff}
+.order .st{background:var(--paper);border:1.5px dashed var(--muted);color:var(--ink)}
+.order a{color:var(--ink)}
+.order:target{outline:3px solid var(--a);outline-offset:3px}
+.stack{background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--ink);border-radius:8px;padding:6px 16px;margin:12px 0}
+.ask summary{display:inline-block;background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn-line);border-radius:4px;padding:1px 7px;font-size:12px;font-weight:700}
+.ask summary::after{content:" ▸"}
+.ask [open]>summary::after{content:" ▾"}
+.ask details>div{background:var(--paper);border:1px solid var(--warn-line);border-radius:8px;padding:6px 14px;margin-top:6px}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:4px;padding:1px 7px;background:var(--plain-bg);color:var(--ink)}
+.tag.a{background:var(--a-bg);color:var(--a)}
+.tag.b{background:var(--b-bg);color:var(--b)}
+.tag.planned{background:var(--plain-bg);color:#475961}
+.tag.tests{background:var(--paper);color:var(--a);border:1px solid var(--a)}
+.tag.sev-critical{background:var(--s-critical);color:#fff}
+.tag.sev-high{background:var(--s-high);color:#fff}
+.tag.sev-moderate{background:var(--s-moderate);color:var(--ink)}
+.tag.sev-low{background:var(--s-low);color:var(--ink)}
+.tag.sev-unknown{background:var(--s-unknown);color:var(--ink)}
+.scroll{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;background:var(--paper);border:1px solid var(--line)}
+table.wide{min-width:760px}
+caption{text-align:left;padding:4px 0;font-weight:650}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+thead th{font-size:12px;background:var(--head-bg);color:var(--muted)}
+tbody th{font-weight:600}
+.w20{width:20%}
+.w12{width:12%}
+/* Neither a heading nor the name in the first column breaks inside a word. */
+.wide th,.wide tr>:first-child,.wide tr>:first-child code{overflow-wrap:break-word}
+.wide td .tag+details summary{white-space:nowrap}
+.steps>li{margin-bottom:8px}
+.warn{display:grid;grid-template-columns:170px minmax(0,1fr);gap:6px 14px;background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--warn-line);border-radius:8px;padding:10px 16px;margin:10px 0}
+.warn.info{border-left-color:#9fb4ba}
+.warn h4{margin:0;font-size:13px}
+.warn p:first-child,.warn ul:first-child{margin-top:0}
+footer{color:var(--muted);font-size:13px;margin-top:40px}
+@media(max-width:820px){.cards,.options,.warn,dl{grid-template-columns:minmax(0,1fr)}}
+@media print{
+ body{background:#fff}
+ .bar,table.wide{min-width:0}
+ .request,.card,.warn,.note,.dot{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Dependency Remediation Plan</span></div>
+<h1>vuln-yarn-berry</h1>
+<p class="sub">Revision <code>f2d6f1cc6a3f1d8390fe981b1b7548f79848bc0f</code> · evidence assessed 2026-12-30 20:07 UTC · scope all</p>
+<p class="sub">Audit run <code>01a2c890-8b8f-7808-b867-641ae5d4ceeb</code> · made 2026-12-30 20:07 UTC · no uncommitted changes</p>
+</header>
+<main>
+<p class="sub">This is a plan: nothing has been installed or tested, and no pull request exists yet.</p>
+<p class="sub" id="agent-is-behind">The remediation Agent does not follow this page yet. It can group and order its pull requests in another way.</p>
+
+<h2 id="p1">Root directory <small>yarn · 7 vulnerable package copies today (2 critical, 4 high and 1 moderate)</small></h2>
+<p class="lead"><strong>One plan.</strong> There is nothing to choose between.</p>
+<div class="scroll" role="region" aria-label="The plan as a bar" tabindex="0"><svg class="bar" viewBox="0 0 1000 34" role="img" aria-label="Vulnerable package copies: 7 fixed"><rect class="fill-a" x="0" y="0" width="1000" height="34"/><text class="on-a" x="500" y="22" text-anchor="middle">7 fixed</text></svg></div>
+<div class="cards one"><section class="card a"><h3>The plan</h3>
+<p class="big">Fixes all 7</p>
+<dl><dt>Rework</dt><dd><strong>None expected.</strong> 1 package moves across a version line as part of a step.</dd><dt>Runtime</dt><dd>Stays on Node <code>24</code>.</dd><dt>To review</dt><dd>4 pull requests, the first one for tests.</dd><dt><a href="#p1-decision-4">Decision required</a></dt><dd>1 forced version: <code>path-to-regexp</code>.</dd><dt>Still open</dt><dd>Nothing that Audit found.</dd></dl></section>
+</div>
+<div class="note"><p><strong>Recommended:</strong> merge the plan in the order below, as far as its tests pass.</p></div>
+<h3 id="p1-path">The path, step by step</h3>
+<div class="stack"><p><strong>These are stacked branches and stacked pull requests.</strong> Merge pull requests 1, 2 and 3 first, in this order. Then merge the other one.</p><details><summary>What stacked means</summary>
+<p><strong>Independent:</strong> it stands on no other pull request, so you can merge it at any time.</p>
+<p><strong>Stacked on pull request 2:</strong> its branch starts from the branch of pull request 2. So it shows only its own change, and you merge it after that one.</p>
+<p><strong>After you merge the lower one,</strong> point the next one at the main branch, if your host did not do it.</p>
+<p><strong>When you close the lower one,</strong> the next one must be built again without it, or closed too when it needs that one.</p>
+<p><strong>One lockfile:</strong> all pull requests of a directory change it. After each merge, bring the next one up to date and run its tests again.</p></details></div>
+<p class="sub">The tests of the application run on every pull request, before and after the change. New tests come with a forced version, and wherever code must change. A normal update needs none.</p>
+<ol class="path"><li><p class="dot ">Today: 7 open</p></li>
+<li><div class="step "><p><span class="no">Step 1</span> <strong>Tests</strong></p>
+<div class="requests"><div class="request"><p><strong>Pull request 1 of 4</strong> <span class="tag planned">planned</span> <span class="tag tests">tests of the application</span></p><p class="order" id="p1-1"><b class="ind">Independent</b></p><p>Makes the tests of the application work, before anything changes.</p></div></div></div></li>
+<li><div class="step a"><p><span class="no">Step 2</span> <strong>1 package to remove</strong> <span class="sub">1 of the plan&#39;s 7 fixes.</span></p>
+<div class="requests"><div class="request"><p><strong>Pull request 2 of 4</strong> <span class="tag planned">planned</span> <span class="tag tests">existing tests</span></p><p class="order" id="p1-2"><b class="st">Stacked on <a href="#p1-1">pull request 1</a></b></p><p><code>node-serialize</code></p></div></div></div></li>
+<li><div class="step a"><p><span class="no">Step 3</span> <strong>5 updates</strong> <span class="sub">5 of the plan&#39;s 7 fixes.</span></p>
+<div class="requests"><div class="request"><p><strong>Pull request 3 of 4</strong> <span class="tag planned">planned</span> <span class="tag tests">existing tests</span></p><p class="order" id="p1-3"><b class="st">Stacked on <a href="#p1-2">pull request 2</a></b></p><p><code>ansi-regex</code>, <code>minimist</code>, <code>json5</code>, <code>ws</code>, <code>cookie-parser</code></p></div></div></div></li>
+<li><div class="step a"><p><span class="no">Step 4</span> <strong>1 forced version</strong> <span class="sub">1 of the plan&#39;s 7 fixes.</span> <span class="sub">Stacked by choice of the plan: it is tested together with the updates below it.</span> <span class="sub">Nothing is stacked on it, so you can close it alone.</span></p>
+<div class="ask"><details><summary>Decision required</summary><div id="p1-decision-4"><p><strong>Merge or close?</strong> Another library asks for the old version. We force the fixed one and test it. No pull request if the tests fail.</p>
+<ul><li><strong>Merge:</strong> fixed, and the tests passed.</li><li><strong>Close without merging:</strong> it stays open.</li></ul></div></details></div>
+<div class="requests"><div class="request"><p><strong>Pull request 4 of 4</strong> <span class="tag planned">planned</span> <span class="tag tests">new tests</span></p><p class="order" id="p1-4"><b class="st">Stacked on <a href="#p1-3">pull request 3</a></b></p><p><code>path-to-regexp</code></p><p><code>1.2.1</code> → <code>1.9.0</code></p><p><code>page</code> asks for <code>~1.2.1</code>.</p></div></div></div></li>
+<li><p class="dot a">End of the plan: 7 of 7 fixed</p></li>
+</ol>
+<h3 id="p1-open">What the whole plan leaves open</h3>
+<p>Nothing of what Audit found, when every planned pull request is merged and holds. Run Audit again after the work to confirm.</p>
+
+<h3 id="p1-details">Details</h3>
+<details><summary>Every pull request, with its version changes and commands</summary>
+<p class="sub">Every number here counts vulnerable package copies that Audit found, where it names nothing else.</p>
+<div class="scroll" role="region" aria-label="Each pull request" tabindex="0"><table class="wide">
+<thead><tr><th scope="col" class="w20">Pull request</th><th scope="col">What it changes</th><th scope="col" class="w20">What it fixes</th><th scope="col" class="w12">Size</th></tr></thead>
+<tbody><tr><th scope="row"><span class="tag ">Pull request 1 of 4</span><br>Tests<br><span class="sub">On the code of today</span></th>
+<td><p>Working tests for the application, so that a later pull request can fail them. Audit did not look for tests.</p></td>
+<td><p>Nothing by itself.</p></td><td>Not known until they are written.</td></tr>
+<tr><th scope="row"><span class="tag ">Pull request 2 of 4</span><br>1 package to remove<br><span class="sub">On pull request 1 of 4</span></th>
+<td><details open><summary>1 step</summary><ol class="steps"><li class="step"><strong><code>node-serialize</code></strong> <span class="sub">(<code>dep:packages/web/package.json:node-serialize</code>)</span>
+<ul><li>Removes <code>node-serialize</code> (today <code>0.0.4</code>) from <code>packages/web/package.json</code></li><li>Audit credits it with 1 vulnerable package copy, in Audit&#39;s own order.</li><li>What it moves: not known before the package manager runs. <span class="sub">Where to look: <code>the difference after the step</code></span></li><li>As Audit prints it:<br><code>yarn --cwd packages/web remove --mode=update-lockfile &#39;node-serialize&#39;</code></li></ul></li>
+</ol></details><p>For this step: Not known before the package manager runs. This concerns what else moves and what is installed afterwards. <span class="sub">Where to look: <code>the difference after the step</code></span></p></td>
+<td><p>Audit credits this step with 1 vulnerable package copy, in Audit&#39;s own order.</p></td><td>At least 1 file. The rest is not known at this stage.</td></tr>
+<tr><th scope="row"><span class="tag ">Pull request 3 of 4</span><br>5 updates<br><span class="sub">On pull request 2 of 4</span></th>
+<td><details><summary>5 steps</summary><ol class="steps"><li class="step"><strong><code>ansi-regex</code></strong> <span class="sub">(<code>pkg:.:refresh:ansi-regex</code>)</span>
+<ul><li><code>ansi-regex</code> in <code>yarn.lock</code>: <code>3.0.0</code> to release <code>3.0.1</code>; the package manager writes the text</li><li>Audit credits it with 1 vulnerable package copy, in Audit&#39;s own order.</li><li>The release asks for the runtime <code>&gt;=4</code>.</li><li>Moves: <code>ansi-regex 3.0.0</code> to <code>3.0.1</code></li><li>As Audit prints it:<br><code>yarn up -R --mode=update-lockfile &#39;ansi-regex&#39;</code></li></ul></li>
+<li class="step"><strong><code>minimist</code></strong> <span class="sub">(<code>dep:packages/web/package.json:minimist</code>)</span>
+<ul><li><code>minimist</code> in <code>packages/web/package.json</code>: <code>1.2.5</code> to release <code>1.2.8</code>; the package manager writes the text</li><li>Audit credits it with 1 vulnerable package copy, in Audit&#39;s own order.</li><li>Published 2023-02-09 20:59 UTC: <a href="https://www.npmjs.com/package/minimist/v/1.2.8"><code>minimist 1.2.8</code></a></li><li>Moves: <code>minimist 1.2.5</code> to <code>1.2.8</code></li><li>As Audit prints it:<br><code>yarn --cwd packages/web add --mode=update-lockfile -D -E &#39;minimist@1.2.8&#39;</code></li></ul></li>
+<li class="step"><strong><code>json5</code></strong> <span class="sub">(<code>dep:packages/web/package.json:json5</code>)</span>
+<ul><li><code>json5</code> in <code>packages/web/package.json</code>: <code>2.2.1</code> to release <code>2.2.3</code>; the package manager writes the text</li><li><code>json5</code> in <code>packages/api/package.json</code>: <code>2.2.1</code> to release <code>2.2.3</code>; the package manager writes the text</li><li>Audit credits it with 1 vulnerable package copy, in Audit&#39;s own order.</li><li>The release asks for the runtime <code>&gt;=6</code>.</li><li>Published 2022-12-31 17:11 UTC: <a href="https://www.npmjs.com/package/json5/v/2.2.3"><code>json5 2.2.3</code></a></li><li>Moves: <code>json5 2.2.1</code> to <code>2.2.3</code></li><li>As Audit prints it:<br><code>yarn --cwd packages/web add --mode=update-lockfile -E &#39;json5@2.2.3&#39;</code><br><code>yarn --cwd packages/api add --mode=update-lockfile -E &#39;json5@2.2.3&#39;</code></li></ul></li>
+<li class="step"><strong><code>ws</code></strong> <span class="sub">(<code>dep:packages/api/package.json:ws</code>)</span>
+<ul><li><code>ws</code> in <code>packages/api/package.json</code>: <code>8.17.0</code> to release <code>8.23.4</code>; the package manager writes the text</li><li>Audit credits it with 1 vulnerable package copy, in Audit&#39;s own order.</li><li>The release asks for the runtime <code>&gt;=10.0.0</code>.</li><li>Published 2026-12-18 17:26 UTC: <a href="https://www.npmjs.com/package/ws/v/8.23.4"><code>ws 8.23.4</code></a></li><li>Moves: <code>ws 8.17.0</code> to <code>8.23.4</code></li><li>As Audit prints it:<br><code>yarn --cwd packages/api add --mode=update-lockfile -E &#39;ws@8.23.4&#39;</code></li></ul></li>
+<li class="step"><strong><code>cookie-parser</code></strong> <span class="sub">(<code>dep:packages/shared/package.json:cookie-parser</code>)</span>
+<ul><li><code>cookie-parser</code> in <code>packages/shared/package.json</code>: <code>1.4.6</code> to release <code>1.4.7</code>; the package manager writes the text</li><li>Audit credits it with 1 vulnerable package copy, in Audit&#39;s own order.</li><li>The release asks for the runtime <code>&gt;= 0.8.0</code>.</li><li>Published 2024-10-08 18:26 UTC: <code>cookie-parser 1.4.7</code></li><li>Moves: <code>cookie-parser 1.4.6</code> to <code>1.4.7</code>, <code>cookie 0.4.1</code> to <code>0.7.2</code>, across a version line</li><li>As Audit prints it:<br><code>yarn --cwd packages/shared add --mode=update-lockfile -E &#39;cookie-parser@1.4.7&#39;</code></li></ul></li>
+</ol></details><p>For 5 of 5 steps: Not known before the package manager runs. This concerns the text that is written, what else moves and what is installed afterwards. <span class="sub">Where to look: <code>the difference after the step</code></span></p></td>
+<td><p>Audit credits these steps with 5 vulnerable package copies, in Audit&#39;s own order.</p></td><td>At least 4 files. The rest is not known at this stage.</td></tr>
+<tr><th scope="row"><span class="tag ">Pull request 4 of 4</span><br>Forced version of <code>path-to-regexp</code><br><span class="sub">On pull request 3 of 4</span></th>
+<td><details open><summary>1 forced version</summary><ol class="steps"><li class="step"><strong><code>path-to-regexp</code></strong> <span class="sub">(<code>pkg:.:override:path-to-regexp</code>)</span>
+<ul><li>The entry that forces <code>path-to-regexp</code> in <code>package.json</code>: to release <code>1.9.0</code>; the package manager writes the text</li><li>Audit credits it with 1 vulnerable package copy, in Audit&#39;s own order.</li><li><code>page</code> asks for <code>~1.2.1</code>.</li><li>Moves: <code>path-to-regexp 1.2.1</code> to <code>1.9.0</code></li><li>As Audit prints it:<br><code>npm pkg set &#39;resolutions[path-to-regexp]=1.9.0&#39;</code><br><code>yarn install --mode=update-lockfile --no-immutable</code></li></ul></li>
+</ol></details><ul><li>For this forced version: The text that stands in the file today is not in the saved data. This concerns the text that stands there today. <span class="sub">Where to look: <code>dependencies.jsonl, pkg:.:override:path-to-regexp</code></span></li><li>For this forced version: Not known before the package manager runs. This concerns the text that is written, what else moves and what is installed afterwards. <span class="sub">Where to look: <code>the difference after the step</code></span></li></ul></td>
+<td><p>Audit credits this forced version with 1 vulnerable package copy, in Audit&#39;s own order.</p></td><td>At least 1 file. The rest is not known at this stage.</td></tr>
+</tbody></table></div></details>
+<details><summary>Warnings requiring attention</summary>
+<div class="warn"><h4>Across a line</h4><div><p>1 package moves across a version line as part of a step: <code>cookie 0.4.1</code> to <code>0.7.2</code> (by <code>cookie-parser</code>)</p></div></div>
+<div class="warn info"><h4>Runtime</h4><div><ul><li>No change of Node is planned.</li><li>Today: <code>24</code>, supported (end of support: 2028-04-30).</li><li>Next line with enough support: <code>26.x</code> (until 2029-04-30).</li><li>2 files name Node: <code>package.json</code>, <code>.nvmrc</code></li></ul></div></div>
+<div class="warn"><h4>What the plan cannot see</h4><div><p>The plan is made from saved dependency data. It does not say that the project installs, builds or runs, and it does not see an API that moved to another name.</p></div></div>
+<div class="warn"><h4>Tests</h4><div><p>Audit did not look for tests.</p></div></div>
+<div class="warn"><h4>New advisories</h4><div><p>Not known at this stage. A new version can have advisories that the project does not have today.</p></div></div>
+<div class="warn"><h4>Forced versions</h4><div><ul><li>1 forced version: <code>path-to-regexp</code></li><li>Audit credits it with 1 vulnerable package copy, in Audit&#39;s own order. The count at the end includes that.</li></ul></div></div>
+<div class="warn info"><h4>Known to be exploited</h4><div><p>None of the advisories that Audit found for this project is on the list.</p></div></div>
+<div class="warn"><h4>Under the minimum age</h4><div><ul><li>The minimum age of a release is 4320 minutes (72 hours). Its source: <code>.yarnrc.yml</code>.</li><li>No release was passed over as too young.</li><li>Nobody checked the age of the packages that an upgrade newly brings in.</li></ul></div></div>
+<div class="warn info"><h4>Size</h4><div><p>The size of each pull request is not known at this stage.</p></div></div>
+<div class="warn"><h4>Other versions than asked for</h4><div><p>1 forced version. It gives at least one library another version than it asks for.</p></div></div>
+</details>
+<details><summary>What was checked</summary>
+<div class="options"><div><h4>Checked</h4><ul><li>The installed versions were compared with the advisories.</li><li>The steps of Audit&#39;s consolidated plan were judged together, on the saved dependency data.</li><li>A step for a copy that the consolidated plan leaves open was judged after that plan.</li></ul></div><div><h4>Not checked</h4><ul><li>That the project installs, builds, runs or passes its tests with the new versions.</li><li>What a part of the plan clears when it stands alone.</li><li>Who publishes the build of a runtime.</li></ul></div></div></details>
+<details><summary>References</summary>
+<p>An address that the registry's rule gives was not opened. The list of known-exploited advisories is <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog">the catalog of CISA</a>.</p>
+<h4>The releases that the steps write</h4>
+<table><thead><tr><th scope="col">Release</th><th scope="col">Published</th></tr></thead>
+<tbody><tr><th scope="row"><a href="https://www.npmjs.com/package/ansi-regex/v/3.0.1"><code>ansi-regex 3.0.1</code></a></th><td>Not known</td></tr>
+<tr><th scope="row"><a href="https://www.npmjs.com/package/minimist/v/1.2.8"><code>minimist 1.2.8</code></a></th><td>2023-02-09 20:59 UTC</td></tr>
+<tr><th scope="row"><a href="https://www.npmjs.com/package/json5/v/2.2.3"><code>json5 2.2.3</code></a></th><td>2022-12-31 17:11 UTC</td></tr>
+<tr><th scope="row"><a href="https://www.npmjs.com/package/ws/v/8.23.4"><code>ws 8.23.4</code></a></th><td>2026-12-18 17:26 UTC</td></tr>
+<tr><th scope="row"><code>cookie-parser 1.4.7</code></th><td>2024-10-08 18:26 UTC</td></tr>
+<tr><th scope="row"><a href="https://www.npmjs.com/package/path-to-regexp/v/1.9.0"><code>path-to-regexp 1.9.0</code></a></th><td>Not known</td></tr>
+</tbody></table><p>The schedule of support of Node, read on 2026-12-12: <a href="https://github.com/nodejs/Release/blob/c3e8696312969c95643cb52f05f124c161db87b2/schedule.json"><code>github.com/nodejs/Release/blob/c3e8696312969c95643cb52f05f124c161db87b2/schedule.json</code></a></p></details>
+
+<h2 id="source">About this page</h2>
+<p>Counts are installed copies: a package that is installed in two vulnerable versions counts twice.</p>
+<p>They assume that every planned pull request passes its tests.</p>
+<p>A share such as “4 of the plan&#39;s 51 fixes” is counted with the whole plan merged. When you merge only a part, a new audit gives the exact number.</p>
+<p>A forced version is installed although the library that uses it asks for another one.</p>
+<details><summary>Where the plan came from</summary>
+<div class="scroll" role="region" aria-label="Where the plan came from" tabindex="0"><table>
+<thead><tr><th scope="col">What</th><th scope="col">Source</th></tr></thead>
+<tbody><tr><th scope="row">What the plan was made from</th><td><p>Audit&#39;s saved data alone. Nothing was installed, built or tested.</p></td></tr>
+<tr><th scope="row">The plan&#39;s record</th><td><p><code>remediation-plan.json</code>, written by Audit <code>dev</code>, revision <code>7e0dce33f6a8dfe8105f99e6cf0c6d192613e7e0</code>.</p></td></tr>
+<tr><th scope="row">The plan&#39;s evaluator</th><td><p>Version <code>15</code>.</p></td></tr>
+<tr><th scope="row">Data hash</th><td><p><code>63f49acb54093674b25efdabe10aaa49b8ba1d14e1a6392f27507115e09caaeb</code></p></td></tr>
+<tr><th scope="row">The run</th><td><p>Made by Audit <code>dev</code>.</p></td></tr>
+<tr><th scope="row">Advisory sources, with the states that Audit saved</th><td><ul><li>FIRST EPSS: fetched, unavailable (not_found)</li><li>CISA KEV: fetched</li><li>NVD: fetched, unavailable (not_found)</li><li>OSV: fetched, unavailable (not_found)</li></ul></td></tr>
+<tr><th scope="row">Limits of the run</th><td><ul><li>repository discovery skipped 2 build, cache, metadata or output directories</li><li>. (yarn): 1 patched copies: advisories are matched on the unpatched version</li></ul></td></tr>
+</tbody></table></div></details>
+<footer>One file, no script, no network.</footer>
+</main>
+</body>
+</html>

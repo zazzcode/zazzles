@@ -3,6 +3,8 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -24,18 +26,19 @@ func TestAuditPlanningGallery(t *testing.T) {
 	for _, sample := range []struct {
 		name, source                string
 		packages, sets, occurrences int
+		auditOnly                   bool // no page of the plan is published
 	}{
-		{"juice-shop", "https://github.com/juice-shop/juice-shop", 91, 271, 350},
-		{"vuln-nextjs", "https://github.com/zazzcode/vuln-nextjs", 16, 106, 138},
-		{"vuln-symfony", "https://github.com/zazzcode/vuln-symfony", 30, 146, 146},
-		{"ThreatByte", "https://github.com/anotherik/ThreatByte", 4, 23, 23},
-		{"capital", "https://github.com/Checkmarx/capital", 106, 309, 378},
-		{"Damn-Vulnerable-GraphQL-Application", "https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application", 14, 60, 60},
-		{"vuln-yarn-berry", "https://github.com/zazzcode/vuln-yarn-berry", 7, 14, 14},
-		{"vuln-yarn-classic", "https://github.com/zazzcode/vuln-yarn-classic", 6, 13, 13},
-		{"vulnapp-python", "https://github.com/AquilaX-AI/vulnapp-python", 10, 30, 30},
-		{"vuln-django-play-plus", "https://github.com/zazzcode/vuln-django-play-plus", 11, 88, 107},
-		{"DVWA", "https://github.com/digininja/DVWA", 1, 2, 2},
+		{"juice-shop", "https://github.com/juice-shop/juice-shop", 91, 271, 350, false},
+		{"vuln-nextjs", "https://github.com/zazzcode/vuln-nextjs", 16, 106, 138, false},
+		{"vuln-symfony", "https://github.com/zazzcode/vuln-symfony", 30, 146, 146, false},
+		{"ThreatByte", "https://github.com/anotherik/ThreatByte", 4, 23, 23, false},
+		{"capital", "https://github.com/Checkmarx/capital", 106, 309, 378, false},
+		{"Damn-Vulnerable-GraphQL-Application", "https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application", 14, 60, 60, false},
+		{"vuln-yarn-berry", "https://github.com/zazzcode/vuln-yarn-berry", 7, 14, 14, false},
+		{"vuln-yarn-classic", "https://github.com/zazzcode/vuln-yarn-classic", 6, 13, 13, false},
+		{"vulnapp-python", "https://github.com/AquilaX-AI/vulnapp-python", 10, 30, 30, false},
+		{"vuln-django-play-plus", "https://github.com/zazzcode/vuln-django-play-plus", 11, 88, 107, false},
+		{"DVWA", "https://github.com/digininja/DVWA", 1, 2, 2, true},
 	} {
 		t.Run(sample.name, func(t *testing.T) {
 			dir := filepath.Join("../../docs/samples/dependency-audit", sample.name)
@@ -60,22 +63,43 @@ func TestAuditPlanningGallery(t *testing.T) {
 			}
 			completeSampleVersions(t, in, built.Records)
 			displayCandidates(&f, in.Candidates)
+			// The page of the plan is drawn from its public record alone, and the report leaves the steps to it.
+			record, err := os.ReadFile(filepath.Join(dir, planName))
+			if sample.auditOnly != errors.Is(err, fs.ErrNotExist) {
+				t.Fatal("record of the plan", err)
+			}
+			if !sample.auditOnly {
+				var plan bytes.Buffer
+				if err := planPageOf(record, &plan); err != nil {
+					t.Fatal(err)
+				}
+				sampleFile(t, filepath.Join(dir, planPageName), plan.Bytes())
+				if f.PlanPage = planPageBeside(f, dir, dir); f.PlanPage == nil {
+					t.Fatal("the plan is not of these findings")
+				}
+			}
 			var page bytes.Buffer
 			if err := report.WriteHTMLEvidence(&page, f, sample.source, &report.Digest{Header: built.Header, Records: built.Records, Copies: built.Copies}, nil); err != nil {
 				t.Fatal(err)
 			}
 			file := filepath.Join(dir, "report.html")
 			before, _ := os.ReadFile(file)
-			if *update {
-				if err := os.WriteFile(file, page.Bytes(), 0644); err != nil {
-					t.Fatal(err)
-				}
-			}
 			t.Logf("%s %d to %d bytes, %d copies, %d changes, %d decisions", sample.name, len(before), page.Len(), len(built.Copies), bytes.Count(page.Bytes(), []byte(`data-record="change"`))+bytes.Count(page.Bytes(), []byte(`data-record="proposal"`)), bytes.Count(page.Bytes(), []byte(`data-record="decision"`))+bytes.Count(page.Bytes(), []byte(`data-record="review"`)))
-			if !bytes.Equal(get(t, file), page.Bytes()) {
-				t.Error("regenerate the offline planning gallery with -run TestAuditPlanningGallery -update")
-			}
+			sampleFile(t, file, page.Bytes())
 		})
+	}
+}
+
+// sampleFile compares a published page with the page that this build draws, and writes it with -update.
+func sampleFile(t *testing.T, file string, want []byte) {
+	t.Helper()
+	if *update {
+		if err := os.WriteFile(file, want, 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !bytes.Equal(get(t, file), want) {
+		t.Errorf("%s: regenerate the offline planning gallery with -run TestAuditPlanningGallery -update", filepath.Base(file))
 	}
 }
 

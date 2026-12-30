@@ -34,7 +34,7 @@
 </section></details></section>
 <section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Some upgrade options could not be verified · Usage and test coverage require verification. </small></summary>
 <a href="#run-settings">Run settings</a> · <a href="#limits">Project status and limits</a><h3>Run conditions</h3>
-<dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>ede28f27</code>.</dd><dt>Project root (python)</dt><dd><span class="flag">Coverage gap</span> tool <code>pip-audit 2.10.1</code>. Audit can report package versions for this ecosystem, but cannot count individual installations or predict how many a change would clear. The project does not specify a Python version. Declared container images include <code>python:3.13.3-alpine</code>; target <code>3.15.x</code> (<code>newest_maintained</code>). Verify the deployed version before applying changes.</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched, not_applicable</code>, <code>CISA KEV</code> <code>fetched, not_applicable</code>, <code>NVD</code> <code>fetched, not_applicable</code>, <code>OSV</code> <code>fetched</code>.</dd><dt>Publisher advisories</dt><dd><span class="flag">Coverage gap</span> not checked (<code>--publisher-advisories</code> was not used).</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd>inspected, 0 archives (<code>--inspect-artifacts</code>).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 1 build, cache, metadata or output directories</code>; <code>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</code>; <code>. (python): directness is unknown from flattened requirements pins</code>.</dd><dt>Other units</dt><dd>4 affected package versions; 22 advisories; 22 advisory ID sets; 22 occurrences.</dd></dl>
+<dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>ede28f27</code>.</dd><dt>Project root (python)</dt><dd><span class="flag">Coverage gap</span> tool <code>pip-audit 2.10.1</code>. Audit can report package versions for this ecosystem, but cannot count individual installations or predict how many a change would clear. The project does not specify a Python version. Declared container images include <code>python:3.13.3-alpine</code>. Line with enough support: <code>3.15.x</code> (until 2031-10). Whether an upgrade is needed is not known, so none is planned. Verify the deployed version before applying changes.</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched, not_applicable</code>, <code>CISA KEV</code> <code>fetched, not_applicable</code>, <code>NVD</code> <code>fetched, not_applicable</code>, <code>OSV</code> <code>fetched</code>.</dd><dt>Publisher advisories</dt><dd><span class="flag">Coverage gap</span> not checked (<code>--publisher-advisories</code> was not used).</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd>inspected, 0 archives (<code>--inspect-artifacts</code>).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 1 build, cache, metadata or output directories</code>; <code>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</code>; <code>. (python): directness is unknown from flattened requirements pins</code>.</dd><dt>Other units</dt><dd>4 affected package versions; 22 advisories; 22 advisory ID sets; 22 occurrences.</dd></dl>
 
 <div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Runtime status: <code>python</code> <code>ending</code> (1 <code>ending</code>, 2 <code>unknown</code>, 1 <code>supported</code> of 4 rows).</li><li>Lifecycle assessed <code>2026-12-22T13:43:21.544594Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>, 10 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>.</li><li>Not available: package freshness not requested.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
 <details class="ledger no-print" id="ledger"><summary>Installation records unavailable</summary>
@@ -278,9 +278,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p>Package recommendations are individual candidates. Verify direct dependencies and compatibility together before applying changes.</p>
 <details class="phase-zero"><summary><strong>Phase <b>0</b> — Runtime prerequisites</strong>
 <span>Python version <b class="badge unknown">● Verification required</b></span><span>Root · Python · 1 place checked <b class="badge ending">● Support ending</b></span><span>Root · Python · 2 places checked <b class="badge unknown">● Verification required</b></span><span>Root · Python · 1 place checked <b class="badge supported">● Supported</b></span>
-<span>Recommended Python 3.15.x</span><strong>Check runtime</strong></summary>
+<strong>Check runtime</strong></summary>
 <p>Verify development, CI and production before dependent changes. Upgrade an unsupported runtime first. If a measured supported version already meets the target, review the declared minimum separately. <b>Verification required</b> means Audit could not establish support from the evidence: check the version that actually runs.</p>
-<p id="baseline-04bd866347"><b>Root</b> · Python version unconfirmed · Recommended Python 3.15.x · <a href="#maintenance"><code>Runtime baseline</code></a></p>
+<p id="baseline-04bd866347"><b>Root</b> · Python version unconfirmed · Line with enough support: 3.15.x (until 2031-10). Whether an upgrade is needed is not known, so none is planned. · <a href="#maintenance"><code>Runtime baseline</code></a></p>
 <ul class="runtime-attention"><li><b>Root</b> · Python project declaration <b class="badge unknown">● Verification required</b> · no version declared (<code>no_declaration</code>)</li><li><b>Root</b> · Python CI .github/workflows/dast-zap.yml#zap_scan · 3.11 <b class="badge ending">● Support ending</b></li><li><b>Root</b> · Python audit tool <b class="badge unknown">● Verification required</b> · the audit tool&#39;s own interpreter, not the application&#39;s (<code>detector_interpreter</code>)</li></ul>
 <p>1 other place checked is supported.</p>
 <a href="#runtime">Runtime lifecycle and sources</a></details>
@@ -774,19 +774,19 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <div class="scroll"><table class="runtime-lifecycle"><thead><tr><th>Affected root</th><th>Runtime</th><th>Environment</th><th>Declaration source</th><th>Status</th><th>End</th><th>Evaluation runtime</th><th><abbr title="Blockers: what stops a move to the target. Gaps: evidence Audit could not verify for this row.">Blockers /<br>gaps</abbr></th></tr></thead><tbody>
 <tr data-runtime-row data-project="." data-runtime="python" data-environment="project" data-context="" data-status="unknown"><td><code>.</code></td><td>python</td><td>project</td>
 <td>none</td>
-<td><code>unknown</code> · <code>no_declaration</code></td><td>—</td><td>python none (current unbound, unbound); target 3.15.x (newest_maintained)</td>
+<td><code>unknown</code> · <code>no_declaration</code></td><td>—</td><td>python none (current unbound, unbound); no upgrade planned</td>
 <td>none</td></tr>
 <tr data-runtime-row data-project="." data-runtime="python" data-environment="ci" data-context=".github/workflows/dast-zap.yml#zap_scan" data-status="ending"><td><code>.</code></td><td>python</td><td>ci <code>.github/workflows/dast-zap.yml#zap_scan</code></td>
 <td><code>.github/workflows/dast-zap.yml:20 with.python-version 3.11 (setup_python, indirect)</code></td>
-<td><code>ending</code></td><td>3.11: 2027-10 (month)</td><td>python none (current unbound, unbound); target 3.15.x (newest_maintained)</td>
+<td><code>ending</code></td><td>3.11: 2027-10 (month)</td><td>python none (current unbound, unbound); no upgrade planned</td>
 <td>none</td></tr>
 <tr data-runtime-row data-project="." data-runtime="python" data-environment="runtime" data-context="Dockerfile" data-status="supported"><td><code>.</code></td><td>python</td><td>runtime <code>Dockerfile</code></td>
 <td><code>Dockerfile:2 FROM python:3.13.3-alpine (container_stage, direct)</code></td>
-<td><code>supported</code></td><td>3.13: 2029-10 (month)</td><td>python none (current unbound, unbound); target 3.15.x (newest_maintained)</td>
+<td><code>supported</code></td><td>3.13: 2029-10 (month)</td><td>python none (current unbound, unbound); no upgrade planned</td>
 <td>none</td></tr>
 <tr data-runtime-row data-project="." data-runtime="python" data-environment="audit_tool" data-context="" data-status="unknown"><td><code>.</code></td><td>python</td><td>audit_tool</td>
 <td><code>detector_interpreter 3.12.16 (detector)</code></td>
-<td><code>unknown</code> · <code>detector_interpreter</code></td><td>—</td><td>python none (current unbound, unbound); target 3.15.x (newest_maintained)</td>
+<td><code>unknown</code> · <code>detector_interpreter</code></td><td>—</td><td>python none (current unbound, unbound); no upgrade planned</td>
 <td>none</td></tr>
 </tbody></table></div>
 
@@ -795,7 +795,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p>Support dates were not recorded in this bundle. That does not mean that the versions are supported.</p></section>
 <section class="scope" id="maintenance" data-section="maintenance"><h2>Package and runtime maintenance</h2>
 
-<h3>Runtime baseline · . (python)</h3><ul><li>Current runtime: python unbound · source unbound · unknown</li><li>Recommended runtime: python 3.15.x · support ends 2031-10</li><li>Release schedule: https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml</li></ul>
+<h3>Runtime baseline · . (python)</h3><ul><li>Current runtime: python unbound · source unbound · unknown</li><li>Line with enough support: 3.15.x (until 2031-10). Whether an upgrade is needed is not known, so none is planned.</li><li>Release schedule: https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml</li></ul>
 
 </section>
 <section class="scope" id="services" data-section="services"><h2>Services and images</h2>

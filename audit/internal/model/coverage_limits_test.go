@@ -10,6 +10,7 @@ func TestNotChecked(t *testing.T) {
 		{LimitSuppliedScope, "dev", "packages that Audit cannot tell apart from production packages"},
 		{"2" + LimitUnreached, "dev", "packages that Audit cannot tell apart from production packages"},
 		{"1" + LimitNotRegistry, "dev", "packages that Audit cannot tell apart from production packages"},
+		{LimitConstraintsOnly + "requirements/con`straints.txt", "all", "the packages in the constraints file `requirements/con'straints.txt` that no requirements file lists"},
 		{LimitUnlisted, "all", "the packages that the listed ones bring in, if the requirements files do not list them"},
 		{"osv-scanner.toml beside uv.lock" + LimitSuppressed, "all", "what `osv-scanner.toml` tells OSV-Scanner to ignore"},
 		{"2" + LimitUnread, "all", "2 locked packages whose source Audit does not read"},

@@ -318,7 +318,7 @@ you must keep the original. `report` writes the record new, except in these case
 notice out, as it does for `evidence.json`. Use the default format to see a notice.
 `audit compare` and `evidence --link` do not check the plan record.
 
-The reports still show the plan: `report.html` for every project that has one, `digest.md` only
+Without the page, `report.html` shows Audit's recommendations itself. `digest.md` has a plan only
 where Audit counts installed copies ([where to read it](reference/records.md#remediation-plan)).
 
 ## Older run folders

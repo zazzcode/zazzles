@@ -667,6 +667,9 @@ func entryText(r Record, v view, orderOf map[string]int, commandOnly bool) strin
 			commands = append(commands, span(command))
 		}
 		parts = append(parts, strings.Join(commands, ", then ")+".")
+		if text := checksText(r, v); text != "" {
+			parts = append(parts, text)
+		}
 	case a != nil && a.CommandReason == commandNoClass:
 		parts = append(parts, "No package-manager command.")
 	case a != nil:
@@ -691,6 +694,9 @@ func entryText(r Record, v view, orderOf map[string]int, commandOnly bool) strin
 			line += fmt.Sprintf(" and %d more in the record", r.Set.MembersMore)
 		}
 		parts = append(parts, line+".")
+	}
+	if r.Kind == KindSet && r.Set != nil {
+		parts = append(parts, overrideTexts(r.Set.Members, v)...)
 	}
 	if r.Clears != nil && len(r.Clears.Unconfirmed) > 0 {
 		parts = append(parts, doubtText(r.Clears))
@@ -768,6 +774,41 @@ func entryText(r Record, v view, orderOf map[string]int, commandOnly bool) strin
 	return strings.Join(parts, " ")
 }
 
+// overrideTexts says which packages of an override set the project declares itself: which of its own dependencies move,
+// which declarations are written too, and which cannot be written. It also says why a package of the set has no command.
+func overrideTexts(members []string, v view) []string {
+	var own, raised, left, out []string
+	for _, id := range members {
+		p, ok := v.packages[id]
+		if !ok || p.Package == nil || p.Action == nil {
+			continue
+		}
+		for _, m := range p.Package.OwnMoves {
+			own = append(own, span(p.Package.Name)+" from "+span(m.From)+" to "+span(m.To)+" ("+m.Change+")")
+		}
+		if n := p.Package.OwnMovesMore; n > 0 {
+			own = append(own, fmt.Sprintf("%d more of %s", n, span(p.Package.Name)))
+		}
+		switch d := p.Action.Declaration; {
+		case d == nil:
+		case d.After != "":
+			raised = append(raised, span(p.Package.Name)+" to "+span(d.After))
+		default:
+			left = append(left, span(p.Package.Name))
+		}
+	}
+	if len(own) > 0 {
+		out = append(out, "This also upgrades the project's own dependency: "+strings.Join(own, ", ")+".")
+	}
+	if len(raised) > 0 {
+		out = append(out, "The project's own declaration is raised too, "+strings.Join(raised, ", ")+": the package manager refuses to force a version on copies that the declaration covers.")
+	}
+	if len(left) > 0 {
+		out = append(out, "No command for "+strings.Join(left, ", ")+" ("+span(CommandDeclared)+"): the package manager refuses to force a version on copies that the project's own declaration covers, and Audit does not write that declaration. Change it by hand, so that it no longer covers the old version.")
+	}
+	return out
+}
+
 func spans(list []string) []string {
 	out := make([]string, len(list))
 	for i, s := range list {
@@ -783,6 +824,16 @@ func more(n int) string {
 	return fmt.Sprintf(" and %d more", n)
 }
 
+// commandedMembers are the package records of a set that have commands, in file order. The set record can name fewer.
+func commandedMembers(r Record, v view) (members []Record) {
+	for _, id := range slices.Sorted(maps.Keys(v.packages)) {
+		if p := v.packages[id]; p.Package != nil && p.Package.SetID == r.ID && p.Action != nil && len(p.Action.Commands) > 0 {
+			members = append(members, p)
+		}
+	}
+	return members
+}
+
 // wholeCommands is a row's whole command sequence. A set record whose list was cut to fit
 // its cap (commands_more) is reassembled from its member package records in file order: one
 // update naming every member for a refresh or parent set, every member's pkg set and the
@@ -794,12 +845,7 @@ func wholeCommands(r Record, v view) []string {
 	if r.Kind != KindSet || r.Action.CommandsMore == 0 {
 		return r.Action.Commands
 	}
-	var members []Record
-	for _, id := range slices.Sorted(maps.Keys(v.packages)) {
-		if p := v.packages[id]; p.Package != nil && p.Package.SetID == r.ID && p.Action != nil && len(p.Action.Commands) > 0 {
-			members = append(members, p)
-		}
-	}
+	members := commandedMembers(r, v)
 	if len(members) == 0 {
 		return r.Action.Commands
 	}
@@ -807,7 +853,7 @@ func wholeCommands(r Record, v view) []string {
 		var out []string
 		closing := ""
 		for _, m := range members {
-			commands := m.Action.Commands
+			commands, _ := splitCheck(m.Action.Commands)
 			out = append(out, commands[:len(commands)-1]...)
 			closing = commands[len(commands)-1]
 		}

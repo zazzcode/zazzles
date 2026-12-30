@@ -20,7 +20,7 @@ answer different questions.
 | What was affected and what was checked? | `findings.json` and `evidence.json` carry the findings and coverage. |
 | Which changes were considered and why did an option fail? | `remediation.json` carries candidate evaluations, alternatives and gaps when requested. |
 | Which installations would a step clear? | `dependencies.jsonl` and `digest.md` record incremental plan credit where available. |
-| What should I review next? | `report.html` presents the proposed workflow, decisions and supporting records. |
+| What should I review next? | `remediation-plan.html` has the steps. `report.html` has the findings, the decisions and the supporting records. |
 
 [Compare all eight sample inventories](../../samples/dependency-audit/README.md).
 

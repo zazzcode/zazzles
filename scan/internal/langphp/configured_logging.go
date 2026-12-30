@@ -35,7 +35,7 @@ func (f *phpFlow) phpConfigurationCall(call *sitter.Node, name string, nodes []*
 		if node, key := f.deserializationArgument(call, nodes, values, 2, "key"); node != nil {
 			f.phpConfiguredRole(call, node, key.configured, analysis.ConfiguredSigningKey)
 		}
-	case "mysqli_connect":
+	case analysispacks.PHPMySQLiConnect:
 		if node, key := f.deserializationArgument(call, nodes, values, 2, "password"); node != nil {
 			f.phpConfiguredRole(call, node, key.configured, analysis.ConfiguredDriverPassword)
 		}
@@ -50,7 +50,8 @@ func (f *phpFlow) plainConfiguredOutbound(call *sitter.Node, name string, nodes 
 	switch name {
 	case "curl_init":
 		f.phpConfiguredRole(call, nodes[0], values[0].configured, analysis.ConfiguredDestination)
-	case "file_get_contents", "fopen", "readfile", "file", "copy":
+	case analysispacks.PHPFileGetContents, analysispacks.PHPFOpen, analysispacks.PHPReadFile,
+		analysispacks.PHPFile, "copy":
 		if phpConfiguredHTTPStream(values[0]) {
 			f.phpConfiguredRole(call, nodes[0], values[0].configured, analysis.ConfiguredDestination)
 		}

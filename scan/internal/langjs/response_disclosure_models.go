@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 type disclosureModel struct {
@@ -149,7 +150,7 @@ func (f *flow) disclosureFinder(call *sitter.Node, id string) []disclosureRow {
 	opts := unwrapTS(firstArg(call.ChildByFieldName("arguments")))
 	read := f.module.evidence("storage_query", call)
 	if strings.HasPrefix(id, "sequelize:") {
-		if opts != nil && opts.Kind() != "object" && memberName(f.module, call.ChildByFieldName("function")) == "findByPk" {
+		if opts != nil && opts.Kind() != "object" && memberName(f.module, call.ChildByFieldName("function")) == analysispacks.JSFindByPK {
 			opts = unwrapTS(call.ChildByFieldName("arguments").NamedChild(1))
 		}
 		return f.sequelizeDisclosureRows(id, read, opts, nil, false, 0)

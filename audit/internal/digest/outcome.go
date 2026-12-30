@@ -13,19 +13,20 @@ import (
 
 // Outcome is one paragraph that says what the report found and what is still open.
 type Outcome struct {
-	// Found, NoPlan and Open are the paragraph's parts in order. NoPlan is set only when the
+	// Found, NoPlan, Open and Where are the paragraph's parts in order. Where says where the
+	// recommendations are, or why there are none. NoPlan is set only when the
 	// digest has no plan for the advisories Found counts; report.html, which lists package
 	// recommendations for such projects, words that part itself.
-	Found, NoPlan, Open string
+	Found, NoPlan, Open, Where string
 	// Counted marks the paragraph about copies the verdict's numbers already state.
 	Counted bool
-	// Projects are the projects NoPlan speaks of.
+	// Projects are the projects NoPlan speaks of, or whose copies the paragraph counts.
 	Projects []ProjectHeader
 }
 
 // Text is the paragraph as digest.md and summary.md write it.
 func (o Outcome) Text() string {
-	return strings.Join(slices.DeleteFunc([]string{o.Found, o.NoPlan, o.Open}, func(s string) bool { return s == "" }), " ")
+	return strings.Join(slices.DeleteFunc([]string{o.Found, o.NoPlan, o.Open, o.Where}, func(s string) bool { return s == "" }), " ")
 }
 
 // projectOutcome is what a project's findings say apart from its installed copies.
@@ -350,16 +351,16 @@ func uncountedOutcome(h Header, projects []ProjectHeader, several bool) Outcome 
 	}
 	switch {
 	case h.companionUnread:
-		o.Open += " Audit's recommendations could not be read: `remediation.json` is missing or was changed. The advisories are in `findings.json`."
+		o.Where = "Audit's recommendations could not be read: `remediation.json` is missing or was changed. The advisories are in `findings.json`."
 	case !slices.ContainsFunc(projects, func(p ProjectHeader) bool { return !ofInventory(p.Ecosystem) }):
-		o.Open += " Audit does not build recommendations for " + andList(labels) + " yet. " + targetsText(projects) +
+		o.Where = "Audit does not build recommendations for " + andList(labels) + " yet. " + targetsText(projects) +
 			"The advisories and the fix targets are in " + FindingsPlace + "."
 	case len(recommended) == 0:
-		o.Open += " Audit recorded no recommendation for " + pluralIt(len(advisories)) + ". The advisories are in `findings.json`."
+		o.Where = "Audit recorded no recommendation for " + pluralIt(len(advisories)) + ". The advisories are in `findings.json`."
 	case len(recommended) == len(projects):
-		o.Open += " Audit's recommendations are in `remediation.json`."
+		o.Where = "Audit's recommendations are in `remediation.json`."
 	default:
-		o.Open += " Audit's recommendations for " + projectNames(recommended) + " are in `remediation.json`. All advisories are in `findings.json`."
+		o.Where = "Audit's recommendations for " + projectNames(recommended) + " are in `remediation.json`. All advisories are in `findings.json`."
 	}
 	return o
 }
@@ -493,7 +494,7 @@ func coveredOutcome(h Header, views []view, several, selection bool) []Outcome {
 		if outside > 0 {
 			text += " " + outsideText(outside)
 		}
-		out = append(out, Outcome{Found: text + scopeNote(h.Scope) + " Nothing has been changed yet. Run Audit again after the work to confirm.", Counted: true})
+		out = append(out, Outcome{Found: text + scopeNote(h.Scope) + " Nothing has been changed yet. Run Audit again after the work to confirm.", Counted: true, Projects: projects})
 	}
 	if len(unselected) > 0 {
 		text := "No affected copy is in the selection"

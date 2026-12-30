@@ -29,7 +29,7 @@ contact their registries.
 ## Run folders
 
 Audit stores findings, HTML, Markdown, and a [manifest and raw evidence](../manifest.md#run-manifest-schema).
-Both `run` and `ingest` require `--out`. Choose a fresh directory. If you need the previous
+`ingest` requires `--out`, and so does `run` without a [default folder](../../guides/running.md#set-a-default-folder-for-reports). Choose a fresh directory. If you need the previous
 results, preserve the whole folder before using `--replace`.
 
 `--replace` validates the destination and replaces managed outputs. These include
@@ -76,14 +76,16 @@ add the most important of these reasons for the clean projects, and how many mor
 
 1. With `--scope dev`: Audit does not know the scope of some packages, such as all packages of a
    `uv.lock`. It counts them as production packages, so their advisories are not in the result.
-2. A requirements file has no list of what its packages bring in. Audit checks only the listed ones.
-3. An `osv-scanner.toml` can tell OSV-Scanner to ignore packages or advisories.
-4. `yarn.lock` holds packages from a source that Audit does not read.
-5. A Maven or Gradle project has a limit that leaves something out, in the order of the
+2. A file serves only as constraints of the requirements files. Audit does not check the packages that
+   only it lists. The reason names the file, and each further file is a reason of its own.
+3. A requirements file has no list of what its packages bring in. Audit checks only the listed ones.
+4. An `osv-scanner.toml` can tell OSV-Scanner to ignore packages or advisories.
+5. `yarn.lock` holds packages from a source that Audit does not read.
+6. A Maven or Gradle project has a limit that leaves something out, in the order of the
    [table of its limits](ecosystems.md#limits-of-a-maven-or-gradle-project).
-6. `package.json` declares packages that Audit does not find in `yarn.lock`.
-7. Requirements files were skipped because a lockfile is present.
-8. With `--scope prod`: Audit does not follow what a git or URL package in `yarn.lock` brings in. If
+7. `package.json` declares packages that Audit does not find in `yarn.lock`.
+8. Requirements files were skipped because a lockfile is present.
+9. With `--scope prod`: Audit does not follow what a git or URL package in `yarn.lock` brings in. If
    otherwise only development packages need the same package, Audit counts it as a development
    package, so its advisories are not in the result.
 

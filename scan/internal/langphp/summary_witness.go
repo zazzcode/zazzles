@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -287,9 +288,11 @@ func phpWitnessSinkFamily(name string) string {
 		return "command"
 	}
 	switch name {
-	case "mysqli_query", "mysqli_real_query", "mysqli_multi_query", "mysqli_prepare":
+	case analysispacks.PHPMySQLiQuery, analysispacks.PHPMySQLiRealQuery,
+		analysispacks.PHPMySQLiMultiQuery, analysispacks.PHPMySQLiPrepare:
 		return "sql"
-	case "file_get_contents", "readfile", "file", "unlink", "file_put_contents":
+	case analysispacks.PHPFileGetContents, analysispacks.PHPReadFile, analysispacks.PHPFile,
+		analysispacks.PHPUnlink, analysispacks.PHPFilePutContents:
 		return "path"
 	case "eval":
 		return "code"
@@ -312,13 +315,14 @@ func phpWitnessBuiltin(name string) (bool, int, int) {
 	}
 	switch name {
 	case "basename", "realpath",
-		"strtoupper", "strtolower", "trim", "ltrim", "rtrim", "ucfirst", "ucwords", "strrev",
-		"nl2br", "stripslashes",
-		"print", "eval", "file_get_contents", "readfile", "file", "unlink":
+		"print", "eval",
+		analysispacks.PHPFileGetContents, analysispacks.PHPReadFile, analysispacks.PHPFile, analysispacks.PHPUnlink:
 		return true, 1, 1
-	case "mysqli_query", "mysqli_real_query", "mysqli_multi_query", "mysqli_prepare", "mysqli_real_escape_string":
+	case analysispacks.PHPMySQLiQuery, analysispacks.PHPMySQLiRealQuery,
+		analysispacks.PHPMySQLiMultiQuery, analysispacks.PHPMySQLiPrepare,
+		analysispacks.PHPMySQLiRealEscapeString:
 		return true, 2, 2
-	case "file_put_contents":
+	case analysispacks.PHPFilePutContents:
 		return true, 2, 2
 	}
 	return false, 0, 0

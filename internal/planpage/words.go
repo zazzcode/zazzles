@@ -10,19 +10,20 @@ import plan "github.com/zazzcode/zazzles/internal/remediationplan"
 // The statements that stand once, or that more than one part of the page prints.
 const (
 	tradeOfForced = "Another library asks for the old version. We force the fixed one and test it. No pull request if the tests fail."
+	// ownUpgrade follows one of the two for each forced version that the project declares itself.
+	ownUpgrade    = "This also upgrades your own dependency: %s."
 	tradeOfUnread = "Whether a library accepts the fixed version is not known. We force it and test it. No pull request if the tests fail."
 	noKnownWay    = "No known step. Left for a follow-up."
 
-	notInRecord       = "Not in this record."
-	notAtThisTime     = "Not known at this stage."
-	restNotKnown      = "The rest is not known at this stage."
-	noStatedLines     = "The versions of this project state no line, so the plan cannot say which step is likely to need a code change."
-	pinsAreSome       = "It has only the packages for which Audit found a release with a fix. A package without one can be the most severe."
-	nothingOpen       = "Nothing of what Audit found, when every planned pull request is merged and holds. Run Audit again after the work to confirm."
-	nothingOpenOption = "Nothing of what Audit found, when every pull request of the option that you choose is merged and holds. Run Audit again after the work to confirm."
-	onlyIfYouStop     = "Only if you stop after Phase 1. Leave it out if you go on to Phase 2."
-	affectedOpen      = "how many are affected today was not worked out"
-	moreThanToday     = "more is counted as cleared than is affected today"
+	notInRecord   = "Not in this record."
+	notAtThisTime = "Not known at this stage."
+	restNotKnown  = "The rest is not known at this stage."
+	noStatedLines = "The versions of this project state no line, so the plan cannot say which step is likely to need a code change."
+	pinsAreSome   = "It has only the packages for which Audit found a release with a fix. A package without one can be the most severe."
+	nothingOpen   = "Nothing of what Audit found, %s. Run Audit again after the work to confirm."
+	onlyIfYouStop = "Only if you stop after Phase 1. Leave it out if you go on to Phase 2."
+	affectedOpen  = "how many are affected today was not worked out"
+	moreThanToday = "more is counted as cleared than is affected today"
 	// listNotWhole holds when nobody asked the list, when it answered for some advisories only, and when nothing
 	// that is saved shows that it answered.
 	listNotWhole = "The list of known-exploited advisories is not known to have answered for every advisory of this project, so one that is not named here can still be on it."
@@ -52,7 +53,9 @@ var openWords = map[string]string{
 	plan.ReasonBesideNotBalanced:          "Severity, open entries and dates are left out for this project: their sums did not hold.",
 	plan.ReasonRangeJudgedBeforePlan:      "Compared with what the libraries accept today, not after the plan.",
 	plan.ReasonCommandCoversMore:          "The printed command changes more than this step.",
-	plan.ReasonCountNotWorkedOut:          "Not worked out for this part alone.",
+	plan.ReasonDeclarationCovers: "There is no command: the package manager refuses to force a version on copies that your own declaration covers, " +
+		"and Audit does not write that declaration. Change it by hand, so that it no longer covers the old version.",
+	plan.ReasonCountNotWorkedOut: "Not worked out for this part alone.",
 }
 
 // noPlanWords says why a project has no ordered plan.
@@ -612,12 +615,16 @@ const (
 
 // One set of versions for the pins. A cause is a phrase, and the statement around it ends the sentence.
 const (
-	setFits         = "These versions fit together on %s."
-	setFitsAsRead   = "As far as Audit could read, these versions fit together on %s."
-	setFitsSoFar    = "As far as Audit could read, these versions fit together on %s, but the package manager can refuse them because of %s, which Audit could not check."
+	setTheseFit     = "these versions fit together"
+	setEachFits     = "the versions of each file that installs a new one fit together"
+	setFits         = "%s on %s."
+	setFitsAsRead   = "As far as Audit could read, %s on %s."
+	setFitsSoFar    = "As far as Audit could read, %s on %s, but the package manager can refuse them because of %s, which Audit could not check."
+	setApart        = "%s are not installed together, because they have different versions of %s."
+	setApartOthers  = "Audit did not check whether the other files can be installed."
 	setTogether     = "Take them together or not at all."
-	setIfAccepted   = "%s, if the package manager accepts the set"
-	setFixesIt      = "The plan fixes it, if the package manager accepts the set."
+	setIfAccepted   = "%s, " + plan.IfSetAccepted
+	setFixesIt      = "The plan fixes it, " + plan.IfSetAccepted + "."
 	setAssumed      = "Where a part of a set can stop the install, they also assume that the package manager accepts the set."
 	setBarFixed     = "fixed if accepted"
 	setNotListed    = "The package manager chooses the packages that no file lists on the day of the install. Audit did not check them for advisories."
@@ -632,6 +639,10 @@ const (
 	setNone         = "No set of versions fits together with any of the fixes."
 	setBlocks       = "With %s no set fits together: %s."
 	setNotKnown     = "Audit does not know whether a set fits together: %s."
+	setIsIn         = "The set puts %s in %s."
+	setFitThere     = "Audit does not know whether %s fits there: %s."
+	setNoNeed       = "nothing there asks for another version"
+	setStillOpen    = "%s counts as still open."
 	needsAreNoOrder = "This is no order."
 
 	setNeeds        = "%s needs %s %s"
@@ -659,6 +670,9 @@ var (
 	setSomeLarge = plural{"%d step has one", "%d steps have one"}
 	setHashes    = plural{"%s has the hashes of today's version. Write those of the new one.", "%s have the hashes of today's version. Write those of the new one."}
 	setLarge     = plural{"The first version number of one changes, so code can need changes: %s.", "The first version number of these changes, so code can need changes: %s."}
+	setApartIn   = plural{"%s has different versions in these files:", "%s have different versions in these files:"}
+	setKeeps     = plural{"%s keeps %s.", "%s keep %s."}
+	setKeepsWhy  = plural{"%s keeps %s, because %s.", "%s keep %s, because %s."}
 	setBuilds    = plural{"Audit read what %s needs, but the package manager has to build it on %s, which can fail.", "Audit read what %s need, but the package manager has to build them on %s, which can fail."}
 
 	// In the details, each part with its reason.
@@ -672,6 +686,13 @@ const asksFor = "%s asks for %s."
 var pinsLeft = plural{"%d more has no release with a fix in this list.", "%d more have no release with a fix in this list."}
 
 // ---- the details: each pull request ----
+
+// forcedHolds follows the credit of a forced version that can leave an old copy.
+const forcedHolds = "This holds only when no old copy is left after the install: the package manager can leave one and report success. " +
+	"The check at the end of the commands, where there is one, lists every copy at a version that Audit does not know to be good. " +
+	"Such a copy can also be a newer one that no advisory names. " +
+	"Remove the entry of a listed copy from the lockfile, run the install again and repeat the check. " +
+	"A copy that is still there counts as open until the next audit."
 
 const (
 	numbersCount    = "Every number here counts %s that Audit found, where it names nothing else."
@@ -704,6 +725,7 @@ const (
 	changesUnread   = "%s in %s: to %s"
 	entryForces     = "the entry that forces %s"
 	entryForcesHead = "The entry that forces %s"
+	declarationToo  = "Your own declaration changes too, because the package manager does not force a version on copies that the declaration covers."
 	releaseBehind   = "%s (release %s)"
 	releaseByTool   = "release %s; the package manager writes the text"
 	releaseNotKnown = "a release that is not known"
@@ -721,6 +743,7 @@ const (
 	warnRuntime    = "Runtime"
 	warnLimits     = "Limits of this plan"
 	warnSetParts   = "What can stop the install"
+	warnSetApart   = "Files that are not installed together"
 	warnNotSeen    = "What the plan cannot see"
 	warnTests      = "Tests"
 	warnAdvisories = "New advisories"

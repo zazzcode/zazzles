@@ -149,3 +149,134 @@ var PHPNumberResults = declare(lang.PHP, TagNumericResult, map[string]PHPNumberR
 	"sizeof":             {Length: true},
 	"strlen":             {Length: true, Witness: true, TwigText: true},
 })
+
+// PHPTrim is also a key in the plain call and transfer lists.
+const PHPTrim = "trim"
+
+// PHPStripSlashes is also a key in the plain call and transfer lists.
+const PHPStripSlashes = "stripslashes"
+
+// PHPStringTransform describes calls that keep the first argument's
+// dependencies and treat any further arguments separately.
+type PHPStringTransform struct {
+	Witness  bool // the helper summary accepts one argument
+	TwigText bool // the PHP call is in the text set for Twig
+}
+
+// PHPStringTransforms lists the bare names for the same string operation.
+var PHPStringTransforms = declare(lang.PHP, tagContentEffect, map[string]PHPStringTransform{
+	"strtoupper":       {Witness: true, TwigText: true},
+	"strtolower":       {Witness: true, TwigText: true},
+	PHPTrim:            {Witness: true, TwigText: true},
+	"ltrim":            {Witness: true, TwigText: true},
+	"rtrim":            {Witness: true, TwigText: true},
+	"ucfirst":          {Witness: true, TwigText: true},
+	"ucwords":          {Witness: true, TwigText: true},
+	"strrev":           {Witness: true},
+	"number_format":    {TwigText: true},
+	"nl2br":            {Witness: true, TwigText: true},
+	PHPStripSlashes:    {Witness: true},
+	"strip_whitespace": {},
+})
+
+const (
+	// PHPPregReplace names the regular expression replacement function.
+	PHPPregReplace = "preg_replace"
+	// PHPStrIStr names the case-insensitive substring search.
+	PHPStrIStr = "stristr"
+	// PHPStrIPos names the case-insensitive position search.
+	PHPStrIPos = "stripos"
+	// PHPStrPos names the case-sensitive position search.
+	PHPStrPos = "strpos"
+	// PHPStrStr names the case-sensitive substring search.
+	PHPStrStr = "strstr"
+	// PHPSubstr names the substring operation also used in the recovery reader.
+	PHPSubstr = "substr"
+)
+
+// PHPUnknownStringEffect describes a call for which the reader retains
+// all argument dependencies with unknown protection.
+type PHPUnknownStringEffect struct {
+	TwigText bool // the PHP call belongs to the text set for Twig
+}
+
+// PHPUnknownStringEffects lists the bare names that share this effect.
+var PHPUnknownStringEffects = declare(lang.PHP, tagContentEffect, map[string]PHPUnknownStringEffect{
+	PHPPregReplace: {},
+	PHPStrIStr:     {},
+	PHPStrIPos:     {},
+	PHPStrPos:      {},
+	PHPStrStr:      {},
+	PHPSubstr:      {TwigText: true},
+})
+
+const (
+	// PHPFileGetContents names the call that reads a file into a string.
+	PHPFileGetContents = "file_get_contents"
+	// PHPFOpen names the call that opens a stream.
+	PHPFOpen = "fopen"
+	// PHPReadFile names the call that writes a file to output.
+	PHPReadFile = "readfile"
+	// PHPFile names the call that reads a file into an array.
+	PHPFile = "file"
+	// PHPFilePutContents names the call that writes content to a file.
+	PHPFilePutContents = "file_put_contents"
+	// PHPUnlink names the call that deletes a file.
+	PHPUnlink = "unlink"
+)
+
+// PHPFileCall marks a file function in the reader's startup list.
+type PHPFileCall struct{}
+
+// PHPFileCalls lists the file operations shared by the call and path readers.
+var PHPFileCalls = declare(lang.PHP, TagPath, map[string]PHPFileCall{
+	PHPFileGetContents: {},
+	PHPFOpen:           {},
+	PHPReadFile:        {},
+	PHPFile:            {},
+	PHPFilePutContents: {},
+	PHPUnlink:          {},
+})
+
+const (
+	// PHPMySQLiConnect names the procedural connection function.
+	PHPMySQLiConnect = "mysqli_connect"
+	// PHPMySQLiQuery names the query function and the guard used by the query group.
+	PHPMySQLiQuery = "mysqli_query"
+	// PHPMySQLiRealQuery names the real_query function in the procedural group.
+	PHPMySQLiRealQuery = "mysqli_real_query"
+	// PHPMySQLiMultiQuery names the call for multiple statements.
+	PHPMySQLiMultiQuery = "mysqli_multi_query"
+	// PHPMySQLiPrepare names the statement preparation call.
+	PHPMySQLiPrepare = "mysqli_prepare"
+	// PHPMySQLiRealEscapeString names the string operation in the plain call list.
+	PHPMySQLiRealEscapeString = "mysqli_real_escape_string"
+	// PHPMySQLiFetchAssoc names the associative row fetch.
+	PHPMySQLiFetchAssoc = "mysqli_fetch_assoc"
+	// PHPMySQLiFetchArray names the array fetch.
+	PHPMySQLiFetchArray = "mysqli_fetch_array"
+	// PHPMySQLiFetchRow names the indexed row fetch.
+	PHPMySQLiFetchRow = "mysqli_fetch_row"
+	// PHPMySQLiFetchObject names the object fetch.
+	PHPMySQLiFetchObject = "mysqli_fetch_object"
+)
+
+// PHPMySQLiCall records whether a procedural call belongs in the
+// function selection list built at startup.
+type PHPMySQLiCall struct {
+	SelectFunction bool
+}
+
+// PHPMySQLiCalls lists the ten procedural names in the PHP call reader.
+var PHPMySQLiCalls = declare(lang.PHP, tagSQL, map[string]PHPMySQLiCall{
+	PHPMySQLiConnect:          {},
+	PHPMySQLiQuery:            {SelectFunction: true},
+	PHPMySQLiRealQuery:        {SelectFunction: true},
+	PHPMySQLiMultiQuery:       {SelectFunction: true},
+	PHPMySQLiPrepare:          {SelectFunction: true},
+	PHPMySQLiRealEscapeString: {},
+	PHPMySQLiFetchAssoc:       {},
+	PHPMySQLiFetchArray:       {},
+	PHPMySQLiFetchRow:         {},
+	PHPMySQLiFetchObject:      {},
+})

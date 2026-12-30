@@ -241,9 +241,37 @@ func newBundle(target string, options commonFlags, d run.Discovery, now time.Tim
 		}
 		m.Projects = append(m.Projects, entry)
 	}
+	m.Limits = append(m.Limits, constraintLimits(target, m.Projects)...)
 	slices.Sort(m.Ecosystems)
 	m.Ecosystems = slices.Compact(m.Ecosystems)
 	return bundle{Manifest: m, Raw: map[string][]byte{}, memberLocks: d.MemberLocks, maven: d.Maven}
+}
+
+// constraintLimits names each file that an audited input obeys with -c and that this run audits nowhere, in no
+// project and through no include.
+func constraintLimits(target string, projects []projectRun) (limits []string) {
+	audited, obeyed := map[string]bool{}, make([][]string, len(projects))
+	for i, p := range projects {
+		for _, input := range p.Python {
+			if run.PythonLock(input.Source) {
+				continue
+			}
+			installs, obeys := run.RequirementNames(filepath.Join(target, p.Project.Dir), input.Source)
+			for _, file := range append(installs, input.Source) {
+				audited[path.Join(p.Project.Dir, file)] = true
+			}
+			obeyed[i] = append(obeyed[i], obeys...)
+		}
+	}
+	for i, p := range projects {
+		slices.Sort(obeyed[i])
+		for _, file := range slices.Compact(obeyed[i]) {
+			if !audited[path.Join(p.Project.Dir, file)] {
+				limits = append(limits, p.Project.Dir+" ("+p.Project.Ecosystem+"): "+model.LimitConstraintsOnly+model.CleanTextUnbounded(file))
+			}
+		}
+	}
+	return limits
 }
 
 func layout(projects []model.Project) string {
@@ -564,7 +592,7 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 			return err
 		}
 		findings.RuntimeContext = runtimeContext(b.Manifest)
-		if err := renderAt(stage, findings, "", built.view(), e, b.reportView, &rc.digest); err != nil {
+		if err := renderAt(stage, "", findings, "", built.view(), e, b.reportView, &rc.digest); err != nil {
 			return err
 		}
 		render = rc.now().Sub(renderStart)

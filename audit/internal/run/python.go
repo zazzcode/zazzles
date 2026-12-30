@@ -41,14 +41,14 @@ func PythonLock(name string) bool { return slices.Contains(pythonLocks, name) }
 func PythonTool(name string) bool { return name == PipAudit || name == OSVScanner }
 
 func pythonDev(name string) bool {
-	for _, word := range strings.FieldsFunc(strings.ToLower(name), func(r rune) bool {
+	return hasWord(name, "dev", "test", "tests", "lint", "docs", "ci")
+}
+
+// hasWord reports whether one of the words stands in a path as a word of its own.
+func hasWord(name string, words ...string) bool {
+	return slices.ContainsFunc(strings.FieldsFunc(strings.ToLower(name), func(r rune) bool {
 		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
-	}) {
-		if slices.Contains([]string{"dev", "test", "tests", "lint", "docs", "ci"}, word) {
-			return true
-		}
-	}
-	return false
+	}), func(word string) bool { return slices.Contains(words, word) })
 }
 
 func requirementFile(name string, inRequirements bool) bool {
@@ -207,33 +207,40 @@ type requirementGraph struct {
 	gapStatus, gapReason string
 }
 
+// requirementInputs gives the files to audit: the discovered ones, and what they include with -r. That another
+// file names one with -c says nothing about whether it is installed itself. So it stays, unless its path says that
+// it holds constraints, and a file whose path does not say so names it.
 func requirementInputs(dir string, discovered []string) []string {
-	roots := make(map[string]bool, len(discovered))
 	required, constraints := map[string]bool{}, map[string]bool{}
+	holdsConstraints := func(name string) bool { return hasWord(name, "constraint", "constraints") }
 	for _, name := range discovered {
-		roots[name] = true
-		graph := prepareRequirements(dir, name)
-		for file := range graph.included {
+		installed, obeyed := RequirementNames(dir, name)
+		for _, file := range installed {
 			required[file] = true
 		}
-		for file := range graph.constraints {
-			constraints[file] = true
+		for _, file := range obeyed {
+			constraints[file] = constraints[file] || !holdsConstraints(name)
 		}
 	}
-	for name := range required {
-		roots[name] = true
-	}
-	var result []string
-	for name := range roots {
-		if !constraints[name] || required[name] {
-			result = append(result, name)
+	for _, name := range discovered {
+		if !constraints[name] || !holdsConstraints(name) {
+			required[name] = true
 		}
 	}
-	if len(result) == 0 {
-		return discovered // Retain evidence of a cycle between candidate files.
+	return slices.Sorted(maps.Keys(required))
+}
+
+// RequirementNames gives the files that a requirements file names, itself or through another one: those that it
+// installs with -r, and those that it only obeys with -c.
+func RequirementNames(dir, name string) (installed, obeyed []string) {
+	g := prepareRequirements(dir, name)
+	for file := range g.constraints {
+		if !g.included[file] {
+			obeyed = append(obeyed, file)
+		}
 	}
-	slices.Sort(result)
-	return result
+	slices.Sort(obeyed)
+	return slices.Sorted(maps.Keys(g.included)), obeyed
 }
 
 func PreparePython(dir, name string) PythonInput {

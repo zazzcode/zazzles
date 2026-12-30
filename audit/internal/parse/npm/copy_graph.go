@@ -105,7 +105,18 @@ func CopyGraph(data []byte, members []string) (facts.Graph, error) {
 			graph.Edges = append(graph.Edges, facts.Edge{Manifest: manifest, Kind: "prod", Reason: "manifest_missing"})
 			continue
 		}
+		first := len(graph.Edges)
 		graph.Edges = appendCopyEdges(graph.Edges, graph.Nodes, lock, root, manifest, entry)
+		for _, edge := range graph.Edges[first:] {
+			// npm follows dev, then optional, then peer, then prod. The edges above keep optional, prod, peer, dev.
+			if declared, both := entry.Development[edge.Name]; both && edge.Kind != "dev" {
+				edge.Range, edge.Kind = copyRange(declared), "dev"
+				graph.Followed = append(graph.Followed, edge)
+			} else if declared, both := entry.Peer[edge.Name]; both && edge.Kind == "prod" {
+				edge.Range, edge.Kind = copyRange(declared), "peer"
+				graph.Followed = append(graph.Followed, edge)
+			}
+		}
 	}
 	for _, location := range slices.Sorted(maps.Keys(graph.Nodes)) {
 		entry := lock.Packages[location]

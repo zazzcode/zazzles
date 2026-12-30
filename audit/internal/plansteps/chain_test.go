@@ -324,11 +324,15 @@ func (c *account) copiesOf(name string) int {
 }
 
 // releases asks that no step states two releases for one copy, and that only a forced version and the
-// removal of an override touch an entry that forces one.
+// removal of an override touch an entry that forces one. A forced version can raise the project's own declaration too.
 func (c *account) releases() {
 	for _, s := range c.plan.Steps {
 		for _, e := range s.Edits {
 			removesDeclaration := s.Kind == remediationplan.KindRemove && strings.HasPrefix(s.Source, "dep:")
+			if raises := s.Forced != remediationplan.ForcedNo && !e.Forces && e.Value == s.Name && e.File == c.source().Manifest && e.Before != "" && e.Before != e.After; raises {
+				c.seen["a declaration raised for a forced version"]++
+				continue
+			}
 			if e.Forces != (s.Forced != remediationplan.ForcedNo || e.Removes && !removesDeclaration) {
 				c.say("%s: forced is %s, edit %+v", s.ID, s.Forced, e)
 			}
@@ -490,7 +494,7 @@ func TestNothingIsLostFromTheEvaluatorToTheRecord(t *testing.T) {
 		}
 	}
 	for _, kind := range []string{"a step", "a move", "runtime", "replaced by a removal", "override removed in a change", "override removed in a remove",
-		"a move of what a removal leaves"} {
+		"a move of what a removal leaves", "a declaration raised for a forced version"} {
 		if seen[kind] == 0 {
 			t.Errorf("no action became %q: %v", kind, seen)
 		}

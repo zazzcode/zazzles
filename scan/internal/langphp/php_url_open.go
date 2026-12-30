@@ -25,7 +25,8 @@ func (f *phpFlow) phpURLBuiltin(n *sitter.Node, name string, nodes []*sitter.Nod
 	}
 	operand := 0
 	switch name {
-	case "file_get_contents", "fopen", "readfile", "file", "copy":
+	case analysispacks.PHPFileGetContents, analysispacks.PHPFOpen, analysispacks.PHPReadFile,
+		analysispacks.PHPFile, "copy":
 		destination := values[0]
 		prefix := destination.prefix
 		if len(destination.deps) == 0 {

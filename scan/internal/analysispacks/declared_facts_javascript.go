@@ -232,3 +232,292 @@ var NodeTemplateEngines = declare(lang.JavaScript, TagCode, map[string]NodeTempl
 	"underscore":      {Methods: []string{"template"}},
 	"lodash.template": {Methods: []string{"default"}, Itself: true},
 })
+
+// These receiver labels must match the JavaScript call index exactly.
+const (
+	jsOS           = "module:os"
+	jsConfig       = "module:config"
+	jsJSON         = "builtin:JSON"
+	jsMath         = "builtin:Math"
+	jsDate         = "builtin:Date"
+	jsDateInstance = "builtin:Date#instance"
+
+	// JSModelReceiver is the existing index label shared by Sequelize and Mongoose models.
+	JSModelReceiver = "sequelize_model"
+	// JSConfigGet is the getter also used when reading a configuration key.
+	JSConfigGet = "get"
+	// JSMathRandom is the Math method also matched when checking for a fresh random value.
+	JSMathRandom = "random"
+)
+
+// JSIndependentResult names the required receiver of a method that reads
+// no request source of its own. The reader still evaluates arguments.
+type JSIndependentResult struct {
+	// Receiver distinguishes a bound method from an unrelated call of the same name.
+	Receiver string
+}
+
+// JSIndependentResults is keyed by method because each method belongs to
+// just one receiver here. Compare the resolved receiver on every hit. A
+// second receiver for a method would require a different key.
+var JSIndependentResults = declare(lang.JavaScript, tagIndependentResult, map[string]JSIndependentResult{
+	"hostname":          {Receiver: jsOS},
+	"type":              {Receiver: jsOS},
+	"release":           {Receiver: jsOS},
+	"platform":          {Receiver: jsOS},
+	"arch":              {Receiver: jsOS},
+	"cpus":              {Receiver: jsOS},
+	"totalmem":          {Receiver: jsOS},
+	"freemem":           {Receiver: jsOS},
+	"uptime":            {Receiver: jsOS},
+	"homedir":           {Receiver: jsOS},
+	"tmpdir":            {Receiver: jsOS},
+	"endianness":        {Receiver: jsOS},
+	"loadavg":           {Receiver: jsOS},
+	"networkInterfaces": {Receiver: jsOS},
+	"userInfo":          {Receiver: jsOS},
+
+	JSConfigGet: {Receiver: jsConfig},
+	"has":       {Receiver: jsConfig},
+
+	"stringify": {Receiver: jsJSON},
+
+	"abs":        {Receiver: jsMath},
+	"ceil":       {Receiver: jsMath},
+	"floor":      {Receiver: jsMath},
+	"round":      {Receiver: jsMath},
+	"trunc":      {Receiver: jsMath},
+	"max":        {Receiver: jsMath},
+	"min":        {Receiver: jsMath},
+	"pow":        {Receiver: jsMath},
+	JSMathRandom: {Receiver: jsMath},
+	"sqrt":       {Receiver: jsMath},
+	"sign":       {Receiver: jsMath},
+	"log":        {Receiver: jsMath},
+	"exp":        {Receiver: jsMath},
+
+	"now": {Receiver: jsDate},
+	"UTC": {Receiver: jsDate},
+
+	"toISOString":        {Receiver: jsDateInstance},
+	"toString":           {Receiver: jsDateInstance},
+	"toJSON":             {Receiver: jsDateInstance},
+	"toDateString":       {Receiver: jsDateInstance},
+	"toTimeString":       {Receiver: jsDateInstance},
+	"toLocaleString":     {Receiver: jsDateInstance},
+	"toLocaleDateString": {Receiver: jsDateInstance},
+	"toLocaleTimeString": {Receiver: jsDateInstance},
+	"toUTCString":        {Receiver: jsDateInstance},
+	"getTime":            {Receiver: jsDateInstance},
+	"valueOf":            {Receiver: jsDateInstance},
+	"getFullYear":        {Receiver: jsDateInstance},
+	"getMonth":           {Receiver: jsDateInstance},
+	"getDate":            {Receiver: jsDateInstance},
+	"getDay":             {Receiver: jsDateInstance},
+	"getHours":           {Receiver: jsDateInstance},
+	"getMinutes":         {Receiver: jsDateInstance},
+	"getSeconds":         {Receiver: jsDateInstance},
+	"getMilliseconds":    {Receiver: jsDateInstance},
+
+	"count": {Receiver: JSModelReceiver},
+})
+
+// These finder spellings recur in readers that make different decisions
+// about the model, arguments and result.
+const (
+	// JSFind is shared by collection and account lookups.
+	JSFind = "find"
+	// JSFindOne is shared by both model readers and the Sequelize suffix check.
+	JSFindOne = "findOne"
+	// JSFindAll is the plural lookup in the Sequelize and account lists.
+	JSFindAll = "findAll"
+	// JSFindByID selects the primary key of a Mongoose model.
+	JSFindByID = "findById"
+	// JSFindByPK selects the primary key of a Sequelize model.
+	JSFindByPK = "findByPk"
+)
+
+// JSModelRead keeps each model's membership separate. A name cannot
+// establish which model received the call.
+type JSModelRead struct {
+	// Sequelize includes the where form and the separate primary key form.
+	Sequelize bool
+	// Mongoose includes the argument object and the separate ID form.
+	Mongoose bool
+	// PrimaryKey means the first argument itself is the key.
+	PrimaryKey bool
+}
+
+// JSModelReads lists the methods the reader checks on an owned model.
+var JSModelReads = declare(lang.JavaScript, tagAuthorization, map[string]JSModelRead{
+	JSFindOne:  {Sequelize: true, Mongoose: true},
+	JSFindAll:  {Sequelize: true},
+	JSFindByPK: {Sequelize: true, PrimaryKey: true},
+	JSFindByID: {Mongoose: true, PrimaryKey: true},
+})
+
+// JSAccountFinder marks a name considered before checking the lookup criteria.
+type JSAccountFinder struct{}
+
+// JSAccountFinders includes find but excludes findById. Its callers
+// still require a bound model and a natural key.
+var JSAccountFinders = declare(lang.JavaScript, accountFamilyName, map[string]JSAccountFinder{
+	JSFindOne: {}, JSFindAll: {}, JSFindByPK: {}, JSFind: {},
+})
+
+// JSSequelizeFinderSuffix marks a dotted suffix of a callee expression.
+type JSSequelizeFinderSuffix struct{}
+
+// JSSequelizeFinderSuffixes retains the leading dot so a bare name misses.
+var JSSequelizeFinderSuffixes = declare(lang.JavaScript, tagSQL, map[string]JSSequelizeFinderSuffix{
+	"." + JSFindAll:    {},
+	"." + JSFindOne:    {},
+	".findAndCountAll": {},
+	".count":           {},
+	".findOrCreate":    {},
+})
+
+// JSStorePackage pairs the two values the reader uses for one database client.
+type JSStorePackage struct {
+	// Kind identifies the records associated with this package.
+	Kind string
+	// Contract names the API model for a matching binding.
+	Contract string
+}
+
+// JSStorePackages maps exact import paths to the client's kind and contract.
+// The reader still has to trace the receiver to the import.
+var JSStorePackages = declare(lang.JavaScript, tagNoSQL, map[string]JSStorePackage{
+	"mongodb": {Kind: "nosql_query_candidate", Contract: MongoDBDocumentContract},
+})
+
+// The storage reader shares these Prisma spellings with two tables.
+// It still decides separately which calls read or write a model.
+const (
+	// JSPrismaQueryRawUnsafe is the raw query method on a client.
+	JSPrismaQueryRawUnsafe = "$queryRawUnsafe"
+	// JSPrismaExecuteRawUnsafe is the raw execution method on a client.
+	JSPrismaExecuteRawUnsafe = "$executeRawUnsafe"
+	// JSPrismaFindUnique names a lookup by a unique key.
+	JSPrismaFindUnique = "findUnique"
+	// JSPrismaFindUniqueOrThrow names the throwing form of a unique lookup.
+	JSPrismaFindUniqueOrThrow = "findUniqueOrThrow"
+	// JSPrismaFindFirst names a lookup of the first matching record.
+	JSPrismaFindFirst = "findFirst"
+	// JSPrismaFindFirstOrThrow names the throwing form of a first lookup.
+	JSPrismaFindFirstOrThrow = "findFirstOrThrow"
+	// JSPrismaFindMany names a lookup returning a collection.
+	JSPrismaFindMany = "findMany"
+	// JSPrismaUpdate is the single record method, distinct from an upsert field.
+	JSPrismaUpdate = "update"
+	// JSPrismaUpdateMany names the bulk update method.
+	JSPrismaUpdateMany = "updateMany"
+	// JSPrismaUpsert names the method with separate create and update fields.
+	JSPrismaUpsert = "upsert"
+)
+
+// JSPrismaRawMethod marks a method taking SQL text on a Prisma client.
+type JSPrismaRawMethod struct{}
+
+// JSPrismaRawMethods lists the two client methods considered before binding.
+var JSPrismaRawMethods = declare(lang.JavaScript, tagSQL, map[string]JSPrismaRawMethod{
+	JSPrismaQueryRawUnsafe:   {},
+	JSPrismaExecuteRawUnsafe: {},
+})
+
+// JSPrismaFilterMethod marks a method for which the reader checks a where object.
+type JSPrismaFilterMethod struct{}
+
+// JSPrismaFilterMethods lists model methods. Membership alone establishes
+// neither a client binding nor the presence of a filter.
+var JSPrismaFilterMethods = declare(lang.JavaScript, tagNoSQL, map[string]JSPrismaFilterMethod{
+	JSPrismaFindUnique:        {},
+	JSPrismaFindUniqueOrThrow: {},
+	JSPrismaFindFirst:         {},
+	JSPrismaFindFirstOrThrow:  {},
+	JSPrismaFindMany:          {},
+	"count":                   {},
+	JSPrismaUpdate:            {},
+	JSPrismaUpdateMany:        {},
+	"delete":                  {},
+	"deleteMany":              {},
+	JSPrismaUpsert:            {},
+	"aggregate":               {},
+	"groupBy":                 {},
+})
+
+// These method names also occur in readers that check individual calls.
+// A shared name does not imply a shared set of receivers.
+const (
+	// JSModelUpdate names an update on a model, instance or collection.
+	JSModelUpdate = "update"
+	// JSModelRemove names a collection removal.
+	JSModelRemove = "remove"
+	// JSModelIncrement names an increase to a model field.
+	JSModelIncrement = "increment"
+	// JSModelDecrement names a decrease to a model field.
+	JSModelDecrement = "decrement"
+	// JSModelSave names a save on a model instance.
+	JSModelSave = "save"
+	// JSModelUpdateOne names a single document update.
+	JSModelUpdateOne = "updateOne"
+	// JSModelUpdateMany names a multiple document update.
+	JSModelUpdateMany = "updateMany"
+)
+
+// JSModelWrite gives the operation label for each receiver.
+// An empty field means the method is absent for that receiver.
+type JSModelWrite struct {
+	// Static is the operation on a Sequelize model.
+	Static string
+	// Instance is the operation on a returned model instance.
+	Instance string
+	// Collection is the operation on a document collection.
+	Collection string
+}
+
+// JSModelWrites lists write operations by method. The reader binds the receiver.
+var JSModelWrites = declare(lang.JavaScript, tagAuthorization, map[string]JSModelWrite{
+	JSModelUpdate:    {Static: "update", Instance: "update", Collection: "update"},
+	"destroy":        {Static: "delete", Instance: "delete"},
+	JSModelIncrement: {Static: "update"},
+	JSModelDecrement: {Static: "update"},
+	JSModelSave:      {Instance: "update"},
+	JSModelRemove:    {Collection: "delete"},
+})
+
+// JSDocumentUpdate marks a method that can take an update pipeline.
+type JSDocumentUpdate struct{}
+
+// JSDocumentUpdates lists methods whose second argument can be a pipeline.
+var JSDocumentUpdates = declare(lang.JavaScript, tagNoSQL, map[string]JSDocumentUpdate{
+	JSModelUpdateOne:   {},
+	JSModelUpdateMany:  {},
+	"findOneAndUpdate": {},
+	JSModelUpdate:      {},
+})
+
+// Other SQL readers use these spellings in their own comparisons.
+const (
+	// JSSQLQuery names a query method, also used in dotted suffixes.
+	JSSQLQuery = "query"
+	// JSSQLRun names a method that runs a statement.
+	JSSQLRun = "run"
+	// JSSQLExec names an SQL client method for executing statements.
+	JSSQLExec = "exec"
+)
+
+// JSSQLMethod marks a final member name in the statement reader.
+type JSSQLMethod struct{}
+
+// JSSQLMethods lists the seven names considered by the statement reader.
+// A name alone does not identify a database client.
+var JSSQLMethods = declare(lang.JavaScript, tagSQL, map[string]JSSQLMethod{
+	JSSQLQuery: {},
+	JSSQLRun:   {},
+	"all":      {},
+	"get":      {},
+	JSSQLExec:  {},
+	"execute":  {},
+	"raw":      {},
+})

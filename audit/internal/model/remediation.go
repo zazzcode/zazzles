@@ -1,5 +1,12 @@
 package model
 
+import (
+	"cmp"
+	"slices"
+
+	"github.com/zazzcode/zazzles/internal/remediationplan"
+)
+
 // RemediationSchema identifies the dependency remediation evidence companion.
 const RemediationSchema = "zazzles.audit.remediation/v1"
 
@@ -176,6 +183,37 @@ type CandidateRuntimeSummary struct {
 	ImpactUnavailable                                                              bool
 	Blockers                                                                       []CandidateRuntimeImpact
 	Limits                                                                         []string
+	// Stays is set when Recommended is a line for later only: the plan has no upgrade of the runtime.
+	Stays bool
+}
+
+// Later says which line has enough support for later, for a runtime that stays.
+func (r CandidateRuntimeSummary) Later() string {
+	return NextRuntimeLine(r.Recommended, r.RecommendedEOL, r.Current, r.CurrentStatus, r.RecommendedReason, r.Limits)
+}
+
+// LimitUpgradeWithoutOrder says that the support of the runtime ends and that no plan can have a step for it.
+const LimitUpgradeWithoutOrder = "upgrade_without_order"
+
+// NoTarget says in a table that the plan has no upgrade of a runtime that stays.
+func (r CandidateRuntimeSummary) NoTarget() string {
+	switch r.CurrentStatus {
+	case remediationplan.StatusSupported:
+		return "no change planned"
+	case remediationplan.StatusEOL:
+		if slices.Contains(r.Limits, LimitUpgradeWithoutOrder) {
+			return "upgrade needed, no order found"
+		}
+		return "upgrade needed, no step planned"
+	}
+	return "no upgrade planned"
+}
+
+// NextRuntimeLine says in the words of the plan's page which line has enough support for later, and why
+// the plan has no upgrade to it. status is the support of the current one. A line has a reason when the rule for
+// the end of life chose it, and limits are those of the baseline.
+func NextRuntimeLine(line, end, current, status, reason string, limits []string) string {
+	return remediationplan.NextLine(line, end, current != "", reason != "") + " " + cmp.Or(remediationplan.NoUpgrade(status, true, slices.Contains(limits, LimitUpgradeWithoutOrder)), "No change is planned.")
 }
 
 // CandidateRuntimeImpact is a locked package and the runtime range it requires; Reason is the

@@ -45,6 +45,8 @@ type Findings struct {
 	RuntimeContext *RuntimeContext `json:"-"`
 	// AuditRun is what the report says of the run and of these findings; nil when the run has no ID.
 	AuditRun *AuditRunView `json:"-"`
+	// PlanPage is the page of the remediation plan beside the report; nil when none stands there.
+	PlanPage *PlanPageView `json:"-"`
 }
 
 // AuditRunView names the run that collected the data, when it was made and the state of the checkout, in

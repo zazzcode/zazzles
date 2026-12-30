@@ -213,7 +213,7 @@ func (p *project) box(u plan.Unit) box {
 			}
 		}
 	default:
-		b.What = stepNames(steps)
+		b.What = p.namesOf(steps)
 		if slices.ContainsFunc(steps, func(s plan.Step) bool { return s.Line == plan.LineLeaves || lineNotKnown(s) }) {
 			b.Tests = testsPerhaps
 		}
@@ -289,6 +289,17 @@ func (p *project) askForced(g *group) *askView {
 	if slices.ContainsFunc(steps, func(s plan.Step) bool { return s.Forced == plan.ForcedYes }) {
 		a.Trade = tradeOfForced
 	}
+	var own []string
+	for _, s := range steps {
+		for _, m := range s.Moves {
+			if m.Own {
+				own = append(own, moveSaid(m))
+			}
+		}
+	}
+	if len(own) > 0 {
+		a.Trade = sentences(a.Trade, fmt.Sprintf(ownUpgrade, listed(own)))
+	}
 	if a.Merge, a.Close = forcedAnswers(steps); slices.ContainsFunc(g.units, p.notPassed) {
 		a.Merge = mergeForcedTested
 	}
@@ -310,6 +321,11 @@ func (p *project) askForced(g *group) *askView {
 	return a
 }
 
+// unconfirmed says whether the credit of a step holds only after a look at what is installed.
+func unconfirmed(s plan.Step) bool {
+	return slices.ContainsFunc(s.Open, func(o plan.Open) bool { return o.Reason == plan.ReasonClearsUnconfirmed })
+}
+
 // forcedAnswers says what follows from a merge of forced versions and from closing them, by what each one fixes: something,
 // nothing, or nobody knows.
 func forcedAnswers(steps []plan.Step) (merge, closed string) {
@@ -319,7 +335,7 @@ func forcedAnswers(steps []plan.Step) (merge, closed string) {
 		case n == nil:
 		case *n == 0:
 			nothing++
-		case !slices.ContainsFunc(s.Open, func(o plan.Open) bool { return o.Reason == plan.ReasonClearsUnconfirmed }):
+		case !unconfirmed(s):
 			fixes++
 		}
 	}

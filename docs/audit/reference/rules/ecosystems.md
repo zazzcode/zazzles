@@ -14,6 +14,17 @@ pip-audit. It retains the original files, including hashes, in raw evidence. Wil
 URLs, editable installs, and unsafe includes leave coverage incomplete: Audit still checks the exact pins, never
 passes the other lines to pip-audit, and lists each with its file and line in `python_inputs[].not_audited`. Constraints alone add no packages.
 
+Each requirements file that Audit finds is audited, also when another one names it with `-c`. Example:
+`requirements-dev.txt` starts with `-c requirements.txt`. That limits what the development file installs, and
+says nothing about production, so Audit checks both. The exception is a file with the word `constraint` or
+`constraints` in its path inside the project, such as `requirements/constraints.txt` or
+`requirements/constraints/shared.txt`. When others name it only with `-c`, Audit leaves it out.
+
+The run limits name each file that serves only as constraints of an audited file, also a `constraints.txt`
+beside `requirements.txt`. They leave out a file that the same run audits for another project, and with
+`--scope prod` a file that only development files use. A package that such a file lists and no requirements file does can still be installed,
+because another package needs it. A result without advisories names the first such file as not checked.
+
 Example: line 47 of `requirements.txt` installs `flask-sockets` from GitHub. Audit checks the other packages,
 and the report says: "1 requirements line not audited: requirements.txt line 47 (flask-sockets, installed from a
 source repository on github.com)". The run exits 3, also when the other packages have no advisory.
@@ -156,8 +167,13 @@ and the file pins 2.1.2. The set then has both changes, and says why `itsdangero
 information and changes no recommended version. Audit installs nothing and starts no program for it.
 
 - **Files:** all requirements files of the project together, with their includes and constraints. A
-  `Pipfile.lock` and the other lockfiles get no set. A line that is continued with a backslash, as tools
-  write hashes, is not read yet: the answer is then `not_known`.
+  `Pipfile.lock` and the other lockfiles get no set. When the files pin one package at two versions, pip cannot
+  install them together. Then each file that no other one includes with `-r` has to fit by itself, with its
+  includes and constraints. A line that several of them include gets one version that fits all of them. Each file that can
+  take a fix gets it, and one that refuses it keeps its version. The package counts as fixed only when no file
+  keeps a version with a known advisory. A file in which nothing changes is not checked. The names of the
+  files do not matter. A line that is continued with a backslash, as tools write hashes, is not read yet: the
+  answer is then `not_known`.
 - **What moves:** as little as possible in a fixed order. A pin keeps its version while that fits.
   Otherwise the nearest later release is taken, never an older one. The result is near to today's
   versions, but not proven to be the smallest change. In rare cases a pin of a constraints file moves
@@ -199,7 +215,8 @@ information and changes no recommended version. Audit installs nothing and start
   `files.pythonhosted.org` when PyPI does not state what the release needs. For a release without any wheel it is the source archive on the same server.
   Each file counts only with the SHA-256 that PyPI gives for it. The rule for public packages above holds.
 - **Limits:** for each fix that Audit adds, 5,000 tries and 400 releases or indexes that it did not read
-  before. For the run, two minutes of requests.
+  before. When files are not installed together, a try counts for each file that has the package, and 20,000
+  of these are the limit. For the run, two minutes of requests.
 
 Install the set in a clean environment and run the tests before you rely on it.
 

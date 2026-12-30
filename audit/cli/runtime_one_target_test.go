@@ -15,8 +15,9 @@ import (
 var calledTarget = regexp.MustCompile("(?i)(?:target(?: is|:)?|plan assumes|recommended(?: runtime:)?|the upgrade to|target_line\":|recommended\":)" +
 	"(?: ?(?:Node\\.js|Node|PHP|Python))? ?[\"`]*([0-9]+(?:\\.[0-9x]+)*)")
 
-// One project has one line to move to. It is the target of the baseline, also when the packages are judged
-// on another version, so no view calls another version a target, and the rows of the lifecycle name none.
+// One project has one line to move to. Where the upgrade is planned, it is the target of the baseline, also when
+// the packages are judged on another version, so no view calls another version a target. Where none is planned, no
+// view has a target, and each page gives the line for later in the same words. The rows of the lifecycle name none.
 func TestOneRuntimeTargetInEveryView(t *testing.T) {
 	parallel(t)
 	python := func(version string) func(t *testing.T) string {
@@ -38,17 +39,17 @@ func TestOneRuntimeTargetInEveryView(t *testing.T) {
 		})
 	}
 	for _, tc := range []struct {
-		name, runtime, target, upgrade string
-		run                            func(t *testing.T) string
+		name, runtime, target, upgrade, until string
+		run                                   func(t *testing.T) string
 	}{
-		{"node", "node", "24.x", "ended", func(t *testing.T) string { return nodeFixtureRun(t, "node-ordering", nil) }},
-		{"node, not due", "node", "26.x", "", func(t *testing.T) string {
+		{"node", "node", "24.x", "ended", "", func(t *testing.T) string { return nodeFixtureRun(t, "node-ordering", nil) }},
+		{"node, not due", "node", "26.x", "", "2029-04-30", func(t *testing.T) string {
 			return nodeFixtureRun(t, "node-ordering", withPythonFiles(t, map[string]string{".nvmrc": "24.1.0\n"}))
 		}},
-		{"php", "php", "8.3.x", "ended", func(t *testing.T) string { return phpFixtureRun(t, "php-conflict", nil) }},
-		{"python", "python", "3.13.x", "ended", python("")},
-		{"python, not due", "python", "3.12.x", "", python("3.11.4")},
-		{"python, a step needs it", "python", "3.13.x", "needed_by_step", bound},
+		{"php", "php", "8.3.x", "ended", "", func(t *testing.T) string { return phpFixtureRun(t, "php-conflict", nil) }},
+		{"python", "python", "3.13.x", "ended", "", python("")},
+		{"python, not due", "python", "3.12.x", "", "2028-10", python("3.11.4")},
+		{"python, a step needs it", "python", "3.13.x", "needed_by_step", "", bound},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			out := tc.run(t)
@@ -73,10 +74,17 @@ func TestOneRuntimeTargetInEveryView(t *testing.T) {
 			for name, text := range views {
 				var named []string
 				for _, m := range calledTarget.FindAllStringSubmatch(text, -1) {
-					// 3.0.0 is the target of the package zz-tool, and 1 is a number of copies.
-					if m[1] != "3.0.0" && m[1] != "1" {
+					// These are the fixed releases of zz-tool, zz-easy and zz-web, and 1 is a number of copies.
+					if !slices.Contains([]string{"3.0.0", "1.0.1", "2.0.0", "1"}, m[1]) {
 						named = append(named, m[1])
 					}
+				}
+				if tc.upgrade == "" && name != "query" {
+					later := "Next line with enough support: " + tc.target + " (until " + tc.until + ")."
+					if len(named) > 0 || strings.Contains(text, "Suggested") || !strings.Contains(strings.ReplaceAll(text, "`", ""), later) {
+						t.Errorf("%s: calls %q a target, or does not say %q", name, named, later)
+					}
+					continue
 				}
 				if slices.ContainsFunc(named, func(version string) bool { return version != tc.target }) {
 					t.Errorf("%s: calls %q a target, want only %s", name, named, tc.target)

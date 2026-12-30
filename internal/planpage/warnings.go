@@ -1,6 +1,7 @@
 package planpage
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 
@@ -20,10 +21,10 @@ func (p *project) warnings() []warning {
 	stated := func(label, text string, amber bool) func() (warning, bool) {
 		return func() (warning, bool) { return warning{label, amber, []line{{Text: text}}}, true }
 	}
-	all := []func() (warning, bool){p.acrossLine, p.runtimeWarning, p.limits, p.installStops, stated(warnNotSeen, notSeenText, true), stated(warnTests, testsNotLooked, true),
+	all := []func() (warning, bool){p.acrossLine, p.runtimeWarning, p.limits, p.installStops, p.apartFiles, stated(warnNotSeen, notSeenText, true), stated(warnTests, testsNotLooked, true),
 		stated(warnAdvisories, p.newAdvisories(), true), p.aToB, p.forcedVersions, p.exploited, p.youngReleases, stated(warnSize, sizeNotKnown, false), p.otherVersions}
 	if p.NoPlan != nil {
-		all = []func() (warning, bool){p.runtimeWarning, p.limits, p.exploited}
+		all = []func() (warning, bool){p.runtimeWarning, p.limits, p.apartFiles, p.exploited}
 	}
 	var out []warning
 	for _, find := range all {
@@ -60,7 +61,7 @@ func (p *project) acrossLine() (warning, bool) {
 	}
 	add := func(statement plural, says string, steps []plan.Step) {
 		if n := len(steps); n > 0 {
-			w.Lines = append(w.Lines, line{Text: statement.of(n, says, n), Names: stepNames(steps)})
+			w.Lines = append(w.Lines, line{Text: statement.of(n, says, n), Names: p.namesOf(steps)})
 		}
 	}
 	for _, part := range p.byPart(p.Steps) {
@@ -99,12 +100,21 @@ func (p *project) runtimeWarning() (warning, bool) {
 		for _, s := range p.Beside.Support {
 			if s.Runtime == nil {
 				w.Amber = w.Amber || s.Today == nil || s.Today.Status != plan.StatusSupported
-				w.Lines = append(w.Lines, line{Text: fmt.Sprintf(runtimeNoMove, runtimeName(s.Name))})
+				w.Lines = append(w.Lines, line{Text: cmp.Or(p.noUpgrade(s), fmt.Sprintf(runtimeNoMove, runtimeName(s.Name)))})
 				w.Lines = append(w.Lines, p.supportLines(s)...)
 			}
 		}
 	}
 	return w, len(w.Lines) > 0
+}
+
+// noUpgrade says why the plan has no upgrade of a runtime, and nothing for a supported one.
+func (p *project) noUpgrade(s plan.Support) string {
+	today := plan.StatusUnknown
+	if s.Today != nil {
+		today = s.Today.Status
+	}
+	return plan.NoUpgrade(today, s.Suggested != nil, p.NoPlan != nil && p.NoPlan.Reason == plan.NoPlanPinsWithoutOrder)
 }
 
 // runtimeLines says what the record knows of a planned change of a runtime.
@@ -150,6 +160,11 @@ func (p *project) runtimeLines(r plan.Runtime) []line {
 
 func (p *project) status(word string) string { return say(p.words, setStatus, statusWords, word) }
 
+// raises reports whether the plan has the upgrade of a runtime to another line.
+func (p *project) raises(s plan.Support) bool {
+	return s.Runtime != nil && p.runtime(*s.Runtime).Change == plan.ChangeRaise
+}
+
 func (p *project) supportLines(s plan.Support) []line {
 	var out []line
 	add := func(label string, at *plan.SupportLine) {
@@ -163,7 +178,18 @@ func (p *project) supportLines(s plan.Support) []line {
 		out = append(out, line{Text: fmt.Sprintf(supportOfLine, label, code(at.Line), p.status(at.Status), end)})
 	}
 	add(supportToday, s.Today)
-	add(supportSuggested, s.Suggested)
+	if at := s.Suggested; at != nil && !p.raises(s) {
+		// Nothing is suggested where no upgrade is planned. The line is a fact for later.
+		if s.Today == nil || s.Today.Line != at.Line {
+			end := ""
+			if at.End != nil {
+				end = *at.End
+			}
+			out = append(out, line{Text: plan.NextLine(code(at.Line), end, s.Today != nil, at.Status == plan.StatusSupported)})
+		}
+	} else {
+		add(supportSuggested, at)
+	}
 	if f := s.Fallback; f != nil && (s.Today == nil || s.Today.Line != f.Line) && (s.Suggested == nil || s.Suggested.Line != f.Line) {
 		add(supportFallback, f)
 	}

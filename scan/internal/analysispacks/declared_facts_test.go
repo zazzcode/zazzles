@@ -12,6 +12,34 @@ import (
 // removes a row edits the number here, so that the growth of a table shows in review.
 func TestDeclaredFactsCount(t *testing.T) {
 	want := map[string]int{
+		"php/sql/PHPMySQLiCall":                          10,
+		"php/path/PHPFileCall":                           6,
+		"php/content_effect/PHPUnknownStringEffect":      6,
+		"php/content_effect/PHPStringTransform":          12,
+		"java/command/JavaCommandMethod":                 1,
+		"java/path/JavaPathMethod":                       1,
+		"java/deserialization/JavaDeserializationMethod": 1,
+		"java/outbound/JavaOutboundMethod":               1,
+		"java/redirect/JavaRedirectMethod":               1,
+		"java/code/JavaCodeMethod":                       2,
+		"java/input/JavaRequestMethod":                   74,
+
+		"javascript/sql/JSSQLMethod": 7,
+
+		"javascript/authorization/JSModelWrite": 6,
+		"javascript/nosql/JSDocumentUpdate":     4,
+
+		"javascript/nosql/JSPrismaFilterMethod": 13,
+		"javascript/sql/JSPrismaRawMethod":      2,
+
+		"javascript/nosql/JSStorePackage": 1,
+
+		"javascript/account/JSAccountFinder":     4,
+		"javascript/authorization/JSModelRead":   4,
+		"javascript/sql/JSSequelizeFinderSuffix": 5,
+
+		"javascript/independent_result/JSIndependentResult": 53,
+
 		"javascript/code/NodeTemplateEngine":   7,
 		"javascript/command/NodeCommandCall":   6,
 		"javascript/command/NodeCommandModule": 2,
@@ -44,7 +72,15 @@ func TestDeclaredFactsCount(t *testing.T) {
 		}
 		got[key] = len(table.Names)
 		family := FamilyForName(string(table.Tag))
-		if table.Tag == tagContentEffect {
+		if table.Tag == tagInput {
+			if family != nil {
+				t.Errorf("%s: the input category %q collides with a family", key, table.Tag)
+			}
+		} else if table.Tag == tagIndependentResult {
+			if family != nil {
+				t.Errorf("%s: the independent result category %q collides with a family", key, table.Tag)
+			}
+		} else if table.Tag == tagContentEffect {
 			if family != nil {
 				t.Errorf("%s: the content category %q collides with a family", key, table.Tag)
 			}

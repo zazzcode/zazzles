@@ -11,12 +11,12 @@ import (
 
 // first are the candidates that need no index: the fix that Audit names for a required package, and
 // today's version of any other pin. A fix that is not required stands after today's version.
-func (s *search) first(name string) []string {
-	pin, pinned := s.pins[name]
+func (s *search) first(c choice) []string {
+	pin := s.pins[c]
 	switch {
-	case !pinned:
+	case !c.pinned():
 		return nil
-	case s.required[name]:
+	case s.required[c]:
 		return []string{pin.Fix}
 	case pin.Fix != "":
 		return []string{pin.Version, pin.Fix}
@@ -24,26 +24,20 @@ func (s *search) first(name string) []string {
 	return []string{pin.Version}
 }
 
-// moves reports whether a version is another one than the pin has today.
-func (s *search) moves(name, version string) bool {
-	pin, pinned := s.pins[name]
-	return pinned && pin.Version != version
-}
-
 // later reads the package's index and gives the later releases of a pin, the nearest first. A package
 // that is not in the files gets all its releases as pip would take them, the newest first. Those that
 // are not stable, or that pip has to build, come last.
-func (s *search) later(name string) ([]string, *unknown) {
-	if list, held := s.lists[name]; held {
+func (s *search) later(c choice) ([]string, *unknown) {
+	if list, held := s.lists[c]; held {
 		return list, nil
 	}
-	pin, pinned := s.pins[name]
+	pin, pinned := s.pins[c], c.pinned()
 	from := cmp.Or(pin.Fix, pin.Version)
 	// The set does not name the version of a package that is not in the files: pip chooses it on the
 	// day of the install. So its advisories play no part.
-	index := s.facts.Index(name, pinned)
+	index := s.facts.Index(c.name, pinned)
 	if index.Releases == nil {
-		return nil, &unknown{reason: index.Reason, name: name}
+		return nil, &unknown{reason: index.Reason, name: c.name}
 	}
 	list, last := []string{}, map[string]bool{}
 	for version, release := range index.Releases {
@@ -66,7 +60,7 @@ func (s *search) later(name string) ([]string, *unknown) {
 		}
 		return -order
 	})
-	s.lists[name] = list
+	s.lists[c] = list
 	return list, nil
 }
 
@@ -92,9 +86,9 @@ func (s *search) doubt() bool {
 
 // problem says why the release itself cannot be taken. Today's version of a pin only has to allow the
 // project's Python.
-func (s *search) problem(name, version string) (*model.PinBlock, *unknown) {
-	moves := s.moves(name, version)
-	if moves && version == s.pins[name].Fix { // The later releases were compared when they were listed.
+func (s *search) problem(c choice, version string) (*model.PinBlock, *unknown) {
+	name, moves := c.name, c.moves(version)
+	if moves && version == s.pins[c].Fix { // The later releases were compared when they were listed.
 		if affected, _ := s.facts.Affected(name, version); affected {
 			return &model.PinBlock{Package: name, Release: version, Problem: model.PinAffected}, nil
 		}
@@ -102,11 +96,11 @@ func (s *search) problem(name, version string) (*model.PinBlock, *unknown) {
 	if moves && s.facts.Release(name, version).Reason == model.PinNoWheel {
 		return &model.PinBlock{Package: name, Release: version, Problem: model.PinNoWheel}, nil
 	}
-	release, err := s.release(name, version)
+	release, err := s.release(c, version)
 	if err != nil {
 		return nil, err
 	}
-	switch flaw := s.flaw(release, version != s.pins[name].Version, moves); flaw {
+	switch flaw := s.flaw(release, version != c.version, moves); flaw {
 	case "":
 		return nil, nil
 	case model.OfPython:

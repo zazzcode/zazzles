@@ -329,7 +329,13 @@ func TestPageNotWrittenIsSaid(t *testing.T) {
 					t.Errorf("stdout %q, stderr %q; without the failure %q, %q", got.stdout, got.stderr, whole.stdout, whole.stderr)
 				}
 				delete(want, planPageName)
-				if files := treeDigests(t, out); !maps.Equal(files, want) {
+				files := treeDigests(t, out)
+				if files["report.html"] == want["report.html"] {
+					t.Error("the report links a page that is not there")
+				}
+				delete(want, "report.html") // Without the page the report keeps its own recommendations.
+				delete(files, "report.html")
+				if !maps.Equal(files, want) {
 					t.Errorf("files\n%v\nwant\n%v", files, want)
 				}
 			})

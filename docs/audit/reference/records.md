@@ -31,7 +31,7 @@ counts its advisories instead ([what is open](../guides/results.md#what-was-foun
 | `dependency` | `dep:<manifest path>:<name>` | the fields sit at the top level: `name`, `declared`, `declared_in`, `installed`, `installed_deprecated`, `own_copy_affected`, `opaque`, `support`, `usage`, `target`, `code_change`, `alternatives`, `residual`, `joint_clears`, `fallback` |
 | `runtime` | `rt:<dir>:<runtime>` | `runtime`: `name`, `current`, `current_status`, `recommended`, `recommended_eol`, `recommended_reason`, `impact`, `impact_more` |
 | `set` | `set:<dir>:refresh`, `:parent`, `:override` | `set`: `members`, `members_more`, `packages`, `locations` |
-| `package` | `pkg:<dir>:<set>:<name>` | `package`: `name`, `from`, `to` (the one target, when every location has it) or `moves` (`from`, `to`, `locations`, at most 20, `moves_more`), `locations`, `predicted_status`, `controllers`, `controllers_more`, `set_id`, `releases` |
+| `package` | `pkg:<dir>:<set>:<name>` | `package`: `name`, `from`, `to` (the one target, when every location has it) or `moves` (`from`, `to`, `locations`, at most 20, `moves_more`), `locations`, `predicted_status`, `controllers`, `controllers_more`, `set_id`, `own_moves`, `own_moves_more`, `releases` |
 | `residual-group` | `res:<dir>:shared:<package>`, `res:<dir>:vendored:<owner>`, `res:<dir>:unattributed`, `res:<dir>:selection:<package>` | `group`: `by`, `controllers`, `controllers_more`, `owner`, `packages`, `packages_more`, `by_reason`, `worst_band`, `route`, `refs`, `more`, `members` |
 
 No ID holds a version. Check `kind` before reading action or ordering fields.
@@ -51,6 +51,11 @@ Any kind can also carry `advisories`, `notes` and `ecosystem_detail`.
 In `target`, `runtime_status` is `unknown` for such a release. A release that was read and states no
 requirement has `met_by_current` in both.
 
+`package.own_moves` says of an override which of its moves also move a dependency of the project itself: `from`, `to` and `change`,
+at most 20. It is absent when there is none. `action.declaration` is the project's own declaration, when it
+covers versions that are forced: `section`, `before`, `after` and `covers`. Without `after`, no command writes it. See
+[override commands](rules/planning.md#override-commands).
+
 Action records can also include `other_members` when a workspace selection applies.
 
 | Field | Contents |
@@ -58,7 +63,7 @@ Action records can also include `other_members` when a workspace selection appli
 | `project` | `dir`, `ecosystem`, `tool`, `manifest` |
 | `affected` | `copies`, `by_band`, `prod`, `dev`, `unknown`, `shared` |
 | `advisories` | `ids`, `more`, `kev`, `epss_max` |
-| `action` | `class`, `target`, `change`, `manifest_edit`, `commands`, `commands_more`, `command_reason`, `cwd`, `requires`, `with`, `edits`, `edits_more`, `recommendation` |
+| `action` | `class`, `target`, `change`, `manifest_edit`, `commands`, `commands_more`, `command_reason`, `declaration`, `cwd`, `requires`, `with`, `edits`, `edits_more`, `recommendation` |
 | `clears` | `copies`, `by_band`, `via`, `refs`, `more`, `members`, `unconfirmed`, `unconfirmed_more` |
 | `leaves` | `copies`, `by_band`, `by_reason`, `groups`, `groups_more`, `refs`, `more`, `members` |
 | `basis` | `plan`, `step` or `usage` |
@@ -114,7 +119,8 @@ and [dependency record schema](../schema/zazzles.audit.dependency.v1.schema.json
 
 `clears.unconfirmed` lists at most 3 packages to check before the count is trusted, each with `package`,
 `reason` and `check`, the same in words. The record then has the note `clears_unconfirmed`. See
-[copies that come back](rules/planning.md#copies-that-come-back).
+[copies that come back](rules/planning.md#copies-that-come-back). The reason `forced_copy_can_stay` stands on every version forced with
+npm: the last command of the package's record [checks it](rules/planning.md#override-commands).
 
 `ecosystem_detail.undated_dependencies` lists at most 3 new packages the action installs whose publish time is
 unknown (`undated_dependencies_more` counts the others). The record then has the note `dependency_undated`. See
@@ -135,16 +141,15 @@ beside `findings.json`. `run`, `ingest` (also `--raw`), `enrich` and `report` wr
 on a folder without `raw/` writes none and removes an older one.
 
 The same commands draw [`remediation-plan.html`](../guides/remediation-plan.md) from it, the
-plan as a page. The remediation Agent does not read either file yet. The reports are as before
-and show the plan too:
+plan as a page. The remediation Agent does not read either file yet.
 
-| File | Whose plan it shows |
+| File | What it says about the plan |
 |---|---|
-| `report.html` | Every project that has a plan. For flat Python requirements it numbers its recommendations ("step 1", "step 2") under "Suggested remediation sequence", although Audit saved no order for them: the record has the steps of the [found set](../findings-schema.md#one-set-of-versions-for-the-pins), or none and says `pins_without_order`. An affected package can have no recommendation. It then stands under "Needs a decision" |
-| `digest.md`, `summary.md` | Only projects whose installed copies Audit counts: npm, pnpm and Yarn. For a Composer or Python project they say that there is no step-by-step plan. For pinned Python packages with a set of versions they name `remediation-plan.html` |
+| `report.html` | It links the page. A project with steps on the page has no plan in the report. Every other project keeps Audit's single recommendations there, when there are any. The record says in `no_plan` why it has no steps. Beside a page the report numbers single recommendations ("recommendation 1") without a sequence, because Audit saved no order for them. What it lists as open for a project with steps comes from `stays_open` in the record. Without a page, or when the saved page is not known to be of these findings, the report has no link and keeps the recommendations of every project |
+| `digest.md`, `summary.md` | A plan only for projects whose installed copies Audit counts: npm, pnpm and Yarn. For a Composer or Python project they say that there is no step-by-step plan. For pinned Python packages with a set of versions they name `remediation-plan.html` |
 
 So the record can hold steps for a Composer or Python project while `digest.md` says that it has
-none. Then use the page, `report.html` or the record. Both are made from the same saved data.
+none. Then use the page or the record.
 
 | Part | Contents |
 |---|---|
@@ -239,14 +244,14 @@ A record can have these two optional objects. When the saved data does not have 
 | `exploited` | The advisories on the known-exploited list and their state at each end. `list` is `read` only when the saved data proves it for every advisory of the project: each CVE that is named for the advisory was looked up in a catalog that was read, or the run asks the list and the advisory's OSV record, which was read, names no CVE. Else it is `not_read`: also when the list answered for some advisories, when the run does not ask it, and for a project without an advisory |
 | `limits` | Whether the planner reached a limit: `complete` or `partial`, with `reasons`. `null` when nothing was evaluated |
 | `judged_on` | The runtime on which the plan was worked out, and whether the project states it today (`yes`, `no` or `not_known`). `null` when no runtime was looked at |
-| `support` | For each runtime: today's line and the target (`suggested`) with the end of support, the files that name it and the schedule that was read |
+| `support` | For each runtime: today's line and the target or, without a planned change, the line for later (`suggested`), with the end of support, the files that name it and the schedule that was read |
 | `release_age` | The minimum age of a release: whether it was applied, its minutes and source, the releases that were passed over and whether new packages went unchecked. For a set of versions it is the minimum that the search used. It holds for the packages that the files list. `passed_over` is empty, also when the search passed over a release as too young |
 | `targets` | Each release that a step writes, with its `published` time and registry `url`, or `null` |
 | `fit` | The planner's facts on versions that a library did not ask for |
 | `pins` | Only without an order of steps: a pinned package, its version today and a release with a fix |
 | `pins_open` | With the reason `pins_without_order`: each affected package that is not in `pins`. `release` is the best release that Audit names, or `null`; `advisories` are those that it is not known to fix, or all of them without a release; the codes of `reason` are below. Left out when `pins` has every package |
 | `pin_needs` | With the reason `pins_without_order`: for each release that fixes a pin, the other pins that must move with it (`moves`). It is taken from `requires_moves` in [`findings.json`](../findings-schema.md#pins-that-have-to-move). `today` of a move is `null` when its line has no exact version. `open` says why an answer is not complete. Left out when Audit did not ask PyPI |
-| `set` | What the search for [one set of versions](../findings-schema.md#one-set-of-versions-for-the-pins) gave. Without `reason` a set was found: it is the plan, and `moves` has one entry for each step, with what it moves for (`because`), whether the first number of its version changes (`large`), the files that have `hashes` of today's version, and `open`, the reason why it is not known whether the new version has advisories of its own. `runtime` and `line` name the runtime of the search. With a `reason` there is no order; `none` says that a complete search found that no set exists. `left_out` has the fixes that are not in it, with the `advisories` of today's version, `open` when nobody knows whether they fit, and `later` when the fix can fit after the change of the runtime in the same plan. It also has `not_checked` the parts because of which the package manager can refuse the whole set. With `needs_read` Audit read what the part needs and used it, and only the build is open. Without it Audit does not know what the part needs. `needs_can_differ` says that the needs come from the source archive, and that a build can find others. Left out when Audit did not search |
+| `set` | What the search for [one set of versions](../findings-schema.md#one-set-of-versions-for-the-pins) gave. Without `reason` a set was found: it is the plan, and `moves` has one entry for each step, with what it moves for (`because`), whether the first number of its version changes (`large`), the files that have `hashes` of today's version, and `open`, the reason why it is not known whether the new version has advisories of its own. `runtime` and `line` name the runtime of the search. `apart` has each `package` with different versions in several `files`, because of which these files are not installed together. With a `reason` there is no order; `none` says that a complete search found that no set exists. `left_out` has the fixes that are not in it, with the `advisories` of today's version, `open` when nobody knows whether they fit, and `later` when the fix can fit after the change of the runtime in the same plan. When files are not installed together, its `files` keep today's version, and others can get the release. `release` is empty for files that nothing asks to change. It also has `not_checked` the parts because of which the package manager can refuse the whole set. With `needs_read` Audit read what the part needs and used it, and only the build is open. Without it Audit does not know what the part needs. `needs_can_differ` says that the needs come from the source archive, and that a build can find others. Left out when Audit did not search |
 | `asked_by` | For each step with `forced: yes`, the libraries that ask for another version, and the `range` that each asks for. A member of your workspace is not named here. `place` and `step` name the step. Left out when no step has such a library |
 | `checks` | What was checked (`done`) and what was not (`not_done`) |
 

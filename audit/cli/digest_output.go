@@ -97,6 +97,7 @@ func (b bundle) digestInput(f model.Findings, companion []byte) depdigest.Input 
 	}
 	in.AssessedAt = b.runtimeAssessedTime()
 	in.Notes = func(candidates []facts.ProjectCandidates) []depdigest.Note { return b.digestNotes(f, candidates) }
+	in.RuntimeDue = b.runtimeDue
 	in.Support = b.recordSupport(f)
 	if b.candidates != nil {
 		in.Packages = candidateFacts(b.candidates.snapshot)
@@ -114,6 +115,7 @@ func (b bundle) digestInputWithoutTrials(f model.Findings, companion []byte) dep
 	in := b.digestInput(f, companion)
 	// The notes read the saved package records, which are here without a trial.
 	in.Notes = func(candidates []facts.ProjectCandidates) []depdigest.Note { return full.digestNotes(f, candidates) }
+	in.RuntimeDue = full.runtimeDue
 	if saved != nil {
 		in.Packages = candidateFacts(saved.snapshot)
 		in.Archives = len(saved.snapshot.Artifacts)

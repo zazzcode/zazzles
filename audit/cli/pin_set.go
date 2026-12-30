@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"cmp"
+	"maps"
 	"slices"
 	"strings"
 
@@ -22,9 +23,9 @@ func (b bundle) pinSet(i int, p model.Project, inputs []pinnedInput) *model.PinS
 	if slices.ContainsFunc(pr.Python, func(e pythonRun) bool { return run.PythonLock(e.Source) }) {
 		return nil
 	}
-	files := readPinFiles(b, pr, inputs[0].environment)
+	files := readPinSets(b, pr, inputs[0].environment, p.Libraries)
 	// A line that could not be read may be the pin with the fix.
-	if fixed := files.addFixes(p.Libraries); !fixed && (files.unread.Reason == "" || !slices.ContainsFunc(p.Libraries, hasFix)) {
+	if !files.fixed && (files.unread.Reason == "" || !slices.ContainsFunc(p.Libraries, hasFix)) {
 		return nil
 	}
 	if live := b.candidates.live; live != nil {
@@ -48,7 +49,6 @@ func (b bundle) pinSet(i int, p model.Project, inputs []pinnedInput) *model.PinS
 	case out.Python == "":
 		out.Reason = model.PinPythonUnknown
 	default:
-		files.problem.MinAge, files.problem.Now = b.candidates.floor, b.assessedTime()
 		out = b.findPinSet(i, p, files, out.Python)
 	}
 	for _, in := range inputs {
@@ -60,25 +60,26 @@ func (b bundle) pinSet(i int, p model.Project, inputs []pinnedInput) *model.PinS
 // findPinSet searches on the project's Python. When that one has no set and an upgrade to a newer line
 // is due, it searches once more there. The lines that were not checked are those that count on the Python
 // of the set.
-func (b bundle) findPinSet(i int, p model.Project, today pinFiles, python string) model.PinSet {
-	known, problem := pinFacts{b, p.Libraries}, today.problem
-	problem.Python = python
-	out := pythonset.Find(problem, known, pythonset.Share)
-	out.Python, out.NotChecked = python, append(out.NotChecked, today.notChecked...)
+func (b bundle) findPinSet(i int, p model.Project, today pinSets, python string) model.PinSet {
+	find := func(files pinSets, python string) (out model.PinSet) {
+		for k := range files.problems {
+			files.problems[k].Python, files.problems[k].MinAge, files.problems[k].Now = python, b.candidates.floor, b.assessedTime()
+		}
+		out = pythonset.FindApart(files.problems, pinFacts{b, p.Libraries}, pythonset.Share)
+		out.Python, out.Apart = python, files.apart
+		return out
+	}
+	out := find(today, python)
 	base := b.runtimeBaseline(i, "python")
 	if out.Status != model.PinSetNone || base.Upgrade == "" || base.Recommended == "" {
 		return out
 	}
-	problem.Python = strings.TrimSuffix(base.Recommended, ".x")
-	files := readPinFiles(b, b.Manifest.Projects[i], lineEnvironment(problem.Environment, problem.Python))
-	files.addFixes(p.Libraries)
+	line := strings.TrimSuffix(base.Recommended, ".x")
+	files := readPinSets(b, b.Manifest.Projects[i], lineEnvironment(today.problems[0].Environment, line), p.Libraries)
 	if files.unread.Reason != "" {
 		return out // What the project installs there is not known.
 	}
-	newer := files.problem
-	newer.Python, newer.MinAge, newer.Now = problem.Python, problem.MinAge, problem.Now
-	if next := pythonset.Find(newer, known, pythonset.Share); next.Status == model.PinSetFound {
-		next.Python, next.NotChecked = newer.Python, append(next.NotChecked, files.notChecked...)
+	if next := find(files, line); next.Status == model.PinSetFound {
 		return next
 	}
 	return out
@@ -166,18 +167,99 @@ func (f pinFacts) compare(name, version string, read []freshness.CandidateAdviso
 	return affected, known
 }
 
-// pinFiles is what the requirements files of a project say, as a problem for the search.
-type pinFiles struct {
-	problem    pythonset.Problem
-	notChecked []model.PinNotChecked
-	// unread is the first line or file that keeps Audit from knowing what the project installs.
-	unread model.PinSet
+// pinSets is what the requirements files of a project say: one problem for the search, or one for each file
+// that no other one includes, and in apart the packages because of which.
+type pinSets struct {
+	problems []pythonset.Problem
+	apart    []model.PinApart
+	fixed    bool // a pin has a fix
+	unread   model.PinSet
 }
 
-// readPinFiles reads every line of the files with its number. A condition is decided in environment.
+// readPinSets reads the files as one environment. Files that state two versions of one package cannot be one:
+// pip refuses them together. Then each file that no other one includes is an environment of its own, with its
+// includes and constraints. A file that another one names only with -c is installed by itself too. No name of a
+// file decides this.
+func readPinSets(b bundle, pr projectRun, environment map[string]string, libraries []model.Library) pinSets {
+	all := readPinFiles(b, pr, environment)
+	out := pinSets{fixed: all.addFixes(libraries), unread: all.unread, problems: []pythonset.Problem{all.problem}}
+	first := firstInputs(pr.Python, func(a, b pythonRun) bool { return all.installed[a.Source][b.Source] })
+	if all.unread.Reason != model.PinTwoVersions || len(first) < 2 {
+		return out
+	}
+	out = pinSets{}
+	for _, entry := range first {
+		one := pr
+		one.Python = []pythonRun{entry}
+		files := readPinFiles(b, one, environment)
+		out.fixed = files.addFixes(libraries) || out.fixed
+		if out.unread.Reason == "" {
+			out.unread = files.unread
+		}
+		out.problems = append(out.problems, files.problem)
+	}
+	out.apart = apart(first, out.problems)
+	return out
+}
+
+// apart names each package with different versions, and the files that state one of them.
+func apart(files []pythonRun, problems []pythonset.Problem) (out []model.PinApart) {
+	stated, versions := map[string][]string{}, map[string]map[string]bool{}
+	for i, p := range problems {
+		for _, pin := range p.Pins {
+			if versions[pin.Name] == nil {
+				versions[pin.Name] = map[string]bool{}
+			}
+			versions[pin.Name][model.PythonVersionKey(pin.Version)] = true
+			stated[pin.Name] = append(stated[pin.Name], files[i].Source)
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(versions)) {
+		if len(versions[name]) > 1 {
+			out = append(out, model.PinApart{Package: name, Files: stated[name]})
+		}
+	}
+	return out
+}
+
+// firstInputs are the inputs that no other one includes. Of inputs that include each other it takes the first.
+func firstInputs(inputs []pythonRun, installs func(a, b pythonRun) bool) (out []pythonRun) {
+	includes := func(a, b pythonRun) bool { return a.Source != b.Source && installs(a, b) }
+	for i, entry := range inputs {
+		included := false
+		for k, other := range inputs {
+			included = included || includes(other, entry) && (k < i || !includes(entry, other))
+		}
+		if !included {
+			out = append(out, entry)
+		}
+	}
+	return out
+}
+
+// pinFiles is what files that are installed together say, as a problem for the search.
+type pinFiles struct {
+	problem pythonset.Problem
+	// unread is the first line or file that keeps Audit from knowing what the project installs.
+	unread model.PinSet
+	// installed has, for each input, the files whose lines it installs. The others are its constraints.
+	installed map[string]map[string]bool
+}
+
+// readPinFiles reads every line of the files with its number. A condition is decided in environment. A file that
+// one of the inputs installs is a constraint for none of them: its lines hold for all in any case.
 func readPinFiles(b bundle, pr projectRun, environment map[string]string) pinFiles {
-	out := pinFiles{problem: pythonset.Problem{Environment: environment}}
-	at := map[string]bool{}
+	out := pinFiles{problem: pythonset.Problem{Environment: environment}, installed: map[string]map[string]bool{}}
+	sources, installed, seen := map[string][]byte{}, map[string]bool{}, map[string]bool{}
+	for _, entry := range pr.Python {
+		for _, source := range entry.Sources {
+			sources[source.Source] = bytes.TrimPrefix(b.Raw[source.Raw.Path], []byte("\xef\xbb\xbf"))
+		}
+		out.installed[entry.Source] = run.InstalledRequirements(entry.Source, sources)
+		for name, is := range out.installed[entry.Source] {
+			installed[name] = installed[name] || is
+		}
+	}
 	var unread []string
 	for _, entry := range pr.Python {
 		// An input whose audit failed still has its text.
@@ -185,22 +267,13 @@ func readPinFiles(b bundle, pr projectRun, environment map[string]string) pinFil
 		case entry.Snapshot == nil && entry.Status == "failed":
 			unread = append(unread, entry.Source)
 		case entry.Snapshot == nil:
-			out.notChecked = append(out.notChecked, model.PinNotChecked{File: entry.Source, Reason: model.PinNoPins})
+			out.problem.NotChecked = append(out.problem.NotChecked, model.PinNotChecked{File: entry.Source, Reason: model.PinNoPins})
 		}
-		sources := map[string][]byte{}
 		for _, source := range entry.Sources {
-			sources[source.Source] = bytes.TrimPrefix(b.Raw[source.Raw.Path], []byte("\xef\xbb\xbf"))
-		}
-		installed := run.InstalledRequirements(entry.Source, sources)
-		for _, source := range entry.Sources {
-			key := source.Source
-			if !installed[key] {
-				key += " -c"
-			}
-			if at[key] {
+			if seen[source.Source] {
 				continue
 			}
-			at[key] = true
+			seen[source.Source] = true
 			for n, text := range strings.Split(string(run.LF(sources[source.Source])), "\n") {
 				text = strings.TrimSpace(text)
 				line := pinLine{file: source.Source, number: n + 1, constraint: !installed[source.Source], hashes: strings.Contains(text, "--hash"), text: pinEnd.ReplaceAllString(text, "")}
@@ -271,7 +344,7 @@ func (f *pinFiles) addUnaudited(line pinLine, l model.UnauditedLine) {
 		if name != "" {
 			f.problem.Elsewhere = append(f.problem.Elsewhere, name)
 		}
-		f.notChecked = append(f.notChecked, model.PinNotChecked{Package: name, File: line.file, Line: line.number, Reason: model.PinAddress})
+		f.problem.NotChecked = append(f.problem.NotChecked, model.PinNotChecked{Package: name, File: line.file, Line: line.number, Reason: model.PinAddress})
 	case model.LineUnpinned, model.LineConstraint:
 		r, condition, applies := f.requirement(line)
 		if r.Name != name {
@@ -323,16 +396,17 @@ func hasFix(l model.Library) bool {
 	return (l.Fix.Package == "" || l.Fix.Package == l.Name) && model.IsPythonVersion(l.Fix.Target)
 }
 
-// addFixes gives each pin the release that Audit names for its advisories. It reports whether one has it.
+// addFixes marks each pin with an advisory, and gives it the release that Audit names for that. It reports
+// whether one has such a release.
 func (f *pinFiles) addFixes(libraries []model.Library) bool {
 	any := false
 	for _, l := range libraries {
-		if !hasFix(l) {
-			continue
-		}
 		for k := range f.problem.Pins {
 			pin := &f.problem.Pins[k]
-			if pin.Constraint || recordKey("python", pin.Name, pin.Version) != recordKey("python", l.Name, l.Version) {
+			if recordKey("python", pin.Name, pin.Version) != recordKey("python", l.Name, l.Version) {
+				continue
+			}
+			if pin.Affected = pin.Affected || len(l.Advisories) > 0; pin.Constraint || !hasFix(l) {
 				continue
 			}
 			any, pin.Fix, pin.Rank = true, l.Fix.Target, len(depdigest.Bands)

@@ -25,7 +25,9 @@ type libraryRef struct{ Anchor, Label string }
 type advisoryBlock struct {
 	Instances          []*installation
 	Covered, Remaining int
-	ID, Anchor         string
+	// Judged counts the instances of the projects that the report plans itself.
+	Judged     int
+	ID, Anchor string
 	// Shown is the ID a reader sees (Advisory.ShownID); ID finds the advisory in the other files.
 	Shown       string
 	Aliases     []string

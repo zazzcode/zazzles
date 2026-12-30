@@ -230,6 +230,7 @@ func TestReportCommand(t *testing.T) {
 	}
 	// 09 AC11 on a bundle with a consolidated plan, cleared-copy lines and confirmation lines.
 	planned := queryTwoControllers(t)
+	doc := reportDoc(t, planned)
 	rendered := map[string][]byte{}
 	for _, name := range []string{"report.html", "summary.md"} {
 		rendered[name] = get(t, filepath.Join(planned, name))
@@ -237,7 +238,6 @@ func TestReportCommand(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	doc := string(rendered["report.html"])
 	if !strings.Contains(doc, "Plan: <code>") || !strings.Contains(doc, "<p>Clears:</p>") || !strings.Contains(doc, "plan installs") {
 		t.Fatal("the two-controller fixture lacks a plan note, cleared copies or confirmation lines")
 	}

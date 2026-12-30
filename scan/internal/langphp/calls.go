@@ -13,11 +13,11 @@ import (
 // Calls, summaries and logging need several categories at the same site. Index their
 // disjoint names once, so an unrelated call costs a single unsuccessful lookup.
 type phpBuiltinCall struct {
-	command, witness, conversion bool
-	nonContent, logNonContent    bool
-	transform                    analysispacks.PHPOutputTransform
-	summaryMin, summaryMax       int
-	content                      *analysispacks.PHPContentEffect
+	command, witness, conversion               bool
+	nonContent, logNonContent, stringTransform bool
+	transform                                  analysispacks.PHPOutputTransform
+	summaryMin, summaryMax                     int
+	content                                    *analysispacks.PHPContentEffect
 }
 
 var phpBuiltinCalls = func() map[string]*phpBuiltinCall {
@@ -62,6 +62,10 @@ var phpBuiltinCalls = func() map[string]*phpBuiltinCall {
 			witness: row.Witness, conversion: !row.Length,
 			nonContent: row.Length, logNonContent: row.Length,
 		}
+	}
+	for _, name := range analysispacks.PHPStringTransforms.Names() {
+		row, _ := analysispacks.PHPStringTransforms.Get(name)
+		calls[name] = &phpBuiltinCall{stringTransform: true, witness: row.Witness}
 	}
 	return calls
 }()
@@ -158,29 +162,31 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 
 	// Procedural SQL operations.
 	switch qname {
-	case "mysqli_connect":
-		if f.builtin("mysqli_connect") {
+	case analysispacks.PHPMySQLiConnect:
+		if f.builtin(analysispacks.PHPMySQLiConnect) {
 			return phpValue{binding: "db_connection", driver: "mysqli", evidence: []analysis.Evidence{f.module.evidence("sink_binding", n)}}
 		}
-	case "mysqli_query", "mysqli_real_query", "mysqli_multi_query":
-		if f.builtin("mysqli_query") && len(values) >= 2 {
+	case analysispacks.PHPMySQLiQuery, analysispacks.PHPMySQLiRealQuery,
+		analysispacks.PHPMySQLiMultiQuery:
+		if f.builtin(analysispacks.PHPMySQLiQuery) && len(values) >= 2 {
 			return f.sql(n, nodes, values, values[0], values[1], qname)
 		}
-		if f.builtin("mysqli_query") && len(values) == 1 {
+		if f.builtin(analysispacks.PHPMySQLiQuery) && len(values) == 1 {
 			return f.sql(n, nodes, values, phpValue{}, values[0], qname)
 		}
-	case "mysqli_prepare":
-		if f.builtin("mysqli_prepare") && len(values) >= 2 {
+	case analysispacks.PHPMySQLiPrepare:
+		if f.builtin(analysispacks.PHPMySQLiPrepare) && len(values) >= 2 {
 			return f.sqlPrepare(n, nodes, values, values[0], values[1], "mysqli", "")
 		}
-	case "mysqli_real_escape_string":
-		if f.builtin("mysqli_real_escape_string") && len(values) >= 2 {
+	case analysispacks.PHPMySQLiRealEscapeString:
+		if f.builtin(analysispacks.PHPMySQLiRealEscapeString) && len(values) >= 2 {
 			// A value transform recorded as evidence, never a protection verdict.
 			v := phpTransfer(values[1], f.module.evidence("escape_transform", n))
 			v = phpProtect(v, "escaped_routine")
 			return v
 		}
-	case "mysqli_fetch_assoc", "mysqli_fetch_array", "mysqli_fetch_row", "mysqli_fetch_object":
+	case analysispacks.PHPMySQLiFetchAssoc, analysispacks.PHPMySQLiFetchArray,
+		analysispacks.PHPMySQLiFetchRow, analysispacks.PHPMySQLiFetchObject:
 		if f.builtin(qname) && len(values) >= 1 {
 			return f.sqlFetch(n, values[0])
 		}
@@ -196,6 +202,9 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		case call.conversion && f.builtin(qname) && len(values) >= 1:
 			at := f.module.evidence("numeric_conversion", n)
 			return phpTransfer(phpNumeric(values[0], analysis.CommandValueNumber, at), at)
+		case call.stringTransform && f.builtin(qname) && len(values) >= 1:
+			v := phpTransfer(phpCombine(values[0], phpProtect(sliceFrom(values, 1), "unknown")), f.module.evidence("string_transform", n))
+			return v
 		case call.transform.Protection != "" && len(values) > 0 && f.builtin(qname):
 			row := call.transform
 			v := phpProtect(values[0], row.Protection)
@@ -267,11 +276,6 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 			v.literals, v.constant, v.fields = nil, false, nil
 			return v
 		}
-	case "strtoupper", "strtolower", "trim", "ltrim", "rtrim", "ucfirst", "ucwords", "strrev", "number_format", "nl2br", "stripslashes", "strip_whitespace":
-		if f.builtin(qname) && len(values) >= 1 {
-			v := phpTransfer(phpCombine(values[0], phpProtect(sliceFrom(values, 1), "unknown")), f.module.evidence("string_transform", n))
-			return v
-		}
 	case "str_replace", "str_ireplace":
 		if f.builtin(qname) && len(values) >= 3 {
 			// A finite literal deny-list that leaves a shell metacharacter
@@ -300,7 +304,8 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 			f.bindRegexMatches(n, nodes, values)
 			return phpTransfer(phpProtect(all, "unknown"), f.module.evidence("string_transform", n))
 		}
-	case "preg_replace", "stristr", "stripos", "strpos", "strstr", "substr":
+	case analysispacks.PHPPregReplace, analysispacks.PHPStrIStr, analysispacks.PHPStrIPos,
+		analysispacks.PHPStrPos, analysispacks.PHPStrStr, analysispacks.PHPSubstr:
 		if f.builtin(qname) {
 			// Replacement/removal transforms keep content with unknown effect.
 			v := phpTransfer(phpProtect(all, "unknown"), f.module.evidence("string_transform", n))
@@ -308,13 +313,13 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		}
 	case "array_search":
 		return phpTransfer(phpProtect(all, "non_content"), f.module.evidence("non_content", n))
-	case "file_get_contents":
+	case analysispacks.PHPFileGetContents:
 		if len(values) >= 1 {
 			if text, ok := phpStringLiteral(f.module, nodes[0]); ok && text == "php://input" {
 				return f.source(n, "INPUT", "http.body", "")
 			}
 			if !fixedHost {
-				f.pathUse(n, "file_get_contents", nodes, values, "php-filesystem-v1", "read")
+				f.pathUse(n, analysispacks.PHPFileGetContents, nodes, values, "php-filesystem-v1", "read")
 			}
 			// The returned content derives from the file the path selects:
 			// path control is content control for downstream sinks (eval,
@@ -328,17 +333,18 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 			}
 			return v
 		}
-	case "fopen", "readfile", "file", "file_put_contents", "unlink":
+	case analysispacks.PHPFOpen, analysispacks.PHPReadFile, analysispacks.PHPFile,
+		analysispacks.PHPFilePutContents, analysispacks.PHPUnlink:
 		if f.builtin(qname) && len(values) >= 1 {
 			role := "read"
 			switch qname {
-			case "file_put_contents", "unlink":
+			case analysispacks.PHPFilePutContents, analysispacks.PHPUnlink:
 				role = "write"
 			}
 			if !fixedHost {
 				f.pathUse(n, qname, nodes, values, "php-filesystem-v1", role)
 			}
-			if qname == "file_put_contents" || qname == "unlink" {
+			if qname == analysispacks.PHPFilePutContents || qname == analysispacks.PHPUnlink {
 				f.noteAuthzFile(n, qname, values)
 			}
 			return phpValue{unknown: true}

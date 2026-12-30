@@ -1645,7 +1645,7 @@
           ]
         },
         "passed_over": {
-          "description": "The releases that were passed over as too young. Empty for a set of versions: the fix or the step has the reason.",
+          "description": "The releases that were passed over as too young. Empty for a set of versions.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/PackageRelease"
@@ -1908,7 +1908,7 @@
           }
         },
         "not_checked": {
-          "description": "What the set has without anybody knowing whether it fits. The package manager can refuse the whole set because of it.",
+          "description": "The parts of the set of which nobody knows what they need, and those that the package manager has to build. It can refuse the whole set because of each.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/SetUnproven"
@@ -2077,7 +2077,7 @@
       "additionalProperties": false
     },
     "SetUnproven": {
-      "description": "A part of which it is not known whether it fits.",
+      "description": "A part for which the package manager can refuse the set.",
       "type": "object",
       "properties": {
         "part": {
@@ -2085,13 +2085,18 @@
           "$ref": "#/$defs/SetPart"
         },
         "reason": {
-          "description": "Why it is not known.",
+          "description": "Why it can.",
           "$ref": "#/$defs/Note"
+        },
+        "needs_read": {
+          "description": "Whether the search knew what the part needs and used it. Then it is only open whether the package manager can build the part. With false nobody knows what it needs.",
+          "type": "boolean"
         }
       },
       "required": [
         "part",
-        "reason"
+        "reason",
+        "needs_read"
       ],
       "additionalProperties": false
     },

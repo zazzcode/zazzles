@@ -182,6 +182,8 @@ information and changes no recommended version. Audit installs nothing and start
 - **Not checked:** a pin whose version has no wheel keeps it while it fits. A line that installs from an
   address or a path stays as it is. Audit then does not know what the package needs, and lists it. pip can refuse the whole set
   because of it: `flask-graphql-auth` 1.3.3 has no wheel and needs `PyJWT==2.0.1`, which Audit cannot read.
+- **To build:** a pin whose version has a wheel only for other Python versions keeps it while it fits. Audit reads what
+  it needs and uses that. pip has to build it, which can fail, so it is in the same list with a reason of its own.
 - **Lines without an exact version:** the line stays, and its range counts. Its name alone is not sent to
   PyPI, because Audit has no proof that the package is public. When no pin and no release that Audit read
   names the package, the line is listed as not checked.

@@ -172,6 +172,7 @@ var (
 	packageNoun = noun{"package", "packages"}
 	releaseNoun = noun{"release", "releases"}
 	reasonNoun  = noun{"reason", "reasons"}
+	partNoun    = noun{"part", "parts"}
 	factNoun    = noun{"fact", "facts"}
 )
 
@@ -612,11 +613,12 @@ const (
 // One set of versions for the pins. A cause is a phrase, and the statement around it ends the sentence.
 const (
 	setFits         = "These versions fit together on %s."
-	setFitsSoFar    = "As far as Audit could read, these versions fit together on %s, but the package manager can refuse them because of %s."
+	setFitsSoFar    = "As far as Audit could read, these versions fit together on %s, but the package manager can refuse them because of %s, which Audit could not check."
 	setTogether     = "Take them together or not at all."
 	setIfAccepted   = "%s, if the package manager accepts the set"
 	setFixesIt      = "The plan fixes it, if the package manager accepts the set."
-	setAssumed      = "Where Audit could not check all of a set, they also assume that the package manager accepts it."
+	setAssumed      = "Where a part of a set can stop the install, they also assume that the package manager accepts the set."
+	setBarFixed     = "fixed if accepted"
 	setNotListed    = "The package manager chooses the packages that no file lists on the day of the install. Audit did not check them for advisories."
 	setMoved        = "It moves because %s."
 	setPastFix      = "Audit names an earlier release as the fix. The set has a later one, because %s."
@@ -656,7 +658,11 @@ var (
 	setSomeLarge = plural{"%d step has one", "%d steps have one"}
 	setHashes    = plural{"%s has the hashes of today's version. Write those of the new one.", "%s have the hashes of today's version. Write those of the new one."}
 	setLarge     = plural{"The first version number of one changes, so code can need changes: %s.", "The first version number of these changes, so code can need changes: %s."}
-	setUnproven  = plural{"%s (not checked, because %s)", "any of %s (not checked, because %s)"}
+	setBuilds    = plural{"Audit read what %s needs, but the package manager has to build it on %s, which can fail.", "Audit read what %s need, but the package manager has to build them on %s, which can fail."}
+
+	// In the details, each part with its reason.
+	setPartUnread = plural{"Audit does not know what %[2]s needs: %[1]s.", "Audit does not know what these need. The reason for each: %[1]s."}
+	setPartBuilds = plural{"Audit read what %[2]s needs, but the package manager has to build it: %[1]s.", "Audit read what these need, but the package manager has to build them. The reason for each: %[1]s."}
 )
 
 // asksFor names a library that keeps out a forced version, and the ranges that it asks for.
@@ -713,6 +719,7 @@ const (
 	warnAcross     = "Across a line"
 	warnRuntime    = "Runtime"
 	warnLimits     = "Limits of this plan"
+	warnSetParts   = "What can stop the install"
 	warnNotSeen    = "What the plan cannot see"
 	warnTests      = "Tests"
 	warnAdvisories = "New advisories"

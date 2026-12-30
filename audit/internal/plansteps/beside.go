@@ -651,9 +651,11 @@ func (b *shown) checks() remediationplan.Checks {
 // checksOfSet says what was checked for a set of versions.
 func (b *shown) checksOfSet(done, notDone []string, runs string) remediationplan.Checks {
 	compared := "The new versions were compared with what each package of the set asks for."
-	if len(b.PinSet.NotChecked) > 0 {
-		compared = "The new versions were compared with what the packages of the set ask for, as far as Audit could read it."
-		notDone = append(notDone, "Whether the package manager accepts the whole set: the plan names the packages that Audit could not check.")
+	if set := b.set(); len(set.NotChecked) > 0 {
+		if slices.ContainsFunc(set.NotChecked, func(u remediationplan.SetUnproven) bool { return !u.NeedsRead }) {
+			compared = "The new versions were compared with what the packages of the set ask for, as far as Audit could read it."
+		}
+		notDone = append(notDone, "Whether the package manager accepts the whole set: the plan names the parts that can stop it.")
 	}
 	done = append(done, compared)
 	if !slices.ContainsFunc(b.PinSet.Changes, func(c model.PinChange) bool { return !c.Clear }) {

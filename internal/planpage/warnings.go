@@ -20,7 +20,7 @@ func (p *project) warnings() []warning {
 	stated := func(label, text string, amber bool) func() (warning, bool) {
 		return func() (warning, bool) { return warning{label, amber, []line{{Text: text}}}, true }
 	}
-	all := []func() (warning, bool){p.acrossLine, p.runtimeWarning, p.limits, stated(warnNotSeen, notSeenText, true), stated(warnTests, testsNotLooked, true),
+	all := []func() (warning, bool){p.acrossLine, p.runtimeWarning, p.limits, p.installStops, stated(warnNotSeen, notSeenText, true), stated(warnTests, testsNotLooked, true),
 		stated(warnAdvisories, p.newAdvisories(), true), p.aToB, p.forcedVersions, p.exploited, p.youngReleases, stated(warnSize, sizeNotKnown, false), p.otherVersions}
 	if p.NoPlan != nil {
 		all = []func() (warning, bool){p.runtimeWarning, p.limits, p.exploited}
@@ -283,7 +283,7 @@ func (p *project) fixOf(e plan.ExploitedEntry) string {
 	}
 	if len(by) != 1 || !p.phases() || by[0].Place == plan.PlaceOptionA { // the way to Phase 2 leaves out what is there
 		fixed := exploitedFixed
-		if p.setUnread() {
+		if p.canBeRefused() {
 			fixed = setFixesIt
 		}
 		return p.mayMiss(fixed, p.Ends[len(p.Ends)-1].Place)

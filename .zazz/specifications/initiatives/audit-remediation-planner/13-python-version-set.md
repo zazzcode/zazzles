@@ -3,7 +3,7 @@
 **Worktree / branch:** `audit-remediation-planner` · two branches, see [the slices](#files-and-size) · **Base:** the last merged slice of the
 [implementation plan](implementation-plan.md)
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
-**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** 13-1 built on 2026-12-30 and repaired after three reviews; 13-2 built on 2026-12-30 and repaired after two reviews; 13-3 not started. The owner accepted the idea on 2026-12-29 and
+**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** 13-1 built on 2026-12-30 and repaired after three reviews; 13-2 built on 2026-12-30 and repaired after three reviews; 13-3 not started. The owner accepted the idea on 2026-12-29 and
 put the work right after the two runtime slices 03f-1 and 03f-4. So it stands before 03c, and its numbers are measured on that base
 **Follows:** [03d](03d-audit-data.md), [03f](03f-runtime-sources.md)
 
@@ -182,7 +182,10 @@ release with a wheel. While it stays, what it needs itself is "not checked".
 | Case | Statement |
 |---|---|
 | Found, and everything was read | "These versions fit together on Python 3.13. Take them together or not at all." |
-| Found, with parts that Audit could not check | "As far as Audit could read, these versions fit together on Python 3.10, but the package manager can refuse them because of `promise` 2.3 (not checked, because it has no wheel). Take them together or not at all." No other sentence says without this limit that they fit. The counts of the card and of the end, and the line about an exploited advisory, have ", if the package manager accepts the set". "About this page" says that the counts assume it |
+| Found, with parts that Audit could not check | "As far as Audit could read, these versions fit together on Python 3.10, but the package manager can refuse them because of `promise` 2.3, which Audit could not check. Take them together or not at all." The sentence names at most four, then "and 8 more". No other sentence says without this limit that they fit |
+| Found, with parts that have no wheel for this Python | "Audit read what `sqlalchemy` 1.4.44 needs, but the package manager has to build it on Python 3.13, which can fail." It is never called unchecked: its needs were read and used. The record has `needs_read` for it |
+| Counts with one of these parts | The card, the end and the line about an exploited advisory have ", if the package manager accepts the set", and the green bar has "13 fixed if accepted". "About this page" says that the counts assume it |
+| All of these parts | "What can stop the install" in the warnings lists each once, with its reason |
 | A move | "It moves because `flask` 3.1.3 needs `itsdangerous` >=2.2.0." |
 | Always | "The package manager chooses the packages that no file lists on the day of the install. Audit did not check them for advisories." |
 | A large step | "The first version number of one changes, so code can need changes: `urllib3` 1.26.13 → 2.8.0." |
@@ -190,7 +193,7 @@ release with a wheel. While it stays, what it needs itself is "not checked".
 | Hashes on the line | "`requirements.txt` has the hashes of today's version. Write those of the new one." |
 | Not compared | "Whether `flask` 3.1.3 has advisories of its own is not known:", then the reason. The package stays open |
 | No clear release | "`bleach` 6.4.0 is not in the set: it has a known advisory. Audit found no later release that can be taken." |
-| Minimum age | "Each new version of a listed package was at least 1440 minutes (24 hours) old when Audit looked. Nobody checked the age of the packages that no file lists." It is `min_release_age` of the run in `findings.json`, which the search uses. With 0: "Audit looked for the set without a minimum age." |
+| Minimum age | "Each new version of a listed package was at least 1440 minutes (24 hours) old when Audit looked. Nobody checked the age of the packages that no file lists." It is `min_release_age` of the run in `findings.json`, which the search uses. With 0: "Audit looked for the set without a minimum age." The page and the record do not name a release that the search passed over as too young, except a fix |
 | New advisories | "Each new version of a listed package has none that Audit knows. Nobody checked the packages that no file lists." |
 | Something that Audit cannot decide (`condition_unknown`) | "it depends on something that Audit could not decide". What is in the way stands behind it |
 | Shared warnings about version lines and the evaluation | Words of their own, because the shared ones speak of the steps and the search of the evaluation |
@@ -263,6 +266,11 @@ with a lockfile. The first rule is for a Python that is not due; the second is f
 - **The search does not remember choices that failed.** Of 400,000 small made-up projects none got another status and none came near the limit (130 tries at most). Of 40,000 larger
   ones, with up to 8 pins and 12 packages, one reached the 5,000 tries and got "not known" where the memory gave an answer.
 
+### Known after the third review of 13-2
+
+- **When the nearest release of a pin that has to move is too young, the set takes a later one, and no step says so.** It says only which range the pin has to meet. The schema
+  and `records.md` promised a reason. They no longer do, because a reason would need a new saved fact.
+
 ### Known after the second review of 13-2
 
 - **pip refuses the set of Damn-Vulnerable-GraphQL-Application.** The lead installed the sets on 2026-12-30 in containers. ThreatByte (3.13.3) and capital (3.9.10 and 3.11) install,
@@ -301,6 +309,7 @@ with a lockfile. The first rule is for a Python that is not due; the second is f
 | `facts.PythonAffected` | Python versions | It joins two functions that the evaluator already uses for Python: a commit range beside a version range does not count. A listed version that pip does not take, such as `0.9-eevee`, does not count either |
 | `plansteps`, `upgradeBesideSet` in `audit/cli` | Whether `pin_set` is there and found | They ask for the field and for no name |
 | `fitsLater` in `plansteps/pin_set.go` | Whether a range allows the version of the planned runtime | It uses the comparison that the plan has for each ecosystem, and no name |
+| `set` in `plansteps/pin_set.go` | Whether the reason of an unchecked part is `no_wheel_for_python` | Only this reason of `pin_set` says that Audit read what the release needs. The adapter turns it into `needs_read`, a fact without a language, and the page reads only that |
 | `beside.set` in the plan's record, a field that only a project with `pin_set` has | Whether it is there | The planner and the page read a set of versions, not a language. A test gives the same project another language and gets the same plan |
 
 The planner and the page get steps and facts of the types that they have. With the same facts, another name of the language gives the same plan.

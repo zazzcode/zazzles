@@ -123,9 +123,10 @@ func TestAnUncheckedPinCanRefuseTheSet(t *testing.T) {
 		t.Fatal(got)
 	}
 	page := setPage(t, out)
-	for _, want := range []string{"As far as Audit could read, these versions fit together on Python 3.13, but the package manager can refuse them because of c 1 (not checked, because it has no wheel).",
+	for _, want := range []string{"As far as Audit could read, these versions fit together on Python 3.13, but the package manager can refuse them because of c 1, which Audit could not check.",
+		"1 fixed if accepted", "Audit does not know what c 1 needs: it has no wheel.",
 		"Fixes the one vulnerable package, if the package manager accepts the set", "End of the plan: 1 of 1 fixed, if the package manager accepts the set",
-		"Whether the package manager accepts the whole set: the plan names the packages that Audit could not check.",
+		"Whether the package manager accepts the whole set: the plan names the parts that can stop it.",
 		"Each new version of a listed package was at least 1440 minutes (24 hours) old when Audit looked."} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the page lacks %q", want)
@@ -134,6 +135,34 @@ func TestAnUncheckedPinCanRefuseTheSet(t *testing.T) {
 	for _, text := range []string{page, string(get(t, filepath.Join(out, "digest.md")))} {
 		if strings.Contains(text, "These versions fit together") || strings.Contains(text, "no minimum age") {
 			t.Errorf("a sentence has no limit: %s", text)
+		}
+	}
+}
+
+// c has a wheel for another Python only. Audit reads what it needs and decides with it, so the page does not call it
+// unchecked. What is open is the build.
+func TestAPinToBuildIsNotUnchecked(t *testing.T) {
+	parallel(t)
+	fakeTools(t)
+	for needs, want := range map[string]string{"a>=1": "found; fix a 2; needed b 2; not checked c no_wheel_for_python", "a==1": "none"} {
+		p := made()
+		p.Releases["c@1"] = setRelease{Needs: []string{needs}, Wheels: []string{"cp39-cp39"}, Published: "2026-01-01"}
+		out, _ := setRun(t, p, map[string]string{".python-version": "3.13\n", "requirements.txt": "a==1\nb==1\nc==1\n"})
+		if got := setText(t, out); !strings.HasPrefix(got, want) {
+			t.Fatalf("%s: %s", needs, got)
+		}
+		page := setPage(t, out)
+		if strings.Contains(page, "could not check") || strings.Contains(page, "does not know what") || strings.Contains(page, "as far as Audit could read") {
+			t.Errorf("%s: the page calls c unchecked: %s", needs, page)
+		}
+		if want == "none" {
+			continue
+		}
+		for _, said := range []string{"These versions fit together on Python 3.13. Audit read what c 1 needs, but the package manager has to build it on Python 3.13, which can fail. Take them together or not at all.",
+			"Fixes the one vulnerable package, if the package manager accepts the set"} {
+			if !strings.Contains(page, said) {
+				t.Errorf("the page lacks %q: %s", said, page)
+			}
 		}
 	}
 }

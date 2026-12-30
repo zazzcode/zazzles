@@ -26,14 +26,17 @@ func (p *project) setFor() string {
 	return fmt.Sprintf(runtimeLine, runtimeName(s.Runtime), code(s.Line))
 }
 
-// setLines is what the box of a set says: that it holds as a whole, as far as Audit could read its parts, and
-// which of its steps are large.
+// setLines is what the box of a set says: that it holds as a whole, as far as Audit could read its parts, what
+// can stop its install, and which of its steps are large.
 func (p *project) setLines(steps []plan.Step) []string {
-	fits := fmt.Sprintf(setFits, p.setFor())
-	if p.setUnread() {
-		fits = fmt.Sprintf(setFitsSoFar, p.setFor(), p.notChecked())
+	fits := []string{fmt.Sprintf(setFits, p.setFor())}
+	if unread := p.setParts(false); len(unread) > 0 {
+		fits[0] = fmt.Sprintf(setFitsSoFar, p.setFor(), someNames(unread))
 	}
-	out := []string{sentences(fits, setTogether)}
+	if built := p.setParts(true); len(built) > 0 {
+		fits = append(fits, setBuilds.of(len(built), someNames(built), p.setFor()))
+	}
+	out := []string{sentences(append(fits, setTogether)...)}
 	var large []string
 	for _, s := range steps {
 		if m := p.setMove(s); m != nil && m.Large {
@@ -46,33 +49,60 @@ func (p *project) setLines(steps []plan.Step) []string {
 	return append(out, setNotListed)
 }
 
-// setUnread says that the set has a part whose needs Audit does not know. The package manager can refuse the
-// whole set because of it, so what the page says of the set has that limit.
-func (p *project) setUnread() bool { return p.set() != nil && len(p.set().NotChecked) > 0 }
+// canBeRefused says that the set has a part because of which the package manager can refuse the whole set. What
+// the page counts of the set then has that limit.
+func (p *project) canBeRefused() bool { return p.set() != nil && len(p.set().NotChecked) > 0 }
 
 // ifAccepted puts that limit behind a count of what the plan fixes.
 func (p *project) ifAccepted(count string) string {
-	if !p.setUnread() {
+	if !p.canBeRefused() {
 		return count
 	}
 	return fmt.Sprintf(setIfAccepted, count)
 }
 
-// notChecked names the parts that Audit could not check, and each reason once.
-func (p *project) notChecked() string {
-	var reasons, out []string
-	parts := map[string][]string{}
+// setParts names the parts for which the package manager can refuse the set: those whose needs the search knew,
+// or the others.
+func (p *project) setParts(needsRead bool) []string {
+	var out []string
 	for _, u := range p.set().NotChecked {
-		reason := cmp.Or(u.Reason.Text, u.Reason.Code)
-		if parts[reason] == nil {
-			reasons = append(reasons, reason)
+		if u.NeedsRead == needsRead {
+			out = append(out, partOfSet(u.Part))
 		}
-		parts[reason] = append(parts[reason], partOfSet(u.Part))
 	}
-	for _, reason := range reasons {
-		out = append(out, setUnproven.of(len(parts[reason]), listed(parts[reason]), reason))
+	return out
+}
+
+// installStops lists all of these parts in the details, and each reason once.
+func (p *project) installStops() (warning, bool) {
+	w := warning{Label: warnSetParts, Amber: true}
+	if !p.canBeRefused() {
+		return w, false
 	}
-	return listed(out)
+	var seen []plan.SetUnproven
+	for _, u := range p.set().NotChecked {
+		same := func(o plan.SetUnproven) bool { return o.NeedsRead == u.NeedsRead && o.Reason == u.Reason }
+		if slices.ContainsFunc(seen, same) {
+			continue
+		}
+		seen = append(seen, u)
+		all := names{Of: partNoun}
+		for _, o := range p.set().NotChecked {
+			if same(o) {
+				all.Items = append(all.Items, partOfSet(o.Part))
+			}
+		}
+		statement, n := setPartUnread, len(all.Items)
+		if u.NeedsRead {
+			statement = setPartBuilds
+		}
+		l := line{Text: statement.of(n, cmp.Or(u.Reason.Text, u.Reason.Code), all.Items[0])}
+		if n > 1 {
+			l.Names = all
+		}
+		w.Lines = append(w.Lines, l)
+	}
+	return w, true
 }
 
 func (p *project) setMove(s plan.Step) *plan.SetMove {

@@ -444,8 +444,11 @@ func (p *project) bars() []*barView {
 			class = "b"
 		}
 		fixed := barFixed
-		if p.requests != nil {
+		switch {
+		case p.requests != nil:
 			fixed = barPlanned
+		case p.canBeRefused():
+			fixed = setBarFixed
 		}
 		out = append(out, p.bar(all, barShare{class, fixed, all}))
 	}

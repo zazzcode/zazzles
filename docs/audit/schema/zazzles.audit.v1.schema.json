@@ -2446,7 +2446,7 @@
           "type": "string"
         },
         "status": {
-          "description": "found: the changes fit together, as far as Audit could read what each release needs. What it could not check is in not_checked, and the package manager can refuse the set because of it. none: a complete search found no set with any of the fixes. not_known: neither can be said. A fix that a limit or a missing answer leaves open is in left_out, and the others can still be found.",
+          "description": "found: the changes fit together, as far as Audit could read what each release needs. pip can refuse the set because of what is in not_checked. none: a complete search found no set with any of the fixes. not_known: neither can be said. A fix that a limit or a missing answer leaves open is in left_out, and the others can still be found.",
           "type": "string",
           "enum": [
             "found",
@@ -2517,7 +2517,7 @@
           }
         },
         "not_checked": {
-          "description": "What stays as it is without Audit knowing what it needs.",
+          "description": "What stays as it is, and because of which pip can refuse the set.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/PinNotChecked"
@@ -2717,7 +2717,7 @@
       "additionalProperties": false
     },
     "PinNotChecked": {
-      "description": "PinNotChecked is a release or a line whose own needs are not known: a pin that stays, a package that no file lists, or a line.",
+      "description": "PinNotChecked is a pin that stays, a package that no file lists, or a line. Its own needs are not known, except with no_wheel_for_python: then Audit read and used them, and only the build by pip is open.",
       "type": "object",
       "properties": {
         "package": {
@@ -2738,7 +2738,7 @@
           "minimum": 1
         },
         "reason": {
-          "description": "no_wheel: the release has no wheel, so what it needs is not stated. no_wheel_for_python: it has none for this Python, so pip would build it. address: a line installs from an address or a path. no_pins: the file has no exact version. no_exact_version: a line names the package without one, so Audit did not look it up.",
+          "description": "no_wheel: the release has no wheel, so what it needs is not stated. no_wheel_for_python: it has none for this Python. Audit read what the release needs and used it, but pip has to build it, which can fail. address: a line installs from an address or a path. no_pins: the file has no exact version. no_exact_version: a line names the package without one, so Audit did not look it up.",
           "type": "string",
           "enum": [
             "no_wheel",

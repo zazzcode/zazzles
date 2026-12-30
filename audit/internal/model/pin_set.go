@@ -27,7 +27,8 @@ type PinSet struct {
 	// LeftOut are the fixes with which no set was found. Releases between today's and the fix were not
 	// tried.
 	LeftOut []PinLeftOut `json:"left_out"`
-	// NotChecked is what the set has without Audit knowing what it needs.
+	// NotChecked are the parts of the set because of which pip can refuse it: those of which Audit does not know
+	// what they need, and with PinNoWheelForPython those that pip has to build.
 	NotChecked []PinNotChecked `json:"not_checked"`
 }
 
@@ -92,8 +93,8 @@ type PinBlock struct {
 	Problem string `json:"problem,omitempty"`
 }
 
-// PinNotChecked is a release or a line whose own needs are not known: a pin that stays, a package that
-// no file lists, or a line.
+// PinNotChecked is a pin that stays, a package that no file lists, or a line. Its own needs are not known. With
+// PinNoWheelForPython Audit read and used them, and only the build by pip is open.
 type PinNotChecked struct {
 	Package string `json:"package,omitempty"`
 	Version string `json:"version,omitempty"`

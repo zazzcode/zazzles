@@ -376,10 +376,13 @@ type SetCause struct {
 	Problem   *Note   `json:"problem,omitempty"`
 }
 
-// SetUnproven is a part of which it is not known whether it fits, with the reason.
+// SetUnproven is a part for which the package manager can refuse the set, with the reason. With NeedsRead the
+// search knew what the part needs and used it. What is open is whether the package manager can build it. Without
+// it, nobody knows what the part needs.
 type SetUnproven struct {
-	Part   SetPart `json:"part"`
-	Reason Note    `json:"reason"`
+	Part      SetPart `json:"part"`
+	Reason    Note    `json:"reason"`
+	NeedsRead bool    `json:"needs_read"`
 }
 
 // AskedBy is a library that asks for a package in a range that keeps out the version which a step forces.

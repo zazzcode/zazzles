@@ -200,13 +200,14 @@ func (b *shown) set() *remediationplan.VersionSet {
 		out.LeftOut = append(out.LeftOut, left)
 	}
 	for _, n := range set.NotChecked {
-		out.NotChecked = append(out.NotChecked, remediationplan.SetUnproven{Part: setPart(n.Package, n.Version, n.File, n.Line), Reason: *setNote(n.Reason)})
+		out.NotChecked = append(out.NotChecked, remediationplan.SetUnproven{Part: setPart(n.Package, n.Version, n.File, n.Line), Reason: *setNote(n.Reason),
+			NeedsRead: n.Reason == model.PinNoWheelForPython})
 	}
 	return out
 }
 
 // ageOfSet is the minimum age that the search for a set used. The package manager chooses the packages that no
-// file lists, so nobody checked theirs. What was passed over as too young stands at the fix or the step.
+// file lists, so nobody checked theirs. PassedOver stays empty, also when the search passed over a release as too young.
 func (b *shown) ageOfSet(out remediationplan.ReleaseAge) remediationplan.ReleaseAge {
 	switch {
 	case b.SetMinAge == nil:

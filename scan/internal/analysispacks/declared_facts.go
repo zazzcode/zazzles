@@ -51,6 +51,12 @@ const tagIndependentResult Tag = "independent_result"
 // TagValidation marks predicates of the validation family.
 const TagValidation Tag = "validation"
 
+// tagAuthorization marks model operations in the authorization family.
+const tagAuthorization Tag = "authorization"
+
+// tagSQL marks calls matched by the SQL reader.
+const tagSQL Tag = "sql"
+
 // tagSSRF marks client calls with a network destination.
 const tagSSRF Tag = "ssrf"
 

@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -18,7 +19,7 @@ import (
 // census credential attribute names, or a digest value) is a login and is
 // excluded, as in PHP. A response is recorded as its status and its argument
 // text; the scanner reads no meaning into either.
-var enumerationFinders = map[string]bool{"findOne": true, "findAll": true, "findByPk": true, "find": true}
+// JSAccountFinders owns the membership check for this reader.
 
 type enumerationLookup struct {
 	call     *sitter.Node
@@ -248,7 +249,11 @@ func localConst(m *sourceModule, n *sitter.Node, name string) *sitter.Node {
 
 func (s *moduleSet) enumerationLookupOf(m *sourceModule, call *sitter.Node, p handlerParams) (enumerationLookup, bool) {
 	fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
-	if fn == nil || args == nil || fn.Kind() != "member_expression" || !enumerationFinders[memberName(m, fn)] || firstArg(args) == nil {
+	if fn == nil || args == nil || fn.Kind() != "member_expression" {
+		return enumerationLookup{}, false
+	}
+	method := memberName(m, fn)
+	if _, ok := analysispacks.JSAccountFinders.Get(method); !ok || firstArg(args) == nil {
 		return enumerationLookup{}, false
 	}
 	obj := fn.ChildByFieldName("object")
@@ -277,7 +282,7 @@ func (s *moduleSet) enumerationLookupOf(m *sourceModule, call *sitter.Node, p ha
 	if id == nil || id.Kind() != "identifier" || src == nil {
 		return enumerationLookup{}, false
 	}
-	l := enumerationLookup{call: call, result: id.Utf8Text(m.src), class: class, method: memberName(m, fn), source: src}
+	l := enumerationLookup{call: call, result: id.Utf8Text(m.src), class: class, method: method, source: src}
 	natural := false
 	for _, key := range criteriaKeys(m, firstArg(args)) {
 		l.criteria = append(l.criteria, key)

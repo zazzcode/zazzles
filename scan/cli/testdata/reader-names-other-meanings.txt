@@ -23,6 +23,7 @@ langjs	function_claims.go	knownCall	toString	a method recognized by last name on
 langjs	function_root_closures.go	flow.enterHanded	count	a limit on the number of helper calls
 langjs	function_root_search.go	rootSearch.up	has	a verb in the text of a report
 langjs	function_roots.go	rootSearch.finish	has	a verb in the text of a report
+langjs	function_uses.go	languageCallbacks	find	an array method that receives a callback
 langjs	function_uses.go	typeName	type	the syntax field containing a type annotation
 langjs	graphql_entries.go	graphqlLiteralObject	get	a property getter in a JavaScript object literal
 langjs	graphql_schema.go	graphqlSDL.read	type	the GraphQL schema keyword and related messages
@@ -76,6 +77,7 @@ langjs	pollution_path_parts.go	pollutionExecParts	exec	the method exec of a regu
 langjs	query_shape.go	flow.noteInputTouch	trunc	a substring in a call name without a receiver check
 langjs	query_shape.go	flow.sinkValidationGap	type	a type constraint in a message
 langjs	query_shape.go	flow.structureGaps	type	a type constraint in a message
+langjs	react_flow.go	flow.reactCall	find	an array search in a React expression
 langjs	redirect_guards.go	moduleSet.interpreterGuards	has	a boolean method on a collection
 langjs	redirect_normalization.go	fixedOriginOperand	hostname	a URL property
 langjs	redirect_normalization.go	redirectAtoms.originAtom	hostname	a URL property
@@ -84,6 +86,7 @@ langjs	response_disclosure_mongoose.go	mongooseSerializer	toJSON	a serializer on
 langjs	route_limits.go	stopped	has	a verb in the text of a report
 langjs	route_registration.go	moduleSet.registrationGap	round	an iteration of a loop in a message
 langjs	route_registration.go	sourceModule.behindReceiver	get	a possible Express setting read before a route registration
+langjs	route_values.go	readingMethods	find	an array method that reads its elements
 langjs	routes.go	methods	get	the HTTP GET route verb
 langjs	sql_libraries.go	moduleSet.sqlLibraryCall	exec	the method exec of a better-sqlite3 database
 langjs	sql_libraries.go	prismaFilterMethods	count	a Prisma operation by last name
@@ -100,6 +103,7 @@ langjs	web_request.go	flow.webValue	has	a method on request data such as headers
 langjs	web_request.go	flow.webValue	toString	a method on request data such as headers or search parameters
 langjs	xss_angular.go	moduleSet.clientClass	type	the syntax field containing a type annotation
 langjs	xss_angular_links.go	dialogOpener	open	the method open of an Angular Material dialog
+langjs	xss_client_calls.go	flow.clientCall	find	a client-side selector method
 langjs	xss_client_calls.go	flow.clientCall	get	a client method matched by name
 langjs	xss_cross_tier.go	moduleSet.linkCrossTierXSS	has	a verb in the text of a report
 langjs	xss_cross_tier.go	moduleSet.linkOwnAPIOrigins	has	a verb in the text of a report

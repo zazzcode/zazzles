@@ -182,6 +182,18 @@ into the call index so summaries can read them directly. Ordinary calls keep the
 matched row until the fallback, after the special case for a decoded request body.
 A match alone says nothing about the binding or the suitability of an encoding.
 
+**Keeping finder lists separate.** A JavaScript method such as `findOne` has a single
+spelling but several meanings. The [model reader](../../scan/internal/langjs/authorization_reads.go)
+looks up `JSModelReads` after binding a model. Both membership and the `PrimaryKey`
+flag matter. For example, only a Mongoose model uses `findById` here. The
+[account reader](../../scan/internal/langjs/enumeration.go) uses `JSAccountFinders`
+before resolving the model. The [suffix check](../../scan/internal/langjs/query_shape.go)
+groups the keys of `JSSequelizeFinderSuffixes` by their last byte once at startup.
+Each group currently has at most two suffixes. Keep the leading dot on each key to accept
+`a.findOne` and reject bare `findOne`. When adding a member, decide each membership
+independently and test a different receiver and argument form. Keep the five middleware
+names independent of those decisions.
+
 **Adding a name to an existing group.** First check which consumers need the name.
 For example, the Python reader looks up a qualified path function or constructor once in
 `PythonPathTransforms`. A match tells the reader it knows the operation. Only rows with

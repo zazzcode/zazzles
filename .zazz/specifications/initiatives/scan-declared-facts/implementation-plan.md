@@ -346,6 +346,8 @@ and file predicates. [Contract 31](31-python-destinations.md) continues T1-5 wit
 clients and redirects. [Contract 32](32-python-path-tables.md) moves the remaining
 four path tables in T1-5. [Contract 36](36-js-independent-results.md) covers the
 three JavaScript readers of the same receiver and method pairs in T1-6.
+[Contract 37](37-js-model-finders.md) starts T1-7 with
+the different lists of JavaScript model finders.
 Each remaining outline gets a fresh count at its base when its
 turn comes. The number of names determines the order of T1-9 to T1-11.
 
@@ -918,7 +920,8 @@ not used: the first plan gave them to outlines.
 | 34 | T1-4 · PHP digest calls | [34](34-php-digests.md) | `scan-declared-facts-34-php-digests` | `stage` | 19 | 30 merged and the reader tests on the base | Equal output, zero allocations and the scoped names test |
 | 35 | T1-4 · PHP content effects | [35](35-php-content-effects.md) | `scan-declared-facts-35-php-content-effects` | `stage` | 16 | 30 merged and the reader tests on the base | Equal output, scoped names test and allocation check |
 | 36 | T1-6 · JavaScript independent results | [36](36-js-independent-results.md) | `scan-declared-facts-36-js-independent-results` | `stage` | 16 | 22 merged and the reader tests on the base | Equal output, scoped names test and allocation check |
-| — | T2-6, the PHP rows, remaining T1-4 and T1-5, T1-7 to T1-11, T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
+| 37 | T1-7 · JavaScript model finders | [37](37-js-model-finders.md) | `scan-declared-facts-37-js-model-finders` | `stage` | 24 | T1-6 reviewed and the reader tests on the base | Equal output, scoped names test and allocation check |
+| — | T2-6, the PHP rows, remaining T1-4 and T1-5, remaining T1-7, T1-8 to T1-11, T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
 
 ### What a change needs from contract 09
 

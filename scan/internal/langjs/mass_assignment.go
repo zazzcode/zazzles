@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -314,7 +315,7 @@ func (s *moduleSet) instanceModel(m *sourceModule, id *sitter.Node) (modelInfo, 
 		fn := init.ChildByFieldName("function")
 		if fn != nil && fn.Kind() == "member_expression" {
 			switch memberName(m, fn) {
-			case "findByPk", "findOne", "build", "findById":
+			case analysispacks.JSFindByPK, analysispacks.JSFindOne, "build", analysispacks.JSFindByID:
 				if o := fn.ChildByFieldName("object"); o != nil && o.Kind() == "identifier" {
 					return s.modelAttributes(m, o.Utf8Text(m.src))
 				}

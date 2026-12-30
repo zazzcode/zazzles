@@ -269,7 +269,7 @@ func TestBesideOfTheRuntime(t *testing.T) {
 		p.add(row("x", digest.ClassBump, "1.0.1", "patch"))
 		s := p.source()
 		b := &facts.RuntimeBaseline{Runtime: "engine", Current: "11.0.4", CurrentStatus: "eol", CurrentEOL: "2024-10", Evaluated: "17.x", Recommended: "17.x",
-			RecommendedEOL: "2029-09-30", Fallback: &facts.RuntimeFallback{Line: "15.x", End: "2028-01"}, Schedule: "https://schedule.example/engine", ScheduleRetrieved: "2026-12-12"}
+			RecommendedEOL: "2029-09-30", RecommendedReason: "enough_support", Schedule: "https://schedule.example/engine", ScheduleRetrieved: "2026-12-12"}
 		change(b)
 		s.Candidates.Runtime = b
 		s.RuntimeFiles = []RuntimeFile{{"engine", "app/wanted.json"}, {"other", "app/other.txt"}, {"engine", "Dockerfile"}}
@@ -285,7 +285,7 @@ func TestBesideOfTheRuntime(t *testing.T) {
 	judged, support := values(base(func(*facts.RuntimeBaseline) {}), remediationplan.Runtime{ID: "the engine", Name: "engine"})
 	same(t, "judged on", *judged, remediationplan.JudgedOn{Name: "engine", Line: known("17.x"), IsToday: "no"})
 	same(t, "support", support, []remediationplan.Support{{Runtime: known("the engine"), Name: "engine", Today: line("11.x", "eol", "2024-10"), Suggested: line("17.x", "supported", "2029-09-30"),
-		Fallback: line("15.x", "supported", "2028-01"), DeclaredIn: []string{"app/wanted.json", "Dockerfile"}, ScheduleURL: known("https://schedule.example/engine"), ScheduleRead: known("2026-12-12")}})
+		DeclaredIn: []string{"app/wanted.json", "Dockerfile"}, ScheduleURL: known("https://schedule.example/engine"), ScheduleRead: known("2026-12-12")}})
 
 	judged, support = values(base(func(b *facts.RuntimeBaseline) { b.Evaluated = b.Current }))
 	same(t, "judged on today's", *judged, remediationplan.JudgedOn{Name: "engine", Line: known("11.x"), IsToday: "yes"})
@@ -295,10 +295,8 @@ func TestBesideOfTheRuntime(t *testing.T) {
 	same(t, "nothing is stated today", support[0].Today, (*remediationplan.SupportLine)(nil))
 	judged, _ = values(base(func(b *facts.RuntimeBaseline) { b.Evaluated = "" }))
 	same(t, "the line was not saved", *judged, remediationplan.JudgedOn{Name: "engine", IsToday: "not_known"})
-	_, support = values(base(func(b *facts.RuntimeBaseline) { b.Fallback, b.ScheduleRetrieved = nil, "" }))
-	same(t, "without a fallback", []any{support[0].Suggested.Status, support[0].Fallback, support[0].ScheduleRead}, []any{"unknown", (*remediationplan.SupportLine)(nil), (*string)(nil)})
-	_, support = values(base(func(b *facts.RuntimeBaseline) { b.RecommendedEOL = "2027-02" }))
-	same(t, "a line that ends before the fallback", support[0].Suggested.Status, "unknown")
+	_, support = values(base(func(b *facts.RuntimeBaseline) { b.RecommendedReason, b.ScheduleRetrieved = "", "" }))
+	same(t, "without a reason and a date", []any{support[0].Suggested.Status, support[0].Fallback, support[0].ScheduleRead}, []any{"unknown", (*remediationplan.SupportLine)(nil), (*string)(nil)})
 	_, support = values(base(func(*facts.RuntimeBaseline) {}), remediationplan.Runtime{ID: "another", Name: "other"})
 	same(t, "the raise of another runtime", support[0].Runtime, (*string)(nil))
 	_, support = values(base(func(b *facts.RuntimeBaseline) { b.ScheduleRetrieved = "2026-12-12\x07\u202e" }))
@@ -517,8 +515,8 @@ func (w *world) after(action, name string) facts.RecommendationStep {
 	return s
 }
 
-// supported gives the lines of the runtime their ends, and says until when each is supported. The fallback
-// is supported. The suggested line is so when its end is known, and is not before that of the fallback.
+// supported gives the lines of the runtime their ends, and says until when each is supported. The suggested
+// line is supported when the rule gave its reason.
 func (w *world) supported(base *facts.RuntimeBaseline, today string) {
 	ends := []string{"", "2028-10", "2029-04"}
 	line := func(name, status string, end int) *remediationplan.SupportLine {
@@ -537,17 +535,10 @@ func (w *world) supported(base *facts.RuntimeBaseline, today string) {
 	suggested, status := w.IntN(3), "unknown"
 	base.RecommendedEOL = ends[suggested]
 	if w.one(4) {
-		w.reach("no fallback", true)
+		w.reach("a target without its reason", true)
 	} else {
-		fallback := w.IntN(3)
-		base.Fallback = &facts.RuntimeFallback{Line: "24.x", End: ends[fallback]}
-		want.Fallback = line("24.x", "supported", fallback)
-		if fallback > 0 && suggested >= fallback {
-			status = "supported"
-		}
-		w.reach("both lines end together", fallback > 0 && suggested == fallback)
-		w.reach("the end of the fallback is not known", fallback == 0 && suggested > 0)
-		w.reach("the suggested line ends first", fallback > 0 && suggested < fallback)
+		base.RecommendedReason, status = "enough_support", "supported"
+		w.reach("the end of the target is not known", suggested == 0)
 	}
 	want.Suggested = line(base.Recommended, status, suggested)
 	if w.one(2) {

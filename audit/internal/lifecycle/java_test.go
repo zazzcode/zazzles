@@ -50,8 +50,8 @@ func captureJava(t *testing.T, ecosystem string, at time.Time, tree map[string]s
 		t.Fatal(err)
 	}
 	for _, r := range rows.Summary {
-		if r.Vendor != "not_read" || len(r.Sources) == 0 || r.Suggested != "" {
-			t.Errorf("%s row states its vendor, its page and no suggestion: %+v", r.Environment, r)
+		if r.Vendor != "not_read" || len(r.Sources) == 0 {
+			t.Errorf("%s row states its vendor and its page: %+v", r.Environment, r)
 		}
 		for _, page := range r.Sources {
 			if !strings.HasPrefix(page.URL, "https://openjdk.org/") && !strings.HasPrefix(page.URL, "https://wiki.openjdk.org/") || page.Retrieved == "" {

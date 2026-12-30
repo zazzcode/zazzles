@@ -361,24 +361,24 @@ func TestRuntimeScheduleAge(t *testing.T) {
 
 func TestRecommendedRuntimePrecision(t *testing.T) {
 	s := loadValid(t, filepath.Join(scheduleFixtures, "valid.json"))
-	for _, tc := range []struct{ floor, at, line, end, reason string }{
+	for _, tc := range []struct{ current, at, line, end, reason string }{
 		// 3.1 ends in 2027-10: its earliest unsupported instant is 2027-10-01, before at plus a
 		// year, although its latest is not.
-		{"", "2026-10-15T00:00:00Z", "3.2", "2028-10", ""},
-		{"", "2026-09-30T00:00:00Z", "3.1", "2027-10", ""},
-		// Never below the floor's line.
-		{"3.3.1", "2026-10-15T00:00:00Z", "3.3", "2029-03-01", ""},
-		{"2.0", "2026-10-15T00:00:00Z", "3.2", "2028-10", ""},
+		{"", "2026-10-15T00:00:00Z", "3.2", "2028-10", ReasonEnoughSupport},
+		{"", "2026-09-30T00:00:00Z", "3.1", "2027-10", ReasonEnoughSupport},
+		// Always above today's line.
+		{"3.3.1", "2026-10-15T00:00:00Z", "3.4", "2029-02-28", ReasonEnoughSupport},
+		{"2.0", "2026-10-15T00:00:00Z", "3.2", "2028-10", ReasonEnoughSupport},
 		// 3.5 is in prerelease and 3.6 unreleased at this instant, so neither is recommended.
-		{"3.5", "2027-06-01T00:00:00Z", "", "", "no_line_with_twelve_months"},
-		{"banana", "2027-06-01T00:00:00Z", "3.2", "2028-10", ""},
+		{"3.5", "2027-06-01T00:00:00Z", "", "", ""},
+		{"banana", "2027-06-01T00:00:00Z", "3.2", "2028-10", ReasonEnoughSupport},
 	} {
-		line, end, reason := s.Recommend("python", tc.floor, at(tc.at))
+		line, end, reason := smallest(s, "python", tc.current, at(tc.at))
 		if line != tc.line || end != tc.end || reason != tc.reason {
-			t.Errorf("floor %q at %s = %s %s %s", tc.floor, tc.at, line, end, reason)
+			t.Errorf("from %q at %s = %s %s %s", tc.current, tc.at, line, end, reason)
 		}
 	}
-	if line, _, reason := s.Recommend("ruby", "", at("2027-01-01")); line != "" || reason != "no_line_with_twelve_months" {
+	if line, _, reason := smallest(s, "ruby", "", at("2027-01-01")); line != "" || reason != "" {
 		t.Errorf("unknown runtime recommended %q", line)
 	}
 	if got := s.Lines("python", at("2027-01-01")); !slices.Equal(got, []string{"2.0", "3.0", "3.1", "3.2", "3.3", "3.4"}) {
@@ -471,7 +471,7 @@ func TestRuntimeScheduleSnapshotLines(t *testing.T) {
 		}
 	}
 	for runtime, want := range map[string]string{"node": "24", "python": "3.12", "php": "8.3"} {
-		if line, _, _ := s.Recommend(runtime, "", instant); line != want {
+		if line, _, _ := smallest(s, runtime, "", instant); line != want {
 			t.Errorf("%s recommended %s, want %s", runtime, line, want)
 		}
 	}
@@ -479,11 +479,12 @@ func TestRuntimeScheduleSnapshotLines(t *testing.T) {
 	if s.Status("php", "8.2", newYear).Status != "eol" || s.Status("php", "8.3", newYear).Status != "supported" {
 		t.Error("PHP 8.2 or 8.3 status wrong at 2026-12-31")
 	}
-	if line, _, _ := s.Recommend("php", "", newYear); line != "8.3" {
+	// The last day of 8.3 is the day of the limit, so it has no more than twelve months.
+	if line, _, _ := smallest(s, "php", "", newYear); line != "8.4" {
 		t.Errorf("php recommended %s at 2026-12-31", line)
 	}
 	later := newYear.Add(time.Second)
-	if line, _, _ := s.Recommend("php", "", later); s.Status("php", "8.3", later).Status != "ending" || line != "8.4" {
+	if line, _, _ := smallest(s, "php", "", later); s.Status("php", "8.3", later).Status != "ending" || line != "8.4" {
 		t.Errorf("php one second later: 8.3 %s, recommended %s", s.Status("php", "8.3", later).Status, line)
 	}
 	if s.ID != "runtime-schedules-2026-12-26" || s.Retrieved == nil || *s.Retrieved != "2026-12-12" || len(s.limits(instant)) != 0 {

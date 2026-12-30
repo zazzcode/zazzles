@@ -18,7 +18,7 @@ Publishers' own advisories: not checked. An advisory that only a package's publi
 ## Run conditions
 
 - Scope `all`.
-- Project `.` (pnpm): tool `pnpm 11.25.0`, lockfile `pnpm-lock.yaml` `sha256:bbff30fb`. Candidate evaluation: off. Release age: declared 1440 minutes (`pnpm-11-default`); effective: not applied (candidate evaluation off). Runtime: `node` lifecycle `supported` (worst of 1 row), suggested `26` (`newest_maintained`), fallback `24` until `2028-04-30`; no runtime baseline.
+- Project `.` (pnpm): tool `pnpm 11.25.0`, lockfile `pnpm-lock.yaml` `sha256:bbff30fb`. Candidate evaluation: off. Release age: declared 1440 minutes (`pnpm-11-default`); effective: not applied (candidate evaluation off). Runtime: `node` lifecycle `supported` (worst of 1 row); no runtime baseline.
 - Advisory sources: `osv` fetched, `nvd` fetched, `kev` fetched, `epss` fetched.
 - Publisher advisories: not checked (`--publisher-advisories` was not used).
 - Usage scan: complete, 5 files, 7 categories.

@@ -42,11 +42,13 @@ func TestPythonProjectionRecordsNewlyReachedEvidence(t *testing.T) {
 				"[[package]]\nname = '" + tc.pkg + "'\nversion = '1.0.0'\nsource = { registry = 'https://pypi.org/simple' }\n"
 			files := map[string]string{"uv.lock": lock, "pyproject.toml": manifest,
 				"osv-python.json": pythonProjectionAdvisories(t, "zz-easy", tc.pkg)}
-			out := pythonFixtureRun(t, "python-eol-plan", pythonFixtureRegistry(t, "python-eol-plan", tc.registryStatus), withPythonFiles(t, files))
-			entry, p := projectionOf(t, out)
+			registry := pythonFixtureRegistry(t, "python-eol-plan", tc.registryStatus)
 			if tc.outcome == "blocked" {
-				p = fallbackProjection(t, entry)
+				// No line that Audit tries is enough for the fix.
+				registry = cappedPyPI(t, registry, "zz-tool", "3.0.0", ">=3.15")
 			}
+			out := pythonFixtureRun(t, "python-eol-plan", registry, withPythonFiles(t, files))
+			entry, p := projectionOf(t, out)
 			var matching []facts.ProjectionChange
 			for _, change := range p.Changes {
 				if change.Current.Status == "absent" && slices.Contains(change.AdvisoryIDs, tc.advisory) {

@@ -160,7 +160,8 @@ type planner struct {
 	steps    []made
 	// removed are the overrides that a step removes already.
 	removed []remediationplan.Edit
-	// raises says that the plan was judged on another runtime than the project has today.
+	// raises says that the plan was judged on another runtime than the project has today, or on one line
+	// while today's is not known.
 	raises bool
 }
 
@@ -380,6 +381,13 @@ func (p *planner) raise(source, target string) {
 	base := cmp.Or(p.Candidates.Runtime, &facts.RuntimeBaseline{})
 	r := remediationplan.Runtime{ID: name, Name: name, Change: remediationplan.ChangeRaise, Line: lineLike(base.Current, target),
 		LineStatus: remediationplan.StatusUnknown, TargetLine: target, PublisherStatus: remediationplan.StatusUnknown, Source: source}
+	// A run of an older build does not say why it has the upgrade, and its plan stays as it was.
+	if base.Upgrade != "" {
+		r.Upgrade, r.LineEOL, r.TargetEOL = base.Upgrade, base.CurrentEOL, base.RecommendedEOL
+		if newest := base.Newest; newest != nil {
+			r.Newest = &remediationplan.RuntimeLine{Line: newest.Line, End: newest.End}
+		}
+	}
 	switch base.CurrentStatus {
 	case remediationplan.StatusSupported, remediationplan.StatusEnding, remediationplan.StatusEOL:
 		r.LineStatus = base.CurrentStatus

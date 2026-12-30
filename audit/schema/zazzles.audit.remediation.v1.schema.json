@@ -987,7 +987,7 @@
           ]
         },
         "prerequisite": {
-          "description": "The action of the plan's runtime action this action depends on (runtime-upgrade). Absent for an independent action and for the runtime action itself.",
+          "description": "The action of the plan's runtime action this action depends on (runtime-upgrade). Absent for an independent action, for the runtime action itself, and when the current runtime is not known: the plan then has no runtime action.",
           "type": "string",
           "enum": [
             "runtime-upgrade"
@@ -2201,7 +2201,7 @@
           "$ref": "#/$defs/StatedBy"
         },
         "recommended": {
-          "description": "The target line, such as 26.x: the newest maintained line at or above the current one that every locked package admits. Maintained means released, not end-of-life and, for Node.js, in long-term support at the assessment time; never a prerelease or a Current-only line.",
+          "description": "The target line, such as 24.x: the smallest supported line above the current one whose end of life is later than the limit and that every locked package accepts, or a larger one that a step needs. Supported means released, not end-of-life and, for Node.js, in long-term support at the assessment time. Without upgrade it is information. Absent when no line above the current one is supported longer.",
           "type": "string"
         },
         "recommended_eol": {
@@ -2217,13 +2217,27 @@
           ]
         },
         "recommended_reason": {
-          "description": "Why the target is that line: newest_maintained, or stepped_down:excludes_line (a locked package's upper bound or exclusion removes each newer maintained line; its rows are listed in impact), stepped_down:projection_blockers (the Python projection on each newer projected line has blockers) or stepped_down:lts_unrecorded (the snapshot records no Node.js LTS start, so the target is the fallback).",
+          "description": "Why the target is that line: enough_support, its end of life is later than the limit; or newest_maintained, no line's is, and it is the newest supported one.",
           "type": "string",
           "enum": [
+            "enough_support",
             "newest_maintained",
             "stepped_down:excludes_line",
             "stepped_down:projection_blockers",
             "stepped_down:lts_unrecorded"
+          ]
+        },
+        "newest": {
+          "description": "The newest supported line. Absent when it is the target.",
+          "$ref": "#/$defs/RuntimeNewest"
+        },
+        "upgrade": {
+          "description": "Why the plan has an upgrade of the runtime: the current line has ended (ended), it ends within the limit that raw/run.json has as runtime_upgrade (within_limit), or a step needs a newer line (needed_by_step). Absent when the plan has none, also when the current version is not known.",
+          "type": "string",
+          "enum": [
+            "ended",
+            "within_limit",
+            "needed_by_step"
           ]
         },
         "fallback": {
@@ -2277,7 +2291,7 @@
           }
         },
         "limits": {
-          "description": "What limits the baseline's conclusions: schedule_assumed:<id> (legacy snapshot), schedule_future (assessed before the retrieval date), schedule_stale:<runtime> (more than 90 days after it), recommended_below_locked_minimum (a locked requirement on the target line has requires_newer), no_line_with_twelve_months (no maintained line at or above the current one has twelve months of security support left at the assessment time, so there is no fallback), no_maintained_line (no maintained line is at or above the current one, so there is no target), no_forward_runtime_target (the selected Python projection is on the bound line, so the plan keeps its current actions), every_maintained_line_excluded (every maintained line has a locked exclusion), no_compatible_maintained_line (a mixture of exclusions and minima leaves no compatible target), no_compatible_fallback (locked ranges rule out the fallback), projection_blocked:<line> (a Python line projected besides the target had blockers), projection_lines_bounded (the three-line projection bound skipped maintained Python lines between the second projected line and the fallback), runtime_lifecycle_unavailable (the runtime lifecycle object could not be derived on the bundle's schedule, so conflicts and observed are empty and not evaluated), python_current_conflict:<local>|<lock> (a .python-version and a lock record on different lines leave Python unbound).",
+          "description": "What limits the baseline's conclusions: schedule_assumed:<id> (legacy snapshot), schedule_future (assessed before the retrieval date), schedule_stale:<runtime> (more than 90 days after it), no_maintained_line (the schedule has no supported line, so there is no target), no_line_with_longer_support (the current line has ended or is due, and no supported line above it ends later, so there is no target), no_compatible_maintained_line (locked packages refuse each line that has enough support, so the target is the newest of them), recommended_below_locked_minimum (a locked requirement on the target line has requires_newer), projection_blocked:<line> (a Python line projected besides the target had blockers), projection_lines_bounded (Audit projects at most three Python lines, and larger ones are left), runtime_lifecycle_unavailable (the runtime lifecycle object could not be derived on the bundle's schedule, so conflicts and observed are empty and not evaluated), python_current_conflict:<local>|<lock> (a .python-version and a lock record on different lines leave Python unbound).",
           "type": "array",
           "items": {
             "type": "string"
@@ -2444,6 +2458,25 @@
         "version",
         "line",
         "status"
+      ],
+      "additionalProperties": false
+    },
+    "RuntimeNewest": {
+      "description": "The newest supported line and its end of life.",
+      "type": "object",
+      "properties": {
+        "line": {
+          "description": "The line, such as 26.x.",
+          "type": "string"
+        },
+        "end": {
+          "description": "The first unsupported day (YYYY-MM-DD) or month (YYYY-MM) of the line.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "line",
+        "end"
       ],
       "additionalProperties": false
     },

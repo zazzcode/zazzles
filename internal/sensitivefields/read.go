@@ -36,7 +36,7 @@ type Observer func(name string, data []byte, before, after fs.FileInfo)
 
 // Decode reads a small YAML policy file below root into dst. It refuses the same
 // files as the list: a link or special file, a large one, an unknown key, and
-// YAML with anchors, aliases, tags or values other than strings and the version.
+// YAML with anchors, aliases, tags or values other than strings and whole numbers.
 func Decode(root *os.Root, name string, dst any) error {
 	raw, err := read(root, name, nil)
 	if err != nil {
@@ -46,7 +46,7 @@ func Decode(root *os.Root, name string, dst any) error {
 	if err != nil {
 		return err
 	}
-	if !plainValues(doc, 0) {
+	if !plainValues(doc) {
 		return notYAML
 	}
 	strict := yaml.NewDecoder(bytes.NewReader(raw))
@@ -148,12 +148,15 @@ func plainNodes(n *yaml.Node, depth int) bool {
 	return true
 }
 
-func plainValues(n *yaml.Node, depth int) bool {
+// wholeNumber is a number in plain digits. YAML also reads 0x6, 06 and 1_2 as numbers.
+var wholeNumber = regexp.MustCompile(`^(?:0|[1-9][0-9]*)$`)
+
+func plainValues(n *yaml.Node) bool {
 	if n.Kind == yaml.ScalarNode {
-		return n.Tag == "!!str" || depth == 2 && isOne(n)
+		return n.Tag == "!!str" || n.Tag == "!!int" && wholeNumber.MatchString(n.Value)
 	}
 	for _, child := range n.Content {
-		if !plainValues(child, depth+1) {
+		if !plainValues(child) {
 			return false
 		}
 	}

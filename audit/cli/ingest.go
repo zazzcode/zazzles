@@ -167,7 +167,7 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 		return usage(stderr, err.Error())
 	}
 	discoverStart := rc.now()
-	view, err := projectsettings.Resolve(target)
+	settings, err := projectsettings.Load(target)
 	if err != nil {
 		return operational(stderr, err)
 	}
@@ -177,7 +177,8 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 	now := rc.assessmentTime(env)
 	b := newBundle(target, options, d, now, "external")
 	b.vars = env.vars
-	b.reportView = view
+	b.reportView = settings.Reports.DefaultView
+	b.Manifest.RuntimeUpgrade = &runtimeUpgrade{settings.Runtime.UpgradeMonths}
 	rc.add("discover", rc.now().Sub(discoverStart))
 	b.Manifest.Limits = append(b.Manifest.Limits, "external audit evidence provenance is supplied by the caller; target revision is checkout metadata")
 	paths, err := matchInputs(b, inputs, out)
@@ -607,6 +608,10 @@ func (b bundle) validateManifest() error {
 				v, recommendationEvaluator)
 		}
 	} else if m.CandidateAssessedAt != "" {
+		return invalid
+	}
+	if u := m.RuntimeUpgrade; u != nil && (u.MonthsBeforeEOL < projectsettings.MinUpgradeMonths || u.MonthsBeforeEOL > projectsettings.MaxUpgradeMonths) ||
+		u == nil && m.CandidateEvaluationVersion != nil && *m.CandidateEvaluationVersion == recommendationEvaluator {
 		return invalid
 	}
 	if enabled != (m.CandidateInputs != nil) {

@@ -62,6 +62,9 @@ type manifest struct {
 	// RuntimeSchedules holds, inline, the schedule snapshot the runtime baselines were
 	// evaluated on; written only when a baseline was evaluated.
 	RuntimeSchedules *runtimeSchedules `json:"runtime_schedules,omitempty"`
+	// RuntimeUpgrade is the setting for the upgrade of a runtime near its end of life. A replay reads it
+	// here and never from the target.
+	RuntimeUpgrade *runtimeUpgrade `json:"runtime_upgrade,omitempty"`
 	// SupportDates holds, inline, the support date snapshot of the run and its assessment time;
 	// absent in a bundle of an earlier build, which then has no support fields.
 	SupportDates *supportDates `json:"support_dates,omitempty"`
@@ -88,6 +91,19 @@ type manifest struct {
 	// Timings and Cache describe the run that wrote the manifest, not its evidence.
 	Timings *model.RunTimings `json:"timings,omitempty"`
 	Cache   *model.RunCache   `json:"cache,omitempty"`
+}
+
+// runtimeUpgrade says how many months before the end of life of a runtime's line the plan has its upgrade.
+type runtimeUpgrade struct {
+	MonthsBeforeEOL int `json:"months_before_eol"`
+}
+
+// upgradeMonths is the saved setting, or the default for a run of an earlier build that is evaluated again.
+func (b bundle) upgradeMonths() int {
+	if saved := b.Manifest.RuntimeUpgrade; saved != nil {
+		return saved.MonthsBeforeEOL
+	}
+	return projectsettings.DefaultUpgradeMonths
 }
 
 type projectRun struct {
@@ -421,6 +437,7 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 	var derive, render time.Duration
 	b.run = rc
 	b.Manifest.Run = findings.Run
+	b.Manifest.RuntimeUpgrade = &runtimeUpgrade{b.upgradeMonths()}
 	// Earlier layouts duplicated these files under raw/; a published bundle holds each once.
 	for _, name := range []string{rawCompanion, legacyCandidateInputsPath, candidateInputsPath, enrichmentEvidencePath, evaluationTracePath} {
 		delete(b.Raw, name)

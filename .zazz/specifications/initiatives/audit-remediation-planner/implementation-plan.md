@@ -506,7 +506,7 @@ The owner asked for this piece on 2026-12-29, to be built after the page. What P
 repository and a hash. That is [03e](03e-audit-run-identity.md). It does not depend on the facts above.
 
 **The order of building** (owner, 2026-12-29: "prioritized the audit data bundle since the rememdation plan builds on that"). First what
-the bundle saves: 03e, 03d-1, 03f-0, 03f-1 (built, [waits for the owner](03f-runtime-sources.md#existing-tests-and-saved-outputs)), 03f-4. Then [13](13-python-version-set.md) (owner, 2026-12-29: "do spec 13 right after the
+the bundle saves: 03e, 03d-1, 03f-0, 03f-1 (built, [waits for the owner](03f-runtime-sources.md#existing-tests-and-saved-outputs)), 03f-4 (built, waits for the same). Then [13](13-python-version-set.md) (owner, 2026-12-29: "do spec 13 right after the
 two runtime slices"). Then the plan and its page: 03c-1, 03f-2, 03f-5, 03c-3. Last 03f-3.
 
 **What stays open for Python.** A flat `requirements.txt` does not say which package brought in which. Fact 3 says what must move

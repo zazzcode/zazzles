@@ -40,6 +40,9 @@ func newPlanner(s Source) *planner {
 		p.actions = append(p.actions, action{PlanAction: a, source: fmt.Sprintf("%s%d]", planActions, i)})
 		p.raises = p.raises || planWords[a.Action] == raisesRuntime
 	}
+	if base := s.Candidates.Runtime; base != nil && base.Current == "" {
+		p.raises = p.raises || base.Evaluated != "" || len(base.Projections) > 0
+	}
 	for _, entry := range s.Candidates.Plan.Remaining {
 		for _, step := range entry.NextSteps {
 			p.next = append(p.next, nextStep{step, entry})
@@ -63,12 +66,12 @@ func movesDeclared(a facts.PlanAction) bool {
 // need says what the plan saved about the runtime of an action's release.
 func (p *planner) need(a facts.PlanAction) need {
 	switch {
+	case a.PrerequisiteReason == "current_runtime_unknown":
+		return need{remediationplan.RuntimeNotVerified, remediationplan.ReasonRuntimeNotStated}
 	case !p.raises || a.Prerequisite == "":
 		return need{state: remediationplan.RuntimeMet}
 	case a.PrerequisiteReason == "":
 		return need{state: remediationplan.RuntimeNeeded}
-	case a.PrerequisiteReason == "current_runtime_unknown":
-		return need{remediationplan.RuntimeNotVerified, remediationplan.ReasonRuntimeNotStated}
 	}
 	return need{remediationplan.RuntimeNotVerified, remediationplan.ReasonRuntimeRequirementUnknown}
 }

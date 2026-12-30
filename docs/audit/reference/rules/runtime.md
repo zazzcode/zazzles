@@ -4,7 +4,7 @@
 
 For the status of declared and observed runtimes, see [runtime lifecycle](lifecycle.md#runtime-lifecycle).
 
-[The runtime of a project](#the-runtime-of-a-project) · [Packages above the floor](#packages-above-the-floor) · [Runtime target and fallback](#runtime-target-and-fallback) · [Baseline evidence](#baseline-evidence) · [Python projection](#python-projection) · [Python wheels](#python-wheels) · [Impact by line](#impact-by-line) · [Prerequisite links](#prerequisite-links) · [Runtime schedule boundary](#runtime-schedule-boundary) · [Schedule provenance](#schedule-provenance)
+[The runtime of a project](#the-runtime-of-a-project) · [Packages above the floor](#packages-above-the-floor) · [Runtime target](#runtime-target) · [Baseline evidence](#baseline-evidence) · [Python projection](#python-projection) · [Python wheels](#python-wheels) · [Impact by line](#impact-by-line) · [Prerequisite links](#prerequisite-links) · [Runtime schedule boundary](#runtime-schedule-boundary) · [Schedule provenance](#schedule-provenance)
 
 ## The runtime of a project
 
@@ -52,7 +52,7 @@ limit `python_current_conflict`.
 
 All answers of the nearest directory must name the same line. Audit starts in the project's directory and goes up. It takes the
 first directory in which a file has an image of the runtime, and does not ask those above it. When one answer names another line or no
-version, the images state nothing. Audit lists them and asks CI.
+version, the images state nothing. Audit asks CI, and lists each image that does not name the line of the result.
 
 **A file in another directory can differ.** With `Dockerfile.dev` in your project's directory and the production file in `docker/`, only
 `Dockerfile.dev` counts. Name the version in `.nvmrc`, `.php-version` or `.python-version`, and that file decides.
@@ -137,7 +137,7 @@ release above it is allowed too.
 **In the results.** `remediation.json` names the file, its text and its place in
 [`stated_by`](../candidate-data.md#where-the-version-comes-from). The run conditions of the digest name the file, and beside it the
 images at or under the project's directory: ``Runtime: `node` `20` (eol), from `.nvmrc`; images declare `node:22-slim`; evaluated on
-`26.x`; target `26.x` (`newest_maintained`; fallback `24.x`).`` A Composer or pinned Python project whose copies were not computed
+`24.x`; target `24.x` (`enough_support`).`` A Composer or pinned Python project whose copies were not computed
 gets the same runtime clause after its "copies not computed" clause.
 
 **PHP extensions** that have the version of the declared PHP move with PHP to the version found here. `composer-plugin-api` is the
@@ -161,23 +161,45 @@ packages only. The warning counts what it could not check.
 **Why.** A person who follows the declaration gets an application that does not install or start. It is a
 warning: it changes no recommendation, count or exit code.
 
-## Runtime target and fallback
+## Runtime target
 
-At the assessment time, Audit starts with the newest
-maintained Node.js LTS line, Python stable line or PHP supported branch at or above the
-current line. Node.js and PHP step down when a locked range excludes a newer line.
-Audit records the target in `recommended` and explains it in `recommended_reason`.
-The project manifest and PHP platform pin appear as impact because an upgrade can edit them.
-Audit uses the saved root `engines.node` for npm and pnpm impact, preferring it to the npm
-root lock mirror. The npm root and its declared workspace members are editable. A locked
-local dependency outside those members participates in admission. The fallback is the earliest
-compatible maintained line with at least twelve months of security support and has its
-own impact. If no maintained line is compatible, the target explains the blockers on the
-newest line. With no maintained line at or above the current one, the target is absent.
-When the Node.js or PHP binding is end-of-life or ending, or when it is unbound, Audit
-evaluates on the target if that moves it forward and puts the runtime action first. A
-supported binding stays. Python keeps its current assessment and evaluates prospective
-lines through projections.
+EOL, end of life, is the first day without security fixes. **The limit** is the assessment time plus the
+[months of the setting](../../guides/maintenance.md#when-audit-plans-an-upgrade-of-the-runtime), 6 when you set none. The rule compares
+dates and is the same for Node.js, PHP and Python.
+
+| Today's line | `upgrade` | The plan |
+|---|---|---|
+| Its EOL has passed | `ended` | Has the upgrade of the runtime |
+| Its EOL is on or before the limit | `within_limit` | Has the upgrade |
+| Its EOL is after the limit, and a fixed release needs a newer line | `needed_by_step` | Has the upgrade |
+| Its EOL is after the limit, or the schedule has no date for it | Absent | No upgrade |
+| The version is not known | Absent | No upgrade. Audit judges the releases on the target, and each action that needs that line says `current_runtime_unknown` |
+
+**The target** (`recommended`) is the smallest supported line above today's whose EOL is after the limit and that the locked packages
+accept. `recommended_reason` is then `enough_support`. A supported line is released and has not ended, and for Node.js it has reached
+long-term support. The target is also given when no upgrade is planned.
+
+- **A fix can need a larger line.** While a copy stays open only because its fixed release needs a newer line, Audit evaluates the plan
+  on the next one. It evaluates at most three lines and keeps the smallest one that clears the most copies.
+- **No line has an EOL after the limit.** The target is the newest supported line, with the reason `newest_maintained`, and only when its
+  EOL is later than that of today's line. Else there is no target, with the limit `no_line_with_longer_support`.
+- **The locked packages refuse each line** that has enough support. The target is the newest of them, and the impact names the packages.
+  The limit is `no_compatible_maintained_line`, or `recommended_below_locked_minimum` when a package needs a newer line than that one.
+- **The schedule has no supported line at all.** There is no target, with the limit `no_maintained_line`.
+
+`newest` has the newest supported line with its EOL when that is not the target. So the audit of the next night does not ask again: the
+new line is not due on the day of the upgrade.
+
+The locked packages count for Node.js and PHP. The requirements of the project itself, in its manifest and in the platform value of PHP,
+appear as impact, because the upgrade can edit them. For npm and pnpm, Audit takes `engines.node` of the manifest before the copy of it
+in the npm lock. The npm root and its declared workspace members can be edited. A locked local dependency outside them counts as a locked
+package.
+
+With an upgrade of Node.js or PHP, Audit evaluates the plan on the target and puts the action of the runtime first. Every other version
+stays, so Audit never plans an older line. Python keeps its current assessment and evaluates other lines through projections.
+
+**Between a year and the limit** the digest and the report say: "Python 3.11 gets security fixes until 2027-10. The plan has no upgrade
+yet. Audit adds it 6 months before that month."
 
 ## Baseline evidence
 
@@ -185,8 +207,8 @@ lines through projections.
 `line` for a version line, `floor` for a declared lower bound, never the running release, and `unbound` when nothing states a
 version. A platform value of Composer is always `exact`: Composer takes `8.1` for the release 8.1.0. A `config.platform.php: false` keeps a visible PHP
 baseline with `current_source: platform-disabled`, unknown status, `unbound` and no move;
-Composer still holds its paths as `runtime_incompatible`. Audit reports the target and
-fallback with the locked PHP requirements it can assess. `conflicts` lists the project's
+Composer still holds its paths as `runtime_incompatible`. Audit reports the target
+with the locked PHP requirements it can assess. `conflicts` lists the project's
 [runtime lifecycle](lifecycle.md#runtime-lifecycle) rows whose pins disagree, and `observed` the releases
 measured with `--runtime-evidence` or `--php-runtime-evidence`, each with its line's status. A
 server and a CLI release are both listed and never conflict. The floor of Python is
@@ -196,15 +218,15 @@ is enough for a target's `Requires-Python` only when that admits every release o
 
 ## Python projection
 
-When the bound Python line is end-of-life, ending or unbound and a
-target exists and the project has a recommendation, Audit projects the newest maintained
-line. If it has blockers, Audit tries the next maintained line and the fallback. The newest
-tried line without blockers becomes the target. If every tried line has blockers, Audit
-retains the newest with its blockers. Audit projects at most three lines. A projected
-fallback keeps its own assessment, including any blockers and uncertainty. A forward
-target or an unbound scenario can add projected plan actions. A same-line target for bound
-Python reports `no_forward_runtime_target` and keeps the current plan actions. The current
-assessment, its copies, counts and coverage stay bound
+Audit projects the target when an upgrade of Python is due, when the version is not known, or when a fixed
+release needs a newer line, and when the project has a recommendation. While the projection has blockers, Audit tries the next larger
+line, at most three lines. The smallest line with the fewest blockers becomes the target. The limits name every other line that was
+tried (`projection_blocked:<line>`), and say when larger lines are left (`projection_lines_bounded`).
+
+A fixed release is known to need a newer line only when the lockfile binds one Python version, as `requires-python = "==3.12.4"` does.
+Without that, a Python whose EOL is after the limit gets no upgrade for a fix.
+
+The current assessment, its copies, counts and coverage stay bound
 to the original environment. The projection evaluates `Requires-Python` and
 `python_version` or `python_full_version` markers over every final release of the line
 (`3.12.0` up to `3.13`), never one invented patch: admitted on the whole line is
@@ -237,10 +259,11 @@ its tested range and any project blocker. A lock admits the union of its recorde
 Partial admission by a lock or locked release adds `patch_dependent`. Unreadable or truncated
 declarations add `project_requires_python_unknown` or `lock_requires_python_unknown:<file>`.
 Missing locked artifacts and unreadable locked-release constraints add package-specific
-limits. The plan then
-starts with `runtime-upgrade`, keeps the current actions in order and appends each action only the
+limits. With an upgrade the plan
+starts with `runtime-upgrade`. It keeps the current actions in order and appends each action only the
 projection finds with `basis: projected` and `prerequisite: runtime-upgrade`, keeping its
-recommendation's original advisories. A current recommendation is matched by its
+recommendation's original advisories. When the version is not known, the plan has no `runtime-upgrade`, and those
+actions have `prerequisite_reason: current_runtime_unknown` instead of the prerequisite. A current recommendation is matched by its
 controller, or by an affected copy when the line links a controller the current graph left
 open. A copy only the line reaches gets a separate `changes` entry with current status
 `absent` and its original `advisory_ids`, including when the controller already appears in
@@ -262,7 +285,7 @@ builds the package from source, which needs a compiler and can fail.
 
 When Audit proposes a newer Python, `digest.md` and the report name each affected package that has no wheel for
 that Python, at the version that the plan or a next step moves it to. They also name the first later stable
-release that has one. Example: "no wheel for Python 3.15: `gevent 22.10.2` (first stable release with one:
+release that has one. Example: "no wheel for Python 3.14: `gevent 22.10.2` (first stable release with one:
 `26.9.0`)".
 
 - A wheel for every Python 3 counts. So does one with the stable ABI (`abi3`) of the same or an earlier Python,
@@ -287,8 +310,8 @@ than the bound value (`^24.15.0` against an `engines` floor of 24.0.0); else `ex
 when an upper bound or exclusion removes the line. On a floor, a `requires_newer_patch` row on
 the current line shows the floor is stale within its line, and a `requires_newer` row that the
 floor's whole line is too old for a locked package. A locked `requires_newer` row on the
-target adds `recommended_below_locked_minimum`. Audit includes the impact of newer lines
-it stepped over and records which lines have no compatible destination. Composer uses
+target adds `recommended_below_locked_minimum`. Audit includes the impact of the smaller lines
+that the locked packages refuse. Composer uses
 numeric constraint boundaries to distinguish a later patch from a newer line, including a
 minimum beyond the saved schedule.
 
@@ -306,8 +329,9 @@ floor is matched as its own release (18.0.0 for `>=18`), so a release that needs
 patch of the floor's line links. One admitted only on the moved line gets `basis: runtime`
 and `prerequisite: runtime-upgrade`; one whose requirement was not read or
 cannot be matched gets the same link with
-`prerequisite_reason: release_requirement_unknown`. An unbound current runtime links every
-other package action, with `prerequisite_reason: current_runtime_unknown`. Actions, their
+`prerequisite_reason: release_requirement_unknown`. When the current version is not known, the plan has no
+upgrade to link to. Every other package action then gets `basis: runtime` and
+`prerequisite_reason: current_runtime_unknown` without a prerequisite. Actions, their
 order and eligibility do not change. A version line is matched as [its newest release](#the-runtime-of-a-project).
 
 ## Runtime schedule boundary
@@ -317,10 +341,8 @@ Every schedule end date is the first unsupported day, at
 the assessment. When a source states only the month, the line is ending from the month's
 first day and end-of-life from the next month's first day, and the status says
 `end_month_precision`. A line not yet released, still in prerelease, or missing from the
-schedule has unknown status. A maintained target has been released and is still supported.
-For Node.js, it must also have reached LTS. A snapshot with no Node.js LTS dates uses its
-fallback as the target with `stepped_down:lts_unrecorded`. With less than a year of support
-left on every maintained line, Audit reports `no_line_with_twelve_months` and has no fallback.
+schedule has unknown status. In a snapshot without LTS dates of Node.js, every line of Node.js that is
+released and has not ended counts as supported.
 
 ## Schedule provenance
 

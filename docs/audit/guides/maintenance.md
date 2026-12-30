@@ -10,7 +10,7 @@ for the affected environment. `summary.md` shows up to ten rows needing attentio
 Lifecycle changes no finding count, exit code or `--fail-on` result.
 
 Use `--runtime-evidence FILE` for a [measured deployment release](../how-it-works.md#runtime-lifecycle).
-With `--remediation-facts`, inspect the target, fallback, evaluation runtime and blockers
+With `--remediation-facts`, inspect the target, evaluation runtime and blockers
 alongside the schedule-based suggestion.
 
 ```bash
@@ -55,6 +55,28 @@ names a version wins. `digest.md` and `remediation.json` name the file.
 
 [The runtime of a project](../reference/rules/runtime.md#the-runtime-of-a-project) has all cases, such as several stages, `ARG` and a
 matrix.
+
+### When Audit plans an upgrade of the runtime
+
+EOL, end of life, is the day after which a runtime gets no security fixes. Audit puts an upgrade of Node, PHP or Python into the plan
+6 months before that day, and when the day has passed. The target is the smallest supported version line with more than 6
+months left. After you upgrade, the next audits do not ask again until that line comes near its own EOL.
+
+A fix can need a newer runtime earlier. Then the upgrade is in the plan for that fix.
+
+To change the 6 months, add this to `.zazzles/settings.yaml` in your project:
+
+```yaml
+version: 1
+runtime:
+  upgrade_months_before_eol: 3
+```
+
+Use a whole number from 1 to 24. Update all installed Zazzles tools first: an older one stops at a setting that it does not know.
+A saved run keeps its number, so a report that you build again does not change.
+
+The reports warn a year before the EOL, whatever you set here.
+[Runtime target](../reference/rules/runtime.md#runtime-target) has all cases.
 
 ### Java
 

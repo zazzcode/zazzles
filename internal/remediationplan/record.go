@@ -86,6 +86,13 @@ const (
 	ChangeBuild = "build"
 )
 
+// Why the line of a runtime changes: its end of life has passed or is near, or a step needs a newer line.
+const (
+	UpgradeEnded        = "ended"
+	UpgradeWithinLimit  = "within_limit"
+	UpgradeNeededByStep = "needed_by_step"
+)
+
 // The support status of a runtime's line and of its publisher.
 const (
 	StatusSupported = "supported"
@@ -334,19 +341,31 @@ type StepRuntime struct {
 	Requires string `json:"requires,omitempty"`
 }
 
-// Runtime is a change of the runtime: of its line, or of who publishes it.
+// Runtime is a change of the runtime: of its line, or of who publishes it. Upgrade says why its line
+// changes. LineEOL and TargetEOL are the first days or months without security fixes, and Newest is the
+// newest supported line when that is not the target. An older record has none of the four.
 type Runtime struct {
-	ID              string `json:"id"`
-	Name            string `json:"name"`
-	Change          string `json:"change"`
-	Line            string `json:"line,omitempty"`
-	LineStatus      string `json:"line_status"`
-	TargetLine      string `json:"target_line,omitempty"`
-	Publisher       string `json:"publisher,omitempty"`
-	PublisherStatus string `json:"publisher_status"`
-	TargetPublisher string `json:"target_publisher,omitempty"`
-	Source          string `json:"source"`
-	Open            []Open `json:"open"`
+	ID              string       `json:"id"`
+	Name            string       `json:"name"`
+	Change          string       `json:"change"`
+	Upgrade         string       `json:"upgrade,omitempty"`
+	Line            string       `json:"line,omitempty"`
+	LineStatus      string       `json:"line_status"`
+	LineEOL         string       `json:"line_eol,omitempty"`
+	TargetLine      string       `json:"target_line,omitempty"`
+	TargetEOL       string       `json:"target_eol,omitempty"`
+	Newest          *RuntimeLine `json:"newest,omitempty"`
+	Publisher       string       `json:"publisher,omitempty"`
+	PublisherStatus string       `json:"publisher_status"`
+	TargetPublisher string       `json:"target_publisher,omitempty"`
+	Source          string       `json:"source"`
+	Open            []Open       `json:"open"`
+}
+
+// RuntimeLine is a line of a runtime with its end of life, a day or a month.
+type RuntimeLine struct {
+	Line string `json:"line"`
+	End  string `json:"end"`
 }
 
 // Unit is one planned pull request. Parent is the unit that it stands on, and

@@ -22,6 +22,7 @@ var (
 	forms     = []string{InstalledLockfile, InstalledPackageDigest}
 	states    = []string{RuntimeMet, RuntimeNeeded, RuntimeNotVerified}
 	changes   = []string{ChangeRaise, ChangeBuild}
+	upgrades  = []string{"", UpgradeEnded, UpgradeWithinLimit, UpgradeNeededByStep}
 	statuses  = []string{StatusSupported, StatusEnding, StatusEOL, StatusUnknown}
 	countable = []string{OfAffectedCopies, OfPackages}
 	bases     = []string{BasisEvaluated, BasisCredited, BasisNotKnown}
@@ -216,7 +217,7 @@ func removalProblem(s Step) string {
 }
 
 func runtimeProblem(r Runtime) string {
-	if problem := outside(word{"change", r.Change, changes}, word{"line_status", r.LineStatus, statuses},
+	if problem := outside(word{"change", r.Change, changes}, word{"upgrade", r.Upgrade, upgrades}, word{"line_status", r.LineStatus, statuses},
 		word{"publisher_status", r.PublisherStatus, statuses}); problem != "" {
 		return problem
 	}

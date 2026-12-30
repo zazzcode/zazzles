@@ -24,3 +24,22 @@ func TestSharedComposeSettings(t *testing.T) {
 		t.Errorf("%d images, %d IDs, limits %q", len(images), len(ids), limits)
 	}
 }
+
+// A shell can have "<<" inside a word, and only a word that starts with it is a heredoc.
+func TestOnlyAWordThatStartsWithTheMarkIsAHeredoc(t *testing.T) {
+	for _, tc := range []struct {
+		run  string
+		read bool
+	}{
+		{"RUN sed -i 's/<<VERSION>>/1.0/' /x", true}, {"RUN echo $((1<<2))", true}, {"RUN cat <<<text", true}, {"RUN cat 0<<<text", true},
+		{"RUN <<TEXT\nFROM malformed:tag\nTEXT", true}, {"RUN cat 0<<-'TEXT' >/x\nFROM malformed:tag\n\tTEXT", true},
+		{"RUN cat <<$NAME\nFROM malformed:tag\n$NAME", false}, {"RUN cat <<", false},
+	} {
+		target := t.TempDir()
+		writePlatformFixture(t, target, "Dockerfile", "FROM zz/first:1\n"+tc.run+"\nFROM zz/last:2\n")
+		images, _, limits := Discover(target)
+		if (len(limits) == 0) != tc.read || tc.read && (len(images) != 2 || images[1].Role != "final") {
+			t.Errorf("%q: %+v, %v", tc.run, images, limits)
+		}
+	}
+}

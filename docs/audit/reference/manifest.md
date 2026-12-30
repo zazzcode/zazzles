@@ -37,7 +37,10 @@ lists each runtime's `boundary` rule, the `interpretation` of its source's end d
 `sources` (`url`, `revision`, `sha256`, `retrieved`) and its `lines`: each `line` with its
 `release`, `prerelease_start`, `lts_start` when recorded for a Node.js line, `active_end` and
 `security_end` (the first unsupported day or
-month) and `provisional`. The manifest also holds the support dates of libraries inline as
+month) and `provisional`. `runtime_upgrade` holds `months_before_eol`, the
+[setting for the upgrade of a runtime](../guides/maintenance.md#when-audit-plans-an-upgrade-of-the-runtime) from the target.
+Every run has it. A replay reads it here and never in the target, `ingest --raw --reevaluate` keeps it, and a run of an older
+build without it gets 6 there. The manifest also holds the support dates of libraries inline as
 `support_dates`: `assessed_at`, the time every status is computed for, the `snapshot`, its `sha256`,
 and `public_defaults`, the directories of the Python projects whose settings and `pyproject.toml` lead
 only to the public index. The snapshot

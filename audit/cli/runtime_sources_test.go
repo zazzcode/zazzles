@@ -185,17 +185,17 @@ func TestStatedVersionInARun(t *testing.T) {
 		current, basis, source, status, moved string
 		stated                                facts.RuntimeStatement
 	}{
-		{"an exact pin keeps its words", node(nil), "18.19.0", "exact", "pin", "eol", "26.x", facts.RuntimeStatement{File: ".nvmrc", Text: "18.19.0", Place: "pin"}},
+		{"an exact pin keeps its words", node(nil), "18.19.0", "exact", "pin", "eol", "24.x", facts.RuntimeStatement{File: ".nvmrc", Text: "18.19.0", Place: "pin"}},
 		{"a pinned line", node(map[string]string{".nvmrc": "v24\n"}), "24", "line", ".nvmrc", "supported", "", facts.RuntimeStatement{File: ".nvmrc", Text: "v24", Place: "pin"}},
-		{"a pinned line that ended", node(map[string]string{".nvmrc": "18\n"}), "18", "line", ".nvmrc", "eol", "26.x", facts.RuntimeStatement{File: ".nvmrc", Text: "18", Place: "pin"}},
+		{"a pinned line that ended", node(map[string]string{".nvmrc": "18\n"}), "18", "line", ".nvmrc", "eol", "24.x", facts.RuntimeStatement{File: ".nvmrc", Text: "18", Place: "pin"}},
 		{"the newest line, near its end, moves nowhere", node(map[string]string{".nvmrc": "26\n"}), "26", "line", ".nvmrc", "supported", "", facts.RuntimeStatement{File: ".nvmrc", Text: "26", Place: "pin"}},
 		{"the image behind a stage", node(map[string]string{".nvmrc": "", "Dockerfile": "FROM node:18.5.0-slim AS base\nFROM base\n"}),
-			"18.5.0", "exact", "Dockerfile", "eol", "26.x", facts.RuntimeStatement{File: "Dockerfile", Text: "node:18.5.0-slim", Place: "image"}},
+			"18.5.0", "exact", "Dockerfile", "eol", "24.x", facts.RuntimeStatement{File: "Dockerfile", Text: "node:18.5.0-slim", Place: "image"}},
 		{"a matrix with one release", node(map[string]string{".nvmrc": "", ci: matrix}),
-			"22.4.0", "exact", ci, "ending", "26.x", facts.RuntimeStatement{File: ci, Text: "22.4.0", Place: "ci"}},
-		{"the floor", node(map[string]string{".nvmrc": ""}), "18.0.0", "floor", "engines", "eol", "26.x", facts.RuntimeStatement{File: "package.json", Text: ">=18", Place: "floor"}},
+			"22.4.0", "exact", ci, "ending", "24.x", facts.RuntimeStatement{File: ci, Text: "22.4.0", Place: "ci"}},
+		{"the floor", node(map[string]string{".nvmrc": ""}), "18.0.0", "floor", "engines", "eol", "24.x", facts.RuntimeStatement{File: "package.json", Text: ">=18", Place: "floor"}},
 		{"php, an image", php(map[string]string{"Dockerfile": "FROM php:8.4-fpm\n"}), "8.4", "line", "Dockerfile", "supported", "", facts.RuntimeStatement{File: "Dockerfile", Text: "php:8.4-fpm", Place: "image"}},
-		{"php, a version file", php(map[string]string{".php-version": "8.1.2\n"}), "8.1.2", "exact", ".php-version", "eol", "8.6.x", facts.RuntimeStatement{File: ".php-version", Text: "8.1.2", Place: "pin"}},
+		{"php, a version file", php(map[string]string{".php-version": "8.1.2\n"}), "8.1.2", "exact", ".php-version", "eol", "8.3.x", facts.RuntimeStatement{File: ".php-version", Text: "8.1.2", Place: "pin"}},
 		{"python, an image", python(map[string]string{".python-version": "", "Dockerfile": "FROM python:3.13.3-alpine\n"}),
 			"3.13.3", "exact", "Dockerfile", "supported", "", facts.RuntimeStatement{File: "Dockerfile", Text: "python:3.13.3-alpine", Place: "image"}},
 		{"python, a line", python(map[string]string{".python-version": "", "Dockerfile": "FROM python:3.10\n"}),
@@ -585,7 +585,7 @@ func TestExtensionsMoveWithTheStatedPHP(t *testing.T) {
 	b := bundle{Raw: map[string][]byte{"composer.json": composerJSON, "composer.lock": lock}, candidates: &candidateEvidence{},
 		Manifest: manifest{RuntimeLifecycle: &lifecycle.Raw{Declarations: []model.RuntimeDeclaration{row}},
 			Projects: []projectRun{{Project: model.Project{Dir: ".", Ecosystem: "php"}, Composer: &model.Input{Path: "composer.json"}, Lock: &model.Input{Path: "composer.lock"}}}}}
-	if base := b.phpBaseline(0); base == nil || base.Current != "8.4.2" {
+	if base := b.runtimeBaseline(0, "php"); base == nil || base.Current != "8.4.2" {
 		t.Fatalf("%+v", base)
 	}
 	if got := b.candidates.phpPlatforms[0]["php"]; got != "8.4.2" {

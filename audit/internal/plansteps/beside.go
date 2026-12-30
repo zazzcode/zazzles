@@ -9,6 +9,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
@@ -418,12 +419,12 @@ func (b *shown) judgedOn() *remediationplan.JudgedOn {
 	if base == nil {
 		return nil
 	}
-	line := lineLike(base.Evaluated, base.Recommended)
+	line := lineLike(base.Evaluated, lineForm(base))
 	out := remediationplan.JudgedOn{Name: model.CleanTextUnbounded(base.Runtime), Line: known(model.CleanTextUnbounded(line)), IsToday: remediationplan.IsTodayNo}
 	switch {
 	case base.Evaluated == "" || base.Current == "":
 		out.IsToday = remediationplan.IsTodayNotKnown
-	case lineLike(base.Current, base.Recommended) == line:
+	case lineLike(base.Current, lineForm(base)) == line:
 		out.IsToday = remediationplan.IsTodayYes
 	}
 	return &out
@@ -434,14 +435,18 @@ func (b *shown) support() []remediationplan.Support {
 	if base == nil {
 		return []remediationplan.Support{}
 	}
-	s := remediationplan.Support{Name: model.CleanTextUnbounded(base.Runtime), Today: supportLine(lineLike(base.Current, base.Recommended), base.CurrentStatus, base.CurrentEOL),
+	s := remediationplan.Support{Name: model.CleanTextUnbounded(base.Runtime), Today: supportLine(lineLike(base.Current, lineForm(base)), base.CurrentStatus, base.CurrentEOL),
 		DeclaredIn: []string{}, ScheduleURL: known(model.AdvisoryURL(base.Schedule)), ScheduleRead: known(model.CleanTextUnbounded(base.ScheduleRetrieved))}
 	if i := slices.IndexFunc(b.plan.Runtimes, func(r remediationplan.Runtime) bool { return r.Name == base.Runtime }); i >= 0 {
 		s.Runtime = &b.plan.Runtimes[i].ID
 	}
-	// The status of these two lines is not saved. The fallback is chosen because it has twelve months of
-	// support, so it is supported, and so is a line whose support does not end before that of the fallback.
+	// The status of the target is not saved. A line that the rule for the end of life gave is supported.
+	// An older run has a fallback, chosen because it has twelve months of support. So it is supported, and
+	// so is a line whose support does not end before that of the fallback.
 	suggested := remediationplan.StatusUnknown
+	if base.RecommendedReason != "" {
+		suggested = remediationplan.StatusSupported
+	}
 	if f := base.Fallback; f != nil {
 		s.Fallback = supportLine(f.Line, remediationplan.StatusSupported, f.End)
 		if f.End != "" && base.RecommendedEOL >= f.End {
@@ -455,6 +460,15 @@ func (b *shown) support() []remediationplan.Support {
 		}
 	}
 	return []remediationplan.Support{s}
+}
+
+// lineForm is a line of the runtime that shows how many numbers name one: the target, or today's own line
+// when there is no target.
+func lineForm(base *facts.RuntimeBaseline) string {
+	if own := freshness.LineKey(base.Runtime, base.Current); base.Recommended == "" && own != "" {
+		return own + ".x"
+	}
+	return base.Recommended
 }
 
 // supportLine gives nil when no line is known.

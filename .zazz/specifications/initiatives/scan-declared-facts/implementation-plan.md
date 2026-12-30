@@ -340,7 +340,8 @@ inventory omitted. [Contract 29](29-python-path-calls.md) starts T1-5 with direc
 and archive calls. [Contract 30](30-php-predicates.md) continues T1-4 with six array
 and file predicates. [Contract 31](31-python-destinations.md) continues T1-5 with Python
 clients and redirects. [Contract 32](32-python-path-tables.md) moves the remaining
-four path tables in T1-5. Each remaining outline gets a fresh count at its base when its
+four path tables in T1-5. [Contract 46](46-php-string-transforms.md) covers a group
+in the PHP call switch in T1-9. Each remaining outline gets a fresh count at its base when its
 turn comes. The number of names determines the order of T1-9 to T1-11.
 
 ### The answer for JavaScript and TypeScript
@@ -904,6 +905,7 @@ not used: the first plan gave them to outlines.
 | 30 | T1-4 · PHP array and file predicates | [30](30-php-predicates.md) | `scan-declared-facts-30-php-predicates` | `stage` | 18 | 28 merged and the reader tests on the base | Equal output, zero allocations and the scoped names test |
 | 31 | T1-5 · Python clients and redirects | [31](31-python-destinations.md) | `scan-declared-facts-31-python-destinations` | `stage` | 14 | 29 merged and the reader tests on the base | Equal output, scoped names test and allocation check |
 | 32 | T1-5 · Python path functions, constructors and methods | [32](32-python-path-tables.md) | `scan-declared-facts-32-python-path-tables` | `stage` | 28 | 29 merged and the reader tests on the base | Equal output, scoped names test and allocation check |
+| 46 | T1-9 · PHP string transform names | [46](46-php-string-transforms.md) | `scan-declared-facts-46-php-string-transforms` | `stage` | 16 | T1-4 and the call index on the base | Equal output, scoped names test and allocation check |
 | — | T2-6, the PHP rows, remaining T1-4 and T1-5, T1-6 to T1-11, T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
 
 ### What a change needs from contract 09

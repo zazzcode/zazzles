@@ -7,11 +7,13 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // phpPlainCalls are built-ins that write no variable and return a new value.
 var phpPlainCalls = map[string]bool{
-	"mysqli_real_escape_string": true, "md5": true, "sha1": true, "stripslashes": true, "trim": true,
+	"mysqli_real_escape_string": true, "md5": true, "sha1": true,
+	analysispacks.PHPStripSlashes: true, analysispacks.PHPTrim: true,
 	"intval": true, "isset": true, "empty": true, "is_object": true, "trigger_error": true,
 }
 

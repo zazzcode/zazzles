@@ -97,9 +97,8 @@ func (r *phpTextReader) reads(n *sitter.Node) bool {
 var phpTextFunctions = func() map[string]bool {
 	names := map[string]bool{}
 	for _, name := range strings.Fields(`addslashes count date empty explode implode intval
-		is_null isset json_encode lcfirst ltrim mb_strlen mb_strtolower mb_strtoupper mb_substr md5 nl2br number_format
-		rtrim sprintf str_contains str_pad str_repeat str_starts_with strlen strtolower strtoupper substr trim
-		ucfirst ucwords`) {
+		is_null isset json_encode lcfirst mb_strlen mb_strtolower mb_strtoupper mb_substr md5
+		sprintf str_contains str_pad str_repeat str_starts_with strlen substr`) {
 		names[name] = true
 	}
 	for _, name := range analysispacks.PHPOutputTransforms.Names() {
@@ -107,6 +106,12 @@ var phpTextFunctions = func() map[string]bool {
 	}
 	for _, name := range analysispacks.PHPValidators.Names() {
 		row, _ := analysispacks.PHPValidators.Get(name)
+		if row.TwigText {
+			names[name] = true
+		}
+	}
+	for _, name := range analysispacks.PHPStringTransforms.Names() {
+		row, _ := analysispacks.PHPStringTransforms.Get(name)
 		if row.TwigText {
 			names[name] = true
 		}

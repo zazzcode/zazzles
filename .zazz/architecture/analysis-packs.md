@@ -124,7 +124,7 @@ explicit in the `PHPValidators` rows.
 
 **How a lookup works.** The [shared Go code](../../scan/internal/analysispacks/declared_facts.go)
 defines `Table[T]`, which holds a map from names to rows of type `T`. At startup, `declare` registers
-the language, family tag, row type and sorted keys for tests. The language reader calls its
+the language, category tag, row type and sorted keys for tests. The language reader calls its
 table directly. Each key has the spelling the reader already matches.
 
 The [JavaScript and TypeScript tables](../../scan/internal/analysispacks/declared_facts_javascript.go)
@@ -145,6 +145,12 @@ more tables contribute names. The [Twig reader](../../scan/internal/langphp/twig
 includes only predicates marked `TwigText` in its text set. The [upload reader](../../scan/internal/langphp/upload.go)
 uses the same membership key when it compiles its expression. None needs to walk the tables
 for each call in the scanned project.
+
+**PHP string functions.** A single list would lose distinctions between readers.
+In `PHPStringTransforms`, `strrev` has a unary helper summary and `number_format`
+belongs to the PHP text set for Twig. Only `trim` and `stripslashes` from the group
+appear in the plain call and transfer lists. Keep the two flags independent and use
+the shared constants for those narrower lists. Twig filter names have their own meaning.
 
 **Adding a name to an existing group.** First check which consumers need the name.
 For example, the Python reader looks up a qualified path function or constructor once in

@@ -170,6 +170,66 @@ The `Authorization`, `Proxy-Authorization` and `Cookie` headers and all cookies 
 | `LOG-R02` | Unverified masking | A custom masking helper runs before the log call | Review when the helper’s effect on content is unknown | Verify the redaction output and its enforcement on every path |
 | `LOG-R03` | Unresolved PHP sensitive-data class | A typed logger emits a whole request container | Review while the sensitive value within the container is unestablished | Trace the particular emitted field and any reduction |
 | `LOG-R04` | Configured outbound URL | An environment-supplied URL is used as an HTTP destination and written to a log | A destination can be an ordinary endpoint or a capability URL. This record stays in Review without a model call when the destination is the only evidenced role | Verify whether the integration URL grants access and which parts the log emits |
+| `LOG-R05` | Value written before the log | `if (h) h = "x"`, then `console.log(h)` | The code writes to the name or field that held the request value, so another value can be logged ([below](#written-before-the-log)) | Read which value reaches the log on each path |
+
+<a id="written-before-the-log"></a>
+
+### Values written before the log
+
+When the code writes to the name or field of a request value before it is logged, the record of that value stays in Review. Without a
+write, a credential header is a finding. The scanner does not look at what is written, so it neither calls a mask safe nor a masked value
+a leak.
+
+| Counts as a write to the value | Does not count |
+| --- | --- |
+| An assignment to the name, also under a condition, in a loop, in `try`, or of a part of itself: `h = h.slice(7)` | A write after the log in the same function |
+| An assignment to the field or to the whole part: `req.headers = {}`. With a key that is not a fixed text, one to every field of the object: `req.headers[name.toLowerCase()] = "x"` | A write to another name or field, also to a copy of the value |
+| `delete`, `del` and `unset` | An addition that keeps what was there: `line += h`, `$line .= $h`, `$list[] = $h` |
+| The same through any other name of the object: a second name, a helper that gets it, a loop variable, or an object that holds it: `hide(entry)`, `for (const r of rows) r.token = "x"`, `delete ctx.req.headers.authorization` | The same through another object |
+| A write in a part of the function that the scanner does not follow for values, such as `finally` in PHP, the header of a `for` loop, or `else` of a loop in Python | A new variable with the same name in an inner block or function |
+| A write in a function inside the handler: to a field, or to a variable of the handler. In Python that is a name declared `nonlocal`, in PHP one taken by reference | A write in such a function that stands after the log |
+| For a log in a function inside the handler, also a write that stands after this function: `const say = () => console.log(h)`, then `h = "x"`, then `say()` | In Python, a write after the call of a `def` that logs |
+| A call whose result nothing uses, on the headers, query or body, or on an object or a dictionary that the code builds with named fields: `$request->headers->remove("Authorization")`, `on && data.pop("token")` | Such a call whose first argument is the fixed text of another field, `data.pop("size")`, or a call on a text, a list or the request itself. `data.update(at=2)` names no such text, so it counts for every field |
+
+A name that was assigned a fixed value on every path gives no record, because nothing of the request is left in it.
+
+**A real leak can be in Review for this reason:**
+
+- `token = token.slice(7)` before the log, or a header that is copied, then deleted from the request, and the copy logged.
+- The code copies an object, changes the copy and logs the original: `safe = dict(request.headers)`, then `safe["Authorization"] = "x"`.
+  The scanner takes a change of `safe` as one of the original. The same holds for `{ ...entry }`, a JSON clone, `all()` in Symfony, a copy
+  of an array in PHP, and what an unknown function makes of the object: `user = lookup(entry)`, then `user.token = "x"`.
+- A write in one branch of an `if` counts for a log in the other branch, and after a branch that writes and returns.
+- A function inside the handler is taken as one that can run at any time. A write in it counts although nothing calls it, and in JavaScript
+  and TypeScript a function declaration counts from the start of the handler. In a function that logs, a write after it counts although it ran
+  before: `say(); h = "x"`.
+- In JavaScript and TypeScript a loop or `catch` whose own variable has the same name counts when its body writes to it.
+- In PHP a reference counts as a write: `$other = &$h`.
+- Above a limit every field counts as written: 4,096 writes in one function, 8,192 fields that a function and its calls write to, 32 things
+  that one name can stand for, or 65,536 writes that the scanner lists for a route and does not come to itself. A field counts again for
+  each call that leads to it. For calls within a group of functions that call each other it counts once, up to 65,536 listed writes. For
+  example, a visitor with one function for each kind of node stays below the limits with 60 kinds.
+- Of a write in a called function the scanner keeps eight keys behind the name. With more, it counts for every field below the seventh
+  key, and for the part of the request that the path names, such as `headers` in `ctx.a.b.c.d.e.f.g.headers.authorization`. When functions
+  call each other, it keeps only the field, and the part of the request that the path names, such as `headers`. So a write to `size`
+  counts for a field `size` at any depth of the object.
+
+**Not seen as a write.** The value is then reported as the request's value:
+
+- a new object that copies the old one and gives the field another value: `const safe = { ...entry, token: "***" }`, then a log of `safe`,
+  also `entry | {"token": "*"}` in Python ([#950](https://github.com/zazzcode/zazzles/issues/950)). With `safe.token = "***"` on a line of
+  its own the record is in Review
+- a function that gets the headers or the object and that the scanner does not read, such as `Object.assign(req.headers, other)`, also what
+  a function gives back, such as `headersOf(req).authorization = "x"`
+- a method of a class that the scanner does not follow
+- a function inside the handler that an unknown function calls, when its code does not name a part of the request: `run((h) => { h[key] = "x" })`
+- a call whose result is used or returned: `old = request.headers.pop("Authorization")`, `names.map((n) => req.headers.delete(n))`
+- a method that changes a list or an object of a class, such as `values.clear()` for a list, and `parts.length = 0`
+- a variable of the module that a function of the module changes: `last = h; hide(); console.log(last)`
+- a name that a text gives in PHP, such as `$GLOBALS["h"] = "x"` or `$$name = "x"`
+- code that runs before the handler, such as middleware
+
+The Java reader follows a value only up to the first write or branch. After it there is no record.
 
 ## Not recorded
 

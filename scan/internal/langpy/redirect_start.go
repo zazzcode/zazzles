@@ -26,7 +26,8 @@ func (f *pythonFlow) destinationStartFacts(call *sitter.Node, q string) []analys
 		}
 	}
 	if arg == nil {
-		arg = pyKeywordIn(m, call, pythonRedirects[q])
+		row, _ := analysispacks.PythonRedirects.Get(q)
+		arg = pyKeywordIn(m, call, row.Keyword)
 	}
 	if arg == nil {
 		return nil

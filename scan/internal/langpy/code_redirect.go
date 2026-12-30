@@ -35,8 +35,8 @@ func (f *pythonFlow) interpreterOperation(n, fn *sitter.Node, nodes []*sitter.No
 			keyword = "text"
 		}
 	}
-	if pythonRedirects[q] != "" {
-		family, contract, keyword = "redirect", "python-redirect-v1", pythonRedirects[q]
+	if row, ok := analysispacks.PythonRedirects.Get(q); ok {
+		family, contract, keyword = "redirect", "python-redirect-v1", row.Keyword
 	}
 	if family == "" {
 		return
@@ -62,13 +62,9 @@ func (f *pythonFlow) interpreterOperation(n, fn *sitter.Node, nodes []*sitter.No
 }
 
 // knownRedirect reports a redirect that interpreterOperation records.
-func (f *pythonFlow) knownRedirect(q string) bool { return pythonRedirects[q] != "" }
-
-// pythonRedirects are the redirects of known frameworks, with the keyword of the URL.
-var pythonRedirects = map[string]string{
-	"flask.redirect": "location", "django.shortcuts.redirect": "to", "django.http.HttpResponseRedirect": "redirect_to", "django.http.HttpResponsePermanentRedirect": "redirect_to",
-	"starlette.responses.RedirectResponse": "url", "fastapi.responses.RedirectResponse": "url",
-	"aiohttp.web.HTTPFound": "location", "aiohttp.web.HTTPMovedPermanently": "location", "aiohttp.web.HTTPSeeOther": "location",
+func (f *pythonFlow) knownRedirect(q string) bool {
+	_, known := analysispacks.PythonRedirects.Get(q)
+	return known
 }
 
 func (f *pythonFlow) pythonInterpreter(n *sitter.Node, q string, fn *sitter.Node, destination pythonValue, family, contract string) {

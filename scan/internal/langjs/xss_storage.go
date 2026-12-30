@@ -26,7 +26,7 @@ func (f *flow) storedProperty(n *sitter.Node) (value, bool) {
 	}
 	field := prop.Utf8Text(f.module.src)
 	if selected, ok := v.fields[field]; ok {
-		return selected, true
+		return takeLogField(selected, v, field), true
 	}
 	if v.model == "" || v.read == nil {
 		return value{}, false

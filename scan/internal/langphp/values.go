@@ -439,6 +439,10 @@ func phpMergeDeps(a, b []phpDep) []phpDep {
 			if out[i].numeric != d.numeric {
 				out[i].numeric = ""
 			}
+			// One value without a write before the log is enough for a log record.
+			if parse.IsWritten(out[i].dep.Held) {
+				out[i].dep.Held = d.dep.Held
+			}
 			continue
 		}
 		seen[key] = len(out)
@@ -456,6 +460,7 @@ func phpTransfer(v phpValue, e analysis.Evidence) phpValue {
 	v.deps = append([]phpDep{}, v.deps...)
 	for i := range v.deps {
 		v.deps[i].dep.Transfers = append(append([]analysis.Evidence{}, v.deps[i].dep.Transfers...), e)
+		parse.HoldValue(&v.deps[i].dep)
 		if len(v.deps[i].dep.Transfers) > 48 {
 			v.deps[i].dep.Transfers = v.deps[i].dep.Transfers[:48]
 			if len(v.gaps) < phpListLimit {

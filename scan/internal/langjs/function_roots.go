@@ -88,7 +88,7 @@ func dangerousKind(u analysis.CandidateUse) bool {
 	case "input_validation_candidate":
 		return false
 	case "log_sink_candidate":
-		return len(u.SensitiveFieldEntries) > 0 || slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == "log_protocol_credential" })
+		return len(u.SensitiveFieldEntries) > 0 || slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == "log_protocol_credential" || parse.IsLogWritten(g) })
 	}
 	return true
 }

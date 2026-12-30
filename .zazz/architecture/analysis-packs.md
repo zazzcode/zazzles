@@ -146,6 +146,28 @@ includes only predicates marked `TwigText` in its text set. The [upload reader](
 uses the same membership key when it compiles its expression. None needs to walk the tables
 for each call in the scanned project.
 
+**Adding a name to an existing group.** First check which consumers need the name.
+For example, the Python reader looks up a qualified path function or constructor once in
+`PythonPathTransforms`. A match tells the reader it knows the operation. Only rows with
+`Constructor` set bind a path object. File operations on that object have their own
+`PythonFileMethods` rows. Only those methods enter the file operation index at startup.
+Test each consumer against independent examples, including a similar name that should miss.
+
+**Validation and returned values.** A table lookup returns the row and whether it matched.
+The application call can have a different result. For example, PHP's `is_numeric` returns a
+boolean. The reader must track which value was tested, whether the program used the answer
+and which branch ran. In `y = clean(x)`, a transformation applies to the returned value
+assigned to `y`. A later use of `x` needs its own evidence. A library that returns a result
+object can require separate evidence for the success flag and the value the caller extracts.
+
+Use the [existing value facts](evidence-and-claims.md#input-and-value-facts) to follow the
+source, transformations and use. The reader can retain these relationships even when the
+exact runtime string is unknown. Go establishes the binding and records gaps. The decision
+model can answer [specific questions about unresolved steps](trace-judgment.md#questions-about-what-the-scanner-could-not-resolve)
+when the request includes the necessary source. Go checks the cited evidence and applies
+the [decision policy](decisions.md#the-steps-and-their-code). Registering a name alone
+neither sends a new request nor proves the value is suitable for a particular use.
+
 **How to check a move.** First pin each name's behavior in tests against the original reader.
 Run them unchanged after moving the names. Check identical fixture reports, the architecture
 baseline, lookup allocations and repeated timings on the same inputs. The [table inventory test](../../scan/internal/analysispacks/declared_facts_test.go)

@@ -43,6 +43,7 @@ type phpModule struct {
 
 // phpSet owns the parsed PHP modules of one scan root.
 type phpSet struct {
+	logLists        parse.LogLists        // the writes in each function (log_writes.go)
 	sensitiveFields *sensitivefields.List // the list of names that counts for the target
 	acquisition     *analysis.InputRecorder
 	witnessPrograms map[string]*phpWitnessProgram

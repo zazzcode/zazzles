@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -512,7 +513,7 @@ func verbTexts(m *pythonModule, items []*sitter.Node) []string {
 // languageModules and clientModules take a path and sometimes a function, and register
 // nothing: os.path.join('/a', f), session.post('/a', hook).
 var (
-	languageModules = map[string]bool{"os": true, "io": true, "shutil": true, "pathlib": true, "posixpath": true, "glob": true, "subprocess": true, "re": true, "functools": true, "threading": true, "logging": true, "tempfile": true, "open": true, "print": true}
+	languageModules = map[string]bool{"os": true, "io": true, "shutil": true, "pathlib": true, "posixpath": true, "glob": true, "subprocess": true, "re": true, "functools": true, "threading": true, "logging": true, "tempfile": true, analysispacks.PythonOpen: true, "print": true}
 	clientModules   = map[string]bool{"requests": true, "httpx": true, "urllib": true, "urllib3": true}
 )
 

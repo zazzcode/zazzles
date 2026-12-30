@@ -31,6 +31,10 @@ Logger-binding evidence retains the original callee text, hash and byte span. De
 - **Content versus derived facts.** Logging a value's length, whether two values matched, or whether
   it is present does not expose its content. Logging any part of the value does.
 - **Ordering.** Redaction counts only if it happens before the emission on every path.
+- **Writes before the log.** A record says that a request value is logged only when the reader met no
+  write to the name or field that holds it between the request and the log. After a write, on any
+  branch and whatever was written, the record stays open, in Review. The rule is the same in every
+  language ([what counts as a write](../detection-capabilities/sensitive-data-logging.md#written-before-the-log)).
 - **Unknown transformations.** A call whose effect is not modeled (for example a custom `mask()`
   helper) stays Inconclusive. It is neither assumed to redact nor assumed to leak.
 
@@ -55,7 +59,7 @@ Logger-binding evidence retains the original callee text, hash and byte span. De
 | Confirmed data exposure, by rule | The content of a protocol credential reaches a verified logger with no unresolved transformation. Or request logging registered before the route records the URL, and a query field has credential destination evidence |
 | Confirmed data exposure, by judgment | The answers on data class, content, redaction and exposure are consistent, the logger binding and a source are present (the request, a literal with personal data or verified storage), and the answers do not contradict the scanner's own non-content facts |
 | Poor practice | The facts of the rule hold, but the evidence that the rule needs is incomplete, the code around the function was not read, the assessment adds a blocking gap, or a completed answer speaks against the disclosure ([when a result is Exposed](../interpreting-results.md#when-a-result-is-exposed)) |
-| Review | A field name or a whole container is the only hint, a mask or redaction helper has an unknown effect, a transformation is unresolved, the access log is registered only under a condition, or a configured URL has an unknown sensitivity |
+| Review | A field name or a whole container is the only hint, the code writes to the value's name or field before the log, a mask or redaction helper has an unknown effect, a transformation is unresolved, the access log is registered only under a condition, or a configured URL has an unknown sensitivity |
 | Protected | Only non-revealing facts of the hinted value are logged, such as its length or whether it is present |
 
 A rule needs no model answer. A record that a rule establishes can show `assessment_state` `not_run` and

@@ -29,7 +29,7 @@ contact their registries.
 ## Run folders
 
 Audit stores findings, HTML, Markdown, and a [manifest and raw evidence](../manifest.md#run-manifest-schema).
-Both `run` and `ingest` require `--out`. Choose a fresh directory. If you need the previous
+`ingest` requires `--out`, and so does `run` without a [default folder](../../guides/running.md#set-a-default-folder-for-reports). Choose a fresh directory. If you need the previous
 results, preserve the whole folder before using `--replace`.
 
 `--replace` validates the destination and replaces managed outputs. These include

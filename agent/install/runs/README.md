@@ -13,6 +13,7 @@ here.
 | Name | Content |
 |---|---|
 | `audit-before/`, `audit-after-1/` and so on | What Audit found before and after the repairs |
+| `audit/`, `scan/` | Reports of runs that name no folder themselves, one folder for each project |
 | The work record | The plan of the run and what is done; the lead chooses the file name |
 | `remediation-log.md` | Difficulties and how they were solved, and decisions with their reason |
 | `review/` | The [review log](../docs/remediation/references/review-log.md) of Code Scan work, if there is one. Never edit or delete a file in it |

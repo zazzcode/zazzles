@@ -217,7 +217,7 @@ func TestWhatTheRunDoesNotKnowOfANewPackage(t *testing.T) {
 			"c": {"1.0.0": at(names{"b": v}, nil), "1.3.0": release(nil)}}}, "a b", "b: c 1.3.0", ""},
 		"what follows has no release whose needs were read": {madeUp{names: []string{"a", "f", "z"}, declared: names{"a": v}, below: z, releases: releases{
 			"a": {"1.0.0": at(names{"f": v, "z": v}, nil), "1.4.0": at(names{"f": "^1.1"}, nil)}, "f": {"1.0.0": release(nil), "1.4.0": hidden}, "z": none}},
-			"a z", "a: f ", "a f " + ReasonCanBeRefused + ": a 1.4.0 refuses f 1.0.0, and Audit could not read every version of f"},
+			"a z", "a: f ", "a f " + ReasonCanBeRefused + ": a 1.4.0 refuses f 1.0.0, and Audit could not check every version of f"},
 	} {
 		plan := tc.plan(composerPolicy())
 		doubts := []string{}
@@ -227,6 +227,45 @@ func TestWhatTheRunDoesNotKnowOfANewPackage(t *testing.T) {
 		if covered, doubt := strings.Join(plan.Covered, " "), strings.Join(doubts, ", "); covered != tc.covered || following(plan) != tc.follow || doubt != tc.doubt {
 			t.Errorf("%s: covered %q, follow %q, doubt %q; moves %q, open %+v", name, covered, following(plan), doubt, targets(plan), plan.Remaining)
 		}
+	}
+}
+
+// The search for a project in which every claim is met ends at its limit, however large the project is. What it did
+// not find out by then is not said.
+func TestTheSearchEndsAtItsLimit(t *testing.T) {
+	defer func(visits int) { togetherVisits = visits }(togetherVisits)
+	type names = map[string]string
+	// a and f cannot be solved. run counts how often a version is compared with a range.
+	p := madeUp{names: []string{"a", "f"}, declared: names{"a": "^1.0"}, below: names{"a": "1.4.0"}, releases: map[string]map[string]Release{
+		"a": {"1.0.0": at(names{"f": "^1.0"}, nil), "1.4.0": at(names{"f": "^1.4"}, nil)},
+		"f": {"1.0.0": release(nil), "1.4.0": at(names{"a": "^2.0"}, nil)}}}
+	run := func(visits int, want string) (compared int) {
+		togetherVisits = visits
+		policy := composerPolicy()
+		match := policy.Match
+		policy.Match = func(version, selector string) (bool, bool) {
+			compared++
+			return match(version, selector)
+		}
+		if doubts := p.plan(policy).Unconfirmed; len(doubts) == 0 || doubts[0].Refuses != want {
+			t.Errorf("%d visits: %+v, want %q", visits, doubts, want)
+		}
+		return compared
+	}
+	run(0, "a 1.4.0 refuses f 1.0.0, and Audit could not check every version of f")
+	run(50, "a 1.4.0 refuses f 1.0.0, and Audit found no version of f to go with the plan")
+
+	p.below["f"] = "1.2.0"
+	for i := range 20 { // Each one needs f too, so its other releases are tried.
+		name := fmt.Sprintf("p%02d", i)
+		p.names, p.declared[name], p.releases[name] = append(p.names, name), "^1.0", map[string]Release{}
+		for minor := range 10 {
+			p.releases[name][fmt.Sprintf("1.%d.0", minor)] = at(names{"f": "^1.0"}, nil)
+		}
+	}
+	const both = "f 1.4.0 refuses a 1.4.0"
+	if compared := run(50, both) - run(0, both); compared < 50*20 || compared > 50*40 { // The project has 22 claims.
+		t.Errorf("%d comparisons for 50 visits", compared)
 	}
 }
 

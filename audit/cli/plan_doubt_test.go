@@ -184,6 +184,10 @@ func TestDoubtOfAPlanReachesThePage(t *testing.T) {
 			page, report, lacks := refused(top, pairs...)
 			return expected{p, page, report, lacks}
 		}
+		with := func(e expected, page, lack string) expected {
+			e.page, e.lacks = append(e.page, page), append(e.lacks, lack)
+			return e
+		}
 		for name, tc := range map[string]expected{
 			"two planned releases refuse each other": refusal(
 				madeProject{[]string{"a", "b"}, claims{"a": "1.4.0", "b": "1.4.0"}, map[string]releases{"a": {"1.0.0": {}, "1.4.0": refuses(python, "b", "1.4.0")}, "b": none}},
@@ -202,6 +206,14 @@ func TestDoubtOfAPlanReachesThePage(t *testing.T) {
 				madeProject{[]string{"a", "c"}, claims{"a": "1.4.0"}, map[string]releases{"a": {"1.0.0": needs("f", ">=1.0"), "1.4.0": needs("f", ">=1.4")},
 					"c": {"1.0.0": needs("f", "<1.4"), "1.3.0": needs("f", "<1.4")}, "f": none}},
 				"1 of 1", "a 1.4.0 refuses f 1.0.0"+fmt.Sprintf(found, "f")),
+			"a pair that nothing solves does not hide what another package needs": with(refusal(
+				madeProject{three, claims{"a": "1.4.0", "b": "1.4.0", "c": "1.4.0"}, map[string]releases{"a": {"1.0.0": {}, "1.4.0": refuses(python, "b", "1.4.0")}, "b": none,
+					"c": {"1.0.0": needs("f", ">=1.0"), "1.4.0": needs("f", ">=2.0")}, "f": {"1.0.0": {}, "2.0.0": {}}}},
+				"3 of 3", "a 1.4.0 refuses b 1.4.0"), "f 1.0.0 to 2.0.0", "refuses f"),
+			"two pairs that nothing solves are both named": refusal(
+				madeProject{three, claims{"a": "1.4.0", "b": "1.4.0", "c": "1.4.0"}, map[string]releases{"a": {"1.0.0": {}, "1.4.0": refuses(python, "b", "1.4.0")}, "b": none,
+					"c": {"1.0.0": needs("f", ">=1.0"), "1.4.0": needs("f", ">=2.0")}, "f": {"1.0.0": {}}}},
+				"3 of 3", "a 1.4.0 refuses b 1.4.0", "c 1.4.0 refuses f 1.0.0"+fmt.Sprintf(found, "f")),
 			// Audit reads the releases of a new package only where an affected package is gone.
 			"no release of a new package goes with the plan": refusal(
 				madeProject{[]string{"a", "b"}, claims{"a": "1.4.0", "z": "1.4.0"}, map[string]releases{"a": {"1.0.0": needs("z", ">=1.0"), "1.4.0": needs("new", ">=1.0")},

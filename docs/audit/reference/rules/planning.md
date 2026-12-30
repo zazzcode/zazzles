@@ -173,9 +173,10 @@ rejects a set:
   When nothing is gone it is not named. It can still refuse a planned release.
 
 **A plan that can be refused.** Audit looks for one project in which every need and every conflict holds: the planned releases, a release for each package that
-no action moves, and one for each new package that the run read. It asks the registry for nothing more. When it finds none, `refuses` names two packages, such as
-"a 1.4.0 refuses b 1.4.0". When the second one is not planned, it also says that Audit found no version of it to go with the plan, or could not read every
-version. An affected version does not count, although the package manager could take it. After 2,000 tries the search stops, and the note stands.
+no action moves, and one for each new package that the run read. It asks the registry for nothing more. A pair that nothing solves is set aside, and the search goes
+on for the others. For each pair that is left, `refuses` names the two packages, such as "a 1.4.0 refuses b 1.4.0". When one of them would have to follow or is new, and has no
+version, it also says that Audit found none to go with the plan. An affected version does not count, although the package manager could take it. After 2,000 tries for the whole
+project the search stops. When it stopped, or when a version could not be read, the note says that Audit could not check every version.
 
 The page of the plan says each of these notes at the step and beside the count of the end. It does not say "Fixes all" then.
 

@@ -169,12 +169,13 @@ func (t *together) finish(plan *ConsolidatedPlan, recs []Recommendation) {
 		}
 	}
 	follow := t.followers(plan, recs, nil)
-	_, holds := t.fit(false)
-	if !holds {
-		var at map[string]string
-		if at, holds = t.fit(true); holds {
-			follow = t.followers(plan, recs, at)
+	fit, refusals := t.fit()
+	if !maps.Equal(fit.at, t.at) {
+		at := maps.Clone(fit.at)
+		for _, r := range refusals { // What has no release that fits is listed without one.
+			at[r.at], at[r.to] = fit.at[r.at], fit.at[r.to]
 		}
+		follow = t.followers(plan, recs, at)
 	}
 	for i, locations := range follow {
 		for _, location := range locations {
@@ -205,17 +206,16 @@ func (t *together) finish(plan *ConsolidatedPlan, recs []Recommendation) {
 			plan.Unconfirmed = append(plan.Unconfirmed, u)
 		}
 	}
-	if !holds {
-		for _, r := range t.refused() {
-			for _, location := range []string{r.at, r.to} {
-				if t.at[location] != "" {
-					doubt(location, r.claim.name, ReasonCanBeRefused, t.says(r))
-				}
+	for _, r := range refusals {
+		for _, side := range [][2]string{{r.at, r.claim.name}, {r.to, r.name}} {
+			if t.at[side[0]] != "" {
+				doubt(side[0], side[1], ReasonCanBeRefused, fit.says(r))
 			}
 		}
 	}
 	for _, name := range slices.Sorted(maps.Keys(e.open)) {
-		if o := e.open[name]; o.inPlan || left && (holds || !o.read) {
+		refused := slices.ContainsFunc(refusals, func(r refusal) bool { return r.claim.name == name })
+		if o := e.open[name]; o.inPlan || left && !refused {
 			doubt(o.from, name, projectionIncomplete, "")
 		}
 	}
@@ -296,7 +296,8 @@ func (t *together) follows(a PlanAction, recs []Recommendation, named map[string
 		other := ""
 		for _, c := range clashes {
 			for _, pair := range [][2]string{{c.from, c.to}, {c.to, c.from}} {
-				if other == "" && here(pair[0]) && !t.fixed[pair[1]] && !named[pair[1]] && (at == nil || at[pair[1]] != "") {
+				_, listed := at[pair[1]]
+				if other == "" && here(pair[0]) && !t.fixed[pair[1]] && !named[pair[1]] && (at == nil || listed) {
 					other = pair[1]
 				}
 			}
@@ -305,10 +306,10 @@ func (t *together) follows(a PlanAction, recs []Recommendation, named map[string
 			return out
 		}
 		before := maps.Clone(t.at)
-		if at != nil {
-			t.at[other] = at[other]
-		} else {
+		if at == nil {
 			t.lead(other, expectedAt(recs, a.Recommendations, other))
+		} else if at[other] != "" {
+			t.at[other] = at[other]
 		}
 		for _, location := range slices.Sorted(maps.Keys(t.graph.nodes)) {
 			if !named[location] && (location == other || t.at[location] != before[location]) {
@@ -330,7 +331,7 @@ func (t *together) followers(plan *ConsolidatedPlan, recs []Recommendation, at m
 		}
 	}
 	for _, location := range slices.Sorted(maps.Keys(at)) {
-		if !t.fixed[location] && !named[location] {
+		if at[location] != "" && !t.fixed[location] && !named[location] {
 			t.at[location], out[last] = at[location], append(out[last], location)
 		}
 	}

@@ -36,10 +36,9 @@ type endState struct {
 
 // unread is a package of which Audit cannot tell what it needs in the end. from is the location that brings it.
 // inPlan says that it is a planned release itself, which concerns the plan even when no affected package is gone.
-// read says that the run read its releases and none goes with the plan: that is one of the refusals.
 type unread struct {
-	from         string
-	inPlan, read bool
+	from   string
+	inPlan bool
 }
 
 // worseThan names the packages of a clash, or one with an advisory, that the other state does not have.
@@ -168,7 +167,7 @@ func (t *together) end() endState {
 			from := queue[0]
 			all, known := t.claims(from)
 			if !known {
-				e.open[t.graph.nodes[from].Name] = unread{from, true, false}
+				e.open[t.graph.nodes[from].Name] = unread{from, true}
 			}
 			for _, c := range all {
 				installed := t.graph.byName[c.name]
@@ -200,7 +199,7 @@ func (t *together) end() endState {
 			continue
 		}
 		seen[n.claim] = true
-		all, known := t.brought(n.from, n.claim, func(c claim) bool {
+		all := t.brought(n.from, n.claim, func(c claim) bool {
 			for _, location := range t.graph.byName[c.name] {
 				if ok, known := t.meets(c, t.version(location)); known && !ok && (c.needs || e.here[location]) {
 					return false
@@ -209,7 +208,7 @@ func (t *together) end() endState {
 			return true
 		})
 		if all == nil {
-			e.open[n.name] = unread{n.from, false, known}
+			e.open[n.name] = unread{n.from, false}
 		}
 		for _, c := range all {
 			if !c.needs {
@@ -240,20 +239,19 @@ func (t *together) needsToday(location, name string) bool {
 }
 
 // brought lists the claims of the highest release of a new package of which every claim fits, or gives nil.
-// known says whether the run read its releases: it makes no request.
-func (t *together) brought(from string, c claim, fits func(claim) bool) (claims []claim, known bool) {
+// It makes no request.
+func (t *together) brought(from string, c claim, fits func(claim) bool) (claims []claim) {
 	saved, root := t.source, t.root
 	t.source, t.root = &cachedSource{}, Edge{To: from}
 	defer func() { t.source, t.root = saved, root }()
 	_, selector := t.constraint(c.name, c.selector)
-	known = t.snapshot(Node{Location: "resolved:" + c.name, Name: c.name, Public: true}).Complete
 	t.expectedThat(c.name, selector, func(release Release) bool {
 		all, read := t.claimsIn(release)
 		if read && slices.ContainsFunc(all, func(c claim) bool { return !fits(c) }) {
 			return false
 		}
-		claims, known = all, read
+		claims = all
 		return true
 	})
-	return claims, known
+	return claims
 }

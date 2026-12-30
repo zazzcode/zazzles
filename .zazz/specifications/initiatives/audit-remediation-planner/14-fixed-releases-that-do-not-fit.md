@@ -1,7 +1,7 @@
 # Audit remediation planner 14 — Fixed releases that do not fit today
 
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
-**Drafted and built:** 2026-12-30 (model: Claude Opus 5.6) · **State:** built, reviews 1 to 4 answered
+**Drafted and built:** 2026-12-30 (model: Claude Opus 5.6) · **State:** built, reviews 1 to 5 answered
 **Follows:** [publisher advisories](../../audit/30-publisher-advisories.md), [03d](03d-audit-data.md)
 
 [Decisions](#decisions) · [Language-specific conditions](#language-specific-conditions) · [The five questions](#the-five-questions) ·
@@ -119,16 +119,23 @@ says it there, as before, so the pages of npm, pnpm and Yarn projects stay as th
 A plan holds when there is a project in which every claim is met: the planned releases, one release for each package that no action moves, and one for each new
 package that Audit read. After the last move Audit looks for such a project (`refused.go`).
 
-- First with what follows as it stands. Then with other releases of the packages that no action moves. When that helps, those releases follow.
-- When there is none, each claim that is left is a pair: "`a` 1.4.0 refuses `b` 1.4.0". It is one note, `package_manager_can_refuse`, for a planned release, for a
-  package that has to follow and for a new one. For the last two it says that Audit found no version to go with the plan, or that it could not read every version.
+- It starts with what follows as it stands. Every pair that is not met is set aside. Then Audit takes back one after the other. It tries the releases of new
+  packages first, and then also those of the packages that no action moves. A pair is solved when all claims hold but those that are still set aside. The
+  releases found that way follow.
+- So a pair that nothing solves does not hide a release that another package needs. The order is that of the project, and a pair of two planned releases comes
+  last, because mostly nothing solves it and the search for it would take the tries of the others.
+- Each pair that is left is named: "`a` 1.4.0 refuses `b` 1.4.0". It is one note, `package_manager_can_refuse`, for a planned release, for a
+  package that has to follow and for a new one. When a follower or a new package has no version, it says that Audit found none to go with the plan. It says so only
+  when the search for that pair ran to its end and every version was read. Otherwise it says that Audit could not check every version.
 - The note stands at each step that it is about, beside the count of the end, in `remediation-plan.json` and in the report. The page then says neither "Fixes all"
   nor "Nothing that Audit found".
-- The search reads what the run has and asks the registry for nothing. It stops after 2,000 tries, and then the note stands.
+- The search reads what the run has and asks the registry for nothing. It stops after 2,000 tries for all pairs together. Then nothing is
+  looked at any more, and the pairs that are left stand.
 - A uv lockfile has no ranges. The needs of a version of today come from its release there, when the plan read it.
 
 **Why:** the fourth review found the page saying "Fixes all" for a follower without a release that fits, a false reason for a new package, and "3 planned versions
-refuse one another" where two of the three go together. The three were separate notes. Whether the plan holds is one question.
+refuse one another" where two of the three go together. The three were separate notes. Whether the plan holds is one question. The fifth review found that the search
+went on after its limit, and that one pair threw away what was found for the others.
 
 ## Language-specific conditions
 
@@ -192,10 +199,14 @@ its own tries every version of each package that no action moves:
 | The note, and a project is possible from what the run read | 11 | 0 |
 | The note, and only an affected or a private release makes the project possible | 17 | 1,414 |
 | The note, and only a release that the run did not read makes it possible | 8 | 517 |
-| Fixed | 197,333 | 197,399 |
+| Fixed | 197,333 | 197,642 |
 
-The notes of the last two rows are true: Audit found no version that it can plan, or could not read them all. Four fixes are counted no longer. Three of them are in no possible
-project with the planned releases. In the fourth plan another package is fixed instead. In 20,000 Python projects without ranges in the lockfile, 209 such plans were
+The notes of the last two rows are true: Audit found no version that it can plan, or could not read them all. Eight fixes are counted no longer. Three of them are in no possible
+project with the planned releases. In the fourth plan another package is fixed instead. In three, the follower now has a release, and that one needs the affected
+package. In the last, the release that would fix the package needs a new package that has no version to go with the plan.
+
+"Audit found no version of it" was false in 1,483 of these 80,000 plans until the fifth review, because one pair that nothing solves threw the whole search away.
+The same check, with the other named pairs left out, now finds none. In 20,000 Python projects without ranges in the lockfile, 209 such plans were
 unsaid until the needs of today came from the releases that were read. Now none is, and one note stands because the search stopped at 2,000 tries. In the
 sample runs no plan and no page changes.
 

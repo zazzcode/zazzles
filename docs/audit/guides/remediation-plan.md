@@ -41,13 +41,12 @@ removes both. `audit query validate` checks the record, not the page.
 
 ## What the page is and is not
 
-The page opens with two sentences:
+The page opens with this sentence:
 
 > This is a plan: nothing has been installed or tested, and no pull request exists yet.
->
-> The remediation Agent does not follow this page yet. It can group and order its pull requests in another way.
 
-So read what each real pull request says it stands on before you merge it. The page is a file and does not change
+The remediation Agent does not follow the page yet, so it can group and order its pull requests in another way.
+Read what each real pull request says it stands on before you merge it. The page is a file and does not change
 when you merge. It can [show the real pull requests](#after-the-work) once somebody recorded them. [Run Audit again](#get-the-page) to see what is still open.
 
 The header names the audit run that the plan is from: its ID, its time, and whether the checkout had uncommitted changes. The

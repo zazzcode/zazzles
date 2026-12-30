@@ -405,8 +405,7 @@ func directoryText(p plan.Project) string {
 func pageText(r plan.Record) string {
 	const product = "Dependency Remediation Plan"
 	text := r.Identity.Target + " · " + product + " {logo} {aria-hidden true} Z Zazzles " + product + " {h1} " + r.Identity.Target + " {sub} " + aboutText(r) +
-		" {sub} This is a plan: nothing has been installed or tested, and no pull request exists yet." +
-		" {sub} {#agent-is-behind} The remediation Agent does not follow this page yet. It can group and order its pull requests in another way."
+		" {sub} This is a plan: nothing has been installed or tested, and no pull request exists yet."
 	if n := len(r.Projects); n > 1 {
 		var parts []string
 		for i, p := range r.Projects {

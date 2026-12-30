@@ -105,7 +105,7 @@ func TestSentencesAfterTheWork(t *testing.T) {
 		has(t, name, text, append(c.has, "The states were read on 2026-12-29 10:59 UTC, and this page does not follow the pull requests by itself.",
 			"This is the plan as Audit wrote it before the work. The pull requests show what became of it.",
 			"Audit's saved data alone. Audit itself installed, built and tested nothing.", "remediation-work.json, read on 2026-12-29 10:59 UTC.")...)
-		lacks(t, name, text, append(c.lacks, "no pull request exists yet", "The remediation Agent does not follow this page yet", "Nothing was installed, built or tested.")...)
+		lacks(t, name, text, append(c.lacks, "no pull request exists yet", "Nothing was installed, built or tested.")...)
 	}
 
 	// The card follows its decisions: Phase 1 has none left, and Phase 2 has.

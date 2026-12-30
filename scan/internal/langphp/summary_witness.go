@@ -306,7 +306,7 @@ func phpWitnessBuiltin(name string) (bool, int, int) {
 		return true, 1, 1
 	}
 	switch name {
-	case "basename", "realpath", "md5", "sha1",
+	case "basename", "realpath",
 		"strtoupper", "strtolower", "trim", "ltrim", "rtrim", "ucfirst", "ucwords", "strrev",
 		"nl2br", "stripslashes", "base64_encode", "base64_decode", "addslashes",
 		"print", "eval", "file_get_contents", "readfile", "file", "unlink":

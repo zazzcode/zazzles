@@ -58,6 +58,38 @@ var PHPShellQuotes = declare(lang.PHP, TagCommand, map[string]PHPShellQuote{
 	phpEscapeCommand: {Protection: "shell_quoted", Evidence: "shell_quote"},
 })
 
+const (
+	// PHPMD5 names the digest function used in unary summaries and Twig text.
+	PHPMD5 = "md5"
+	// PHPSHA1 names the other digest function used in unary summaries.
+	PHPSHA1 = "sha1"
+	// PHPHash names the bare function. The hasher method and SQL label are separate.
+	PHPHash = "hash"
+	// PHPHashHMAC names the keyed digest function used in argument checks.
+	PHPHashHMAC = "hash_hmac"
+	// PHPCRC32 names the checksum function in the digest group.
+	PHPCRC32 = "crc32"
+	// PHPPasswordHash names the function. The saved claim kind has its own spelling.
+	PHPPasswordHash = "password_hash"
+)
+
+// PHPDigestCall records membership in unary summaries and the Twig text set.
+// All six call results carry their arguments' dependencies as non-content.
+type PHPDigestCall struct {
+	Witness  bool
+	TwigText bool
+}
+
+// PHPDigestCalls lists the bare digest function names used by the account reader.
+var PHPDigestCalls = declare(lang.PHP, accountFamilyName, map[string]PHPDigestCall{
+	PHPMD5:          {Witness: true, TwigText: true},
+	PHPSHA1:         {Witness: true},
+	PHPHash:         {},
+	PHPHashHMAC:     {},
+	PHPCRC32:        {},
+	PHPPasswordHash: {},
+})
+
 // PHPDigitsGuard is the branch label for a string of digits.
 const PHPDigitsGuard = "numeric_digits"
 

@@ -21,6 +21,7 @@ func TestDeclaredFactsCount(t *testing.T) {
 		"javascript/xss/NodePageCompiler":      3,
 		"javascript/xss/NodeUnescapedMarkup":   2,
 		"javascript/xss/NodeViewEngine":        4,
+		"php/account/PHPDigestCall":            6,
 		"php/command/PHPCommandCall":           6,
 		"php/command/PHPShellQuote":            2,
 		"php/numeric_result/PHPNumberResult":   6,

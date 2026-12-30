@@ -140,6 +140,13 @@ use qualified names for process calls and record how each function takes its arg
 The [PHP tables](../../scan/internal/analysispacks/declared_facts_php.go) use bare builtin names.
 Where an existing catalog owns a name, a table can derive its rows from that catalog.
 
+A function, a method and a saved label can have the same spelling. For example,
+`PHPDigestCalls` owns the bare function `hash`. Use its key constant in a check for
+that function. Keep the method `hash` and the SQL operand label `hash` separate so
+a change to the list of functions cannot rename either one. Check each consumer
+when adding a row. Both `md5` and `sha1` belong to unary summaries, but only
+`md5` belongs in the Twig text set. The row records those answers independently.
+
 The reader still resolves imports, receivers and local definitions and checks the arguments.
 It asks the appropriate table at the point where it used to compare names. A row describes
 the known operation. A name alone cannot establish which function a program called or what

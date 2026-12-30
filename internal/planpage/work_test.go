@@ -181,7 +181,8 @@ func look(t *testing.T, doc, chosen string) seen {
 				}
 				tag.Reset()
 			}
-			if href := hrefForm.FindStringSubmatch(piece[3]); href != nil && box != nil {
+			inLabel := slices.ContainsFunc(stack, func(e element) bool { return slices.Contains(e.classes, "order") })
+			if href := hrefForm.FindStringSubmatch(piece[3]); href != nil && box != nil && !inLabel {
 				box.link = href[1]
 			}
 			if !slices.Contains(aloneTags, name) {
@@ -348,13 +349,8 @@ func TestWorkStandsInItsBox(t *testing.T) {
 				} else {
 					texts++
 				}
-				below := goneUnder(p, at.work, i, u)
-				line := ""
-				if below != "" && (entry.State == plan.WorkOpen || entry.State == plan.WorkReady) {
-					line = "Stands on " + insideText(names[below]) + ", which was " + saysState[entryOf(at.work, i, below).State] + ". Check whether it still holds without it."
-				}
-				if got := slices.DeleteFunc(slices.Clone(b.lines), func(l string) bool { return !strings.Contains(l, "Check whether") }); strings.Join(got, "|") != line {
-					t.Errorf("%s: %s says %q, want %q", at.name, b.name, got, line)
+				if line := labelAfter(p, at.work, i, u); b.lines[0] != line {
+					t.Errorf("%s: %s says %q, want %q", at.name, b.name, b.lines[0], line)
 				}
 			}
 		}
@@ -368,6 +364,99 @@ func TestWorkStandsInItsBox(t *testing.T) {
 	if !regexp.MustCompile(`(?m)^a\.tag\.pr\{text-decoration:underline`).MatchString(workStyles) {
 		t.Error("the link of a pull request is not underlined")
 	}
+}
+
+// TestTheHeadSaysWhatTheBoxesSay holds the words above the path against the state and the needs of each pull request, begun
+// or not, on pages made at random.
+func TestTheHeadSaysWhatTheBoxesSay(t *testing.T) {
+	seen := map[bool]int{}
+	for _, at := range randomWorked(t) {
+		for i, p := range at.record.Projects {
+			if len(p.Units) < 2 {
+				continue
+			}
+			closed, again := map[string][]plan.Unit{}, map[string]int{}
+			state := func(id string) string {
+				if entry := entryOf(at.work, i, id); entry != nil {
+					return entry.State
+				}
+				return ""
+			}
+			for _, u := range p.Units {
+				if gone, needed := becauseOf(p, state, u); needed {
+					closed[gone] = append(closed[gone], u)
+				} else if gone != "" {
+					again[gone]++
+				}
+			}
+			want := "These are stacked branches and stacked pull requests."
+			for _, u := range p.Units {
+				too, n := closed[u.ID], again[u.ID]
+				if len(too)+n == 0 {
+					continue
+				}
+				want += " " + upper(shortName(p, u.ID)) + " was " + saysState[entryOf(at.work, i, u.ID).State] + "."
+				if len(too) > 0 {
+					want += " Close " + shortNames(p, too) + " too: " + map[bool]string{true: "it needs", false: "they need"}[len(too) == 1] + " that one."
+				}
+				if n > 0 {
+					who := map[bool]string{true: "The other one", false: "The others"}[n == 1]
+					if len(too) == 0 {
+						who = "Those"
+					}
+					want += " " + who + " stacked on it must be built again without it."
+				}
+				seen[len(too) > 0]++
+			}
+			text := plain(part(t, at.doc, fmt.Sprintf("p%d-path", i+1)))
+			begin := strings.Index(text, "These are stacked")
+			if begin < 0 {
+				t.Errorf("%s: no words above the path", at.name)
+				continue
+			}
+			if text = text[begin:]; !strings.HasPrefix(text, want) || regexp.MustCompile(`^ [^.]*( was closed| was not made|stacked on it must)`).MatchString(text[len(want):]) {
+				t.Errorf("%s: %q, want %q", at.name, text[:min(len(text), len(want)+100)], want)
+			}
+		}
+	}
+	if seen[true] < 20 || seen[false] < 20 {
+		t.Errorf("only %d heads close another one and %d do not", seen[true], seen[false])
+	}
+}
+
+// labelAfter is the label of a pull request after the work. Only one that is still open looks past those that are merged.
+func labelAfter(p plan.Project, w plan.Work, project int, u plan.Unit) string {
+	const pointIt = " below it is merged. Point this one at the main branch and bring it up to date, if your host did not do it."
+	state := func(id string) string {
+		if entry := entryOf(w, project, id); entry != nil {
+			return entry.State
+		}
+		return ""
+	}
+	open := state(u.ID) == plan.WorkOpen || state(u.ID) == plan.WorkReady
+	at := u.Parent
+	for open && at != "" && state(at) == plan.WorkMerged {
+		at = unitAt(p, at).Parent
+	}
+	text := "Independent"
+	if at != "" {
+		text = "Stacked on " + shortName(p, at)
+	}
+	gone, needed := becauseOf(p, state, u)
+	if at != u.Parent && !needed {
+		text += " " + upper(shortName(p, u.Parent)) + pointIt
+	}
+	if gone == "" || !open {
+		return text
+	}
+	name := "That one"
+	if gone != at {
+		name = upper(shortName(p, gone))
+	}
+	if text += " " + name + " was " + saysState[state(gone)] + "."; needed {
+		return text + " Close this one too: it needs that one."
+	}
+	return text + " This one cannot be merged as it is: it must be built again without that one."
 }
 
 // goneUnder names the first unit below another one that was closed or not made.

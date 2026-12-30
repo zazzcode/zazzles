@@ -793,3 +793,16 @@ the advisories of every other package in the file. Branch `audit-python-unchecka
   An include cycle, too many inputs, and an unsafe or unreadable file named by the project still fail the input.
 
 **Verification Impact.** AC2 names the tests.
+
+### 2026-12-30 — A requirements file that another one names with `-c` is audited
+
+**Source.** The third review of slice 13-4 of the
+[remediation planner](../initiatives/audit-remediation-planner/13-python-version-set.md#a-file-that-another-one-names-with--c), and a run that proved it.
+
+**Changed Sections.** D-2.
+
+**Summary.** With `-c requirements.txt` in `requirements-dev.txt`, Audit left out the production file and did
+not say so. Now each requirements file that Audit finds is an input. Only one whose own name has the word
+`constraint` or `constraints` stays out when others name it only with `-c`, and a run limit names it.
+
+**Verification Impact.** `TestInputsOfConstraints` and `TestRunAuditsAConstrainingFile`.

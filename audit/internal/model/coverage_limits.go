@@ -13,6 +13,8 @@ const (
 	LimitUnread              = " locked packages are not read (exec:, a file: tarball, a local path Audit does not follow, another protocol or a patch without its base); they are not in the inventory"
 	LimitNotLocked           = " package.json declarations are not in yarn.lock"
 	LimitSkippedRequirements = "requirements skipped because a lockfile is present: "
+	// LimitConstraintsOnly names files that by their name hold constraints, and that others name only with -c.
+	LimitConstraintsOnly = "not audited, because the requirements name them only as constraints: "
 )
 
 // The run limits that name packages Audit reports as production because it does not know their

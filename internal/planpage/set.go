@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
+	"strings"
 
 	plan "github.com/zazzcode/zazzles/internal/remediationplan"
 )
@@ -29,16 +30,23 @@ func (p *project) setFor() string {
 // setLines is what the box of a set says: that it holds as a whole, as far as Audit could read its parts, what
 // can stop its install, and which of its steps are large.
 func (p *project) setLines(steps []plan.Step) []string {
-	fits := []string{fmt.Sprintf(setFits, p.setFor())}
+	fit, others := setTheseFit, ""
+	if p.set().Apart != nil {
+		fit, others = setEachFits, setApartOthers
+	}
+	fits := []string{fmt.Sprintf(setFits, capital(fit), p.setFor())}
 	if unread := p.setParts(false); len(unread) > 0 {
-		fits[0] = fmt.Sprintf(setFitsSoFar, p.setFor(), someNames(unread))
+		fits[0] = fmt.Sprintf(setFitsSoFar, fit, p.setFor(), someNames(unread))
 	} else if slices.ContainsFunc(p.set().NotChecked, func(u plan.SetUnproven) bool { return u.NeedsCanDiffer }) {
-		fits[0] = fmt.Sprintf(setFitsAsRead, p.setFor())
+		fits[0] = fmt.Sprintf(setFitsAsRead, fit, p.setFor())
 	}
 	if built := p.setParts(true); len(built) > 0 {
 		fits = append(fits, setBuilds.of(len(built), someNames(built), p.setFor()))
 	}
-	out := []string{sentences(append(fits, setTogether)...)}
+	out := []string{sentences(append(fits, setTogether, others)...)}
+	if apart := p.apart(); apart != "" {
+		out = slices.Insert(out, 0, apart)
+	}
 	var large []string
 	for _, s := range steps {
 		if m := p.setMove(s); m != nil && m.Large {
@@ -49,6 +57,82 @@ func (p *project) setLines(steps []plan.Step) []string {
 		out = append(out, setLarge.of(n, someNames(large)))
 	}
 	return append(out, setNotListed)
+}
+
+// apart says that files are not installed together, with some of the packages because of which.
+func (p *project) apart() string {
+	var packages, files []string
+	for _, a := range p.set().Apart {
+		packages, files = append(packages, code(a.Package)), append(files, codes(a.Files)...)
+	}
+	if packages == nil {
+		return ""
+	}
+	slices.Sort(files)
+	return fmt.Sprintf(setApart, someNames(slices.Compact(files)), someNames(packages))
+}
+
+// apartFiles has in the details what the sentence of apart leaves out: which packages have different versions in
+// which files.
+func (p *project) apartFiles() (warning, bool) {
+	w := warning{Label: warnSetApart}
+	if p.set() == nil {
+		return w, false
+	}
+	all := p.set().Apart
+	for i, a := range all {
+		same := func(o plan.SetApart) bool { return slices.Equal(o.Files, a.Files) }
+		if slices.ContainsFunc(all[:i], same) {
+			continue
+		}
+		var packages []string
+		for _, o := range all[i:] {
+			if same(o) {
+				packages = append(packages, code(o.Package))
+			}
+		}
+		w.Lines = append(w.Lines, line{Text: setApartIn.of(len(packages), listed(packages)), Names: names{fileNoun, codes(a.Files)}})
+	}
+	return w, len(w.Lines) > 1 || len(all) > namesInText || len(all) > 0 && len(all[0].Files) > namesInText
+}
+
+// changesTwice says whether a set has more than one version of a package today, or changes one in two ways. Only
+// files that are not installed together can do that.
+func (p *project) changesTwice(name string) bool {
+	var seen []string
+	n := 0
+	for _, s := range p.Steps {
+		if s.Name == name && p.setMove(s) != nil {
+			seen, n = append(seen, s.Moves[0].From), n+1
+		}
+	}
+	for _, l := range p.set().LeftOut {
+		if l.Package == name {
+			seen = append(seen, l.Today)
+		}
+	}
+	return n > 1 || len(distinct(seen)) > 1
+}
+
+// nameOf names a step. When a set changes its package more than once, the versions tell the steps apart.
+func (p *project) nameOf(s plan.Step) string {
+	if p.setMove(s) == nil || !p.changesTwice(s.Name) {
+		return code(s.Name)
+	}
+	same := func(o plan.Step) bool { return o.ID != s.ID && o.Name == s.Name && o.Moves[0].From == s.Moves[0].From }
+	if slices.ContainsFunc(p.Steps, same) {
+		return moveText(s.Moves[0])
+	}
+	return code(sentences(s.Name, s.Moves[0].From))
+}
+
+// namesOf is stepNames with the names of nameOf.
+func (p *project) namesOf(steps []plan.Step) names {
+	out := stepNames(steps)
+	for i, s := range steps {
+		out.Items[i] = p.nameOf(s)
+	}
+	return out
 }
 
 // canBeRefused says that the set has a part because of which the package manager can refuse the whole set. What
@@ -205,6 +289,62 @@ func (p *project) causes(all []plan.SetCause, self string) string {
 	return listed(out)
 }
 
+// whyLeftOut says why an installed version stays: of files that are not installed together, which of them get the
+// fix and which keep the version.
+func (p *project) whyLeftOut(all []plan.SetLeftOut) string {
+	l := all[0]
+	if len(l.Files) == 0 {
+		return p.setLeftOut(l)
+	}
+	var out []string
+	for _, s := range p.Steps {
+		if p.setMove(s) != nil && s.Moves[0].Name == l.Package && s.Moves[0].From == l.Today {
+			out = append(out, fmt.Sprintf(setIsIn, code(sentences(l.Package, s.Moves[0].To)), listed(p.filesOf(s))))
+		}
+	}
+	changed := len(out) > 0
+	for _, l := range all {
+		out = append(out, p.setKeeps(l))
+	}
+	if changed {
+		out = append(out, fmt.Sprintf(setStillOpen, code(l.Package)))
+	}
+	return sentences(out...)
+}
+
+// filesOf names the files that a step edits as the search names them, without the folder of the project.
+func (p *project) filesOf(s plan.Step) []string {
+	var out []string
+	for _, e := range s.Edits {
+		out = append(out, code(strings.TrimPrefix(e.File, p.Dir+"/")))
+	}
+	return distinct(out)
+}
+
+// setKeeps says which files keep a version, and what is in the way of the fix there.
+func (p *project) setKeeps(l plan.SetLeftOut) string {
+	n, files, today, release := len(l.Files), listed(codes(l.Files)), code(sentences(l.Package, l.Today)), code(sentences(l.Package, l.Release))
+	switch {
+	case l.Release == "":
+		return setKeepsWhy.of(n, files, today, setNoNeed)
+	case l.Open != nil:
+		out := sentences(setKeeps.of(n, files, today), fmt.Sprintf(setFitThere, release, cmp.Or(l.Open.Text, l.Open.Code)))
+		if len(l.Because) > 0 {
+			out = sentences(out, fmt.Sprintf(setInTheWay, p.causes(l.Because, "")))
+		}
+		return out
+	}
+	return sentences(setKeepsWhy.of(n, files, today, p.causes(l.Because, "")), noLater(l))
+}
+
+// noLater says that the search had nothing else to try, when the release with the fix cannot be taken itself.
+func noLater(l plan.SetLeftOut) string {
+	if len(l.Because) == 1 && l.Because[0].Problem != nil && l.Because[0].By.Package == l.Package && l.Because[0].By.Version == l.Release {
+		return setNoLater
+	}
+	return ""
+}
+
 // setLeftOut says why a release with a fix is not in the set, or with no set, why no fix can be taken.
 func (p *project) setLeftOut(l plan.SetLeftOut) string {
 	release := code(sentences(l.Package, l.Release))
@@ -218,38 +358,34 @@ func (p *project) setLeftOut(l plan.SetLeftOut) string {
 	if p.set().Reason != nil {
 		statement = setBlocks
 	}
-	out := fmt.Sprintf(statement, release, p.causes(l.Because, release))
-	if len(l.Because) == 1 && l.Because[0].Problem != nil && partOfSet(l.Because[0].By) == release {
-		out = sentences(out, setNoLater)
-	}
-	return out
+	return sentences(fmt.Sprintf(statement, release, p.causes(l.Because, release)), noLater(l))
 }
 
-// leftOutOfSet is the release with a fix for an installed version that is not in the set, or nil.
-func (p *project) leftOutOfSet(e plan.StaysOpen) *plan.SetLeftOut {
+// leftOutOfSet are the entries of the set for an installed version. Only files that are not installed together
+// can have more than one.
+func (p *project) leftOutOfSet(name, today string) (out []plan.SetLeftOut) {
 	if p.set() == nil {
 		return nil
 	}
-	i := slices.IndexFunc(p.set().LeftOut, func(l plan.SetLeftOut) bool {
-		return slices.ContainsFunc(e.Packages, func(o plan.PackageCount) bool { return o.Name == l.Package && o.Version == l.Today })
-	})
-	if i < 0 {
-		return nil
+	for _, l := range p.set().LeftOut {
+		if l.Package == name && l.Today == today {
+			out = append(out, l)
+		}
 	}
-	return &p.set().LeftOut[i]
+	return out
 }
 
 // noSet says that a project has no set, or that this is not known and why.
 func (p *project) noSet() string {
 	s := p.set()
 	if s.None {
-		return setNone
+		return sentences(p.apart(), setNone)
 	}
 	why := cmp.Or(s.Reason.Text, s.Reason.Code)
 	if s.At != nil {
 		why = fmt.Sprintf(withKind, why, partOfSet(*s.At))
 	}
-	return fmt.Sprintf(setNotKnown, why)
+	return sentences(p.apart(), fmt.Sprintf(setNotKnown, why))
 }
 
 // withoutSet replaces what single pins say by what the search for a set says: each fix that it tried stands
@@ -258,13 +394,18 @@ func (p *project) withoutSet(v *noPlanView) {
 	if p.set() == nil || p.set().Reason == nil {
 		return
 	}
-	// The files name one version of each package, or there was no search.
-	tried := func(name string) bool {
-		return slices.ContainsFunc(p.set().LeftOut, func(l plan.SetLeftOut) bool { return l.Package == name })
+	// Only files that are not installed together can state two versions of a package.
+	tried := func(name, today string) bool {
+		return slices.ContainsFunc(p.set().LeftOut, func(l plan.SetLeftOut) bool {
+			return l.Package == name && (l.Today == today || p.set().Apart == nil)
+		})
 	}
 	v.Reason[0].Text, v.Order = p.noSet(), needsAreNoOrder
 	for _, l := range p.set().LeftOut {
-		row := triedFix{Package: l.Package, Today: l.Today, Release: l.Release, Why: p.setLeftOut(l), AdvisoriesTitle: advisoryNoun.count(len(l.Advisories))}
+		if slices.ContainsFunc(v.Tried, func(o triedFix) bool { return o.Package == l.Package && o.Today == l.Today }) {
+			continue
+		}
+		row := triedFix{Package: l.Package, Today: l.Today, Release: l.Release, Why: p.whyLeftOut(p.leftOutOfSet(l.Package, l.Today)), AdvisoriesTitle: advisoryNoun.count(len(l.Advisories))}
 		for _, a := range l.Advisories {
 			row.Advisories = append(row.Advisories, linked(code(a.ID), a.URL))
 		}
@@ -273,8 +414,8 @@ func (p *project) withoutSet(v *noPlanView) {
 	if len(v.Tried) > 0 && p.set().None {
 		v.Needs = nil // What stands in the way says more. When that is not known, these are what is known.
 	}
-	v.Pins = slices.DeleteFunc(slices.Clone(v.Pins), func(pin plan.Pin) bool { return tried(pin.Package) })
-	v.Open = slices.DeleteFunc(v.Open, func(o openPin) bool { return tried(o.Package) })
+	v.Pins = slices.DeleteFunc(slices.Clone(v.Pins), func(pin plan.Pin) bool { return tried(pin.Package, pin.Today) })
+	v.Open = slices.DeleteFunc(v.Open, func(o openPin) bool { return tried(o.Package, o.Today) })
 }
 
 // newAdvisories says what is known of the advisories of the new versions.

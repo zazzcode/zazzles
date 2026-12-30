@@ -78,9 +78,10 @@ func (c *CandidateClient) sourceArchive(ctx context.Context, address string) ([]
 }
 
 // archivedNeeds reads the list of needs of the package. Its own list is in the one folder <name>.egg-info of
-// the archive, beside its code: in the first folder, or one below it such as src. With a second such folder, for example of a test, or a list of another package, nobody knows
-// which one counts. Without a list nothing is known: a release that needs nothing can lack it too, and so can
-// one whose tool does not write it. At most one list is unpacked.
+// the archive, beside its code: in the first folder, or one below it such as src. With a second such folder, for
+// example of a test, or a list of another package, nobody knows which one counts. Without a list nothing is
+// known: a release that needs nothing can lack it too, and so can one whose tool does not write it. At most one
+// list is unpacked.
 func archivedNeeds(ctx context.Context, archive []byte, zipped bool, name string) (*[]string, string) {
 	var list []byte
 	found, other, folders := false, false, map[string]bool{}

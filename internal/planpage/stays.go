@@ -251,13 +251,20 @@ func (p *project) staysRow(e plan.StaysOpen) staysRow {
 	if e.Way.Action == plan.WayNone {
 		r.Way = noKnownWay
 	}
-	if left := p.leftOutOfSet(e); left != nil {
-		r.Reason, r.Exact = p.setLeftOut(*left), ""
-		if left.Later && len(p.Runtimes) == 1 {
+	var left []plan.SetLeftOut
+	for _, o := range e.Packages {
+		left = append(left, p.leftOutOfSet(o.Name, o.Version)...)
+	}
+	open := p.notCompared(e)
+	if len(left) > 0 {
+		r.Reason, r.Exact = sentences(open, p.whyLeftOut(left)), ""
+		if len(p.Runtimes) == 1 && !slices.ContainsFunc(left, func(l plan.SetLeftOut) bool { return !l.Later }) {
 			r.Way = fmt.Sprintf(setAfterRuntime, runtimeTo(p.Runtimes[0]))
 		}
+	} else {
+		r.Reason = cmp.Or(open, r.Reason)
 	}
-	r.Reason = sentences(cmp.Or(p.notCompared(e), r.Reason), p.releaseSays(e.Release))
+	r.Reason = sentences(r.Reason, p.releaseSays(e.Release))
 	for _, o := range e.Packages {
 		name := code(o.Name + " " + o.Version)
 		if o.Count > 1 {

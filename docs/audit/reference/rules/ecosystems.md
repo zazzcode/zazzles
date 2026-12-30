@@ -156,8 +156,13 @@ and the file pins 2.1.2. The set then has both changes, and says why `itsdangero
 information and changes no recommended version. Audit installs nothing and starts no program for it.
 
 - **Files:** all requirements files of the project together, with their includes and constraints. A
-  `Pipfile.lock` and the other lockfiles get no set. A line that is continued with a backslash, as tools
-  write hashes, is not read yet: the answer is then `not_known`.
+  `Pipfile.lock` and the other lockfiles get no set. When the files pin one package at two versions, pip cannot
+  install them together. Then each file that no other one includes has to fit by itself, with its includes and
+  constraints. A line that several of them include gets one version that fits all of them. Each file that can
+  take a fix gets it, and one that refuses it keeps its version. The package counts as fixed only when no file
+  keeps a version with a known advisory. A file in which nothing changes is not checked. The names of the
+  files do not matter. A line that is continued with a backslash, as tools write hashes, is not read yet: the
+  answer is then `not_known`.
 - **What moves:** as little as possible in a fixed order. A pin keeps its version while that fits.
   Otherwise the nearest later release is taken, never an older one. The result is near to today's
   versions, but not proven to be the smallest change. In rare cases a pin of a constraints file moves

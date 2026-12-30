@@ -332,7 +332,7 @@ func TestPinSetFiles(t *testing.T) {
 		{"a line and a pin in a constraints file", map[string]string{"requirements.txt": "a==1\nb\n-c constraints.txt\n", "constraints.txt": "b==1\nacme-internal<3\n"}, moved},
 		{"such a line that does not fit", map[string]string{"requirements.txt": "a==1\nb<2\n"}, "none no_fix_fits; without a [b <2] [a 2 b >=2]; not checked b requirements.txt no_exact_version"},
 		{"an include that is not there", map[string]string{"requirements.txt": "a==1\n-r more.txt\nb==1\n"}, "not_known include_unread requirements.txt:2"},
-		{"two versions of one package", map[string]string{"requirements.txt": "a==1\nb==1\n", "requirements-dev.txt": "# tools\nb==2\n"}, "not_known two_versions b requirements.txt:2"},
+		{"two versions of one package", map[string]string{"requirements.txt": "a==1\nb==1\n", "requirements-dev.txt": "# tools\nb==2\n"}, moved},
 		{"the same version twice", map[string]string{"requirements.txt": "a==1\nb==1\n", "requirements-dev.txt": "b==1.0\n"}, moved},
 		{"hashes", map[string]string{"requirements.txt": "a==1" + setHash + "\nb==1" + setHash + "  # note\n"}, moved},
 		// Audit does not join continued lines.
@@ -525,8 +525,7 @@ func TestPinSetOnNewerPython(t *testing.T) {
 		t.Errorf("%s on %s", got, set.Python)
 	}
 	// What the project installs on the newer Python is not known when two lines there disagree.
-	out, _ = setRun(t, p, map[string]string{".python-version": "3.8\n", "requirements.txt": "a==1\nb==1; python_version >= '3.9'\n",
-		"requirements-dev.txt": "b==3; python_version >= '3.9'\n"})
+	out, _ = setRun(t, p, map[string]string{".python-version": "3.8\n", "requirements.txt": "a==1\nb==1; python_version >= '3.9'\nb==3; python_version >= '3.9'\n"})
 	if got := setText(t, out); got != "none no_fix_fits; without a [a 2 Python >=3.10]" {
 		t.Error(got)
 	}

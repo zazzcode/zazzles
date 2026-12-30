@@ -360,6 +360,15 @@ type VersionSet struct {
 	Moves      []SetMove     `json:"moves"`
 	LeftOut    []SetLeftOut  `json:"left_out"`
 	NotChecked []SetUnproven `json:"not_checked"`
+	// Apart are the packages because of which files are not installed together. It is left out when the files
+	// belong together.
+	Apart []SetApart `json:"apart,omitempty"`
+}
+
+// SetApart is a package with different versions in several files.
+type SetApart struct {
+	Package string   `json:"package"`
+	Files   []string `json:"files"`
 }
 
 // SetPart is a package, a release of one, or a line of a file.
@@ -385,11 +394,14 @@ type SetMove struct {
 
 // SetLeftOut is a release with a fix that is not in the set. Open says why nobody knows whether it fits,
 // and is left out when the search was complete and found that it does not. Later says that only the runtime
-// of today keeps it out, and that it allows the one to which the plan goes. Advisories are those of today.
+// of today keeps it out, and that it allows the one to which the plan goes. Advisories are those of today. Files
+// are those that keep the version of today, when files are not installed together. The set can have the release in
+// others. Without a Release only others have a reason to change the version.
 type SetLeftOut struct {
 	Package    string     `json:"package"`
 	Today      string     `json:"today"`
 	Release    string     `json:"release"`
+	Files      []string   `json:"files,omitempty"`
 	Advisories []Advisory `json:"advisories"`
 	Later      bool       `json:"later"`
 	Open       *Note      `json:"open,omitempty"`

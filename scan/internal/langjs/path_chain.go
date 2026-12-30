@@ -16,7 +16,7 @@ var sensitiveMiddlewareCallees = func() map[string]bool {
 	names := map[string]bool{
 		"sendFile": true, "sendfile": true, "download": true, "render": true,
 		"extractAllTo": true, "extractAllToAsync": true,
-		"query": true,
+		analysispacks.JSSQLQuery: true,
 		// XSS-shaped response bodies (not bare res.end()/write() which almost every mw uses).
 		"send": true, "json": true,
 		"find": true, "findOne": true, "findAll": true, "findById": true, "findByPk": true,

@@ -12,6 +12,8 @@ import (
 // removes a row edits the number here, so that the growth of a table shows in review.
 func TestDeclaredFactsCount(t *testing.T) {
 	want := map[string]int{
+		"javascript/sql/JSSQLMethod": 7,
+
 		"javascript/code/NodeTemplateEngine":   7,
 		"javascript/command/NodeCommandCall":   6,
 		"javascript/command/NodeCommandModule": 2,

@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -240,7 +241,7 @@ func requestFields(values []value) []string {
 }
 
 func queryKind(name string, args *sitter.Node, src []byte, values []value) string {
-	if strings.HasSuffix(name, ".query") {
+	if strings.HasSuffix(name, "."+analysispacks.JSSQLQuery) {
 		return "sql_query_candidate"
 	}
 	text := ""

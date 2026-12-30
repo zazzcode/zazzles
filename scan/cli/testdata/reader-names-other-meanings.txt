@@ -1,36 +1,107 @@
 # A word that is the name of a row and stands in the reader of its language, or in parse, with another meaning.
 # package<TAB>file<TAB>declaration<TAB>word<TAB>what the word means at this place
-langjs	account.go	sqlSinkMethods	exec	a method of an SQL client, matched by its last name on any receiver
+langjs	analysis.go	moduleSet.javascriptReport	query	a word in the text about query documents
+langjs	automatic_queries.go	moduleSet.automaticQueries	query	a word in a message about query syntax
+langjs	call_effects.go	jsIndependentResults	get	a method of the config package
+langjs	code_libraries.go	sandboxInstanceBinding	run	a method for running code in a sandbox
 langjs	code_redirect.go	flow.interpreterCall	open	window.open of a browser
+langjs	code_redirect.go	moduleSet.assembleInterpreterClaims	query	the name of the query part of a request
 langjs	command_claims.go	jsRegexCall	exec	the method exec of a regular expression
 langjs	command_node.go	flow.nodeShellOption	exec	a word of the saved text of the gap command_shell_option_ignored
+langjs	command_node.go	jsCommandBuilder.operand	raw	a protection label
+langjs	configured_logging.go	flow.configurationRead	get	a method of the config package
+langjs	document_operand_facts.go	ruleBranchContinues	run	a verb in the explanation of how execution continues
+langjs	document_operand_facts.go	ruleCatchContinues	run	a verb in the explanation of how execution continues
+langjs	document_operand_facts.go	ruleCatchWhenAllFalse	run	a verb in the explanation of how execution continues
+langjs	document_operand_facts.go	ruleCatchWhenFalse	run	a verb in the explanation of how execution continues
+langjs	document_operand_facts.go	ruleReviver	query	a word in the explanation of a MongoDB query
+langjs	document_operand_proof.go	operandProof.readObservation	run	a verb in a message about middleware and validation
+langjs	document_operand_provenance.go	requestOrigin	query	a word in the label for the request query
+langjs	exposure.go	expressEnvSetting	get	a setting read from an Express application
+langjs	express_parameter_stability.go	moduleSet.handlerPreservesParams	query	the name of the query part of a request
+langjs	flow_expressions.go	isRequestField	query	the name of the query part of a request
+langjs	general_routes.go	moduleSet.readRouteShape	all	the routing method for all HTTP verbs
+langjs	general_routes.go	resultUsed	all	the routing method for all HTTP verbs
+langjs	graphql_entries.go	graphqlLiteralObject	get	a property getter in a JavaScript object literal
+langjs	graphql_entries.go	moduleSet.graphqlFieldEntry	query	a GraphQL operation kind
+langjs	guard_order.go	registersOn	all	the routing method for all HTTP verbs
+langjs	log_access.go	moduleSet.requestLineLogs	query	a request container name and a word in the messages about the URL query string
+langjs	log_access.go	requestContainers	query	the name of the query part of a request
+langjs	mass_assignment.go	moduleSet.wholeBag	query	the name of the query part of a request
+langjs	module_members.go	objectMember	get	a JavaScript getter token
+langjs	modules.go	objectMethod	get	a JavaScript getter token
+langjs	mongoose_query_context.go	mongooseSchemaBehaviorGaps	query	a word in a message about query casting
+langjs	next_gssp.go	moduleSet.pagesPageEntries	query	the name of the query part of a request
+langjs	next_practice.go	moduleSet.practiceClientRequest	query	a word in a message about the query string of a URL
+langjs	next_practice_cache.go	practiceCacheSources	get	a read from the Next.js request context
+langjs	node_input_facts.go	moduleSet.nodeInputFacts	query	the name of the query part of a request
+langjs	node_servers.go	chainable	all	the routing method for all HTTP verbs
+langjs	node_servers.go	moduleSet.serverCalls	all	the routing method for all HTTP verbs
+langjs	outbound_ssrf.go	axiosURLMethods	get	an HTTP client method
+langjs	outbound_ssrf.go	flow.nodeHTTPOperation	get	an HTTP client method
 langjs	page_calls.go	nodeStandard	child_process	a module of Node itself, in a list with another meaning: a module that renders no page
 langjs	page_calls.go	nodeStandard	fs	a module of Node itself, in a list with another meaning: a module that renders no page
+langjs	path_node.go	jsPathBuilder.operand	raw	a protection label
 langjs	path_render.go	flow.pathRenderCall	hbs	the view engine of Express whose layout option names a file: the setting, the extension and the package, of a path record
-langjs	pglite.go	moduleSet.pgliteCall	exec	the method exec of a PGlite database
-langjs	pglite_storage.go	flow.pgliteModelCall	exec	the method exec of a PGlite database
+langjs	pollution.go	flow.recordPollution	raw	a protection label
 langjs	pollution_lodash.go	lodashMergeVersion	lodash	the same package, read for the family pollution: its names have not moved to a table yet
 langjs	pollution_lodash.go	lodashPollutionVersion	lodash	the same package, read for the family pollution: its names have not moved to a table yet
 langjs	pollution_lodash.go	pollutionImport	lodash	the same package, read for the family pollution: its names have not moved to a table yet
+langjs	pollution_map_guard.go	moduleSet.pollutionMapAllocation	get	a Map method checked for stable collection access
+langjs	pollution_map_guard.go	moduleSet.pollutionMapGuard	get	a Map method checked for stable collection access
+langjs	pollution_map_guard.go	moduleSet.pollutionMapLookupHelper	get	a Map method checked for stable collection access
+langjs	pollution_map_guard.go	pollutionMapMethodsStable	get	a Map method checked for stable collection access
 langjs	pollution_path_parts.go	pollutionExecParts	exec	the method exec of a regular expression
-langjs	sql_libraries.go	moduleSet.sqlLibraryCall	exec	the method exec of a better-sqlite3 database
+langjs	query_shape.go	flow.sinkValidationGap	query	a word in the message about query structure
+langjs	query_shape.go	flow.structureGaps	query	a word in the message about executable query text
+langjs	query_shape.go	flow.validationGap	query	a word in the message about query structure
+langjs	query_shape.go	requestFieldNode	query	the name of the query part of a request
+langjs	route_registration.go	routeRegistration.earlier	all	the routing method for all HTTP verbs
+langjs	route_registration.go	sourceModule.behindReceiver	get	a possible Express setting read before a route registration
+langjs	route_values.go	moduleSet.verbsOf	all	a wildcard for all HTTP verbs in a route definition
+langjs	router_mounts.go	moduleSet.holdsRouters	all	the routing method for all HTTP verbs
+langjs	router_mounts.go	moduleSet.readMount	all	the routing method for all HTTP verbs
+langjs	router_objects.go	moduleSet.routeReceiver	all	the routing method for all HTTP verbs
+langjs	routes.go	methods	all	a route verb label for any HTTP method
+langjs	routes.go	methods	get	the HTTP GET route verb
+langjs	sql_text_record.go	flow.sqlTextBuild	query	a word in the message about executable query text
 langjs	template_tags.go	readTemplate	ejs	the extension of a page file, which selects the reader of its tags
 langjs	template_tags.go	readTemplate	handlebars	the extension of a page file, which selects the reader of its tags
 langjs	template_tags.go	readTemplate	hbs	the extension of a page file, which selects the reader of its tags
 langjs	template_tags.go	readTemplate	pug	the extension of a page file, which selects the reader of its tags
+langjs	unread_calls.go	ownMethod	get	a JavaScript getter token
+langjs	upload_multer.go	moduleSet.recordUpload	raw	a protection label
+langjs	web_request.go	flow.webValue	get	a method on request data such as headers or search parameters
+langjs	xss_angular.go	flow.angularPathProtection	raw	a protection label
 langjs	xss_angular_links.go	dialogOpener	open	the method open of an Angular Material dialog
+langjs	xss_client.go	xssRank	raw	a protection label
+langjs	xss_client_calls.go	flow.clientCall	get	a client method for reading a browser parameter
+langjs	xss_cross_tier.go	moduleSet.linkCrossTierXSS	raw	a protection label
+langjs	xss_protection.go	flow.dependencyProtection	raw	a protection label
 langjs	xss_protection.go	flow.xssPathProtection	marked	a word of the saved reason of the protection "ineffective"
+langjs	xss_protection.go	flow.xssPathProtection	raw	a protection label and a word in the explanation of raw output
 langjs	xss_protection.go	flow.xssPathProtection	sanitize-html	a word of the saved reason of the protection "ineffective"
+langjs	xss_response.go	flow.recordXSS	raw	a protection label
 langjs	xss_sql_storage.go	moduleSet.sqlCensus	open	the scanner's own word for a table whose writes are not all known
-langjs	xss_sql_storage.go	sqlJSCall	exec	the method exec of an SQLite database
 langjs	xss_storage.go	flow.modelCallValue	exec	the method exec at the end of a Mongoose query
+langjs	xss_storage_links.go	moduleSet.linkStoredXSS	raw	a protection label
 langjs	xss_templates.go	flow.renderFields	pug	the extension of a page file
 langjs	xss_templates.go	flow.renderTemplate	ejs	the extension of a page file
 langjs	xss_templates.go	flow.writeField	ejs	the extension of a page file
+langjs	xss_templates.go	settleFields	raw	a protection label
+langjs	xss_versions.go	sanitizerAdvisories	raw	a word in the message about raw text
 langphp	account_plain.go	plainSQLCall	exec	a database method on a receiver
 langphp	call_methods.go	phpFlow.methodCall	exec	a method of a database connection
 langphp	function_danger.go	phpDangerousNames	exec	the database method in the list of method names used to select functions
 langphp	function_danger.go	phpStatementWord	exec	a word of SQL statement text
 langpy	http_clients.go	clientMethods	open	the method of an HTTP client that takes a URL in its first argument
+parse	command_completeness.go	FinishOperandPaths	raw	a protection label
+parse	log_data_class.go	LogDataClass	query	the name of the query part of a request
+parse	log_writes.go	logParts	get	a name for request data mapped to the query label
+parse	log_writes.go	logParts	query	a request part name and the label for several request parts
+parse	path_claims.go	FinishPathFlows	raw	a protection label and a word in the explanation of a selected value
 parse	path_claims.go	pathReceivers	fs	the name of a variable that holds a path or file module, matched by its spelling in every language
+parse	regex_capture.go	ApplyCaptureRule	raw	a protection label
+parse	sql_text_source.go	AttachSQLTextSource	all	a word in the explanation of source excerpt limits
+parse	sql_text_source.go	AttachSQLTextSource	get	a verb in the text about excerpt limits
 parse	stored_census.go	storeCensus.writeSet	open	the scanner's own word for a store whose writes are not all known

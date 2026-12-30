@@ -232,3 +232,28 @@ var NodeTemplateEngines = declare(lang.JavaScript, TagCode, map[string]NodeTempl
 	"underscore":      {Methods: []string{"template"}},
 	"lodash.template": {Methods: []string{"default"}, Itself: true},
 })
+
+// Other SQL readers use these spellings in their own comparisons.
+const (
+	// JSSQLQuery names a query method, also used in dotted suffixes.
+	JSSQLQuery = "query"
+	// JSSQLRun names a method that runs a statement.
+	JSSQLRun = "run"
+	// JSSQLExec names an SQL client method for executing statements.
+	JSSQLExec = "exec"
+)
+
+// JSSQLMethod marks a final member name in the statement reader.
+type JSSQLMethod struct{}
+
+// JSSQLMethods lists the seven names considered by the statement reader.
+// A name alone does not identify a database client.
+var JSSQLMethods = declare(lang.JavaScript, tagSQL, map[string]JSSQLMethod{
+	JSSQLQuery: {},
+	JSSQLRun:   {},
+	"all":      {},
+	"get":      {},
+	JSSQLExec:  {},
+	"execute":  {},
+	"raw":      {},
+})

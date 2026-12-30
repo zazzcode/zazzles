@@ -565,6 +565,7 @@ func TestDraftSchemaHasTheFieldsOfTheTypes(t *testing.T) {
 		"StaysOpen.open_at": planPlaces, "Way.action": ways, "Exploited.list": listStates, "StateAt.place": planPlaces,
 		"StateAt.state": exploitedStates, "PlannerLimits.state": limitStates, "JudgedOn.is_today": todayStates,
 		"SupportLine.status": statuses, "ReleaseAge.state": ageStates, "TargetRelease.place": planPlaces,
+		"NamedAdvisory.severity": Severities, "UndecidedRelease.severity": Severities,
 	}
 	used := map[string]bool{}
 	names := map[reflect.Kind]string{reflect.String: "string", reflect.Int: "integer", reflect.Bool: "boolean",

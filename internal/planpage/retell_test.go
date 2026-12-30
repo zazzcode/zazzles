@@ -711,12 +711,12 @@ var whySaid = map[string]string{
 }
 
 // whyText says why something stays open. What Audit wrote is there too when it names more than the reason.
-func whyText(reason plan.Note) string {
+func whyText(reason plan.Note, effect string) string {
 	own, known := whySaid[reason.Code]
 	if !known {
-		return cmp.Or(reason.Text, "Not known.")
+		return cmp.Or(reason.Text, "Not known.") + effect
 	}
-	return own + when(strings.Contains(reason.Text, ": "), " {details} Audit's own words "+reason.Text)
+	return own + effect + when(strings.Contains(reason.Text, ": "), " {details} Audit's own words "+reason.Text)
 }
 
 func openRow(p plan.Project, e plan.StaysOpen) []string {
@@ -738,7 +738,18 @@ func openRow(p plan.Project, e plan.StaysOpen) []string {
 	if e.Way.Action != "none" {
 		way = e.Way.Text
 	}
-	return []string{flat(name), "{tag sev-" + e.Severity + "} " + upper(e.Severity) + " " + flat("{details} "+title+" "+strings.Join(advisories, " ")), whyText(e.Reason), way}
+	return []string{flat(name), "{tag sev-" + e.Severity + "} " + upper(e.Severity) + " " + flat("{details} "+title+" "+strings.Join(advisories, " ")), whyText(e.Reason, effectText(e.Release)), way}
+}
+
+// effectText says what the best release would change, when the record has it.
+func effectText(r *plan.ReleaseEffect) string {
+	if r == nil {
+		return ""
+	}
+	if len(r.NamedBy) > 0 {
+		return " a release that advisories name is retold in its own test"
+	}
+	return fmt.Sprintf(" %s would remove %d of %s.", r.Version, r.Removes, many(r.Of, "advisory", "advisories"))
 }
 
 // ---- the table of pull requests ----

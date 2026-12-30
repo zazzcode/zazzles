@@ -54,7 +54,7 @@ func TestNoReleaseHasAFix(t *testing.T) {
 	}
 	// Whether a release has the fix is not settled: nothing is said of all releases.
 	step = noFixCase(t, PackageAdvisory{ID: "npm-advisory:101", Undecided: semverRange(model.OSVRangeEvent{Introduced: "1.2.0"})})
-	if step.Action != "upgrade-blocked" || step.Target != "1.3.0" || step.Reason != "advisory_range_unknown:npm-advisory:101" {
+	if step.Action != "upgrade-blocked" || step.Target != "1.3.0" || step.Reason != "advisory_range_unknown:tool-advisory" {
 		t.Errorf("step = %+v", step)
 	}
 }

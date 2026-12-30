@@ -427,6 +427,16 @@ func TestSchemaAndReaderAgreeOnTheEdges(t *testing.T) {
 	}
 	// No run fills this field any more. The record still has it.
 	saved["projects"].([]any)[0].(map[string]any)["beside"].(map[string]any)["support"].([]any)[0].(map[string]any)["fallback"] = map[string]any{"line": "15", "status": "supported", "end": "2028-01"}
+	// And what an advisory says of a release, for which the project has no example.
+	{
+		project := saved["projects"].([]any)[0].(map[string]any)
+		first := func(of map[string]any, list string) map[string]any { return of[list].([]any)[0].(map[string]any) }
+		beside, move := project["beside"].(map[string]any), first(first(project, "steps"), "moves")
+		advisory := map[string]any{"id": "A-1", "url": nil}
+		beside["undecided"] = []any{map[string]any{"package": move["name"], "version": move["to"], "advisory": advisory, "severity": "low"}}
+		first(beside, "stays_open")["release"] = map[string]any{"version": "9", "removes": 1.0, "of": 1.0,
+			"named_by": []any{map[string]any{"advisory": advisory, "severity": "low", "today": false, "undecided": true}}}
+	}
 	if encoded, err = json.Marshal(saved); err != nil {
 		t.Fatal(err)
 	}

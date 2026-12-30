@@ -302,21 +302,22 @@ func phpWitnessSinkFamily(name string) string {
 // The allowed call set includes only native modeled operations. APIs with
 // implicit by-reference output arguments are bounded to their unary form.
 func phpWitnessBuiltin(name string) (bool, int, int) {
-	if call := phpBuiltinCalls[name]; call != nil && call.witness {
-		return true, 1, 1
+	if call := phpBuiltinCalls[name]; call != nil {
+		if call.witness {
+			return true, 1, 1
+		}
+		if effect := call.content; effect != nil {
+			return effect.SummaryMin != 0, effect.SummaryMin, effect.SummaryMax
+		}
 	}
 	switch name {
 	case "intval", "floatval", "doubleval", "basename", "realpath", "md5", "sha1", "strlen",
 		"strtoupper", "strtolower", "trim", "ltrim", "rtrim", "ucfirst", "ucwords", "strrev",
-		"nl2br", "stripslashes", "base64_encode", "base64_decode", "addslashes",
+		"nl2br", "stripslashes",
 		"print", "eval", "file_get_contents", "readfile", "file", "unlink":
 		return true, 1, 1
 	case "mysqli_query", "mysqli_real_query", "mysqli_multi_query", "mysqli_prepare", "mysqli_real_escape_string":
 		return true, 2, 2
-	case "json_decode":
-		return true, 1, 4
-	case "strrpos":
-		return true, 2, 3
 	case "file_put_contents":
 		return true, 2, 2
 	}

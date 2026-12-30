@@ -95,8 +95,8 @@ func (r *phpTextReader) reads(n *sitter.Node) bool {
 // or an array of strings, whatever they get. None puts a value of another
 // argument into a variable.
 var phpTextFunctions = func() map[string]bool {
-	names := map[string]bool{}
-	for _, name := range strings.Fields(`addslashes count date empty explode implode intval
+	names := map[string]bool{analysispacks.PHPAddSlashes: true}
+	for _, name := range strings.Fields(`count date empty explode implode intval
 		is_null isset json_encode lcfirst ltrim mb_strlen mb_strtolower mb_strtoupper mb_substr md5 nl2br number_format
 		rtrim sprintf str_contains str_pad str_repeat str_starts_with strlen strtolower strtoupper substr trim
 		ucfirst ucwords`) {

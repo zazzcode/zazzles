@@ -2,12 +2,29 @@ package analysispacks
 
 import "testing"
 
+func TestPHPContentLookupAllocatesNothing(t *testing.T) {
+	names := []string{"array_shift", "json_decode", "base64_decode", "base64_encode", "addslashes", "strrpos", "JSON_DECODE", "other", ""}
+	hits := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, name := range names {
+			if _, ok := PHPContentEffects.Get(name); ok {
+				hits++
+			}
+		}
+	})
+	if allocations != 0 || hits != 6 {
+		t.Fatalf("got %g allocations and %d hits, want zero allocations and six hits", allocations, hits)
+	}
+}
+
 // The reader combines these tables into a single call index. A duplicate
 // would silently replace the facts of the previous row.
 func TestPHPBuiltinNames(t *testing.T) {
 	seen := map[string]bool{}
 	for _, names := range [][]string{
-		PHPCommandCalls.Names(), PHPOutputTransforms.Names(), PHPShellQuotes.Names(), PHPValidators.Names(),
+		PHPCommandCalls.Names(), PHPContentEffects.Names(), PHPOutputTransforms.Names(),
+		PHPShellQuotes.Names(), PHPValidators.Names(),
 	} {
 		for _, name := range names {
 			if seen[name] {

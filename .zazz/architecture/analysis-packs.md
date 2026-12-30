@@ -146,6 +146,15 @@ includes only predicates marked `TwigText` in its text set. The [upload reader](
 uses the same membership key when it compiles its expression. None needs to walk the tables
 for each call in the scanned project.
 
+**Maintaining an existing catalog.** The PHP reader uses a content effect to
+retain argument dependencies and to tell whether a call changes an argument.
+[The catalog](../../scan/internal/analysispacks/php_effects.go) supplies the rows of
+`PHPContentEffects`. Edit the ordinary call and summary bounds there together.
+For example, `base64_decode` takes one or two arguments in the ordinary reader
+and only one in a summary. The reader builds the call index once and keeps the
+matched row until the fallback, after the special case for a decoded request body.
+A match alone says nothing about the binding or the suitability of an encoding.
+
 **Adding a name to an existing group.** First check which consumers need the name.
 For example, the Python reader looks up a qualified path function or constructor once in
 `PythonPathTransforms`. A match tells the reader it knows the operation. Only rows with

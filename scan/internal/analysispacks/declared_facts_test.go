@@ -23,6 +23,7 @@ func TestDeclaredFactsCount(t *testing.T) {
 		"javascript/xss/NodeViewEngine":        4,
 		"php/command/PHPCommandCall":           6,
 		"php/command/PHPShellQuote":            2,
+		"php/content_effect/PHPContentEffect":  6,
 		"php/validation/PHPValidator":          11,
 		"php/xss/PHPOutputTransform":           5,
 		"python/command/PythonCommandCall":     28,
@@ -41,7 +42,11 @@ func TestDeclaredFactsCount(t *testing.T) {
 		}
 		got[key] = len(table.Names)
 		family := FamilyForName(string(table.Tag))
-		if family == nil {
+		if table.Tag == tagContentEffect {
+			if family != nil {
+				t.Errorf("%s: the content category %q collides with a family", key, table.Tag)
+			}
+		} else if family == nil {
 			t.Errorf("%s: the category %q is no family of Families", key, table.Tag)
 		} else if !family.supports(table.Language) {
 			t.Errorf("%s: the family %q has no adapter for %s", key, table.Tag, table.Language)

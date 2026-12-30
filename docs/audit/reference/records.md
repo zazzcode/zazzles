@@ -29,7 +29,7 @@ counts its advisories instead ([what is open](../guides/results.md#what-was-foun
 | Kind | ID | Kind-specific object |
 | --- | --- | --- |
 | `dependency` | `dep:<manifest path>:<name>` | the fields sit at the top level: `name`, `declared`, `declared_in`, `installed`, `installed_deprecated`, `own_copy_affected`, `opaque`, `support`, `usage`, `target`, `code_change`, `alternatives`, `residual`, `joint_clears`, `fallback` |
-| `runtime` | `rt:<dir>:<runtime>` | `runtime`: `name`, `current`, `current_status`, `recommended`, `recommended_eol`, `recommended_reason`, `fallback`, `fallback_eol`, `impact`, `impact_more` |
+| `runtime` | `rt:<dir>:<runtime>` | `runtime`: `name`, `current`, `current_status`, `recommended`, `recommended_eol`, `recommended_reason`, `impact`, `impact_more` |
 | `set` | `set:<dir>:refresh`, `:parent`, `:override` | `set`: `members`, `members_more`, `packages`, `locations` |
 | `package` | `pkg:<dir>:<set>:<name>` | `package`: `name`, `from`, `to` (the one target, when every location has it) or `moves` (`from`, `to`, `locations`, at most 20, `moves_more`), `locations`, `predicted_status`, `controllers`, `controllers_more`, `set_id`, `releases` |
 | `residual-group` | `res:<dir>:shared:<package>`, `res:<dir>:vendored:<owner>`, `res:<dir>:unattributed`, `res:<dir>:selection:<package>` | `group`: `by`, `controllers`, `controllers_more`, `owner`, `packages`, `packages_more`, `by_reason`, `worst_band`, `route`, `refs`, `more`, `members` |
@@ -140,21 +140,24 @@ and show the plan too:
 
 | File | Whose plan it shows |
 |---|---|
-| `report.html` | Every project that has a plan. For flat Python requirements it numbers its recommendations ("step 1", "step 2") under "Suggested remediation sequence", although Audit saved no order for them: the record has no steps and says `pins_without_order`. An affected package can have no recommendation. It then stands under "Needs a decision" |
-| `digest.md`, `summary.md` | Only projects whose installed copies Audit counts: npm, pnpm and Yarn. For a Composer or Python project they say that there is no step-by-step plan |
+| `report.html` | Every project that has a plan. For flat Python requirements it numbers its recommendations ("step 1", "step 2") under "Suggested remediation sequence", although Audit saved no order for them: the record has the steps of the [found set](../findings-schema.md#one-set-of-versions-for-the-pins), or none and says `pins_without_order`. An affected package can have no recommendation. It then stands under "Needs a decision" |
+| `digest.md`, `summary.md` | Only projects whose installed copies Audit counts: npm, pnpm and Yarn. For a Composer or Python project they say that there is no step-by-step plan. For pinned Python packages with a set of versions they name `remediation-plan.html` |
 
 So the record can hold steps for a Composer or Python project while `digest.md` says that it has
 none. Then use the page, `report.html` or the record. Both are made from the same saved data.
 
 | Part | Contents |
 |---|---|
-| `algorithm` | The number of the rules that made the record. It is now 3 |
+| `algorithm` | The number of the rules that made the record. It is now 5 |
 | `run` | What the page says about the run: the fields are [below](#run-and-beside) |
 | `identity` | What it was made from: `target`, `revision`, `evaluator`, the `build` that wrote it, `inputs` and `facts_sha256` |
 | `identity.audit_run` | The run that collected the data: its `id`, `generated_at` and `worktree` as in [`run`](../findings-schema.md#run-provenance), and `data_sha256`. Left out for a run of an earlier build |
 | `identity.audit_run.data_sha256` | The [hash of the audit data](#the-hash-of-the-audit-data) |
-| `identity.facts_sha256` | The digest of what was taken from `findings.json` and `raw/run.json`. It shows other evidence when the `inputs` are unchanged |
+| `identity.facts_sha256` | The digest of what was taken from `findings.json`, `raw/run.json` and, for the packages that a release names as its peers, `raw/remediation-inputs.json.gz`. It shows other evidence when the `inputs` are unchanged |
 | `projects[]` | `dir`, `ecosystem`, `affected` and, when there is one, the plan: `shape`, `steps` with their edits, `runtimes`, `units` (planned pull requests), `ends` and `parts` with their counts |
+| `runtimes[]` | In a project: the change of a runtime, with its `line`, `target_line` and `line_status`. `upgrade` says [why](rules/runtime.md#runtime-target): `ended`, `within_limit` or `needed_by_step`. `line_eol` and `target_eol` are the ends of the two lines, and `newest` is the newest supported line with its `end`, when that is not the target. A record of an older build has none of these four |
+| `units[]` | `parent` is the planned pull request that this one is stacked on. Without it, it is independent |
+| `steps[].order_unknown` | The steps of which Audit does not know whether this one needs them. It is then stacked on one of them [as a precaution](../how-it-works.md#the-dependency-remediation-plan). Left out when there is none, and in records of an older build |
 | `source` | Where the steps come from: `rows` (the records of `dependencies.jsonl`), `plan_actions` (the saved plan in `remediation.json`), `planner` (a planner that gives steps itself; no command uses it yet) or `none` (no steps were made) |
 | `beside` | In a project: what the page shows beside the plan. Its fields are [below](#run-and-beside). No planning rule reads it |
 | `versions_state_lines` | Whether version numbers in this ecosystem say which releases are compatible. For Python it is `false` |
@@ -163,7 +166,7 @@ none. Then use the page, `report.html` or the record. Both are made from the sam
 | `no_plan` | In a project without an ordered plan: the `reason`, what it is `about` and where to `look` |
 | `open` | A value that is not known: the field, why, and where to look |
 
-It is made from `findings.json`, `raw/run.json`, `remediation.json` and `dependencies.jsonl`.
+It is made from `findings.json`, `raw/run.json`, `raw/remediation-inputs.json.gz`, `remediation.json` and `dependencies.jsonl`.
 `identity.inputs` names the last two with their digests, when the run has them.
 
 ```bash
@@ -236,13 +239,14 @@ A record can have these two optional objects. When the saved data does not have 
 | `exploited` | The advisories on the known-exploited list and their state at each end. `list` is `read` only when the saved data proves it for every advisory of the project: each CVE that is named for the advisory was looked up in a catalog that was read, or the run asks the list and the advisory's OSV record, which was read, names no CVE. Else it is `not_read`: also when the list answered for some advisories, when the run does not ask it, and for a project without an advisory |
 | `limits` | Whether the planner reached a limit: `complete` or `partial`, with `reasons`. `null` when nothing was evaluated |
 | `judged_on` | The runtime on which the plan was worked out, and whether the project states it today (`yes`, `no` or `not_known`). `null` when no runtime was looked at |
-| `support` | For each runtime: today's, the suggested and the fallback line with the end of support, the files that name it and the schedule that was read |
-| `release_age` | The minimum age of a release: whether it was applied, its minutes and source, the releases that were passed over and whether new packages went unchecked |
+| `support` | For each runtime: today's line and the target (`suggested`) with the end of support, the files that name it and the schedule that was read |
+| `release_age` | The minimum age of a release: whether it was applied, its minutes and source, the releases that were passed over and whether new packages went unchecked. For a set of versions it is the minimum that the search used. It holds for the packages that the files list. `passed_over` is empty, also when the search passed over a release as too young |
 | `targets` | Each release that a step writes, with its `published` time and registry `url`, or `null` |
 | `fit` | The planner's facts on versions that a library did not ask for |
 | `pins` | Only without an order of steps: a pinned package, its version today and a release with a fix |
 | `pins_open` | With the reason `pins_without_order`: each affected package that is not in `pins`. `release` is the best release that Audit names, or `null`; `advisories` are those that it is not known to fix, or all of them without a release; the codes of `reason` are below. Left out when `pins` has every package |
 | `pin_needs` | With the reason `pins_without_order`: for each release that fixes a pin, the other pins that must move with it (`moves`). It is taken from `requires_moves` in [`findings.json`](../findings-schema.md#pins-that-have-to-move). `today` of a move is `null` when its line has no exact version. `open` says why an answer is not complete. Left out when Audit did not ask PyPI |
+| `set` | What the search for [one set of versions](../findings-schema.md#one-set-of-versions-for-the-pins) gave. Without `reason` a set was found: it is the plan, and `moves` has one entry for each step, with what it moves for (`because`), whether the first number of its version changes (`large`), the files that have `hashes` of today's version, and `open`, the reason why it is not known whether the new version has advisories of its own. `runtime` and `line` name the runtime of the search. With a `reason` there is no order; `none` says that a complete search found that no set exists. `left_out` has the fixes that are not in it, with the `advisories` of today's version, `open` when nobody knows whether they fit, and `later` when the fix can fit after the change of the runtime in the same plan. It also has `not_checked` the parts because of which the package manager can refuse the whole set. With `needs_read` Audit read what the part needs and used it, and only the build is open. Without it Audit does not know what the part needs. `needs_can_differ` says that the needs come from the source archive, and that a build can find others. Left out when Audit did not search |
 | `asked_by` | For each step with `forced: yes`, the libraries that ask for another version, and the `range` that each asks for. A member of your workspace is not named here. `place` and `step` name the step. Left out when no step has such a library |
 | `checks` | What was checked (`done`) and what was not (`not_done`) |
 
@@ -255,6 +259,12 @@ The `reason.code` of an entry in `pins_open` is the first one that fits:
 | `fix_incomplete` | `release` is not known to fix those in `advisories`. Another release may fix them |
 | `fix_not_confirmed` | Audit names `release` as the fix and could not confirm it |
 
+Beside a found set, `stays_open` has these codes or the reason of the search. `does_not_fit` says that a complete search found that
+the fix does not fit, and `not_in_set` that the set does not move the package. `no_clear_release` says that a published advisory names
+each release that could be taken, and `advisories_not_known` that the set has the fix and nobody knows whether
+it has advisories of its own. A package counts as fixed when the set moves it, and its new release was compared
+with the published advisories and none names it.
+
 When the values of `beside` do not fit the plan, such as counts that do not add up, the project keeps
 its plan and has no `beside`. Its `open` then has the reason `beside_not_balanced`.
 
@@ -263,11 +273,11 @@ A `no_plan.reason` is one of these. It is not an error of the run.
 | Reason | Meaning |
 |---|---|
 | `project_not_audited` | Audit did not audit the project |
-| `nothing_affected` | Nothing in the project is affected |
+| `nothing_affected` | Nothing in the project is affected, and no upgrade of its runtime is due |
 | `recommendations_not_computed` | The run has no recommendations, as without `--remediation-facts` |
 | `evaluation_unsupported` | Recommendations were asked for, and Audit cannot make them for this project |
 | `digest_unbalanced` | The [dependency records were not written](manifest.md#digest-availability) |
-| `pins_without_order` | Pinned requirements have to move, and no order for them is saved |
+| `pins_without_order` | Pinned requirements have to move, and no set of versions for them was found. `beside.set` says why |
 | `no_step_found` | The evaluation gave no step |
 | `evidence_incomplete` | There is no step, and the saved reasons say what is missing |
 | `plan_not_placed` | Audit could not put the steps in order. `about` names the check: `input`, `runtime`, `units`, `needs` or `balance` |

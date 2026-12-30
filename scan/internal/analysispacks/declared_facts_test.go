@@ -14,6 +14,22 @@ func TestDeclaredFactsCount(t *testing.T) {
 	want := map[string]int{
 		"java/input/JavaRequestMethod": 74,
 
+		"javascript/sql/JSSQLMethod": 7,
+
+		"javascript/authorization/JSModelWrite": 6,
+		"javascript/nosql/JSDocumentUpdate":     4,
+
+		"javascript/nosql/JSPrismaFilterMethod": 13,
+		"javascript/sql/JSPrismaRawMethod":      2,
+
+		"javascript/nosql/JSStorePackage": 1,
+
+		"javascript/account/JSAccountFinder":     4,
+		"javascript/authorization/JSModelRead":   4,
+		"javascript/sql/JSSequelizeFinderSuffix": 5,
+
+		"javascript/independent_result/JSIndependentResult": 53,
+
 		"javascript/code/NodeTemplateEngine":   7,
 		"javascript/command/NodeCommandCall":   6,
 		"javascript/command/NodeCommandModule": 2,
@@ -23,8 +39,11 @@ func TestDeclaredFactsCount(t *testing.T) {
 		"javascript/xss/NodePageCompiler":      3,
 		"javascript/xss/NodeUnescapedMarkup":   2,
 		"javascript/xss/NodeViewEngine":        4,
+		"php/account/PHPDigestCall":            6,
 		"php/command/PHPCommandCall":           6,
 		"php/command/PHPShellQuote":            2,
+		"php/content_effect/PHPContentEffect":  6,
+		"php/numeric_result/PHPNumberResult":   6,
 		"php/validation/PHPValidator":          11,
 		"php/xss/PHPOutputTransform":           5,
 		"python/command/PythonCommandCall":     28,
@@ -46,6 +65,18 @@ func TestDeclaredFactsCount(t *testing.T) {
 		if table.Tag == tagInput {
 			if family != nil {
 				t.Errorf("%s: the input category %q collides with a family", key, table.Tag)
+			}
+		} else if table.Tag == tagIndependentResult {
+			if family != nil {
+				t.Errorf("%s: the independent result category %q collides with a family", key, table.Tag)
+			}
+		} else if table.Tag == tagContentEffect {
+			if family != nil {
+				t.Errorf("%s: the content category %q collides with a family", key, table.Tag)
+			}
+		} else if table.Tag == TagNumericResult {
+			if family != nil {
+				t.Errorf("%s: the result category %q collides with a family", key, table.Tag)
 			}
 		} else if family == nil {
 			t.Errorf("%s: the category %q is no family of Families", key, table.Tag)

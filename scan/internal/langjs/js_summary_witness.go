@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -342,12 +343,7 @@ func (c *jsWitnessCompiler) nativeCall(call, fn *sitter.Node) bool {
 			return !moduleBinds(m, name) && !m.cachedShadowed(call, name)
 		}
 	}
-	r := c.set.resolveCallSite(m, call)
-	switch r.Kind {
-	case callKnownClass, callBuiltinMethod, callPackageMember:
-		return jsIndependentResults[r.Receiver][r.Method]
-	}
-	return false
+	return c.set.resolveCallSite(m, call).independentResult()
 }
 
 func callArgumentsJS(call *sitter.Node) []*sitter.Node {
@@ -367,7 +363,7 @@ func (c *jsWitnessCompiler) sqlCall(call, fn *sitter.Node) bool {
 		return true
 	}
 	if fn.Kind() == "member_expression" {
-		if prop := fn.ChildByFieldName("property"); prop != nil && prop.Utf8Text(c.plan.module.src) == "query" {
+		if prop := fn.ChildByFieldName("property"); prop != nil && prop.Utf8Text(c.plan.module.src) == analysispacks.JSSQLQuery {
 			return len(c.set.queryBinding(analysis.CandidateUse{Sink: c.plan.module.evidence("sql_query_candidate", call)})) > 0
 		}
 	}

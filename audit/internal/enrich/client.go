@@ -115,6 +115,8 @@ type response struct {
 	body   json.RawMessage
 	reason string
 	cached bool
+	// fetchedAt is set for an answer that was fetched before this lookup.
+	fetchedAt time.Time
 }
 
 // NewClient creates the advisory client with nvdKey, the configured NVD key; an empty key
@@ -254,13 +256,21 @@ func transient(err error) bool {
 }
 
 func retryDelay(value string, now time.Time, attempt int) time.Duration {
-	if seconds, err := strconv.ParseInt(value, 10, 64); err == nil && seconds >= 0 && seconds <= int64((1<<63-1)/time.Second) {
-		return time.Duration(seconds) * time.Second
-	}
-	if at, err := http.ParseTime(value); err == nil {
-		return max(0, at.Sub(now))
+	if delay, stated := RetryAfter(value, now); stated {
+		return delay
 	}
 	return (2 * time.Second) << attempt
+}
+
+// RetryAfter reads a Retry-After header, in seconds or as a date. It is false without a readable one.
+func RetryAfter(value string, now time.Time) (time.Duration, bool) {
+	if seconds, err := strconv.ParseInt(value, 10, 64); err == nil && seconds >= 0 && seconds <= int64((1<<63-1)/time.Second) {
+		return time.Duration(seconds) * time.Second, true
+	}
+	if at, err := http.ParseTime(value); err == nil {
+		return max(0, at.Sub(now)), true
+	}
+	return 0, false
 }
 
 func (c *Client) pace(ctx context.Context) error {

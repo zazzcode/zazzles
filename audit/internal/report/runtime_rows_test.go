@@ -28,8 +28,8 @@ func TestRuntimeRowsBlockersAndMissingEvidence(t *testing.T) {
 					t.Errorf("missing %q in %s", w, b.String())
 				}
 			}
-			if strings.Count(b.String(), "<th>") != 9 {
-				t.Error("want nine columns")
+			if strings.Count(b.String(), "<th>") != 8 {
+				t.Error("want eight columns")
 			}
 		})
 	}

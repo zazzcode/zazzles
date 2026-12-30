@@ -251,7 +251,15 @@ langphp	twig_write.go	twigScope.callWrite	number_format	the name in a Twig filte
 langphp	twig_write.go	twigScope.callWrite	trim	the name in a Twig filter label used to check template writes
 langphp	values.go	phpFlow.held	has	word in a value limit message
 langphp	values.go	phpFullGap	has	word in a value limit message
+langpy	command.go	pythonFlow.supportedCommandGap	decode	Conversion of subprocess output
+langpy	deserialization.go	pythonFlow.isDeserializationTransfer	decode	A transfer of content from a stream or a buffer
+langpy	dynamic_mutations.go	pythonSet.indexStaticMutations	remove	Removal from a collection
 langpy	http_clients.go	clientMethods	open	the method of an HTTP client that takes a URL in its first argument
+langpy	http_clients.go	standardModules	copy	The standard library module
+langpy	named_templates.go	pyWholeTags	load	A template tag
+langpy	path.go	pythonFlow.sendRoot	send_from_directory	The text of a gap
+langpy	path_guards.go	pyMutatingCollectionMethods	remove	Removal from a collection
+langpy	wsgi_walk.go	wsgiCallback.call	copy	A copy of an environment mapping
 parse	command_completeness.go	FinishOperandPaths	raw	a protection label
 parse	log_data_class.go	LogDataClass	query	the name of the query part of a request
 parse	log_writes.go	logParts	get	a name for request data mapped to the query label
@@ -259,6 +267,7 @@ parse	log_writes.go	logParts	query	a request part name and the label for several
 parse	page_templates.go	PageTemplates.list	file	the file kind recorded by the directory walk
 parse	path_claims.go	FinishPathFlows	raw	a protection label and a word in the explanation of a selected value
 parse	path_claims.go	guardDescription	release	a software version in the text of a claim
+parse	path_claims.go	guardDescription	send_from_directory	A phrase in a guard description
 parse	path_claims.go	pathReceivers	fs	the name of a variable that holds a path or file module, matched by its spelling in every language
 parse	path_claims.go	pathTransformKinds	trim	the last part of a callee name in the shared path transformation table
 parse	regex_capture.go	ApplyCaptureRule	raw	a protection label

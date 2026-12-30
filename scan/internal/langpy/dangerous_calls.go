@@ -38,10 +38,17 @@ var dangerousNames = func() map[string]bool {
 	for _, q := range analysispacks.PythonRedirects.Names() {
 		last(q)
 	}
-	for _, name := range strings.Fields("eval exec compile remove copy copy2 copyfile move extractall save send_file send_from_directory FileResponse " +
-		"load loads decode load_all unsafe_load unsafe_load_all full_load full_load_all execute executemany executescript sql " +
-		"Template from_string render render_template render_template_string HTMLResponse HttpResponse Response urlopen") {
-		names[name] = true
+	for _, extra := range [][]string{
+		analysispacks.PythonCodeRoots.Names(),
+		analysispacks.PythonPathRoots.Names(),
+		analysispacks.PythonDeserializationRoots.Names(),
+		analysispacks.PythonSQLRoots.Names(),
+		analysispacks.PythonPageRoots.Names(),
+		analysispacks.PythonNetworkRoots.Names(),
+	} {
+		for _, name := range extra {
+			names[name] = true
+		}
 	}
 	return names
 }()

@@ -96,7 +96,8 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 	// models, which can consume a call such as send_from_directory whole.
 	f.pathCall(n, fn, receiver, object, method, false)
 	f.uploadCall(n, fn, object, receiver, method, nodes, values)
-	if receiver.binding == "jinja_environment" && method == "from_string" && len(values) > 0 && len(values[0].deps) > 0 {
+	if receiver.binding == "jinja_environment" && method == analysispacks.PythonFromString &&
+		len(values) > 0 && len(values[0].deps) > 0 {
 		f.pythonInterpreter(n, "jinja2.Environment.from_string", fn, values[0], "code", "python-template-source-v1")
 	}
 	if v, ok := f.frameworkCall(n, q, nodes, values, all); ok {
@@ -113,7 +114,9 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 		return pythonValue{binding: "db_cursor", driver: receiver.driver, evidence: append(receiver.evidence, m.evidence("sink_binding", n))}
 	}
 	connectionExecution := receiver.binding == "db_connection" && (receiver.driver == "sqlite3" || receiver.driver == "psycopg")
-	operation := method == "execute" || method == "executemany" || (method == "executescript" && receiver.driver == "sqlite3")
+	operation := method == analysispacks.PythonExecute ||
+		method == analysispacks.PythonExecuteMany ||
+		(method == analysispacks.PythonExecuteScript && receiver.driver == "sqlite3")
 	if (connectionExecution || receiver.binding == "db_cursor") && operation {
 		result := f.sql(n, object, values, receiver)
 		result.binding = "db_cursor"
@@ -130,7 +133,7 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 			return v
 		}
 	}
-	if receiver.binding == "jinja_file" && method == "render" {
+	if receiver.binding == "jinja_file" && method == analysispacks.PythonRender {
 		f.renderJinjaFile(n, receiver)
 		return pythonValue{rendered: true}
 	}
@@ -140,7 +143,7 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 	if v, ok := f.containerWrite(n, object, method, receiver, values); ok {
 		return v
 	}
-	if receiver.binding == "jinja_template" && method == "render" {
+	if receiver.binding == "jinja_template" && method == analysispacks.PythonRender {
 		arguments := all
 		// Escaping affects substituted variables, never text compiled as template source.
 		if receiver.constant {

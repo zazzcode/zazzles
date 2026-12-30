@@ -251,3 +251,134 @@ var PythonFileMethods = declare(lang.Python, TagPath, map[string]PythonFileMetho
 	PythonOpen:    {},
 	"unlink":      {Role: "delete"},
 })
+
+// These final names supplement the projections of qualified operations used to
+// select functions for reading. A match alone says nothing about a call’s receiver.
+
+const (
+	// PythonEval is the eval builtin also recognized by the binding and summary readers.
+	PythonEval = "eval"
+	// PythonExec is the exec builtin also recognized by the binding and summary readers.
+	PythonExec = "exec"
+	// PythonCompile is the builtin with separate handling for a source keyword.
+	PythonCompile = "compile"
+	// PythonFromString is the method on a bound template environment.
+	PythonFromString = "from_string"
+)
+
+// PythonCodeRoot marks the final name of a code or template source operation.
+type PythonCodeRoot struct{}
+
+// PythonCodeRoots contributes final names to the Python function index.
+var PythonCodeRoots = declare(lang.Python, TagCode, map[string]PythonCodeRoot{
+	PythonEval:               {},
+	PythonExec:               {},
+	PythonCompile:            {},
+	"Template":               {},
+	PythonFromString:         {},
+	"render_template_string": {},
+})
+
+const (
+	// PythonExtractAll is the extraction method on a tar archive.
+	PythonExtractAll = "extractall"
+	// PythonSave is the method on an uploaded file.
+	PythonSave = "save"
+)
+
+// PythonPathRoot marks the final name of a file or directory operation.
+type PythonPathRoot struct{}
+
+// PythonPathRoots contributes final names to the Python function index.
+var PythonPathRoots = declare(lang.Python, TagPath, map[string]PythonPathRoot{
+	"remove":              {},
+	"copy":                {},
+	"copy2":               {},
+	"copyfile":            {},
+	"move":                {},
+	PythonExtractAll:      {},
+	PythonSave:            {},
+	"send_file":           {},
+	"send_from_directory": {},
+	"FileResponse":        {},
+})
+
+const (
+	// PythonLoad is the single-object load operation.
+	PythonLoad = "load"
+	// PythonLoads is the load operation on serialized data.
+	PythonLoads = "loads"
+	// PythonLoadAll is the operation for a stream of YAML documents.
+	PythonLoadAll = "load_all"
+	// PythonUnsafeLoad is the unrestricted YAML loader.
+	PythonUnsafeLoad = "unsafe_load"
+	// PythonUnsafeLoadAll is its multi-document counterpart.
+	PythonUnsafeLoadAll = "unsafe_load_all"
+	// PythonFullLoad is the full YAML loader.
+	PythonFullLoad = "full_load"
+	// PythonFullLoadAll is its multi-document counterpart.
+	PythonFullLoadAll = "full_load_all"
+)
+
+// PythonDeserializationRoot marks the final name of a deserialization operation.
+type PythonDeserializationRoot struct{}
+
+// PythonDeserializationRoots contributes final names to the Python function index.
+var PythonDeserializationRoots = declare(lang.Python, tagDeserialization, map[string]PythonDeserializationRoot{
+	PythonLoad:          {},
+	PythonLoads:         {},
+	"decode":            {},
+	PythonLoadAll:       {},
+	PythonUnsafeLoad:    {},
+	PythonUnsafeLoadAll: {},
+	PythonFullLoad:      {},
+	PythonFullLoadAll:   {},
+})
+
+const (
+	// PythonExecute is the method for a single SQL operation.
+	PythonExecute = "execute"
+	// PythonExecuteMany is the method for a repeated SQL operation.
+	PythonExecuteMany = "executemany"
+	// PythonExecuteScript is the script method checked separately for SQLite.
+	PythonExecuteScript = "executescript"
+	// PythonSQL is also a word in a possible SQL operation name.
+	PythonSQL = "sql"
+)
+
+// PythonSQLRoot marks the final name of a database operation.
+type PythonSQLRoot struct{}
+
+// PythonSQLRoots contributes final names to the Python function index.
+var PythonSQLRoots = declare(lang.Python, tagSQL, map[string]PythonSQLRoot{
+	PythonExecute:       {},
+	PythonExecuteMany:   {},
+	PythonExecuteScript: {},
+	PythonSQL:           {},
+})
+
+// PythonRender is the method on a bound file or template.
+const PythonRender = "render"
+
+// PythonPageRoot marks the final name of a rendered page or response operation.
+type PythonPageRoot struct{}
+
+// PythonPageRoots contributes final names to the Python function index.
+var PythonPageRoots = declare(lang.Python, TagXSS, map[string]PythonPageRoot{
+	PythonRender:      {},
+	"render_template": {},
+	"HTMLResponse":    {},
+	"HttpResponse":    {},
+	"Response":        {},
+})
+
+// PythonURLOpen is also a client method whose first argument is the URL.
+const PythonURLOpen = "urlopen"
+
+// PythonNetworkRoot marks the final name of a network operation.
+type PythonNetworkRoot struct{}
+
+// PythonNetworkRoots contributes final names to the Python function index.
+var PythonNetworkRoots = declare(lang.Python, tagSSRF, map[string]PythonNetworkRoot{
+	PythonURLOpen: {},
+})

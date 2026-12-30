@@ -293,6 +293,16 @@ both properties and extend the independent interface lists in
 The [reader](../../scan/internal/langjava/flow_calls.go) checks the receiver
 first. On a miss, the zero row preserves ordinary call handling.
 
+**Python function selection.** The [Python reader](../../scan/internal/langpy/dangerous_calls.go)
+checks final names before it decides which functions to read.
+It builds its index once. Some names come from the ends of qualified
+calls. The [six additional tables](../../scan/internal/analysispacks/declared_facts_python.go)
+give unqualified names grouped by family. For example, `compile`,
+`eval` and `exec` all appear in the index. Of those three, only `eval`
+and `exec` mark a module as having dynamic writes. When adding a name,
+check the [consumers separately](../../scan/internal/langpy/declared_final_names_test.go).
+A match in the index does not establish the call's binding or result.
+
 **Symfony input methods.** The [PHP declarations](../../scan/internal/analysispacks/declared_facts_php.go)
 own the exact names for requests, bags and uploaded files. The
 [method reader](../../scan/internal/langphp/symfony_request.go) retains

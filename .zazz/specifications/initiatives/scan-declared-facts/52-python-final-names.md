@@ -176,7 +176,10 @@ indexes, the plan and the declared facts section of the architecture.
    Run `TestDeclaredFactsCount` and all Python lookup tests. Compare
    `TestReaderNames` inventories via `ZAZZLES_READER_WORDS` and check
    the precise exception set. Expect Python to fall from 1,560 words at 6,744 places
-   to 1,533 at 6,674. Other inventories and the architecture golden
+   to 1,533 at 6,675. The 70 whole places leave the whole-word
+   inventory. In `pythonFlow.deserializationOperation` the saved
+   suffix `.load` leaves one place as a partial match. The net
+   decrease is 69. Other inventories and the architecture golden
    stay unchanged. Require `TestArchitectureBaseline`. Inspect qualified and partial matches manually.
 3. Follow the [agreed in-worktree evidence](https://github.com/zazzcode/zazzles/pull/961#issuecomment-8200144182).
    Rebuild both versions. Run `TestCompareApplications` and check
@@ -215,3 +218,8 @@ collector places. It identified two checks that need different subsets
 of the same names. Added the dynamic binding and SQL word controls,
 the distinction between local and resolved names and their call sites,
 and the exact exception and qualified-name inventory.
+
+2026-12-30 · Compared the collector records by declaration. Corrected
+the expected count of places from 6,674 to 6,675 because the saved
+suffix still occupies one place after both whole literals move.
+The collector and saved suffix stay unchanged.

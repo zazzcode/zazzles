@@ -96,17 +96,29 @@ func (r *phpTextReader) reads(n *sitter.Node) bool {
 // argument into a variable.
 var phpTextFunctions = func() map[string]bool {
 	names := map[string]bool{}
-	for _, name := range strings.Fields(`addslashes count date empty explode implode intval
-		is_null isset json_encode lcfirst ltrim mb_strlen mb_strtolower mb_strtoupper mb_substr md5 nl2br number_format
-		rtrim sprintf str_contains str_pad str_repeat str_starts_with strlen strtolower strtoupper substr trim
+	for _, name := range strings.Fields(`addslashes date empty explode implode
+		is_null isset json_encode lcfirst ltrim mb_strlen mb_strtolower mb_strtoupper mb_substr nl2br number_format
+		rtrim sprintf str_contains str_pad str_repeat str_starts_with strtolower strtoupper substr trim
 		ucfirst ucwords`) {
 		names[name] = true
 	}
 	for _, name := range analysispacks.PHPOutputTransforms.Names() {
 		names[name] = true
 	}
+	for _, name := range analysispacks.PHPDigestCalls.Names() {
+		row, _ := analysispacks.PHPDigestCalls.Get(name)
+		if row.TwigText {
+			names[name] = true
+		}
+	}
 	for _, name := range analysispacks.PHPValidators.Names() {
 		row, _ := analysispacks.PHPValidators.Get(name)
+		if row.TwigText {
+			names[name] = true
+		}
+	}
+	for _, name := range analysispacks.PHPNumberResults.Names() {
+		row, _ := analysispacks.PHPNumberResults.Get(name)
 		if row.TwigText {
 			names[name] = true
 		}

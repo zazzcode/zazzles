@@ -372,6 +372,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-12-30 · [Declared facts 39 — JavaScript Prisma method names](initiatives/scan-declared-facts/39-js-prisma-methods.md) · In review ([#978](https://github.com/zazzcode/zazzles/pull/978))
 - 2026-12-30 · [Declared facts 40 — JavaScript model write names](initiatives/scan-declared-facts/40-js-model-writes.md) · In review ([#979](https://github.com/zazzcode/zazzles/pull/979))
 - 2026-12-30 · [Declared facts 41 — JavaScript SQL method names](initiatives/scan-declared-facts/41-js-sql-methods.md) · In review ([#980](https://github.com/zazzcode/zazzles/pull/980))
+- 2026-12-30 · [Declared facts 42 — Java servlet request methods](initiatives/scan-declared-facts/42-java-servlet-methods.md) · In review ([#981](https://github.com/zazzcode/zazzles/pull/981))
 - 2026-12-29 · [Declared facts 26 — The output libraries and template engines of the JavaScript reader, as rows](initiatives/scan-declared-facts/26-js-output-libraries.md) · Merged on 2026-12-29 ([#931](https://github.com/zazzcode/zazzles/pull/931))
 - 2026-12-29 · [Declared facts 28 — PHP process calls, output transforms and validators](initiatives/scan-declared-facts/28-php-builtins.md) · Merged on 2026-12-29 ([#956](https://github.com/zazzcode/zazzles/pull/956))
 - 2026-12-29 · [Declared facts 29 — Python directory and archive calls](initiatives/scan-declared-facts/29-python-path-calls.md) · Merged on 2026-12-29 ([#961](https://github.com/zazzcode/zazzles/pull/961))

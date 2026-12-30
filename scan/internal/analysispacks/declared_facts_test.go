@@ -12,6 +12,8 @@ import (
 // removes a row edits the number here, so that the growth of a table shows in review.
 func TestDeclaredFactsCount(t *testing.T) {
 	want := map[string]int{
+		"java/input/JavaRequestMethod": 74,
+
 		"javascript/sql/JSSQLMethod": 7,
 
 		"javascript/authorization/JSModelWrite": 6,
@@ -60,7 +62,11 @@ func TestDeclaredFactsCount(t *testing.T) {
 		}
 		got[key] = len(table.Names)
 		family := FamilyForName(string(table.Tag))
-		if table.Tag == tagIndependentResult {
+		if table.Tag == tagInput {
+			if family != nil {
+				t.Errorf("%s: the input category %q collides with a family", key, table.Tag)
+			}
+		} else if table.Tag == tagIndependentResult {
 			if family != nil {
 				t.Errorf("%s: the independent result category %q collides with a family", key, table.Tag)
 			}

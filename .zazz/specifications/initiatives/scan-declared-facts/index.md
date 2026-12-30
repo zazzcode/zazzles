@@ -68,6 +68,7 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 | 2026-12-30 | [39 — JavaScript Prisma method names](39-js-prisma-methods.md) |
 | 2026-12-30 | [40 — JavaScript model write names](40-js-model-writes.md) |
 | 2026-12-30 | [41 — JavaScript SQL method names](41-js-sql-methods.md) |
+| 2026-12-30 | [42 — Java servlet request methods](42-java-servlet-methods.md) |
 | 2026-12-29 | [26 — The output libraries and template engines of the JavaScript reader, as rows](26-js-output-libraries.md) |
 | 2026-12-29 | [28 — PHP process calls, output transforms and validators](28-php-builtins.md) |
 | 2026-12-29 | [29 — Python directory and archive calls](29-python-path-calls.md) |

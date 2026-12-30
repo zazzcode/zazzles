@@ -230,6 +230,16 @@ separate when changing the table. Reuse the constants in dotted method
 suffixes, retaining the dot and any required prefix. Leave HTTP verbs,
 request fields and other unrelated names with their own readers.
 
+**Servlet request methods.** An input table describes how a framework exposes
+request data to an application. This category can serve several families.
+The [Java table](../../scan/internal/analysispacks/declared_facts_java.go) distinguishes
+a read from the kind of result. For example, `getParameter` and `getAttribute`
+both return objects. Only the first counts as a read. When adding a name, set
+both properties and extend the independent interface lists in
+[the servlet tests](../../scan/internal/langjava/servlet_test.go).
+The [reader](../../scan/internal/langjava/flow_calls.go) checks the receiver
+first. On a miss, the zero row preserves ordinary call handling.
+
 **Adding a name to an existing group.** First check which consumers need the name.
 For example, the Python reader looks up a qualified path function or constructor once in
 `PythonPathTransforms`. A match tells the reader it knows the operation. Only rows with

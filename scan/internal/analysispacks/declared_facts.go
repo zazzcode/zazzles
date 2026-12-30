@@ -60,6 +60,9 @@ const tagSQL Tag = "sql"
 // tagNoSQL marks database clients in the NoSQL family.
 const tagNoSQL Tag = "nosql"
 
+// tagInput marks how a framework exposes request data to an application.
+const tagInput Tag = "input"
+
 // tagSSRF marks client calls with a network destination.
 const tagSSRF Tag = "ssrf"
 

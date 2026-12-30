@@ -16,9 +16,13 @@ passes the other lines to pip-audit, and lists each with its file and line in `p
 
 Each requirements file that Audit finds is audited, also when another one names it with `-c`. Example:
 `requirements-dev.txt` starts with `-c requirements.txt`. That limits what the development file installs, and
-says nothing about production, so Audit checks both. The exception is a file that has the word `constraint`
-or `constraints` in its own name, such as `requirements/constraints.txt`. When others name it only with `-c`,
-Audit leaves it out, and the run limits name it.
+says nothing about production, so Audit checks both. The exception is a file with the word `constraint` or
+`constraints` in its path inside the project, such as `requirements/constraints.txt` or
+`requirements/constraints/shared.txt`. When others name it only with `-c`, Audit leaves it out.
+
+The run limits name each file that serves only as constraints, also a `constraints.txt` beside
+`requirements.txt`. A package that such a file lists and no requirements file does can still be installed,
+because another package needs it. A result without advisories names the first such file as not checked.
 
 Example: line 47 of `requirements.txt` installs `flask-sockets` from GitHub. Audit checks the other packages,
 and the report says: "1 requirements line not audited: requirements.txt line 47 (flask-sockets, installed from a

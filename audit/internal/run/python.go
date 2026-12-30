@@ -140,8 +140,9 @@ func collectPython(root string, dirs map[string]*directory, order []string, resu
 			p.Tool.Name = PipAudit
 			p.ScopeRule = "file names"
 			var out []string
-			if files, out = requirementInputs(filepath.Join(root, rel), files); len(out) != 0 {
-				limit(model.LimitConstraintsOnly + model.CleanText(strings.Join(out, ", ")))
+			files, out = requirementInputs(filepath.Join(root, rel), files)
+			for _, name := range out {
+				limit(model.LimitConstraintsOnly + model.CleanTextUnbounded(name))
 			}
 			if len(files) == 1 && PythonInputScope(rel, files[0]) == "prod" {
 				p.ScopeRule = "single file, all production"
@@ -211,8 +212,8 @@ type requirementGraph struct {
 }
 
 // requirementInputs gives the files to audit: the discovered ones, and what they include with -r. That another
-// file names one with -c says nothing about whether it is installed itself. So it stays, unless its own name says
-// that it holds constraints. Those are returned in out, and the report has to name them.
+// file names one with -c says nothing about whether it is installed itself. So it stays, unless its path says that
+// it holds constraints. out has the files that serve only as constraints, and the report has to name them.
 func requirementInputs(dir string, discovered []string) (files, out []string) {
 	roots := make(map[string]bool, len(discovered))
 	required, constraints := map[string]bool{}, map[string]bool{}
@@ -229,11 +230,14 @@ func requirementInputs(dir string, discovered []string) (files, out []string) {
 	for name := range required {
 		roots[name] = true
 	}
+	for name := range constraints {
+		roots[name] = required[name] || roots[name] && !hasWord(name, "constraint", "constraints")
+	}
 	for _, name := range slices.Sorted(maps.Keys(roots)) {
-		if constraints[name] && !required[name] && hasWord(path.Base(name), "constraint", "constraints") {
-			out = append(out, name)
-		} else {
+		if roots[name] {
 			files = append(files, name)
+		} else {
+			out = append(out, name)
 		}
 	}
 	if len(files) == 0 {

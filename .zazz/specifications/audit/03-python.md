@@ -802,7 +802,8 @@ the advisories of every other package in the file. Branch `audit-python-unchecka
 **Changed Sections.** D-2.
 
 **Summary.** With `-c requirements.txt` in `requirements-dev.txt`, Audit left out the production file and did
-not say so. Now each requirements file that Audit finds is an input. Only one whose own name has the word
-`constraint` or `constraints` stays out when others name it only with `-c`, and a run limit names it.
+not say so. Now each requirements file that Audit finds is an input. Only one with the word `constraint` or
+`constraints` in its path inside the project stays out when others name it only with `-c`. A run limit names
+each file that serves only as constraints, and a clean result says that its packages were not checked.
 
 **Verification Impact.** `TestInputsOfConstraints` and `TestRunAuditsAConstrainingFile`.

@@ -1,22 +1,31 @@
 package run
 
 import (
+	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
-// A discovered file stays an input, whatever another file says of it with -c. Only one whose own name says that
-// it holds constraints is left out, and then a limit names it.
+// A discovered file stays an input, whatever another file says of it with -c. Only one whose path says that it
+// holds constraints is left out. A limit names each file that serves only as constraints.
 func TestInputsOfConstraints(t *testing.T) {
 	const pin = "django==3.2.0\n"
+	many, names := map[string]string{"requirements/base.txt": pin}, map[string]bool{}
+	for i := range 12 {
+		name := fmt.Sprintf("constraints-python-3.%d.txt", i)
+		many["requirements/"+name], names["requirements/"+name] = "sqlparse<1\n", true
+		many["requirements/base.txt"] += "-c " + name + "\n"
+	}
 	for name, tc := range map[string]struct {
 		files map[string]string
 		want  string
-		out   string // the files that a limit names
+		out   string // the files that limits name
 	}{
 		"-c to the requirements": {map[string]string{"requirements.txt": pin, "requirements-dev.txt": "-c requirements.txt\npytest==8.3.4\n"},
 			"requirements-dev.txt requirements.txt", ""},
@@ -31,18 +40,21 @@ func TestInputsOfConstraints(t *testing.T) {
 		"-c and -r": {map[string]string{"requirements.txt": pin, "requirements-dev.txt": "-c requirements.txt\n-r requirements.txt\n"},
 			"requirements-dev.txt requirements.txt", ""},
 		"a constraints file": {map[string]string{"requirements.txt": "-c constraints.txt\n" + pin, "constraints.txt": "sqlparse<1\n"},
-			"requirements.txt", ""},
+			"requirements.txt", "constraints.txt"},
 		"constraints in the folder": {map[string]string{"requirements/base.txt": "-c constraints.txt\n" + pin, "requirements/constraints.txt": "sqlparse<1\n"},
 			"requirements/base.txt", "requirements/constraints.txt"},
 		"constraints as a word": {map[string]string{"requirements.txt": "-c requirements-constraints.txt\n-c constraint-requirements.txt\n" + pin,
 			"requirements-constraints.txt": "sqlparse<1\n", "constraint-requirements.txt": "asgiref<4\n"},
-			"requirements.txt", "constraint-requirements.txt, requirements-constraints.txt"},
+			"requirements.txt", "constraint-requirements.txt requirements-constraints.txt"},
+		"constraints as a folder": {map[string]string{"requirements/base.txt": "-c constraints/shared.txt\n" + pin, "requirements/constraints/shared.txt": "sqlparse<1\n"},
+			"requirements/base.txt", "requirements/constraints/shared.txt"},
 		"constraints that are installed too": {map[string]string{"requirements/a.txt": "-c constraints.txt\n", "requirements/b.txt": "-r constraints.txt\n", "requirements/constraints.txt": pin},
 			"requirements/a.txt requirements/b.txt requirements/constraints.txt", ""},
 		"constraints that no file names": {map[string]string{"requirements/base.txt": pin, "requirements/constraints.txt": pin},
 			"requirements/base.txt requirements/constraints.txt", ""},
 		"only constraints, each for the other": {map[string]string{"requirements/constraints.txt": "-c constraints-2.txt\n", "requirements/constraints-2.txt": "-c constraints.txt\n"},
 			"requirements/constraints-2.txt requirements/constraints.txt", ""},
+		"many of them": {many, "requirements/base.txt", strings.Join(slices.Sorted(maps.Keys(names)), " ")},
 	} {
 		dir := t.TempDir()
 		for file, data := range tc.files {
@@ -63,7 +75,7 @@ func TestInputsOfConstraints(t *testing.T) {
 				out = append(out, files)
 			}
 		}
-		if strings.Join(out, "|") != tc.out {
+		if strings.Join(out, " ") != tc.out {
 			t.Errorf("%s: named as left out %q, want %q", name, out, tc.out)
 		}
 	}

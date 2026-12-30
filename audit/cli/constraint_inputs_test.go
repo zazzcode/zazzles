@@ -22,7 +22,7 @@ func TestRunAuditsAConstrainingFile(t *testing.T) {
 		exit   int
 		inputs string
 		found  string
-		limit  string
+		limit  string // the file that is left out
 	}{
 		{"-c", map[string]string{"requirements.txt": django, "requirements-dev.txt": "-c requirements.txt\npytest==8.3.4\n"}, nil, 0,
 			dev + "; " + prod, "django prod", ""},
@@ -34,9 +34,12 @@ func TestRunAuditsAConstrainingFile(t *testing.T) {
 		{"a cycle", map[string]string{"requirements.txt": "-c requirements-dev.txt\n" + django, "requirements-dev.txt": "-c requirements.txt\npytest==8.3.4\n"}, nil, 3,
 			"requirements-dev.txt dev failed; requirements.txt prod failed", "", ""},
 		{"a constraints file", map[string]string{"requirements.txt": "-c constraints.txt\n" + django, "constraints.txt": "pytest==8.3.4\n"}, nil, 0,
-			prod, "django prod", ""},
+			prod, "django prod", "constraints.txt"},
 		{"constraints beside the requirements", map[string]string{"requirements/base.txt": "-c constraints.txt\n" + django, "requirements/constraints.txt": "pytest==8.3.4\n"}, nil, 0,
 			"requirements/base.txt prod audited", "django prod", "requirements/constraints.txt"},
+		// Without an advisory in what is checked, the one sentence of the result names the file.
+		{"nothing found", map[string]string{"requirements.txt": "-c constraints.txt\npytest==8.3.4\n", "constraints.txt": django}, nil, 0,
+			prod, "", "constraints.txt"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			setenv(t, "PATH", t.TempDir())
@@ -73,8 +76,17 @@ if [ "$found" ]; then exit 1; fi`
 			if got := strings.Join(found, "; "); got != tc.found {
 				t.Errorf("found %q, want %q", got, tc.found)
 			}
-			if tc.limit != "" && !strings.Contains(string(get(t, filepath.Join(out, "report.html"))), tc.limit) {
-				t.Errorf("the report does not name %s", tc.limit)
+			if tc.limit == "" {
+				return
+			}
+			says := map[string]string{"report.html": tc.limit, "remediation-plan.html": "The packages in the constraints file `" + tc.limit + "` that no requirements file lists."}
+			if tc.found == "" {
+				says["digest.md"] = "No known advisories found. Not checked: the packages in the constraints file `" + tc.limit + "` that no requirements file lists."
+			}
+			for file, text := range says {
+				if !strings.Contains(string(get(t, filepath.Join(out, file))), text) {
+					t.Errorf("%s lacks %q", file, text)
+				}
 			}
 		})
 	}

@@ -3,7 +3,7 @@
 **Worktree / branch:** `audit-remediation-planner` · a branch for each slice, see [the slices](#files-and-size) · **Base:** the last merged slice of the
 [implementation plan](implementation-plan.md)
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
-**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** 13-1 built on 2026-12-30 and repaired after three reviews; 13-2 built on 2026-12-30 and repaired after three reviews; 13-3 not started; 13-4 built on 2026-12-30 and repaired after two reviews; 13-5 built on 2026-12-30. The owner accepted the idea on 2026-12-29 and
+**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** 13-1 built on 2026-12-30 and repaired after three reviews; 13-2 built on 2026-12-30 and repaired after three reviews; 13-3 not started; 13-4 built on 2026-12-30 and repaired after two reviews; 13-5 built on 2026-12-30 and repaired after one review. The owner accepted the idea on 2026-12-29 and
 put the work right after the two runtime slices 03f-1 and 03f-4. So it stands before 03c, and its numbers are measured on that base
 **Follows:** [03d](03d-audit-data.md), [03f](03f-runtime-sources.md)
 
@@ -184,8 +184,10 @@ Audit took them for one environment and gave no plan. pip refuses two versions o
 file. When the development file itself had no advisory, it said "No known advisories found". The rule came with the first Python audit (commit `9c72eb0b8`): constraints alone add no packages
 ([Python audit, D-2](../../audit/03-python.md#d-2--unpinned-files-are-reported-not-resolved)). That is right for a list of constraints. But `-c` tells how the naming file is limited, not whether the named file is installed too.
 
-- **The rule:** a file that Audit finds as requirements stays an input. Only a file whose own name has the word `constraint` or `constraints` is left out when others name it with `-c` and none with
-  `-r`, and a run limit names it. Such a file can be in a folder `requirements/`, where Audit finds every `.txt`.
+- **The rule:** a file that Audit finds as requirements stays an input. Only a file whose path inside the project has the word `constraint` or `constraints` is left out when others name it with `-c`
+  and none with `-r`. Such a file can be in a folder `requirements/`, where Audit finds every `.txt`. The words for development files are looked for in the path too.
+- **Each file that serves only as constraints has a run limit of its own,** also one that Audit does not find as requirements, such as `constraints.txt`. So no list is cut. The clean result names the
+  first one before all other reasons of a requirements file, and counts the others. The page lists each under "Not checked".
 - **Why a name decides there:** the text of such a list looks like requirements. As an input it would report packages that nobody installs, and one range in it would make the project incomplete. A name
   already decides what is a requirements file and what is for development. When the name misleads, the limit shows it.
 - **In the search** the named file is an environment of its own when files are apart. Its lines also limit the file that names it, and each line has one version for both. In one environment, a file that
@@ -396,7 +398,7 @@ The planner and the page get steps and facts of the types that they have. With t
 | 13-1, the answer in the bundle | `planner-python-set` | 31 counted by `tools/prsize`, 4 fixtures, 2 mirrors | 03f, for the Python version | The three samples give the sets of the test; a replay gives equal bytes |
 | 13-2, the plan and the page | `planner-python-set-page` | 38 counted, 15 fixtures, 2 mirrors | 13-1, 03c, 03d-1 | One planned pull request for each found set |
 | 13-4, files that are not installed together | `planner-python-entry-files` | 29 counted, 1 fixture, 2 mirrors | 13-2, issue 988 | The new run of `vuln-django-play-plus` has a set; one file gives the answer of before |
-| 13-5, a file that another one names with `-c` | `planner-python-constraint-files` | 11 counted | 13-4 | The example above gives the advisories of both files; no saved run changes |
+| 13-5, a file that another one names with `-c` | `planner-python-constraint-files` | 13 counted | 13-4 | The example above gives the advisories of both files; no saved run changes |
 | 13-3, one evaluation | — | not estimated; about 6 files of code, 10 tests and the saved bundle `python-eol-plan` | 13-2, a go for the tests and for a new evaluator number | Rows 13a and 13b |
 
 | Slice | Files |
@@ -405,7 +407,7 @@ The planner and the page get steps and facts of the types that they have. With t
 | 13-2 | New: `audit/internal/plansteps/pin_set.go`, `internal/planpage/set.go`, tests. Changed: `plansteps/pins.go`, `found.go`, `plansteps.go`, `beside.go` · `audit/cli/plan_output.go`, `pin_set.go`, `recommendation_runtime.go`, `runtime_notes.go` · `freshness/runtime_target.go` · `model/pin_set.go`, `pythonset/search.go`, `explain.go` (the lines of a pin) · `internal/remediationplan/beside.go`, `record.go` · `internal/planpage/words.go`, `path.go`, `rows.go`, `stack.go`, `stays.go`, `view.go`, `page.html` · `audit/internal/digest/outcome.go` (the digest names the plan) · the schemas of the plan and of the findings · the guides |
 | 13-3 | `audit/cli/recommendation_inputs.go`, `recommendation_python_projection.go`, the evaluator's number, the saved bundle `python-eol-plan`, the tests of the Agent's intake |
 | 13-4 | New: `audit/internal/pythonset/files.go`, `apart_test.go`, `random_files_test.go`, `audit/cli/pin_apart_test.go`, `internal/planpage/apart_test.go`, `audit/internal/plansteps/pin_apart_test.go`. Changed: the other files of `pythonset`, `audit/cli/pin_set.go`, `model/pin_set.go`, `plansteps/pin_set.go`, `internal/remediationplan/beside.go`, `internal/planpage/set.go`, `words.go`, `path.go`, `rows.go`, `stays.go`, `warnings.go`, the schemas of the plan and of the findings, the guides |
-| 13-5 | New: `audit/internal/run/python_inputs_test.go`, `audit/cli/constraint_inputs_test.go`. Changed: `audit/internal/run/python.go`, `audit/internal/model/coverage_limits.go`, `audit/cli/pin_set.go`, `pin_apart_test.go`, one sentence in `internal/planpage/words.go`, `ecosystems.md`, the guide of the plan, the Python audit's specification |
+| 13-5 | New: `audit/internal/run/python_inputs_test.go`, `audit/cli/constraint_inputs_test.go`. Changed: `audit/internal/run/python.go`, `audit/internal/model/coverage_limits.go` and its test, `audit/cli/pin_set.go`, `pin_apart_test.go`, one sentence in `internal/planpage/words.go`, `ecosystems.md`, `evidence.md`, the guide of the plan, the Python audit's specification |
 
 The search of 13-1 has about 820 lines with its comments, twice the estimate. The reasons for each move and each fix left out, and going back only to the choices that
 have a part in a failure, are most of the difference.
@@ -428,6 +430,7 @@ have a part in a failure, are most of the difference.
 | All other tests and all saved outputs | 13-4 | None changes |
 | `TestFirstInputs` in `audit/cli/pin_apart_test.go` | 13-5 | The cases and answers are the same. The function now gets told which file installs which, because an include with `-c` does not count |
 | `TestFilesThatAreNotInstalledTogether` in the same file | 13-5 | Only the sentence about the other files, after the third review of 13-4 |
+| `TestNotChecked` in `audit/internal/model/coverage_limits_test.go` | 13-5 | One row more, for the new limit. The other rows and their order are the same |
 | All other tests and all saved outputs | 13-5 | None changes |
 
 Saved bundles of today have no `pin_set`, so their findings and plans keep their bytes, apart from that number.
@@ -467,7 +470,8 @@ Saved bundles of today have no `pin_set`, so their findings and plans keep their
 | 17 | 13-4 | The page names the package and only the files that state one of its versions, and tells two changes of one package apart | `TestFilesThatAreNotInstalledTogether`, `TestAPackageThatChangesTwice`, `TestManyFilesApart` |
 | 18 | 13-4 | A package counts as fixed only when no file keeps it. The page names the files that get the fix and those that keep the version, with the reason | `TestAVersionThatAFileKeeps`, `TestAFixThatSomeFilesKeepOut` |
 | 19 | 13-4 | A step costs the files that it concerns, and a limit that it reaches is said | `TestTheWorkOfManyFiles`, which counts the work and no time |
-| 20 | 13-5 | Each requirements file that Audit finds is an input, or a limit names it. This holds with `-c`, with `-c` and `-r`, in a chain, in a cycle and with a constraints file | `TestInputsOfConstraints`, and whole runs in `TestRunAuditsAConstrainingFile` |
+| 20 | 13-5 | Each requirements file that Audit finds is an input, or a limit names it. This holds with `-c`, with `-c` and `-r`, in a chain, in a cycle and with a constraints file. Each file that serves only as constraints is named, however many there are | `TestInputsOfConstraints`, and whole runs in `TestRunAuditsAConstrainingFile` |
+| 20a | 13-5 | A result without advisories, and the page, say which constraints file was not checked | `TestRunAuditsAConstrainingFile`, `TestNotChecked` |
 | 21 | 13-5 | A line that one file installs and another one obeys with `-c` gets one version that both accept, also when a third file is apart | `TestSetWithAConstrainingFile` |
 
 **Stop and ask** when a test outside the approved list has to change, when a sample needs more than the limits, when the third review finds one more kind of input that

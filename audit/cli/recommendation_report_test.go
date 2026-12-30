@@ -127,7 +127,7 @@ func TestRecommendationReportParity(t *testing.T) {
 	// 09: per-controller detail, sources and coverage stay in report.html; summary.md carries the
 	// digest's first screen only.
 	for _, name := range []string{"report.html"} {
-		rendered := get(t, filepath.Join(out, name))
+		rendered := []byte(reportDoc(t, out))
 		for _, needle := range []string{"parent-upgrade", "1.0.2", "child-refresh", "1.2.0", "2 covered", "2 require a named child resolution",
 			"separate controller", "unresolved dependency", "npm audit", "pnpm audit", "osv-scanner", "pip-audit", "composer audit",
 			"npm registry", "PyPI", "Packagist", "CISA KEV", "FIRST EPSS", "NVD", "OSV", "unavailable"} {

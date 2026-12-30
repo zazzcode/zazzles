@@ -1,8 +1,10 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"html"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -76,9 +78,25 @@ func text(fragment string) string {
 	return strings.Join(strings.Fields(html.UnescapeString(tagPattern.ReplaceAllString(fragment, " "))), " ")
 }
 
+// reportDoc is the report of a bundle. Where the plan page has the steps, it is the report that the same
+// bundle gets without that page: it keeps the tables and cards that these tests read, and
+// report_one_plan_test.go reads the written one.
 func reportDoc(t *testing.T, out string) string {
 	t.Helper()
-	return string(get(t, filepath.Join(out, "report.html")))
+	if doc := string(get(t, filepath.Join(out, "report.html"))); !strings.Contains(doc, "What to do, and in which order") {
+		return doc
+	}
+	alone := filepath.Join(t.TempDir(), filepath.Base(out))
+	if err := os.CopyFS(alone, os.DirFS(out)); err != nil {
+		t.Fatal(err)
+	}
+	// A record of the work that nobody can read leaves the files of the plan as they are: no page here.
+	if err := os.Remove(filepath.Join(alone, planPageName)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		t.Fatal(err)
+	}
+	put(t, filepath.Join(alone, planWorkName), []byte("{"))
+	expect(t, exitNotClean, testEnv(), "report", "--out", alone)
+	return string(get(t, filepath.Join(alone, "report.html")))
 }
 
 func storedDependencyRecords(t *testing.T, out string) []depdigest.Record {

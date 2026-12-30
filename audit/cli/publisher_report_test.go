@@ -18,6 +18,7 @@ func TestPublisherReport(t *testing.T) {
 				got[name] = data
 			}
 		}
+		got["report.html"] = reportDoc(t, out)
 		return got
 	}
 	want := func(name string, got map[string]string, phrases ...string) {

@@ -65,7 +65,7 @@ func renderSample(t *testing.T, out string, args ...string) string {
 	if code := reportCommand(append([]string{"--out", out}, args...), &stdout, &stderr); code != 0 {
 		t.Fatalf("report %d %s", code, stderr.String())
 	}
-	return reportDoc(t, out)
+	return string(get(t, filepath.Join(out, "report.html")))
 }
 
 // The published sample omits raw/. Exercise the renderer on the original pinned
@@ -135,7 +135,7 @@ func TestAuditReportViewParity(t *testing.T) {
 	put(t, filepath.Join(project, ".zazzles/settings.yaml"), []byte("version: 1\nreports: {default_view: sensitive-example}\n"))
 	for _, bad := range []string{project, filepath.Join(project, "missing"), ""} {
 		var diag strings.Builder
-		if reportCommand([]string{"--out", out, "--report-project", bad}, &diag, &diag) == 0 || strings.Contains(diag.String(), "sensitive-example") || reportDoc(t, out) != first {
+		if reportCommand([]string{"--out", out, "--report-project", bad}, &diag, &diag) == 0 || strings.Contains(diag.String(), "sensitive-example") || string(get(t, filepath.Join(out, "report.html"))) != first {
 			t.Errorf("invalid project published or leaked %s", diag.String())
 		}
 	}

@@ -14,7 +14,8 @@ import (
 // reader asks its table where it would have compared strings. A row is the known answer for
 // a name; it is never needed to find a weakness (.zazz/standards/general-detection.md).
 
-// Tag is the category of a table: the name of a weakness family of Families.
+// Tag names a table category. It names a weakness family in Families
+// except for input, which describes framework data shared across families.
 type Tag string
 
 // TagCommand marks the process calls that make a record of the family "command".
@@ -43,6 +44,9 @@ const TagCode Tag = "code"
 
 // TagValidation marks predicates of the validation family.
 const TagValidation Tag = "validation"
+
+// tagInput marks how a framework exposes request data to an application.
+const tagInput Tag = "input"
 
 // tagSSRF marks client calls with a network destination.
 const tagSSRF Tag = "ssrf"

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -340,17 +341,41 @@ func TestJavaRequestReadTable(t *testing.T) {
 			}
 		}
 	}
-	for name := range requestMethods {
+	for _, name := range analysispacks.JavaRequestMethods.Names() {
 		if !listed[name] {
 			t.Errorf("%s is in the table and not in the interface", name)
 		}
 	}
-	for group, returns := range map[string]returnKind{requestReadNames: objectResult, requestObjectNames: objectResult,
-		requestPrimitiveNames: primitiveResult, requestVoidNames: noResult} {
+	for group, returns := range map[string]analysispacks.JavaRequestReturn{
+		requestReadNames:      analysispacks.JavaRequestObject,
+		requestObjectNames:    analysispacks.JavaRequestObject,
+		requestPrimitiveNames: analysispacks.JavaRequestPrimitive,
+		requestVoidNames:      analysispacks.JavaRequestVoid,
+	} {
 		for _, name := range strings.Fields(group) {
-			if method, known := requestMethods[name]; !known || method.returns != returns || method.read != (group == requestReadNames) {
+			if method, known := analysispacks.JavaRequestMethods.Get(name); !known || method.Returns != returns || method.Read != (group == requestReadNames) {
 				t.Errorf("%s: %+v in the table, known %t", name, method, known)
 			}
 		}
+	}
+}
+
+// BenchmarkJavaRequestMethod mixes the four result groups with four misses.
+func BenchmarkJavaRequestMethod(b *testing.B) {
+	names := [...]string{"getParameter", "getAttribute", "getIntHeader", "removeAttribute", "missing", "GetParameter", "other", "findParam"}
+	hits, reads, i := 0, 0, 0
+	b.ReportAllocs()
+	for b.Loop() {
+		method, ok := analysispacks.JavaRequestMethods.Get(names[i&7])
+		if ok {
+			hits++
+		}
+		if method.Read {
+			reads++
+		}
+		i++
+	}
+	if hits != b.N/8*4+min(b.N%8, 4) || reads != (b.N+7)/8 {
+		b.Fatalf("unexpected membership totals for %d lookups, %d hits and %d reads", b.N, hits, reads)
 	}
 }

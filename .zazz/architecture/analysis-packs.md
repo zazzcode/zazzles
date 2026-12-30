@@ -124,7 +124,7 @@ explicit in the `PHPValidators` rows.
 
 **How a lookup works.** The [shared Go code](../../scan/internal/analysispacks/declared_facts.go)
 defines `Table[T]`, which holds a map from names to rows of type `T`. At startup, `declare` registers
-the language, family tag, row type and sorted keys for tests. The language reader calls its
+the language, category tag, row type and sorted keys for tests. The language reader calls its
 table directly. Each key has the spelling the reader already matches.
 
 The [JavaScript and TypeScript tables](../../scan/internal/analysispacks/declared_facts_javascript.go)
@@ -145,6 +145,16 @@ more tables contribute names. The [Twig reader](../../scan/internal/langphp/twig
 includes only predicates marked `TwigText` in its text set. The [upload reader](../../scan/internal/langphp/upload.go)
 uses the same membership key when it compiles its expression. None needs to walk the tables
 for each call in the scanned project.
+
+**Servlet request methods.** An input table describes how a framework exposes
+request data to an application. This category can serve several families.
+The [Java table](../../scan/internal/analysispacks/declared_facts_java.go) distinguishes
+a read from the kind of result. For example, `getParameter` and `getAttribute`
+both return objects. Only the first counts as a read. When adding a name, set
+both properties and extend the independent interface lists in
+[the servlet tests](../../scan/internal/langjava/servlet_test.go).
+The [reader](../../scan/internal/langjava/flow_calls.go) checks the receiver
+first. On a miss, the zero row preserves ordinary call handling.
 
 **Adding a name to an existing group.** First check which consumers need the name.
 For example, the Python reader looks up a qualified path function or constructor once in

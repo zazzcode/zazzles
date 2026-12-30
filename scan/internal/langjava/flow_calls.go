@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // How many methods of the class can be open below the handler.
@@ -28,10 +29,13 @@ func (f *flow) call(n *sitter.Node, discard bool) value {
 		return value{}
 	}
 	if receiver.request {
-		switch method := requestMethods[f.src.text(n.ChildByFieldName("name"))]; {
-		case method.read:
+		method, _ := analysispacks.JavaRequestMethods.Get(f.src.text(n.ChildByFieldName("name")))
+		switch {
+		case method.Read:
 			return f.requestRead(n, receiver)
-		case method.holdsNothing():
+		case method.Returns != analysispacks.JavaRequestObject:
+			// Numbers, booleans and void cannot hold the request. Other
+			// objects can lead back to it, as the result of startAsync does.
 			return value{}
 		}
 	}

@@ -122,11 +122,15 @@ Classify the issue into one of three outcomes:
    - If the bug is actionable and the user authorized proceeding: fill any minor
      missing contract details (reproduction command, pass criteria, edge cases)
      in the start comment and continue.
-2. **Verify Git and GitHub identity:** check `git config user.name`,
-   `gh auth status`, and the repo's exact active-work label via `gh label list`
-   (never guess label spelling, e.g., `in work` vs. `in-progress`). If the repo
-   defines no active-work label, skip labeling and note the gap rather than
-   creating a new label unasked.
+2. **Verify Git and GitHub identity:** from inside a worktree (for example
+   `<integration>/` in a local `.bare/` container, or the checkout root in a
+   cloud session)—or passing `--git-dir=.bare` / `--repo <owner>/<repo>` from
+   `<repo-container>`—check `git config user.name`, `gh auth status`, and the
+   repo's exact active-work label via `gh label list` (never guess label
+   spelling, e.g., `in work` vs. `in-progress`). Running bare `git config` from
+   `<repo-container>` skips `.bare/config`. If the repo defines no active-work
+   label, skip labeling and note the gap rather than creating a new label
+   unasked.
 3. **Create the isolated worktree and branch** from `origin/<integration>` using
    the flat naming convention:
 

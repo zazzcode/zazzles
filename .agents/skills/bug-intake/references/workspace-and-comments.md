@@ -21,7 +21,7 @@ integration worktree such as `stage/`). Worktrunk is preferred because its
 sibling checkout automatically.
 
 ```bash
-# 1. Confirm the local integration worktree is clean (stop if anything appears)
+# 1. Confirm the local integration worktree is clean (stop if any tracked or untracked changes appear)
 git -C <integration> status --short --branch
 
 # 2. Update local integration worktree and bare remote-tracking ref

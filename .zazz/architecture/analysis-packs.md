@@ -152,6 +152,18 @@ It asks the appropriate table at the point where it used to compare names. A row
 the known operation. A name alone cannot establish which function a program called or what
 effect the call had. An unknown name follows the reader's existing fallback.
 
+**Checking a resolved receiver.** The JavaScript reader checks the same method in
+[ordinary flow](../../scan/internal/langjs/call_effects.go), callable summaries and witness
+compilation. They resolve calls at different times. Keep their cache rules separate and
+use `callResolution.independentResult` to check the resulting pair. For instance, `Date.now()`
+matches but `new Date().now()` does not. The call reads no request source of its own.
+A summary still evaluates the receiver and arguments.
+
+Each method in `JSIndependentResults` currently belongs to one receiver. This lets the
+reader look up the method once and compare the receiver stored on that row. If a second
+receiver needs the same method, change the key and test both receivers and a third that
+must miss. Keep the receiver comparison even when a name looks unique.
+
 **Keeping lookups cheap.** `Get` performs one map lookup with no allocations. `Names` allocates
 a sorted list, so readers use it to build indexes at startup. In PHP, the [call reader](../../scan/internal/langphp/calls.go)
 combines the disjoint builtin tables into one index. An unrelated call costs one miss even as
@@ -169,6 +181,26 @@ and only one in a summary. At startup the reader copies the two summary bounds
 into the call index so summaries can read them directly. Ordinary calls keep the
 matched row until the fallback, after the special case for a decoded request body.
 A match alone says nothing about the binding or the suitability of an encoding.
+
+**Keeping finder lists separate.** A JavaScript method such as `findOne` has a single
+spelling but several meanings. The [model reader](../../scan/internal/langjs/authorization_reads.go)
+looks up `JSModelReads` after binding a model. Both membership and the `PrimaryKey`
+flag matter. For example, only a Mongoose model uses `findById` here. The
+[account reader](../../scan/internal/langjs/enumeration.go) uses `JSAccountFinders`
+before resolving the model. The [suffix check](../../scan/internal/langjs/query_shape.go)
+groups the keys of `JSSequelizeFinderSuffixes` by their last byte once at startup.
+Each group currently has at most two suffixes. Keep the leading dot on each key to accept
+`a.findOne` and reject bare `findOne`. When adding a member, decide each membership
+independently and test a different receiver and argument form. Keep the five middleware
+names independent of those decisions.
+
+**Database package names.** The [JavaScript reader](../../scan/internal/langjs/package_origin.go)
+uses the keys of `JSStorePackages` in two ways. It reads the names once at startup for
+the quoted text check and the set of record kinds. Even a comment can pass the text
+check. The reader must trace the receiver to an exact import path before returning a
+package. The [record reader](../../scan/internal/langjs/package_origin_records.go)
+uses the kind and contract from that same row. Keep the pair together and test both
+a quoted mention and an actual import when maintaining the table.
 
 **Adding a name to an existing group.** First check which consumers need the name.
 For example, the Python reader looks up a qualified path function or constructor once in

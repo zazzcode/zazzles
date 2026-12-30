@@ -45,8 +45,20 @@ const TagCode Tag = "code"
 // and whether it changes an argument.
 const tagContentEffect Tag = "content_effect"
 
+// An independent result means the call reads no request source of its own.
+const tagIndependentResult Tag = "independent_result"
+
 // TagValidation marks predicates of the validation family.
 const TagValidation Tag = "validation"
+
+// tagAuthorization marks model operations in the authorization family.
+const tagAuthorization Tag = "authorization"
+
+// tagSQL marks calls matched by the SQL reader.
+const tagSQL Tag = "sql"
+
+// tagNoSQL marks database clients in the NoSQL family.
+const tagNoSQL Tag = "nosql"
 
 // tagSSRF marks client calls with a network destination.
 const tagSSRF Tag = "ssrf"

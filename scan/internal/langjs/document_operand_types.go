@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -36,7 +37,7 @@ func (s *moduleSet) documentOperandTypes(u *analysis.CandidateUse, c *nodeHTTPCo
 	operands := namedArgs(args)
 	method := memberName(m, fn)
 	switch method {
-	case "find", "findOne", "remove":
+	case analysispacks.JSFind, analysispacks.JSFindOne, "remove":
 		if len(operands) != 1 {
 			return
 		}

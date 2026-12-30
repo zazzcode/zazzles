@@ -138,6 +138,7 @@ lifecycle separately from its assessment of locked packages.
 [Browse the eleven examples](docs/samples/dependency-audit/README.md) or open the [hosted reports](https://zazzcode.github.io/zazzles/samples.html).
 [Juice Shop](https://github.com/juice-shop/juice-shop), [Vulnerable Next.js](https://github.com/zazzcode/vuln-nextjs), [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony), [ThreatByte](https://github.com/anotherik/ThreatByte), [Capital](https://github.com/Checkmarx/capital),
 [Damn Vulnerable GraphQL Application](https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application)
+[vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python), [vuln-django-play-plus](https://github.com/zazzcode/vuln-django-play-plus), [DVWA](https://github.com/digininja/DVWA)
 and [two Yarn workspace samples](docs/samples/dependency-audit/README.md#yarn-samples) include [Audit reports, findings and recommendation evidence](docs/samples/dependency-audit/README.md)
 and a separate [CycloneDX SBOM](docs/audit/guides/sbom.md). Check revision and scope before comparing products.
 

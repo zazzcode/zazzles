@@ -181,7 +181,11 @@ func stripAdvisoryDisplay(f model.Findings) model.Findings {
 }
 
 func (b *bundle) replayMismatchError(want, got []byte) error {
-	prefix := "enrichment replay evidence does not match the tool evidence"
+	return errors.New(b.formatMismatch("enrichment replay evidence does not match the tool evidence", want, got))
+}
+
+func (b *bundle) formatMismatch(base string, want, got []byte) string {
+	prefix := base
 	if path := firstJSONDiff(want, got); path != "" {
 		prefix += " at " + path
 	}
@@ -190,27 +194,30 @@ func (b *bundle) replayMismatchError(want, got []byte) error {
 		writer = b.Manifest.Run.Build
 	}
 	if writer == nil {
-		return errors.New(prefix + otherBuildHelp)
+		return prefix + otherBuildHelp
 	}
 	var running model.RunBuild
-	switch {
-	case b.runningBuild != nil:
+	if b.runningBuild != nil {
 		running = *b.runningBuild
-	case b.run != nil:
-		running = b.run.build
-	default:
+	} else {
 		running = runBuild(Env{buildInfo: debug.ReadBuildInfo})
 	}
 	switch {
-	case !reflect.DeepEqual(*writer, running):
-		return fmt.Errorf("%s. Bundle was written by Audit %s; this build is %s. Saved evidence may be intact; run the audit again with this build. For a comparison, make both audits, before and after, with the same build",
+	case !sameRunBuild(*writer, running):
+		return fmt.Sprintf("%s. Bundle was written by Audit %s; this build is %s. Saved evidence may be intact; run the audit again with this build. For a comparison, make both audits, before and after, with the same build",
 			prefix, formatRunBuild(*writer), formatRunBuild(running))
 	case knownSameBuild(*writer):
-		return fmt.Errorf("%s. Bundle was written by the same Audit build (%s), so a file of the bundle was changed. Run the audit again with this build",
+		return fmt.Sprintf("%s. Bundle was written by the same Audit build (%s), so a file of the bundle was changed. Run the audit again with this build",
 			prefix, formatRunBuild(*writer))
 	default:
-		return errors.New(prefix + otherBuildHelp)
+		return prefix + otherBuildHelp
 	}
+}
+
+func sameRunBuild(a, b model.RunBuild) bool {
+	return a.AuditVersion == b.AuditVersion &&
+		a.VCSRevision == b.VCSRevision &&
+		(a.VCSModified != nil && *a.VCSModified) == (b.VCSModified != nil && *b.VCSModified)
 }
 
 func knownSameBuild(b model.RunBuild) bool {

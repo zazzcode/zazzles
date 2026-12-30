@@ -2,6 +2,8 @@ package cli
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime/debug"
@@ -85,13 +87,14 @@ func TestReplayIgnoresAdvisoryDisplayTextDifferences(t *testing.T) {
 	newRev := strings.Repeat("b", 40)
 
 	bundleDir := makeEnrichedBundleForReplayTest(t, oldRev)
+	const savedURL = "https://example.com/older-advisory"
 	var changed bool
 	rewriteSavedFindings(t, bundleDir, func(f *model.Findings) {
 		for pi := range f.Projects {
 			for li := range f.Projects[pi].Libraries {
 				for ai := range f.Projects[pi].Libraries[li].Advisories {
 					f.Projects[pi].Libraries[li].Advisories[ai].Title = "older cleaned title [local path]"
-					f.Projects[pi].Libraries[li].Advisories[ai].URL = ""
+					f.Projects[pi].Libraries[li].Advisories[ai].URL = savedURL
 					changed = true
 				}
 			}
@@ -107,8 +110,12 @@ func TestReplayIgnoresAdvisoryDisplayTextDifferences(t *testing.T) {
 	if len(got.Projects) == 0 || len(got.Projects[0].Libraries) == 0 || len(got.Projects[0].Libraries[0].Advisories) == 0 {
 		t.Fatalf("unexpected empty replayed findings: %+v", got)
 	}
-	if title := got.Projects[0].Libraries[0].Advisories[0].Title; title != "older cleaned title [local path]" {
-		t.Errorf("replayed findings did not preserve saved advisory title: got %q", title)
+	adv := got.Projects[0].Libraries[0].Advisories[0]
+	if adv.Title != "older cleaned title [local path]" {
+		t.Errorf("replayed findings did not preserve saved advisory title: got %q", adv.Title)
+	}
+	if adv.URL != savedURL {
+		t.Errorf("replayed findings did not preserve saved advisory url: got %q, want %q", adv.URL, savedURL)
 	}
 }
 
@@ -198,5 +205,103 @@ func TestFirstJSONDiff(t *testing.T) {
 		if got := firstJSONDiff([]byte(tc.a), []byte(tc.b)); got != tc.want {
 			t.Errorf("%s: got %q, want %q", tc.name, got, tc.want)
 		}
+	}
+}
+
+func TestEnrichReplayDisplayTextAndMismatchDiagnosis(t *testing.T) {
+	parallel(t)
+	fakeTools(t, "npm")
+	oldRev := strings.Repeat("a", 40)
+	newRev := strings.Repeat("b", 40)
+
+	t.Run("display text difference replays", func(t *testing.T) {
+		bundleDir := makeEnrichedBundleForReplayTest(t, oldRev)
+		rewriteSavedFindings(t, bundleDir, func(f *model.Findings) {
+			f.Projects[0].Libraries[0].Advisories[0].Title = "older cleaned title"
+			f.Projects[0].Libraries[0].Advisories[0].URL = "https://example.com/old"
+		})
+		expect(t, 0, buildInfoEnv(newRev), "enrich", "--out", bundleDir, "--offline", "--no-cache")
+	})
+
+	t.Run("evaluation field mismatch names builds", func(t *testing.T) {
+		bundleDir := makeEnrichedBundleForReplayTest(t, oldRev)
+		rewriteSavedFindings(t, bundleDir, func(f *model.Findings) {
+			f.Projects[0].Libraries[0].Advisories[0].Affected = "<0.0.1"
+		})
+		got := expect(t, exitNotClean, buildInfoEnv(newRev), "enrich", "--out", bundleDir, "--offline", "--no-cache")
+		for _, want := range []string{
+			"projects[0].libraries[0].advisories[0].affected",
+			oldRev[:12],
+			newRev[:12],
+			"intact",
+		} {
+			if !strings.Contains(got.stderr, want) {
+				t.Errorf("enrich stderr missing %q:\n%s", want, got.stderr)
+			}
+		}
+	})
+}
+
+func TestCheckReplayedFindingsDisplayTextAndMismatchDiagnosis(t *testing.T) {
+	parallel(t)
+	fakeTools(t, "npm")
+	oldRev := strings.Repeat("a", 40)
+	newRev := strings.Repeat("b", 40)
+
+	dir := t.TempDir()
+	target := cloneFixture(t, dir, "npm/mixed")
+	out := filepath.Join(dir, "plain")
+	expect(t, 0, buildInfoEnv(oldRev), "run", "--target", target, "--out", out, "--offline")
+	if runManifest(t, out).AdvisoryEvidence != nil {
+		t.Fatal("expected unenriched bundle without advisory_evidence")
+	}
+
+	raw := filepath.Join(out, "raw")
+	saved := findings(t, out)
+	saved.Projects[0].Libraries[0].Advisories[0].Title = "older cleaned title"
+	saved.Projects[0].Libraries[0].Advisories[0].URL = "https://example.com/old"
+	running := runBuild(buildInfoEnv(newRev))
+	if err := checkReplayedFindingsWithBuild(raw, saved, &running); err != nil {
+		t.Fatalf("unenriched replay rejected display-only advisory changes: %v", err)
+	}
+
+	bad := findings(t, out)
+	bad.Projects[0].Libraries[0].Advisories[0].Affected = "<0.0.1"
+	var refused *queryError
+	err := checkReplayedFindingsWithBuild(raw, bad, &running)
+	if !errors.As(err, &refused) {
+		t.Fatalf("expected queryError for evaluation-field mismatch, got %v", err)
+	}
+	msg := fmt.Sprint(refused.object)
+	for _, want := range []string{
+		"projects[0].libraries[0].advisories[0].affected",
+		oldRev[:12],
+		newRev[:12],
+		"intact",
+	} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("compare refusal missing %q:\n%s", want, msg)
+		}
+	}
+}
+
+func TestReplayMismatchNormalizesNilAndFalseVCSModified(t *testing.T) {
+	parallel(t)
+	rev := strings.Repeat("c", 40)
+	notModified := false
+	b := bundle{
+		Manifest: manifest{
+			Run: &model.RunRecord{
+				Build: &model.RunBuild{AuditVersion: "1.0.0", VCSRevision: rev, VCSModified: nil},
+			},
+		},
+		runningBuild: &model.RunBuild{AuditVersion: "1.0.0", VCSRevision: rev, VCSModified: &notModified},
+	}
+	err := b.replayMismatchError([]byte(`{"a":1}`), []byte(`{"a":2}`))
+	if !strings.Contains(err.Error(), "same Audit build") {
+		t.Errorf("expected same Audit build when VCSModified differs only by nil vs &false, got: %s", err)
+	}
+	if strings.Contains(err.Error(), "; this build is") {
+		t.Errorf("should not report identical builds as different: %s", err)
 	}
 }

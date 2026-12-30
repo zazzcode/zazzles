@@ -38,7 +38,7 @@ func (p *project) setLines(steps []plan.Step) []string {
 	if built := p.setParts(true); len(built) > 0 {
 		fits = append(fits, setBuilds.of(len(built), someNames(built), p.setFor()))
 	}
-	out := []string{sentences(append(fits, setTogether)...)}
+	out := append(p.apart(), sentences(append(fits, setTogether)...))
 	var large []string
 	for _, s := range steps {
 		if m := p.setMove(s); m != nil && m.Large {
@@ -49,6 +49,18 @@ func (p *project) setLines(steps []plan.Step) []string {
 		out = append(out, setLarge.of(n, someNames(large)))
 	}
 	return append(out, setNotListed)
+}
+
+// apart says which files Audit looked at one by one, and why.
+func (p *project) apart() []string {
+	var files []string
+	for _, file := range p.set().Apart {
+		files = append(files, code(file))
+	}
+	if files == nil {
+		return nil
+	}
+	return []string{fmt.Sprintf(setApart, listed(files))}
 }
 
 // canBeRefused says that the set has a part because of which the package manager can refuse the whole set. What
@@ -243,13 +255,13 @@ func (p *project) leftOutOfSet(e plan.StaysOpen) *plan.SetLeftOut {
 func (p *project) noSet() string {
 	s := p.set()
 	if s.None {
-		return setNone
+		return sentences(append(p.apart(), setNone)...)
 	}
 	why := cmp.Or(s.Reason.Text, s.Reason.Code)
 	if s.At != nil {
 		why = fmt.Sprintf(withKind, why, partOfSet(*s.At))
 	}
-	return fmt.Sprintf(setNotKnown, why)
+	return sentences(append(p.apart(), fmt.Sprintf(setNotKnown, why))...)
 }
 
 // withoutSet replaces what single pins say by what the search for a set says: each fix that it tried stands
@@ -258,9 +270,11 @@ func (p *project) withoutSet(v *noPlanView) {
 	if p.set() == nil || p.set().Reason == nil {
 		return
 	}
-	// The files name one version of each package, or there was no search.
-	tried := func(name string) bool {
-		return slices.ContainsFunc(p.set().LeftOut, func(l plan.SetLeftOut) bool { return l.Package == name })
+	// Only files that Audit looked at one by one can state two versions of a package.
+	tried := func(name, today string) bool {
+		return slices.ContainsFunc(p.set().LeftOut, func(l plan.SetLeftOut) bool {
+			return l.Package == name && (l.Today == today || p.set().Apart == nil)
+		})
 	}
 	v.Reason[0].Text, v.Order = p.noSet(), needsAreNoOrder
 	for _, l := range p.set().LeftOut {
@@ -273,8 +287,8 @@ func (p *project) withoutSet(v *noPlanView) {
 	if len(v.Tried) > 0 && p.set().None {
 		v.Needs = nil // What stands in the way says more. When that is not known, these are what is known.
 	}
-	v.Pins = slices.DeleteFunc(slices.Clone(v.Pins), func(pin plan.Pin) bool { return tried(pin.Package) })
-	v.Open = slices.DeleteFunc(v.Open, func(o openPin) bool { return tried(o.Package) })
+	v.Pins = slices.DeleteFunc(slices.Clone(v.Pins), func(pin plan.Pin) bool { return tried(pin.Package, pin.Today) })
+	v.Open = slices.DeleteFunc(v.Open, func(o openPin) bool { return tried(o.Package, o.Today) })
 }
 
 // newAdvisories says what is known of the advisories of the new versions.

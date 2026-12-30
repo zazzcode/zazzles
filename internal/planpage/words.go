@@ -613,6 +613,7 @@ const (
 // One set of versions for the pins. A cause is a phrase, and the statement around it ends the sentence.
 const (
 	setFits         = "These versions fit together on %s."
+	setApart        = "These files state two versions of one package, so they are not installed together: %s. Audit looked at each of them alone, with the files that it includes."
 	setFitsAsRead   = "As far as Audit could read, these versions fit together on %s."
 	setFitsSoFar    = "As far as Audit could read, these versions fit together on %s, but the package manager can refuse them because of %s, which Audit could not check."
 	setTogether     = "Take them together or not at all."

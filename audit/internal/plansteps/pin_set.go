@@ -47,7 +47,7 @@ func (p *planner) fromSet(set *model.PinSet) remediationplan.Count {
 	}
 	total := 0
 	for i, c := range set.Changes {
-		s := p.newStep(setStep(c.Package), fmt.Sprintf("%s%d]", setChanges, i), remediationplan.KindChange, c.Package)
+		s := p.newStep(setStep(set, c), fmt.Sprintf("%s%d]", setChanges, i), remediationplan.KindChange, c.Package)
 		s.Line = p.line(p.size(c.From, c.To), c.From)
 		s.move(c.Package, c.From, c.To, s.Line)
 		for _, at := range c.At {
@@ -63,7 +63,7 @@ func (p *planner) fromSet(set *model.PinSet) remediationplan.Count {
 		s.InstalledAfter.File = s.Edits[0].File // A file with exact versions says itself what is installed.
 		for _, other := range set.Changes {
 			if asksForMove(other, c) {
-				s.Needs = append(s.Needs, setStep(other.Package))
+				s.Needs = append(s.Needs, setStep(set, other))
 			}
 		}
 		if p.setOnTarget() {
@@ -71,7 +71,7 @@ func (p *planner) fromSet(set *model.PinSet) remediationplan.Count {
 		}
 		clears := 0
 		for _, found := range p.Packages {
-			if p.clearedBySet(found) && p.changeOf(found).Package == c.Package {
+			if p.clearedBySet(found) && p.changeOf(found).Package == c.Package && p.changeOf(found).From == c.From {
 				clears++
 			}
 		}
@@ -82,7 +82,14 @@ func (p *planner) fromSet(set *model.PinSet) remediationplan.Count {
 	return p.count(total, remediationplan.BasisEvaluated)
 }
 
-func setStep(name string) string { return "pin:" + name }
+// setStep names the step of a change. Files that are not installed together can have two versions of a package,
+// and then the version of today tells the steps apart.
+func setStep(set *model.PinSet, c model.PinChange) string {
+	if slices.ContainsFunc(set.Changes, func(o model.PinChange) bool { return o.Package == c.Package && o.From != c.From }) {
+		return "pin:" + c.Package + "@" + c.From
+	}
+	return "pin:" + c.Package
+}
 
 // asksForMove says whether a package moves because the new release of another one asks for it.
 func asksForMove(moved, by model.PinChange) bool {
@@ -177,8 +184,11 @@ func (b *shown) set() *remediationplan.VersionSet {
 			out.At = &at
 		}
 	}
+	for _, file := range set.Apart {
+		out.Apart = append(out.Apart, model.CleanTextUnbounded(file))
+	}
 	for _, c := range set.Changes {
-		move := remediationplan.SetMove{Step: setStep(c.Package), Fixes: c.Why == model.PinFix, Large: large(c), Hashes: []string{}, Because: setCauses(c.Package, c.By)}
+		move := remediationplan.SetMove{Step: setStep(set, c), Fixes: c.Why == model.PinFix, Large: large(c), Hashes: []string{}, Because: setCauses(c.Package, c.By)}
 		for _, at := range c.At {
 			if file := model.CleanTextUnbounded(at.File); at.Hashes && !slices.Contains(move.Hashes, file) {
 				move.Hashes = append(move.Hashes, file)

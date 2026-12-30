@@ -142,12 +142,26 @@ newer one, the search runs once more for that one, and the updates then stand on
 | Another index, `--find-links`, `--no-index`, `--trusted-host`, a `pip.conf` | No request. "Not known: the project uses another package source" |
 | `-e`, an address or a path as a line | The line stays as it is. The set is given, with "not checked: what this line needs". A fix for the package of that line is left out with the reason `address`. A line whose condition is false on the project's Python does not count |
 | A line without an exact version | Its range counts. It is not edited. Its name is not sent to PyPI by itself, because nothing proves it public. When no pin and no release that was read names the package: "not checked", as for an address |
-| An include that cannot be read, or one package pinned to two versions | "Not known", with the file and the line |
+| Files that together pin one package at two versions | [A set for each file that no other one includes](#files-that-are-not-installed-together) |
+| An include that cannot be read, or two versions in one such file with its includes | "Not known", with the file and the line |
 | `--hash` | The set is given. The step says that the hashes of all changed and new lines must be written again. With the hashes on continued lines, as `pip-compile --generate-hashes` writes them: "not known", with the reason `line_continued`, the file and the line. [Not covered yet](#known-after-the-first-review-of-13-1) |
 | Made by `pip-compile`, as its head says | The step names the source file. That one is changed and compiled again. [Not built](#known-after-the-build-of-13-2) |
 
 A pin whose version of today has no wheel, such as `promise` 2.3, is like every other pin: it keeps that version while it fits, and then moves to the nearest later
 release with a wheel. While it stays, what it needs itself comes from its source archive. When that does not tell, it is "not checked".
+
+#### Files that are not installed together
+
+`vuln-django-play-plus` has `requirements.txt` with `Django==5.2.5` and `requirements-fixed.txt` with 5.2.20. Both include `requirements-common.txt`.
+Audit took them for one environment and gave no plan. pip refuses two versions of one package, so nobody installs these files together.
+
+- **The rule:** when the files together pin a package at two versions, each file that no other one includes is an environment of its own, with its includes and constraints. No name of a file
+  decides this. When the versions do not clash, all files stay one environment, as before. A set that fits all of them says more.
+- **What the files share changes once.** A version that several of them state gets one new version, because its advisories count once and an included file has one text. So the search goes round
+  until each set accepts the changes of the others. The order of the files changes nothing. A fix that one of the sets cannot take is left out of all, with what is in its way.
+- **A file without a fix changes nothing.** It is searched only when a change of another set is one of its pins. When no version fits all, the answer is `not_known` with `files_disagree`.
+- **One pull request, also when two files need changes.** They often share a file, as here, so two requests would change the same lines and the second would have to wait for the first. The page
+  names the files that were looked at alone, and each step names the file that it edits. With two versions of one package in the plan, its steps are `pin:<name>@<version>`.
 
 ### D-4 — What is saved
 
@@ -190,6 +204,7 @@ release with a wheel. While it stays, what it needs itself comes from its source
 | All of these parts | "What can stop the install" in the warnings lists each once, with its reason |
 | A move | "It moves because `flask` 3.1.3 needs `itsdangerous` >=2.2.0." |
 | Always | "The package manager chooses the packages that no file lists on the day of the install. Audit did not check them for advisories." |
+| Files that are not installed together | "These files state two versions of one package, so they are not installed together: `requirements-fixed.txt` and `requirements.txt`. Audit looked at each of them alone, with the files that it includes." It stands before the first sentence, also when there is no set |
 | A large step | "The first version number of one changes, so code can need changes: `urllib3` 1.26.13 → 2.8.0." |
 | A later release than the fix | "Audit names an earlier release as the fix. The set has a later one, because …" |
 | Hashes on the line | "`requirements.txt` has the hashes of today's version. Write those of the new one." |
@@ -316,6 +331,7 @@ with a lockfile. The first rule is for a Python that is not due; the second is f
 | `fitsLater` in `plansteps/pin_set.go` | Whether a range allows the version of the planned runtime | It uses the comparison that the plan has for each ecosystem, and no name |
 | `set` in `plansteps/pin_set.go` | Whether Audit read what an unchecked part needs, and whether from its sources | Only the reasons `no_wheel_for_python` and `source_needs` of `pin_set` say so. The adapter turns them into `needs_read` and `needs_can_differ`, facts without a language, and the page reads only those |
 | `freshness/python_source.go` | `<name>.egg-info/requires.txt` and its sections | Only Python source archives have this file. Walking an archive within limits is shared with the npm archives in `candidate_archive.go` |
+| `readPinSets` in `audit/cli/pin_set.go` | Whether files are one environment | It is inside the check for flat Python inputs above. Only these state versions in several files without saying which are installed together. The record has the files in `apart`, without a language |
 | `beside.set` in the plan's record, a field that only a project with `pin_set` has | Whether it is there | The planner and the page read a set of versions, not a language. A test gives the same project another language and gets the same plan |
 
 The planner and the page get steps and facts of the types that they have. With the same facts, another name of the language gives the same plan.

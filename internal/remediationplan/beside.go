@@ -328,6 +328,9 @@ type VersionSet struct {
 	Moves      []SetMove     `json:"moves"`
 	LeftOut    []SetLeftOut  `json:"left_out"`
 	NotChecked []SetUnproven `json:"not_checked"`
+	// Apart are the files that were looked at one by one, each with what it includes, because they state two
+	// versions of one package. It is left out when the files belong together.
+	Apart []string `json:"apart,omitempty"`
 }
 
 // SetPart is a package, a release of one, or a line of a file.

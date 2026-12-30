@@ -50,6 +50,8 @@ type Problem struct {
 	Lines       []Line
 	// Elsewhere names packages that a line installs from an address, whose version is not known.
 	Elsewhere []string
+	// NotChecked are the lines and files that the search cannot look at. It only passes them on.
+	NotChecked []model.PinNotChecked
 	// MinAge is the minimum age of a release at Now.
 	MinAge time.Duration
 	Now    time.Time
@@ -156,28 +158,30 @@ func Find(p Problem, facts Facts, share Limits) model.PinSet {
 		}
 	}
 	out := model.PinSet{Status: model.PinSetFound, Changes: []model.PinChange{}, LeftOut: []model.PinLeftOut{}}
-	if missing := s.collect(fixes, &out); len(out.LeftOut) == len(fixes) {
+	if found, missing := s.collect(fixes, &out); !found {
 		out.Status, out.Reason = model.PinSetNone, model.PinNoFixFits
 		if missing != nil {
 			out.Status, out.Reason, out.Package, out.Release = model.PinSetNotKnown, missing.reason, missing.name, missing.version
 		}
 	}
 	s.explain(&out)
-	out.NotChecked = s.notChecked()
+	out.NotChecked = append(s.notChecked(), p.NotChecked...)
 	return out
 }
 
 // collect takes all fixes when they fit together. Otherwise it adds them one by one, the most severe
 // first, and leaves out each one that has no set with those before it. A step that does not know its
-// answer costs only its own fix. missing is what the first of them did not know.
-func (s *search) collect(fixes []Pin, out *model.PinSet) (missing *unknown) {
+// answer costs only its own fix. found says that a set has a fix, or that there is none to take and the pins fit.
+// missing is what the first of the steps did not know.
+func (s *search) collect(fixes []Pin, out *model.PinSet) (found bool, missing *unknown) {
 	kept := map[string]bool{}
 	for _, pin := range fixes {
 		kept[pin.Name] = true
 	}
-	if found, _, _ := s.run(kept, false); found {
-		return nil
+	if found, _, missing = s.run(kept, false); found || len(fixes) == 0 {
+		return found, missing
 	}
+	missing = nil // The steps below tell more.
 	slices.SortStableFunc(fixes, func(a, b Pin) int { return cmp.Or(cmp.Compare(a.Rank, b.Rank), cmp.Compare(a.Name, b.Name)) })
 	clear(kept)
 	last := map[string]string{}
@@ -207,7 +211,7 @@ func (s *search) collect(fixes []Pin, out *model.PinSet) (missing *unknown) {
 		version, in := last[l.Package]
 		return in && s.moves(l.Package, version)
 	})
-	return missing
+	return len(out.LeftOut) < len(fixes), missing
 }
 
 // about leaves out the name of the package that an entry is about.

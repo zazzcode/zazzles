@@ -28,6 +28,9 @@ type PinSet struct {
 	// LeftOut are the fixes with which no set was found. Releases between today's and the fix were not
 	// tried.
 	LeftOut []PinLeftOut `json:"left_out"`
+	// Apart are the files that Audit searched one by one, each with what it includes, because they state two
+	// versions of one package. It is absent when the files are one environment.
+	Apart []string `json:"apart,omitempty"`
 	// NotChecked are the parts of the set because of which pip can refuse it: those of which Audit does not know
 	// what they need, and with PinNoWheelForPython and PinSourceNeeds those that pip has to build.
 	NotChecked []PinNotChecked `json:"not_checked"`
@@ -142,6 +145,7 @@ const (
 	PinLineUnread       = "line_unread"
 	PinLineContinued    = "line_continued"
 	PinTwoVersions      = "two_versions"
+	PinFilesDisagree    = "files_disagree"
 	PinConditionUnknown = "condition_unknown"
 	PinTries            = "set_tries"
 	PinLookups          = "set_limit"
@@ -181,6 +185,7 @@ var pinReasonTexts = map[string]string{
 	PinLineUnread:       "the line could not be read",
 	PinLineContinued:    "Audit does not read hashes on lines of their own yet",
 	PinTwoVersions:      "the package has two versions in the files",
+	PinFilesDisagree:    "files that are not installed together state one version, and no change of it fits all of them",
 	PinConditionUnknown: "it depends on something that Audit could not decide",
 	PinTries:            "the search reached its limit",
 	PinLookups:          "the search reached its limit",

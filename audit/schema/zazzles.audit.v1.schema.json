@@ -2466,6 +2466,7 @@
             "line_unread",
             "line_continued",
             "two_versions",
+            "files_disagree",
             "condition_unknown",
             "address",
             "set_tries",
@@ -2507,6 +2508,13 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/PinChange"
+          }
+        },
+        "apart": {
+          "description": "The files that Audit searched one by one, each with what it includes, because they state two versions of one package. Then changes has the changes of all of them, and a version that several of them state gets one new version. Absent when the files are one environment.",
+          "type": "array",
+          "items": {
+            "type": "string"
           }
         },
         "left_out": {

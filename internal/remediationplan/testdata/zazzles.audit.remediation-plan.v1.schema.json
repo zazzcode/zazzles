@@ -1900,6 +1900,13 @@
             "$ref": "#/$defs/SetMove"
           }
         },
+        "apart": {
+          "description": "The files that were looked at one by one, each with what it includes, because they state two versions of one package. Absent when the files belong together.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "left_out": {
           "description": "The releases with a fix that are not in a set.",
           "type": "array",

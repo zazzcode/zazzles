@@ -1,6 +1,7 @@
 package planpage
 
 import (
+	"cmp"
 	"fmt"
 	"html/template"
 	"slices"
@@ -406,7 +407,7 @@ func (p *project) openWhenChosen(end plan.End) string {
 	case why != "":
 		text = fmt.Sprintf(chosenOpenNotKnown, why)
 	case open == 0:
-		text = chosenNothingOpen
+		text = cmp.Or(p.doubtAt(end.Place), chosenNothingOpen)
 	case p.Beside != nil && slices.ContainsFunc(p.Beside.StaysOpen, func(e plan.StaysOpen) bool { return slices.Contains(e.OpenAt, end.Place) }):
 		text = chosenOpenListed.of(open, count)
 	default:

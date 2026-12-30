@@ -22,7 +22,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
 <a href="findings.json.html">Findings</a><a href="remediation.json.html">Recommendations</a>
 <a href="remediation.json" download>Download original remediation.json</a></nav>
 <h1>capital · Recommendations</h1>
-<small>Original file SHA-256 <code>4100c46c37ee686bff2c82a081b6ae0935f3c19448e77686eefd058c39e9e31b</code></small>
+<small>Original file SHA-256 <code>85b43b9a40c38418cee4a6868347de5b1ce77e5f1a12655751a4fbed8b504414</code></small>
 <pre>{
   "schema": "zazzles.audit.remediation/v1",
   "candidate_evaluation_version": 15,
@@ -26268,7 +26268,16 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "package": "elliptic",
                   "location": "elliptic@6.5.4",
                   "reason": "no_clearing_release",
-                  "current": "6.5.4"
+                  "current": "6.5.4",
+                  "release": {
+                    "version": "6.6.1",
+                    "named_by": [
+                      {
+                        "id": "GHSA-848j-6mx2-7j84",
+                        "severity": "moderate"
+                      }
+                    ]
+                  }
                 }
               ]
             },
@@ -44782,11 +44791,23 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "reason": "range_excludes",
               "next_steps": [
                 {
-                  "action": "replace",
+                  "action": "upgrade-blocked",
                   "package": "axios",
                   "location": "axios@0.21.4",
-                  "reason": "no_clearing_release",
-                  "current": "0.21.4"
+                  "target": "1.23.0",
+                  "reason": "affected_release:GHSA-5gxj-9r28-x6r4",
+                  "current": "0.21.4",
+                  "change_size": "major",
+                  "refactor_required": true,
+                  "release": {
+                    "version": "1.23.0",
+                    "named_by": [
+                      {
+                        "id": "GHSA-5gxj-9r28-x6r4",
+                        "severity": "moderate"
+                      }
+                    ]
+                  }
                 }
               ]
             },
@@ -48434,11 +48455,23 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "reason": "range_excludes",
             "next_steps": [
               {
-                "action": "replace",
+                "action": "upgrade-blocked",
                 "package": "axios",
                 "location": "axios@0.21.4",
-                "reason": "no_clearing_release",
-                "current": "0.21.4"
+                "target": "1.23.0",
+                "reason": "affected_release:GHSA-5gxj-9r28-x6r4",
+                "current": "0.21.4",
+                "change_size": "major",
+                "refactor_required": true,
+                "release": {
+                  "version": "1.23.0",
+                  "named_by": [
+                    {
+                      "id": "GHSA-5gxj-9r28-x6r4",
+                      "severity": "moderate"
+                    }
+                  ]
+                }
               }
             ]
           },
@@ -49339,7 +49372,16 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "package": "elliptic",
                 "location": "elliptic@6.5.4",
                 "reason": "no_clearing_release",
-                "current": "6.5.4"
+                "current": "6.5.4",
+                "release": {
+                  "version": "6.6.1",
+                  "named_by": [
+                    {
+                      "id": "GHSA-848j-6mx2-7j84",
+                      "severity": "moderate"
+                    }
+                  ]
+                }
               }
             ]
           },

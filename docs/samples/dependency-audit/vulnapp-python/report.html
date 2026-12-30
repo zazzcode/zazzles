@@ -10,20 +10,20 @@
 </head>
 <body data-default-view="rows">
 <header><div class="logo"><b aria-hidden="true">Z</b>Zazzles</div><h1>vulnapp-python <small>Dependency Audit</small></h1>
-<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub">Revision <code>700c477dd9ce5997a1e891dfc112487ae5027a57</code> · <time>2026-12-30T20:07:30.439329Z</time> · all scope<br>
-Audit run <code>01a2c890-9d87-7547-99ab-055dc68eb09e</code> · made 2026-12-30 20:07 UTC · no uncommitted changes</p>
-<nav><a href="#decisions">Needs a decision (1)</a> <a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
+<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub">Revision <code>700c477dd9ce5997a1e891dfc112487ae5027a57</code> · <time>2026-12-30T22:12:26.251726Z</time> · all scope<br>
+Audit run <code>01a2c902-fe0b-7ba1-bf00-459b6ca1a63c</code> · made 2026-12-30 22:12 UTC · no uncommitted changes</p>
+<nav><a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
 <section class="scope" id="verdict">
 
 <h2>Remediation overview</h2>
 <p>30 advisories found in 10 package versions of <code>.</code> (python) and <code>portal</code> (python): 1 critical, 12 high, 15 moderate, 2 low. All 30 are still open.</p>
-<p>What to do, and in which order: <a href="remediation-plan.html">remediation plan</a>. The plan leaves <a href="#decisions">1 package</a> open, when every planned pull request is merged and holds.</p>
+<p>What to do, and in which order: <a href="remediation-plan.html">remediation plan</a>. The plan leaves nothing else open of what Audit found, when every planned pull request is merged and holds. For 1 planned version Audit could not decide about an advisory: <code>pydantic 2.14.2</code> (<code>GHSA-5jqp-qgf6-3pvh</code>).</p>
 Some upgrade options could not be verified.
 
 <div class="metrics">
 <a href="#packages">Affected packages<b>10</b><small>Package versions by project</small></a>
 
-<a class="warn" href="#decisions">Needs a decision<b>1</b></a>
+
 <a href="#advisories">Security advisories<b>30</b><small>Distinct advisory IDs</small></a></div>
 <p>Publishers&#39; own advisories: 4 high, 7 moderate, 2 low advisories listed by the publisher only, not by OSV. The check is not complete: 5 public packages not checked, 2 advisories undecided. <a href="#publisher-check">Details</a></p>
 
@@ -34,13 +34,13 @@ Some upgrade options could not be verified.
 </section></details></section>
 <section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Some upgrade options could not be verified · Usage and test coverage require verification. </small></summary>
 <a href="#run-settings">Run settings</a> · <a href="#limits">Project status and limits</a><h3>Run conditions</h3>
-<dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>700c477d</code>.</dd><dt>Project root (python)</dt><dd><span class="flag">Coverage gap</span> tool <code>pip-audit 2.10.1</code>. Audit can report package versions for this ecosystem, but cannot count individual installations or predict how many a change would clear. Runtime: <code>python</code> <code>3.11</code> (ending), from <code>Dockerfile</code>; images declare <code>python:3.11-slim-bullseye</code>. Next line with enough support: <code>3.12.x</code> (until 2028-10). The support of today&#39;s line ends soon, and the plan has no upgrade.</dd><dt>Project <code>portal</code> (python)</dt><dd><span class="flag">Coverage gap</span> tool <code>pip-audit 2.10.1</code>. Audit can report package versions for this ecosystem, but cannot count individual installations or predict how many a change would clear. Runtime: <code>python</code> <code>3.11</code> (ending), from <code>Dockerfile</code>. Next line with enough support: <code>3.12.x</code> (until 2028-10). The support of today&#39;s line ends soon, and the plan has no upgrade.</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched, not_applicable, unavailable (not_found)</code>, <code>CISA KEV</code> <code>fetched, not_applicable</code>, <code>NVD</code> <code>fetched, not_applicable, unavailable (not_found)</code>, <code>OSV</code> <code>fetched, unavailable (not_found)</code>.</dd><dt>Publisher advisories</dt><dd><span class="flag">Coverage gap</span> not complete; 20 of 20 repositories answered; 16 of 21 public packages checked; 5 public packages not checked, 2 advisories undecided; answers from 2026-12-29 22:10 UTC to 2026-12-30 12:28 UTC.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd>inspected, 0 archives (<code>--inspect-artifacts</code>).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 1 build, cache, metadata or output directories</code>; <code>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</code>; <code>. (python): directness is unknown from flattened requirements pins</code>; <code>portal (python): only listed packages were audited; transitive dependencies not listed are outside coverage</code>; <code>portal (python): directness is unknown from flattened requirements pins</code>.</dd><dt>Other units</dt><dd>10 affected package versions; 30 advisories; 30 advisory ID sets; 30 occurrences.</dd></dl>
+<dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>700c477d</code>.</dd><dt>Project root (python)</dt><dd><span class="flag">Coverage gap</span> tool <code>pip-audit 2.10.1</code>. Audit can report package versions for this ecosystem, but cannot count individual installations or predict how many a change would clear. Runtime: <code>python</code> <code>3.11</code> (ending), from <code>Dockerfile</code>; images declare <code>python:3.11-slim-bullseye</code>. Next line with enough support: <code>3.12.x</code> (until 2028-10). The support of today&#39;s line ends soon, and the plan has no upgrade.</dd><dt>Project <code>portal</code> (python)</dt><dd><span class="flag">Coverage gap</span> tool <code>pip-audit 2.10.1</code>. Audit can report package versions for this ecosystem, but cannot count individual installations or predict how many a change would clear. Runtime: <code>python</code> <code>3.11</code> (ending), from <code>Dockerfile</code>. Next line with enough support: <code>3.12.x</code> (until 2028-10). The support of today&#39;s line ends soon, and the plan has no upgrade.</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched, not_applicable, unavailable (not_found)</code>, <code>CISA KEV</code> <code>fetched, not_applicable</code>, <code>NVD</code> <code>fetched, not_applicable, unavailable (not_found)</code>, <code>OSV</code> <code>fetched, unavailable (not_found)</code>.</dd><dt>Publisher advisories</dt><dd><span class="flag">Coverage gap</span> not complete; 20 of 20 repositories answered; 16 of 21 public packages checked; 5 public packages not checked, 2 advisories undecided; answers from 2026-12-29 22:14 UTC to 2026-12-30 22:12 UTC.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd>inspected, 0 archives (<code>--inspect-artifacts</code>).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 1 build, cache, metadata or output directories</code>; <code>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</code>; <code>. (python): directness is unknown from flattened requirements pins</code>; <code>portal (python): only listed packages were audited; transitive dependencies not listed are outside coverage</code>; <code>portal (python): directness is unknown from flattened requirements pins</code>.</dd><dt>Other units</dt><dd>10 affected package versions; 30 advisories; 30 advisory ID sets; 30 occurrences.</dd></dl>
 
-<div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Runtime status: <code>python</code> <code>ending</code> (2 <code>ending</code>, 4 <code>unknown</code>, 2 <code>supported</code> of 8 rows).</li><li>Lifecycle assessed <code>2026-12-30T20:07:30.439329Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-26</code> <code>sha256:a70ac548</code>, 18 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-26</code> <code>sha256:a70ac548</code>.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
+<div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Runtime status: <code>python</code> <code>ending</code> (2 <code>ending</code>, 4 <code>unknown</code>, 2 <code>supported</code> of 8 rows).</li><li>Lifecycle assessed <code>2026-12-30T22:12:26.251726Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-26</code> <code>sha256:a70ac548</code>, 18 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-26</code> <code>sha256:a70ac548</code>.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
 <details class="ledger no-print" id="ledger"><summary>Saved dependency records</summary>
 
 <section class="scope" id="left-open" data-section="left-open"><h2>Left open</h2>
-<p>The plan leaves <a href="#decisions">1 package</a> open, when every planned pull request is merged and holds.</p>
+<p>The plan leaves nothing else open of what Audit found, when every planned pull request is merged and holds. For 1 planned version Audit could not decide about an advisory: <code>pydantic 2.14.2</code> (<code>GHSA-5jqp-qgf6-3pvh</code>).</p>
 </section></details>
 <style>:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
 *{box-sizing:border-box}
@@ -270,15 +270,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 
-<section class="scope dataset" id="decisions" data-list="decision"><h2>Needs a decision · 1</h2>
-<div class="tools" hidden></div><div class="status" role="status"></div>
-<div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
-<details data-record="review" id="open-1-1" data-reason="Review needed">
-<summary><strong>pydantic 2.10.4</strong> <span>portal</span> <small>prod</small> <b>Review needed</b></summary>
-<h4>Why it remains</h4><p>no release with a fix was found · The remediation plan leaves this package open.</p>
-<h4>Next decision</h4><p>Audit names no step for it.</p>
 
-<p>From the publisher: <a href="#adv-GHSA-3r8g-cqwr-jr29">GHSA-3r8g-cqwr-jr29</a> · <a href="https://github.com/pydantic/pydantic/security/advisories/GHSA-3r8g-cqwr-jr29">publisher only</a>, <a href="#adv-GHSA-955g-x97g-8mcp">GHSA-955g-x97g-8mcp</a> · <a href="https://github.com/pydantic/pydantic/security/advisories/GHSA-955g-x97g-8mcp">publisher only</a>, <a href="#adv-GHSA-gj4f-r7mf-jjxh">GHSA-gj4f-r7mf-jjxh</a> · <a href="https://github.com/pydantic/pydantic/security/advisories/GHSA-gj4f-r7mf-jjxh">publisher only</a></p><p><a href="#lib-1-pydantic_402.10.4_40prod">Affected package and advisories</a> · <a href="#coverage">Coverage &amp; limitations</a></p></details></section>
 <h2 id="findings">All findings</h2>
 <nav class="indexes"><a href="#instances">Dependency instances (unavailable)</a> <a href="#packages">Affected packages (10)</a> <a href="#advisories">Security advisories (30)</a></nav>
 <section class="scope dataset" id="instances" data-list="instance"><h2>Dependency instances</h2><div class="tools" hidden></div><div class="status" role="status"></div>
@@ -291,7 +283,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p>Findings are ordered by CVSS, with critical and high findings first, using NVD 3.1, NVD 4.0, OSV or tool CVSS, then the tool severity. KEV, EPSS and package name break ties.</p>
 <h3>Repository overview</h3><p>Layout: monorepo · Ecosystems: python · Scope: all</p>
 <div class="scroll"><table><thead><tr><th>Directory</th><th>Project</th><th>Language</th><th>Tool</th><th>Status</th><th>Advisories by severity</th><th>Fixes</th></tr></thead>
-<tbody><tr><td><a href="#project-0-python">.</a></td><td>.</td><td>Python</td><td>pip-audit 2.10.1</td><td>audited</td><td>1 critical · 8 high · 8 moderate · 1 low · 0 info · 0 unknown</td><td>5</td></tr><tr><td><a href="#project-1-python">portal</a></td><td>portal</td><td>Python</td><td>pip-audit 2.10.1</td><td>audited</td><td>0 critical · 4 high · 7 moderate · 1 low · 0 info · 0 unknown</td><td>4</td></tr></tbody></table></div>
+<tbody><tr><td><a href="#project-0-python">.</a></td><td>.</td><td>Python</td><td>pip-audit 2.10.1</td><td>audited</td><td>1 critical · 8 high · 8 moderate · 1 low · 0 info · 0 unknown</td><td>5</td></tr><tr><td><a href="#project-1-python">portal</a></td><td>portal</td><td>Python</td><td>pip-audit 2.10.1</td><td>audited</td><td>0 critical · 4 high · 7 moderate · 1 low · 0 info · 0 unknown</td><td>5</td></tr></tbody></table></div>
 
 <section class="dependency-group" id="project-0-python">
 <h3>. <small>. · python</small></h3>
@@ -515,8 +507,10 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <td class="scope-column">prod</td><td class="severity-column">moderate</td>
 <td class="fix-column">
 
-<span class="fix-note">No exact upgrade target</span>
-<span class="fix-note">4 unresolved</span>
+<span class="fix-target"><code>pydantic 2.14.2</code></span>
+<span class="fix-note">minor</span>
+
+
 
 </td>
 <td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-1-prod-detail-3" hidden>3 advisories · 0 paths</button></td>
@@ -525,7 +519,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-3r8g-cqwr-jr29">GHSA-3r8g-cqwr-jr29</a> · <span class="advisory-severity">moderate</span> · Validation bypass of aliased fields in TypedDict and dataclasses allowing extra data · <a href="https://github.com/pydantic/pydantic/security/advisories/GHSA-3r8g-cqwr-jr29">publisher only</a></li><li><a href="#adv-GHSA-955g-x97g-8mcp">GHSA-955g-x97g-8mcp</a> · <span class="advisory-severity">moderate</span> · Quadratic time and memory multi-host URL validation · <a href="https://github.com/pydantic/pydantic/security/advisories/GHSA-955g-x97g-8mcp">publisher only</a></li><li><a href="#adv-GHSA-gj4f-r7mf-jjxh">GHSA-gj4f-r7mf-jjxh</a> · <span class="advisory-severity">moderate</span> · Unbounded exponent in Fraction validation · <a href="https://github.com/pydantic/pydantic/security/advisories/GHSA-gj4f-r7mf-jjxh">publisher only</a></li></ul>
 
-<p>Unresolved: GHSA-3r8g-cqwr-jr29, GHSA-5jqp-qgf6-3pvh, GHSA-955g-x97g-8mcp, GHSA-gj4f-r7mf-jjxh</p>
+
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-1-python-multipart_400.0.32_40prod" data-name="python-multipart" data-severity="-7" data-rank="7">
 <td class="library-column"><code>python-multipart</code><span class="dependency-kind">Directness unknown</span></td>
@@ -560,9 +554,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 <section class="dependency-group prod" aria-labelledby="no-fix-prod">
 <h4 class="dependency-heading" id="no-fix-prod">Production dependencies</h4>
-<ul><li><strong>moderate</strong> · portal · <code>pydantic</code> 2.10.4</li></ul>
-
-
+<p class="sub">No entries without a fix in this scope.</p>
 </section>
 <section class="dependency-group dev" aria-labelledby="no-fix-dev">
 <h4 class="dependency-heading" id="no-fix-dev">Development and test dependencies</h4>
@@ -1008,7 +1000,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 </section>
 <section class="scope" id="runtime" data-section="runtime" data-category="runtime-maintenance"><h2>Runtime lifecycle</h2>
 <p class="sub">Runtime maintenance: the support status of each runtime the projects declare, kept apart from package deprecation, abandoned packages and advisories. It is never a finding and never changes a count or the exit code.</p>
-<p>Lifecycle assessed <code>2026-12-30T20:07:30.439329Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-26</code> <code>sha256:a70ac548f057429fbe78e153ab112b0e681e449c08465b766406824dcefd6cae</code>, 18 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-26</code> <code>sha256:a70ac548f057429fbe78e153ab112b0e681e449c08465b766406824dcefd6cae</code>.</p>
+<p>Lifecycle assessed <code>2026-12-30T22:12:26.251726Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-26</code> <code>sha256:a70ac548f057429fbe78e153ab112b0e681e449c08465b766406824dcefd6cae</code>, 18 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-26</code> <code>sha256:a70ac548f057429fbe78e153ab112b0e681e449c08465b766406824dcefd6cae</code>.</p>
 <div class="scroll"><table class="runtime-lifecycle"><thead><tr><th>Affected root</th><th>Runtime</th><th>Environment</th><th>Declaration source</th><th>Status</th><th>End</th><th>Evaluation runtime</th><th><abbr title="Blockers: what stops a move to the target. Gaps: evidence Audit could not verify for this row.">Blockers /<br>gaps</abbr></th></tr></thead><tbody>
 <tr data-runtime-row data-project="." data-runtime="python" data-environment="project" data-context="" data-status="unknown"><td><code>.</code></td><td>python</td><td>project</td>
 <td>none</td>
@@ -1054,7 +1046,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="scope" id="support" data-section="support"><h2>Support dates</h2>
 <p class="sub">Until when each version line gets security fixes. This is information: it changes no recommended version. The source page of each date is in <code>findings.json</code>.</p>
 <h3><code>.</code> <small>python</small></h3><p class="sub">Status on 2026-12-30, from dates read on or after 2026-12-23.</p><ul><li><code>certifi</code> <code>2023.11.17</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>2026.10.18</code>: end unknown (no source has a date for this package).</li><li><code>flask</code> <code>3.0.0</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>3.1.3</code>: end unknown (no source has a date for this package).</li><li><code>pylint</code> <code>3.0.3</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>4.1.5</code>: end unknown (no source has a date for this package).</li><li><code>requests</code> <code>2.31.0</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>2.33.0</code>: end unknown (no source has a date for this package).</li><li><code>urllib3</code> <code>2.1.0</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>2.8.1</code>: end unknown (no source has a date for this package).</li></ul><p>3 other installed packages: the end is unknown. That does not mean supported.</p>
-<h3><code>portal</code> <small>python</small></h3><p class="sub">Status on 2026-12-30, from dates read on or after 2026-12-23.</p><ul><li><code>lxml</code> <code>6.1.3</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>6.2.0</code>: end unknown (no source has a date for this package).</li><li><code>pyjwt</code> <code>2.14.0</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>2.15.0</code>: end unknown (no source has a date for this package).</li><li><code>python-multipart</code> <code>0.0.32</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>0.0.36</code>: end unknown (no source has a date for this package).</li><li><code>sqlalchemy</code> <code>2.0.36</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>2.0.59</code>: end unknown (no source has a date for this package).</li></ul><p>10 other installed packages: the end is unknown. That does not mean supported.</p>
+<h3><code>portal</code> <small>python</small></h3><p class="sub">Status on 2026-12-30, from dates read on or after 2026-12-23.</p><ul><li><code>lxml</code> <code>6.1.3</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>6.2.0</code>: end unknown (no source has a date for this package).</li><li><code>pydantic</code> <code>2.10.4</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>2.14.2</code>: end unknown (no source has a date for this package).</li><li><code>pyjwt</code> <code>2.14.0</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>2.15.0</code>: end unknown (no source has a date for this package).</li><li><code>python-multipart</code> <code>0.0.32</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>0.0.36</code>: end unknown (no source has a date for this package).</li><li><code>sqlalchemy</code> <code>2.0.36</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>2.0.59</code>: end unknown (no source has a date for this package).</li></ul><p>9 other installed packages: the end is unknown. That does not mean supported.</p>
 </section>
 <section class="scope" id="maintenance" data-section="maintenance"><h2>Package and runtime maintenance</h2>
 <h3>. <small>. · python</small></h3>
@@ -1121,14 +1113,14 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="scope" id="limits" data-section="coverage"><h2>Coverage and limits</h2>
 <h3>Project status</h3><ul></ul>
 <h3>Scope and limits</h3><p>Scope: all. Reachability was not assessed. An empty report is not a safety verdict.</p><ul><li>repository discovery skipped 1 build, cache, metadata or output directories</li><li>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</li><li>. (python): directness is unknown from flattened requirements pins</li><li>portal (python): only listed packages were audited; transitive dependencies not listed are outside coverage</li><li>portal (python): directness is unknown from flattened requirements pins</li></ul>
-<h3 id="publisher-check">Publisher advisories</h3><p>Publishers&#39; own advisories: 4 high, 7 moderate, 2 low advisories listed by the publisher only, not by OSV. The check is not complete: 5 public packages not checked, 2 advisories undecided.</p><p>not complete; 20 of 20 repositories answered; 16 of 21 public packages checked; 5 public packages not checked, 2 advisories undecided; answers from 2026-12-29 22:10 UTC to 2026-12-30 12:28 UTC.</p>
+<h3 id="publisher-check">Publisher advisories</h3><p>Publishers&#39; own advisories: 4 high, 7 moderate, 2 low advisories listed by the publisher only, not by OSV. The check is not complete: 5 public packages not checked, 2 advisories undecided.</p><p>not complete; 20 of 20 repositories answered; 16 of 21 public packages checked; 5 public packages not checked, 2 advisories undecided; answers from 2026-12-29 22:14 UTC to 2026-12-30 22:12 UTC.</p>
 <h4>Not checked</h4><ul><li>Its known advisories are published in another place (4): <code>asyncpg</code>, <code>httpx</code>, <code>pyyaml</code>, <code>uvicorn</code></li><li>The repository is not on GitHub (1): <code>pyqt6</code></li></ul>
 <h4>Undecided</h4><p>The publisher's text does not settle whether the installed version is affected. Read the advisory.</p><ul><li><code>lxml 6.1.3</code> · portal · high · <a href="https://github.com/lxml/lxml/security/advisories/GHSA-59qx-3jjv-x996">GHSA-59qx-3jjv-x996</a> · range as written <code>6.1.3</code>, fix <code>6.2.0</code></li><li><code>pydantic 2.10.4</code> · portal · moderate · <a href="https://github.com/pydantic/pydantic/security/advisories/GHSA-5jqp-qgf6-3pvh">GHSA-5jqp-qgf6-3pvh</a> · range as written <code>all</code>, fix <code>v1.8.2,v1.7.4,v1.6.2</code></li></ul>
 <h4>What this check can miss</h4><ul><li>A part of a larger project can be announced in the main project&#39;s repository. Audit finds that place when the vendor is known to it, or when GitHub&#39;s database already has an advisory for the package. The first advisory can be missed.</li><li>A publisher can announce some advisories in one repository and others in a second place.</li><li>A Python name that mixes <code>-</code>, <code>_</code> and <code>.</code> may not be found in GitHub&#39;s database.</li><li>A package that an upgrade newly brings in was not checked. Run Audit again after the upgrade.</li><li>An advisory whose text settles no version at all is listed as undecided and does not hold back a target.</li></ul>
 <details><summary>Assessment details</summary>
 <p>. (python) · Candidate coverage partial · flat directness unknown</p><p>portal (python) · Candidate coverage partial · flat directness unknown</p>
 
-<ul><li>all actions exhausted · 1</li></ul>
+
 </details>
 <details id="candidate-edge-details"><summary>4 lock edge details</summary>
 <p>Use these diagnostics to trace missing selectors and other evidence gaps in an affected path.</p>
@@ -1145,13 +1137,13 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <li>30 advisory occurrences (advisory and package-version pairs)</li>
 
 <li>Production records: 10 · 30 distinct advisory IDs · Development-only records: 0 · 0 distinct advisory IDs</li>
-<li>Records with a fix: 9 · Records without a fix: 1</li>
+<li>Records with a fix: 10 · Records without a fix: 0</li>
 </ul>
 <p>Native tool count, per project as the native tool prints it, in that tool's unit:</p><p class="sub">Not stated: this bundle has no run evidence.</p>
 </section>
 <section class="scope" id="evidence" data-section="evidence"><h2>Evidence</h2><details class="disclosure" id="run-settings"><summary>Run settings</summary>
-<a href="#coverage">Return to coverage</a><p>Scope all · 2026-12-30T20:07:30.439329Z · Audit dev · pip-audit 2.10.1</p>
-<p>Command run · build 7e0dce33f6a8dfe8105f99e6cf0c6d192613e7e0</p>
+<a href="#coverage">Return to coverage</a><p>Scope all · 2026-12-30T22:12:26.251726Z · Audit dev · pip-audit 2.10.1</p>
+<p>Command run · build 876236d7ea75b21a71770fdc3975efb010c398e4</p>
 <p>Sources osv, nvd, kev, epss · online · cache age 24h0m0s · timeout 5m0s</p>
 <p>Candidate evaluation Enabled · minimum release age 24h0m0s · package freshness Enabled · archive inspection Enabled</p>
 </details>
@@ -1161,8 +1153,8 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <li><a href="#ledger">Saved rows</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#support">Support dates</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
 <li><a href="#services">Services and images</a></li><li><a href="#coverage">Coverage and limits</a></li><li><a href="#units">Other counting units</a></li><li><a href="#evidence">Run evidence</a></li><li><a href="#provenance">Run provenance</a></li></ul></nav>
 </details><section class="scope" id="provenance" data-section="provenance"><h2>Run provenance</h2>
-<p><strong>vulnapp-python</strong> · <a href="https://github.com/AquilaX-AI/vulnapp-python">Source repository</a> · <code>700c477dd9ce5997a1e891dfc112487ae5027a57</code> · <time>2026-12-30T20:07:30.439329Z</time> · Scope: all</p>
-<p>Data hash: <code>0e9a02637632a26c69e457b6fca3e723c46b6b310f30f2ff5c071dd635a0016e</code></p>
+<p><strong>vulnapp-python</strong> · <a href="https://github.com/AquilaX-AI/vulnapp-python">Source repository</a> · <code>700c477dd9ce5997a1e891dfc112487ae5027a57</code> · <time>2026-12-30T22:12:26.251726Z</time> · Scope: all</p>
+<p>Data hash: <code>1369995b3524d3c64fcb54eea2e028aef139b01f68af70934c8254a37cbee568</code></p>
 <p>Audit dev · pip-audit 2.10.1</p>
 
 <p><a href="remediation.json">Recommendation evidence</a> · <code>remediation.json</code></p>

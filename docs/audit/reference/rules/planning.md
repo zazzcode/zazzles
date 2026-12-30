@@ -4,7 +4,7 @@
 
 See [candidate selection](candidates.md#candidate-recommendations) for release eligibility and [reading the digest](../../guides/results.md#read-the-digest) for an example.
 
-[Plan and next steps](#plan-and-next-steps) · [A parent move that keeps the locked child](#a-parent-move-that-keeps-the-locked-child) · [Steps on the planned graph](#steps-on-the-planned-graph) · [Plan on the combined graph](#plan-on-the-combined-graph) · [Copies that come back](#copies-that-come-back) · [Controllers moved together](#controllers-moved-together) · [Vendored copies](#vendored-copies) · [Archive inspection](#archive-inspection) · [Unmet peers](#unmet-peers) · [Change size and refactors](#change-size-and-refactors) · [Highest compatible target](#highest-compatible-target) · [Bounds](#bounds) · [Digest rows](#digest-rows) · [Joint rows](#joint-rows) · [Override commands](#override-commands) · [Yarn commands](#yarn-commands) · [pnpm commands](#pnpm-commands) · [Route preference for a left copy](#route-preference-for-a-left-copy) · [Action classes](#action-classes)
+[Plan and next steps](#plan-and-next-steps) · [A parent move that keeps the locked child](#a-parent-move-that-keeps-the-locked-child) · [Steps on the planned graph](#steps-on-the-planned-graph) · [Plan on the combined graph](#plan-on-the-combined-graph) · [Copies that come back](#copies-that-come-back) · [Controllers moved together](#controllers-moved-together) · [Packages that refuse each other](#packages-that-refuse-each-other) · [Vendored copies](#vendored-copies) · [Archive inspection](#archive-inspection) · [Unmet peers](#unmet-peers) · [Change size and refactors](#change-size-and-refactors) · [Highest compatible target](#highest-compatible-target) · [Bounds](#bounds) · [Digest rows](#digest-rows) · [Joint rows](#joint-rows) · [Override commands](#override-commands) · [Yarn commands](#yarn-commands) · [pnpm commands](#pnpm-commands) · [Route preference for a left copy](#route-preference-for-a-left-copy) · [Action classes](#action-classes)
 
 ## Plan and next steps
 
@@ -123,6 +123,66 @@ combination its evaluation and one per member alone. Why: a copy two controllers
 together is cleared by neither alone, and without trying them together the only route left is
 an override.
 
+## Packages that refuse each other
+
+A Composer release can name versions of other packages that it does not work with. Each move of the plan is
+judged against the versions of today. So the fixed releases of two packages can each be held by the other, although
+they go together.
+
+After the joint sets, Audit looks at each copy that the plan leaves with a fixed release and either
+`conflicting_dependency` or nothing known in its way. It moves the copy, and every package that is in the way, until
+no two of them refuse each other:
+
+- A package takes the highest release of its line that every declaration admits and no advisory names. A package without an
+  advisory moves too when it is in the way.
+- Both directions count: what the release refuses or needs, and what the other packages refuse or need of it. A package that
+  the plan moves already is judged at its planned release.
+- A package moves only up, and once in each set. One that the plan moves already can go higher. Its action then has the new release.
+- The search tries at most 2,000 releases for each set. When it gives up there, the copy stays open with
+  `set_search_limit`. It also does not go back to a lower release of a package that it has placed, so it can miss a set.
+- Audit works out the project after every move, and takes the set only when that ends no worse than without it: no new
+  conflict, and no affected package that was gone or fixed. Otherwise the copy stays open with `set_ends_worse`.
+- The copy stays open as before when a declaration excludes the release, when a package in the way has no release that fits,
+  or when something cannot be read.
+
+The set is a joint recommendation with `origin: conflict`: its actions carry the same `joint` and belong in one change. A copy
+that needs no other package is an ordinary action.
+
+### The project after every move
+
+When no action changes any more, Audit reads three answers from the project as it is after every move: which packages are still
+there, at which version, and whether what each of them needs and refuses holds.
+
+| Answer | Where it stands |
+|---|---|
+| An installed package that no action moves has to move | `follows` of the first action that needs it, with a release that fits all the others, the highest one where that works. Without one there is no `target` |
+| An affected package is still there without a fix | `remaining` with `selected_again`, also when an upgrade alone would have fixed or removed it |
+| An affected package that was open is gone, or follows to a fixed release | `covered` |
+| Two packages do not go together | `plan.unconfirmed` of each step that it is about, with `package_manager_can_refuse` and the pair in `refuses` |
+| What a planned release needs could not be read | `plan.unconfirmed` of its step, with `projection_metadata_incomplete` |
+
+A need that today's version of the same package has too is not new, and what is not installed for it today is not missing after the plan.
+
+**A package that is new to the project.** Which release of it the package manager takes is not known before it runs. So such a package never
+rejects a set:
+
+- Audit expects its highest release that goes with every planned release. What that one needs is still there. An affected package among that
+  stays open.
+- When the run read its releases and none goes with the plan, the package manager can refuse the plan. `package_manager_can_refuse` names it.
+- When the run did not read its releases, `plan.unconfirmed` names it only when an affected package is gone, because the new one could bring that back.
+  When nothing is gone it is not named. It can still refuse a planned release.
+
+**A plan that can be refused.** Audit looks for one project in which every need and every conflict holds: the planned releases, a release for each package that
+no action moves, and one for each new package that the run read. It asks the registry for nothing more. A pair that nothing solves is set aside, and the search goes
+on for the others. For each pair that is left, `refuses` names the two packages, such as "a 1.4.0 refuses b 1.4.0". When one of them would have to follow or is new, and has no
+version, it also says that Audit found none to go with the plan. An affected version does not count, although the package manager could take it. After 2,000 tries for the whole
+project the search stops. When it stopped, or when a version could not be read, the note says that Audit could not check every version.
+
+The page of the plan says each of these notes at the step and beside the count of the end. It does not say "Fixes all" then.
+
+All this is for the package managers that install one version of each package. npm, pnpm and Yarn install several beside each other,
+so a version of one copy decides nothing about another one. [Copies that come back](#copies-that-come-back) is the check for them.
+
 ## Vendored copies
 
 A copy installed inside another package's published archive (npm and
@@ -234,7 +294,7 @@ a copy, Audit follows the highest release. That is the likely one, not a certain
 can share a release another package needs, or prefer the `latest` one. A lower release that would bring
 the affected version while the highest does not gives no doubt: that would mark almost every row.
 
-Not checked: Python and PHP projects, which hold one version of each package; copies bundled in
+Python and PHP projects hold one version of each package, and have [their own check](#the-project-after-every-move). Not checked: copies bundled in
 another package's archive; a copy that only the removal of an unused dependency clears; a row that is a
 step for a copy left open, not part of the plan; and a release above the planned target that an in-range
 command such as `npm update` installs instead.

@@ -26,7 +26,7 @@
 {{if or $p.Counts.prod (ne .Scope "dev")}}<span>Production</span>{{template "severity" $p.Counts.prod}}{{end}}{{if or $p.Counts.dev (ne .Scope "prod")}}<span>Development</span>{{template "severity" $p.Counts.dev}}{{end}}<span>All scopes</span>{{template "severity" $p.Counts.all}}</div>{{end}}
 <details><summary>How instances are counted</summary>Each affected installation at a location in a project counts once, at its highest recorded severity. A package version can have multiple installations. Advisory IDs can affect multiple projects.</details>
 {{end}}
-{{- define "leaves"}}{{if .Others}}For the projects with steps, the{{else}}The{{end}} plan leaves {{with .LeavesOpen}}<a href="#decisions">{{.}}</a> open{{else}}nothing open of what Audit found{{end}}, {{.When}}.{{end}}
+{{- define "leaves"}}{{if .Others}}For the projects with steps, the{{else}}The{{end}} plan leaves {{with .LeavesOpen}}<a href="#decisions">{{.}}</a> open{{else}}nothing {{if .Doubt}}else {{end}}open of what Audit found{{end}}, {{.When}}.{{with .Doubt}} {{.}}{{end}}{{end}}
 {{- define "severity"}}<b>{{index . "critical"}}</b><b>{{index . "high"}}</b><b>{{index . "moderate"}}</b><b>{{index . "low"}}</b><b>{{index . "unknown"}}</b><b>{{index . "count"}}</b>{{end}}
 
 {{- define "results"}}

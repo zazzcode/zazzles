@@ -219,7 +219,7 @@ func (p *project) openAt(place string) (open int, bySeverity, instead string) {
 		return 0, "", fmt.Sprintf(notKnownBecause, why)
 	}
 	if open = *p.Affected.Value - *end.Cleared.Value; open == 0 {
-		return 0, "", nothingFound
+		return 0, "", cmp.Or(p.doubtAt(place), nothingFound)
 	}
 	if row := p.severityAt(place); row != nil {
 		bySeverity = p.severities(*row)
@@ -237,7 +237,27 @@ func (p *project) openRow(place string) cardRow {
 	default:
 		text = fmt.Sprintf(openCount, open)
 	}
+	if open > 0 {
+		text = sentences(text, p.doubtAt(place))
+	}
 	return cardRow{Label: labelOpen, words2: words2{Text: text}}
+}
+
+// doubtAt says what the counts at an end take for fixed although it is not certain, "" when there is nothing.
+func (p *project) doubtAt(place string) string {
+	var said []string
+	for _, d := range p.Doubts(place) {
+		said = append(said, withCode(d.Said))
+	}
+	return sentences(said...)
+}
+
+// withDoubt sets the short form of it beside a count.
+func (p *project) withDoubt(count, place string) string {
+	for _, d := range p.Doubts(place) {
+		count = inRow([]string{count, d.Beside})
+	}
+	return count
 }
 
 // ---- the opening ----
@@ -283,7 +303,12 @@ func (p *project) whyOneOnly() string {
 }
 
 func (p *project) firstCard() card {
-	c := card{Class: "a", Title: p.heading(plan.PlaceOptionA, p.columns()[0]...), Fixes: cmp.Or(capital(p.firstText()), fixesNotKnown)}
+	c := card{Class: "a", Title: p.heading(plan.PlaceOptionA, p.columns()[0]...), Fixes: fixesNotKnown}
+	if text := capital(p.firstText()); text != "" {
+		if c.Fixes = text; text != stepNoFix {
+			c.Fixes = p.withDoubt(text, plan.PlaceOptionA)
+		}
+	}
 	stop := cardRow{Label: labelStop, words2: words2{Text: stopOpenNotKnown}}
 	if fixes, share := p.firstPhase(); !share { // it has an end of its own
 		open, bySeverity, text := p.openAt(plan.PlaceOptionA)
@@ -294,12 +319,15 @@ func (p *project) firstCard() card {
 		default:
 			text = stopOpen.of(open, open)
 		}
-		stop.Text = text
+		if stop.Text = text; open > 0 {
+			stop.Text = sentences(text, p.doubtAt(plan.PlaceOptionA))
+		}
 	} else if n := more(fixes, p.end(plan.PlaceOptionB).Cleared.Value); n != nil {
 		stop.Text = noFixIsMissing
 		if *n > 0 {
 			stop.Text = phaseTwoMissing.of(*n, fixNoun.count(*n))
 		}
+		stop.Text = sentences(stop.Text, p.doubtAt(plan.PlaceOptionA))
 	}
 	places := p.columns()[0]
 	c.Rows = append(p.costRows(places, p.reviewText(places, reviewFirst, requestNoun)), stop)
@@ -314,6 +342,7 @@ func (p *project) secondCard() card {
 		if n := more(first, end.Cleared.Value); n != nil {
 			c.Fixes = fmt.Sprintf(fixesMore, *n, p.ofToday(*end.Cleared.Value))
 		}
+		c.Fixes = p.withDoubt(c.Fixes, plan.PlaceOptionB)
 	}
 	places := p.columns()[1]
 	review := sentences(p.reviewText(places, reviewMore, moreRequestNoun), fmt.Sprintf(reviewTotal, len(p.Units)))
@@ -324,7 +353,7 @@ func (p *project) secondCard() card {
 func (p *project) optionCard(place string) card {
 	c := card{Class: placeClass(place), Title: p.heading(place, plan.PlaceCommon, place), Fixes: fixesNotKnown}
 	if end := p.end(place); end != nil && end.Cleared.Value != nil {
-		c.Fixes = fmt.Sprintf(fixesCount, p.ofToday(*end.Cleared.Value))
+		c.Fixes = p.withDoubt(fmt.Sprintf(fixesCount, p.ofToday(*end.Cleared.Value)), place)
 	}
 	places := []string{plan.PlaceCommon, place}
 	c.Rows = append(p.costRows(places, p.reviewText(places, reviewFirst, requestNoun)), p.openRow(place))
@@ -339,13 +368,13 @@ func (p *project) wholeCard() card {
 	end := p.Ends[len(p.Ends)-1]
 	if n := end.Cleared.Value; n != nil {
 		c.Fixes = fmt.Sprintf(fixesCount, p.ofToday(*n))
-		if today := p.Affected.Value; today != nil && *today == *n && *n > 0 {
+		if today := p.Affected.Value; today != nil && *today == *n && *n > 0 && len(p.Doubts(end.Place)) == 0 {
 			c.Fixes = fmt.Sprintf(fixesAll, *n)
 			if *n == 1 {
 				c.Fixes = fmt.Sprintf(fixesTheOne, p.noun.one)
 			}
 		}
-		c.Fixes = p.ifAccepted(c.Fixes)
+		c.Fixes = p.ifAccepted(p.withDoubt(c.Fixes, end.Place))
 	}
 	places := p.columns()[0]
 	c.Rows = append(p.costRows(places, p.reviewText(places, reviewFirst, requestNoun)), p.openRow(end.Place))

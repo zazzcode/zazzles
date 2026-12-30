@@ -153,7 +153,7 @@ none. Then use the page or the record.
 
 | Part | Contents |
 |---|---|
-| `algorithm` | The number of the rules that made the record. It is now 5 |
+| `algorithm` | The number of the rules that made the record. It is now 6 |
 | `run` | What the page says about the run: the fields are [below](#run-and-beside) |
 | `identity` | What it was made from: `target`, `revision`, `evaluator`, the `build` that wrote it, `inputs` and `facts_sha256` |
 | `identity.audit_run` | The run that collected the data: its `id`, `generated_at` and `worktree` as in [`run`](../findings-schema.md#run-provenance), and `data_sha256`. Left out for a run of an earlier build |
@@ -241,6 +241,7 @@ A record can have these two optional objects. When the saved data does not have 
 | `severity` | What is open today (`at` is `today`) and at each end, counted by severity, in the unit of `affected`. Empty without affected dependencies |
 | `stays_open` | What stays open and why, with its packages, advisories, what would go on and the ends at which it is open. Empty without a plan |
 | `stays_open[].no_fix` | That no release of the package has a fix, when `reason` says something else. The code is `no_clearing_release` or `no_clearing_release_deprecated`. Left out when `reason` says it, when `packages` is cut, or when Audit has no such answer for one of the packages |
+| `stays_open[].release` | What the best release would change: how many of the package's advisories (`of`) it `removes`, and the ones that name it (`named_by`). `today` says that the advisory names the version of today too, `undecided` that its text does not settle it. Left out when no release removes one, or when it is not known |
 | `exploited` | The advisories on the known-exploited list and their state at each end. `list` is `read` only when the saved data proves it for every advisory of the project: each CVE that is named for the advisory was looked up in a catalog that was read, or the run asks the list and the advisory's OSV record, which was read, names no CVE. Else it is `not_read`: also when the list answered for some advisories, when the run does not ask it, and for a project without an advisory |
 | `limits` | Whether the planner reached a limit: `complete` or `partial`, with `reasons`. `null` when nothing was evaluated |
 | `judged_on` | The runtime on which the plan was worked out, and whether the project states it today (`yes`, `no` or `not_known`). `null` when no runtime was looked at |
@@ -253,6 +254,8 @@ A record can have these two optional objects. When the saved data does not have 
 | `pin_needs` | With the reason `pins_without_order`: for each release that fixes a pin, the other pins that must move with it (`moves`). It is taken from `requires_moves` in [`findings.json`](../findings-schema.md#pins-that-have-to-move). `today` of a move is `null` when its line has no exact version. `open` says why an answer is not complete. Left out when Audit did not ask PyPI |
 | `set` | What the search for [one set of versions](../findings-schema.md#one-set-of-versions-for-the-pins) gave. Without `reason` a set was found: it is the plan, and `moves` has one entry for each step, with what it moves for (`because`), whether the first number of its version changes (`large`), the files that have `hashes` of today's version, and `open`, the reason why it is not known whether the new version has advisories of its own. `runtime` and `line` name the runtime of the search. `apart` has each `package` with different versions in several `files`, because of which these files are not installed together. With a `reason` there is no order; `none` says that a complete search found that no set exists. `left_out` has the fixes that are not in it, with the `advisories` of today's version, `open` when nobody knows whether they fit, and `later` when the fix can fit after the change of the runtime in the same plan. When files are not installed together, its `files` keep today's version, and others can get the release. `release` is empty for files that nothing asks to change. It also has `not_checked` the parts because of which the package manager can refuse the whole set. With `needs_read` Audit read what the part needs and used it, and only the build is open. Without it Audit does not know what the part needs. `needs_can_differ` says that the needs come from the source archive, and that a build can find others. Left out when Audit did not search |
 | `asked_by` | For each step with `forced: yes`, the libraries that ask for another version, and the `range` that each asks for. A member of your workspace is not named here. `place` and `step` name the step. Left out when no step has such a library |
+| `undecided` | The planned releases for which an advisory leaves open whether it names them. The counts take them for fixed. Left out when there is none |
+| `following` | For the reader: how packages that no step names can move too, where the package manager refuses the change otherwise. Left out when nobody has to say it |
 | `checks` | What was checked (`done`) and what was not (`not_done`) |
 
 The `reason.code` of an entry in `pins_open` is the first one that fits:

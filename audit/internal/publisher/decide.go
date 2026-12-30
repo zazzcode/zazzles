@@ -9,6 +9,7 @@ type readEntry struct {
 	alternatives []alternative
 	fixes        []fix
 	readable     bool // the range
+	shared       bool // the ranges are read, and not which of the names each one is for
 	fixesKnown   bool // the fixes hold no other text
 	near         bool // the entry names the package only nearly
 }
@@ -141,6 +142,9 @@ func (a *advisory) linkFixes() {
 			f.highest = f.highest && (other.at <= f.at || other.at >= f.majorEnd)
 		}
 		for _, e := range a.entries {
+			if e.shared {
+				continue
+			}
 			for _, r := range e.ranges {
 				f.supported = f.supported || r.highVersion <= f.at && r.highVersion >= f.majorStart
 			}
@@ -153,11 +157,14 @@ func (a advisory) state(at int) State {
 	result := Clear
 	for i, e := range a.entries {
 		state := Clear
-		if !e.readable {
+		switch {
+		case e.shared && a.outside(at, e):
+		case !e.readable:
 			state = a.unreadable(at, e)
-		}
-		for _, r := range e.ranges {
-			state = max(state, a.inRange(at, r, i))
+		default:
+			for _, r := range e.ranges {
+				state = max(state, a.inRange(at, r, i))
+			}
 		}
 		if e.near {
 			state = min(state, Undecided)
@@ -175,6 +182,14 @@ func (a advisory) unreadable(at int, e rankedEntry) State {
 		return Clear
 	}
 	return Undecided
+}
+
+// outside says whether a place is past every range of an entry and past the fix that follows each one. No
+// name of the entry is affected there, whichever range is for it.
+func (a advisory) outside(at int, e rankedEntry) bool {
+	return !slices.ContainsFunc(e.ranges, func(r rankedRange) bool {
+		return at >= r.low && (at < r.high || a.inGap(at, r, rankedEntry{fixes: e.fixes}))
+	})
 }
 
 func (a advisory) inRange(at int, r rankedRange, entry int) State {

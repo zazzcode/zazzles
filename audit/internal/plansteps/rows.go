@@ -165,11 +165,15 @@ func (p *planner) declaredStep(r digest.Record) made {
 func (p *planner) unconfirmed(s *made, r digest.Record) {
 	c := cleared(r)
 	for _, d := range c.Unconfirmed {
-		s.say(aboutClears, remediationplan.ReasonClearsUnconfirmed, d.Package+" in "+cmp.Or(p.Lockfile, "the lockfile"))
+		s.say(aboutClears, remediationplan.ReasonClearsUnconfirmed, p.inLockfile(d.Package))
 	}
 	if c.UnconfirmedMore > 0 {
 		s.say(aboutClears, remediationplan.ReasonClearsUnconfirmed, fmt.Sprintf("%splan.unconfirmed: %d packages more", inPlan, c.UnconfirmedMore))
 	}
+}
+
+func (p *planner) inLockfile(name string) string {
+	return name + " in " + cmp.Or(p.Lockfile, "the lockfile")
 }
 
 // releaseNeed reads what a row says about the runtime of a release that it installs. The row compared

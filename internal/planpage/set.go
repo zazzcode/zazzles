@@ -423,7 +423,7 @@ func (p *project) newAdvisories() string {
 	switch {
 	case p.set() == nil:
 		return advisoriesNew
-	case slices.ContainsFunc(p.set().Moves, func(m plan.SetMove) bool { return m.Open != nil }):
+	case slices.ContainsFunc(p.set().Moves, func(m plan.SetMove) bool { return m.Open != nil }), p.Beside != nil && len(p.Beside.Undecided) > 0:
 		return setNewOpen
 	}
 	return setNewClear

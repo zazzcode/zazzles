@@ -116,6 +116,7 @@ proposal. A Python version states no line, so a Python project gets one stack.
 | 05 | [Two documents, one plan](05-two-documents.md) | 05a, the report, is built on `planner-report-one-plan` and reviewed four times. 05b and 05c are not written |
 | 09a | [The page after the work](09a-page-after-the-work.md) | Built and reviewed once on `planner-page-after-work`; draft [#953](https://github.com/zazzcode/zazzles/pull/953). The owner approved the pages of the product on 2026-12-29 |
 | 13 | [Python: one set of versions that fit together](13-python-version-set.md) | 13-1 and 13-2 built, 13-3 not started |
+| 14 | [Fixed releases that do not fit today](14-fixed-releases-that-do-not-fit.md) | Built, not reviewed |
 
 The [implementation plan](implementation-plan.md#the-specifications) lists them in the order to write
 them, with seven checkpoints. It replaces the order and the numbers of the [earlier outline](series-outline.md). The
@@ -130,6 +131,7 @@ replace the mockup of 2026-12-28 with two places to stop.
 
 | First recorded | Document |
 | --- | --- |
+| 2026-12-30 | [14 — Fixed releases that do not fit today](14-fixed-releases-that-do-not-fit.md) (built, not reviewed) |
 | 2026-12-30 | [05 — Two documents, one plan](05-two-documents.md) (05a built and reviewed four times) |
 | 2026-12-29 | [Mockups: the approved pages](mockups/README.md) |
 | 2026-12-29 | [13 — Python: one set of versions that fit together](13-python-version-set.md) (draft) |

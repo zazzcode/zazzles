@@ -3,6 +3,7 @@ package cli
 import (
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
@@ -238,11 +239,37 @@ func stepText(step facts.RecommendationStep, age *facts.ReleaseAgeRecord) string
 		if dependency, ok := strings.CutPrefix(step.Reason, "dependency_too_new:"); ok {
 			return at + " → " + step.Target + " clears it but needs a package newer than the minimum release age (" + dependency + ")"
 		}
+		if ids, ok := strings.CutPrefix(step.Reason, "affected_release:"); ok {
+			fixes := "fixes it"
+			if step.Release != nil && slices.ContainsFunc(step.Release.NamedBy, func(a facts.StepAdvisory) bool { return a.Undecided }) {
+				fixes = "may fix it"
+			}
+			return at + " → " + step.Target + " " + fixes + " but has an advisory of its own: " + ids
+		}
+		if ids, ok := strings.CutPrefix(step.Reason, "advisory_range_unknown:"); ok {
+			return at + " → " + step.Target + " may clear it: the text does not settle whether it is affected by " + ids
+		}
+		if read, ok := strings.CutPrefix(step.Reason, "release_not_listed"); ok {
+			text := at + " → " + step.Target + " clears it, as its advisory says, but Audit's list of releases does not have it"
+			if read != "" {
+				text += " (list read " + strings.TrimPrefix(read, ":") + ")"
+			}
+			return text + "; run Audit again"
+		}
+		if other, ok := strings.CutPrefix(step.Reason, "set_search_limit:"); ok {
+			return at + " → " + step.Target + " clears it but conflicts with " + other + "; the search for versions that fit together stopped at its limit"
+		}
+		if other, ok := strings.CutPrefix(step.Reason, "set_ends_worse:"); ok {
+			return at + " → " + step.Target + " clears it, but the versions that fit it would bring back a conflict with or an affected version of " + other
+		}
 		return at + " → " + step.Target + " clears it but is blocked: " + strings.ReplaceAll(step.Reason, "_", " ")
 	case "replace":
 		text := "replace " + step.Package + ": no clearing release"
 		if strings.HasSuffix(step.Reason, "_deprecated") {
 			text += " (newest release is deprecated)"
+		}
+		if step.Release != nil {
+			text += "; " + step.Release.Version + " leaves the fewest advisories (" + strconv.Itoa(len(step.Release.NamedBy)) + ")"
 		}
 		return text
 	}

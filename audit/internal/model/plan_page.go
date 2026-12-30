@@ -2,6 +2,7 @@ package model
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
@@ -13,6 +14,8 @@ type PlanPageView struct {
 	Steps []PlanPageProject
 	// When is the condition under which the plan leaves no more open than it says, in the words of the page.
 	When string
+	// Doubt says what the plan counts as fixed although it is not certain, in the words of the page.
+	Doubt string
 }
 
 // PlanPageProject is a project of the plan page. Pins says that its steps already move the pins that have
@@ -31,6 +34,7 @@ type PlanPageProject struct {
 func NewPlanPage(file string, r remediationplan.Record) *PlanPageView {
 	view := &PlanPageView{File: file}
 	var whole, options, refused bool
+	var doubts, in []string // each sentence, and its directory
 	for _, p := range r.Projects {
 		if p.NoPlan != nil {
 			continue
@@ -43,6 +47,9 @@ func NewPlanPage(file string, r remediationplan.Record) *PlanPageView {
 		project := PlanPageProject{Dir: p.Dir, Ecosystem: p.Ecosystem, Pins: p.Source == remediationplan.SourcePlanner, Of: p.Affected.Of}
 		if len(p.Ends) > 0 {
 			last := p.Ends[len(p.Ends)-1].Place
+			for _, d := range p.Doubts(last) {
+				doubts, in = append(doubts, d.Said), append(in, "In `"+strings.ReplaceAll(p.Dir, "`", "")+"`: ")
+			}
 			for _, e := range p.Beside.StaysOpen {
 				if slices.Contains(e.OpenAt, last) {
 					project.Open = append(project.Open, e)
@@ -54,6 +61,13 @@ func NewPlanPage(file string, r remediationplan.Record) *PlanPageView {
 	if view.When = remediationplan.WhenMerged(whole, options); refused {
 		view.When += ", and " + remediationplan.IfSetAccepted
 	}
+	said := slices.Clone(doubts)
+	for i, d := range doubts {
+		if slices.Index(doubts, d) != i || slices.Contains(doubts[i+1:], d) { // Two directories have the same doubt.
+			said[i] = in[i] + d
+		}
+	}
+	view.Doubt = strings.Join(said, " ")
 	return view
 }
 

@@ -265,6 +265,7 @@ or the failed check when the reason is `plan_not_placed`.
 | `runtime_above_target` | The release needs a newer runtime than the suggested one | The release, the runtime row |
 | `publisher_not_read` | Nobody read who publishes the runtime | The project's images and setup steps |
 | `clears_unconfirmed` | Audit says so (`clears.unconfirmed`) | The package that Audit names, in the lockfile |
+| `package_manager_can_refuse` | Two packages of the plan do not go together ([14, D-12](14-fixed-releases-that-do-not-fit.md#d-12--one-note-for-a-plan-that-can-be-refused)) | The two packages, in words |
 | `judged_with_whole_plan` | The step comes from a next step, and the plan has steps that leave their line, or whose line is `not_stated` where versions state lines. Audit judged it with those in place | The remaining entry in `remediation.json` |
 | `range_not_read` | `forced` is `not_known`: Audit offered a forced version, and no saved range of a library is known to exclude it, because one could not be read | The libraries' ranges in the entry of `remediation.json` |
 | `list_cut` | A list of the row was cut, and the missing entries are not in the plan's own data either | The row, `remediation.json` |

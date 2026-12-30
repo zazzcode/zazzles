@@ -46,7 +46,8 @@ func pathText(p plan.Project, id string) string {
 	}
 	reached := func(place string) string {
 		if e := endAt(p, place); e != nil && e.Cleared.Value != nil {
-			return ": " + ofToday(p, *e.Cleared.Value) + " fixed"
+			beside, _ := doubtAtEnd(p, place)
+			return ": " + ofToday(p, *e.Cleared.Value) + " fixed" + beside
 		}
 		return ""
 	}
@@ -64,10 +65,11 @@ func pathText(p plan.Project, id string) string {
 		text += " {h4} {phase a} " + cards[0].title
 		draw(stretches[0], "a")
 		text += " {dot a} You can stop here"
+		beside, _ := doubtAtEnd(p, plan.PlaceOptionA)
 		if n, known := firstFixes(p); known && endAt(p, plan.PlaceOptionA) != nil {
-			text += ": " + ofToday(p, n) + " fixed"
+			text += ": " + ofToday(p, n) + " fixed" + beside
 		} else if known {
-			text += ": " + cmp.Or(when(n == 0, "Audit credits Phase 1 with no fix."), shareText(p, plan.PlaceCommon, n))
+			text += ": " + cmp.Or(when(n == 0, "Audit credits Phase 1 with no fix."), shareText(p, plan.PlaceCommon, n)+beside)
 		}
 		text += " {h4} {phase b} " + cards[1].title
 		draw(stretches[1], "b")
@@ -603,13 +605,18 @@ func openPartText(r plan.Record, p plan.Project, id string) string {
 	open := func(e plan.End) bool {
 		return e.Cleared.Value == nil || p.Affected.Value == nil || *e.Cleared.Value != *p.Affected.Value
 	}
+	list := byParts(p, p.Steps, func(begin string, _ plan.Part, steps []plan.Step) string {
+		_, said := doubtTold(steps)
+		return when(said != "", begin+strings.TrimSpace(said))
+	})
+	text += list
 	if !slices.ContainsFunc(p.Ends, open) {
 		merged := map[bool]string{true: "every pull request of the option that you choose", false: "every planned pull request"}[p.Shape == plan.ShapeFork]
-		text += "Nothing of what Audit found, when " + merged + " is merged and holds. Run Audit again after the work to confirm."
+		text += when(list != "", " ") + "Nothing " + when(list != "", "else ") + "of what Audit found, when " + merged + " is merged and holds. Run Audit again after the work to confirm."
 	}
 	if p.Beside == nil {
 		if slices.ContainsFunc(p.Ends, open) {
-			text += "Which packages stay open, and why: " + lowerNo(missingText(p))
+			text += when(list != "", " ") + "Which packages stay open, and why: " + lowerNo(missingText(p))
 		}
 		return text + judgedText(p)
 	}
@@ -721,12 +728,12 @@ var whySaid = map[string]string{
 }
 
 // whyText says why something stays open. What Audit wrote is there too when it names more than the reason.
-func whyText(reason plan.Note) string {
+func whyText(reason plan.Note, effect string) string {
 	own, known := whySaid[reason.Code]
 	if !known {
-		return cmp.Or(reason.Text, "Not known.")
+		return cmp.Or(reason.Text, "Not known.") + effect
 	}
-	return own + when(strings.Contains(reason.Text, ": "), " {details} Audit's own words "+reason.Text)
+	return own + effect + when(strings.Contains(reason.Text, ": "), " {details} Audit's own words "+reason.Text)
 }
 
 func openRow(p plan.Project, e plan.StaysOpen) []string {
@@ -748,7 +755,23 @@ func openRow(p plan.Project, e plan.StaysOpen) []string {
 	if e.Way.Action != "none" {
 		way = e.Way.Text
 	}
-	return []string{flat(name), "{tag sev-" + e.Severity + "} " + upper(e.Severity) + " " + flat("{details} "+title+" "+strings.Join(advisories, " ")), whyText(e.Reason), way}
+	return []string{flat(name), "{tag sev-" + e.Severity + "} " + upper(e.Severity) + " " + flat("{details} "+title+" "+strings.Join(advisories, " ")), whyText(e.Reason, effectText(e.Release)), way}
+}
+
+// effectText says what the best release would change, when the record has it.
+func effectText(r *plan.ReleaseEffect) string {
+	if r == nil {
+		return ""
+	}
+	if len(r.NamedBy) > 0 {
+		return " a release that advisories name is retold in its own test"
+	}
+	if r.Removes == r.Of && r.Of > 1 {
+		return fmt.Sprintf(" %s would remove all %d advisories of today's version.", r.Version, r.Of)
+	} else if r.Removes == r.Of {
+		return " " + r.Version + " would remove the advisory of today's version."
+	}
+	return fmt.Sprintf(" %s would remove %d of %s.", r.Version, r.Removes, many(r.Of, "advisory", "advisories"))
 }
 
 // ---- the table of pull requests ----

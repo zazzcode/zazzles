@@ -92,6 +92,8 @@ type advisoryEvidence struct {
 	// published are ranges of the package's publisher. They add affected versions and never
 	// contradict the audit tool.
 	published map[string]bool
+	// shown and severity are the ID and the severity for a reader.
+	shown, severity string
 }
 
 type packageEvidence struct {
@@ -313,7 +315,8 @@ func indexFindings(graph Graph, libraries []model.Library) (map[string]*packageE
 				record.advisory[id] = true
 				evidence, seen := pkg.advisory[id]
 				if !seen {
-					evidence = advisoryEvidence{ids: make(map[string]bool), ranges: make(map[string]bool), published: make(map[string]bool)}
+					evidence = advisoryEvidence{ids: make(map[string]bool), ranges: make(map[string]bool), published: make(map[string]bool),
+						shown: advisory.ShownID(), severity: cmp.Or(model.AdvisoryBand(advisory), advisory.Severity)}
 					pkg.advisory[id] = evidence
 				}
 				for _, original := range advisory.IDs {

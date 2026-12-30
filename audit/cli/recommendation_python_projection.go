@@ -473,6 +473,7 @@ func mergePlan(dst, src *facts.ConsolidatedPlan) {
 	dst.Remaining = append(dst.Remaining, src.Remaining...)
 	dst.Excluded = append(dst.Excluded, src.Excluded...)
 	dst.Reconciled = append(dst.Reconciled, src.Reconciled...)
+	dst.Unconfirmed = append(dst.Unconfirmed, src.Unconfirmed...)
 	dst.Joint = append(dst.Joint, src.Joint...)
 }
 

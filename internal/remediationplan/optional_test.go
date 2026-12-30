@@ -23,6 +23,10 @@ func optionalRecord(t *testing.T) Record {
 	b := besideOf(p, openCopy{"red", "high", nil}, openCopy{"blue", "high", nil}, openCopy{"gray", "high", []string{p.Ends[0].Place}})
 	b.StaysOpen[0].NoFix = &Note{Code: "no_clearing_release", Text: "No release."}
 	b.AskedBy = []AskedBy{{Place: PlaceCommon, Step: "pressed", Library: "old", Range: "^1"}}
+	b.StaysOpen[0].Release = &ReleaseEffect{Version: "2", Removes: 1, Of: 2, NamedBy: []NamedAdvisory{{Advisory: Advisory{ID: "A-2"}, Severity: "high", Today: true}}}
+	move := p.Steps[0].Moves[0]
+	b.Undecided = []UndecidedRelease{{Package: move.Name, Version: move.To, Advisory: Advisory{ID: "A-3"}, Severity: "low"}}
+	b.Following = "How the others follow."
 	r.Projects[0] = p.WithBeside(b)
 	p = r.Projects[1]
 	b = besideOf(p, openCopy{"red", "high", nil}, openCopy{"blue", "high", nil})
@@ -58,7 +62,7 @@ func TestOptionalKeyIsWrittenOrLeftOut(t *testing.T) {
 		in  map[string]any
 		key string
 	}{
-		{beside(0), "asked_by"}, {beside(1), "pins_open"}, {beside(1), "pin_needs"},
+		{beside(0), "asked_by"}, {beside(0), "undecided"}, {beside(1), "pins_open"}, {beside(1), "pin_needs"},
 		{first(beside(0), "stays_open"), "no_fix"}, {first(first(beside(1), "pin_needs"), "moves"), "open"},
 	} {
 		was, there := tc.in[tc.key]
@@ -105,7 +109,7 @@ func TestSchemaRefusesAnEmptyOptionalList(t *testing.T) {
 	}
 	lists := 0
 	for _, typ := range []reflect.Type{reflect.TypeFor[Beside](), reflect.TypeFor[StaysOpen](), reflect.TypeFor[PinOpen](), reflect.TypeFor[PinNeeds](),
-		reflect.TypeFor[PinMove](), reflect.TypeFor[AskedBy]()} {
+		reflect.TypeFor[PinMove](), reflect.TypeFor[AskedBy](), reflect.TypeFor[ReleaseEffect]()} {
 		for i := range typ.NumField() {
 			name, option, _ := strings.Cut(typ.Field(i).Tag.Get("json"), ",")
 			left := typ.Field(i).Type.Kind() == reflect.Slice && option == "omitempty"
@@ -117,7 +121,7 @@ func TestSchemaRefusesAnEmptyOptionalList(t *testing.T) {
 			}
 		}
 	}
-	if lists != 3 {
+	if lists != 4 {
 		t.Errorf("%d lists were compared", lists)
 	}
 }

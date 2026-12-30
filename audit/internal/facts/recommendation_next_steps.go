@@ -116,11 +116,12 @@ func (s *coordinatedSearch) clearingReleases(copy RecommendationCopy, local *int
 		if !snapshot.Complete || len(versions) == 0 {
 			return node, nil, nil, lookupDone
 		}
-		reason := "no_clearing_release"
-		if newest := snapshot.Releases[versions[len(versions)-1]]; deprecated || newest.Deprecated != nil && *newest.Deprecated {
-			reason = "no_clearing_release_deprecated"
+		step := s.withoutClearing(copy, versions, snapshot)
+		if newest := snapshot.Releases[versions[len(versions)-1]]; step.Action == "replace" &&
+			(deprecated || newest.Deprecated != nil && *newest.Deprecated) {
+			step.Reason = "no_clearing_release_deprecated"
 		}
-		return node, nil, []RecommendationStep{{Action: "replace", Package: copy.Name, Location: copy.Location, Reason: reason}}, lookupDone
+		return node, nil, []RecommendationStep{step}, lookupDone
 	}
 	return node, clearing, nil, lookupDone
 }
@@ -450,7 +451,7 @@ func (s *coordinatedSearch) blockedReason(node Node, version string, release Rel
 	if reason != "runtime_unbound" && reason != "runtime_incompatible" {
 		return reason
 	}
-	for _, runtime := range slices.Sorted(maps.Keys(release.Engines)) {
+	for _, runtime := range slices.Sorted(maps.Keys(s.newNeeds(node, release))) {
 		bound := node.Environment[runtime]
 		if bound == "" && reason == "runtime_unbound" {
 			return reason + ":" + runtime

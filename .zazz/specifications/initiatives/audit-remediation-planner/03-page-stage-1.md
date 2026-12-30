@@ -638,6 +638,7 @@ The page prints the sentence, then "Where to look:" with the entry's `look`.
 | `runtime_above_target` | The release needs a newer runtime than the suggested one. |
 | `publisher_not_read` | The publisher of the build is not read. |
 | `clears_unconfirmed` | Not confirmed: an affected version can still be installed after the step. |
+| `package_manager_can_refuse` | The package manager can refuse this step, because two packages do not go together. |
 | `judged_with_whole_plan` | Judged with all steps of the plan in place, also those that leave their line. |
 | `range_not_read` | Whether a library accepts this version is not known: its range could not be read. |
 | `list_cut` | The saved list is cut, so this is not complete. |

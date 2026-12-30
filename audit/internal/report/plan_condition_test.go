@@ -40,6 +40,28 @@ func TestReportGivesTheConditionOfThePlan(t *testing.T) {
 	}
 }
 
+// What the plan counts as fixed although it is not certain stands with the condition, in the words of the page.
+func TestReportSaysWhatTheCountsAssume(t *testing.T) {
+	release := remediationplan.UndecidedRelease{Package: "rope", Version: "2.0.4", Severity: "low", Advisory: remediationplan.Advisory{ID: "GHSA-doubt"}}
+	p := remediationplan.Project{Dir: "one", Ecosystem: "python", Shape: remediationplan.ShapeOneStack, Ends: []remediationplan.End{{Place: remediationplan.PlaceCommon}},
+		Steps:  []remediationplan.Step{{Place: remediationplan.PlaceCommon, Moves: []remediationplan.Move{{Name: "rope", From: "1.0.0", To: "2.0.4"}}}},
+		Beside: &remediationplan.Beside{Undecided: []remediationplan.UndecidedRelease{release}}}
+	f, d := twoProjects()
+	f.PlanPage = model.NewPlanPage("remediation-plan.html", remediationplan.Record{Projects: []remediationplan.Project{p}})
+	const said = "leaves nothing else open of what Audit found, when every planned pull request is merged and holds. " +
+		"For 1 planned version Audit could not decide about an advisory: <code>rope 2.0.4</code> (<code>GHSA-doubt</code>)."
+	if n := strings.Count(rendered(t, f, d), said); n != 2 {
+		t.Errorf("the doubt stands %d times", n)
+	}
+	other := p
+	other.Dir = "two"
+	const doubt = "For 1 planned version Audit could not decide about an advisory: `rope 2.0.4` (`GHSA-doubt`)."
+	view := model.NewPlanPage("remediation-plan.html", remediationplan.Record{Projects: []remediationplan.Project{p, other}})
+	if want := "In `one`: " + doubt + " In `two`: " + doubt; view.Doubt != want {
+		t.Errorf("two directories with the same doubt: %q, want %q", view.Doubt, want)
+	}
+}
+
 // The page of each saved plan has the condition of its report in the same words.
 func TestConditionIsThatOfThePage(t *testing.T) {
 	files, _ := filepath.Glob("../../../internal/planpage/testdata/records/*.json")

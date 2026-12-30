@@ -552,7 +552,16 @@ func openingText(r plan.Record, p plan.Project, id string) string {
 }
 
 func fixesText(p plan.Project, card int) string {
-	const open = "How much it fixes was not worked out"
+	const open, none = "How much it fixes was not worked out", "Audit credits it with no fix."
+	beside, _ := doubtAtEnd(p, cardsOf(p)[card].end)
+	if twoPhases(p) && card == 0 {
+		beside, _ = doubtAtEnd(p, plan.PlaceOptionA)
+	}
+	text := countText(p, card, open, none, beside != "")
+	return text + when(text != open && text != none, beside)
+}
+
+func countText(p plan.Project, card int, open, none string, unsure bool) string {
 	if twoPhases(p) && card == 0 {
 		n, known := firstFixes(p)
 		switch {
@@ -561,7 +570,7 @@ func fixesText(p plan.Project, card int) string {
 		case endAt(p, plan.PlaceOptionA) != nil:
 			return ofToday(p, n) + " fixed"
 		}
-		return cmp.Or(when(n == 0, "Audit credits it with no fix."), upper(shareText(p, plan.PlaceCommon, n)))
+		return cmp.Or(when(n == 0, none), upper(shareText(p, plan.PlaceCommon, n)))
 	}
 	end := endAt(p, cardsOf(p)[card].end).Cleared.Value
 	if end == nil {
@@ -573,7 +582,7 @@ func fixesText(p plan.Project, card int) string {
 		}
 		return "Both phases fix " + ofToday(p, *end)
 	}
-	if p.Shape != plan.ShapeFork && p.Affected.Value != nil && *end == *p.Affected.Value && *end > 0 {
+	if p.Shape != plan.ShapeFork && p.Affected.Value != nil && *end == *p.Affected.Value && *end > 0 && !unsure {
 		if *end == 1 {
 			return "Fixes the one " + unitText(p, 1)[2:]
 		}
@@ -735,13 +744,14 @@ func ifYouStopText(p plan.Project) string {
 		})
 	}
 	n, known := secondFixes(p)
+	_, said := doubtAtEnd(p, plan.PlaceOptionA)
 	switch {
 	case !known:
 		return "How much stays open was not worked out."
 	case n == 0:
-		return "No fix of the plan is missing."
+		return "No fix of the plan is missing." + said
 	}
-	return "The " + many(n, "fix of Phase 2 is", "fixes of Phase 2 are") + " missing."
+	return "The " + many(n, "fix of Phase 2 is", "fixes of Phase 2 are") + " missing." + said
 }
 
 // ---- the recommendation ----

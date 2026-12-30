@@ -44,6 +44,7 @@ type staysRow struct {
 
 func (p *project) stays() *staysView {
 	v := p.staysOnPlan()
+	v.Lines = append(p.doubtLines(), v.Lines...)
 	p.follow(v)
 	return v
 }
@@ -54,8 +55,11 @@ func (p *project) staysOnPlan() *staysView {
 		v.Title = staysTitle
 	}
 	if !slices.ContainsFunc(p.Ends, func(e plan.End) bool { return p.openNotKnown(e) != "" || *e.Cleared.Value < *p.Affected.Value }) {
-		fork := p.Shape == plan.ShapeFork
-		v.Lines = []line{{Text: fmt.Sprintf(nothingOpen, plan.WhenMerged(!fork, fork))}}
+		words, fork := nothingOpen, p.Shape == plan.ShapeFork
+		if slices.ContainsFunc(p.Ends, func(e plan.End) bool { return len(p.Doubts(e.Place)) > 0 }) {
+			words = nothingElse
+		}
+		v.Lines = []line{{Text: fmt.Sprintf(words, plan.WhenMerged(!fork, fork))}}
 		if p.Beside == nil {
 			return v
 		}
@@ -64,12 +68,70 @@ func (p *project) staysOnPlan() *staysView {
 		v.Lines = []line{{Text: fmt.Sprintf(staysNotKnown, lowerNot(missing.Text)), Look: missing.Look}}
 		return v
 	}
+	v.Lines = append(p.undecidedLines(), v.Lines...)
 	if look := p.staysOpenLook(); look != "" {
 		v.Lines = append(v.Lines, line{Text: staysOpenCut, Look: look})
 	}
 	v.Lines = append(v.Lines, p.judgedBeforeRuntime()...)
 	v.Tables = p.staysTables()
 	return v
+}
+
+// doubtLines says what the steps of each part do not confirm.
+func (p *project) doubtLines() []line {
+	var out []line
+	for _, part := range p.byPart(p.Steps) {
+		for _, d := range plan.DoubtsOf(part.steps) {
+			out = append(out, line{Text: part.says + withCode(d.Said), option: part.place})
+		}
+	}
+	return out
+}
+
+// undecidedLines names each planned release that an advisory does not settle, at each part that plans it.
+func (p *project) undecidedLines() []line {
+	var out []line
+	for _, u := range p.Beside.Undecided {
+		for _, part := range p.byPart(slices.DeleteFunc(slices.Clone(p.Steps), func(s plan.Step) bool { return !s.MovesTo(u) })) {
+			out = append(out, line{Text: fmt.Sprintf(undecidedStay, part.says, code(u.Package), code(u.Version), lowerFirst(p.severity(u.Severity))),
+				Links: []ref{linked(code(u.Advisory.ID), u.Advisory.URL)}, option: part.place})
+		}
+	}
+	return out
+}
+
+// releaseSays says what a release would change for a package that stays open, "" when that is not known.
+func (p *project) releaseSays(r *plan.ReleaseEffect) string {
+	if r == nil {
+		return ""
+	}
+	var stays, named, unsure []string
+	for _, a := range r.NamedBy {
+		text := fmt.Sprintf(undecidedOf, code(a.Advisory.ID), lowerFirst(p.severity(a.Severity)))
+		switch {
+		case a.Undecided:
+			unsure = append(unsure, text)
+		case a.Today:
+			stays = append(stays, text)
+		default:
+			named = append(named, text)
+		}
+	}
+	out := fmt.Sprintf(releaseRemoves, code(r.Version), r.Removes, advisoryNoun.count(r.Of))
+	if r.Removes == r.Of {
+		if out = releaseAll.of(r.Of, code(r.Version), r.Of); r.Of == 2 {
+			out = fmt.Sprintf(releaseBoth, code(r.Version))
+		}
+	}
+	for _, part := range []struct {
+		says  plural
+		items []string
+	}{{releaseStays, stays}, {releaseNamed, named}, {releaseUnsure, unsure}} {
+		if n := len(part.items); n > 0 {
+			out = sentences(out, part.says.of(n, listed(part.items)))
+		}
+	}
+	return out
 }
 
 // staysOpenLook gives the places to look for what the list of what stays open lacks, "" when it is whole.
@@ -158,17 +220,27 @@ func (p *project) staysTables() []staysTable {
 	return out
 }
 
+// reasonOf is the sentence for a reason, beside what the best release would change.
+func reasonOf(reason string, best *plan.ReleaseEffect) (string, bool) {
+	if words, ok := reasonBeside[reason]; ok && best != nil && best.Removes > 0 {
+		return words, true
+	}
+	words, ok := reasonWords[reason]
+	return words, ok
+}
+
 func (p *project) staysRow(e plan.StaysOpen) staysRow {
 	r := staysRow{Packages: names{Of: packageNoun}, Severity: p.severity(e.Severity), SeverityClass: e.Severity,
 		Reason: cmp.Or(e.Reason.Text, notKnown), Way: cmp.Or(e.Way.Text, notKnown)}
-	if plain, ok := reasonWords[e.Reason.Code]; ok {
+	if plain, ok := reasonOf(e.Reason.Code, e.Release); ok {
 		if strings.Contains(e.Reason.Text, ":") { // it names what is in the way
 			r.Exact = e.Reason.Text
 		}
 		r.Reason = plain
 	}
 	if e.NoFix != nil {
-		none := cmp.Or(reasonWords[e.NoFix.Code], e.NoFix.Text)
+		none, _ := reasonOf(e.NoFix.Code, e.Release)
+		none = cmp.Or(none, e.NoFix.Text)
 		if _, plain := reasonWords[e.Reason.Code]; plain {
 			none = sentences(none, r.Reason)
 		} else {
@@ -192,6 +264,7 @@ func (p *project) staysRow(e plan.StaysOpen) staysRow {
 	} else {
 		r.Reason = cmp.Or(open, r.Reason)
 	}
+	r.Reason = sentences(r.Reason, p.releaseSays(e.Release))
 	for _, o := range e.Packages {
 		name := code(o.Name + " " + o.Version)
 		if o.Count > 1 {

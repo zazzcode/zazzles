@@ -11,6 +11,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/publisher"
 	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
@@ -112,7 +113,15 @@ type shown struct {
 func (b *shown) values() remediationplan.Beside {
 	return remediationplan.Beside{Severity: b.severity(), StaysOpen: b.staysOpen(), Exploited: b.exploited(), Limits: b.limits(),
 		JudgedOn: b.judgedOn(), Support: b.support(), ReleaseAge: b.releaseAge(), Targets: b.targets(), Fit: b.fit(), Pins: b.pins(),
-		PinsOpen: b.pinsOpen(), PinNeeds: b.pinNeeds(), Set: b.set(), AskedBy: b.askedBy(), Checks: b.checks()}
+		PinsOpen: b.pinsOpen(), PinNeeds: b.pinNeeds(), Set: b.set(), AskedBy: b.askedBy(), Undecided: b.undecided(), Following: b.following(), Checks: b.checks()}
+}
+
+// following tells how packages that no step names can move too, when the project has steps.
+func (b *shown) following() string {
+	if len(b.plan.Steps) == 0 {
+		return ""
+	}
+	return b.Source.Following
 }
 
 // evaluated says whether Audit looked for repairs in the project.
@@ -236,6 +245,11 @@ func (b *shown) entry(source string, packages []digest.PackageCount, more, count
 		texts = append(texts, model.ReasonText(reason))
 	}
 	e.Reason = remediationplan.Note{Code: model.CleanTextUnbounded(strings.Join(reasons, ", ")), Text: model.CleanTextUnbounded(strings.Join(texts, ", "))}
+	if len(reasons) == 1 && len(packages) == 1 && more == 0 {
+		if step := b.blockedStep(packages, reasons[0]); step != nil {
+			e.Reason, e.Release = note(step.Reason), b.releaseOf(step, packages[0].Name, b.findingOf(packages[0]))
+		}
+	}
 	word := route.Class
 	if word == digest.ClassNone && route.Target != "" {
 		word = stepBlocked // A route without a class names a release only where Audit could not install it.
@@ -243,6 +257,76 @@ func (b *shown) entry(source string, packages []digest.PackageCount, more, count
 	e.Way = wayOf(word, route.Package, route.Target)
 	e.NoFix = b.noFix(packages, more, e.Reason.Code)
 	return e
+}
+
+// blockedStep is the next step that names no way on for a package, the first one of each of its copies. A row
+// keeps only its code and its release. It is nil when the copies do not all have the same.
+func (b *shown) blockedStep(packages []digest.PackageCount, code string) *facts.RecommendationStep {
+	var found *facts.RecommendationStep
+	for _, c := range b.remaining() {
+		if !slices.ContainsFunc(packages, func(p digest.PackageCount) bool { return p.Name == c.Name && p.Version == c.Version }) {
+			continue
+		}
+		if len(c.NextSteps) == 0 {
+			return nil
+		}
+		step := c.NextSteps[0]
+		if of, _, _ := strings.Cut(step.Reason, ":"); of != code || stepWords[step.Action] != namesNoStep ||
+			found != nil && (found.Reason != step.Reason || found.Target != step.Target) {
+			return nil
+		}
+		found = &step
+	}
+	return found
+}
+
+// releaseOf says what the best release would change for a package that stays open: how many of its advisories
+// it removes, and which ones name it. It is nil when a step names no release, or when the advisories are not
+// known. A blocked release without a list of advisories is one that has none. name is the package that stays
+// open, as its copy has it.
+func (b *shown) releaseOf(step *facts.RecommendationStep, name string, f *FoundPackage) *remediationplan.ReleaseEffect {
+	if step == nil || f == nil || stepWords[step.Action] != namesNoStep || step.Package != name {
+		return nil
+	}
+	release := cmp.Or(step.Release, &facts.StepRelease{Version: step.Target})
+	if release.Version == "" {
+		return nil
+	}
+	out := &remediationplan.ReleaseEffect{Version: model.CleanTextUnbounded(release.Version), Of: len(f.Advisories), NamedBy: []remediationplan.NamedAdvisory{}}
+	own := 0
+	for _, a := range release.NamedBy {
+		n := remediationplan.NamedAdvisory{Advisory: remediationplan.Advisory{ID: model.CleanTextUnbounded(a.ID)}, Severity: digest.NormalBand(a.Severity), Undecided: a.Undecided}
+		if i := slices.IndexFunc(f.Advisories, func(o FoundAdvisory) bool { return o.ID == n.Advisory.ID }); i >= 0 {
+			own, n.Today, n.Advisory = own+1, true, f.Advisories[i].Advisory
+		}
+		out.NamedBy = append(out.NamedBy, n)
+	}
+	out.Removes = out.Of - own
+	return out
+}
+
+// undecided are the planned releases for which an advisory leaves open whether it names them. It says the same
+// of the version of today, so the search for a release does not count it.
+func (b *shown) undecided() []remediationplan.UndecidedRelease {
+	var out []remediationplan.UndecidedRelease
+	for _, u := range b.Undecided {
+		line, named := publisher.Match(b.Ecosystem, u.Package, u.Entries)
+		for _, s := range b.plan.Steps {
+			for _, m := range s.Moves {
+				if !named || m.Name != u.Package || m.To == "" || !b.sameVersion(m.From, u.Version) || line.State(m.To) != publisher.Undecided {
+					continue
+				}
+				entry := remediationplan.UndecidedRelease{Package: model.CleanTextUnbounded(m.Name), Version: model.CleanTextUnbounded(m.To),
+					Severity: digest.NormalBand(u.Severity), Advisory: remediationplan.Advisory{ID: model.CleanTextUnbounded(u.ID), URL: known(model.AdvisoryURL(u.URL))}}
+				if !slices.ContainsFunc(out, func(o remediationplan.UndecidedRelease) bool {
+					return o.Package == entry.Package && o.Version == entry.Version && o.Advisory.ID == entry.Advisory.ID
+				}) {
+					out = append(out, entry)
+				}
+			}
+		}
+	}
+	return out
 }
 
 // left is one package that the plan leaves open, with the first step that Audit names for it.
@@ -269,7 +353,7 @@ func (b *shown) left(c facts.RecommendationCopy) remediationplan.StaysOpen {
 	if b.planSet() != nil {
 		e.Reason.Text = setReason(reason, b.changeOf(*b.finding(key)))
 	}
-	e.Way = wayOf(word, step.Package, step.Target)
+	e.Way, e.Release = wayOf(word, step.Package, step.Target), b.releaseOf(&step, c.Name, b.finding(key))
 	e.NoFix = b.noFix([]digest.PackageCount{{Name: c.Name, Version: c.Version}}, 0, e.Reason.Code)
 	return e
 }

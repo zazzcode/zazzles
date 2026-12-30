@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"strings"
 )
 
 // ReasonSelectedAgain is the reason of a copy that a change of the plan clears and the plan selects again.
@@ -27,6 +26,8 @@ type PlanUnconfirmed struct {
 	Package         string   `json:"package"`
 	Reason          string   `json:"reason"`
 	Recommendations []string `json:"recommendations"`
+	// Refuses says which two packages do not go together, for ReasonCanBeRefused.
+	Refuses string `json:"refuses,omitempty"`
 }
 
 // againItem is one dependency to follow.
@@ -71,10 +72,10 @@ type againCheck struct {
 // where every release the package manager could pick leads there. Where one pick, the lockfile of
 // today or the order of the upgrades suggests it, or the metadata the run read ends, the copy
 // stays counted and Unconfirmed names what to check. The check runs after the plan
-// is chosen, changes no choice and makes no request. Ecosystems with one version per package are
-// not checked.
+// is chosen, changes no choice and makes no request. Where a package has one version, endState
+// answers this.
 func (p *planSearch) selectedAgain(plan *ConsolidatedPlan) {
-	if p == nil || p.search == nil || p.search.policy == nil || !p.search.policy.NPM || p.search.match == nil || len(plan.Covered) == 0 {
+	if p.search.match == nil || len(plan.Covered) == 0 {
 		return
 	}
 	saved := p.search.source
@@ -111,26 +112,20 @@ func (p *planSearch) selectedAgain(plan *ConsolidatedPlan) {
 			version[copy] = cmp.Or(version[copy], installed)
 		}
 		if c.stop != "" {
-			plan.Unconfirmed = append(plan.Unconfirmed, PlanUnconfirmed{location, "", c.at, c.stop, by[location]})
+			plan.Unconfirmed = append(plan.Unconfirmed, PlanUnconfirmed{location, "", c.at, c.stop, by[location], ""})
 		}
 		c.earlyRefresh(location)
 		for _, old := range slices.Sorted(maps.Keys(c.old)) {
 			if copy, ok := c.covered[old]; ok {
-				plan.Unconfirmed = append(plan.Unconfirmed, PlanUnconfirmed{location, old, copy.Name, ReasonAffectedMayRemain, by[location]})
+				plan.Unconfirmed = append(plan.Unconfirmed, PlanUnconfirmed{location, old, copy.Name, ReasonAffectedMayRemain, by[location], ""})
 			}
 		}
 	}
 	plan.Unconfirmed = slices.DeleteFunc(plan.Unconfirmed, func(u PlanUnconfirmed) bool { return back[u.Copy] != nil })
 	for _, location := range slices.Sorted(maps.Keys(back)) {
-		copy := c.covered[location]
 		slices.Sort(back[location])
-		plan.Covered = slices.DeleteFunc(plan.Covered, func(at string) bool { return at == location })
-		plan.Remaining = append(plan.Remaining, c.copyEvidence(copy, nil, version[location], ReasonSelectedAgain))
-		plan.Reconciled = append(plan.Reconciled, PlanReconciliation{Location: location, Name: copy.Name, Version: copy.Version,
-			Change: "uncovered", Reason: ReasonSelectedAgain, Recommendations: slices.Compact(back[location])})
+		plan.putBack(c.copyEvidence(c.covered[location], nil, version[location], ReasonSelectedAgain), slices.Compact(back[location]))
 	}
-	slices.SortStableFunc(plan.Remaining, func(a, b RecommendationCopy) int { return strings.Compare(a.Location, b.Location) })
-	slices.SortStableFunc(plan.Reconciled, func(a, b PlanReconciliation) int { return strings.Compare(a.Location, b.Location) })
 }
 
 // follow walks everything the release at a moved location installs.

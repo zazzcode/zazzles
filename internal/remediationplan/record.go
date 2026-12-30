@@ -9,7 +9,7 @@ const (
 	// Schema is the schema identifier of the record.
 	Schema = "zazzles.audit.remediation-plan/v1"
 	// Algorithm goes up whenever the same evidence gives other bytes.
-	Algorithm = 5
+	Algorithm = 6
 )
 
 // Where the steps of a project come from.
@@ -141,6 +141,7 @@ const (
 	ReasonRuntimeAboveTarget         = "runtime_above_target"
 	ReasonPublisherNotRead           = "publisher_not_read"
 	ReasonClearsUnconfirmed          = "clears_unconfirmed"
+	ReasonCanBeRefused               = "package_manager_can_refuse"
 	ReasonJudgedWithWholePlan        = "judged_with_whole_plan"
 	ReasonRangeNotRead               = "range_not_read"
 	ReasonListCut                    = "list_cut"

@@ -37,6 +37,8 @@ type Found struct {
 	// RuntimeDue says why the runtime needs an upgrade that Audit saved without an order. With a set it has
 	// one. It is a reason of facts.RuntimeBaseline.Upgrade, and is left out without such an upgrade.
 	RuntimeDue string `json:"runtime_due,omitempty"`
+	// Undecided are the advisories whose text does not settle whether they name an installed version.
+	Undecided []model.PublisherUndecided `json:"undecided,omitempty"`
 }
 
 // FoundPackage is an installed version with its advisories, and the worst severity of them.
@@ -91,6 +93,13 @@ func FoundIn(f model.Findings, p model.Project) Found {
 		}
 		found.Fix = fixIn(l)
 		out.Packages = append(out.Packages, found)
+	}
+	if f.PublisherAdvisories != nil {
+		for _, u := range f.PublisherAdvisories.Undecided {
+			if u.Project == p.Dir && u.Ecosystem == p.Ecosystem {
+				out.Undecided = append(out.Undecided, u)
+			}
+		}
 	}
 	out.RequiresMoves, out.PinSet = p.RequiresMoves, p.PinSet
 	if age, err := time.ParseDuration(f.Run.EffectiveAdvisoryOptions().MinReleaseAge); p.PinSet != nil && err == nil {

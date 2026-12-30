@@ -29,7 +29,8 @@ type resultsPage struct {
 	OnPage, HasPage bool
 	OpenOnPage      []*proposal
 	LeavesOpen      string
-	When            string // the condition of the plan, under which it leaves no more open
+	When            string        // the condition of the plan, under which it leaves no more open
+	Doubt           template.HTML // what it counts as fixed although it is not certain
 	Counts          map[string]map[string]int
 	// The embedded state is that of the projects without steps on the page, for Phase 0. Status is that of
 	// the others.

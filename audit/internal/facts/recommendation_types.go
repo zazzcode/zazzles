@@ -94,6 +94,21 @@ type RecommendationStep struct {
 	// "inspect-artifacts".
 	Owner  *StepOwner `json:"owner,omitempty"`
 	Verify string     `json:"verify,omitempty"`
+	// Release is set when no release is free of every advisory: the best one, with those that name it.
+	Release *StepRelease `json:"release,omitempty"`
+}
+
+// StepRelease is a release that fixes a copy only in part, or that has an advisory of its own.
+type StepRelease struct {
+	Version string         `json:"version"`
+	NamedBy []StepAdvisory `json:"named_by"`
+}
+
+// StepAdvisory is an advisory that names a release, or that does not settle whether it does.
+type StepAdvisory struct {
+	ID        string `json:"id"`
+	Severity  string `json:"severity,omitempty"`
+	Undecided bool   `json:"undecided,omitempty"`
 }
 
 // StepOwner names the vendoring owner an owner-upgrade step moves, and its new release.
@@ -211,6 +226,19 @@ type PlanAction struct {
 	Basis              string `json:"basis,omitempty"`
 	Prerequisite       string `json:"prerequisite,omitempty"`
 	PrerequisiteReason string `json:"prerequisite_reason,omitempty"`
+	// Follows are installed packages that no action moves and whose version of today does not go with the
+	// target, with what they need in turn. It is worked out for a package manager that installs one version
+	// of each package.
+	Follows []Follower `json:"follows,omitempty"`
+}
+
+// Follower is a package that has to move with an action. Target is the highest release that fits, or the one
+// that the recommendations expect, and is left out when none is known.
+type Follower struct {
+	Package  string `json:"package"`
+	Location string `json:"location"`
+	Current  string `json:"current"`
+	Target   string `json:"target,omitempty"`
 }
 
 // PlanConflict is a location that chosen recommendations move to different targets.
@@ -322,7 +350,8 @@ type RecommendationTrial struct {
 // JointRecommendation is two or three controllers moved together: Audit 11's consolidated
 // evaluation of the plan with every controller moved to its target. Covered lists the copies
 // the combination clears that the plan's single recommendations do not; Added counts them.
-// Origin names the evidence the set came from: shared_residual, peer_link or sibling_target.
+// Origin names the evidence the set came from: shared_residual, peer_link or sibling_target. With conflict
+// the members are packages, declared or not, whose releases refuse each other's versions of today.
 // A tried set that found no such copy has status none-available or unknown, its reason and no
 // covered copies.
 type JointRecommendation struct {

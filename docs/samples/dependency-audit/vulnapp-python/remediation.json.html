@@ -22,7 +22,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
 <a href="findings.json.html">Findings</a><a href="remediation.json.html">Recommendations</a>
 <a href="remediation.json" download>Download original remediation.json</a></nav>
 <h1>vulnapp-python · Recommendations</h1>
-<small>Original file SHA-256 <code>9872afe446f8f03a5546eb1607b27e5a46e7a063c15adb3a7fc7fcf97f6ddc06</code></small>
+<small>Original file SHA-256 <code>c7dd8493f4f48743caf9383b8b61ccec2bd53ab8d6144e87f47c7e3150b3aee4</code></small>
 <pre>{
   "schema": "zazzles.audit.remediation/v1",
   "candidate_evaluation_version": 15,
@@ -463,18 +463,22 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "name": "pydantic",
             "version": "2.10.4"
           },
-          "status": "none-available",
-          "reason": "all_actions_exhausted",
+          "status": "candidate-found",
           "results": [
             {
               "action": "published-fix",
               "package": "pydantic",
               "location": "requirements.txt#pydantic@2.10.4",
               "current": "2.10.4",
-              "status": "none-available",
-              "reason": "releases_exhausted",
+              "target": "2.14.2",
+              "change_size": "minor",
+              "status": "candidate-found",
+              "basis": "published_release_directness_unknown",
               "application_declared": false,
-              "minimum_known": false
+              "minimum_known": true,
+              "engines": {
+                "python_full_version": "&gt;=3.10"
+              }
             }
           ],
           "gap_ids": [
@@ -610,6 +614,28 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "record": {
                 "name": "lxml",
                 "version": "6.1.3"
+              }
+            }
+          ],
+          "uncovered": []
+        },
+        {
+          "id": "9977d95e9f66ec5d6758aadd48d2e95548b2665088f319e45beaff2da58533f1",
+          "action": "published-fix",
+          "package": "pydantic",
+          "location": "requirements.txt#pydantic@2.10.4",
+          "current": "2.10.4",
+          "target": "2.14.2",
+          "change_size": "minor",
+          "scope": "prod",
+          "basis": "published_release_directness_unknown",
+          "application_declared": false,
+          "covered": [
+            {
+              "location": "requirements.txt#pydantic@2.10.4",
+              "record": {
+                "name": "pydantic",
+                "version": "2.10.4"
               }
             }
           ],

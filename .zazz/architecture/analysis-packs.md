@@ -271,6 +271,13 @@ the ordinary switch so a summary pays no additional lookup cost. Only
 Use its constant for the separate comparison and the row's `TwigText` flag
 when building the text set at startup.
 
+**PHP file functions.** The [function selection list](../../scan/internal/langphp/function_danger.go)
+needs all six keys of `PHPFileCalls` at startup. The helpers need only five.
+For example, `fopen` has an option slot and no helper summary. Use the
+same key constants for the separate comparisons so each consumer keeps
+its own argument rules. A controller method called `file` and words such
+as `file` in report text have separate meanings and stay in the reader.
+
 **Adding a name to an existing group.** First check which consumers need the name.
 For example, the Python reader looks up a qualified path function or constructor once in
 `PythonPathTransforms`. A match tells the reader it knows the operation. Only rows with

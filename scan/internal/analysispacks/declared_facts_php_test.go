@@ -25,7 +25,7 @@ func TestPHPBuiltinNames(t *testing.T) {
 	for _, names := range [][]string{
 		PHPDigestCalls.Names(), PHPNumberResults.Names(),
 		PHPCommandCalls.Names(), PHPContentEffects.Names(), PHPOutputTransforms.Names(),
-		PHPShellQuotes.Names(), PHPValidators.Names(), PHPUnknownStringEffects.Names(), PHPStringTransforms.Names(),
+		PHPShellQuotes.Names(), PHPValidators.Names(), PHPFileCalls.Names(), PHPUnknownStringEffects.Names(), PHPStringTransforms.Names(),
 	} {
 		for _, name := range names {
 			if seen[name] {
@@ -123,6 +123,22 @@ func TestPHPStringCallLookupAllocatesNothing(t *testing.T) {
 				if row.TwigText != (name == "substr") {
 					t.Fatalf("unexpected text flag for %q", name)
 				}
+			}
+		}
+	})
+	if allocations != 0 || found != 6 {
+		t.Fatalf("got %g allocations and %d hits, want zero allocations and six hits", allocations, found)
+	}
+}
+
+func TestPHPFileLookupAllocatesNothing(t *testing.T) {
+	names := []string{"file_get_contents", "fopen", "readfile", "file", "file_put_contents", "unlink", "FILE", "read_file", "copy", ""}
+	found := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		found = 0
+		for _, name := range names {
+			if _, ok := PHPFileCalls.Get(name); ok {
+				found++
 			}
 		}
 	})

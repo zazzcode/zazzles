@@ -17,11 +17,12 @@ func phpPathSlots(op string) []string {
 	switch op {
 	case "move_uploaded_file", symfonyUploadOperation:
 		return []string{"path", "destination"}
-	case "file_put_contents":
+	case analysispacks.PHPFilePutContents:
 		return []string{"path", "content"}
-	case "fopen":
+	case analysispacks.PHPFOpen:
 		return []string{"path", "option"}
-	case "unlink", "readfile", "file", "file_get_contents":
+	case analysispacks.PHPUnlink, analysispacks.PHPReadFile,
+		analysispacks.PHPFile, analysispacks.PHPFileGetContents:
 		return []string{"path"}
 	default: // include/require(_once)
 		return []string{"path"}
@@ -31,9 +32,9 @@ func phpPathSlots(op string) []string {
 // phpPathRole maps an operation to read/write/execute/delete.
 func phpPathRole(op string) string {
 	switch op {
-	case "file_put_contents", "move_uploaded_file":
+	case analysispacks.PHPFilePutContents, "move_uploaded_file":
 		return "write"
-	case "unlink":
+	case analysispacks.PHPUnlink:
 		return "delete"
 	case "include_expression", "include_once_expression", "require_expression", "require_once_expression", "include", "require", "include_once", "require_once":
 		return "execute"

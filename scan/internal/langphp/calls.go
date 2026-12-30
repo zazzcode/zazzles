@@ -311,13 +311,13 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		}
 	case "array_search":
 		return phpTransfer(phpProtect(all, "non_content"), f.module.evidence("non_content", n))
-	case "file_get_contents":
+	case analysispacks.PHPFileGetContents:
 		if len(values) >= 1 {
 			if text, ok := phpStringLiteral(f.module, nodes[0]); ok && text == "php://input" {
 				return f.source(n, "INPUT", "http.body", "")
 			}
 			if !fixedHost {
-				f.pathUse(n, "file_get_contents", nodes, values, "php-filesystem-v1", "read")
+				f.pathUse(n, analysispacks.PHPFileGetContents, nodes, values, "php-filesystem-v1", "read")
 			}
 			// The returned content derives from the file the path selects:
 			// path control is content control for downstream sinks (eval,
@@ -331,17 +331,18 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 			}
 			return v
 		}
-	case "fopen", "readfile", "file", "file_put_contents", "unlink":
+	case analysispacks.PHPFOpen, analysispacks.PHPReadFile, analysispacks.PHPFile,
+		analysispacks.PHPFilePutContents, analysispacks.PHPUnlink:
 		if f.builtin(qname) && len(values) >= 1 {
 			role := "read"
 			switch qname {
-			case "file_put_contents", "unlink":
+			case analysispacks.PHPFilePutContents, analysispacks.PHPUnlink:
 				role = "write"
 			}
 			if !fixedHost {
 				f.pathUse(n, qname, nodes, values, "php-filesystem-v1", role)
 			}
-			if qname == "file_put_contents" || qname == "unlink" {
+			if qname == analysispacks.PHPFilePutContents || qname == analysispacks.PHPUnlink {
 				f.noteAuthzFile(n, qname, values)
 			}
 			return phpValue{unknown: true}

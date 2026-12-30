@@ -232,3 +232,17 @@ var NodeTemplateEngines = declare(lang.JavaScript, TagCode, map[string]NodeTempl
 	"underscore":      {Methods: []string{"template"}},
 	"lodash.template": {Methods: []string{"default"}, Itself: true},
 })
+
+// JSStorePackage pairs the two values the reader uses for one database client.
+type JSStorePackage struct {
+	// Kind identifies the records associated with this package.
+	Kind string
+	// Contract names the API model for a matching binding.
+	Contract string
+}
+
+// JSStorePackages maps exact import paths to the client's kind and contract.
+// The reader still has to trace the receiver to the import.
+var JSStorePackages = declare(lang.JavaScript, tagNoSQL, map[string]JSStorePackage{
+	"mongodb": {Kind: "nosql_query_candidate", Contract: MongoDBDocumentContract},
+})

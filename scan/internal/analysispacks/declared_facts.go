@@ -44,6 +44,9 @@ const TagCode Tag = "code"
 // TagValidation marks predicates of the validation family.
 const TagValidation Tag = "validation"
 
+// tagNoSQL marks database clients in the NoSQL family.
+const tagNoSQL Tag = "nosql"
+
 // tagSSRF marks client calls with a network destination.
 const tagSSRF Tag = "ssrf"
 

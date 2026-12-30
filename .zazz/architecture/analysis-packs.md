@@ -146,6 +146,14 @@ includes only predicates marked `TwigText` in its text set. The [upload reader](
 uses the same membership key when it compiles its expression. None needs to walk the tables
 for each call in the scanned project.
 
+**Database package names.** The [JavaScript reader](../../scan/internal/langjs/package_origin.go)
+uses the keys of `JSStorePackages` in two ways. It reads the names once at startup for
+the quoted text check and the set of record kinds. Even a comment can pass the text
+check. The reader must trace the receiver to an exact import path before returning a
+package. The [record reader](../../scan/internal/langjs/package_origin_records.go)
+uses the kind and contract from that same row. Keep the pair together and test both
+a quoted mention and an actual import when maintaining the table.
+
 **Adding a name to an existing group.** First check which consumers need the name.
 For example, the Python reader looks up a qualified path function or constructor once in
 `PythonPathTransforms`. A match tells the reader it knows the operation. Only rows with

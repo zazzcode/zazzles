@@ -10,7 +10,7 @@ import (
 
 // A run without --out gets a new folder below the root that the project names, in the folder with the name
 // of the project. --out wins over it and names the exact folder.
-func TestAuditFolderOfTheProject(t *testing.T) {
+func TestReportFolderOfTheProject(t *testing.T) {
 	parallel(t)
 	setenv(t, "PATH", t.TempDir())
 	raw := []byte(`{"dependencies":[{"name":"example","version":"1.0.0","vulns":[]}],"fixes":[]}`)
@@ -80,12 +80,14 @@ func TestAuditFolderOfTheProject(t *testing.T) {
 		settings, want string
 		more           []string
 	}{
-		"root in the project": {"version: 1\nreports:\n  audit_folder: audits\n", "below .zazzles", nil},
-		"root is the project": {"version: 1\nreports:\n  audit_folder: .\n", "below .zazzles", nil},
-		"no setting":          {"", "reports.audit_folder", nil},
-		"another setting":     {"version: 1\n", "reports.audit_folder", nil},
-		"an empty --out":      {setting, "expected --out", []string{"--out", ""}},
-		"replace, no --out":   {setting, "--replace needs --out", []string{"--replace"}},
+		"root in the project":    {"version: 1\nreports:\n  audit_folder: audits\n", "below .zazzles", nil},
+		"root is the project":    {"version: 1\nreports:\n  audit_folder: .\n", "below .zazzles", nil},
+		"root holds the project": {"version: 1\nreports:\n  audit_folder: ..\n", "below .zazzles", nil},
+		"root is a file":         {"version: 1\nreports:\n  audit_folder: ../shop/requirements.txt\n", "reports.audit_folder in .zazzles/settings.yaml: output path contains a non-directory", nil},
+		"no setting":             {"", "reports.audit_folder", nil},
+		"another setting":        {"version: 1\n", "reports.audit_folder", nil},
+		"an empty --out":         {setting, "expected --out", []string{"--out", ""}},
+		"replace, no --out":      {setting, "--replace needs --out", []string{"--replace"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			target := project(t, tc.settings)
@@ -100,7 +102,7 @@ func TestAuditFolderOfTheProject(t *testing.T) {
 		if err := os.Symlink(outside, filepath.Join(target, ".zazzles/runs")); err != nil {
 			t.Skip(err)
 		}
-		if r := expect(t, exitUsage, env, args(target)...); !strings.Contains(r.stderr, "symlink") {
+		if r := expect(t, exitUsage, env, args(target)...); !strings.Contains(r.stderr, "reports.audit_folder in .zazzles/settings.yaml: output path contains a symlink") || !strings.Contains(r.stderr, "or use --out") {
 			t.Errorf("stderr %s", r.stderr)
 		}
 		written(t, outside)

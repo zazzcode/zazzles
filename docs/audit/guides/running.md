@@ -75,6 +75,8 @@ Audit creates a folder with the name of the project there, and in it a new folde
   must be below `.zazzles`, such as `.zazzles/runs`. Audit skips `.zazzles` when it looks for packages, so the next run does
   not read old reports. Add that folder to `.gitignore` if Git does not ignore it yet.
 - **`--out` wins** over the setting. It names the exact folder, and Audit adds no project name to it.
+- **A remediation Agent install** sets the root to `.zazzles/runs/audit` in a new settings file. `scan_folder` beside it is
+  kept for Code Scan, which does not read it yet.
 - **Older tools** stop at a setting that they do not know. Update all installed Zazzles tools first.
 
 `audit run` prints the path of the report at the end.

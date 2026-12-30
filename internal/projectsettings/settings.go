@@ -29,9 +29,11 @@ type Settings struct {
 	}
 	Reports struct {
 		DefaultView View `yaml:"default_view"`
-		// AuditFolder is the root folder for the audit runs without --out, "" when the file names none:
-		// a full path, a path after ~/ for the home directory, or a path from the project.
+		// AuditFolder and ScanFolder are the root folders for the reports of a run that names no folder
+		// itself, "" when the file names none: a full path, a path after ~/ for the home directory, or a
+		// path from the project. Audit reads its own. Code Scan does not read its own yet.
 		AuditFolder string `yaml:"audit_folder"`
+		ScanFolder  string `yaml:"scan_folder"`
 	}
 	Runtime struct {
 		// UpgradeMonths is how many months before the end of life of a runtime's line the plan of
@@ -64,12 +66,12 @@ func Read(root *os.Root) (Settings, error) {
 	}
 	switch s.Reports.DefaultView {
 	case Cards, Rows, Split:
-		if months := s.Runtime.UpgradeMonths; err == nil && s.Version == 1 && months >= MinUpgradeMonths && months <= MaxUpgradeMonths && folderPath(s.Reports.AuditFolder) {
+		if months := s.Runtime.UpgradeMonths; err == nil && s.Version == 1 && months >= MinUpgradeMonths && months <= MaxUpgradeMonths && folderPath(s.Reports.AuditFolder) && folderPath(s.Reports.ScanFolder) {
 			return s, nil
 		}
 	}
 	return Settings{}, fmt.Errorf("invalid %s (version 1 required, reports.default_view must be cards, rows or split, "+
-		"reports.audit_folder must be a folder such as .zazzles/runs, ~/audits or a full path, "+
+		"reports.audit_folder and reports.scan_folder must each be a folder such as .zazzles/runs, ~/audits or a full path, "+
 		"runtime.upgrade_months_before_eol must be a whole number from %d to %d)", file, MinUpgradeMonths, MaxUpgradeMonths)
 }
 

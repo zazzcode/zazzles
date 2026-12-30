@@ -79,25 +79,28 @@ func configuredOutput(target, root string, started time.Time, vars sysenv.Vars) 
 	if root == "" {
 		return "", errors.New("expected --out, or reports.audit_folder in .zazzles/settings.yaml of the project")
 	}
+	wrong := func(why string) error {
+		return errors.New("reports.audit_folder in .zazzles/settings.yaml: " + why + "; choose another folder there, or use --out")
+	}
 	root = filepath.FromSlash(root)
 	if rest, ok := strings.CutPrefix(root, "~"); ok {
 		home, err := vars.HomeDir()
 		if err != nil {
-			return "", errors.New("reports.audit_folder starts with ~/, and the home directory is not known; use --out")
+			return "", wrong("the home directory is not known")
 		}
 		root = filepath.Join(home, rest)
 	} else if !filepath.IsAbs(root) {
 		root = filepath.Join(target, root)
 	}
-	root, err := canonicalOutput(root)
+	out, err := canonicalOutput(filepath.Join(root, filepath.Base(target), "audit-"+started.UTC().Format("20060102-150405")))
 	if err != nil {
-		return "", err
+		return "", wrong(err.Error())
 	}
 	// Every search of a project leaves out .zazzles, so the next run does not read the files of this one.
-	if within(target, root) && !within(filepath.Join(target, ".zazzles"), root) {
-		return "", errors.New("reports.audit_folder is in the project; choose a folder below .zazzles, such as .zazzles/runs, or one outside the project")
+	if within(target, out) && !within(filepath.Join(target, ".zazzles"), out) {
+		return "", wrong("the reports would lie in the project itself, where only a folder below .zazzles is allowed, such as .zazzles/runs")
 	}
-	return filepath.Join(root, filepath.Base(target), "audit-"+started.UTC().Format("20060102-150405")), nil
+	return out, nil
 }
 
 func canonicalOutput(raw string) (string, error) {

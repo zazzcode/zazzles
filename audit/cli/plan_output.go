@@ -191,7 +191,7 @@ func affectedPackages(p model.Project) int {
 func (p planProject) source(limit string, candidates []facts.ProjectCandidates, rows []depdigest.Record) plansteps.Source {
 	s := plansteps.Source{Dir: p.Dir, Ecosystem: p.Ecosystem, Manifest: p.Manifest, Lockfile: p.Lockfile, Audited: p.Audited,
 		CopiesComputed: p.CopiesComputed, Affected: p.Affected, Limit: limit, Found: p.Found,
-		ReleasePage: model.EcosystemOf(p.Ecosystem).ReleasePage}
+		ReleasePage: model.EcosystemOf(p.Ecosystem).ReleasePage, Following: model.EcosystemOf(p.Ecosystem).Following}
 	_, s.VersionsStateLines, s.Versions, s.Ranges = planFacts(p.Ecosystem)
 	s.SameVersion = func(a, b string) bool { return recordKey(p.Ecosystem, "", a) == recordKey(p.Ecosystem, "", b) }
 	for _, r := range rows {

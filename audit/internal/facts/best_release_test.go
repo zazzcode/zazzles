@@ -1,0 +1,157 @@
+package facts
+
+import (
+	"fmt"
+	"slices"
+	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
+
+func named(r *StepRelease) string {
+	if r == nil {
+		return ""
+	}
+	out := r.Version
+	for _, a := range r.NamedBy {
+		out += " " + a.ID + "/" + a.Severity
+		if a.Undecided {
+			out += "?"
+		}
+	}
+	return out
+}
+
+// "No release has a fix" needs every newer release to be named for certain by the copy's own advisories. The
+// best release is named in each case, unless it removes nothing.
+func TestBestReleaseWhenNoneIsFree(t *testing.T) {
+	const own = "npm-advisory:101"
+	for name, tc := range map[string]struct {
+		advisories             []PackageAdvisory
+		action, target, reason string
+		release                string
+	}{
+		"the own one is in doubt and another one is certain": {[]PackageAdvisory{
+			{ID: own, Undecided: semverRange(model.OSVRangeEvent{Introduced: "1.2.0"})},
+			{ID: "GHSA-new", Severity: "medium", Affected: semverRange(model.OSVRangeEvent{Introduced: "1.2.0"})}},
+			"upgrade-blocked", "1.3.0", "affected_release:GHSA-new", "1.3.0 GHSA-new/medium tool-advisory/?"},
+		"the one with fewer advisories, not the highest": {[]PackageAdvisory{
+			{ID: "GHSA-a", Affected: semverRange(model.OSVRangeEvent{Introduced: "1.2.0"})},
+			{ID: "GHSA-b", Affected: semverRange(model.OSVRangeEvent{Introduced: "1.3.0"})}},
+			"upgrade-blocked", "1.2.0", "affected_release:GHSA-a", "1.2.0 GHSA-a/"},
+		"a doubt before a certain one": {[]PackageAdvisory{
+			{ID: "GHSA-a", Affected: semverRange(model.OSVRangeEvent{Introduced: "1.3.0"})},
+			{ID: "GHSA-b", Undecided: semverRange(model.OSVRangeEvent{Introduced: "1.1.0"})}},
+			"upgrade-blocked", "1.2.0", "advisory_range_unknown:GHSA-b", "1.2.0 GHSA-b/?"},
+		"every release has the own one": {[]PackageAdvisory{
+			{ID: own, Affected: semverRange(model.OSVRangeEvent{Introduced: "0"})}},
+			"replace", "", "no_clearing_release", ""},
+	} {
+		step := noFixCase(t, tc.advisories...)
+		if step.Action != tc.action || step.Target != tc.target || step.Reason != tc.reason || named(step.Release) != tc.release {
+			t.Errorf("%s: %+v, release %s", name, step, named(step.Release))
+		}
+	}
+}
+
+// Of two advisories one stays in every release. The package has no release with a fix, and the best one
+// removes the other advisory.
+func TestReleaseThatFixesInPart(t *testing.T) {
+	project := flaggedProject("example", "1.0.0", "<1.2.0")
+	project.Libraries[0].Advisories = append(project.Libraries[0].Advisories, model.Advisory{IDs: []string{"GHSA-stays"}, Affected: "<9.0.0", Severity: "low"})
+	evidence := &candidateEvidence{packages: map[string]ReleaseSnapshot{"example": available(map[string]Release{"1.1.0": release(nil), "1.2.0": release(nil), "1.3.0": release(nil)})}}
+	step := nextSteps(t, directCandidateGraph(">=1.0.0"), project, evidence, "affected_release")["example"][0]
+	if step.Action != "replace" || step.Reason != "no_clearing_release" || named(step.Release) != "1.3.0 GHSA-stays/low" {
+		t.Errorf("%+v, release %s", step, named(step.Release))
+	}
+}
+
+// An advisory names a fixed release that the list of releases lacks, because the list is older.
+func TestFixThatTheListLacks(t *testing.T) {
+	evidence := func(events ...model.OSVRangeEvent) *candidateEvidence {
+		s := available(map[string]Release{"1.1.0": release(nil)})
+		s.Fetched, s.AdvisoriesComplete = "2026-01-02T03:04:05Z", true
+		s.Advisories = []PackageAdvisory{{ID: "GHSA-x", Affected: semverRange(events...)}}
+		return &candidateEvidence{packages: map[string]ReleaseSnapshot{"example": s}}
+	}
+	run := func(e *candidateEvidence) RecommendationStep {
+		return nextSteps(t, directCandidateGraph(">=1.0.0"), flaggedProject("example", "1.0.0", "<1.2.0"), e, "affected_release")["example"][0]
+	}
+	if step := run(evidence(model.OSVRangeEvent{Introduced: "0"}, model.OSVRangeEvent{Fixed: "1.2.0"})); step.Action != "upgrade-blocked" || step.Target != "1.2.0" ||
+		step.Reason != "release_not_listed:2026-01-02T03:04:05Z" {
+		t.Errorf("%+v", step)
+	}
+	// The next advisory names that release too.
+	again := evidence(model.OSVRangeEvent{Introduced: "0"}, model.OSVRangeEvent{Fixed: "1.2.0"}, model.OSVRangeEvent{Introduced: "1.2.0"})
+	if step := run(again); step.Action != "replace" {
+		t.Errorf("%+v", step)
+	}
+}
+
+// The limit counts for each set, and the one that reaches it says so.
+func TestLimitOfTriesIsForEachSet(t *testing.T) {
+	defer func(visits int) { togetherVisits = visits }(togetherVisits)
+	togetherVisits = 3
+	f := flat{names: []string{"acme/a", "acme/a-old", "acme/z", "acme/z-old"}, bad: []string{"acme/a", "acme/z"}, releases: map[string]map[string]Release{
+		"acme/a": {"1.4.0": at(nil, map[string]string{"acme/a-old": "<1.9.0"})}, "acme/a-old": {},
+		"acme/z": {"1.4.0": at(nil, map[string]string{"acme/z-old": "<1.2.0"})}, "acme/z-old": {"1.2.0": release(nil)},
+	}}
+	for i := range 6 { // None of them fits.
+		f.releases["acme/a-old"][fmt.Sprintf("1.%d.0", i+1)] = at(nil, map[string]string{"acme/a": ">=1.4.0"})
+	}
+	plan, result := f.plan(t, composerPolicy())
+	if targets(plan) != "z 1.4.0, z-old 1.2.0" || open(plan) != "a" {
+		t.Fatalf("moves %q, stays open %q", targets(plan), open(plan))
+	}
+	if step := plan.Remaining[0].NextSteps[0]; step.Reason != "set_search_limit:acme/a-old 1.0.0 (<1.9.0)" || !slices.Contains(result.Reasons, reasonSetLimit) {
+		t.Errorf("step %+v, reasons %v", step, result.Reasons)
+	}
+	togetherVisits = 2000
+	plan, result = f.plan(t, composerPolicy())
+	if step := plan.Remaining[0].NextSteps[0]; step.Reason != "conflicting_dependency:acme/a-old 1.0.0 (<1.9.0)" || slices.Contains(result.Reasons, reasonSetLimit) {
+		t.Errorf("with enough tries: step %+v, reasons %v", step, result.Reasons)
+	}
+}
+
+// A release that needs another version of an installed package, which the plan does not move, names it.
+func TestPackageThatHasToFollow(t *testing.T) {
+	f := flat{names: []string{"acme/core", "acme/part", "acme/still"}, bad: []string{"acme/core"},
+		under: map[string]string{"acme/part": "acme/core", "acme/still": "acme/core"},
+		releases: map[string]map[string]Release{
+			"acme/core": {"1.0.0": at(map[string]string{"acme/part": "1.0.0", "acme/still": "^1.0"}, nil), "1.4.0": at(map[string]string{"acme/part": "1.4.0", "acme/still": "^1.0"}, nil)},
+			"acme/part": {"1.4.0": release(nil)},
+		}}
+	plan, _ := f.plan(t, composerPolicy())
+	i := slices.IndexFunc(plan.Actions, func(a PlanAction) bool { return a.Package == "acme/core" })
+	if i < 0 || targets(plan) != "core 1.4.0" {
+		t.Fatalf("actions %+v, open %+v", plan.Actions, plan.Remaining)
+	}
+	if want := []Follower{{Package: "acme/part", Location: "acme/part", Current: "1.0.0", Target: "1.4.0"}}; !slices.Equal(plan.Actions[i].Follows, want) {
+		t.Errorf("follows %+v", plan.Actions[i].Follows)
+	}
+}
+
+// A later set can move a package of an earlier one further. Then the earlier one has the new release too.
+func TestLaterSetMovesAPackageOfAnEarlierOne(t *testing.T) {
+	f := flat{names: []string{"acme/a", "acme/b", "acme/shared"}, bad: []string{"acme/a", "acme/b"}, releases: map[string]map[string]Release{
+		"acme/a":      {"1.4.0": at(nil, map[string]string{"acme/shared": "<1.2.0"})},
+		"acme/b":      {"1.4.0": at(nil, map[string]string{"acme/shared": "<1.3.0"})},
+		"acme/shared": {"1.2.0": release(nil), "1.3.0": at(nil, map[string]string{"acme/b": "<1.4.0"})},
+	}}
+	plan, result := f.plan(t, composerPolicy())
+	if targets(plan) != "a 1.4.0, b 1.4.0, shared 1.3.0" {
+		t.Fatalf("moves %q, stays open %q", targets(plan), open(plan))
+	}
+	for _, j := range result.Joint {
+		for n, c := range j.Controllers {
+			if c.Name == "acme/shared" && (c.Target != "1.3.0" || j.ReleaseEvidence[n].Version != "1.3.0") {
+				t.Errorf("%s has %+v with the evidence of %s", j.ID, c, j.ReleaseEvidence[n].Version)
+			}
+		}
+		for _, a := range j.Actions {
+			if a.Package == "acme/shared" && a.Target != "1.3.0" {
+				t.Errorf("%s has %+v", j.ID, a)
+			}
+		}
+	}
+}

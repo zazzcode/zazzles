@@ -61,6 +61,7 @@ type projectView struct {
 	Checked         *checksView
 	References      referencesView
 	AfterWork       bool
+	Following       string // how packages that no step names can move too
 }
 
 // noPlanView is a project without an ordered plan. Empty says that nothing is counted as affected, or
@@ -187,6 +188,9 @@ func (p *project) view(id string) projectView {
 	}
 	v.Opening, v.Stack, v.Path, v.Stays, v.JudgedOn, v.Both, v.Rows = p.opening(), p.stack(), p.path(), p.stays(), p.judgedOn(), p.writtenByBoth(), p.rows()
 	v.AfterWork = p.requests != nil
+	if p.Beside != nil {
+		v.Following = withCode(p.Beside.Following)
+	}
 	return v
 }
 

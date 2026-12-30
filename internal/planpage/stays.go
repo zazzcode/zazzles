@@ -54,9 +54,12 @@ func (p *project) staysOnPlan() *staysView {
 		v.Title = staysTitle
 	}
 	if !slices.ContainsFunc(p.Ends, func(e plan.End) bool { return p.openNotKnown(e) != "" || *e.Cleared.Value < *p.Affected.Value }) {
-		v.Lines = []line{{Text: nothingOpen}}
-		if p.Shape == plan.ShapeFork {
-			v.Lines = []line{{Text: nothingOpenOption}}
+		whole, option := nothingOpen, nothingOpenOption
+		if p.Beside != nil && len(p.Beside.Undecided) > 0 {
+			whole, option = nothingElse, nothingElseOption
+		}
+		if v.Lines = []line{{Text: whole}}; p.Shape == plan.ShapeFork {
+			v.Lines = []line{{Text: option}}
 		}
 		if p.Beside == nil {
 			return v
@@ -66,12 +69,54 @@ func (p *project) staysOnPlan() *staysView {
 		v.Lines = []line{{Text: fmt.Sprintf(staysNotKnown, lowerNot(missing.Text)), Look: missing.Look}}
 		return v
 	}
+	v.Lines = append(p.undecidedLines(), v.Lines...)
 	if look := p.staysOpenLook(); look != "" {
 		v.Lines = append(v.Lines, line{Text: staysOpenCut, Look: look})
 	}
 	v.Lines = append(v.Lines, p.judgedBeforeRuntime()...)
 	v.Tables = p.staysTables()
 	return v
+}
+
+// undecidedLines names each planned release that an advisory does not settle, at each part that plans it.
+func (p *project) undecidedLines() []line {
+	var out []line
+	for _, u := range p.Beside.Undecided {
+		for _, part := range p.byPart(slices.DeleteFunc(slices.Clone(p.Steps), func(s plan.Step) bool { return !movesTo(u)(s) })) {
+			out = append(out, line{Text: fmt.Sprintf(undecidedStay, part.says, code(u.Package), code(u.Version), lowerFirst(p.severity(u.Severity))),
+				Links: []ref{linked(code(u.Advisory.ID), u.Advisory.URL)}, option: part.place})
+		}
+	}
+	return out
+}
+
+// releaseSays says what a release would change for a package that stays open, "" when that is not known.
+func (p *project) releaseSays(r *plan.ReleaseEffect) string {
+	if r == nil {
+		return ""
+	}
+	var stays, named, unsure []string
+	for _, a := range r.NamedBy {
+		text := fmt.Sprintf(undecidedOf, code(a.Advisory.ID), lowerFirst(p.severity(a.Severity)))
+		switch {
+		case a.Undecided:
+			unsure = append(unsure, text)
+		case a.Today:
+			stays = append(stays, text)
+		default:
+			named = append(named, text)
+		}
+	}
+	out := fmt.Sprintf(releaseRemoves, code(r.Version), r.Removes, advisoryNoun.count(r.Of))
+	for _, part := range []struct {
+		says  plural
+		items []string
+	}{{releaseStays, stays}, {releaseNamed, named}, {releaseUnsure, unsure}} {
+		if n := len(part.items); n > 0 {
+			out = sentences(out, part.says.of(n, listed(part.items)))
+		}
+	}
+	return out
 }
 
 // staysOpenLook gives the places to look for what the list of what stays open lacks, "" when it is whole.
@@ -187,7 +232,7 @@ func (p *project) staysRow(e plan.StaysOpen) staysRow {
 			r.Way = fmt.Sprintf(setAfterRuntime, runtimeTo(p.Runtimes[0]))
 		}
 	}
-	r.Reason = cmp.Or(p.notCompared(e), r.Reason)
+	r.Reason = sentences(cmp.Or(p.notCompared(e), r.Reason), p.releaseSays(e.Release))
 	for _, o := range e.Packages {
 		name := code(o.Name + " " + o.Version)
 		if o.Count > 1 {

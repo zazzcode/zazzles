@@ -219,7 +219,7 @@ func (p *project) openAt(place string) (open int, bySeverity, instead string) {
 		return 0, "", fmt.Sprintf(notKnownBecause, why)
 	}
 	if open = *p.Affected.Value - *end.Cleared.Value; open == 0 {
-		return 0, "", nothingFound
+		return 0, "", cmp.Or(p.doubtAt(place), nothingFound)
 	}
 	if row := p.severityAt(place); row != nil {
 		bySeverity = p.severities(*row)
@@ -237,7 +237,56 @@ func (p *project) openRow(place string) cardRow {
 	default:
 		text = fmt.Sprintf(openCount, open)
 	}
+	if open > 0 {
+		text = sentences(text, p.doubtAt(place))
+	}
 	return cardRow{Label: labelOpen, words2: words2{Text: text}}
+}
+
+// undecidedAt are the planned releases at an end that an advisory does not settle.
+func (p *project) undecidedAt(place string) []plan.UndecidedRelease {
+	if p.Beside == nil {
+		return nil
+	}
+	steps := p.stepsIn(plan.PlaceCommon, place)
+	return slices.DeleteFunc(slices.Clone(p.Beside.Undecided), func(u plan.UndecidedRelease) bool { return !slices.ContainsFunc(steps, movesTo(u)) })
+}
+
+func movesTo(u plan.UndecidedRelease) func(plan.Step) bool {
+	return func(s plan.Step) bool {
+		return slices.ContainsFunc(s.Moves, func(m plan.Move) bool { return m.Name == u.Package && m.To == u.Version })
+	}
+}
+
+// doubtAt names those releases and their advisories, "" when there is none.
+func (p *project) doubtAt(place string) string {
+	var releases []string
+	advisories := map[string][]string{}
+	for _, u := range p.undecidedAt(place) {
+		release := code(u.Package + " " + u.Version)
+		releases = append(releases, release)
+		advisories[release] = append(advisories[release], code(u.Advisory.ID))
+	}
+	var out []string
+	for _, release := range distinct(releases) {
+		out = append(out, fmt.Sprintf(undecidedOf, release, listed(advisories[release])))
+	}
+	if len(out) == 0 {
+		return ""
+	}
+	return undecidedSaid.of(len(out), len(out), inGroups(out))
+}
+
+// withDoubt sets the number of those releases beside a count.
+func (p *project) withDoubt(count, place string) string {
+	var releases []string
+	for _, u := range p.undecidedAt(place) {
+		releases = append(releases, u.Package+" "+u.Version)
+	}
+	if n := len(distinct(releases)); n > 0 {
+		return undecidedCount.of(n, count, n)
+	}
+	return count
 }
 
 // ---- the opening ----
@@ -283,7 +332,10 @@ func (p *project) whyOneOnly() string {
 }
 
 func (p *project) firstCard() card {
-	c := card{Class: "a", Title: p.heading(plan.PlaceOptionA, p.columns()[0]...), Fixes: cmp.Or(capital(p.firstText()), fixesNotKnown)}
+	c := card{Class: "a", Title: p.heading(plan.PlaceOptionA, p.columns()[0]...), Fixes: fixesNotKnown}
+	if text := capital(p.firstText()); text != "" {
+		c.Fixes = p.withDoubt(text, plan.PlaceOptionA)
+	}
 	stop := cardRow{Label: labelStop, words2: words2{Text: stopOpenNotKnown}}
 	if fixes, share := p.firstPhase(); !share { // it has an end of its own
 		open, bySeverity, text := p.openAt(plan.PlaceOptionA)
@@ -294,12 +346,15 @@ func (p *project) firstCard() card {
 		default:
 			text = stopOpen.of(open, open)
 		}
-		stop.Text = text
+		if stop.Text = text; open > 0 {
+			stop.Text = sentences(text, p.doubtAt(plan.PlaceOptionA))
+		}
 	} else if n := more(fixes, p.end(plan.PlaceOptionB).Cleared.Value); n != nil {
 		stop.Text = noFixIsMissing
 		if *n > 0 {
 			stop.Text = phaseTwoMissing.of(*n, fixNoun.count(*n))
 		}
+		stop.Text = sentences(stop.Text, p.doubtAt(plan.PlaceOptionA))
 	}
 	places := p.columns()[0]
 	c.Rows = append(p.costRows(places, p.reviewText(places, reviewFirst, requestNoun)), stop)
@@ -314,6 +369,7 @@ func (p *project) secondCard() card {
 		if n := more(first, end.Cleared.Value); n != nil {
 			c.Fixes = fmt.Sprintf(fixesMore, *n, p.ofToday(*end.Cleared.Value))
 		}
+		c.Fixes = p.withDoubt(c.Fixes, plan.PlaceOptionB)
 	}
 	places := p.columns()[1]
 	review := sentences(p.reviewText(places, reviewMore, moreRequestNoun), fmt.Sprintf(reviewTotal, len(p.Units)))
@@ -324,7 +380,7 @@ func (p *project) secondCard() card {
 func (p *project) optionCard(place string) card {
 	c := card{Class: placeClass(place), Title: p.heading(place, plan.PlaceCommon, place), Fixes: fixesNotKnown}
 	if end := p.end(place); end != nil && end.Cleared.Value != nil {
-		c.Fixes = fmt.Sprintf(fixesCount, p.ofToday(*end.Cleared.Value))
+		c.Fixes = p.withDoubt(fmt.Sprintf(fixesCount, p.ofToday(*end.Cleared.Value)), place)
 	}
 	places := []string{plan.PlaceCommon, place}
 	c.Rows = append(p.costRows(places, p.reviewText(places, reviewFirst, requestNoun)), p.openRow(place))
@@ -345,7 +401,7 @@ func (p *project) wholeCard() card {
 				c.Fixes = fmt.Sprintf(fixesTheOne, p.noun.one)
 			}
 		}
-		c.Fixes = p.ifAccepted(c.Fixes)
+		c.Fixes = p.ifAccepted(p.withDoubt(c.Fixes, end.Place))
 	}
 	places := p.columns()[0]
 	c.Rows = append(p.costRows(places, p.reviewText(places, reviewFirst, requestNoun)), p.openRow(end.Place))

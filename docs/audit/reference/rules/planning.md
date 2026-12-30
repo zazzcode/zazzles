@@ -137,12 +137,15 @@ no two of them refuse each other:
   advisory moves too when it is in the way.
 - Both directions count: what the release refuses or needs, and what the other packages refuse or need of it. A package that
   the plan moves already is judged at its planned release.
-- A package moves only up, and once in each set. The search tries at most 2,000 releases for a project.
+- A package moves only up, and once in each set.
+- The search tries at most 2,000 releases for each set. When it gives up there, the copy stays open with
+  `set_search_limit`. It also does not go back to a lower release of a package that it has placed, so it can miss a set.
 - The copy stays open as before when a declaration excludes the release, when a package in the way has no release that fits,
   or when something cannot be read.
 
 The set is a joint recommendation with `origin: conflict`: its actions carry the same `joint` and belong in one change. A copy
-that needs no other package is an ordinary action. This pass is for the package managers that install one version of
+that needs no other package is an ordinary action. An installed package that no action moves, and that has to move with one,
+stands in `follows` of that action, with the highest release that fits. This pass is for the package managers that install one version of
 each package. npm, pnpm and Yarn install several beside each other, so it does nothing there.
 
 ## Vendored copies

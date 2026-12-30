@@ -18,8 +18,12 @@ const (
 	restNotKnown      = "The rest is not known at this stage."
 	noStatedLines     = "The versions of this project state no line, so the plan cannot say which step is likely to need a code change."
 	pinsAreSome       = "It has only the packages for which Audit found a release with a fix. A package without one can be the most severe."
-	nothingOpen       = "Nothing of what Audit found, when every planned pull request is merged and holds. Run Audit again after the work to confirm."
-	nothingOpenOption = "Nothing of what Audit found, when every pull request of the option that you choose is merged and holds. Run Audit again after the work to confirm."
+	nothingOpen       = "Nothing of what Audit found, " + whenAllMerged
+	nothingOpenOption = "Nothing of what Audit found, " + whenOptionMerged
+	nothingElse       = "Nothing else of what Audit found, " + whenAllMerged
+	nothingElseOption = "Nothing else of what Audit found, " + whenOptionMerged
+	whenAllMerged     = "when every planned pull request is merged and holds. Run Audit again after the work to confirm."
+	whenOptionMerged  = "when every pull request of the option that you choose is merged and holds. Run Audit again after the work to confirm."
 	onlyIfYouStop     = "Only if you stop after Phase 1. Leave it out if you go on to Phase 2."
 	affectedOpen      = "how many are affected today was not worked out"
 	moreThanToday     = "more is counted as cleared than is affected today"
@@ -110,6 +114,8 @@ var reasonWords = map[string]string{
 	"selected_again":                 "A planned upgrade installs it again.",
 	"requires_resolution":            "Which version the package manager then installs is not known.",
 	"affected_release":               "An advisory names the newer version too.",
+	"release_not_listed":             "An advisory names a fixed version that Audit's list of releases does not have yet.",
+	"set_search_limit":               "Another installed package does not accept the fixed version. Audit looked for versions that fit together, and stopped at its limit.",
 	"advisory_range_unknown":         "An advisory does not say clearly whether the newer version is affected.",
 	"conflicting_dependency":         "Another installed package does not accept the fixed version.",
 	"runtime_unbound":                "Whether the runtime of the project is enough for the fixed version is not known.",
@@ -322,6 +328,25 @@ const (
 	shareSome   = "%d of %s's %s"
 	shareOne    = "%s's one fix"
 	shareAll    = "all of %s's %d fixes"
+)
+
+// A planned version that an advisory does not settle. The counts take it for fixed, so it stands beside them.
+var (
+	undecidedSaid  = plural{"For %d planned version Audit could not decide about an advisory: %s.", "For %d planned versions Audit could not decide about an advisory: %s."}
+	undecidedCount = plural{"%s, %d planned version not decided", "%s, %d planned versions not decided"}
+)
+
+const (
+	undecidedOf   = "%s (%s)"
+	undecidedStay = "%sThe plan moves %s to %s. The text of this advisory does not settle whether it names that version, and the counts take it for fixed. Severity %s:"
+)
+
+// What the best release would change for a package that stays open.
+var (
+	releaseRemoves = "%s would remove %d of %s."
+	releaseStays   = plural{"This one stays: %s.", "These stay: %s."}
+	releaseNamed   = plural{"This one names it too: %s.", "These name it too: %s."}
+	releaseUnsure  = plural{"Audit could not decide about this one: %s.", "Audit could not decide about these: %s."}
 )
 
 // What stays open at an end: a count, or a count with its severities.

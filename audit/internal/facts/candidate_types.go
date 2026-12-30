@@ -17,6 +17,8 @@ type ReleaseSnapshot struct {
 	Releases map[string]Release
 	Complete bool
 	Reason   string
+	// Fetched is when the list was read from the registry (RFC 3339, UTC), "" when that is not known.
+	Fetched string
 	// Advisories lists every advisory published for the package. AdvisoriesComplete is false
 	// when the list was not captured, so an empty list then means unknown, not none.
 	Advisories         []PackageAdvisory
@@ -27,6 +29,7 @@ type ReleaseSnapshot struct {
 // are the versions for which its text does not settle the question.
 type PackageAdvisory struct {
 	ID        string
+	Severity  string // "" when its source does not say it
 	Affected  []model.OSVAffected
 	Undecided []model.OSVAffected
 }

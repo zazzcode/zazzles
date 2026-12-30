@@ -119,7 +119,12 @@ type Beside struct {
 	PinNeeds   []PinNeeds      `json:"pin_needs,omitempty"`
 	Set        *VersionSet     `json:"set,omitempty"`
 	AskedBy    []AskedBy       `json:"asked_by,omitempty"`
-	Checks     Checks          `json:"checks"`
+	// Undecided are the planned releases for which an advisory leaves open whether it names them. The counts
+	// take them for fixed.
+	Undecided []UndecidedRelease `json:"undecided,omitempty"`
+	// Following tells the reader how packages that no step names can move too.
+	Following string `json:"following,omitempty"`
+	Checks    Checks `json:"checks"`
 }
 
 // SeverityRow counts what is open at a place, each once by its worst severity today, in the unit of
@@ -167,7 +172,34 @@ type StaysOpen struct {
 	Reason         Note           `json:"reason"`
 	NoFix          *Note          `json:"no_fix,omitempty"`
 	Way            Way            `json:"way"`
+	Release        *ReleaseEffect `json:"release,omitempty"`
 	OpenAt         []string       `json:"open_at"`
+}
+
+// ReleaseEffect is what a release would change for a package that stays open: how many of its advisories of
+// today it removes, and which advisories name the release.
+type ReleaseEffect struct {
+	Version string          `json:"version"`
+	Removes int             `json:"removes"`
+	Of      int             `json:"of"`
+	NamedBy []NamedAdvisory `json:"named_by"`
+}
+
+// NamedAdvisory is an advisory that names a release. Today says that it names the version of today too, and
+// Undecided that its text does not settle whether it names the release.
+type NamedAdvisory struct {
+	Advisory  Advisory `json:"advisory"`
+	Severity  string   `json:"severity"`
+	Today     bool     `json:"today"`
+	Undecided bool     `json:"undecided"`
+}
+
+// UndecidedRelease is a planned release and an advisory that does not settle whether it names it.
+type UndecidedRelease struct {
+	Package  string   `json:"package"`
+	Version  string   `json:"version"`
+	Advisory Advisory `json:"advisory"`
+	Severity string   `json:"severity"`
 }
 
 // PackageCount is an installed version of a package, and how often it is counted.
@@ -510,6 +542,9 @@ func (b Beside) numbers() []number {
 			return number{"stays_open: the " + field + " of " + e.Source, value, least}
 		}
 		out = append(out, of("count", e.Count, 1), of("packages_more", e.PackagesMore, 0), of("advisories_more", e.AdvisoriesMore, 0))
+		if r := e.Release; r != nil {
+			out = append(out, of("release.removes", r.Removes, 0), of("release.of", r.Of, 0))
+		}
 		for _, p := range e.Packages {
 			out = append(out, of("count of "+p.Name+" "+p.Version, p.Count, 0))
 		}
@@ -525,9 +560,17 @@ func (b Beside) words() []word {
 	}
 	for _, e := range b.StaysOpen {
 		out = append(out, word{"the severity of " + e.Source, e.Severity, Severities}, word{"the way.action of " + e.Source, e.Way.Action, ways})
+		if e.Release != nil {
+			for _, a := range e.Release.NamedBy {
+				out = append(out, word{"the severity of the advisory " + a.Advisory.ID, a.Severity, Severities})
+			}
+		}
 		for _, place := range e.OpenAt {
 			out = append(out, word{"a place of " + e.Source, place, planPlaces})
 		}
+	}
+	for _, u := range b.Undecided {
+		out = append(out, word{"the severity of the advisory " + u.Advisory.ID, u.Severity, Severities})
 	}
 	for _, e := range b.Exploited.Entries {
 		for _, at := range e.At {
@@ -586,6 +629,13 @@ func (p Project) balance(b Beside) string {
 	for _, a := range b.AskedBy {
 		if !slices.ContainsFunc(p.Steps, func(s Step) bool { return s.Place == a.Place && s.ID == a.Step && s.Forced == ForcedYes }) {
 			return fmt.Sprintf("asked_by: the plan forces no version with step %s at %s", a.Step, a.Place)
+		}
+	}
+	for _, u := range b.Undecided {
+		if !slices.ContainsFunc(p.Steps, func(s Step) bool {
+			return slices.ContainsFunc(s.Moves, func(m Move) bool { return m.Name == u.Package && m.To == u.Version })
+		}) {
+			return fmt.Sprintf("undecided: no step moves %s to %s", u.Package, u.Version)
 		}
 	}
 	for _, s := range b.Support {
@@ -684,6 +734,9 @@ func (p Project) severityProblem(rows []SeverityRow, places []string) string {
 
 func (p Project) staysOpenProblem(entries []StaysOpen) string {
 	for _, e := range entries {
+		if r := e.Release; r != nil && r.Removes > r.Of {
+			return fmt.Sprintf("stays_open: the release of %s removes %d of %d advisories", e.Source, r.Removes, r.Of)
+		}
 		seen := map[string]bool{}
 		for _, place := range e.OpenAt {
 			if seen[place] || !slices.ContainsFunc(p.Ends, func(end End) bool { return end.Place == place }) {

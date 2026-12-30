@@ -42,6 +42,7 @@ type Source struct {
 	Ranges             model.RangeMatcher   // nil when no range can be read
 	Peers              PeersOf              // nil when the run saved no releases
 	ReleasePage        string               // the address of a release's page, "" when the registry has none
+	Following          string               // how packages that no step names can move too, "" when nobody has to say it
 	// SameVersion says that two spellings name one version, by the rule that counts the affected packages.
 	// Without it only equal text is one version.
 	SameVersion func(a, b string) bool

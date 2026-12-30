@@ -1001,6 +1001,13 @@
             "current_runtime_unknown",
             "release_requirement_unknown"
           ]
+        },
+        "follows": {
+          "description": "Installed packages that no action moves and whose version of today does not go with the target, with what they need in turn. Worked out for a package manager that installs one version of each package.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Follower"
+          }
         }
       },
       "required": [
@@ -1970,11 +1977,87 @@
           "enum": [
             "inspect-artifacts"
           ]
+        },
+        "release": {
+          "description": "The best newer release when none is free of every advisory, with the advisories that name it.",
+          "$ref": "#/$defs/StepRelease"
         }
       },
       "required": [
         "action",
         "package"
+      ],
+      "additionalProperties": false
+    },
+    "StepRelease": {
+      "description": "A release that fixes a copy only in part, or that has an advisory of its own.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "description": "The release.",
+          "type": "string"
+        },
+        "named_by": {
+          "description": "The advisories that name the release, or that do not settle it.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StepAdvisory"
+          }
+        }
+      },
+      "required": [
+        "version",
+        "named_by"
+      ],
+      "additionalProperties": false
+    },
+    "StepAdvisory": {
+      "description": "An advisory that names a release, or that does not settle whether it does.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Its identifier.",
+          "type": "string"
+        },
+        "severity": {
+          "description": "Its severity, left out when its source does not say it.",
+          "type": "string"
+        },
+        "undecided": {
+          "description": "Set when its text leaves open that it names the release.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "Follower": {
+      "description": "A package that has to move with an action.",
+      "type": "object",
+      "properties": {
+        "package": {
+          "description": "The package.",
+          "type": "string"
+        },
+        "location": {
+          "description": "Its locked location.",
+          "type": "string"
+        },
+        "current": {
+          "description": "The version of today.",
+          "type": "string"
+        },
+        "target": {
+          "description": "The highest release that fits, or the one that the recommendations expect. Left out when none is known.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "package",
+        "location",
+        "current"
       ],
       "additionalProperties": false
     },

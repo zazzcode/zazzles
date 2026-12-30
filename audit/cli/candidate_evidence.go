@@ -143,6 +143,14 @@ func (s *candidateEvidence) captureTime() time.Duration {
 	return s.live.CaptureTime()
 }
 
+// fetchedAt writes when a list was read, "" when that was not saved.
+func fetchedAt(at time.Time) string {
+	if at.IsZero() {
+		return ""
+	}
+	return at.UTC().Format(time.RFC3339)
+}
+
 func (s *candidateEvidence) Releases(node facts.Node) facts.ReleaseSnapshot {
 	if !node.Public || !freshness.CandidateEcosystem(node.Ecosystem) {
 		return facts.ReleaseSnapshot{Reason: "registry_ineligible"}
@@ -165,7 +173,7 @@ func (s *candidateEvidence) Releases(node facts.Node) facts.ReleaseSnapshot {
 	}
 	result := facts.ReleaseSnapshot{
 		Complete: pkg.Complete, Reason: pkg.Reason, Releases: make(map[string]facts.Release, len(pkg.Releases)),
-		AdvisoriesComplete: pkg.AdvisoriesChecked,
+		AdvisoriesComplete: pkg.AdvisoriesChecked, Fetched: fetchedAt(pkg.Fetched),
 	}
 	for _, advisory := range pkg.Advisories {
 		result.Advisories = append(result.Advisories, facts.PackageAdvisory{ID: advisory.ID, Affected: advisory.Affected})
@@ -174,7 +182,7 @@ func (s *candidateEvidence) Releases(node facts.Node) facts.ReleaseSnapshot {
 		_, stated, _ := s.publishers.Of(model.ProjectEcosystem(node.Ecosystem), node.Name)
 		for _, a := range stated {
 			if a.Blocked(node.Name) != nil {
-				result.Advisories = append(result.Advisories, facts.PackageAdvisory{ID: a.ID,
+				result.Advisories = append(result.Advisories, facts.PackageAdvisory{ID: a.ID, Severity: publisherSeverity(a.Advisory),
 					Affected:  a.Blocked(node.Name, publisher.Affected),
 					Undecided: a.Blocked(node.Name, publisher.Undecided)})
 			}

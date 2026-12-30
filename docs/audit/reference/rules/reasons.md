@@ -101,6 +101,7 @@ page that left something unknown, and these project codes:
 | `recommendation_incomplete` | A recommendation is not complete and recorded no reason of its own. | Read that recommendation's `remaining` and `gap_ids`. |
 | `joint_limit` | More than 32 joint sets existed; the first 32 were tried. | See [plan and joint reasons](#plan-and-joint-reasons). |
 | `consolidated_limit` | The combined plan graph or one of its step allowances ran out. | See [plan and joint reasons](#plan-and-joint-reasons). |
+| `set_search_limit` | The search for [packages that move together](planning.md#packages-that-refuse-each-other) gave up on at least one copy. | Read the `next_steps` with that reason. |
 
 `candidates[].limits` adds `projection_lookups` (the projection lookup allowance was spent) and
 `projection_time` (the projection fetch time ran out). Targets that needed a projection stay
@@ -239,7 +240,7 @@ A release that would clear can still be held. These codes appear in `eligibility
 | `runtime_selector_unknown` | A runtime requirement uses syntax Audit cannot evaluate. | Check the requirement by hand. |
 | `peer_incompatible` | A locked peer, or an installed optional peer, is outside the release's peer range. | Move the peer as well; joint sets try this. |
 | `peer_context_unbound` | A required peer is not locked, resolves to several locked versions, or its range cannot be evaluated. | Preview the change to see the peer the package manager picks. |
-| `conflicting_dependency` | Composer: the release conflicts with a locked package, or a locked package conflicts with it. The step names the package. | Audit found no release of that package that fits either; otherwise [both are in the plan](planning.md#packages-that-refuse-each-other). Move or remove that package first. |
+| `conflicting_dependency` | Composer: the release conflicts with a locked package, or a locked package conflicts with it. The step names the package. | Audit found no set of releases that fits; otherwise [both are in the plan](planning.md#packages-that-refuse-each-other). Its search does not try every combination. Move or remove that package first. |
 | `conflict_selector_unknown` | Composer: a `conflict` constraint cannot be evaluated. | Check the constraint by hand. |
 | `virtual_dependency_changed` | Composer: the release changes what it `provide`s or `replace`s. | Preview with Composer. |
 | `flex_require_excludes` | Symfony Flex's `extra.symfony.require` excludes the release. | Change `extra.symfony.require` with the framework upgrade. |
@@ -265,7 +266,9 @@ plan leaves. See [plan and next steps](planning.md#plan-and-next-steps).
 | `override_removal_requires_resolution` | `upgrade-blocked`: a verified override pins the copy to releases that do not clear it, so no edit or upgrade moves it while the override stays. | Change or remove the override and preview the resolution. |
 | `affected_release:<advisories>` | `upgrade-blocked`: `target` fixes the copy, and the advisories named, of up to three with a count of the rest, name `target` itself. No release is free of all advisories. | Wait for a newer release, or decide which advisories weigh less. Do not replace the package for this reason alone. |
 | `advisory_range_unknown:<advisories>` | `upgrade-blocked`: no advisory names `target` for certain, and those named do not settle it. | Read their ranges and decide by hand. |
-| `no_clearing_release` | `replace`: the copy's own advisories name every newer stable release, or there is none. | Replace the package or accept the risk with a recorded reason. |
+| `release_not_listed:<time>` | `upgrade-blocked`: an advisory names `target` as its fix, no advisory names it as affected, and the list of releases that was read at that time does not have it. | Audit again: a newer list can have it. |
+| `set_search_limit:<package>` | `upgrade-blocked`: as `conflicting_dependency`, and the search for a set that fits stopped at its limit. | Look for versions that fit by hand, or preview the change. |
+| `no_clearing_release` | `replace`: the copy's own advisories name every newer stable release for certain, or there is none. `release` names the best one when it removes some of them. | Replace the package or accept the risk with a recorded reason. |
 | `no_clearing_release_deprecated` | `replace`: only deprecated releases clear the copy, or the newest release is deprecated. | Replace the package. |
 
 An `upgrade-blocked` step otherwise carries a [release eligibility](#release-eligibility-reasons)

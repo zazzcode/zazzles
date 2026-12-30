@@ -194,6 +194,9 @@ func evaluateCandidates(graph Graph, project model.Project, copies ProjectCopies
 		if plans.jointLimit {
 			reasons[reasonJointLimit] = true
 		}
+		if plans.setLimit {
+			reasons[reasonSetLimit] = true
+		}
 		for _, item := range *result.Recommendations {
 			if item.Status == unknown || item.Coverage != "complete" || item.Status == candidateFound && !item.MinimumKnown {
 				reasons[fallbackReason(item.Reason, "recommendation_incomplete")] = true

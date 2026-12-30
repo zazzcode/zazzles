@@ -48,6 +48,15 @@ func sentences(statements ...string) string {
 	return strings.Join(out, " ")
 }
 
+// withCode marks what a text of the record has between two backticks as code.
+func withCode(text string) string {
+	parts := strings.Split(text, "`")
+	for i := 1; i < len(parts)-1; i += 2 {
+		parts[i] = code(parts[i])
+	}
+	return strings.Join(parts, "")
+}
+
 // names are what a statement lists, with the noun that counts them when the list is folded.
 type names struct {
 	Of    noun

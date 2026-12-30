@@ -129,7 +129,7 @@ func (s *candidateSearch) mergeAdvisories(name string, snapshot ReleaseSnapshot)
 			if s.publishedEntries == nil {
 				s.publishedEntries = make(map[string][]publishedEntry)
 			}
-			s.publishedEntries[name] = append(s.publishedEntries[name], publishedEntry{advisory.ID, entry, i >= len(advisory.Affected)})
+			s.publishedEntries[name] = append(s.publishedEntries[name], publishedEntry{advisory.ID, entry, i >= len(advisory.Affected), advisory.Severity})
 			if !slices.ContainsFunc(s.osv[name], func(have model.OSVAffected) bool { return reflect.DeepEqual(have, entry) }) {
 				s.osv[name] = append(s.osv[name], entry)
 			}
@@ -142,6 +142,7 @@ type publishedEntry struct {
 	id        string
 	entry     model.OSVAffected
 	undecided bool // the advisory does not settle whether it names these versions
+	severity  string
 }
 
 // doubtStays says whether an advisory leaves every installed copy of a package undecided and every newer

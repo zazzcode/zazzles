@@ -86,7 +86,7 @@ Each phase or option has a card:
 | To review | How many pull requests you look at |
 | Decision required | The forced versions and runtime changes. The link goes to the first one on the path |
 | If you stop | On Phase 1: what is missing without Phase 2 |
-| Still open | What the plan does not fix, by severity |
+| Still open | What the plan does not fix, by severity, and the planned versions that an advisory does not settle |
 
 The Runtime row can end with "For 5 of 21 steps it is not known whether today's runtime is enough." Audit saved
 no answer for those steps. [Every pull request](#the-details) names them and the releases to look at.
@@ -98,6 +98,9 @@ from the top. "You can stop here" marks the end of Phase 1.
 
 A new runtime version comes right after the updates. Problems with it then show before a major upgrade can hide them. Major
 upgrades of which one needs the other share one pull request, and every other one has its own.
+
+Composer changes only the packages that a command names. When another one has to move too, the page has a sentence with the
+options that let it follow. [Every pull request](#the-details) names those packages under "Moves".
 
 Each box says which tests come with it:
 
@@ -156,6 +159,8 @@ A major upgrade needs no separate answer. You decide by merging or closing it. L
 - "6 of the plan's 10 fixes" is the share of a phase or a step. With two options it reads "3 of Option A's 9 fixes".
   Audit counts it with the whole plan merged. Merged alone, a step can fix fewer, so run Audit again after a part to get
   the exact number.
+- "1 planned version not decided" stands beside a count when an advisory does not say clearly whether it names a version of
+  the plan. The count takes that version for fixed. "What stays open" names it with the advisory. Read the advisory.
 - "How much it fixes was not worked out" stands where Audit has no number. The page never guesses one.
 
 ## What stays open
@@ -165,14 +170,13 @@ what could be done. In `frontend` of the sample application capital:
 
 | Package | Severity | Why | What could be done |
 |---|---|---|---|
-| `elliptic 6.5.4` | Critical | The package has no release with a fix. | Replace elliptic. |
-| `react-router 6.3.0` | High | Whether the packages beside it accept the fixed version is not known. | The upgrade of react-router to 7.18.5 is blocked. |
+| `elliptic 6.5.4` | Critical | The package has no release with a fix. 6.6.1 would remove 6 of 7 advisories. This one stays: GHSA-848j-6mx2-7j84 (moderate). | Replace elliptic. |
+| `react-router 6.3.0` | High | Whether the packages beside it accept the fixed version is not known. 7.18.5 would remove 3 of 3 advisories. | The upgrade of react-router to 7.18.5 is blocked. |
 
-When a newer version fixes a package but has an advisory of its own, the page says "An advisory names the newer version
-too." with the ID of that advisory, and "The upgrade of … is blocked." So the package has a fix, and you decide whether the
-trade is worth it.
+The page says what the best newer version would change, as facts. The package still counts as open. When that version has an
+advisory of its own, the page says "An advisory names the newer version too." and names it. You decide whether the trade is worth it.
 
-No update helps with the first one: another package has to do its job, or the library that brings it in has to go.
+No update fixes the first one completely: another package has to do its job, or the library that brings it in has to go.
 "No known step. Left for a follow-up." means that Audit found nothing to propose. An advisory
 that attackers already use stands above the plan in red, with where its fix is.
 

@@ -74,7 +74,7 @@ func (p *project) path() pathView {
 		if text := p.firstText(); text == stepNoFix {
 			stop = fmt.Sprintf(dotStopNoFix, phaseOne)
 		} else if text != "" {
-			stop = p.planned(fmt.Sprintf(dotStopFixed, text), plan.PlaceOptionA)
+			stop = p.planned(fmt.Sprintf(dotStopFixed, p.withDoubt(text, plan.PlaceOptionA)), plan.PlaceOptionA)
 		}
 		v.Items = slices.Concat(v.Items, []pathItem{{Class: "a", Phase: p.heading(plan.PlaceOptionA, columns[0]...)}}, p.stretch("a", columns[0]),
 			[]pathItem{{Class: "a", Dot: stop}, {Class: "b", Phase: p.heading(plan.PlaceOptionB, plan.PlaceOptionB)}}, p.stretch("b", columns[1]),
@@ -96,7 +96,7 @@ func (p *project) endAt(name, place string) string {
 		if p.requests != nil {
 			statement = dotEndPlanned
 		}
-		return p.planned(p.ifAccepted(fmt.Sprintf(statement, name, p.ofToday(*end.Cleared.Value))), place)
+		return p.planned(p.ifAccepted(p.withDoubt(fmt.Sprintf(statement, name, p.ofToday(*end.Cleared.Value)), place)), place)
 	}
 	return fmt.Sprintf(dotEnd, name)
 }

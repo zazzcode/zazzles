@@ -1,6 +1,7 @@
 package facts
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"slices"
@@ -12,36 +13,74 @@ import (
 // namedLimit is how many advisories a reason names. The rest are counted.
 const namedLimit = 3
 
-// withoutClearing is the step for a copy that no newer release clears of every advisory. "No release has
-// a fix" is true only when the copy's own advisories name every one of them. Otherwise the step names the
-// highest release that is best for the copy, and the advisories that stand in the way:
-//   - affected_release: the release fixes the copy, and another advisory names it.
-//   - advisory_range_unknown: no advisory names the release for certain, and one does not settle it.
+// withoutClearing is the step for a copy that no listed release clears of every advisory. It names the best
+// one: the release with the fewest advisories, those in doubt after those that are certain. "No release has
+// a fix" is true only when the copy's own advisories name every newer release for certain. Otherwise the
+// reason names what stands in the way:
+//   - release_not_listed: an advisory names a release as its fix, and the list that was read lacks it.
+//   - affected_release: an advisory names the release.
+//   - advisory_range_unknown: none names it for certain, and one does not settle it.
 func (s *coordinatedSearch) withoutClearing(copy RecommendationCopy, versions []string, snapshot ReleaseSnapshot) RecommendationStep {
 	own := s.ownAdvisories(copy)
-	target, reason, rank := "", "", 0
+	step := RecommendationStep{Action: "upgrade-blocked", Package: copy.Name, Location: copy.Location}
+	if fix := s.unlistedFix(copy, own, snapshot); fix != "" {
+		step.Target, step.Reason = fix, strings.TrimSuffix("release_not_listed:"+snapshot.Fetched, ":")
+		return step
+	}
+	var best rating
 	for _, version := range slices.Backward(versions) {
 		release := snapshot.Releases[version]
 		if !s.newer(copy.Version, version) || !s.policy.Stable(version) || release.Deprecated != nil && *release.Deprecated {
 			continue
 		}
-		certain, doubtful, fixes := s.namedBy(copy.Name, version, own)
-		found, code, by := 0, "", certain
-		switch {
-		case len(certain)+len(doubtful) == 0:
-		case len(certain) == 0:
-			found, code, by = 2, "advisory_range_unknown", doubtful
-		case fixes:
-			found, code = 1, "affected_release"
-		}
-		if found > rank {
-			target, reason, rank = version, code+":"+firstNamed(by), found
+		if r := s.rate(copy.Name, version, own); step.Release == nil || r.before(best) {
+			best, step.Release = r, &StepRelease{Version: version, NamedBy: r.namedBy}
 		}
 	}
-	if rank > 0 {
-		return RecommendationStep{Action: "upgrade-blocked", Package: copy.Name, Location: copy.Location, Target: target, Reason: reason}
+	if step.Release == nil || best.notFixed > 0 {
+		step.Action, step.Reason = "replace", "no_clearing_release"
+		if step.Release != nil && best.notFixed == len(own) {
+			step.Release = nil // It fixes nothing.
+		}
+		return step
 	}
-	return RecommendationStep{Action: "replace", Package: copy.Name, Location: copy.Location, Reason: "no_clearing_release"}
+	step.Target, step.Reason = step.Release.Version, "affected_release:"+firstNamed(best.namedBy, false)
+	if best.certain == 0 {
+		step.Reason = strings.TrimSuffix("advisory_range_unknown:"+firstNamed(best.namedBy, true), ":")
+	}
+	return step
+}
+
+// rating is what the advisories say of one release: how many name it for certain, and how many of those
+// are the copy's own.
+type rating struct {
+	namedBy           []StepAdvisory
+	certain, notFixed int
+}
+
+func (r rating) before(o rating) bool {
+	return cmp.Or(cmp.Compare(min(r.notFixed, 1), min(o.notFixed, 1)), cmp.Compare(r.certain, o.certain), cmp.Compare(len(r.namedBy), len(o.namedBy))) < 0
+}
+
+// unlistedFix is the lowest release that an advisory names as its fix, that no advisory names as affected
+// and that the list of releases lacks, or "".
+func (s *coordinatedSearch) unlistedFix(copy RecommendationCopy, own map[string]bool, snapshot ReleaseSnapshot) string {
+	lowest := ""
+	for _, entry := range s.publishedEntries[copy.Name] {
+		for _, r := range entry.entry.Ranges {
+			for _, event := range r.Events {
+				fix := event.Fixed
+				if _, listed := snapshot.Releases[fix]; fix == "" || r.Type == "GIT" || listed || !s.newer(copy.Version, fix) || !s.policy.Stable(fix) ||
+					lowest != "" && !s.newer(fix, lowest) {
+					continue
+				}
+				if len(s.rate(copy.Name, fix, own).namedBy) == 0 {
+					lowest = fix
+				}
+			}
+		}
+	}
+	return lowest
 }
 
 // ownAdvisories are the IDs of the advisories that name the installed copy, as the audit tool keyed them.
@@ -55,27 +94,26 @@ func (s *candidateSearch) ownAdvisories(copy RecommendationCopy) map[string]bool
 	return own
 }
 
-// namedBy lists the advisories that name a release of a package for certain, and those that do not settle
-// it. fixes says that none of own is among either of them.
-func (s *candidateSearch) namedBy(name, version string, own map[string]bool) (certain, doubtful []string, fixes bool) {
-	fixes = true
-	note := func(id string, status string, mine bool) {
+// rate asks every advisory of a package about one of its releases.
+func (s *candidateSearch) rate(name, version string, own map[string]bool) rating {
+	var out rating
+	note := func(id, severity, status string, mine bool) {
 		switch status {
 		case rejected:
-			certain = append(certain, id)
+			if out.certain++; mine {
+				out.notFixed++
+			}
 		case unknown:
-			doubtful = append(doubtful, id)
 		default:
 			return
 		}
-		fixes = fixes && !mine
+		out.namedBy = append(out.namedBy, StepAdvisory{ID: id, Severity: severity, Undecided: status == unknown})
 	}
 	published := map[string][]publishedEntry{}
 	for _, entry := range s.publishedEntries[name] {
 		published[entry.id] = append(published[entry.id], entry)
 	}
-	pkg := s.packages[name]
-	if pkg != nil {
+	if pkg := s.packages[name]; pkg != nil {
 		for id, advisory := range pkg.advisory {
 			// The rule for all advisories, asked for one.
 			one := &candidateSearch{policy: s.policy, match: s.match, exactFixes: s.exactFixes, advisoryOSV: s.advisoryOSV,
@@ -87,15 +125,14 @@ func (s *candidateSearch) namedBy(name, version string, own map[string]bool) (ce
 				}
 				delete(published, other)
 			}
-			note(id, status, own[id])
+			note(advisory.shown, advisory.severity, status, own[id])
 		}
 	}
 	for id, entries := range published {
-		note(id, s.statusOf(entries, version), false)
+		note(id, entries[0].severity, s.statusOf(entries, version), false)
 	}
-	slices.Sort(certain)
-	slices.Sort(doubtful)
-	return certain, doubtful, fixes
+	slices.SortFunc(out.namedBy, func(a, b StepAdvisory) int { return strings.Compare(a.ID, b.ID) })
+	return out
 }
 
 // statusOf is what the published entries of one advisory say about a version.
@@ -121,7 +158,14 @@ func worseStatus(a, b string) string {
 	return clears
 }
 
-func firstNamed(ids []string) string {
+// firstNamed lists the first advisories that are, or are not, in doubt.
+func firstNamed(all []StepAdvisory, undecided bool) string {
+	var ids []string
+	for _, a := range all {
+		if a.Undecided == undecided {
+			ids = append(ids, a.ID)
+		}
+	}
 	if more := len(ids) - namedLimit; more > 0 {
 		return fmt.Sprintf("%s and %d more", strings.Join(ids[:namedLimit], ", "), more)
 	}

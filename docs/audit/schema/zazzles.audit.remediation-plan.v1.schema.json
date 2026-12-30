@@ -1094,6 +1094,18 @@
           },
           "minItems": 1
         },
+        "undecided": {
+          "description": "The planned releases for which an advisory leaves open whether it names them. The counts take them for fixed. Left out when there is none, never an empty list.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UndecidedRelease"
+          },
+          "minItems": 1
+        },
+        "following": {
+          "description": "How packages that no step names can move too, for the reader. Left out when nobody has to say it.",
+          "type": "string"
+        },
         "checks": {
           "description": "What was checked and what was not.",
           "$ref": "#/$defs/Checks"
@@ -1223,6 +1235,10 @@
         "way": {
           "description": "What would go on.",
           "$ref": "#/$defs/Way"
+        },
+        "release": {
+          "description": "What the best release would change. Left out when no release changes anything, or when that is not known.",
+          "$ref": "#/$defs/ReleaseEffect"
         },
         "open_at": {
           "description": "The places of the ends at which it is open.",
@@ -2126,6 +2142,112 @@
         "step",
         "library",
         "range"
+      ],
+      "additionalProperties": false
+    },
+    "ReleaseEffect": {
+      "description": "What a release would change for a package that stays open.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "description": "The release.",
+          "type": "string"
+        },
+        "removes": {
+          "description": "How many advisories of the version of today it removes.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "of": {
+          "description": "How many advisories the version of today has.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "named_by": {
+          "description": "The advisories that name the release, or that do not settle it.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NamedAdvisory"
+          }
+        }
+      },
+      "required": [
+        "version",
+        "removes",
+        "of",
+        "named_by"
+      ],
+      "additionalProperties": false
+    },
+    "NamedAdvisory": {
+      "description": "An advisory that names a release, or that does not settle whether it does.",
+      "type": "object",
+      "properties": {
+        "advisory": {
+          "description": "The advisory.",
+          "$ref": "#/$defs/Advisory"
+        },
+        "severity": {
+          "description": "Its severity.",
+          "type": "string",
+          "enum": [
+            "critical",
+            "high",
+            "moderate",
+            "low",
+            "unknown"
+          ]
+        },
+        "today": {
+          "description": "Whether it names the version of today too.",
+          "type": "boolean"
+        },
+        "undecided": {
+          "description": "Whether its text leaves open that it names the release.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "advisory",
+        "severity",
+        "today",
+        "undecided"
+      ],
+      "additionalProperties": false
+    },
+    "UndecidedRelease": {
+      "description": "A planned release and an advisory that does not settle whether it names it.",
+      "type": "object",
+      "properties": {
+        "package": {
+          "description": "The package.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The planned release.",
+          "type": "string"
+        },
+        "advisory": {
+          "description": "The advisory.",
+          "$ref": "#/$defs/Advisory"
+        },
+        "severity": {
+          "description": "Its severity.",
+          "type": "string",
+          "enum": [
+            "critical",
+            "high",
+            "moderate",
+            "low",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "package",
+        "version",
+        "advisory",
+        "severity"
       ],
       "additionalProperties": false
     },

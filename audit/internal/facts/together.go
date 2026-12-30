@@ -9,8 +9,10 @@ import (
 // originConflict is the origin of a set of packages whose releases refuse each other's versions of today.
 const originConflict = "conflict"
 
-// togetherVisits is how many releases the search for such sets tries for one project. It is a variable
-// so tests can lower it.
+// reasonSetLimit says that the search for such a set gave up before it had tried every release.
+const reasonSetLimit = "set_search_limit"
+
+// togetherVisits is how many releases the search tries for one set. It is a variable so tests can lower it.
 var togetherVisits = 2000
 
 // together moves a copy that the plan leaves open although a release fixes it, with the packages that must
@@ -23,7 +25,9 @@ type together struct {
 	// being tried.
 	at    map[string]string
 	moved map[string]bool
+	// left is how many releases may still be tried for the set, and spent says that one more was wanted.
 	left  int
+	spent bool
 }
 
 // Rule: when the fixed release of a copy that the plan leaves open conflicts with an installed version, or
@@ -39,29 +43,101 @@ func (p *planSearch) together(plan *ConsolidatedPlan, recs []Recommendation) {
 	if p == nil || p.search == nil || p.search.policy == nil || p.search.policy.NPM || p.search.source == nil || plan == nil {
 		return
 	}
-	t := &together{coordinatedSearch: &coordinatedSearch{candidateSearch: p.search}, at: map[string]string{}, left: togetherVisits}
+	t := &together{coordinatedSearch: &coordinatedSearch{candidateSearch: p.search}, at: map[string]string{}}
 	for _, a := range plan.Actions {
 		if a.Target != "" && a.Location != "" {
 			t.at[a.Location] = a.Target
 		}
 	}
+	gaveUp := map[string]bool{}
 	for again := true; again; {
 		again = false
 		for _, copy := range slices.Clone(plan.Remaining) {
 			target := ownTarget(copy)
-			if target == "" || !slices.ContainsFunc(plan.Remaining, func(c RecommendationCopy) bool { return c.Location == copy.Location }) {
+			if target == "" || gaveUp[copy.Location] || !slices.ContainsFunc(plan.Remaining, func(c RecommendationCopy) bool { return c.Location == copy.Location }) {
 				continue
 			}
 			before := maps.Clone(t.at)
-			t.moved = map[string]bool{}
+			t.moved, t.left, t.spent = map[string]bool{}, togetherVisits, false
 			if !t.settle(copy.Location, target) {
 				t.at = before
+				if gaveUp[copy.Location] = t.spent; t.spent {
+					p.setLimit = true
+					plan.gaveUp(copy.Location)
+				}
 				continue
 			}
 			again = true
 			t.join(p, plan, before, copy.Location, recs)
 		}
 	}
+	for i := range plan.Actions {
+		plan.Actions[i].Follows = t.follows(plan.Actions[i], recs)
+	}
+}
+
+// gaveUp writes the limit as the reason of a blocked step, with the package that is in the way.
+func (plan *ConsolidatedPlan) gaveUp(location string) {
+	for i := range plan.Remaining {
+		c := &plan.Remaining[i]
+		if c.Location != location {
+			continue
+		}
+		c.NextSteps = slices.Clone(c.NextSteps)
+		for n, step := range c.NextSteps {
+			if _, other, conflict := strings.Cut(step.Reason, "conflicting_dependency:"); conflict {
+				c.NextSteps[n].Reason = reasonSetLimit + ":" + other
+			}
+		}
+	}
+}
+
+// follows lists the installed packages that no action moves and that do not go with the release of one, each
+// at the first action that needs it. Its release is the one that the recommendations expect, or else the
+// highest one that fits, by the rule for a set. Without either it is not known.
+func (t *together) follows(a PlanAction, recs []Recommendation) []Follower {
+	if a.Target == "" || a.Location == "" {
+		return nil
+	}
+	others, _ := t.inTheWay(a.Location, a.Target, t.planned(a.Location))
+	var out []Follower
+	for _, location := range others {
+		if _, planned := t.at[location]; planned {
+			continue
+		}
+		before := maps.Clone(t.at)
+		if target := expectedAt(recs, a.Recommendations, location); target != "" {
+			t.at[location] = target
+		} else if t.moved, t.left = map[string]bool{}, togetherVisits; !t.settle(location, t.graph.nodes[location].Version) {
+			before[location] = "" // It is named once.
+			t.at = maps.Clone(before)
+			out = append(out, t.follower(location))
+			continue
+		}
+		for _, moved := range slices.Sorted(maps.Keys(t.at)) {
+			if _, planned := before[moved]; !planned {
+				out = append(out, t.follower(moved))
+			}
+		}
+	}
+	return out
+}
+
+func (t *together) follower(location string) Follower {
+	node := t.graph.nodes[location]
+	return Follower{Package: node.Name, Location: location, Current: node.Version, Target: t.at[location]}
+}
+
+// expectedAt is the release that the recommendations of an action expect at a location that they cover, or "".
+func expectedAt(recs []Recommendation, ids []string, location string) string {
+	for _, r := range recs {
+		for _, c := range r.Covered {
+			if slices.Contains(ids, r.ID) && c.Location == location && c.Target != "" {
+				return c.Target
+			}
+		}
+	}
+	return ""
 }
 
 // ownTarget is the release that fixes a copy, when only a conflict with an installed package or nothing
@@ -104,7 +180,7 @@ func (t *together) settle(location, line string) bool {
 		if !t.newer(t.version(location), version) || !t.policy.Stable(version) || !t.compatible(line, version) {
 			continue
 		}
-		if !spendVisit(&t.left) {
+		if t.spent = !spendVisit(&t.left); t.spent {
 			return false
 		}
 		release := snapshot.Releases[version]
@@ -266,12 +342,39 @@ func (t *together) join(p *planSearch, plan *ConsolidatedPlan, before map[string
 		return true
 	})
 	slices.Sort(plan.Covered)
+	t.moveFurther(p, plan)
 	if joint == "" {
 		return
 	}
 	entry.Added = len(entry.Covered)
 	plan.Joint = append(plan.Joint, entry.ID)
 	p.joints = append(p.joints, entry)
+}
+
+// moveFurther writes the release that the plan has now into the picked sets that were found before.
+func (t *together) moveFurther(p *planSearch, plan *ConsolidatedPlan) {
+	for i := range p.joints {
+		j := &p.joints[i]
+		if !slices.Contains(plan.Joint, j.ID) {
+			continue
+		}
+		for n := range j.Controllers {
+			if c := &j.Controllers[n]; t.moved[c.Location] {
+				c.Target = t.at[c.Location]
+				j.ReleaseEvidence[n] = t.releaseEvidence(t.graph.nodes[c.Location], releaseChoice{c.Target, t.planned(c.Location)})
+			}
+		}
+		for n := range j.Actions {
+			if a := &j.Actions[n]; t.moved[a.Location] && a.Target != "" {
+				a.Target, a.ChangeSize = t.at[a.Location], t.changeSize(a.Current, t.at[a.Location])
+			}
+		}
+		for n := range j.Covered {
+			if c := &j.Covered[n]; t.moved[c.Location] && c.Target != "" {
+				c.Target = t.at[c.Location]
+			}
+		}
+	}
 }
 
 // leftBy lists the recommendations that leave a location open.

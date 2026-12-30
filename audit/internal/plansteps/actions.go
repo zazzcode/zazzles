@@ -108,12 +108,33 @@ func (p *planner) fromActions() (remediationplan.Count, string) {
 			p.steps = append(p.steps, s)
 		}
 	}
+	p.joinSets()
 	unbalanced := p.carryRest(nil, nil)
 	covered := 0
 	if p.Candidates.Plan != nil {
 		covered = len(p.Candidates.Plan.Covered)
 	}
 	return p.count(covered, remediationplan.BasisEvaluated), unbalanced
+}
+
+// joinSets makes each step of a joint recommendation of the plan need all the others: they hold together only.
+func (p *planner) joinSets() {
+	if p.Candidates == nil || p.Candidates.Plan == nil {
+		return
+	}
+	for _, id := range p.Candidates.Plan.Joint {
+		var set []string
+		for _, s := range p.steps {
+			if slices.Contains(s.recommendations, id) {
+				set = append(set, s.ID)
+			}
+		}
+		for i := range p.steps {
+			if s := &p.steps[i]; slices.Contains(set, s.ID) {
+				s.Needs = slices.DeleteFunc(union(s.Needs, set), func(id string) bool { return id == s.ID })
+			}
+		}
+	}
 }
 
 func (p *planner) actionStep(a action) made {
@@ -131,6 +152,9 @@ func (p *planner) actionStep(a action) made {
 		s.Line = line
 	}
 	s.move(a.Package, a.Current, a.Target, line)
+	for _, f := range a.Follows {
+		s.move(f.Package, f.Current, f.Target, p.line(p.size(f.Current, f.Target), f.Current))
+	}
 	for _, e := range a.ManifestEdits {
 		s.Edits = append(s.Edits, remediationplan.Edit{File: p.manifest(e), Value: e.Name, Before: e.Range, Target: a.Target})
 	}

@@ -54,6 +54,9 @@ type Ecosystem struct {
 	Feed, Registry string
 	// ReleasePage is the address of a release's page in the public registry, with {name} and {version}.
 	ReleasePage string
+	// Following tells a reader how the package manager lets packages move that a change does not name, where it
+	// refuses the change otherwise.
+	Following string
 	// KeepsFailed is set when a failed project keeps the libraries that were found.
 	KeepsFailed bool
 	// ReaderFix is set when the fix of a library is the one that the reader of the audit tool's output
@@ -97,6 +100,9 @@ var ecosystems = []Ecosystem{
 		Manifest: "package.json", Feed: "npm", Registry: "npm registry", ReleasePage: npmReleasePage, KeepsFailed: true, Versions: semanticVersions, VersionLine: true},
 	{Name: "php", GraphName: "composer", OSV: "Packagist", PackageURL: "composer", Lockfile: "composer.lock", Tools: []string{"composer"},
 		AuditCommand: "composer audit", Manifest: "composer.json", Feed: "composer", Registry: "Packagist", ReleasePage: "https://packagist.org/packages/{name}#{version}",
+		Following: "Composer changes only the packages that a command names, and refuses when another one has to move too. With Composer 2.7 or later " +
+			"this lets the others follow, and no more than needed: `composer update -W --minimal-changes`, then each package that the pull request changes " +
+			"with its new version, such as `acme/package:v1.2.3`, all in one command.",
 		KeepsFailed: true, Versions: semanticVersions, VersionLine: true},
 	{Name: EcosystemMaven, Display: "Maven", OSV: "Maven", PackageURL: "maven", Inventory: true, InventoryOption: javaInventory, Tools: []string{"osv-scanner"},
 		Manifest: "pom.xml", KeepsFailed: true, ReaderFix: true, Versions: MavenVersions},

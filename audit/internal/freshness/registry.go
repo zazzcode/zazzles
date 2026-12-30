@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/zazzcode/zazzles/audit/internal/cachedir"
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -74,7 +75,7 @@ const registryRetainedBodyBound = 0
 // publicOrigins are the only origins whose documents are read from or written to the cache.
 // The registry never sends a credential; a project whose registry configuration carries one
 // is never sent to the registry at all (PublicRegistryDefaults).
-var publicOrigins = []string{"https://registry.npmjs.org", "https://" + PyPI, "https://" + Packagist}
+var publicOrigins = []string{"https://registry.npmjs.org", "https://" + PyPI, "https://" + PyPIFiles, "https://" + Packagist}
 
 type registryCall struct {
 	done   chan struct{}
@@ -166,7 +167,26 @@ func (r *Registry) saved(origin, request string) (cachedir.Entry, bool) {
 		return cachedir.Entry{}, false
 	}
 	e, ok := r.store.Get(cachedir.Registry, documentEntry(origin, request), request, origin, nil)
+	if ok && textDocument(origin) {
+		var text string
+		ok = json.Unmarshal(e.Body, &text) == nil
+		e.Body = []byte(text)
+	}
 	return e, ok && e.Status == http.StatusOK && !e.FetchedAt.After(r.now)
+}
+
+// textDocument reports whether an origin serves text, which the cache holds as a JSON string.
+func textDocument(origin string) bool { return origin == "https://"+PyPIFiles }
+
+// save keeps a document of a public registry in the shared cache.
+func (r *Registry) save(origin, request string, body []byte) {
+	if textDocument(origin) && utf8.Valid(body) {
+		body, _ = json.Marshal(string(body))
+	}
+	if slices.Contains(publicOrigins, origin) && json.Valid(body) {
+		r.store.Put(documentEntry(origin, request), cachedir.Entry{Source: cachedir.Registry, Request: request, Origin: origin,
+			FetchedAt: r.now, Status: http.StatusOK, Body: body})
+	}
 }
 
 // load reads one document from the shared cache or the network and reduces an npm packument
@@ -184,7 +204,7 @@ func (r *Registry) load(ctx context.Context, address string) registryResult {
 	if err != nil {
 		return registryResult{failed: true}
 	}
-	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Accept", accepted(origin, request))
 	req.Header.Set("User-Agent", "zazzles-audit")
 	r.store.Request(cachedir.Registry)
 	response, err := r.client.Do(req)
@@ -197,11 +217,21 @@ func (r *Registry) load(ctx context.Context, address string) registryResult {
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, responseLimit+1))
 	result := registryResult{status: http.StatusOK, fetched: r.now, failed: err != nil, tooLarge: len(body) > responseLimit}
-	if slices.Contains(publicOrigins, origin) && !result.failed && !result.tooLarge && json.Valid(body) {
-		r.store.Put(documentEntry(origin, request), cachedir.Entry{Source: cachedir.Registry, Request: request, Origin: origin,
-			FetchedAt: r.now, Status: http.StatusOK, Body: body})
+	if !result.failed && !result.tooLarge {
+		r.save(origin, request, body)
 	}
 	return r.reduce(result, origin, request, body)
+}
+
+// accepted is the content type to ask for. PyPI's index answers with HTML unless its own type is named.
+func accepted(origin, request string) string {
+	switch {
+	case textDocument(origin):
+		return "*/*"
+	case origin == "https://"+PyPI && strings.HasPrefix("/"+request, pypiSimple):
+		return "application/vnd.pypi.simple.v1+json"
+	}
+	return "application/json"
 }
 
 // reduce records the body's size and keeps either the npm views or, for any other

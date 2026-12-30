@@ -10,6 +10,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	python "github.com/zazzcode/zazzles/audit/internal/parse/python"
+	"github.com/zazzcode/zazzles/audit/internal/pythonset"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
@@ -19,11 +20,12 @@ import (
 // answers. A project of another lockfile gets nothing: its package manager resolves the versions.
 func (b bundle) attachTargetNeeds(f *model.Findings) {
 	for i := range f.Projects {
-		f.Projects[i].RequiresMoves = nil
+		f.Projects[i].RequiresMoves, f.Projects[i].PinSet = nil, nil
 	}
 	if b.candidates == nil || b.candidates.evaluator != recommendationEvaluator {
 		return
 	}
+	tries := pythonset.Tries
 	for i := range f.Projects {
 		p := &f.Projects[i]
 		if p.Ecosystem != "python" || p.Status == "excluded" || i >= len(b.Manifest.Projects) {
@@ -72,6 +74,7 @@ func (b bundle) attachTargetNeeds(f *model.Findings) {
 				}
 			}
 		}
+		p.PinSet = b.pinSet(i, *p, inputs, &tries)
 	}
 }
 

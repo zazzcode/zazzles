@@ -1,0 +1,131 @@
+package model
+
+import "time"
+
+// PinSet is one set of versions for the pins of a project's requirements files: it takes the fixes
+// that Audit names, and every release in it accepts the others. It is information and changes no
+// recommendation.
+type PinSet struct {
+	// Inputs are the requirements files whose pins the set is for.
+	Inputs []string `json:"inputs"`
+	// Python is the version or line on which the releases fit together, empty when it is unknown.
+	// It is a newer line than the project's when only that line has a set.
+	Python string `json:"python,omitempty"`
+	// Status is found, none or not_known. None is said only after a complete search.
+	Status string `json:"status"`
+	Reason string `json:"reason,omitempty"`
+	// Package and Release name the release behind Reason; File and Line name the line.
+	Package string `json:"package,omitempty"`
+	Release string `json:"release,omitempty"`
+	File    string `json:"file,omitempty"`
+	Line    int    `json:"line,omitempty"`
+	// Changes are the pins that get another version, those with a fix first.
+	Changes []PinChange `json:"changes"`
+	// LeftOut are the fixes that fit in no set with the changes.
+	LeftOut []PinLeftOut `json:"left_out"`
+	// NotChecked is what the set has without Audit knowing what it needs.
+	NotChecked []PinNotChecked `json:"not_checked"`
+}
+
+// PinChange is a pin that gets another version.
+type PinChange struct {
+	Package string `json:"package"`
+	From    string `json:"from"`
+	To      string `json:"to"`
+	// Why is fix or needed.
+	Why string `json:"why"`
+	// By says why the version of today, or the fix that Audit names, does not fit.
+	By []PinBlock `json:"by,omitempty"`
+}
+
+// PinLeftOut is a fix that is not in the set, with what blocked it.
+type PinLeftOut struct {
+	Package string `json:"package"`
+	From    string `json:"from"`
+	To      string `json:"to"`
+	// Reason is condition_unknown when only a condition that Audit cannot decide keeps the fix out.
+	Reason string     `json:"reason,omitempty"`
+	By     []PinBlock `json:"by"`
+}
+
+// PinBlock is a requirement that does not hold, or a problem of a release. A requirement comes from
+// a release or from a line of a file.
+type PinBlock struct {
+	Package string `json:"package,omitempty"`
+	Release string `json:"release,omitempty"`
+	File    string `json:"file,omitempty"`
+	Line    int    `json:"line,omitempty"`
+	Range   string `json:"range,omitempty"`
+	// Of is the package that the range is for, empty for the package of the entry itself. OfPython
+	// stands for the Python version; no package has a name with a capital letter.
+	Of string `json:"of,omitempty"`
+	// Condition is the condition of the requirement when Audit cannot decide it and counted it as true.
+	Condition string `json:"condition,omitempty"`
+	// Problem says why the release itself cannot be taken.
+	Problem string `json:"problem,omitempty"`
+}
+
+// PinNotChecked is a release or a line whose own needs are not known: a pin that stays, a package that
+// no file lists, or a line.
+type PinNotChecked struct {
+	Package string `json:"package,omitempty"`
+	Version string `json:"version,omitempty"`
+	File    string `json:"file,omitempty"`
+	Line    int    `json:"line,omitempty"`
+	Reason  string `json:"reason"`
+}
+
+// Values of PinSet.Status and PinChange.Why.
+const (
+	PinSetFound    = "found"
+	PinSetNone     = "none"
+	PinSetNotKnown = "not_known"
+	PinFix         = "fix"
+	PinNeeded      = "needed"
+)
+
+// OfPython is PinBlock.Of for a range of Python versions.
+const OfPython = "Python"
+
+// Reasons of a PinSet. A release or index that could not be read passes on the reason of its fact.
+const (
+	PinNoFixFits        = "no_fix_fits"
+	PinPythonUnknown    = "python_unknown"
+	PinIncludeUnread    = "include_unread"
+	PinInputUnread      = "input_unread"
+	PinLineUnread       = "line_unread"
+	PinTwoVersions      = "two_versions"
+	PinConditionUnknown = "condition_unknown"
+	PinTries            = "set_tries"
+	PinLookups          = "set_limit"
+	PinTime             = "set_time"
+	PinDigest           = "metadata_digest"
+	PinAdvisories       = "advisories_not_checked"
+)
+
+// Reasons of a PinNotChecked and problems of a PinBlock.
+const (
+	PinNoWheel          = "no_wheel"
+	PinNoWheelForPython = "no_wheel_for_python"
+	PinAddress          = "address"
+	PinNoPins           = "no_pins"
+	PinWithdrawn        = "withdrawn"
+	PinTooNew           = "too_new"
+	PinAgeUnknown       = "age_unknown"
+	PinNoRelease        = "no_release"
+)
+
+// PythonRelease is what PyPI states of one release, as far as a set of versions needs it.
+type PythonRelease struct {
+	Fetched time.Time `json:"fetched,omitzero"`
+	// Needs are the requirements of the release, sorted; nil when they are unknown.
+	Needs *[]string `json:"needs,omitempty"`
+	// Python is the range of Python versions that the release allows, empty for all.
+	Python string `json:"python,omitempty"`
+	// Wheels are the tags of PythonWheelTags for the files that are not withdrawn.
+	Wheels    []string `json:"wheels,omitempty"`
+	Published string   `json:"published,omitempty"`
+	Withdrawn bool     `json:"withdrawn,omitempty"`
+	// Reason says why Needs is unknown. An entry of an index has neither.
+	Reason string `json:"reason,omitempty"`
+}

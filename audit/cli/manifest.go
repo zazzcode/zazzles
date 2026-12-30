@@ -450,7 +450,7 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 	var companion []byte
 	var trace *evaluationTrace
 	for i := range findings.Projects {
-		findings.Projects[i].RequiresMoves = nil
+		findings.Projects[i].RequiresMoves, findings.Projects[i].PinSet = nil, nil
 	}
 	if findings.Remediation != nil {
 		var err error

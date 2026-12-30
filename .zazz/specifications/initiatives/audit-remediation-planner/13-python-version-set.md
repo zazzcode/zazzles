@@ -3,7 +3,7 @@
 **Worktree / branch:** `audit-remediation-planner` · two branches, see [the slices](#files-and-size) · **Base:** the last merged slice of the
 [implementation plan](implementation-plan.md)
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
-**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** specified, not reviewed, not started. The owner accepted the idea on 2026-12-29 and
+**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** 13-1 built on 2026-12-30, not reviewed; 13-2 not started. The owner accepted the idea on 2026-12-29 and
 put the work right after the two runtime slices 03f-1 and 03f-4. So it stands before 03c, and its numbers are measured on that base
 **Follows:** [03d](03d-audit-data.md), [03f](03f-runtime-sources.md)
 
@@ -93,12 +93,14 @@ ranges, conditions, requirement lines and wheel tags in `audit/internal/model`. 
    |---|---|
    | With a vulnerability | The fixed release that Audit names, then later ones that the evaluator holds clear of its advisories |
    | Another pin | Today's version, then later releases, the nearest first. Never an older one |
-   | Not in the file | The newest that fits, as pip would take it |
+   | Not in the file | The newest that fits, as pip would take it. Releases that are not stable, or that pip has to build, come last |
 
-3. **A candidate other than today's version** is stable, not withdrawn, old enough for `--min-release-age`, allowed on the project's Python, and has a wheel for it. OSV
-   names no advisory for it.
+3. **A pin moves only to a release** that is stable (unless today's version is not), not withdrawn, old enough for `--min-release-age`, allowed on the project's
+   Python, and has a wheel for it. OSV names no advisory for it. For a package that is not in the file, the advisories, the wheel and "stable" decide nothing:
+   [what the build showed](#what-the-build-showed).
 4. **Choose** in a fixed order: packages with a fix, other pins, the rest, each by name. Take a candidate only when everything chosen so far accepts it
-   and each package that it needs still has a candidate. Otherwise take the next one, and go back when there is none.
+   and each package that it needs still has a candidate. Otherwise take the next one, and go back when there is none. The build does not look ahead.
+   It goes back to the last choice that has a part in the failure and remembers the versions that failed together. The first set that it finds is the same.
 5. **A condition that cannot be decided**, such as one on the platform, counts as active. A set that also satisfies it is right in both cases. If a pin moves only
    for that, the reason says so. If there is no set only for that, the answer is "not known".
 6. **When not all fixes fit:** start with none and add them one by one, the most severe first. A fix that leaves no set is left out, with what blocked it. The
@@ -119,7 +121,7 @@ newer one, the search runs once more for that one, and the updates then stand on
 
 - **No code runs**, neither of a package nor of the target. No archive is downloaded and nothing is unpacked. A source distribution is never opened.
 - **When:** only with `--remediation-facts`, and only when each input passes the strict checks of today: `PublicPyPIDefaults`, `PinSourcesPublic`, and each pin proven public.
-- **Limits for one run:** 400 documents, two minutes, 5,000 tries. The samples needed at most 73 documents and 51 tries.
+- **Limits for one run:** 400 documents, two minutes, 5,000 tries. The samples needed at most 88 documents and 53 tries in the build of 13-1.
 
 | In the file or on the machine | What happens |
 |---|---|
@@ -127,7 +129,7 @@ newer one, the search runs once more for that one, and the updates then stand on
 | `-e`, an address or a path as a line | The line stays as it is. The set is given, with "not checked: what this line needs" |
 | A line without an exact version | Its range counts. It is not edited |
 | An include that cannot be read, or one package pinned to two versions | "Not known", with the file and the line |
-| `--hash` | The set is given. The step says that the hashes of all changed and new lines must be written again |
+| `--hash` | The set is given. The step says that the hashes of all changed and new lines must be written again. With the hashes on continued lines, as `pip-compile --generate-hashes` writes them: "not known", with the file and the line, because the strict check of today refuses a continued line |
 | Made by `pip-compile`, as its head says | The step names the source file. That one is changed and compiled again |
 
 A pin without a wheel, such as `promise` 2.3, is kept at today's version. Another package's range still holds for it. What it needs itself is "not checked".
@@ -146,7 +148,10 @@ A pin without a wheel, such as `promise` 2.3, is kept at today's version. Anothe
   "left_out": [], "not_checked": [{"package": "promise", "version": "2.3", "reason": "no_wheel"}]}
 ```
 
-- `status` is `found`, `none` or `not_known`. The last two have a `reason`, and `none` names the package, its release and what blocked it.
+- `status` is `found`, `none` or `not_known`. The last two have a `reason`, and `none` names the package, its release and what blocked it, in `left_out`.
+- An entry of `by` is a requirement, from a release or from a line of a file, or a problem of a release, such as `no_wheel_for_python`. `of` names what a range is for when that
+  is another package or Python. `condition` holds a condition that Audit cannot decide. The [findings guide](../../../../docs/audit/findings-schema.md#one-set-of-versions-for-the-pins) has all fields.
+- `pin_set` is absent when no pin has a fix. When the project's Python is not known it is there, with `not_known`.
 - **A replay** searches again in the saved facts and asks nobody. The upload times are compared with the saved time of the run, so the answer has the same bytes.
   `audit report` reads the answer. A bundle without `python_set_inputs` gets no `pin_set`, and a bundle of another evaluator none either, as for `requires_moves`.
 - **`remediation.json` does not change**, and the evaluator keeps its version. The search runs after every recommendation, as
@@ -184,14 +189,30 @@ the page keeps the single pins and what must move together, as 03d built them.
 ### D-7 — One evaluation for the steps and the counts
 
 A requirement of 13-2, the slice that builds the plan. It comes from the third review of 03f-4, see
-[what is known there](03f-runtime-sources.md#known-after-the-third-review-of-03f-4). It holds for every Python project whose version is known
-and not due, also with a lockfile.
+[what is known there](03f-runtime-sources.md#known-after-the-third-review-of-03f-4). It covers every Python project whose version is known, also
+with a lockfile. The first rule is for a Python that is not due; the second is for every Python plan, as acceptance row 13b names 3.9 too.
 
-- **`covered`, `remaining`, `cleared` and the severity at the end come from the same evaluation as the steps.** Today the steps come from the
+- **On a Python that is not due, `covered`, `remaining`, `cleared` and the severity at the end come from the same evaluation as the steps.** Today the steps come from the
   projection on today's line, and the counts from a check without a known version. So the page can say "Fixes 0 of 2" beside a right step.
-- **One package has one release in the plan.** Today the first check and the projection can choose two, and then the record has no plan
+- **On every Python, one package has one release in the plan.** Today the first check and the projection can choose two, and then the record has no plan
   (`plan_not_placed`).
 - **The direction of the reviewer, not built:** bind today's version in the first check. Then there is one evaluation, and nothing to merge.
+
+### What the build showed
+
+- **The three samples give the sets of the test,** on PyPI's data of 2026-12-29 and 2026-12-30. No release that appeared since changes a move.
+
+  | | ThreatByte, 3.13 | capital, 3.9 | Damn-Vulnerable-GraphQL-Application, 3.10 |
+  |---|---|---|---|
+  | Documents of `pypi.org`, metadata files, advisory lists | 39, 9, 0 | 56, 11, 0 | 66, 19, 3 |
+  | Tries | 22 | 36 | 53 |
+
+- **The advisories of a package that is not in the file decide nothing.** capital needs `dnspython` through `email-validator`. On Python 3.9 each of its releases has an
+  advisory, and the fix needs a newer Python. With the advisory rule there, capital had no set, although the file does not name that package and pip chooses it on the day of the install.
+- **Such a package can have no wheel, or only releases that are not stable.** `promise`, which `graphene` 2 needs, is one. pip builds or takes them. Without them "no set" would be said
+  of files that install today. What a release without a wheel needs is "not checked".
+- **A commit range of OSV beside a version range** left releases of `certifi` undecided. The evaluator drops it, so the search does too.
+- **ThreatByte on 3.9** leaves out `requests` 2.33.0 and keeps the other three. **Damn-Vulnerable-GraphQL-Application on 3.13** moves `greenlet` to 3.1.1 and takes `gevent` 24.10.1.
 
 ### Language-specific conditionals
 
@@ -199,6 +220,10 @@ and not due, also with a lockfile.
 |---|---|---|
 | The call beside `attachTargetNeeds`, whose check for `python` exists | Whether the project has flat Python inputs | Only here must Audit find the versions itself. The other package managers write a lock with what brought in what. No new check of a name is added |
 | The new package `audit/internal/pythonset` | Python ranges, conditions, wheels | It reads one language's forms, so it stands in a package of its own |
+| `audit/cli/pin_set.go`, called inside that check | Whether an input is a lockfile (`run.PythonLock`, which exists) | A lockfile names one version for each package and its own tool resolves them, see [D-6](#d-6--other-forms) |
+| `projects[].pin_set` and `python_set_inputs`, fields that only Python sets | Nothing. No shared rule reads them | The same reason: no other supported package manager has a file of pins without what brought in what |
+| `freshness/registry.go`, which content type to ask for, and that a metadata file is text | The address, not the language | PyPI's index answers HTML unless JSON is asked for. A metadata file is no JSON, so the cache holds it as a string |
+| `facts.PythonAffected` | Python versions | It joins two functions that the evaluator already uses for Python: a commit range beside a version range does not count |
 | `plansteps` | Whether `pin_set` is there | It asks for the field and for no name |
 
 The planner and the page get steps and facts of the types that they have. With the same facts, another name of the language gives the same plan.
@@ -207,24 +232,26 @@ The planner and the page get steps and facts of the types that they have. With t
 
 | Slice | Branch | Est. counted | Prerequisites | Boundary check |
 |---|---|---:|---|---|
-| 13-1, the answer in the bundle | `planner-python-set` | 15, 3 fixtures, 2 mirrors | 03f, for the Python version | The three samples give the sets of the test; a replay gives equal bytes |
+| 13-1, the answer in the bundle | `planner-python-set` | 31 counted by `tools/prsize`, 3 fixtures, 2 mirrors | 03f, for the Python version | The three samples give the sets of the test; a replay gives equal bytes |
 | 13-2, the plan and the page | `planner-python-set-page` | 14, about 12 fixtures, 1 mirror | 13-1, 03c, 03d-1 | One planned pull request for each found set |
 
 | Slice | Files |
 |---|---|
-| 13-1 | New: `audit/internal/pythonset/` (`search.go`, `candidates.go`, tests), `audit/internal/freshness/python_set.go`, `audit/internal/model/pin_set.go`, `audit/cli/pin_set.go`, a test for each. Changed: `freshness/candidates.go`, `freshness/registry.go` (the new address), `model/findings.go`, `cli/manifest.go`, the schemas of the findings and of the inputs, the rules and the findings guide |
+| 13-1 | New: `audit/internal/pythonset/` (`search.go`, `candidates.go`, `demands.go`, `explain.go`), `audit/internal/freshness/python_set.go`, `audit/internal/model/pin_set.go`, `audit/cli/pin_set.go`, tests, `audit/testdata/python-set/`. Changed: `freshness/candidates.go`, `candidate_registries.go`, `target_requirements.go` (each release is requested once in a run), `registry.go` (the new address), `facts/candidate_advisories.go`, `model/findings.go`, `cli/target_needs.go`, four commands that drop `pin_set` where they drop `requires_moves`, the schemas of the findings and of the inputs, the rules and the findings guide |
 | 13-2 | `audit/internal/plansteps/pins.go`, `found.go`, `plansteps.go` · `audit/cli/plan_output.go` · `internal/remediationplan/beside.go`, `record.go` · `internal/planpage/words.go`, `path.go`, `page.html` · the schema of the plan · new tests · the guide of the plan |
 
-The search is estimated at 300 to 400 lines. The numbers are estimates and not a count of a trial.
+The search of 13-1 has about 820 lines with its comments, twice the estimate. The reasons for each move and each fix left out, and going back only to the choices that
+have a part in a failure, are most of the difference. The numbers of 13-2 are estimates.
 
 ## Existing tests and saved outputs that change
 
-**Read, not tried.** 13-1 starts with a throwaway build that measures this list, and the owner approves the result before anything in it changes.
+**Measured for 13-1** on 2026-12-30 with all test packages. The owner approves the list before anything in it changes. **For 13-2 it is read, not tried.**
 
 | Test or file | Slice | Expected change |
 |---|---|---|
-| `TestRequiresMoves` in `audit/cli/target_needs_test.go`, and the tests beside it that count requests | 13-1 | They list every request for a release. The search asks for more |
-| Tests in `audit/cli` with `--remediation-facts` and a `requirements.txt`, whose expected `findings.json` is a whole file | 13-1 | `pin_set` appears where the project states its Python. Which ones is not known |
+| `TestRequiresMoves` in `audit/cli/target_needs_test.go` | 13-1 | It lists every request for a release and expects one. The search also reads what the other pins need. The test now checks that the recommended release comes first and that no release is asked for twice |
+| `TestRequiresMovesUncertain` in the same file | 13-1 | It counts the same requests. It now checks which one comes first |
+| All other tests and all saved outputs | 13-1 | None changes |
 | `internal/planpage/testdata/records/`, 7 files, and the plan's hash in `testdata/work/` | 13-2 | `algorithm`, because a bundle of 13-1 gives other bytes with 13-2 |
 | `audit/testdata/remediation-plan/expected/<number>/` | 13-2 | New files. The old folders stay |
 
@@ -277,9 +304,11 @@ gives a wrong set, or when the search has to learn a rule for one named package.
 ## Not verified
 
 - No set was installed, and no sample was started or tested with it.
-- The search was a throwaway program with pip's own functions for versions and conditions. The Go functions were read and not run on this data.
-  It got the wheel metadata files through pip, once, so its second run repeated only the requests to `pypi.org`.
+- The sets of the Go search were compared with those of the test, not installed. Its random test covers made-up projects of up to three pins and four packages.
+- The time that 13-1 adds to a run without saved answers was not measured.
+- The tags of a wheel do not say for which system it is. So a set can hold a release that has a wheel for another system only.
+- When two wheels of a release state different needs, the search reads those of the first one with a metadata file.
 - pip did not run on a Python below 3.12. That `greenlet` can stay on 3.10 follows from the text of `gevent`'s needs.
 - That pip builds a line with an address even with `--only-binary=:all:` is read from its source, where only the search in an index uses that option. It was not tried on purpose.
-- uv, and the first pip with `--dry-run` (22.2), are named from general knowledge. No documentation was read for them. Hashes, `pip-compile` files, several input files and Windows were not tried.
-- The check of a moved pin against OSV was not part of the test. It could change one of the three moves.
+- uv, and the first pip with `--dry-run` (22.2), are named from general knowledge. No documentation was read for them. Windows was not tried. Hashes and several input files were tried with made-up files.
+- The check of a moved pin against OSV was not part of the test. The build has it, and it changes none of the three moves.

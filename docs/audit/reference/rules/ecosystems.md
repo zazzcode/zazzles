@@ -147,6 +147,45 @@ install and `python -m pip check`.
 
 [Fields in `findings.json`](../../findings-schema.md#pins-that-have-to-move)
 
+### One set of versions for a requirements file
+
+A requirements file does not say which package needs which, so a fix can break another pin. With
+`--remediation-facts`, Audit looks for one complete set of versions: it takes every fix that Audit
+names, and every release in it accepts the others. Example: Flask 3.1.3 needs `itsdangerous>=2.2.0`
+and the file pins 2.1.2. The set then has both changes, and says why `itsdangerous` moves. This is
+information and changes no recommended version. Audit installs nothing and starts no program for it.
+
+- **Files:** all requirements files of the project together, with their includes and constraints. A
+  `Pipfile.lock` and the other lockfiles get no set.
+- **What moves:** as little as possible in a fixed order. A pin keeps its version while that fits.
+  Otherwise the nearest later release is taken, never an older one. The result is near to today's
+  versions, but not proven to be the smallest change.
+- **Which releases:** a pin moves only to a release that is not withdrawn, is old enough for
+  `--min-release-age`, allows the project's Python, has a wheel for it and has no known advisory. It is
+  a stable release, unless today's version is not.
+- **When a fix does not fit:** it is left out with the reason, and the others stay. Audit adds the fixes
+  one by one, the most severe first. If the project's Python is due and only the recommended newer
+  line has a set, the set is for that line.
+- **Conditions:** they are decided on the project's Python. One that Audit cannot decide, such as one
+  on the platform, counts as true.
+- **Not checked:** a pin without a wheel stays as it is, and so does a line that installs from an
+  address or a path. Audit then does not know what the package needs, and lists it.
+- **Packages that no file lists:** the search picks the newest release that fits, to see whether one
+  exists. The set does not name it and says nothing about its advisories, because pip chooses it on the
+  day of the install.
+- **"None" is said only after a complete search.** A missing answer, a limit, an unknown Python, a line
+  that cannot be read or a possible other package index gives `not_known` with the reason.
+- **Requests:** `https://pypi.org/pypi/<name>/<version>/json` for a release,
+  `https://pypi.org/simple/<name>/` for the list of releases, `https://api.osv.dev/v1/query` for the
+  advisories of a pin that has to move, and the small metadata file beside a wheel on
+  `files.pythonhosted.org` when PyPI does not state what the release needs. That file counts only with the
+  SHA-256 that PyPI gives for it. No package is downloaded. The rule for public packages above holds.
+- **Limits of one run:** 400 of these requests, two minutes for them and 5,000 tries.
+
+Install the set in a clean environment and run the tests before you rely on it.
+
+[Fields in `findings.json`](../../findings-schema.md#one-set-of-versions-for-the-pins)
+
 ## PHP
 
 See [PHP setup](../../install-tools.md#php-and-composer), the [Composer workflow](../../how-it-works.md#php-audits),

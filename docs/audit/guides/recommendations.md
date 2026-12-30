@@ -46,11 +46,13 @@ A fix that is still too new is shown as blocked with its publish time. For Maven
 The same run writes [`remediation-plan.html`](remediation-plan.md), which puts the plan in pull
 requests. When the plan has two phases, it says where you can stop.
 
-For the example above, open `audit-candidates/report.html`. Review the consolidated
-plan and remaining copies. Follow an action's subject and expand a controller to
-check its proposed changes against the [advisory fix](results.md#follow-one-finding).
+For the example above, open `audit-candidates/remediation-plan.html`, and compare a step with the
+[advisory fix](results.md#follow-one-finding) in `report.html`. For a project without steps on that
+page, `report.html` has what Audit recommends: follow an action's subject and expand a controller.
+With `--remediation-facts`, `remediation.json` has the same evidence for every project whose
+recommendations were evaluated.
 
-| Report evidence | How to read it |
+| Evidence | How to read it |
 |---|---|
 | Controller and actions | The dependency declaration you can change. Audit checks refreshes within current declarations first, then looks for an eligible parent upgrade. |
 | Child and intermediate targets | Exact versions and selecting constraints to check in a package-manager preview. A declared range can still admit an affected release. |
@@ -97,7 +99,7 @@ when present and `raw/`. Choose the least disruptive way to answer your question
 ## Usage scan
 
 For npm, pnpm and Yarn projects with affected copies, `run` looks for references to
-the direct dependencies that reach those copies. The **Used** column provides
+the direct dependencies that reach those copies. The **Used** column of `digest.md` provides
 a hint (`confidence: hint`) about references. It cannot establish whether the
 vulnerable code runs.
 

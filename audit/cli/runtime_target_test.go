@@ -303,7 +303,7 @@ func TestRuntimeTargetViewsKeepBoundEvaluation(t *testing.T) {
 			digest := string(get(t, filepath.Join(out, digestName)))
 			want := "`" + tc.current + "` (supported), from `.nvmrc`"
 			if tc.target != "" {
-				want += "; target `" + tc.target + "`"
+				want += ". Next line with enough support: `" + tc.target + "`"
 			}
 			if !strings.Contains(digest, want) {
 				t.Errorf("digest conflates bound release and target: %s", digest)

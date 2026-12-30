@@ -678,7 +678,15 @@ func runtimeRowText(p plan.Project, c toldCard, card int) string {
 	}
 	steps := where(p.Steps, at(c.places...))
 	if n := len(where(steps, func(s plan.Step) bool { return s.Runtime.State == plan.RuntimeNotVerified })); n > 0 {
-		return cmp.Or(strings.Join(out, " "), "No change is planned.") + fmt.Sprintf(" For %d of %d steps it is not known whether today's runtime is enough.", n, len(steps))
+		none := "No change is planned."
+		if p.Beside != nil {
+			for _, s := range p.Beside.Support {
+				if s.Runtime == nil && (s.Today == nil || s.Today.Status != plan.StatusSupported) {
+					none = whyNoUpgrade(p, s)
+				}
+			}
+		}
+		return cmp.Or(strings.Join(out, " "), none) + fmt.Sprintf(" For %d of %d steps it is not known whether today's runtime is enough.", n, len(steps))
 	}
 	return cmp.Or(strings.Join(out, " "), "No change needed.")
 }

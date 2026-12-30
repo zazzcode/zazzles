@@ -85,6 +85,8 @@ type ProjectHeader struct {
 	Dropped       int
 	Withheld      int
 	Runtime       string
+	// RuntimeStays is set when the runtime has a line for later and the plan has no upgrade to it.
+	RuntimeStays bool
 	// ReleaseAge is the release-age condition of an npm or pnpm project, "" for others.
 	ReleaseAge string
 	// Commands names the Yarn line a Yarn project's commands are confirmed for, or why it has
@@ -273,15 +275,16 @@ func (b *projectBuilder) fillHeader(ph *ProjectHeader) {
 	default:
 		ph.Candidates = "off"
 	}
-	ph.Runtime = runtimeCondition(b.in, b.project, b.cand)
+	ph.Runtime, ph.RuntimeStays = runtimeCondition(b.in, b.project, b.cand)
 }
 
 // runtimeCondition is a project's runtime clause in its run conditions: the runtime baseline the
 // digest describes (digestCandidates) when there is one, in the companion's terms, else the
-// lifecycle condition. Every project gets it, whether or not its copies were computed.
-func runtimeCondition(in Input, p model.Project, cand *facts.ProjectCandidates) string {
+// lifecycle condition. Every project gets it, whether or not its copies were computed. It names a target
+// only where an upgrade is planned; stays says that there is a line for later and no upgrade.
+func runtimeCondition(in Input, p model.Project, cand *facts.ProjectCandidates) (text string, stays bool) {
 	if cand == nil || cand.Runtime == nil {
-		return lifecycleCondition(in.Findings.Runtimes, p)
+		return lifecycleCondition(in.Findings.Runtimes, p), false
 	}
 	rt := cand.Runtime
 	line := "`" + codeText(rt.Runtime) + "` "
@@ -305,13 +308,16 @@ func runtimeCondition(in Input, p model.Project, cand *facts.ProjectCandidates) 
 	if rt.Evaluated != "" && rt.Evaluated != rt.Current {
 		line += "; evaluated on `" + codeText(rt.Evaluated) + "`"
 	}
+	if rt.Recommended != "" && !cand.UpgradesRuntime() && (in.RuntimeDue == nil || !in.RuntimeDue(p, rt)) {
+		return line + ". " + model.NextRuntimeLine("`"+codeText(rt.Recommended)+"`", rt.RecommendedEOL, rt.Current, rt.CurrentStatus, rt.RecommendedReason, rt.Limits), true
+	}
 	if rt.Recommended != "" {
 		line += "; target `" + codeText(rt.Recommended) + "`"
 		if rt.RecommendedReason != "" {
 			line += " (`" + codeText(rt.RecommendedReason) + "`)"
 		}
 	}
-	return line + "."
+	return line + ".", false
 }
 
 // lifecycleCondition states, for a project without a runtime baseline, the worst status of its

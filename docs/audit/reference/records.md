@@ -135,16 +135,15 @@ beside `findings.json`. `run`, `ingest` (also `--raw`), `enrich` and `report` wr
 on a folder without `raw/` writes none and removes an older one.
 
 The same commands draw [`remediation-plan.html`](../guides/remediation-plan.md) from it, the
-plan as a page. The remediation Agent does not read either file yet. The reports are as before
-and show the plan too:
+plan as a page. The remediation Agent does not read either file yet.
 
-| File | Whose plan it shows |
+| File | What it says about the plan |
 |---|---|
-| `report.html` | Every project that has a plan. For flat Python requirements it numbers its recommendations ("step 1", "step 2") under "Suggested remediation sequence", although Audit saved no order for them: the record has the steps of the [found set](../findings-schema.md#one-set-of-versions-for-the-pins), or none and says `pins_without_order`. An affected package can have no recommendation. It then stands under "Needs a decision" |
-| `digest.md`, `summary.md` | Only projects whose installed copies Audit counts: npm, pnpm and Yarn. For a Composer or Python project they say that there is no step-by-step plan. For pinned Python packages with a set of versions they name `remediation-plan.html` |
+| `report.html` | It links the page. A project with steps on the page has no plan in the report. Every other project keeps Audit's single recommendations there, when there are any. The record says in `no_plan` why it has no steps. Beside a page the report numbers single recommendations ("recommendation 1") without a sequence, because Audit saved no order for them. What it lists as open for a project with steps comes from `stays_open` in the record. Without a page, or when the saved page is not known to be of these findings, the report has no link and keeps the recommendations of every project |
+| `digest.md`, `summary.md` | A plan only for projects whose installed copies Audit counts: npm, pnpm and Yarn. For a Composer or Python project they say that there is no step-by-step plan. For pinned Python packages with a set of versions they name `remediation-plan.html` |
 
 So the record can hold steps for a Composer or Python project while `digest.md` says that it has
-none. Then use the page, `report.html` or the record. Both are made from the same saved data.
+none. Then use the page or the record.
 
 | Part | Contents |
 |---|---|
@@ -239,7 +238,7 @@ A record can have these two optional objects. When the saved data does not have 
 | `exploited` | The advisories on the known-exploited list and their state at each end. `list` is `read` only when the saved data proves it for every advisory of the project: each CVE that is named for the advisory was looked up in a catalog that was read, or the run asks the list and the advisory's OSV record, which was read, names no CVE. Else it is `not_read`: also when the list answered for some advisories, when the run does not ask it, and for a project without an advisory |
 | `limits` | Whether the planner reached a limit: `complete` or `partial`, with `reasons`. `null` when nothing was evaluated |
 | `judged_on` | The runtime on which the plan was worked out, and whether the project states it today (`yes`, `no` or `not_known`). `null` when no runtime was looked at |
-| `support` | For each runtime: today's line and the target (`suggested`) with the end of support, the files that name it and the schedule that was read |
+| `support` | For each runtime: today's line and the target or, without a planned change, the line for later (`suggested`), with the end of support, the files that name it and the schedule that was read |
 | `release_age` | The minimum age of a release: whether it was applied, its minutes and source, the releases that were passed over and whether new packages went unchecked. For a set of versions it is the minimum that the search used. It holds for the packages that the files list. `passed_over` is empty, also when the search passed over a release as too young |
 | `targets` | Each release that a step writes, with its `published` time and registry `url`, or `null` |
 | `fit` | The planner's facts on versions that a library did not ask for |

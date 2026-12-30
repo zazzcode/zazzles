@@ -998,7 +998,7 @@ func changeText(p plan.Project, r plan.Runtime) string {
 		for _, s := range p.Beside.Support {
 			if s.Runtime != nil && *s.Runtime == r.ID {
 				supported = true
-				text += " " + supportedText(s)
+				text += " " + supportedText(s, r.Change == plan.ChangeRaise)
 			}
 		}
 	}
@@ -1018,14 +1018,25 @@ func changeText(p plan.Project, r plan.Runtime) string {
 }
 
 // supportedText is what the page says of the support of a runtime.
-func supportedText(s plan.Support) string {
+func supportedText(s plan.Support, raised bool) string {
 	line := func(name string, l *plan.SupportLine) string {
 		if l == nil {
 			return ""
 		}
 		return " " + name + ": " + l.Line + ", " + statusSaid[l.Status] + " (end of support: " + deref(l.End, "not known") + ")."
 	}
-	text := line("Today", s.Today) + line("Suggested", s.Suggested)
+	text := line("Today", s.Today)
+	switch at := s.Suggested; {
+	case raised:
+		text += line("Suggested", at)
+	case at != nil && (s.Today == nil || s.Today.Line != at.Line):
+		// Nothing is suggested where no upgrade is planned.
+		label := "Line for later"
+		if at.Status == plan.StatusSupported {
+			label = map[bool]string{true: "Line", false: "Next line"}[s.Today == nil] + " with enough support"
+		}
+		text += " " + label + ": " + at.Line + when(at.End != nil, " (until "+deref(at.End, "")+")") + "."
+	}
 	same := func(l *plan.SupportLine) bool { return l != nil && s.Fallback != nil && l.Line == s.Fallback.Line }
 	if !same(s.Today) && !same(s.Suggested) {
 		text += line("Another supported line", s.Fallback)

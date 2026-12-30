@@ -428,8 +428,7 @@ func (b bundle) attachRuntime(index int, p model.Project, candidates *facts.Proj
 	}
 }
 
-// limitUpgradeWithoutOrder says that the support of the runtime ends and that no plan can have a step for it.
-const limitUpgradeWithoutOrder = "upgrade_without_order"
+const limitUpgradeWithoutOrder = model.LimitUpgradeWithoutOrder
 
 // planUpgradeAlone gives a project without another update a plan with the upgrade of its runtime. That is
 // a plan only when it names each vulnerable package that stays open, else it would read as the whole. When

@@ -65,20 +65,22 @@ func stageEvidence(stage string, m *manifest, rc *runContext) (*evidence.Evidenc
 	return writeEvidence(stage, stage)
 }
 
-// renderAt writes report.html, summary.md and, when the folder has the record of a plan, its page.
+// renderAt writes, when the folder has the record of a plan, its page, and then report.html and summary.md.
+// saved is the folder whose plan files stay as they are, "" when the command writes them or takes them away.
 // d holds the digest records and the copy states of the in-memory placement; nil when the bundle has
 // no digest. e is the evidence written beside them, nil when none was built; both reports show its
 // values and compute none. said gets the notice about a page that could not be drawn.
-func renderAt(dir string, f model.Findings, sourceURL string, d *report.Digest, e *evidence.Evidence, view projectsettings.View, said *digestSummary) error {
+func renderAt(dir, saved string, f model.Findings, sourceURL string, d *report.Digest, e *evidence.Evidence, view projectsettings.View, said *digestSummary) error {
+	notice, err := writePlanPage(dir)
+	said.withoutPage(notice)
+	if err != nil {
+		return err
+	}
+	f.PlanPage = planPageBeside(f, dir, saved)
 	if err := writeArtifact(filepath.Join(dir, "report.html"), func(w io.Writer) error {
 		return report.WriteHTMLEvidence(w, f, sourceURL, d, e, view)
 	}); err != nil {
 		return err
 	}
-	if err := writeArtifact(filepath.Join(dir, "summary.md"), func(w io.Writer) error { return report.WriteSummaryEvidence(w, f, d, e) }); err != nil {
-		return err
-	}
-	notice, err := writePlanPage(dir)
-	said.withoutPage(notice)
-	return err
+	return writeArtifact(filepath.Join(dir, "summary.md"), func(w io.Writer) error { return report.WriteSummaryEvidence(w, f, d, e) })
 }

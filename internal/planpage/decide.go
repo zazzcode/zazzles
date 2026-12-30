@@ -467,7 +467,15 @@ func (p *project) runtimeRow(places []string, steps []plan.Step) words2 {
 	if open == 0 {
 		return p.runtimeChange(places, steps, runtimeNoChange)
 	}
-	row := p.runtimeChange(places, steps, runtimeNonePlanned)
+	none := runtimeNonePlanned
+	if p.Beside != nil {
+		for _, s := range p.Beside.Support {
+			if s.Runtime == nil {
+				none = cmp.Or(p.noUpgrade(s), none)
+			}
+		}
+	}
+	row := p.runtimeChange(places, steps, none)
 	row.Text = sentences(row.Text, fmt.Sprintf(runtimeUnverified, open, len(steps)))
 	return row
 }

@@ -569,7 +569,11 @@ func checkDigestCondition(t *testing.T, out string, f model.Findings, baselines 
 		if base.Evaluated != "" && base.Evaluated != base.Current && !strings.Contains(line, "evaluated on `"+base.Evaluated+"`") {
 			t.Errorf("digest lacks the evaluation release %s: %s", base.Evaluated, line)
 		}
-		if base.Recommended != "" && !strings.Contains(line, "target `"+base.Recommended+"`") {
+		names := "target `"
+		if base.Upgrade == "" {
+			names = "ine with enough support: `"
+		}
+		if base.Recommended != "" && !strings.Contains(line, names+base.Recommended+"`") {
 			t.Errorf("digest lacks the recommended line %s for %s: %s", base.Recommended, p.Dir, line)
 		}
 	}

@@ -313,7 +313,8 @@ such release was considered, as in bundles of older builds.
 Also for Python, `python_set_inputs` holds what the search for
 [one set of versions](rules/ecosystems.md#one-set-of-versions-for-a-requirements-file) read. `releases`
 has, by `name@version`, what a release needs, the Python versions it allows, its wheel tags, its upload
-time and whether it is withdrawn, or a `reason` why its needs are unknown. `indexes` has, by package, its
+time and whether it is withdrawn, or a `reason` why its needs are unknown. With `no_wheel`, `source` says why its source
+archive does not give them either. `indexes` has, by package, its
 releases and, for a pin, the advisories of OSV. A replay searches again in these facts, so it gives the
 same set. No recommendation uses them. The field is absent when Audit did not search.
 

@@ -40,11 +40,15 @@ func (s *search) notChecked() []model.PinNotChecked {
 		}
 		release := s.facts.Release(name, version)
 		reason := release.Reason
-		if reason == "" && !s.serves(release) {
+		switch {
+		case reason != "" || s.serves(release):
+		case len(release.Wheels) == 0:
+			reason = model.PinSourceNeeds
+		default:
 			reason = model.PinNoWheelForPython
 		}
 		if reason != "" {
-			out = append(out, model.PinNotChecked{Package: name, Version: version, Reason: reason})
+			out = append(out, model.PinNotChecked{Package: name, Version: version, Reason: reason, Source: release.Source})
 		}
 	}
 	for _, line := range s.Lines {

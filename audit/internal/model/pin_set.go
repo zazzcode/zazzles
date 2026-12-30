@@ -2,6 +2,7 @@ package model
 
 import (
 	"cmp"
+	"strings"
 	"time"
 )
 
@@ -28,7 +29,7 @@ type PinSet struct {
 	// tried.
 	LeftOut []PinLeftOut `json:"left_out"`
 	// NotChecked are the parts of the set because of which pip can refuse it: those of which Audit does not know
-	// what they need, and with PinNoWheelForPython those that pip has to build.
+	// what they need, and with PinNoWheelForPython and PinSourceNeeds those that pip has to build.
 	NotChecked []PinNotChecked `json:"not_checked"`
 }
 
@@ -94,13 +95,30 @@ type PinBlock struct {
 }
 
 // PinNotChecked is a pin that stays, a package that no file lists, or a line. Its own needs are not known. With
-// PinNoWheelForPython Audit read and used them, and only the build by pip is open.
+// PinNoWheelForPython and PinSourceNeeds Audit read and used them, and only the build by pip is open.
 type PinNotChecked struct {
 	Package string `json:"package,omitempty"`
 	Version string `json:"version,omitempty"`
 	File    string `json:"file,omitempty"`
 	Line    int    `json:"line,omitempty"`
 	Reason  string `json:"reason"`
+	// Source says with PinNoWheel why the source archive does not give the needs either.
+	Source string `json:"source,omitempty"`
+}
+
+// NeedsRead says that Audit knew what the part needs, and that pip has to build it.
+func (n PinNotChecked) NeedsRead() bool {
+	return n.Reason == PinNoWheelForPython || n.Reason == PinSourceNeeds
+}
+
+// Text is the reason in words, without a full stop.
+func (n PinNotChecked) Text() string {
+	text := PinReasonText(n.Reason)
+	if n.Source != "" {
+		source := PinReasonText(n.Source)
+		text += ". " + strings.ToUpper(source[:1]) + source[1:]
+	}
+	return text
 }
 
 // Values of PinSet.Status and PinChange.Why.
@@ -137,6 +155,7 @@ const (
 const (
 	PinNoWheel          = "no_wheel"
 	PinNoWheelForPython = "no_wheel_for_python"
+	PinSourceNeeds      = "source_needs"
 	PinAddress          = "address"
 	PinNoPins           = "no_pins"
 	PinWithdrawn        = "withdrawn"
@@ -144,6 +163,14 @@ const (
 	PinAgeUnknown       = "age_unknown"
 	PinNoRelease        = "no_release"
 	PinAffected         = "known_advisory"
+)
+
+// Why the source archive of a release without a wheel does not give its needs.
+const (
+	PinSourceUnclear  = "source_unclear"
+	PinSourceUnread   = "source_unreadable"
+	PinSourceLimit    = "source_limit"
+	PinSourceUnproven = "source_unproven"
 )
 
 var pinReasonTexts = map[string]string{
@@ -163,6 +190,7 @@ var pinReasonTexts = map[string]string{
 	PinAdvisoryRange:    "one of the advisories could not be compared with it",
 	PinNoWheel:          "it has no wheel",
 	PinNoWheelForPython: "it has no wheel for this Python version",
+	PinSourceNeeds:      "it has no wheel, and a build can need something else than its source states",
 	PinAddress:          "a line installs it from an address or a path",
 	PinNoPins:           "it has no exact versions",
 	PinWithdrawn:        "it was withdrawn",
@@ -170,6 +198,10 @@ var pinReasonTexts = map[string]string{
 	PinAgeUnknown:       "its age is not known",
 	PinNoRelease:        "it has no release that fits",
 	PinAffected:         "it has a known advisory",
+	PinSourceUnclear:    "its source archive does not have one clear list of its needs",
+	PinSourceUnread:     "its source archive has something that Audit does not read",
+	PinSourceLimit:      "its source archive is larger than Audit reads",
+	PinSourceUnproven:   "nothing proves that its source archive is the one that PyPI states",
 
 	"advisories_offline":     "the advisories of its releases are not saved and the run was offline",
 	"advisories_unavailable": "the source of the advisories gave no answer that could be read",
@@ -198,4 +230,6 @@ type PythonRelease struct {
 	Withdrawn bool     `json:"withdrawn,omitempty"`
 	// Reason says why Needs is unknown. An entry of an index has neither.
 	Reason string `json:"reason,omitempty"`
+	// Source says with PinNoWheel why the source archive of the release does not give its needs either.
+	Source string `json:"source,omitempty"`
 }

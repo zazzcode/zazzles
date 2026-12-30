@@ -20,7 +20,7 @@ import (
 
 const (
 	PyPI = "pypi.org"
-	// PyPIFiles is PyPI's own file server. Audit reads wheel metadata files from it and no archive.
+	// PyPIFiles is PyPI's own file server. Audit reads wheel metadata files and small source archives from it.
 	PyPIFiles = "files.pythonhosted.org"
 	Packagist = "repo.packagist.org"
 )
@@ -126,6 +126,7 @@ type pypiFile struct {
 	Digests        map[string]string `json:"digests"`
 	URL            string            `json:"url"`
 	Uploaded       string            `json:"upload_time_iso_8601"`
+	Size           int64             `json:"size"`
 	// Metadata is false, or holds the SHA-256 of the metadata file beside a wheel.
 	Metadata json.RawMessage `json:"core-metadata"`
 }

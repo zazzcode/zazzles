@@ -241,15 +241,15 @@ func setText(t *testing.T, out string) string {
 	return text
 }
 
-// checkAddresses fails when a run asked for an archive, or for the same document twice.
+// checkAddresses fails when a run asked for a wheel, for the source archive of a release that has a wheel, or for
+// the same document twice.
 func checkAddresses(t *testing.T, p *setPyPI) {
 	t.Helper()
 	seen := map[string]bool{}
 	for _, address := range p.asked {
-		for _, archive := range []string{".whl", ".tar.gz", ".zip"} {
-			if strings.HasSuffix(address, archive) {
-				t.Errorf("an archive was requested: %s", address)
-			}
+		parts := strings.Split(address, "/")
+		if strings.HasSuffix(address, ".whl") || strings.HasSuffix(address, ".zip") || strings.HasSuffix(address, ".tar.gz") && len(p.Releases[parts[4]+"@"+parts[5]].Wheels) > 0 {
+			t.Errorf("an archive was requested: %s", address)
 		}
 		if seen[address] && !strings.Contains(address, "osv.dev") {
 			t.Errorf("requested twice: %s", address)

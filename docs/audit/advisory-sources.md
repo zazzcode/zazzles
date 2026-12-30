@@ -63,6 +63,7 @@ Pass `--no-cache` to neither read nor write it.
 | --- | --- |
 | OSV, EPSS, KEV, registry documents | 24 hours |
 | NVD | 168 hours |
+| What a released Python package needs, read from its files on PyPI | None. The answer stands under the SHA-256 of the file, which cannot change |
 
 An explicit `--max-age` applies to every source, and `--max-age 0` fetches everything again.
 For these lookups, `--offline` makes no request but still uses cache entries inside their limits. Lookups the cache

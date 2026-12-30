@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"math"
 	"net/http"
 	"os"
 	"path"
@@ -50,10 +51,16 @@ const (
 	Repository = "repository"
 	// DepsDev counts the requests to deps.dev. The addresses it gives are kept as Repository.
 	DepsDev = "deps_dev"
+	// ReleaseFiles holds what a released file states, by its SHA-256. A run counts its requests and hits as
+	// Registry.
+	ReleaseFiles = "release_files"
 )
 
+// Unlimited is the age limit of an entry that cannot change.
+const Unlimited = time.Duration(math.MaxInt64)
+
 // Sources lists every source name in report order.
-var Sources = []string{OSV, NVD, EPSS, KEV, Registry, Schedules, Publisher, Repository, DepsDev}
+var Sources = []string{OSV, NVD, EPSS, KEV, Registry, Schedules, Publisher, Repository, DepsDev, ReleaseFiles}
 
 const (
 	layout   = "v1"

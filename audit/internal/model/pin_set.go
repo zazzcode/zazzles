@@ -44,7 +44,9 @@ type PinLeftOut struct {
 	Package string `json:"package"`
 	From    string `json:"from"`
 	To      string `json:"to"`
-	// Reason is condition_unknown when only a condition that Audit cannot decide keeps the fix out.
+	// Reason says why Audit does not know whether the fix fits: condition_unknown when only a condition
+	// that it cannot decide keeps the fix out, address when another line installs the package from an
+	// address, a limit, or the answer that is missing. It is empty when a complete search found no set.
 	Reason string     `json:"reason,omitempty"`
 	By     []PinBlock `json:"by"`
 }

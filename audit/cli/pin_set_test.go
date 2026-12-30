@@ -316,6 +316,10 @@ func TestPinSetFiles(t *testing.T) {
 		{"an address with a name", map[string]string{"requirements.txt": "a==1\nb==1\nc @ https://example.com/c.zip\n"}, moved + "; not checked c requirements.txt address"},
 		{"an address of the package with the fix", map[string]string{"requirements.txt": "a==1\nb==1\na @ https://example.com/a.zip\n"},
 			"not_known address a; without a address; not checked a requirements.txt address"},
+		{"an address under a condition that is false", map[string]string{"requirements.txt": "a==1; python_version >= \"3.8\"\nb==1\na @ https://example.com/a.zip ; python_version < \"3.8\"\n" +
+			"-e git+https://github.com/example/c@main#egg=c ; python_version < \"3.8\"\nhttps://example.com/d.zip ; python_version < \"3.8\"\n./local ; python_version < \"3.8\"\n"}, moved},
+		{"an address under a condition that is not decided", map[string]string{"requirements.txt": "a==1\nb==1\na @ https://example.com/a.zip ; sys_platform == \"win32\"\n"},
+			"not_known address a; without a address; not checked a requirements.txt address"},
 		{"-e and a path", map[string]string{"requirements.txt": "a==1\n-e .\nb==1\n./local\n"}, moved + "; not checked requirements.txt address; not checked requirements.txt address"},
 		{"a line without an exact version", map[string]string{"requirements.txt": "a==1\nb>=1\n"}, "found; fix a 2"},
 		{"a name that only a line has", map[string]string{"requirements.txt": "a==1\nb==1\nacme-internal\nAcme_Other>=2,<3\n"},

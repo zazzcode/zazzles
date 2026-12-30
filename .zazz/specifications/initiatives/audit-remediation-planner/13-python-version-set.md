@@ -124,6 +124,7 @@ newer one, the search runs once more for that one, and the updates then stand on
 - **Limits for one step:** 5,000 tries, and 400 releases and indexes that no step before asked for. A step tries all fixes together, or adds one fix to those that fit.
   - **What a step does not know costs only its own fix.** That fix is left out with the reason, such as `set_tries`, and the next one starts with a new share. So one hard
     package cannot use up the share of the others, and each project has its own steps. When nothing is left, the answer is `not_known`.
+  - **When today's pins already conflict,** each step has to solve that conflict first. If that alone needs more than a step has, every fix ends at the limit.
   - **Why 5,000:** the samples needed at most 53. A `pip freeze` of 240 pins needed at most about 1,400 for a fix that fits.
   - **Why 400:** the same file needed 859 releases and indexes for its 53 steps. The step with all fixes stopped at 400, the one for the first fix read 260 more, and a later
     step at most 90. One release or index is one request, and at most two.
@@ -136,7 +137,7 @@ newer one, the search runs once more for that one, and the updates then stand on
 | In the file or on the machine | What happens |
 |---|---|
 | Another index, `--find-links`, `--no-index`, `--trusted-host`, a `pip.conf` | No request. "Not known: the project uses another package source" |
-| `-e`, an address or a path as a line | The line stays as it is. The set is given, with "not checked: what this line needs". A fix for the package of that line is left out with the reason `address` |
+| `-e`, an address or a path as a line | The line stays as it is. The set is given, with "not checked: what this line needs". A fix for the package of that line is left out with the reason `address`. A line whose condition is false on the project's Python does not count |
 | A line without an exact version | Its range counts. It is not edited. Its name is not sent to PyPI by itself, because nothing proves it public. When no pin and no release that was read names the package: "not checked", as for an address |
 | An include that cannot be read, or one package pinned to two versions | "Not known", with the file and the line |
 | `--hash` | The set is given. The step says that the hashes of all changed and new lines must be written again. With the hashes on continued lines, as `pip-compile --generate-hashes` writes them: "not known", with the reason `line_continued`, the file and the line. [Not covered yet](#known-after-the-first-review-of-13-1) |

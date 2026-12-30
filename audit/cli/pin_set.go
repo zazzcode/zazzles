@@ -205,11 +205,18 @@ func (f *pinFiles) requirement(line pinLine) (r model.PythonRequirement, conditi
 		f.stop(model.PinLineUnread, "", line.file, line.number)
 		return r, "", false
 	}
-	on, known := model.PythonMarker(r.Marker, f.problem.Environment)
+	condition, applies = f.applies(r.Marker)
+	return r, condition, applies
+}
+
+// applies decides the condition of a line on the project's Python. One that cannot be decided counts as
+// true, and is returned.
+func (f *pinFiles) applies(marker string) (condition string, applies bool) {
+	on, known := model.PythonMarker(marker, f.problem.Environment)
 	if !known {
-		condition = r.Marker
+		condition = marker
 	}
-	return r, condition, on || !known
+	return condition, on || !known
 }
 
 func (f *pinFiles) addUnaudited(line pinLine, l model.UnauditedLine) {
@@ -218,6 +225,11 @@ func (f *pinFiles) addUnaudited(line pinLine, l model.UnauditedLine) {
 	case model.LineInclude:
 		f.stop(model.PinIncludeUnread, "", line.file, line.number)
 	case model.LineVCS, model.LineURL, model.LinePath:
+		// A semicolon inside the address leaves no condition that can be decided.
+		_, marker, _ := strings.Cut(line.text, ";")
+		if _, applies := f.applies(strings.TrimSpace(marker)); !applies {
+			return
+		}
 		if name != "" {
 			f.problem.Elsewhere = append(f.problem.Elsewhere, name)
 		}

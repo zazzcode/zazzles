@@ -2,3 +2,9 @@
 version: 1
 logging:
   redaction_marker: "[REDACTED]"
+# The root folders for reports: a path from the project, a full path, or a path after ~/ for your home directory.
+reports:
+  # audit run writes to <audit_folder>/<project name>/audit-<time>/. Its option --out wins.
+  audit_folder: .zazzles/runs/audit
+  # Kept for Code Scan, which does not read it yet. Use its option --output-dir.
+  scan_folder: .zazzles/runs/scan

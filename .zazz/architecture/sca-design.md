@@ -143,7 +143,7 @@ any tool ([01 D-3](../specifications/audit/01-node.md#d-3----out-is-required-and
 <out>/advisories/                  enrichment cache (specification 02)
 ```
 
-`--out` is required and never defaults into the target. `--replace` validates input before replacing managed
+`--out` is required, except for a `run` of a project whose settings name a [root folder for reports](../specifications/audit/39-default-report-folder.md). Inside the target that root lies below `.zazzles`. `--replace` validates input before replacing managed
 files. `ingest --raw` verifies and replays the saved evidence. `report` reads the findings
 alone. Raw evidence can contain paths and private registry URLs and should be reviewed before sharing.
 The raw manifest and findings carry the same original run options and subsequent enrichment

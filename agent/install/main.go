@@ -76,6 +76,12 @@ func arguments(args []string, caller string, out io.Writer) (options, error) {
 	return opt, nil
 }
 
+// settingsStay is said on a rollback: it restores the older tools and no file that belongs to the project.
+const settingsStay = `keep .zazzles/settings.yaml: a rollback does not change it. An older tool stops with "invalid .zazzles/settings.yaml"
+  at a setting that it does not know. Then take that setting out, such as audit_folder and scan_folder.
+  Take out the line "reports:" too when no setting is left under it.
+`
+
 func detectRoot(caller string) string {
 	for dir := caller; ; dir = filepath.Dir(dir) {
 		info, err := os.Lstat(filepath.Join(dir, ".git"))
@@ -150,6 +156,9 @@ func (t target) execute(opt options, source string, compile buildFunc, out io.Wr
 	layout, err := t.planLayout(opt.action)
 	if err != nil {
 		return err
+	}
+	if opt.action == "rollback" {
+		fmt.Fprint(out, settingsStay)
 	}
 	if opt.dryRun {
 		fmt.Fprintf(out, "Dry run for %s\n", opt.dir)

@@ -100,16 +100,21 @@ func (p *project) runtimeWarning() (warning, bool) {
 		for _, s := range p.Beside.Support {
 			if s.Runtime == nil {
 				w.Amber = w.Amber || s.Today == nil || s.Today.Status != plan.StatusSupported
-				today := plan.StatusUnknown
-				if s.Today != nil {
-					today = s.Today.Status
-				}
-				w.Lines = append(w.Lines, line{Text: cmp.Or(plan.NoUpgrade(today, s.Suggested != nil), fmt.Sprintf(runtimeNoMove, runtimeName(s.Name)))})
+				w.Lines = append(w.Lines, line{Text: cmp.Or(p.noUpgrade(s), fmt.Sprintf(runtimeNoMove, runtimeName(s.Name)))})
 				w.Lines = append(w.Lines, p.supportLines(s)...)
 			}
 		}
 	}
 	return w, len(w.Lines) > 0
+}
+
+// noUpgrade says why the plan has no upgrade of a runtime, and nothing for a supported one.
+func (p *project) noUpgrade(s plan.Support) string {
+	today := plan.StatusUnknown
+	if s.Today != nil {
+		today = s.Today.Status
+	}
+	return plan.NoUpgrade(today, s.Suggested != nil, p.NoPlan != nil && p.NoPlan.Reason == plan.NoPlanPinsWithoutOrder)
 }
 
 // runtimeLines says what the record knows of a planned change of a runtime.

@@ -4,7 +4,7 @@
 [implementation plan](implementation-plan.md)
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
 **Drafted:** 2026-12-30 (model: Claude Opus 5.6) · **State:** 05a is built with [its changed tests and saved files](#existing-tests-and-saved-outputs),
-and repaired after its first review. It waits for the next one
+and repaired after each of its three reviews. It waits for the owner
 **Belongs to:** [milestone 4, two documents](implementation-plan.md)
 
 [Capability](#capability) · [The rule](#the-rule) · [Who has no plan](#which-projects-have-no-plan-on-the-page) ·
@@ -127,7 +127,7 @@ phase. The other projects keep their "Phase 0", and "… of … covered" counts 
 | 12 | The other projects of the same report keep their runtime prerequisites and their count, and single assessments are no steps | `TestReportStatesOnlyFactsBesideThePage`, `TestCoveredCountsOnlyTheOtherProjects`, `TestNoStepsWithoutAnOrder` |
 | 13 | Where no upgrade of the runtime is planned, no view has a target, and each gives the line for later in the same words. A set of versions that is found is an order | `TestOneRuntimeTargetInEveryView`, `TestRuntimeBesideASetOfVersions` |
 | 14 | What the plan leaves open stands with the condition of the plan, in the words of the page | `TestReportGivesTheConditionOfThePlan`, `TestConditionIsThatOfThePage` |
-| 15 | "No change is planned" stands only for a supported runtime. For one that ended, the page and the reports say that the upgrade is needed and has no order | `TestWhyThereIsNoUpgrade` |
+| 15 | "No change is planned" stands only for a supported runtime. For one that ended, the page and the reports say that the upgrade is needed. They name the missing order only where that is the saved reason | `TestWhyThereIsNoUpgrade`, `TestNoFalseReasonWithoutADigest`, `TestPhaseTwoOfAnUnknownRuntime` |
 
 ## Existing tests and saved outputs
 
@@ -147,6 +147,8 @@ For the reason why there is no upgrade (third repair), these change again, and t
 `plan_open_test.go` and `plan_page_test.go` for the condition of the plan,
 the same bundle, and the sample reports of Damn-Vulnerable-GraphQL-Application, ThreatByte and capital.
 
+For the saved reason of an ended runtime (fourth repair), `lists_test.go`, `numbers_test.go` and `runtime_ended_test.go` change, and they wait for the owner's word too.
+
 Without them `TestOneRuntimeTargetInEveryView`, `TestRuntimeTargetViewsKeepBoundEvaluation`, `TestRuntimeLifecycleParity`, `TestAuditPythonBesideYarnSample`,
 `TestAuditPlanningGallery`, `TestRecommendationFixtureBundle` and `TestWholePageIsRetold` fail. With them every test passes.
 
@@ -160,7 +162,7 @@ Without them `TestOneRuntimeTargetInEveryView`, `TestRuntimeTargetViewsKeepBound
 
 ## Files
 
-69 counted files with the tests. The eleven saved reports and two saved files of a bundle come on top.
+73 counted files with the tests. The eleven saved reports and two saved files of a bundle come on top.
 
 | File | Why |
 |---|---|
@@ -171,7 +173,7 @@ Without them `TestOneRuntimeTargetInEveryView`, `TestRuntimeTargetViewsKeepBound
 | `audit/internal/digest/outcome.go` | A paragraph says apart where the recommendations are. The digest keeps its bytes |
 | `audit/cli/report_one_plan_test.go`, `report_open_test.go`; `audit/internal/report/plan_page_test.go`, `plan_open_test.go`, new | The tests above |
 | The guides and reference pages of Audit that said that the report shows the plan too | They were false |
-| `internal/remediationplan/next_line.go`, new; `internal/planpage/warnings.go`; `audit/internal/digest/header.go`, `build.go`, `input.go`; `audit/internal/report/runtimes.go`, `recommendations.go`, `summary.go`; `audit/internal/model/remediation.go`, `audit/internal/facts/candidate_types.go`; `audit/cli/runtime_notes.go`, `digest_output.go`, `recommendation_report.go`; `runtime_stays_test.go`, `runtime_ended_test.go`, new | The words for a runtime that stays, once for the page and the reports, and the true reason beside a set of versions |
+| `internal/remediationplan/next_line.go`, new; `internal/planpage/warnings.go`; `audit/internal/digest/header.go`, `build.go`, `input.go`; `audit/internal/report/runtimes.go`, `recommendations.go`, `summary.go`; `audit/internal/model/remediation.go`, `audit/internal/facts/candidate_types.go`; `audit/cli/runtime_notes.go`, `digest_output.go`, `recommendation_report.go`; `runtime_stays_test.go`, `runtime_ended_test.go`, `runtime_reason_test.go`, new | The words for a runtime that stays, once for the page and the reports, and the true reason beside a set of versions |
 | `internal/remediationplan/condition.go`, new; `internal/planpage/words.go`, `stays.go`, `view.go`; `audit/internal/report/plan_condition_test.go`, new | The condition of the plan, once for the page and the report |
 
 **Not touched:** the record, its schema and every text of the Agent. `digest.md`, `summary.md` and the page of the plan change only what they say of a runtime that stays.
@@ -186,8 +188,8 @@ Without them `TestOneRuntimeTargetInEveryView`, `TestRuntimeTargetViewsKeepBound
   guards of a hint, the class of the change and the other releases that were tried. 05b must give each of them a place before the tables leave.
 - The record does not save why the rule chose the line for later. When the support of every line of a runtime ends within the limit and today's version is not
   known, the page and the reports still write "enough support".
-- Support that ends within the limit, in a project without an order: the page and the reports say that support ends soon and that the plan has no upgrade. That the
-  upgrade is due already is only in the run conditions of the reports, because the record does not save the limit.
+- Support that ends within the limit, in a project without an order: the page and the reports say that support ends soon and that the plan has no upgrade. No view
+  says whether the upgrade is due already. The run conditions of the reports name the missing order, due or not. The page does not, because the record does not save that limit.
 - The approved mockups still have "Suggested" for a runtime that stays. Their test does not compare that line. The next approved update changes it.
 - An older report without a page can have links that lead nowhere. A saved report of juice-shop has three. This slice did not cause them.
 - No Go code of the Agent reads `report.html`.

@@ -20,8 +20,9 @@ func NextLine(line, end string, todayKnown, supported bool) string {
 }
 
 // NoUpgrade says why a plan has no upgrade of a runtime, by the support of today's line. later says whether a line has
-// longer support. It is empty for a supported line, which can stay.
-func NoUpgrade(today string, later bool) string {
+// longer support, and noOrder whether the saved reason is that Audit found no order. It is empty for a supported line,
+// which can stay.
+func NoUpgrade(today string, later, noOrder bool) string {
 	switch {
 	case today == StatusSupported:
 		return ""
@@ -31,8 +32,10 @@ func NoUpgrade(today string, later bool) string {
 		return NoLongerSupport
 	case today == StatusEnding:
 		return "The support of today's line ends soon, and the plan has no upgrade."
+	case noOrder:
+		return "The upgrade is needed, but Audit found no order for it. So the plan has no step for it."
 	}
-	return "The upgrade is needed, but Audit found no order for it. So the plan has no step for it."
+	return "The upgrade is needed, but this plan has no step for it."
 }
 
 // NoLongerSupport is the reason when no other line of a runtime helps.

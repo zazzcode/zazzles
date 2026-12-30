@@ -412,7 +412,7 @@ when a runtime baseline exists, else "not evaluated", and the missing evidence (
 limits); a last line counts the rest and points to `audit query runtime`. When `summary.md` would exceed 60,000 bytes, the block and the
 rows collapse to one line after the run evidence block does. The `Runtime lifecycle` section of the report lists one row per project,
 runtime, environment and context: affected root, environment, declaration source, status, end
-date with its precision, evaluation runtime with the target or, without a planned upgrade, "no change planned", "no upgrade planned" or "upgrade needed, no order found", blockers and missing evidence. A row
+date with its precision, evaluation runtime with the target or, without a planned upgrade, "no change planned", "no upgrade planned", "upgrade needed, no order found" or "upgrade needed, no step planned", blockers and missing evidence. A row
 lists its first declaration and folds the rest; 30 rows are shown and the rest fold below them.
 Runtime maintenance, package deprecation, abandoned packages and advisories keep separate
 labels. The digest's run conditions state every project's runtime baseline, in the companion's

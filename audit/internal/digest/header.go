@@ -309,7 +309,7 @@ func runtimeCondition(in Input, p model.Project, cand *facts.ProjectCandidates) 
 		line += "; evaluated on `" + codeText(rt.Evaluated) + "`"
 	}
 	if rt.Recommended != "" && !cand.UpgradesRuntime() && (in.RuntimeDue == nil || !in.RuntimeDue(p, rt)) {
-		return line + ". " + model.NextRuntimeLine("`"+codeText(rt.Recommended)+"`", rt.RecommendedEOL, rt.Current, rt.CurrentStatus, rt.RecommendedReason), true
+		return line + ". " + model.NextRuntimeLine("`"+codeText(rt.Recommended)+"`", rt.RecommendedEOL, rt.Current, rt.CurrentStatus, rt.RecommendedReason, rt.Limits), true
 	}
 	if rt.Recommended != "" {
 		line += "; target `" + codeText(rt.Recommended) + "`"

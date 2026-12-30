@@ -2,6 +2,7 @@ package model
 
 import (
 	"cmp"
+	"slices"
 
 	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
@@ -188,8 +189,11 @@ type CandidateRuntimeSummary struct {
 
 // Later says which line has enough support for later, for a runtime that stays.
 func (r CandidateRuntimeSummary) Later() string {
-	return NextRuntimeLine(r.Recommended, r.RecommendedEOL, r.Current, r.CurrentStatus, r.RecommendedReason)
+	return NextRuntimeLine(r.Recommended, r.RecommendedEOL, r.Current, r.CurrentStatus, r.RecommendedReason, r.Limits)
 }
+
+// LimitUpgradeWithoutOrder says that the support of the runtime ends and that no plan can have a step for it.
+const LimitUpgradeWithoutOrder = "upgrade_without_order"
 
 // NoTarget says in a table that the plan has no upgrade of a runtime that stays.
 func (r CandidateRuntimeSummary) NoTarget() string {
@@ -197,16 +201,19 @@ func (r CandidateRuntimeSummary) NoTarget() string {
 	case remediationplan.StatusSupported:
 		return "no change planned"
 	case remediationplan.StatusEOL:
-		return "upgrade needed, no order found"
+		if slices.Contains(r.Limits, LimitUpgradeWithoutOrder) {
+			return "upgrade needed, no order found"
+		}
+		return "upgrade needed, no step planned"
 	}
 	return "no upgrade planned"
 }
 
 // NextRuntimeLine says in the words of the plan's page which line has enough support for later, and why
 // the plan has no upgrade to it. status is the support of the current one. A line has a reason when the rule for
-// the end of life chose it.
-func NextRuntimeLine(line, end, current, status, reason string) string {
-	return remediationplan.NextLine(line, end, current != "", reason != "") + " " + cmp.Or(remediationplan.NoUpgrade(status, true), "No change is planned.")
+// the end of life chose it, and limits are those of the baseline.
+func NextRuntimeLine(line, end, current, status, reason string, limits []string) string {
+	return remediationplan.NextLine(line, end, current != "", reason != "") + " " + cmp.Or(remediationplan.NoUpgrade(status, true, slices.Contains(limits, LimitUpgradeWithoutOrder)), "No change is planned.")
 }
 
 // CandidateRuntimeImpact is a locked package and the runtime range it requires; Reason is the

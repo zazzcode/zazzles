@@ -160,7 +160,7 @@ packages of a record or for none, and only for the forms that [D-1](#d-1--the-ru
   [code structure](../../../standards/code-structure.md) and [sizes](../../../standards/pr-slices.md). Look the final
   file list up in `.zazz/standards/index.yaml`.
 - [Saved results](../../../architecture/saved-results.md#versions) and
-  [the wire versions](../../../../docs/scan/interpreting-results.md#evidence-wire-versions-and-historical-judgments).
+  [the wire versions](../../../../docs/scan/interpreting-results.md#evidence-wire-versions-and-saved-answers).
 - Code (*code*):
 
 | What | Where |
@@ -522,7 +522,7 @@ The version line is such a fact for the records that did not have it.
 
 - `JudgmentWireVersion` becomes `evidence-v10`. Both readers change in the same change: the scanner's validation
   reads the constant, and `agent/internal/codescan/wire_judgment.go` holds the string.
-- The table of [interpreting results](../../../../docs/scan/interpreting-results.md#evidence-wire-versions-and-historical-judgments)
+- The table of [interpreting results](../../../../docs/scan/interpreting-results.md#evidence-wire-versions-and-saved-answers)
   gains the row: "10 · Only the request about an XSS record of JavaScript or TypeScript server code whose value
   passes a function of an imported package, where the project resolves an exact version of that package. It shows
   the import line and the version. Such a record saves the same evidence, so its ID differs from that of an
@@ -1490,7 +1490,8 @@ changes.
 **Source.** The owner’s [two-session decision](implementation-plan.md#two-sessions-after-track-1)
 and [review of #1015](https://github.com/zazzcode/zazzles/pull/1015#issuecomment-8237905599).
 
-**Changed sections.** Updated the header and sections 3, 5, 6 and 12.
+**Changed sections.** Updated the header and sections 3, 5, 6 and 12. Refreshed the links to
+the wire version table in sections 1 and 4 so both point to its current heading.
 
 **Rationale.** The original planning branch predates the reader changes already on stage.
 

@@ -11,26 +11,6 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-// pyPathlibOps are the verified pathlib.Path read/write/delete methods: the receiver
-// carries the path; text, bytes, encoding and mode arguments are separate.
-var pyPathlibOps = map[string]struct{ role, content string }{
-	"read_text": {"read", ""}, "read_bytes": {"read", ""}, "write_text": {"write", "data"}, "write_bytes": {"write", "data"}, "open": {"", ""}, "unlink": {"delete", ""},
-}
-
-var pyPathObjectNames = map[string]bool{"pathlib.Path": true, "pathlib.PurePath": true, "pathlib.PosixPath": true, "pathlib.PurePosixPath": true}
-
-// pyModeledPathCalls are qualified calls modeled as path transformations. None
-// of them checks containment.
-var pyModeledPathCalls = map[string]bool{
-	"os.path.join": true, "os.path.abspath": true, "os.path.normpath": true, "os.path.realpath": true, "os.path.basename": true, "os.path.dirname": true,
-	"os.path.relpath": true, "os.path.commonpath": true, "os.path.isabs": true, "os.path.expanduser": true, "os.path.normcase": true,
-	"posixpath.join": true, "posixpath.abspath": true, "posixpath.normpath": true, "posixpath.realpath": true, "posixpath.basename": true, "posixpath.dirname": true,
-	"urllib.parse.unquote": true, "urllib.parse.unquote_plus": true, "os.getcwd": true, "werkzeug.utils.secure_filename": true,
-}
-
-// pyPathMethods are pathlib receiver methods that return another path object.
-var pyPathMethods = map[string]bool{"resolve": true, "joinpath": true, "absolute": true, "with_name": true, "with_suffix": true, "expanduser": true, "relative_to": true, "is_relative_to": true}
-
 func pyPathModule(q string) bool {
 	return strings.HasPrefix(q, "pathlib.") || strings.HasPrefix(q, "os.path.") || strings.HasPrefix(q, "posixpath.") || q == "io.open"
 }
@@ -127,11 +107,11 @@ func (f *pythonFlow) pathOperation(call, fn *sitter.Node, receiver pythonValue, 
 	}
 	q := f.qualified(name)
 	switch {
-	case fn.Kind() == "identifier" && name == "open" && f.builtin("open"):
+	case fn.Kind() == "identifier" && name == analysispacks.PythonOpen && f.builtin(analysispacks.PythonOpen):
 		if path = argument(0, "file"); path == nil || path.Kind() == "list_splat" {
 			return
 		}
-		return "open", analysispacks.PythonOpenContract, f.openRole(call, argument(1, "mode")), path, nil, nil, []analysis.Evidence{m.evidence("sink_binding", fn)}, true
+		return analysispacks.PythonOpen, analysispacks.PythonOpenContract, f.openRole(call, argument(1, "mode")), path, nil, nil, []analysis.Evidence{m.evidence("sink_binding", fn)}, true
 	case q == "io.open":
 		if path = argument(0, "file"); path == nil || path.Kind() == "list_splat" || f.set.commandTampered(m, "io") {
 			return
@@ -197,18 +177,18 @@ func (f *pythonFlow) pathOperation(call, fn *sitter.Node, receiver pythonValue, 
 		}
 		return "werkzeug.FileStorage.save", analysispacks.PythonSaveContract, "write", path, nil, nil, []analysis.Evidence{m.evidence("sink_binding", object), m.evidence("sink_binding", fn)}, true
 	case receiver.binding == "pathlib_path" && object != nil:
-		spec, known := pyPathlibOps[method]
+		spec, known := analysispacks.PythonFileMethods.Get(method)
 		if !known || f.set.commandTampered(m, "pathlib") {
 			return
 		}
-		role = spec.role
-		if method == "open" {
+		role = spec.Role
+		if method == analysispacks.PythonOpen {
 			role = f.openRole(call, argument(0, "mode"))
 		}
-		if spec.content != "" {
-			content = argument(0, "data")
+		if spec.Content != "" {
+			content = argument(0, spec.Content)
 		}
-		return "pathlib.Path." + method, analysispacks.PythonPathlibContract, role, object, nil, content, []analysis.Evidence{m.evidence("sink_binding", object)}, true
+		return analysispacks.PythonPathClass + "." + method, analysispacks.PythonPathlibContract, role, object, nil, content, []analysis.Evidence{m.evidence("sink_binding", object)}, true
 	}
 	return
 }
@@ -242,7 +222,7 @@ func (f *pythonFlow) verifiedSanitizers(d analysis.Dependency) []analysis.Eviden
 		if parse.TransformKind(e) != analysis.PathTransformSanitize {
 			continue
 		}
-		if m := sanitizerCallee.FindStringSubmatch(e.Text); len(m) == 2 && f.qualified(m[1]) == "werkzeug.utils.secure_filename" {
+		if m := sanitizerCallee.FindStringSubmatch(e.Text); len(m) == 2 && f.qualified(m[1]) == analysispacks.PythonSecureFilename {
 			out = append(out, e)
 		}
 	}

@@ -48,3 +48,32 @@ func TestPythonDestinationLookups(t *testing.T) {
 		}
 	}
 }
+
+func TestPythonPathTableLookups(t *testing.T) {
+	for _, tc := range []struct {
+		name                                 string
+		transform, constructor, method, file bool
+	}{
+		{"pathlib.Path", true, true, false, false},
+		{"os.path.abspath", true, false, false, false},
+		{"resolve", false, false, true, false},
+		{"write_bytes", false, false, false, true},
+		{"open", false, false, false, true},
+		{"pathlib.Path.open", false, false, false, false},
+		{"", false, false, false, false},
+	} {
+		var row PythonPathTransform
+		var transform, method, file bool
+		allocs := testing.AllocsPerRun(1000, func() {
+			row, transform = PythonPathTransforms.Get(tc.name)
+			_, method = PythonPathMethods.Get(tc.name)
+			_, file = PythonFileMethods.Get(tc.name)
+		})
+		if allocs != 0 {
+			t.Errorf("%q allocated %g times per lookup group", tc.name, allocs)
+		}
+		if transform != tc.transform || row.Constructor != tc.constructor || method != tc.method || file != tc.file {
+			t.Errorf("%q: transform %t, constructor %t, method %t, file %t, want %+v", tc.name, transform, row.Constructor, method, file, tc)
+		}
+	}
+}

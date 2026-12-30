@@ -23,7 +23,7 @@ var dangerousNames = func() map[string]bool {
 	for _, q := range analysispacks.PythonCommandCalls.Names() {
 		last(q)
 	}
-	for method := range pyPathlibOps {
+	for _, method := range analysispacks.PythonFileMethods.Names() {
 		last(method)
 	}
 	for _, q := range analysispacks.PythonPathCalls.Names() {
@@ -38,7 +38,7 @@ var dangerousNames = func() map[string]bool {
 	for _, q := range analysispacks.PythonRedirects.Names() {
 		last(q)
 	}
-	for _, name := range strings.Fields("eval exec compile open remove unlink copy copy2 copyfile move extractall save send_file send_from_directory FileResponse " +
+	for _, name := range strings.Fields("eval exec compile remove copy copy2 copyfile move extractall save send_file send_from_directory FileResponse " +
 		"load loads decode load_all unsafe_load unsafe_load_all full_load full_load_all execute executemany executescript sql " +
 		"Template from_string render render_template render_template_string HTMLResponse HttpResponse Response urlopen") {
 		names[name] = true

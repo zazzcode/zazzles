@@ -159,3 +159,95 @@ var PythonRedirects = declare(lang.Python, tagRedirect, map[string]PythonRedirec
 	"aiohttp.web.HTTPMovedPermanently":          {Keyword: "location"},
 	"aiohttp.web.HTTPSeeOther":                  {Keyword: "location"},
 })
+
+// The reader also uses these names in its existing switches and smaller sets.
+const (
+	// PythonPathClass names the Path constructor and the prefix of saved file operations.
+	PythonPathClass = "pathlib.Path"
+	// PythonPathJoin is also evaluated for statically known path components.
+	PythonPathJoin = "os.path.join"
+	// PythonPathDirname selects the directory part of a statically known path.
+	PythonPathDirname = "os.path.dirname"
+	// PythonPathBasename selects the last component of a statically known path.
+	PythonPathBasename = "os.path.basename"
+	// PythonPathNormpath also identifies path normalization in the WSGI reader.
+	PythonPathNormpath = "os.path.normpath"
+	// PythonPosixNormpath is the POSIX spelling used by the same WSGI reader.
+	PythonPosixNormpath = "posixpath.normpath"
+	// PythonUnquote identifies percent decoding in path, value and summary readers.
+	PythonUnquote = "urllib.parse.unquote"
+	// PythonUnquotePlus identifies the decoder that also treats plus as a space.
+	PythonUnquotePlus = "urllib.parse.unquote_plus"
+	// PythonSecureFilename is the file name transform used in path evidence.
+	PythonSecureFilename = "werkzeug.utils.secure_filename"
+	// PythonOpen names the builtin and the pathlib method. The HTTP method is independent.
+	PythonOpen = "open"
+)
+
+// PythonPathTransform describes a qualified path operation. Only constructors
+// bind a path object. Membership alone says nothing about containment.
+type PythonPathTransform struct {
+	Constructor bool
+}
+
+// PythonPathTransforms combines functions and constructors so the reader can
+// recognize either with one lookup.
+var PythonPathTransforms = declare(lang.Python, TagPath, map[string]PythonPathTransform{
+	PythonPathJoin:       {},
+	"os.path.abspath":    {},
+	PythonPathNormpath:   {},
+	"os.path.realpath":   {},
+	PythonPathBasename:   {},
+	PythonPathDirname:    {},
+	"os.path.relpath":    {},
+	"os.path.commonpath": {},
+	"os.path.isabs":      {},
+	"os.path.expanduser": {},
+	"os.path.normcase":   {},
+	"posixpath.join":     {},
+	"posixpath.abspath":  {},
+	PythonPosixNormpath:  {},
+	"posixpath.realpath": {},
+	"posixpath.basename": {},
+	"posixpath.dirname":  {},
+	PythonUnquote:        {},
+	PythonUnquotePlus:    {},
+	"os.getcwd":          {},
+	PythonSecureFilename: {},
+
+	PythonPathClass:         {Constructor: true},
+	"pathlib.PurePath":      {Constructor: true},
+	"pathlib.PosixPath":     {Constructor: true},
+	"pathlib.PurePosixPath": {Constructor: true},
+})
+
+// PythonPathMethod marks an attribute that the reader accepts as a path step.
+type PythonPathMethod struct{}
+
+// PythonPathMethods is keyed by the attribute alone, independent of file operations.
+var PythonPathMethods = declare(lang.Python, TagPath, map[string]PythonPathMethod{
+	PathResolveName:      {},
+	"joinpath":           {},
+	"absolute":           {},
+	"with_name":          {},
+	"with_suffix":        {},
+	"expanduser":         {},
+	PathRelativeToName:   {},
+	PathIsRelativeToName: {},
+})
+
+// PythonFileMethod describes a file operation on a bound pathlib receiver.
+type PythonFileMethod struct {
+	Role    string // open gets its role from the mode argument
+	Content string // keyword for the data being written, if any
+}
+
+// PythonFileMethods also supplies the method names for the function index.
+var PythonFileMethods = declare(lang.Python, TagPath, map[string]PythonFileMethod{
+	"read_text":   {Role: "read"},
+	"read_bytes":  {Role: "read"},
+	"write_text":  {Role: "write", Content: "data"},
+	"write_bytes": {Role: "write", Content: "data"},
+	PythonOpen:    {},
+	"unlink":      {Role: "delete"},
+})

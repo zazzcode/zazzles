@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 	"slices"
 	"strings"
@@ -657,7 +658,11 @@ func (f *pythonFlow) madeObject(n *sitter.Node, name string) (pythonValue, bool)
 				return v, true
 			}
 		}
-		if made.Kind() == "call" && pyPathObjectNames[f.qualified(pyText(m, made.ChildByFieldName("function")))] {
+		if made.Kind() != "call" {
+			continue
+		}
+		q := f.qualified(pyText(m, made.ChildByFieldName("function")))
+		if transform, _ := analysispacks.PythonPathTransforms.Get(q); transform.Constructor {
 			// A Path(...) keeps its legacy unresolved-value record; the binding only lets a
 			// later read, write or / operator recognize the object.
 			return pythonValue{unknown: true, binding: "pathlib_path", gaps: unresolved}, true

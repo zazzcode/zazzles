@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -203,7 +204,7 @@ func (f *pythonFlow) pathParts(m *pythonModule, n *sitter.Node) ([]*sitter.Node,
 		}
 	case "call":
 		q := f.importedAs(m, n.ChildByFieldName("function"))
-		if !pyModeledPathCalls[q] && !pyPathObjectNames[q] {
+		if _, ok := analysispacks.PythonPathTransforms.Get(q); !ok {
 			return nil, false
 		}
 		args := n.ChildByFieldName("arguments")
@@ -234,7 +235,7 @@ func (f *pythonFlow) pathObject(m *pythonModule, n *sitter.Node) bool {
 		switch n.Kind() {
 		case "call":
 			n = n.ChildByFieldName("function")
-			if pyPathObjectNames[f.importedAs(m, n)] {
+			if transform, _ := analysispacks.PythonPathTransforms.Get(f.importedAs(m, n)); transform.Constructor {
 				return true
 			}
 		case "attribute":

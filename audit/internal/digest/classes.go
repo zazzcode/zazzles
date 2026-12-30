@@ -170,8 +170,12 @@ func (b *projectBuilder) isReplace(r *row) bool {
 }
 
 // noReleaseFound is rule 2's first form: the recommendation found no release and every trial
-// found none or was ineligible.
+// found none or was ineligible. A left copy whose blocked step names a release has one, and what
+// is in its way is not a reason to replace the package.
 func (b *projectBuilder) noReleaseFound(r *row) bool {
+	if slices.ContainsFunc(b.leftCopies(r), func(c *copyInfo) bool { return c.route.Class == ClassNone && c.route.Target != "" }) {
+		return false
+	}
 	rec := r.subject.rec
 	return rec != nil && rec.Status == "none-available" && !slices.ContainsFunc(rec.Evaluated, func(t trial) bool {
 		return t.Status != "none-available" && t.Eligibility != "ineligible"

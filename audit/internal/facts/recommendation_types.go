@@ -322,7 +322,8 @@ type RecommendationTrial struct {
 // JointRecommendation is two or three controllers moved together: Audit 11's consolidated
 // evaluation of the plan with every controller moved to its target. Covered lists the copies
 // the combination clears that the plan's single recommendations do not; Added counts them.
-// Origin names the evidence the set came from: shared_residual, peer_link or sibling_target.
+// Origin names the evidence the set came from: shared_residual, peer_link or sibling_target. With conflict
+// the members are packages, declared or not, whose releases refuse each other's versions of today.
 // A tried set that found no such copy has status none-available or unknown, its reason and no
 // covered copies.
 type JointRecommendation struct {

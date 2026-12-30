@@ -23,10 +23,12 @@ type ReleaseSnapshot struct {
 	AdvisoriesComplete bool
 }
 
-// PackageAdvisory is one published advisory reduced to its affected entries for the package.
+// PackageAdvisory is one published advisory reduced to its affected entries for the package. Undecided
+// are the versions for which its text does not settle the question.
 type PackageAdvisory struct {
-	ID       string
-	Affected []model.OSVAffected
+	ID        string
+	Affected  []model.OSVAffected
+	Undecided []model.OSVAffected
 }
 
 // Release keeps omitted metadata distinct from evidenced empty fields.

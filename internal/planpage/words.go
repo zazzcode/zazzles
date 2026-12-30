@@ -109,6 +109,8 @@ var reasonWords = map[string]string{
 	"higher_step_available":          "The planned version still brings it in. A higher version would not.",
 	"selected_again":                 "A planned upgrade installs it again.",
 	"requires_resolution":            "Which version the package manager then installs is not known.",
+	"affected_release":               "An advisory names the newer version too.",
+	"advisory_range_unknown":         "An advisory does not say clearly whether the newer version is affected.",
 	"conflicting_dependency":         "Another installed package does not accept the fixed version.",
 	"runtime_unbound":                "Whether the runtime of the project is enough for the fixed version is not known.",
 	"peer_context_unbound":           "Whether the packages beside it accept the fixed version is not known.",

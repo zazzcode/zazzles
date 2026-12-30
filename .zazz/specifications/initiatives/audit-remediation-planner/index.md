@@ -115,6 +115,7 @@ proposal. A Python version states no line, so a Python project gets one stack.
 | 03f | [Where Audit looks for the runtime version](03f-runtime-sources.md) | 03f-0 is built on `planner-release-requirements`, and 03f-1 on `planner-runtime-sources`, repaired after its reviews. 03f-4 is built on `planner-runtime-eol` and repaired after its first review, and 03f-6 on the same branch, not reviewed. The rest is a draft, tried on nine saved runs. The owner decided the order of the places, one plan, and the limit of 6 months for every language on 2026-12-29. The tests and saved outputs that change wait for the owner |
 | 09a | [The page after the work](09a-page-after-the-work.md) | Built and reviewed once on `planner-page-after-work`; draft [#953](https://github.com/zazzcode/zazzles/pull/953). The owner approved the pages of the product on 2026-12-29 |
 | 13 | [Python: one set of versions that fit together](13-python-version-set.md) | 13-1 and 13-2 built, 13-3 not started |
+| 14 | [Fixed releases that do not fit today](14-fixed-releases-that-do-not-fit.md) | Built, not reviewed |
 
 The [implementation plan](implementation-plan.md#the-specifications) lists them in the order to write
 them, with seven checkpoints. It replaces the order and the numbers of the [earlier outline](series-outline.md). The
@@ -129,6 +130,7 @@ replace the mockup of 2026-12-28 with two places to stop.
 
 | First recorded | Document |
 | --- | --- |
+| 2026-12-30 | [14 — Fixed releases that do not fit today](14-fixed-releases-that-do-not-fit.md) (built, not reviewed) |
 | 2026-12-29 | [Mockups: the approved pages](mockups/README.md) |
 | 2026-12-29 | [13 — Python: one set of versions that fit together](13-python-version-set.md) (draft) |
 | 2026-12-29 | [03f — Where Audit looks for the runtime version](03f-runtime-sources.md) (draft) |

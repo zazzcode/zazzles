@@ -4,7 +4,7 @@
 
 See [candidate selection](candidates.md#candidate-recommendations) for release eligibility and [reading the digest](../../guides/results.md#read-the-digest) for an example.
 
-[Plan and next steps](#plan-and-next-steps) · [A parent move that keeps the locked child](#a-parent-move-that-keeps-the-locked-child) · [Steps on the planned graph](#steps-on-the-planned-graph) · [Plan on the combined graph](#plan-on-the-combined-graph) · [Copies that come back](#copies-that-come-back) · [Controllers moved together](#controllers-moved-together) · [Vendored copies](#vendored-copies) · [Archive inspection](#archive-inspection) · [Unmet peers](#unmet-peers) · [Change size and refactors](#change-size-and-refactors) · [Highest compatible target](#highest-compatible-target) · [Bounds](#bounds) · [Digest rows](#digest-rows) · [Joint rows](#joint-rows) · [Override commands](#override-commands) · [Yarn commands](#yarn-commands) · [pnpm commands](#pnpm-commands) · [Route preference for a left copy](#route-preference-for-a-left-copy) · [Action classes](#action-classes)
+[Plan and next steps](#plan-and-next-steps) · [A parent move that keeps the locked child](#a-parent-move-that-keeps-the-locked-child) · [Steps on the planned graph](#steps-on-the-planned-graph) · [Plan on the combined graph](#plan-on-the-combined-graph) · [Copies that come back](#copies-that-come-back) · [Controllers moved together](#controllers-moved-together) · [Packages that refuse each other](#packages-that-refuse-each-other) · [Vendored copies](#vendored-copies) · [Archive inspection](#archive-inspection) · [Unmet peers](#unmet-peers) · [Change size and refactors](#change-size-and-refactors) · [Highest compatible target](#highest-compatible-target) · [Bounds](#bounds) · [Digest rows](#digest-rows) · [Joint rows](#joint-rows) · [Override commands](#override-commands) · [Yarn commands](#yarn-commands) · [pnpm commands](#pnpm-commands) · [Route preference for a left copy](#route-preference-for-a-left-copy) · [Action classes](#action-classes)
 
 ## Plan and next steps
 
@@ -122,6 +122,28 @@ combination has the allowance of 200,000 visits, an evaluation at most three bui
 combination its evaluation and one per member alone. Why: a copy two controllers pin
 together is cleared by neither alone, and without trying them together the only route left is
 an override.
+
+## Packages that refuse each other
+
+A Composer release can name versions of other packages that it does not work with. Each move of the plan is
+judged against the versions of today. So the fixed releases of two packages can each be held by the other, although
+they go together.
+
+After the joint sets, Audit looks at each copy that the plan leaves with a fixed release and either
+`conflicting_dependency` or nothing known in its way. It moves the copy, and every package that is in the way, until
+no two of them refuse each other:
+
+- A package takes the highest release of its line that every declaration admits and no advisory names. A package without an
+  advisory moves too when it is in the way.
+- Both directions count: what the release refuses or needs, and what the other packages refuse or need of it. A package that
+  the plan moves already is judged at its planned release.
+- A package moves only up, and once in each set. The search tries at most 2,000 releases for a project.
+- The copy stays open as before when a declaration excludes the release, when a package in the way has no release that fits,
+  or when something cannot be read.
+
+The set is a joint recommendation with `origin: conflict`: its actions carry the same `joint` and belong in one change. A copy
+that needs no other package is an ordinary action. This pass is for the package managers that install one version of
+each package. npm, pnpm and Yarn install several beside each other, so it does nothing there.
 
 ## Vendored copies
 

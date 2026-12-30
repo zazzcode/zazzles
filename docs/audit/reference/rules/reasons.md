@@ -235,11 +235,11 @@ A release that would clear can still be held. These codes appear in `eligibility
 | `dependency_too_new` | The release needs a new package, and every version of it that fits is younger than the minimum release age. A step reason names the package, the version that is old enough first and its publish time. | Wait until the age passes, or take an older release; see [release age](candidates.md#release-age). |
 | `release_age_unknown` | A release-age policy applies, but the publish time is missing. | Enrich a copy of the bundle. For Maven and Gradle that changes nothing: run the audit again, or look the time up; see [age of a fix target](ecosystems.md#age-of-a-fix-target). |
 | `runtime_incompatible` | The release requires a runtime or PHP extension the project binds to another version, or a disabled platform. | Plan the runtime move first; see [runtime constraints](runtime.md). |
-| `runtime_unbound` | The release requires a runtime or extension the project does not bind. | Record the runtime with `--runtime-evidence` or the manifest, then audit again. |
+| `runtime_unbound` | The release requires a runtime or extension the project does not bind. | Record the runtime with `--runtime-evidence` or the manifest, then audit again. A Composer or Python release is not held for a requirement that the installed release has in the same words, such as a PHP extension: the lockfile shows that the project meets it. That does not hold for the runtime itself. |
 | `runtime_selector_unknown` | A runtime requirement uses syntax Audit cannot evaluate. | Check the requirement by hand. |
 | `peer_incompatible` | A locked peer, or an installed optional peer, is outside the release's peer range. | Move the peer as well; joint sets try this. |
 | `peer_context_unbound` | A required peer is not locked, resolves to several locked versions, or its range cannot be evaluated. | Preview the change to see the peer the package manager picks. |
-| `conflicting_dependency` | Composer: the release conflicts with a locked package, or a locked package conflicts with it. The step names the package. | Move or remove the conflicting package first. |
+| `conflicting_dependency` | Composer: the release conflicts with a locked package, or a locked package conflicts with it. The step names the package. | Audit found no release of that package that fits either; otherwise [both are in the plan](planning.md#packages-that-refuse-each-other). Move or remove that package first. |
 | `conflict_selector_unknown` | Composer: a `conflict` constraint cannot be evaluated. | Check the constraint by hand. |
 | `virtual_dependency_changed` | Composer: the release changes what it `provide`s or `replace`s. | Preview with Composer. |
 | `flex_require_excludes` | Symfony Flex's `extra.symfony.require` excludes the release. | Change `extra.symfony.require` with the framework upgrade. |
@@ -263,7 +263,9 @@ plan leaves. See [plan and next steps](planning.md#plan-and-next-steps).
 | `admits_<release>` | `parent-upgrade`: the parent release in `target` admits this child release, or `name version` of an intermediate for a grandparent step. | Change the parent; `selectors` lists the manifest edits and `through` the expected releases. |
 | `parent_selector_excludes` | `upgrade-blocked`: no parent release admits the fix and no override can reach the selector: Composer has no override, and a Yarn resolution does not bind an alias. The detail names the parent and its selector. | Plan the parent's upgrade or replacement. |
 | `override_removal_requires_resolution` | `upgrade-blocked`: a verified override pins the copy to releases that do not clear it, so no edit or upgrade moves it while the override stays. | Change or remove the override and preview the resolution. |
-| `no_clearing_release` | `replace`: no stable release clears the copy. | Replace the package or accept the risk with a recorded reason. |
+| `affected_release:<advisories>` | `upgrade-blocked`: `target` fixes the copy, and the advisories named, of up to three with a count of the rest, name `target` itself. No release is free of all advisories. | Wait for a newer release, or decide which advisories weigh less. Do not replace the package for this reason alone. |
+| `advisory_range_unknown:<advisories>` | `upgrade-blocked`: no advisory names `target` for certain, and those named do not settle it. | Read their ranges and decide by hand. |
+| `no_clearing_release` | `replace`: the copy's own advisories name every newer stable release, or there is none. | Replace the package or accept the risk with a recorded reason. |
 | `no_clearing_release_deprecated` | `replace`: only deprecated releases clear the copy, or the newest release is deprecated. | Replace the package. |
 
 An `upgrade-blocked` step otherwise carries a [release eligibility](#release-eligibility-reasons)

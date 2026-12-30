@@ -350,6 +350,12 @@ func RuntimeEligibility(environment, requires map[string]string, match func(stri
 // that locked Composer packages declare against the candidate version. Callers that know the
 // version use eligibilityAt.
 func (s *candidateSearch) eligibilityAt(node Node, version string, release Release) (string, string) {
+	return s.eligibility(node, version, release, true)
+}
+
+// eligibility is eligibilityAt. Without beside, the conflicts between the release and the installed
+// versions are left out, for a caller that judges the release beside other versions.
+func (s *candidateSearch) eligibility(node Node, version string, release Release, beside bool) (string, string) {
 	if release.Ineligible != "" {
 		return "ineligible", release.Ineligible
 	}
@@ -371,7 +377,12 @@ func (s *candidateSearch) eligibilityAt(node Node, version string, release Relea
 			return "ineligible", dependencyTooNew
 		}
 	}
-	if eligibility, reason := s.composerRelations(node, version, release); eligibility != "eligible" {
+	if beside {
+		if eligibility, reason := s.composerConflicts(node, version, release); eligibility != "eligible" {
+			return eligibility, reason
+		}
+	}
+	if eligibility, reason := s.composerVirtual(node, release); eligibility != "eligible" {
 		return eligibility, reason
 	}
 	// Rule: Symfony Flex filters symfony/* packages to `extra.symfony.require`, so a release
@@ -385,7 +396,7 @@ func (s *candidateSearch) eligibilityAt(node Node, version string, release Relea
 			}
 		}
 	}
-	if eligibility, reason := RuntimeEligibility(node.Environment, release.Engines, s.match); eligibility != "eligible" {
+	if eligibility, reason := RuntimeEligibility(node.Environment, s.newNeeds(node, release), s.match); eligibility != "eligible" {
 		return eligibility, reason
 	}
 	for _, peer := range slices.Sorted(maps.Keys(release.PeerDependencies)) {
@@ -541,11 +552,33 @@ func (s *coordinatedSearch) freshDependencyClear(edge Edge) bool {
 	return status == clears
 }
 
-// composerRelations holds a Packagist release that conflicts with a locked package version,
-// a release that a locked package's own `conflict` entry refuses, and one that changes the
-// virtual or replaced packages its installed release declares, since each changes how Composer
-// resolves the rest of the project. version is empty when the caller does not know it.
-func (s *candidateSearch) composerRelations(node Node, version string, release Release) (string, string) {
+// newNeeds are the runtime requirements of a release without those that the installed release has in the
+// same words and that the project states no version for, such as a PHP extension. A package manager that
+// refuses a lockfile whose requirements are not met shows that the project meets them today, so they do
+// not hold the release. npm, pnpm and Yarn can install such a release, so there they still do. The
+// runtime itself stays: the plan has its own answer for a project that does not state its version.
+func (s *candidateSearch) newNeeds(node Node, release Release) map[string]string {
+	if s.policy == nil || s.policy.NPM {
+		return release.Engines
+	}
+	// Its version is stated under more than one name, such as python_full_version or php-64bit.
+	runtime := model.RuntimeOfEcosystem(model.ProjectEcosystem(node.Ecosystem))
+	needs := maps.Clone(release.Engines)
+	for name, text := range release.Engines {
+		if node.Environment[name] != "" || strings.HasPrefix(name, runtime) {
+			continue
+		}
+		if today, known := s.snapshot(node).Releases[node.Version].Engines[name]; known && today == text {
+			delete(needs, name)
+		}
+	}
+	return needs
+}
+
+// composerConflicts holds a Packagist release that conflicts with a locked package version, and
+// a release that a locked package's own `conflict` entry refuses. version is empty when the
+// caller does not know it.
+func (s *candidateSearch) composerConflicts(node Node, version string, release Release) (string, string) {
 	for _, name := range slices.Sorted(maps.Keys(release.Conflicts)) {
 		for _, location := range s.graph.byName[name] {
 			locked := s.graph.nodes[location]
@@ -572,6 +605,12 @@ func (s *candidateSearch) composerRelations(node Node, version string, release R
 			}
 		}
 	}
+	return "eligible", ""
+}
+
+// composerVirtual holds a Packagist release that changes the virtual or replaced packages its
+// installed release declares, since that changes how Composer resolves the rest of the project.
+func (s *candidateSearch) composerVirtual(node Node, release Release) (string, string) {
 	if len(release.Provides) == 0 && len(release.Replaces) == 0 {
 		return "eligible", ""
 	}

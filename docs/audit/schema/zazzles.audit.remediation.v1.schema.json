@@ -753,12 +753,13 @@
           }
         },
         "origin": {
-          "description": "The evidence the set came from: a remaining copy the controllers share, a peer or selector of one that holds another's trial release, or a release of one that declares the other.",
+          "description": "The evidence the set came from: a remaining copy the controllers share, a peer or selector of one that holds another's trial release, or a release of one that declares the other. With conflict the members are packages, declared or not, whose releases refuse each other's versions of today.",
           "type": "string",
           "enum": [
             "shared_residual",
             "peer_link",
-            "sibling_target"
+            "sibling_target",
+            "conflict"
           ]
         },
         "status": {

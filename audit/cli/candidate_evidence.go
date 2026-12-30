@@ -173,8 +173,10 @@ func (s *candidateEvidence) Releases(node facts.Node) facts.ReleaseSnapshot {
 	if s.publishers != nil {
 		_, stated, _ := s.publishers.Of(model.ProjectEcosystem(node.Ecosystem), node.Name)
 		for _, a := range stated {
-			if blocked := a.Blocked(node.Name); blocked != nil {
-				result.Advisories = append(result.Advisories, facts.PackageAdvisory{ID: a.ID, Affected: blocked})
+			if a.Blocked(node.Name) != nil {
+				result.Advisories = append(result.Advisories, facts.PackageAdvisory{ID: a.ID,
+					Affected:  a.Blocked(node.Name, publisher.Affected),
+					Undecided: a.Blocked(node.Name, publisher.Undecided)})
 			}
 		}
 	}

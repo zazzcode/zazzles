@@ -208,7 +208,8 @@ copies, targets, the fix of a record and `compare` read this result and nothing 
    removing a trailing `/`, an `owner/` prefix and a `.js` suffix. A field that lists several names,
    separated by a comma, `;`, `&` or `and`, names each of them, and the entry's range is for all of
    them. With as many ranges as names, or with ranges that overlap, a range can be for one name only,
-   so the range counts as unreadable.
+   so which range is for which name stays open. A version past every range and past the fix that follows
+   each one is `clear` (added 2026-12-30). The others stay undecided.
    A word next to other words is a near miss. The ecosystem must be equal, `other` or empty. Case is ignored only for a near miss. Unless both are exact, `affected`
    becomes `undecided`, and such an entry counts only when the advisory has no exact one for the
    package. All fixes used are fixes of this package.
@@ -262,12 +263,13 @@ would block every version; the report says so.
   `Library.Fix` as `fillFixes` does it: with the library itself as `package`, the highest needed fix
   wins, and the source is `publisher`. This repeats until the target is `clear` for every saved
   publisher advisory of that package, also those that do not cover the installed version, but not
-  those whose whole line is `undecided`, which section 5 keeps out of target selection. When no
+  those whose whole line is `undecided`, which section 5 keeps out of target selection, and not those that leave
+  the installed version and every later one `undecided` (added 2026-12-30). When no
   named fix achieves that, the record has no target. An ID is in `unresolved` exactly when the final
   target, or the installed version without one, is `affected` or `undecided` for its advisory.
   An advisory that only the audit tool reports, without a named fix, stays there until enrichment,
   because a later source can name a higher one.
-  An advisory whose whole line is `undecided` is not in it; it stands in
+  An advisory whose whole line, or whose line from the installed version on, is `undecided` is not in it; it stands in
   `publisher_advisories.undecided[]` only.
   When the tool's fix is an upgrade of a parent package, the target stays and the ID is added to
   `unresolved`; the parent's target is checked against the parent's own advisories. The rule runs in
@@ -295,7 +297,9 @@ would block every version; the report says so.
 advisories of a package. The parts that are not `clear` join that list as intervals. A release is
 rejected when any source covers it, so a publisher's wider range also counts for an
 advisory the databases list. The same function serves the Node targets and the Python and PHP
-plans. If no release is free, the existing reason `affected_release` says so. A package that an
+plans. If no release is free, the existing reason `affected_release` says so. (Changed 2026-12-30: affected and
+undecided parts join the list apart, see
+[14, D-1](../initiatives/audit-remediation-planner/14-fixed-releases-that-do-not-fit.md#d-1--what-counts-as-no-release-with-a-fix).) A package that an
 upgrade would newly bring in has not been checked with its publisher; the report states this limit.
 
 The Python plan reads the saved pass again (`otherCandidateGraphsOnRuntime` in

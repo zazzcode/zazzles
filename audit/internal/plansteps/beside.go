@@ -236,6 +236,11 @@ func (b *shown) entry(source string, packages []digest.PackageCount, more, count
 		texts = append(texts, model.ReasonText(reason))
 	}
 	e.Reason = remediationplan.Note{Code: model.CleanTextUnbounded(strings.Join(reasons, ", ")), Text: model.CleanTextUnbounded(strings.Join(texts, ", "))}
+	if len(reasons) == 1 && more == 0 {
+		if named := b.named(packages, reasons[0]); named != "" {
+			e.Reason.Text += ": " + model.CleanTextUnbounded(named)
+		}
+	}
 	word := route.Class
 	if word == digest.ClassNone && route.Target != "" {
 		word = stepBlocked // A route without a class names a release only where Audit could not install it.
@@ -243,6 +248,26 @@ func (b *shown) entry(source string, packages []digest.PackageCount, more, count
 	e.Way = wayOf(word, route.Package, route.Target)
 	e.NoFix = b.noFix(packages, more, e.Reason.Code)
 	return e
+}
+
+// named is what the first next step of each copy of the packages names for a reason, such as the advisory
+// that is in the way. A row keeps only the code. It is "" when the copies do not all name the same.
+func (b *shown) named(packages []digest.PackageCount, code string) string {
+	named := ""
+	for _, c := range b.remaining() {
+		if !slices.ContainsFunc(packages, func(p digest.PackageCount) bool { return p.Name == c.Name && p.Version == c.Version }) {
+			continue
+		}
+		if len(c.NextSteps) == 0 {
+			return ""
+		}
+		of, detail, _ := strings.Cut(c.NextSteps[0].Reason, ":")
+		if of != code || detail == "" || named != "" && named != detail {
+			return ""
+		}
+		named = detail
+	}
+	return named
 }
 
 // left is one package that the plan leaves open, with the first step that Audit names for it.

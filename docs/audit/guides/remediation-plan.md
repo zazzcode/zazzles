@@ -168,6 +168,10 @@ what could be done. In `frontend` of the sample application capital:
 | `elliptic 6.5.4` | Critical | The package has no release with a fix. | Replace elliptic. |
 | `react-router 6.3.0` | High | Whether the packages beside it accept the fixed version is not known. | The upgrade of react-router to 7.18.5 is blocked. |
 
+When a newer version fixes a package but has an advisory of its own, the page says "An advisory names the newer version
+too." with the ID of that advisory, and "The upgrade of … is blocked." So the package has a fix, and you decide whether the
+trade is worth it.
+
 No update helps with the first one: another package has to do its job, or the library that brings it in has to go.
 "No known step. Left for a follow-up." means that Audit found nothing to propose. An advisory
 that attackers already use stands above the plan in red, with where its fix is.

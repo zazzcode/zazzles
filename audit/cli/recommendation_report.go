@@ -238,6 +238,12 @@ func stepText(step facts.RecommendationStep, age *facts.ReleaseAgeRecord) string
 		if dependency, ok := strings.CutPrefix(step.Reason, "dependency_too_new:"); ok {
 			return at + " → " + step.Target + " clears it but needs a package newer than the minimum release age (" + dependency + ")"
 		}
+		if ids, ok := strings.CutPrefix(step.Reason, "affected_release:"); ok {
+			return at + " → " + step.Target + " fixes it but has an advisory of its own: " + ids
+		}
+		if ids, ok := strings.CutPrefix(step.Reason, "advisory_range_unknown:"); ok {
+			return at + " → " + step.Target + " may clear it: the text does not settle whether it is affected by " + ids
+		}
 		return at + " → " + step.Target + " clears it but is blocked: " + strings.ReplaceAll(step.Reason, "_", " ")
 	case "replace":
 		text := "replace " + step.Package + ": no clearing release"

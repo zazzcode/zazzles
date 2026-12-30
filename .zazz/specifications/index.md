@@ -368,7 +368,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 ### Declared facts
 
-- 2026-12-30 · [Declared facts 46 — PHP string transform names](initiatives/scan-declared-facts/46-php-string-transforms.md) · In progress
+- 2026-12-30 · [Declared facts 46 — PHP string transform names](initiatives/scan-declared-facts/46-php-string-transforms.md) · In review ([#985](https://github.com/zazzcode/zazzles/pull/985))
 - 2026-12-29 · [Declared facts 26 — The output libraries and template engines of the JavaScript reader, as rows](initiatives/scan-declared-facts/26-js-output-libraries.md) · Merged on 2026-12-29 ([#931](https://github.com/zazzcode/zazzles/pull/931))
 - 2026-12-29 · [Declared facts 28 — PHP process calls, output transforms and validators](initiatives/scan-declared-facts/28-php-builtins.md) · Merged on 2026-12-29 ([#956](https://github.com/zazzcode/zazzles/pull/956))
 - 2026-12-29 · [Declared facts 29 — Python directory and archive calls](initiatives/scan-declared-facts/29-python-path-calls.md) · Merged on 2026-12-29 ([#961](https://github.com/zazzcode/zazzles/pull/961))

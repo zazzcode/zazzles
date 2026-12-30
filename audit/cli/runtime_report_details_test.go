@@ -28,12 +28,12 @@ func TestRuntimeReportLabelsProjectionBlockers(t *testing.T) {
 	parallel(t)
 	out := pythonFixtureRun(t, "python-markers", pythonFixtureRegistry(t, "python-markers", nil), nil)
 	html := htmlText(reportSection(t, reportDoc(t, out), "runtime"))
-	if !strings.Contains(html, "projected Python 3.15, Pipfile.lock requires ==3.9.18") ||
-		!strings.Contains(html, "projected Python 3.15, zz-capped") || !strings.Contains(html, "python 3.9.18") {
+	if !strings.Contains(html, "projected Python 3.11, Pipfile.lock requires ==3.9.18") ||
+		!strings.Contains(html, "projected Python 3.11, zz-patch") || !strings.Contains(html, "python 3.9.18") {
 		t.Error("HTML needs the projection line, file and package beside the current evaluation")
 	}
 	lines := strings.Join(summaryAttentionLines(t, out), "\n")
-	if !strings.Contains(lines, "projected Python 3.15, Pipfile.lock") || !strings.Contains(lines, "and 1 more") || !strings.Contains(lines, "evaluated `python 3.9.18") {
+	if !strings.Contains(lines, "projected Python 3.11, zz-patch") || !strings.Contains(lines, "and 1 more") || !strings.Contains(lines, "evaluated `python 3.9.18") {
 		t.Errorf("summary loses evaluated or projected runtime context: %s", lines)
 	}
 }
@@ -85,15 +85,17 @@ func TestRuntimeFirstScreenWithoutActionsFitsBudget(t *testing.T) {
 		name  string
 		exit  int
 		flags []string
+		rows  int
 	}{
-		{"eol-node", 0, []string{"--remediation-facts", "--offline"}},
-		{"hostile", 3, nil},
+		// The one action is the upgrade of the ended runtime.
+		{"eol-node", 0, []string{"--remediation-facts", "--offline"}, 1},
+		{"hostile", 3, nil, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, out := lifecycleRun(t, tc.name, tc.exit, tc.flags...)
 			doc := reportDoc(t, out)
 			s := screenOffsets(t, doc)
-			if s.rows != 0 || s.projects != 1 || s.leftEnd > s.budgetFor() {
+			if s.rows != tc.rows || s.projects != 1 || s.leftEnd > s.budgetFor() {
 				t.Errorf("first screen: %d bytes, budget %d, %d actions, %d projects", s.leftEnd, s.budgetFor(), s.rows, s.projects)
 			}
 			block, _ := runtimeBlockText(t, out)

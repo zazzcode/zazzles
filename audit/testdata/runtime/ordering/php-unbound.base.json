@@ -6,15 +6,6 @@
     "plan": {
       "actions": [
         {
-          "action": "runtime-upgrade",
-          "current": "",
-          "location": "",
-          "manifest_edit": false,
-          "package": "php",
-          "recommendations": [],
-          "target": "8.6.x"
-        },
-        {
           "action": "range-refresh",
           "change_size": "patch",
           "current": "1.0.0",

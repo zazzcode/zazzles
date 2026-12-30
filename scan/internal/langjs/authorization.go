@@ -185,10 +185,10 @@ func (s *moduleSet) authzSelectorOf(m *sourceModule, call *sitter.Node, p handle
 			written, opaque = instanceAssignments(m, call, name)
 		}
 		switch memberName(m, ifn) {
-		case "findByPk":
+		case analysispacks.JSFindByPK:
 			sel := authzSelector{subject: "model:" + model.Utf8Text(m.src), operation: op, call: call, pairs: map[string]*sitter.Node{"primary key": firstArg(iargs)}, order: []string{"primary key"}, written: written, opaque: opaque}
 			return sel, true
-		case "findOne":
+		case analysispacks.JSFindOne:
 			if o := unwrapTS(firstArg(iargs)); o != nil && o.Kind() == "object" {
 				if w := property(o, "where", m.src); w != nil {
 					sel := selectorFrom(m, "model:"+model.Utf8Text(m.src), op, call, w)

@@ -40,6 +40,10 @@ func (c *client) origins(ctx context.Context, packages []*wanted) []foundOrigin 
 	found := make([]foundOrigin, len(packages))
 	open := map[string][]int{}
 	for i, w := range packages {
+		if w.known != nil {
+			found[i].origin = *w.known
+			continue
+		}
 		request, rel := originEntry(w.Package)
 		if e, ok := c.cached(cachedir.Publisher, rel, request, api); ok {
 			var saved origin
@@ -86,7 +90,7 @@ func (c *client) origins(ctx context.Context, packages []*wanted) []foundOrigin 
 				found[i].problem = problem{Failed, UnrecognizedResponse}
 				continue
 			}
-			found[i].origin = known[n]
+			found[i].origin, packages[i].known = known[n], &known[n]
 			request, rel := originEntry(packages[i].Package)
 			c.Store.Put(rel, cachedir.Entry{Source: cachedir.Publisher, Request: request, Origin: api, FetchedAt: c.FetchedAt, Status: http.StatusOK, Body: body})
 		}

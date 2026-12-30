@@ -11,9 +11,6 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-// prismaRawMethods are Prisma Client methods whose first argument is SQL text.
-var prismaRawMethods = map[string]bool{"$queryRawUnsafe": true, "$executeRawUnsafe": true}
-
 // sqlLibraryCall classifies a call against the Prisma raw and better-sqlite3
 // contracts. The receiver must be a verified client binding; method names alone
 // never qualify. Tagged-template $queryRaw is parameterized and is not returned.
@@ -29,7 +26,7 @@ func (s *moduleSet) sqlLibraryCall(m *sourceModule, call *sitter.Node) (contract
 	}
 	method = prop.Utf8Text(m.src)
 	name := obj.Utf8Text(m.src)
-	if prismaRawMethods[method] {
+	if _, ok := analysispacks.JSPrismaRawMethods.Get(method); ok {
 		if shadowed(call, name, m.src) {
 			return "", "", nil, false
 		}
@@ -276,7 +273,12 @@ func (s *moduleSet) sqlStatementFact(use analysis.CandidateUse) string {
 	return "sql_multi_statement"
 }
 
-var prismaFilterMethods = map[string]bool{"findUnique": true, "findUniqueOrThrow": true, "findFirst": true, "findFirstOrThrow": true, "findMany": true, "count": true, "update": true, "updateMany": true, "delete": true, "deleteMany": true, "upsert": true, "aggregate": true, "groupBy": true}
+// prismaFilterMethod tests only the spelling. The model and path readers
+// have different requirements for the receiver and arguments.
+func prismaFilterMethod(name string) bool {
+	_, ok := analysispacks.JSPrismaFilterMethods.Get(name)
+	return ok
+}
 
 // prismaFilterCall verifies `client.<model>.<method>({ where: ... })` on a
 // verified Prisma Client and returns the where object.
@@ -288,7 +290,7 @@ func (s *moduleSet) prismaFilterCall(m *sourceModule, call *sitter.Node) (*sitte
 	}
 	prop := fn.ChildByFieldName("property")
 	model := fn.ChildByFieldName("object")
-	if prop == nil || model == nil || !prismaFilterMethods[prop.Utf8Text(m.src)] || model.Kind() != "member_expression" {
+	if prop == nil || model == nil || !prismaFilterMethod(prop.Utf8Text(m.src)) || model.Kind() != "member_expression" {
 		return nil, nil, false
 	}
 	client := model.ChildByFieldName("object")

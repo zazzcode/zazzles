@@ -688,7 +688,7 @@ func TestRandomProjectsAreCountedTwice(t *testing.T) {
 	for _, what := range []string{"one package in two versions", "one version in two places", "an alias", "two findings under one name", "a copy of unknown status",
 		"a copy that is clear", "a copy without a version", "a cut list of a row", "a cut list of a group", "two ecosystems in one folder", "several next steps",
 		"a runtime with a full version", "a runtime with a line only", "an affected copy without a finding", "a finding without a copy", "two open entries of one lost package",
-		"a declaration by an alias", "no fallback", "both lines end together", "the end of the fallback is not known", "the suggested line ends first", "a raise of the runtime",
+		"a declaration by an alias", "a target without its reason", "the end of the target is not known", "a raise of the runtime",
 		"several conflicts", "several unmet peers", "a row that names fewer advisories than its findings", "the way upgrade", "the way refresh", "the way override",
 		"the way replace", "the way blocked", "the way none", "pins", "rows", "plan actions", "the state cleared", "the state open", "the state not_known"} {
 		if reached[what] < 40 {

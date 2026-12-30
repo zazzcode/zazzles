@@ -110,7 +110,7 @@ func (s *moduleSet) collectionBinding(use analysis.CandidateUse) []analysis.Evid
 		}
 	}
 	switch method.Utf8Text(m.src) {
-	case "find", "findOne", analysispacks.JSModelUpdate, "insert", analysispacks.JSModelRemove:
+	case analysispacks.JSFind, analysispacks.JSFindOne, analysispacks.JSModelUpdate, "insert", analysispacks.JSModelRemove:
 	default:
 		return nil
 	}

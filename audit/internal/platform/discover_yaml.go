@@ -2,7 +2,9 @@ package platform
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/url"
 	"path"
@@ -56,6 +58,28 @@ func yamlText(node *yaml.Node) string {
 	return ""
 }
 
+// hasAlias reports whether a YAML alias stands anywhere in the node. A merge key names one too. What
+// it stands for is not followed.
+func hasAlias(node *yaml.Node) bool {
+	return node != nil && (node.Kind == yaml.AliasNode || slices.ContainsFunc(node.Content, hasAlias))
+}
+
+// repeatedKey reports whether a mapping anywhere in the node has a key twice, or a key that is no plain text.
+// yamlEntries passes over such a key, so what it holds is not known.
+func repeatedKey(node *yaml.Node) bool {
+	if node.Kind == yaml.MappingNode {
+		seen := make(map[string]bool)
+		for i := 0; i+1 < len(node.Content); i += 2 {
+			key := node.Content[i]
+			if key.Kind != yaml.ScalarNode || seen[key.Value] {
+				return true
+			}
+			seen[key.Value] = true
+		}
+	}
+	return slices.ContainsFunc(node.Content, repeatedKey)
+}
+
 func (d *discovery) readConfiguration(file, kind string, data []byte) {
 	if kind == "package_script" && !json.Valid(data) {
 		d.limits = append(d.limits, "platform_declaration_unreadable")
@@ -69,13 +93,18 @@ func (d *discovery) readConfiguration(file, kind string, data []byte) {
 	}
 	if err != nil || len(document.Content) != 1 {
 		d.limits = append(d.limits, "platform_declaration_unreadable")
+		d.notRead(file, kind)
 		return
 	}
 	if err := decoder.Decode(new(yaml.Node)); err != io.EOF {
 		d.limits = append(d.limits, "platform_multiple_yaml_documents")
+		d.notRead(file, kind)
 		return
 	}
 	root := document.Content[0]
+	if repeatedKey(root) {
+		d.notRead(file, kind)
+	}
 	switch kind {
 	case "compose":
 		d.readCompose(file, root)
@@ -108,24 +137,139 @@ func (d *discovery) readCompose(file string, root *yaml.Node) {
 	}
 	if services.Kind == yaml.AliasNode {
 		d.limits = append(d.limits, "platform_yaml_alias_unresolved")
+		d.notRead(file, "compose")
 		return
 	}
-	environment := composeEnvironment(file)
+	environment, known, read := composeEnvironment(file), composeServices{}, map[*yaml.Node]bool{}
 	for _, service := range yamlEntries(services) {
-		if service.value.Kind == yaml.AliasNode {
+		settings := known.read(service.value)
+		node := settings.image
+		if node == nil && (service.value.Kind == yaml.AliasNode || yamlValue(service.value, "<<") != nil) {
 			d.limits = append(d.limits, "platform_yaml_alias_unresolved")
-			continue
 		}
-		node := yamlValue(service.value, "image")
+		// Merged services are not followed. The image of a build names the result, and the Dockerfile says what it
+		// runs on.
+		build := known.read(settings.build)
+		if service.key == "<<" || settings.open || build.open || !d.readArguments(build.args, read) {
+			d.notRead(file, "compose")
+		}
 		if node == nil {
-			if yamlValue(service.value, "<<") != nil {
-				d.limits = append(d.limits, "platform_yaml_alias_unresolved")
-			}
 			continue
 		}
-		site := imageSite{file: file, source: "compose", name: safeLabel(service.key), environment: environment, role: "service", line: node.Line, column: node.Column}
-		d.readImageScalar(site, node, yamlText(yamlValue(service.value, "platform")), true)
+		site := imageSite{file: file, source: "compose", name: safeLabel(service.key), environment: environment, role: "service", line: node.Line, column: node.Column,
+			candidate: !settings.built()}
+		if settings.built() {
+			d.sites.Built = append(d.sites.Built, site.declaration().ID)
+		}
+		d.readImageScalar(site, aliased(node), yamlText(aliased(settings.platform)), true)
 	}
+}
+
+// composeService is what decides whether the image of a Compose service says what the project runs on. Each
+// setting is the nearest one, from the service or a merged block. The arguments are those of its build.
+type composeService struct {
+	image, build, args, platform *yaml.Node
+	open                         bool // a merge key names something that is no block
+}
+
+// composeServices reads each block once, however many services merge it.
+type composeServices map[*yaml.Node]composeService
+
+func (known composeServices) read(node *yaml.Node) composeService {
+	node = aliased(node)
+	if service, ok := known[node]; ok {
+		return service
+	}
+	known[node] = composeService{} // a block that merges itself adds nothing
+	service := composeService{image: yamlValue(node, "image"), build: yamlValue(node, "build"), args: yamlValue(node, "args"),
+		platform: yamlValue(node, "platform")}
+	for _, block := range mergedBlocks(yamlValue(node, "<<")) {
+		merged := known.read(block)
+		service.image, service.build = cmp.Or(service.image, merged.image), cmp.Or(service.build, merged.build)
+		service.args, service.platform = cmp.Or(service.args, merged.args), cmp.Or(service.platform, merged.platform)
+		service.open = service.open || merged.open || block.ShortTag() != "!!map"
+	}
+	known[node] = service
+	return service
+}
+
+func aliased(node *yaml.Node) *yaml.Node {
+	if node != nil && node.Kind == yaml.AliasNode {
+		return node.Alias
+	}
+	return node
+}
+
+// mergedBlocks are the blocks that a merge key names.
+func mergedBlocks(node *yaml.Node) []*yaml.Node {
+	if node == nil {
+		return nil
+	}
+	if node.Kind == yaml.SequenceNode {
+		return node.Content
+	}
+	return []*yaml.Node{node}
+}
+
+// readArguments keeps the values that a build passes. It reports false when an argument can have any name. Each
+// block is read once, however many builds merge it.
+func (d *discovery) readArguments(node *yaml.Node, read map[*yaml.Node]bool) bool {
+	node = aliased(node)
+	if node == nil || read[node] {
+		return true
+	}
+	read[node] = true
+	known := true
+	switch node.Kind {
+	case yaml.MappingNode:
+		for _, entry := range yamlEntries(node) {
+			if entry.key != "<<" {
+				d.passArgument(entry.key, aliased(entry.value))
+				continue
+			}
+			for _, block := range mergedBlocks(entry.value) {
+				known = d.readArguments(block, read) && aliased(block).Kind == yaml.MappingNode && known
+			}
+		}
+	case yaml.SequenceNode:
+		for _, item := range node.Content {
+			text := yamlText(aliased(item))
+			name, value, set := strings.Cut(text, "=")
+			known = known && text != "" && !strings.Contains(name, "$")
+			if !set {
+				value = "$" // the environment has it
+			}
+			d.passArgument(name, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: value})
+		}
+	default:
+		return node.ShortTag() == "!!null" || node.ShortTag() == "!reset"
+	}
+	return known
+}
+
+// passArgument keeps the value of an argument, with the default of a variable in it. Compose reads a value without
+// quotes and writes it again: 8.4 stays 8.4, and 3.10 becomes 3.1. A value that does not stay the same, or is not
+// known, is "$", which is no default of a Dockerfile.
+func (d *discovery) passArgument(name string, node *yaml.Node) {
+	value := "$"
+	var read any
+	if node.Kind == yaml.ScalarNode && node.Decode(&read) == nil && fmt.Sprint(read) == node.Value {
+		if expanded, _, ok := expandImageDefault(node.Value, nil); ok {
+			value = expanded
+		}
+	}
+	if d.arguments == nil {
+		d.arguments = map[string]map[string]bool{}
+	}
+	if d.arguments[name] == nil {
+		d.arguments[name] = map[string]bool{}
+	}
+	d.arguments[name][value] = true
+}
+
+// built reports whether Compose builds the image. The setting is a path or a block.
+func (s composeService) built() bool {
+	return s.build != nil && (s.build.ShortTag() == "!!str" || s.build.ShortTag() == "!!map")
 }
 
 func composeEnvironment(file string) string {
@@ -152,7 +296,11 @@ func namedEnvironment(name string) string {
 func (d *discovery) readImageScalar(site imageSite, node *yaml.Node, platform string, allowDefault bool) {
 	value := yamlText(node)
 	if value == "" {
-		d.images = append(d.images, site.unresolved("unresolved_image_declaration"))
+		image := site.unresolved("unresolved_image_declaration")
+		d.images = append(d.images, image)
+		if node.ShortTag() != "!!null" {
+			d.unresolvedImage(image, "", site.candidate)
+		}
 		return
 	}
 	defaulted := false
@@ -163,7 +311,7 @@ func (d *discovery) readImageScalar(site imageSite, node *yaml.Node, platform st
 		if !ok {
 			image := site.unresolved("unresolved_image_expression")
 			d.images = append(d.images, image)
-			d.sites.Bases = append(d.sites.Bases, ImageText{ImageID: image.ID, Text: declared})
+			d.unresolvedImage(image, declared, site.candidate)
 			return
 		}
 		if expanded, _, resolved := expandImageDefault(platform, nil); resolved {
@@ -172,13 +320,20 @@ func (d *discovery) readImageScalar(site imageSite, node *yaml.Node, platform st
 	}
 	image := site.image(value, platform, defaulted)
 	if image.State == "unresolved" {
-		d.sites.Bases = append(d.sites.Bases, ImageText{ImageID: image.ID, Text: value})
+		d.unresolvedImage(image, value, site.candidate)
 	}
 	d.images = append(d.images, image)
 }
 
 func (d *discovery) readWorkflow(file string, root *yaml.Node) {
-	for _, job := range yamlEntries(yamlValue(root, "jobs")) {
+	jobs := yamlValue(root, "jobs")
+	if hasAlias(jobs) {
+		d.notRead(file, "github_actions")
+	}
+	for _, job := range yamlEntries(jobs) {
+		if safeLabel(job.key) == "" {
+			d.notRead(file, "github_actions") // no declaration of the job can be saved under its name
+		}
 		container := yamlValue(job.value, "container")
 		if container != nil {
 			d.readWorkflowImage(file, safeLabel(job.key), "job", container)
@@ -206,19 +361,21 @@ func (d *discovery) readWorkflowImage(file, name, role string, node *yaml.Node) 
 		node = yamlValue(node, "image")
 	}
 	if node != nil {
-		site := imageSite{file: file, source: "github_actions", environment: "ci", name: name, role: role, line: node.Line, column: node.Column}
+		site := imageSite{file: file, source: "github_actions", environment: "ci", name: name, role: role, line: node.Line, column: node.Column,
+			candidate: role == "job"}
 		d.readImageScalar(site, node, platform, false)
 	}
 }
 
-// setupActions maps the setup actions lifecycle discovery reads to their runtime.
+// setupActions maps the setup actions lifecycle discovery reads to their runtime. GitHub ignores the case.
 var setupActions = map[string]string{"actions/setup-node": "node", "actions/setup-python": "python", "shivammathur/setup-php": "php",
 	"actions/setup-java": "java"}
 
 var matrixExpression = regexp.MustCompile(`^\$\{\{\s*matrix\.([A-Za-z0-9_-]+)\s*\}\}$`)
 
 // readSetupSteps records each setup step's version input, or its version-file input, and the
-// finite matrix list a version expression names. Values stay text; nothing is evaluated.
+// finite matrix list a version expression names. Values stay text; nothing is evaluated. A step
+// without such an input is recorded without one.
 func (d *discovery) readSetupSteps(file, job string, node *yaml.Node) {
 	steps := yamlValue(node, "steps")
 	if job == "" || steps == nil || steps.Kind != yaml.SequenceNode {
@@ -227,36 +384,35 @@ func (d *discovery) readSetupSteps(file, job string, node *yaml.Node) {
 	matrix := yamlValue(yamlValue(node, "strategy"), "matrix")
 	for _, step := range steps.Content {
 		action, _, _ := strings.Cut(yamlText(yamlValue(step, "uses")), "@")
-		runtime := setupActions[action]
+		runtime := setupActions[strings.ToLower(strings.TrimSpace(action))]
 		if runtime == "" {
 			continue
 		}
 		with := yamlValue(step, "with")
+		site := RuntimeStep{File: file, Job: job, Runtime: runtime, Line: step.Line}
 		for _, input := range []string{runtime + "-version", runtime + "-version-file"} {
 			value := yamlValue(with, input)
 			if value == nil || value.Kind != yaml.ScalarNode {
 				continue
 			}
-			site := RuntimeStep{File: file, Job: job, Runtime: runtime, Input: input, Value: value.Value, Line: value.Line}
-			if runtime == "java" {
-				// setup-java takes several versions, one on each line. They stay apart in the text.
-				site.Value = strings.Join(strings.Fields(value.Value), " ")
-			}
+			// A step can name several versions, one on each line. They stay apart in the text.
+			site.Input, site.Value, site.Line = input, strings.Join(strings.Fields(value.Value), " "), value.Line
 			if key := matrixExpression.FindStringSubmatch(strings.TrimSpace(value.Value)); key != nil {
 				site.Matrix, site.Include = matrixValues(matrix, key[1])
 			}
-			d.sites.Steps = append(d.sites.Steps, site)
 			break
 		}
+		d.sites.Steps = append(d.sites.Steps, site)
 	}
 }
 
-// matrixValues returns the scalar items of a finite matrix list, and reports whether
-// matrix.include entries also set the key, alone or beside the list.
+// matrixValues returns the scalar items of a finite matrix list, and reports whether matrix.include also sets the
+// key, alone or beside the list. An include that is no list, or an entry that is no block, can set any key.
 func matrixValues(matrix *yaml.Node, key string) ([]string, bool) {
 	include := yamlValue(matrix, "include")
-	included := include != nil && include.Kind == yaml.SequenceNode &&
-		slices.ContainsFunc(include.Content, func(entry *yaml.Node) bool { return yamlValue(entry, key) != nil })
+	included := include != nil && (include.Kind != yaml.SequenceNode || slices.ContainsFunc(include.Content, func(entry *yaml.Node) bool {
+		return entry.Kind != yaml.MappingNode || yamlValue(entry, key) != nil
+	}))
 	list := yamlValue(matrix, key)
 	if list == nil {
 		return nil, included

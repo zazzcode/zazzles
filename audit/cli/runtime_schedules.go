@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"slices"
 	"strconv"
 	"time"
 
@@ -111,15 +110,9 @@ func (b *bundle) checkBaselineSchedules(companionData []byte) error {
 	var companion struct {
 		Candidates []struct {
 			Runtime *struct {
-				ScheduleSHA256 string          `json:"schedule_sha256"`
-				ScheduleID     string          `json:"schedule_id"`
-				Retrieved      string          `json:"schedule_retrieved"`
-				Runtime        string          `json:"runtime"`
-				Current        string          `json:"current"`
-				Limits         []string        `json:"limits"`
-				Recommended    string          `json:"recommended"`
-				TargetReason   json.RawMessage `json:"recommended_reason"`
-				Fallback       json.RawMessage `json:"fallback"`
+				ScheduleSHA256 string `json:"schedule_sha256"`
+				ScheduleID     string `json:"schedule_id"`
+				Retrieved      string `json:"schedule_retrieved"`
 			} `json:"runtime"`
 		} `json:"candidates"`
 	}
@@ -127,26 +120,8 @@ func (b *bundle) checkBaselineSchedules(companionData []byte) error {
 		return errors.New("invalid remediation companion runtime schedules")
 	}
 	saves := b.Manifest.CandidateEvaluationVersion != nil && *b.Manifest.CandidateEvaluationVersion >= runtimeScheduleEvaluator
-	legacyShape := b.Manifest.RuntimeSchedules != nil && b.Manifest.CandidateEvaluationVersion != nil &&
-		*b.Manifest.CandidateEvaluationVersion == runtimeScheduleEvaluator && !b.schedule.HasNodeLTS()
-	assessed, assessmentErr := time.Parse(time.RFC3339Nano, b.Manifest.CandidateAssessedAt)
-	hasLegacyResult := false
 	for _, entry := range companion.Candidates {
 		rt := entry.Runtime
-		if rt != nil && legacyShape {
-			legacyShape = rt.TargetReason == nil && rt.Fallback == nil && !slices.Contains(rt.Limits, "no_maintained_line")
-			if legacyShape && !hasLegacyResult {
-				hasLegacyResult = rt.Recommended != ""
-				if !hasLegacyResult && assessmentErr == nil && slices.Contains(rt.Limits, "no_line_with_twelve_months") &&
-					b.schedule.Runtime(rt.Runtime) != nil {
-					// An older baseline may have no target when no line has a year left.
-					// Today's assessment would choose an ending line or explicitly report no
-					// maintained line. The shared empty Node.js result needs no migration.
-					choice := b.schedule.Choose(rt.Runtime, rt.Current, assessed, nil)
-					hasLegacyResult = choice.Line != "" || len(choice.Maintained) == 0
-				}
-			}
-		}
 		switch {
 		case rt == nil:
 		case b.Manifest.RuntimeSchedules == nil && (rt.ScheduleSHA256 != "" || saves && !b.reevaluate):
@@ -159,8 +134,6 @@ func (b *bundle) checkBaselineSchedules(companionData []byte) error {
 			return errors.New("remediation runtime baseline schedule retrieval date differs from the saved snapshot")
 		}
 	}
-	b.legacyRuntimeTargets = !b.reevaluate && legacyShape && hasLegacyResult
-	b.legacyLifecycleRows = b.legacyRuntimeTargets
 	return nil
 }
 

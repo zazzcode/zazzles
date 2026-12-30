@@ -37,7 +37,7 @@ func (s *moduleSet) documentOperandTypes(u *analysis.CandidateUse, c *nodeHTTPCo
 	operands := namedArgs(args)
 	method := memberName(m, fn)
 	switch method {
-	case "find", "findOne", analysispacks.JSModelRemove:
+	case analysispacks.JSFind, analysispacks.JSFindOne, analysispacks.JSModelRemove:
 		if len(operands) != 1 {
 			return
 		}

@@ -45,7 +45,7 @@ func (s *moduleSet) generatedStorageCall(m *sourceModule, call *sitter.Node) boo
 	method := memberName(m, fn)
 	if row, _ := analysispacks.JSModelWrites.Get(method); row.Static == "" {
 		switch method {
-		case "findByPk", "findOne", "findAll":
+		case analysispacks.JSFindByPK, analysispacks.JSFindOne, analysispacks.JSFindAll:
 		default:
 			return false
 		}

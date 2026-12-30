@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
-	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -57,11 +56,11 @@ func (f *phpFlow) visiblyHarmless(n *sitter.Node, paths parse.ConfigurationPaths
 			return true
 		}
 		name := strings.ToLower(strings.TrimPrefix(phpText(m, phpCallee(n)), `\`))
-		if row, ok := analysispacks.PHPValidators.Get(name); ok && row.LogNonContent {
+		if call := phpBuiltinCalls[name]; call != nil && call.logNonContent {
 			return true
 		}
 		switch name {
-		case "strlen", "count", "sizeof", "isset", "empty":
+		case "isset", "empty":
 			return true
 		case "sprintf", "json_encode":
 			args := phpField(n, "arguments")

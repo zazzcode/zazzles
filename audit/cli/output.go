@@ -10,11 +10,13 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/report"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 	"github.com/zazzcode/zazzles/audit/internal/sbom"
+	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 )
 
 // evidenceName is the run evidence companion. The manifest does not bind it; validation
@@ -68,6 +70,34 @@ func destination(raw, target, source string, replace bool) (string, error) {
 		return "", errors.New("output does not contain a recognized run manifest")
 	}
 	return out, nil
+}
+
+// configuredOutput is the folder of a run without --out: a new one for each run, in the folder with the
+// name of the project, below the root that the settings of the project name. Rule: the settings can come
+// from somebody else, so a run never writes into a folder that has something in it (destination).
+func configuredOutput(target, root string, started time.Time, vars sysenv.Vars) (string, error) {
+	if root == "" {
+		return "", errors.New("expected --out, or reports.audit_folder in .zazzles/settings.yaml of the project")
+	}
+	root = filepath.FromSlash(root)
+	if rest, ok := strings.CutPrefix(root, "~"); ok {
+		home, err := vars.HomeDir()
+		if err != nil {
+			return "", errors.New("reports.audit_folder starts with ~/, and the home directory is not known; use --out")
+		}
+		root = filepath.Join(home, rest)
+	} else if !filepath.IsAbs(root) {
+		root = filepath.Join(target, root)
+	}
+	root, err := canonicalOutput(root)
+	if err != nil {
+		return "", err
+	}
+	// Every search of a project leaves out .zazzles, so the next run does not read the files of this one.
+	if within(target, root) && !within(filepath.Join(target, ".zazzles"), root) {
+		return "", errors.New("reports.audit_folder is in the project; choose a folder below .zazzles, such as .zazzles/runs, or one outside the project")
+	}
+	return filepath.Join(root, filepath.Base(target), "audit-"+started.UTC().Format("20060102-150405")), nil
 }
 
 func canonicalOutput(raw string) (string, error) {

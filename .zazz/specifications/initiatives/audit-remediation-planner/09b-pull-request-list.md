@@ -58,7 +58,7 @@ nothing is shown as merged by mistake. An address must be plain HTTPS without a 
 value is written as text or as a checked address, never as markup.
 
 A text with `</script>` MUST be written `\u003c/script>`. Otherwise the browser ends the list there. The page then says that the list
-is broken, and the policy still lets no other script run. After an unescaped `<!--` with `<script` the browser shows an empty page.
+is broken, and the policy still lets no other script run. After an unescaped start of an HTML comment with `<script` behind it, the browser shows an empty page.
 `audit report` can read such a list and writes it correctly.
 
 ### D-4 — `audit report` keeps the list

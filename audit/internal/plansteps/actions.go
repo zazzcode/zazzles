@@ -110,11 +110,37 @@ func (p *planner) fromActions() (remediationplan.Count, string) {
 	}
 	p.joinSets()
 	unbalanced := p.carryRest(nil, nil)
+	p.notConfirmed()
 	covered := 0
 	if p.Candidates.Plan != nil {
 		covered = len(p.Candidates.Plan.Covered)
 	}
 	return p.count(covered, remediationplan.BasisEvaluated), unbalanced
+}
+
+// notConfirmed says at each step what the plan asks to check before its fix is trusted. A row has that from the
+// digest, and these steps have no row.
+func (p *planner) notConfirmed() {
+	if p.Candidates.Plan == nil {
+		return
+	}
+	for _, u := range p.Candidates.Plan.Unconfirmed {
+		reason, look := remediationplan.ReasonClearsUnconfirmed, p.inLockfile(u.Package)
+		if u.Reason == facts.ReasonReleasesRefuse {
+			reason, look = remediationplan.ReasonReleasesRefuse, "the step of "+u.Package
+			if i := slices.IndexFunc(p.actions, func(a action) bool { return a.Package == u.Package && a.Target != "" }); i >= 0 {
+				look += " " + p.actions[i].Target
+			}
+		}
+		for _, a := range p.actions {
+			for i := range p.steps {
+				s := &p.steps[i]
+				if a.Location == u.Location && slices.ContainsFunc(s.Moves, func(m remediationplan.Move) bool { return m.Name == a.Package && m.To == a.Target }) {
+					s.say(aboutClears, reason, look)
+				}
+			}
+		}
+	}
 }
 
 // joinSets makes each step of a joint recommendation of the plan need all the others: they hold together only.

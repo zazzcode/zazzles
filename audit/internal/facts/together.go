@@ -84,7 +84,7 @@ func (p *planSearch) together(plan *ConsolidatedPlan, recs []Recommendation) {
 		}
 	}
 	for _, a := range plan.Actions {
-		if a.Target != "" && a.Location != "" {
+		if before, two := t.at[a.Location]; a.Target != "" && a.Location != "" && (!two || t.newer(before, a.Target)) {
 			t.at[a.Location] = a.Target
 		}
 	}
@@ -163,6 +163,11 @@ func (t *together) finish(plan *ConsolidatedPlan, recs []Recommendation) {
 	for location := range t.at {
 		t.fixed[location] = true
 	}
+	for i := range plan.Actions { // Two actions can move one package.
+		if a := &plan.Actions[i]; t.fixed[a.Location] && a.Target != "" {
+			t.move(a, t.at[a.Location])
+		}
+	}
 	named, follow := map[string]bool{}, make([][]string, len(plan.Actions))
 	for i, a := range plan.Actions {
 		follow[i] = t.follows(a, recs, named)
@@ -174,7 +179,7 @@ func (t *together) finish(plan *ConsolidatedPlan, recs []Recommendation) {
 		}
 	}
 	e := t.end()
-	left := false
+	left := false // An affected package is gone, and what is open could bring it back.
 	for _, location := range slices.Clone(plan.Covered) {
 		copy, known := t.copies[location]
 		left = left || known && !e.here[location]
@@ -183,20 +188,26 @@ func (t *together) finish(plan *ConsolidatedPlan, recs []Recommendation) {
 		}
 	}
 	for _, copy := range slices.Clone(plan.Remaining) {
-		if c, known := t.copies[copy.Location]; known && !e.affected[copy.Location] && len(e.unread) == 0 {
+		if c, known := t.copies[copy.Location]; known && !e.affected[copy.Location] && (e.here[copy.Location] || len(e.open) == 0) {
 			plan.countFixed(t.copyEvidence(c, nil, t.at[copy.Location], ""), t.because(plan, copy.Location))
+		}
+	}
+	doubt := func(location, other, reason string) {
+		at := plan.stepOf(location)
+		u := PlanUnconfirmed{at, "", other, reason, plan.recommendationsAt(at)}
+		if !slices.ContainsFunc(plan.Unconfirmed, func(o PlanUnconfirmed) bool { return o.Location == at && o.Package == other && o.Reason == reason }) {
+			plan.Unconfirmed = append(plan.Unconfirmed, u)
 		}
 	}
 	for _, c := range slices.SortedFunc(maps.Keys(e.clashes), compareClashes) {
 		if t.fixed[c.from] && t.fixed[c.to] {
-			plan.Unconfirmed = append(plan.Unconfirmed,
-				PlanUnconfirmed{c.from, "", c.name, ReasonReleasesRefuse, plan.recommendationsAt(c.from)},
-				PlanUnconfirmed{c.to, "", t.graph.nodes[c.from].Name, ReasonReleasesRefuse, plan.recommendationsAt(c.to)})
+			doubt(c.from, c.name, ReasonReleasesRefuse)
+			doubt(c.to, t.graph.nodes[c.from].Name, ReasonReleasesRefuse)
 		}
 	}
-	for _, name := range slices.Sorted(maps.Keys(e.unread)) {
-		if from := e.unread[name]; left && t.fixed[from] {
-			plan.Unconfirmed = append(plan.Unconfirmed, PlanUnconfirmed{from, "", name, projectionIncomplete, plan.recommendationsAt(from)})
+	for _, name := range slices.Sorted(maps.Keys(e.open)) {
+		if o := e.open[name]; left || o.inPlan {
+			doubt(o.from, name, projectionIncomplete)
 		}
 	}
 }
@@ -223,6 +234,16 @@ func (plan *ConsolidatedPlan) countFixed(copy RecommendationCopy, recommendation
 	plan.Reconciled = append(plan.Reconciled, PlanReconciliation{Location: copy.Location, Name: copy.Name, Version: copy.Version,
 		Change: "covered", Reason: reason, Recommendations: recommendations})
 	slices.SortStableFunc(plan.Reconciled, func(a, b PlanReconciliation) int { return strings.Compare(a.Location, b.Location) })
+}
+
+// stepOf is the location of the action that moves a location, itself or with what follows.
+func (plan *ConsolidatedPlan) stepOf(location string) string {
+	for _, a := range plan.Actions {
+		if slices.ContainsFunc(a.Follows, func(f Follower) bool { return f.Location == location }) {
+			return a.Location
+		}
+	}
+	return location
 }
 
 func (plan *ConsolidatedPlan) recommendationsAt(location string) []string {
@@ -551,6 +572,14 @@ func (t *together) declaration(location string) *Edge {
 	return nil
 }
 
+// move gives an action another release.
+func (t *together) move(a *PlanAction, target string) {
+	if a.Target != target {
+		a.Target, a.ResolvesTo, a.ResolvesStatus = target, "", ""
+		a.ChangeSize = t.changeSize(a.Current, target)
+	}
+}
+
 // act gives the plan the move of one member, or changes the one that the plan has, and returns it.
 func (t *together) act(plan *ConsolidatedPlan, c JointController, ids []string, joint string) RecommendationAction {
 	i := slices.IndexFunc(plan.Actions, func(a PlanAction) bool { return a.Location == c.Location && a.Target != "" })
@@ -563,10 +592,7 @@ func (t *together) act(plan *ConsolidatedPlan, c JointController, ids []string, 
 		i = len(plan.Actions) - 1
 	}
 	a := &plan.Actions[i]
-	if a.Target != c.Target {
-		a.Target, a.ResolvesTo, a.ResolvesStatus = c.Target, "", ""
-		a.ChangeSize = t.changeSize(a.Current, a.Target)
-	}
+	t.move(a, c.Target)
 	a.Recommendations = append(slices.Clone(a.Recommendations), ids...)
 	if a.Joint == "" {
 		a.Joint = joint

@@ -47,8 +47,8 @@ func NewPlanPage(file string, r remediationplan.Record) *PlanPageView {
 		project := PlanPageProject{Dir: p.Dir, Ecosystem: p.Ecosystem, Pins: p.Source == remediationplan.SourcePlanner, Of: p.Affected.Of}
 		if len(p.Ends) > 0 {
 			last := p.Ends[len(p.Ends)-1].Place
-			if said, _ := p.Doubt(last); said != "" && !slices.Contains(doubts, said) {
-				doubts = append(doubts, said)
+			for _, d := range p.Doubts(last) {
+				doubts = append(doubts, d.Said)
 			}
 			for _, e := range p.Beside.StaysOpen {
 				if slices.Contains(e.OpenAt, last) {

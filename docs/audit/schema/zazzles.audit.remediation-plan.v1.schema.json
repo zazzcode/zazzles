@@ -306,6 +306,7 @@
             "runtime_above_target",
             "publisher_not_read",
             "clears_unconfirmed",
+            "planned_releases_refuse_each_other",
             "judged_with_whole_plan",
             "range_not_read",
             "list_cut",

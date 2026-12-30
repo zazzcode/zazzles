@@ -177,7 +177,71 @@ func (p madeUp) plan(policy VersionPolicy) *ConsolidatedPlan {
 			project.Libraries = append(project.Libraries, flaggedProject(name, "1.0.0", "<"+fixed).Libraries...)
 		}
 	}
+	for name, releases := range p.releases {
+		if !slices.Contains(p.names, name) { // new to the project
+			evidence.packages[name] = available(releases)
+		}
+	}
 	return EvaluateRecommendations(graph, project, Assess(graph, project, "all", nil, policy.Match), "all", evidence, policy).Plan
+}
+
+// Which release of a new package the package manager takes is not known. So such a package never makes a set or a plan
+// refuse anything, and a doubt is said only where it concerns the plan.
+func TestWhatTheRunDoesNotKnowOfANewPackage(t *testing.T) {
+	type names = map[string]string
+	type releases = map[string]map[string]Release
+	const v = "^1.0"
+	hidden := at(names{"z": v}, nil)
+	hidden.DependencyReason = "metadata_unavailable"
+	a, z, none := names{"a": "1.4.0"}, names{"a": "1.4.0", "z": "1.4.0"}, map[string]Release{"1.0.0": release(nil)}
+	for name, tc := range map[string]struct {
+		madeUp
+		covered, follow, doubt string
+	}{
+		"a lower release of the new package fits": {madeUp{names: []string{"a", "b", "c"}, declared: names{"b": v, "c": v}, below: names{"a": "1.3.0", "c": "1.2.0"}, releases: releases{
+			"a": {"1.0.0": release(nil), "1.4.0": at(names{"x": "~1.1"}, nil)}, "b": {"1.0.0": at(names{"a": v}, nil)},
+			"c": {"1.0.0": at(names{"a": v}, nil), "1.3.0": at(names{"a": v}, nil)}, "x": {"1.1.0": release(nil), "1.2.0": at(names{"c": ">=1.4"}, nil)}}}, "a c", "", ""},
+		"what follows is fixed beside a need of today": {madeUp{names: []string{"a", "b", "d"}, declared: names{"a": v, "d": v}, below: names{"a": "1.4.0", "b": "1.4.0"}, releases: releases{
+			"a": {"1.0.0": at(names{"b": v}, nil), "1.4.0": at(names{"b": "^1.4"}, nil)}, "b": {"1.0.0": release(nil), "1.4.0": release(nil)},
+			"d": {"1.0.0": at(names{"composer-runtime-api": "^2.0"}, nil)}}}, "a b", "", ""},
+		"what follows is fixed and brings a package that was not read": {madeUp{names: []string{"a", "b"}, declared: names{"a": v}, below: names{"a": "1.4.0", "b": "1.4.0"}, releases: releases{
+			"a": {"1.0.0": at(names{"b": v}, nil), "1.4.0": at(names{"b": "^1.4"}, nil)}, "b": {"1.0.0": release(nil), "1.4.0": at(names{"new": v}, nil)}}}, "a b", "", ""},
+		"a package that was not read cannot bring anything back": {madeUp{names: []string{"a"}, declared: names{"a": v}, below: a, releases: releases{
+			"a": {"1.0.0": release(nil), "1.4.0": at(names{"new": v}, nil)}}}, "a", "", ""},
+		"what follows brings a package that was not read, and z is gone": {madeUp{names: []string{"a", "f", "z"}, declared: names{"a": v}, below: z, releases: releases{
+			"a": {"1.0.0": at(names{"f": v, "z": v}, nil), "1.4.0": at(names{"f": ">=1.1"}, nil)},
+			"f": {"1.0.0": release(nil), "1.4.0": at(names{"new": v}, nil), "2.0.0": release(nil)}, "z": none}},
+			"a z", "a: f 1.4.0", "a new " + projectionIncomplete},
+		"what follows has no release whose needs were read": {madeUp{names: []string{"a", "f", "z"}, declared: names{"a": v}, below: z, releases: releases{
+			"a": {"1.0.0": at(names{"f": v, "z": v}, nil), "1.4.0": at(names{"f": "^1.1"}, nil)}, "f": {"1.0.0": release(nil), "1.4.0": hidden}, "z": none}},
+			"a z", "a: f ", ""},
+	} {
+		plan := tc.plan(composerPolicy())
+		doubts := []string{}
+		for _, u := range plan.Unconfirmed {
+			doubts = append(doubts, u.Location+" "+u.Package+" "+u.Reason)
+		}
+		if covered, doubt := strings.Join(plan.Covered, " "), strings.Join(doubts, ", "); covered != tc.covered || following(plan) != tc.follow || doubt != tc.doubt {
+			t.Errorf("%s: covered %q, follow %q, doubt %q; moves %q, open %+v", name, covered, following(plan), doubt, targets(plan), plan.Remaining)
+		}
+	}
+}
+
+// Two actions can move one package. It ends at one release.
+func TestOnePackageHasOneRelease(t *testing.T) {
+	policy := composerPolicy()
+	plan := madeUp{names: []string{"a"}, declared: map[string]string{"a": "^1.0"}, below: map[string]string{"a": "1.2.0"},
+		releases: map[string]map[string]Release{"a": {"1.0.0": release(nil), "1.4.0": release(nil)}}}.plan(policy)
+	search := &together{coordinatedSearch: &coordinatedSearch{candidateSearch: &candidateSearch{policy: &policy, snapshots: map[string]ReleaseSnapshot{},
+		graph: indexGraph(Graph{Nodes: map[string]Node{"a": {Name: "a", Version: "1.0.0"}}})}}, read: map[string][]claim{}}
+	first, second := plan.Actions[0], plan.Actions[0]
+	second.Target = "1.2.0"
+	plan.Actions = []PlanAction{first, second}
+	search.at = map[string]string{"a": "1.4.0"}
+	search.finish(plan, nil)
+	if targets(plan) != "a 1.4.0, a 1.4.0" {
+		t.Errorf("moves %q", targets(plan))
+	}
 }
 
 // Whatever a plan says, a count of its own agrees: a fixed package is gone or at a version with the fix, and two

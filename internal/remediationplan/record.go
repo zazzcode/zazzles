@@ -141,6 +141,7 @@ const (
 	ReasonRuntimeAboveTarget         = "runtime_above_target"
 	ReasonPublisherNotRead           = "publisher_not_read"
 	ReasonClearsUnconfirmed          = "clears_unconfirmed"
+	ReasonReleasesRefuse             = "planned_releases_refuse_each_other"
 	ReasonJudgedWithWholePlan        = "judged_with_whole_plan"
 	ReasonRangeNotRead               = "range_not_read"
 	ReasonListCut                    = "list_cut"

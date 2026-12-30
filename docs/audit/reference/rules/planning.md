@@ -158,10 +158,21 @@ there, at which version, and whether what each of them needs and refuses holds.
 | An installed package that no action moves has to move | `follows` of the first action that needs it, with the highest release that fits all the others. Without one there is no `target` |
 | An affected package is still there without a fix | `remaining` with `selected_again`, also when an upgrade alone would have fixed or removed it |
 | An affected package that was open is gone, or follows to a fixed release | `covered` |
-| Two planned releases do not go together | `plan.unconfirmed` of both, with `planned_releases_refuse_each_other` |
+| Two planned releases do not go together | `plan.unconfirmed` of both steps, with `planned_releases_refuse_each_other` |
+| What a planned release needs could not be read | `plan.unconfirmed` of its step, with `projection_metadata_incomplete` |
 
-A package that is new to the project counts when the run has read its releases. When it has not, and an affected package is only gone
-if nothing needs it, `plan.unconfirmed` names the new one.
+A need that today's version of the same package has too is not new, and what is not installed for it today is not missing after the plan.
+
+**A package that is new to the project.** Which release of it the package manager takes is not known before it runs. So such a package never makes
+two releases refuse each other, and never rejects a set:
+
+- Audit expects its highest release that goes with every planned release. What that one needs is still there. An affected package among that
+  stays open.
+- When the run read its releases and none goes with the plan, `plan.unconfirmed` of the step that brings it names it.
+- When the run did not read its releases, `plan.unconfirmed` names it only when an affected package is gone, because the new one could bring that back.
+  When nothing is gone it is not named. It can still refuse a planned release.
+
+The page of the plan says each of these notes at the step and beside the count of the end. It does not say "Fixes all" then.
 
 All this is for the package managers that install one version of each package. npm, pnpm and Yarn install several beside each other,
 so a version of one copy decides nothing about another one. [Copies that come back](#copies-that-come-back) is the check for them.

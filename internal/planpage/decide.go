@@ -245,14 +245,17 @@ func (p *project) openRow(place string) cardRow {
 
 // doubtAt says what the counts at an end take for fixed although it is not certain, "" when there is nothing.
 func (p *project) doubtAt(place string) string {
-	said, _ := p.Doubt(place)
-	return withCode(said)
+	var said []string
+	for _, d := range p.Doubts(place) {
+		said = append(said, withCode(d.Said))
+	}
+	return sentences(said...)
 }
 
 // withDoubt sets the short form of it beside a count.
 func (p *project) withDoubt(count, place string) string {
-	if _, beside := p.Doubt(place); beside != "" {
-		return fmt.Sprintf(countDoubt, count, beside)
+	for _, d := range p.Doubts(place) {
+		count = inRow([]string{count, d.Beside})
 	}
 	return count
 }
@@ -302,7 +305,9 @@ func (p *project) whyOneOnly() string {
 func (p *project) firstCard() card {
 	c := card{Class: "a", Title: p.heading(plan.PlaceOptionA, p.columns()[0]...), Fixes: fixesNotKnown}
 	if text := capital(p.firstText()); text != "" {
-		c.Fixes = p.withDoubt(text, plan.PlaceOptionA)
+		if c.Fixes = text; text != stepNoFix {
+			c.Fixes = p.withDoubt(text, plan.PlaceOptionA)
+		}
 	}
 	stop := cardRow{Label: labelStop, words2: words2{Text: stopOpenNotKnown}}
 	if fixes, share := p.firstPhase(); !share { // it has an end of its own
@@ -363,7 +368,7 @@ func (p *project) wholeCard() card {
 	end := p.Ends[len(p.Ends)-1]
 	if n := end.Cleared.Value; n != nil {
 		c.Fixes = fmt.Sprintf(fixesCount, p.ofToday(*n))
-		if today := p.Affected.Value; today != nil && *today == *n && *n > 0 {
+		if today := p.Affected.Value; today != nil && *today == *n && *n > 0 && len(p.Doubts(end.Place)) == 0 {
 			c.Fixes = fmt.Sprintf(fixesAll, *n)
 			if *n == 1 {
 				c.Fixes = fmt.Sprintf(fixesTheOne, p.noun.one)

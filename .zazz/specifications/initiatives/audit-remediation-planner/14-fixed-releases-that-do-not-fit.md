@@ -1,7 +1,7 @@
 # Audit remediation planner 14 — Fixed releases that do not fit today
 
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
-**Drafted and built:** 2026-12-30 (model: Claude Opus 5.6) · **State:** built, reviews 1 and 2 answered
+**Drafted and built:** 2026-12-30 (model: Claude Opus 5.6) · **State:** built, reviews 1 to 3 answered
 **Follows:** [publisher advisories](../../audit/30-publisher-advisories.md), [03d](03d-audit-data.md)
 
 [Decisions](#decisions) · [Language-specific conditions](#language-specific-conditions) · [The five questions](#the-five-questions) ·
@@ -88,14 +88,31 @@ every move: which packages are still there, at which version, what of their need
 
 - A set (D-4) is taken only when that state is no worse than without it. Otherwise the copy stays open with `set_ends_worse`.
 - What follows (D-8), what is fixed and what stays open are read from it after the last move. While Audit looks for a follower, no planned package moves.
-- Two planned releases that do not go together are said at both steps. The plan still has them: most of these were there before this slice,
-  and to leave one out is a choice between two fixes.
+- Two planned releases that do not go together are said at both steps, and beside the count of the end on the page and in the report. The page does not say
+  "Fixes all" then. The plan still has them: most of these were there before this slice, and to leave one out is a choice between two fixes.
 
 A set can move a package further that the plan moves already. Its action then has the new release, and the state above has the last word.
 Without that, 275 fixes in the 7,500 projects would be lost.
 
 **Why:** the second review found a follower with a release that the plan makes impossible, and a package that counted as fixed and stayed. Both
 came from a move after the check.
+
+### D-10 — A new package is never a reason against a plan
+
+Audit does not know which release of a package that is new to the project the package manager will take. There is
+[one rule for it](../../../../docs/audit/reference/rules/planning.md#the-project-after-every-move): such a package rejects no set, makes no two releases
+"refuse each other", and leaves nothing open that the plan moves to a fixed release. A note names it only where it concerns the plan.
+
+**Why:** the third review found three different answers to the same question. They called a good plan impossible, counted a fixed package as open,
+and said nothing where a package can come back.
+
+### D-11 — Every note reaches the page
+
+The steps of Composer and Python projects are made from the actions of the plan. They now read `plan.unconfirmed` too, and so does the plan that is put
+together for a Python project from its lockfiles. A doubt about a step without a count of its own stands beside the count of the end. A step that has its own count
+says it there, as before, so the pages of npm, pnpm and Yarn projects stay as the owner approved them. Tests go from the evidence to the page.
+
+**Why:** the notes stood in `remediation.json` only, and the page said "Fixes all 2" about two releases that Composer refuses together.
 
 ## Language-specific conditions
 
@@ -112,12 +129,13 @@ With the same facts, Composer and Python packages get the same answer.
 ## The five questions
 
 1. **Pattern.** A fix exists and does not fit the versions of today.
-2. **Rule and cases.** D-1 and D-4. The cases are in `no_fix_test.go`, `best_release_test.go` and `together_test.go`: both ways, a third package, a lower release, and four in which the copy stays open.
+2. **Rule and cases.** D-1 and D-4. The cases are in `no_fix_test.go` and `together_test.go`: both ways, a third package, a lower release, and four in which the copy stays open.
    D-9 is in `end_state_test.go`, with 1,000 made-up projects whose end a count of its own checks.
 3. **Every language.** `audit/internal/facts` owns the rules. Nothing new is read from a file.
 4. **Simplest version.** D-1 to D-3 alone. The page is then true, and 5 of the 9 packages stay open or need work by hand.
 5. **How it fails.** The copy stays open, with the package that is in the way. At 2,000 tried releases for a set the reason says that the search stopped.
    A package that has to follow without a known release, and two planned releases that do not go together, are named.
+   `plan_doubt_test.go` follows these notes from the evidence to the page, for Composer and Python.
 
 ## Proof
 
@@ -140,7 +158,19 @@ The 7,500 projects of the second review, with its own checker, before and after 
 | A follower with a release that does not fit, or one that is missing and nothing says so | 102 | 0 |
 | Fixed | 14,529 | 14,755 |
 
-Nine fixes are no longer in a plan. Seven stood in plans that Composer refuses. In the other two, the fix would bring back an affected version of another package.
+40,000 made-up projects of the third review, half of them Composer and half Python, all with packages that are new, before and after D-10:
+
+| | Before | After |
+|---|---|---|
+| "Refuse each other", and it is false | 290 plans | 0 |
+| Counted as fixed, still there, and no note | 3 | 0 |
+| Fixed | 85,349 | 85,631 |
+
+26 fixes are no longer in a plan. They rested on the release that Audit had guessed for a new package. In the same number of projects without new packages nothing changes.
+A Composer dry run refuses the two releases of the first case in `plan_doubt_test.go` together, and accepts each one alone. It accepts the plan that
+Audit called impossible before, with the lower release of the new package.
+
+In the 7,500 projects, nine fixes are no longer in a plan. Seven stood in plans that Composer refuses. In the other two, the fix would bring back an affected version of another package.
 
 In capital and vuln-nextjs, `axios` and `minimatch` no longer have the advice to replace them. Nothing else changes in their plans. The plans of vuln-yarn-berry, vuln-yarn-classic,
 ThreatByte and Damn-Vulnerable-GraphQL-Application are the same. A saved run whose findings change by D-2 or D-3 cannot be replayed with
@@ -152,4 +182,9 @@ One recorded result changes, in `audit/internal/publisher/testdata/cases.txt`: `
 
 - **A release with an advisory as a target.** The page gives the facts of D-7. Whether the plan may take such a trade is a decision of the owner.
 - **A search of every combination** (D-4).
+- **A set for a package whose next step is a major upgrade.** Audit does not look for one, also when a release within the declared range would fit
+  together with others. The package stays open, with that step.
+- **A new package whose releases the run did not read can refuse the plan.** Nothing says so when no affected package is gone. To know it, Audit
+  would have to read those releases, which is a new request to the registry for each one. It is the largest gap that is left: 1,139 of 40,000 made-up
+  plans with new packages end in this way (1,577 before D-10).
 - **Why a package without an advisory moves.** The step names what it needs, and not that it only makes room.

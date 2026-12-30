@@ -161,6 +161,9 @@ A major upgrade needs no separate answer. You decide by merging or closing it. L
   the exact number.
 - "1 planned version not decided" stands beside a count when an advisory does not say clearly whether it names a version of
   the plan. The count takes that version for fixed. "What stays open" names it with the advisory. Read the advisory.
+- "2 planned versions refuse one another" stands beside a count when the package manager does not take them together. Choose one of them, or look for
+  other releases. The count holds only when both can be installed.
+- "1 step not confirmed" stands there when Audit cannot tell what a new package brings with it. The step names the package to look up in the lockfile.
 - "How much it fixes was not worked out" stands where Audit has no number. The page never guesses one.
 
 ## What stays open

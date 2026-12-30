@@ -48,6 +48,7 @@ var openWords = map[string]string{
 	plan.ReasonRuntimeAboveTarget:         "The release needs a newer runtime than the suggested one.",
 	plan.ReasonPublisherNotRead:           "The publisher of the build is not read.",
 	plan.ReasonClearsUnconfirmed:          "Not confirmed: an affected version can still be installed after the step.",
+	plan.ReasonReleasesRefuse:             "Not confirmed: this version and the planned one of another step refuse each other, so the package manager does not take both.",
 	plan.ReasonJudgedWithWholePlan:        "Judged with all steps of the plan in place, also those that leave their line.",
 	plan.ReasonRangeNotRead:               "Whether a library accepts this version is not known: its range could not be read.",
 	plan.ReasonListCut:                    "The saved list is cut, so this is not complete.",
@@ -341,7 +342,6 @@ const (
 
 // What the counts take for fixed although it is not certain stands beside them.
 const (
-	countDoubt    = "%s, %s"
 	undecidedOf   = "%s (%s)"
 	undecidedStay = "%sThe plan moves %s to %s. The text of this advisory does not settle whether it names that version, and the counts take it for fixed. Severity %s:"
 )
@@ -350,6 +350,7 @@ const (
 var (
 	releaseRemoves = "%s would remove %d of %s."
 	releaseAll     = plural{"%[1]s would remove the advisory of today's version.", "%s would remove all %d advisories of today's version."}
+	releaseBoth    = "%s would remove both advisories of today's version."
 	releaseStays   = plural{"This one stays: %s.", "These stay: %s."}
 	releaseNamed   = plural{"It has one of its own: %s.", "It has these of its own: %s."}
 	releaseUnsure  = plural{"Audit could not decide about this one: %s.", "Audit could not decide about these: %s."}

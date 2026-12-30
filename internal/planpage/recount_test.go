@@ -27,6 +27,7 @@ var (
 		plan.ReasonRuntimeAboveTarget:         "The release needs a newer runtime than the suggested one.",
 		plan.ReasonPublisherNotRead:           "The publisher of the build is not read.",
 		plan.ReasonClearsUnconfirmed:          "Not confirmed: an affected version can still be installed after the step.",
+		plan.ReasonReleasesRefuse:             "Not confirmed: this version and the planned one of another step refuse each other, so the package manager does not take both.",
 		plan.ReasonJudgedWithWholePlan:        "Judged with all steps of the plan in place, also those that leave their line.",
 		plan.ReasonRangeNotRead:               "Whether a library accepts this version is not known: its range could not be read.",
 		plan.ReasonListCut:                    "The saved list is cut, so this is not complete.",
@@ -446,6 +447,40 @@ func ofToday(p plan.Project, n int) string {
 	return fmt.Sprintf("%d of %d", n, *p.Affected.Value)
 }
 
+// doubtTold says what is not certain about the fixes of some steps: beside a count, and as sentences. A step that has a
+// count of its own says beside that one what is not confirmed.
+func doubtTold(steps []plan.Step) (beside, said string) {
+	for _, reason := range []string{plan.ReasonReleasesRefuse, plan.ReasonClearsUnconfirmed} {
+		var of []string
+		for _, s := range steps {
+			if slices.ContainsFunc(s.Open, func(o plan.Open) bool { return o.Reason == reason }) && (reason == plan.ReasonReleasesRefuse || s.Clears.Value == nil) {
+				name := s.Name
+				for _, m := range s.Moves {
+					if m.Name == s.Name && m.To != "" && name == s.Name {
+						name += " " + m.To
+					}
+				}
+				of = append(of, name)
+			}
+		}
+		switch n := len(of); {
+		case n == 0:
+		case reason == plan.ReasonClearsUnconfirmed:
+			beside += ", " + many(n, "step", "steps") + " not confirmed"
+			said += " For " + many(n, "step", "steps") + " it is not confirmed that no affected version stays: " + strings.Join(of, "; ") + "."
+		default:
+			refuse := map[bool]string{true: "1 planned version refuses another one", false: fmt.Sprintf("%d planned versions refuse one another", n)}[n == 1]
+			beside += ", " + refuse
+			said += " " + refuse + ", so the package manager does not take them together: " + strings.Join(of, "; ") + "."
+		}
+	}
+	return beside, said
+}
+
+func doubtAtEnd(p plan.Project, place string) (beside, said string) {
+	return doubtTold(where(p.Steps, at(plan.PlaceCommon, place)))
+}
+
 // staysText is what is open at an end.
 func staysText(p plan.Project, place string) string {
 	e := endAt(p, place)
@@ -457,13 +492,15 @@ func staysText(p plan.Project, place string) string {
 	case *e.Cleared.Value > *p.Affected.Value:
 		return "Not known: more is counted as cleared than is affected today."
 	case *e.Cleared.Value == *p.Affected.Value:
-		return "Nothing that Audit found."
+		_, said := doubtAtEnd(p, place)
+		return cmp.Or(strings.TrimSpace(said), "Nothing that Audit found.")
 	}
+	_, said := doubtAtEnd(p, place)
 	text := strconv.Itoa(*p.Affected.Value - *e.Cleared.Value)
 	if p.Beside != nil {
 		text += " (" + severityText(p.Beside.Severity[slices.IndexFunc(p.Beside.Severity, func(r plan.SeverityRow) bool { return r.At == place })]) + ")"
 	}
-	return text + "."
+	return text + "." + said
 }
 
 // ---- the runtimes ----

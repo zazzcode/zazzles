@@ -48,10 +48,7 @@ func (r *row) doubt(d Doubt) {
 
 // text says in words what to check, with the package name as the caller writes it.
 func (d Doubt) text(name string) string {
-	switch d.Reason {
-	case facts.ReasonReleasesRefuse:
-		return fmt.Sprintf("The planned release does not go with the planned release of %s: the package manager can refuse the two together, so choose other releases if it does.", name)
-	case facts.ReasonAffectedMayRemain:
+	if d.Reason == facts.ReasonAffectedMayRemain {
 		return fmt.Sprintf("%s can still be at an affected version, by the order of the upgrades or the releases the package manager picks: check this copy after the step and after the last step, and update it if it is affected.", name)
 	}
 	if d.Reason == reasonForcedCopy {

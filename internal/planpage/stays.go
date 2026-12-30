@@ -44,6 +44,7 @@ type staysRow struct {
 
 func (p *project) stays() *staysView {
 	v := p.staysOnPlan()
+	v.Lines = append(p.doubtLines(), v.Lines...)
 	p.follow(v)
 	return v
 }
@@ -55,7 +56,7 @@ func (p *project) staysOnPlan() *staysView {
 	}
 	if !slices.ContainsFunc(p.Ends, func(e plan.End) bool { return p.openNotKnown(e) != "" || *e.Cleared.Value < *p.Affected.Value }) {
 		words, fork := nothingOpen, p.Shape == plan.ShapeFork
-		if p.Beside != nil && len(p.Beside.Undecided) > 0 {
+		if slices.ContainsFunc(p.Ends, func(e plan.End) bool { return len(p.Doubts(e.Place)) > 0 }) {
 			words = nothingElse
 		}
 		v.Lines = []line{{Text: fmt.Sprintf(words, plan.WhenMerged(!fork, fork))}}
@@ -74,6 +75,17 @@ func (p *project) staysOnPlan() *staysView {
 	v.Lines = append(v.Lines, p.judgedBeforeRuntime()...)
 	v.Tables = p.staysTables()
 	return v
+}
+
+// doubtLines says what the steps of each part do not confirm.
+func (p *project) doubtLines() []line {
+	var out []line
+	for _, part := range p.byPart(p.Steps) {
+		for _, d := range plan.DoubtsOf(part.steps) {
+			out = append(out, line{Text: part.says + withCode(d.Said), option: part.place})
+		}
+	}
+	return out
 }
 
 // undecidedLines names each planned release that an advisory does not settle, at each part that plans it.
@@ -107,7 +119,9 @@ func (p *project) releaseSays(r *plan.ReleaseEffect) string {
 	}
 	out := fmt.Sprintf(releaseRemoves, code(r.Version), r.Removes, advisoryNoun.count(r.Of))
 	if r.Removes == r.Of {
-		out = releaseAll.of(r.Of, code(r.Version), r.Of)
+		if out = releaseAll.of(r.Of, code(r.Version), r.Of); r.Of == 2 {
+			out = fmt.Sprintf(releaseBoth, code(r.Version))
+		}
 	}
 	for _, part := range []struct {
 		says  plural

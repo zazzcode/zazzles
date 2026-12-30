@@ -26,10 +26,14 @@ func (p *project) setFor() string {
 	return fmt.Sprintf(runtimeLine, runtimeName(s.Runtime), code(s.Line))
 }
 
-// setLines is what the box of a set says: that it holds as a whole, which of its steps are large, and what
-// was not checked.
+// setLines is what the box of a set says: that it holds as a whole, as far as Audit could read its parts, and
+// which of its steps are large.
 func (p *project) setLines(steps []plan.Step) []string {
-	out := []string{fmt.Sprintf(setFits, p.setFor())}
+	fits := fmt.Sprintf(setFits, p.setFor())
+	if p.setUnread() {
+		fits = fmt.Sprintf(setFitsSoFar, p.setFor(), p.notChecked())
+	}
+	out := []string{sentences(fits, setTogether)}
 	var large []string
 	for _, s := range steps {
 		if m := p.setMove(s); m != nil && m.Large {
@@ -39,18 +43,36 @@ func (p *project) setLines(steps []plan.Step) []string {
 	if n := len(large); n > 0 {
 		out = append(out, setLarge.of(n, someNames(large)))
 	}
-	var reasons []string
+	return append(out, setNotListed)
+}
+
+// setUnread says that the set has a part whose needs Audit does not know. The package manager can refuse the
+// whole set because of it, so what the page says of the set has that limit.
+func (p *project) setUnread() bool { return p.set() != nil && len(p.set().NotChecked) > 0 }
+
+// ifAccepted puts that limit behind a count of what the plan fixes.
+func (p *project) ifAccepted(count string) string {
+	if !p.setUnread() {
+		return count
+	}
+	return fmt.Sprintf(setIfAccepted, count)
+}
+
+// notChecked names the parts that Audit could not check, and each reason once.
+func (p *project) notChecked() string {
+	var reasons, out []string
 	parts := map[string][]string{}
 	for _, u := range p.set().NotChecked {
-		if parts[u.Reason.Text] == nil {
-			reasons = append(reasons, u.Reason.Text)
+		reason := cmp.Or(u.Reason.Text, u.Reason.Code)
+		if parts[reason] == nil {
+			reasons = append(reasons, reason)
 		}
-		parts[u.Reason.Text] = append(parts[u.Reason.Text], partOfSet(u.Part))
+		parts[reason] = append(parts[reason], partOfSet(u.Part))
 	}
 	for _, reason := range reasons {
-		out = append(out, setUnproven.of(len(parts[reason]), reason, listed(parts[reason])))
+		out = append(out, setUnproven.of(len(parts[reason]), listed(parts[reason]), reason))
 	}
-	return append(out, setNotListed)
+	return listed(out)
 }
 
 func (p *project) setMove(s plan.Step) *plan.SetMove {
@@ -221,4 +243,42 @@ func (p *project) withoutSet(v *noPlanView) {
 	}
 	v.Pins = slices.DeleteFunc(slices.Clone(v.Pins), func(pin plan.Pin) bool { return tried(pin.Package) })
 	v.Open = slices.DeleteFunc(v.Open, func(o openPin) bool { return tried(o.Package) })
+}
+
+// newAdvisories says what is known of the advisories of the new versions.
+func (p *project) newAdvisories() string {
+	switch {
+	case p.set() == nil:
+		return advisoriesNew
+	case slices.ContainsFunc(p.set().Moves, func(m plan.SetMove) bool { return m.Open != nil }):
+		return setNewOpen
+	}
+	return setNewClear
+}
+
+// setAge says which minimum age the search for a set used, or "" when there was none or it is not known.
+func (p *project) setAge(age plan.ReleaseAge) string {
+	switch {
+	case p.set() == nil:
+		return ""
+	case age.State == plan.AgeNotApplied:
+		return setNoMinAge
+	case age.State == plan.AgeApplied && age.Minutes != nil:
+		return fmt.Sprintf(setMinAge, minutes(*age.Minutes))
+	}
+	return ""
+}
+
+// setNoLines says what the versions of a set, which state no line, tell of code changes.
+func (p *project) setNoLines() string {
+	n := 0
+	for _, m := range p.set().Moves {
+		if m.Large {
+			n++
+		}
+	}
+	if n == 0 {
+		return fmt.Sprintf(setNoLines, setNoneLarge)
+	}
+	return fmt.Sprintf(setNoLines, setSomeLarge.of(n, n))
 }

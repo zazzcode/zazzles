@@ -1,6 +1,7 @@
 package plansteps
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -197,4 +198,40 @@ func TestASetAsksForNoLanguage(t *testing.T) {
 	same(t, "the ends", a.Ends, b.Ends)
 	same(t, "the set", x.Set, y.Set)
 	same(t, "what stays open", x.StaysOpen, y.StaysOpen)
+}
+
+// The minimum age is the one of the run, which the search used. The evaluation has none for such a project.
+func TestTheMinimumAgeOfASet(t *testing.T) {
+	for name, tc := range map[string]struct {
+		saved  string
+		change func(*model.PinSet)
+		want   string
+	}{
+		"a day":                     {"24h0m0s", nil, "applied 1440 true"},
+		"turned off":                {"0s", nil, "not_applied 0 false"},
+		"nothing saved":             {"", nil, "not_known 0 false"},
+		"no set, after a search":    {"24h0m0s", func(s *model.PinSet) { s.Status, s.Reason, s.Changes = model.PinSetNone, "no_fix_fits", nil }, "applied 1440 true"},
+		"no answer, after a search": {"24h0m0s", func(s *model.PinSet) { s.Status, s.Reason, s.Changes = model.PinSetNotKnown, "set_tries", nil }, "applied 1440 true"},
+		"no search": {"24h0m0s", func(s *model.PinSet) {
+			s.Status, s.Reason, s.Changes, s.LeftOut = model.PinSetNotKnown, "python_unknown", nil, nil
+		}, "not_applied 0 false"},
+	} {
+		_, b := besideIn(t, withSet(func(s *Source) {
+			if tc.change != nil {
+				tc.change(s.PinSet)
+			}
+			run := &model.RunRecord{Options: &model.RunOptions{AdvisoryOptions: model.AdvisoryOptions{MinReleaseAge: tc.saved}}}
+			s.SetMinAge = FoundIn(model.Findings{Scope: "all", Run: run}, model.Project{PinSet: s.PinSet}).SetMinAge
+		}))
+		minutes := 0
+		if b.ReleaseAge.Minutes != nil {
+			minutes = *b.ReleaseAge.Minutes
+		}
+		if got := fmt.Sprint(b.ReleaseAge.State, " ", minutes, " ", b.ReleaseAge.NewUnchecked); got != tc.want {
+			t.Errorf("%s: %s, want %s", name, got, tc.want)
+		}
+	}
+	if FoundIn(model.Findings{Scope: "all"}, model.Project{}).SetMinAge != nil {
+		t.Error("a project without a search has a minimum age")
+	}
 }

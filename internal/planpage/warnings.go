@@ -21,7 +21,7 @@ func (p *project) warnings() []warning {
 		return func() (warning, bool) { return warning{label, amber, []line{{Text: text}}}, true }
 	}
 	all := []func() (warning, bool){p.acrossLine, p.runtimeWarning, p.limits, stated(warnNotSeen, notSeenText, true), stated(warnTests, testsNotLooked, true),
-		stated(warnAdvisories, advisoriesNew, true), p.aToB, p.forcedVersions, p.exploited, p.youngReleases, stated(warnSize, sizeNotKnown, false), p.otherVersions}
+		stated(warnAdvisories, p.newAdvisories(), true), p.aToB, p.forcedVersions, p.exploited, p.youngReleases, stated(warnSize, sizeNotKnown, false), p.otherVersions}
 	if p.NoPlan != nil {
 		all = []func() (warning, bool){p.runtimeWarning, p.limits, p.exploited}
 	}
@@ -52,7 +52,11 @@ func crossing(steps []plan.Step) names {
 func (p *project) acrossLine() (warning, bool) {
 	w := warning{Label: warnAcross, Amber: true}
 	if !p.VersionsStateLines {
-		w.Lines = append(w.Lines, line{Text: noStatedLines})
+		text := noStatedLines
+		if p.set() != nil {
+			text = p.setNoLines()
+		}
+		w.Lines = append(w.Lines, line{Text: text})
 	}
 	add := func(statement plural, says string, steps []plan.Step) {
 		if n := len(steps); n > 0 {
@@ -184,9 +188,12 @@ func (p *project) limits() (warning, bool) {
 		for _, r := range p.Beside.Limits.Reasons {
 			reasons = append(reasons, r.Text)
 		}
-		text := limitsPartial
+		text, withReasons := limitsPartial, limitsPartialReasons
+		if p.set() != nil { // Its search has its own answer.
+			text, withReasons = setLimits, setLimitsReasons
+		}
 		if len(reasons) > 0 {
-			text = limitsPartialReasons
+			text = withReasons
 		}
 		w.Lines = append(w.Lines, line{Text: text, Names: names{reasonNoun, reasons}})
 	}
@@ -275,7 +282,11 @@ func (p *project) fixOf(e plan.ExploitedEntry) string {
 		}
 	}
 	if len(by) != 1 || !p.phases() || by[0].Place == plan.PlaceOptionA { // the way to Phase 2 leaves out what is there
-		return p.mayMiss(exploitedFixed, p.Ends[len(p.Ends)-1].Place)
+		fixed := exploitedFixed
+		if p.setUnread() {
+			fixed = setFixesIt
+		}
+		return p.mayMiss(fixed, p.Ends[len(p.Ends)-1].Place)
 	}
 	return p.mayMiss(fmt.Sprintf(exploitedFixIn, p.stopName(by[0].Place), move), by[0].Place)
 }
@@ -339,6 +350,9 @@ func (p *project) youngReleases() (warning, bool) {
 		return w, true
 	}
 	age := p.Beside.ReleaseAge
+	if text := p.setAge(age); text != "" {
+		return warning{w.Label, true, []line{{Text: text}}}, true
+	}
 	switch age.State {
 	case plan.AgeNotApplied:
 		w.Amber = true

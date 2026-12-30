@@ -282,7 +282,8 @@ that takes the fixes and fits together. A found set is the plan, as one planned 
 | "These versions fit together on Python `3.10`. Take them together or not at all." | Audit checked the versions with each other, not a part of them |
 | "The first version number of these changes, so code can need changes: …" | Look at these first when a test fails. In the details each has the mark "large step" |
 | "It moves because `flask 3.1.3` needs `itsdangerous >=2.2.0`." | Why a package without an advisory changes too. It stands in the details |
-| "Whether `promise 2.3` fits is not known: it has no wheel." | Only the install shows it |
+| "As far as Audit could read, these versions fit together on Python `3.10`, but the package manager can refuse them because of `promise 2.3` (not checked, because it has no wheel)." | Audit does not know what this package needs. Try the install first. If pip refuses the set, its message names the package. The counts then say "if the package manager accepts the set" |
+| "Each new version of a listed package was at least 1440 minutes (24 hours) old when Audit looked." | The minimum age of `--min-release-age` |
 | "The package manager chooses the packages that no file lists on the day of the install. Audit did not check them for advisories." | Run Audit again on what was installed |
 | "`requirements.txt` has the hashes of today's version. Write those of the new one." | The install refuses the new version without its hashes |
 | "Whether `flask 3.1.3` has advisories of its own is not known: …" | The set has the release, because it fixes the advisories of today. The page does not count it as fixed |

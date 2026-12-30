@@ -34,6 +34,11 @@ type PinSet struct {
 // Plans says whether the set moves a package, so that it can be the plan of a project.
 func (s *PinSet) Plans() bool { return s != nil && s.Status == PinSetFound && len(s.Changes) > 0 }
 
+// Searched says whether Audit searched for a set, and did not end before that for want of a fact.
+func (s *PinSet) Searched() bool {
+	return s != nil && (s.Status != PinSetNotKnown || len(s.LeftOut) > 0)
+}
+
 // PinChange is a pin that gets another version.
 type PinChange struct {
 	Package string `json:"package"`
@@ -63,8 +68,8 @@ type PinLeftOut struct {
 	Package string `json:"package"`
 	From    string `json:"from"`
 	To      string `json:"to"`
-	// Reason says why Audit does not know whether the fix fits: condition_unknown when only a condition
-	// that it cannot decide keeps the fix out, address when another line installs the package from an
+	// Reason says why Audit does not know whether the fix fits: condition_unknown when only something
+	// that it cannot decide keeps the fix out, such as a condition, a range, an age or an advisory, address when another line installs the package from an
 	// address, a limit, or the answer that is missing. It is empty when a complete search found no set.
 	Reason string     `json:"reason,omitempty"`
 	By     []PinBlock `json:"by"`
@@ -148,7 +153,7 @@ var pinReasonTexts = map[string]string{
 	PinLineUnread:       "the line could not be read",
 	PinLineContinued:    "Audit does not read hashes on lines of their own yet",
 	PinTwoVersions:      "the package has two versions in the files",
-	PinConditionUnknown: "a condition of a requirement could not be decided",
+	PinConditionUnknown: "it depends on something that Audit could not decide",
 	PinTries:            "the search reached its limit",
 	PinLookups:          "the search reached its limit",
 	PinTime:             "the search reached its time limit",

@@ -3,11 +3,14 @@ package cli
 import (
 	"bytes"
 	"fmt"
+	"html"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
@@ -106,4 +109,58 @@ func TestPinSetNamesTheLines(t *testing.T) {
 	if want := []string{"a requirements.txt:2 true", "b base.txt:1 false"}; !slices.Equal(got, want) {
 		t.Errorf("got %q, want %q", got, want)
 	}
+}
+
+// c has no wheel, and in truth it refuses the new version of a. Audit cannot know that, so the page says what it
+// could not check where it says that the versions fit, and where it counts the fixes.
+func TestAnUncheckedPinCanRefuseTheSet(t *testing.T) {
+	parallel(t)
+	fakeTools(t)
+	p := made()
+	p.Releases["c@1"] = setRelease{Needs: []string{"a==1"}, Published: "2026-01-01"}
+	out, _ := setRun(t, p, map[string]string{".python-version": "3.13\n", "requirements.txt": "a==1\nb==1\nc==1\n"})
+	if got := setText(t, out); got != "found; fix a 2; needed b 2; not checked c no_wheel" {
+		t.Fatal(got)
+	}
+	page := setPage(t, out)
+	for _, want := range []string{"As far as Audit could read, these versions fit together on Python 3.13, but the package manager can refuse them because of c 1 (not checked, because it has no wheel).",
+		"Fixes the one vulnerable package, if the package manager accepts the set", "End of the plan: 1 of 1 fixed, if the package manager accepts the set",
+		"Whether the package manager accepts the whole set: the plan names the packages that Audit could not check.",
+		"Each new version of a listed package was at least 1440 minutes (24 hours) old when Audit looked."} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the page lacks %q", want)
+		}
+	}
+	for _, text := range []string{page, string(get(t, filepath.Join(out, "digest.md")))} {
+		if strings.Contains(text, "These versions fit together") || strings.Contains(text, "no minimum age") {
+			t.Errorf("a sentence has no limit: %s", text)
+		}
+	}
+}
+
+// Audit has one reason for all that it cannot decide. No condition stands in these files, and the page does not
+// speak of one. It names what is in the way.
+func TestWhatCannotBeDecidedIsNoCondition(t *testing.T) {
+	parallel(t)
+	fakeTools(t)
+	p := made()
+	fix := p.Releases["a@2"]
+	fix.Python = "!=3.9.0,!=3.9.1,>=3.9"
+	p.Releases["a@2"] = fix
+	out, _ := setRun(t, p, map[string]string{".python-version": "3.9\n", "requirements.txt": "a==1\nb==1\n"})
+	if s := bundleFindings(t, out).Projects[0].PinSet; s.Reason != model.PinConditionUnknown {
+		t.Fatalf("%+v", s)
+	}
+	page := setPage(t, out)
+	if !strings.Contains(page, "Audit does not know whether a 2 fits: it depends on something that Audit could not decide. In its way: it needs Python !=3.9.0,!=3.9.1,>=3.9, and Audit looked for a set on Python 3.9.") ||
+		strings.Contains(page, "a condition") {
+		t.Errorf("the page says %s", page)
+	}
+}
+
+// setPage is the page of the plan as text.
+func setPage(t *testing.T, out string) string {
+	t.Helper()
+	text := regexp.MustCompile(`<[^>]*>`).ReplaceAllString(string(get(t, filepath.Join(out, planPageName))), "")
+	return strings.Join(strings.Fields(html.UnescapeString(text)), " ")
 }

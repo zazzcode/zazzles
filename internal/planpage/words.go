@@ -611,7 +611,12 @@ const (
 
 // One set of versions for the pins. A cause is a phrase, and the statement around it ends the sentence.
 const (
-	setFits         = "These versions fit together on %s. Take them together or not at all."
+	setFits         = "These versions fit together on %s."
+	setFitsSoFar    = "As far as Audit could read, these versions fit together on %s, but the package manager can refuse them because of %s."
+	setTogether     = "Take them together or not at all."
+	setIfAccepted   = "%s, if the package manager accepts the set"
+	setFixesIt      = "The plan fixes it, if the package manager accepts the set."
+	setAssumed      = "Where Audit could not check all of a set, they also assume that the package manager accepts it."
 	setNotListed    = "The package manager chooses the packages that no file lists on the day of the install. Audit did not check them for advisories."
 	setMoved        = "It moves because %s."
 	setPastFix      = "Audit names an earlier release as the fix. The set has a later one, because %s."
@@ -635,12 +640,23 @@ const (
 	setCondition    = "%s under the condition %s, which Audit could not decide"
 	setNoCause      = "it does not fit the other versions"
 	setLine         = "line %d of %s"
+
+	// What the warnings say of a set, in place of the shared sentences.
+	setNoLines       = "The versions of this project state no line. The only hint at code changes is a new first version number: %s."
+	setNoneLarge     = "no step has one"
+	setLimits        = "Audit's recommendations for single packages are partial."
+	setLimitsReasons = "Audit's recommendations for single packages are partial. Their reasons:"
+	setNewClear      = "Each new version of a listed package has none that Audit knows. Nobody checked the packages that no file lists."
+	setNewOpen       = "The plan names each new version of a listed package for which this is not known. The others have none that Audit knows. Nobody checked the packages that no file lists."
+	setMinAge        = "Each new version of a listed package was at least %s old when Audit looked. Nobody checked the age of the packages that no file lists."
+	setNoMinAge      = "Audit looked for the set without a minimum age. Nobody checked the age of its releases."
 )
 
 var (
-	setHashes   = plural{"%s has the hashes of today's version. Write those of the new one.", "%s have the hashes of today's version. Write those of the new one."}
-	setLarge    = plural{"The first version number of one changes, so code can need changes: %s.", "The first version number of these changes, so code can need changes: %s."}
-	setUnproven = plural{"Whether %[2]s fits is not known: %[1]s.", "Whether each of these fits is not known, because %[1]s: %[2]s."}
+	setSomeLarge = plural{"%d step has one", "%d steps have one"}
+	setHashes    = plural{"%s has the hashes of today's version. Write those of the new one.", "%s have the hashes of today's version. Write those of the new one."}
+	setLarge     = plural{"The first version number of one changes, so code can need changes: %s.", "The first version number of these changes, so code can need changes: %s."}
+	setUnproven  = plural{"%s (not checked, because %s)", "any of %s (not checked, because %s)"}
 )
 
 // asksFor names a library that keeps out a forced version, and the ranges that it asks for.

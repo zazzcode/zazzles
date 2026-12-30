@@ -3,7 +3,7 @@
 **Worktree / branch:** `audit-remediation-planner` · two branches, see [the slices](#files-and-size) · **Base:** the last merged slice of the
 [implementation plan](implementation-plan.md)
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
-**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** 13-1 built on 2026-12-30 and repaired after three reviews; 13-2 built on 2026-12-30 and repaired after the first review; 13-3 not started. The owner accepted the idea on 2026-12-29 and
+**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** 13-1 built on 2026-12-30 and repaired after three reviews; 13-2 built on 2026-12-30 and repaired after two reviews; 13-3 not started. The owner accepted the idea on 2026-12-29 and
 put the work right after the two runtime slices 03f-1 and 03f-4. So it stands before 03c, and its numbers are measured on that base
 **Follows:** [03d](03d-audit-data.md), [03f](03f-runtime-sources.md)
 
@@ -181,7 +181,8 @@ release with a wheel. While it stays, what it needs itself is "not checked".
 
 | Case | Statement |
 |---|---|
-| Found | "These versions fit together on Python 3.10. Take them together or not at all." |
+| Found, and everything was read | "These versions fit together on Python 3.13. Take them together or not at all." |
+| Found, with parts that Audit could not check | "As far as Audit could read, these versions fit together on Python 3.10, but the package manager can refuse them because of `promise` 2.3 (not checked, because it has no wheel). Take them together or not at all." No other sentence says without this limit that they fit. The counts of the card and of the end, and the line about an exploited advisory, have ", if the package manager accepts the set". "About this page" says that the counts assume it |
 | A move | "It moves because `flask` 3.1.3 needs `itsdangerous` >=2.2.0." |
 | Always | "The package manager chooses the packages that no file lists on the day of the install. Audit did not check them for advisories." |
 | A large step | "The first version number of one changes, so code can need changes: `urllib3` 1.26.13 → 2.8.0." |
@@ -189,7 +190,10 @@ release with a wheel. While it stays, what it needs itself is "not checked".
 | Hashes on the line | "`requirements.txt` has the hashes of today's version. Write those of the new one." |
 | Not compared | "Whether `flask` 3.1.3 has advisories of its own is not known:", then the reason. The package stays open |
 | No clear release | "`bleach` 6.4.0 is not in the set: it has a known advisory. Audit found no later release that can be taken." |
-| Not checked | "Whether `promise` 2.3 fits is not known: it has no wheel." |
+| Minimum age | "Each new version of a listed package was at least 1440 minutes (24 hours) old when Audit looked. Nobody checked the age of the packages that no file lists." It is `min_release_age` of the run in `findings.json`, which the search uses. With 0: "Audit looked for the set without a minimum age." |
+| New advisories | "Each new version of a listed package has none that Audit knows. Nobody checked the packages that no file lists." |
+| Something that Audit cannot decide (`condition_unknown`) | "it depends on something that Audit could not decide". What is in the way stands behind it |
+| Shared warnings about version lines and the evaluation | Words of their own, because the shared ones speak of the steps and the search of the evaluation |
 | A continued line | "Audit does not read hashes on lines of their own yet." |
 | Left out | "`requests` 2.33.0 is not in the set: it needs Python >=3.10, and Audit looked for a set on Python 3.9." "It can fit after the change to Python 3.11.x. Run Audit again then." stands there only when the plan has that change, the set is not for it, and each range that keeps the fix out allows it |
 | Left out by a limit | "Audit does not know whether `urllib3` 2.8.0 fits: the search reached its limit." Never "no set was found" |
@@ -258,6 +262,13 @@ with a lockfile. The first rule is for a Python that is not due; the second is f
   later, and the search tries each `boto3` with each `botocore`. That fix is left out as not known, and the other three fit.
 - **The search does not remember choices that failed.** Of 400,000 small made-up projects none got another status and none came near the limit (130 tries at most). Of 40,000 larger
   ones, with up to 8 pins and 12 packages, one reached the 5,000 tries and got "not known" where the memory gave an answer.
+
+### Known after the second review of 13-2
+
+- **pip refuses the set of Damn-Vulnerable-GraphQL-Application.** The lead installed the sets on 2026-12-30 in containers. ThreatByte (3.13.3) and capital (3.9.10 and 3.11) install,
+  and `pip check` finds nothing. In the third one `flask-graphql-auth` 1.3.3 needs `PyJWT==2.0.1`, and the set has 2.15.0. That package has no wheel, so Audit
+  cannot read this. The set had it under `not_checked`, but the page said without a limit that the versions fit together. Now the first sentence and the counts have the limit.
+- **Not built:** reading the needs from the source archive of such a package. It is a new kind of request, so the owner decides.
 
 ### Known after the first review of 13-2
 
@@ -374,7 +385,7 @@ gives a wrong set, or when the search has to learn a rule for one named package.
 
 ## Not verified
 
-- No set was installed, and no sample was started or tested with it.
+- The sets of the three samples were installed once, see [above](#known-after-the-second-review-of-13-2). No sample was started or tested with its set.
 - The sets of the Go search were compared with those of the test, not installed. Its random test covers made-up projects of up to three pins and four packages.
 - The time that 13-1 adds to a run without saved answers was measured once by the reviewer: 6 s for `pygoat`, with about 25 Python projects, and 2 s for a small one.
 - The tags of a wheel do not say for which system it is. So a set can hold a release that has a wheel for another system only.

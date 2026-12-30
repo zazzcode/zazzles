@@ -51,7 +51,10 @@ func TestWhatThePageSaysOfASet(t *testing.T) {
 	draw := func(change func(*plan.VersionSet), runtimes ...plan.Runtime) string {
 		return plain(drawn(t, withSet(t, change, runtimes...)))
 	}
-	const together = "Take them together or not at all."
+	const (
+		together = "Take them together or not at all."
+		soFar    = "As far as Audit could read, these versions fit together on Kiln 7.2, but the package manager can refuse them because of "
+	)
 	pages := map[string]string{
 		"a set":  draw(func(*plan.VersionSet) {}),
 		"a move": draw(func(s *plan.VersionSet) { s.Moves[1].Because = []plan.SetCause{needs} }),
@@ -69,6 +72,9 @@ func TestWhatThePageSaysOfASet(t *testing.T) {
 		}),
 		"two not checked": draw(func(s *plan.VersionSet) {
 			s.NotChecked = []plan.SetUnproven{{Part: brickOf("9"), Reason: wheel}, {Part: plan.SetPart{Package: "sand"}, Reason: wheel}}
+		}),
+		"two reasons, not checked": draw(func(s *plan.VersionSet) {
+			s.NotChecked = []plan.SetUnproven{{Part: brickOf("9"), Reason: wheel}, {Part: line, Reason: *note("a line installs it from an address")}, {Part: plan.SetPart{Package: "sand"}, Reason: wheel}}
 		}),
 		"left out":                     draw(left(plan.SetLeftOut{Because: []plan.SetCause{needs}})),
 		"left out without a cause":     draw(left(plan.SetLeftOut{Because: []plan.SetCause{}})),
@@ -91,12 +97,18 @@ func TestWhatThePageSaysOfASet(t *testing.T) {
 		"not known, and one does not fit": noSetIn(t, plan.VersionSet{Reason: note("nothing answered"),
 			LeftOut: []plan.SetLeftOut{out("brick", nil, needs), out("tile", note("the search reached its limit"))}}),
 	}
-	sets := []string{"a set", "a move", "a later fix", "hashes", "hashes in two files", "not compared", "a large step", "two large steps", "one not checked", "a line, not checked", "two not checked", "left out",
+	sets := []string{"a set", "a move", "a later fix", "hashes", "hashes in two files", "not compared", "a large step", "two large steps", "one not checked", "a line, not checked", "two not checked", "two reasons, not checked", "left out",
 		"left out without a cause", "left out for the runtime", "it can fit on the new one", "the new one is not enough", "left out for its own need", "left out for its own problem",
 		"left out for two causes", "left out for a problem", "left out under a condition", "not known for the limit", "not known, with what blocked"}
+	unread := []string{"one not checked", "a line, not checked", "two not checked", "two reasons, not checked"}
+	read := slices.DeleteFunc(slices.Clone(sets), func(name string) bool { return slices.Contains(unread, name) })
 	used := map[string]bool{}
 	for statement, on := range map[string][]string{
-		"These versions fit together on Kiln 7.2. " + together:                                                                            sets,
+		"These versions fit together on Kiln 7.2. " + together: read,
+		together: sets,
+		"End of the plan: 2 of 4 fixed, if the package manager accepts the set":                                                           unread,
+		"Where Audit could not check all of a set, they also assume that the package manager accepts it.":                                 unread,
+		"Fixes 2 of 4, if the package manager accepts the set":                                                                            unread,
 		"The package manager chooses the packages that no file lists on the day of the install. Audit did not check them for advisories.": sets,
 		"It moves because brick 3 needs tile >=2.":                                                                                        {"a move"},
 		"Audit names an earlier release as the fix. The set has a later one, because line 4 of pins.txt needs brick >2.":                  {"a later fix"},
@@ -107,25 +119,26 @@ func TestWhatThePageSaysOfASet(t *testing.T) {
 		"grate 2 is not in the set: it has no wheel. Audit found no later release that can be taken.":                                     {"left out for its own problem"},
 		"grate 2 is not in the set: line 4 of pins.txt needs tile <2 and grate 2 needs tile >=2.":                                         {"left out for two causes"},
 		"large step": {"a large step", "two large steps"},
-		"The first version number of one changes, so code can need changes: brick 2.0.0 → 2.0.4.":                          {"a large step"},
-		"The first version number of these changes, so code can need changes: brick 2.0.0 → 2.0.4 and tile 2.0.0 → 2.0.4.": {"two large steps"},
-		"Whether brick 9 fits is not known: it has no wheel.":                                                              {"one not checked"},
-		"Whether line 4 of pins.txt fits is not known: a line installs it from an address.":                                {"a line, not checked"},
-		"Whether each of these fits is not known, because it has no wheel: brick 9 and sand.":                              {"two not checked"},
-		"grate 2 is not in the set: brick 3 needs tile >=2.":                                                               {"left out"},
-		"grate 2 is not in the set: it does not fit the other versions.":                                                   {"left out without a cause"},
-		"grate 2 is not in the set: it needs Kiln >=8, and Audit looked for a set on Kiln 7.2.":                            {"left out for the runtime", "it can fit on the new one", "the new one is not enough"},
-		"It can fit after the change to Kiln 9. Run Audit again then.":                                                     {"it can fit on the new one"},
-		"grate 2 is not in the set: brick 3 cannot be taken: it has no wheel.":                                             {"left out for a problem"},
-		"grate 2 is not in the set: brick 3 needs tile >=2 under the condition os == 'x', which Audit could not decide.":   {"left out under a condition"},
-		"Audit does not know whether grate 2 fits: the search reached its limit.":                                          {"not known for the limit", "not known, with what blocked"},
-		"In its way: brick 3 needs tile >=2.":                                                                              {"not known, with what blocked"},
-		"No set of versions fits together with any of the fixes.":                                                          {"none"},
-		"With brick 2 no set fits together: brick 3 needs tile >=2.":                                                       {"none", "not known, and one does not fit"},
-		"With tile 2 no set fits together: grate 2 needs Kiln >=8, and Audit looked for a set on Kiln 7.2.":                {"none"},
-		"Audit does not know whether a set fits together: a file was not read (line 4 of pins.txt).":                       {"not known"},
-		"Audit does not know whether a set fits together: nothing answered.":                                               {"not known for two fixes", "not known, and one does not fit"},
-		"Audit does not know whether tile 2 fits: the search reached its limit.":                                           {"not known for two fixes", "not known, and one does not fit"},
+		"The first version number of one changes, so code can need changes: brick 2.0.0 → 2.0.4.":                                                                              {"a large step"},
+		"The first version number of these changes, so code can need changes: brick 2.0.0 → 2.0.4 and tile 2.0.0 → 2.0.4.":                                                     {"two large steps"},
+		soFar + "brick 9 (not checked, because it has no wheel). " + together:                                                                                                  {"one not checked"},
+		soFar + "line 4 of pins.txt (not checked, because a line installs it from an address). " + together:                                                                    {"a line, not checked"},
+		soFar + "any of brick 9 and sand (not checked, because it has no wheel). " + together:                                                                                  {"two not checked"},
+		soFar + "any of brick 9 and sand (not checked, because it has no wheel) and line 4 of pins.txt (not checked, because a line installs it from an address). " + together: {"two reasons, not checked"},
+		"grate 2 is not in the set: brick 3 needs tile >=2.":                                                                                                                   {"left out"},
+		"grate 2 is not in the set: it does not fit the other versions.":                                                                                                       {"left out without a cause"},
+		"grate 2 is not in the set: it needs Kiln >=8, and Audit looked for a set on Kiln 7.2.":                                                                                {"left out for the runtime", "it can fit on the new one", "the new one is not enough"},
+		"It can fit after the change to Kiln 9. Run Audit again then.":                                                                                                         {"it can fit on the new one"},
+		"grate 2 is not in the set: brick 3 cannot be taken: it has no wheel.":                                                                                                 {"left out for a problem"},
+		"grate 2 is not in the set: brick 3 needs tile >=2 under the condition os == 'x', which Audit could not decide.":                                                       {"left out under a condition"},
+		"Audit does not know whether grate 2 fits: the search reached its limit.":                                                                                              {"not known for the limit", "not known, with what blocked"},
+		"In its way: brick 3 needs tile >=2.":                                                                                                                                  {"not known, with what blocked"},
+		"No set of versions fits together with any of the fixes.":                                                                                                              {"none"},
+		"With brick 2 no set fits together: brick 3 needs tile >=2.":                                                                                                           {"none", "not known, and one does not fit"},
+		"With tile 2 no set fits together: grate 2 needs Kiln >=8, and Audit looked for a set on Kiln 7.2.":                                                                    {"none"},
+		"Audit does not know whether a set fits together: a file was not read (line 4 of pins.txt).":                                                                           {"not known"},
+		"Audit does not know whether a set fits together: nothing answered.":                                                                                                   {"not known for two fixes", "not known, and one does not fit"},
+		"Audit does not know whether tile 2 fits: the search reached its limit.":                                                                                               {"not known for two fixes", "not known, and one does not fit"},
 		"This is no order.": {"not known", "not known for two fixes", "not known, and one does not fit"},
 	} {
 		for _, name := range on {
@@ -164,6 +177,37 @@ func TestAPageWithoutASetSaysOneThing(t *testing.T) {
 	has(t, "not known", open, "What is in the way of each fix", "What must move together")
 }
 
+// The shared sentences of the warnings speak of a plan that Audit evaluated step by step. A page with a set says
+// what holds for it, and one without a set keeps its words.
+func TestTheWarningsOfASet(t *testing.T) {
+	warned := func(open bool, age plan.ReleaseAge) string {
+		r := withSet(t, func(s *plan.VersionSet) {
+			if open {
+				s.Moves[0].Open, s.Moves[0].Large = &plan.Note{Code: "c", Text: "nothing answered"}, true
+			}
+		})
+		r.Projects[0].Beside.ReleaseAge = age
+		r.Projects[0].Beside.Limits = &plan.PlannerLimits{State: plan.LimitsPartial, Reasons: []plan.Note{{Code: "f", Text: "flat"}}}
+		return warningsOf(t, r, "p1")
+	}
+	day := plan.ReleaseAge{State: plan.AgeApplied, Minutes: ptr(1440), Source: ptr("own"), PassedOver: []plan.PackageRelease{}, NewUnchecked: true}
+	none := plan.ReleaseAge{State: plan.AgeNotApplied, PassedOver: []plan.PackageRelease{}}
+	shared := []string{"Audit applies no minimum age here", "No release was passed over", "Not known at this stage. A new version", "cannot say which step", "search for repairs"}
+	const (
+		aged     = "Each new version of a listed package was at least 1440 minutes (24 hours) old when Audit looked. Nobody checked the age of the packages that no file lists."
+		ageless  = "Audit looked for the set without a minimum age. Nobody checked the age of its releases."
+		compared = "Each new version of a listed package has none that Audit knows. Nobody checked the packages that no file lists."
+		some     = "The plan names each new version of a listed package for which this is not known. The others have none that Audit knows. Nobody checked the packages that no file lists."
+	)
+	page := warned(false, day)
+	has(t, "a set", page, aged, compared, "The only hint at code changes is a new first version number: no step has one.",
+		"Audit's recommendations for single packages are partial. Their reasons: flat")
+	lacks(t, "a set", page, append(shared, ageless, some)...)
+	page = warned(true, none)
+	has(t, "without an age", page, ageless, some, "The only hint at code changes is a new first version number: 1 step has one.")
+	lacks(t, "without an age", page, append(shared, "at least", compared)...)
+}
+
 // A step of a set says what it changes once, and the page explains no lockfile where there is none.
 func TestAStepOfASetRepeatsNothing(t *testing.T) {
 	r := withSet(t, func(s *plan.VersionSet) {
@@ -191,4 +235,23 @@ func TestASetIsOnePullRequest(t *testing.T) {
 			Moves: []plan.SetMove{{Step: "brick", Hashes: []string{}, Because: []plan.SetCause{}}, {Step: "tile", Hashes: []string{}, Because: []plan.SetCause{}}}}
 	})
 	has(t, "before the set", plain(drawn(t, first)), early, "These versions fit together on Kiln 9.")
+}
+
+// An exploited version that a set with an unchecked part moves is fixed only when the package manager takes the set.
+func TestTheAlarmHasTheLimitOfTheSet(t *testing.T) {
+	for _, unread := range []bool{false, true} {
+		r := withSet(t, func(s *plan.VersionSet) {
+			if unread {
+				s.NotChecked = []plan.SetUnproven{{Part: brickOf("9"), Reason: plan.Note{Code: "w", Text: "it has no wheel"}}}
+			}
+		})
+		r.Projects[0].Beside.Exploited.Entries = []plan.ExploitedEntry{{ID: "A-1", Package: "brick", Version: "2.0.0", At: []plan.StateAt{{Place: plan.PlaceCommon, State: plan.ExploitedCleared}}}}
+		page := plain(drawn(t, r))
+		if got := strings.Contains(page, "(A-1). The plan fixes it, if the package manager accepts the set."); got != unread {
+			t.Errorf("unread %t: the limit stands there: %t", unread, got)
+		}
+		if got := strings.Contains(page, "(A-1). The plan fixes it."); got == unread {
+			t.Errorf("unread %t: no limit stands there: %t", unread, got)
+		}
+	}
 }

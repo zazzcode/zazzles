@@ -1645,7 +1645,7 @@
           ]
         },
         "passed_over": {
-          "description": "The releases that were passed over as too young.",
+          "description": "The releases that were passed over as too young. Empty for a set of versions: the fix or the step has the reason.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/PackageRelease"
@@ -1908,7 +1908,7 @@
           }
         },
         "not_checked": {
-          "description": "What the set has without anybody knowing whether it fits.",
+          "description": "What the set has without anybody knowing whether it fits. The package manager can refuse the whole set because of it.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/SetUnproven"

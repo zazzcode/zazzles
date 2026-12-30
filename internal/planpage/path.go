@@ -96,7 +96,7 @@ func (p *project) endAt(name, place string) string {
 		if p.requests != nil {
 			statement = dotEndPlanned
 		}
-		return p.planned(fmt.Sprintf(statement, name, p.ofToday(*end.Cleared.Value)), place)
+		return p.planned(p.ifAccepted(fmt.Sprintf(statement, name, p.ofToday(*end.Cleared.Value))), place)
 	}
 	return fmt.Sprintf(dotEnd, name)
 }

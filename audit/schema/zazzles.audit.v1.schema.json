@@ -2446,7 +2446,7 @@
           "type": "string"
         },
         "status": {
-          "description": "found: the changes fit together. none: a complete search found no set with any of the fixes. not_known: neither can be said. A fix that a limit or a missing answer leaves open is in left_out, and the others can still be found.",
+          "description": "found: the changes fit together, as far as Audit could read what each release needs. What it could not check is in not_checked, and the package manager can refuse the set because of it. none: a complete search found no set with any of the fixes. not_known: neither can be said. A fix that a limit or a missing answer leaves open is in left_out, and the others can still be found.",
           "type": "string",
           "enum": [
             "found",
@@ -2629,7 +2629,7 @@
           "type": "string"
         },
         "reason": {
-          "description": "Why Audit does not know whether the fix fits. Absent when a complete search found no set with it. condition_unknown: only something that Audit cannot decide keeps the fix out. address: another line installs the package from an address or a path. set_tries, set_limit and set_time: not known within the limits. The others name what could not be read.",
+          "description": "Why Audit does not know whether the fix fits. Absent when a complete search found no set with it. condition_unknown: only something that Audit cannot decide keeps the fix out, such as a condition, a range, an age or an advisory. address: another line installs the package from an address or a path. set_tries, set_limit and set_time: not known within the limits. The others name what could not be read.",
           "type": "string",
           "enum": [
             "condition_unknown",

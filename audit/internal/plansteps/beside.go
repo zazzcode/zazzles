@@ -490,6 +490,8 @@ func (b *shown) releaseAge() remediationplan.ReleaseAge {
 	out.State = remediationplan.AgeNotApplied
 	if age := b.Candidates.ReleaseAge; age != nil {
 		out.State, out.Minutes, out.Source, out.NewUnchecked = remediationplan.AgeApplied, &age.Minutes, known(model.CleanTextUnbounded(age.Source)), age.NewUnchecked
+	} else if b.PinSet.Searched() {
+		return b.ageOfSet(out)
 	}
 	if b.Candidates.Recommendations == nil {
 		return out
@@ -648,14 +650,16 @@ func (b *shown) checks() remediationplan.Checks {
 
 // checksOfSet says what was checked for a set of versions.
 func (b *shown) checksOfSet(done, notDone []string, runs string) remediationplan.Checks {
-	done = append(done, "The new versions were compared with what each package of the set asks for.")
+	compared := "The new versions were compared with what each package of the set asks for."
+	if len(b.PinSet.NotChecked) > 0 {
+		compared = "The new versions were compared with what the packages of the set ask for, as far as Audit could read it."
+		notDone = append(notDone, "Whether the package manager accepts the whole set: the plan names the packages that Audit could not check.")
+	}
+	done = append(done, compared)
 	if !slices.ContainsFunc(b.PinSet.Changes, func(c model.PinChange) bool { return !c.Clear }) {
 		done = append(done, "Each new version of a listed package was compared with the advisories.")
 	} else {
 		notDone = append(notDone, "That each new version of a listed package has no advisory: the plan names those that were not compared.")
-	}
-	if len(b.PinSet.NotChecked) > 0 {
-		notDone = append(notDone, "Everything that the set has: the plan names the packages of which it is not known whether they fit.")
 	}
 	if len(b.plan.Runtimes) > 0 && !b.setOnTarget() {
 		notDone = append(notDone, "Whether the set also holds after the change of the runtime.")

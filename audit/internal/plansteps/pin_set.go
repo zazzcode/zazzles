@@ -15,6 +15,7 @@ import (
 const (
 	setChanges  = "pin_set.changes["
 	runtimeOnly = "runtime"
+	ageOfRun    = "zazzles-floor" // the code that Audit has for its own minimum age
 
 	// Why a package stays open beside a set, where the search gives no reason of its own.
 	setDoesNotFit  = "does_not_fit"
@@ -200,6 +201,18 @@ func (b *shown) set() *remediationplan.VersionSet {
 	}
 	for _, n := range set.NotChecked {
 		out.NotChecked = append(out.NotChecked, remediationplan.SetUnproven{Part: setPart(n.Package, n.Version, n.File, n.Line), Reason: *setNote(n.Reason)})
+	}
+	return out
+}
+
+// ageOfSet is the minimum age that the search for a set used. The package manager chooses the packages that no
+// file lists, so nobody checked theirs. What was passed over as too young stands at the fix or the step.
+func (b *shown) ageOfSet(out remediationplan.ReleaseAge) remediationplan.ReleaseAge {
+	switch {
+	case b.SetMinAge == nil:
+		out.State = remediationplan.AgeNotKnown
+	case *b.SetMinAge > 0:
+		out.State, out.Minutes, out.Source, out.NewUnchecked = remediationplan.AgeApplied, b.SetMinAge, known(ageOfRun), true
 	}
 	return out
 }

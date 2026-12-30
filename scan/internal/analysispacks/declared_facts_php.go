@@ -21,6 +21,10 @@ var PHPCommandCalls = declare(lang.PHP, TagCommand, map[string]PHPCommandCall{
 	"proc_open":  {},
 })
 
+// PHPContentEffects registers the catalog from php_effects.go. The caller
+// keeps binding checks and applies these rows only at the content fallback.
+var PHPContentEffects = declare(lang.PHP, tagContentEffect, phpContentEffects())
+
 // PHPOutputTransform describes the first argument of an output call. All
 // these functions also occur in unary helper summaries and the Twig text set.
 // Protection and Evidence are the reader's existing saved words.
@@ -58,6 +62,38 @@ var PHPShellQuotes = declare(lang.PHP, TagCommand, map[string]PHPShellQuote{
 	phpEscapeCommand: {Protection: "shell_quoted", Evidence: "shell_quote"},
 })
 
+const (
+	// PHPMD5 names the digest function used in unary summaries and Twig text.
+	PHPMD5 = "md5"
+	// PHPSHA1 names the other digest function used in unary summaries.
+	PHPSHA1 = "sha1"
+	// PHPHash names the bare function. The hasher method and SQL label are separate.
+	PHPHash = "hash"
+	// PHPHashHMAC names the keyed digest function used in argument checks.
+	PHPHashHMAC = "hash_hmac"
+	// PHPCRC32 names the checksum function in the digest group.
+	PHPCRC32 = "crc32"
+	// PHPPasswordHash names the function. The saved claim kind has its own spelling.
+	PHPPasswordHash = "password_hash"
+)
+
+// PHPDigestCall records membership in unary summaries and the Twig text set.
+// All six call results carry their arguments' dependencies as non-content.
+type PHPDigestCall struct {
+	Witness  bool
+	TwigText bool
+}
+
+// PHPDigestCalls lists the bare digest function names used by the account reader.
+var PHPDigestCalls = declare(lang.PHP, accountFamilyName, map[string]PHPDigestCall{
+	PHPMD5:          {Witness: true, TwigText: true},
+	PHPSHA1:         {Witness: true},
+	PHPHash:         {},
+	PHPHashHMAC:     {},
+	PHPCRC32:        {},
+	PHPPasswordHash: {},
+})
+
 // PHPDigitsGuard is the branch label for a string of digits.
 const PHPDigitsGuard = "numeric_digits"
 
@@ -87,6 +123,119 @@ var PHPValidators = declare(lang.PHP, TagValidation, map[string]PHPValidator{
 	"is_file":          {},
 	"file_exists":      {},
 	"is_dir":           {},
+})
+
+// PHPIntegerConversion is the only numeric conversion in the plain SQL call set.
+const PHPIntegerConversion = "intval"
+
+// PHPCount is also used for a unary test on a lookup result.
+const PHPCount = "count"
+
+// PHPNumberResult distinguishes lengths and counts from conversions of
+// argument one. Witness marks the subset accepted in unary helper summaries.
+// TwigText marks the separate subset accepted by the Twig text reader.
+type PHPNumberResult struct {
+	Length   bool
+	Witness  bool
+	TwigText bool
+}
+
+// PHPNumberResults lists numeric conversions, counts and lengths by builtin name.
+var PHPNumberResults = declare(lang.PHP, TagNumericResult, map[string]PHPNumberResult{
+	PHPIntegerConversion: {Witness: true, TwigText: true},
+	"floatval":           {Witness: true},
+	"doubleval":          {Witness: true},
+	PHPCount:             {Length: true, TwigText: true},
+	"sizeof":             {Length: true},
+	"strlen":             {Length: true, Witness: true, TwigText: true},
+})
+
+// PHPTrim is also a key in the plain call and transfer lists.
+const PHPTrim = "trim"
+
+// PHPStripSlashes is also a key in the plain call and transfer lists.
+const PHPStripSlashes = "stripslashes"
+
+// PHPStringTransform describes calls that keep the first argument's
+// dependencies and treat any further arguments separately.
+type PHPStringTransform struct {
+	Witness  bool // the helper summary accepts one argument
+	TwigText bool // the PHP call is in the text set for Twig
+}
+
+// PHPStringTransforms lists the bare names for the same string operation.
+var PHPStringTransforms = declare(lang.PHP, tagContentEffect, map[string]PHPStringTransform{
+	"strtoupper":       {Witness: true, TwigText: true},
+	"strtolower":       {Witness: true, TwigText: true},
+	PHPTrim:            {Witness: true, TwigText: true},
+	"ltrim":            {Witness: true, TwigText: true},
+	"rtrim":            {Witness: true, TwigText: true},
+	"ucfirst":          {Witness: true, TwigText: true},
+	"ucwords":          {Witness: true, TwigText: true},
+	"strrev":           {Witness: true},
+	"number_format":    {TwigText: true},
+	"nl2br":            {Witness: true, TwigText: true},
+	PHPStripSlashes:    {Witness: true},
+	"strip_whitespace": {},
+})
+
+const (
+	// PHPPregReplace names the regular expression replacement function.
+	PHPPregReplace = "preg_replace"
+	// PHPStrIStr names the case-insensitive substring search.
+	PHPStrIStr = "stristr"
+	// PHPStrIPos names the case-insensitive position search.
+	PHPStrIPos = "stripos"
+	// PHPStrPos names the case-sensitive position search.
+	PHPStrPos = "strpos"
+	// PHPStrStr names the case-sensitive substring search.
+	PHPStrStr = "strstr"
+	// PHPSubstr names the substring operation also used in the recovery reader.
+	PHPSubstr = "substr"
+)
+
+// PHPUnknownStringEffect describes a call for which the reader retains
+// all argument dependencies with unknown protection.
+type PHPUnknownStringEffect struct {
+	TwigText bool // the PHP call belongs to the text set for Twig
+}
+
+// PHPUnknownStringEffects lists the bare names that share this effect.
+var PHPUnknownStringEffects = declare(lang.PHP, tagContentEffect, map[string]PHPUnknownStringEffect{
+	PHPPregReplace: {},
+	PHPStrIStr:     {},
+	PHPStrIPos:     {},
+	PHPStrPos:      {},
+	PHPStrStr:      {},
+	PHPSubstr:      {TwigText: true},
+})
+
+const (
+	// PHPFileGetContents names the call that reads a file into a string.
+	PHPFileGetContents = "file_get_contents"
+	// PHPFOpen names the call that opens a stream.
+	PHPFOpen = "fopen"
+	// PHPReadFile names the call that writes a file to output.
+	PHPReadFile = "readfile"
+	// PHPFile names the call that reads a file into an array.
+	PHPFile = "file"
+	// PHPFilePutContents names the call that writes content to a file.
+	PHPFilePutContents = "file_put_contents"
+	// PHPUnlink names the call that deletes a file.
+	PHPUnlink = "unlink"
+)
+
+// PHPFileCall marks a file function in the reader's startup list.
+type PHPFileCall struct{}
+
+// PHPFileCalls lists the file operations shared by the call and path readers.
+var PHPFileCalls = declare(lang.PHP, TagPath, map[string]PHPFileCall{
+	PHPFileGetContents: {},
+	PHPFOpen:           {},
+	PHPReadFile:        {},
+	PHPFile:            {},
+	PHPFilePutContents: {},
+	PHPUnlink:          {},
 })
 
 const (

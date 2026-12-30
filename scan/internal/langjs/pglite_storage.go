@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // Raw-SQL storage for stored XSS: a verified PGlite query whose SQL text is a
@@ -58,7 +59,7 @@ func (f *flow) pgliteModelCall(call, obj, prop *sitter.Node) (value, bool) {
 		return value{}, false
 	}
 	method := prop.Utf8Text(f.module.src)
-	if method != "query" && method != "exec" {
+	if method != analysispacks.JSSQLQuery && method != analysispacks.JSSQLExec {
 		return value{}, false
 	}
 	args := call.ChildByFieldName("arguments")
@@ -69,7 +70,7 @@ func (f *flow) pgliteModelCall(call, obj, prop *sitter.Node) (value, bool) {
 	if !ok {
 		return value{}, false
 	}
-	if m := sqlSelectFrom.FindStringSubmatch(text); m != nil && !sqlJoin.MatchString(text) && method == "query" {
+	if m := sqlSelectFrom.FindStringSubmatch(text); m != nil && !sqlJoin.MatchString(text) && method == analysispacks.JSSQLQuery {
 		e := f.module.evidence("storage_query", call)
 		return value{fields: map[string]value{"rows": {model: "sql:" + strings.ToLower(m[2]), read: &e}}}, true
 	}

@@ -302,7 +302,7 @@
         {"id": "common", "kind": "steps", "place": "common", "parent": "removals", "steps": ["row-4", "row-5"], "marks": []},
         {"id": "forced:common:row-6/colors", "kind": "forced", "place": "common", "parent": "common", "steps": ["row-6/colors"], "marks": ["forced_version"]},
         {"id": "option_b", "kind": "steps", "place": "option_b", "parent": "common", "steps": ["row-3", "row-2/parser"], "marks": ["migration"]},
-        {"id": "forced:option_b:row-6/matcher", "kind": "forced", "place": "option_b", "parent": "option_b", "steps": ["row-6/matcher"], "marks": ["forced_version", "migration"]}
+        {"id": "forced:option_b:row-6/matcher", "kind": "forced", "place": "option_b", "parent": "common", "steps": ["row-6/matcher"], "marks": ["forced_version"]}
       ],
       "open": []
     }

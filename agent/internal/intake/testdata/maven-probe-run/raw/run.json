@@ -70,6 +70,9 @@
       }
     ]
   },
+  "runtime_upgrade": {
+    "months_before_eol": 6
+  },
   "support_dates": {
     "assessed_at": "2026-11-29T12:00:00Z",
     "sha256": "6eb6692c9018b092fb13616e902bdca31eb3e5ae76ef44841842935ab329f665",

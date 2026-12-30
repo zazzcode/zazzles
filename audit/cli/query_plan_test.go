@@ -422,7 +422,7 @@ func TestPlanDamageIsSeen(t *testing.T) {
 func TestPlanRebuildNamesTheFile(t *testing.T) {
 	parallel(t)
 	out := nodeFixtureRun(t, "node-ordering", nil)
-	sources := []string{"findings.json", companionName, dependenciesName}
+	sources := []string{"findings.json", companionName, dependenciesName, candidateInputsPath}
 	for _, name := range sources {
 		q, err := openQuery(out)
 		if err != nil {

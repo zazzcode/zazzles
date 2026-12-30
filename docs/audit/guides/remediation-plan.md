@@ -7,7 +7,7 @@ merge, and what stays open. The examples here are from the audit of
 [Vulnerable Next.js](https://github.com/zazzcode/vuln-nextjs), a pnpm project.
 
 [Get the page](#get-the-page) · [What it is](#what-the-page-is-and-is-not) · [Phases and options](#phases-and-options) ·
-[Cards](#the-cards) · [Path](#the-path-step-by-step) · [Decision required](#decision-required) ·
+[Cards](#the-cards) · [Path](#the-path-step-by-step) · [Stacked](#independent-or-stacked) · [Decision required](#decision-required) ·
 [Counts](#how-to-read-the-counts) · [What stays open](#what-stays-open) · [Details](#the-details) ·
 [After the work](#after-the-work) · [Several directories, or no plan](#several-directories-or-no-plan)
 
@@ -61,7 +61,7 @@ The header names the audit run that the plan is from: its ID, its time, and whet
 | "One plan, and it is a major upgrade." | Whether to take the upgrade. The plan has no smaller step |
 | "Two separate plans." | Option A or Option B. Both write the same value in another version, so you merge one of them |
 
-**Phase 1** has the updates that stay in their major version. **Phase 2** has the major upgrades and what stands on them.
+**Phase 1** has the updates that stay in their major version. **Phase 2** has the major upgrades, one pull request for each, and what stands on them.
 Below 1.0, a new second number counts as a major version, such as 0.2 to 0.3.
 
 Below the cards stands a recommendation with its trade. For `vuln-nextjs`:
@@ -94,8 +94,10 @@ no answer for those steps. [Every pull request](#the-details) names them and the
 ## The path, step by step
 
 The path goes from today to the end of the plan. Each step has a box for each planned pull request, and you merge
-from the top. "You can stop here" marks the end of Phase 1. A change of the runtime that no step is known to need is
-marked "Optional".
+from the top. "You can stop here" marks the end of Phase 1.
+
+A new runtime version comes right after the updates. Problems with it then show before a major upgrade can hide them. Major
+upgrades of which one needs the other share one pull request, and every other one has its own.
 
 Each box says which tests come with it:
 
@@ -105,6 +107,30 @@ Each box says which tests come with it:
 | "existing tests" | An update in its major version, or a removal |
 | "new tests" | A forced version |
 | "new tests if code changes" | A major upgrade or a new runtime |
+
+### Independent or stacked
+
+Each box also says on what its pull request stands:
+
+| The box says | What it means |
+|---|---|
+| "Independent" | It stands on no other pull request, so you can merge it at any time. Before the work only the first one, for the tests, is independent |
+| "Stacked on pull request 2" | Its branch starts from the branch of pull request 2. So it shows only its own change, and you merge it after that one |
+
+**Why not make all of them independent?** Sometimes a change needs the one below it: a release that runs only on the new
+runtime cannot start without it. And all pull requests of a directory change one lockfile. On the same updates, each one is tested as
+it will be merged. The step says which reason holds: "because it needs the new version", "by choice of the plan", or "as a
+precaution" when Audit does not know whether one needs the other.
+
+**How to merge them:**
+
+1. Merge the first ones in the order that the page names. They are the tests, the removals and the updates.
+2. Point the others at the main branch. Some hosts do it by themselves after a merge. Elsewhere change the target branch of each pull request by hand.
+3. Merge the others in any order, but each after the one that it names. After each merge, bring the next one up to date with the main
+   branch, let the package manager write the lockfile again, and run the tests again.
+
+**When you close one in the middle,** those stacked on it cannot be merged as they are, because their branches have its
+change too. Build each one again without it, or close it too when it needs that one. The page names them. All others stay as they are.
 
 ## Decision required
 
@@ -116,8 +142,9 @@ tested first, so your answer is to merge it or to close it without merging.
 - **A forced version.** Another library asks for the old version, and the project installs the fixed one in spite of
   that. The box names the library and what it asks for, such as "`hbs` asks for `4.7.9`." If the tests fail, there is no pull request. If you close it, the old version stays. When a later pull request
   stands on it, the page says which one to close too.
-- **A new runtime version.** Your build servers and production need it after the merge. If a later step
-  needs it, the page names that step: close it too when you close the runtime change.
+- **A new runtime version.** Your builds and servers run on it after the merge. All tests of the application run on it first, and
+  you do not merge when they fail. When you close it, you stay on the version of today. The page says until when that one gets security
+  fixes, and which pull requests to close too because they need the new version.
 
 A major upgrade needs no separate answer. You decide by merging or closing it. Look at its code changes first.
 
@@ -247,7 +274,35 @@ explain each case.
 
 ### Pinned Python packages
 
-A `requirements.txt` does not say which package brought in which, so Audit gives no order. The page has instead:
+A `requirements.txt` does not say which package brought in which. With `--remediation-facts` Audit looks for one set of versions
+that takes the fixes and fits together. A found set is the plan, as one planned pull request:
+
+| What the page says | What it means for you |
+|---|---|
+| "These versions fit together on Python `3.10`. Take them together or not at all." | Audit checked the versions with each other, not a part of them |
+| "The first version number of these changes, so code can need changes: …" | Look at these first when a test fails. In the details each has the mark "large step" |
+| "It moves because `flask 3.1.3` needs `itsdangerous >=2.2.0`." | Why a package without an advisory changes too. It stands in the details |
+| "As far as Audit could read, these versions fit together on Python `3.10`, but the package manager can refuse them because of `promise 2.3`, which Audit could not check." | Audit does not know what this package needs. Try the install first. If pip refuses the set, its message names the package |
+| "Audit read what `sqlalchemy 1.4.44` needs, but the package manager has to build it on Python `3.13`, which can fail." | The versions fit, but this release has no wheel for your Python. Try the install first |
+| "As far as Audit could read, these versions fit together on Python `3.10`." | A release has no wheel at all. Audit read its needs in its source archive, and a build can need something else. Try the install first |
+| "Fixes all 13, if the package manager accepts the set" | The set has one of these two kinds of parts. "What can stop the install" in the details lists each of them with its reason |
+| "Each new version of a listed package was at least 1440 minutes (24 hours) old when Audit looked." | The minimum age of `--min-release-age` |
+| "The package manager chooses the packages that no file lists on the day of the install. Audit did not check them for advisories." | Run Audit again on what was installed |
+| "`requirements.txt` has the hashes of today's version. Write those of the new one." | The install refuses the new version without its hashes |
+| "Whether `flask 3.1.3` has advisories of its own is not known: …" | The set has the release, because it fixes the advisories of today. The page does not count it as fixed |
+
+A fix that is not in the set stands under "What the whole plan leaves open", with what keeps it out: "`requests 2.33.0` is not in
+the set: it needs Python `>=3.10`, and Audit looked for a set on Python `3.9`." After a limit or a missing answer the page says
+"Audit does not know whether … fits". For a few packages every release that Audit could take has a known advisory. Then no version
+helps today, and the page says so.
+
+When the support of your Python has ended, its upgrade is a pull request of its own. It comes after the set, because the set is for
+the Python of today. When only the new Python has a set, the upgrade comes first.
+
+**Without a set** the page says "No ordered plan." It says "No set of versions fits together with any of the fixes." only after a
+complete search. Else it says "Audit does not know whether a set fits together", with the reason. When Audit tried the fixes, the table
+"What is in the way of each fix" has each package with its advisories, the release with a fix, and why it does not fit. When Audit does not
+know the answer, or there was no search, the page also has these parts for what it knows:
 
 | Part | What it tells you |
 |---|---|
@@ -261,7 +316,7 @@ For the sample application ThreatByte the last part says:
 >
 > For these no other pin must move: `pyjwt 2.15.0`, `werkzeug 3.1.9`, `requests 2.33.0`
 
-So change `flask` and `werkzeug` in one pull request. **This is no order, and not the whole answer:** Audit did not ask what the
+So change `flask` and `werkzeug` in one pull request. **This is no order, and not the whole answer:** it does not say what the
 moved packages need in turn, or whether the other pins accept the new releases. Install the changed file and run your
 tests.
 

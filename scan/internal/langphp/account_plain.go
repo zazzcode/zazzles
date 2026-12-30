@@ -107,7 +107,7 @@ func plainAssignments(m *phpModule) map[string]plainAssigned {
 			return
 		}
 		fn := strings.ToLower(strings.TrimPrefix(phpText(m, phpField(right, "function")), `\`))
-		if fn == "password_hash" {
+		if fn == analysispacks.PHPPasswordHash {
 			vars[name] = plainAssigned{call: right}
 			return
 		}

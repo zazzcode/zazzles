@@ -155,10 +155,10 @@ func TestRuntimeScheduleReplayIdentity(t *testing.T) {
 	dir := t.TempDir()
 	php, python := captureRuntimeFamilies(t, filepath.Join(dir, "t1"), t1)
 	for _, tc := range []struct {
-		bundle, runtime, recommended, fallback string
-	}{{php, "php", "8.6.x", "8.3.x"}, {python, "python", "3.15.x", "3.12.x"}} {
+		bundle, runtime, recommended string
+	}{{php, "php", "8.3.x"}, {python, "python", "3.11.x"}} {
 		base := runtimeOf(t, tc.bundle)
-		if base.Runtime != tc.runtime || base.Recommended != tc.recommended || fallbackLine(base) != tc.fallback || base.ScheduleID != real.ID ||
+		if base.Runtime != tc.runtime || base.Recommended != tc.recommended || base.ScheduleID != real.ID ||
 			base.ScheduleSHA256 != real.SHA256() || base.ScheduleRetrieved != "2026-12-12" || len(base.Limits) != 0 {
 			t.Fatalf("%s baseline at T1: %+v", tc.runtime, base)
 		}
@@ -183,12 +183,10 @@ func TestRuntimeScheduleReplayIdentity(t *testing.T) {
 	// A fresh assessment at T2 reads the new embedded snapshot.
 	freshPHP, freshPython := captureRuntimeFamilies(t, filepath.Join(dir, "t2"), t2)
 	for _, tc := range []struct {
-		before, after, fallback string
-	}{{php, freshPHP, "8.4.x"}, {python, freshPython, "3.13.x"}} {
+		before, after, target string
+	}{{php, freshPHP, "8.4.x"}, {python, freshPython, "3.11.x"}} {
 		before, after := runtimeOf(t, tc.before), runtimeOf(t, tc.after)
-		if after.ScheduleID != "runtime-schedules-replacement" || after.Recommended != before.Recommended ||
-			after.RecommendedEOL != before.RecommendedEOL || after.Current != before.Current ||
-			fallbackLine(after) != tc.fallback || before.Fallback == nil || after.Fallback == nil || after.Fallback.End == before.Fallback.End {
+		if after.ScheduleID != "runtime-schedules-replacement" || after.Recommended != tc.target || after.Current != before.Current {
 			t.Errorf("fresh %s baseline at T2: %+v", after.Runtime, after)
 		}
 	}

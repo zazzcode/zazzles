@@ -103,10 +103,10 @@ func openLevel(d model.RuntimeDeclaration) bool {
 
 func validTopLimit(limit string) bool {
 	switch limit {
-	case "runtime_declaration_cap", "runtime_discovery_limit":
+	case limitDeclarations, limitDiscovery:
 		return true
 	}
-	for _, prefix := range []string{"runtime_declaration_unreadable:", "runtime_project_excluded:"} {
+	for _, prefix := range []string{limitUnreadable, "runtime_project_excluded:"} {
 		if rest, ok := strings.CutPrefix(limit, prefix); ok {
 			return relative(rest)
 		}
@@ -125,10 +125,10 @@ func validDeclaration(d model.RuntimeDeclaration, projects map[projectRuntime]bo
 		!slices.Contains(kinds, d.Kind) || !slices.Contains(bindings, d.Binding) || d.Normalized == nil || d.Limits == nil ||
 		!slices.Contains([]string{"", "final", "build", "undetermined"}, d.StageRole) ||
 		!slices.Contains([]string{"", "server", "cli", "none"}, d.ServerRole) || d.Line < 0 ||
-		len(d.Declaration) > textLimit || len(d.Marker) > textLimit {
+		len(d.Declaration) > textLimit || len(d.Marker) > textLimit || len(d.ResolvesTo) > textLimit || !validResolution(d) {
 		return false
 	}
-	for _, text := range []string{d.Declaration, d.Marker, d.Field, d.Context} {
+	for _, text := range []string{d.Declaration, d.ResolvesTo, d.Marker, d.Field, d.Context} {
 		if model.HasFilePath(text) || strings.ContainsFunc(text, func(r rune) bool { return r < 0x20 || r == 0x7f }) {
 			return false
 		}
@@ -164,6 +164,23 @@ func validDeclaration(d model.RuntimeDeclaration, projects map[projectRuntime]bo
 	return d.Context == ""
 }
 
+// validResolution checks that what a declared name stands for has the saved kind and line. Only the
+// name of a stage and a matrix expression stand for something.
+func validResolution(d model.RuntimeDeclaration) bool {
+	var n norm
+	switch {
+	case d.ResolvesTo == "":
+		return true
+	case d.Source == "container_stage" && d.StageRole != "":
+		n = containerTag(d.Runtime, imageTagOf(d.ResolvesTo))
+	case d.Environment == "ci" && d.Source != "container_stage" && expression.MatchString(d.Declaration):
+		n = versionText(d.Runtime, d.ResolvesTo)
+	default:
+		return false
+	}
+	return n.kind == d.Kind && slices.Equal(n.lines, d.Normalized)
+}
+
 // ValidateRefs checks that every container declaration names a saved platform image read from
 // the same file and line, and that deriving it again from the saved images gives the saved
 // declaration: its text, line, kind, roles, environment, context and binding.
@@ -190,8 +207,11 @@ func ValidateRefs(raw Raw, images []model.PlatformImage) error {
 			continue
 		}
 		want, found := derived[d.ID]
-		if found && slices.Contains(d.Limits, "declaration_oversized") && byID[d.Ref].State == "unresolved" {
-			// The saved text of an unresolved base is all that remains of it; it was cut.
+		if slices.Contains(d.Limits, "declaration_oversized") && openImage(byID[d.Ref], d.Declaration) {
+			// The saved text is all that remains of it; it was cut, maybe before the name of the image.
+			if !found {
+				continue
+			}
 			want.Declaration, want.Kind, want.Normalized, want.Limits = d.Declaration, d.Kind, d.Normalized, d.Limits
 		}
 		if !found || !reflect.DeepEqual(d, want) {
@@ -199,6 +219,12 @@ func ValidateRefs(raw Raw, images []model.PlatformImage) error {
 		}
 	}
 	return nil
+}
+
+// openImage reports an image whose saved text has no version: it was not resolved, or Compose can pass
+// another value for a variable in it than the default that the image has.
+func openImage(image model.PlatformImage, text string) bool {
+	return image.State == "unresolved" || strings.Contains(text, "$")
 }
 
 // containerDeclarations derives every container declaration again from the saved platform
@@ -217,13 +243,18 @@ func containerDeclarations(raw Raw, images []model.PlatformImage, byID map[strin
 	type stageName struct{ file, name string }
 	stages := map[stageName]model.PlatformImage{}
 	for _, image := range images {
-		if text, ok := texts[image.ID]; ok {
-			switch image.State {
-			case "stage_alias":
+		text, saved := texts[image.ID]
+		if !saved && image.Source == "compose" {
+			// A build makes it, or the rows were cut before it. Its rows would take the room of saved ones.
+			in.Built = append(in.Built, image.ID)
+		}
+		if saved {
+			switch {
+			case image.State == "stage_alias":
 				if named, found := stages[stageName{image.File, strings.ToLower(text)}]; found && named.Line < image.Line {
 					in.Aliases = append(in.Aliases, platform.StageAlias{ImageID: image.ID, Named: named.ID, Text: text})
 				}
-			case "unresolved":
+			case openImage(image, text):
 				in.Bases = append(in.Bases, platform.ImageText{ImageID: image.ID, Text: text})
 			}
 		}

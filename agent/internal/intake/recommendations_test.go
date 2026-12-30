@@ -83,8 +83,8 @@ func TestPartialRecommendationPlan(t *testing.T) {
 			t.Fatalf("partial recommendations lost: %+v", evidence)
 		}
 		step := evidence.Plan.Actions[0]
-		if step.Action != "runtime-upgrade" || step.Package != "node" || step.Target != "26.x" {
-			t.Fatalf("lost ordered runtime prerequisite: %+v", step)
+		if step.Action != "parent-upgrade" || step.Package != "zazzles-fixture-parent" || step.Target != "1.0.2" {
+			t.Fatalf("lost the first action: %+v", step)
 		}
 		return
 	}

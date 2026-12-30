@@ -73,10 +73,10 @@ func TestPythonProjectionConstraintEvidence(t *testing.T) {
 				"dependencies = [{ name = 'zz-easy' }]\n[package.metadata]\nrequires-dist = [{ name = 'zz-easy', specifier = '>=1.0.0' }]\n" +
 				"[[package]]\nname = 'zz-easy'\nversion = '1.0.0'\nsource = { registry = 'https://pypi.org/simple' }\n"
 			files := map[string]string{"uv.lock": lock, "pyproject.toml": manifest,
-				"osv-python.json": pythonProjectionAdvisories(t, "zz-easy")}
+				"osv-python.json": pythonProjectionAdvisories(t, "zz-easy"), ".zazzles/settings.yaml": twelveMonths}
 			out := pythonFixtureRun(t, "python-eol-plan", pythonLockedReleaseFixture(t, tc.release), withPythonFiles(t, files))
 			entry, _ := projectionOf(t, out)
-			p := fallbackProjection(t, entry)
+			p := projectionOn312(t, entry)
 			if p.Status != tc.status || p.Tested.Admitted != tc.admitted || tc.limit != "" && !slices.Contains(p.Limits, tc.limit) ||
 				tc.blocker != "" && !slices.ContainsFunc(p.Blockers, func(b facts.ProjectionBlocker) bool { return b.Kind == tc.blocker }) {
 				t.Errorf("projection status=%s admitted=%q limits=%v blockers=%+v", p.Status, p.Tested.Admitted, p.Limits, p.Blockers)

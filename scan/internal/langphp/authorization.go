@@ -221,7 +221,7 @@ func (f *phpFlow) noteAuthzFile(n *sitter.Node, name string, values []phpValue) 
 		return
 	}
 	op := "file_write"
-	if name == "unlink" || name == "rmdir" {
+	if name == analysispacks.PHPUnlink || name == "rmdir" {
 		op = "file_delete"
 	}
 	for _, d := range values[0].deps {

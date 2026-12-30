@@ -22,6 +22,9 @@ var phpDangerousNames = func() map[string]bool {
 	for _, op := range analysispacks.PHPCommandCalls.Names() {
 		names[op] = true
 	}
+	for _, op := range analysispacks.PHPFileCalls.Names() {
+		names[op] = true
+	}
 	for _, op := range analysispacks.PHPMySQLiCalls.Names() {
 		row, _ := analysispacks.PHPMySQLiCalls.Get(op)
 		if row.SelectFunction {
@@ -29,7 +32,7 @@ var phpDangerousNames = func() map[string]bool {
 		}
 	}
 	for _, name := range strings.Fields("pcntl_exec " +
-		"file_get_contents fopen readfile file file_put_contents unlink copy move_uploaded_file move " +
+		"copy move_uploaded_file move " +
 		"eval assert create_function template_from_string twig_template_from_string createtemplate " +
 		"print header redirect unserialize curl_init curl_setopt curl_setopt_array " +
 		"query real_query multi_query exec prepare " +

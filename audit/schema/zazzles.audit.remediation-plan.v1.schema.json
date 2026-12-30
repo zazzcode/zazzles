@@ -2025,8 +2025,15 @@
           "type": "string"
         },
         "release": {
-          "description": "The release with the fix.",
+          "description": "The release with the fix. Empty for files that have no reason to change a version that others change.",
           "type": "string"
+        },
+        "files": {
+          "description": "The files that keep the version today, when files are not installed together. The set can change it in others. Absent when the files belong together.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         },
         "advisories": {
           "description": "The advisories of the version today.",

@@ -75,11 +75,20 @@ type PinLine struct {
 	Hashes bool   `json:"hashes,omitempty"`
 }
 
+// Compare orders lines by file and number.
+func (l PinLine) Compare(o PinLine) int {
+	return cmp.Or(cmp.Compare(l.File, o.File), cmp.Compare(l.Line, o.Line))
+}
+
 // PinLeftOut is a fix that is not in the set, with what blocked it.
 type PinLeftOut struct {
 	Package string `json:"package"`
 	From    string `json:"from"`
-	To      string `json:"to"`
+	// To is the fix. It is empty for lines that Audit has no fix for, when the set changes the same version in
+	// another file.
+	To string `json:"to"`
+	// At are the lines that keep From, when the files are not one environment. The set can change it in others.
+	At []PinLine `json:"at,omitempty"`
 	// Reason says why Audit does not know whether the fix fits: condition_unknown when only something
 	// that it cannot decide keeps the fix out, such as a condition, a range, an age or an advisory, address when another line installs the package from an
 	// address, a limit, or the answer that is missing. It is empty when a complete search found no set.

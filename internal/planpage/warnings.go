@@ -20,10 +20,10 @@ func (p *project) warnings() []warning {
 	stated := func(label, text string, amber bool) func() (warning, bool) {
 		return func() (warning, bool) { return warning{label, amber, []line{{Text: text}}}, true }
 	}
-	all := []func() (warning, bool){p.acrossLine, p.runtimeWarning, p.limits, p.installStops, stated(warnNotSeen, notSeenText, true), stated(warnTests, testsNotLooked, true),
+	all := []func() (warning, bool){p.acrossLine, p.runtimeWarning, p.limits, p.installStops, p.apartFiles, stated(warnNotSeen, notSeenText, true), stated(warnTests, testsNotLooked, true),
 		stated(warnAdvisories, p.newAdvisories(), true), p.aToB, p.forcedVersions, p.exploited, p.youngReleases, stated(warnSize, sizeNotKnown, false), p.otherVersions}
 	if p.NoPlan != nil {
-		all = []func() (warning, bool){p.runtimeWarning, p.limits, p.exploited}
+		all = []func() (warning, bool){p.runtimeWarning, p.limits, p.apartFiles, p.exploited}
 	}
 	var out []warning
 	for _, find := range all {

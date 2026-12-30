@@ -612,10 +612,13 @@ const (
 
 // One set of versions for the pins. A cause is a phrase, and the statement around it ends the sentence.
 const (
-	setFits         = "These versions fit together on %s."
-	setApartEach    = "Audit looked at each file alone, with the files that it includes."
-	setFitsAsRead   = "As far as Audit could read, these versions fit together on %s."
-	setFitsSoFar    = "As far as Audit could read, these versions fit together on %s, but the package manager can refuse them because of %s, which Audit could not check."
+	setTheseFit     = "these versions fit together"
+	setEachFits     = "the versions of each file that installs a new one fit together"
+	setFits         = "%s on %s."
+	setFitsAsRead   = "As far as Audit could read, %s on %s."
+	setFitsSoFar    = "As far as Audit could read, %s on %s, but the package manager can refuse them because of %s, which Audit could not check."
+	setApart        = "%s are not installed together, because they have different versions of %s."
+	setApartOthers  = "Audit did not check files that install no new version."
 	setTogether     = "Take them together or not at all."
 	setIfAccepted   = "%s, if the package manager accepts the set"
 	setFixesIt      = "The plan fixes it, if the package manager accepts the set."
@@ -633,6 +636,10 @@ const (
 	setNone         = "No set of versions fits together with any of the fixes."
 	setBlocks       = "With %s no set fits together: %s."
 	setNotKnown     = "Audit does not know whether a set fits together: %s."
+	setIsIn         = "The set puts %s in %s."
+	setFitThere     = "Audit does not know whether %s fits there: %s."
+	setNoNeed       = "nothing there asks for another version"
+	setStillOpen    = "%s counts as still open."
 	needsAreNoOrder = "This is no order."
 
 	setNeeds        = "%s needs %s %s"
@@ -660,7 +667,9 @@ var (
 	setSomeLarge = plural{"%d step has one", "%d steps have one"}
 	setHashes    = plural{"%s has the hashes of today's version. Write those of the new one.", "%s have the hashes of today's version. Write those of the new one."}
 	setLarge     = plural{"The first version number of one changes, so code can need changes: %s.", "The first version number of these changes, so code can need changes: %s."}
-	setApart     = plural{"%s has different versions in %s, so these files are not installed together.", "%s have different versions in %s, so these files are not installed together."}
+	setApartIn   = plural{"%s has different versions in these files:", "%s have different versions in these files:"}
+	setKeeps     = plural{"%s keeps %s.", "%s keep %s."}
+	setKeepsWhy  = plural{"%s keeps %s, because %s.", "%s keep %s, because %s."}
 	setBuilds    = plural{"Audit read what %s needs, but the package manager has to build it on %s, which can fail.", "Audit read what %s need, but the package manager has to build them on %s, which can fail."}
 
 	// In the details, each part with its reason.
@@ -723,6 +732,7 @@ const (
 	warnRuntime    = "Runtime"
 	warnLimits     = "Limits of this plan"
 	warnSetParts   = "What can stop the install"
+	warnSetApart   = "Files that are not installed together"
 	warnNotSeen    = "What the plan cannot see"
 	warnTests      = "Tests"
 	warnAdvisories = "New advisories"

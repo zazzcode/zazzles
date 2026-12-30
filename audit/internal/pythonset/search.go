@@ -16,12 +16,15 @@ import (
 // step that needs more does not know its answer, and the next one starts with a new share. They count
 // what the search does and no time, so a replay ends each step at the same place.
 type Limits struct {
-	Tries int // choices
+	Tries int // choices, and at most filesPerTry times as many files that have them
 	Reads int // releases and indexes that no step before asked for
 }
 
 // Share is the share of a step.
 var Share = Limits{Tries: 5000, Reads: 400}
+
+// filesPerTry bounds the work of a step whose choices each concern many files. A single file never reaches it.
+const filesPerTry = 4
 
 // Facts supplies what PyPI states. An unknown fact carries its reason.
 type Facts interface {
@@ -126,7 +129,7 @@ type demand struct {
 	file  int
 	on    choice
 	spec  string
-	block model.PinBlock
+	block *model.PinBlock
 	// sources are the choices without which the demand would not exist, and movers those because of which the
 	// file counts.
 	sources, movers []choice
@@ -140,12 +143,14 @@ func (d demand) because() []choice { return slices.Concat(d.sources, d.movers) }
 
 type search struct {
 	Problem // the Python version and the minimum age, which are the same for all files
-	files   []file
+	files   []*file
+	part    []int // the files of this step
 	facts   *counted
 	share   Limits
-	tries   int // what is left of the step's tries
+	tries   int // what is left of the step's tries, and visits of the files that they concern
+	visits  int
 	pins    map[choice]Pin
-	uses    map[choice]int // how many files have the pin
+	in      map[choice][]int // the files that have the pin
 	// required are the pins whose fix has to be in the set.
 	required map[choice]bool
 	// relaxed drops each requirement whose condition cannot be decided, and accepts what cannot be
@@ -164,10 +169,10 @@ func Find(p Problem, facts Facts, share Limits) model.PinSet {
 
 // FindApart searches for one set of versions for files that nobody installs together. Each problem has what one
 // of them says, for the same Python. It is one search: a line has one version in all files that have it, and
-// each file with a change has to fit by itself. So a fix is left out because of what is in the set, and not
-// because of the order of the files.
+// each file with a change has to fit by itself. Each file that can take a fix gets it, also when another one cannot.
+// A fix is left out because of what is in the set, and not because of the order of the files.
 func FindApart(files []Problem, facts Facts, share Limits) model.PinSet {
-	s := &search{Problem: files[0], facts: &counted{Facts: facts, asked: map[string]bool{}}, share: share, pins: map[choice]Pin{}, uses: map[choice]int{}, matches: map[[2]string][2]bool{}}
+	s := &search{Problem: files[0], facts: &counted{Facts: facts, asked: map[string]bool{}}, share: share, pins: map[choice]Pin{}, in: map[choice][]int{}, matches: map[[2]string][2]bool{}}
 	s.read(files)
 	var fixes []choice
 	for c, pin := range s.pins {
@@ -176,31 +181,52 @@ func FindApart(files []Problem, facts Facts, share Limits) model.PinSet {
 		}
 	}
 	slices.SortFunc(fixes, func(a, b choice) int { return cmp.Or(cmp.Compare(s.pins[a].Rank, s.pins[b].Rank), a.compare(b)) })
+	kept, chosen, left := map[choice]bool{}, map[choice]string{}, map[choice]model.PinLeftOut{}
+	var missing *unknown
+	parts := s.parts()
+	for _, s.part = range parts {
+		own := slices.DeleteFunc(slices.Clone(fixes), func(c choice) bool { return !slices.Contains(s.part, s.in[c][0]) })
+		found, open := s.collect(own, kept, left)
+		maps.Copy(chosen, found)
+		missing = cmp.Or(missing, open)
+	}
+	s.part = slices.Concat(parts...)
+	s.start(kept, false)
+	for c, version := range chosen {
+		s.set(c, version)
+	}
 	out := model.PinSet{Status: model.PinSetFound, Changes: []model.PinChange{}, LeftOut: []model.PinLeftOut{}}
-	if missing := s.collect(fixes, &out); len(out.LeftOut) == len(fixes) {
+	if !slices.ContainsFunc(fixes, s.moved) {
 		out.Status, out.Reason = model.PinSetNone, model.PinNoFixFits
 		if missing != nil {
 			out.Status, out.Reason, out.Package, out.Release = model.PinSetNotKnown, missing.reason, missing.name, missing.version
 		}
 	}
 	s.explain(&out)
+	s.leaveOut(&out, fixes, left)
 	out.NotChecked = s.notChecked()
 	return out
 }
 
-// collect takes all fixes when they fit together. Otherwise it adds them one by one, the most severe
+// moved reports whether the set has another version for a pin than today's.
+func (s *search) moved(c choice) bool {
+	version, in := s.chosen[c]
+	return in && c.moves(version)
+}
+
+// collect takes all fixes of a part when they fit together. Otherwise it adds them one by one, the most severe
 // first, and leaves out each one that has no set with those before it. A step that does not know its
 // answer costs only its own fix. missing is what the first of them did not know.
-func (s *search) collect(fixes []choice, out *model.PinSet) (missing *unknown) {
-	kept := map[choice]bool{}
+func (s *search) collect(fixes []choice, kept map[choice]bool, left map[choice]model.PinLeftOut) (last map[choice]string, missing *unknown) {
 	for _, c := range fixes {
 		kept[c] = true
 	}
 	if found, _, _ := s.run(kept, false); found {
-		return nil
+		return s.chosen, nil
 	}
-	clear(kept)
-	last, left := map[choice]string{}, map[choice]model.PinLeftOut{}
+	for _, c := range fixes {
+		delete(kept, c)
+	}
 	for _, c := range fixes {
 		kept[c] = true
 		fits, why, err := s.run(kept, false)
@@ -220,16 +246,7 @@ func (s *search) collect(fixes []choice, out *model.PinSet) (missing *unknown) {
 		delete(kept, c)
 		left[c] = one
 	}
-	s.start(kept, false)
-	s.chosen = last
-	// A step that did not end leaves open whether the fix fits. A later set can have it all the same.
-	for _, c := range fixes {
-		one, without := left[c]
-		if version, in := last[c]; without && !(in && c.moves(version)) {
-			out.LeftOut = append(out.LeftOut, one)
-		}
-	}
-	return missing
+	return last, missing
 }
 
 // about leaves out the name of the package that an entry is about.
@@ -245,15 +262,18 @@ func about(name string, blocks []model.PinBlock) []model.PinBlock {
 
 func (s *search) start(required map[choice]bool, relaxed bool) {
 	s.required, s.relaxed, s.unsure = required, relaxed, false
-	s.tries, s.facts.left = s.share.Tries, s.share.Reads
+	s.tries, s.visits, s.facts.left = s.share.Tries, filesPerTry*s.share.Tries, s.share.Reads
 	s.chosen, s.edges, s.lists = map[choice]string{}, map[string][]edge{}, map[choice][]string{}
+	for _, i := range s.part {
+		s.files[i].chosen, s.files[i].now = nil, nil
+	}
 }
 
 // run looks for a set with the required fixes, and names what stands in the way when there is none.
 func (s *search) run(required map[choice]bool, relaxed bool) (bool, []model.PinBlock, *unknown) {
 	s.start(required, relaxed)
-	for i, f := range s.files {
-		for _, name := range f.Elsewhere {
+	for _, i := range s.part {
+		for _, name := range s.files[i].Elsewhere {
 			if required[s.of(i, name)] {
 				return false, nil, &unknown{reason: model.PinAddress, name: name}
 			}
@@ -286,15 +306,21 @@ func rejected(block model.PinBlock, blame ...choice) result {
 // fill chooses a version for every package that is still open. Without a set the search goes back to
 // the last of the packages to blame, because another choice for any other package cannot help.
 func (s *search) fill() (result, *unknown) {
-	demands, err := s.demands()
-	if err != nil {
-		return result{}, err
+	next := &state{}
+	for _, i := range s.part {
+		now, err := s.state(i)
+		if err != nil {
+			return result{}, err
+		}
+		if now.open && (!next.open || s.before(now.next, next.next)) {
+			next = now
+		}
 	}
-	c, because, open := s.next(demands)
-	if !open {
+	if !next.open {
 		return result{found: true}, nil
 	}
-	own := slices.DeleteFunc(demands, func(d demand) bool { return d.on != c })
+	c, because := next.next, next.because
+	own, _ := s.demands(c, func(d demand) bool { return d.on == c })
 	all := result{blame: map[choice]bool{}}
 	for _, source := range because {
 		all.blame[source] = true
@@ -340,7 +366,7 @@ func (s *search) fill() (result, *unknown) {
 func (s *search) try(c choice, version string, own []demand) (result, *unknown) {
 	for _, d := range own {
 		if !s.accepts(d, version) {
-			r := rejected(d.block, d.because()...)
+			r := rejected(*d.block, d.because()...)
 			r.asked = true
 			return r, nil
 		}
@@ -352,68 +378,29 @@ func (s *search) try(c choice, version string, own []demand) (result, *unknown) 
 	if problem != nil {
 		return rejected(*problem), nil
 	}
-	s.chosen[c] = version
+	s.set(c, version)
 	r, err := s.follow(c)
 	if err == nil && !r.found {
-		delete(s.chosen, c)
+		s.set(c, "")
 	}
 	return r, err
 }
 
 // follow checks the version just chosen against the others and chooses the rest.
 func (s *search) follow(c choice) (result, *unknown) {
-	if s.tries--; s.tries < 0 {
+	s.tries, s.visits = s.tries-1, s.visits-len(s.with(c))
+	if s.tries < 0 || s.visits < 0 {
 		return result{}, &unknown{reason: model.PinTries}
 	}
-	broken, err := s.broken()
+	broken, err := s.broken(c)
 	if err != nil {
 		return result{}, err
 	}
 	if len(broken) > 0 {
-		return rejected(broken[0].block, append(broken[0].because(), broken[0].on)...), nil
+		return rejected(*broken[0].block, append(broken[0].because(), broken[0].on)...), nil
 	}
 	r, err := s.fill()
 	r.apart = !r.found && !r.blame[c]
 	r.asked = false
 	return r, err
-}
-
-// next gives the choice to make now: the required fixes, then the other pins, then what no file pins, each by
-// name. because are the choices without which nobody would ask for it.
-func (s *search) next(demands []demand) (best choice, because []choice, open bool) {
-	wanted := map[choice][]choice{}
-	want := func(i int, c choice, because []choice) {
-		_, done := s.chosen[c]
-		if _, held := wanted[c]; !held && !done && !s.fromAddress(i, c.name) {
-			wanted[c] = because
-		}
-	}
-	for i, f := range s.files {
-		movers, counts := s.counts(i)
-		for _, pin := range f.pins {
-			if counts && s.present(i, pin) {
-				want(i, s.of(i, pin.Name), movers)
-			}
-		}
-	}
-	for _, d := range demands {
-		if !d.weak {
-			want(d.file, d.on, d.because())
-		}
-	}
-	group := func(c choice) int {
-		switch {
-		case s.required[c]:
-			return 0
-		case c.pinned():
-			return 1
-		}
-		return 2
-	}
-	for c := range wanted {
-		if !open || cmp.Or(cmp.Compare(group(c), group(best)), c.compare(best)) < 0 {
-			best, open = c, true
-		}
-	}
-	return best, wanted[best], open
 }

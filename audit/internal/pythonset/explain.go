@@ -24,7 +24,7 @@ func (s *search) explain(out *model.PinSet) {
 			if first := s.first(c)[0]; to != first {
 				change.By, _ = s.against(c, first)
 			}
-			// Lines of several files can change in the same way without being one choice.
+			// Files without a common line can change in the same way.
 			if k := slices.IndexFunc(out.Changes, func(o model.PinChange) bool {
 				return o.Package == change.Package && o.From == change.From && o.To == change.To
 			}); k >= 0 {
@@ -33,6 +33,44 @@ func (s *search) explain(out *model.PinSet) {
 				continue
 			}
 			out.Changes = append(out.Changes, change)
+		}
+	}
+}
+
+// leaveOut writes the fixes that are not in the set. With several files it says which lines keep the version, also
+// for a version with an advisory that only other files change.
+func (s *search) leaveOut(out *model.PinSet, fixes []choice, left map[choice]model.PinLeftOut) {
+	add := func(c choice, one model.PinLeftOut) {
+		if len(s.files) > 1 {
+			one.At = slices.Clone(s.pins[c].At)
+		}
+		if k := slices.IndexFunc(out.LeftOut, func(o model.PinLeftOut) bool {
+			return o.Package == one.Package && o.From == one.From && o.To == one.To && o.Reason == one.Reason && slices.Equal(o.By, one.By)
+		}); k >= 0 {
+			out.LeftOut[k].At = joined(out.LeftOut[k].At, one.At)
+			return
+		}
+		out.LeftOut = append(out.LeftOut, one)
+	}
+	for _, c := range fixes { // A step that did not end leaves open whether the fix fits. A later set can have it.
+		if !s.moved(c) {
+			add(c, left[c])
+		}
+	}
+	for _, c := range slices.SortedFunc(maps.Keys(s.pins), choice.compare) {
+		elsewhere := func(o model.PinChange) bool {
+			return o.Package == c.name && model.PythonVersionKey(o.From) == model.PythonVersionKey(c.version)
+		}
+		if s.pins[c].Fix == "" && s.pins[c].Affected && !s.moved(c) && slices.ContainsFunc(out.Changes, elsewhere) {
+			add(c, model.PinLeftOut{Package: c.name, From: c.version, By: []model.PinBlock{}})
+		}
+	}
+	if len(s.files) > 1 {
+		for _, c := range out.Changes {
+			slices.SortFunc(c.At, model.PinLine.Compare)
+		}
+		for _, l := range out.LeftOut {
+			slices.SortFunc(l.At, model.PinLine.Compare)
 		}
 	}
 }
@@ -76,18 +114,15 @@ func (s *search) notChecked() []model.PinNotChecked {
 
 // against puts a version in the place of the chosen one for a moment and lists what then does not hold.
 func (s *search) against(c choice, version string) ([]model.PinBlock, *unknown) {
-	demands, err := s.demands()
-	if err != nil {
-		return nil, err
-	}
-	var blocks []model.PinBlock
-	for _, d := range demands {
-		if d.on == c && !slices.Contains(d.sources, c) && !s.accepts(d, version) && !slices.Contains(blocks, d.block) {
-			blocks = append(blocks, d.block)
+	blocks := func(demands []demand) (out []model.PinBlock) {
+		for _, d := range demands {
+			out = joined(out, []model.PinBlock{*d.block})
 		}
+		return about(c.name, out)
 	}
-	if len(blocks) > 0 {
-		return about(c.name, blocks), nil
+	refused, err := s.demands(c, func(d demand) bool { return d.on == c && !slices.Contains(d.sources, c) && !s.accepts(d, version) })
+	if err != nil || len(refused) > 0 {
+		return blocks(refused), err
 	}
 	problem, err := s.problem(c, version)
 	if err != nil {
@@ -96,27 +131,18 @@ func (s *search) against(c choice, version string) ([]model.PinBlock, *unknown) 
 	if problem != nil {
 		return []model.PinBlock{*problem}, nil
 	}
-	defer func(had string) { s.chosen[c] = had }(s.chosen[c])
-	s.chosen[c] = version
-	broken, err := s.broken()
+	defer s.set(c, s.chosen[c])
+	s.set(c, version)
+	broken, err := s.broken(c)
 	if err != nil {
 		return nil, err
 	}
-	if demands, err = s.demands(); err != nil {
-		return nil, err
-	}
-	for _, d := range demands {
-		// A package that is not in the set was tried and has no release that fits.
-		if _, chosen := s.chosen[d.on]; !chosen && !d.weak && !s.fromAddress(d.file, d.on.name) {
-			broken = append(broken, d)
-		}
-	}
-	for _, d := range broken {
-		if !slices.Contains(blocks, d.block) {
-			blocks = append(blocks, d.block)
-		}
-	}
-	return about(c.name, blocks), nil
+	// A package that is not in the set was tried and has no release that fits.
+	without, err := s.demands(c, func(d demand) bool {
+		_, chosen := s.chosen[d.on]
+		return !chosen && !d.weak && !s.fromAddress(d.file, d.on.name)
+	})
+	return blocks(append(broken, without...)), err
 }
 
 // joined adds what is not there yet.

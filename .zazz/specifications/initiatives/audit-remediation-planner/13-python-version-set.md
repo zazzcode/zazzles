@@ -3,7 +3,7 @@
 **Worktree / branch:** `audit-remediation-planner` · a branch for each slice, see [the slices](#files-and-size) · **Base:** the last merged slice of the
 [implementation plan](implementation-plan.md)
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
-**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** 13-1 built on 2026-12-30 and repaired after three reviews; 13-2 built on 2026-12-30 and repaired after three reviews; 13-3 not started; 13-4 built on 2026-12-30 and repaired after one review. The owner accepted the idea on 2026-12-29 and
+**Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** 13-1 built on 2026-12-30 and repaired after three reviews; 13-2 built on 2026-12-30 and repaired after three reviews; 13-3 not started; 13-4 built on 2026-12-30 and repaired after two reviews. The owner accepted the idea on 2026-12-29 and
 put the work right after the two runtime slices 03f-1 and 03f-4. So it stands before 03c, and its numbers are measured on that base
 **Follows:** [03d](03d-audit-data.md), [03f](03f-runtime-sources.md)
 
@@ -127,6 +127,8 @@ newer one, the search runs once more for that one, and the updates then stand on
 - **Limits for one step:** 5,000 tries, and 400 releases and indexes that no step before asked for. A step tries all fixes together, or adds one fix to those that fit.
   - **What a step does not know costs only its own fix.** That fix is left out with the reason, such as `set_tries`, and the next one starts with a new share. So one hard
     package cannot use up the share of the others, and each project has its own steps. When nothing is left, the answer is `not_known`.
+  - **Files that are not installed together:** a try can concern several files, so a step also ends after 20,000 visits of a file. Files that share no line, directly or through
+    others, have steps of their own. A single file never reaches the second limit.
   - **When today's pins already conflict,** each step has to solve that conflict first. If that alone needs more than a step has, every fix ends at the limit.
   - **Why 5,000:** the samples needed at most 53. A `pip freeze` of 240 pins needed at most about 1,400 for a fix that fits.
   - **Why 400:** the same file needed 859 releases and indexes for its 53 steps. The step with all fixes stopped at 400, the one for the first fix read 260 more, and a later
@@ -159,17 +161,20 @@ Audit took them for one environment and gave no plan. pip refuses two versions o
   decides this. When the versions do not clash, all files stay one environment, as before. A set that fits all of them says more.
 - **One search over all these files.** What gets a version is a line, not a package. A line that two files include has one version in both. Each file with a change has to fit by itself. For a single
   file this is the search of 13-1, with the same answer.
-- **Lines with a vulnerable version change together,** also in files that share nothing. An advisory counts once for the project, so a plan that closes it in one file only must not count it as fixed.
-  Other lines that are not shared can change in one file and stay in the other.
-- **A fix that one file refuses is left out,** with what is in its way. The other fixes stay. A fix is left out only because of what is in the set.
+- **Each file that can take a fix gets it,** also when another one cannot. Two lines that no file shares are two choices.
+- **A package counts as fixed only when no file keeps its version.** An advisory counts once for the project. So a fix in one file does not close it while another file states the
+  vulnerable version. This holds too for a version that one file changes for another package, and for a line of a constraints file.
+- **A fix that a file refuses is left out there,** with what is in its way and with the lines that keep the version (`left_out[].at`). The other fixes stay. A fix is left out only because of
+  what is in the set. Of two fixes that exclude each other in one file, the more severe one comes first, then the order of the names. That one can stay open because of another file.
 - **A file in which nothing changes is not checked.** Nobody asked whether it fits, and it can be broken today.
 - **One pull request, also when two files need changes.** They often share a file, as here, so two requests would change the same lines and the second would have to wait for the first. The page
-  names the packages because of which the files are apart, and each step names the file that it edits. When a package changes more than once, its steps are `pin:<name>@<version>`, and with the same
+  names the packages because of which the files are apart, and each step names the files that it edits, in the order of file and line. When a package changes more than once, its steps are `pin:<name>@<version>`, and with the same
   version of today `pin:<name>@<version>:<new version>`.
 
 | Way | Why, or why not |
 |---|---|
-| One search, a line as what gets a version (**built**) | The files have no order in it, so none can decide. "None" is said after a complete search over all files. It needs no rounds and no reason of its own for files that disagree. The search has about 250 lines more than for one file, twice the lines of the rounds |
+| One search, a line as what gets a version (**built**) | The files have no order in it, so none can decide. "None" is said after a complete search over all files. It needs no rounds and no reason of its own for files that disagree. The search has about 360 lines more than for one file, three times the lines of the rounds |
+| All lines with a vulnerable version change together (built, dropped after [review 2](#known-after-the-second-review-of-13-4)) | The count is simple, but a tool in the development file keeps the production file vulnerable |
 | A search for each file, and rounds until all agree (built first, dropped after [review 1](#known-after-the-first-review-of-13-4)) | A fix stayed out because of one that another file refused, and a line that a set had moved got no other choice |
 | The same rounds, begun again without each refused fix | Fewer lines, and the order of the files could be made to play no part. But when one file moves a shared line and the next file refuses that version, nothing goes back to try another one. So "none" could still be wrong, as in example 3 of that review |
 
@@ -214,7 +219,9 @@ Audit took them for one environment and gave no plan. pip refuses two versions o
 | All of these parts | "What can stop the install" in the warnings lists each once, with its reason |
 | A move | "It moves because `flask` 3.1.3 needs `itsdangerous` >=2.2.0." |
 | Always | "The package manager chooses the packages that no file lists on the day of the install. Audit did not check them for advisories." |
-| Files that are not installed together | "`django` has different versions in `requirements-fixed.txt` and `requirements.txt`, so these files are not installed together. Audit looked at each file alone, with the files that it includes." It names only the files that state one of the versions, and stands before the first sentence, also when there is no set |
+| Files that are not installed together | "`requirements-fixed.txt` and `requirements.txt` are not installed together, because they have different versions of `django`." It names only the files that state one of the versions, at most four of them and four packages. It stands before the first sentence, also when there is no set. When it cannot say all, the warnings have "Files that are not installed together" |
+| Found, for such files | "The versions of each file that installs a new one fit together on Python 3.13. Take them together or not at all. Audit did not check files that install no new version." The other first sentences have the same words. Never "these versions fit together" |
+| A file keeps a version that another one changes | "The set puts `x` 2.0 in `requirements.txt`. `requirements-dev.txt` keeps `x` 1.0, because `tool` 3.1 needs `x` <2. `x` counts as still open." Without a fix there: "because nothing there asks for another version" |
 | One package changes more than once | Its name has the version of today beside it: "`b 1`, `b 2`". With the same version of today it has the new one too |
 | A large step | "The first version number of one changes, so code can need changes: `urllib3` 1.26.13 → 2.8.0." |
 | A later release than the fix | "Audit names an earlier release as the fix. The set has a later one, because …" |
@@ -288,7 +295,20 @@ with a lockfile. The first rule is for a Python that is not due; the second is f
   one refused move cost the whole plan. All three came from putting results together. Now there is one search.
 - **A single file could get `found` without a change** on a newer Python, when the pin with the fix does not count there. Now a search without a fix finds nothing, as in 13-1.
 - **When one of the files cannot be read,** the whole folder stays `not_known`, also when another file could have a set.
-- **A fix that would fit in one file only is left out of both,** when both state the vulnerable version.
+
+### Known after the second review of 13-4
+
+- **A fix that one file could take was left out of all files,** and the page said that no set fits. The repair is the rule above.
+- **Findings needed one new field,** `left_out[].at`, and the plan's record `left_out[].files`. The same package and version can be in `changes` and in `left_out`, and nothing else that is saved says which file keeps it.
+- **The time grew much faster than the number of files.** Each try read every file again. Now it reads the files that it concerns. With one refused fix, on a shared machine:
+
+  | Files and pins | Before | After |
+  |---|---:|---:|
+  | 20 files of 60 pins, no common line | 90 s | 0.5 s |
+  | 20 files, 60 common pins, 2 of their own | 74 s | 2 s |
+  | One file, 300 pins | 5 s | 3 s |
+
+- **The page does not say which files were not looked at.** It says that Audit did not check files that install no new version.
 
 ### Known after the first review of 13-1
 
@@ -361,7 +381,7 @@ The planner and the page get steps and facts of the types that they have. With t
 |---|---|---:|---|---|
 | 13-1, the answer in the bundle | `planner-python-set` | 31 counted by `tools/prsize`, 4 fixtures, 2 mirrors | 03f, for the Python version | The three samples give the sets of the test; a replay gives equal bytes |
 | 13-2, the plan and the page | `planner-python-set-page` | 38 counted, 15 fixtures, 2 mirrors | 13-1, 03c, 03d-1 | One planned pull request for each found set |
-| 13-4, files that are not installed together | `planner-python-entry-files` | 28 counted, 1 fixture, 2 mirrors | 13-2, issue 988 | The new run of `vuln-django-play-plus` has a set; one file gives the answer of before |
+| 13-4, files that are not installed together | `planner-python-entry-files` | 29 counted, 1 fixture, 2 mirrors | 13-2, issue 988 | The new run of `vuln-django-play-plus` has a set; one file gives the answer of before |
 | 13-3, one evaluation | — | not estimated; about 6 files of code, 10 tests and the saved bundle `python-eol-plan` | 13-2, a go for the tests and for a new evaluator number | Rows 13a and 13b |
 
 | Slice | Files |
@@ -369,7 +389,7 @@ The planner and the page get steps and facts of the types that they have. With t
 | 13-1 | New: `audit/internal/pythonset/` (`search.go`, `candidates.go`, `demands.go`, `explain.go`), `audit/internal/freshness/python_set.go`, `audit/internal/model/pin_set.go`, `audit/cli/pin_set.go`, tests, `audit/testdata/python-set/`. Changed: `freshness/candidates.go`, `candidate_registries.go`, `target_requirements.go` (each release is requested once in a run), `registry.go` (the new address), `facts/candidate_advisories.go`, `model/findings.go`, `cli/target_needs.go`, four commands that drop `pin_set` where they drop `requires_moves`, the schemas of the findings and of the inputs, the rules and the findings guide |
 | 13-2 | New: `audit/internal/plansteps/pin_set.go`, `internal/planpage/set.go`, tests. Changed: `plansteps/pins.go`, `found.go`, `plansteps.go`, `beside.go` · `audit/cli/plan_output.go`, `pin_set.go`, `recommendation_runtime.go`, `runtime_notes.go` · `freshness/runtime_target.go` · `model/pin_set.go`, `pythonset/search.go`, `explain.go` (the lines of a pin) · `internal/remediationplan/beside.go`, `record.go` · `internal/planpage/words.go`, `path.go`, `rows.go`, `stack.go`, `stays.go`, `view.go`, `page.html` · `audit/internal/digest/outcome.go` (the digest names the plan) · the schemas of the plan and of the findings · the guides |
 | 13-3 | `audit/cli/recommendation_inputs.go`, `recommendation_python_projection.go`, the evaluator's number, the saved bundle `python-eol-plan`, the tests of the Agent's intake |
-| 13-4 | New: `audit/internal/pythonset/files.go`, `apart_test.go`, `random_files_test.go`, `audit/cli/pin_apart_test.go`, `internal/planpage/apart_test.go`, `audit/internal/plansteps/pin_apart_test.go`. Changed: the other files of `pythonset`, `audit/cli/pin_set.go`, `model/pin_set.go`, `plansteps/pin_set.go`, `internal/remediationplan/beside.go`, `internal/planpage/set.go`, `words.go`, `path.go`, `rows.go`, `warnings.go`, the schemas of the plan and of the findings, the guides |
+| 13-4 | New: `audit/internal/pythonset/files.go`, `apart_test.go`, `random_files_test.go`, `audit/cli/pin_apart_test.go`, `internal/planpage/apart_test.go`, `audit/internal/plansteps/pin_apart_test.go`. Changed: the other files of `pythonset`, `audit/cli/pin_set.go`, `model/pin_set.go`, `plansteps/pin_set.go`, `internal/remediationplan/beside.go`, `internal/planpage/set.go`, `words.go`, `path.go`, `rows.go`, `stays.go`, `warnings.go`, the schemas of the plan and of the findings, the guides |
 
 The search of 13-1 has about 820 lines with its comments, twice the estimate. The reasons for each move and each fix left out, and going back only to the choices that
 have a part in a failure, are most of the difference.
@@ -423,9 +443,11 @@ Saved bundles of today have no `pin_set`, so their findings and plans keep their
 | 13a | 13-3 | With a lockfile and a Python that is not due, the counts, the open list and the severity agree with the steps. They are the same with `>=3.9` and with `==3.12.4` in `requires-python` | A table test on `python-eol-plan` |
 | 13b | 13-3 | A fix that needs `>=3.9` and a later release that states nothing give one step for the package | The same test, on Python 3.12 and on 3.9 |
 | 14 | 13-2 | The project's own pip, on the project's Python, installs each sample's set in a container | The lead runs it once, by hand |
-| 15 | 13-4 | The answer holds in each file with a change, `none` is said exactly when trying all combinations finds nothing, and no left-out fix could be added. The order and the names of the files change nothing | `TestFindApartAgainstAllCombinations`, with conditions, extras, constraints and shared lines |
-| 16 | 13-4 | One file, or files without a clash, give the answer of before | 400,000 made-up projects, compared once with the search of 13-1 by hand; the tests of 13-1 |
-| 17 | 13-4 | The page names the package and only the files that state one of its versions, and tells two changes of one package apart | `TestFilesThatAreNotInstalledTogether`, `TestAPackageThatChangesTwice` |
+| 15 | 13-4 | The answer holds in each file with a change, `none` is said exactly when trying all combinations finds nothing, and no left-out fix could be added in any file. Each line that keeps a vulnerable version beside a change of it is named. The order and the names of the files change nothing | `TestFindApartAgainstAllCombinations`, with conditions, extras, constraints and shared lines |
+| 16 | 13-4 | One file, or files without a clash, give the answer of before | 600,000 made-up projects, compared once by hand with the search of 13-1. 15 of them, all with a limit of a few tries, name a reason that was missing; the tests of 13-1 |
+| 17 | 13-4 | The page names the package and only the files that state one of its versions, and tells two changes of one package apart | `TestFilesThatAreNotInstalledTogether`, `TestAPackageThatChangesTwice`, `TestManyFilesApart` |
+| 18 | 13-4 | A package counts as fixed only when no file keeps it. The page names the files that get the fix and those that keep the version, with the reason | `TestAVersionThatAFileKeeps`, `TestAFixThatSomeFilesKeepOut` |
+| 19 | 13-4 | A step costs the files that it concerns, and a limit that it reaches is said | `TestTheWorkOfManyFiles`, which counts the work and no time |
 
 **Stop and ask** when a test outside the approved list has to change, when a sample needs more than the limits, when the third review finds one more kind of input that
 gives a wrong set, or when the search has to learn a rule for one named package.

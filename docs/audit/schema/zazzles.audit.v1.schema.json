@@ -2633,7 +2633,7 @@
       "additionalProperties": false
     },
     "PinLeftOut": {
-      "description": "PinLeftOut is a fix that is not in the set.",
+      "description": "PinLeftOut is a fix that is not in the set, or not for all files.",
       "type": "object",
       "properties": {
         "package": {
@@ -2641,12 +2641,19 @@
           "type": "string"
         },
         "from": {
-          "description": "The pinned version, which stays.",
+          "description": "The pinned version, which stays. When the files are not one environment, changes can have it for other lines.",
           "type": "string"
         },
         "to": {
-          "description": "The fix that Audit names.",
+          "description": "The fix that Audit names. Empty for lines with an advisory that have no reason to change, while the set changes the same version in another file.",
           "type": "string"
+        },
+        "at": {
+          "description": "The lines that keep the pinned version. Absent when the files are one environment.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PinLine"
+          }
         },
         "reason": {
           "description": "Why Audit does not know whether the fix fits. Absent when a complete search found no set with it. condition_unknown: only something that Audit cannot decide keeps the fix out, such as a condition, a range, an age or an advisory. address: another line installs the package from an address or a path. set_tries, set_limit and set_time: not known within the limits. The others name what could not be read.",

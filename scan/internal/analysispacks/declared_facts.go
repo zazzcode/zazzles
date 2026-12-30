@@ -14,7 +14,7 @@ import (
 // reader asks its table where it would have compared strings. A row is the known answer for
 // a name; it is never needed to find a weakness (.zazz/standards/general-detection.md).
 
-// Tag is the category of a table: the name of a weakness family of Families.
+// Tag names a family or a category shared across families.
 type Tag string
 
 // TagCommand marks the process calls that make a record of the family "command".

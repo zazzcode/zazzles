@@ -55,6 +55,47 @@ A separate search for qualified strings found seven occurrences of
 Keep those full-name comparisons in the T1-9 inventory. They do not
 consume this resolved receiver table.
 
+### Word comparison
+
+Compared the sorted `langjs` lists from `TestReaderNames` before and
+after. The count falls from 3,012 distinct words to 2,973, with 39
+removed and none added. The places counted fall from 18,693 to 18,622.
+
+The 39 removed words include 38 methods and one receiver label.
+
+- `UTC`, `arch`, `ceil`, `cpus`, `endianness`, `exp`, `floor`, `freemem`
+- `getDate`, `getDay`, `getFullYear`, `getHours`, `getMilliseconds`,
+  `getMinutes`, `getMonth`, `getSeconds`, `getTime`
+- `homedir`, `loadavg`, `networkInterfaces`, `now`, `platform`, `pow`,
+  `release`, `sequelize_model`, `sqrt`, `stringify`, `tmpdir`
+- `toDateString`, `toISOString`, `toLocaleDateString`, `toLocaleString`,
+  `toLocaleTimeString`, `toTimeString`, `toUTCString`, `totalmem`,
+  `uptime`, `userInfo`, `valueOf`
+
+The other 15 methods break down as follows. Thirteen are still counted.
+The grammar excludes `sign` and `type` from both counts. All 15 still
+have a separate use in the reader. The scoped list above explains the
+whole-word matches individually. Patterns and parts of literals can
+also keep a word in the count without triggering that check.
+
+| Method | Why the word remains in the reader |
+| --- | --- |
+| `abs` | Internal label for an absolute directory |
+| `count` | Prisma method, Sequelize suffix in `query_shape.go` and prose about limits and operands |
+| `get` | Other APIs, HTTP verb and getter syntax, including the patterns for Next.js headers in `next_practice.go` and the views setting in `xss_templates.go` |
+| `has` | Collection membership, a Next.js condition, messages and a presence pattern in `path_guards.go` |
+| `hostname` | URL properties and configuration, including suffixes in `redirect_guards.go` and `redirect_normalization.go` |
+| `log` | Logger methods, messages and the ID prefix in `log_access.go` |
+| `max`, `min` | The `zodTypeOnlyRule` pattern in `path_guards.go` matches string length constraints. Neither has a scoped whole-word match. |
+| `random`, `round` | Adjective describing a fresh value and noun for a loop iteration |
+| `toJSON`, `toString` | Model serialization and text conversion on other receivers or by last name |
+| `trunc` | Substring of a call name in `query_shape.go` |
+| `sign`, `type` | Token signing, model fields, annotations, response types and messages |
+
+The six module and builtin labels contain punctuation and are outside
+the word count as full keys. Flow still builds those keys from bindings.
+The standalone method word `stringify` occurs only on the base. The full callee `JSON.stringify` is a separate word on both builds.
+
 ## Implementation decisions
 
 1. Follow the [category rule](implementation-plan.md#the-tags-one-table-for-each-category).
@@ -63,7 +104,10 @@ consume this resolved receiver table.
    `scan/internal/analysispacks/declared_facts.go`. The existing method
    table moves to `declared_facts_javascript.go`. Since each method
    currently occurs on one receiver, index by method and keep the exact
-   required receiver on its row. This permits one map read without
+   required receiver on its row. The reader in `langjs` calls
+   `analysispacks.JSIndependentResults.Get` and compares the
+   `Receiver` field of the returned `JSIndependentResult` with the
+   resolved receiver. This permits one map read without
    allocating or concatenating a key. If two receivers ever need the
    same method, revisit the key before adding the second row.
 2. Keep binding in the reader. Use one test on the call resolution for
@@ -84,9 +128,12 @@ consume this resolved receiver table.
    binding controls. Exercise all three readers, actual arguments,
    the two shared method spellings and the model label. Run focused
    tests twice and repeat them unchanged on the move.
-2. Preserve all counts and adapter checks in `TestDeclaredFactsCount`.
-   Require 53 rows and reject a collision between the new category and
-   any family. Require zero lookup allocations for hits and misses.
+2. In `scan/internal/analysispacks/declared_facts_test.go`, preserve all
+   counts and adapter checks in `TestDeclaredFactsCount`. Require 53 rows
+   and reject a collision between the new category and any family.
+   In `scan/internal/analysispacks/declared_facts_javascript_test.go`,
+   add `TestJSIndependentLookupAllocatesNothing` to require zero lookup
+   allocations for a hit, a receiver mismatch and a missing method.
    Run `TestReaderNames` with the original scope. Account for each
    unrelated use in `scan/cli/testdata/reader-names-other-meanings.txt`
    by package, file, declaration, word and meaning. Compare the word
@@ -115,4 +162,7 @@ retains approval and merge.
 
 ## Implementation and review change log
 
-No changes recorded.
+- 2026-12-29 · [First review](https://github.com/zazzcode/zazzles/pull/975#issuecomment-8209508745).
+  Clarified the category comment, named both existing test files and the
+  row crossing the package boundary, and recorded the word comparison.
+  Matching and acceptance criteria are unchanged.

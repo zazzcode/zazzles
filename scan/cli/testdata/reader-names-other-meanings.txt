@@ -1,11 +1,24 @@
 # A word that is the name of a row and stands in the reader of its language, or in parse, with another meaning.
 # package<TAB>file<TAB>declaration<TAB>word<TAB>what the word means at this place
+langjs	account.go	digestChain	update	the update step of a digest chain
 langjs	account.go	moduleSet.recordPasswordHash	has	a verb in the text of a report
 langjs	account.go	sqlSinkMethods	exec	a method of an SQL client, matched by its last name on any receiver
 langjs	account.go	sqlSinkMethods	get	a database operation by last name
 langjs	analysis.go	moduleSet.handler	has	a verb in the text of a report
 langjs	analysis.go	moduleSet.javascriptReport	has	a verb in the text of a report
+langjs	authorization.go	collectionWrites	delete	an operation label in the model or collection write reader
+langjs	authorization.go	collectionWrites	update	a write method and operation label for a different model or collection
+langjs	authorization.go	instanceWrites	delete	an operation label in the model or collection write reader
+langjs	authorization.go	instanceWrites	update	a write method and operation label for a different model or collection
+langjs	authorization.go	moduleSet.authzSelectorOf	update	the Sequelize update method and the write operation label
+langjs	authorization.go	moduleSet.recordAuthorization	update	an operation label in the model or collection write reader
+langjs	authorization.go	sequelizeStaticWrites	delete	an operation label in the model or collection write reader
+langjs	authorization.go	sequelizeStaticWrites	update	a write method and operation label for a different model or collection
 langjs	authorization_reads.go	moduleSet.recordAuthorizationRead	has	a verb in the text of a report
+langjs	automatic_queries.go	moduleSet.collectionBinding	update	a collection update in the automatic query reader
+langjs	binding_index.go	buildBindingIndex	delete	the JavaScript delete operator
+langjs	callable_summary_scan.go	readOnlyUse	delete	the JavaScript delete operator
+langjs	callable_summary_scan.go	summaryWalker.walk	delete	the JavaScript delete operator
 langjs	code_redirect.go	flow.interpreterCall	open	window.open of a browser
 langjs	code_stored_links.go	moduleSet.codeLinkableColumn	type	a field in a model definition
 langjs	command_claims.go	jsRegexCall	exec	the method exec of a regular expression
@@ -13,12 +26,23 @@ langjs	command_node.go	flow.nodeShellOption	exec	a word of the saved text of the
 langjs	conditional_flow.go	flow.conditional	type	the response content type in a message
 langjs	configured_logging.go	flow.configurationProjection	hostname	a URL field
 langjs	configured_logging.go	flow.configuredSigning	sign	a signing operation on a token library
+langjs	control_context_loops.go	loopIsInert	delete	the JavaScript delete operator
+langjs	crypto_transfer.go	nativeHashHex	update	the update method of a native hash
 langjs	deserialization.go	jsDeserializationTransfer	toString	conversion of a value to text by last name
 langjs	directory_artifacts.go	moduleSet.directoryWriteEvidence	log	a word in the description of the output file
+langjs	document_operand_facts.go	expressionPositions	aggregate	a document database method in the pipeline reader
+langjs	document_operand_facts.go	expressionPositions	update	a word in the message describing an update pipeline
+langjs	document_operand_facts.go	updateMethods	update	a document database method in the pipeline reader
+langjs	document_operand_facts.go	updateMethods	updateMany	a document database method in the pipeline reader
+langjs	document_operand_proof.go	methodRead	delete	the JavaScript delete operator
 langjs	document_operand_provenance.go	operandProof.provenanceFacts	count	a verb in the explanation of an operand
 langjs	document_operand_types.go	moduleSet.documentOperandTypes	has	a verb in the text of a report
+langjs	document_operand_types.go	moduleSet.documentOperandTypes	update	a document update method and a word in the explanation of an update modifier
 langjs	exposure.go	expressEnvSetting	get	a setting read from an Express application
 langjs	express_access.go	libraryCallEvidence	random	an adjective in the explanation of a fresh value
+langjs	flow_calls.go	flow.evalCall	update	a method on a Mongoose model
+langjs	flow_expressions.go	flow.evalNode	delete	the JavaScript delete operator and a word in a message about a property deletion
+langjs	flow_expressions.go	flow.evalNode	update	a word in the message about a property update
 langjs	function_claims.go	knownCall	toString	a method recognized by last name on any receiver
 langjs	function_root_closures.go	flow.enterHanded	count	a limit on the number of helper calls
 langjs	function_root_search.go	rootSearch.up	has	a verb in the text of a report
@@ -30,6 +54,7 @@ langjs	graphql_schema.go	graphqlSDL.read	type	the GraphQL schema keyword and rel
 langjs	grpc_proto.go	grpcProtoReader.read	type	a type in a protocol buffer error message
 langjs	helper_flow.go	flow.enterHelper	count	a limit on the number of helper calls
 langjs	helper_flow.go	flow.enterHelper	has	a verb in the text of a report
+langjs	js_summary_witness.go	jsWitnessCompiler.expression	delete	the JavaScript delete operator
 langjs	log_access.go	moduleSet.requestLineLogs	has	a verb in the text of a report
 langjs	log_access.go	moduleSet.requestLogger	log	a word in the explanation of a logging option
 langjs	log_classes.go	contentPreservingCall	toString	a method that retains content by last name
@@ -37,8 +62,11 @@ langjs	log_classes.go	flow.classifyLogDeps	has	a verb in the text of a report
 langjs	log_classes.go	flow.classifyLogDeps	log	a word in the description of a logging destination
 langjs	log_sinks.go	consoleMethods	log	a logging method of console
 langjs	log_sinks.go	winstonMethods	log	a logging method of Winston
+langjs	log_writes.go	logSyntax.Writes	delete	the JavaScript delete operator
+langjs	mass_assignment.go	moduleSet.massCall	update	a Sequelize model write method
 langjs	module_members.go	objectMember	get	a JavaScript getter token
 langjs	modules.go	objectMethod	get	a JavaScript getter token
+langjs	mongoose_path_id.go	requestParamsStableWith	delete	the JavaScript delete operator
 langjs	next_actions.go	flow.actionParameters	type	the syntax field containing a type annotation
 langjs	next_class_pages.go	pageLimit	has	a verb in the text of a report
 langjs	next_config.go	moduleSet.nextMiddlewareFor	has	a Next.js matcher condition and the explanation for a skipped matcher
@@ -48,8 +76,10 @@ langjs	next_handlers.go	moduleSet.nextHandler	has	a verb in the text of a report
 langjs	next_practice_cache.go	practiceCacheSources	get	a read from the Next.js request context
 langjs	next_practice_config.go	practiceImageConfig	has	a verb in the text of a report
 langjs	next_practice_config.go	practiceImageConfig	hostname	a Next.js image pattern field and related messages
+langjs	next_practice_values.go	practiceObjectUnescaped	delete	the JavaScript delete operator
 langjs	node_discovery.go	moduleSet.nodeDiscoveryAlternatives	has	a verb in the text of a report
 langjs	node_http_controls.go	moduleSet.nodeHTTPControls	has	a verb in the text of a report
+langjs	outbound_ssrf.go	axiosURLMethods	delete	an HTTP method on an Axios client
 langjs	outbound_ssrf.go	axiosURLMethods	get	an HTTP client method
 langjs	outbound_ssrf.go	flow.httpOptionsDestination	hostname	a field in HTTP options
 langjs	outbound_ssrf.go	flow.nodeHTTPOperation	get	an HTTP client method
@@ -58,6 +88,8 @@ langjs	package_origin_records.go	flow.recordStore	type	a type constraint in a me
 langjs	page_calls.go	flow.recordValues	has	a verb in the text of a report
 langjs	page_calls.go	nodeStandard	child_process	a module of Node itself, in a list with another meaning: a module that renders no page
 langjs	page_calls.go	nodeStandard	fs	a module of Node itself, in a list with another meaning: a module that renders no page
+langjs	path_component_reducer.go	componentPureExpression	delete	the JavaScript delete operator
+langjs	path_modeled.go	jsMutatingCollectionMethods	delete	the delete method on a mutable JavaScript collection
 langjs	path_render.go	flow.pathRenderCall	hbs	the view engine of Express whose layout option names a file: the setting, the extension and the package, of a path record
 langjs	pglite.go	moduleSet.pgliteCall	exec	the method exec of a PGlite database
 langjs	pglite_storage.go	flow.pgliteModelCall	exec	the method exec of a PGlite database
@@ -81,15 +113,19 @@ langjs	react_flow.go	flow.reactCall	find	an array search in a React expression
 langjs	redirect_guards.go	moduleSet.interpreterGuards	has	a boolean method on a collection
 langjs	redirect_normalization.go	fixedOriginOperand	hostname	a URL property
 langjs	redirect_normalization.go	redirectAtoms.originAtom	hostname	a URL property
+langjs	resources.go	moduleSet.generatedResource	delete	an action on a generated HTTP resource
+langjs	resources.go	moduleSet.generatedResource	update	an action on a generated HTTP resource
+langjs	resources.go	moduleSet.recordGeneratedAuthorization	delete	an action on a generated HTTP resource
+langjs	resources.go	moduleSet.recordGeneratedAuthorization	update	an action on a generated HTTP resource
 langjs	response_disclosure_models.go	moduleSet.sequelizeDisclosureModel	toJSON	a serializer on a model or model value
 langjs	response_disclosure_mongoose.go	mongooseSerializer	toJSON	a serializer on a model or model value
 langjs	route_limits.go	stopped	has	a verb in the text of a report
 langjs	route_registration.go	moduleSet.registrationGap	round	an iteration of a loop in a message
 langjs	route_registration.go	sourceModule.behindReceiver	get	a possible Express setting read before a route registration
 langjs	route_values.go	readingMethods	find	an array method that reads its elements
+langjs	routes.go	methods	delete	the HTTP delete route method
 langjs	routes.go	methods	get	the HTTP GET route verb
 langjs	sql_libraries.go	moduleSet.sqlLibraryCall	exec	the method exec of a better-sqlite3 database
-langjs	sql_libraries.go	prismaFilterMethods	count	a Prisma operation by last name
 langjs	template_tags.go	readTemplate	ejs	the extension of a page file, which selects the reader of its tags
 langjs	template_tags.go	readTemplate	handlebars	the extension of a page file, which selects the reader of its tags
 langjs	template_tags.go	readTemplate	hbs	the extension of a page file, which selects the reader of its tags
@@ -113,10 +149,13 @@ langjs	xss_protection.go	flow.xssPathProtection	sanitize-html	a word of the save
 langjs	xss_protection.go	neutralStringCall	toString	a string conversion by last name
 langjs	xss_response.go	flow.isResponse	type	a method for setting a response content type
 langjs	xss_response.go	flow.responseCall	type	a method for setting a response content type
+langjs	xss_response.go	subscriptReadsOnly	delete	the JavaScript delete operator
 langjs	xss_sql_storage.go	moduleSet.sqlCensus	open	the scanner's own word for a table whose writes are not all known
 langjs	xss_sql_storage.go	sqlJSCall	exec	the method exec of an SQLite database
 langjs	xss_storage.go	flow.modelCallValue	exec	the method exec at the end of a Mongoose query
 langjs	xss_storage.go	flow.modelCallValue	toJSON	a serializer on a model or model value
+langjs	xss_storage.go	flow.modelCallValue	update	the update method on a non-Prisma model
+langjs	xss_storage.go	flow.recordStorageWrite	update	the update field of upsert and the update method of another model
 langjs	xss_storage_links.go	moduleSet.linkStoredXSS	has	a verb in the text of a report
 langjs	xss_template_flow.go	flow.templateCall	toString	conversion of template file content to text
 langjs	xss_templates.go	flow.renderFields	pug	the extension of a page file

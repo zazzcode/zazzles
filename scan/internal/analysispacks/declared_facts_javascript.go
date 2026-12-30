@@ -390,3 +390,58 @@ type JSStorePackage struct {
 var JSStorePackages = declare(lang.JavaScript, tagNoSQL, map[string]JSStorePackage{
 	"mongodb": {Kind: "nosql_query_candidate", Contract: MongoDBDocumentContract},
 })
+
+// The storage reader shares these Prisma spellings with two tables.
+// It still decides separately which calls read or write a model.
+const (
+	// JSPrismaQueryRawUnsafe is the raw query method on a client.
+	JSPrismaQueryRawUnsafe = "$queryRawUnsafe"
+	// JSPrismaExecuteRawUnsafe is the raw execution method on a client.
+	JSPrismaExecuteRawUnsafe = "$executeRawUnsafe"
+	// JSPrismaFindUnique names a lookup by a unique key.
+	JSPrismaFindUnique = "findUnique"
+	// JSPrismaFindUniqueOrThrow names the throwing form of a unique lookup.
+	JSPrismaFindUniqueOrThrow = "findUniqueOrThrow"
+	// JSPrismaFindFirst names a lookup of the first matching record.
+	JSPrismaFindFirst = "findFirst"
+	// JSPrismaFindFirstOrThrow names the throwing form of a first lookup.
+	JSPrismaFindFirstOrThrow = "findFirstOrThrow"
+	// JSPrismaFindMany names a lookup returning a collection.
+	JSPrismaFindMany = "findMany"
+	// JSPrismaUpdate is the single record method, distinct from an upsert field.
+	JSPrismaUpdate = "update"
+	// JSPrismaUpdateMany names the bulk update method.
+	JSPrismaUpdateMany = "updateMany"
+	// JSPrismaUpsert names the method with separate create and update fields.
+	JSPrismaUpsert = "upsert"
+)
+
+// JSPrismaRawMethod marks a method taking SQL text on a Prisma client.
+type JSPrismaRawMethod struct{}
+
+// JSPrismaRawMethods lists the two client methods considered before binding.
+var JSPrismaRawMethods = declare(lang.JavaScript, tagSQL, map[string]JSPrismaRawMethod{
+	JSPrismaQueryRawUnsafe:   {},
+	JSPrismaExecuteRawUnsafe: {},
+})
+
+// JSPrismaFilterMethod marks a method for which the reader checks a where object.
+type JSPrismaFilterMethod struct{}
+
+// JSPrismaFilterMethods lists model methods. Membership alone establishes
+// neither a client binding nor the presence of a filter.
+var JSPrismaFilterMethods = declare(lang.JavaScript, tagNoSQL, map[string]JSPrismaFilterMethod{
+	JSPrismaFindUnique:        {},
+	JSPrismaFindUniqueOrThrow: {},
+	JSPrismaFindFirst:         {},
+	JSPrismaFindFirstOrThrow:  {},
+	JSPrismaFindMany:          {},
+	"count":                   {},
+	JSPrismaUpdate:            {},
+	JSPrismaUpdateMany:        {},
+	"delete":                  {},
+	"deleteMany":              {},
+	JSPrismaUpsert:            {},
+	"aggregate":               {},
+	"groupBy":                 {},
+})

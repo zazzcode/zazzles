@@ -44,7 +44,9 @@ func (s *search) demands() ([]demand, *unknown) {
 		if !line.Constraint {
 			ask(line.Name, line.Extras, nil)
 		}
-		fixed = append(fixed, demand{name: line.Name, spec: line.Range, weak: line.Constraint,
+		// The name on such a line is not proven public. Only a pin or a release makes it known.
+		_, pinned := s.pins[line.Name]
+		fixed = append(fixed, demand{name: line.Name, spec: line.Range, weak: line.Constraint || !pinned,
 			block: model.PinBlock{File: line.File, Line: line.Number, Of: line.Name, Range: line.Range, Condition: line.Condition}})
 	}
 	for {

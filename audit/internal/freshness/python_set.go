@@ -25,7 +25,7 @@ type PythonSetInputs struct {
 // PythonIndex lists the releases of a package that are not withdrawn, or says why they are unknown.
 type PythonIndex struct {
 	Fetched  time.Time                      `json:"fetched,omitzero"`
-	Releases map[string]model.PythonRelease `json:"releases,omitempty"`
+	Releases map[string]model.PythonRelease `json:"releases,omitzero"` // Empty when no release can be taken.
 	Reason   string                         `json:"reason,omitempty"`
 	// Advisories are all that OSV has for the package, as in CandidatePackage. They are read only
 	// for a package of the files.
@@ -229,16 +229,17 @@ func (c *CandidateClient) ReadPythonIndex(ctx context.Context, name string, advi
 }
 
 func (c *CandidateClient) pythonIndex(ctx context.Context, name string) PythonIndex {
-	var document registryResult
-	if reason := c.withinSet(ctx, func(bounded context.Context) (reason string) {
-		document, reason = c.document(bounded, "https://"+PyPI+pypiSimple+url.PathEscape(name)+"/")
+	var index PythonIndex
+	// Reading a large index takes time too.
+	if reason := c.withinSet(ctx, func(bounded context.Context) string {
+		document, reason := c.document(bounded, "https://"+PyPI+pypiSimple+url.PathEscape(name)+"/")
+		if reason == "" {
+			index = readPythonIndex(document.body, name)
+			index.Fetched, reason = document.fetched, index.Reason
+		}
 		return reason
 	}); reason != "" {
 		return PythonIndex{Reason: reason}
-	}
-	index := readPythonIndex(document.body, name)
-	if index.Reason == "" {
-		index.Fetched = document.fetched
 	}
 	return index
 }
@@ -259,9 +260,15 @@ func readPythonIndex(body []byte, name string) PythonIndex {
 	if json.Unmarshal(body, &data) != nil || model.PythonPackage(data.Name) != name || data.Files == nil || data.Versions == nil {
 		return PythonIndex{Reason: "metadata_unavailable"}
 	}
+	versions := map[string]string{}
+	for _, version := range data.Versions {
+		if model.IsPythonVersion(version) {
+			versions[model.PythonVersionKey(version)] = version
+		}
+	}
 	files, ranges := map[string][]pypiFile{}, map[string]string{}
 	for _, file := range data.Files {
-		version := fileVersion(file.Filename, data.Versions)
+		version := fileVersion(file.Filename, name, versions)
 		if version == "" || len(file.Yanked) > 0 && string(file.Yanked) != "false" {
 			continue
 		}
@@ -279,24 +286,25 @@ func readPythonIndex(body []byte, name string) PythonIndex {
 	return index
 }
 
-// fileVersion gives the version of a file: a wheel's name states it. The name of another file can be
-// read in two ways, so it is the longest of the package's versions that the name holds.
-func fileVersion(file string, versions []string) string {
-	stated := ""
+// fileVersion gives the version of a file of the package. versions has the package's versions by
+// model.PythonVersionKey. A wheel's name states its version. In another name the version stands after
+// the package's name, and the longest one that the package has counts.
+func fileVersion(file, name string, versions map[string]string) string {
 	if parts := strings.Split(file, "-"); strings.HasSuffix(file, ".whl") && len(parts) >= 5 {
-		stated = parts[1]
+		return versions[model.PythonVersionKey(parts[1])]
 	}
-	found := ""
-	for _, version := range versions {
-		same, known := model.ComparePythonVersions(version, stated)
-		if known && same == 0 {
-			return version
+	for i := range len(file) {
+		if file[i] != '-' || model.PythonPackage(file[:i]) != name {
+			continue
 		}
-		if stated == "" && len(version) > len(found) && model.IsPythonVersion(version) && strings.Contains(file, "-"+version+".") {
-			found = version
+		rest := file[i+1:]
+		for end := strings.LastIndexByte(rest, '.'); end > 0; end = strings.LastIndexByte(rest[:end], '.') {
+			if version, found := versions[model.PythonVersionKey(rest[:end])]; found {
+				return version
+			}
 		}
 	}
-	return found
+	return ""
 }
 
 func validPythonSet(set *PythonSetInputs) bool {

@@ -156,23 +156,30 @@ and the file pins 2.1.2. The set then has both changes, and says why `itsdangero
 information and changes no recommended version. Audit installs nothing and starts no program for it.
 
 - **Files:** all requirements files of the project together, with their includes and constraints. A
-  `Pipfile.lock` and the other lockfiles get no set.
+  `Pipfile.lock` and the other lockfiles get no set. A line that is continued with a backslash, as tools
+  write hashes, is not read yet: the answer is then `not_known`.
 - **What moves:** as little as possible in a fixed order. A pin keeps its version while that fits.
   Otherwise the nearest later release is taken, never an older one. The result is near to today's
-  versions, but not proven to be the smallest change.
+  versions, but not proven to be the smallest change. In rare cases a pin of a constraints file moves
+  although an older release of a package that no file lists would let it stay.
 - **Which releases:** a pin moves only to a release that is not withdrawn, is old enough for
   `--min-release-age`, allows the project's Python, has a wheel for it and has no known advisory. It is
   a stable release, unless today's version is not.
-- **When a fix does not fit:** it is left out with the reason, and the others stay. Audit adds the fixes
-  one by one, the most severe first. If the project's Python is due and only the recommended newer
+- **When no set is found with a fix:** it is left out with the reason, and the others stay. Audit adds the
+  fixes one by one, the most severe first. "Left out" does not mean that no release helps: for a pin with
+  a fix, Audit tries today's version, the fix and later releases. It does not try a release between today's
+  and the fix, which would close only some of the advisories. If the project's Python is due and only the recommended newer
   line has a set, the set is for that line.
 - **Conditions:** they are decided on the project's Python. One that Audit cannot decide, such as one
   on the platform, counts as true.
-- **Not checked:** a pin without a wheel stays as it is, and so does a line that installs from an
-  address or a path. Audit then does not know what the package needs, and lists it.
+- **Not checked:** a pin whose version has no wheel keeps it while it fits. A line that installs from an
+  address or a path stays as it is. Audit then does not know what the package needs, and lists it.
+- **Lines without an exact version:** the line stays, and its range counts. Its name alone is not sent to
+  PyPI, because Audit has no proof that the package is public. When no pin and no release that Audit read
+  names the package, the line is listed as not checked.
 - **Packages that no file lists:** the search picks the newest release that fits, to see whether one
-  exists. The set does not name it and says nothing about its advisories, because pip chooses it on the
-  day of the install.
+  exists. It is not among the changes, because pip chooses it on the day of the install. Audit did not check
+  these packages for advisories.
 - **"None" is said only after a complete search.** A missing answer, a limit, an unknown Python, a line
   that cannot be read or a possible other package index gives `not_known` with the reason.
 - **Requests:** `https://pypi.org/pypi/<name>/<version>/json` for a release,

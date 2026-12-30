@@ -125,8 +125,10 @@ func TestFind(t *testing.T) {
 			index{"a@2": release("b[x]"), "b@1": release(`c>=2; extra == "x"`), "c@1": release(), "c@2": release()}, nil, "found; a 2; c 2 [b 1 >=2]"},
 		{"a pin without a wheel stays", on("3.12", Pin{Name: "a", Version: "1", Fix: "2"}, Pin{Name: "b", Version: "1"}),
 			index{"a@2": release("b>=1"), "b@1": unread(model.PinNoWheel)}, nil, "found; a 2; not checked b no_wheel"},
-		{"the range of others holds for it", on("3.12", Pin{Name: "a", Version: "1", Fix: "2"}, Pin{Name: "b", Version: "1"}),
-			index{"a@2": release("b>=2"), "b@1": unread(model.PinNoWheel), "b@2": release()}, nil, "none no_fix_fits; without a [a 2 b >=2]"},
+		{"a pin without a wheel moves when others need it", on("3.12", Pin{Name: "a", Version: "1", Fix: "2"}, Pin{Name: "b", Version: "1"}),
+			index{"a@2": release("b>=2"), "b@1": unread(model.PinNoWheel), "b@2": unread(model.PinNoWheel), "b@3": release()}, nil, "found; a 2; b 3 [a 2 >=2]"},
+		{"but not to a release without one", on("3.12", Pin{Name: "a", Version: "1", Fix: "2"}, Pin{Name: "b", Version: "1"}),
+			index{"a@2": release("b>=2"), "b@1": unread(model.PinNoWheel), "b@2": unread(model.PinNoWheel)}, nil, "none no_fix_fits; without a [a 2 b >=2]"},
 		{"today's version without a wheel for this Python", on("3.13", Pin{Name: "a", Version: "1", Fix: "2"}, Pin{Name: "b", Version: "1"}),
 			index{"a@2": release(), "b@1": with(release(), func(r *model.PythonRelease) { r.Wheels = []string{"cp310-cp310"} })}, nil, "found; a 2; not checked b no_wheel_for_python"},
 		{"a condition on the platform", on("3.12", Pin{Name: "a", Version: "1", Fix: "2"}, Pin{Name: "b", Version: "1"}),
@@ -167,13 +169,17 @@ func TestFindLines(t *testing.T) {
 		change func(*Problem)
 		want   string
 	}{
-		"a range":                      {func(p *Problem) { p.Lines = []Line{{Name: "b", Range: "<3", File: "r.txt", Number: 2}} }, "found; a 2"},
-		"a range that does not fit":    {func(p *Problem) { p.Lines = []Line{{Name: "b", Range: "<2", File: "r.txt", Number: 2}} }, "none no_fix_fits; without a [r.txt b <2] [a 2 b >=2]"},
-		"a range on the fix":           {func(p *Problem) { p.Lines = []Line{{Name: "a", Range: "<2", File: "c.txt", Constraint: true}} }, "none no_fix_fits; without a [c.txt <2]"},
-		"a constraint that is unused":  {func(p *Problem) { p.Lines = []Line{{Name: "e", Range: "<2", Constraint: true}} }, "found; a 2"},
-		"a package that no index has":  {func(p *Problem) { p.Lines = []Line{{Name: "e", Range: "<2", File: "r.txt"}} }, "none no_fix_fits; without a [e no_release]"},
-		"a pin in a constraints file":  {func(p *Problem) { p.Pins = append(p.Pins, Pin{Name: "b", Version: "1", Constraint: true}) }, "found; a 2; b 2 [a 2 >=2]"},
-		"such a pin that nobody needs": {func(p *Problem) { p.Pins = append(p.Pins, Pin{Name: "e", Version: "1", Constraint: true}) }, "found; a 2"},
+		"a range":                   {func(p *Problem) { p.Lines = []Line{{Name: "b", Range: "<3", File: "r.txt", Number: 2}} }, "found; a 2"},
+		"a range that does not fit": {func(p *Problem) { p.Lines = []Line{{Name: "b", Range: "<2", File: "r.txt", Number: 2}} }, "none no_fix_fits; without a [r.txt b <2] [a 2 b >=2]; not checked b no_exact_version"},
+		"a range on a pin that moves": {func(p *Problem) {
+			p.Pins = append(p.Pins, Pin{Name: "b", Version: "1", Constraint: true})
+			p.Lines = []Line{{Name: "b", Range: "!=2", File: "r.txt", Number: 2}}
+		}, "found; a 2; b 3 [a 2 >=2]"},
+		"a range on the fix":                 {func(p *Problem) { p.Lines = []Line{{Name: "a", Range: "<2", File: "c.txt", Constraint: true}} }, "none no_fix_fits; without a [c.txt <2]"},
+		"a constraint that is unused":        {func(p *Problem) { p.Lines = []Line{{Name: "e", Range: "<2", Constraint: true}} }, "found; a 2"},
+		"a package that only the line names": {func(p *Problem) { p.Lines = []Line{{Name: "e", Range: "<2", File: "r.txt"}} }, "found; a 2; not checked e no_exact_version"},
+		"a pin in a constraints file":        {func(p *Problem) { p.Pins = append(p.Pins, Pin{Name: "b", Version: "1", Constraint: true}) }, "found; a 2; b 2 [a 2 >=2]"},
+		"such a pin that nobody needs":       {func(p *Problem) { p.Pins = append(p.Pins, Pin{Name: "e", Version: "1", Constraint: true}) }, "found; a 2"},
 		"an address that a fix needs": {func(p *Problem) { p.Elsewhere = []string{"b"} },
 			"not_known condition_unknown; without a condition_unknown [a 2 b >=2]"},
 		"an address that a fix needs in any version": {func(p *Problem) { p.Elsewhere = []string{"c"} }, "found; a 2"},

@@ -2464,6 +2464,7 @@
             "include_unread",
             "input_unread",
             "line_unread",
+            "line_continued",
             "two_versions",
             "condition_unknown",
             "set_tries",
@@ -2508,7 +2509,7 @@
           }
         },
         "left_out": {
-          "description": "The fixes that fit in no set with the changes. With the status none these are all fixes.",
+          "description": "The fixes with which no set was found. A release between the pinned version and the fix was not tried, so another release can still help. With the status none these are all fixes.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/PinLeftOut"
@@ -2680,13 +2681,14 @@
           "minimum": 1
         },
         "reason": {
-          "description": "no_wheel: the release has no wheel, so what it needs is not stated. no_wheel_for_python: it has none for this Python, so pip would build it. address: a line installs from an address or a path. no_pins: the file has no exact version.",
+          "description": "no_wheel: the release has no wheel, so what it needs is not stated. no_wheel_for_python: it has none for this Python, so pip would build it. address: a line installs from an address or a path. no_pins: the file has no exact version. no_exact_version: a line names the package without one, so Audit did not look it up.",
           "type": "string",
           "enum": [
             "no_wheel",
             "no_wheel_for_python",
             "address",
-            "no_pins"
+            "no_pins",
+            "no_exact_version"
           ]
         }
       },

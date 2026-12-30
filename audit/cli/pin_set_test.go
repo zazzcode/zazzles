@@ -253,7 +253,8 @@ func checkAddresses(t *testing.T, p *setPyPI) {
 	}
 }
 
-// The files of three public sample applications, with PyPI's answers of 2026-12-29.
+// The files of three public sample applications and of an older Flask project, with PyPI's answers of 2026-12-29
+// and 2026-12-30.
 func TestPinSetSamples(t *testing.T) {
 	parallel(t)
 	started := fakeTools(t, "pip", "pip3", "pip-audit", "python", "python3", "uv")
@@ -268,6 +269,9 @@ func TestPinSetSamples(t *testing.T) {
 		{"dvga", "3.10", "found" + fmt.Sprintf(dvga, "23.9.0", "") + "; not checked promise no_wheel; not checked flask-sockets requirements.txt address"},
 		{"dvga", "3.13", "found" + fmt.Sprintf(dvga, "24.10.1", "; needed greenlet 3.1.1") + "; not checked markupsafe no_wheel_for_python; not checked promise no_wheel" +
 			"; not checked sqlalchemy no_wheel_for_python; not checked zope-interface no_wheel_for_python; not checked flask-sockets requirements.txt address"},
+		// Two pins of today have no wheel and move.
+		{"flask-1", "3.9", "found; fix flask 3.1.3; fix jinja2 3.1.6; fix werkzeug 3.1.9; needed click 8.1.3; needed itsdangerous 2.2.0; needed markupsafe 2.1.1" +
+			"; without requests [requests 2.33.0 Python >=3.10]"},
 	} {
 		p := readSetPyPI(t, tc.sample)
 		out, _ := setRun(t, p, map[string]string{".python-version": tc.python + "\n", "requirements.txt": strings.Join(p.Requirements, "\n") + "\n"})
@@ -312,13 +316,17 @@ func TestPinSetFiles(t *testing.T) {
 		{"an address with a name", map[string]string{"requirements.txt": "a==1\nb==1\nc @ https://example.com/c.zip\n"}, moved + "; not checked c requirements.txt address"},
 		{"-e and a path", map[string]string{"requirements.txt": "a==1\n-e .\nb==1\n./local\n"}, moved + "; not checked requirements.txt address; not checked requirements.txt address"},
 		{"a line without an exact version", map[string]string{"requirements.txt": "a==1\nb>=1\n"}, "found; fix a 2"},
-		{"such a line that does not fit", map[string]string{"requirements.txt": "a==1\nb<2\n"}, "none no_fix_fits; without a [b <2] [a 2 b >=2]"},
+		{"a name that only a line has", map[string]string{"requirements.txt": "a==1\nb==1\nacme-internal\nAcme_Other>=2,<3\n"},
+			moved + "; not checked acme-internal requirements.txt no_exact_version; not checked acme-other requirements.txt no_exact_version"},
+		{"a line and a pin in a constraints file", map[string]string{"requirements.txt": "a==1\nb\n-c constraints.txt\n", "constraints.txt": "b==1\nacme-internal<3\n"}, moved},
+		{"such a line that does not fit", map[string]string{"requirements.txt": "a==1\nb<2\n"}, "none no_fix_fits; without a [b <2] [a 2 b >=2]; not checked b requirements.txt no_exact_version"},
 		{"an include that is not there", map[string]string{"requirements.txt": "a==1\n-r more.txt\nb==1\n"}, "not_known include_unread requirements.txt:2"},
 		{"two versions of one package", map[string]string{"requirements.txt": "a==1\nb==1\n", "requirements-dev.txt": "# tools\nb==2\n"}, "not_known two_versions b requirements.txt:2"},
 		{"the same version twice", map[string]string{"requirements.txt": "a==1\nb==1\n", "requirements-dev.txt": "b==1.0\n"}, moved},
 		{"hashes", map[string]string{"requirements.txt": "a==1" + setHash + "\nb==1" + setHash + "  # note\n"}, moved},
 		// Audit does not join continued lines.
-		{"hashes on lines of their own", map[string]string{"requirements.txt": "a==1 \\\n   " + setHash + "\nb==1\n"}, "not_known line_unread requirements.txt:1"},
+		{"hashes on lines of their own", map[string]string{"requirements.txt": "a==1 \\\n   " + setHash + "\nb==1\n"}, "not_known line_continued requirements.txt:1"},
+		{"a line that cannot be read", map[string]string{"requirements.txt": "a==1\nb===1\n"}, "not_known line_unread b requirements.txt:2"},
 		{"an include and a constraint", map[string]string{"requirements.txt": "-r base.txt\n-c constraints.txt\n", "base.txt": "a==1\n", "constraints.txt": "b==1\nd==1\n"}, moved},
 		{"a condition that is false", map[string]string{"requirements.txt": "a==1\nb==1; python_version < '3.8'\n"}, "found; fix a 2"},
 		{"no pin with a fix", map[string]string{"requirements.txt": "b==1\n"}, "absent"},
@@ -338,6 +346,9 @@ func TestPinSetFiles(t *testing.T) {
 			return strings.Contains(tc.want, "not_public") && strings.Contains(address, "pypi") && (tc.files["requirements-dev.txt"] == "" || !strings.HasSuffix(address, "/pypi/a/json"))
 		}) {
 			t.Errorf("%s: requests %v", tc.name, p.asked)
+		}
+		if slices.ContainsFunc(p.asked, func(address string) bool { return strings.Contains(strings.ToLower(address), "acme") }) {
+			t.Errorf("%s: a name that is not proven public was sent: %v", tc.name, p.asked)
 		}
 		checkAddresses(t, p)
 	}
@@ -386,6 +397,29 @@ func TestPinSetFacts(t *testing.T) {
 			t.Errorf("%s:\ngot  %s\nwant %s", name, got, tc.want)
 		}
 		checkAddresses(t, p)
+	}
+}
+
+// A package without a release that can be taken is a saved answer like any other.
+func TestPinSetReplaysWithdrawnPackage(t *testing.T) {
+	parallel(t)
+	fakeTools(t)
+	for name, requirements := range map[string]string{"a pin that has to move": "a==1\nb==1\n", "a package that no file lists": "a==1\n"} {
+		p := made()
+		for _, version := range []string{"1", "2", "3"} {
+			release := p.Releases["b@"+version]
+			release.Yanked = true
+			p.Releases["b@"+version] = release
+		}
+		out, _ := setRun(t, p, map[string]string{".python-version": "3.12.4\n", "requirements.txt": requirements})
+		if got := setText(t, out); !strings.HasPrefix(got, "none no_fix_fits; without a [") {
+			t.Errorf("%s: %s", name, got)
+		}
+		again := filepath.Join(t.TempDir(), "again")
+		expect(t, 0, replayEnv(t, setNow()), "ingest", "--raw", filepath.Join(out, "raw"), "--out", again)
+		if !bytes.Equal(get(t, filepath.Join(out, "findings.json")), get(t, filepath.Join(again, "findings.json"))) {
+			t.Errorf("%s: the replay changed findings.json", name)
+		}
 	}
 }
 

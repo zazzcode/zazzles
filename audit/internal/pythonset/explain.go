@@ -7,41 +7,33 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
-// explain writes the set. Each change says what the version that comes first for the package does not
-// meet. A change without such a reason is taken back.
+// explain writes the changes, those with a fix first. A pin that does not have the version that comes
+// first for it says what that version does not meet.
 func (s *search) explain(out *model.PinSet) *unknown {
-	reasons := map[string][]model.PinBlock{}
-	for again := true; again; {
-		again = false
-		for _, name := range slices.Sorted(maps.Keys(s.chosen)) {
-			_, pinned := s.pins[name]
-			if !pinned || s.chosen[name] == s.first(name)[0] {
-				continue
-			}
-			blocks, err := s.against(name, s.first(name)[0])
-			if err != nil {
-				return err
-			}
-			if again = len(blocks) == 0; again {
-				break
-			}
-			reasons[name] = blocks
-		}
-	}
 	for _, why := range []string{model.PinFix, model.PinNeeded} {
 		for _, name := range slices.Sorted(maps.Keys(s.chosen)) {
-			pin, pinned := s.pins[name]
-			to := s.chosen[name]
-			if !pinned || to == pin.Version || (pin.Fix != "") != (why == model.PinFix) {
+			pin, to := s.pins[name], s.chosen[name]
+			if !s.moves(name, to) || (pin.Fix != "") != (why == model.PinFix) {
 				continue
 			}
 			change := model.PinChange{Package: name, From: pin.Version, To: to, Why: why}
-			if to != s.first(name)[0] {
-				change.By = reasons[name]
+			if first := s.first(name)[0]; to != first {
+				blocks, err := s.against(name, first)
+				if err != nil {
+					return err
+				}
+				change.By = blocks
 			}
 			out.Changes = append(out.Changes, change)
 		}
 	}
+	return nil
+}
+
+// notChecked lists the releases that stay or come new without Audit knowing all of them, and the lines
+// whose package was not looked up.
+func (s *search) notChecked() []model.PinNotChecked {
+	out := []model.PinNotChecked{}
 	for _, name := range slices.Sorted(maps.Keys(s.chosen)) {
 		version := s.chosen[name]
 		if s.moves(name, version) {
@@ -53,14 +45,19 @@ func (s *search) explain(out *model.PinSet) *unknown {
 			reason = model.PinNoWheelForPython
 		}
 		if reason != "" {
-			out.NotChecked = append(out.NotChecked, model.PinNotChecked{Package: name, Version: version, Reason: reason})
+			out = append(out, model.PinNotChecked{Package: name, Version: version, Reason: reason})
 		}
 	}
-	return nil
+	for _, line := range s.Lines {
+		_, pinned := s.pins[line.Name]
+		if _, known := s.chosen[line.Name]; !known && !pinned && !line.Constraint {
+			out = append(out, model.PinNotChecked{Package: line.Name, File: line.File, Line: line.Number, Reason: model.MoveNoExactVersion})
+		}
+	}
+	return out
 }
 
-// against puts a version in the place of the chosen one and lists what then does not hold. When
-// everything holds, the version stays.
+// against puts a version in the place of the chosen one for a moment and lists what then does not hold.
 func (s *search) against(name, version string) ([]model.PinBlock, *unknown) {
 	demands, err := s.demands()
 	if err != nil {
@@ -82,7 +79,7 @@ func (s *search) against(name, version string) ([]model.PinBlock, *unknown) {
 	if problem != nil {
 		return []model.PinBlock{*problem}, nil
 	}
-	had := s.chosen[name]
+	defer func(had string) { s.chosen[name] = had }(s.chosen[name])
 	s.chosen[name] = version
 	broken, err := s.broken()
 	if err != nil {
@@ -101,9 +98,6 @@ func (s *search) against(name, version string) ([]model.PinBlock, *unknown) {
 		if !slices.Contains(blocks, d.block) {
 			blocks = append(blocks, d.block)
 		}
-	}
-	if len(blocks) > 0 {
-		s.chosen[name] = had
 	}
 	return about(name, blocks), nil
 }

@@ -26,6 +26,8 @@ type madeRelease struct {
 	needs                    []madeNeed
 	newPython, noWheel, gone bool
 	affected                 bool
+	// source marks a release without any wheel, whose needs nobody knows.
+	source bool
 }
 
 type madeWorld struct {
@@ -59,7 +61,7 @@ func makeWorld(r *rand.Rand) madeWorld {
 	for _, name := range names {
 		w.releases[name] = map[int]madeRelease{}
 		for v := 1; v <= madeVersions; v++ {
-			release := madeRelease{newPython: r.IntN(12) == 0, noWheel: r.IntN(14) == 0, gone: r.IntN(14) == 0, affected: r.IntN(10) == 0}
+			release := madeRelease{newPython: r.IntN(12) == 0, noWheel: r.IntN(14) == 0, gone: r.IntN(14) == 0, affected: r.IntN(10) == 0, source: r.IntN(10) == 0}
 			for range r.IntN(4) {
 				if n := need(); n.on != name {
 					n.when = []string{"", "", "", "", "extra", "platform", "old"}[r.IntN(7)]
@@ -78,9 +80,9 @@ func makeWorld(r *rand.Rand) madeWorld {
 			pin.fix = pin.today + 1 + r.IntN(2)
 		}
 		w.pins[name] = pin
-		// Today's files can be installed.
+		// Today's files can be installed, some of them only by building a release.
 		today := w.releases[name][pin.today]
-		today.newPython, today.noWheel = false, false
+		today.newPython, today.source = false, r.IntN(5) == 0
 		w.releases[name][pin.today] = today
 	}
 	if r.IntN(4) == 0 {
@@ -134,7 +136,9 @@ func (w madeWorld) Release(name, version string) model.PythonRelease {
 		needs = append(needs, text)
 	}
 	release := made.facts()
-	release.Needs = &needs
+	if release.Needs = &needs; made.source {
+		release.Needs, release.Reason = nil, model.PinNoWheel
+	}
 	return release
 }
 
@@ -142,6 +146,9 @@ func (r madeRelease) facts() model.PythonRelease {
 	out := model.PythonRelease{Wheels: []string{"py3-none"}, Withdrawn: r.gone}
 	if r.noWheel {
 		out.Wheels = []string{"cp38-cp38"}
+	}
+	if r.source {
+		out.Wheels = nil
 	}
 	if r.newPython {
 		out.Python = ">=3.13"
@@ -177,7 +184,7 @@ func (w madeWorld) allowed(name string, v int, required map[string]bool, relaxed
 	switch {
 	case !pinned:
 		return true // pip builds a release without a wheel.
-	case release.noWheel:
+	case release.noWheel || release.source:
 		return false
 	case pin.fix != 0:
 		return v == pin.fix || v > pin.fix && !release.affected
@@ -193,7 +200,9 @@ func (w madeWorld) fits(set map[string]int, relaxed bool) bool {
 	}
 	for range set { // Each round can add the extra of one more package.
 		for _, l := range w.lines {
-			if l.when == "platform" && relaxed || l.when == "constraint" && set[l.on] == 0 {
+			// A line without an exact version brings in only a package that another file pins.
+			_, pinned := w.pins[l.on]
+			if l.when == "platform" && relaxed || set[l.on] == 0 && (l.when == "constraint" || !pinned) {
 				continue
 			}
 			if v := set[l.on]; v < l.low || v >= l.end {
@@ -202,8 +211,9 @@ func (w madeWorld) fits(set map[string]int, relaxed bool) bool {
 			asked[l.on] = asked[l.on] || l.asks && l.when != "constraint"
 		}
 		for name, chosen := range set {
-			for _, n := range w.releases[name][chosen].needs {
-				if n.when == "old" || n.when == "extra" && !asked[name] || n.when == "platform" && relaxed {
+			release := w.releases[name][chosen]
+			for _, n := range release.needs {
+				if release.source || n.when == "old" || n.when == "extra" && !asked[name] || n.when == "platform" && relaxed {
 					continue
 				}
 				if v := set[n.on]; v < n.low || v >= n.end {

@@ -39,9 +39,6 @@ func (s *search) later(name string) ([]string, *unknown) {
 	}
 	pin, pinned := s.pins[name]
 	from := cmp.Or(pin.Fix, pin.Version)
-	if pinned && pin.Fix == "" && s.facts.Release(name, pin.Version).Reason == model.PinNoWheel {
-		return nil, nil // The pin stays as it is.
-	}
 	// The set does not name the version of a package that is not in the files: pip chooses it on the
 	// day of the install. So its advisories play no part.
 	index := s.facts.Index(name, pinned)

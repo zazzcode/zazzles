@@ -343,11 +343,11 @@ tested. [How Audit finds the set](reference/rules/ecosystems.md#one-set-of-versi
 | `inputs` | The requirements files |
 | `python` | The Python version or line on which the releases fit together. It is a newer line than the project's when only that one has a set. Absent when it is unknown |
 | `status` | `found`: the changes fit together. `none`: a complete search found no set with any of the fixes. `not_known`: neither can be said |
-| `reason` | With `none`, `no_fix_fits`. With `not_known`, what is missing: a possible other index (`not_public`), the Python version, a file or line, a condition, an answer or a limit. `package`, `release`, `file` and `line` name the place |
+| `reason` | With `none`, `no_fix_fits`. With `not_known`, what is missing: a possible other index (`not_public`), the Python version, a file or line, a condition, an answer or a limit. `line_continued` is a line that ends with a backslash, which Audit does not read yet. `package`, `release`, `file` and `line` name the place |
 | `changes` | The pins that get another version: `package`, `from`, `to` and `why`. `fix` is a release for the package's own advisories, `needed` a move for another package |
 | `changes[].by` | What today's version does not meet, or what the fix that Audit names does not meet when the set has a later one |
-| `left_out` | The fixes that are not in the set, with what stands in the way in `by`. The reason `condition_unknown` says that only something that Audit cannot decide keeps the fix out |
-| `not_checked` | What the set has without Audit knowing what it needs: `no_wheel`, `no_wheel_for_python`, `address` (a line that installs from an address or a path) or `no_pins` (a file without an exact version) |
+| `left_out` | The fixes with which no set was found, with what stands in the way in `by`. A release between today's and the fix was not tried, so another release can still help. The reason `condition_unknown` says that only something that Audit cannot decide keeps the fix out |
+| `not_checked` | What the set has without Audit knowing what it needs: `no_wheel`, `no_wheel_for_python`, `address` (a line that installs from an address or a path), `no_exact_version` (a line whose package Audit did not look up) or `no_pins` (a file without an exact version). The packages that no file lists are not checked for advisories, and no entry says so |
 
 An entry of `by` is a requirement or a problem. A requirement has `package` and `release`, or `file` and
 `line`, with the accepted `range`; `of` names what the range is for when that is another package or

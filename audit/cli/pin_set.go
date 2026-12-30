@@ -162,11 +162,16 @@ func readPinFiles(b bundle, pr projectRun, environment map[string]string) pinFil
 			}
 			at[key] = true
 			for n, text := range strings.Split(string(run.LF(sources[source.Source])), "\n") {
-				line := pinLine{file: source.Source, number: n + 1, constraint: !installed[source.Source],
-					text: pinEnd.ReplaceAllString(strings.TrimSpace(text), "")}
-				if k := slices.IndexFunc(entry.NotAudited, func(l model.UnauditedLine) bool { return l.File == line.file && l.Line == line.number }); k >= 0 {
+				text = strings.TrimSpace(text)
+				line := pinLine{file: source.Source, number: n + 1, constraint: !installed[source.Source], text: pinEnd.ReplaceAllString(text, "")}
+				k := slices.IndexFunc(entry.NotAudited, func(l model.UnauditedLine) bool { return l.File == line.file && l.Line == line.number })
+				switch {
+				case text == "" || text[0] == '#':
+				case strings.HasSuffix(text, "\\"):
+					out.stop(model.PinLineContinued, "", line.file, line.number)
+				case k >= 0:
 					out.addUnaudited(line, entry.NotAudited[k])
-				} else if line.text != "" && !strings.ContainsAny(line.text[:1], "#-") {
+				case text[0] != '-':
 					out.addPin(line)
 				}
 			}

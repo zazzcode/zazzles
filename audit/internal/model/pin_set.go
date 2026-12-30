@@ -21,7 +21,8 @@ type PinSet struct {
 	Line    int    `json:"line,omitempty"`
 	// Changes are the pins that get another version, those with a fix first.
 	Changes []PinChange `json:"changes"`
-	// LeftOut are the fixes that fit in no set with the changes.
+	// LeftOut are the fixes with which no set was found. Releases between today's and the fix were not
+	// tried.
 	LeftOut []PinLeftOut `json:"left_out"`
 	// NotChecked is what the set has without Audit knowing what it needs.
 	NotChecked []PinNotChecked `json:"not_checked"`
@@ -94,6 +95,7 @@ const (
 	PinIncludeUnread    = "include_unread"
 	PinInputUnread      = "input_unread"
 	PinLineUnread       = "line_unread"
+	PinLineContinued    = "line_continued"
 	PinTwoVersions      = "two_versions"
 	PinConditionUnknown = "condition_unknown"
 	PinTries            = "set_tries"

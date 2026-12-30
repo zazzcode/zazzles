@@ -96,7 +96,9 @@ func roundTrip(t *testing.T, name string, c *CandidateClient) {
 }
 
 func TestReadPythonIndex(t *testing.T) {
-	const index = `{"name":"A.b","versions":["0.9","1.0","1.0.1","1.1","2.0rc1","x"],"files":[
+	const index = `{"name":"A.b","versions":["0.9","1.0.0","1.0.1","1.1","2.0rc1","x"],"files":[
+		{"filename":"other-0.9.tar.gz","upload-time":"2024-01-01T00:00:00Z","yanked":false},
+		{"filename":"a_b-7.tar.gz","upload-time":"2024-01-01T00:00:00Z","yanked":false},
 		{"filename":"a_b-0.9.tar.gz","requires-python":null,"upload-time":"2025-01-01T00:00:00Z","yanked":false},
 		{"filename":"a_b-1.0-cp39-cp39-linux_x86_64.whl","requires-python":">=3.9","upload-time":"2026-01-02T00:00:00.5Z","yanked":false},
 		{"filename":"A.b-1.0.tar.gz","requires-python":">=3.9","upload-time":"2026-01-01T00:00:00Z","yanked":false},
@@ -114,7 +116,7 @@ func TestReadPythonIndex(t *testing.T) {
 	c.ReadPythonIndex(t.Context(), "a-b", false)
 	want := map[string]model.PythonRelease{
 		"0.9":    {Published: "2025-01-01T00:00:00Z"},
-		"1.0":    {Published: "2026-01-01T00:00:00Z", Python: ">=3.9", Wheels: []string{"cp39-cp39"}},
+		"1.0.0":  {Published: "2026-01-01T00:00:00Z", Python: ">=3.9", Wheels: []string{"cp39-cp39"}},
 		"1.0.1":  {Published: "2026-01-03T00:00:00Z", Python: ">=3.9"},
 		"2.0rc1": {Published: "2026-01-05T00:00:00Z", Wheels: []string{"py3-none"}},
 	}
@@ -122,6 +124,18 @@ func TestReadPythonIndex(t *testing.T) {
 		t.Errorf("%+v", got)
 	}
 	roundTrip(t, "index", c)
+	// A package can have no release that anybody can take. That is an answer and no failure.
+	for name, text := range map[string]string{
+		"withdrawn": `{"name":"a-b","versions":["1.0"],"files":[{"filename":"a_b-1.0-py3-none-any.whl","upload-time":"2026-01-04T00:00:00Z","yanked":true}]}`,
+		"no file":   `{"name":"a-b","versions":[],"files":[]}`,
+	} {
+		c := NewCandidateClient(time.Now(), false, stubTransport(func(*http.Request) (*http.Response, error) { return setAnswer(text) }))
+		c.ReadPythonIndex(t.Context(), "a-b", false)
+		if got := c.Snapshot().PythonSet.Indexes["a-b"]; got.Releases == nil || len(got.Releases) != 0 || got.Reason != "" {
+			t.Errorf("%s: %+v", name, got)
+		}
+		roundTrip(t, name, c)
+	}
 	for name, text := range map[string]string{"another package": `{"name":"b","versions":[],"files":[]}`, "HTML": `<html>`, "no versions": `{"name":"a-b","files":[]}`} {
 		if got := readPythonIndex([]byte(text), "a-b"); got.Reason != "metadata_unavailable" || got.Releases != nil {
 			t.Errorf("%s: %+v", name, got)

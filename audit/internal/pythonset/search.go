@@ -60,7 +60,8 @@ type Pin struct {
 	Condition string
 }
 
-// Line is a requirement of a file without an exact version.
+// Line is a requirement of a file without an exact version. Its package is looked up only when it has
+// a pin or a release needs it. Otherwise it is reported as not checked.
 type Line struct {
 	Name, Range string
 	Extras      []string
@@ -81,7 +82,8 @@ type demand struct {
 	block      model.PinBlock
 	// sources are the chosen packages without which the demand would not exist.
 	sources []string
-	// weak marks a constraint: it limits the package and does not bring it in.
+	// weak marks a constraint, or a line for a package without a pin: it limits the package and does
+	// not bring it in.
 	weak bool
 }
 
@@ -99,14 +101,6 @@ type search struct {
 	edges           map[string][]edge
 	lists           map[string][]string
 	matches         map[[2]string][2]bool
-	// failed holds, by package and version, the choices that are known to leave no set.
-	failed map[string][]failure
-}
-
-// failure is a choice of versions that leaves no set, whatever the other packages get.
-type failure struct {
-	choice map[string]string
-	result
 }
 
 // Find searches for the set. tries is what is left of the run's tries.
@@ -121,11 +115,12 @@ func Find(p Problem, facts Facts, tries *int) model.PinSet {
 		}
 	}
 	out := model.PinSet{Changes: []model.PinChange{}, LeftOut: []model.PinLeftOut{}, NotChecked: []model.PinNotChecked{}}
-	err := s.collect(fixes, all, &out)
-	if err != nil {
+	if err := s.collect(fixes, all, &out); err != nil {
 		out.Status, out.Reason, out.Package, out.Release = model.PinSetNotKnown, err.reason, err.name, err.version
-		out.Changes, out.LeftOut, out.NotChecked = []model.PinChange{}, []model.PinLeftOut{}, []model.PinNotChecked{}
+		out.Changes, out.LeftOut = []model.PinChange{}, []model.PinLeftOut{}
+		return out
 	}
+	out.NotChecked = s.notChecked()
 	return out
 }
 
@@ -161,6 +156,7 @@ func (s *search) collect(fixes []Pin, all map[string]bool, out *model.PinSet) *u
 			delete(kept, pin.Name)
 			out.LeftOut = append(out.LeftOut, left)
 		}
+		s.start(kept, false)
 		if len(kept) == 0 {
 			out.Status, out.Reason = model.PinSetNone, model.PinNoFixFits
 			if slices.ContainsFunc(out.LeftOut, func(l model.PinLeftOut) bool { return l.Reason != "" }) {
@@ -168,7 +164,6 @@ func (s *search) collect(fixes []Pin, all map[string]bool, out *model.PinSet) *u
 			}
 			return nil
 		}
-		s.start(kept, false)
 		s.chosen = last
 	}
 	out.Status = model.PinSetFound
@@ -189,7 +184,6 @@ func about(name string, blocks []model.PinBlock) []model.PinBlock {
 func (s *search) start(required map[string]bool, relaxed bool) {
 	s.required, s.relaxed, s.unsure = required, relaxed, false
 	s.chosen, s.edges, s.lists = map[string]string{}, map[string][]edge{}, map[string][]string{}
-	s.failed = map[string][]failure{}
 }
 
 // run looks for a set with the required fixes, and names what stands in the way when there is none.
@@ -271,7 +265,6 @@ func (s *search) fill() (result, *unknown) {
 	if len(all.why) == 0 {
 		all.why = []model.PinBlock{{Package: name, Problem: model.PinNoRelease}}
 	}
-	s.learn(all)
 	return all, nil
 }
 
@@ -302,9 +295,6 @@ func (s *search) try(name, version string, own []demand) (result, *unknown) {
 
 // follow checks the version just chosen against the others and chooses the rest.
 func (s *search) follow(name string) (result, *unknown) {
-	if known := s.repeated(name); known != nil {
-		return *known, nil
-	}
 	if *s.tries--; *s.tries < 0 {
 		return result{}, &unknown{reason: model.PinTries}
 	}
@@ -319,33 +309,6 @@ func (s *search) follow(name string) (result, *unknown) {
 	r.apart = !r.found && !r.blame[name]
 	r.asked = false
 	return r, err
-}
-
-// learn keeps the versions of the packages to blame, so that the same choice is not tried again.
-func (s *search) learn(r result) {
-	f := failure{map[string]string{}, r}
-	for name := range r.blame {
-		if version, chosen := s.chosen[name]; chosen {
-			f.choice[name] = version
-		}
-	}
-	for name, version := range f.choice {
-		s.failed[name+"@"+version] = append(s.failed[name+"@"+version], f)
-	}
-}
-
-// repeated gives the end of a choice that is known to fail and that the current one contains.
-func (s *search) repeated(name string) *result {
-	for _, f := range s.failed[name+"@"+s.chosen[name]] {
-		same := true
-		for other, version := range f.choice {
-			same = same && s.chosen[other] == version
-		}
-		if same {
-			return &f.result
-		}
-	}
-	return nil
 }
 
 // next gives the package to choose now: the required fixes, then the other pins, then what is not in

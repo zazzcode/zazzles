@@ -27,6 +27,9 @@ type Saved struct {
 	Repositories []Repository `json:"repositories"`
 	NotPublic    []Private    `json:"not_public"`
 	Gaps         []Gap        `json:"gaps"`
+	// RetryAfter is how long after the check a host that stopped it takes requests again, zero when
+	// none said so. It is for the run's own message and is not saved.
+	RetryAfter time.Duration `json:"-"`
 }
 
 // Package is a public package name, the repositories asked for it and its state. The ecosystem is

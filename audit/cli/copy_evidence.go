@@ -422,12 +422,7 @@ func (b bundle) deriveCopies(f *model.Findings) ([]byte, *evaluationTrace, error
 			status.Candidates = assessment.Status
 			switch {
 			case graph != nil:
-				// No release is looked up for a copy no declared root reaches (facts.Unreached).
-				reached := assessment
-				reached.Copies = slices.DeleteFunc(slices.Clone(assessment.Copies), func(c facts.Copy) bool {
-					return facts.Unreached(graph.Nodes[c.Location], p.Ecosystem)
-				})
-				b.candidates.prefetch(reached, *graph)
+				b.candidates.prefetch(assessment, *graph)
 				var candidates facts.ProjectCandidates
 				if b.candidates.evaluator == recommendationEvaluator {
 					graphV2 := b.recommendationNodeGraph(i, p, *graph)

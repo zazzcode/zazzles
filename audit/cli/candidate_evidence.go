@@ -77,33 +77,60 @@ func newCandidateEvidence(options enrichmentFlags, env Env, rc *runContext, publ
 // projectionLookupAllowance is the run-wide projection lookup allowance; tests lower it.
 var projectionLookupAllowance = facts.ProjectionLookupAllowance
 
-// prefetch warms the registry client with the packuments of every affected copy's package and
-// each package on its paths, before demand-driven evaluation reads them one at a time.
+// prefetch warms the registry client with the packuments of the candidatePackages, before
+// demand-driven evaluation reads them one at a time.
 func (s *candidateEvidence) prefetch(copies facts.ProjectCopies, graph facts.Graph) {
 	if s == nil || s.live == nil {
 		return
 	}
-	var names []string
-	add := func(name, ecosystem string, public bool) {
-		if public && freshness.CandidateEcosystem(ecosystem) && freshness.RegistryCandidateKey(ecosystem, name) == "" {
-			names = append(names, name)
-		}
-	}
+	s.live.Prefetch(s.ctx, candidatePackages(copies, graph))
+}
+
+// candidatePackages names the public npm packages whose releases an evaluation of the project reads:
+// that of every affected copy and each package on its paths, and those that hold a range the lock
+// leaves out. No release is looked up for a copy no declared root reaches (facts.Unreached).
+func candidatePackages(copies facts.ProjectCopies, graph facts.Graph) []string {
+	nodes := graph.RangeParents()
 	for _, copy := range copies.Copies {
-		if copy.Status != "affected" {
+		if copy.Status != "affected" || facts.Unreached(graph.Nodes[copy.Location], copies.Ecosystem) {
 			continue
 		}
-		add(copy.Name, copies.Ecosystem, copy.Public)
+		nodes = append(nodes, facts.Node{Name: copy.Name, Public: copy.Public})
 		for _, route := range copy.Paths {
 			for _, location := range route.Locations {
-				if node, ok := graph.Nodes[location]; ok {
-					add(node.Name, copies.Ecosystem, node.Public)
-				}
+				nodes = append(nodes, graph.Nodes[location])
 			}
 		}
 	}
+	return npmPackages(copies.Ecosystem, nodes)
+}
+
+// broughtPackages names the public npm packages that an affected copy depends on. An evaluation reads
+// the releases of most of them, to see what a newer release of the copy would install.
+func broughtPackages(copies facts.ProjectCopies, graph facts.Graph) []string {
+	affected := map[string]bool{}
+	for _, copy := range copies.Copies {
+		affected[copy.Location] = copy.Status == "affected"
+	}
+	var nodes []facts.Node
+	for _, edge := range graph.Edges {
+		if affected[edge.From] {
+			nodes = append(nodes, graph.Nodes[edge.To])
+		}
+	}
+	return npmPackages(copies.Ecosystem, nodes)
+}
+
+// npmPackages names the public packages among the nodes that the npm registry serves, each once.
+func npmPackages(ecosystem string, nodes []facts.Node) []string {
+	var names []string
+	for _, node := range nodes {
+		if node.Public && freshness.CandidateEcosystem(ecosystem) && freshness.RegistryCandidateKey(ecosystem, node.Name) == "" {
+			names = append(names, node.Name)
+		}
+	}
 	slices.Sort(names)
-	s.live.Prefetch(s.ctx, slices.Compact(names))
+	return slices.Compact(names)
 }
 
 // captureTime is the time the live client spent inside registry and advisory fetches.

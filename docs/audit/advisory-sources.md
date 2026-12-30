@@ -10,7 +10,7 @@
 |---|---|
 | Live detection | [Native tools](how-it-works.md#what-leaves-the-machine) can send package information to their registries or advisory services, including during `run --offline`. For a Maven project, the names and versions of its packages also go to Maven Central. For a supplied Java inventory, the names of its vulnerable packages go there. |
 | Enrichment on `run`, external-file `ingest` or `enrich` | Public advisory identifiers as listed below. `--offline` suppresses advisory requests but can use eligible cache entries. |
-| `--publisher-advisories` | [Public package and repository names](reference/rules/advisories.md#publishers-own-advisories) go to the npm registry, PyPI and `api.github.com`. `--offline` uses saved answers only. The publishers of Maven packages are not asked yet. |
+| `--publisher-advisories` | [Public package and repository names](reference/rules/advisories.md#publishers-own-advisories) go to `api.deps.dev`, the npm registry, PyPI and `api.github.com`. `--offline` uses saved answers only. The publishers of Maven packages are not asked yet. |
 | `--package-freshness` | Eligible public names go to the npm registry. |
 | `--remediation-facts` | Lookups of eligible public packages on npm, PyPI and Packagist. For Composer this is [each locked public package](reference/rules/ecosystems.md#abandoned-packages). With OSV selected, [package advisory queries](reference/rules/candidates.md#every-published-advisory) can supplement installed findings. For Python, one more PyPI request [for each recommended release](reference/rules/ecosystems.md#pins-that-have-to-move), at most 100 in a run. |
 | `--inspect-artifacts` | With recommendations enabled, [archive inspection](reference/rules/planning.md#archive-inspection) can download published archives. |
@@ -24,7 +24,7 @@ that can connect a GitHub advisory to one or more CVEs. Each source keeps its ow
 
 | Source | Lookup | Report evidence |
 | --- | --- | --- |
-| [OSV ↗](https://osv.dev/) | One public advisory ID, preferring GHSA for npm and pnpm. When that record names no fixed release for the installed version, also the ID of each alias | Aliases, source description, affected package ranges and named functions, CVSS vectors, CWE IDs, and typed references |
+| [OSV ↗](https://osv.dev/) | One public advisory ID, preferring GHSA for npm and pnpm. When that record names no fixed release for the installed version, also the ID of each alias. With `--remediation-facts`, Audit reads the [advisory lists of the affected packages](reference/rules/candidates.md#every-published-advisory) first and looks up by ID only what no list holds. With `--no-cache` or `--max-age 0` it looks up every ID | Aliases, source description, affected package ranges and named functions, CVSS vectors, CWE IDs, and typed references |
 | [NIST NVD ↗](https://nvd.nist.gov/) | One CVE in the CVE API 2.0 query | CVSS versions, scores and vectors with scoring provenance, analysis status, dates, CWE IDs, English description, affected routines, and tagged references |
 | [CISA KEV ↗](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) | One catalog download matched locally | Known exploitation, date added, remediation due date, ransomware use, and required action |
 | [FIRST EPSS ↗](https://www.first.org/epss/) | Up to 100 CVEs per request | Estimated probability of exploitation in the next 30 days, percentile, and score date |

@@ -426,8 +426,9 @@ the active bundle and one previous bundle for rollback. Rolling back to an
 older guide can restore local paths.
 
 **A rollback keeps `.zazzles/settings.yaml`.** An older tool stops with `invalid .zazzles/settings.yaml` at a setting that it
-does not know. Take that setting out, such as `audit_folder` and `scan_folder` under `reports`. The same can happen to
-a teammate who pulls a newer settings file: `.zazzles/bin` is not in Git, so each of you updates the installation.
+does not know. Take that setting out, such as `audit_folder` and `scan_folder`. Take out the line `reports:` too when no
+setting is left under it. The same can happen to a teammate who pulls a newer settings file: `.zazzles/bin` is not in Git,
+so each of you updates the installation.
 
 `verify` checks managed paths, modes, hashes and the rollback archive.
 

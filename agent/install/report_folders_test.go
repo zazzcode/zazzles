@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"strings"
 	"testing"
 
@@ -31,6 +32,25 @@ func TestRollbackNamesTheSettings(t *testing.T) {
 	for _, args := range [][]string{{"rollback", "--detected", "--dry-run"}, {"rollback", "--detected"}} {
 		if out := invoke(t, source, target, args...); strings.Count(out, settingsStay) != 1 {
 			t.Errorf("%v:\n%s", args, out)
+		}
+	}
+	// The steps of the message, on the default file. A heading with nothing under it stops every tool, older ones too.
+	const file = ".zazzles/settings.yaml"
+	text, err := os.ReadFile(target + "/" + file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, step := range []struct {
+		line string
+		ok   bool
+	}{{"  audit_folder: .zazzles/runs/audit\n", true}, {"  scan_folder: .zazzles/runs/scan\n", false}, {"reports:\n", true}} {
+		if !strings.Contains(string(text), step.line) {
+			t.Fatalf("no line %q in\n%s", step.line, text)
+		}
+		text = []byte(strings.Replace(string(text), step.line, "", 1))
+		writeFixture(t, target, file, string(text), 0o644)
+		if _, err := projectsettings.Load(target); (err == nil) != step.ok {
+			t.Errorf("without %q: %v", step.line, err)
 		}
 	}
 }

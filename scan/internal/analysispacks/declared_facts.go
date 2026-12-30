@@ -33,6 +33,12 @@ const TagCode Tag = "code"
 // TagValidation marks predicates of the validation family.
 const TagValidation Tag = "validation"
 
+// tagSSRF marks client calls with a network destination.
+const tagSSRF Tag = "ssrf"
+
+// tagRedirect marks calls that specify a redirect destination.
+const tagRedirect Tag = "redirect"
+
 // Table holds the rows of one category of one language: the name as the reader matches it,
 // and what the reader holds beside it.
 type Table[T any] struct {

@@ -24,3 +24,27 @@ func TestPythonPathCallLookup(t *testing.T) {
 		}
 	}
 }
+
+func TestPythonDestinationLookups(t *testing.T) {
+	for _, tc := range []struct {
+		name                        string
+		client, redirect, qualified bool
+	}{
+		{"xmlrpc.client.Server", true, false, true},
+		{"xmlrpc.client.ServerProxy", true, false, false},
+		{"flask.redirect", false, true, false},
+		{"Server", false, false, false},
+		{"flask.redirect_extra", false, false, false},
+		{"", false, false, false},
+	} {
+		var row PythonNetworkClient
+		var client, redirect bool
+		allocs := testing.AllocsPerRun(1000, func() {
+			row, client = PythonNetworkClients.Get(tc.name)
+			_, redirect = PythonRedirects.Get(tc.name)
+		})
+		if allocs != 0 || client != tc.client || redirect != tc.redirect || row.QualifiedOnly != tc.qualified {
+			t.Errorf("%q: client %t, redirect %t, qualified only %t, allocations %g", tc.name, client, redirect, row.QualifiedOnly, allocs)
+		}
+	}
+}

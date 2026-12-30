@@ -94,4 +94,8 @@ retains approval and merge.
 
 ## Implementation and review change log
 
-No changes recorded.
+After the numeric and digest tables merged, repeated measurements showed a
+higher cost for helper lookups. The startup index now copies the two summary
+bounds from the content row. The summary reads them directly and the ordinary
+call still uses the original row. The catalog remains the only place to edit
+the bounds. The contract and acceptance criteria are unchanged.

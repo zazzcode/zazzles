@@ -16,6 +16,7 @@ type phpBuiltinCall struct {
 	command, witness, conversion bool
 	nonContent, logNonContent    bool
 	transform                    analysispacks.PHPOutputTransform
+	summaryMin, summaryMax       int
 	content                      *analysispacks.PHPContentEffect
 }
 
@@ -25,9 +26,13 @@ var phpBuiltinCalls = func() map[string]*phpBuiltinCall {
 		row, _ := analysispacks.PHPCommandCalls.Get(name)
 		calls[name] = &phpBuiltinCall{command: true, witness: row.Witness}
 	}
+	// Cache the summary bounds here so a summary needs no second pointer read.
+	// A zero minimum leaves the effect out of the summary set.
 	for _, name := range analysispacks.PHPContentEffects.Names() {
 		row, _ := analysispacks.PHPContentEffects.Get(name)
-		calls[name] = &phpBuiltinCall{content: &row}
+		calls[name] = &phpBuiltinCall{
+			content: &row, summaryMin: row.SummaryMin, summaryMax: row.SummaryMax,
+		}
 	}
 	for _, name := range analysispacks.PHPOutputTransforms.Names() {
 		row, _ := analysispacks.PHPOutputTransforms.Get(name)

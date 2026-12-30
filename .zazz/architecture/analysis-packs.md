@@ -165,7 +165,8 @@ retain argument dependencies and to tell whether a call changes an argument.
 [The catalog](../../scan/internal/analysispacks/php_effects.go) supplies the rows of
 `PHPContentEffects`. Edit the ordinary call and summary bounds there together.
 For example, `base64_decode` takes one or two arguments in the ordinary reader
-and only one in a summary. The reader builds the call index once and keeps the
+and only one in a summary. At startup the reader copies the two summary bounds
+into the call index so summaries can read them directly. Ordinary calls keep the
 matched row until the fallback, after the special case for a decoded request body.
 A match alone says nothing about the binding or the suitability of an encoding.
 

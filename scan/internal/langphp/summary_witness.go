@@ -306,8 +306,8 @@ func phpWitnessBuiltin(name string) (bool, int, int) {
 		if call.witness {
 			return true, 1, 1
 		}
-		if effect := call.content; effect != nil {
-			return effect.SummaryMin != 0, effect.SummaryMin, effect.SummaryMax
+		if call.summaryMin != 0 {
+			return true, call.summaryMin, call.summaryMax
 		}
 	}
 	switch name {

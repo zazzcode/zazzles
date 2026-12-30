@@ -53,7 +53,7 @@ URL or a path. With `--scope prod`, development requirements files are not read 
 |---|---|---|
 | PHP | `source.url`, then `support.source`, in the saved `composer.lock` | None |
 | Python | `project_urls` of the PyPI document (`CandidatePackage.Repository` reads it today) | Existing registry client and cache |
-| npm, pnpm, Yarn | `repository` of the full npm document that the run holds, else the source link of the newest version on `api.deps.dev`, else `registry.npmjs.org/<name>/latest` | None, two or three small requests per package name, cached for 7 days |
+| npm, pnpm, Yarn | `repository` of the full npm document that the run holds, else the source link of the newest version on `api.deps.dev`, else `registry.npmjs.org/<name>/latest` | None, two or three requests per package name, cached for 7 days |
 
 The npm request holds only the package name and goes to a registry Audit already asks. The requests to deps.dev hold the name and the newest version that deps.dev itself named, never the installed one (owner decision, 2026-12-29). Only an
 address on `github.com` with exactly an owner and a repository of `[A-Za-z0-9_.-]`, neither `.`
@@ -113,12 +113,15 @@ redirect is followed at most twice and only on `api.github.com`. Bodies stop at 
 error or timeout is retried twice. A failed later page, or more than 10 pages, makes the repository
 `failed`. The check ends after 3 minutes; the rest is `failed` with `time_limit`.
 
-**Rate limit.** At the first 403 or 429 with no requests remaining or with `Retry-After`, no further request starts.
-The packages left are `rate_limited`. Audit does not wait for the next hour. Answers are kept in
+**Rate limit.** A host that answers 403 or 429 with no requests remaining or with `Retry-After` is not
+asked again, and Audit first finishes everything the other hosts can still answer. When every limit
+came as a 429 with a time that ends within the 3 minutes, Audit waits once and then asks only for the
+packages that a limit left open. Otherwise these packages are `rate_limited`. Audit does not wait for
+the next hour. A limit of deps.dev leaves no package open, because npm is asked instead. Answers are kept in
 the shared cache for 24 hours, so a later run continues where this one stopped. The cache holds all
 advisories of a repository, never only those for this project. `--max-age`, `--no-cache` and
 `--cache-dir` apply as for the other sources; the closed source lists of the cache and the run
-record get `publisher` and `repository`. Every answer carries the time it was fetched.
+record get `publisher`, `repository` and `deps_dev`. Every answer carries the time it was fetched.
 
 **Token.** A project with more than about 60 repositories cannot be checked without one, so there
 is an optional variable, `ZAZZLES_AUDIT_GITHUB_TOKEN`. It is handled as `NVD_API_KEY` is: read

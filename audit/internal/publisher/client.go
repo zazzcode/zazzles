@@ -345,6 +345,17 @@ func (c *client) npmAddress(ctx context.Context, name string) (string, *problem)
 		return a.Repository, nil
 	}
 	rel := "repositories/" + cachedir.Key(npmRegistry, name) + ".json"
+	entry := cachedir.Entry{Source: cachedir.Repository, Request: name, Origin: npmRegistry, FetchedAt: c.FetchedAt, Status: http.StatusOK}
+	// The document comes before a saved address, which can be older than a move to another repository.
+	if c.NPM != nil && !c.Offline {
+		if field, fetchedAt, held := c.NPM(name); held && !c.holdsToken(field) {
+			a := readNPMStated(field)
+			entry.FetchedAt = fetchedAt
+			entry.Body, _ = json.Marshal(a)
+			c.Store.Put(rel, entry)
+			return result(a)
+		}
+	}
 	if e, ok := c.cached(cachedir.Repository, rel, name, npmRegistry); ok {
 		var a npmStated
 		if e.Status == http.StatusNotFound {
@@ -358,16 +369,6 @@ func (c *client) npmAddress(ctx context.Context, name string) (string, *problem)
 	}
 	if c.Offline {
 		return "", &problem{reason: Offline}
-	}
-	entry := cachedir.Entry{Source: cachedir.Repository, Request: name, Origin: npmRegistry, FetchedAt: c.FetchedAt, Status: http.StatusOK}
-	if c.NPM != nil {
-		if field, fetchedAt, held := c.NPM(name); held && !c.holdsToken(field) {
-			a := readNPMStated(field)
-			entry.FetchedAt = fetchedAt
-			entry.Body, _ = json.Marshal(a)
-			c.Store.Put(rel, entry)
-			return result(a)
-		}
 	}
 	if repository := c.depsAddress(ctx, name); repository != "" {
 		a := npmStated{Repository: repository, From: depsDev}

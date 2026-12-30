@@ -241,3 +241,32 @@ func TestDepsDevNotAsked(t *testing.T) {
 		Fetch(context.Background(), o, []Installed{tc.installed}, nil)
 	}
 }
+
+// A document that the run holds is newer than a saved address, so a package that has moved is asked for
+// at its new repository, now and in the next run.
+func TestHeldDocumentBeforeSavedAddress(t *testing.T) {
+	store, err := cachedir.Open(t.TempDir(), func() time.Time { return started }, map[string]time.Duration{cachedir.Repository: time.Hour})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, run := range []struct{ document, want string }{{"", "a/pkg"}, {`"github:a/moved"`, "a/moved"}, {"", "a/moved"}} {
+		s := &stub{reply: func(req *http.Request) *http.Response {
+			switch req.URL.Host {
+			case depsHost:
+				return depsReply(req)
+			case githubHost:
+				return reply(200, "[]")
+			}
+			return reply(404, "")
+		}}
+		o := options(s)
+		o.Store = store
+		o.NPM = func(string) (json.RawMessage, time.Time, bool) {
+			return json.RawMessage(run.document), started, run.document != ""
+		}
+		got := Fetch(context.Background(), o, scoped, nil).Packages
+		if len(got) != 1 || got[0].State != Checked || !slices.Equal(got[0].Repositories, []string{run.want}) {
+			t.Errorf("run %d: %+v, want %s", i+1, got, run.want)
+		}
+	}
+}

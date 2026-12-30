@@ -194,6 +194,14 @@ Each group currently has at most two suffixes. Keep the leading dot on each key 
 independently and test a different receiver and argument form. Keep the five middleware
 names independent of those decisions.
 
+**Database package names.** The [JavaScript reader](../../scan/internal/langjs/package_origin.go)
+uses the keys of `JSStorePackages` in two ways. It reads the names once at startup for
+the quoted text check and the set of record kinds. Even a comment can pass the text
+check. The reader must trace the receiver to an exact import path before returning a
+package. The [record reader](../../scan/internal/langjs/package_origin_records.go)
+uses the kind and contract from that same row. Keep the pair together and test both
+a quoted mention and an actual import when maintaining the table.
+
 **Adding a name to an existing group.** First check which consumers need the name.
 For example, the Python reader looks up a qualified path function or constructor once in
 `PythonPathTransforms`. A match tells the reader it knows the operation. Only rows with

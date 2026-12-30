@@ -119,3 +119,21 @@ func TestJSFinderLookupAllocatesNothing(t *testing.T) {
 		t.Errorf("finder lookups allocated %v times, want zero", n)
 	}
 }
+
+// TestJSStoreLookupAllocatesNothing checks both fields and exact import paths.
+func TestJSStoreLookupAllocatesNothing(t *testing.T) {
+	n := testing.AllocsPerRun(1000, func() {
+		row, ok := JSStorePackages.Get("mongodb")
+		if !ok || row.Kind != "nosql_query_candidate" || row.Contract != "mongodb-document-query-v1" {
+			t.Fatalf("database package lookup = %+v, %t", row, ok)
+		}
+		for _, name := range []string{"", "MongoDB", "mongodb/client", "other"} {
+			if _, found := JSStorePackages.Get(name); found {
+				t.Fatalf("unexpected package %q", name)
+			}
+		}
+	})
+	if n != 0 {
+		t.Errorf("database package lookups allocated %v times, want zero", n)
+	}
+}

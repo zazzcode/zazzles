@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -18,10 +19,14 @@ func (s *moduleSet) storeBinding(use analysis.CandidateUse) ([]analysis.Evidence
 	}
 	call := parse.NodeAt(m.tree.RootNode(), use.Sink.Span.StartByte, use.Sink.Span.EndByte)
 	pkg, path := s.storeOrigin(m, call)
-	if pkg == "" || storePackages[pkg].kind != use.Kind {
+	if pkg == "" {
 		return nil, ""
 	}
-	return path, storePackages[pkg].contract
+	row, _ := analysispacks.JSStorePackages.Get(pkg)
+	if row.Kind != use.Kind {
+		return nil, ""
+	}
+	return path, row.Contract
 }
 
 // storeCall records a call on a value from a database package that receives
@@ -46,7 +51,8 @@ func (f *flow) recordStore(n, args *sitter.Node, values []value) {
 	if pkg == "" {
 		return
 	}
-	kind := storePackages[pkg].kind
+	row, _ := analysispacks.JSStorePackages.Get(pkg)
+	kind := row.Kind
 	v := value{}
 	for _, a := range values {
 		v = combine(v, a)

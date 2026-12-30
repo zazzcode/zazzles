@@ -57,6 +57,9 @@ const tagAuthorization Tag = "authorization"
 // tagSQL marks calls matched by the SQL reader.
 const tagSQL Tag = "sql"
 
+// tagNoSQL marks database clients in the NoSQL family.
+const tagNoSQL Tag = "nosql"
+
 // tagSSRF marks client calls with a network destination.
 const tagSSRF Tag = "ssrf"
 

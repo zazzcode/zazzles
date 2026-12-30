@@ -1,11 +1,47 @@
 # A word that is the name of a row and stands in the reader of its language, or in parse, with another meaning.
 # package<TAB>file<TAB>declaration<TAB>word<TAB>what the word means at this place
+langjs	account.go	digestChain	update	the update step of a digest chain
 langjs	account.go	sqlSinkMethods	exec	a method of an SQL client, matched by its last name on any receiver
+langjs	authorization.go	collectionWrites	delete	an operation label in the model or collection write reader
+langjs	authorization.go	collectionWrites	update	a write method and operation label for a different model or collection
+langjs	authorization.go	instanceWrites	delete	an operation label in the model or collection write reader
+langjs	authorization.go	instanceWrites	update	a write method and operation label for a different model or collection
+langjs	authorization.go	moduleSet.authzSelectorOf	update	the Sequelize update method and the write operation label
+langjs	authorization.go	moduleSet.recordAuthorization	update	an operation label in the model or collection write reader
+langjs	authorization.go	sequelizeStaticWrites	delete	an operation label in the model or collection write reader
+langjs	authorization.go	sequelizeStaticWrites	update	a write method and operation label for a different model or collection
+langjs	automatic_queries.go	moduleSet.collectionBinding	update	a collection update in the automatic query reader
+langjs	binding_index.go	buildBindingIndex	delete	the JavaScript delete operator
+langjs	call_effects.go	jsIndependentResults	count	the independent result method on a Sequelize model
+langjs	callable_summary_scan.go	readOnlyUse	delete	the JavaScript delete operator
+langjs	callable_summary_scan.go	summaryWalker.walk	delete	the JavaScript delete operator
 langjs	code_redirect.go	flow.interpreterCall	open	window.open of a browser
 langjs	command_claims.go	jsRegexCall	exec	the method exec of a regular expression
 langjs	command_node.go	flow.nodeShellOption	exec	a word of the saved text of the gap command_shell_option_ignored
+langjs	control_context_loops.go	loopIsInert	delete	the JavaScript delete operator
+langjs	crypto_transfer.go	nativeHashHex	update	the update method of a native hash
+langjs	document_operand_facts.go	expressionPositions	aggregate	a document database method in the pipeline reader
+langjs	document_operand_facts.go	expressionPositions	update	a document database method in the pipeline reader
+langjs	document_operand_facts.go	updateMethods	update	a document database method in the pipeline reader
+langjs	document_operand_facts.go	updateMethods	updateMany	a document database method in the pipeline reader
+langjs	document_operand_proof.go	methodRead	delete	the JavaScript delete operator
+langjs	document_operand_provenance.go	operandProof.provenanceFacts	count	a verb in the explanation of an operand
+langjs	document_operand_types.go	moduleSet.documentOperandTypes	update	a document update operation in the operand type reader
+langjs	flow_calls.go	flow.evalCall	update	a method on a Mongoose model
+langjs	flow_expressions.go	flow.evalNode	delete	a heap operation in the JavaScript expression reader
+langjs	flow_expressions.go	flow.evalNode	update	a heap operation in the JavaScript expression reader
+langjs	function_root_closures.go	flow.enterHanded	count	a limit on the number of helper calls
+langjs	helper_flow.go	flow.enterHelper	count	a limit on the number of helper calls
+langjs	js_summary_witness.go	jsWitnessCompiler.expression	delete	the JavaScript delete operator
+langjs	log_writes.go	logSyntax.Writes	delete	the JavaScript delete operator
+langjs	mass_assignment.go	moduleSet.massCall	update	a Sequelize model write method
+langjs	mongoose_path_id.go	requestParamsStableWith	delete	the JavaScript delete operator
+langjs	next_practice_values.go	practiceObjectUnescaped	delete	the JavaScript delete operator
+langjs	outbound_ssrf.go	axiosURLMethods	delete	an HTTP method on an Axios client
 langjs	page_calls.go	nodeStandard	child_process	a module of Node itself, in a list with another meaning: a module that renders no page
 langjs	page_calls.go	nodeStandard	fs	a module of Node itself, in a list with another meaning: a module that renders no page
+langjs	path_component_reducer.go	componentPureExpression	delete	the JavaScript delete operator
+langjs	path_modeled.go	jsMutatingCollectionMethods	delete	the delete method on a mutable JavaScript collection
 langjs	path_render.go	flow.pathRenderCall	hbs	the view engine of Express whose layout option names a file: the setting, the extension and the package, of a path record
 langjs	pglite.go	moduleSet.pgliteCall	exec	the method exec of a PGlite database
 langjs	pglite_storage.go	flow.pgliteModelCall	exec	the method exec of a PGlite database
@@ -13,6 +49,11 @@ langjs	pollution_lodash.go	lodashMergeVersion	lodash	the same package, read for 
 langjs	pollution_lodash.go	lodashPollutionVersion	lodash	the same package, read for the family pollution: its names have not moved to a table yet
 langjs	pollution_lodash.go	pollutionImport	lodash	the same package, read for the family pollution: its names have not moved to a table yet
 langjs	pollution_path_parts.go	pollutionExecParts	exec	the method exec of a regular expression
+langjs	resources.go	moduleSet.generatedResource	delete	an action on a generated HTTP resource
+langjs	resources.go	moduleSet.generatedResource	update	an action on a generated HTTP resource
+langjs	resources.go	moduleSet.recordGeneratedAuthorization	delete	an action on a generated HTTP resource
+langjs	resources.go	moduleSet.recordGeneratedAuthorization	update	an action on a generated HTTP resource
+langjs	routes.go	methods	delete	the HTTP delete route method
 langjs	sql_libraries.go	moduleSet.sqlLibraryCall	exec	the method exec of a better-sqlite3 database
 langjs	template_tags.go	readTemplate	ejs	the extension of a page file, which selects the reader of its tags
 langjs	template_tags.go	readTemplate	handlebars	the extension of a page file, which selects the reader of its tags
@@ -21,9 +62,12 @@ langjs	template_tags.go	readTemplate	pug	the extension of a page file, which sel
 langjs	xss_angular_links.go	dialogOpener	open	the method open of an Angular Material dialog
 langjs	xss_protection.go	flow.xssPathProtection	marked	a word of the saved reason of the protection "ineffective"
 langjs	xss_protection.go	flow.xssPathProtection	sanitize-html	a word of the saved reason of the protection "ineffective"
+langjs	xss_response.go	subscriptReadsOnly	delete	the JavaScript delete operator
 langjs	xss_sql_storage.go	moduleSet.sqlCensus	open	the scanner's own word for a table whose writes are not all known
 langjs	xss_sql_storage.go	sqlJSCall	exec	the method exec of an SQLite database
 langjs	xss_storage.go	flow.modelCallValue	exec	the method exec at the end of a Mongoose query
+langjs	xss_storage.go	flow.modelCallValue	update	the update method on a non-Prisma model
+langjs	xss_storage.go	flow.recordStorageWrite	update	the update field of upsert and the update method of another model
 langjs	xss_templates.go	flow.renderFields	pug	the extension of a page file
 langjs	xss_templates.go	flow.renderTemplate	ejs	the extension of a page file
 langjs	xss_templates.go	flow.writeField	ejs	the extension of a page file

@@ -146,6 +146,16 @@ includes only predicates marked `TwigText` in its text set. The [upload reader](
 uses the same membership key when it compiles its expression. None needs to walk the tables
 for each call in the scanned project.
 
+**Prisma methods.** The [JavaScript reader](../../scan/internal/langjs/sql_libraries.go)
+asks `JSPrismaRawMethods` about the client and `JSPrismaFilterMethods` about a model.
+Keep the two sets separate. The filter contract belongs to the NoSQL family, even
+though both checks live in the same Go file. The path reader checks the last segment
+of a call. The model reader also requires a bound client and a filter object.
+The [storage reader](../../scan/internal/langjs/xss_storage.go) shares spellings but
+chooses its own read and write sets. For example, `count` is in the filter table
+and absent from both storage sets. Test each list separately when editing the rows.
+The `update` field of an upsert remains an object key.
+
 **Adding a name to an existing group.** First check which consumers need the name.
 For example, the Python reader looks up a qualified path function or constructor once in
 `PythonPathTransforms`. A match tells the reader it knows the operation. Only rows with

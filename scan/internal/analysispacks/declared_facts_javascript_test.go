@@ -78,3 +78,19 @@ func BenchmarkNodeReaderMapLookup(b *testing.B) {
 		_, _ = commands["findOne"]
 	}
 }
+
+// TestJSPrismaLookupAllocatesNothing checks hits and misses in both directions.
+func TestJSPrismaLookupAllocatesNothing(t *testing.T) {
+	n := testing.AllocsPerRun(1000, func() {
+		_, raw := JSPrismaRawMethods.Get("$executeRawUnsafe")
+		_, notRaw := JSPrismaRawMethods.Get("findUnique")
+		_, filter := JSPrismaFilterMethods.Get("findUnique")
+		_, notFilter := JSPrismaFilterMethods.Get("$executeRawUnsafe")
+		if !raw || notRaw || !filter || notFilter {
+			t.Fatal("Prisma client and model membership changed")
+		}
+	})
+	if n != 0 {
+		t.Errorf("Prisma table lookups allocated %v times, want zero", n)
+	}
+}

@@ -18,7 +18,8 @@ func (f *flow) prismaRawStorage(call, args *sitter.Node) {
 		return
 	}
 	fn := call.ChildByFieldName("function")
-	if fn == nil || !(strings.HasSuffix(fn.Utf8Text(f.module.src), ".$queryRawUnsafe") || strings.HasSuffix(fn.Utf8Text(f.module.src), ".$executeRawUnsafe")) {
+	if fn == nil || !(strings.HasSuffix(fn.Utf8Text(f.module.src), "."+analysispacks.JSPrismaQueryRawUnsafe) ||
+		strings.HasSuffix(fn.Utf8Text(f.module.src), "."+analysispacks.JSPrismaExecuteRawUnsafe)) {
 		return
 	}
 	contract, _, _, ok := f.set.sqlLibraryCall(f.module, call)

@@ -329,6 +329,7 @@ Packages such as `flow`, `trace`, `policy` or `findings` do not exist. A new pac
 | `audit/internal/enrich`, `cachedir` | Public advisory lookups and their cache |
 | `audit/internal/facts`, `usage`, `lifecycle`, `platform`, `freshness` | Installed copies, references in code, runtime support, platform and registry evidence |
 | `audit/internal/evidence`, `compare`, `digest`, `schema` | The evidence file, comparison of two audits, the digest of a dependency, schema validation |
+| `audit/internal/pythonset` | One set of versions for the pins of Python requirements files. It reads facts through an interface and makes no request, so a replay gives the same answer. `audit/cli` calls it for `pin_set` |
 | `audit/internal/plansteps` | A project's rows, or its plan actions, made into the steps of a remediation plan. `audit/cli` calls it for `remediation-plan.json` |
 | `audit/internal/report` | Findings files, HTML and the Markdown summary |
 

@@ -8,6 +8,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/platform"
 )
 
 // container is one platform image that names a runtime, with the line read from its tag or, for
@@ -25,7 +26,8 @@ type container struct {
 var runtimeRepositories = map[string]string{"node": "node", "python": "python", "php": "php"}
 
 // containerSites lists every Dockerfile stage, Compose service and workflow job container whose
-// image is a node, python or php image, in platform order.
+// image is a node, python or php image, in platform order. An image that a build of Compose makes, a service of a
+// job and the image of one docker run command are no such site: no project runs on them.
 func (c *collector) containerSites() []container {
 	incomplete := map[string]bool{}
 	for _, image := range c.in.Images {
@@ -47,6 +49,10 @@ func (c *collector) containerSites() []container {
 	for _, base := range c.in.Bases {
 		bases[base.ImageID] = base.Text
 	}
+	built := map[string]bool{}
+	for _, id := range c.in.Built {
+		built[id] = true
+	}
 	var sites []container
 	stages := map[string]stageLine{}
 	occurrences := map[sourceLine]int{}
@@ -64,9 +70,9 @@ func (c *collector) containerSites() []container {
 			if incomplete[image.File] {
 				site.stageRole = "undetermined"
 			}
-		case image.Source == "compose":
+		case image.Source == "compose" && !built[image.ID]:
 			site.environment, site.stageRole = "runtime", "final"
-		case image.Source == "github_actions" && image.Role == "job":
+		case image.Source == "github_actions" && image.Role == "job" && image.Name != "":
 			site.environment = "ci"
 		default:
 			continue
@@ -88,6 +94,9 @@ func (c *collector) containerSites() []container {
 			site.owner = owner
 		}
 		site.n, site.serverRole = resolved.n, resolved.serverRole
+		if image.State == "stage_alias" && resolved.n.kind != "unresolved" {
+			site.n.resolves = resolved.text
+		}
 		if site.stageRole == "undetermined" {
 			site.n.limits = append(slices.Clone(site.n.limits), "dockerfile_incomplete")
 		}
@@ -98,28 +107,41 @@ func (c *collector) containerSites() []container {
 
 type stageLine struct {
 	runtime, serverRole string
+	text                string // the reference of the image
 	n                   norm
 }
 
 // resolveStage reads the runtime and line of an image. Platform order puts an alias after
 // the earlier stage it uses, so a previously resolved stage also carries transitive aliases.
 func resolveStage(image model.PlatformImage, stages map[string]stageLine, aliases, aliasText, bases map[string]string) (stageLine, string) {
-	switch image.State {
-	case "stage_alias":
+	// The text comes first: a build argument can change an image that has a default.
+	text, open := bases[image.ID]
+	name := text
+	switch {
+	case open || image.State == "unresolved":
+	case image.State == "stage_alias":
 		return stages[aliases[image.ID]], aliasText[image.ID]
-	case "unresolved":
-		declared := bases[image.ID]
-		runtime := repositoryRuntime(declared)
-		n := norm{kind: "unresolved"}
-		if strings.ContainsAny(declared, "${") {
-			n.limits = []string{"variable_unresolved"}
-		}
-		return stageLine{runtime: runtime, serverRole: serverRole(runtime, declared), n: n}, declared
-	case "scratch":
+	case image.State == "scratch":
 		return stageLine{}, ""
+	default:
+		name, text = image.Repository, displayReference(image)
 	}
-	runtime := runtimeRepositories[path.Base(image.Repository)]
-	return stageLine{runtime: runtime, serverRole: serverRole(runtime, image.Tag), n: containerTag(runtime, image.Tag)}, displayReference(image)
+	runtime, n := runtimeRepositories[platform.ImageName(name)], norm{kind: "unresolved"}
+	switch {
+	case strings.ContainsAny(text, "${"):
+		n.limits = []string{"variable_unresolved"}
+	case officialImage(image.Repository, runtime):
+		n = containerTag(runtime, image.Tag)
+	}
+	return stageLine{runtime: runtime, serverRole: serverRole(runtime, imageTagOf(text)), text: text, n: n}, text
+}
+
+// officialImage reports whether a repository is the image that the publisher of the runtime names after it, on any
+// registry. A mirror keeps its path, library/node. Its tag is the version of the runtime. The tag of shop/node
+// counts the releases of that image.
+func officialImage(repository, runtime string) bool {
+	_, name, _ := strings.Cut(repository, "/")
+	return name != "" && name == runtime || strings.HasSuffix(repository, "/library/"+runtime)
 }
 
 // displayReference is an image reference without Docker Hub's implied registry and namespace.
@@ -127,17 +149,10 @@ func displayReference(image model.PlatformImage) string {
 	return strings.TrimPrefix(image.Reference, "docker.io/library/")
 }
 
-// repositoryRuntime is the runtime an unresolved reference's literal repository names, "" when
-// the repository itself is an expression or names another image.
-func repositoryRuntime(reference string) string {
-	name, _, _ := strings.Cut(reference, "@")
-	if colon := strings.LastIndexByte(name, ':'); colon > strings.LastIndexByte(name, '/') {
-		name = name[:colon]
-	}
-	if strings.ContainsAny(name, "${}") {
-		return ""
-	}
-	return runtimeRepositories[strings.ToLower(path.Base(name))]
+// imageTagOf is the tag of an image reference, "" when it has none.
+func imageTagOf(reference string) string {
+	_, tag, _ := platform.SplitImage(reference)
+	return strings.TrimPrefix(tag, ":")
 }
 
 var imageVersion = regexp.MustCompile(`^v?([0-9]+(?:\.[0-9]+){0,2})(?:-[A-Za-z0-9._-]+)?$`)
@@ -237,13 +252,17 @@ var expression = regexp.MustCompile(`\$\{\{`)
 func (c *collector) setupSteps(p model.Project, runtime string) {
 	occurrences := map[sourceLine]int{}
 	for _, step := range c.in.Steps {
-		if step.Runtime != runtime {
+		// A step that names no version can hide one, which matters where the order asks for it.
+		if step.Runtime != runtime || step.Input == "" && !hasOrder(runtime) {
 			continue
 		}
 		location := sourceLine{step.File, step.Line}
 		source, field := "setup_"+runtime, "with."+step.Input
-		if step.AzureTask {
+		switch {
+		case step.AzureTask:
 			source, field = "azure_task", "inputs."+step.Input
+		case step.Input == "":
+			field = "uses"
 		}
 		s := site{project: p, runtime: runtime, source: source, file: step.File, line: step.Line, occurrence: occurrences[location],
 			field: field, environment: "ci", context: step.File + "#" + step.Job, binding: "indirect"}
@@ -256,6 +275,8 @@ func (c *collector) setupSteps(p model.Project, runtime string) {
 				n := matrixNorm(runtime, step.Matrix)
 				if step.Include {
 					n.limits = append(n.limits, "matrix_include_unsupported")
+				} else if len(step.Matrix) == 1 && len(step.Matrix[0]) <= textLimit && (n.kind == "exact" || n.kind == "line") {
+					n.resolves = strings.TrimSpace(step.Matrix[0])
 				}
 				return n
 			case step.Include:

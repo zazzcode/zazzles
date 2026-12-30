@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"io/fs"
 	"maps"
 	"path"
 	"slices"
@@ -162,53 +163,100 @@ func verifyCandidateIntegrity(integrity string, data []byte) bool {
 }
 
 func (c *CandidateClient) inspectArchive(data []byte, name, version string, release CandidateRelease) ([]CandidateBundleEntry, bool, string) {
+	var entries []CandidateBundleEntry
+	var root *CandidateRelease
+	used, reason := unpackGzip(data, min(artifactUnpackedLimit, c.limits.unpacked), func(input io.Reader) (reason string) {
+		entries, root, reason = readBundleEntries(input, name, version, c.limits.entries, c.limits.manifest)
+		return reason
+	})
+	c.limits.unpacked -= used
+	if reason != "" {
+		return nil, false, reason
+	}
+	return entries, matchesArchiveRoot(root, release), ""
+}
+
+// unpackGzip gives read the content of a gzip file with one member, at most limit bytes of it, and says how many
+// bytes were unpacked. After what read takes, only padding may follow.
+func unpackGzip(data []byte, limit int64, read func(io.Reader) string) (used int64, reason string) {
 	compressed := bytes.NewReader(data)
 	gz, err := gzip.NewReader(compressed)
 	if err != nil {
-		return nil, false, "artifact_layout"
+		return 0, "artifact_layout"
 	}
 	defer gz.Close()
 	gz.Multistream(false)
-	limit := min(artifactUnpackedLimit, c.limits.unpacked)
 	input := &io.LimitedReader{R: gz, N: limit}
-	entries, root, reason := readBundleEntries(input, name, version, c.limits.entries, c.limits.manifest)
+	reason = read(input)
 	if reason == "" && (!validArchivePadding(input) || compressed.Len() != 0) {
-		entries, reason = nil, "artifact_layout"
+		reason = "artifact_layout"
 	}
-	c.limits.unpacked -= limit - input.N
 	if input.N == 0 {
-		return nil, false, "artifact_limit"
+		reason = "artifact_limit"
 	}
-	return entries, reason == "" && matchesArchiveRoot(root, release), reason
+	return limit - input.N, reason
 }
 
-func readBundleEntries(input io.Reader, name, version string, maxEntries int, maxManifest int64) ([]CandidateBundleEntry, *CandidateRelease, string) {
-	reader := tar.NewReader(input)
-	paths, requiredDirectories := map[string]bool{}, map[string]bool{}
-	packagePaths := map[string]bool{"package": true}
-	manifests := make(map[string]bundleManifest)
+// archiveEntry is a file or a folder of an archive.
+type archiveEntry struct {
+	location string
+	dir      bool
+	size     int64
+	open     func() (io.Reader, error)
+}
+
+// walkTar gives visit each entry of a tar file until it returns a reason. An archive with a link, a device, a
+// path that leaves it or two entries of one path is refused.
+func walkTar(input io.Reader, maxEntries int, visit func(archiveEntry) string) string {
+	reader, paths := tar.NewReader(input), newArchivePaths()
 	for entries := 0; ; entries++ {
 		header, err := reader.Next()
 		if err == io.EOF {
-			break
+			return ""
 		}
 		if err != nil {
-			return nil, nil, "artifact_layout"
+			return "artifact_layout"
 		}
 		if entries >= maxEntries {
-			return nil, nil, "artifact_limit"
+			return "artifact_limit"
 		}
 		dir := header.Typeflag == tar.TypeDir
-		if !dir && header.Typeflag != tar.TypeReg {
-			return nil, nil, "artifact_layout"
+		location, ok := paths.add(header.Name, dir)
+		if !ok || !dir && header.Typeflag != tar.TypeReg {
+			return "artifact_layout"
 		}
-		location := strings.TrimSuffix(header.Name, "/")
-		if !archiveRelative(location) || !dir && location != header.Name || !recordArchivePath(paths, requiredDirectories, location, dir) {
-			return nil, nil, "artifact_layout"
+		if reason := visit(archiveEntry{location, dir, header.Size, func() (io.Reader, error) { return reader, nil }}); reason != "" {
+			return reason
 		}
-		packagePath, suffix, ok := archivePackagePath(location)
-		if !ok || suffix == "" && !dir {
-			return nil, nil, "artifact_layout"
+	}
+}
+
+// archivePathLimit is the length of the longest path in an archive that Audit reads.
+const archivePathLimit = 1024
+
+// archivePaths are the paths of the entries read so far, and the folders that they need.
+type archivePaths struct{ paths, folders map[string]bool }
+
+func newArchivePaths() archivePaths { return archivePaths{map[string]bool{}, map[string]bool{}} }
+
+// add gives the path of an entry without the slash of a folder. It refuses one that leaves the archive, that
+// another entry has, or that is too long. The last comes first, because each folder of a path costs work.
+func (a archivePaths) add(name string, dir bool) (location string, ok bool) {
+	location = strings.TrimSuffix(name, "/")
+	return location, len(location) <= archivePathLimit && (dir || location == name) && fs.ValidPath(location) && !strings.ContainsAny(location, "\\\x00") &&
+		recordArchivePath(a.paths, a.folders, location, dir)
+}
+
+func readBundleEntries(input io.Reader, name, version string, maxEntries int, maxManifest int64) ([]CandidateBundleEntry, *CandidateRelease, string) {
+	packagePaths := map[string]bool{"package": true}
+	manifests := make(map[string]bundleManifest)
+	reason := walkTar(input, maxEntries, func(entry archiveEntry) string {
+		if !archiveRelative(entry.location) {
+			return "artifact_layout"
+		}
+		packagePath, suffix, ok := archivePackagePath(entry.location)
+		if !ok || suffix == "" && !entry.dir {
+			return "artifact_layout"
 		}
 		if packagePath != "" {
 			for parent := packagePath; parent != "package"; parent = bundleParent(parent) {
@@ -216,20 +264,25 @@ func readBundleEntries(input io.Reader, name, version string, maxEntries int, ma
 			}
 		}
 		if suffix != "package.json" {
-			continue
+			return ""
 		}
-		if dir {
-			return nil, nil, "artifact_layout"
+		if entry.dir {
+			return "artifact_layout"
 		}
-		if header.Size > maxManifest {
-			return nil, nil, "artifact_limit"
+		if entry.size > maxManifest {
+			return "artifact_limit"
 		}
-		manifest, ok := readBundleManifest(io.LimitReader(reader, maxManifest))
+		content, _ := entry.open() // An entry of a tar file is open.
+		manifest, ok := readBundleManifest(io.LimitReader(content, maxManifest))
 		if !ok {
-			return nil, nil, "artifact_layout"
+			return "artifact_layout"
 		}
 		manifest.Path = packagePath
 		manifests[packagePath] = manifest
+		return ""
+	})
+	if reason != "" {
+		return nil, nil, reason
 	}
 	root := manifests["package"]
 	if root.Name != name || root.Version != version || len(packagePaths) != len(manifests) {
@@ -250,7 +303,7 @@ func readBundleEntries(input io.Reader, name, version string, maxEntries int, ma
 }
 
 func archiveRelative(location string) bool {
-	if len(location) > 1024 || location != path.Clean(location) || strings.ContainsAny(location, "\\:\x00") ||
+	if len(location) > archivePathLimit || location != path.Clean(location) || strings.ContainsAny(location, "\\:\x00") ||
 		(location != "package" && !strings.HasPrefix(location, "package/")) {
 		return false
 	}
@@ -271,6 +324,9 @@ func recordArchivePath(paths, requiredDirs map[string]bool, location string, dir
 	for parent := path.Dir(location); parent != "."; parent = path.Dir(parent) {
 		if priorDir, exists := paths[parent]; exists && !priorDir {
 			return false
+		}
+		if requiredDirs[parent] {
+			break // Those above it are recorded, and no file can take their place.
 		}
 		requiredDirs[parent] = true
 	}

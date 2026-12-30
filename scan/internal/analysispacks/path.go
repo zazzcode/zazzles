@@ -58,7 +58,7 @@ func PathContract(id string) *analysis.APIModel {
 
 	case JavaReadStringContract:
 		return &analysis.APIModel{
-			ID: id, Library: "java.nio.file",
+			ID: id, Library: JavaFilePackage,
 			Reference: "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/file/Files.html#readString(java.nio.file.Path)",
 			Semantics: "In Java 11 and later, Files.readString(Path) reads the file in argument zero as UTF-8. " +
 				"Path.of(String) builds that operand on the default filesystem. It does not confine the name to a trusted directory. " +

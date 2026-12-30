@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 type storageWrite struct {
@@ -125,7 +126,7 @@ func (f *flow) modelCallValue(call, fn *sitter.Node, receiver value) (value, boo
 	}
 	f.context = append(f.context, f.set.modelEvidence[receiver.model]...)
 	switch prop.Utf8Text(f.module.src) {
-	case "find", "findOne", "findByPk", "findById", "findAll":
+	case analysispacks.JSFind, analysispacks.JSFindOne, analysispacks.JSFindByPK, analysispacks.JSFindByID, analysispacks.JSFindAll:
 		e := f.module.evidence("storage_query", call)
 		return value{model: receiver.model, read: &e, disclosureRows: f.disclosureFinder(call, receiver.model)}, true
 	case "populate":
@@ -137,7 +138,8 @@ func (f *flow) modelCallValue(call, fn *sitter.Node, receiver value) (value, boo
 		if f.useDisclosure() && len(receiver.disclosureRows) > 0 && len(namedArgs(call.ChildByFieldName("arguments"))) == 0 {
 			return receiver, true
 		}
-	case "exec", "sort", "then", "forEach", "map", "save", "create", "update", "updateOne":
+	case "exec", "sort", "then", "forEach", "map",
+		analysispacks.JSModelSave, "create", analysispacks.JSModelUpdate, analysispacks.JSModelUpdateOne:
 		return receiver, true
 	}
 	return value{}, false
@@ -219,9 +221,9 @@ func (f *flow) recordStorageWrite(call, fn, args *sitter.Node, values []value, r
 			return
 		}
 		switch prop.Utf8Text(f.module.src) {
-		case "create", "update", "updateMany", "createMany":
+		case "create", analysispacks.JSPrismaUpdate, analysispacks.JSPrismaUpdateMany, "createMany":
 			fields = values[0].fields["data"].fields
-		case "upsert":
+		case analysispacks.JSPrismaUpsert:
 			fields = map[string]value{}
 			for _, key := range []string{"create", "update"} {
 				for k, v := range values[0].fields[key].fields {
@@ -243,8 +245,8 @@ func (f *flow) recordStorageWrite(call, fn, args *sitter.Node, values []value, r
 		return
 	}
 	switch prop.Utf8Text(f.module.src) {
-	case "save":
-	case "create", "update", "updateOne":
+	case analysispacks.JSModelSave:
+	case "create", analysispacks.JSModelUpdate, analysispacks.JSModelUpdateOne:
 		if len(values) == 0 {
 			return
 		}
@@ -352,9 +354,11 @@ func (f *flow) prismaModelCall(call, obj, prop *sitter.Node) (value, bool) {
 	method := prop.Utf8Text(f.module.src)
 	read := false
 	switch method {
-	case "findMany", "findUnique", "findFirst", "findUniqueOrThrow", "findFirstOrThrow":
+	case analysispacks.JSPrismaFindMany, analysispacks.JSPrismaFindUnique, analysispacks.JSPrismaFindFirst,
+		analysispacks.JSPrismaFindUniqueOrThrow, analysispacks.JSPrismaFindFirstOrThrow:
 		read = true
-	case "create", "update", "upsert", "updateMany", "createMany":
+	case "create", analysispacks.JSPrismaUpdate, analysispacks.JSPrismaUpsert,
+		analysispacks.JSPrismaUpdateMany, "createMany":
 	default:
 		return value{}, false
 	}

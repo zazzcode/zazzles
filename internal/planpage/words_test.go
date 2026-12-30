@@ -307,11 +307,11 @@ func TestADecisionSaysWhatFollows(t *testing.T) {
 	const forcing = "Another library asks for the old version. We force the fixed one and test it. No pull request if the tests fail. Merge: fixed, and the tests passed. Close without merging: it stays open."
 	shop := readPath(t, drawn(t, saved(t, "juice-shop")), "p1")
 	is(t, "three forced versions", shop[2].Ask, "Decision required Merge or close? "+forcing+" All of them closed: 3 of the plan's 51 fixes are missing.")
-	is(t, "a runtime that a step needs", shop[5].Ask, "Decision required Merge or close? The application is then built and run on Node 26.x. Merge: the next step can be merged too. "+
-		"Close without merging: close the next step too, because sanitize-html cannot move without it. 1 of the plan's 51 fixes is missing.")
+	is(t, "a runtime that a step needs", shop[3].Ask, "Decision required Merge or close? Your builds and servers then run on Node 26.x. All tests of the application run on it first. No merge if they fail. "+
+		"Merge: Node 26.x gets security fixes until 2029-04-30. Close without merging: you stay on Node 22.x, without security fixes after 2027-04-30. Close pull request 12 too: sanitize-html needs the new version. 1 of the plan's 51 fixes is missing.")
 	symfony := readPath(t, drawn(t, saved(t, "vuln-symfony")), "p1")
-	is(t, "a runtime that no step needs", symfony[2].Ask, "Decision required Merge or close? The application is then built and run on PHP 8.6.x. Merge: build servers and production need PHP 8.6.x. "+
-		"Close without merging: no step is known to need it. Audit worked the counts of this part out for PHP 8.6.x, so they can differ.")
+	is(t, "a runtime that no step needs", symfony[2].Ask, "Decision required Merge or close? Your builds and servers then run on PHP 8.6.x. All tests of the application run on it first. No merge if they fail. "+
+		"Merge: PHP 8.6.x gets security fixes until 2030-12-31. Close without merging: you stay on PHP 8.1.x, without security fixes after 2025-12-31. Audit worked the counts of this part out for PHP 8.6.x, so they can differ.")
 	unread := readPath(t, drawn(t, made(t, madeProject("west", madeStep("spoke", notRead)))), "p1")
 	is(t, "a range that was not read", unread[1].Ask, "Decision required Merge or close? Whether a library accepts the fixed version is not known. We force it and test it. No pull request if the tests fail. "+
 		"Merge: fixed, and the tests passed. Close without merging: it stays open.")
@@ -329,8 +329,8 @@ func TestAForcedVersionThatFixesNothingSaysSo(t *testing.T) {
 func TestAForcedVersionUnderAnotherOne(t *testing.T) {
 	doc := drawn(t, made(t, madeProject("west", madeStep("spoke"), madeStep("rim", forced), madeStep("tyre", forced, needing("rim")))))
 	s := readPath(t, doc, "p1")[2]
-	has(t, "the box above", s.Boxes[1].Text, "tyre", "Stands on pull request 3 of 4.")
-	lacks(t, "the step", s.Head, "You can take or leave each one")
+	has(t, "the box above", s.Boxes[1].Text, "tyre", "Stacked on pull request 3 ")
+	lacks(t, "the step", s.Head, "Nothing is stacked on them")
 	has(t, "its decision", strings.ToLower(s.Ask), "pull request 4 of 4")
 }
 
@@ -642,19 +642,19 @@ func TestAPageSaysNoMoreThanTheRecord(t *testing.T) {
 		not      []string
 	}{
 		{"a runtime of which it is not known whether it is enough", []plan.ProjectInput{withRuntime(madeStep("rope", unread), madeStep("nail", forced), madeStep("mast", leaves, unread))},
-			[]string{"is optional. No step is known to need it. For 1 of 2 steps it is not known whether today's runtime is enough.", "Runtime No change is planned. For 1 of 1 steps it is not known", "Close without merging: no step is known to need it."},
+			[]string{"Runtime No change is planned. For 1 of 2 steps it is not known whether today's runtime is enough.", "Runtime Kiln 7 → 9. For 1 of 1 steps it is not known", "Close without merging: you stay on Kiln 7."},
 			[]string{"No change needed.", "other step"}},
 		{"a package whose line is not known", []plan.ProjectInput{madeProject("loft", madeStep("rope", refresh(plan.LineNotStated)))},
-			[]string{"Rework Not known. The versions do not say whether 1 step is a major upgrade.", "planned new tests if code changes rope"}, []string{"stays within"}},
+			[]string{"Rework Not known. The versions do not say whether 1 step is a major upgrade.", "planned new tests if code changes Stacked on pull request 1 rope"}, []string{"stays within"}},
 		{"a package that crosses a line", []plan.ProjectInput{madeProject("loft", madeStep("rope", refresh(plan.LineLeaves)))},
 			[]string{"Rework None expected. 1 package moves across a version line as part of a step. Runtime"}, []string{"stays within"}},
 		{"a raise without a major upgrade", []plan.ProjectInput{withRuntime(madeStep("rope", waits))},
 			[]string{"stays within its current major version. The change to Kiln 9 can need code changes. Runtime"}, nil},
 		{"a raise with a major upgrade", []plan.ProjectInput{withRuntime(madeStep("mast", leaves, waits))}, []string{"Rework Likely."}, []string{"can need code changes"}},
 		{"a forced version that Phase 2 needs", []plan.ProjectInput{withRuntime(madeStep("rope"), madeStep("nail", forced), madeStep("mast", leaves, waits), madeStep("hook", forced, leaves, needing("nail")))},
-			[]string{"1 forced version 1 of the plan's 4 fixes. Step 4 needs it. Decision required", "it stays open. With pull request 3 of 6, close pull request 4 of 6 too."}, nil},
+			[]string{"1 forced version 1 of the plan's 4 fixes. Stacked by choice of the plan: it is tested together with the updates below it. Pull request 6 is stacked on it. Decision required", "it stays open. With pull request 3 of 6, close pull request 6 of 6 too."}, nil},
 		{"two forced versions of which Phase 2 needs one", []plan.ProjectInput{withRuntime(madeStep("rope"), madeStep("nail", forced), madeStep("peg", forced), madeStep("mast", leaves, waits), madeStep("hook", forced, leaves, needing("nail")))},
-			[]string{"2 forced versions 2 of the plan's 5 fixes. Pull request 5 of 7 needs pull request 3 of 7. Decision required", "With pull request 3 of 7, close pull request 5 of 7 too."}, []string{"All of them closed", "Step 4 needs it"}},
+			[]string{"2 forced versions 2 of the plan's 5 fixes. Stacked by choice of the plan: each is tested together with the updates below it. Pull request 7 is stacked on pull request 3. Nothing is stacked on the other one, so you can close it alone. Decision required", "With pull request 3 of 7, close pull request 7 of 7 too."}, []string{"All of them closed", "Nothing is stacked on them"}},
 		{"forced versions of which one fixes nothing", []plan.ProjectInput{madeProject("loft", madeStep("rope"), madeStep("nail", forced, nothing), madeStep("hook", forced, credited(2)))},
 			[]string{inPlace + " A new audit shows which ones are fixed. Close without merging: the old version stays. All of them closed: 2 of the plan's 3 fixes are missing."}, []string{"Merge: fixed", "it stays open"}},
 		{"a forced version that is not confirmed", []plan.ProjectInput{madeProject("loft", madeStep("rope"), madeStep("nail", forced, unconfirmed))},
@@ -663,13 +663,13 @@ func TestAPageSaysNoMoreThanTheRecord(t *testing.T) {
 			[]string{inPlace + " A new audit shows whether it is fixed. Close without merging: the old version stays."}, []string{"Merge: fixed"}},
 		{"a step that is left out later waits for the runtime", []plan.ProjectInput{withStop(withRuntime(madeStep("rope"), madeStep("wire", waits), madeStep("mast", leaves, waits)),
 			madeStep("rope"), madeStep("wire", waits), madeStep("shaft", forced, waits, credited(4)))},
-			[]string{"cannot move without it. 2 of the plan's 3 fixes are missing."}, []string{"6 of the plan's"}},
+			[]string{"need the new version. 2 of the plan's 3 fixes are missing."}, []string{"6 of the plan's"}},
 		{"credits that the ends do not agree with", []plan.ProjectInput{ends},
-			[]string{"No recommendation yet. What Audit credits to Phase 2 and the counts at the two ends do not agree. The trade: Phase 2 fixes 3 more, and costs likely code changes. The path"}, []string{"Recommended", "A fixed rule"}},
+			[]string{"No recommendation yet. What Audit credits to Phase 2 and the counts at the two ends do not agree. The trade: Phase 2 fixes 3 more, and costs likely code changes and a new Kiln version. The path"}, []string{"Recommended", "A fixed rule"}},
 		{"credits that add up to both ends", []plan.ProjectInput{agreed}, []string{"Recommended: merge Phase 1 first.", "The trade: Phase 2 fixes 0 more"}, []string{"do not agree"}},
 		{"a major upgrade that also moves a package whose line is not known", []plan.ProjectInput{madeProject("loft", madeStep("rope"), madeStep("mast", leaves, takesOpen))},
 			[]string{"Rework Likely. 1 package moves to a new major version: mast. How much"}, []string{"do not say whether"}},
-		{"an option with an optional raise", []plan.ProjectInput{withStop(withRuntime(madeStep("mast", leaves)), madeStep("mast"))}, []string{"Option B costs likely code changes."}, []string{"no code change is expected"}},
+		{"an option with a raise that nothing needs", []plan.ProjectInput{withStop(withRuntime(madeStep("mast", leaves)), madeStep("mast"))}, []string{"Option B costs likely code changes and a new Kiln version."}, []string{"For Option B no code change is expected"}},
 		{"a phase that fixes nothing", []plan.ProjectInput{madeProject("loft", madeStep("rope", nothing), madeStep("mast", leaves, nothing))},
 			[]string{"Phase 1 · Updates only Audit credits it with no fix. Rework", "You can stop here: Audit credits Phase 1 with no fix."}, []string{"plan's 0"}},
 		{"an option that leaves its line", []plan.ProjectInput{withStop(madeProject("loft", madeStep("mast", leaves, func(s *plan.Step) { s.Edits[0].After, s.Edits[0].Target = "4.0.0", "4.0.0" })), madeStep("mast", leaves))},

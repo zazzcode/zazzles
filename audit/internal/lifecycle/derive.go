@@ -16,15 +16,6 @@ type rowKey struct{ project, runtime, environment, context string }
 // Derive computes findings.runtimes from a saved object, its snapshot and its assessment
 // instant only, so a replay with a later clock or binary reproduces it.
 func Derive(raw Raw, s *freshness.Snapshot) (model.Runtimes, error) {
-	return derive(raw, s, false)
-}
-
-// DeriveWithoutTargets reproduces rows recorded before the target and fallback fields existed.
-func DeriveWithoutTargets(raw Raw, s *freshness.Snapshot) (model.Runtimes, error) {
-	return derive(raw, s, true)
-}
-
-func derive(raw Raw, s *freshness.Snapshot, legacyTargets bool) (model.Runtimes, error) {
 	at, err := time.Parse(time.RFC3339Nano, raw.AssessedAt)
 	if err != nil {
 		return model.Runtimes{}, errors.New("runtime lifecycle assessed_at is not a time")
@@ -57,14 +48,14 @@ func derive(raw Raw, s *freshness.Snapshot, legacyTargets bool) (model.Runtimes,
 		runtime := model.RuntimeOfEcosystem(p.Ecosystem)
 		runtimes = append(runtimes, runtime)
 		project := rowKey{p.Project, runtime, "project", ""}
-		projectRow := deriveRow(p.Ecosystem, project, groups[project], s, at, "", legacyTargets)
+		projectRow := deriveRow(p.Ecosystem, project, groups[project], s, at)
 		var rows []model.RuntimeRow
 		deployed := false
 		for _, key := range keys[projectRuntime{p.Project, runtime}] {
 			if key == project {
 				continue
 			}
-			rows = append(rows, deriveRow(p.Ecosystem, key, groups[key], s, at, lowest(projectRow), legacyTargets))
+			rows = append(rows, deriveRow(p.Ecosystem, key, groups[key], s, at))
 			deployed = deployed || key.environment == "runtime" || strings.HasPrefix(key.environment, "observed:")
 		}
 		if !deployed {
@@ -88,16 +79,9 @@ func derive(raw Raw, s *freshness.Snapshot, legacyTargets bool) (model.Runtimes,
 	return out, nil
 }
 
-func lowest(row model.RuntimeRow) string {
-	if len(row.Lines) == 0 {
-		return ""
-	}
-	return row.Lines[0].Line
-}
-
 // deriveRow summarizes one row. Exact pins and lines govern; without them floors and ranges
 // govern. The detector's interpreter is listed and never governs.
-func deriveRow(ecosystem string, key rowKey, declarations []model.RuntimeDeclaration, s *freshness.Snapshot, at time.Time, projectFloor string, legacyTargets bool) model.RuntimeRow {
+func deriveRow(ecosystem string, key rowKey, declarations []model.RuntimeDeclaration, s *freshness.Snapshot, at time.Time) model.RuntimeRow {
 	row := model.RuntimeRow{Project: key.project, Ecosystem: ecosystem, Runtime: key.runtime, Environment: key.environment,
 		Context: key.context, Status: "unknown", Reasons: []string{}, Governing: "none", Lines: []model.RuntimeLine{},
 		Listed: []model.RuntimeListed{}, Declarations: []string{}, Limits: []string{}}
@@ -172,26 +156,7 @@ func deriveRow(ecosystem string, key rowKey, declarations []model.RuntimeDeclara
 		row.Status = "unknown"
 	}
 	if key.runtime == javaRuntime {
-		// No suggestion: which line comes next depends on the vendor, which is not read.
 		javaRow(&row, s)
-	} else if len(row.Lines) > 0 {
-		floor := row.Lines[len(row.Lines)-1].Line
-		if projectFloor != "" && freshness.CompareLineKeys(projectFloor, floor) > 0 {
-			floor = projectFloor
-		}
-		if legacyTargets {
-			line, end, reason := s.Recommend(key.runtime, floor, at)
-			row.Suggested, row.SuggestedEnd = line, end
-			if reason != "" {
-				row.Reasons = append(row.Reasons, reason)
-			}
-		} else {
-			// Lifecycle suggestions consult the saved schedule and governing declaration.
-			choice := s.Choose(key.runtime, floor, at, nil)
-			row.Suggested, row.SuggestedEnd, row.SuggestedReason = choice.Line, choice.End, choice.Reason
-			row.Fallback, row.FallbackEnd = choice.Fallback, choice.FallbackEnd
-			row.Reasons = append(row.Reasons, choice.Limits...)
-		}
 	}
 	slices.SortFunc(row.Listed, func(a, b model.RuntimeListed) int {
 		return cmp.Or(freshness.CompareLineKeys(a.Line, b.Line), cmp.Compare(a.Kind, b.Kind))

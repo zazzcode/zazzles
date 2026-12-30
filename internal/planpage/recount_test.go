@@ -497,33 +497,24 @@ func newText(r plan.Runtime) string {
 
 // ---- the path ----
 
-// toldStep is a step of the path: one pull request, or the forced versions of one place that stand on the same one.
+// toldStep is a step of the path: one pull request, or the major upgrades or the forced versions of one place.
 type toldStep struct {
 	units  []plan.Unit
-	number int       // 0 for a change of the runtime that nothing needs
-	link   int       // its place on the page, which the ID of its decision has
-	on     *toldStep // what it stands on, through forced versions of its own
-	apart  bool      // it does not stand on the step above it
+	number int
+	link   int // its place on the page, which the ID of its decision has
 }
 
 func (s *toldStep) kind() string { return s.units[0].Kind }
 
 func (s *toldStep) place() string { return s.units[0].Place }
 
-// aside holds for what carries no other step.
-func (s *toldStep) aside() bool { return s.kind() == plan.UnitForced || s.number == 0 }
-
-// rootOf goes down through forced versions to the pull request that carries them.
-func rootOf(p plan.Project, u plan.Unit) string {
-	for u.Kind == plan.UnitForced && unitAt(p, u.Parent).Kind == plan.UnitForced {
-		u = unitAt(p, u.Parent)
-	}
-	return u.Parent
+// majorUnit holds for a pull request that leaves a line, or perhaps does, where versions state one.
+func majorUnit(p plan.Project, u plan.Unit) bool {
+	return u.Kind == plan.UnitSteps && p.VersionsStateLines && len(where(unitSteps(p, u), func(s plan.Step) bool { return s.Line == plan.LineLeaves || s.Line == plan.LineNotStated })) > 0
 }
 
-// pathOf gives the steps in the order of the page: one stretch for each phase, or the common one and one for each
-// option of a fork. What stands on a step of an earlier part comes first in its own, and a change of the runtime that
-// nothing needs comes last.
+// pathOf gives the steps in the order of the record: one stretch for each phase, or the common one and one for each
+// option of a fork. Major upgrades that follow each other are one step, and so are forced versions.
 func pathOf(p plan.Project) [][]*toldStep {
 	stretches := [][]string{{plan.PlaceCommon, plan.PlaceOptionA, plan.PlaceOptionB}}
 	if p.Shape == plan.ShapeFork {
@@ -532,66 +523,32 @@ func pathOf(p plan.Project) [][]*toldStep {
 		stretches = [][]string{{plan.PlaceCommon, plan.PlaceOptionA}, {plan.PlaceOptionB}}
 	}
 	var out [][]*toldStep
-	of := map[string]*toldStep{}
 	number, link, common := 0, 0, 0
-	var last, trunk *toldStep
 	for i, places := range stretches {
-		var steps, idle []*toldStep
-		// beside draws the forced versions that stand on a pull request, those of each place as one step.
-		beside := func(root string) {
-			for _, place := range places {
-				s := &toldStep{}
-				for _, u := range p.Units {
-					if u.Place == place && u.Kind == plan.UnitForced && rootOf(p, u) == root {
-						s.units, of[u.ID] = append(s.units, u), s
-					}
-				}
-				if len(s.units) > 0 {
-					steps = append(steps, s)
-				}
-			}
-		}
-		for _, u := range p.Units { // what stands on an earlier part comes first
-			if !slices.Contains(places, u.Place) && of[u.ID] != nil {
-				beside(u.ID)
-			}
-		}
-		for _, place := range places {
-			for _, u := range p.Units {
-				if u.Place != place || u.Kind == plan.UnitForced {
-					continue
-				}
-				s := &toldStep{units: []plan.Unit{u}}
-				of[u.ID] = s
-				if u.Kind == plan.UnitRuntime && !carries(p, u.ID) {
-					idle = append(idle, s)
-					continue
-				}
-				steps = append(steps, s)
-				beside(u.ID)
-			}
-		}
-		if i == 2 { // Option B starts where Option A did
-			number, last = common, trunk
-		}
-		for _, s := range append(steps, idle...) {
-			link++
-			s.link = link
-			s.on = of[rootOf(p, s.units[0])]
-			if slices.Contains(idle, s) {
+		var steps []*toldStep
+		shared := ""
+		for _, u := range p.Units {
+			if !slices.Contains(places, u.Place) {
 				continue
 			}
-			number++
-			s.number = number
-			s.apart = s.on != last
-			if !s.aside() {
-				last = s
+			key := when(u.Kind == plan.UnitForced || majorUnit(p, u), u.Kind+" of "+u.Place)
+			if key != "" && key == shared {
+				steps[len(steps)-1].units = append(steps[len(steps)-1].units, u)
+				continue
 			}
+			steps, shared = append(steps, &toldStep{units: []plan.Unit{u}}), key
+		}
+		if i == 2 { // Option B starts where Option A did
+			number = common
+		}
+		for _, s := range steps {
+			number, link = number+1, link+1
+			s.number, s.link = number, link
 		}
 		if i == 0 {
-			common, trunk = number, last
+			common = number
 		}
-		out = append(out, append(steps, idle...))
+		out = append(out, steps)
 	}
 	return out
 }
@@ -629,6 +586,20 @@ func titleText(p plan.Project, s *toldStep) string {
 		return forcedText(len(s.units))
 	}
 	steps := unitSteps(p, s.units...)
+	below := s.units[0].Parent
+	onNew := ""
+	if under := unitAt(p, below); under.Kind == plan.UnitRuntime && !slices.ContainsFunc(s.units, func(u plan.Unit) bool { return u.Parent != below }) {
+		onNew = " on the new " + titled(runtimeOf(p, under.Runtime).Name)
+	}
+	if n := len(s.units); n > 1 && n == len(steps) {
+		major := len(where(steps, onLine(plan.LineLeaves)))
+		return when(major > 0, many(major, "major upgrade", "major upgrades")) + when(major > 0 && major < n, " and ") + when(major < n, many(n-major, "update", "updates")) + onNew + ", one pull request each"
+	}
+	return kindsText(steps) + onNew
+}
+
+// kindsText counts what some steps are.
+func kindsText(steps []plan.Step) string {
 	removes := func(s plan.Step) bool { return s.Kind == plan.KindRemove }
 	taken, rest := where(steps, removes), where(steps, func(s plan.Step) bool { return !removes(s) })
 	var out []string
@@ -645,9 +616,5 @@ func titleText(p plan.Project, s *toldStep) string {
 	if len(taken) > 0 {
 		out = append(out, packages(taken)+" to remove")
 	}
-	title := andText(out)
-	if under := s.on.units[0]; under.Kind == plan.UnitRuntime {
-		title += " on the new " + titled(runtimeOf(p, under.Runtime).Name)
-	}
-	return title
+	return andText(out)
 }

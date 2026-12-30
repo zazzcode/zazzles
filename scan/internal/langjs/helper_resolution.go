@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -69,7 +70,7 @@ func (s *moduleSet) inputHelperGaps(m *sourceModule, body *sitter.Node, req stri
 	sinkEnd := uint(0)
 	walkCalls(body, func(call *sitter.Node) {
 		fn := call.ChildByFieldName("function")
-		if fn != nil && (strings.HasSuffix(fn.Utf8Text(m.src), ".query") || collectionWrite(fn.Utf8Text(m.src)) || s.verifiedSQLLibrarySink(m, call)) {
+		if fn != nil && (strings.HasSuffix(fn.Utf8Text(m.src), "."+analysispacks.JSSQLQuery) || collectionWrite(fn.Utf8Text(m.src)) || s.verifiedSQLLibrarySink(m, call)) {
 			if sinkStart == 0 || call.StartByte() < sinkStart {
 				sinkStart = call.StartByte()
 				sinkEnd = call.EndByte()
@@ -89,7 +90,7 @@ func (s *moduleSet) inputHelperGaps(m *sourceModule, body *sitter.Node, req stri
 		if (name == "Number" || name == "String") && nativeStringOperation(m, call) {
 			return
 		}
-		if strings.HasSuffix(name, ".query") || collectionWrite(name) || s.verifiedSQLLibrarySink(m, call) || s.zodParseCall(m, call) {
+		if strings.HasSuffix(name, "."+analysispacks.JSSQLQuery) || collectionWrite(name) || s.verifiedSQLLibrarySink(m, call) || s.zodParseCall(m, call) {
 			return
 		}
 		relevant := false

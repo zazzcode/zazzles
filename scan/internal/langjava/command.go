@@ -52,9 +52,12 @@ func commandArray(call *sitter.Node) (*sitter.Node, []*sitter.Node) {
 	return typ, items
 }
 
+// Load the runtime names once. Binding still belongs to the reader.
+var commandMethod, _ = analysispacks.JavaCommandMethods.Get(analysispacks.JavaExec)
+
 func (f *invocation) recordCommand(m *method, call *sitter.Node) bool {
 	s := m.class.src
-	if s.text(call.ChildByFieldName("name")) != "exec" {
+	if s.text(call.ChildByFieldName("name")) != analysispacks.JavaExec {
 		return false
 	}
 	s.remaining -= int(call.DescendantCount() + m.class.node.ChildCount() + f.handler.node.ChildCount())
@@ -107,9 +110,9 @@ func (f *invocation) recordCommand(m *method, call *sitter.Node) bool {
 }
 
 func (f *invocation) commandGap(call *sitter.Node, kind string) bool {
-	detail := "Java exec receiver or argument vector is unresolved."
+	detail := "Java " + analysispacks.JavaExec + " receiver or argument vector is unresolved."
 	if kind == "work_limit" {
-		detail = "Java exec exceeds the vector or excerpt limit."
+		detail = "Java " + analysispacks.JavaExec + " exceeds the vector or excerpt limit."
 	}
 	f.out.Gaps = append(f.out.Gaps, analysis.Gap{Kind: kind, At: parse.Span(f.handler.class.src.file.Span.File, call), Detail: detail})
 	return false
@@ -117,11 +120,11 @@ func (f *invocation) commandGap(call *sitter.Node, kind string) bool {
 
 func (f *invocation) commandBinding(m *method, call *sitter.Node) ([]analysis.Evidence, bool) {
 	getter := call.ChildByFieldName("object")
-	if getter == nil || getter.Kind() != "method_invocation" || m.class.src.text(getter.ChildByFieldName("name")) != "getRuntime" ||
+	if getter == nil || getter.Kind() != "method_invocation" || m.class.src.text(getter.ChildByFieldName("name")) != commandMethod.Getter ||
 		len(codeChildren(getter.ChildByFieldName("arguments"))) != 0 || call.ChildByFieldName("type_arguments") != nil {
 		return nil, false
 	}
-	return f.staticBinding(m, getter, call, "java.lang.Runtime")
+	return f.staticBinding(m, getter, call, commandMethod.Receiver)
 }
 
 func (f *invocation) commandUse(call *sitter.Node, context []analysis.Evidence) analysis.CandidateUse {
@@ -135,7 +138,7 @@ func (f *invocation) commandUse(call *sitter.Node, context []analysis.Evidence) 
 	return analysis.CandidateUse{
 		ID: parse.SnapshotID("candidate", sink, f.ctx.ID, key), EntryID: f.ctx.EntryID, InvocationContextID: f.ctx.ID,
 		Kind: kind, Sink: sink, Context: context, APIModel: analysispacks.CommandContract(contract),
-		Command:    &analysis.CommandFacts{Operation: "Runtime.exec", ContractID: contract, Platform: "posix", APIShellMode: "disabled", EffectiveShellMode: "unknown", ArgvShape: "literal_list"},
+		Command:    &analysis.CommandFacts{Operation: commandMethod.Operation, ContractID: contract, Platform: "posix", APIShellMode: "disabled", EffectiveShellMode: "unknown", ArgvShape: "literal_list"},
 		Assessment: analysis.Assessment{Status: "not_run"},
 	}
 }

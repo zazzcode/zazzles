@@ -167,7 +167,7 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 		return usage(stderr, err.Error())
 	}
 	discoverStart := rc.now()
-	view, err := projectsettings.Resolve(target)
+	settings, err := projectsettings.Load(target)
 	if err != nil {
 		return operational(stderr, err)
 	}
@@ -177,7 +177,8 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 	now := rc.assessmentTime(env)
 	b := newBundle(target, options, d, now, "external")
 	b.vars = env.vars
-	b.reportView = view
+	b.reportView = settings.Reports.DefaultView
+	b.Manifest.RuntimeUpgrade = &runtimeUpgrade{settings.Runtime.UpgradeMonths}
 	rc.add("discover", rc.now().Sub(discoverStart))
 	b.Manifest.Limits = append(b.Manifest.Limits, "external audit evidence provenance is supplied by the caller; target revision is checkout metadata")
 	paths, err := matchInputs(b, inputs, out)
@@ -199,12 +200,12 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 	b.captureRecommendationInputs(target, detail, env)
 	b.captureSupportDates(target, env, now)
 	rc.add("native_audit", rc.now().Sub(nativeStart))
-	if err := b.capturePublisherAdvisories(&f, detail, env, rc, stderr); err != nil {
+	if err := b.capturePublisherAdvisories(&f, target, detail, packageFreshness, env, rc, stderr); err != nil {
 		return operational(stderr, err)
 	}
 	f.Remediation = &model.Remediation{}
 	b.candidates = newCandidateEvidence(detail, env, rc, b.publisherAnswers())
-	enrichFindings(&f, b.publisherAnswers(), detail, env, rc, stderr)
+	enrichFindings(&f, b.publisherAnswers(), b.readPackageAdvisories(f, detail, env, rc), detail, env, rc, stderr)
 	walk := b.assessPlatform(&f, target, nil, now)
 	collectImageReports(&f, nil, now)
 	if err := b.captureRuntimes(f, target, walk, nil, now, "external"); err != nil {
@@ -607,6 +608,10 @@ func (b bundle) validateManifest() error {
 				v, recommendationEvaluator)
 		}
 	} else if m.CandidateAssessedAt != "" {
+		return invalid
+	}
+	if u := m.RuntimeUpgrade; u != nil && (u.MonthsBeforeEOL < projectsettings.MinUpgradeMonths || u.MonthsBeforeEOL > projectsettings.MaxUpgradeMonths) ||
+		u == nil && m.CandidateEvaluationVersion != nil && *m.CandidateEvaluationVersion == recommendationEvaluator {
 		return invalid
 	}
 	if enabled != (m.CandidateInputs != nil) {

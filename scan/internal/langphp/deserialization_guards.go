@@ -184,9 +184,9 @@ func (f *phpFlow) phpDeserializationGuard(e analysis.Evidence) string {
 			return
 		}
 		switch strings.ToLower(strings.TrimPrefix(phpText(m, fn), `\`)) {
-		case "hash_hmac", "hash_equals", "sodium_crypto_auth_verify":
+		case analysispacks.PHPHashHMAC, "hash_equals", "sodium_crypto_auth_verify":
 			kind = analysis.DeserializationIntegrity
-		case "md5", "sha1", "hash", "crc32":
+		case analysispacks.PHPMD5, analysispacks.PHPSHA1, analysispacks.PHPHash, analysispacks.PHPCRC32:
 			kind = analysis.DeserializationUnkeyedHash
 		}
 	})

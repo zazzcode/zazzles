@@ -21,7 +21,7 @@ Publishers' own advisories: not checked. An advisory that only a package's publi
 ## Run conditions
 
 - Scope `all`.
-- Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:abababab`. Candidate evaluation: on. Release age: not captured. Runtime: `node` `20.0.0` (supported); targets assume `24.x`.
+- Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:abababab`. Candidate evaluation: on. Release age: not captured. Runtime: `node` `20.0.0` (supported); target `24.x`.
 - Advisory sources: none selected.
 - Publisher advisories: not checked (`--publisher-advisories` was not used).
 - Usage scan: not assessed.

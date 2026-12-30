@@ -113,6 +113,10 @@ var reasonWords = map[string]string{
 	"runtime_unbound":                "Whether the runtime of the project is enough for the fixed version is not known.",
 	"peer_context_unbound":           "Whether the packages beside it accept the fixed version is not known.",
 	"child_routes_unverified":        "What the fixed version brings in was not verified.",
+	plan.PinFixTooYoung:              pinTooYoung,
+	plan.PinNoFixFound:               pinNoFix,
+	plan.PinFixIncomplete:            "The new version fixes its other advisories. It is not known to fix these.",
+	"not_in_set":                     "The set of versions does not move it. Audit did not check whether its fix fits.",
 }
 
 // runtimeNames are the names that a person does not write with one capital letter.
@@ -168,6 +172,7 @@ var (
 	packageNoun = noun{"package", "packages"}
 	releaseNoun = noun{"release", "releases"}
 	reasonNoun  = noun{"reason", "reasons"}
+	partNoun    = noun{"part", "parts"}
 	factNoun    = noun{"fact", "facts"}
 )
 
@@ -219,11 +224,10 @@ const (
 	projectAtTop   = "the project at the top of the repository (.)" // the folder "." alone would read as a full stop
 	projectIn      = "project %s"
 	requestOf      = "Pull request %d of %d"
+	requestShortly = "pull request %d"
 	requestInBoth  = "Pull request %d, in both options"
 	requestInOne   = "%s, %d of %d"
 	stepNumber     = "Step %d"
-	stepOptional   = "Optional"
-	stepNext       = "the next step"
 	andLast        = "%s and %s"
 	andMore        = "%s and %d more"
 	withKind       = "%s (%s)" // two parts can stand in one directory
@@ -240,11 +244,8 @@ var (
 	minuteNoun      = noun{"minute", "minutes"}
 	hourNoun        = noun{"hour", "hours"}
 
-	stepRefs         = plural{"step %s", "steps %s"}
-	stepRefsOfOption = plural{"step %s of %s", "steps %s of %s"}
-	needIt           = plural{"%s needs it.", "%s need it."}
-
 	thisOne = plural{"this %s", "these %s"}
+	thatOne = plural{"that one", "those"}
 	themAll = plural{"it", "them"}
 )
 
@@ -341,10 +342,7 @@ const (
 	reviewTotal = "%d total for both phases."
 )
 
-var (
-	reviewOptional = plural{"%d is optional.", "%d are optional."}
-	reviewForStop  = plural{"%d is only for a stop after Phase 1.", "%d are only for a stop after Phase 1."}
-)
+var reviewForStop = plural{"%d is only for a stop after Phase 1.", "%d are only for a stop after Phase 1."}
 
 // How much rework to expect.
 const (
@@ -355,10 +353,7 @@ const (
 	staysInside    = "Every package stays within its current major version."
 )
 
-const (
-	reworkByRaise  = "The change to %s can need code changes."
-	reworkByOption = "The optional change to %s can need code changes."
-)
+const reworkByRaise = "The change to %s can need code changes."
 
 var (
 	majorMoves       = plural{"%d package moves to a new major version: %s.", "%d packages move to a new major version: %s."}
@@ -382,14 +377,12 @@ const (
 	runtimeNoChange    = "No change needed."
 	runtimeNonePlanned = "No change is planned."
 	runtimeUnverified  = "For %d of %d steps it is not known whether today's runtime is enough."
-	runtimeIsOptional  = "The change to %s is optional. " + noStepNeeds
 	runtimeNoToday     = "Which %s version the project uses today is not known."
 	runtimeStays       = "Stays on %s %s."
 	runtimeStaysEnded  = "Stays on %s %s, whose support has ended."
 	runtimeStaysEndOn  = "Stays on %s %s, whose support ended on %s."
 	decisionMove       = "%s."
 	decisionForced     = "%s: %s."
-	decisionOptional   = "Optional: %s."
 	supportSaid        = "%s."
 	supportEndsOn      = "support of %s %s ends on %s"
 	supportEndedOn     = "support of %s %s ended on %s"
@@ -453,12 +446,63 @@ const (
 	barPart       = "%d %s"
 	barShows      = "%s: %s"
 	stepNoFix     = "Audit credits it with no fix."
-	stepTakeEach  = "You can take or leave each one: no later step needs them."
-	stepTakeOne   = "You can take or leave it: no later step needs it."
-	stepNoneNeeds = "No later step needs them."
 	noStepNeeds   = "No step is known to need it."
-	requestNeeds  = "%s needs %s."
-	standsOn      = "Stands on %s."
+)
+
+// ---- on what a pull request stands ----
+
+const (
+	labelIndependent = "Independent"
+	labelStacked     = "Stacked on" // before the link to that one
+
+	// What the work changed below a pull request that is still open.
+	belowMerged = "%s below it is merged. Point this one at the main branch and bring it up to date, if your host did not do it."
+	thatPull    = "That one"
+	isClosed    = "%s was closed."
+	isNotMade   = "%s was not made."
+	closeThis   = "Close this one too: it needs that one."
+	buildThis   = "This one cannot be merged as it is: it must be built again without that one."
+
+	runtimeIsEarly   = "It comes early, so problems with the new version show first."
+	upgradeOfRuntime = "the %s upgrade"
+	otherChange      = "the other change of %s"
+	shareOneRequest  = "%s are linked, so they share one pull request."
+	stackedOnTests   = "Stacked by choice of the plan: the tests of the application come first."
+)
+
+// Why a pull request stands on another one: a need, a precaution, one line for what comes later, or a choice.
+var (
+	stackedRuntime  = plural{"%s is stacked on %s, because it needs the new version.", "%s are stacked on %s, because they need the new version."}
+	stackedNeed     = plural{"%s is stacked on %s, because it needs %s.", "%s are stacked on %s, because they need %s."}
+	stackedUnsure   = plural{"%s is stacked on %s as a precaution: Audit does not know whether it needs %s.", "%s are stacked on %s as a precaution: Audit does not know whether they need %s."}
+	stackedLine     = plural{"%s is stacked on %s by choice of the plan, so that a later pull request can stand on both.", "%s are stacked on %s by choice of the plan, so that a later pull request can stand on all of them."}
+	stackedByChoice = plural{"Stacked by choice of the plan: it is tested together with the updates below it.", "Stacked by choice of the plan: each is tested together with the updates below it."}
+	othersOnUpdates = plural{"The other one is stacked on the updates by choice of the plan.", "The others are stacked on the updates by choice of the plan."}
+	othersOnTests   = plural{"The other one is stacked on the tests by choice of the plan.", "The others are stacked on the tests by choice of the plan."}
+
+	areStackedOnIt     = plural{"%s is stacked on it.", "%s are stacked on it."}
+	areStackedOn       = plural{"%s is stacked on %s.", "%s are stacked on %s."}
+	nothingAbove       = plural{"Nothing is stacked on it, so you can close it alone.", "Nothing is stacked on them, so you can close each one alone."}
+	nothingAboveOthers = plural{"Nothing is stacked on the other one, so you can close it alone.", "Nothing is stacked on the others, so you can close each one alone."}
+)
+
+// How the pull requests of a part are merged. The last two places are filled with one of the statements below them.
+const (
+	stackedAll = "These are stacked branches and stacked pull requests."
+	mergeThen  = "Then %s."
+	mergeNow   = "Now %s."
+	buildAll   = "Those stacked on it must be built again without it."
+
+	mergeOption          = "merge those of the option you choose, each after the one that it names"
+	mergeCommonAndOption = "merge the others of both options and those of the option you choose, each after the one that it names"
+)
+
+var (
+	closeNeedy  = plural{"Close %s too: it needs that one.", "Close %s too: they need that one."}
+	buildOthers = plural{"The other one stacked on it must be built again without it.", "The others stacked on it must be built again without it."}
+	mergeTrunk  = plural{"Merge pull request %s.", "Merge pull requests %s, in this order."}
+	mergeFirst  = plural{"Merge pull request %s first.", "Merge pull requests %s first, in this order."}
+	mergeOthers = plural{"merge the other one", "merge the others in any order, each after the one that it names"}
 )
 
 // The title of a step.
@@ -467,6 +511,8 @@ const (
 	titleForMajor = "%s for the major upgrades"
 	titleOnNew    = "%s on the new %s"
 	titleForcedOf = "Forced version of %s"
+	titleMajorOf  = "Major upgrade of %s"
+	titleOneEach  = "%s, one pull request each"
 )
 
 // What a box says of the tests and of the change.
@@ -491,16 +537,20 @@ const (
 	closeForcedOpen    = "the old version stays."
 	closeForcedNoFix   = "no fix is missing."
 	closeTogether      = "With %s, close %s too."
-	tradeOfRuntime     = "The application is then built and run on %s."
-	mergeOptional      = "build servers and production need %s."
-	closeOptional      = "no step is known to need it."
-	mergeRuntime       = "%s can be merged too."
-	closeRuntime       = "close %s too, because %s cannot move without it."
+	buildWithout       = "Without %s, build %s again."
+	tradeOfRuntime     = "Your builds and servers then run on %s. All tests of the application run on it first. No merge if they fail."
+	mergeRuntime       = "the application runs on %s."
+	mergeSupported     = "%s gets security fixes until %s."
+	stayOnLine         = "you stay on %s %s."
+	stayOnUntil        = "you stay on %s %s, without security fixes after %s."
+	stayOnToday        = "you stay on the %s version of today."
+	stayOnBuild        = "you stay on the %s build of today."
 	countsOnNew        = "Audit worked the counts of this part out for %s %s, so they can differ."
 	countsOnNewNoToday = "Audit worked the counts of this part out for %s %s and does not know the version of today, so they can differ."
 )
 
 var (
+	closeRuntime   = plural{"Close %s too: %s needs the new version.", "Close %s too: %s need the new version."}
 	closeAllForced = plural{"All of them closed: %s is missing.", "All of them closed: %s are missing."}
 	closeMissing   = plural{"%s is missing.", "%s are missing."}
 )
@@ -560,6 +610,62 @@ const (
 	needsNoOrder   = "This is no order. Audit did not ask what the moved packages need in turn, or whether the other pins accept the new releases."
 )
 
+// One set of versions for the pins. A cause is a phrase, and the statement around it ends the sentence.
+const (
+	setFits         = "These versions fit together on %s."
+	setFitsAsRead   = "As far as Audit could read, these versions fit together on %s."
+	setFitsSoFar    = "As far as Audit could read, these versions fit together on %s, but the package manager can refuse them because of %s, which Audit could not check."
+	setTogether     = "Take them together or not at all."
+	setIfAccepted   = "%s, if the package manager accepts the set"
+	setFixesIt      = "The plan fixes it, if the package manager accepts the set."
+	setAssumed      = "Where a part of a set can stop the install, they also assume that the package manager accepts the set."
+	setBarFixed     = "fixed if accepted"
+	setNotListed    = "The package manager chooses the packages that no file lists on the day of the install. Audit did not check them for advisories."
+	setMoved        = "It moves because %s."
+	setPastFix      = "Audit names an earlier release as the fix. The set has a later one, because %s."
+	setNotCompared  = "Whether %s has advisories of its own is not known: %s."
+	setAfterRuntime = "It can fit after the change to %s. Run Audit again then."
+	setIsLarge      = "large step"
+	setWithout      = "%s is not in the set: %s."
+	setFitOpen      = "Audit does not know whether %s fits: %s."
+	setInTheWay     = "In its way: %s."
+	setNone         = "No set of versions fits together with any of the fixes."
+	setBlocks       = "With %s no set fits together: %s."
+	setNotKnown     = "Audit does not know whether a set fits together: %s."
+	needsAreNoOrder = "This is no order."
+
+	setNeeds        = "%s needs %s %s"
+	setNeedsRuntime = "%s needs %s %s, and Audit looked for a set on %s"
+	setNeedsOwn     = "it needs %s %s"
+	setRuntimeOwn   = "it needs %s %s, and Audit looked for a set on %s"
+	setNoLater      = "Audit found no later release that can be taken."
+	setProblem      = "%s cannot be taken: %s"
+	setCondition    = "%s under the condition %s, which Audit could not decide"
+	setNoCause      = "it does not fit the other versions"
+	setLine         = "line %d of %s"
+
+	// What the warnings say of a set, in place of the shared sentences.
+	setNoLines       = "The versions of this project state no line. The only hint at code changes is a new first version number: %s."
+	setNoneLarge     = "no step has one"
+	setLimits        = "Audit's recommendations for single packages are partial."
+	setLimitsReasons = "Audit's recommendations for single packages are partial. Their reasons:"
+	setNewClear      = "Each new version of a listed package has none that Audit knows. Nobody checked the packages that no file lists."
+	setNewOpen       = "The plan names each new version of a listed package for which this is not known. The others have none that Audit knows. Nobody checked the packages that no file lists."
+	setMinAge        = "Each new version of a listed package was at least %s old when Audit looked. Nobody checked the age of the packages that no file lists."
+	setNoMinAge      = "Audit looked for the set without a minimum age. Nobody checked the age of its releases."
+)
+
+var (
+	setSomeLarge = plural{"%d step has one", "%d steps have one"}
+	setHashes    = plural{"%s has the hashes of today's version. Write those of the new one.", "%s have the hashes of today's version. Write those of the new one."}
+	setLarge     = plural{"The first version number of one changes, so code can need changes: %s.", "The first version number of these changes, so code can need changes: %s."}
+	setBuilds    = plural{"Audit read what %s needs, but the package manager has to build it on %s, which can fail.", "Audit read what %s need, but the package manager has to build them on %s, which can fail."}
+
+	// In the details, each part with its reason.
+	setPartUnread = plural{"Audit does not know what %[2]s needs: %[1]s.", "Audit does not know what these need. The reason for each: %[1]s."}
+	setPartBuilds = plural{"Audit read what %[2]s needs, but the package manager has to build it: %[1]s.", "Audit read what these need, but the package manager has to build them. The reason for each: %[1]s."}
+)
+
 // asksFor names a library that keeps out a forced version, and the ranges that it asks for.
 const asksFor = "%s asks for %s."
 
@@ -614,6 +720,7 @@ const (
 	warnAcross     = "Across a line"
 	warnRuntime    = "Runtime"
 	warnLimits     = "Limits of this plan"
+	warnSetParts   = "What can stop the install"
 	warnNotSeen    = "What the plan cannot see"
 	warnTests      = "Tests"
 	warnAdvisories = "New advisories"
@@ -797,8 +904,6 @@ const (
 	boxMerge      = "review and merge"
 	boxClose      = "close this one"
 	boxNotMade    = "Not made: %s"
-	boxOnClosed   = "Stands on %s, which was closed. Check whether it still holds without it."
-	boxOnNotMade  = "Stands on %s, which was not made. Check whether it still holds without it."
 	choiceMade    = "You chose %s."
 	choiceNothing = "%s has no pull request, so there is nothing to choose."
 	notChosen     = "Not chosen."

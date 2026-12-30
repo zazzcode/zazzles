@@ -31,8 +31,8 @@ func TestUnitsStandInOrder(t *testing.T) {
 	wantTree(t, planned(t, in),
 		"tests",
 		"removals on tests: gone",
-		"runtime:motor on removals [runtime]",
 		"common on removals: a",
+		"runtime:motor on common [runtime]",
 		"runtime:engine on common [runtime]",
 		"common-on-runtime on runtime:engine: c [runtime]",
 		"forced:common:f on common: f [forced_version]",
@@ -41,7 +41,7 @@ func TestUnitsStandInOrder(t *testing.T) {
 		"forced:option_a:xf on option_a: xf [forced_version]",
 		"option_b on common: b [migration]",
 		"option_b-on-runtime on runtime:engine: bw [runtime migration]",
-		"forced:option_b:bf on option_b: bf [forced_version migration]")
+		"forced:option_b:bf on common: bf [forced_version]")
 
 	// A removal stands with the removals only when all that it needs does.
 	p = planned(t, project(step("old", removes, needs("new")), step("new"), step("older", removes), step("oldest", removes, needs("older"))))
@@ -55,9 +55,9 @@ func TestUnitsStandInOrder(t *testing.T) {
 }
 
 func TestRuntimeStandsBelowWhatNeedsIt(t *testing.T) {
-	// The hand record: the raise stands on Option B, and only the step that needs it stands on it.
+	// The hand record: the raise is the first change of Option B, and only the step that needs it stands on it.
 	wantTree(t, rebuilt(t, "F1").Projects[0], "tests", "common on tests: pdf base", "option_a on common: platform",
-		"option_b on common: mail [migration]", "runtime:engine on option_b [runtime migration]",
+		"runtime:engine on common [runtime]", "option_b on common: mail [migration]",
 		"option_b-on-runtime on runtime:engine: platform [runtime migration]")
 
 	// A step that needs a waiting one waits too, whatever its own runtime is.
@@ -70,10 +70,10 @@ func TestRuntimeStandsBelowWhatNeedsIt(t *testing.T) {
 	wantTree(t, p, "tests", "runtime:engine on tests [runtime]", "common-on-runtime on runtime:engine: c [runtime]",
 		"option_b on tests: free [migration]", "option_b-on-runtime on runtime:engine: a r1 r2 [runtime migration]")
 
-	// Two steps of one part wait, and the raise stands on the trunk of that part.
+	// Two steps of one part wait. Nothing links them, so each has its own unit.
 	p = planned(t, withEngine(project(step("a"), step("b", leaves), step("w1", leaves, waits), step("w2", leaves, waits))))
-	wantTree(t, p, "tests", "common on tests: a", "option_b on common: b [migration]", "runtime:engine on option_b [runtime migration]",
-		"option_b-on-runtime on runtime:engine: w1 w2 [runtime migration]")
+	wantTree(t, p, "tests", "common on tests: a", "runtime:engine on common [runtime]", "option_b on common: b [migration]",
+		"major:option_b:w1 on runtime:engine: w1 [runtime migration]", "major:option_b:w2 on runtime:engine: w2 [runtime migration]")
 
 	// p differs in the two options and needs the waiting c: each option's unit stands on c's.
 	x := func(to string) func(*Step) {
@@ -153,7 +153,7 @@ func TestUnneededRuntimeStandsBeside(t *testing.T) {
 		s.Open = []Open{{"runtime", ReasonRuntimeNotStated, "row of engine"}}
 	}
 	p := planned(t, withEngine(project(step("gone", removes), step("a", notVerified), step("b", leaves, notVerified))))
-	wantTree(t, p, "tests", "removals on tests: gone", "runtime:engine on removals [runtime]", "common on removals: a", "option_b on common: b [migration]")
+	wantTree(t, p, "tests", "removals on tests: gone", "common on removals: a", "runtime:engine on common [runtime]", "option_b on common: b [migration]")
 
 	refusedRuntimes := withEngine(project(step("a", waits), step("b", func(s *Step) { waits(s); s.Runtime.Runtime = "motor" })))
 	motor := engine()
@@ -165,7 +165,7 @@ func TestUnneededRuntimeStandsBeside(t *testing.T) {
 func TestForcedVersionsStandApart(t *testing.T) {
 	p := planned(t, project(step("a"), step("f", forced), step("n", notRead), step("b", leaves), step("g", forced, leaves)))
 	wantTree(t, p, "tests", "common on tests: a", "forced:common:f on common: f [forced_version]", "forced:common:n on common: n [forced_version]",
-		"option_b on common: b [migration]", "forced:option_b:g on option_b: g [forced_version migration]")
+		"option_b on common: b [migration]", "forced:option_b:g on common: g [forced_version]")
 	if !slices.Equal([]int{*p.Parts[0].Clears.Value, *p.Parts[0].ForcedClears.Value}, []int{1, 2}) {
 		t.Errorf("counted apart: %+v", p.Parts[0])
 	}
@@ -190,14 +190,20 @@ func TestForcedVersionsStandApart(t *testing.T) {
 	refused(t, withEngine(project(step("c", forced, waits), step("a", leaves, waits), step("g", forced, leaves, needs("c")), step("f", forced, needs("g", "a")))),
 		CheckUnits, "step f of row of f (wanted.txt) needs units")
 
-	// A forced version that waits by itself needs one that does not wait.
-	refused(t, withEngine(project(step("a"), step("g", forced), step("f", forced, waits, needs("g")))), CheckUnits, "step f")
-	// A forced version of an option stands on the option's steps and needs a common forced version.
-	refused(t, project(step("a"), step("b", leaves), step("g", forced), step("f", forced, leaves, needs("g"))), CheckUnits, "step f")
+	// A forced version that waits by itself needs one that does not wait. That one stands on the raise with it.
+	p = planned(t, withEngine(project(step("a"), step("g", forced), step("f", forced, waits, needs("g")))))
+	wantTree(t, p, "tests", "common on tests: a", "runtime:engine on common [runtime]",
+		"forced:common:g on runtime:engine: g [runtime forced_version]", "forced:common:f on forced:common:g: f [runtime forced_version]")
+	// A forced version of an option needs a common one, and stands beside the option's steps.
+	p = planned(t, project(step("a"), step("b", leaves), step("g", forced), step("f", forced, leaves, needs("g"))))
+	wantTree(t, p, "tests", "common on tests: a", "forced:common:g on common: g [forced_version]",
+		"option_b on common: b [migration]", "forced:option_b:f on forced:common:g: f [forced_version]")
 
-	// Where the raise stands on the common trunk, R6 takes g along with f, and g is no longer below it.
+	// It is the same where the raise is the first change of Option B, and where it stands in the common part.
 	b, g, f := step("b", leaves), step("g", forced, leaves), step("f", forced, leaves, waits, needs("g"))
-	refused(t, withEngine(project(b, g, f)), CheckUnits, "step f")
+	p = planned(t, withEngine(project(b, g, f)))
+	wantTree(t, p, "tests", "runtime:engine on tests [runtime]", "option_b on tests: b [migration]",
+		"forced:option_b:g on runtime:engine: g [runtime forced_version]", "forced:option_b:f on forced:option_b:g: f [runtime forced_version]")
 	p = planned(t, withEngine(project(b, g, f, step("c", waits))))
 	wantTree(t, p, "tests", "runtime:engine on tests [runtime]", "common-on-runtime on runtime:engine: c [runtime]", "option_b on tests: b [migration]",
 		"forced:option_b:g on runtime:engine: g [runtime forced_version]", "forced:option_b:f on forced:option_b:g: f [runtime forced_version]")

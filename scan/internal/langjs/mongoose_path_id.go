@@ -30,7 +30,7 @@ func (s *moduleSet) mongoosePathIDFacts(use *analysis.CandidateUse) {
 		return
 	}
 	prop, model := fn.ChildByFieldName("property"), fn.ChildByFieldName("object")
-	if prop == nil || prop.Utf8Text(m.src) != "findById" || model == nil || model.Kind() != "identifier" || !contractBindingStable(m, model.Utf8Text(m.src)) {
+	if prop == nil || prop.Utf8Text(m.src) != analysispacks.JSFindByID || model == nil || model.Kind() != "identifier" || !contractBindingStable(m, model.Utf8Text(m.src)) {
 		return
 	}
 	use.APIModel = analysispacks.NoSQLContract("mongoose-find-by-id-objectid-v1")

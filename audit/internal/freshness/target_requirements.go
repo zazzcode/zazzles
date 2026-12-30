@@ -53,7 +53,7 @@ func (c *CandidateClient) ReadTargetRequirements(ctx context.Context, name, vers
 	start := time.Now()
 	bounded, stop := context.WithTimeout(ctx, targetTime-c.targetTime)
 	defer stop()
-	result, reason := c.document(bounded, "https://"+PyPI+"/pypi/"+url.PathEscape(name)+"/"+url.PathEscape(version)+"/json")
+	document, reason := c.pypiRelease(bounded, name, version)
 	c.targetTime += time.Since(start)
 	switch {
 	case reason == offlineMiss:
@@ -65,17 +65,45 @@ func (c *CandidateClient) ReadTargetRequirements(ctx context.Context, name, vers
 		c.used.TargetRequirements[key] = TargetRequirements{Reason: reason}
 		return
 	}
-	read := readTargetRequirements(result.body, name, version)
-	read.Fetched = result.fetched
+	read := document.stated(name, version)
+	read.Fetched = document.fetched
 	c.used.TargetRequirements[key] = read
 }
 
-// readTargetRequirements reads the list PyPI states for the release, whatever files it has.
-func readTargetRequirements(body []byte, name, version string) TargetRequirements {
-	var details pypiResponse
-	if json.Unmarshal(body, &details) != nil {
+// pypiDocument is PyPI's document of one release. invalid marks one that is not JSON; it has no details.
+type pypiDocument struct {
+	details pypiResponse
+	fetched time.Time
+	invalid bool
+}
+
+// pypiRelease gives PyPI's document of one release and requests it at most once in a run.
+func (c *CandidateClient) pypiRelease(ctx context.Context, name, version string) (pypiDocument, string) {
+	key := TargetKey(name, version)
+	if document, held := c.pypiReleases[key]; held {
+		return document, ""
+	}
+	result, reason := c.document(ctx, "https://"+PyPI+"/pypi/"+url.PathEscape(name)+"/"+url.PathEscape(version)+"/json")
+	if reason != "" {
+		return pypiDocument{}, reason
+	}
+	document := pypiDocument{fetched: result.fetched}
+	if json.Unmarshal(result.body, &document.details) != nil {
+		document.details, document.invalid = pypiResponse{}, true
+	}
+	if c.pypiReleases == nil {
+		c.pypiReleases = map[string]pypiDocument{}
+	}
+	c.pypiReleases[key] = document
+	return document, ""
+}
+
+// stated reads the list PyPI states for the release, whatever files it has.
+func (d pypiDocument) stated(name, version string) TargetRequirements {
+	if d.invalid {
 		return TargetRequirements{Reason: "metadata_unavailable"}
 	}
+	details := d.details
 	if same, known := model.ComparePythonVersions(details.Info.Version, version); !known || same != 0 || model.PythonPackage(details.Info.Name) != name {
 		return TargetRequirements{Reason: "release_identity_unverified"}
 	}
@@ -107,7 +135,12 @@ func validTargetRequirements(key string, t TargetRequirements) bool {
 	if t.Requirements == nil {
 		return slices.Contains(targetReasons, t.Reason)
 	}
-	return t.Reason == "" && !t.Fetched.IsZero() && slices.IsSorted(*t.Requirements) && !slices.ContainsFunc(*t.Requirements, func(text string) bool {
+	return t.Reason == "" && !t.Fetched.IsZero() && validRequirements(t.Requirements)
+}
+
+// validRequirements accepts an unknown list and one that is sorted and readable.
+func validRequirements(list *[]string) bool {
+	return list == nil || slices.IsSorted(*list) && !slices.ContainsFunc(*list, func(text string) bool {
 		_, ok := model.ParsePythonRequirement(text)
 		return !ok || strings.TrimSpace(text) != text
 	})

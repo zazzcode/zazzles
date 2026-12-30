@@ -22,6 +22,7 @@ var (
 	forms     = []string{InstalledLockfile, InstalledPackageDigest}
 	states    = []string{RuntimeMet, RuntimeNeeded, RuntimeNotVerified}
 	changes   = []string{ChangeRaise, ChangeBuild}
+	upgrades  = []string{"", UpgradeEnded, UpgradeWithinLimit, UpgradeNeededByStep}
 	statuses  = []string{StatusSupported, StatusEnding, StatusEOL, StatusUnknown}
 	countable = []string{OfAffectedCopies, OfPackages}
 	bases     = []string{BasisEvaluated, BasisCredited, BasisNotKnown}
@@ -58,7 +59,7 @@ func checkInput(in ProjectInput) *Open {
 		problem = noPlanProblem(in)
 	case in.Source == SourceNone:
 		problem = "the plan: its steps have no source"
-	case len(in.Plan.Steps) == 0:
+	case len(in.Plan.Steps)+len(in.Runtimes) == 0:
 		problem = "the plan: it has no step, and no reason says why"
 	default:
 		problem = planProblem(in, in.Plan)
@@ -129,10 +130,22 @@ func planProblem(in ProjectInput, p PlanInput) string {
 		}
 		ids[s.ID] = true
 	}
+	// A common step has what either plan says of it, also about a step of one option.
+	both := in.Plan.Steps
+	if in.OptionA != nil {
+		both = slices.Concat(both, in.OptionA.Steps)
+	}
 	for _, s := range p.Steps {
 		for _, need := range s.Needs {
 			if !ids[need] {
 				return fmt.Sprintf("%s: it needs %q, which is no step of its plan", label(s), need)
+			}
+		}
+		for _, id := range s.OrderUnknown {
+			// Nothing stands on a forced version as a precaution, because each of those can be refused alone.
+			ordinary := func(o Step) bool { return o.ID == id && !isForced(o) }
+			if isForced(s) || id == s.ID || !slices.ContainsFunc(both, ordinary) {
+				return fmt.Sprintf("%s: its order to %q is not known, and the two are no ordinary steps of the project", label(s), id)
 			}
 		}
 	}
@@ -216,7 +229,7 @@ func removalProblem(s Step) string {
 }
 
 func runtimeProblem(r Runtime) string {
-	if problem := outside(word{"change", r.Change, changes}, word{"line_status", r.LineStatus, statuses},
+	if problem := outside(word{"change", r.Change, changes}, word{"upgrade", r.Upgrade, upgrades}, word{"line_status", r.LineStatus, statuses},
 		word{"publisher_status", r.PublisherStatus, statuses}); problem != "" {
 		return problem
 	}

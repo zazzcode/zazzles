@@ -126,7 +126,7 @@ func (f *flow) modelCallValue(call, fn *sitter.Node, receiver value) (value, boo
 	}
 	f.context = append(f.context, f.set.modelEvidence[receiver.model]...)
 	switch prop.Utf8Text(f.module.src) {
-	case "find", "findOne", "findByPk", "findById", "findAll":
+	case analysispacks.JSFind, analysispacks.JSFindOne, analysispacks.JSFindByPK, analysispacks.JSFindByID, analysispacks.JSFindAll:
 		e := f.module.evidence("storage_query", call)
 		return value{model: receiver.model, read: &e, disclosureRows: f.disclosureFinder(call, receiver.model)}, true
 	case "populate":

@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // endsGeneratedDispatch follows a bounded subset of local handlers. Opaque
@@ -44,7 +45,7 @@ func (s *moduleSet) generatedStorageCall(m *sourceModule, call *sitter.Node) boo
 	method := memberName(m, fn)
 	if _, write := sequelizeStaticWrites[method]; !write {
 		switch method {
-		case "findByPk", "findOne", "findAll":
+		case analysispacks.JSFindByPK, analysispacks.JSFindOne, analysispacks.JSFindAll:
 		default:
 			return false
 		}

@@ -30,8 +30,8 @@ func TestPythonWheelNote(t *testing.T) {
 		want   string
 	}{
 		{"none for the line", []string{"zz_easy-1.0.1.tar.gz", "zz_easy-1.0.1-cp311-cp311-win32.whl"},
-			"- Python wheels, `.` (python): no wheel for Python 3.15: `zz-easy 1.0.1` (no later stable release has one). Without a wheel, pip builds the package from source, which needs a compiler and can fail. Checked 3 packages; not known for 0 other."},
-		{"one for the line", []string{"zz_easy-1.0.1.tar.gz", "zz_easy-1.0.1-cp315-cp315-win32.whl"}, ""},
+			"- Python wheels, `.` (python): no wheel for Python 3.13: `zz-easy 1.0.1` (no later stable release has one). Without a wheel, pip builds the package from source, which needs a compiler and can fail. Checked 3 packages; not known for 0 other."},
+		{"one for the line", []string{"zz_easy-1.0.1.tar.gz", "zz_easy-1.0.1-cp313-cp313-win32.whl"}, ""},
 		{"stable ABI", []string{"zz_easy-1.0.1.tar.gz", "zz_easy-1.0.1-cp39-abi3-win32.whl"}, ""},
 		{"source only", []string{"zz_easy-1.0.1.tar.gz"}, ""},
 	} {

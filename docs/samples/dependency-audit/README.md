@@ -32,6 +32,12 @@ Its only package list is a small Composer project for the API, with six locked p
 or no known advisories, so an audit has little to show. DVWA's weaknesses are in its own code.
 See the [DVWA Code Scan sample](../dvwa/README.md).
 
+## OSTE-Vulnerable-Web-Application has no packages
+
+[OSTE-Vulnerable-Web-Application](https://github.com/OSTEsayed/OSTE-Vulnerable-Web-Application) is plain PHP without a package
+manifest. An audit on 2026-12-30 found no project to audit, so there is no report or upgrade plan.
+See the [sample notes](../OSTE-Vulnerable-Web-Application/README.md#status).
+
 ## Results after remediation
 
 Coding agents remediated four of these applications with the

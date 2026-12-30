@@ -120,3 +120,28 @@ var PHPValidators = declare(lang.PHP, TagValidation, map[string]PHPValidator{
 	"file_exists":      {},
 	"is_dir":           {},
 })
+
+// PHPIntegerConversion is the only numeric conversion in the plain SQL call set.
+const PHPIntegerConversion = "intval"
+
+// PHPCount is also used for a unary test on a lookup result.
+const PHPCount = "count"
+
+// PHPNumberResult distinguishes lengths and counts from conversions of
+// argument one. Witness marks the subset accepted in unary helper summaries.
+// TwigText marks the separate subset accepted by the Twig text reader.
+type PHPNumberResult struct {
+	Length   bool
+	Witness  bool
+	TwigText bool
+}
+
+// PHPNumberResults lists numeric conversions, counts and lengths by builtin name.
+var PHPNumberResults = declare(lang.PHP, TagNumericResult, map[string]PHPNumberResult{
+	PHPIntegerConversion: {Witness: true, TwigText: true},
+	"floatval":           {Witness: true},
+	"doubleval":          {Witness: true},
+	PHPCount:             {Length: true, TwigText: true},
+	"sizeof":             {Length: true},
+	"strlen":             {Length: true, Witness: true, TwigText: true},
+})

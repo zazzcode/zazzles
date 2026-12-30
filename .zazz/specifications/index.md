@@ -374,6 +374,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-12-29 · [Declared facts 30 — PHP array and file predicates](initiatives/scan-declared-facts/30-php-predicates.md) · Merged on 2026-12-29 ([#963](https://github.com/zazzcode/zazzles/pull/963))
 - 2026-12-29 · [Declared facts 31 — Python client and redirect names](initiatives/scan-declared-facts/31-python-destinations.md) · Merged on 2026-12-29 ([#964](https://github.com/zazzcode/zazzles/pull/964))
 - 2026-12-29 · [Declared facts 32 — Python path functions, constructors and methods](initiatives/scan-declared-facts/32-python-path-tables.md) · Merged on 2026-12-29 ([#967](https://github.com/zazzcode/zazzles/pull/967))
+- 2026-12-29 · [Declared facts 33 — PHP numeric results](initiatives/scan-declared-facts/33-php-numeric-results.md) · In review ([#969](https://github.com/zazzcode/zazzles/pull/969))
 - 2026-12-29 · [Declared facts 34 — PHP digest calls](initiatives/scan-declared-facts/34-php-digests.md) · In review ([#973](https://github.com/zazzcode/zazzles/pull/973))
 - 2026-12-28 · [Declared facts 09 — The baseline, the census and the sample fixtures](initiatives/scan-declared-facts/09-findings-baseline.md) · Specified and reviewed in #894, not approved, not built
 - 2026-12-28 · [Declared facts 20 — The first slice: the command calls of Python](initiatives/scan-declared-facts/20-python-command-calls.md) · Merged on 2026-12-29 ([#899](https://github.com/zazzcode/zazzles/pull/899)), after three review passes

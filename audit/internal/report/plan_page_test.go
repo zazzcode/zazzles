@@ -8,6 +8,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
 // planOf has the words of the plan that the report made itself. None may stand in a report whose projects
@@ -39,7 +40,7 @@ func twoProjects() (model.Findings, *Digest) {
 }
 
 func pageWith(steps ...model.PlanPageProject) *model.PlanPageView {
-	return &model.PlanPageView{File: "remediation-plan.html", Steps: steps}
+	return &model.PlanPageView{File: "remediation-plan.html", Steps: steps, When: remediationplan.WhenMerged(true, false)}
 }
 
 func rendered(t *testing.T, f model.Findings, d *Digest) string {

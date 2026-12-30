@@ -21,7 +21,7 @@ Publishers' own advisories: not checked. An advisory that only a package's publi
 ## Run conditions
 
 - Scope `all`.
-- Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:6dc58e8e`. Candidate evaluation: on. Copies: partial (unresolved_dependency). Release age: declared none; effective 0 minutes (`zazzles-floor`). Runtime: `node` not bound by the project; evaluated on `24.x`. Line with enough support: `24.x` (until 2028-04-30). No change is planned.
+- Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:6dc58e8e`. Candidate evaluation: on. Copies: partial (unresolved_dependency). Release age: declared none; effective 0 minutes (`zazzles-floor`). Runtime: `node` not bound by the project; evaluated on `24.x`. Line with enough support: `24.x` (until 2028-04-30). Whether an upgrade is needed is not known, so none is planned.
 - Advisory sources: `OSV` `not_applicable`.
 - Publisher advisories: not checked (`--publisher-advisories` was not used).
 - Usage scan: not assessed.

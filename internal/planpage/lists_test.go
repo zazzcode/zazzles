@@ -233,11 +233,26 @@ func runtimeWarningText(r plan.Record, p plan.Project) (text string, eye bool) {
 	}
 	for _, s := range p.Beside.Support {
 		if s.Runtime == nil {
-			text += " No change of " + titled(s.Name) + " is planned. " + supportedText(s, false)
+			text += " " + whyNoUpgrade(s) + " " + supportedText(s, false)
 			eye = eye || s.Today == nil || s.Today.Status != plan.StatusSupported
 		}
 	}
 	return text, eye
+}
+
+// whyNoUpgrade says why a runtime has no planned change. Only a supported line can stay.
+func whyNoUpgrade(s plan.Support) string {
+	switch {
+	case s.Today == nil || s.Today.Status == plan.StatusUnknown:
+		return "Whether an upgrade is needed is not known, so none is planned."
+	case s.Today.Status == plan.StatusSupported:
+		return "No change of " + titled(s.Name) + " is planned."
+	case s.Suggested == nil:
+		return "No supported version line has longer support, so the plan has no upgrade."
+	case s.Today.Status == plan.StatusEnding:
+		return "The support of today's line ends soon, and the plan has no upgrade."
+	}
+	return "The upgrade is needed, but Audit found no order for it. So the plan has no step for it."
 }
 
 func exploitedText(p plan.Project) (text string, eye bool) {

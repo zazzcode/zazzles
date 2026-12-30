@@ -109,7 +109,7 @@ func TestReportAndPageLeaveTheSameOpen(t *testing.T) {
 			if sum != total {
 				t.Errorf("the report leaves %d open, and the numbers of the plan %d", sum, total)
 			}
-			said := "plan leaves nothing open of what Audit found."
+			said := "plan leaves nothing open of what Audit found, " + f.PlanPage.When + "."
 			if total > 0 {
 				some++
 				said = fmt.Sprintf(`plan leaves <a href="#decisions">%d `, total)
@@ -144,7 +144,7 @@ func TestWhatStaysOpenKeepsItsFacts(t *testing.T) {
 	one.Open[1].PackagesMore, one.Open[1].Count = 2, 7
 	f.PlanPage = pageWith(one, model.PlanPageProject{Dir: "two", Ecosystem: "python", Of: remediationplan.OfPackages})
 	doc := rendered(t, f, d)
-	for _, want := range []string{"Needs a decision (8)", `<a href="#decisions">8 packages</a> open.`, "the release does not fit", "Look at it again.",
+	for _, want := range []string{"Needs a decision (8)", `<a href="#decisions">8 packages</a> open, when every planned pull request is merged and holds.`, "the release does not fit", "Look at it again.",
 		"publisher only</a>", "The remediation plan leaves this package open.", "The remediation plan leaves 4 copies of it open.", "2 more packages"} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("the report does not say %q", want)

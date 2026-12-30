@@ -11,7 +11,7 @@ import (
 func writeSets(b *strings.Builder, views []view, c collapse) {
 	for _, set := range []struct{ name, title string }{{setRefresh, "Refresh set"}, {setParent, "Parent set"}, {setOverride, "Override set"}} {
 		var lines []string
-		hidden, checked := 0, false
+		hidden := 0
 		for _, v := range views {
 			for _, r := range v.rows {
 				if r.Kind != KindSet || !strings.HasSuffix(r.ID, ":"+set.name) || r.Set == nil {
@@ -32,11 +32,6 @@ func writeSets(b *strings.Builder, views []view, c collapse) {
 						}
 						lines = append(lines, line)
 					}
-					if p.Action != nil {
-						if _, check := splitCheck(p.Action.Commands); check != "" {
-							lines, checked = append(lines, "  - Check: "+span(check)), true
-						}
-					}
 				}
 				hidden += r.Set.MembersMore
 			}
@@ -50,9 +45,6 @@ func writeSets(b *strings.Builder, views []view, c collapse) {
 		}
 		if hidden > 0 {
 			fmt.Fprintf(b, "- %d more in the set record.\n", hidden)
-		}
-		if checked {
-			b.WriteString("\nRun each check after the install. It lists every copy at a version that Audit does not know to be good. Remove the entry of a listed copy from the lockfile, run the install again and repeat the check. A copy that is still listed counts as open until the next audit.\n")
 		}
 		b.WriteString("\n")
 	}

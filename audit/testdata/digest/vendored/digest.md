@@ -54,7 +54,7 @@ Publishers' own advisories: not checked. An advisory that only a package's publi
 2. `dep:package.json:zz-lib`: `npm install zz-lib@1.0.1`. Used at `Gruntfile.js:111`. Code change unlikely: within the installed line. Leaves 1 (see Left open). Notes: `partial_replace`, `vendored_owner_kept`.
 3. `dep:package.json:zz-q`: `npm install zz-q@1.0.1`. Used at `Gruntfile.js:111`. Code change unlikely: within the installed line.
 4. `dep:package.json:zz-tool`: `npm install zz-tool@2.1.0`. Used at `Gruntfile.js:111`. Code change unlikely: within the installed line. Leaves 1 (see Left open).
-5. `set:.:override`: `npm pkg set 'overrides[zz-pm@3.10.10]=6.14.18'`, then `npm install --package-lock-only`. Clears 1 is not confirmed. The package manager can leave an old copy of `zz-pm` and report success, so the count holds only when the check after the install lists none. Notes: `clears_unconfirmed`.
+5. `set:.:override`: `npm pkg set 'overrides[zz-pm@3.10.10]=6.14.18'`, then `npm install --package-lock-only`. Check after the install: `npm query '[name="zz-pm"]:not([version="6.14.18"])' --package-lock-only --expect-results=false`. A check lists every copy at a version that Audit does not know to be good. Such a copy can also be a newer one that no advisory names. Remove the entry of a listed copy from the lockfile, run the install again and repeat the check. A copy that is still listed counts as open until the next audit. Clears 1 is not confirmed. The package manager can leave an old copy of `zz-pm` and report success, so the count holds only when the check after the install lists none. Notes: `clears_unconfirmed`.
 6. `dep:package.json:zz-plugin`: No package-manager command. Used at `Gruntfile.js:111`. Its copies not left open are cleared by row 5 (`set:.:override`). Leaves 2 (see Left open). Notes: `partial_replace`.
 7. `dep:package.json:zz-runner`: No package-manager command. Used at `Gruntfile.js:111`. Leaves 1 (see Left open). Notes: `vendored_owner_no_later_release`.
 8. `dep:package.json:zz-p`: No package-manager command. Used at `Gruntfile.js:111`. Leaves 1 (see Left open). Notes: `vendored_owner_no_later_release`.
@@ -64,9 +64,6 @@ Publishers' own advisories: not checked. An advisory that only a package's publi
 ## Override set
 
 - `zz-pm` `3.10.10` to `6.14.18`, 1 location
-  - Check: `npm query '[name="zz-pm"]:not([version="6.14.18"])' --package-lock-only --expect-results=false`
-
-Run each check after the install. It lists every copy at a version that Audit does not know to be good. Remove the entry of a listed copy from the lockfile, run the install again and repeat the check. A copy that is still listed counts as open until the next audit.
 
 ## Left open
 

@@ -909,7 +909,8 @@ func stepText(p plan.Project, s plan.Step) string {
 	}
 	if s.Clears.Value != nil && s.Forced != plan.ForcedNo && slices.ContainsFunc(s.Open, func(o plan.Open) bool { return o.Reason == plan.ReasonClearsUnconfirmed }) {
 		out = append(out, "This holds only when no old copy is left after the install: the package manager can leave one and report success. "+
-			"The check at the end of the commands, where there is one, lists such copies. "+
+			"The check at the end of the commands, where there is one, lists every copy at a version that Audit does not know to be good. "+
+			"Such a copy can also be a newer one that no advisory names. "+
 			"Remove the entry of a listed copy from the lockfile, run the install again and repeat the check. "+
 			"A copy that is still there counts as open until the next audit.")
 	}

@@ -46,15 +46,12 @@ Publishers' own advisories: not checked. An advisory that only a package's publi
 
 1. `dep:package.json:zz-host`: `npm install zz-host@2.0.0`. Code change likely: crosses a breaking boundary (lines `2`); usage not assessed. Notes: `no_within_line_evaluated`, `joint_clears_counted_at_last`.
 2. `dep:package.json:zz-kit`: `npm install zz-kit@2.0.0`. Code change likely: crosses a breaking boundary (lines `2`); usage not assessed. Notes: `no_within_line_evaluated`, `joint_clears_counted_here`.
-3. `set:.:override`: `npm pkg set 'overrides[zz-sp@1.0.0]=1.0.1'`, then `npm install --package-lock-only`. Clears 1 is not confirmed. The package manager can leave an old copy of `zz-sp` and report success, so the count holds only when the check after the install lists none. Notes: `clears_unconfirmed`.
+3. `set:.:override`: `npm pkg set 'overrides[zz-sp@1.0.0]=1.0.1'`, then `npm install --package-lock-only`. Check after the install: `npm query '[name="zz-sp"]:not([version="1.0.1"])' --package-lock-only --expect-results=false`. A check lists every copy at a version that Audit does not know to be good. Such a copy can also be a newer one that no advisory names. Remove the entry of a listed copy from the lockfile, run the install again and repeat the check. A copy that is still listed counts as open until the next audit. Clears 1 is not confirmed. The package manager can leave an old copy of `zz-sp` and report success, so the count holds only when the check after the install lists none. Notes: `clears_unconfirmed`.
 4. `dep:package.json:zz-solo`: No package-manager command. Its copies are cleared by row 3 (`set:.:override`).
 
 ## Override set
 
 - `zz-sp` `1.0.0` to `1.0.1`, 1 location
-  - Check: `npm query '[name="zz-sp"]:not([version="1.0.1"])' --package-lock-only --expect-results=false`
-
-Run each check after the install. It lists every copy at a version that Audit does not know to be good. Remove the entry of a listed copy from the lockfile, run the install again and repeat the check. A copy that is still listed counts as open until the next audit.
 
 ## Left open
 

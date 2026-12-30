@@ -10,7 +10,8 @@ import (
 // to the next audit.
 func TestAForcedVersionThatCanLeaveACopy(t *testing.T) {
 	const holds = "This holds only when no old copy is left after the install: the package manager can leave one and report success. " +
-		"The check at the end of the commands, where there is one, lists such copies. Remove the entry of a listed copy from the lockfile, " +
+		"The check at the end of the commands, where there is one, lists every copy at a version that Audit does not know to be good. " +
+		"Such a copy can also be a newer one that no advisory names. Remove the entry of a listed copy from the lockfile, " +
 		"run the install again and repeat the check. A copy that is still there counts as open until the next audit."
 	unsure := func(s *plan.Step) {
 		s.Open = append(s.Open, plan.Open{About: "clears", Reason: plan.ReasonClearsUnconfirmed, Look: "rim in the lockfile"})

@@ -22,6 +22,22 @@ func splitCheck(commands []string) (work []string, check string) {
 	return commands, ""
 }
 
+// checksText gives the checks of all packages of a set, which stand in no command list of the set itself.
+func checksText(r Record, v view) string {
+	var checks []string
+	for _, m := range commandedMembers(r, v) {
+		if _, check := splitCheck(m.Action.Commands); check != "" {
+			checks = append(checks, span(check))
+		}
+	}
+	if len(checks) == 0 {
+		return ""
+	}
+	return "Check after the install: " + strings.Join(checks, ", ") + ". A check lists every copy at a version that Audit does not know to be good. " +
+		"Such a copy can also be a newer one that no advisory names. Remove the entry of a listed copy from the lockfile, run the install again and repeat the check. " +
+		"A copy that is still listed counts as open until the next audit."
+}
+
 // overrideCheck is the command that follows a forced version. It reads the lockfile alone, lists each copy of the package
 // at a version that Audit does not know to be good, and fails when there is one. Good are the versions that a row moves a
 // copy to, and those of today that Audit found clear and that this row does not replace. The ranges of the libraries are no

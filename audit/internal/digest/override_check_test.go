@@ -1,6 +1,7 @@
 package digest
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -64,7 +65,7 @@ func TestTheCheckOfAForcedVersion(t *testing.T) {
 			t.Errorf("%s: the count stands as certain: %+v", tc.name, p.Clears)
 		}
 		md, _ := Render(res.Header, res.Records)
-		for _, says := range []string{"  - Check: `" + check + "`\n", "is not confirmed. The package manager can leave an old copy of `zz-x` and report success", "A copy that is still listed counts as open until the next audit."} {
+		for _, says := range []string{"then `npm install --package-lock-only`. Check after the install: `" + check + "`. ", "is not confirmed. The package manager can leave an old copy of `zz-x` and report success", "A copy that is still listed counts as open until the next audit."} {
 			if !strings.Contains(string(md), says) {
 				t.Errorf("%s: the digest does not say %q", tc.name, says)
 			}
@@ -75,7 +76,7 @@ func TestTheCheckOfAForcedVersion(t *testing.T) {
 // Only npm has the check.
 func TestNoCheckForAnotherPackageManager(t *testing.T) {
 	p, md := forcedBeside(t, "^1.5.0", "prod", "1.5.0", func(f *fixture) { f.project.Tool.Name = "pnpm" })
-	if len(p.Action.Commands) == 0 || !slices.Equal(p.Action.Commands, withoutCheck(p)) || p.Clears.Unconfirmed != nil || strings.Contains(md, "Check:") {
+	if len(p.Action.Commands) == 0 || !slices.Equal(p.Action.Commands, withoutCheck(p)) || p.Clears.Unconfirmed != nil || strings.Contains(md, "Check after the install") {
 		t.Errorf("%q, %+v", p.Action.Commands, p.Clears)
 	}
 }
@@ -89,6 +90,29 @@ func TestAPeerRangeThatNpmWritesOverAnother(t *testing.T) {
 		})
 		if p.Action.CommandReason != want || (len(p.Action.Commands) == 0) != (want != "") {
 			t.Errorf("%s: %q, %q", declared, p.Action.Commands, p.Action.CommandReason)
+		}
+	}
+}
+
+// Without its check, a forced version can fail unseen. So the entry of the set, which report.html shows too, names every
+// check, also where the digest is shortened and the set's own record names only a part of its packages.
+func TestAShortenedDigestKeepsEveryCheck(t *testing.T) {
+	res := built(t, longSetFixture(t).input())
+	text, _ := Render(res.Header, res.Records)
+	if !strings.Contains(string(text), "beyond the first 20 of each set collapsed") || byID(res.Records)["set:.:override"].Set.MembersMore == 0 {
+		t.Fatal("the digest or the set is not shortened")
+	}
+	entries := map[string]string{"digest.md": entryLine(string(text), "set:.:override")}
+	for _, r := range RenderSections(res.Header, res.Records, CollapseDigest).Projects[0].Rows {
+		if r.ID == "set:.:override" {
+			entries["report.html"] = r.Entry
+		}
+	}
+	for _, name := range []string{"digest.md", "report.html"} {
+		for i := range 120 {
+			if check := fmt.Sprintf(`npm query '[name="@zz-scope-name/zz-forced-name-%03d"]`, i); !strings.Contains(entries[name], check) {
+				t.Fatalf("%s lacks %s", name, check)
+			}
 		}
 	}
 }

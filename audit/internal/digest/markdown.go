@@ -667,6 +667,9 @@ func entryText(r Record, v view, orderOf map[string]int, commandOnly bool) strin
 			commands = append(commands, span(command))
 		}
 		parts = append(parts, strings.Join(commands, ", then ")+".")
+		if text := checksText(r, v); text != "" {
+			parts = append(parts, text)
+		}
 	case a != nil && a.CommandReason == commandNoClass:
 		parts = append(parts, "No package-manager command.")
 	case a != nil:
@@ -821,6 +824,16 @@ func more(n int) string {
 	return fmt.Sprintf(" and %d more", n)
 }
 
+// commandedMembers are the package records of a set that have commands, in file order. The set record can name fewer.
+func commandedMembers(r Record, v view) (members []Record) {
+	for _, id := range slices.Sorted(maps.Keys(v.packages)) {
+		if p := v.packages[id]; p.Package != nil && p.Package.SetID == r.ID && p.Action != nil && len(p.Action.Commands) > 0 {
+			members = append(members, p)
+		}
+	}
+	return members
+}
+
 // wholeCommands is a row's whole command sequence. A set record whose list was cut to fit
 // its cap (commands_more) is reassembled from its member package records in file order: one
 // update naming every member for a refresh or parent set, every member's pkg set and the
@@ -832,12 +845,7 @@ func wholeCommands(r Record, v view) []string {
 	if r.Kind != KindSet || r.Action.CommandsMore == 0 {
 		return r.Action.Commands
 	}
-	var members []Record
-	for _, id := range slices.Sorted(maps.Keys(v.packages)) {
-		if p := v.packages[id]; p.Package != nil && p.Package.SetID == r.ID && p.Action != nil && len(p.Action.Commands) > 0 {
-			members = append(members, p)
-		}
-	}
+	members := commandedMembers(r, v)
 	if len(members) == 0 {
 		return r.Action.Commands
 	}

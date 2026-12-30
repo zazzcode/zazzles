@@ -343,6 +343,23 @@ in one `-update`, after the owner approved them. `no-fix-available-capital.html`
 
 **Why the planner and the labels are one slice (03c-1 and 03c-2 in the build order):** a run with the planner and the order alone, and the old words, already breaks 12 of the 17 tests and the approved pages. Two slices would change the same tests twice and ask the owner for two approvals of the same pages.
 
+### Forced npm versions, on `planner-declared-override`
+
+What changes against its base, `planner-python-set-page`. New tests are not listed.
+
+| Test or file | Exact change |
+|---|---|
+| `TestOverrideCommandsScoped` | One entry for two old versions with one target in place of two. The check behind the commands is taken off before the comparison; `TestTheCheckOfAForcedVersion` tests it |
+| `TestSetCommandsRenderWhole` | The install no longer ends the entry of the override set: the checks follow it |
+| `TestDigestDoubtOnTheCountingRow` | It looks up its doubt by the reason, because each version forced with npm has one too |
+| `TestNothingIsLostFromTheEvaluatorToTheRecord` | A forced version can raise the project's own declaration of that package, and one plan must do so |
+| `TestWholePageIsRetold` and the other tests with the helpers of `retell_test.go` and `recount_test.go` | The words for the project's own dependency, for a count that holds only when no old copy is left, and for `declaration_covers_override` |
+| Random plans of the page, `random_test.go` | Some forced versions are of a package that the project declares |
+| `pnpm_commands_integration_test.go` | The helper `without` is `withoutLine`. Its name was taken, so the tests with the tag `pmintegration` did not compile |
+| `audit/testdata/digest/joint/`, `vendored/`, `dependencies.jsonl` and `digest.md` | The forced package has its check and the doubt `forced_copy_can_stay`. Its count is `1?`. The entry of the set shows the check and what to do with a listed copy |
+| `docs/samples/dependency-audit/juice-shop/report.html` | One entry each for `minimatch` and `tar`. The counts of the two override sets are `13?` and `4?`. Their entries show the checks |
+| The draft of the plan's schema in `internal/remediationplan/testdata/` | The same new fields and reason as in `audit/schema/` |
+
 ### Slice 03c-3: the shared runtime
 
 Not tried: `stated_by` of 03f is not in the code yet.

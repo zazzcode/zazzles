@@ -264,6 +264,13 @@ belongs to the PHP text set for Twig. Only `trim` and `stripslashes` from the gr
 appear in the plain call and transfer lists. Keep the two flags independent and use
 the shared constants for those narrower lists. Twig filter names have their own meaning.
 
+**PHP calls with unknown string effects.** None of the six names in
+`PHPUnknownStringEffects` belongs to a helper summary. Keep their keys in
+the ordinary switch so a summary pays no additional lookup cost. Only
+`substr` also appears in the recovery reader and the PHP text set for Twig.
+Use its constant for the separate comparison and the row's `TwigText` flag
+when building the text set at startup.
+
 **Adding a name to an existing group.** First check which consumers need the name.
 For example, the Python reader looks up a qualified path function or constructor once in
 `PythonPathTransforms`. A match tells the reader it knows the operation. Only rows with

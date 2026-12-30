@@ -302,7 +302,8 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 			f.bindRegexMatches(n, nodes, values)
 			return phpTransfer(phpProtect(all, "unknown"), f.module.evidence("string_transform", n))
 		}
-	case "preg_replace", "stristr", "stripos", "strpos", "strstr", "substr":
+	case analysispacks.PHPPregReplace, analysispacks.PHPStrIStr, analysispacks.PHPStrIPos,
+		analysispacks.PHPStrPos, analysispacks.PHPStrStr, analysispacks.PHPSubstr:
 		if f.builtin(qname) {
 			// Replacement/removal transforms keep content with unknown effect.
 			v := phpTransfer(phpProtect(all, "unknown"), f.module.evidence("string_transform", n))

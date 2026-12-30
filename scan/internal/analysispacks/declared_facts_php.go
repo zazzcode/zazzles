@@ -178,3 +178,34 @@ var PHPStringTransforms = declare(lang.PHP, tagContentEffect, map[string]PHPStri
 	PHPStripSlashes:    {Witness: true},
 	"strip_whitespace": {},
 })
+
+const (
+	// PHPPregReplace names the regular expression replacement function.
+	PHPPregReplace = "preg_replace"
+	// PHPStrIStr names the case-insensitive substring search.
+	PHPStrIStr = "stristr"
+	// PHPStrIPos names the case-insensitive position search.
+	PHPStrIPos = "stripos"
+	// PHPStrPos names the case-sensitive position search.
+	PHPStrPos = "strpos"
+	// PHPStrStr names the case-sensitive substring search.
+	PHPStrStr = "strstr"
+	// PHPSubstr names the substring operation also used in the recovery reader.
+	PHPSubstr = "substr"
+)
+
+// PHPUnknownStringEffect describes a call for which the reader retains
+// all argument dependencies with unknown protection.
+type PHPUnknownStringEffect struct {
+	TwigText bool // the PHP call belongs to the text set for Twig
+}
+
+// PHPUnknownStringEffects lists the bare names that share this effect.
+var PHPUnknownStringEffects = declare(lang.PHP, tagContentEffect, map[string]PHPUnknownStringEffect{
+	PHPPregReplace: {},
+	PHPStrIStr:     {},
+	PHPStrIPos:     {},
+	PHPStrPos:      {},
+	PHPStrStr:      {},
+	PHPSubstr:      {TwigText: true},
+})

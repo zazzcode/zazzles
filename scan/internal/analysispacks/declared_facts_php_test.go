@@ -18,14 +18,14 @@ func TestPHPContentLookupAllocatesNothing(t *testing.T) {
 	}
 }
 
-// The reader combines these tables into a single call index. A duplicate
-// would silently replace the facts of the previous row.
+// The reader dispatches each name through the call index or a switch.
+// A duplicate could hide the facts of an earlier row or switch arm.
 func TestPHPBuiltinNames(t *testing.T) {
 	seen := map[string]bool{}
 	for _, names := range [][]string{
 		PHPDigestCalls.Names(), PHPNumberResults.Names(),
 		PHPCommandCalls.Names(), PHPContentEffects.Names(), PHPOutputTransforms.Names(),
-		PHPShellQuotes.Names(), PHPValidators.Names(), PHPStringTransforms.Names(),
+		PHPShellQuotes.Names(), PHPValidators.Names(), PHPUnknownStringEffects.Names(), PHPStringTransforms.Names(),
 	} {
 		for _, name := range names {
 			if seen[name] {
@@ -109,5 +109,24 @@ func TestPHPStringLookupAllocatesNothing(t *testing.T) {
 	})
 	if allocations != 0 || found != 3 {
 		t.Fatalf("got %g allocations and %d hits, want zero allocations and three hits", allocations, found)
+	}
+}
+
+func TestPHPStringCallLookupAllocatesNothing(t *testing.T) {
+	names := []string{"preg_replace", "stristr", "stripos", "strpos", "strstr", "substr", "SUBSTR", "substring", ""}
+	found := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		found = 0
+		for _, name := range names {
+			if row, ok := PHPUnknownStringEffects.Get(name); ok {
+				found++
+				if row.TwigText != (name == "substr") {
+					t.Fatalf("unexpected text flag for %q", name)
+				}
+			}
+		}
+	})
+	if allocations != 0 || found != 6 {
+		t.Fatalf("got %g allocations and %d hits, want zero allocations and six hits", allocations, found)
 	}
 }

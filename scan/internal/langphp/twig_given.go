@@ -98,7 +98,7 @@ var phpTextFunctions = func() map[string]bool {
 	names := map[string]bool{analysispacks.PHPAddSlashes: true}
 	for _, name := range strings.Fields(`date empty explode implode
 		is_null isset json_encode lcfirst mb_strlen mb_strtolower mb_strtoupper mb_substr
-		sprintf str_contains str_pad str_repeat str_starts_with substr`) {
+		sprintf str_contains str_pad str_repeat str_starts_with`) {
 		names[name] = true
 	}
 	for _, name := range analysispacks.PHPOutputTransforms.Names() {
@@ -124,6 +124,12 @@ var phpTextFunctions = func() map[string]bool {
 	}
 	for _, name := range analysispacks.PHPStringTransforms.Names() {
 		row, _ := analysispacks.PHPStringTransforms.Get(name)
+		if row.TwigText {
+			names[name] = true
+		}
+	}
+	for _, name := range analysispacks.PHPUnknownStringEffects.Names() {
+		row, _ := analysispacks.PHPUnknownStringEffects.Get(name)
 		if row.TwigText {
 			names[name] = true
 		}

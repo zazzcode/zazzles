@@ -317,10 +317,13 @@ A checkpoint is a state of `stage` after its slices merged. The build can pause 
 
 #### Where the page is ahead of the Agent
 
+This is the first plan. The page prints none of these sentences any more: [03b](03b-page-form.md) took away those beside the marks,
+and the owner the one at the top (2026-12-30). The user guide says it.
+
 | Checkpoint | What the page shows that the Agent does not do | What the page prints about it |
 |---:|---|---|
 | 1 | No page yet. The record has the units and marks, and nothing of the Agent reads it | — |
-| 2 | The steps, their grouping, their order and the places to stop. The mark "needs your word" on a forced version, a runtime raise and a migration | The text of checkpoint 2, and one sentence beside each mark |
+| 2 | The steps, their grouping, their order and the places to stop. The mark "needs your word" on a forced version, a runtime raise and a migration | Nothing. The user guide has the text of checkpoint 2 |
 | 3, 4, 5 | The mark only. The Agent has the record's units and order (slice 04), and two stacks from slice 06 on. Its cards still let it apply a forced version, raise a runtime and prepare a migration without asking | The sentence beside each mark |
 | 6, from the build of `owner-decisions.md` until 08 | Nothing. **The page is behind:** an owner's entry can already have answered a mark, and the page does not read entries | "An answer in your preferences file is not read by this page yet", in place of the sentences beside the marks |
 | 6, from 08 on | Nothing | Nothing |
@@ -328,7 +331,7 @@ A checkpoint is a state of `stage` after its slices merged. The build can pause 
 - **The text of checkpoint 2:** *"The remediation Agent does not work from this page yet. It takes its steps and their order
   from Audit's other files, so its pull requests can be grouped and ordered in another way than here. Read what each one
   says it stands on before you merge it."* It is true for every ecosystem: Python and PHP have no rows in `digest.md`.
-  **Slice 04 removes only this text.**
+  **The page no longer prints it** (owner, 2026-12-30: it reads like hedging). The user guide says it, and slice 04 removes it there.
 - **The sentence beside a mark,** for a forced version: *"Today the remediation Agent does not ask before it applies a forced
   version, and its pull request does not carry this mark."* The cards say so: `dependencies.md` ("Apply a plan row") and
   `strategy.md` under `agent/assets/remediate/references/` apply the override set "without an owner decision". The three
@@ -780,7 +783,7 @@ Observations. None is repaired here.
 
 | Risk | What limits it |
 |---|---|
-| Checkpoint 2 lasts, because two approvals stand between it and checkpoint 4 | Both requests go out during the review of 03. The page says on itself that it is ahead of the Agent |
+| Checkpoint 2 lasts, because two approvals stand between it and checkpoint 4 | Both requests go out during the review of 03. The user guide says that the page is ahead of the Agent |
 | A derived Option A is read as the best that is possible inside the line | "Derived" stands beside the option. 07 is part of the plan and not a wish |
 | The page shows few counts for parts until 07, and looks weak beside the mockup | It is true. The whole plan's count is there from the start |
 | The record grows a second set of meanings beside the rows | Each step names its row, and the test that consumers agree compares them |

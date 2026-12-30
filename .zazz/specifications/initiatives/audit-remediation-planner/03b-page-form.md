@@ -33,7 +33,7 @@ follows from the record, and which parts of [contract 03](03-page-stage-1.md) en
 | D-3, sections 1 and 2, the box "Stage 1", "Needs your word", the letters for two places to stop | The opening below |
 | D-3, section 3 | A folded part, one row for each planned pull request and not one for a group of forced versions |
 | D-3, sections 4, 6 and 7 | Folded, same content. Their references to sections name the new parts |
-| D-3, the sentence of the Agent beside each mark | Gone. One sentence at the top says that the Agent does not follow the page yet |
+| D-3, the sentence of the Agent beside each mark | Gone. The one sentence at the top that took its place is gone too (owner, 2026-12-30): it read like hedging. The user guide says it |
 | D-6, the words of the recommendation | New words. The rule in `Recommend` does not change |
 | D-7, the tree and the bars by severity | The path. Severities stand in words |
 

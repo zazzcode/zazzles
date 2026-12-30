@@ -217,27 +217,12 @@ func TestPageStructure(t *testing.T) {
 	}
 }
 
-const agentSaid = "The remediation Agent does not follow this page yet. It can group and order its pull requests in another way."
-
-func TestPageSaysAgentIsBehind(t *testing.T) {
-	for _, at := range allPages(t) {
-		if n := strings.Count(plain(at.doc), agentSaid); n != 1 {
-			t.Errorf("%s has the text %d times", at.name, n)
-		}
-		own := regexp.MustCompile(`(?s)<p [^>]*id="agent-is-behind">(.*?)</p>`).FindStringSubmatch(at.doc)
-		if own == nil || plain(own[1]) != agentSaid {
-			t.Errorf("%s: its element holds %q", at.name, own)
-		}
-	}
-}
-
 // TestPageClaimsNoWork: before the work nothing of the plan is made. The two sentences on what is prepared are the
 // owner's, and each stands once in a part.
 func TestPageClaimsNoWork(t *testing.T) {
 	for _, at := range allPages(t) {
 		text := plain(at.doc)
 		has(t, at.name, text, "This is a plan: nothing has been installed or tested, and no pull request exists yet.")
-		text = strings.ReplaceAll(text, agentSaid, "")
 		for _, of := range []string{"One plan, in two phases. Phase 2 builds on Phase 1. All pull requests are prepared.", "Two separate plans. Both are prepared, and you merge one of them."} {
 			text = strings.ReplaceAll(text, of, "")
 		}

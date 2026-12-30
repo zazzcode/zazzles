@@ -3,8 +3,7 @@
 [Project introduction](../../README.md) · [Hosted previews](https://zazzcode.github.io/zazzles/samples.html) · [Dependency Audit data and revisions](dependency-audit/README.md)
 
 This page has twelve applications with a full row, sorted by language, and six more with a Code Scan report only.
-Dependency Audit runs on eight of the twelve. Code Scan runs on five of those eight, and on DVWA, vulnapp-python and
-vuln-django-play-plus. DVWA has [no Audit sample](dependency-audit/README.md#dvwa-is-a-code-scan-sample-only).
+Eleven of the twelve have a Dependency Audit report, and eight of those a Code Scan report too.
 OSTE-Vulnerable-Web-Application is new and has [no report yet](OSTE-Vulnerable-Web-Application/README.md#status): it has
 no packages to audit, and Code Scan has not run on it. Damn-Vulnerable-GraphQL-Application has no Code Scan report.
 capital is a Python application with a Yarn frontend.
@@ -21,12 +20,12 @@ an HTML view and the separate CycloneDX JSON. Both include packages without repo
 | JavaScript, TypeScript | [vuln-yarn-berry](https://github.com/zazzcode/vuln-yarn-berry) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-berry/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-berry/inventory.html) · [JSON](dependency-audit/vuln-yarn-berry/sbom.cdx.json) | — | — |
 | JavaScript, TypeScript | [vuln-yarn-classic](https://github.com/zazzcode/vuln-yarn-classic) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/inventory.html) · [JSON](dependency-audit/vuln-yarn-classic/sbom.cdx.json) | — | — |
 | PHP | [vuln-symfony](https://github.com/zazzcode/vuln-symfony) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vuln-symfony/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/vuln-symfony/inventory.html) · [JSON](dependency-audit/vuln-symfony/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/vuln-symfony/findings.html) · [Notes](vuln-symfony/README.md) | [JSON](vuln-symfony/findings.json) · [SARIF](vuln-symfony/findings.sarif) |
-| PHP | [DVWA](https://github.com/digininja/DVWA) | — | — | [Report](https://zazzcode.github.io/zazzles/dvwa/findings.html) · [Notes](dvwa/README.md) | [JSON](dvwa/findings.json.gz) · [SARIF](dvwa/findings.sarif.gz) |
+| PHP | [DVWA](https://github.com/digininja/DVWA) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/DVWA/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/DVWA/inventory.html) · [JSON](dependency-audit/DVWA/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/dvwa/findings.html) · [Notes](dvwa/README.md) | [JSON](dvwa/findings.json.gz) · [SARIF](dvwa/findings.sarif.gz) |
 | PHP | [OSTE-Vulnerable-Web-Application](https://github.com/OSTEsayed/OSTE-Vulnerable-Web-Application) | — | — | Not scanned yet · [Notes](OSTE-Vulnerable-Web-Application/README.md) | — |
 | Python | [ThreatByte](https://github.com/anotherik/ThreatByte) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/ThreatByte/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/ThreatByte/inventory.html) · [JSON](dependency-audit/ThreatByte/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/ThreatByte/findings.html) · [Notes](ThreatByte/README.md) | [JSON](ThreatByte/findings.json) · [SARIF](ThreatByte/findings.sarif) |
 | Python | [capital](https://github.com/Checkmarx/capital) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/capital/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/capital/inventory.html) · [JSON](dependency-audit/capital/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/capital/findings.html) · [Notes](capital/README.md) | [JSON](capital/findings.json) · [SARIF](capital/findings.sarif) |
-| Python | [vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python) | — | — | [Report](https://zazzcode.github.io/zazzles/vulnapp-python/findings.html) · [Notes](vulnapp-python/README.md) | [JSON](vulnapp-python/findings.json) · [SARIF](vulnapp-python/findings.sarif) |
-| Python | [vuln-django-play-plus](https://github.com/zazzcode/vuln-django-play-plus) | — | — | [Report](https://zazzcode.github.io/zazzles/vuln-django-play-plus/findings.html) · [Notes](vuln-django-play-plus/README.md) | [JSON](vuln-django-play-plus/findings.json.gz) · [SARIF](vuln-django-play-plus/findings.sarif.gz) |
+| Python | [vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vulnapp-python/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/vulnapp-python/inventory.html) · [JSON](dependency-audit/vulnapp-python/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/vulnapp-python/findings.html) · [Notes](vulnapp-python/README.md) | [JSON](vulnapp-python/findings.json) · [SARIF](vulnapp-python/findings.sarif) |
+| Python | [vuln-django-play-plus](https://github.com/zazzcode/vuln-django-play-plus) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vuln-django-play-plus/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/vuln-django-play-plus/inventory.html) · [JSON](dependency-audit/vuln-django-play-plus/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/vuln-django-play-plus/findings.html) · [Notes](vuln-django-play-plus/README.md) | [JSON](vuln-django-play-plus/findings.json.gz) · [SARIF](vuln-django-play-plus/findings.sarif.gz) |
 | Python | [Damn-Vulnerable-GraphQL-Application](https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/Damn-Vulnerable-GraphQL-Application/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/Damn-Vulnerable-GraphQL-Application/inventory.html) · [JSON](dependency-audit/Damn-Vulnerable-GraphQL-Application/sbom.cdx.json) | — | — |
 
 Six more applications have a Code Scan report only:
@@ -96,7 +95,7 @@ inconclusive result. A remediation run needs a complete baseline.
 ## Refresh the saved views
 
 The [Audit gallery](dependency-audit/README.md#provenance) documents offline regeneration.
-Run `python3 docs/samples/inventory.py` to rebuild the eight inventory pages from the saved
+Run `python3 docs/samples/inventory.py` to rebuild the eleven inventory pages from the saved
 SBOMs. Add `--check` to compare without writing.
 For Code Scan, build Scan and use `python3 docs/samples/refresh.py --scan ./bin/scan`.
 Add `--sample ThreatByte` to update one app. This reads saved JSON and writes HTML and

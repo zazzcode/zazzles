@@ -83,9 +83,9 @@ unresolved entries. The report labels such a version as a candidate and shows th
 unresolved advisories. Downgrades, same-version targets, prerelease targets and unavailable
 versions have unknown change size. A minor change below 1.0 is reported as major.
 
-In the pnpm example, Next.js 13.4.19 and 15.0.4 have candidate 15.5.29 (major and minor).
-PostCSS 8.4.14 and 8.4.31 have candidate 8.5.23 (minor). sharp 0.33.5 has candidate 0.35.5
-(major), and zod 3.21.4 has candidate 4.6.6 (major).
+In the pnpm example, PostCSS 8.4.14 and 8.4.31 have candidate 8.5.23 (minor). sharp 0.33.5 has candidate
+0.35.5 (major), and zod 3.21.4 has candidate 4.6.6 (major). For Next.js 13.4.19 and 15.0.4 the candidate is
+16.5.2 (major). It comes from the publisher's own advisories, not from pnpm.
 
 **What we recommend.** Batch compatible patch and minor changes after review. Check major and pre-1.0 breaking
 changes individually, and inspect every unresolved advisory.

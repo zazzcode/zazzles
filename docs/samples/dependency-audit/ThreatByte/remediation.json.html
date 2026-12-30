@@ -22,10 +22,10 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
 <a href="findings.json.html">Findings</a><a href="remediation.json.html">Recommendations</a>
 <a href="remediation.json" download>Download original remediation.json</a></nav>
 <h1>ThreatByte · Recommendations</h1>
-<small>Original file SHA-256 <code>0ed90475f88eddb05f6a4d7f8c27dad5de042d80be3e462f438e94ff2c7c3d27</code></small>
+<small>Original file SHA-256 <code>9098ebd8c105441a9fc1978a7114c95fbe7493e58f57605ad3fd1e317c8fed24</code></small>
 <pre>{
   "schema": "zazzles.audit.remediation/v1",
-  "candidate_evaluation_version": 13,
+  "candidate_evaluation_version": 15,
   "projects": [
     {
       "dir": ".",
@@ -65,9 +65,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       "ecosystem": "python",
       "status": "partial",
       "reasons": [
-        "action_evidence_incomplete",
-        "flat_directness_unknown",
-        "inconclusive_search"
+        "flat_directness_unknown"
       ],
       "assessments": [
         {
@@ -105,18 +103,22 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "name": "pyjwt",
             "version": "2.8.0"
           },
-          "status": "unknown",
-          "reason": "action_evidence_incomplete",
+          "status": "candidate-found",
           "results": [
             {
               "action": "published-fix",
               "package": "pyjwt",
               "location": "requirements.txt#pyjwt@2.8.0",
               "current": "2.8.0",
-              "status": "unknown",
-              "reason": "inconclusive_search",
+              "target": "2.15.0",
+              "change_size": "minor",
+              "status": "candidate-found",
+              "basis": "published_release_directness_unknown",
               "application_declared": false,
-              "minimum_known": false
+              "minimum_known": true,
+              "engines": {
+                "python_full_version": "&gt;=3.9"
+              }
             }
           ],
           "gap_ids": [
@@ -184,6 +186,28 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         }
       ],
       "groups": [
+        {
+          "id": "714df070687828bd096729a7b47e0b8034f24ac1788a582ceab54cd8f2a7fa21",
+          "action": "published-fix",
+          "package": "pyjwt",
+          "location": "requirements.txt#pyjwt@2.8.0",
+          "current": "2.8.0",
+          "target": "2.15.0",
+          "change_size": "minor",
+          "scope": "prod",
+          "basis": "published_release_directness_unknown",
+          "application_declared": false,
+          "covered": [
+            {
+              "location": "requirements.txt#pyjwt@2.8.0",
+              "record": {
+                "name": "pyjwt",
+                "version": "2.8.0"
+              }
+            }
+          ],
+          "uncovered": []
+        },
         {
           "id": "5cad98103e975c00cff633d67174497635566b4232b1f57e4c1b48710ff94ada",
           "action": "published-fix",
@@ -276,22 +300,36 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       "recommendations": [],
       "runtime": {
         "runtime": "python",
-        "current_source": "unbound",
-        "current_basis": "unbound",
-        "current_status": "unknown",
-        "recommended": "3.15.x",
-        "recommended_eol": "2031-10",
-        "recommended_end_precision": "month",
-        "recommended_reason": "newest_maintained",
-        "fallback": {
-          "line": "3.12.x",
-          "end": "2028-10",
-          "end_precision": "month",
-          "impact": []
+        "current": "3.13.3",
+        "current_source": "Dockerfile",
+        "current_basis": "exact",
+        "current_status": "supported",
+        "current_eol": "2029-10",
+        "current_end_precision": "month",
+        "stated_by": {
+          "file": "Dockerfile",
+          "text": "python:3.13.3-alpine",
+          "place": "image",
+          "others": [
+            {
+              "file": ".github/workflows/dast-zap.yml",
+              "text": "3.11",
+              "place": "ci"
+            }
+          ]
         },
+        "recommended": "3.14.x",
+        "recommended_eol": "2030-10",
+        "recommended_end_precision": "month",
+        "recommended_reason": "enough_support",
+        "newest": {
+          "line": "3.15.x",
+          "end": "2031-10"
+        },
+        "evaluated": "3.13.3",
         "schedule": "https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml",
-        "schedule_id": "runtime-schedules-2026-12-12",
-        "schedule_sha256": "384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2",
+        "schedule_id": "runtime-schedules-2026-12-26",
+        "schedule_sha256": "a70ac548f057429fbe78e153ab112b0e681e449c08465b766406824dcefd6cae",
         "schedule_retrieved": "2026-12-12",
         "conflicts": [],
         "observed": []

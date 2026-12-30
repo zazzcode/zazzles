@@ -11,7 +11,7 @@ If you want to explore first, [choose a sample report](../README.md#explore-samp
 
 **Coverage gap** flags what Audit could not establish. For example, Capital's Python project
 has package versions from pinned requirements, but no count of separate installations. Its image
-declares `python:3.9.10-slim`. The recommendations assume Python `3.15.x`. Confirm which
+declares `python:3.9.10-slim`. The recommendations are checked for Python 3.9.10 and propose `3.11.x`. Confirm which
 version actually runs before testing a change.
 
 **Note** says how Audit read a project. It is not a gap and changes no count. For example,

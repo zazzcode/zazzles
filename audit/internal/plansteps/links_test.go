@@ -6,6 +6,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
 // saved are the releases of a run, by name and version, with what each needs beside it.
@@ -119,5 +120,47 @@ func TestJointActionsAreLinked(t *testing.T) {
 	}
 	if u := unitOf(t, plan, a); u.ID != unitOf(t, plan, b).ID || u.ID == unitOf(t, plan, c).ID || len(stepOf(t, plan, c).Needs) > 0 {
 		t.Errorf("a stands in %+v, c in %+v", u, unitOf(t, plan, c))
+	}
+}
+
+// A project cannot declare one range of a package and force the copies in that range to a release outside it. So a forced
+// version comes after the step that writes the declaration anew, and is not in a plan that lacks that step.
+func TestAForcedVersionComesAfterItsDeclaration(t *testing.T) {
+	const x, forced = dep + "x", "pkg:app:x"
+	for _, tc := range []struct {
+		name, declared, change string
+		target                 string // of the forced copies
+		needs                  []string
+		parent                 string
+	}{
+		{"a major upgrade of the package", "^1.0.0", "major", "2.0.0", []string{x}, "option_b"},
+		{"the forced release is in today's major version", "^1.0.0", "major", "1.9.0", []string{x}, "option_b"},
+		{"an update of the package", "^1.0.0", "minor", "2.0.0", []string{x}, "common"},
+		{"the declaration never covered the copies", "^0.9.0", "major", "2.0.0", nil, "tests"},
+		{"a declaration that cannot be read", "a text", "major", "2.0.0", []string{x}, "option_b"},
+		{"a declaration that was not saved", "", "major", "2.0.0", []string{x}, "option_b"},
+	} {
+		p := &project{}
+		p.leave("override", "x", "1.0.0@x", tc.target, facts.Edge{From: "old@2.0.0", Name: "x", Range: "~1.0.0"})
+		p.set(digest.ClassOverride, member("x", tc.target, "1.0.0@x"))
+		p.add(row("x", digest.ClassMajor, "2.0.0", tc.change, func(r *digest.Record) { r.Declared = tc.declared }))
+		p.do(upgrade("x", "2.0.0", "rx"))
+		plan := planned(t, p.source())
+		s, u := stepOf(t, plan, forced), unitOf(t, plan, forced)
+		if s.Forced != remediationplan.ForcedYes || !slices.Equal(s.Needs, tc.needs) || u.Parent != tc.parent {
+			t.Errorf("%s: forced %s, needs %v, stands on %s", tc.name, s.Forced, s.Needs, u.Parent)
+		}
+	}
+	// A refresh writes no declaration, and another package says nothing about this one.
+	p := &project{}
+	p.leave("override", "x", "1.0.0@x", "2.0.0", facts.Edge{From: "old@2.0.0", Name: "x", Range: "~1.0.0"})
+	p.set(digest.ClassOverride, member("x", "2.0.0", "1.0.0@x"))
+	refreshed := member("x", "1.2.0", "1.1.0@x")
+	refreshed.ID += ":refresh"
+	p.set(digest.ClassRefresh, refreshed)
+	p.add(row("y", digest.ClassMajor, "2.0.0", "major"))
+	p.do(upgrade("y", "2.0.0", "ry"))
+	if s := stepOf(t, planned(t, p.source()), forced); len(s.Needs) > 0 {
+		t.Errorf("a forced version beside a refresh needs %v", s.Needs)
 	}
 }

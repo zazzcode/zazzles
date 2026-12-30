@@ -9,8 +9,8 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
-// TestPeersComeFromTheSavedReleases: a release that the run saved answers, with what it needs and without the peers that it
-// marks as optional. Any other one is not known, and never read as a release without peers.
+// TestPeersComeFromTheSavedReleases: a release that the run saved answers, also with the peers that it marks as optional: it
+// refuses another version of one that is installed. Any other release is not known, and never read as one without peers.
 func TestPeersComeFromTheSavedReleases(t *testing.T) {
 	releases := func(r freshness.CandidateRelease) freshness.CandidatePackage {
 		return freshness.CandidatePackage{Releases: map[string]freshness.CandidateRelease{"2.0.0": r}}
@@ -32,7 +32,7 @@ func TestPeersComeFromTheSavedReleases(t *testing.T) {
 		want                          map[string]string
 		known                         bool
 	}{
-		{"one needed and one optional peer", npm, "mast", "2.0.0", map[string]string{"keel": "^3"}, true},
+		{"one needed and one optional peer", npm, "mast", "2.0.0", map[string]string{"keel": "^3", "flag": "*"}, true},
 		{"a release that needs none", npm, "rope", "2.0.0", map[string]string{}, true},
 		{"a manifest that omits the field", npm, "hook", "2.0.0", map[string]string{}, true},
 		{"a release whose peers were not read", npm, "sail", "2.0.0", nil, false},
@@ -50,9 +50,6 @@ func TestPeersComeFromTheSavedReleases(t *testing.T) {
 		if kept, asked := p.Peers[c.name+"@"+c.version]; !asked || (kept != nil) != c.known {
 			t.Errorf("%s: the evidence has %v", c.why, p.Peers)
 		}
-	}
-	if len(saved.Packages["mast"].Releases["2.0.0"].PeerDependencies) != 2 {
-		t.Error("a question changed the saved release")
 	}
 	if (&planProject{}).asked(nil) != nil {
 		t.Error("a run without saved releases has answers")

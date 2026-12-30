@@ -7,18 +7,25 @@ import (
 	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
-// PeersOf gives the packages that a release needs beside it, with the range of each. known is false
+// PeersOf gives the packages that a release names as its peers, with the range of each. known is false
 // for a release that the run did not save.
 type PeersOf func(name, version string) (peers map[string]string, known bool)
 
-// link adds the needs that no recommendation names: two steps write one value, or one release accepts
-// another package only at the version that its step brings. Where a release or a range was not read for
+// link adds the needs that no recommendation names: two steps write one value, one release accepts
+// another package only at the version that its step brings, or a version is forced on copies that the
+// project's own declaration covers until a step writes it anew. Where a release or a range was not read for
 // two major upgrades, nobody knows their order, and the later one says so.
 func (p *planner) link() {
 	for j := range p.steps {
 		for i := range j {
 			a, b := &p.steps[i], &p.steps[j]
 			if a.Forced != remediationplan.ForcedNo || b.Forced != remediationplan.ForcedNo {
+				if p.redeclares(a, b) {
+					b.Needs = union(b.Needs, []string{a.ID})
+				}
+				if p.redeclares(b, a) {
+					a.Needs = union(a.Needs, []string{b.ID})
+				}
 				continue
 			}
 			if slices.ContainsFunc(a.Edits, func(e remediationplan.Edit) bool { return writesToo(e, b.Edits) }) {
@@ -37,6 +44,21 @@ func (p *planner) link() {
 			}
 		}
 	}
+}
+
+// redeclares says whether a step writes a declaration of the package that another one forces, and today's
+// text covers a copy that is forced. A project cannot ask for one release and force another one on it, so
+// the forced version comes after such a step. A text that nobody can read counts as one that covers it: to
+// stand on that step costs little, and without it the forced version may not install.
+func (p *planner) redeclares(s, forced *made) bool {
+	if s.Forced != remediationplan.ForcedNo || forced.Forced == remediationplan.ForcedNo {
+		return false
+	}
+	return slices.ContainsFunc(s.Edits, func(e remediationplan.Edit) bool {
+		return e.File != p.Lockfile && e.Value == forced.Name && slices.ContainsFunc(forced.Moves, func(m remediationplan.Move) bool {
+			return e.Before == "" || p.matches(e.Value, e.Before, m.From) != no
+		})
+	})
 }
 
 // writesToo says whether one of the edits writes the value that e writes. A lockfile can have one name in
@@ -111,13 +133,18 @@ func (p *planner) accepts(name, release, other, version string) answer {
 	if !asks {
 		return yes
 	}
+	return p.matches(other, text, version)
+}
+
+// matches says whether the range that a text states for a package holds a version of it.
+func (p *planner) matches(name, text, version string) answer {
 	if p.Ranges == nil || version == "" {
 		return notKnown
 	}
-	actual, constraint := facts.SelectorRange(other, text)
+	actual, constraint := facts.SelectorRange(name, text)
 	matches, understood := p.Ranges(version, constraint)
 	switch {
-	case !understood || actual != other:
+	case !understood || actual != name:
 		return notKnown
 	case matches:
 		return yes

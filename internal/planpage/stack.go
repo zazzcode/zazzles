@@ -30,10 +30,7 @@ type stackView struct {
 // orderOf gives the label of a planned pull request. One that is open after the work stands on the nearest one below it
 // that is not merged. One that is decided keeps the label of the plan.
 func (p *project) orderOf(u plan.Unit) orderView {
-	on, waits := u.Parent, p.stateOf(u) == plan.WorkOpen || p.stateOf(u) == plan.WorkReady
-	for waits && on != "" && p.stateOf(p.unit(on)) == plan.WorkMerged {
-		on = p.unit(on).Parent
-	}
+	on := p.standsOn(u)
 	v := orderView{ID: p.labels[u.ID], Label: line{Text: labelIndependent}}
 	if on != "" {
 		v.Stacked, v.Label = true, line{Text: labelStacked, Links: []ref{{p.short[on], "#" + p.labels[on]}}}
@@ -41,7 +38,7 @@ func (p *project) orderOf(u plan.Unit) orderView {
 	if on != u.Parent {
 		v.Says = fmt.Sprintf(belowMerged, capital(p.short[u.Parent]))
 	}
-	if waits && on != "" {
+	if on != "" && p.undecided(u) {
 		switch p.stateOf(p.unit(on)) {
 		case plan.WorkClosed:
 			v.Says = sentences(v.Says, belowClosed)
@@ -50,6 +47,38 @@ func (p *project) orderOf(u plan.Unit) orderView {
 		}
 	}
 	return v
+}
+
+// undecided says whether a pull request exists and is neither merged nor closed.
+func (p *project) undecided(u plan.Unit) bool {
+	return p.stateOf(u) == plan.WorkOpen || p.stateOf(u) == plan.WorkReady
+}
+
+// standsOn gives the unit that the label of a planned pull request names, "" for an independent one.
+func (p *project) standsOn(u plan.Unit) string {
+	on := u.Parent
+	for on != "" && p.undecided(u) && p.stateOf(p.unit(on)) == plan.WorkMerged {
+		on = p.unit(on).Parent
+	}
+	return on
+}
+
+// goneBelowOpen says which pull requests were closed or not made although open ones are stacked on them.
+func (p *project) goneBelowOpen() string {
+	below := map[string]bool{}
+	for _, u := range p.Units {
+		if p.undecided(u) {
+			below[p.standsOn(u)] = true
+		}
+	}
+	said := func(state string, words plural) string {
+		gone := slices.DeleteFunc(slices.Clone(p.Units), func(u plan.Unit) bool { return !below[u.ID] || p.stateOf(u) != state })
+		if len(gone) == 0 {
+			return ""
+		}
+		return words.of(len(gone), capital(p.shortly(gone)))
+	}
+	return sentences(said(plan.WorkClosed, wasClosed), said(plan.WorkNotMade, wasNotMade))
 }
 
 // trunk says whether a planned pull request is one that all others of its part come after: the tests, the removals and
@@ -89,11 +118,11 @@ func (p *project) stack() *stackView {
 			}
 		}
 	}
-	v := &stackView{words2: words2{Strong: stackedAll}}
+	v := &stackView{words2: words2{Strong: stackedAll, Text: p.goneBelowOpen()}}
 	numbers, rest := listed(trunk), ""
 	switch {
 	case others == 0 && len(trunk) > 0:
-		v.Text = mergeTrunk.of(len(trunk), numbers)
+		v.Text = sentences(v.Text, mergeTrunk.of(len(trunk), numbers))
 		return v
 	case others == 0:
 		return v
@@ -104,11 +133,14 @@ func (p *project) stack() *stackView {
 	default:
 		rest = mergeOthers.of(others)
 	}
-	if len(trunk) == 0 {
+	switch {
+	case len(trunk) > 0:
+		v.Text = sentences(v.Text, mergeFirst.of(len(trunk), numbers), fmt.Sprintf(mergeThen, rest))
+	case v.Text != "":
+		v.Text = sentences(v.Text, fmt.Sprintf(mergeThen, rest))
+	default:
 		v.Text = fmt.Sprintf(mergeNow, rest)
-		return v
 	}
-	v.Text = sentences(mergeFirst.of(len(trunk), numbers), fmt.Sprintf(mergeThen, rest))
 	return v
 }
 
@@ -165,10 +197,13 @@ func linkedBy(steps, below []plan.Step, holds func(s, other plan.Step) bool) (wh
 // whyStacked says why the pull requests of a step stand on what is below them. The trunk has no reason of its own: the
 // words above the path say that it comes first.
 func (p *project) whyStacked(g *group) []string {
-	var out, waiting, chosen []string
+	var out, shared, waiting, chosen []string
 	var runtime, base plan.Unit
 	for _, u := range g.units {
 		below, steps := p.unit(u.Parent), p.stepsOfUnit(u)
+		if together := distinct(stepNames(p.upgradesOf(u)).Items); len(together) > 1 {
+			shared = append(shared, fmt.Sprintf(shareOneRequest, someNames(together)))
+		}
 		if below.Kind == plan.UnitRuntime {
 			waits := slices.DeleteFunc(slices.Clone(steps), func(s plan.Step) bool { return s.Runtime.State != plan.RuntimeNeeded })
 			if len(waits) > 0 {
@@ -176,7 +211,12 @@ func (p *project) whyStacked(g *group) []string {
 				continue
 			}
 		}
-		if who, what := linkedBy(steps, p.stepsOfUnit(below), p.needs); len(who) > 0 {
+		who, what := linkedBy(steps, p.stepsOfUnit(below), p.needs)
+		if len(who) == 1 && slices.Equal(who, what) {
+			out = append(out, fmt.Sprintf(stackedOnSame, who[0]))
+			continue
+		}
+		if len(who) > 0 {
 			out = append(out, stackedNeed.of(len(who), someNames(who), someNames(what), thatOne.of(len(what))))
 			continue
 		}
@@ -205,7 +245,7 @@ func (p *project) whyStacked(g *group) []string {
 	default:
 		out = append(out, stackedOnTests)
 	}
-	return out
+	return append(shared, out...)
 }
 
 // changeOf names what a planned pull request changes, inside a sentence.

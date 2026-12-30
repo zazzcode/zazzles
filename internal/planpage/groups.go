@@ -60,10 +60,13 @@ func (p *project) together(a, b plan.Unit) bool {
 
 // upgrades says whether a planned pull request has a step that leaves its line, or of which nobody knows whether it does.
 // Where versions state no line nobody can say so, and the steps stay together as updates do.
-func (p *project) upgrades(u plan.Unit) bool {
-	return p.VersionsStateLines && u.Kind == plan.UnitSteps && slices.ContainsFunc(p.stepsOfUnit(u), func(s plan.Step) bool {
-		return s.Line == plan.LineLeaves || s.Line == plan.LineNotStated
-	})
+func (p *project) upgrades(u plan.Unit) bool { return len(p.upgradesOf(u)) > 0 }
+
+func (p *project) upgradesOf(u plan.Unit) []plan.Step {
+	if !p.VersionsStateLines || u.Kind != plan.UnitSteps {
+		return nil
+	}
+	return slices.DeleteFunc(p.stepsOfUnit(u), func(s plan.Step) bool { return s.Line != plan.LineLeaves && s.Line != plan.LineNotStated })
 }
 
 func (p *project) unit(id string) plan.Unit {

@@ -56,7 +56,7 @@ type planProject struct {
 	// made. It is null for any other project.
 	Unsupported []string `json:"unsupported"`
 	// Peers has each saved release that was asked about its peers, by name and version, with the ranges
-	// that it needs. A release that the run did not save has null.
+	// that it names. A release that the run did not save has null.
 	Peers map[string]map[string]string `json:"peers"`
 	plansteps.Found
 }
@@ -318,6 +318,9 @@ func (q *queryBundle) boundRows(d reportDigest) ([]depdigest.Record, error) {
 		return nil, err
 	}
 	if _, _, err := q.readCompanion(); err != nil {
+		return nil, err
+	}
+	if _, err := q.planPeers(); err != nil {
 		return nil, err
 	}
 	rows, err := q.planRows()

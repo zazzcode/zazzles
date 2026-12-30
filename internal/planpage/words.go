@@ -457,6 +457,8 @@ const (
 
 	runtimeIsEarly   = "It comes early, so problems with the new version show first."
 	upgradeOfRuntime = "the %s upgrade"
+	stackedOnSame    = "%s is stacked on the other change of the same package, because it needs that one."
+	shareOneRequest  = "%s need each other, so they share one pull request."
 	stackedOnTests   = "Stacked by choice of the plan: the tests of the application come first."
 )
 
@@ -487,6 +489,8 @@ const (
 )
 
 var (
+	wasClosed   = plural{"%s was closed. Those stacked on it must be built again without it.", "%s were closed. Those stacked on them must be built again without them."}
+	wasNotMade  = plural{"%s was not made. Those stacked on it must be built again without it.", "%s were not made. Those stacked on them must be built again without them."}
 	mergeTrunk  = plural{"Merge pull request %s.", "Merge pull requests %s, in this order."}
 	mergeFirst  = plural{"Merge pull request %s first.", "Merge pull requests %s first, in this order."}
 	mergeOthers = plural{"merge the other one", "merge the others in any order, each after the one that it names"}

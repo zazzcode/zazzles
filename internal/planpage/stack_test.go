@@ -32,6 +32,11 @@ func labelsOf(t *testing.T, doc, id string) []readLabel {
 	return out
 }
 
+// called gives a step another ID, and it keeps its package.
+func called(id string) func(*plan.Step) {
+	return func(s *plan.Step) { s.ID = id }
+}
+
 // notOrdering leaves open whether a step needs others.
 func notOrdering(ids ...string) func(*plan.Step) {
 	return func(s *plan.Step) { s.OrderUnknown = ids }
@@ -132,7 +137,9 @@ func TestEachStackHasItsReason(t *testing.T) {
 		{"one line for a third one", []plan.Step{madeStep("rope"), madeStep("mast", leaves), madeStep("keel", leaves), madeStep("sail", forced, needing("mast", "keel"))},
 			"keel is stacked on mast by choice of the plan, so that a later pull request can stand on both."},
 		{"upgrades that need each other", []plan.Step{madeStep("rope"), madeStep("mast", leaves, needing("keel")), madeStep("keel", leaves)},
-			"2 major upgrades 2 of the plan's 3 fixes. Stacked by choice of the plan: it is tested together with the updates below it."},
+			"2 major upgrades 2 of the plan's 3 fixes. keel and mast need each other, so they share one pull request. Stacked by choice of the plan: it is tested together with the updates below it."},
+		{"a forced version of a package that is upgraded", []plan.Step{madeStep("rope"), madeStep("mast", leaves), madeStep("mast", forced, called("mast-inside"), needing("mast"))},
+			"1 forced version 1 of the plan's 3 fixes. mast is stacked on the other change of the same package, because it needs that one. Nothing is stacked on it, so you can close it alone."},
 	} {
 		in := madeProject("yard", c.steps...)
 		if slices.ContainsFunc(c.steps, func(s plan.Step) bool { return s.Runtime.Runtime != "" }) {
@@ -143,26 +150,34 @@ func TestEachStackHasItsReason(t *testing.T) {
 }
 
 // TestLabelsAfterTheWork has the cases of a pull request that is still open: what is below it is open, merged in part,
-// merged or gone. One that is decided keeps the label of the plan.
+// merged or gone. One that is decided keeps the label of the plan. The words above the path say the same as the boxes: one
+// that must be built again is never called ready to merge.
 func TestLabelsAfterTheWork(t *testing.T) {
 	r := made(t, madeProject("yard", madeStep("rope"), madeStep("mast", leaves), madeStep("keel", leaves)))
 	units := r.Projects[0].Units // tests, the update, and two major upgrades on it
-	const point = " below it is merged. Point this one at the main branch and bring it up to date, if your host did not do it."
-	const again = " This one cannot be merged as it is: it must be built again without that one."
+	const (
+		point = " below it is merged. Point this one at the main branch and bring it up to date, if your host did not do it."
+		again = " This one cannot be merged as it is: it must be built again without that one."
+		built = " Those stacked on it must be built again without it."
+		after = " in any order, each after the one that it names. What"
+		head  = "stacked pull requests."
+	)
 	for name, c := range map[string]struct {
 		tests, update, major string
 		says, head           string
 	}{
-		"below is open":        {plan.WorkReady, plan.WorkOpen, plan.WorkReady, "Stacked on pull request 2", "Merge pull requests 1 and 2 first, in this order. Then merge the others in any order"},
-		"below is not begun":   {plan.WorkMerged, "", plan.WorkReady, "Stacked on pull request 2", "Merge pull request 2 first. Then"},
-		"merged out of order":  {plan.WorkReady, plan.WorkMerged, plan.WorkOpen, "Stacked on pull request 1 Pull request 2" + point, "Merge pull request 1 first. Then"},
-		"all below is merged":  {plan.WorkMerged, plan.WorkMerged, plan.WorkReady, "Independent Pull request 2" + point, "Now merge the others in any order, each after the one that it names."},
-		"below was closed":     {plan.WorkMerged, plan.WorkClosed, plan.WorkReady, "Stacked on pull request 2 That one was closed." + again, "Now merge"},
-		"below was not made":   {plan.WorkMerged, plan.WorkNotMade, plan.WorkOpen, "Stacked on pull request 2 That one was not made." + again, "Now merge"},
-		"merged itself":        {plan.WorkMerged, plan.WorkMerged, plan.WorkMerged, "Stacked on pull request 2", "stacked pull requests. What stacked means"},
-		"closed itself":        {plan.WorkMerged, plan.WorkMerged, plan.WorkClosed, "Stacked on pull request 2", "stacked pull requests. What stacked means"},
-		"a gap further down":   {plan.WorkClosed, plan.WorkMerged, plan.WorkReady, "Stacked on pull request 1 Pull request 2" + point + " That one was closed." + again, "Now merge"},
-		"not begun itself yet": {plan.WorkMerged, plan.WorkMerged, "", "Stacked on pull request 2", "Now merge"},
+		"below is open":        {plan.WorkReady, plan.WorkOpen, plan.WorkReady, "Stacked on pull request 2", " Merge pull requests 1 and 2 first, in this order. Then merge the others" + after},
+		"below is not begun":   {plan.WorkMerged, "", plan.WorkReady, "Stacked on pull request 2", " Merge pull request 2 first. Then merge the others" + after},
+		"merged out of order":  {plan.WorkReady, plan.WorkMerged, plan.WorkOpen, "Stacked on pull request 1 Pull request 2" + point, " Merge pull request 1 first. Then merge the others" + after},
+		"all below is merged":  {plan.WorkMerged, plan.WorkMerged, plan.WorkReady, "Independent Pull request 2" + point, " Now merge the others" + after},
+		"below was closed":     {plan.WorkMerged, plan.WorkClosed, plan.WorkReady, "Stacked on pull request 2 That one was closed." + again, " Pull request 2 was closed." + built + " Then merge the others" + after},
+		"below was not made":   {plan.WorkMerged, plan.WorkNotMade, plan.WorkOpen, "Stacked on pull request 2 That one was not made." + again, " Pull request 2 was not made." + built + " Then merge the others" + after},
+		"merged itself":        {plan.WorkMerged, plan.WorkMerged, plan.WorkMerged, "Stacked on pull request 2", " What"},
+		"closed itself":        {plan.WorkMerged, plan.WorkMerged, plan.WorkClosed, "Stacked on pull request 2", " What"},
+		"nothing waits for it": {plan.WorkMerged, plan.WorkClosed, plan.WorkClosed, "Stacked on pull request 2", " What"},
+		"a gap further down":   {plan.WorkClosed, plan.WorkMerged, plan.WorkReady, "Stacked on pull request 1 Pull request 2" + point + " That one was closed." + again, " Pull request 1 was closed." + built + " Then merge the others" + after},
+		"the tests are gone":   {plan.WorkNotMade, plan.WorkReady, plan.WorkReady, "Stacked on pull request 2", " Pull request 1 was not made." + built + " Merge pull request 2 first. Then merge the others" + after},
+		"not begun itself yet": {plan.WorkMerged, plan.WorkMerged, "", "Stacked on pull request 2", " Now merge the others" + after},
 	} {
 		doc := drawnWork(t, r, workOf(r, but(c.major, map[string]string{units[0].ID: c.tests, units[1].ID: c.update})))
 		for _, b := range look(t, doc, "none").boxes[2:] {
@@ -170,8 +185,13 @@ func TestLabelsAfterTheWork(t *testing.T) {
 				t.Errorf("%s: %s says %q, want %q", name, b.name, b.lines[0], c.says)
 			}
 		}
-		has(t, name, plain(part(t, doc, "p1-path")), c.head)
+		has(t, name, plain(part(t, doc, "p1-path")), head+c.head)
 	}
+	// Both are gone, each in its own way: the plan has a line of three below the last one.
+	r = made(t, madeProject("yard", madeStep("rope"), madeStep("mast", leaves), madeStep("keel", leaves, notOrdering("mast"))))
+	units = r.Projects[0].Units
+	doc := drawnWork(t, r, workOf(r, but(plan.WorkReady, map[string]string{units[0].ID: plan.WorkNotMade, units[2].ID: plan.WorkClosed})))
+	has(t, "two are gone", plain(part(t, doc, "p1-path")), head+" Pull request 3 was closed."+built+" Pull request 1 was not made."+built+" Merge pull request 2 first. Then merge the other one.")
 }
 
 // TestStackedIsExplainedOnce: the first part that has a plan says what the words mean. The page names no host and no tool.

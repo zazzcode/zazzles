@@ -249,6 +249,9 @@ comes after it.
 **Major upgrades that need each other share one pull request,** because one alone cannot be installed. Audit joins them only when its
 saved data shows it: they are one recommendation, they write the same value, or a release accepts the other package only in one of the two versions.
 
+**A forced version stands on the upgrade of the same package,** when the plan has one. A project cannot ask for one version and force
+another one on it, and npm refuses to install that.
+
 **Why some pull requests are stacked.** In the plan a later pull request can stand on another one: its branch is meant to
 start from the branch of the one below it. The page says for each one which reason holds:
 

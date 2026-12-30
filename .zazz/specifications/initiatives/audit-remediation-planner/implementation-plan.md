@@ -419,7 +419,7 @@ on it](../../../standards/pr-process.md#review-before-stacking).
 | 02 | `planner-02-bundle-record` | `stage` | 37 (35 in the sketch, two guides added by hand), 42 fixtures, 1 mirror | 01; the decisions that [block it](#the-list) | Run and replay equal; no old expected output changed | Checkpoint 1 |
 | 03 | `planner-03-page` | `stage` | 46 (38 in the sketch, eight added by hand), 16 fixtures, 1 mirror | 02; the decisions that [block it](#the-list) | Page from the file alone | Checkpoint 2 |
 | 03b | `planner-page-form` | `planner-03-page` | 44 | 03 | The page retold from the record | Checkpoint 2 |
-| 03c-1 | `planner-one-upgrade` | 13-1 | 55, 22 fixtures | 03f-6, 13-1, the owner's go for the tests | Each major upgrade alone, unless a saved fact links it. Each box has one of two labels | Checkpoint 2 |
+| 03c-1 | `planner-one-upgrade` | 13-1 | 57, 22 fixtures | 03f-6, 13-1, the owner's go for the tests | Each major upgrade alone, unless a saved fact links it. Each box has one of two labels | Checkpoint 2 |
 | 03c-3 | `planner-shared-runtime` | 03f-5 | about 14 | 03c-1, 03f-1 | One runtime pull request for two directories | Checkpoint 2 |
 | 03d-1 | `planner-audit-data-record` | the branch before it | 37, 11 fixtures, 1 mirror | 03b, 03d-2; the owner's go: given | Facts 1 to 4 of the samples in the record and on the page | Checkpoint 2 |
 | 03d-2 | `planner-audit-data-evaluator` | 03b | 13 | 03b; the owner's go: given. Built first | Fact 5 for npm, pnpm and Yarn; replays of the samples | Checkpoint 2 |

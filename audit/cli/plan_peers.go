@@ -2,8 +2,6 @@ package cli
 
 import (
 	"cmp"
-	"maps"
-	"slices"
 
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -16,6 +14,9 @@ func (q *queryBundle) planPeers() (*freshness.CandidateSnapshot, error) {
 	if !q.hasRun || ref == nil {
 		return nil, nil
 	}
+	if q.releases != nil {
+		return q.releases, nil
+	}
 	data, err := q.load(ref.Path, ref.SHA256, candidateInputLimit)
 	if err != nil {
 		return nil, err
@@ -24,7 +25,8 @@ func (q *queryBundle) planPeers() (*freshness.CandidateSnapshot, error) {
 	if err != nil {
 		return nil, bundleFailure("invalid", entry{"file", ref.Path}, entry{"message", err.Error()})
 	}
-	return &snapshot, nil
+	q.releases = &snapshot
+	return q.releases, nil
 }
 
 // asked answers what the saved releases say about their peers, and keeps each answer as evidence.
@@ -39,14 +41,15 @@ func (p *planProject) asked(saved *freshness.CandidateSnapshot) plansteps.PeersO
 		if peers, asked := p.Peers[key]; asked {
 			return peers, peers != nil
 		}
-		p.Peers[key] = requiredPeers(saved, ecosystem, name, version)
+		p.Peers[key] = releasePeers(saved, ecosystem, name, version)
 		return p.Peers[key], p.Peers[key] != nil
 	}
 }
 
-// requiredPeers gives the peers that a saved release needs, without the ones that it marks as optional.
-// It is nil when nobody knows them.
-func requiredPeers(saved *freshness.CandidateSnapshot, ecosystem, name, version string) map[string]string {
+// releasePeers gives the peers that a saved release names, also the ones that it marks as optional: a step asks
+// only about packages that are installed, and for those the range holds in the same way. It is nil when nobody
+// knows them.
+func releasePeers(saved *freshness.CandidateSnapshot, ecosystem, name, version string) map[string]string {
 	pkg, _ := saved.Package(ecosystem, name)
 	release, held := pkg.Releases[version]
 	if !held {
@@ -56,10 +59,5 @@ func requiredPeers(saved *freshness.CandidateSnapshot, ecosystem, name, version 
 	if _, foreign := saved.Registries[freshness.CandidateKey(ecosystem, name)]; peers == nil && foreign {
 		return map[string]string{} // These registries have no such field, and the reader refuses one there.
 	}
-	if peers == nil {
-		return nil
-	}
-	peers = maps.Clone(peers)
-	maps.DeleteFunc(peers, func(peer, _ string) bool { return slices.Contains(release.OptionalPeers, peer) })
 	return peers
 }

@@ -7,6 +7,7 @@ import "testing"
 func TestPHPBuiltinNames(t *testing.T) {
 	seen := map[string]bool{}
 	for _, names := range [][]string{
+		PHPDigestCalls.Names(),
 		PHPCommandCalls.Names(), PHPOutputTransforms.Names(), PHPShellQuotes.Names(), PHPValidators.Names(),
 	} {
 		for _, name := range names {
@@ -43,5 +44,21 @@ func TestPHPLookupAllocatesNothing(t *testing.T) {
 	})
 	if allocations != 0 || found != 4 {
 		t.Fatalf("got %g allocations and %d hits, want zero allocations and four hits", allocations, found)
+	}
+}
+
+func TestPHPDigestLookupAllocatesNothing(t *testing.T) {
+	names := []string{"md5", "sha1", "hash", "hash_hmac", "crc32", "password_hash", "MD5", "other_hash", ""}
+	hits := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, name := range names {
+			if _, ok := PHPDigestCalls.Get(name); ok {
+				hits++
+			}
+		}
+	})
+	if allocations != 0 || hits != 6 {
+		t.Fatalf("got %g allocations and %d hits, want zero allocations and six hits", allocations, hits)
 	}
 }

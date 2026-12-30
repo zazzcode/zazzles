@@ -31,6 +31,13 @@ langphp	account_plain.go	plainSQLCall	exec	a database method on a receiver
 langphp	call_methods.go	phpFlow.methodCall	exec	a method of a database connection
 langphp	function_danger.go	phpDangerousNames	exec	the database method in the list of method names used to select functions
 langphp	function_danger.go	phpStatementWord	exec	a word of SQL statement text
+langphp	password_hash.go	emitPasswordHash	password_hash	the saved kind of a claim
+langphp	password_hash.go	phpSet.finishPasswordHashers	hash	a method on a password hasher
+langphp	recovery_delivery.go	hashOutputBits	md5	the name of an algorithm
+langphp	recovery_delivery.go	hashOutputBits	sha1	the name of an algorithm
+langphp	security_fields.go	phpSet.passwordHashCall	hash	a method on a password hasher
+langphp	sql_facts.go	phpFlow.operandValue	hash	the kind of an operand
+langphp	sql_facts.go	phpFlow.sqlOperandFacts	hash	the kind of an operand
 langpy	http_clients.go	clientMethods	open	the method of an HTTP client that takes a URL in its first argument
 parse	path_claims.go	pathReceivers	fs	the name of a variable that holds a path or file module, matched by its spelling in every language
 parse	stored_census.go	storeCensus.writeSet	open	the scanner's own word for a store whose writes are not all known

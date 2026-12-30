@@ -336,7 +336,8 @@ code that a move replaces, a test that is green on the base pins that code first
 The contract of each step is in [the table of contracts](#the-contracts-and-their-slices).
 [Contract 28](28-php-builtins.md) starts T1-4 with process calls, encoders, shell quoting
 and type predicates. It includes the matching shell quoting function that the original
-inventory omitted. [Contract 29](29-python-path-calls.md) starts T1-5 with directory
+inventory omitted. [Contract 34](34-php-digests.md) uses the same index for six PHP
+digest functions in T1-4. [Contract 29](29-python-path-calls.md) starts T1-5 with directory
 and archive calls. [Contract 30](30-php-predicates.md) continues T1-4 with six array
 and file predicates. [Contract 31](31-python-destinations.md) continues T1-5 with Python
 clients and redirects. [Contract 32](32-python-path-tables.md) moves the remaining
@@ -904,6 +905,7 @@ not used: the first plan gave them to outlines.
 | 30 | T1-4 · PHP array and file predicates | [30](30-php-predicates.md) | `scan-declared-facts-30-php-predicates` | `stage` | 18 | 28 merged and the reader tests on the base | Equal output, zero allocations and the scoped names test |
 | 31 | T1-5 · Python clients and redirects | [31](31-python-destinations.md) | `scan-declared-facts-31-python-destinations` | `stage` | 14 | 29 merged and the reader tests on the base | Equal output, scoped names test and allocation check |
 | 32 | T1-5 · Python path functions, constructors and methods | [32](32-python-path-tables.md) | `scan-declared-facts-32-python-path-tables` | `stage` | 28 | 29 merged and the reader tests on the base | Equal output, scoped names test and allocation check |
+| 34 | T1-4 · PHP digest calls | [34](34-php-digests.md) | `scan-declared-facts-34-php-digests` | `stage` | 19 | 30 merged and the reader tests on the base | Equal output, zero allocations and the scoped names test |
 | — | T2-6, the PHP rows, remaining T1-4 and T1-5, T1-6 to T1-11, T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
 
 ### What a change needs from contract 09

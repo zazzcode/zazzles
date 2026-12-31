@@ -427,11 +427,8 @@ func (f *phpFlow) terminatingCall(stmt *sitter.Node) bool {
 	if call.Kind() != "function_call_expression" {
 		return false
 	}
-	switch name := strings.ToLower(phpText(f.module, phpCallee(call))); name {
-	case "die", "exit":
-		return f.builtin(name)
-	}
-	return false
+	name := strings.ToLower(phpText(f.module, phpCallee(call)))
+	return phpExitName(name) && f.builtin(name)
 }
 
 func (f *phpFlow) switchStatement(n *sitter.Node) bool {

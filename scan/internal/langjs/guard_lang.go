@@ -3,6 +3,7 @@ package langjs
 import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -73,11 +74,14 @@ func (m *sourceModule) nodeProcessExit(call *sitter.Node) bool {
 		return false
 	}
 	obj, prop := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
-	if obj == nil || prop == nil || obj.Kind() != "identifier" || obj.Utf8Text(m.src) != "process" || prop.Utf8Text(m.src) != "exit" {
+	if obj == nil || prop == nil || obj.Kind() != "identifier" || obj.Utf8Text(m.src) != analysispacks.NodeProcess {
 		return false
 	}
-	_, imported := m.imports["process"]
-	return !imported && topVariable(m, "process") == nil && !shadowed(call, "process", m.src)
+	if _, ok := analysispacks.NodeProcessExits.Get(prop.Utf8Text(m.src)); !ok {
+		return false
+	}
+	_, imported := m.imports[analysispacks.NodeProcess]
+	return !imported && topVariable(m, analysispacks.NodeProcess) == nil && !shadowed(call, analysispacks.NodeProcess, m.src)
 }
 
 // jsHelperCallSites lists the calls to a locally declared helper made from the

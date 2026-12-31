@@ -20,8 +20,12 @@ import (
 // (responseOfRequest).
 
 // clientMethods send a request. The value is the position of the URL.
-var clientMethods = map[string]int{"get": 0, "post": 0, "put": 0, "patch": 0, "delete": 0, "head": 0, "options": 0, "fetch": 0, "urlopen": 0, "open": 0, "urlretrieve": 0, "ws_connect": 0,
-	"request": 1, "stream": 1}
+var clientMethods = map[string]int{
+	"get": 0, "post": 0, "put": 0, "patch": 0, "delete": 0,
+	"head": 0, "options": 0, "fetch": 0,
+	analysispacks.PythonURLOpen: 0, "open": 0, "urlretrieve": 0, "ws_connect": 0,
+	"request": 1, "stream": 1,
+}
 
 var (
 	// clientWord is the name rule: a client is named after HTTP, or after the two clients

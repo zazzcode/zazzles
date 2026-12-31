@@ -12,9 +12,13 @@ langjs	automatic_queries.go	moduleSet.automaticQueries	query	a word in a message
 langjs	binding_index.go	buildBindingIndex	delete	the JavaScript delete operator
 langjs	callable_summary_scan.go	readOnlyUse	delete	the JavaScript delete operator
 langjs	callable_summary_scan.go	summaryWalker.walk	delete	the JavaScript delete operator
+langjs	code_libraries.go	flow.metaNavigation	redirect	the family recorded for meta refresh
 langjs	code_libraries.go	sandboxInstanceBinding	run	a method for running code in a sandbox
 langjs	code_redirect.go	flow.interpreterCall	open	window.open of a browser
+langjs	code_redirect.go	flow.interpreterCall	redirect	response methods, NextResponse and the family recorded for destinations
+langjs	code_redirect.go	flow.recordInterpreter	redirect	the redirect family of the record
 langjs	code_redirect.go	moduleSet.assembleInterpreterClaims	query	the name of the query part of a request
+langjs	code_redirect.go	moduleSet.assembleInterpreterClaims	redirect	the family label in claim assembly
 langjs	code_stored_links.go	moduleSet.codeLinkableColumn	type	a field in a model definition
 langjs	command_claims.go	jsRegexCall	exec	the method exec of a regular expression
 langjs	command_node.go	flow.nodeShellOption	exec	a word of the saved text of the gap command_shell_option_ignored
@@ -39,10 +43,16 @@ langjs	document_operand_provenance.go	operandProof.provenanceFacts	count	a verb 
 langjs	document_operand_provenance.go	requestOrigin	query	a word in the label for the request query
 langjs	document_operand_types.go	moduleSet.documentOperandTypes	has	a verb in the text of a report
 langjs	document_operand_types.go	moduleSet.documentOperandTypes	update	a word in the explanation of an update modifier
+langjs	enumeration.go	branchResponses	redirect	a response method
 langjs	exposure.go	expressEnvSetting	get	a setting read from an Express application
 langjs	express_access.go	libraryCallEvidence	random	an adjective in the explanation of a fresh value
+langjs	express_access.go	responseEnders	redirect	a method that ends a response
+langjs	express_generated_dispatch.go	generatedResponseCall	redirect	a method on the generated response
 langjs	express_parameter_stability.go	moduleSet.handlerPreservesParams	query	the name of the query part of a request
+langjs	flow.go	flow.readStatement	redirect	a page result property and the recorded family
+langjs	flow_calls.go	flow.evalCall	redirect	a word in a gap explanation
 langjs	flow_expressions.go	flow.evalNode	delete	the JavaScript delete operator and a word in a message about a property deletion
+langjs	flow_expressions.go	flow.evalNode	redirect	the family recorded for an assignment
 langjs	flow_expressions.go	flow.evalNode	update	a word in the message about a property update
 langjs	flow_expressions.go	isRequestField	query	the name of the query part of a request
 langjs	function_claims.go	knownCall	toString	a method recognized by last name on any receiver
@@ -85,6 +95,7 @@ langjs	next_gssp.go	moduleSet.pagesPageEntries	query	the name of the query part 
 langjs	next_handlers.go	moduleSet.analyzeNextHandler	has	a verb in the text of a report
 langjs	next_handlers.go	moduleSet.nextHandler	has	a verb in the text of a report
 langjs	next_practice.go	moduleSet.practiceClientRequest	query	a word in a message about the query string of a URL
+langjs	next_practice.go	moduleSet.practiceUse	redirect	a word in the practice title
 langjs	next_practice_cache.go	practiceCacheSources	get	a read from the Next.js request context
 langjs	next_practice_config.go	practiceImageConfig	has	a verb in the text of a report
 langjs	next_practice_config.go	practiceImageConfig	hostname	a Next.js image pattern field and related messages
@@ -105,6 +116,7 @@ langjs	page_calls.go	nodeStandard	child_process	a module of Node itself, in a li
 langjs	page_calls.go	nodeStandard	fs	a module of Node itself, in a list with another meaning: a module that renders no page
 langjs	path_component_reducer.go	componentPureExpression	delete	the JavaScript delete operator
 langjs	path_modeled.go	jsMutatingCollectionMethods	delete	the delete method on a mutable JavaScript collection
+langjs	path_modeled.go	responseMethods	redirect	a response method
 langjs	path_node.go	jsPathBuilder.operand	raw	a protection label
 langjs	path_render.go	flow.pathRenderCall	hbs	the view engine of Express whose layout option names a file: the setting, the extension and the package, of a path record
 langjs	pollution.go	flow.recordPollution	raw	a protection label
@@ -181,6 +193,7 @@ langjs	xss_protection.go	flow.xssPathProtection	sanitize-html	a word of the save
 langjs	xss_protection.go	neutralStringCall	toString	a string conversion by last name
 langjs	xss_response.go	flow.isResponse	type	a method for setting a response content type
 langjs	xss_response.go	flow.recordXSS	raw	a protection label
+langjs	xss_response.go	flow.responseCall	redirect	a method on a response
 langjs	xss_response.go	flow.responseCall	type	a method for setting a response content type
 langjs	xss_response.go	subscriptReadsOnly	delete	the JavaScript delete operator
 langjs	xss_sql_storage.go	moduleSet.sqlCensus	open	the scanner's own word for a table whose writes are not all known
@@ -251,7 +264,15 @@ langphp	twig_write.go	twigScope.callWrite	number_format	the name in a Twig filte
 langphp	twig_write.go	twigScope.callWrite	trim	the name in a Twig filter label used to check template writes
 langphp	values.go	phpFlow.held	has	word in a value limit message
 langphp	values.go	phpFullGap	has	word in a value limit message
+langpy	command.go	pythonFlow.supportedCommandGap	decode	Conversion of subprocess output
+langpy	deserialization.go	pythonFlow.isDeserializationTransfer	decode	A transfer of content from a stream or a buffer
+langpy	dynamic_mutations.go	pythonSet.indexStaticMutations	remove	Removal from a collection
 langpy	http_clients.go	clientMethods	open	the method of an HTTP client that takes a URL in its first argument
+langpy	http_clients.go	standardModules	copy	The standard library module
+langpy	named_templates.go	pyWholeTags	load	A template tag
+langpy	path.go	pythonFlow.sendRoot	send_from_directory	The text of a gap
+langpy	path_guards.go	pyMutatingCollectionMethods	remove	Removal from a collection
+langpy	wsgi_walk.go	wsgiCallback.call	copy	A copy of an environment mapping
 parse	command_completeness.go	FinishOperandPaths	raw	a protection label
 parse	log_data_class.go	LogDataClass	query	the name of the query part of a request
 parse	log_writes.go	logParts	get	a name for request data mapped to the query label
@@ -259,6 +280,7 @@ parse	log_writes.go	logParts	query	a request part name and the label for several
 parse	page_templates.go	PageTemplates.list	file	the file kind recorded by the directory walk
 parse	path_claims.go	FinishPathFlows	raw	a protection label and a word in the explanation of a selected value
 parse	path_claims.go	guardDescription	release	a software version in the text of a claim
+parse	path_claims.go	guardDescription	send_from_directory	A phrase in a guard description
 parse	path_claims.go	pathReceivers	fs	the name of a variable that holds a path or file module, matched by its spelling in every language
 parse	path_claims.go	pathTransformKinds	trim	the last part of a callee name in the shared path transformation table
 parse	regex_capture.go	ApplyCaptureRule	raw	a protection label

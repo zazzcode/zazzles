@@ -457,6 +457,10 @@ The eight names also used in callback checks keep both roles.
 the JavaScript and TypeScript callback table. Membership leaves the
 earlier timer, browser and project binding checks in the reader.
 
+[Contract 75](75-js-logger-methods.md) keeps the T1-7 JavaScript
+logger memberships under `logging`. Only the six overlapping
+spellings are shared with the independent middleware set.
+
 Each reader gets its own inventory and tests before any moves.
 
 | Reader | Next application | What stays in the reader |
@@ -1161,6 +1165,7 @@ the chosen base contains all separately delivered prerequisites.
 | 72 | T1-9 · PHP mail arguments | [72](72-php-mail-arguments.md) | `scan-declared-facts-72-php-mail-arguments` | `scan-declared-facts-71-php-doctrine-receivers` | 11 | Reviewed PHP reader in [#1055](https://github.com/zazzcode/zazzles/pull/1055) | Keep operand lists, spelling, order, evidence and one scoped fixture |
 | 73 | T1-9 · PHP invocation order | [73](73-php-invocation-order.md) | `scan-declared-facts-73-php-invocation-order` | `scan-declared-facts-72-php-mail-arguments` | 11 | Reviewed PHP reader in [#1057](https://github.com/zazzcode/zazzles/pull/1057) | Keep method priority, receiver, source, routes and one scoped fixture |
 | 74 | T1-10 · Symfony request properties | [74](74-symfony-properties.md) | `scan-declared-facts-74-symfony-properties` | `stage` | 11 | [Symfony methods](51-symfony-inputs.md) | Keep exact bag selection in PHP and Twig and one scoped fixture |
+| 75 | T1-7 · JavaScript and TypeScript logger methods | [75](75-js-logger-methods.md) | `scan-declared-facts-75-js-logger-methods` | `scan-declared-facts-74-symfony-properties` | 12 | Shared counts and scoped fixture in [#1062](https://github.com/zazzcode/zazzles/pull/1062) | Preserve the three method sets, separate middleware subset and output bytes |
 | 52 | T1-5 · Python final names for function selection | [52](52-python-final-names.md) | `scan-declared-facts-52-python-final-names` | `scan-declared-facts-51-symfony-inputs` | 19 | Reviewed inventory and scoped fixture in #1009 | Same 104 final names, original consumer subsets, equal output and allocation checks |
 | 53 | T1-10 · Qualified Python framework calls | [53](53-python-framework-calls.md) | `scan-declared-facts-53-python-framework-calls` | `stage` | 18 | Merged Python inventory in #1010 | Same compiled comparisons, early returns, narrower uses and project reports |
 | 54 | T1-9 · Control flow and Python exit calls | [54](54-control-flow.md) | `scan-declared-facts-54-control-flow` | `scan-declared-facts-53-python-framework-calls` | 18 | Contract 53 reviewed, shared category chosen | Both readers agree on the four names and preserve every decision and declaration |

@@ -1,13 +1,18 @@
 package report
 
 import (
+	"html"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/digest"
+	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
+
+var anyTag = regexp.MustCompile(`<[^>]*>`)
 
 // The report says what is wrong today, and the same with and without a page of the plan. A saved proposal,
 // its target and what stops it are not in it.
@@ -72,6 +77,52 @@ func TestImagePackagesStayInTheReport(t *testing.T) {
 		if !strings.Contains(doc, fact) {
 			t.Errorf("the report lost %q of the image", fact)
 		}
+	}
+}
+
+// Each case is written by hand: what the lockfile has, what a recommendation adds, and what the page then says.
+func TestRequiredRangesSayWhatTheyLack(t *testing.T) {
+	copies := func(edges ...facts.Edge) []digest.CopyState {
+		return []digest.CopyState{{Dir: "one", Ecosystem: "python", ID: "c-1", Name: "lib-one", Version: "1.0.0", Scope: "prod", Dependents: edges}}
+	}
+	saved := func(from, text string, moved bool) model.CandidateRequirement {
+		return model.CandidateRequirement{Project: "one", Ecosystem: "python", Package: "lib-one", Version: "1.0.0", From: from, Range: text, Kind: "prod", Moved: moved}
+	}
+	const none = "Audit did not record which packages require it."
+	for name, tc := range map[string]struct {
+		copies   []digest.CopyState
+		saved    []model.CandidateRequirement
+		mismatch bool
+		want     string
+	}{
+		"the lockfile has all": {copies: copies(facts.Edge{Range: "^1"}, facts.Edge{From: "a@2.0.0(peer@1)", Range: "^1.0", Kind: "prod"}, facts.Edge{From: "node_modules/<b>", Range: "<2", Kind: "peer"}),
+			saved: []model.CandidateRequirement{saved("a@2.0.0(peer@1)", "^3.0", true), saved("z", "^9", false)},
+			want:  "Packages that require it a@2.0.0 requires ^1.0 (prod) node_modules/<b> requires <2 (peer)"},
+		"members of the workspace": {copies: copies(facts.Edge{From: "importer:libs/common", Range: "1.0.0", Kind: "prod"}, facts.Edge{From: "packages/b", Range: "^1.0.0", Kind: "dev"}),
+			want: "Packages that require it libs/common requires 1.0.0 (prod) packages/b requires ^1.0.0 (dev)"},
+		"the lockfile has no ranges": {copies: copies(facts.Edge{From: "a", Kind: "prod"}, facts.Edge{From: "b", Kind: "prod"}), saved: []model.CandidateRequirement{saved("a", "~1.0", false), saved("b", "^3.0", true)},
+			want: "Packages that require it a requires ~1.0 (prod) b · range not recorded (prod)"},
+		"only the project requires it":                {copies: copies(facts.Edge{Range: "^1"}), saved: []model.CandidateRequirement{saved("z", "^9", false)}},
+		"no counted copy":                             {saved: []model.CandidateRequirement{saved("a", "~1.0", false), saved("b", "^3.0", true)}, want: "Packages that require it a requires ~1.0 (prod) This list can be incomplete."},
+		"no counted copy, and all of them move":       {saved: []model.CandidateRequirement{saved("b", "^3.0", true)}, want: none},
+		"nothing is saved":                            {want: none},
+		"the copies do not belong to the saved audit": {copies: copies(facts.Edge{From: "a", Range: "^1", Kind: "prod"}), mismatch: true, want: none},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f, d := twoProjects()
+			f.CandidateReport.Required, d.Copies, d.Mismatch = tc.saved, tc.copies, tc.mismatch
+			_, row, _ := strings.Cut(rendered(t, f, d), ` data-name="lib-one"`)
+			row, _, _ = strings.Cut(row, "</tbody>")
+			got := ""
+			if _, list, found := strings.Cut(row, "<h5>Required ranges</h5>"); found {
+				list, _, _ = strings.Cut(list, "</section>")
+				list = strings.NewReplacer("</summary>", " ", "</li>", " ").Replace(list)
+				got = strings.TrimSpace(html.UnescapeString(anyTag.ReplaceAllString(list, "")))
+			}
+			if got != tc.want {
+				t.Errorf("the page says %q, want %q", got, tc.want)
+			}
+		})
 	}
 }
 

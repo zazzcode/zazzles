@@ -18,7 +18,7 @@ import (
 // noteEnumerationLookup records a candidate for a finder call whose criteria
 // hold a request value, when the two branches on its result answer
 // differently.
-func (f *phpFlow) noteEnumerationLookup(n *sitter.Node, entity, method string, values []phpValue) {
+func (f *phpFlow) noteEnumerationLookup(n *sitter.Node, entity, method string, finder doctrineFinderMatch, values []phpValue) {
 	if f.symfony == nil || n == nil || f.report == nil || entity == "" {
 		return
 	}
@@ -28,7 +28,7 @@ func (f *phpFlow) noteEnumerationLookup(n *sitter.Node, entity, method string, v
 		return
 	}
 	decl := decls[0]
-	fields, deps, ok := f.lookupCriteria(method, values)
+	fields, deps, ok := f.lookupCriteria(method, finder, values)
 	if !ok || len(deps) == 0 {
 		return
 	}
@@ -98,15 +98,14 @@ func (f *phpFlow) accountClass(decl *phpClassDecl) bool {
 // lookupCriteria returns the criteria fields of a finder and the request
 // dependencies of their values. method keeps its source case, so a magic
 // finder names its field as declared.
-func (f *phpFlow) lookupCriteria(method string, values []phpValue) ([]string, []phpDep, bool) {
-	lower := strings.ToLower(method)
+func (f *phpFlow) lookupCriteria(method string, finder doctrineFinderMatch, values []phpValue) ([]string, []phpDep, bool) {
 	if len(values) == 0 {
 		return nil, nil, false
 	}
 	switch {
-	case lower == "find":
+	case finder.Operation == analysispacks.PHPFinderID:
 		return []string{"id"}, phpInputDeps(values[:1]), true
-	case lower == "findoneby" || lower == "findby" || lower == "count":
+	case finder.Operation == analysispacks.PHPFinderCount || finder.Operation == analysispacks.PHPFinderBy && finder.suffix == 0:
 		criteria := values[0]
 		if criteria.fields == nil {
 			return nil, nil, false
@@ -118,11 +117,8 @@ func (f *phpFlow) lookupCriteria(method string, values []phpValue) ([]string, []
 			deps = append(deps, phpInputDeps([]phpValue{criteria.fields[key]})...)
 		}
 		return fields, deps, true
-	case strings.HasPrefix(lower, "findoneby") || strings.HasPrefix(lower, "findby"):
-		name := method[len("findBy"):]
-		if strings.HasPrefix(lower, "findoneby") {
-			name = method[len("findOneBy"):]
-		}
+	case finder.suffix > 0:
+		name := method[finder.suffix:]
 		if name == "" {
 			return nil, nil, false
 		}

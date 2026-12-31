@@ -102,15 +102,14 @@ func (f *phpFlow) noteCreated(v phpValue, decl *phpClassDecl) phpValue {
 	return v
 }
 
-func (f *phpFlow) noteFinderSubject(n *sitter.Node, v phpValue, method string, values []phpValue) phpValue {
+func (f *phpFlow) noteFinderSubject(n *sitter.Node, v phpValue, op analysispacks.PHPDoctrineFinderOperation, values []phpValue) phpValue {
 	if v.classDecl == nil {
 		return v
 	}
-	method = strings.ToLower(method)
 	prov := analysis.SubjectEnumerated
 	var selecting []phpDep
 	query := false
-	if method != "findall" {
+	if op != analysispacks.PHPFinderAll {
 		if sub := f.carriedSubject(values); sub != nil && sub.provenance == analysis.SubjectRequestSelected {
 			prov = analysis.SubjectRequestSelected
 			selecting = sub.selecting

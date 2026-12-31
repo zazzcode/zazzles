@@ -8,6 +8,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 const doctrineORM = `Doctrine\ORM\Mapping\`
@@ -258,34 +259,21 @@ func doctrineClassConstant(index *phpClassIndex, m *phpModule, n *sitter.Node) s
 	return index.qualify(m, phpText(m, n.NamedChild(0)), n.StartByte())
 }
 
-func (f *phpFlow) doctrineFinder(n *sitter.Node, receiver phpValue, method string, values []phpValue) (phpValue, bool) {
-	many := false
+func (f *phpFlow) doctrineFinder(n *sitter.Node, receiver phpValue, method string, finder doctrineFinderMatch, values []phpValue) (phpValue, bool) {
+	if finder.Operation == 0 {
+		return phpValue{}, false
+	}
 	// The callers pass the lower-cased name; the lookup keeps the declared
 	// case so a magic finder names its field as the entity declares it.
 	declared := phpText(f.module, phpField(n, "name"))
 	if !strings.EqualFold(declared, method) {
 		declared = method
 	}
-	method = strings.ToLower(method)
-	switch method {
-	case "findall", "findby":
-		many = true
-	case "find", "findoneby":
-	case "count":
-	default:
-		switch {
-		case strings.HasPrefix(method, "findoneby") && len(method) > len("findoneby"):
-		case strings.HasPrefix(method, "findby") && len(method) > len("findby"):
-			many = true
-		default:
-			return phpValue{}, false
-		}
-	}
 	entity := ""
 	criteria := values
 	switch strings.ToLower(receiver.class) {
 	case "doctrine\\orm\\entitymanagerinterface", "doctrine\\orm\\entitymanager":
-		if method != "find" {
+		if finder.Operation != analysispacks.PHPFinderID {
 			return phpValue{}, false
 		}
 		args := phpArgs(n)
@@ -304,12 +292,12 @@ func (f *phpFlow) doctrineFinder(n *sitter.Node, receiver phpValue, method strin
 			return phpValue{}, false
 		}
 	}
-	f.noteEnumerationLookup(n, entity, declared, criteria)
-	if method == "count" {
+	f.noteEnumerationLookup(n, entity, declared, finder, criteria)
+	if finder.Operation == analysispacks.PHPFinderCount {
 		return phpValue{}, true
 	}
-	object := f.doctrineResultEntity(n, entity, many)
-	return f.noteFinderSubject(n, object, method, values), true
+	object := f.doctrineResultEntity(n, entity, finder.Many)
+	return f.noteFinderSubject(n, object, finder.Operation, values), true
 }
 
 func (f *phpFlow) doctrineResultEntity(n *sitter.Node, class string, many bool) phpValue {

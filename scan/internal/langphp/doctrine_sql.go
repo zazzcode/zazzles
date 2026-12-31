@@ -199,15 +199,15 @@ func (f *phpFlow) doctrineORMCall(n *sitter.Node, receiver phpValue, kind, metho
 			}
 			return f.newDoctrineQuery(n, nil, phpValue{}, receiver, "doctrine_builder"), true
 		}
-		if doctrineFinderName(method) {
-			return f.doctrineFinder(n, receiver, method, values)
+		if finder := doctrineFinderName(method); finder.Operation != 0 {
+			return f.doctrineFinder(n, receiver, method, finder, values)
 		}
 	case "doctrine_manager":
 		switch {
 		case op == analysispacks.PHPORMConnection:
 			return f.doctrineReceiver(n, doctrineConnection), true
-		case method == "find":
-			return f.doctrineFinder(n, receiver, method, values)
+		case method == analysispacks.PHPDoctrineFind:
+			return f.doctrineFinder(n, receiver, method, doctrineFinderName(method), values)
 		case op == analysispacks.PHPORMRepository:
 			if len(nodes) > 0 {
 				return phpValue{binding: "doctrine_repository", class: f.doctrineClassArgument(nodes[0])}, true
@@ -271,12 +271,30 @@ func (f *phpFlow) doctrineORMCall(n *sitter.Node, receiver phpValue, kind, metho
 	return phpValue{}, false
 }
 
-func doctrineFinderName(method string) bool {
-	switch method {
-	case "find", "findby", "findoneby", "findall", "count":
-		return true
+// A suffix is a byte offset into the spelling at the call. Only a magic
+// finder has one. For example, an exact By call uses array criteria.
+type doctrineFinderMatch struct {
+	analysispacks.PHPDoctrineFinder
+	suffix int
+}
+
+// The caller has already folded case. Select the key form before reading
+// its table so even a miss needs only one lookup.
+func doctrineFinderName(method string) doctrineFinderMatch {
+	const one, many = analysispacks.PHPDoctrineFindOneBy, analysispacks.PHPDoctrineFindBy
+	switch {
+	case len(method) > len(one) && strings.HasPrefix(method, one):
+		return doctrineMagicFinder(one)
+	case len(method) > len(many) && strings.HasPrefix(method, many):
+		return doctrineMagicFinder(many)
 	}
-	return strings.HasPrefix(method, "findby") || strings.HasPrefix(method, "findoneby")
+	row, _ := analysispacks.PHPDoctrineFinders.Get(method)
+	return doctrineFinderMatch{PHPDoctrineFinder: row}
+}
+
+func doctrineMagicFinder(prefix string) doctrineFinderMatch {
+	row, _ := analysispacks.PHPDoctrineMagicFinders.Get(prefix)
+	return doctrineFinderMatch{PHPDoctrineFinder: analysispacks.PHPDoctrineFinder(row), suffix: len(prefix)}
 }
 
 func (f *phpFlow) doctrineClassArgument(node *sitter.Node) string {

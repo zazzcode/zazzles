@@ -411,3 +411,40 @@ func TestPHPDoctrineORMMethods(t *testing.T) {
 		t.Errorf("got %d keys and %v allocations", n, allocations)
 	}
 }
+
+// TestPHPDoctrineFinders checks the exact and prefix roles independently,
+// including misses in one role that succeed in the other.
+func TestPHPDoctrineFinders(t *testing.T) {
+	exact := map[string]PHPDoctrineFinder{
+		"find":      {Operation: PHPFinderID},
+		"findall":   {Operation: PHPFinderAll, Many: true},
+		"findby":    {Operation: PHPFinderBy, Many: true},
+		"findoneby": {Operation: PHPFinderBy},
+		"count":     {Operation: PHPFinderCount},
+	}
+	magic := map[string]PHPDoctrineMagicFinder{
+		"findby":    {Operation: PHPFinderBy, Many: true},
+		"findoneby": {Operation: PHPFinderBy},
+	}
+	if len(PHPDoctrineFinders.Names()) != len(exact) || len(PHPDoctrineMagicFinders.Names()) != len(magic) {
+		t.Fatal("unexpected finder count")
+	}
+	if PHPDoctrineFind != "find" || PHPDoctrineFindBy != "findby" || PHPDoctrineFindOneBy != "findoneby" {
+		t.Fatal("unexpected finder keys")
+	}
+	names := []string{"find", "findall", "findby", "findoneby", "count", "findbycode", "findonebycode", "findBy", "Find", "findx", ""}
+	if a := testing.AllocsPerRun(100, func() {
+		for _, name := range names {
+			want, exists := exact[name]
+			if got, ok := PHPDoctrineFinders.Get(name); ok != exists || got != want || ok && got.Operation == 0 {
+				t.Fatalf("wrong exact answer for %q", name)
+			}
+			prefix, exists := magic[name]
+			if got, ok := PHPDoctrineMagicFinders.Get(name); ok != exists || got != prefix || ok && got.Operation == 0 {
+				t.Fatalf("wrong prefix answer for %q", name)
+			}
+		}
+	}); a != 0 {
+		t.Fatalf("finder allocations %g", a)
+	}
+}

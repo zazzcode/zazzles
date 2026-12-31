@@ -2,7 +2,6 @@ package report
 
 import (
 	"html/template"
-	"slices"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/digest"
@@ -37,21 +36,6 @@ func markOf(occurrences []occurrence) (mark *publisherMark) {
 		}
 	}
 	return mark
-}
-
-// lists reports whether the publisher is the source of the advisory for a library row.
-func (m *publisherMark) lists(library string) bool {
-	return m != nil && slices.Contains(m.libraries, library)
-}
-
-// publisherAdvice lists the blocks of a library's advisories that carry the mark.
-func publisherAdvice(l model.Library, blocks map[string]*advisoryBlock) (out []*advisoryBlock) {
-	for _, a := range l.Advisories {
-		if b := blocks[a.ID()]; b != nil && a.Source == model.SourcePublisher && !slices.Contains(out, b) {
-			out = append(out, b)
-		}
-	}
-	return out
 }
 
 // publisherCheck is the check with the publishers as report.html shows it.

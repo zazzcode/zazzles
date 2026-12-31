@@ -5,10 +5,8 @@ import (
 	"html/template"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 
-	"github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/evidence"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
@@ -20,7 +18,6 @@ type patchView struct {
 	Sources  []template.HTML
 	Warnings []template.HTML
 	Copies   capped[template.HTML]
-	Fallback []template.HTML
 }
 
 // fixedVersions are the fixed versions each source states, by package for the advisory
@@ -406,124 +403,4 @@ func disagreement(versions *model.VersionScheme, v fixedVersions) []template.HTM
 		out = append(out, m.html())
 	}
 	return out
-}
-
-// applicableFixed is the stated fixed version for an installed version: the lowest fixed
-// version above it, which is the fix of the line it is in.
-func applicableFixed(versions *model.VersionScheme, fixed []string, installed string) string {
-	best := ""
-	for _, f := range fixed {
-		if versions.Compare(f, installed) > 0 && (best == "" || versions.Compare(f, best) < 0) {
-			best = f
-		}
-	}
-	return best
-}
-
-// confirmations words one line per affected copy of the advisory, from the in-memory
-// placement: the version the plan installs at the copy's location and whether it is outside
-// every stated affected range. A version inside one is a warning.
-func confirmations(copies []digest.CopyState, v fixedVersions) (lines, warnings []template.HTML) {
-	for _, c := range copies {
-		var m markup
-		m.code(c.Name + " " + c.Version).text(" at ").code(c.Location).text(": ")
-		switch {
-		case c.ClearedBy == "":
-			m.text("left open (").code(c.Reason).text(")")
-		case c.Target == "":
-			m.text("cleared by ").code(c.ClearedBy).text("; version not predicted")
-		default:
-			m.text("plan installs ").code(c.Target)
-			if warn := targetStatement(&m, c, v); warn {
-				warnings = append(warnings, m.html())
-				continue
-			}
-		}
-		lines = append(lines, m.html())
-	}
-	return lines, warnings
-}
-
-// Rule: a target is called fixed only when it is outside every affected range the sources state
-// for its package, naming the fixed version of the line it is on (the highest range fix at or
-// below it). A target inside a range is a warning. Without any stated range the stated fixed
-// version of the copy's line is compared. Nothing is said about a version that Audit cannot order.
-func targetStatement(m *markup, c digest.CopyState, v fixedVersions) (warning bool) {
-	versions := model.VersionsOf(c.Ecosystem)
-	if versions == nil {
-		return false
-	}
-	ranges := v.ranges[c.Name]
-	decided := len(ranges) > 0
-	for _, r := range ranges {
-		inside, known := r.contains(c.Ecosystem, c.Target)
-		if known && inside {
-			m.text(", inside the affected range ").code(r.text)
-			return true
-		}
-		decided = decided && known
-	}
-	if decided {
-		m.text(", outside every affected range")
-		line := ""
-		for _, r := range ranges {
-			for _, fixed := range append([]string{r.fixed}, v.tool[c.Name]...) {
-				if fixed != "" && versions.Compare(fixed, c.Target) <= 0 && (line == "" || versions.Compare(fixed, line) > 0) {
-					line = fixed
-				}
-			}
-		}
-		if line != "" {
-			m.text("; at or above the fixed version ").code(line)
-		}
-		return false
-	}
-	fixed := applicableFixed(versions, v.forPackage(c.Name), c.Version)
-	switch {
-	case fixed == "":
-		m.text("; no affected range or fixed version stated")
-	case versions.Compare(c.Target, fixed) >= 0:
-		m.text("; no affected range stated, at or above the fixed version ").code(fixed)
-	default:
-		m.text(", below the fixed version ").code(fixed)
-		return true
-	}
-	return false
-}
-
-// recordFallback lists, for each record that names the advisory, its capped lists of cleared
-// and left copies and the query that lists them whole.
-func recordFallback(records []digest.Record, id string) []template.HTML {
-	var out []template.HTML
-	for _, r := range records {
-		if r.Advisories == nil || !slices.Contains(r.Advisories.IDs, id) || r.Kind == digest.KindSet {
-			continue
-		}
-		var m markup
-		m.code(digest.CodeText(r.ID)).text(": ")
-		refList(&m, "clears", r.Clears)
-		if r.Leaves != nil && r.Leaves.Copies > 0 {
-			m.text("; leaves ")
-			codes(&m, r.Leaves.Refs)
-			if r.Leaves.More > 0 {
-				m.text(" and " + strconv.Itoa(r.Leaves.More) + " more")
-			}
-		}
-		m.text("; ").code("audit query dep " + digest.CodeText(r.ID))
-		replayHint(&m)
-		out = append(out, m.html())
-	}
-	return out
-}
-
-func refList(m *markup, verb string, c *digest.Cleared) {
-	if c == nil || len(c.Refs) == 0 {
-		m.text(verb + " none")
-		return
-	}
-	m.text(verb + " ")
-	codes(m, c.Refs)
-	if c.More > 0 {
-		m.text(" and " + strconv.Itoa(c.More) + " more")
-	}
 }

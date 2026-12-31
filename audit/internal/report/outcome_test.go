@@ -27,7 +27,7 @@ func TestReportsSayWhatWasFound(t *testing.T) {
 		{name: "found", project: model.Project{Status: "audited", Libraries: []model.Library{library}},
 			page: found + " " + open + " Audit counted no installed copies for Python.", summary: found + " This report has no step-by-step plan for Python. " + open},
 		{name: "found, with assessments", project: model.Project{Status: "audited", Libraries: []model.Library{library}},
-			candidates: &model.CandidateOverview{Unresolved: []model.CandidateAssessmentSummary{{Project: ".", Ecosystem: "python", Package: "zz-a", Version: "1.0.0", Status: "unknown"}}},
+			candidates: &model.CandidateOverview{},
 			page:       found + " " + open + " Audit counted no installed copies for Python.", summary: found + " This report has no step-by-step plan for Python. " + open},
 		{name: "clean", project: model.Project{Status: "audited"}, page: "No known advisories found.", summary: "No known advisories found."},
 		{name: "clean, with two limits", project: model.Project{Status: "audited"},

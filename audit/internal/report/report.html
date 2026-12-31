@@ -100,7 +100,7 @@ Audit run <code>{{.ID}}</code> · {{.Made}} · {{.State}}{{end}}</p>
 {{end}}{{else}}<p>{{supportNotRecorded}}</p>{{end}}</section>
 <section class="scope" id="maintenance" data-section="maintenance"><h2>Package and runtime maintenance</h2>
 {{range $i, $p := .Projects}}{{with $p.Maintenance}}<h3>{{$p.Name}} <small>{{$p.Dir}} · {{$p.Ecosystem}}</small></h3>{{template "maintenance" .}}{{end}}{{end}}
-{{with .CandidateReport}}{{range planningBlocks .}}{{with .Runtime}}<h3>Runtime baseline · {{.Project}} ({{.Ecosystem}})</h3><ul>{{range runtimeLines .}}<li>{{.}}</li>{{end}}</ul>{{end}}{{end}}{{end}}
+{{with .CandidateReport}}{{range .Runtimes}}<h3>Runtime baseline · {{.Project}} ({{.Ecosystem}})</h3><ul>{{range runtimeLines .}}<li>{{.}}</li>{{end}}</ul>{{end}}{{end}}
 {{if not (maintained .Projects .CandidateReport)}}<p class="sub">{{if .Runtime.Recorded}}No optional package maintenance or runtime baseline was collected. See <a href="#runtime">Runtime lifecycle</a> for recorded declarations.{{else}}No maintenance or runtime evidence was collected.{{end}}</p>{{else if not (packagesChecked .Projects)}}<p class="sub">No optional package maintenance was collected.</p>{{end}}
 </section>
 <section class="scope" id="services" data-section="services"><h2>Services and images</h2>

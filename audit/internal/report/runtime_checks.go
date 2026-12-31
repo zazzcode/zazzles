@@ -8,21 +8,15 @@ import (
 )
 
 type runtimeCheck struct {
-	Anchor, Project, Name, Current, Source, End, Target, Recommended, Record, Evidence string
-	// Later says which line has enough support when the runtime stays.
-	Later string
-	// OnPage leaves the line to move to, because the plan page says it.
-	OnPage bool
+	Anchor, Project, Name, Current, Source, End, Record, Evidence string
 }
 
 // runtimeState is what is known of the runtimes of the projects.
 type runtimeState struct {
 	Checks    []runtimeCheck
-	Guidance  []string
 	Badges    []runtimeBadge
 	Attention []runtimeAttention
 	Supported int
-	Targets   []string
 }
 
 type runtimeBadge struct{ Scope, Status string }

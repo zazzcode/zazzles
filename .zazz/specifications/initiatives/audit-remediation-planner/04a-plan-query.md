@@ -1,7 +1,7 @@
 # Audit remediation planner 04a — A query for the plan
 
 **Feature:** [Audit remediation planner](index.md), slice 04a · **Branch of the build:** `planner-04a-plan-query` · **Base:** `stage`, merged by a person
-**Drafted:** 2026-12-31 (model: Claude Opus 5.6) · **State:** not reviewed. The build started on 2026-12-31, after the owner approved 04
+**Drafted:** 2026-12-31 (model: Claude Opus 5.6) · **State:** built on 2026-12-31, draft [#1060](https://github.com/zazzcode/zazzles/pull/1060), not reviewed
 **Follows:** [O8, two files](implementation-plan.md#two-files-each-with-one-job), [02, the proof](02-record-in-the-bundle.md#d-4--how-validate-proves-it) · **Needed by:** [04](04-agent-reads-the-record.md), whose cards name this command
 
 [Capability](#capability) · [Decisions](#decisions) · [Output](#output) · [States and errors](#states-and-errors) · [Files](#files) ·
@@ -87,7 +87,8 @@ From the saved audits of vuln-nextjs, vuln-symfony and capital. `…` marks what
 ```
 
 `plan_sha256` is the SHA-256 of the file's bytes, in the form that `remediation-work.json` needs. A project without an order has `no_plan` on its `project`
-line, and no `unit`. From ThreatByte: `"shape":"none","no_plan":{"about":"plan","reason":"pins_without_order","look":"remediation.json, the groups of project ."}`.
+line, and no `unit`. No published sample is without an order today. From the made record
+`N.json`: `"shape":"none","no_plan":{"about":"plan","reason":"evidence_incomplete","look":"remediation.json, the reasons of the project tides"}`.
 
 ## States and errors
 
@@ -129,7 +130,7 @@ stay. The list of subcommands in `TestQueryIsOfflineAndReadOnly` stays without `
 ## The five questions
 
 1. **Pattern:** a reader needs a part of a saved record, and must know that the record is right.
-2. **Rule:** prove the whole file, then print the asked part as it is saved. Cases: npm with two projects and forced versions, PHP with a runtime, Python without an order.
+2. **Rule:** prove the whole file, then print the asked part as it is saved. Cases: npm with two projects and forced versions, PHP with a runtime, a made plan without an order.
 3. **Every language:** yes. `audit/cli` owns it. `ecosystem` is printed and never asked, so there is no language-specific conditional.
 4. **Simplest version:** this one. Without `--unit` the Agent would read the whole plan again. Without the list it would not know the IDs.
 5. **How it fails:** nothing is printed as a plan, exit 3 or 2, and one object says why.

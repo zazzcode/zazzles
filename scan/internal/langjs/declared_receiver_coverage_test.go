@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
+	"github.com/zazzcode/zazzles/scan/internal/lang"
 )
 
 // Keep this check separate so the parsed examples run on the original reader too.
@@ -17,7 +18,15 @@ func TestJSReceiverCoverage(t *testing.T) {
 		}
 	}
 	slices.Sort(examples)
-	if names := analysispacks.JSReceiverReads.Names(); !slices.Equal(examples, names) {
+	// Read the registry so the same test binary sources also build before
+	// this table exists. Run this registration check on the new reader.
+	var names []string
+	for _, table := range analysispacks.DeclaredTables() {
+		if table.Language == lang.JavaScript && table.Tag == "receiver_read" && table.Row == "JSReceiverRead" {
+			names = append(names, table.Names...)
+		}
+	}
+	if !slices.Equal(examples, names) {
 		t.Errorf("read examples %q, want registered names %q", examples, names)
 	}
 }

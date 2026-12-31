@@ -2,6 +2,7 @@ package digest
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -33,6 +34,7 @@ func rendered(t *testing.T, in Input) (string, string) {
 	if res.Unbalanced != "" {
 		t.Fatal(res.Unbalanced)
 	}
+	checkFacts(t, res)
 	data, _ := Render(res.Header, res.Records)
 	if _, err := ParseTotals(data); err != nil {
 		t.Errorf("audit query cannot read the digest: %v", err)
@@ -40,6 +42,35 @@ func rendered(t *testing.T, in Input) (string, string) {
 	_, left, _ := strings.Cut(string(data), "\n## Left open\n\n")
 	left, _, _ = strings.Cut(left, "## ")
 	return string(data), strings.TrimSpace(left)
+}
+
+// planWords are words that only a text about a repair has. A fix target is what the findings record.
+var planWords = regexp.MustCompile("(?i)\\bplan(s|ned)?\\b|remediation-plan|recommend|evaluated on|decision set|withheld|contradicting")
+
+// checkFacts checks the parts of the digest that hold only facts: they have no word of a plan, and they
+// keep the severity table, the publisher check and a text for each project.
+func checkFacts(t *testing.T, res Result) {
+	t.Helper()
+	s := RenderSections(res.Header, res.Records, CollapseDigest)
+	if word := planWords.FindString(s.Found); word != "" {
+		t.Errorf("the facts of the verdict speak of a plan (%q):\n%s", word, s.Found)
+	}
+	if !strings.Contains(s.Found, res.Header.Publisher.Verdict) {
+		t.Errorf("the facts of the verdict lack the publisher check:\n%s", s.Found)
+	}
+	for _, line := range strings.Split(s.Verdict, "\n") {
+		if strings.HasPrefix(line, "|") && !strings.Contains(s.Found, line) {
+			t.Errorf("the facts of the verdict lack %q", line)
+		}
+	}
+	for _, c := range s.Items {
+		if word := planWords.FindString(c.Fact); word != "" {
+			t.Errorf("the facts of a run condition speak of a plan (%q): %s", word, c.Fact)
+		}
+		if c.Project >= 0 && c.Fact == "" {
+			t.Errorf("no facts for %s", c.Term)
+		}
+	}
 }
 
 func recommended(dir, ecosystem string) facts.ProjectCandidates {

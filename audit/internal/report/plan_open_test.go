@@ -287,7 +287,8 @@ func TestIncompleteCountStaysBesideThePage(t *testing.T) {
 	projects := []digest.ProjectHeader{{Dir: "one", Ecosystem: "npm"}}
 	page := pageWith(model.PlanPageProject{Dir: "one", Ecosystem: "npm"})
 	for _, at := range []*model.PlanPageView{nil, page} {
-		s := screen{outcomes: []digest.Outcome{{Found: said, Counted: true, Projects: projects}, {Found: "3 advisories found.", Open: "All 3 are still open.", Where: "They are in a file.", Projects: projects}}}
+		s := screen{outcomes: []digest.Outcome{{Found: digest.Statement{Text: said}, Counted: true, Projects: projects},
+			{Found: digest.Statement{Text: "3 advisories found."}, Open: "All 3 are still open.", Where: digest.Statement{Text: "They are in a file."}, Projects: projects}}}
 		s.setOutcomes(nil, at)
 		if len(s.Outcomes) != 2 || s.Outcomes[0] != said || strings.Contains(string(s.Outcomes[1]), "in a file") != (at == nil) {
 			t.Errorf("a page: %t, and the overview says %q", at != nil, s.Outcomes)

@@ -22,18 +22,19 @@ const maxNotedPackages = 5
 // digestNotes lists what the saved evidence says about a project beside its plan: fixes that are
 // too new to install, native Python packages without a wheel for the target Python, and packages
 // that need a newer Node or Python than the project declares. Notes are warnings. They are text of
-// digest.md and report.html and change no recommendation.
+// digest.md and change no recommendation. report.html has those that do not speak of the plan.
 func (b bundle) digestNotes(f model.Findings, candidates []facts.ProjectCandidates) []depdigest.Note {
 	var notes []depdigest.Note
 	for i, p := range f.Projects {
 		if i >= len(b.Manifest.Projects) {
 			break
 		}
-		add := func(term, text string) {
+		say := func(term, text, fact string) {
 			if text != "" {
-				notes = append(notes, depdigest.Note{Term: term, Dir: p.Dir, Ecosystem: p.Ecosystem, Text: text})
+				notes = append(notes, depdigest.Note{Term: term, Dir: p.Dir, Ecosystem: p.Ecosystem, Statement: depdigest.Statement{Text: text, Fact: fact}})
 			}
 		}
+		add := func(term, text string) { say(term, text, text) }
 		if model.EcosystemOf(p.Ecosystem).ReaderFix {
 			tooNew, unknown := fixAgeNotes(p)
 			add(tooNewTerm, tooNew)
@@ -44,7 +45,8 @@ func (b bundle) digestNotes(f model.Findings, candidates []facts.ProjectCandidat
 			continue
 		}
 		entry := &candidates[at]
-		add(tooNewTerm, tooNewNote(entry, b.minimumAge(i, p, entry)))
+		// These releases are next steps of the plan, not fixes that the findings record.
+		say(tooNewTerm, tooNewNote(entry, b.minimumAge(i, p, entry)), "")
 		base := entry.Runtime
 		if base != nil && p.PinSet != nil && p.PinSet.Status == model.PinSetFound {
 			// The set gives the order that the older plan did not have.
@@ -53,11 +55,12 @@ func (b bundle) digestNotes(f model.Findings, candidates []facts.ProjectCandidat
 			beside.Limits = slices.DeleteFunc(slices.Clone(base.Limits), func(l string) bool { return l == limitUpgradeWithoutOrder })
 			base = &beside
 		}
-		add("Runtime support", endOfLifeNote(base, b.upgradeMonths()))
+		ends, planned := endOfLifeNote(base, b.upgradeMonths())
+		say("Runtime support", ends+planned, ends)
 		switch {
 		case p.Ecosystem == "python":
 			installed, _ := b.installedPackages(i, f.Scope)
-			add("Python wheels", b.wheelNote(entry, installed))
+			say("Python wheels", b.wheelNote(entry, installed), "")
 			add("Python floor", b.pythonFloorNote(i, entry, installed))
 		case model.NodeEcosystem(p.Ecosystem):
 			add("Node floor", b.nodeFloorNote(i, p, entry))
@@ -71,11 +74,11 @@ func (b bundle) runtimeDue(p model.Project, base *facts.RuntimeBaseline) bool {
 	return upgradeBesideSet(p.PinSet, base, b.assessedTime(), b.upgradeMonths()) != ""
 }
 
-// endOfLifeNote says when the support of a runtime's line ends, and whether the plan has its upgrade or
-// why not. It is silent about a line that is supported for more than a year and needs no upgrade.
-func endOfLifeNote(base *facts.RuntimeBaseline, months int) string {
+// endOfLifeNote says when the support of a runtime's line ends, and then whether the plan has its upgrade
+// or why not. It is silent about a line that is supported for more than a year and needs no upgrade.
+func endOfLifeNote(base *facts.RuntimeBaseline, months int) (ends, planned string) {
 	if base == nil || base.Current == "" || base.CurrentEOL == "" {
-		return ""
+		return "", ""
 	}
 	name := runtimeLabels[base.Runtime] + " " + freshness.LineKey(base.Runtime, base.Current)
 	fixes := name + " gets security fixes until " + base.CurrentEOL + "."
@@ -84,17 +87,17 @@ func endOfLifeNote(base *facts.RuntimeBaseline, months int) string {
 	}
 	switch {
 	case base.Upgrade == facts.UpgradeEnded, base.Upgrade == facts.UpgradeWithinLimit:
-		return fixes + " The plan has the upgrade to " + base.Recommended + "."
+		return fixes, " The plan has the upgrade to " + base.Recommended + "."
 	case base.Upgrade != "":
-		return ""
+		return "", ""
 	case slices.Contains(base.Limits, limitUpgradeWithoutOrder):
-		return fixes + " The plan has no step for the upgrade to " + base.Recommended + ", because Audit found no order for the updates of this project."
+		return fixes, " The plan has no step for the upgrade to " + base.Recommended + ", because Audit found no order for the updates of this project."
 	case slices.Contains(base.Limits, freshness.LimitNoLongerSupport), slices.Contains(base.Limits, freshness.LimitNoMaintainedLine):
-		return fixes + " " + remediationplan.NoLongerSupport
+		return fixes, " " + remediationplan.NoLongerSupport
 	case base.CurrentStatus == "ending":
-		return fixes + " The plan has no upgrade yet. Audit adds it " + plural(months, "month") + " before that " + base.CurrentEndPrecision + "."
+		return fixes, " The plan has no upgrade yet. Audit adds it " + plural(months, "month") + " before that " + base.CurrentEndPrecision + "."
 	}
-	return ""
+	return "", ""
 }
 
 var runtimeLabels = map[string]string{"node": "Node", "php": "PHP", "python": "Python"}

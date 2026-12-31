@@ -227,6 +227,7 @@ func built(t *testing.T, in Input) Result {
 	}
 	checkAccounting(t, in, res)
 	checkRecords(t, res.Records)
+	checkFacts(t, res)
 	return res
 }
 

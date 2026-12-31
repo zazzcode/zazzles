@@ -306,3 +306,26 @@ func TestJavaAnnotationElements(t *testing.T) {
 		t.Errorf("want four distinct nonzero elements, got %v", distinct)
 	}
 }
+
+// TestJavaImplicitTypes distinguishes a simple key from a qualified
+// answer. The dotted input is handled by the reader before this lookup.
+func TestJavaImplicitTypes(t *testing.T) {
+	if JavaSimpleString != "String" || JavaQualifiedString != "java.lang.String" {
+		t.Fatal(JavaSimpleString, JavaQualifiedString)
+	}
+	for _, tc := range []struct{ key, expected string }{
+		{"String", "java.lang.String"},
+		{"java.lang.String", ""},
+		{"Strung", ""},
+		{"string", ""},
+		{"StringBuilder", ""},
+		{"", ""},
+	} {
+		var value JavaImplicitType
+		var ok bool
+		allocs := testing.AllocsPerRun(1000, func() { value, ok = JavaImplicitTypes.Get(tc.key) })
+		if allocs != 0 || value.Qualified != tc.expected || ok != (tc.expected != "") {
+			t.Errorf("lookup of %q got %q %t and %g allocations, want %q", tc.key, value.Qualified, ok, allocs, tc.expected)
+		}
+	}
+}

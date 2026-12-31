@@ -8,6 +8,7 @@ import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/internal/sensitivefields"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -218,10 +219,8 @@ func (s *source) resolve(name string) string {
 	if binding, ok := s.imports[name]; ok {
 		return binding.name
 	}
-	if name == "String" {
-		return "java.lang.String"
-	}
-	return ""
+	implicit, _ := analysispacks.JavaImplicitTypes.Get(name)
+	return implicit.Qualified
 }
 
 func (s *source) discover(root *sitter.Node, out *analysis.AnalysisReport, defs []analysis.Callable, routes *[]analysis.Route) {

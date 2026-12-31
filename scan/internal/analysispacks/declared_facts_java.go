@@ -356,3 +356,21 @@ const (
 	// JavaServletHTTPSegment joins the servlet namespace to a parameter type.
 	JavaServletHTTPSegment = ".http."
 )
+
+const (
+	// JavaSimpleString is the spelling that can name the implicitly available type.
+	JavaSimpleString = "String"
+	// JavaQualifiedString is the full type name used after resolution.
+	JavaQualifiedString = "java.lang.String"
+)
+
+// JavaImplicitType supplies the qualified name for an unbound simple type.
+type JavaImplicitType struct {
+	// Qualified is empty when the reader has no implicit binding.
+	Qualified string
+}
+
+// JavaImplicitTypes applies after the reader checks qualification, imports and shadows.
+var JavaImplicitTypes = declare(lang.Java, tagNameResolution, map[string]JavaImplicitType{
+	JavaSimpleString: {Qualified: JavaQualifiedString},
+})

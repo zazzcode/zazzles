@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/internal/testprogram"
 	"gopkg.in/yaml.v3"
 )
 
@@ -192,10 +193,10 @@ func TestAutomationGuideAuditCommands(t *testing.T) {
 			temp := t.TempDir()
 			put(t, filepath.Join(temp, "stderr"), []byte(tc.stderr))
 			stub := "#!/bin/sh\ncat \"" + filepath.Join(temp, "stderr") + "\" >&2\nexit " + strconv.Itoa(tc.code) + "\n"
-			put(t, filepath.Join(temp, "bin", "audit"), []byte(stub))
-			if err := os.Chmod(filepath.Join(temp, "bin", "audit"), 0700); err != nil {
+			if err := os.Mkdir(filepath.Join(temp, "bin"), 0o755); err != nil {
 				t.Fatal(err)
 			}
+			testprogram.Write(t, filepath.Join(temp, "bin", "audit"), []byte(stub))
 			cmd := exec.Command(bash, "-e", "-c", step) // GitHub's shell for a run step that names none
 			cmd.Env = append(os.Environ(), "RUNNER_TEMP="+temp, "PATH="+shellPath)
 			var stdout, stderr bytes.Buffer

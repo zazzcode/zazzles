@@ -20,6 +20,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/support"
 	"github.com/zazzcode/zazzles/audit/internal/sysenv"
+	"github.com/zazzcode/zazzles/internal/testprogram"
 )
 
 var fixedTime = time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
@@ -258,9 +259,7 @@ func fakeToolDir(t *testing.T, tools []string) string {
 	dir := t.TempDir()
 	script := get(t, "../testdata/fake-tools/tool.sh")
 	for _, tool := range tools {
-		if err := os.WriteFile(filepath.Join(dir, tool), script, 0755); err != nil {
-			t.Fatal(err)
-		}
+		testprogram.Write(t, filepath.Join(dir, tool), script)
 	}
 	return dir
 }

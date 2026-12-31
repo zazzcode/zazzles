@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/sysenv"
+	"github.com/zazzcode/zazzles/internal/testprogram"
 )
 
 func yarnFixture(t *testing.T, name string) []byte {
@@ -162,9 +163,7 @@ func TestOSVScannerCheckByEcosystem(t *testing.T) {
 	t.Setenv("PATH", bin)
 	script := "#!/bin/sh\ncase \"$*\" in\n  --version) echo 'osv-scanner version: 2.7.1' ;;\n" +
 		"  'scan source --help') echo '--lockfile --format --no-resolve' ;;\n  *) exit 9 ;;\nesac\n"
-	if err := os.WriteFile(filepath.Join(bin, OSVScanner), []byte(script), 0755); err != nil {
-		t.Fatal(err)
-	}
+	testprogram.Write(t, filepath.Join(bin, OSVScanner), []byte(script))
 	dir := t.TempDir()
 	python := CheckPythonTool(context.Background(), sysenv.Vars{}, OSVScanner, "", dir, 10*time.Second)
 	yarn := CheckYarnTool(context.Background(), sysenv.Vars{}, "", dir, 10*time.Second)

@@ -9,6 +9,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/sysenv"
+	"github.com/zazzcode/zazzles/internal/testprogram"
 )
 
 // TestSkippedToolIsExplained checks that the folder check stays as strict as it was and that a
@@ -31,9 +32,7 @@ func TestSkippedToolIsExplained(t *testing.T) {
 	}
 	tool := func(dir, name, body string, mode os.FileMode) string {
 		path := filepath.Join(dir, name)
-		if err := os.WriteFile(path, []byte("#!/bin/sh\n"+body+"\n"), 0o755); err != nil {
-			t.Fatal(err)
-		}
+		testprogram.Write(t, path, []byte("#!/bin/sh\n"+body+"\n"))
 		if err := os.Chmod(path, mode); err != nil {
 			t.Fatal(err)
 		}
@@ -98,9 +97,7 @@ func TestSkippedToolIsExplained(t *testing.T) {
 	t.Run("interpreter", func(t *testing.T) {
 		tool(shared, "php", "", 0o755)
 		needsOther := folder("needs-other", 0o755)
-		if err := os.WriteFile(filepath.Join(needsOther, Composer), []byte("#!/usr/bin/env php\n"), 0o755); err != nil {
-			t.Fatal(err)
-		}
+		testprogram.Write(t, filepath.Join(needsOther, Composer), []byte("#!/usr/bin/env php\n"))
 		got := CheckTool(t.Context(), sysenv.Of([]string{"PATH=" + needsOther + ":" + shared}), Composer, project, root, "", time.Minute)
 		if !strings.HasPrefix(got.Reason, "php was not found on a trusted absolute PATH; it is installed") || !strings.Contains(string(got.Diagnostic), "env: ") || !strings.Contains(string(got.Diagnostic), "php: found in "+shared) {
 			t.Errorf("reason %q, standard error %q", got.Reason, got.Diagnostic)
@@ -118,9 +115,7 @@ func TestSkippedToolIsExplained(t *testing.T) {
 		}
 		tool(shared, "node", "", 0o755)
 		for name, pin := range map[string]string{"npm": "", "pnpm": "pnpm@11.25.0"} {
-			if err := os.WriteFile(filepath.Join(needsOther, name), []byte("#!/usr/bin/env node\n"), 0o755); err != nil {
-				t.Fatal(err)
-			}
+			testprogram.Write(t, filepath.Join(needsOther, name), []byte("#!/usr/bin/env node\n"))
 			got = CheckTool(t.Context(), sysenv.Of([]string{"PATH=" + needsOther + ":" + shared, "HOME=" + root}), name, project, root, pin, time.Minute)
 			if !strings.HasPrefix(got.Reason, "node was not found on a trusted absolute PATH; it is installed") || !strings.Contains(string(got.Diagnostic), "node: found in "+shared) {
 				t.Errorf("%s: reason %q, standard error %q", name, got.Reason, got.Diagnostic)

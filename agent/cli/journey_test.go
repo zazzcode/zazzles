@@ -16,6 +16,7 @@ import (
 	"github.com/zazzcode/zazzles/agent/internal/control"
 	"github.com/zazzcode/zazzles/agent/internal/intake"
 	audit "github.com/zazzcode/zazzles/audit/cli"
+	"github.com/zazzcode/zazzles/internal/testprogram"
 )
 
 func put(t *testing.T, name string, v any) string {
@@ -293,11 +294,8 @@ func frozenFixture(t *testing.T, dir, repo string) func(string, bool, ...string)
 		t.Fatal(err)
 	}
 	fixture := "../../audit/testdata"
-	tool := put(t, filepath.Join(bin, "npm"), get(t, fixture+"/fake-tools/tool.sh"))
+	testprogram.Write(t, filepath.Join(bin, "npm"), get(t, fixture+"/fake-tools/tool.sh"))
 	put(t, filepath.Join(bin, "npm-cli.js"), []byte{})
-	if err := os.Chmod(tool, 0700); err != nil {
-		t.Fatal(err)
-	}
 	t.Setenv("PATH", bin+":/usr/bin:/bin")
 	t.Setenv("HOME", dir)
 	t.Setenv("XDG_CONFIG_HOME", dir)

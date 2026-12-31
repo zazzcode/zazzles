@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	audit "github.com/zazzcode/zazzles/audit/cli"
+	"github.com/zazzcode/zazzles/internal/testprogram"
 )
 
 func TestReadOnlyComposerCoverage(t *testing.T) {
@@ -49,7 +50,7 @@ func TestReadOnlyComposerCoverage(t *testing.T) {
 	revision := git(t, "rev-parse", "HEAD")
 	manifestSHA256, lockSHA256, recipeSHA256 := pin(t, manifest), pin(t, lock), pin(t, recipe)
 
-	composer := put(t, filepath.Join(bin, "composer"), []byte(`#!/bin/sh
+	testprogram.Write(t, filepath.Join(bin, "composer"), []byte(`#!/bin/sh
 case "$*" in
   '--version --no-interaction --no-plugins --no-scripts') printf '%s\n' 'Composer version 2.11.3 2026-11-24 10:14:18' ;;
   'audit --help --no-interaction --no-plugins --no-scripts') printf '%s\n' '--locked --format=FORMAT --no-dev --no-interaction --no-plugins --no-scripts' ;;
@@ -63,7 +64,7 @@ case "$*" in
   *) exit 79 ;;
 esac
 `))
-	pip := put(t, filepath.Join(bin, "pip-audit"), []byte(`#!/bin/sh
+	testprogram.Write(t, filepath.Join(bin, "pip-audit"), []byte(`#!/bin/sh
 case "$1" in
   --version) printf 'pip-audit 2.10.1\n' ;;
   --help) printf '%s\n' '--requirement --no-deps --disable-pip --format --progress-spinner' ;;
@@ -71,11 +72,6 @@ case "$1" in
   *) exit 79 ;;
 esac
 `))
-	for _, tool := range []string{composer, pip} {
-		if err := os.Chmod(tool, 0700); err != nil {
-			t.Fatal(err)
-		}
-	}
 	capture := func(t *testing.T, scope string, expectedCode int) string {
 		t.Helper()
 		bundle := t.TempDir()

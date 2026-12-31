@@ -171,3 +171,80 @@ func TestJavaObjectMethodLookupAllocatesNothing(t *testing.T) {
 		t.Errorf("lookups allocated %g times", n)
 	}
 }
+
+// TestJavaEntryLookup checks the payload and presence independently.
+// A recognized but unsupported annotation must differ from a miss.
+func TestJavaEntryLookup(t *testing.T) {
+	for _, tc := range []struct {
+		name, verb string
+		known      bool
+	}{
+		{"Get", "GET", true}, {"GetMapping", "GET", true},
+		{"Post", "POST", true}, {"PostMapping", "POST", true},
+		{"Put", "", true}, {"PutMapping", "", true},
+		{"Patch", "", true}, {"PatchMapping", "", true},
+		{"Delete", "", true}, {"DeleteMapping", "", true},
+		{"RequestMapping", "", true},
+		{"RequestMarking", "", false}, {"get", "", false}, {"Pux", "", false},
+		{"web.Get", "", false}, {"Controller", "", false}, {"", "", false},
+	} {
+		row, ok := JavaHandlerAnnotations.Get(tc.name)
+		if row.Verb != tc.verb || ok != tc.known {
+			t.Errorf("handler %q gave %q, %t", tc.name, row.Verb, ok)
+		}
+	}
+	for name, expected := range map[string]JavaClassAnnotation{
+		"Controller": JavaController, "RestController": JavaRestController,
+		"WebServlet": JavaServletMapping, "RequestMapping": JavaClassPrefix,
+		"controller": 0, "RequestMarking": 0, "Get": 0, "": 0,
+	} {
+		if got, ok := JavaClassAnnotations.Get(name); got != expected || ok != (expected != 0) {
+			t.Errorf("class %q gave %d, %t", name, got, ok)
+		}
+	}
+	for name, expected := range map[string]string{
+		"doGet": "GET", "doPost": "POST", "doPut": "", "DoGet": "", "Get": "", "": "",
+	} {
+		if got, ok := JavaServletHandlers.Get(name); got.Verb != expected || ok != (expected != "") {
+			t.Errorf("servlet %q gave %q, %t", name, got.Verb, ok)
+		}
+	}
+	if JavaServletRequestClass != "HttpServletRequest" {
+		t.Errorf("unexpected request %q", JavaServletRequestClass)
+	}
+	for name, expected := range map[string]string{
+		"RequestParam": "http.query", "QueryValue": "http.query",
+		"RequestHeader": "http.header", "Header": "http.header",
+		"header": "", "RequestValue": "", "Get": "", "": "",
+	} {
+		if got, ok := JavaInputAnnotations.Get(name); got.Part != expected || ok != (expected != "") {
+			t.Errorf("input %q gave %q, %t", name, got.Part, ok)
+		}
+	}
+}
+
+// TestJavaEntryLookupAllocatesNothing exercises the separate readers,
+// including the recognized annotation without a verb.
+func TestJavaEntryLookupAllocatesNothing(t *testing.T) {
+	hits := 0
+	n := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, key := range [...]string{"Get", "Put", "Controller", "doGet", "QueryValue", "Missing"} {
+			if _, ok := JavaHandlerAnnotations.Get(key); ok {
+				hits++
+			}
+			if _, ok := JavaClassAnnotations.Get(key); ok {
+				hits++
+			}
+			if _, ok := JavaServletHandlers.Get(key); ok {
+				hits++
+			}
+			if _, ok := JavaInputAnnotations.Get(key); ok {
+				hits++
+			}
+		}
+	})
+	if n != 0 || hits != 5 {
+		t.Errorf("entry lookups had %d hits and %g allocations", hits, n)
+	}
+}

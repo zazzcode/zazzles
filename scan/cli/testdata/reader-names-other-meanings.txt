@@ -1,5 +1,7 @@
 # A word that is the name of a row and stands in the reader of its language, or in parse, with another meaning.
 # package<TAB>file<TAB>declaration<TAB>word<TAB>what the word means at this place
+langjava	servlet.go	source.servletEntries	doGet	a method named in the explanation for a servlet without a handler
+langjava	servlet.go	source.servletEntries	doPost	a method named in the explanation for a servlet without a handler
 langjs	account.go	digestChain	update	the update method in a digest chain
 langjs	account.go	moduleSet.recordPasswordHash	has	a verb in the text of a report
 langjs	analysis.go	moduleSet.handler	has	a verb in the text of a report

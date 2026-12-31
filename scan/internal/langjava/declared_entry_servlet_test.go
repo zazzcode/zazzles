@@ -182,9 +182,14 @@ func TestJavaEntryHidden(t *testing.T) {
 			u := h.inputs[0]
 			checkJavaParameter(t, u.Role, u.Parameter, u.Projection, "http.query", "item", "item")
 			expected := registrationSpan(t, text, tc.unread)
+			typ := "String"
+			if tc.name == "type" {
+				typ = "int"
+			}
+			detail := "Java HTTP parameter of type " + typ + " is not read as request text."
 			check := func(label string, gaps []analysis.Gap) {
 				t.Helper()
-				if len(gaps) != 1 || gaps[0].At != expected || gaps[0].Kind != "java_http_parameter_unread" {
+				if len(gaps) != 1 || gaps[0].At != expected || gaps[0].Kind != "java_http_parameter_unread" || gaps[0].Detail != detail {
 					t.Errorf("%s gaps %v, want unread parameter at %v", label, gaps, expected)
 				}
 			}

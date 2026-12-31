@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -42,16 +43,14 @@ func httpHandler(m *method, out *analysis.AnalysisReport) (handler, bool) {
 	var verb, namespace string
 	for _, annotation := range httpAnnotations(modifiers) {
 		pkg, role := annotationRole(s, m.resolve, annotation)
-		switch role {
-		case "GetMapping", "Get":
-			verb = "GET"
-		case "PostMapping", "Post":
-			verb = "POST"
-		case "PutMapping", "Put", "DeleteMapping", "Delete", "PatchMapping", "Patch", "RequestMapping":
-			return handler{}, false
-		default:
+		entry, known := analysispacks.JavaHandlerAnnotations.Get(role)
+		if !known {
 			continue
 		}
+		if entry.Verb == "" {
+			return handler{}, false
+		}
+		verb = entry.Verb
 		if mapping != nil || pkg == "" {
 			return handler{}, false
 		}
@@ -100,21 +99,22 @@ func readController(c *class) *controllerInfo {
 	info := &controllerInfo{instance: classInstance(c)}
 	for _, annotation := range httpAnnotations(modifiersOf(c.node)) {
 		pkg, role := annotationRole(s, c.resolve, annotation)
-		switch role {
-		case "Controller", "RestController":
+		kind, _ := analysispacks.JavaClassAnnotations.Get(role)
+		switch kind {
+		case analysispacks.JavaController, analysispacks.JavaRestController:
 			if pkg == "" || info.mark != nil {
 				return &controllerInfo{}
 			}
 			info.mark = annotation
-			if role == "RestController" || len(codeChildren(annotation.ChildByFieldName("arguments"))) == 0 {
+			if kind == analysispacks.JavaRestController || len(codeChildren(annotation.ChildByFieldName("arguments"))) == 0 {
 				continue
 			}
-		case "RequestMapping":
+		case analysispacks.JavaClassPrefix:
 		default:
 			continue
 		}
 		path, ok := mappingPath(s, annotation, "path")
-		info.prefixes = append(info.prefixes, classPrefix{namespace: pkg, path: path, read: ok, onMark: role == "Controller"})
+		info.prefixes = append(info.prefixes, classPrefix{namespace: pkg, path: path, read: ok, onMark: kind == analysispacks.JavaController})
 	}
 	return info
 }
@@ -199,14 +199,11 @@ func requestField(m *method, p *sitter.Node, namespace, name string) (part, key 
 	var source *sitter.Node
 	for _, annotation := range httpAnnotations(modifiersOf(p)) {
 		pkg, role := annotationRole(s, m.resolve, annotation)
-		switch role {
-		case "RequestParam", "QueryValue":
-			part = "http.query"
-		case "RequestHeader", "Header":
-			part = "http.header"
-		default:
+		input, known := analysispacks.JavaInputAnnotations.Get(role)
+		if !known {
 			continue
 		}
+		part = input.Part
 		if source != nil || pkg != namespace {
 			return "", ""
 		}

@@ -28,6 +28,10 @@ func expectedDeclaredCounts() map[string]int {
 		"java/redirect/JavaRedirectMethod":               1,
 		"java/code/JavaCodeMethod":                       2,
 		"java/input/JavaRequestMethod":                   74,
+		"java/entry/JavaHandlerAnnotation":               11,
+		"java/entry/JavaClassAnnotation":                 4,
+		"java/entry/JavaServletHandler":                  2,
+		"java/input/JavaInputAnnotation":                 4,
 		"java/name_resolution/JavaObjectMethod":          9,
 
 		"javascript/sql/JSSQLMethod": 7,
@@ -98,6 +102,7 @@ var sharedCategories = map[Tag]bool{
 	tagControlFlow:       true,
 	tagIndependentResult: true,
 	tagInput:             true,
+	tagEntry:             true,
 	tagNameResolution:    true,
 	TagNumericResult:     true,
 }
@@ -134,6 +139,8 @@ func TestDeclaredCategories(t *testing.T) {
 		{lang.Python, tagControlFlow, false, false},
 		{lang.Java, tagNameResolution, true, true},
 		{lang.Java, tagNameResolution, false, false},
+		{lang.Java, tagEntry, true, true},
+		{lang.Java, tagEntry, false, false},
 		{"unsupported", TagCommand, false, false},
 		{lang.Python, "ControlFlow", true, false},
 		{lang.Python, "control-flow", true, false},

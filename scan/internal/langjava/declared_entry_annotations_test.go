@@ -143,6 +143,7 @@ func TestJavaEntryParameters(t *testing.T) {
 		})
 	}
 }
+
 func checkJavaParameter(t *testing.T, role, name string, projection []string, wantRole, wantName, wantKey string) {
 	t.Helper()
 	if role != wantRole || name != wantName || len(projection) != 1 || projection[0] != wantKey {

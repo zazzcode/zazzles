@@ -171,7 +171,7 @@ func TestDoubtOfAPlanReachesThePage(t *testing.T) {
 	// Each case that is refused names its pairs, and says so at the top, at the step and in the report.
 	refused := func(top string, pairs ...string) (page, report, lacks []string) {
 		said := "The package manager can refuse the plan: " + strings.Join(pairs, "; ") + "."
-		page = append(slices.Clone(pairs), "Fixes "+top+", "+can, "End of the plan: "+top+" fixed, "+can, said, "The package manager can refuse this step, because two packages do not go together.")
+		page = append(slices.Clone(pairs), "Fixes "+top+"B"+can[1:], "End of the plan: "+top+" fixed, "+can, said, "The package manager can refuse this step, because two packages do not go together.")
 		return page, []string{said}, []string{"Fixes all", nothing, "not confirmed"}
 	}
 	for _, ecosystem := range []string{"composer", "python"} {

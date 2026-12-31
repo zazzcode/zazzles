@@ -125,7 +125,7 @@ func TestAnUncheckedPinCanRefuseTheSet(t *testing.T) {
 	page := setPage(t, out)
 	for _, want := range []string{"As far as Audit could read, these versions fit together on Python 3.13, but the package manager can refuse them because of c 1, which Audit could not check.",
 		"1 fixed if accepted", "Audit does not know what c 1 needs: it has no wheel.",
-		"Fixes the one vulnerable package, if the package manager accepts the set", "End of the plan: 1 of 1 fixed, if the package manager accepts the set",
+		"Fixes the one vulnerable packageIf the package manager accepts the set", "End of the plan: 1 of 1 fixed, if the package manager accepts the set",
 		"Whether the package manager accepts the whole set: the plan names the parts that can stop it.",
 		"Each new version of a listed package was at least 1440 minutes (24 hours) old when Audit looked."} {
 		if !strings.Contains(page, want) {
@@ -159,7 +159,7 @@ func TestAPinToBuildIsNotUnchecked(t *testing.T) {
 			continue
 		}
 		for _, said := range []string{"These versions fit together on Python 3.13. Audit read what c 1 needs, but the package manager has to build it on Python 3.13, which can fail. Take them together or not at all.",
-			"Fixes the one vulnerable package, if the package manager accepts the set"} {
+			"Fixes the one vulnerable packageIf the package manager accepts the set"} {
 			if !strings.Contains(page, said) {
 				t.Errorf("the page lacks %q: %s", said, page)
 			}

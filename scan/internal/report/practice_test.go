@@ -80,10 +80,18 @@ func TestPracticeCard(t *testing.T) {
 	if strings.Contains(card, "affects 2") || strings.Count(card, "Vulnerability unconfirmed.") != 1 || strings.Contains(card, "Input <field>") {
 		t.Error("misleading reach, repeated verdict or raw field")
 	}
-	for _, f := range r.Findings {
-		link := reviewAnchor("finding", f.ID)
-		if !strings.Contains(visible, `href="#`+link+`"`) || !strings.Contains(card, `id="`+link+`"`) {
-			t.Errorf("missing link or target for %s", f.ID)
+	head, _, _ := strings.Cut(visible, "</h4>")
+	if !strings.Contains(head, ">Poor practice</span> NoSQL Injection check") {
+		t.Errorf("wrong visible heading %s", head)
+	}
+	for _, tc := range []struct{ result, label, id string }{
+		{"Poor practice · 1 function entry", "nightly", "fn-finding"},
+		{"Review · 1 route", "GET /r00", "finding-use-000"},
+	} {
+		link := reviewAnchor("finding", tc.id)
+		chip := tc.result + `</span><a data-review-link href="#` + link + `">` + tc.label + `</a>`
+		if !strings.Contains(visible, chip) || !strings.Contains(card, `id="`+link+`"`) {
+			t.Errorf("%s should link to %s", tc.label, tc.id)
 		}
 	}
 	u, f := r.Uses[0], r.Findings[0]
@@ -101,9 +109,37 @@ func TestPracticeCard(t *testing.T) {
 	analysis.SetProtectionAnswers(r)
 	page = renderSharedHTML(t, r)
 	_, problem, _ := strings.Cut(page, `<section class="problem"`)
-	head, _, _ := strings.Cut(problem, "</h4>")
-	if !strings.Contains(head, "confirmed_vulnerability") || strings.Contains(head, "unconfirmed") {
+	head, _, _ = strings.Cut(problem, "</h4>")
+	if !strings.Contains(head, ">Confirmed vulnerability</span>") || strings.Contains(head, "unconfirmed") {
 		t.Errorf("changed the confirmed headline %s", head)
+	}
+	problem, _, _ = strings.Cut(problem, "</section>")
+	if !strings.Contains(problem, "Poor practice for nightly · Vulnerability unconfirmed.") {
+		t.Error("unconfirmed result must name the function when another caller is confirmed")
+	}
+	if !strings.Contains(problem, `href="#`+reviewAnchor("finding", r.Findings[0].ID)+`">GET /r00</a>`) {
+		t.Error("confirmed route must keep its own link")
+	}
+}
+
+func TestPracticeReach(t *testing.T) {
+	r := practiceReport()
+	q := homePageReport()
+	r.Uses = append(r.Uses, q.Uses[3])
+	r.Findings = append(r.Findings, q.Findings[3])
+	r.SharedCode = analysis.SharedCode(r)
+	analysis.SetProtectionAnswers(r)
+	parts := strings.Split(renderSharedHTML(t, r), `<section class="problem"`)
+	if len(parts) != 3 {
+		t.Fatalf("got %d problems, want two", len(parts)-1)
+	}
+	first, _, _ := strings.Cut(parts[1], "</section>")
+	second, _, _ := strings.Cut(parts[2], "</section>")
+	if !strings.Contains(first, "NoSQL Injection check · reached by 2 of the 3") ||
+		strings.Contains(first, "affects 2") || !strings.Contains(first, "Vulnerability unconfirmed.") ||
+		!strings.Contains(second, "reached by 1 of the 3") || !strings.Contains(second, "GET /r01") ||
+		strings.Contains(second, "Vulnerability unconfirmed.") {
+		t.Error("keep the explanation and the number of callers with the right problem")
 	}
 }
 

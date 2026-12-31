@@ -29,7 +29,7 @@ func practiceDetail(u *analysis.CandidateUse) string {
 
 // A nil line leaves other outcomes alone. An empty detail keeps the
 // general verdict and the saved title when a group has different evidence.
-type practiceLine struct{ Detail string }
+type practiceLine struct{ Scope, Detail string }
 
 // Fold keeps the full saved title behind a specific explanation. With
 // only a general verdict, leave the title visible and avoid an empty
@@ -49,6 +49,17 @@ func (r *htmlReason) Practice() *practiceLine {
 				p = &practiceLine{Detail: practiceDetail(rec.Use)}
 			} else if p.Detail != "" && p.Detail != practiceDetail(rec.Use) {
 				p.Detail = ""
+			}
+		}
+	}
+	// Another caller of this operation can have a confirmed result.
+	// Name the records this reason covers before giving their verdict.
+	if p != nil {
+		p.Scope = "Poor practice"
+		if len(r.Groups) == 1 {
+			g := r.Groups[0]
+			if g.Entries != "" && !g.Records[0].Carrier {
+				p.Scope += " for " + g.Entries
 			}
 		}
 	}

@@ -565,17 +565,11 @@ lines name the function. The page shows what the lines say as facts: see
 [registered functions](#registered-functions).
 [Supported scenarios](detection-capabilities.md#supported-scenarios)
 
-A row has the columns of the entry rows. The six result columns count the problems at the
-place, each once, by the worst result among its callers. **Entries behind it** counts the distinct
-entries that reach it, by kind when the kinds differ: "44 entries · 43 routes · 1 function entry".
-Open the row to see each line and the entries with each result. For example,
-a function marked **Poor practice** can share a query with a route in **Review**.
-The function needs a repair. The route still needs review. The check name
-identifies the category. Only **Vulnerable** confirms a vulnerability.
-Open **Assessment and repair** for the recorded evidence and guidance.
-On an entry, **Assessment details** shows the evidence.
-
-Records form groups by result, check and value origin:
+Each problem counts once under its worst result. **Entries behind it** counts distinct callers by kind.
+Open the row to see each caller’s result. A **Poor practice** function needs repair. A route in **Review**
+still needs checking. The check name gives the category. Only **Vulnerable** confirms a vulnerability.
+Open **Assessment and repair** for details, or **Assessment details** on an entry.
+Records are grouped by result, check and value origin.
 
 - Every record gives its own reason and repair. Each distinct reason and repair is shown once, with
   the records that give it under it, group by group; a group whose records give two reasons has a

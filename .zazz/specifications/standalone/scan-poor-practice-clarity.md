@@ -52,7 +52,10 @@ text, SARIF, routing, policy, goldens or standards.
 1. Render a synthetic shared operation from a function and a route.
    `TestPracticeCard` checks the visible distinction, links and
    separate entry counts. Cover overlapping entries, a shared
-   confirmed result and a second claim. Check the assessment and
+   confirmed result and a second claim in `TestPracticeReach`. Verify
+   each visible heading and follow each named link to its own record.
+   A confirmed caller must keep its verdict when the next reason
+   explains a Poor practice result. Check the assessment and
    repair remain reachable. Keep `TestHomeRebuiltRecords`,
    `TestHomeGroupLines` and `TestHomeTotalsAddUpPage`.
 2. `TestPracticeExplanation` and `TestPracticeDetails` check entry,
@@ -66,7 +69,11 @@ text, SARIF, routing, policy, goldens or standards.
    and `TestHTMLSixColumns`, the affected race checks and full
    [offline checks](../../../docs/contributing.md#verification).
    Include build, pure Go Audit build, formatting, vet, docs,
-   selection, both size checks, unchanged HTML goldens and hosted CI. Inspect a rendered
+   selection, both size checks, unchanged HTML goldens and hosted CI.
+   Compare the complete pages in `TestOperationFunctionParity` and
+   `TestRegistrationsOutputsUnchanged`. Preserve pages with no Poor
+   practice. Separate HTML changes from all other fields and hold any
+   conflicting expectation for Michael. Inspect a rendered
    example for readable narrow and zoomed text, keyboard operation,
    print, offline and script-free reading. Keep the chosen disclosure state in print. Preserve
    the existing six outcomes and export boundaries.
@@ -95,3 +102,8 @@ scope. Resolve failed checks and repeat them.
 - 2026-12-31 · Michael accepted the shorter wording after reviewing a
   shared NoSQL operation. Keep the finding, the unresolved route and
   the details distinct.
+- 2026-12-31 · [First review](https://github.com/zazzcode/zazzles/pull/1056#issuecomment-8262733534)
+  identified a mixed result that needs a scoped explanation and
+  missing checks on the visible heading and caller destinations.
+  Keep general pages byte-identical. Fifteen pinned HTML results
+  contain Poor practice and need a separate owner decision.

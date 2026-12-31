@@ -588,7 +588,10 @@ func (s *moduleSet) mountPaths(v routeValue) (paths []string, open bool) {
 	if len(paths) > 0 {
 		return paths, !whole || len(paths) < texts
 	}
-	return []string{""}, v.n.Kind() != "array" && !s.isMiddleware(v.m, v.n, 0)
+	if v.n.Kind() == "array" {
+		return []string{""}, !s.isMiddlewareArray(v.m, v.n)
+	}
+	return []string{""}, !s.isMiddleware(v.m, v.n, 0)
 }
 
 // routersAt lists where the value of an expression is made. For r.routes() that is the

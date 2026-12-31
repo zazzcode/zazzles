@@ -440,12 +440,10 @@ func (s *moduleSet) usePath(m *sourceModule, call *sitter.Node) (string, usePath
 		case literal:
 			r.kind = unreadPath
 		case args[0].Kind() == "array":
-			r.kind = unreadPath
-			if items := namedArgs(args[0]); len(items) > 0 && !slices.ContainsFunc(items, func(n *sitter.Node) bool { return !s.isMiddleware(m, n, 0) }) {
-				r.kind = noPath // a list of middleware
-			}
 			if paths, dynamic, _ := pathArgs(args[0], m.src); len(paths) > 0 && !dynamic {
 				r.kind = readPath
+			} else if !s.isMiddlewareArray(m, args[0]) {
+				r.kind = unreadPath
 			}
 		case len(args) > 1 && !s.isMiddleware(m, args[0], 0):
 			r.kind = unreadPath
@@ -456,6 +454,18 @@ func (s *moduleSet) usePath(m *sourceModule, call *sitter.Node) (string, usePath
 	}
 	m.usePaths[call.Id()] = r
 	return r.path, r.kind
+}
+
+// An array before a router can hold paths. It establishes a pathless mount
+// only when it is nonempty and every element is known middleware.
+func (s *moduleSet) isMiddlewareArray(m *sourceModule, array *sitter.Node) bool {
+	items := namedArgs(array)
+	for _, item := range items {
+		if !s.isMiddleware(m, item, 0) {
+			return false
+		}
+	}
+	return len(items) > 0
 }
 
 // isMiddleware reports an expression that is known to be a function: one of the

@@ -155,8 +155,8 @@ Keep the full folder for replay. Start with the file that answers your question.
 | [`evidence.json`](reference/records.md#run-evidence) | Counts by unit, scope and project, source states, disagreements, lock consistency and excluded member locks. Rebuilt from the folder. [Size limits](reference/records.md#run-evidence) can prevent publication. |
 | [`raw/run.json` and `raw/`](reference/manifest.md#run-manifest-schema) | Replay manifest, file paths and digests, tool output, captured inputs and optional compressed candidate inputs. |
 
-The report and summary use the same decision records as the digest. When rebuilt
-copy placement disagrees with the records, use the records’ own lists and
+The summary uses the same decision records as the digest. The report shows only what was found.
+When rebuilt copy placement disagrees with the records, use the records’ own lists and
 `audit query dep <id> --bundle <dir>`. The report and summary also show run evidence.
 
 Audit keeps reusable advisory and registry responses in a shared cache
@@ -339,9 +339,8 @@ The audit retains that declaration separately from native extension evidence.
 ## Runtime lifecycle
 
 Under **Runtime lifecycle**, read **Runtime status** to see each project's saved baseline and
-its source. The line to move to is in the [remediation plan](guides/remediation-plan.md). A project
-without steps in the plan has the same checks in **Phase 0** under
-**Check runtime**, with the target when an upgrade is planned and else the next line with enough support. A declared minimum can be near its support deadline while
+its source. The line to move to is in the [remediation plan](guides/remediation-plan.md), and for a project
+without steps there in `remediation.json`. A declared minimum can be near its support deadline while
 production already uses a newer line. Check the measured versions in development, CI and
 production before using the plan. **Verification required** means the evidence cannot
 establish support. Review the declaration separately if the deployed version meets the target.
@@ -415,7 +414,7 @@ when a runtime baseline exists, else "not evaluated", and the missing evidence (
 limits); a last line counts the rest and points to `audit query runtime`. When `summary.md` would exceed 60,000 bytes, the block and the
 rows collapse to one line after the run evidence block does. The `Runtime lifecycle` section of the report lists one row per project,
 runtime, environment and context: affected root, environment, declaration source, status, end
-date with its precision, evaluation runtime with the target or, without a planned upgrade, "no change planned", "no upgrade planned", "upgrade needed, no order found" or "upgrade needed, no step planned", blockers and missing evidence. A row
+date with its precision, current release with the locked packages that do not accept it, and missing evidence. A row
 lists its first declaration and folds the rest; 30 rows are shown and the rest fold below them.
 Runtime maintenance, package deprecation, abandoned packages and advisories keep separate
 labels. The digest's run conditions state every project's runtime baseline, in the companion's

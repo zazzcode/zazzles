@@ -126,8 +126,8 @@ See the [findings schema](../../findings-schema.md#python-inputs) for the Python
 
 A recommended release can require newer versions of packages that the same file pins. With
 `--remediation-facts`, Audit names those pins. Example: a file pins `flask==1.0` and `blinker==1.4`,
-and the recommended Flask 3.1.3 requires `blinker>=1.9.0`. The report then lists `blinker`, that range
-and the pinned version. This is information and changes no recommended version.
+and the recommended Flask 3.1.3 requires `blinker>=1.9.0`. `digest.md`, `summary.md` and `findings.json` then list
+`blinker`, that range and the pinned version. This is information and changes no recommended version.
 
 - **Files:** requirements files and `Pipfile.lock`. Audit compares the pins of one file, with its `-r`
   includes and `-c` constraints. For `uv.lock`, `poetry.lock`, `pdm.lock` and `pylock.toml` it lists
@@ -346,8 +346,8 @@ root reaches is production, also when another member declares it for development
 records `scope_rule` `manifest roots and lockfile graph`. A locked package no declared root
 reaches, usually a peer the package manager installed, stays production with the limit
 `N locked packages are reached from no declared root, likely installed peers; their scope is not known and they are reported as production`.
-The HTML report flags this rule as a **Note** in each Yarn project's sections: its plan line,
-its package section, its saved action table and its member and selected-copy tables. npm,
+The HTML report flags this rule as a **Note** in each Yarn project's sections: its
+package section and its member and selected-copy tables. npm,
 pnpm, Python and PHP projects carry no such note.
 
 **What we recommend.** Treat an unreached package as production until you have checked why it is

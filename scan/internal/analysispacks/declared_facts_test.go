@@ -14,6 +14,7 @@ import (
 // expectedDeclaredCounts makes additions and removals visible in review.
 func expectedDeclaredCounts() map[string]int {
 	return map[string]int{
+		"php/control_flow/PHPExitCall":                   2,
 		"php/callback/PHPCallback":                       37,
 		"php/input/PHPSymfonyInputMethod":                30,
 		"php/sql/PHPMySQLiCall":                          10,

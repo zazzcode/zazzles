@@ -210,3 +210,91 @@ func TestJavaEntryHidden(t *testing.T) {
 		checkJavaEntry(t, text, "", "", "", "")
 	}
 }
+
+// TestJavaEntryOrder keeps the published order observable even when both
+// methods have the same path. Each verb must still select its own input.
+func TestJavaEntryOrder(t *testing.T) {
+	type operation struct {
+		method, verb, argument, mark, declaration string
+	}
+	const web = `@WebServlet("/tile")`
+	const get = `@custom.web.Get("/tile")`
+	const post = `@custom.web.Post("/tile")`
+	servletGet := operation{"doGet", "GET", "amber", web, "public void doGet(HttpServletRequest amber, HttpServletResponse out) {}"}
+	servletPost := operation{"doPost", "POST", "birch", web, "public void doPost(HttpServletRequest birch, HttpServletResponse out) {}"}
+	mappedGet := operation{"one", "GET", "amber", get, get + " public void one(@custom.web.RequestParam String amber) {}"}
+	mappedPost := operation{"two", "POST", "birch", post, post + " public void two(@custom.web.RequestParam String birch) {}"}
+	servlet := servletImports("custom.web") + web + " class C { "
+	const controller = "@custom.web.RestController class C { "
+	for _, tc := range []struct {
+		name, begin   string
+		first, second operation
+	}{
+		{"servletGet", servlet, servletGet, servletPost},
+		{"servletPost", servlet, servletPost, servletGet},
+		{"controllerGet", controller, mappedGet, mappedPost},
+		{"controllerPost", controller, mappedPost, mappedGet},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := tc.begin + tc.first.declaration + " " + tc.second.declaration + " }"
+			routes, gaps, err := Routes(inventory(t, src))
+			r := httpReport(t, src)
+			if err != nil || len(gaps)+len(r.Gaps) != 0 || len(routes) != 2 || len(r.Entries) != 2 ||
+				len(r.Registrations) != 2 || len(r.DispatchBindings) != 2 || len(r.InvocationContexts) != 2 {
+				t.Fatalf("routes %+v, error %v, entries %+v, registrations %v, bindings %v, contexts %v, gaps %v %v", routes, err, r.Entries, r.Registrations, r.DispatchBindings, r.InvocationContexts, gaps, r.Gaps)
+			}
+			if r.Entries[0].InstanceID == "" || r.Entries[0].InstanceID != r.Entries[1].InstanceID {
+				t.Fatalf("expected two entries on one instance, got %+v", r.Entries)
+			}
+			for i, want := range []operation{tc.first, tc.second} {
+				route := routes[i]
+				if route.Method != want.verb || route.PathPattern != "/tile" || route.Handler.Name != want.method ||
+					route.Registration != registrationSpan(t, src, want.mark) || route.Handler.Span != registrationSpan(t, src, want.declaration) {
+					t.Fatalf("position %d, want %s %s, route %+v", i, want.verb, want.method, route)
+				}
+				checkJavaOrderedBinding(t, r, route, want.argument)
+			}
+			// Each report list is sorted by its own ID, independently of the routes.
+			if r.Entries[0].ID >= r.Entries[1].ID || r.Registrations[0].ID >= r.Registrations[1].ID ||
+				r.DispatchBindings[0].ID >= r.DispatchBindings[1].ID || r.InvocationContexts[0].ID >= r.InvocationContexts[1].ID {
+				t.Fatal("expected two distinct records in ID order in each list")
+			}
+		})
+	}
+}
+
+func checkJavaOrderedBinding(t *testing.T, r *analysis.AnalysisReport, route analysis.Route, parameter string) {
+	t.Helper()
+	for _, e := range r.Entries {
+		if e.HTTP == nil || e.HTTP.Method != route.Method {
+			continue
+		}
+		if e.HTTP.Path != route.PathPattern || e.Location.Span != route.Registration {
+			t.Fatalf("entry %+v does not match route %+v", e, route)
+		}
+		reg := r.Registrations[0]
+		if reg.EntryID != e.ID {
+			reg = r.Registrations[1]
+		}
+		binding := r.DispatchBindings[0]
+		if binding.EntryID != e.ID {
+			binding = r.DispatchBindings[1]
+		}
+		ctx := r.InvocationContexts[0]
+		if ctx.EntryID != e.ID {
+			ctx = r.InvocationContexts[1]
+		}
+		if reg.EntryID != e.ID || reg.Origin.Span != e.Location.Span || binding.EntryID != e.ID ||
+			binding.RegistrationID != reg.ID || ctx.EntryID != e.ID || ctx.DispatchBindingID != binding.ID ||
+			len(ctx.Inputs) != 1 || ctx.Inputs[0].Parameter != parameter {
+			t.Fatalf("want %s on %s, got %+v, %+v", parameter, route.Method, binding, ctx)
+		}
+		for _, callable := range r.Callables {
+			if callable.ID == binding.CallableID && callable.Definition.Span == route.Handler.Span {
+				return
+			}
+		}
+		t.Fatalf("missing callable for %s at %v", route.Handler.Name, route.Handler.Span)
+	}
+	t.Fatalf("missing entry for %s", route.Method)
+}

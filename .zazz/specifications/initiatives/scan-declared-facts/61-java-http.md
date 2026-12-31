@@ -192,3 +192,12 @@ counts as fourteen files plus one scoped fixture. The original
 and submitted readers gave the same 158 named results twice,
 including the 69 new cases. Seven isolated changes broke the
 same examples on each side, including the exact message check.
+
+The [first review](https://github.com/zazzcode/zazzles/pull/1041#issuecomment-8246251525)
+found that two eligible verbs could be reordered without failing
+the matrix. TestJavaEntryOrder adds both source orders on servlets
+and controllers. Check declaration order in the routes and ID order
+in each report list. Connect the matching entry, registration,
+dispatch, callable and input by identity. They can occupy different
+positions. The expanded matrix passed on both readers with 163 named
+results. Swapping just the servlet routes failed both servlet orders.

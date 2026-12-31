@@ -165,3 +165,9 @@ from 319 words at 1,570 places to 317 at 1,562. The scoped reasons
 are ordered by package, file, declaration and word. A second literal
 comparison inside annotationValue still yielded one place in the
 control, but it changed the syntax count from one to two.
+
+The [#1043](https://github.com/zazzcode/zazzles/pull/1043) change
+counts as thirteen files plus one scoped fixture. The original
+and submitted readers gave the same 340 named results twice,
+including the 144 new cases. Seven isolated changes broke the
+same examples on each side, including both qualification fragments.

@@ -1,7 +1,7 @@
 # Audit remediation planner 04a — A query for the plan
 
 **Feature:** [Audit remediation planner](index.md), slice 04a · **Branch of the build:** `planner-04a-plan-query` · **Base:** `stage`, merged by a person
-**Drafted:** 2026-12-31 (model: Claude Opus 5.6) · **State:** built on 2026-12-31, draft [#1060](https://github.com/zazzcode/zazzles/pull/1060), not reviewed
+**Drafted:** 2026-12-31 (model: Claude Opus 5.6) · **State:** built on 2026-12-31, draft [#1060](https://github.com/zazzcode/zazzles/pull/1060), in review
 **Follows:** [O8, two files](implementation-plan.md#two-files-each-with-one-job), [02, the proof](02-record-in-the-bundle.md#d-4--how-validate-proves-it) · **Needed by:** [04](04-agent-reads-the-record.md), whose cards name this command
 
 [Capability](#capability) · [Decisions](#decisions) · [Output](#output) · [States and errors](#states-and-errors) · [Files](#files) ·
@@ -110,7 +110,7 @@ refusing. The way on is a new audit in a new folder. The text of the notice, "au
 
 ## Files
 
-About 11 counted files, an estimate without a trial diff.
+About 11 counted files, the estimate before the build. The code and guides have 7, in [#1060](https://github.com/zazzcode/zazzles/pull/1060). These pages have their own pull request.
 
 | Path | | Change |
 |---|---|---|
@@ -123,8 +123,8 @@ About 11 counted files, an estimate without a trial diff.
 
 ## Existing tests and saved outputs
 
-**None changes.** Checked on 2026-12-31 with a prototype that was laid over the checkout and not saved in it: all 692 tests of `audit/cli` pass, and so do those of
-`tools`, `audit/cmd`, `audit/internal/schema` and `internal/remediationplan`. Two tests read the usage text, `TestHelp` and `TestJavaOpenLevelInText`, and only parts that
+**None changes.** Checked on 2026-12-31 with the build: none of the 692 earlier tests of `audit/cli` fails, and none of
+`tools`, `audit/cmd`, `audit/internal/schema` and `internal/remediationplan` does. Two tests read the usage text, `TestHelp` and `TestJavaOpenLevelInText`, and only parts that
 stay. The list of subcommands in `TestQueryIsOfflineAndReadOnly` stays without `plan`; row 7 below covers it.
 
 ## The five questions
@@ -137,7 +137,7 @@ stay. The list of subcommands in `TestQueryIsOfflineAndReadOnly` stays without `
 
 ## Acceptance
 
-All tests are planned. "Fails when" is the mutation check: the change is made once, and the named test must fail.
+The tests are in `audit/cli/query_plan_units_test.go`, in [#1060](https://github.com/zazzcode/zazzles/pull/1060). "Fails when" is the mutation check: each change was made once, and the named test failed.
 
 | # | What holds | Test | Fails when |
 |---:|---|---|---|
@@ -156,6 +156,6 @@ All tests are planned. "Fails when" is the mutation check: the change is made on
 Damn-Vulnerable-GraphQL-Application): all five plans proven; the sizes on this page; about 1 second for a call on juice-shop; every printed value with the bytes of the file; each of the
 208 steps printed once; the states of the table but "stale" and "of another run"; npm and PHP in one folder. After `audit report` an absent, a changed and a cut plan were proven again.
 
-- **Not verified:** no test of the acceptance exists, and no mutation check was made.
+- **In the build:** 700 tests of `audit/cli`, 688 pass and 12 are skipped, because they need data that is not in the repository. 17 changes on purpose were each caught.
 - No Agent has used the command. That is the round of 04.
 - A plan with two options. No sample has one before 07, so a step ID in two places is known from the code only.

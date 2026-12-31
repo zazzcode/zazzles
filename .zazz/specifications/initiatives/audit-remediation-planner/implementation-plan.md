@@ -1,8 +1,8 @@
 # Audit remediation planner · Implementation plan
 
 [Initiative](index.md) · 2026-12-28 · Dependency Audit and the remediation Agent · By the planner (model: Opus).
-**A plan, not a contract. Nothing here is built.** Specifications 01, 02 and 03 are written and not approved. The plan was
-brought into agreement with them on 2026-12-28 ([what changed](#what-the-first-three-specifications-changed-here)). The
+**A plan, not a contract.** What is built and merged stands in the [index](index.md#specifications), which has the only
+list of states. The plan was brought into agreement with specifications 01, 02 and 03 on 2026-12-28 ([what changed](#what-the-first-three-specifications-changed-here)). The
 others are written later, one at a time. Review passes 1 and 2 of 2026-12-28 are [taken in](#review-record).
 
 **For the owner, first:** with the recommended answers to A, E and F together, **no measured project gets two option
@@ -315,7 +315,7 @@ A checkpoint is a state of `stage` after its slices merged. The build can pause 
 |---:|---|---|---|---|---|
 | 1 | **The record** | Every run writes `remediation-plan.json` for all shipped ecosystems. A script can read one plan | Report, digest and Agent unchanged. One line of one existing test changed, with the owner's approval | 01, 02 | `TestPlanRecordReplays`: a run and its replay give equal bytes; `validate` refuses a changed record of the same build |
 | 2 | **The plan stands in both places** (the one allowed intermediate state) | The owner opens `remediation-plan.html` for npm, pnpm, Yarn, Python and PHP | The plan is in the audit report **and** on the page. Both come from the same saved run | 03 | `TestPlanPageFromRecordAlone`, and a rendered look at one page for each ecosystem |
-| 3 | **The Agent works from the record** | `audit query plan` gives units, steps and order from the proven file. The guidance uses it | The report still has the plan. Nothing in the Agent needs it any more | 04a, 04 | `TestPlanConsumersAgree`, and one round with a fresh agent on a scratch copy |
+| 3 | **The Agent works from the record** | `audit query plan` gives units, steps and order from the proven file. The guidance uses it | The report still has the plan. Nothing in the Agent needs it any more | 04a, 04 | `TestQueryPlanAsSaved`: the query prints the bytes of the file. `TestPlanPageFromRecordAlone`: the page is drawn from the same file. One round with a fresh agent on scratch copies |
 | 4 | **Two documents** | The audit report says what is wrong and links the page. The page says what to do | **The double state ends** | 05a, 05b, 05c | `TestReportHoldsNoPlan` over `report.html`, `digest.md` and `summary.md`; the guide walked through on real output |
 | 5 | **Option A is evaluated** | The count after each part is known. A fork is drawn where there is one, and the Agent prepares both stacks | The record says `evaluated` | 06, 07 | The replayed samples give the counts of step 0, or the difference is explained |
 | 6 | **Held decisions, notes and the plan's pull request** | The page shows what only the owner can answer, with the line to add, and what the Agent found | The plan is a pull request of its own in the target repository | Build of `owner-decisions.md`, 08, 09, 10, 11 | The acceptance criteria of `owner-decisions.md`; a second run updates the same pull request |

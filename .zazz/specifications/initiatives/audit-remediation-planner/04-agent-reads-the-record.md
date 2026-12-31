@@ -1,8 +1,8 @@
 # Audit remediation planner 04 — The Agent works from the plan
 
 **Feature:** [Audit remediation planner](index.md), slice 04 · **Branch of the build:** `planner-04-agent-reads`, on [04a](04a-plan-query.md) · **Integration branch:** `stage`, merged by a person
-**Drafted:** 2026-12-29, written again on 2026-12-31 (model: Claude Opus 5.6) · **State:** not reviewed, not built. The owner approved the
-[texts for the Agent](04-card-texts.md) and the [tests that change](#existing-tests-that-change) on 2026-12-31
+**Drafted:** 2026-12-29, written again on 2026-12-31 (model: Claude Opus 5.6) · **State:** in review, not built. The owner approved the
+[texts for the Agent](04-card-texts.md) and the [tests that change](#existing-tests-that-change) on 2026-12-31. The passages that review pass 5 changed are marked there and wait for the owner
 **Follows:** [O8, two files](implementation-plan.md#two-files-each-with-one-job), [03c](03c-one-upgrade-one-request.md), [13](13-python-version-set.md)
 
 [Capability](#capability) · [What changed since the first draft](#what-changed-since-the-first-draft) · [Decisions](#decisions) ·
@@ -38,7 +38,7 @@ that no longer exist. It stands in the history of this branch at `de20a3d3b`.
 |---|---|---|
 | The Agent built a second copy of the plan and went on with it when the saved one could not be proven | It works from the saved file, and only when it is proven | With two copies the owner's page can show another plan than the Agent follows. The work file names the plan by its hash, so there must be one |
 | `inspect` and `coverage` return the plan | A query gives one planned pull request at a time | The file of juice-shop has 121 KB. One major upgrade has about 1 KB |
-| Ten decisions on what a draft stands on, for a runtime that could stand anywhere | One sentence and seven short rules | Since 03c the runtime stands right on the updates, and each major upgrade has a pull request of its own |
+| Ten decisions on what a draft stands on, for a runtime that could stand anywhere | One sentence and eight short rules | Since 03c the runtime stands right on the updates, and each major upgrade has a pull request of its own |
 | Open: one pull request for all forced versions, or one for each (decision J) | One for each | The [page standard](../../../standards/remediation-plan-page.md#a-decision) and the page show it so |
 | Open: hold a step that turns out to need the new runtime, or plan again (question 6) | Neither. The step moves onto the runtime draft | It loses nothing below it there, because the runtime stands on the updates |
 | A Python project with flat requirements has no plan | It has one, when Audit finds a set that fits | Slice 13 |
@@ -61,16 +61,18 @@ published schema and exists today. *Rejected:* a copy of the schema among the ca
 
 ### D-3 — What a draft stands on
 
-`stack.md` says it once: a draft stands on the draft of its unit's `parent`. Seven rules add what the plan cannot know, such as a held unit, a removal that the Agent finds, or an update
+`stack.md` says it once: a draft stands on the draft of its unit's `parent`. Eight rules add what the plan cannot know, such as a held unit, a removal that the Agent finds, or an update
 that runs only on the new runtime. **The [text](04-card-texts.md#stackmd-5-what-a-draft-stands-on-the-one-rule) is the rule, and this page does not repeat it.** Other cards point to it.
 
 **Checked** by a script on the ten published plans, five records written by hand and one made-up plan. It took each step alone as failed, each as one that needs the new runtime, and each unit as empty: 546 cases. In each
-one every draft has one base without a loop, and all that a step needs is below it. Without the clause "move that too" the script finds two errors, both in the made-up plan. No real plan has that case today. The script
-does not cover the rules on shared runtimes, on drafts that need each other and on young releases.
+one every draft has one base without a loop, all steps that a step needs are below it, and so is the runtime when its `runtime.state` is `needed`. Without the clause "move that too" the script finds two errors, both in the made-up plan. No real plan has that case today.
+
+**Found in review pass 5:** the first text moved the drafts on a held runtime onto the old one. In `capital`, `frontend`, that were 8 drafts whose packages do not support it. What needs a held runtime is now held with it.
+The script did not compare the runtime then. The script does not cover the rules on shared runtimes, on drafts that need each other, on the full list of Python and on young releases. The rule on a shared runtime is that of [03c, D-5](03c-one-upgrade-one-request.md).
 
 ### D-4 — When a step fails
 
-First the ways on that the cards have today, then the move onto a draft whose change it needs, and only then the hold. With a step, only those are held that name it in `needs`. A draft whose
+First the ways on that the cards have today, then the move onto a draft whose change it needs, and only then the hold. With a step, only those are held that name it in `needs`, and with a runtime those that need it. A draft whose
 tests fail is never offered (owner, 2026-12-29).
 
 ### D-5 — New tests only where the risk is
@@ -78,6 +80,8 @@ tests fail is never offered (owner, 2026-12-29).
 The owner decided it on 2026-12-29: "for rework refactor or not recomended by author we need to add tests... but if follow the recomended and support version upgrade then I don;t think we need to add
 tests". The page says it on each pull request since 03b. The card still asks for tests for each package that changes. `tests.md` 3 brings both together. **The lead's addition:** a project
 without any test gets two for its start and its main pages in every case, because otherwise nothing shows that an update works.
+
+**Where they go:** into the pull request of that change, as its first commit. The page marks "new tests" on that box. The first pull request has what makes the tests work, and the first tests of a project without any.
 
 ### D-6 — Python with flat requirements
 
@@ -106,25 +110,26 @@ All five read the installed cards and look for fixed phrases. Those phrases give
 |---|---|---|
 | `TestInstallRuntimeLifecycleGuidance` | In `dependencies.md`: "`runtime` layer first", "`independent` actions on the base" | "one rule says what each draft stands on" with its link |
 | `TestInstallTestsFirst` | In six cards, that work goes on the base, on the tests draft or on the last of the tests and removals drafts | The link to the one rule in each card, and in `stack.md` three phrases of the rule itself. One more phrase for D-5 |
-| `TestInstallFindUnusedPackages` | "base every later draft on this one"; "it takes the place of the tests draft as the base" | The link to the rule; "removals that you found go into the unit `removals`" |
+| `TestInstallFindUnusedPackages` | "base every later draft on this one"; "it takes the place of the tests draft as the base" | The link to the rule; "\*\*removals that you found\*\* go into the unit `removals`", with the bold marks of the card |
 | `TestInstallReviewUnitGuidance` | "runtime prerequisite first"; "sibling on the original base" | "a first part of the runtime draft"; the link to the rule |
 | `TestInstallUnattendedRun` | "use audit's override set only for what is left after …" | "use the plan's forced versions only for what is left after …" |
 
 - **Risk:** the tests then hold that a card points to the rule, and no longer that it repeats the order. The rule itself is held by its phrases and by a new test.
-- **Tried** in a copy outside the checkout: with the new texts and the tests of today exactly these five fail. With the proposed phrases all 147 tests of `agent/install` pass. The tests of `agent/internal/intake` and `agent/cli` pass
+- **Left alone:** `TestInstallUnattendedRun` also holds the order of `SKILL.md`, "The order of a run". The steps keep their numbers, and step 6 says that with a plan the updates come first.
+- **Tried** in a copy outside the checkout: with the new texts and the tests of today exactly these five fail. With the proposed phrases all 147 tests of `agent/install` pass, also with the passages that review pass 5 changed. The tests of `agent/internal/intake` and `agent/cli` pass
   unchanged, also with D-8.
 
 ## Files
 
-About 28 counted files, an estimate. One pull request: the cards and the output that they describe are judged together.
+About 31 counted files, an estimate. One pull request: the cards and the output that they describe are judged together.
 
 | Path | Change |
 |---|---|
-| Ten cards under `agent/assets/remediate/` | The [texts](04-card-texts.md), word for word |
+| Eleven cards under `agent/assets/remediate/` | The [texts](04-card-texts.md), word for word |
 | The five test files above; `agent/install/plan_guidance_test.go`, new | The phrases; the acceptance below, in both installed copies |
 | `agent/internal/intake/recommendations.go`, one test in `agent/cli` | D-8 |
 | `docs/agent/how-it-works.md`, `running-a-remediation.md`, `planning-review-units.md` | How the Agent uses the plan. The text on `layer` goes |
-| `docs/audit/guides/remediation-plan.md`, `docs/audit/how-it-works.md`, `docs/audit/reference/records.md`, `docs/remediation/README.md` | The sentences that say that the Agent does not follow the plan yet. That nobody writes the work file for the user stays true until 04b-2 |
+| `docs/audit/guides/remediation-plan.md`, `docs/audit/how-it-works.md`, `docs/audit/reference/records.md`, `docs/remediation/README.md`, `docs/remediation/audit/before-an-upgrade.md`, `README.md` | The sentences that give the old order, and those that say that the Agent does not follow the plan yet. That nobody writes the work file for the user stays true until 04b-2 |
 | This page, the texts, the plan, the indexes | State |
 
 No byte of a plan, a report or a page changes, and `algorithm` stays.
@@ -143,14 +148,15 @@ No byte of a plan, a report or a page changes, and `algorithm` stays.
 |---:|---|---|
 | 1 | The cards name `audit query plan` as the source of the plan, and none sends the Agent to `digest.md` or `remediation.json` for an order | `TestInstallPlanIsTheSource`, new. Fails when an old sentence comes back |
 | 2 | Each `kind` that the query prints is in the table of the card, and each field named there is in the schema | `TestInstallPlanFields`, new. Fails when a field is renamed |
-| 3 | Only `stack.md` says what a draft stands on. Every other card points there | `TestInstallPlanIsTheSource` |
-| 4 | Each answer of the query and each reason of `no_plan` has a next step in `recommendations.md` | `TestInstallPlanStates`, new. It reads the reasons from `internal/remediationplan` |
+| 3 | `stack.md` has the rule on what a draft stands on. Each card that had a sentence of the old rule links to it, and none of these sentences is left. The test lists the cards and the sentences | `TestInstallPlanIsTheSource` |
+| 4 | Each error of the query, and each reason of `no_plan`, has a next step in `recommendations.md`. Three reasons fall under "another reason": `project_not_audited`, `evaluation_unsupported`, `recommendations_not_computed` | `TestInstallPlanStates`, new. It reads the reasons from `internal/remediationplan` and names these three, so a new reason fails |
 | 5 | `inspect` and `coverage` print no `plan`, and all else as before | A test in `agent/cli` |
 | 6 | The texts are those that the owner approved | The reviewer compares them with the page |
-| 7 | On a scratch copy of one npm, one Python and one PHP sample, a fresh Agent names the same planned pull requests, parents and order as the page | One round, before the pull request is ready. It opens nothing on GitHub |
+| 7 | The cards say: one draft for each planned pull request, also for each forced version; what needs a held runtime is held with it; new tests only for a forced version or changed code, in that draft; without a `fork` there is no option | `TestInstallPlanRules`, new. Fails when one of these sentences is taken out |
+| 8 | On scratch copies of `capital` (npm and Python), `ThreatByte` (Python) and `vuln-symfony` (PHP), a fresh Agent names the same planned pull requests, parents and order as the plan file | One round, before the pull request is ready. It opens nothing on GitHub. The lead compares its list with `audit query plan` |
 
 ## Not verified
 
-- No Agent has worked with these texts yet. Row 7 is that proof.
+- No Agent has worked with these texts yet. Row 8 is that proof.
 - Whether the commands of 22 refreshes, one after another, leave the same lockfile as one command for all. The round looks at it.
 - A plan with two options: no sample has one before 07.

@@ -2,8 +2,8 @@
 
 [Specification 04](04-agent-reads-the-record.md) · [Initiative](index.md) · 2026-12-31 · Written by the lead (model: Claude Opus 5.6)
 
-**Approved by the owner on 2026-12-31, not built. No file under `agent/` was changed.** The build puts these texts into the cards word for
-word. This page replaces the proposal of 2026-12-29, which stands in the history of the branch.
+**Approved by the owner on 2026-12-31 at `489cf3a9d`. Review pass 5 then changed 13 passages, marked "Changed after the approval". They wait for the
+owner. Not built: no file under `agent/` was changed.** The build puts these texts into the cards word for word. This page replaces the proposal of 2026-12-29, which stands in the history of the branch.
 
 ## What the Agent does differently
 
@@ -11,8 +11,8 @@ word. This page replaces the proposal of 2026-12-29, which stands in the history
 |---:|---|---|---|
 | 1 | Takes its order from `digest.md` for npm, pnpm and Yarn, and from `remediation.json` for Python and PHP | Asks `audit query plan`, for every package manager. It is the plan that the owner sees on the page | `dependencies.md` 1, 3, 4, 7 to 14; `recommendations.md` 2 to 5 |
 | 2 | Applies all refreshes and all forced versions of a project as one set each | One draft for each planned pull request, so each forced version has its own | `dependencies.md` 8, 10, 13; `strategy.md` 2, 3; `pnpm.md` 1 |
-| 3 | The end-of-life runtime comes first. Independent work stands beside it | The updates come first, then the runtime, and on it only what needs it, as the owner decided on 2026-12-29 | `stack.md` 5 and the passages that point to it; `python.md` 1, 2 |
-| 4 | Seven cards say what a draft stands on, each in its own words | One section says it: a draft stands on the draft of its `parent`. Seven short rules cover what the plan cannot know | `stack.md` 5 |
+| 3 | The end-of-life runtime comes first. Independent work stands beside it | The updates come first, then the runtime, and on it only what needs it, as the owner decided on 2026-12-29 | `stack.md` 5 and the passages that point to it; `python.md` 1 to 3; `SKILL.md` 3; `substitution.md` 1 |
+| 4 | Seven cards say what a draft stands on, each in its own words | One section says it: a draft stands on the draft of its `parent`. Eight short rules cover what the plan cannot know | `stack.md` 5 |
 | 5 | Writes new tests for each package that changes | New tests only for a forced version and where application code changes, as the owner decided on 2026-12-29. Else the tests that exist run before and after | `tests.md` 3 |
 | 6 | Says nothing on a plan that is missing, changed or old | One table with the next step for each case. None waits for a person | `recommendations.md` 7 |
 | 7 | Does not raise a runtime whose support ends soon when its own state says `none` | Follows the plan, which does | `runtimes.md` 4 |
@@ -23,20 +23,39 @@ removals need no word of the owner. How an override is proven, the look at a hig
 ## How to read it
 
 Each passage shows the text of today, copied from the card at `fb9db22e3`, then the proposed text, then why. Everything else in the cards stays.
-45 passages in 10 cards. **Read [`stack.md` 5](#stackmd-5-what-a-draft-stands-on-the-one-rule) and [`dependencies.md` 7](#dependenciesmd-7-where-the-plan-is) first.** The others mostly follow from them.
+49 passages in 11 cards. **Read [`stack.md` 5](#stackmd-5-what-a-draft-stands-on-the-one-rule) and [`dependencies.md` 7](#dependenciesmd-7-where-the-plan-is) first.** The others mostly follow from them.
+
+## What changed after the approval
+
+| Passage | Change |
+|---|---|
+| [`SKILL.md` 3](#skillmd-3-the-order-of-a-run) | With a plan, the updates come before the runtime |
+| [`dependencies.md` 7](#dependenciesmd-7-where-the-plan-is) | A second part of one plan is no choice between two options. For flat Python requirements the change stands in `findings.json` |
+| [`dependencies.md` 8](#dependenciesmd-8-the-order-and-a-step-that-fails) | What needs a held runtime is held with it |
+| [`dependencies.md` 9](#dependenciesmd-9-packages-without-a-step-and-changed-declarations) | What to do with a way on that is no replacement |
+| [`recommendations.md` 7](#recommendationsmd-7-new-section-before-check-the-evaluated-runtime) | A next step for a wrong call, and for pins without groups |
+| [`stack.md` 4](#stackmd-4-independent-migrations) | The plan has decided the order for its units, also when they change the same lockfile |
+| [`stack.md` 5](#stackmd-5-what-a-draft-stands-on-the-one-rule) | **The main one.** What needs a held runtime is held with it, and no longer moves onto the old runtime. Clear places for the removals when the test tool moves with the runtime, for projects that share a runtime, and for the full list of Python |
+| [`stack.md` 8](#stackmd-8-integrate-drafts-that-change-one-lockfile) | What to do when two drafts change the same lockfile |
+| [`tests.md` 2](#testsmd-2-deliver-the-tests) | What the first draft has |
+| [`tests.md` 3](#testsmd-3-which-changes-get-new-tests) | New tests go into the draft of the change that needs them, as the page shows |
+| [`python.md` 2](#pythonmd-2-the-place-of-the-full-lists) | It points to the one rule |
+| [`python.md` 3](#pythonmd-3-audit-after-the-new-python) | With a plan, the updates come before the new Python |
+| [`substitution.md` 1](#substitutionmd-1-a-replacement-and-the-runtime) | It waits for a new runtime only when it needs it |
 
 | Card, under `agent/assets/remediate/` | Passages |
 |---|---:|
-| [`SKILL.md`](#skillmd) | 2 |
+| [`SKILL.md`](#skillmd) | 3 |
 | [`references/dependencies.md`](#referencesdependenciesmd) | 15 |
 | [`references/recommendations.md`](#referencesrecommendationsmd) | 7 |
-| [`references/stack.md`](#referencesstackmd) | 7 |
+| [`references/stack.md`](#referencesstackmd) | 8 |
 | [`references/runtimes.md`](#referencesruntimesmd) | 4 |
 | [`references/tests.md`](#referencestestsmd) | 3 |
 | [`references/strategy.md`](#referencesstrategymd) | 3 |
 | [`references/migration.md`](#referencesmigrationmd) | 1 |
 | [`references/ecosystems/pnpm.md`](#referencesecosystemspnpmmd) | 1 |
-| [`references/ecosystems/python.md`](#referencesecosystemspythonmd) | 2 |
+| [`references/ecosystems/python.md`](#referencesecosystemspythonmd) | 3 |
+| [`references/substitution.md`](#referencessubstitutionmd) | 1 |
 
 ## `SKILL.md`
 
@@ -73,6 +92,28 @@ required end-of-life upgrade. [One rule](references/stack.md#what-a-draft-stands
 ````
 
 **Why:** The plan puts the updates that do not need the new runtime below it.
+
+### SKILL.md 3: The order of a run
+
+**Changed after the approval, waits for the owner.**
+
+**Today:**
+
+````text
+6. Upgrade an [end-of-life runtime](references/runtimes.md). Upgrades that do not depend on
+   it need not wait.
+
+````
+
+**Proposed:**
+
+````text
+6. Upgrade an [end-of-life runtime](references/runtimes.md). Upgrades that do not depend on
+   it need not wait: with a plan they come first, and the runtime stands on them.
+
+````
+
+**Why:** The Agent reads this list first, and it has to agree with the plan.
 
 ## `references/dependencies.md`
 
@@ -202,6 +243,8 @@ original baseline as before.
 
 ### dependencies.md 7: Where the plan is
 
+**Changed after the approval, waits for the owner.**
+
 **Today:**
 
 ````text
@@ -236,8 +279,8 @@ with `--scope all`. Each line is JSON and says in `kind` what it is:
 
 | `kind` | What to read in it |
 |---|---|
-| `project` | `plan_sha256` names this plan. `shape` is `fork` when Option A and Option B are two stacks. `no_plan` says why there is no order |
-| `unit` | One planned pull request: `id`, `parent` (the one that it [stands on](stack.md#what-a-draft-stands-on)), `place` (`common`, `option_a` or `option_b`) and its `steps` in order. `marks` are for the owner and change nothing in what you prepare |
+| `project` | `plan_sha256` names this plan. `shape` is `fork` when Option A and Option B are two stacks to choose from. With any other shape there is nothing to choose: prepare every unit, and write no "Option B" and no "merge only one". `no_plan` says why there is no order |
+| `unit` | One planned pull request: `id`, `parent` (the one that it [stands on](stack.md#what-a-draft-stands-on)), `place` (`common`, `option_a` or `option_b`; without a `fork`, `option_b` is the later part of the one plan) and its `steps` in order. `marks` are for the owner and change nothing in what you prepare |
 | `runtime` | The new version of Node.js, Python or PHP for a unit of kind `runtime` |
 | `step` | One change. `edits` has the file, the value and the release (`target`). `commands` are Audit's. `needs` are the steps without which it does not hold. `forced` is not `no` when it forces a version. `installed_after` says what must be there afterwards. `open` lists what Audit does not know, why, and where to look |
 | `stays_open` | Affected packages that no step repairs, the reason and the `way` on |
@@ -248,12 +291,15 @@ A step's `source` names the record that it comes from. For npm, pnpm and Yarn th
 its row in `dependencies.jsonl`, and "the row" in these cards means it. It has the class,
 notes, `alternatives` and `command_reason`. Read it with `audit query dep ID`, or all with
 `audit query deps --decision`. Composer and Python projects have no rows:
-`source` names an action in `remediation.json`.
+`source` names an action in `remediation.json`, or for Python with flat requirements
+a change of the project's `pin_set` in `findings.json`.
 ````
 
 **Why:** One plan for every package manager, the one that the owner sees. The tool gives one pull request at a time: about 1 KB for a major upgrade, where the file of juice-shop has 121 KB.
 
 ### dependencies.md 8: The order, and a step that fails
+
+**Changed after the approval, waits for the owner.**
 
 **Today:**
 
@@ -295,7 +341,8 @@ root. Run no command from `digest.md`: its sets move packages of several planned
 2. If it works only together with another draft, such as the new runtime, move it there, as
    [the rule](stack.md#what-a-draft-stands-on) says.
 3. Only then hold it: take it out of its draft, and list it under "Not fixed, and why" with what failed.
-   Hold with it only the steps that name it in `needs`, directly or through others. Go on with all others, and
+   Hold with it only the steps that name it in `needs`, directly or through others, and with a runtime
+   those whose `runtime.state` is `needed`. Go on with all others, and
    try those that stood above it again on their new base. Never offer a draft whose tests fail.
 
 When a step's `open` has `command_covers_more`, do not run its row's command: it also moves versions that
@@ -306,6 +353,8 @@ Use each kind of step this way:
 **Why:** The owner decided on 2026-12-29 that work never waits for a decision, and that only a tested pull request is offered. A failure holds only what needs it.
 
 ### dependencies.md 9: Packages without a step, and changed declarations
+
+**Changed after the approval, waits for the owner.**
 
 **Today:**
 
@@ -327,7 +376,8 @@ Use each kind of step this way:
 
 ````text
 - **A package without a step** (row class `none`): another step clears its copies, or they stay open.
-  The lines `stays_open` list the open ones with the reason and the `way` on. A project without an
+  The lines `stays_open` list the open ones with the reason and the `way` on. Try a way that is not `replace`
+  as work without a unit, or list the package under "Not fixed, and why". A project without an
   order has no such lines: [read them here](recommendations.md#when-there-is-no-plan-to-follow).
 - **An edit with `removes` and `forces`,** in a step of any kind: delete that entry, also when the
   step has commands, because no command does it. Look for it where the installed version reads it, as the
@@ -627,6 +677,8 @@ in `remediation-plan.json` too. A package with an `unknown` assessment, such as
 
 ### recommendations.md 7: New section, before "Check the evaluated runtime"
 
+**Changed after the approval, waits for the owner.**
+
 **Today:**
 
 ````text
@@ -643,7 +695,8 @@ in `remediation-plan.json` too. A package with an `unknown` assessment, such as
 | `plan_absent` or `plan_not_proven` | Run `./.zazzles/bin/audit report --out DIR` once, which writes the plan again, and ask again. If it still refuses, [run Audit](dependencies.md#run-audit) into a new folder and follow that plan. Keep the drafts that exist |
 | `missing` | The folder has no saved evidence. [Run Audit](dependencies.md#run-audit) into a new folder and follow that plan |
 | `no_plan`: `nothing_affected` | No package to upgrade |
-| `no_plan`: `pins_without_order` | Use the `groups`, as above |
+| `unknown_project`, `unknown_unit` or `usage` | Your call is wrong. The list has the folders and the IDs |
+| `no_plan`: `pins_without_order` | Use the `groups`, as above. Without them, take `fix.target` of each package in `findings.json` as the proposed target for its pin, and go on with the same five points |
 | `no_plan`: `no_step_found` or `evidence_incomplete` | Packages are affected and no step repairs them. Read them as below |
 | `no_plan`: `plan_not_placed` or `digest_unbalanced` | Hold the package upgrades of this project, and name it with `look` under "Not fixed, and why". Build no order from other files |
 | `no_plan`: another reason | Follow `recovery` |
@@ -738,6 +791,8 @@ too large: each part names the unit. Estimate from the steps, `relations` and th
 
 ### stack.md 4: Independent migrations
 
+**Changed after the approval, waits for the owner.**
+
 **Today:**
 
 ````text
@@ -749,12 +804,15 @@ too large: each part names the unit. Estimate from the steps, `relations` and th
 
 ````text
 - Split independent migrations into parallel drafts where
-  [the rule below](#what-a-draft-stands-on) allows it. Prefer sequential layers for shared
+  [the rule below](#what-a-draft-stands-on) allows it. The plan has decided it for its
+  units, also when they change the same lock. For other work, prefer sequential layers for shared
 ````
 
 **Why:** The plan already gives each major upgrade its own draft.
 
 ### stack.md 5: What a draft stands on (the one rule)
+
+**Changed after the approval, waits for the owner.**
 
 **Today:**
 
@@ -772,17 +830,22 @@ step 0, or the one with a first lockfile. This section adds only what the plan c
 trial, before you publish.
 
 - **A unit without a draft,** because there was nothing to do or it is held: what stood on it stands on its `parent`.
+  What needs a held unit is held with it. For a held runtime, that is each step whose `runtime.state` is `needed`.
 - **Removals that you found** go into the unit `removals`. If the plan has none, their draft comes right after the tests.
 - **A change that also needs another draft** stands on that one, such as an update that runs only on the new
   runtime. If only some steps of a unit need it, give those a draft of their own there. Everything that they need
   must still be below them: move that too.
 - **Two drafts that need each other** become one, in the place of the lower one. Its PR names both units. An example is a
-  test tool that has to move together with the runtime.
-- **Projects that take their runtime from one file** share one runtime draft. Stack the updates of one project on those
-  of the other, and put the runtime on top.
+  test tool that has to move together with the runtime. Then the removals come below that draft, where the old tool
+  still tests them. If no test runs on the old runtime, they come right after it.
+- **Projects that take their runtime from one file** and move to the same version share one runtime draft. The tests of
+  the second project stand on the common updates of the first, and the runtime stands on those of the last. If they move
+  to different versions, there are two runtime drafts, the higher version on the lower one.
 - **Work without a unit,** such as a [replaced library](substitution.md#choose-the-replacement), a pin to a commit or a
   runtime that the plan does not name, stands on the last of the tests and removals drafts, or on the draft
   whose change it needs.
+- **The [full list](ecosystems/python.md#write-down-the-full-installed-list) of a Python project** stands on the last
+  draft of that project.
 - **Nothing stands on a draft that may not be merged as it is:** a [young release](cooldown.md#when-the-only-fix-is-younger),
   or one of two [options](#compare-mutually-exclusive-options), except the drafts of that option. What needs it waits.
 
@@ -831,6 +894,27 @@ solutions, and [the rule on drafts](#what-a-draft-stands-on) holds for their uni
 ````
 
 **Why:** The two options of the plan follow the rule that the card has today.
+
+### stack.md 8: Integrate drafts that change one lockfile
+
+**Changed after the approval, waits for the owner.**
+
+**Today:**
+
+````text
+- Some stand beside it: merge them all into a new local branch and run the checks there.
+
+````
+
+**Proposed:**
+
+````text
+- Some stand beside it: merge them all into a new local branch and run the checks there.
+  When two change the same lockfile, keep the one on the branch and run the commands of the other draft's steps again.
+
+````
+
+**Why:** Each forced version has its own draft now, so many can change one lockfile.
 
 ## `references/runtimes.md`
 
@@ -930,6 +1014,8 @@ using the sections below. |
 
 ### tests.md 2: Deliver the tests
 
+**Changed after the approval, waits for the owner.**
+
 **Today:**
 
 ````text
@@ -945,7 +1031,8 @@ using the sections below. |
 **Proposed:**
 
 ````text
-- Otherwise: a draft of their own. It can
+- Otherwise: a draft of their own. It has what makes the tests of the project work, and the first tests of
+  a project that had none. It can
   be merged alone. [One rule](stack.md#what-a-draft-stands-on) says what stands on it.
   Compare Audit results with the original baseline as before.
 ````
@@ -953,6 +1040,8 @@ using the sections below. |
 **Why:** No other card names a base any more.
 
 ### tests.md 3: Which changes get new tests
+
+**Changed after the approval, waits for the owner.**
 
 **Today:**
 
@@ -968,8 +1057,12 @@ that uses a package that will change:
 Write and run them on the old version, before any upgrade. Cover only the code
 that uses a package that will change, and only when a version is forced, or when you have to change
 application code for an upgrade or a new runtime. For any other update or removal the tests that exist
-are enough: run them before and after, and show both results. A project without any test gets the
-first two of these points in every case:
+are enough: run them before and after, and show both results.
+
+New tests go into the draft of that change, as its first commit: write and run them there before you
+change anything else. If only the trial shows that code must change, go back to the commit below, add the
+tests and start again. They cover all four points. A project without any test gets the first two in every
+case, in its tests draft:
 
 ````
 
@@ -1090,6 +1183,8 @@ are upgraded on it.
 
 ### python.md 2: The place of the full lists
 
+**Changed after the approval, waits for the owner.**
+
 **Today:**
 
 ````text
@@ -1101,8 +1196,47 @@ The full lists get a draft of their own,
 
 ````text
 The full lists get a draft of their own,
-   after the runtime draft, and the package upgrades build on it. With a plan, it stands on the last draft of the
-   project, because each update changes what the list must name.
+   after the runtime draft, and the package upgrades build on it. With a plan,
+   [one rule](../stack.md#what-a-draft-stands-on) says where it stands, because each update changes what it must name.
 ````
 
 **Why:** The same.
+
+### python.md 3: Audit after the new Python
+
+**Changed after the approval, waits for the owner.**
+
+**Today:**
+
+````text
+4. [Capture Audit](supervised-trials.md#prove-a-fix) before any other package change.
+````
+
+**Proposed:**
+
+````text
+4. [Capture Audit](supervised-trials.md#prove-a-fix) on the new version before the next package change.
+````
+
+**Why:** With a plan, the updates came before.
+
+## `references/substitution.md`
+
+### substitution.md 1: A replacement and the runtime
+
+**Changed after the approval, waits for the owner.**
+
+**Today:**
+
+````text
+Make the [tests work](tests.md) and finish a runtime upgrade first. Then:
+````
+
+**Proposed:**
+
+````text
+Make the [tests work](tests.md) first. Finish a runtime upgrade first only when the replacement needs the
+new version. Then:
+````
+
+**Why:** A replacement that does not need the new runtime stands below it.

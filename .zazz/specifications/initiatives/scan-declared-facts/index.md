@@ -77,6 +77,7 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 | 2026-12-31 | [69 — PHP Doctrine ORM methods](69-php-doctrine-orm.md) |
 | 2026-12-31 | [70 — PHP Doctrine finders](70-php-doctrine-finders.md) |
 | 2026-12-31 | [71 — PHP Doctrine receivers and storage](71-php-doctrine-receivers.md) |
+| 2026-12-31 | [72 — PHP mail arguments](72-php-mail-arguments.md) |
 | 2026-12-30 | [38 — JavaScript database package names](38-js-store-packages.md) |
 | 2026-12-30 | [39 — JavaScript Prisma method names](39-js-prisma-methods.md) |
 | 2026-12-30 | [40 — JavaScript model write names](40-js-model-writes.md) |

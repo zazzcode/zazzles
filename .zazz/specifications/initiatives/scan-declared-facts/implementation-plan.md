@@ -389,6 +389,8 @@ in the PHP call switch in T1-9.
 in the PHP call switch in T1-9.
 [Contract 50](50-php-callbacks.md) covers PHP callbacks in T1-9.
 [Contract 51](51-symfony-inputs.md) covers Symfony input methods in T1-10.
+[Contract 66](66-php-doctrine-setters.md) shares one T1-9 comparison
+for Doctrine setters on two PHP receivers.
 [Contract 52](52-python-final-names.md) covers the remaining Python names for function selection in T1-5.
 [Contract 53](53-python-framework-calls.md) covers qualified Python framework calls in T1-10.
 Each remaining outline gets a fresh count at its base when its
@@ -1096,6 +1098,7 @@ the chosen base contains all separately delivered prerequisites.
 | 49 | T1-9 · PHP MySQLi function names | [49](49-php-mysqli-calls.md) | `scan-declared-facts-49-php-mysqli-calls` | `stage` | 16 | T1-4 and the PHP startup lists on the base | Equal output, scoped names test and allocation check |
 | 50 | T1-9 · PHP callback names | [50](50-php-callbacks.md) | `scan-declared-facts-50-php-callbacks` | `stage` | 12 | Approved callback category and T1-4 | Equal output, scoped names test and allocation check |
 | 51 | T1-10 · Symfony request, bag and upload method names | [51](51-symfony-inputs.md) | `scan-declared-facts-51-symfony-inputs` | `scan-declared-facts-50-php-callbacks` | 13 | Input category and reviewed PHP registrations in #1007 | Equal output, scoped names test and allocation check |
+| 66 | T1-9 · PHP Doctrine fluent setters | [66](66-php-doctrine-setters.md) | `scan-declared-facts-66-php-doctrine-setters` | `stage` | 11 | Existing PHP SQL family | Same receiver and separate flag in both branches |
 | 52 | T1-5 · Python final names for function selection | [52](52-python-final-names.md) | `scan-declared-facts-52-python-final-names` | `scan-declared-facts-51-symfony-inputs` | 19 | Reviewed inventory and scoped fixture in #1009 | Same 104 final names, original consumer subsets, equal output and allocation checks |
 | 53 | T1-10 · Qualified Python framework calls | [53](53-python-framework-calls.md) | `scan-declared-facts-53-python-framework-calls` | `stage` | 18 | Merged Python inventory in #1010 | Same compiled comparisons, early returns, narrower uses and project reports |
 | 54 | T1-9 · Control flow and Python exit calls | [54](54-control-flow.md) | `scan-declared-facts-54-control-flow` | `scan-declared-facts-53-python-framework-calls` | 18 | Contract 53 reviewed, shared category chosen | Both readers agree on the four names and preserve every decision and declaration |

@@ -387,6 +387,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-12-30 · [Declared facts 49 — PHP MySQLi function names](initiatives/scan-declared-facts/49-php-mysqli-calls.md) · In review ([#989](https://github.com/zazzcode/zazzles/pull/989))
 - 2026-12-30 · [Declared facts 50 — PHP callback names](initiatives/scan-declared-facts/50-php-callbacks.md) · In review ([#1007](https://github.com/zazzcode/zazzles/pull/1007))
 - 2026-12-30 · [Declared facts 51 — Symfony request, bag and upload method names](initiatives/scan-declared-facts/51-symfony-inputs.md) · In review ([#1009](https://github.com/zazzcode/zazzles/pull/1009))
+- 2026-12-31 · [Declared facts 66 — PHP Doctrine fluent setters](initiatives/scan-declared-facts/66-php-doctrine-setters.md) · In progress
 - 2026-12-30 · [Declared facts 52 — Python final names for function selection](initiatives/scan-declared-facts/52-python-final-names.md) · Merged on 2026-12-30 ([#1010](https://github.com/zazzcode/zazzles/pull/1010))
 - 2026-12-30 · [Declared facts 53 — Qualified Python framework calls](initiatives/scan-declared-facts/53-python-framework-calls.md) · In review ([#1016](https://github.com/zazzcode/zazzles/pull/1016))
 - 2026-12-30 · [Declared facts 54 — Control flow and Python exit calls](initiatives/scan-declared-facts/54-control-flow.md) · In review ([#1017](https://github.com/zazzcode/zazzles/pull/1017))

@@ -125,7 +125,7 @@ func TestPathGroupRequests(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	full, _ := c.payload(u)
+	full, _ := unescapedBudgetForm(c, u)
 	var mu sync.Mutex
 	var bodies []string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -180,7 +180,7 @@ func TestPathGroupReplayAndLimit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	full, _ := c.payload(u)
+	full, _ := unescapedBudgetForm(c, u)
 	calls := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		calls++

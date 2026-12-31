@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // requestLimit is the largest provider request the client sends. Tests lower it
@@ -57,6 +58,54 @@ type sheddable struct {
 	noSource  bool // it has no source text of its own, as the names of what a file leaves out
 	otherFile bool
 	distance  int
+}
+
+type omittedEntry struct {
+	key  spanKey
+	item analysis.EvidenceOmission
+}
+
+// restoreOrphanedLossless restores any previously lossless-omitted item whose
+// last kept holder was just dropped, re-queuing it in remaining as a lossy
+// candidate. Checking widest spans first ensures restoring B in A ⊂ B ⊂ C
+// keeps A validly contained in B.
+func restoreOrphanedLossless(
+	dropped map[spanKey]bool,
+	holders []analysis.Evidence,
+	droppedLossless, remaining []sheddable,
+	entries []omittedEntry,
+) ([]sheddable, []sheddable, []omittedEntry) {
+	sort.Slice(droppedLossless, func(i, j int) bool {
+		a, b := droppedLossless[i], droppedLossless[j]
+		wa, wb := a.key.end-a.key.start, b.key.end-b.key.start
+		if wa != wb {
+			return wa > wb
+		}
+		return lessSheddable(a, b)
+	})
+	keptLossless := droppedLossless[:0]
+	restored := map[spanKey]bool{}
+	for _, d := range droppedLossless {
+		if hasKeptHolder(d.key, d.noSource, dropped, holders) {
+			keptLossless = append(keptLossless, d)
+			continue
+		}
+		delete(dropped, d.key)
+		restored[d.key] = true
+		d.contained = false
+		remaining = insertSheddable(remaining, d)
+	}
+	droppedLossless = keptLossless
+	if len(restored) > 0 {
+		filtered := entries[:0]
+		for _, e := range entries {
+			if !restored[e.key] {
+				filtered = append(filtered, e)
+			}
+		}
+		entries = filtered
+	}
+	return droppedLossless, remaining, entries
 }
 
 // budgetUse returns a reduced copy of use whose context leaves out the fewest
@@ -123,12 +172,7 @@ func budgetUse(use analysis.CandidateUse, fit func(analysis.CandidateUse) bool) 
 			}
 		}
 	}
-	all := append([]analysis.Evidence{use.Sink}, use.Context...)
-	if c := use.Completeness; c != nil {
-		for _, items := range c.Evidence {
-			all = append(all, items...)
-		}
-	}
+	holders := holderItems(use)
 	var order []sheddable
 	for k, e := range candidates {
 		if keep[k] {
@@ -155,57 +199,145 @@ func budgetUse(use analysis.CandidateUse, fit func(analysis.CandidateUse) bool) 
 				item.distance = 0
 			}
 		}
-		for _, o := range all {
-			other := keyOf(o)
-			if !item.noSource && other != k && other.hash == k.hash && o.Text != "" && contains(other, analysis.Span{File: k.file, StartByte: k.start, EndByte: k.end}) {
-				item.contained = true
-				break
-			}
-		}
+		item.contained = hasKeptHolder(k, item.noSource, nil, holders)
 		order = append(order, item)
 	}
-	sort.Slice(order, func(i, j int) bool {
-		a, b := order[i], order[j]
-		if a.noSource != b.noSource {
-			return b.noSource // it says what is missing, and nothing else does
-		}
-		if a.contained != b.contained {
-			return a.contained
-		}
-		if a.otherFile != b.otherFile {
-			return a.otherFile
-		}
-		if a.otherFile && a.bytes != b.bytes {
-			return a.bytes > b.bytes
-		}
-		if !a.otherFile && a.distance != b.distance {
-			return a.distance > b.distance
-		}
-		if a.key.file != b.key.file {
-			return a.key.file < b.key.file
-		}
-		if a.key.start != b.key.start {
-			return a.key.start < b.key.start
-		}
-		if a.key.end != b.key.end {
-			return a.key.end < b.key.end
-		}
-		return a.kind < b.kind
-	})
-	// A contained item never changes which source text is supplied, so the
-	// lossless prefix is always taken before a lossy item is considered.
+	sort.Slice(order, func(i, j int) bool { return lessSheddable(order[i], order[j]) })
+	// A contained item never changes which source text is supplied while a
+	// holder stays kept, so the lossless prefix is taken first. When a holder
+	// is later dropped, any lossless item left without a kept holder is
+	// restored and re-queued as lossy so it is neither falsely recorded as
+	// lossless nor stuck kept past the floor.
 	dropped := map[spanKey]bool{}
-	var omitted []analysis.EvidenceOmission
+	var entries []omittedEntry
+	var droppedLossless []sheddable
 	reduced := use
-	for _, item := range order {
+	remaining := order
+	for len(remaining) > 0 {
+		item := remaining[0]
+		remaining = remaining[1:]
+		if item.contained && !hasKeptHolder(item.key, item.noSource, dropped, holders) {
+			item.contained = false
+			remaining = insertSheddable(remaining, item)
+			continue
+		}
 		dropped[item.key] = true
-		omitted = append(omitted, analysis.EvidenceOmission{Kind: item.kind, Span: spanOf(item.key, candidates[item.key].Span), Bytes: item.bytes, Lossless: item.contained})
+		entries = append(entries, omittedEntry{
+			key:  item.key,
+			item: analysis.EvidenceOmission{Kind: item.kind, Span: spanOf(item.key, candidates[item.key].Span), Bytes: item.bytes, Lossless: item.contained},
+		})
+		if item.contained {
+			droppedLossless = append(droppedLossless, item)
+		} else if len(droppedLossless) > 0 {
+			droppedLossless, remaining, entries = restoreOrphanedLossless(dropped, holders, droppedLossless, remaining, entries)
+		}
+		omitted := make([]analysis.EvidenceOmission, len(entries))
+		for i, e := range entries {
+			omitted[i] = e.item
+		}
 		reduced = withoutContext(use, dropped, omitted)
 		if fit(reduced) {
 			return reduced, omitted
 		}
 	}
+	omitted := make([]analysis.EvidenceOmission, len(entries))
+	for i, e := range entries {
+		omitted[i] = e.item
+	}
 	return reduced, omitted
+}
+
+// holderItems returns the evidence items that the request builder for use
+// actually sends, so an item only counts as contained in text the request holds.
+func holderItems(use analysis.CandidateUse) []analysis.Evidence {
+	// Dropping context cannot hide another holder: the operation and
+	// blocker spans stay pinned. Track later drops by span key.
+	use = familyRequestUse(use)
+	if sqlTextOperation(use) {
+		out := []analysis.Evidence{use.Sink}
+		for _, e := range use.Context {
+			if parse.SQLTextEvidenceKinds[e.Kind] {
+				out = append(out, e)
+			}
+		}
+		return out
+	}
+	if documentOperation(use) {
+		out := []analysis.Evidence{use.Sink}
+		if c := use.Completeness; c != nil {
+			if binding := c.Evidence["sink_binding"]; len(binding) > 0 {
+				out = append(out, binding[:len(binding)-1]...)
+			}
+		}
+		for _, e := range use.Context {
+			if documentSourceKinds[e.Kind] {
+				out = append(out, e)
+			}
+		}
+		return out
+	}
+	out := append([]analysis.Evidence{use.Sink}, use.Context...)
+	if c := use.Completeness; c != nil {
+		for _, items := range c.Evidence {
+			out = append(out, items...)
+		}
+	}
+	return out
+}
+
+func hasKeptHolder(k spanKey, noSource bool, dropped map[spanKey]bool, holders []analysis.Evidence) bool {
+	if noSource {
+		return false
+	}
+	span := analysis.Span{File: k.file, StartByte: k.start, EndByte: k.end}
+	for _, o := range holders {
+		other := keyOf(o)
+		if !dropped[other] && other != k && other.hash == k.hash && o.Text != "" && contains(other, span) {
+			return true
+		}
+	}
+	return false
+}
+
+func lessSheddable(a, b sheddable) bool {
+	if a.noSource != b.noSource {
+		return b.noSource // it says what is missing, and nothing else does
+	}
+	if a.contained != b.contained {
+		return a.contained
+	}
+	aExcerpt := a.kind == analysis.SourceExcerptKind
+	bExcerpt := b.kind == analysis.SourceExcerptKind
+	if aExcerpt != bExcerpt {
+		return aExcerpt
+	}
+	if a.otherFile != b.otherFile {
+		return a.otherFile
+	}
+	if a.otherFile && a.bytes != b.bytes {
+		return a.bytes > b.bytes
+	}
+	if !a.otherFile && a.distance != b.distance {
+		return a.distance > b.distance
+	}
+	if a.key.file != b.key.file {
+		return a.key.file < b.key.file
+	}
+	if a.key.start != b.key.start {
+		return a.key.start < b.key.start
+	}
+	if a.key.end != b.key.end {
+		return a.key.end < b.key.end
+	}
+	return a.kind < b.kind
+}
+
+func insertSheddable(items []sheddable, item sheddable) []sheddable {
+	i := sort.Search(len(items), func(i int) bool { return lessSheddable(item, items[i]) })
+	items = append(items, sheddable{})
+	copy(items[i+1:], items[i:])
+	items[i] = item
+	return items
 }
 
 func spanOf(k spanKey, s analysis.Span) analysis.Span {

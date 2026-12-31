@@ -51,7 +51,7 @@ func (c *Client) Replay(use analysis.CandidateUse, trace DecisionTrace) analysis
 	version := protocolVersion(use)
 	a := analysis.Assessment{Status: "failed", Provider: c.provider, Model: c.model, QuestionVersion: version}
 	payload, omitted, err := c.budgetedPayload(use)
-	if err != nil || !sameRequest(payload, trace.Request) || trace.HTTPStatus != 200 || trace.QuestionVersion != version {
+	if err != nil || !trace.matchesRequest(use, payload) || trace.HTTPStatus != 200 || trace.QuestionVersion != version {
 		a.Reason = "Saved decision request does not exactly match the current evidence/protocol, or the response failed."
 		return a
 	}
@@ -112,6 +112,19 @@ func (c *Client) AssessTrace(ctx context.Context, use analysis.CandidateUse) (an
 	var trace DecisionTrace
 	assessment := c.assess(ctx, use, &trace)
 	return assessment, trace
+}
+
+func (tr DecisionTrace) matchesRequest(use analysis.CandidateUse, payload []byte) bool {
+	if sameRequest(payload, tr.Request) {
+		return true
+	}
+	// json.Marshal on a trace HTML-escapes its RawMessage. Accept only
+	// that exact representation with the original wire length and digest.
+	if tr.RequestBytes != len(payload) || tr.RequestDigest != requestDigest(use, payload) {
+		return false
+	}
+	escaped, err := json.Marshal(json.RawMessage(payload))
+	return err == nil && sameRequest(escaped, tr.Request)
 }
 
 func sameRequest(a, b []byte) bool {

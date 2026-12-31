@@ -486,7 +486,7 @@ func testAccountingSplitFollowUp(t *testing.T) {
 			if primary.Status != "completed" || len(primary.PathGroups) != 0 {
 				t.Fatalf("expected a completed direct primary, got %q with %d groups", primary.Status, len(primary.PathGroups))
 			}
-			full, err := c.payload(u)
+			full, err := unescapedBudgetForm(c, u)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -549,7 +549,7 @@ func testAccountingSplit(t *testing.T) {
 	c, physical := accountingStub(t, func(_ int64, _ []byte) (int, []byte) {
 		return http.StatusOK, xssAnswer(u, "openai", "raw")
 	})
-	full, err := c.payload(u)
+	full, err := unescapedBudgetForm(c, u)
 	if err != nil {
 		t.Fatal(err)
 	}

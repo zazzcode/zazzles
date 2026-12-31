@@ -4,6 +4,8 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"io"
 	"os"
@@ -379,7 +381,8 @@ func writeTrace(dir, id string, trace judge.DecisionTrace) error {
 		return err
 	}
 	safe := strings.NewReplacer(":", "_", "/", "_", "\\", "_").Replace(id)
-	data, err := json.Marshal(trace)
+	// Preserve literal <, > and & in the original request bytes.
+	data, err := jsonv2.Marshal(trace, json.DefaultOptionsV1(), jsontext.EscapeForHTML(false))
 	if err != nil {
 		return err
 	}

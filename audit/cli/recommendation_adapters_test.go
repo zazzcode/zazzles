@@ -441,8 +441,8 @@ func TestFlatRequirementOSVInterval(t *testing.T) {
 	}
 }
 
-// TestRecommendationPythonPinSourcesPublicGate checks issue #554 end-to-end: with
-// --remediation-facts, recommendations must not query PyPI when a requirements file has a UTF-8
+// TestRecommendationPythonPinSourcesPublicGate checks end-to-end that with
+// --remediation-facts, recommendations do not query PyPI when a requirements file has a UTF-8
 // BOM before a private index, an unknown option, a non-CR/LF pip line break, or an unread include.
 func TestRecommendationPythonPinSourcesPublicGate(t *testing.T) {
 	parallel(t)

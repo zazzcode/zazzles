@@ -72,7 +72,7 @@ func TestPinSourcesPublicLineEnds(t *testing.T) {
 	}
 }
 
-// TestPinSourcesPublicBOMAndKnownLines checks issue #554: a leading UTF-8 BOM is removed before
+// TestPinSourcesPublicBOMAndKnownLines checks that a leading UTF-8 BOM is removed before
 // checking lines, and only known line forms count as proof that sources are public.
 func TestPinSourcesPublicBOMAndKnownLines(t *testing.T) {
 	for _, tc := range []struct {

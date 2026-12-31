@@ -84,6 +84,8 @@ func TestSentenceAboutThePlan(t *testing.T) {
 		{name: "steps for some", page: pageWith(one), says: "What to do for <code>one</code> (python), and why there are no steps for the rest: " + link + "."},
 		{name: "steps for a project of another ecosystem", page: pageWith(model.PlanPageProject{Dir: "one", Ecosystem: "npm"}), says: "Why there are no steps: " + link + "."},
 		{name: "no steps", page: pageWith(), says: "Why there are no steps: " + link + "."},
+		{name: "no project", page: pageWith(), change: func(f *model.Findings) { f.Projects = nil },
+			says: "There are no steps, because this audit has no project: " + link + "."},
 		{name: "selected members", page: pageWith(one, two), selection: selected,
 			says: "What to do, and in which order: " + link + ", for the whole project and not only for the selected copies."},
 		{name: "selected members, no steps", page: pageWith(), selection: selected,

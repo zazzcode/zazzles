@@ -91,10 +91,12 @@ type CandidateRecommendationSummary struct {
 	MinimumKnown, RequiresResolution                                           bool
 	Actions                                                                    []CandidateActionSummary
 	Covered, Remaining                                                         []CandidateLocationSummary
-	ConditionalCopies                                                          int
-	GapIDs                                                                     []string
-	RuntimeOption                                                              *CandidateRuntimeOption
-	Minimum                                                                    *CandidateMinimum
+	// Requires lists what installed packages require of the affected copies, as "from → name range (kind)".
+	Requires          []string
+	ConditionalCopies int
+	GapIDs            []string
+	RuntimeOption     *CandidateRuntimeOption
+	Minimum           *CandidateMinimum
 	// FullCoverage is the later-major release that covers more copies than the chosen
 	// compatible target, the route a refactor specification would take.
 	FullCoverage *CandidateMinimum

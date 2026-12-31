@@ -139,6 +139,7 @@ type packageUse struct {
 	// Affected counts the affected copies that it brings in. Without counted copies, Brings names the packages.
 	Affected int
 	Brings   []string
+	Requires []string // what the installed packages on the way require of the affected ones
 	State    string
 	Usage    []string
 	More     int // the places beside Usage, which the record counts and does not name
@@ -152,6 +153,7 @@ var usageStates = map[string]string{"not-found": "No reference found", "inconclu
 // projects without records, which only the saved recommendations name.
 func packageUses(f model.Findings, records []digest.Record) []packageUse {
 	var out []packageUse
+	required := requiredRanges(f.CandidateReport)
 	recorded := map[projectKey]bool{}
 	for _, r := range records {
 		if r.Kind != digest.KindDependency {
@@ -159,7 +161,8 @@ func packageUses(f model.Findings, records []digest.Record) []packageUse {
 		}
 		recorded[projectKey{r.Project.Dir, r.Project.Ecosystem}] = true
 		u := packageUse{ID: digest.CodeText(r.ID), Dir: r.Project.Dir, Name: r.Name, Version: r.Installed, Declared: r.Declared, DeclaredIn: r.DeclaredIn,
-			Scope: r.Scope, Deprecated: r.InstalledDeprecated != nil && *r.InstalledDeprecated, Affected: r.Affected.Copies, State: "Use not assessed"}
+			Scope: r.Scope, Deprecated: r.InstalledDeprecated != nil && *r.InstalledDeprecated, Affected: r.Affected.Copies, State: "Use not assessed",
+			Requires: required[declaredKey{projectKey{r.Project.Dir, r.Project.Ecosystem}, r.Name, r.Declared}]}
 		if r.Opaque != nil {
 			u.Source = r.Opaque.Source
 		}
@@ -196,7 +199,31 @@ func packageUses(f model.Findings, records []digest.Record) []packageUse {
 			continue
 		}
 		out = append(out, packageUse{Dir: r.Project, Name: r.Controller, Version: installedRelease(r), Declared: r.Declaration, DeclaredIn: r.Manifest,
-			Scope: r.Scope, Deprecated: r.InstalledDeprecated, Brings: brings, State: "Use not assessed"})
+			Scope: r.Scope, Deprecated: r.InstalledDeprecated, Brings: brings, State: "Use not assessed",
+			Requires: required[declaredKey{projectKey{r.Project, r.Ecosystem}, r.Controller, r.Declaration}]})
+	}
+	return out
+}
+
+// declaredKey is a direct dependency as a project declares it.
+type declaredKey struct {
+	projectKey
+	name, declared string
+}
+
+// requiredRanges lists what installed packages require of the affected packages below each direct dependency.
+func requiredRanges(c *model.CandidateOverview) map[declaredKey][]string {
+	out := map[declaredKey][]string{}
+	if c == nil {
+		return out
+	}
+	for _, r := range c.Recommendations {
+		key := declaredKey{projectKey{r.Project, r.Ecosystem}, r.Controller, r.Declaration}
+		for _, line := range r.Requires {
+			if short := shortSelector(line); !slices.Contains(out[key], short) {
+				out[key] = append(out[key], short)
+			}
+		}
 	}
 	return out
 }

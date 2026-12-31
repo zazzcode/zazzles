@@ -239,6 +239,31 @@ func TestSchemaOfTheWork(t *testing.T) {
 			t.Errorf("the schema takes a wrong %s", name)
 		}
 	}
+	// An address and a time that the reader takes fit the schema, and one that it refuses does not.
+	plan := get(t, filepath.Join("..", "..", "docs", "samples", "dependency-audit", "vuln-yarn-classic", planName))
+	agrees := func(name, address, at string, taken bool) {
+		record, work := workOn(t, plan)
+		work.ReadAt, work.Projects[0].Requests[0].URL = at, address
+		data := encodedWork(t, work)
+		read, err := remediationplan.DecodeWork(data)
+		if err == nil {
+			err = read.Check(record)
+		}
+		if fits := schema.Validate(schema.RemediationWork, data, schema.Current); (err == nil) != taken || (fits == nil) != taken {
+			t.Errorf("%s: the reader says %v and the schema %v, want taken %t", name, err, fits, taken)
+		}
+	}
+	const noon = "2026-12-30T12:00:00Z"
+	for _, address := range []string{"", "https://git.example/@team/app/pull/7", "https://git.example:8443/my%20app/pull/7/"} {
+		agrees(address, address, noon, true)
+	}
+	for _, address := range []string{"HTTPS://git.example/pull/7", "http://git.example/pull/7", "https://a@git.example/pull/7", "https://git.example/my app/pull/7", "https://git.example/%zz/pull/7",
+		"https://git.example/pull/7#a", "https://git.example/\\pull/7", "https://"} {
+		agrees(address, address, noon, false)
+	}
+	for at, taken := range map[string]bool{"2026-12-30T12:00:00+00:00": true, "2026-12-30T12:00:00.25Z": true, "2026-12-30T12:00:00+01:00": false, "2026-12-30": false, "today": false} {
+		agrees(at, "", at, taken)
+	}
 	pages, err := filepath.Glob(filepath.Join("..", "..", "docs", "samples", "dependency-audit", "*", planPageName))
 	if err != nil || len(pages) == 0 {
 		t.Fatal("no published page", err)

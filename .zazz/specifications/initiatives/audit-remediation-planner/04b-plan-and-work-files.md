@@ -112,7 +112,7 @@ The approved pages after the work do not change.
 | 5 | A page that is drawn again keeps every value, also when only a note or `read_at` was written | `TestListIsKept`, `TestReportKeepsTheList`, `TestBegun` |
 | 6 | A page of before is drawn again, or refused with the name of the file | `TestListIsKept` |
 | 7 | The guides say who writes which file, and what the Agent does not do yet | Read by the reviewer |
-| 8 | The published schema has the states and results of the reader, and the list in every published page fits it | `TestSchemaOfTheWork` |
+| 8 | The published schema has the states, results, addresses and times of the reader. What it cannot say stands in its description. The list in every published page fits it | `TestSchemaOfTheWork` |
 | 9 | The published sample after the work is what Audit draws from its two files | `TestAuditPlanningGalleryAfterTheWork` |
 
 ## Open

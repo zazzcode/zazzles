@@ -236,7 +236,7 @@ flowchart LR
 
 | File | What it says | Example | Form |
 |---|---|---|---|
-| `remediation-plan.json` | What to do. Audit writes it, and it never changes | [Plan](../samples/dependency-audit/vuln-yarn-classic/remediation-plan.json) | [Schema](schema/zazzles.audit.remediation-plan.v1.schema.json) · [Fields](reference/records.md#remediation-plan) |
+| `remediation-plan.json` | What to do. Audit writes it, and it stays as it is [once the work began](guides/remediation-plan.md#when-the-plan-file-stays) | [Plan](../samples/dependency-audit/vuln-yarn-classic/remediation-plan.json) | [Schema](schema/zazzles.audit.remediation-plan.v1.schema.json) · [Fields](reference/records.md#remediation-plan) |
 | `remediation-work.json` | What became of each planned pull request: its state, address, tests and a note | [Work](../samples/dependency-audit/vuln-yarn-classic/after-the-work/remediation-work.json) | [Schema](schema/zazzles.remediation.plan-work.v2.schema.json) · [Fields](reference/records.md#the-record-of-the-work) |
 | `remediation-plan.html` | Both, for you to read | [Before the work](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/remediation-plan.html) · [after it](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/after-the-work/remediation-plan.html) | [How to read it](guides/remediation-plan.md) |
 
@@ -292,8 +292,8 @@ up to the plan's total. What Audit does not know, the page says in words.
 without merging. "Decision required" marks forced versions and new runtime versions, and says what follows from each answer.
 
 **6. After the work.** [Two JSON files stand behind the page](guides/remediation-plan.md#two-files-behind-the-page). `remediation-plan.json`
-says what to do, and never changes. `remediation-work.json` says what became of each planned pull request: its state, its address and
-whether its tests passed. `audit report` draws the page from both, and leaves the plan as it was. For a quick link or state you can also
+says what to do, and stays as it is once the work began. `remediation-work.json` says what became of each planned pull request: its state, its address and
+whether its tests passed. `audit report` draws the page from both. For a quick link or state you can also
 [write it into the page](guides/remediation-plan.md#write-the-states-into-the-page), whose list has the same form. With two options and the
 second file you can choose one on the page: it lists what to merge, in order, and what to close. The page
 asks no server, so it is as old as the time that it names.

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://zazzles.dev/schema/zazzles.remediation.plan-work.v2.schema.json",
-  "description": "remediation-work.json: what became of each planned pull request of remediation-plan.json. Whoever makes the pull requests writes it, and Audit only reads it to draw remediation-plan.html. The list of pull requests at the beginning of that page has the same form. Audit also refuses what a schema cannot say: work of another plan, a project or unit that the plan does not have, and one entry, number or address given twice.",
+  "description": "remediation-work.json: what became of each planned pull request of remediation-plan.json. Whoever makes the pull requests writes it, and Audit only reads it to draw remediation-plan.html. The list of pull requests at the beginning of that page has the same form. This schema does not have every rule of Audit. It cannot compare two values, and it leaves out the limits of size. The record of the work in the records reference of the Audit guide has them all: work of another plan, a project or unit that the plan does not have, an entry, number or address given twice, what each state asks of number, url, tests and note, the number at the end of an address, a real date, one line of at most 500 characters, and the largest number, 999999999.",
   "type": "object",
   "required": [
     "schema",
@@ -26,7 +26,7 @@
     "read_at": {
       "description": "When the states were read, RFC 3339 in UTC. Empty only in the page of a plan.",
       "type": "string",
-      "pattern": "^([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z)?$"
+      "pattern": "^([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.,][0-9]+)?(Z|[+-]00:00))?$"
     },
     "projects": {
       "description": "The projects of the plan. One of which nothing was begun can be left out.",
@@ -89,7 +89,7 @@
           "type": "string"
         },
         "state": {
-          "description": "planned: nobody began. open: it exists. ready: its tests passed and it waits for the decision. merged. closed: not merged. not_made: it was tried or refused and does not exist.",
+          "description": "planned: nobody began. open: it exists. ready: its tests passed and it waits for the decision. merged. closed: not merged. not_made: the work itself failed, so it does not exist, and the note says why.",
           "type": "string",
           "enum": [
             "planned",
@@ -101,14 +101,14 @@
           ]
         },
         "number": {
-          "description": "Number of the real pull request. Left out when the address ends with it, and with planned and not_made.",
+          "description": "Number of the real pull request. It wins over the address. Left out when the address ends with it, and with planned and not_made.",
           "type": "integer",
           "minimum": 1
         },
         "url": {
-          "description": "Address of the real pull request: plain HTTPS without a user, query or fragment. Empty for one with a number and no link. \"not created yet\" with planned and not_made.",
+          "description": "Address of the real pull request: plain HTTPS with ASCII characters, without a user, query or fragment. Empty for one with a number and no link. \"not created yet\" with planned and not_made.",
           "type": "string",
-          "pattern": "^(not created yet|https://[^ ?#@]+)?$"
+          "pattern": "^(not created yet|https://[A-Za-z0-9._-]+(:[0-9]{1,5})?(/([A-Za-z0-9._~!$&'()*+,;=:@/-]|%[0-9A-Fa-f]{2})*)?)?$"
         },
         "tests": {
           "description": "Result of its tests. ready asks for passed, planned and not_made for not_run.",

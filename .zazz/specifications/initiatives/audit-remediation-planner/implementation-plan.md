@@ -373,7 +373,7 @@ text just before the slice starts. "Rows" are those of the
 | 07 | `07-option-a-evaluated.md` | A derived A misses steps, and no part has a true count | A second evaluation in `audit/internal/facts/`, given as Option A only where Option B has an ordinary step of its own ([01, R4](01-plan-record-and-order.md#the-shape-and-the-places-agree)), which plan is given when neither holds the other (row X), a new evaluator version, counts for common, A and B, new advisories of a step, "A leads to B" or "not checked" | 01, 02, 06; approval of changed outputs; [the cost check](#costs); the decisions that [block it](#the-list) | 1, 9, 12, 13 | On the samples of step 0 the counts match, or each difference has its reason |
 | — | [`agent/owner-decisions.md`](../../agent/owner-decisions.md), exists | A decision that a merge cannot answer has no place | Its own contract, unchanged: the entries, their reader, the card texts. **With it one sentence on the preferences file replaces those beside the marks on the page.** Its list of paths does not name `internal/planpage/` yet; the build asks for that one line | 04; approval of the texts | 17 to 19 | Its own criteria |
 | 08 | `08-held-decisions.md` | The page and the Agent must state the same fallback | Each held decision on the page with its entry, the fallback and the exact line. An unreadable block is "not decided". The sentence that the page does not read the file yet goes | 03 and the row above | 17, 18, 19 | The line that the page prints, put into the file, changes the next page |
-| 09 | `09-agent-notes.md` | Audit cannot know whether anything builds | The notes record and stage 2 of the page. A note adds and never replaces a number of Audit. [Which planned pull request became which real one, and how the page follows the merges](#the-page-after-the-work) | 03, 04; approval of what the Agent records | 15 | A note that contradicts the record is refused |
+| 09 | `09-agent-notes.md` | Audit cannot know whether anything builds | The notes record and stage 2 of the page. A note adds and never replaces a number of Audit. [How the page follows the merges](#the-page-after-the-work). Which planned pull request became which real one is 04b | 03, 04b; approval of what the Agent records | 15 | A note that contradicts the record is refused |
 | 10 | `10-plan-pull-request.md` | The owner needs one place in the morning | The text of the plan's pull request from the same records; how a new run updates it | 08, 09; the decisions that [block it](#the-list) | — | Two runs, one pull request, no lost commit of the owner |
 | 11 | `11-failed-target.md` | A target that failed would be planned again | A list of failed targets as an input of a run, at most two tries for a value | 07 | 20 | A replay with the list gives equal bytes and never the failed target |
 | 12 | `12-unattended-rounds.md` | Parts that work alone can fail together | Rounds with nobody attending, and the guides walked through | All above | 18, 19 in a run | Each sample ends with a plan, its drafts, nothing merged, and a page that agrees with them |
@@ -439,7 +439,7 @@ on it](../../../standards/pr-process.md#review-before-stacking).
 | 07 | `planner-07-option-a` | `stage` | 35 | 06, cost check, tests approved, the decisions that [block it](#the-list) | Counts against step 0 | Checkpoint 5 |
 | Owner decisions | `owner-decisions-build` | `stage` | 25 | 04, texts approved | Its own criteria | Entries are read and followed |
 | 08 | `planner-08-held-decisions` | `stage` | 15 | Owner decisions | The printed line works | The page shows held decisions |
-| 09 | `planner-09-agent-notes` | `stage` | 25 | 04 | A contradicting note is refused | Stage 2 of the page |
+| 09 | `planner-09-agent-notes` | `stage` | 25 | 04b | A contradicting note is refused | Stage 2 of the page |
 | 10 | `planner-10-plan-pr` | `stage` | 20 | 08, 09, the decisions that [block it](#the-list) | Two runs, one pull request | The plan's pull request |
 | 11 | `planner-11-failed-target` | `stage` | 25 | 07 | Equal bytes with the list | Checkpoint 6 |
 | 12 | `planner-12-rounds` | `stage` | 10 | All | The rounds | Checkpoint 7 |
@@ -521,7 +521,7 @@ together; it does not give the order or the parent. The specification decides wh
 
 ### The page after the work
 
-The page is a file. It does not change by itself when a pull request is merged (owner, 2026-12-29). Slice 09 owns:
+The page is a file. It does not change by itself when a pull request is merged (owner, 2026-12-29). Slice 04b owns point 1, and slice 09 the others:
 
 1. **What became of the plan.** The remediation saves which planned pull request became which real one, in a record of its own.
    The page is then drawn again from both records, with links and states, by the

@@ -9275,7 +9275,7 @@
       "summary": "Scan identified a request-derived value reaching the destination operand of fetch: endpoint, endpoint. Destination control, restriction and coverage are assessed as separate facets; request data sent as a body or header is not destination control.",
       "input_validation": "Complete enforcement of an applicable field policy was not established in this operation record. Consult any separate field-policy assessment; query binding is a different claim. Evidence: endpoint reaches a sensitive use with no validator call in the handler or applicable middleware",
       "use_protection": "SSRF assessment: destination control path_or_query, restriction none, coverage incomplete. Scanner policy: The request controls only the path or query of a fixed host according to the assessment; that is not destination host control and no SSRF status is claimed. Review the target API for path-based effects separately.",
-      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The project does not call this function itself. From the source, the model judged that someone outside can set its values. The model gave this answer a probability of 0.69.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The project does not call this function itself. From the source, the model judged that someone outside can set its values. The model gave this answer a probability of 0.80.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
@@ -23045,21 +23045,7 @@
         "sha256": "2c3cb0c0da954d689db645093e40a3533494d2336ab9f0685ca3ca548ac9dc9b"
       },
       "function": {
-        "name": "put",
-        "mentions": [
-          {
-            "kind": "function_mention",
-            "text": "it(\"does not put a flag value in a vulnerability page <title>\", async () => {",
-            "span": {
-              "file": "tests/api/flag-disclosure.test.ts",
-              "start_line": 158,
-              "end_line": 158,
-              "start_byte": 5421,
-              "end_byte": 5498
-            },
-            "sha256": "25aec7d74961978d105ece6126283d32d5f088aa140bedbb8db86fdcb31adc26"
-          }
-        ]
+        "name": "put"
       },
       "gaps": [
         {
@@ -95352,75 +95338,75 @@
         }
       ],
       "assessment": {
-        "request_digest": "2d85775c75f9b43ec5ef99d9c698196b6c1b19a5fb55d7f3843c25d57678b112",
+        "request_digest": "5832c6e63b58a549f22f37c058197e54b264b39e493749151f1fb151f968f7c9",
         "answer_details": {
           "destination_control": {
             "choice": "path_or_query",
-            "confidence": 0.8620658729324093,
+            "confidence": 0.7919570875123686,
             "probabilities": [
               {
                 "value": "full_url",
-                "probability": 0.015477218938005792
+                "probability": 0.017118972699976337
               },
               {
                 "value": "host",
-                "probability": 0.008855904727011381
+                "probability": 0.011428190231089125
               },
               {
                 "value": "none",
-                "probability": 0.00960732969078075
+                "probability": 0.01264498059925706
               },
               {
                 "value": "path_or_query",
-                "probability": 0.8620658729324093
+                "probability": 0.7919570875123686
               },
               {
                 "value": "unknown",
-                "probability": 0.10399367371179279
+                "probability": 0.16685076895730894
               }
             ]
           },
           "destination_restriction": {
             "choice": "none",
-            "confidence": 0.7182539795021915,
+            "confidence": 0.5421215627229489,
             "probabilities": [
               {
                 "value": "host_allowlist",
-                "probability": 0.011425169418534595
+                "probability": 0.010241110408127547
               },
               {
                 "value": "none",
-                "probability": 0.7182539795021915
+                "probability": 0.5421215627229489
               },
               {
                 "value": "prefix_only",
-                "probability": 0.21299404399579716
+                "probability": 0.3821970066451311
               },
               {
                 "value": "scheme_and_host_check",
-                "probability": 0.014543971367774461
+                "probability": 0.021939680386490742
               },
               {
                 "value": "unknown",
-                "probability": 0.04278283571570229
+                "probability": 0.043500639837301756
               }
             ]
           },
           "protection_coverage": {
             "choice": "incomplete",
-            "confidence": 0.7804488787974371,
+            "confidence": 0.7752170715245981,
             "probabilities": [
               {
                 "value": "complete",
-                "probability": 0.01565109617890258
+                "probability": 0.02547072893622787
               },
               {
                 "value": "incomplete",
-                "probability": 0.7804488787974371
+                "probability": 0.7752170715245981
               },
               {
                 "value": "unknown",
-                "probability": 0.20390002502366045
+                "probability": 0.1993121995391741
               }
             ]
           }
@@ -95445,9 +95431,9 @@
           "protection_coverage": "incomplete"
         },
         "usage": {
-          "input_tokens": 5462,
+          "input_tokens": 5405,
           "output_tokens": 0,
-          "total_tokens": 5462
+          "total_tokens": 5405
         },
         "status": "completed",
         "provider": "gemini",
@@ -95474,7 +95460,7 @@
             "answer": "outside",
             "verified": false,
             "provider": "gemini",
-            "probability": 0.6869853019131084,
+            "probability": 0.7967843926625956,
             "model": "gemini-decision-1"
           }
         ]

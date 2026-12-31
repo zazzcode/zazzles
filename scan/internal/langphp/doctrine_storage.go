@@ -8,6 +8,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 const doctrineORM = `Doctrine\ORM\Mapping\`
@@ -182,28 +183,25 @@ func (f *phpFlow) doctrineWrite(object *doctrineObject, key string, v phpValue, 
 	object.writes[key] = append(object.writes[key], phpWrite{value: v, entry: f.entry.ID, evidence: at})
 }
 
-func (f *phpFlow) doctrineStorageCall(n *sitter.Node, receiver phpValue, method string, values []phpValue) (phpValue, bool) {
-	if f.symfony == nil {
-		return phpValue{}, false
-	}
-	switch strings.ToLower(receiver.class) {
-	case "doctrine\\orm\\entitymanagerinterface", "doctrine\\orm\\entitymanager":
-		switch method {
-		case "persist":
-			if len(values) > 0 {
-				f.doctrineObject(values[0], true)
-			}
-			return phpValue{}, true
-		case "flush":
-			return phpValue{}, true
-		case "remove":
-			if len(values) > 0 {
-				f.noteAuthzDelete(values[0], n)
-			}
-			return phpValue{}, true
+// An entity manager consumes even a short call. Only the first
+// value can be managed or supply the subject of a deletion.
+func (f *phpFlow) doctrineStorageCall(n *sitter.Node, method string, values []phpValue) bool {
+	row, _ := analysispacks.PHPDoctrineStorageMethods.Get(method)
+	switch row.Operation {
+	case analysispacks.PHPDoctrinePersist:
+		if len(values) > 0 {
+			f.doctrineObject(values[0], true)
 		}
+	case analysispacks.PHPDoctrineFlush:
+		return true
+	case analysispacks.PHPDoctrineRemove:
+		if len(values) > 0 {
+			f.noteAuthzDelete(values[0], n)
+		}
+	default:
+		return false
 	}
-	return phpValue{}, false
+	return true
 }
 
 func (f *phpFlow) doctrineRepositoryEntity(decl *phpClassDecl) string {
@@ -258,34 +256,21 @@ func doctrineClassConstant(index *phpClassIndex, m *phpModule, n *sitter.Node) s
 	return index.qualify(m, phpText(m, n.NamedChild(0)), n.StartByte())
 }
 
-func (f *phpFlow) doctrineFinder(n *sitter.Node, receiver phpValue, method string, values []phpValue) (phpValue, bool) {
-	many := false
+func (f *phpFlow) doctrineFinder(n *sitter.Node, receiver phpValue, target doctrineTarget, method string, finder doctrineFinderMatch, values []phpValue) (phpValue, bool) {
+	if finder.Operation == 0 {
+		return phpValue{}, false
+	}
 	// The callers pass the lower-cased name; the lookup keeps the declared
 	// case so a magic finder names its field as the entity declares it.
 	declared := phpText(f.module, phpField(n, "name"))
 	if !strings.EqualFold(declared, method) {
 		declared = method
 	}
-	method = strings.ToLower(method)
-	switch method {
-	case "findall", "findby":
-		many = true
-	case "find", "findoneby":
-	case "count":
-	default:
-		switch {
-		case strings.HasPrefix(method, "findoneby") && len(method) > len("findoneby"):
-		case strings.HasPrefix(method, "findby") && len(method) > len("findby"):
-			many = true
-		default:
-			return phpValue{}, false
-		}
-	}
 	entity := ""
 	criteria := values
-	switch strings.ToLower(receiver.class) {
-	case "doctrine\\orm\\entitymanagerinterface", "doctrine\\orm\\entitymanager":
-		if method != "find" {
+	switch {
+	case target.entityManager:
+		if finder.Operation != analysispacks.PHPFinderID {
 			return phpValue{}, false
 		}
 		args := phpArgs(n)
@@ -294,22 +279,19 @@ func (f *phpFlow) doctrineFinder(n *sitter.Node, receiver phpValue, method strin
 		}
 		// EntityManager::find(Class::class, $id): the identifier is argument 2.
 		criteria = values[min(1, len(values)):]
+	case target.repository != nil:
+		entity = f.doctrineRepositoryEntity(target.repository)
+	case receiver.binding == "doctrine_repository":
+		entity = receiver.class
 	default:
-		switch {
-		case receiver.classDecl != nil && f.doctrineRepository(receiver.classDecl):
-			entity = f.doctrineRepositoryEntity(receiver.classDecl)
-		case receiver.binding == "doctrine_repository":
-			entity = receiver.class
-		default:
-			return phpValue{}, false
-		}
+		return phpValue{}, false
 	}
-	f.noteEnumerationLookup(n, entity, declared, criteria)
-	if method == "count" {
+	f.noteEnumerationLookup(n, entity, declared, finder, criteria)
+	if finder.Operation == analysispacks.PHPFinderCount {
 		return phpValue{}, true
 	}
-	object := f.doctrineResultEntity(n, entity, many)
-	return f.noteFinderSubject(n, object, method, values), true
+	object := f.doctrineResultEntity(n, entity, finder.Many)
+	return f.noteFinderSubject(n, object, finder.Operation, values), true
 }
 
 func (f *phpFlow) doctrineResultEntity(n *sitter.Node, class string, many bool) phpValue {

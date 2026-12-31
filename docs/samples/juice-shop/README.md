@@ -14,7 +14,19 @@
 [CodeQL, tuned](codeql/20261222-tuned-01/results.json) ·
 [what they found](../../scan/scanner-comparison.md#runs-of-2026-12-22)
 
-## Current report (2026-12-23, Google Gemini)
+## Current report (2026-12-31, Google Gemini)
+
+A full scan of [Juice Shop](https://github.com/juice-shop/juice-shop) at `f189f52` with the scanner on `stage` at `986f079b0` and Google Gemini `gemini-decision-1`. These are judgments from reading the source. Nothing was run.
+
+| Entries | Records | Vulnerable | Exposed | Poor practice | Protected | Review | Not applicable |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 231 | 381 | 50 | 5 | 2 | 5 | 312 | 7 |
+
+- **Answer key:** 44 of 75 known vulnerabilities detected, with **4 false positives** (down from 5 on 2026-12-23: `lib/utils.ts:117` moved from Vulnerable to Review because caller control is not established).
+- **Added Review records:** two unresolvable XSS records in `routes/dataErasure.ts:107-118` and `:123-126` (not sent to the model).
+- **Usage:** 96 requests, 469,747 input tokens, no failures.
+
+## Previous report (2026-12-23, Google Gemini)
 
 A full scan of [Juice Shop](https://github.com/juice-shop/juice-shop) at `f189f52` with the scanner on `stage` at `676776b3d` and Google Gemini
 `gemini-decision-1`. These are judgments from reading the source. Nothing was run. [Run record](../../../.zazz/evaluation/code-scan-runs-20261223.md) · [Provenance](metadata.json)

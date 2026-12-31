@@ -107,7 +107,7 @@ func TestDoctrineSetterDispatch(t *testing.T) {
 					t.Errorf("%s got value %+v, flag %t, count %d", label, got, ok, f.set.objects)
 				}
 			}
-			got, ok := f.doctrineORMCall(nil, initial, binding, "setMaxResults", nil, nil)
+			got, ok := f.doctrineORMCall(nil, initial, doctrineTarget{kind: binding}, "setMaxResults", nil, nil)
 			check("direct mixed case", got, ok, initial, false, 20)
 			got, ok = f.doctrineSQLCall(nil, initial, "setMaxResults", nil, nil)
 			check("folded", got, ok, initial, true, 20)

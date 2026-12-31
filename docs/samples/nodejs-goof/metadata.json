@@ -1,28 +1,28 @@
 {
-  "date": "2026-12-24",
+  "date": "2026-12-31",
   "target_revision": "add14ba59e98240d9e00a235dd7d42cd61ae9912",
-  "source_run": "run-178367247",
-  "source_json_sha256": "a79d29dd47bb5b629786ebc002b1d60ea7db357dbd37afe8cdf1bd9c86c7536a",
-  "published_json_sha256": "09483c3af2cb7d085d2731f3db8a3f3cced802777648931c0b5cdbc97fb479bc",
-  "scanner_revision": "stage 676776b3d",
-  "scanner_binary_sha256": "0a55dfb24f10fa3c8dc2c161eef23fc5674ca2904fcdfb1cfe952f0042c552cd",
+  "source_run": "run-198744790",
+  "source_json_sha256": "f6ac9105c4fbdde76543fd43956ce1c53578f37ec0869fefd12bf15b59f1af21",
+  "published_json_sha256": "811932f70f8729d155709cb057d2f47b878a5f7aebd3bf075ed707e1d46aafdc",
+  "scanner_revision": "stage 986f079b0",
+  "scanner_binary_sha256": "e7038fb90831dc8282414d7e52753fe10fc7a4be80d40540b9e32e5892a29b7f",
   "evaluation_mode": "full gemini-decision-1 scan: all analyzers, every record that can be judged",
   "provider": "gemini",
   "model": "gemini-decision-1",
   "provider_requests": 23,
-  "completed_assessments": 22,
-  "input_tokens": 114702,
+  "completed_assessments": 23,
+  "input_tokens": 116175,
   "entries": 20,
-  "published_records": 39,
+  "published_records": 40,
   "outcomes": {
     "confirmed_vulnerability": 10,
-    "needs_evidence": 10,
+    "needs_evidence": 11,
     "protected_for_claim": 2
   },
   "report_statuses": {
     "confirmed_data_exposure": 2,
     "confirmed_vulnerability": 8,
-    "needs_evidence": 10,
+    "needs_evidence": 11,
     "needs_review": 17,
     "protected_for_claim": 2
   },
@@ -30,7 +30,7 @@
     "places": 0,
     "cards": 0,
     "problems_on_cards": 0,
-    "problems_to_check_in_report": 37
+    "problems_to_check_in_report": 38
   },
   "not_run": 17,
   "failed": 0,

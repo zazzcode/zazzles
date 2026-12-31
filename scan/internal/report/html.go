@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	_ "embed"
 	"encoding/base64"
+	"fmt"
 	"html/template"
 	"io"
 	"path"
@@ -187,22 +188,151 @@ func outcomeCounts(c analysis.OutcomeCounts) []outcomeCount {
 }
 
 // htmlFigures are the figures at the top of the page, read from the totals of
-// the home index: the findings (problems whose worst result asks for a
-// repair, each once) by part and by result, the Review, Protected and Not
-// applicable problems, and the entry points.
+// the home index: confirmed findings (Vulnerable and Exposed, each once) by
+// part and by result, Poor practice as its own separate category, the Review,
+// Protected and Not applicable problems, and the entry points.
 type htmlFigures struct {
 	Findings, Entry, Shared, Settings int
 	Vulnerable, Exposed, PoorPractice int
-	Review, Protected, NotApplicable  int
+	ReviewClaims, ReviewObservations  int
+	Protected, NotApplicable          int
 	Entries, Server, Browser          int
+}
+
+type htmlReviewRow struct {
+	Category    string
+	Kind        string
+	Observation bool
+	Reason      string
+	Count       int
+	Share       string
+}
+
+type htmlReviewSummary struct {
+	Total           int
+	Claims          int
+	ClaimsPct       string
+	Observations    int
+	ObservationsPct string
+	Rows            []htmlReviewRow
+}
+
+func classifyReviewRecord(u analysis.CandidateUse, ok bool) (bucket string, observation bool) {
+	if !ok {
+		return "not_assessed", false
+	}
+	if u.Assessment.Status == "completed" {
+		if u.Completeness != nil && len(u.Completeness.Judged) > 0 {
+			return "judged_limits", false
+		}
+		return "judged_plain", false
+	}
+	if u.Assessment.Status == "failed" {
+		return "failed", false
+	}
+	reason := strings.TrimSpace(u.Assessment.Reason)
+	switch {
+	case strings.HasPrefix(reason, "validation_evidence_missing") || (u.Kind == "input_validation_candidate" && reason == ""):
+		return "obs_validation", true
+	case strings.HasPrefix(reason, "configured_destination_credential_role_unresolved"):
+		return "configured_dest", false
+	case strings.HasPrefix(reason, "blocker_unresolvable"):
+		return "blocked", false
+	case u.Kind == "xss_data_candidate" && (reason == "" || strings.Contains(reason, "rendering claim") || strings.Contains(reason, "observation_only")):
+		return "obs_xss_data", true
+	case analysispacks.ObservationOnly(u.Kind) && (reason == "" || strings.Contains(reason, "observation")):
+		return "obs_outbound", true
+	default:
+		return "not_assessed", false
+	}
+}
+
+func buildReviewSummary(r *analysis.AnalysisReport, h *analysis.Homes) (*htmlReviewSummary, int, int) {
+	uses := make(map[string]analysis.CandidateUse, len(r.Uses))
+	for _, u := range r.Uses {
+		uses[u.ID] = u
+	}
+	counts := map[string]int{}
+	total := 0
+	for _, f := range r.Findings {
+		if analysis.OutcomeOf(f) != analysis.OutcomeReview {
+			continue
+		}
+		u, ok := uses[f.UseID]
+		b, _ := classifyReviewRecord(u, ok)
+		counts[b]++
+		total++
+	}
+	var probClaims, probObs int
+	for i := range h.Problems {
+		p := &h.Problems[i]
+		if p.Worst != analysis.OutcomeReview {
+			continue
+		}
+		allObs := len(p.Records) > 0
+		for _, idx := range p.Records {
+			if idx < 0 || idx >= len(r.Findings) {
+				allObs = false
+				break
+			}
+			u, ok := uses[r.Findings[idx].UseID]
+			if _, obs := classifyReviewRecord(u, ok); !obs {
+				allObs = false
+				break
+			}
+		}
+		if allObs {
+			probObs++
+		} else {
+			probClaims++
+		}
+	}
+	if total == 0 {
+		return nil, probClaims, probObs
+	}
+	pct := func(n int) string { return fmt.Sprintf("%.1f%%", float64(n)*100/float64(total)) }
+	var rows []htmlReviewRow
+	add := func(key, cat, kind string, obs bool, reason string) {
+		if n := counts[key]; n > 0 {
+			rows = append(rows, htmlReviewRow{Category: cat, Kind: kind, Observation: obs, Reason: reason, Count: n, Share: pct(n)})
+		}
+	}
+	add("judged_plain", "Judged — inconclusive or below protection threshold", "Security claim", false,
+		"Model assessment completed, but evidence or confidence did not settle the claim as Vulnerable or Protected.")
+	add("judged_limits", "Judged — unread helper, callback or control flow", "Security claim", false,
+		"Protection would rest on code the scanner did not follow itself (judged_limits).")
+	add("blocked", "Scanner coverage blocker", "Security claim", false,
+		"Not sent to the decision model because an unresolvable scanner blocker fixes the outcome (blocker_unresolvable).")
+	add("configured_dest", "Configured destination role unresolved", "Security claim", false,
+		"Configured logging destination requires deployment context to know whether it is sensitive (configured_destination_credential_role_unresolved).")
+	add("failed", "Assessment failed or incomplete", "Security claim", false,
+		"Decision-model assessment failed or did not complete.")
+	add("not_assessed", "Not assessed (offline, filtered or stopped)", "Security claim", false,
+		"Semantic assessment did not run (offline scan, family filter, scan limit, or unlinked use).")
+	add("obs_validation", "Ingress reads without validation or declared policy", "Observation", true,
+		"Request field read without a recognized validator or declared field policy (validation_evidence_missing).")
+	add("obs_xss_data", "Unlinked API data responses", "Observation", true,
+		"API data producer recorded for cross-tier linking with no linked HTML rendering sink (observation_only).")
+	add("obs_outbound", "Outbound call observations", "Observation", true,
+		"Outbound HTTP call recorded as an observation without model questions (observation_only).")
+	obs := counts["obs_validation"] + counts["obs_xss_data"] + counts["obs_outbound"]
+	claims := total - obs
+	return &htmlReviewSummary{
+		Total:           total,
+		Claims:          claims,
+		ClaimsPct:       pct(claims),
+		Observations:    obs,
+		ObservationsPct: pct(obs),
+		Rows:            rows,
+	}, probClaims, probObs
 }
 
 // figuresOf reads the figures from the totals of a home index.
 func figuresOf(t analysis.HomeTotals) htmlFigures {
-	repair := func(c analysis.OutcomeCounts) int { return c.Vulnerable + c.Exposed + c.PoorPractice }
+	confirmed := func(c analysis.OutcomeCounts) int { return c.Vulnerable + c.Exposed }
 	all := t.Settings.Plus(t.Shared).Plus(t.Entries)
-	return htmlFigures{Findings: repair(all), Entry: repair(t.Entries), Shared: repair(t.Shared), Settings: repair(t.Settings),
-		Vulnerable: all.Vulnerable, Exposed: all.Exposed, PoorPractice: all.PoorPractice, Review: all.Review, Protected: all.Protected, NotApplicable: all.NotApplicable}
+	return htmlFigures{Findings: confirmed(all), Entry: confirmed(t.Entries), Shared: confirmed(t.Shared), Settings: confirmed(t.Settings),
+		Vulnerable: all.Vulnerable, Exposed: all.Exposed, PoorPractice: all.PoorPractice, Protected: all.Protected, NotApplicable: all.NotApplicable}
 }
 
 // htmlShared is the shared code part: its cards in repair order and the
@@ -249,6 +379,8 @@ type htmlView struct {
 	Glossary            []analysis.FindingType
 	CheckMatches        []analysis.CheckMatch
 	Root                string
+	Target              string
+	TargetRevision      string
 	Rows                []*htmlRow
 	ClientRows          []*htmlRow
 	Gaps                []analysis.Gap
@@ -263,6 +395,7 @@ type htmlView struct {
 	EntryCount          int
 	RecordCount         int
 	Figures             htmlFigures
+	ReviewSummary       *htmlReviewSummary
 	// Start is the Start here panel: the first repairs in rank order
 	// (analysis.Homes.Repair) and the findings of every other item.
 	Start *htmlStart
@@ -346,6 +479,7 @@ func HTMLPreparedWith(w io.Writer, p *Prepared, run *analysis.RunManifest, opts 
 	v := htmlView{Counts: review.Counts, Run: review.Run, Rows: review.Rows, PresentationVersion: r.PresentationVersion,
 		RendererProducer: currentRunProducer(), FullLabels: review.FullLabels,
 		Discovery: r.Discovery, CheckMatches: r.CheckMatches, Glossary: r.FindingTypes, Root: r.Root,
+		Target: reportTargetTitle(r.Root, review.Run), TargetRevision: reportTargetRevision(review.Run),
 		Gaps: r.Gaps, Limitations: r.Limitations, LimitedRun: analysis.LimitedRunNotice(r), Practice: r.Practice, Skipped: r.SkippedFamilies, Only: r.OnlyFamilies}
 	v.Previous = previousLink(opts)
 	hash := sha256.Sum256([]byte(sortSource))
@@ -440,10 +574,31 @@ func HTMLPreparedWith(w io.Writer, p *Prepared, run *analysis.RunManifest, opts 
 	}
 	_, v.ServerUnit = review.words.unit(ids)
 	v.Figures = figuresOf(t)
+	v.ReviewSummary, v.Figures.ReviewClaims, v.Figures.ReviewObservations = buildReviewSummary(r, h)
 	v.Figures.Entries, v.Figures.Server, v.Figures.Browser = v.EntryCount, len(serverRows), len(v.ClientRows)
 	v.Start = review.Start
 	return htmlReport.Execute(w, v)
 }
+func reportTargetTitle(root string, run *analysis.RunManifest) string {
+	if run != nil && run.Target != nil && run.Target.RepositoryID != nil {
+		if id := strings.TrimSpace(*run.Target.RepositoryID); id != "" {
+			return id
+		}
+	}
+	clean := strings.TrimRight(strings.ReplaceAll(strings.TrimSpace(root), "\\", "/"), "/")
+	if base := path.Base(clean); base != "" && base != "." && base != "/" {
+		return base
+	}
+	return "Source findings"
+}
+
+func reportTargetRevision(run *analysis.RunManifest) string {
+	if run != nil && run.Target != nil && run.Target.Revision != nil {
+		return strings.TrimSpace(*run.Target.Revision)
+	}
+	return ""
+}
+
 func displayLabel(value string) string {
 	switch value {
 	case "confirmed_vulnerability":

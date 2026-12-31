@@ -9,10 +9,12 @@ corrects something, update the context.
 **Review preamble:**
 
 - **Target**: <branch/PR> against `<base-branch>` (merge base: `<short-sha>`)
-- **Pass**: <N> at head `<short-sha>`; earlier findings: <none, or N to check>
+- **Pass**: <N | Pass 1 verification> at head `<short-sha>`; earlier findings: <none, or N to check>
+- **Reviewer & model**: <label>, `<exact model>` [add "cross-model rotation" when active]
 - **Standards**: <N standards matched from `<docs-root>/standards/index.yaml`> [or "none found — running with general judgment"]
 - **Spec**: <tier> — <spec source description> [or "none found — Spec axis will be skipped"]
 - **Changed files**: <N files> across <services/areas>
+- **Assigned checks**: <who owns expensive/shared checks to avoid duplication>
 - **Assumed or missing**: <what no source answered, or none>
 ```
 
@@ -85,8 +87,11 @@ Do not deduplicate across axes. Do not merge findings from different axes into o
 
 ## Earlier Findings
 
-[For each prior ID, verify the outcome or flag it open. Show evidence for an alternative,
-an accepted or pending challenge, or a preference left in place. Link repeated assumptions.]
+[For each prior ID, verify the outcome or flag it open. Answer any written push-back
+(accept with reason or hold with evidence). Show evidence for an alternative or a
+preference left in place. Classify any new finding as missed substantive defect,
+incomplete repair, new effect of a repair, or changed base/input. Link repeated
+assumptions and flag the Stop Rule if a repair introduced a regression.]
 
 ## Criteria and approach
 
@@ -100,11 +105,12 @@ what you ran, and whether the approach solves the problem.]
 
 ## Summary
 
-- **Reviewed**: pass N by <reviewer and delegates, labels and models>, base A, head B
+- **Reviewed**: pass N by <reviewer and delegates, labels and exact models> [note cross-model rotation if used], base A, head B
 - **Standards axis**: N findings (X boulders, Y rocks, Z pebbles, W sand)
 - **Spec axis**: N findings (X boulders, Y rocks, Z pebbles, W sand) [or "skipped — no spec"]
+- **Checks executed**: <concrete checks actually run vs read from logs>
 - **Verdict**: [Approvable | Not approvable — open blockers, pending challenges or missing review evidence]
-- **Residual risk**: [anything not checked, tests not run, spec gaps, standards gaps]
+- **Residual risk**: [anything not checked, sandbox-skipped loopback tests, spec gaps, standards gaps]
 
 ## Proposed Extensions
 
@@ -116,5 +122,7 @@ until resolved. Only `[sand]` never blocks. Proposed extensions are listed after
 
 ### Targeted Tests And Static Checks
 
-Run targeted tests or static checks only when they are necessary and reasonable for the review. If not run, state that
-clearly in the residual risk. Prefer running checks before dispatch so both sub-agents benefit from the results.
+Run targeted tests or static checks when they materially increase confidence (at least one concrete check in Pass 1).
+Assign shared or expensive checks to one axis before dispatch so reviewers do not duplicate identical runs. If a check
+cannot run (including read-only sandbox loopback-socket restrictions), do not retry-loop; state it clearly in
+`Residual risk`. Prefer running shared checks before dispatch so both sub-agents benefit from the results.

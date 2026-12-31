@@ -32,6 +32,25 @@ Verify:
 For each finding, quote the spec line or AC that the code departs from. This frames the finding as traceable to a
 requirement, not reviewer opinion.
 
+### Discriminating Behavioral Checks
+
+Go beyond confirming happy-path counts and totals:
+
+- **Pair a positive case with a nearby negative control** for each consumer or
+  rule, and name the assertion that distinguishes them.
+- **Try to make the result lie:** start in a state different from the expected
+  end state so a fallback, cache or early return cannot supply the expected
+  answer while skipping the intended branch. When two paths can return the same
+  result, verify which path actually answered.
+- **Same-size substitutions and role swaps:** for tables, registries or switches,
+  ask whether substituting one wrong entry (keeping the count unchanged) or
+  swapping two distinct roles would leave existing tests green. Check the wider
+  suite before requesting redundant coverage.
+- **Reconstruct decision-relevant numbers from raw data** when a PR claims
+  timing or aggregate parity, grouping by recorded labels rather than assuming
+  row positions, and compare against the pinned base so pre-existing limits are
+  separated from regressions.
+
 ### Scope Drift
 
 Flag changes that go beyond the specification's declared scope:

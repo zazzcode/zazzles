@@ -10,16 +10,23 @@ three existing pull request skills no longer contradict the repository's rules.
 
 1. The skill is `.agents/skills/pr-review-fix-loop/`. It starts after an agent opened a draft, and can resume from what GitHub
    shows, without counting a pass twice.
-2. The [PR process](../../standards/pr-process.md) sets local limits and Ready conditions.
-   The portable loop supplies a four-pass cap when absent. At the cap record
-   outcomes and ask the owner before fixes, further review or Ready, even if clean. The models stand only in
+2. The [PR process](../../standards/pr-process.md) sets local limits, pass triggers and Ready
+   conditions. Target convergence is 1 pass for doc/prose-only PRs and 2–3 passes for
+   code/behavior PRs, with a four-pass cap (portable default when absent). A clean fourth pass
+   with green checks and no open holds MUST proceed to Ready automatically (unless the owner
+   asks to wait); any open blocker after the fourth pass hard-stops in Draft for an owner
+   decision. The models and optional cross-model rotation stand only in
    [models for each role](../../standards/project-preferences.md#models-for-each-role).
    [Startup](../../../AGENTS.md#load-context-by-task) supplies both to the portable skills.
-3. Each pass gets a fresh independent reviewer subagent, including after a restart.
-   Everyone on that review team stays read-only for the PR. Both axes belong to the
-   pass. Trace each criterion to evidence and verify prior outcomes on the full change.
-   Follow the [review handoff](../../standards/pr-process.md#who-reviews-and-who-fixes)
-   for publication, stable finding IDs, alternatives and challenges.
+3. Pass 1 and every triggered fresh pass get a fresh independent reviewer subagent, including
+   after a restart. Everyone on a review team stays read-only for the PR. Pass 1 runs both
+   axes, executes a concrete check where applicable, states each finding's observable effect
+   and produces the closed working list. Author-as-fixer is the default; the same Pass 1
+   reviewer MAY verify Pass 1 fixes and answer written push-back before any escalation.
+   Wording-only and derived metadata-only pebbles (excluding executable commands and test
+   assertions) use a batched line-by-line verification fast path without consuming a fresh
+   pass. Follow the [review handoff](../../standards/pr-process.md#who-reviews-and-who-fixes)
+   for publication, stable finding IDs, alternatives, stop rules and base-relative exit.
 4. Only the lead completing `pr-review-fix-loop` marks the draft Ready for review. Do so automatically after verifying the
    current comparison and all readiness conditions, unless the owner wants it held. Confirm the result on GitHub.
    No skill approves, merges or force-pushes.
@@ -50,12 +57,13 @@ Estimate 13 files plus three bundled references added in review. No product mile
 |---|---|
 | The [Zazz framework skill front matter check](../../standards/zazz-framework-skill-authoring.md#validation) passes | 1, 7 |
 | Each row of the decision table agrees with the PR process, and the loop uses the portable cap only when the local cap is absent | 2 |
-| At the cap check clean, sand-only and blocking reviews. Require a linked outcome and an owner decision before changes, another pass or promotion. Earlier sand alone needs only a reason and outcome | 2, 3 |
+| At the cap check clean, sand-only and blocking reviews. Clean Pass 4 with green checks and no open holds proceeds to Ready automatically; any open blocker at Pass 4 hard-stops in Draft for an owner decision. Earlier sand alone needs only a reason and outcome | 2, 3 |
+| Text/metadata-only pebbles (excluding executable commands, tests and contract scope) are batched and verified line by line by the same reviewer or lead without consuming a fresh pass | 2, 3 |
 | Move the comparison before repair. Count the published review once, link the outcome, preserve IDs and holds, then recheck before edits when permitted. A restart never resets the count | 1, 2, 3 |
-| A new pass uses a different reviewer even on an unchanged head. Completing a missing axis uses the same pass number | 1, 3 |
+| Pass 1 and every triggered fresh pass use a fresh reviewer. Same-reviewer verification keeps Pass 1 context intact for verifying fixes and answering push-back without reopening settled prose. Completing a missing axis uses the same pass number | 1, 3 |
 | Refuse the author, a fixer, the lead or a previous reviewer for a new pass. Refuse any reviewer as fixer, even when invoked directly. No eligible reviewer leaves a draft | 3 |
 | Confirm the independent report before edits. Recover a failed post or a push without a reply. Match each outcome to the original ID and review link, including both axes at one location | 1, 3 |
-| Accept an alternative that proves the same result and preserves a control. A challenge with evidence awaits the owner. A scope conflict stops affected work. Neither permits Ready | 3, 4 |
+| Accept an alternative that proves the same result and preserves a control. Written push-back goes to the same reviewer first; unresolved narrow choices go to an uninvolved lead, while scope, test-expectation, product-behavior or lead-authored challenges await the owner. A scope conflict stops affected work. Unresolved challenges never permit Ready | 3, 4 |
 | Distinguish a repeated assumption from new findings and owner steering. Keep sand optional and extensions separate. Show the two posts on this PR | 3, 8 |
 | Copy only the four folders. Check every link, header, template and brief in isolation. Walk through a draft with no local policy and one with Zazzles rules. Verify fallbacks and retained local gates | 8, 10 |
 | After a fix, the next reviewer verifies it and the full change. A clean series needs no artificial fix | 2, 3 |
@@ -89,3 +97,16 @@ The owner requested a default cap and a design check at four. Sections 2 and
 [PR #870](https://github.com/zazzcode/zazzles/pull/870#issuecomment-8152422795)
 also found gaps after unexpected changes and on sand-only reviews.
 Exercise both transitions. Keep detailed instructions in bundled references.
+
+### 2026-12-31 — Convergent loop, effect grading, optional cross-model rotation
+
+Consolidated four session learning logs (2026-12-29 through 2026-12-31) into
+[the review-fix loop learnings](../../learnings/pr-review-fix-loop/README.md).
+Updated the standards and four portable PR skills with: Pass 1 closed working list and
+effect-based grading, default author-as-fixer with same-reviewer push-back exchange,
+line-by-line fast path for text/metadata-only pebbles (excluding executable commands),
+doc/prose-only 1-pass convergence, explicit Fresh Pass 2 triggers for code/behavior PRs,
+clean Pass 4 auto-Ready vs hard stop on open Pass 4 blockers, immediate stop rule on
+fix-induced regressions, `stage`-relative exit rule, pre-draft `pr-builder` mechanical checks,
+read-only loopback sandbox note, and optional owner-requested cross-model rotation
+(`Opus`, `Neon`, `Astra`) in `project-preferences.md`.

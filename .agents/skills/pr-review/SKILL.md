@@ -7,36 +7,52 @@ description: "Review a pull request, branch, or local diff once along two indepe
 
 ## Purpose and scope
 
-Assess a change once and report evidence, impact and checks for success.
-Only a fresh independent reviewer subagent can lead a counted pass. Author
-self-checks are advisory. Never repair the PR, approve, promote or merge it.
+Assess a change once and report observable effects, evidence, impact and checks
+for success. Only a fresh independent reviewer subagent can lead Pass 1 or any
+triggered fresh pass (Pass 1's reviewer may also be resumed read-only to verify
+Pass 1 fixes and answer push-back). Author self-checks are advisory. Never
+repair the PR, approve, promote or merge it.
 
-Report **Standards** (local conventions, quality and tests) and **Spec**
-(contract, issue or stated intent) separately. Check each even if the other
-passes. Use `pr-builder` for presentation, `pr-fix-findings` for the response
-and `pr-review-fix-loop` for coordination.
+Report **Standards** (local conventions, quality, commands and tests) and
+**Spec** (contract, issue or stated intent) separately. Check each even if the
+other passes. Use `pr-builder` for presentation, `pr-fix-findings` for the
+response and `pr-review-fix-loop` for coordination.
 
 ## One Pass At A Time
 
 For a counted pass, use the [review loop](../pr-review-fix-loop/SKILL.md#one-pass).
-The lead, authors, fixers and previous reviewers cannot review this PR independently.
-Check eligibility for both axes, including any delegates. If no eligible subagent
-is available, leave the pass open. Label a self-check, local diff or partial review
-as advisory. It cannot replace an independent pass.
+The lead, authors, fixers and previous reviewers cannot run a new fresh pass on
+this PR. Check eligibility for both axes, including any delegates. Pass 1's
+reviewer may still run read-only fix verification and answer written push-back
+without counting as a fresh pass. If no eligible subagent is available for a
+required fresh pass, leave it open. Label a self-check, local diff or partial
+review as advisory.
 
 - Read the repository's PR standard and assigned contract when present. Apply
-  the project's pass limits and halt rules. Keep passes on this PR serial.
-  Other PRs may proceed independently.
-- Require the previous review and a separate outcome before the next pass.
-  Check fixes, evidence, owner decisions and pending challenges by ID. Test
-  the original claim even when the fixer chose another solution. A reply alone
-  proves nothing. A pending evidence-backed rejection may accompany a due pass,
-  but a halted finding blocks it. For a [changed comparison](../pr-review-fix-loop/SKILL.md#changed-comparison)
-  recheck every carried ID first. Preserve its ID and report the evidence.
-- Review the delta and the whole PR. Distinguish a failed repair, a new defect
-  and an owner change. Link recurring examples to the earlier IDs and name the
-  failed assumption. At the project's stop rule recommend a different approach.
-  At its review limit report remaining changes for the owner to decide.
+  the project's pass limits, optional cross-model rotation and halt rules. Keep
+  passes on this PR serial. Other PRs may proceed independently.
+- **Pass 1 establishes the closed working list.** Run at least one concrete check
+  where applicable (tests, generated inputs, timing checks, command replay or a
+  trial merge with the base) and report what you actually executed. Assign any
+  shared expensive checks up front so Standards, Spec and the lead do not repeat
+  the exact same command needlessly.
+- **Later passes & fix verification:** Require the previous review and a separate
+  outcome before starting. Check fixes, evidence, owner decisions and written
+  push-back by ID. Test the original claim even when the fixer chose another
+  solution. Do **not** reopen settled items or raise new text-only pebbles on
+  untouched lines. For a [changed comparison](../pr-review-fix-loop/SKILL.md#changed-comparison)
+  recheck every carried ID first.
+- Review the repair delta and the full PR with a different discriminating control
+  from Pass 1. Classify any new finding as a missed substantive defect, an
+  incomplete repair, a **new effect of a repair** or a changed input. Link
+  recurring examples to earlier IDs and name the failed assumption. Flag the
+  Stop Rule immediately if a repair introduced a behavioral regression or
+  repeated the same broken assumption.
+- **Read-only sandbox loopback constraint:** Some read-only review sandboxes
+  block local loopback sockets (`127.0.0.1` / `::1`). When a test fails with a
+  sandbox bind/connect permission error rather than a product failure, do **not**
+  retry-loop — record the skipped test in `Residual risk` and rely on CI or
+  author-run logs for that check.
 - Return a complete, public-safe report. The reviewer or lead posts it unchanged
   as its own comment before any repair. The reviewer never becomes the fixer.
 

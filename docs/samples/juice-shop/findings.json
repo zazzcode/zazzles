@@ -263,13 +263,14 @@
       "title": "Stored value reaches HTML output; write origin needs review",
       "summary": "A verified storage read reaches rendering, but no matching request-to-storage write is established. Resolve that origin and storage protections before judging stored XSS.",
       "input_validation": "Input validation is separate from context-appropriate output encoding and sanitization.",
-      "use_protection": "Output context: html_attribute. The template HTML-escapes this value in HTML text or a quoted non-active attribute.",
+      "use_protection": "Output context: unknown. The markup before this field does not establish where this escaped value appears.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Semantic assessment was not run.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at views/dataErasureForm.hbs:42: {{securityQuestion}}. Its current Review status does not establish a code defect.",
-          "Resolve storage_origin_unresolved at views/dataErasureForm.hbs:42: No complete source-to-storage write link is established."
+          "Resolve storage_origin_unresolved at views/dataErasureForm.hbs:42: No complete source-to-storage write link is established.",
+          "Resolve render_protection_unresolved at views/dataErasureForm.hbs:42: The markup before this field does not establish where this escaped value appears."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -418,7 +419,60 @@
         },
         "reason": null
       },
-      "assessment_state": "completed"
+      "assessment_state": "completed",
+      "linked_use_ids": [
+        "candidate:v1:92b42db4dfde0f4ef15024ba006bf06f6b816e3b76c22e6d2dbb8a072a20c25c"
+      ]
+    },
+    {
+      "type_ids": [
+        "reflected-xss"
+      ],
+      "id": "finding:candidate:v1:92b42db4dfde0f4ef15024ba006bf06f6b816e3b76c22e6d2dbb8a072a20c25c",
+      "use_id": "candidate:v1:92b42db4dfde0f4ef15024ba006bf06f6b816e3b76c22e6d2dbb8a072a20c25c",
+      "entry_id": "entry:v1:1373bfea0d2fa9e7c1fda33ec3b1dfe69996daf0fe7afcacbb63658c0ebd9e12",
+      "invocation_context_id": "invocation:v1:bab218357fd71a3bd471774b988c197d4747083655933893eb9582a33e51f8e0",
+      "record_type": "analysis",
+      "status": "needs_review",
+      "title": "HTML rendering protection needs review",
+      "summary": "A source value reaches a rendering operation. Resolve its output context and every transformation before judging XSS.",
+      "input_validation": "Input validation is separate from context-appropriate output encoding and sanitization.",
+      "use_protection": "Output context: unknown. Rendering context is not established for every value.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Semantic assessment was not run.",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at routes/dataErasure.ts:107: res.render('dataErasureResult', {\n            ...req.body,\n            ...themeVars\n          }, (error, html) => {\n            if (!html || error) {\n              next(new Error(error.message))\n            } else {\n              const sendlfrResponse: string = html.slice(0, 100) + '......'\n              res.send(sendlfrResponse)\n              challengeUtils.solveIf(challenges.lfrChallenge, () => { return true })\n            }\n          }). Its current Review status does not establish a code defect.",
+          "Resolve render_protection_unresolved at routes/dataErasure.ts:107: Rendering context is not established for every value."
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "encode-for-the-output",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "not_run",
+      "blocking_evidence": [
+        {
+          "kind": "render_protection_unresolved",
+          "detail": "Rendering context is not established for every value.",
+          "source": "policy",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 107,
+            "end_line": 118,
+            "start_byte": 3918,
+            "end_byte": 4361
+          }
+        }
+      ],
+      "linked_use_ids": [
+        "candidate:v1:6417ea7218f81a04819fdadccd30965ae6c620e64c9b59a1487719c80db8813c"
+      ]
     },
     {
       "type_ids": [
@@ -455,7 +509,60 @@
         },
         "reason": null
       },
-      "assessment_state": "completed"
+      "assessment_state": "completed",
+      "linked_use_ids": [
+        "candidate:v1:8cf604d4477ace8edc4d790b7e9c17ec4e37222ff905a241f3c336831f1986d9"
+      ]
+    },
+    {
+      "type_ids": [
+        "reflected-xss"
+      ],
+      "id": "finding:candidate:v1:8cf604d4477ace8edc4d790b7e9c17ec4e37222ff905a241f3c336831f1986d9",
+      "use_id": "candidate:v1:8cf604d4477ace8edc4d790b7e9c17ec4e37222ff905a241f3c336831f1986d9",
+      "entry_id": "entry:v1:1373bfea0d2fa9e7c1fda33ec3b1dfe69996daf0fe7afcacbb63658c0ebd9e12",
+      "invocation_context_id": "invocation:v1:bab218357fd71a3bd471774b988c197d4747083655933893eb9582a33e51f8e0",
+      "record_type": "analysis",
+      "status": "needs_review",
+      "title": "HTML rendering protection needs review",
+      "summary": "A source value reaches a rendering operation. Resolve its output context and every transformation before judging XSS.",
+      "input_validation": "Input validation is separate from context-appropriate output encoding and sanitization.",
+      "use_protection": "Output context: unknown. Rendering context is not established for every value.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Semantic assessment was not run.",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at routes/dataErasure.ts:123: res.render('dataErasureResult', {\n          ...req.body,\n          ...themeVars\n        }). Its current Review status does not establish a code defect.",
+          "Resolve render_protection_unresolved at routes/dataErasure.ts:123: Rendering context is not established for every value."
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "encode-for-the-output",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "not_run",
+      "blocking_evidence": [
+        {
+          "kind": "render_protection_unresolved",
+          "detail": "Rendering context is not established for every value.",
+          "source": "policy",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 123,
+            "end_line": 126,
+            "start_byte": 4465,
+            "end_byte": 4555
+          }
+        }
+      ],
+      "linked_use_ids": [
+        "candidate:v1:0b20e53402454d868f317ed37c5508f4e0934fa6848aa45bd2ce34f01f347e17"
+      ]
     },
     {
       "type_ids": [
@@ -17487,7 +17594,7 @@
       "summary": "The supplied source and injection-specific assessment establish that request input can affect query syntax or selector structure in the stated analysis scope. Remediate the injection using the verified database API; the underlying construction-practice concern is included in this one finding.",
       "input_validation": "Complete enforcement of an applicable field policy was not established in this operation record. Consult any separate field-policy assessment; query binding is a different claim. Evidence: req reaches a sensitive use with no validator call in the handler or applicable middleware",
       "use_protection": "Assessed injection/use protection: insufficient. Source-backed injection claim: request data reaches the statement text of a database call (statement_text); this is a static judgment, not runtime confirmation.",
-      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Conditional value paths are present. This static vulnerability judgment is scoped to an unsafe supported path under its configuration/branch precondition, not every runtime configuration; inspect the conditional-expression evidence. The project does not call this function itself. From the source, the model judged that someone outside can set its values. The model gave this answer a probability of 0.97.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Conditional value paths are present. This static vulnerability judgment is scoped to an unsafe supported path under its configuration/branch precondition, not every runtime configuration; inspect the conditional-expression evidence. The project does not call this function itself. From the source, the model judged that someone outside can set its values. The model gave this answer a probability of 0.98.",
       "recommendations": {
         "title": "Separate input data from SQL structure",
         "actions": [
@@ -17820,7 +17927,7 @@
       "summary": "The supplied source and injection-specific assessment establish that request input can affect query syntax or selector structure in the stated analysis scope. Remediate the injection using the verified database API; the underlying construction-practice concern is included in this one finding.",
       "input_validation": "Complete enforcement of an applicable field policy was not established in this operation record. Consult any separate field-policy assessment; query binding is a different claim. Evidence: req reaches a sensitive use with no validator call in the handler or applicable middleware",
       "use_protection": "Assessed injection/use protection: insufficient. Source-backed injection claim: request data reaches the statement text of a database call (statement_text); this is a static judgment, not runtime confirmation.",
-      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Conditional value paths are present. This static vulnerability judgment is scoped to an unsafe supported path under its configuration/branch precondition, not every runtime configuration; inspect the conditional-expression evidence. The project does not call this function itself. From the source, the model judged that someone outside can set its values. The model gave this answer a probability of 0.97.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Conditional value paths are present. This static vulnerability judgment is scoped to an unsafe supported path under its configuration/branch precondition, not every runtime configuration; inspect the conditional-expression evidence. The project does not call this function itself. From the source, the model judged that someone outside can set its values. The model gave this answer a probability of 0.98.",
       "recommendations": {
         "title": "Separate input data from SQL structure",
         "actions": [
@@ -17898,8 +18005,8 @@
         "sql-injection",
         "input-validation"
       ],
-      "id": "finding:candidate:v1:351fcd8e734247e5d03e505eeb9a81deb94b432c7fa9e4e74f7cc6d3da0bfb94",
-      "use_id": "candidate:v1:351fcd8e734247e5d03e505eeb9a81deb94b432c7fa9e4e74f7cc6d3da0bfb94",
+      "id": "finding:candidate:v1:5855d8c96ef2c2aa1bd602a565cd17bf22d8aa45f97b51121e2093b8f1ced4d0",
+      "use_id": "candidate:v1:5855d8c96ef2c2aa1bd602a565cd17bf22d8aa45f97b51121e2093b8f1ced4d0",
       "entry_id": "entry:v1:381d59565efd125b5a3aec32ea7c64aa66be5053c09628e7185aa58100556764",
       "invocation_context_id": "invocation:v1:f99444f5fcde162936013913a5a7f203bedb5f575117ac3cf0a860ca28fac3e8",
       "record_type": "finding",
@@ -17908,7 +18015,7 @@
       "summary": "The supplied source and injection-specific assessment establish that request input can affect query syntax or selector structure in the stated analysis scope. Remediate the injection using the verified database API; the underlying construction-practice concern is included in this one finding.",
       "input_validation": "Complete enforcement of an applicable field policy was not established in this operation record. Consult any separate field-policy assessment; query binding is a different claim. Evidence: req reaches a sensitive use with no validator call in the handler or applicable middleware",
       "use_protection": "Assessed injection/use protection: insufficient. Source-backed injection claim: request data reaches the statement text of a database call (statement_text); this is a static judgment, not runtime confirmation.",
-      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Conditional value paths are present. This static vulnerability judgment is scoped to an unsafe supported path under its configuration/branch precondition, not every runtime configuration; inspect the conditional-expression evidence. The project does not call this function itself. From the source, the model judged that someone outside can set its values. The model gave this answer a probability of 0.96.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Conditional value paths are present. This static vulnerability judgment is scoped to an unsafe supported path under its configuration/branch precondition, not every runtime configuration; inspect the conditional-expression evidence. The project does not call this function itself. From the source, the model judged that someone outside can set its values. The model gave this answer a probability of 0.98.",
       "recommendations": {
         "title": "Separate input data from SQL structure",
         "actions": [
@@ -18469,34 +18576,49 @@
       "use_id": "candidate:v1:61088ac41e2e28575f0d47f04b80a882a552e3a9ed2f812a4ad989f4113c5a2b",
       "entry_id": "entry:v1:4af543586afa931df02927ed330e3711b99ea99f16b312f43fc009cef37c67d1",
       "invocation_context_id": "invocation:v1:93127e9e3260190be4b8d9436323fd3693c9ba95f49f79db1b11560abfef33d5",
-      "record_type": "finding",
-      "status": "confirmed_vulnerability",
-      "title": "Path traversal supported by source analysis",
-      "summary": "A request-derived value reaches the path operand of fs.writeFileSync (write) with no enforced containment (CWE-22): the value dest reaches the path operand. This is a static source judgment under the declared posix assumption, not runtime exploitation, symbolic-link or filesystem-state analysis, or independent Findings Review.",
+      "record_type": "analysis",
+      "status": "needs_evidence",
+      "title": "File path needs review",
+      "summary": "Scan identified a request-derived value reaching the path operand of fs.writeFileSync (write) under the declared posix assumption. Traversal, containment control and coverage are assessed as separate facets; write content and options are not path sources.",
       "input_validation": "Not established from the supplied evidence.",
-      "use_protection": "Path assessment: traversal vulnerable, containment none, coverage incomplete. Scanner policy: A consistent traversal answer is supported by an independent source-to-operand path with a verified fs.writeFileSync binding under the declared posix assumption; no enforced containment is established. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation, symbolic-link or filesystem-state analysis, or independent Findings Review.",
-      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The platform assumption is posix; Windows path semantics are not modeled. Unresolved sibling paths, if any, remain separate blocking or coverage records. The project does not call this function itself. From the source, the model judged that someone outside can set its values. The model gave this answer a probability of 0.57.",
+      "use_protection": "Path assessment: traversal vulnerable, containment none, coverage incomplete. Scanner policy: The operation is unsafe, but it is not established who can set the values of this function. A consistent traversal answer is supported by an independent source-to-operand path with a verified fs.writeFileSync binding under the declared posix assumption; no enforced containment is established. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation, symbolic-link or filesystem-state analysis, or independent Findings Review.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The project does not call this function itself, and who can set its values is not established.",
       "recommendations": {
-        "title": "Contain this file operation",
+        "title": "Resolve the specific claim blockers",
         "actions": [
-          "At lib/utils.ts:117, constrain the path built from dest before fs.writeFileSync(dest, data). Do not rely on path.join, path.resolve, os.path.join or normalization alone, a '..' text check, a try/except around the call, or an error response after the read.",
-          "Prefer selecting the file by a trusted identifier (a finite allow-list of known names or a stored record id) instead of accepting a path.",
-          "Otherwise resolve the final path and verify it stays inside the trusted directory at a path-component boundary (a separator-bounded prefix, a path.relative or os.path.commonpath check) before the file operation, rejecting on failure. A join, resolve or normalize call, a '..' blacklist and a prefix comparison without a separator are not containment.",
-          "If symbolic links inside the directory must not be followed, resolve with realpath before comparing and account for races between the check and the use."
+          "Investigate the operation at lib/utils.ts:117: fs.writeFileSync(dest, data). Its current Review status does not establish a code defect.",
+          "Resolve function_origin_unread at lib/utils.ts:110: the project does not call this function itself: how it is called, and what runs before it, was not read",
+          "Resolve input_helper_unresolved at lib/utils.ts:116: call receiving checked input lacks a definition: downloadData",
+          "Resolve input_helper_unresolved at lib/utils.ts:120: call receiving checked input lacks a definition: logger.warn",
+          "Reconcile the semantic assessment with this exact source claim: The operation is unsafe, but it is not established who can set the values of this function. A consistent traversal answer is supported by an independent source-to-operand path with a verified fs.writeFileSync binding under the declared posix assumption; no enforced containment is established. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation, symbolic-link or filesystem-state analysis, or independent Findings Review."
         ],
-        "example_status": "no automatic patch; no verified fix is exported"
+        "example_status": "no patch proposed while the claim is inconclusive"
       },
       "strategy": {
         "primary": "contain-file-paths",
         "also": [],
-        "established": true,
+        "established": false,
         "basis": "answer",
         "matched": {
           "path_traversal": "vulnerable"
         },
         "reason": null
       },
-      "assessment_state": "completed"
+      "assessment_state": "completed",
+      "blocking_evidence": [
+        {
+          "kind": "function_origin_unread",
+          "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
+          "source": "policy",
+          "at": {
+            "file": "lib/utils.ts",
+            "start_line": 110,
+            "end_line": 123,
+            "start_byte": 3055,
+            "end_byte": 3438
+          }
+        }
+      ]
     },
     {
       "type_ids": [
@@ -58203,90 +58325,6 @@
         "mentions": [
           {
             "kind": "function_mention",
-            "text": "import { checkIfRunningOnSupportedNodeVersion, checkIfPortIsAvailable, checkIfEnvironmentVariableExists, isOllamaUrl, checkIfLlmModelAvailable, checkIfDomainReachable } from '../../lib/startup/validatePreconditions'",
-            "span": {
-              "file": "test/server/preconditionValidation.unit.test.ts",
-              "start_line": 11,
-              "end_line": 11,
-              "start_byte": 368,
-              "end_byte": 583
-            },
-            "sha256": "37db4476781edb0ed52496baa86184adeaa9a3222a5f4f8426e27280b2896454"
-          },
-          {
-            "kind": "function_mention",
-            "text": "await checkIfLlmModelAvailable('http://localhost:11434/v1')",
-            "span": {
-              "file": "test/server/preconditionValidation.unit.test.ts",
-              "start_line": 134,
-              "end_line": 134,
-              "start_byte": 5795,
-              "end_byte": 5854
-            },
-            "sha256": "37db4476781edb0ed52496baa86184adeaa9a3222a5f4f8426e27280b2896454"
-          },
-          {
-            "kind": "function_mention",
-            "text": "await checkIfLlmModelAvailable('http://localhost:11434/v1')",
-            "span": {
-              "file": "test/server/preconditionValidation.unit.test.ts",
-              "start_line": 140,
-              "end_line": 140,
-              "start_byte": 6144,
-              "end_byte": 6203
-            },
-            "sha256": "37db4476781edb0ed52496baa86184adeaa9a3222a5f4f8426e27280b2896454"
-          },
-          {
-            "kind": "function_mention",
-            "text": "await checkIfLlmModelAvailable('http://localhost:11434/v1')",
-            "span": {
-              "file": "test/server/preconditionValidation.unit.test.ts",
-              "start_line": 146,
-              "end_line": 146,
-              "start_byte": 6493,
-              "end_byte": 6552
-            },
-            "sha256": "37db4476781edb0ed52496baa86184adeaa9a3222a5f4f8426e27280b2896454"
-          },
-          {
-            "kind": "function_mention",
-            "text": "await checkIfLlmModelAvailable('http://localhost:11434/v1')",
-            "span": {
-              "file": "test/server/preconditionValidation.unit.test.ts",
-              "start_line": 152,
-              "end_line": 152,
-              "start_byte": 6780,
-              "end_byte": 6839
-            },
-            "sha256": "37db4476781edb0ed52496baa86184adeaa9a3222a5f4f8426e27280b2896454"
-          },
-          {
-            "kind": "function_mention",
-            "text": "await checkIfLlmModelAvailable('http://localhost:11434/v1')",
-            "span": {
-              "file": "test/server/preconditionValidation.unit.test.ts",
-              "start_line": 158,
-              "end_line": 158,
-              "start_byte": 7057,
-              "end_byte": 7116
-            },
-            "sha256": "37db4476781edb0ed52496baa86184adeaa9a3222a5f4f8426e27280b2896454"
-          },
-          {
-            "kind": "function_mention",
-            "text": "await checkIfLlmModelAvailable('http://localhost:11434/v1')",
-            "span": {
-              "file": "test/server/preconditionValidation.unit.test.ts",
-              "start_line": 164,
-              "end_line": 164,
-              "start_byte": 7343,
-              "end_byte": 7402
-            },
-            "sha256": "37db4476781edb0ed52496baa86184adeaa9a3222a5f4f8426e27280b2896454"
-          },
-          {
-            "kind": "function_mention",
             "text": "import { variableDependencies, domainDependencies, preconditionResults } from '../lib/startup/validatePreconditions'",
             "span": {
               "file": "data/datacreator.ts",
@@ -58296,6 +58334,30 @@
               "end_byte": 1960
             },
             "sha256": "a119b02f98e67eb85c1e90690e29871704791bf88aca09701dca54effbc7a5b2"
+          },
+          {
+            "kind": "function_mention",
+            "text": "import validatePreconditions, { preconditionsReady } from './lib/startup/validatePreconditions'",
+            "span": {
+              "file": "server.ts",
+              "start_line": 62,
+              "end_line": 62,
+              "start_byte": 2754,
+              "end_byte": 2849
+            },
+            "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+          },
+          {
+            "kind": "function_mention",
+            "text": "void collectDurationPromise('validatePreconditions', validatePreconditions)()",
+            "span": {
+              "file": "server.ts",
+              "start_line": 167,
+              "end_line": 167,
+              "start_byte": 7850,
+              "end_byte": 7927
+            },
+            "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
           }
         ]
       },
@@ -58529,54 +58591,6 @@
           }
         ],
         "mentions": [
-          {
-            "kind": "function_mention",
-            "text": "import { checkIfRunningOnSupportedNodeVersion, checkIfPortIsAvailable, checkIfEnvironmentVariableExists, isOllamaUrl, checkIfLlmModelAvailable, checkIfDomainReachable } from '../../lib/startup/validatePreconditions'",
-            "span": {
-              "file": "test/server/preconditionValidation.unit.test.ts",
-              "start_line": 11,
-              "end_line": 11,
-              "start_byte": 368,
-              "end_byte": 583
-            },
-            "sha256": "37db4476781edb0ed52496baa86184adeaa9a3222a5f4f8426e27280b2896454"
-          },
-          {
-            "kind": "function_mention",
-            "text": "void describe('checkIfDomainReachable', () => {",
-            "span": {
-              "file": "test/server/preconditionValidation.unit.test.ts",
-              "start_line": 169,
-              "end_line": 169,
-              "start_byte": 7469,
-              "end_byte": 7516
-            },
-            "sha256": "37db4476781edb0ed52496baa86184adeaa9a3222a5f4f8426e27280b2896454"
-          },
-          {
-            "kind": "function_mention",
-            "text": "const success = await checkIfDomainReachable('https://www.alchemy.com/')",
-            "span": {
-              "file": "test/server/preconditionValidation.unit.test.ts",
-              "start_line": 182,
-              "end_line": 182,
-              "start_byte": 7825,
-              "end_byte": 7897
-            },
-            "sha256": "37db4476781edb0ed52496baa86184adeaa9a3222a5f4f8426e27280b2896454"
-          },
-          {
-            "kind": "function_mention",
-            "text": "const success = await checkIfDomainReachable('https://www.alchemy.com/')",
-            "span": {
-              "file": "test/server/preconditionValidation.unit.test.ts",
-              "start_line": 189,
-              "end_line": 189,
-              "start_byte": 8180,
-              "end_byte": 8252
-            },
-            "sha256": "37db4476781edb0ed52496baa86184adeaa9a3222a5f4f8426e27280b2896454"
-          },
           {
             "kind": "function_mention",
             "text": "import { variableDependencies, domainDependencies, preconditionResults } from '../lib/startup/validatePreconditions'",
@@ -60427,30 +60441,6 @@
               "end_byte": 2732
             },
             "sha256": "6b3b6b405fbe30e736cdfc6453d30b6d9ef6b9905dc7c26add3e1aa081fda064"
-          },
-          {
-            "kind": "function_mention",
-            "text": "void describe('downloadToFile', () => {",
-            "span": {
-              "file": "test/server/utils.unit.test.ts",
-              "start_line": 60,
-              "end_line": 60,
-              "start_byte": 2185,
-              "end_byte": 2224
-            },
-            "sha256": "34e80aadb9d87441b5f56bae8ee4d3a3206f21a4f6ae6fabba976d31a2c17e7a"
-          },
-          {
-            "kind": "function_mention",
-            "text": "const downloaded = await utils.downloadToFile('https://example.com/avatar.png', 'unused', async (_url, options) => {",
-            "span": {
-              "file": "test/server/utils.unit.test.ts",
-              "start_line": 95,
-              "end_line": 95,
-              "start_byte": 3502,
-              "end_byte": 3618
-            },
-            "sha256": "34e80aadb9d87441b5f56bae8ee4d3a3206f21a4f6ae6fabba976d31a2c17e7a"
           }
         ]
       },
@@ -62850,104 +62840,6 @@
               "end_byte": 1747
             },
             "sha256": "9ca426cbf8541dabbcedbf50e34fae97dcd1eceb9722a952d9782c630260f451"
-          }
-        ],
-        "mentions": [
-          {
-            "kind": "function_mention",
-            "text": "service.fetchNotification('http://example.com/notify').subscribe((data) => { response = data })",
-            "span": {
-              "file": "frontend/src/app/Services/ctf-system-wide-notification.service.spec.ts",
-              "start_line": 28,
-              "end_line": 28,
-              "start_byte": 1219,
-              "end_byte": 1314
-            },
-            "sha256": "4008d7355909a07b33774d6b1382b78eb3f609705675171c5e47ce4d7a8f0cf4"
-          },
-          {
-            "kind": "function_mention",
-            "text": "const request = httpMock.expectOne('http://example.com/notify')",
-            "span": {
-              "file": "frontend/src/app/Services/ctf-system-wide-notification.service.spec.ts",
-              "start_line": 30,
-              "end_line": 30,
-              "start_byte": 1324,
-              "end_byte": 1387
-            },
-            "sha256": "4008d7355909a07b33774d6b1382b78eb3f609705675171c5e47ce4d7a8f0cf4"
-          },
-          {
-            "kind": "function_mention",
-            "text": "url: 'http://example.com/notify',",
-            "span": {
-              "file": "frontend/src/app/ctf-system-wide-notification/ctf-system-wide-notification.component.spec.ts",
-              "start_line": 24,
-              "end_line": 24,
-              "start_byte": 996,
-              "end_byte": 1029
-            },
-            "sha256": "8cdd52abec345bc0701dcae61fd8ad727d7969059dbd9580535af306dc6ccb8d"
-          },
-          {
-            "kind": "function_mention",
-            "text": "ctf: { systemWideNotifications: { url: 'http://example.com/notify' } }",
-            "span": {
-              "file": "frontend/src/app/ctf-system-wide-notification/ctf-system-wide-notification.component.spec.ts",
-              "start_line": 90,
-              "end_line": 90,
-              "start_byte": 3539,
-              "end_byte": 3609
-            },
-            "sha256": "8cdd52abec345bc0701dcae61fd8ad727d7969059dbd9580535af306dc6ccb8d"
-          },
-          {
-            "kind": "function_mention",
-            "text": "it('should write a value and notify the registered change callback', () => {",
-            "span": {
-              "file": "frontend/src/app/mat-search-bar/mat-search-bar.component.spec.ts",
-              "start_line": 116,
-              "end_line": 116,
-              "start_byte": 4472,
-              "end_byte": 4548
-            },
-            "sha256": "2bc1efcb62f418edcbe7bd4bee658d06f2679f0e2cd5db4c86fde9024ee21458"
-          },
-          {
-            "kind": "function_mention",
-            "text": "it('should block wallet payment when balance is insufficient and notify via snack bar', () => {",
-            "span": {
-              "file": "frontend/src/app/payment/payment.component.spec.ts",
-              "start_line": 496,
-              "end_line": 496,
-              "start_byte": 22028,
-              "end_byte": 22123
-            },
-            "sha256": "c386cd085d192df610f15e8fa1d8aec7c5bbf71a7be1c02c1e604a9fefa50c7e"
-          },
-          {
-            "kind": "function_mention",
-            "text": "it('should notify socket if search query includes DOM XSS payload while filtering table', () => {",
-            "span": {
-              "file": "frontend/src/app/search-result/search-result.component.spec.ts",
-              "start_line": 204,
-              "end_line": 204,
-              "start_byte": 8222,
-              "end_byte": 8319
-            },
-            "sha256": "95d5dbb37a0dcb2a9bce65109485018463049d3a09de8880398902a75cfb801a"
-          },
-          {
-            "kind": "function_mention",
-            "text": "const config = { ...BASE_CONFIG, ctf: { ...BASE_CONFIG.ctf, systemWideNotifications: { url: 'http://example.com/notify', pollFrequencySeconds: 30 } } }",
-            "span": {
-              "file": "test/server/configValidation.unit.test.ts",
-              "start_line": 290,
-              "end_line": 290,
-              "start_byte": 12465,
-              "end_byte": 12616
-            },
-            "sha256": "ddc4e8397af604db3e7277e213e61696e7b9a3d7e7e4b67c2054cac5eaf89fee"
           }
         ]
       },
@@ -69165,20 +69057,6 @@
             },
             "sha256": "34a8bf712bcb6c694cc2e4be928e15e76a065e0f36ee690b9d427a774a487a15"
           }
-        ],
-        "mentions": [
-          {
-            "kind": "function_mention",
-            "text": "void describe('loadSourceFile', () => {",
-            "span": {
-              "file": "test/server/antiCheat.unit.test.ts",
-              "start_line": 214,
-              "end_line": 214,
-              "start_byte": 9369,
-              "end_byte": 9408
-            },
-            "sha256": "df213b4ef46ddf8514d541e2bb530e7595015646a20d62faf1fce5fc125c0e8a"
-          }
         ]
       },
       "gaps": [
@@ -70284,6 +70162,17 @@
         ],
         "gaps": [
           {
+            "kind": "render_protection_unresolved",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
+            "at": {
+              "file": "views/dataErasureForm.hbs",
+              "start_line": 42,
+              "end_line": 42,
+              "start_byte": 2257,
+              "end_byte": 2277
+            }
+          },
+          {
             "kind": "storage_origin_unresolved",
             "detail": "No complete source-to-storage write link is established.",
             "at": {
@@ -70372,10 +70261,10 @@
       "xss": {
         "type": "stored",
         "entry_kind": "server",
-        "output_context": "html_attribute",
+        "output_context": "unknown",
         "content_type": "text/html",
-        "protection": "encoded",
-        "protection_reason": "The template HTML-escapes this value in HTML text or a quoted non-active attribute.",
+        "protection": "unknown",
+        "protection_reason": "The markup before this field does not establish where this escaped value appears.",
         "origin_resolved": false
       },
       "stored_origin": {
@@ -70396,8 +70285,8 @@
       },
       "completeness": {
         "model_facts": [
-          "output_context=html_attribute",
-          "protection=encoded",
+          "output_context=unknown",
+          "protection=unknown",
           "origin_resolved=false"
         ],
         "claim_kind": "xss",
@@ -70557,6 +70446,17 @@
         },
         "blockers": [
           {
+            "kind": "render_protection_unresolved",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
+            "at": {
+              "file": "views/dataErasureForm.hbs",
+              "start_line": 42,
+              "end_line": 42,
+              "start_byte": 2257,
+              "end_byte": 2277
+            }
+          },
+          {
             "kind": "storage_origin_unresolved",
             "detail": "No complete source-to-storage write link is established.",
             "at": {
@@ -70589,6 +70489,17 @@
               "end_line": 64,
               "start_byte": 1200,
               "end_byte": 2332
+            }
+          },
+          {
+            "kind": "render_protection_unresolved",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
+            "at": {
+              "file": "views/dataErasureForm.hbs",
+              "start_line": 42,
+              "end_line": 42,
+              "start_byte": 2257,
+              "end_byte": 2277
             }
           }
         ],
@@ -70964,6 +70875,17 @@
             "end_line": 64,
             "start_byte": 1200,
             "end_byte": 2332
+          }
+        },
+        {
+          "kind": "render_protection_unresolved",
+          "detail": "The markup before this field does not establish where this escaped value appears.",
+          "at": {
+            "file": "views/dataErasureForm.hbs",
+            "start_line": 42,
+            "end_line": 42,
+            "start_byte": 2257,
+            "end_byte": 2277
           }
         }
       ],
@@ -72314,6 +72236,1338 @@
               "text": "req.body",
               "span": {
                 "file": "routes/dataErasure.ts",
+                "start_line": 108,
+                "end_line": 108,
+                "start_byte": 3967,
+                "end_byte": 3975
+              },
+              "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+            }
+          }
+        ],
+        "gaps": [
+          {
+            "kind": "render_protection_unresolved",
+            "detail": "Rendering context is not established for every value.",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 107,
+              "end_line": 118,
+              "start_byte": 3918,
+              "end_byte": 4361
+            }
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.xss",
+          "version": "1",
+          "digest": "e1a0836bb3ddf0de4ba038a07255167c288786d4d918fdddaa66dd373b2980ad"
+        },
+        "components": [
+          {
+            "id": "claim.xss",
+            "version": "1",
+            "digest": "f669171003745f3641279d346937235cc3daa06c934649040b63b89885d1a1c1"
+          },
+          {
+            "id": "context.xss",
+            "version": "1",
+            "digest": "c1c97fd88df5210feb15cedc47f7def8e83c1d6b4a0b2fefe05c0f59dca0f7d3"
+          },
+          {
+            "id": "evidence.xss",
+            "version": "1",
+            "digest": "fcb9f2e2413a93777d0c4101b319b0e3d39a128eb7d912ba63a424b1f9a1fe64"
+          },
+          {
+            "id": "flow.xss",
+            "version": "1",
+            "digest": "f65d1c52b2542148e08517334b4792caad8e6e1a44eb17094db72100e4585746"
+          },
+          {
+            "id": "language.xss.javascript",
+            "version": "5",
+            "digest": "b247987d821e2950bd3e11ca2310f550682da030768c7dc30013331f7b897079"
+          },
+          {
+            "id": "pack.xss",
+            "version": "1",
+            "digest": "e1a0836bb3ddf0de4ba038a07255167c288786d4d918fdddaa66dd373b2980ad"
+          },
+          {
+            "id": "protection.xss",
+            "version": "1",
+            "digest": "1b273b0eaeb9d88f3f9292bfe378b9912e8f3101bd760d118e950f9ceacc2a69"
+          },
+          {
+            "id": "render.html-output-v1",
+            "version": "1",
+            "digest": "ef79f7cee0444b3d5a8d2eaa2ebfe4ecc19df651f090a288b5cef2d2a4d9b5e6"
+          },
+          {
+            "id": "source.node-input-v2",
+            "version": "1",
+            "digest": "fe9d23afc68217c60fcb2ca5941ffd5a1c4a66b8d68aed3e551d653a64fa0d64"
+          }
+        ],
+        "digest": "7d0303324dbbb08ed41bbc797b4d24a77704b3bfc66846f2ee53b09791170b5b",
+        "required": [
+          "dispatch_binding",
+          "entry_registration",
+          "invocation_binding",
+          "render_binding",
+          "render_context",
+          "render_source"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "existing bounded XSS adapters only; selected interpretation never supplies missing source facts",
+          "transport-neutral source facts including URL/upload origins; bounded Node acquisition adapters; missing hooks and dynamic dispatch remain gaps"
+        ]
+      },
+      "xss": {
+        "type": "reflected",
+        "entry_kind": "server",
+        "output_context": "unknown",
+        "content_type": "text/html",
+        "protection": "unknown",
+        "protection_reason": "Rendering context is not established for every value.",
+        "origin_resolved": true
+      },
+      "api_model": {
+        "id": "html-output-v1",
+        "library": "express",
+        "semantics": "Request values reach an HTML rendering operation in the recorded output context.",
+        "reference": "https://expressjs.com/en/api.html#res.send"
+      },
+      "completeness": {
+        "model_facts": [
+          "output_context=unknown",
+          "protection=unknown",
+          "origin_resolved=true"
+        ],
+        "claim_kind": "xss",
+        "required": [
+          "render_source",
+          "render_binding",
+          "render_context",
+          "entry_registration",
+          "dispatch_binding",
+          "invocation_binding"
+        ],
+        "evidence": {
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "router.post('/', (req: Request<Record<string, unknown>, Record<string, unknown>, DataErasureRequestParams>, res: Response, next: NextFunction): void => {\n  void (async () => {\n    const loggedInUser = security.authenticatedUsers.get(req.cookies.token)\n    if (!loggedInUser) {\n      next(new Error('Blocked illegal activity by ' + req.socket.remoteAddress))\n      return\n    }\n\n    try {\n      await PrivacyRequestModel.create({\n        UserId: loggedInUser.data.id,\n        deletionRequested: true\n      })\n\n      res.clearCookie('token')\n\n      const themeKey = config.get<string>('application.theme') as keyof typeof themes\n      const theme = themes[themeKey] || themes['bluegrey-lightgreen']\n      const themeVars = {\n        _title_: entities.encode(config.get<string>('application.name')),\n        _favicon_: utils.extractFilename(config.get('application.favicon')),\n        _bgColor_: theme.bgColor,\n        _textColor_: theme.textColor,\n        _navColor_: theme.navColor,\n        _primLight_: theme.primLight,\n        _primDark_: theme.primDark,\n        _logo_: utils.extractFilename(config.get('application.logo'))\n      }\n\n      if (req.body.layout && utils.isChallengeEnabled(challenges.lfrChallenge)) {\n        const filePath: string = path.resolve(req.body.layout).toLowerCase()\n        const isForbiddenFile: boolean = (filePath.includes('ftp') || filePath.includes('ctf.key') || filePath.includes('encryptionkeys'))\n        if (!isForbiddenFile) {\n          res.render('dataErasureResult', {\n            ...req.body,\n            ...themeVars\n          }, (error, html) => {\n            if (!html || error) {\n              next(new Error(error.message))\n            } else {\n              const sendlfrResponse: string = html.slice(0, 100) + '......'\n              res.send(sendlfrResponse)\n              challengeUtils.solveIf(challenges.lfrChallenge, () => { return true })\n            }\n          })\n        } else {\n          next(new Error('File access not allowed'))\n        }\n      } else {\n        res.render('dataErasureResult', {\n          ...req.body,\n          ...themeVars\n        })\n      }\n    } catch (error) {\n      next(error)\n    }\n  })()\n})",
+              "span": {
+                "file": "routes/dataErasure.ts",
+                "start_line": 74,
+                "end_line": 132,
+                "start_byte": 2443,
+                "end_byte": 4619
+              },
+              "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "router.post('/', (req: Request<Record<string, unknown>, Record<string, unknown>, DataErasureRequestParams>, res: Response, next: NextFunction): void => {\n  void (async () => {\n    const loggedInUser = security.authenticatedUsers.get(req.cookies.token)\n    if (!loggedInUser) {\n      next(new Error('Blocked illegal activity by ' + req.socket.remoteAddress))\n      return\n    }\n\n    try {\n      await PrivacyRequestModel.create({\n        UserId: loggedInUser.data.id,\n        deletionRequested: true\n      })\n\n      res.clearCookie('token')\n\n      const themeKey = config.get<string>('application.theme') as keyof typeof themes\n      const theme = themes[themeKey] || themes['bluegrey-lightgreen']\n      const themeVars = {\n        _title_: entities.encode(config.get<string>('application.name')),\n        _favicon_: utils.extractFilename(config.get('application.favicon')),\n        _bgColor_: theme.bgColor,\n        _textColor_: theme.textColor,\n        _navColor_: theme.navColor,\n        _primLight_: theme.primLight,\n        _primDark_: theme.primDark,\n        _logo_: utils.extractFilename(config.get('application.logo'))\n      }\n\n      if (req.body.layout && utils.isChallengeEnabled(challenges.lfrChallenge)) {\n        const filePath: string = path.resolve(req.body.layout).toLowerCase()\n        const isForbiddenFile: boolean = (filePath.includes('ftp') || filePath.includes('ctf.key') || filePath.includes('encryptionkeys'))\n        if (!isForbiddenFile) {\n          res.render('dataErasureResult', {\n            ...req.body,\n            ...themeVars\n          }, (error, html) => {\n            if (!html || error) {\n              next(new Error(error.message))\n            } else {\n              const sendlfrResponse: string = html.slice(0, 100) + '......'\n              res.send(sendlfrResponse)\n              challengeUtils.solveIf(challenges.lfrChallenge, () => { return true })\n            }\n          })\n        } else {\n          next(new Error('File access not allowed'))\n        }\n      } else {\n        res.render('dataErasureResult', {\n          ...req.body,\n          ...themeVars\n        })\n      }\n    } catch (error) {\n      next(error)\n    }\n  })()\n})",
+              "span": {
+                "file": "routes/dataErasure.ts",
+                "start_line": 74,
+                "end_line": 132,
+                "start_byte": 2443,
+                "end_byte": 4619
+              },
+              "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+            }
+          ],
+          "invocation_binding": [
+            {
+              "kind": "input_binding",
+              "text": "req: Request<Record<string, unknown>, Record<string, unknown>, DataErasureRequestParams>",
+              "span": {
+                "file": "routes/dataErasure.ts",
+                "start_line": 74,
+                "end_line": 74,
+                "start_byte": 2461,
+                "end_byte": 2549
+              },
+              "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+            },
+            {
+              "kind": "input_binding",
+              "text": "res: Response",
+              "span": {
+                "file": "routes/dataErasure.ts",
+                "start_line": 74,
+                "end_line": 74,
+                "start_byte": 2551,
+                "end_byte": 2564
+              },
+              "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+            }
+          ],
+          "render_binding": [
+            {
+              "kind": "render_binding",
+              "text": "res.render('dataErasureResult', {\n            ...req.body,\n            ...themeVars\n          }, (error, html) => {\n            if (!html || error) {\n              next(new Error(error.message))\n            } else {\n              const sendlfrResponse: string = html.slice(0, 100) + '......'\n              res.send(sendlfrResponse)\n              challengeUtils.solveIf(challenges.lfrChallenge, () => { return true })\n            }\n          })",
+              "span": {
+                "file": "routes/dataErasure.ts",
+                "start_line": 107,
+                "end_line": 118,
+                "start_byte": 3918,
+                "end_byte": 4361
+              },
+              "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+            },
+            {
+              "kind": "render_binding",
+              "text": "import type { Request, Response, NextFunction } from 'express'",
+              "span": {
+                "file": "server.ts",
+                "start_line": 33,
+                "end_line": 33,
+                "start_byte": 1251,
+                "end_byte": 1313
+              },
+              "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+            },
+            {
+              "kind": "render_binding",
+              "text": "import type { Request, Response, NextFunction } from 'express'",
+              "span": {
+                "file": "server.ts",
+                "start_line": 33,
+                "end_line": 33,
+                "start_byte": 1251,
+                "end_byte": 1313
+              },
+              "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+            },
+            {
+              "kind": "render_binding",
+              "text": "import type { Request, Response, NextFunction } from 'express'",
+              "span": {
+                "file": "server.ts",
+                "start_line": 33,
+                "end_line": 33,
+                "start_byte": 1251,
+                "end_byte": 1313
+              },
+              "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+            },
+            {
+              "kind": "render_binding",
+              "text": "import express from 'express'",
+              "span": {
+                "file": "server.ts",
+                "start_line": 15,
+                "end_line": 15,
+                "start_byte": 390,
+                "end_byte": 419
+              },
+              "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+            }
+          ],
+          "render_context": [
+            {
+              "kind": "template_render",
+              "text": "res.render('dataErasureResult', {\n            ...req.body,\n            ...themeVars\n          }, (error, html) => {\n            if (!html || error) {\n              next(new Error(error.message))\n            } else {\n              const sendlfrResponse: string = html.slice(0, 100) + '......'\n              res.send(sendlfrResponse)\n              challengeUtils.solveIf(challenges.lfrChallenge, () => { return true })\n            }\n          })",
+              "span": {
+                "file": "routes/dataErasure.ts",
+                "start_line": 107,
+                "end_line": 118,
+                "start_byte": 3918,
+                "end_byte": 4361
+              },
+              "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+            }
+          ],
+          "render_source": [
+            {
+              "kind": "input_source",
+              "text": "req.body",
+              "span": {
+                "file": "routes/dataErasure.ts",
+                "start_line": 108,
+                "end_line": 108,
+                "start_byte": 3967,
+                "end_byte": 3975
+              },
+              "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+            }
+          ]
+        },
+        "blockers": [
+          {
+            "kind": "render_protection_unresolved",
+            "detail": "Rendering context is not established for every value.",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 107,
+              "end_line": 118,
+              "start_byte": 3918,
+              "end_byte": 4361
+            }
+          }
+        ],
+        "coverage": [
+          {
+            "kind": "middleware_unresolved",
+            "detail": "effective middleware/guard chain is not modeled",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 74,
+              "end_line": 132,
+              "start_byte": 2443,
+              "end_byte": 4619
+            }
+          },
+          {
+            "kind": "unsupported_control_flow",
+            "detail": "statement not traversed: try_statement",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 82,
+              "end_line": 130,
+              "start_byte": 2825,
+              "end_byte": 4609
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: config",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 93,
+              "end_line": 93,
+              "start_byte": 3199,
+              "end_byte": 3205
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: entities",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 93,
+              "end_line": 93,
+              "start_byte": 3183,
+              "end_byte": 3191
+            }
+          },
+          {
+            "kind": "unknown_call_result",
+            "detail": "call result is not modeled: entities.encode",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 93,
+              "end_line": 93,
+              "start_byte": 3183,
+              "end_byte": 3238
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: config",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 94,
+              "end_line": 94,
+              "start_byte": 3281,
+              "end_byte": 3287
+            }
+          },
+          {
+            "kind": "unknown_call_result",
+            "detail": "call result is not modeled: utils.extractFilename",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 94,
+              "end_line": 94,
+              "start_byte": 3259,
+              "end_byte": 3315
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 91,
+              "end_line": 91,
+              "start_byte": 3090,
+              "end_byte": 3096
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: config",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 90,
+              "end_line": 90,
+              "start_byte": 3007,
+              "end_byte": 3013
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 90,
+              "end_line": 90,
+              "start_byte": 3063,
+              "end_byte": 3069
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 91,
+              "end_line": 91,
+              "start_byte": 3110,
+              "end_byte": 3116
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 91,
+              "end_line": 91,
+              "start_byte": 3090,
+              "end_byte": 3096
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: config",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 90,
+              "end_line": 90,
+              "start_byte": 3007,
+              "end_byte": 3013
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 90,
+              "end_line": 90,
+              "start_byte": 3063,
+              "end_byte": 3069
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 91,
+              "end_line": 91,
+              "start_byte": 3110,
+              "end_byte": 3116
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 91,
+              "end_line": 91,
+              "start_byte": 3090,
+              "end_byte": 3096
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: config",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 90,
+              "end_line": 90,
+              "start_byte": 3007,
+              "end_byte": 3013
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 90,
+              "end_line": 90,
+              "start_byte": 3063,
+              "end_byte": 3069
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 91,
+              "end_line": 91,
+              "start_byte": 3110,
+              "end_byte": 3116
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 91,
+              "end_line": 91,
+              "start_byte": 3090,
+              "end_byte": 3096
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: config",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 90,
+              "end_line": 90,
+              "start_byte": 3007,
+              "end_byte": 3013
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 90,
+              "end_line": 90,
+              "start_byte": 3063,
+              "end_byte": 3069
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 91,
+              "end_line": 91,
+              "start_byte": 3110,
+              "end_byte": 3116
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 91,
+              "end_line": 91,
+              "start_byte": 3090,
+              "end_byte": 3096
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: config",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 90,
+              "end_line": 90,
+              "start_byte": 3007,
+              "end_byte": 3013
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 90,
+              "end_line": 90,
+              "start_byte": 3063,
+              "end_byte": 3069
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 91,
+              "end_line": 91,
+              "start_byte": 3110,
+              "end_byte": 3116
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: config",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 100,
+              "end_line": 100,
+              "start_byte": 3537,
+              "end_byte": 3543
+            }
+          },
+          {
+            "kind": "unknown_call_result",
+            "detail": "call result is not modeled: utils.extractFilename",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 100,
+              "end_line": 100,
+              "start_byte": 3515,
+              "end_byte": 3568
+            }
+          },
+          {
+            "kind": "page_value_unresolved",
+            "detail": "other code can have changed this value before the page got it, and that was not read",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 107,
+              "end_line": 118,
+              "start_byte": 3918,
+              "end_byte": 4361
+            }
+          }
+        ],
+        "scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink."
+      },
+      "id": "candidate:v1:92b42db4dfde0f4ef15024ba006bf06f6b816e3b76c22e6d2dbb8a072a20c25c",
+      "entry_id": "entry:v1:1373bfea0d2fa9e7c1fda33ec3b1dfe69996daf0fe7afcacbb63658c0ebd9e12",
+      "invocation_context_id": "invocation:v1:bab218357fd71a3bd471774b988c197d4747083655933893eb9582a33e51f8e0",
+      "function_id": "fn:v1:31418ea8c11f624ab20e2712620dcf47e3492a26f6925a825f636b4aaf7f132a",
+      "kind": "xss_candidate",
+      "sink": {
+        "kind": "template_render",
+        "text": "res.render('dataErasureResult', {\n            ...req.body,\n            ...themeVars\n          }, (error, html) => {\n            if (!html || error) {\n              next(new Error(error.message))\n            } else {\n              const sendlfrResponse: string = html.slice(0, 100) + '......'\n              res.send(sendlfrResponse)\n              challengeUtils.solveIf(challenges.lfrChallenge, () => { return true })\n            }\n          })",
+        "span": {
+          "file": "routes/dataErasure.ts",
+          "start_line": 107,
+          "end_line": 118,
+          "start_byte": 3918,
+          "end_byte": 4361
+        },
+        "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+      },
+      "dependencies": [
+        {
+          "source": {
+            "kind": "input_source",
+            "text": "req.body",
+            "span": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 108,
+              "end_line": 108,
+              "start_byte": 3967,
+              "end_byte": 3975
+            },
+            "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+          },
+          "transfers": []
+        }
+      ],
+      "context": [
+        {
+          "kind": "registration",
+          "text": "router.post('/', (req: Request<Record<string, unknown>, Record<string, unknown>, DataErasureRequestParams>, res: Response, next: NextFunction): void => {\n  void (async () => {\n    const loggedInUser = security.authenticatedUsers.get(req.cookies.token)\n    if (!loggedInUser) {\n      next(new Error('Blocked illegal activity by ' + req.socket.remoteAddress))\n      return\n    }\n\n    try {\n      await PrivacyRequestModel.create({\n        UserId: loggedInUser.data.id,\n        deletionRequested: true\n      })\n\n      res.clearCookie('token')\n\n      const themeKey = config.get<string>('application.theme') as keyof typeof themes\n      const theme = themes[themeKey] || themes['bluegrey-lightgreen']\n      const themeVars = {\n        _title_: entities.encode(config.get<string>('application.name')),\n        _favicon_: utils.extractFilename(config.get('application.favicon')),\n        _bgColor_: theme.bgColor,\n        _textColor_: theme.textColor,\n        _navColor_: theme.navColor,\n        _primLight_: theme.primLight,\n        _primDark_: theme.primDark,\n        _logo_: utils.extractFilename(config.get('application.logo'))\n      }\n\n      if (req.body.layout && utils.isChallengeEnabled(challenges.lfrChallenge)) {\n        const filePath: string = path.resolve(req.body.layout).toLowerCase()\n        const isForbiddenFile: boolean = (filePath.includes('ftp') || filePath.includes('ctf.key') || filePath.includes('encryptionkeys'))\n        if (!isForbiddenFile) {\n          res.render('dataErasureResult', {\n            ...req.body,\n            ...themeVars\n          }, (error, html) => {\n            if (!html || error) {\n              next(new Error(error.message))\n            } else {\n              const sendlfrResponse: string = html.slice(0, 100) + '......'\n              res.send(sendlfrResponse)\n              challengeUtils.solveIf(challenges.lfrChallenge, () => { return true })\n            }\n          })\n        } else {\n          next(new Error('File access not allowed'))\n        }\n      } else {\n        res.render('dataErasureResult', {\n          ...req.body,\n          ...themeVars\n        })\n      }\n    } catch (error) {\n      next(error)\n    }\n  })()\n})",
+          "span": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 74,
+            "end_line": 132,
+            "start_byte": 2443,
+            "end_byte": 4619
+          },
+          "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+        },
+        {
+          "kind": "handler",
+          "text": "{\n  void (async () => {\n    const loggedInUser = security.authenticatedUsers.get(req.cookies.token)\n    if (!loggedInUser) {\n      next(new Error('Blocked illegal activity by ' + req.socket.remoteAddress))\n      return\n    }\n\n    try {\n      await PrivacyRequestModel.create({\n        UserId: loggedInUser.data.id,\n        deletionRequested: true\n      })\n\n      res.clearCookie('token')\n\n      const themeKey = config.get<string>('application.theme') as keyof typeof themes\n      const theme = themes[themeKey] || themes['bluegrey-lightgreen']\n      const themeVars = {\n        _title_: entities.encode(config.get<string>('application.name')),\n        _favicon_: utils.extractFilename(config.get('application.favicon')),\n        _bgColor_: theme.bgColor,\n        _textColor_: theme.textColor,\n        _navColor_: theme.navColor,\n        _primLight_: theme.primLight,\n        _primDark_: theme.primDark,\n        _logo_: utils.extractFilename(config.get('application.logo'))\n      }\n\n      if (req.body.layout && utils.isChallengeEnabled(challenges.lfrChallenge)) {\n        const filePath: string = path.resolve(req.body.layout).toLowerCase()\n        const isForbiddenFile: boolean = (filePath.includes('ftp') || filePath.includes('ctf.key') || filePath.includes('encryptionkeys'))\n        if (!isForbiddenFile) {\n          res.render('dataErasureResult', {\n            ...req.body,\n            ...themeVars\n          }, (error, html) => {\n            if (!html || error) {\n              next(new Error(error.message))\n            } else {\n              const sendlfrResponse: string = html.slice(0, 100) + '......'\n              res.send(sendlfrResponse)\n              challengeUtils.solveIf(challenges.lfrChallenge, () => { return true })\n            }\n          })\n        } else {\n          next(new Error('File access not allowed'))\n        }\n      } else {\n        res.render('dataErasureResult', {\n          ...req.body,\n          ...themeVars\n        })\n      }\n    } catch (error) {\n      next(error)\n    }\n  })()\n}",
+          "span": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 74,
+            "end_line": 132,
+            "start_byte": 2595,
+            "end_byte": 4618
+          },
+          "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+        },
+        {
+          "kind": "router_mount",
+          "text": "app.use('/dataerasure', dataErasure)",
+          "span": {
+            "file": "server.ts",
+            "start_line": 684,
+            "end_line": 684,
+            "start_byte": 35362,
+            "end_byte": 35398
+          },
+          "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+        },
+        {
+          "kind": "router_import",
+          "text": "import dataErasure from './routes/dataErasure'",
+          "span": {
+            "file": "server.ts",
+            "start_line": 80,
+            "end_line": 80,
+            "start_byte": 3610,
+            "end_byte": 3656
+          },
+          "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+        },
+        {
+          "kind": "immediate_invocation",
+          "text": "(async () => {\n    const loggedInUser = security.authenticatedUsers.get(req.cookies.token)\n    if (!loggedInUser) {\n      next(new Error('Blocked illegal activity by ' + req.socket.remoteAddress))\n      return\n    }\n\n    try {\n      await PrivacyRequestModel.create({\n        UserId: loggedInUser.data.id,\n        deletionRequested: true\n      })\n\n      res.clearCookie('token')\n\n      const themeKey = config.get<string>('application.theme') as keyof typeof themes\n      const theme = themes[themeKey] || themes['bluegrey-lightgreen']\n      const themeVars = {\n        _title_: entities.encode(config.get<string>('application.name')),\n        _favicon_: utils.extractFilename(config.get('application.favicon')),\n        _bgColor_: theme.bgColor,\n        _textColor_: theme.textColor,\n        _navColor_: theme.navColor,\n        _primLight_: theme.primLight,\n        _primDark_: theme.primDark,\n        _logo_: utils.extractFilename(config.get('application.logo'))\n      }\n\n      if (req.body.layout && utils.isChallengeEnabled(challenges.lfrChallenge)) {\n        const filePath: string = path.resolve(req.body.layout).toLowerCase()\n        const isForbiddenFile: boolean = (filePath.includes('ftp') || filePath.includes('ctf.key') || filePath.includes('encryptionkeys'))\n        if (!isForbiddenFile) {\n          res.render('dataErasureResult', {\n            ...req.body,\n            ...themeVars\n          }, (error, html) => {\n            if (!html || error) {\n              next(new Error(error.message))\n            } else {\n              const sendlfrResponse: string = html.slice(0, 100) + '......'\n              res.send(sendlfrResponse)\n              challengeUtils.solveIf(challenges.lfrChallenge, () => { return true })\n            }\n          })\n        } else {\n          next(new Error('File access not allowed'))\n        }\n      } else {\n        res.render('dataErasureResult', {\n          ...req.body,\n          ...themeVars\n        })\n      }\n    } catch (error) {\n      next(error)\n    }\n  })()",
+          "span": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 75,
+            "end_line": 131,
+            "start_byte": 2604,
+            "end_byte": 4616
+          },
+          "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "function (token?: string) {\n    return token ? this.tokenMap[utils.unquote(token)] : undefined\n  }",
+          "span": {
+            "file": "lib/insecurity.ts",
+            "start_line": 77,
+            "end_line": 79,
+            "start_byte": 3666,
+            "end_byte": 3764
+          },
+          "sha256": "c3496760cac6a5fde403bf739a8ab5e2536d2bbc57a6e3b6a0ac50b01a6e8b8d"
+        },
+        {
+          "kind": "branch_false_precondition",
+          "text": "(!loggedInUser)",
+          "span": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 77,
+            "end_line": 77,
+            "start_byte": 2702,
+            "end_byte": 2717
+          },
+          "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+        },
+        {
+          "kind": "control_statement",
+          "text": "try {\n      await PrivacyRequestModel.create({\n        UserId: loggedInUser.data.id,\n        deletionRequested: true\n      })\n\n      res.clearCookie('token')\n\n      const themeKey = config.get<string>('application.theme') as keyof typeof themes\n      const theme = themes[themeKey] || themes['bluegrey-lightgreen']\n      const themeVars = {\n        _title_: entities.encode(config.get<string>('application.name')),\n        _favicon_: utils.extractFilename(config.get('application.favicon')),\n        _bgColor_: theme.bgColor,\n        _textColor_: theme.textColor,\n        _navColor_: theme.navColor,\n        _primLight_: theme.primLight,\n        _primDark_: theme.primDark,\n        _logo_: utils.extractFilename(config.get('application.logo'))\n      }\n\n      if (req.body.layout && utils.isChallengeEnabled(challenges.lfrChallenge)) {\n        const filePath: string = path.resolve(req.body.layout).toLowerCase()\n        const isForbiddenFile: boolean = (filePath.includes('ftp') || filePath.includes('ctf.key') || filePath.includes('encryptionkeys'))\n        if (!isForbiddenFile) {\n          res.render('dataErasureResult', {\n            ...req.body,\n            ...themeVars\n          }, (error, html) => {\n            if (!html || error) {\n              next(new Error(error.message))\n            } else {\n              const sendlfrResponse: string = html.slice(0, 100) + '......'\n              res.send(sendlfrResponse)\n              challengeUtils.solveIf(challenges.lfrChallenge, () => { return true })\n            }\n          })\n        } else {\n          next(new Error('File access not allowed'))\n        }\n      } else {\n        res.render('dataErasureResult', {\n          ...req.body,\n          ...themeVars\n        })\n      }\n    } catch (error) {\n      next(error)\n    }",
+          "span": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 82,
+            "end_line": 130,
+            "start_byte": 2825,
+            "end_byte": 4609
+          },
+          "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+        },
+        {
+          "kind": "storage_model_binding",
+          "text": "class PrivacyRequestModel extends Model<\nInferAttributes<PrivacyRequestModel>,\nInferCreationAttributes<PrivacyRequestModel>\n> {\n  declare id: CreationOptional<number>\n  declare UserId: number\n  declare deletionRequested: boolean\n}",
+          "span": {
+            "file": "models/privacyRequests.ts",
+            "start_line": 15,
+            "end_line": 22,
+            "start_byte": 270,
+            "end_byte": 500
+          },
+          "sha256": "3f8257781ec720a8031acffcc54e242ff373b17db7d7e7177d89248b24853293"
+        },
+        {
+          "kind": "storage_library_binding",
+          "text": "import {\n  Model,\n  type InferAttributes,\n  type InferCreationAttributes,\n  DataTypes,\n  type CreationOptional,\n  type Sequelize\n} from 'sequelize'",
+          "span": {
+            "file": "models/privacyRequests.ts",
+            "start_line": 6,
+            "end_line": 13,
+            "start_byte": 121,
+            "end_byte": 268
+          },
+          "sha256": "3f8257781ec720a8031acffcc54e242ff373b17db7d7e7177d89248b24853293"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "(url: string) => {\n  let file = decodeURIComponent(url.substring(url.lastIndexOf('/') + 1))\n  if (file ? file.includes('?') : false) {\n    file = file.substring(0, file.indexOf('?'))\n  }\n  return file\n}",
+          "span": {
+            "file": "lib/utils.ts",
+            "start_line": 102,
+            "end_line": 108,
+            "start_byte": 2821,
+            "end_byte": 3023
+          },
+          "sha256": "c484e91394eba88d30fc5c9d5e64bc147d944b20072bc5530b03071d6019102e"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "(url: string) => {\n  let file = decodeURIComponent(url.substring(url.lastIndexOf('/') + 1))\n  if (file ? file.includes('?') : false) {\n    file = file.substring(0, file.indexOf('?'))\n  }\n  return file\n}",
+          "span": {
+            "file": "lib/utils.ts",
+            "start_line": 102,
+            "end_line": 108,
+            "start_byte": 2821,
+            "end_byte": 3023
+          },
+          "sha256": "c484e91394eba88d30fc5c9d5e64bc147d944b20072bc5530b03071d6019102e"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "function isChallengeEnabled (challenge: Challenge): boolean {\n  const { enabled } = getChallengeEnablementStatus(challenge)\n  return enabled\n}",
+          "span": {
+            "file": "lib/utils.ts",
+            "start_line": 183,
+            "end_line": 186,
+            "start_byte": 5325,
+            "end_byte": 5467
+          },
+          "sha256": "c484e91394eba88d30fc5c9d5e64bc147d944b20072bc5530b03071d6019102e"
+        },
+        {
+          "kind": "branch_true_precondition",
+          "text": "(req.body.layout && utils.isChallengeEnabled(challenges.lfrChallenge))",
+          "span": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 103,
+            "end_line": 103,
+            "start_byte": 3587,
+            "end_byte": 3657
+          },
+          "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+        },
+        {
+          "kind": "branch_true_precondition",
+          "text": "(!isForbiddenFile)",
+          "span": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 106,
+            "end_line": 106,
+            "start_byte": 3887,
+            "end_byte": 3905
+          },
+          "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+        },
+        {
+          "model_text": "<title>{{_title_}}</title>\n<link rel='icon' href=\"./assets/public/{{_favicon_}}\">\n<link rel=\"stylesheet\" href='/vendor/beercss/beer.min.css'>\n<link rel=\"stylesheet\" href='/vendor/material-icons/material-icons.css'>\n<link rel=\"stylesheet\" href='./assets/public/css/roboto.css' type='text/css'>\n<link rel=\"stylesheet\" type=\"text/css\" href=\"./assets/public/css/dataErasure.css\">\n<script type=\"module\" src=\"/vendor/beercss/beer.min.js\"></script>\n<style>\n    body { background: {{_bgColor_}} !important; color: {{_textColor_}} !important; }\n    .formBlock { background: {{_primLight_}} !important; }\n    .message, .brand { color: {{_textColor_}} !important; }\n</style>\n<header style=\"background: {{_navColor_}}; padding: 8px 16px;\">\n  <nav>\n    <a href=\"./#/\" style=\"color: {{_textColor_}}; text-decoration:none;\">\n      <i class=\"material-icons\">arrow_back</i>\n    </a>\n    <a href=\"./#/\" style=\"color: {{_textColor_}}; text-decoration:none;\">Back</a>\n    <a href=\"./#/\" class=\"brand\">\n      <img src=\"./assets/public/images/{{_logo_}}\" alt=\"\" style=\"max-height: 50px; width: auto;\">\n      <span>{{_title_}}</span>\n    </a>\n    <div class=\"max\"></div>\n  </nav>\n</header>\n<div class=\"main-content\">\n    <div class=\"formBlock\">\n        <p class=\"message\">Sorry to see you leave! Your erasure request will be processed shortly.</p>\n        <div class=\"deleteButton\">\n        <a href=\"/\" class=\"home-page\"\n            style=\"background-color:{{_navColor_}}; color: {{_textColor_}}; display: inline-block; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-weight: 500;\">\n            Go To HomePage\n        </a>\n        </div>\n    </div>\n</div>\n<script>\n    localStorage.removeItem('token')\n    sessionStorage.removeItem('bid')\n</script>\n",
+          "kind": "page_template",
+          "text": "<title>{{_title_}}</title>\n<link rel='icon' href=\"./assets/public/{{_favicon_}}\">\n<link rel=\"stylesheet\" href='/vendor/beercss/beer.min.css'>\n<link rel=\"stylesheet\" href='/vendor/material-icons/material-icons.css'>\n<link rel=\"stylesheet\" href='./assets/public/css/roboto.css' type='text/css'>\n<link rel=\"stylesheet\" type=\"text/css\" href=\"./assets/public/css/dataErasure.css\">\n<script type=\"module\" src=\"/vendor/beercss/beer.min.js\"></script>\n<style>\n    body { background: {{_bgColor_}} !important; color: {{_textColor_}} !important; }\n    .formBlock { background: {{_primLight_}} !important; }\n    .message, .brand { color: {{_textColor_}} !important; }\n</style>\n<header style=\"background: {{_navColor_}}; padding: 8px 16px;\">\n  <nav>\n    <a href=\"./#/\" style=\"color: {{_textColor_}}; text-decoration:none;\">\n      <i class=\"material-icons\">arrow_back</i>\n    </a>\n    <a href=\"./#/\" style=\"color: {{_textColor_}}; text-decoration:none;\">Back</a>\n    <a href=\"./#/\" class=\"brand\">\n      <img src=\"./assets/public/images/{{_logo_}}\" alt=\"\" style=\"max-height: 50px; width: auto;\">\n      <span>{{_title_}}</span>\n    </a>\n    <div class=\"max\"></div>\n  </nav>\n</header>\n<div class=\"main-content\">\n    <div class=\"formBlock\">\n        <p class=\"message\">Sorry to see you leave! Your erasure request will be processed shortly.</p>\n        <div class=\"deleteButton\">\n        <a href=\"/\" class=\"home-page\"\n            style=\"background-color:{{_navColor_}}; color: {{_textColor_}}; display: inline-block; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-weight: 500;\">\n            Go To HomePage\n        </a>\n        </div>\n    </div>\n</div>\n<script>\n    localStorage.removeItem('token')\n    sessionStorage.removeItem('bid')\n</script>\n",
+          "span": {
+            "file": "views/dataErasureResult.hbs",
+            "start_line": 1,
+            "end_line": 41,
+            "start_byte": 0,
+            "end_byte": 1745
+          },
+          "sha256": "8c7dfe7b2dd5eafba01814fc40e6deda173747f8113ad188041461856f8b8f8e"
+        },
+        {
+          "kind": "page_setting",
+          "text": "glob('ftp/*.pdf', { windowsPathsNoEscape: true })",
+          "span": {
+            "file": "lib/startup/cleanupFtpFolder.ts",
+            "start_line": 13,
+            "end_line": 13,
+            "start_byte": 312,
+            "end_byte": 361
+          },
+          "sha256": "d09b8895056a0310af08763379d9a8eb9b1865b63b8af9f6ed88f88b8d98d16d"
+        },
+        {
+          "kind": "page_setting",
+          "text": "app.set('view engine', 'hbs')",
+          "span": {
+            "file": "server.ts",
+            "start_line": 165,
+            "end_line": 165,
+            "start_byte": 7819,
+            "end_byte": 7848
+          },
+          "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+        },
+        {
+          "kind": "page_setting",
+          "text": "testApp.set('view engine', 'hbs')",
+          "span": {
+            "file": "server.ts",
+            "start_line": 812,
+            "end_line": 812,
+            "start_byte": 40532,
+            "end_byte": 40565
+          },
+          "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+        },
+        {
+          "kind": "page_setting",
+          "text": "i18n.configure({\n    locales: locales.map((locale: { key: string }) => locale.key),\n    directory: path.resolve('i18n'),\n    cookie: 'language',\n    defaultLocale: 'en',\n    autoReload: process.env.NODE_ENV !== 'test'\n  })",
+          "span": {
+            "file": "server.ts",
+            "start_line": 326,
+            "end_line": 332,
+            "start_byte": 15733,
+            "end_byte": 15955
+          },
+          "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+        },
+        {
+          "kind": "render_binding",
+          "text": "res.render('dataErasureResult', {\n            ...req.body,\n            ...themeVars\n          }, (error, html) => {\n            if (!html || error) {\n              next(new Error(error.message))\n            } else {\n              const sendlfrResponse: string = html.slice(0, 100) + '......'\n              res.send(sendlfrResponse)\n              challengeUtils.solveIf(challenges.lfrChallenge, () => { return true })\n            }\n          })",
+          "span": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 107,
+            "end_line": 118,
+            "start_byte": 3918,
+            "end_byte": 4361
+          },
+          "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+        },
+        {
+          "kind": "render_binding",
+          "text": "import type { Request, Response, NextFunction } from 'express'",
+          "span": {
+            "file": "server.ts",
+            "start_line": 33,
+            "end_line": 33,
+            "start_byte": 1251,
+            "end_byte": 1313
+          },
+          "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+        },
+        {
+          "kind": "render_binding",
+          "text": "import type { Request, Response, NextFunction } from 'express'",
+          "span": {
+            "file": "server.ts",
+            "start_line": 33,
+            "end_line": 33,
+            "start_byte": 1251,
+            "end_byte": 1313
+          },
+          "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+        },
+        {
+          "kind": "render_binding",
+          "text": "import type { Request, Response, NextFunction } from 'express'",
+          "span": {
+            "file": "server.ts",
+            "start_line": 33,
+            "end_line": 33,
+            "start_byte": 1251,
+            "end_byte": 1313
+          },
+          "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+        },
+        {
+          "kind": "render_binding",
+          "text": "import express from 'express'",
+          "span": {
+            "file": "server.ts",
+            "start_line": 15,
+            "end_line": 15,
+            "start_byte": 390,
+            "end_byte": 419
+          },
+          "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "middleware_unresolved",
+          "detail": "effective middleware/guard chain is not modeled",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 74,
+            "end_line": 132,
+            "start_byte": 2443,
+            "end_byte": 4619
+          }
+        },
+        {
+          "kind": "unsupported_control_flow",
+          "detail": "statement not traversed: try_statement",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 82,
+            "end_line": 130,
+            "start_byte": 2825,
+            "end_byte": 4609
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: config",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 93,
+            "end_line": 93,
+            "start_byte": 3199,
+            "end_byte": 3205
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: entities",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 93,
+            "end_line": 93,
+            "start_byte": 3183,
+            "end_byte": 3191
+          }
+        },
+        {
+          "kind": "unknown_call_result",
+          "detail": "call result is not modeled: entities.encode",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 93,
+            "end_line": 93,
+            "start_byte": 3183,
+            "end_byte": 3238
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: config",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 94,
+            "end_line": 94,
+            "start_byte": 3281,
+            "end_byte": 3287
+          }
+        },
+        {
+          "kind": "unknown_call_result",
+          "detail": "call result is not modeled: utils.extractFilename",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 94,
+            "end_line": 94,
+            "start_byte": 3259,
+            "end_byte": 3315
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 91,
+            "end_line": 91,
+            "start_byte": 3090,
+            "end_byte": 3096
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: config",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 90,
+            "end_line": 90,
+            "start_byte": 3007,
+            "end_byte": 3013
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 90,
+            "end_line": 90,
+            "start_byte": 3063,
+            "end_byte": 3069
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 91,
+            "end_line": 91,
+            "start_byte": 3110,
+            "end_byte": 3116
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 91,
+            "end_line": 91,
+            "start_byte": 3090,
+            "end_byte": 3096
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: config",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 90,
+            "end_line": 90,
+            "start_byte": 3007,
+            "end_byte": 3013
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 90,
+            "end_line": 90,
+            "start_byte": 3063,
+            "end_byte": 3069
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 91,
+            "end_line": 91,
+            "start_byte": 3110,
+            "end_byte": 3116
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 91,
+            "end_line": 91,
+            "start_byte": 3090,
+            "end_byte": 3096
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: config",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 90,
+            "end_line": 90,
+            "start_byte": 3007,
+            "end_byte": 3013
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 90,
+            "end_line": 90,
+            "start_byte": 3063,
+            "end_byte": 3069
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 91,
+            "end_line": 91,
+            "start_byte": 3110,
+            "end_byte": 3116
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 91,
+            "end_line": 91,
+            "start_byte": 3090,
+            "end_byte": 3096
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: config",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 90,
+            "end_line": 90,
+            "start_byte": 3007,
+            "end_byte": 3013
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 90,
+            "end_line": 90,
+            "start_byte": 3063,
+            "end_byte": 3069
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 91,
+            "end_line": 91,
+            "start_byte": 3110,
+            "end_byte": 3116
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 91,
+            "end_line": 91,
+            "start_byte": 3090,
+            "end_byte": 3096
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: config",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 90,
+            "end_line": 90,
+            "start_byte": 3007,
+            "end_byte": 3013
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 90,
+            "end_line": 90,
+            "start_byte": 3063,
+            "end_byte": 3069
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 91,
+            "end_line": 91,
+            "start_byte": 3110,
+            "end_byte": 3116
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: config",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 100,
+            "end_line": 100,
+            "start_byte": 3537,
+            "end_byte": 3543
+          }
+        },
+        {
+          "kind": "unknown_call_result",
+          "detail": "call result is not modeled: utils.extractFilename",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 100,
+            "end_line": 100,
+            "start_byte": 3515,
+            "end_byte": 3568
+          }
+        },
+        {
+          "kind": "page_value_unresolved",
+          "detail": "other code can have changed this value before the page got it, and that was not read",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 107,
+            "end_line": 118,
+            "start_byte": 3918,
+            "end_byte": 4361
+          }
+        }
+      ],
+      "assessment": {
+        "finding_status": "needs_evidence",
+        "blocking_gaps": [
+          {
+            "kind": "render_protection_unresolved",
+            "detail": "Rendering context is not established for every value.",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 107,
+              "end_line": 118,
+              "start_byte": 3918,
+              "end_byte": 4361
+            }
+          }
+        ],
+        "status": "not_run",
+        "protection": "uncertain",
+        "protection_answer": "not_judged",
+        "reason": "blocker_unresolvable: render_protection_unresolved fixes this record's outcome and has no resolution question; no model answer could change it, so no request was sent"
+      }
+    },
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "express",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "router.post('/', (req: Request<Record<string, unknown>, Record<string, unknown>, DataErasureRequestParams>, res: Response, next: NextFunction): void => {\n  void (async () => {\n    const loggedInUser = security.authenticatedUsers.get(req.cookies.token)\n    if (!loggedInUser) {\n      next(new Error('Blocked illegal activity by ' + req.socket.remoteAddress))\n      return\n    }\n\n    try {\n      await PrivacyRequestModel.create({\n        UserId: loggedInUser.data.id,\n        deletionRequested: true\n      })\n\n      res.clearCookie('token')\n\n      const themeKey = config.get<string>('application.theme') as keyof typeof themes\n      const theme = themes[themeKey] || themes['bluegrey-lightgreen']\n      const themeVars = {\n        _title_: entities.encode(config.get<string>('application.name')),\n        _favicon_: utils.extractFilename(config.get('application.favicon')),\n        _bgColor_: theme.bgColor,\n        _textColor_: theme.textColor,\n        _navColor_: theme.navColor,\n        _primLight_: theme.primLight,\n        _primDark_: theme.primDark,\n        _logo_: utils.extractFilename(config.get('application.logo'))\n      }\n\n      if (req.body.layout && utils.isChallengeEnabled(challenges.lfrChallenge)) {\n        const filePath: string = path.resolve(req.body.layout).toLowerCase()\n        const isForbiddenFile: boolean = (filePath.includes('ftp') || filePath.includes('ctf.key') || filePath.includes('encryptionkeys'))\n        if (!isForbiddenFile) {\n          res.render('dataErasureResult', {\n            ...req.body,\n            ...themeVars\n          }, (error, html) => {\n            if (!html || error) {\n              next(new Error(error.message))\n            } else {\n              const sendlfrResponse: string = html.slice(0, 100) + '......'\n              res.send(sendlfrResponse)\n              challengeUtils.solveIf(challenges.lfrChallenge, () => { return true })\n            }\n          })\n        } else {\n          next(new Error('File access not allowed'))\n        }\n      } else {\n        res.render('dataErasureResult', {\n          ...req.body,\n          ...themeVars\n        })\n      }\n    } catch (error) {\n      next(error)\n    }\n  })()\n})",
+          "span": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 74,
+            "end_line": 132,
+            "start_byte": 2443,
+            "end_byte": 4619
+          },
+          "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "unknown",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "req.body",
+              "span": {
+                "file": "routes/dataErasure.ts",
                 "start_line": 124,
                 "end_line": 124,
                 "start_byte": 4512,
@@ -73259,6 +74513,1326 @@
         "protection": "insufficient",
         "protection_answer": "does_not_protect",
         "reason": "A consistent traversal answer is supported by an independent source-to-operand path with a verified hbs.render.layout binding under the declared posix assumption; no enforced containment is established. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation, symbolic-link or filesystem-state analysis, or independent Findings Review."
+      }
+    },
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "express",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "router.post('/', (req: Request<Record<string, unknown>, Record<string, unknown>, DataErasureRequestParams>, res: Response, next: NextFunction): void => {\n  void (async () => {\n    const loggedInUser = security.authenticatedUsers.get(req.cookies.token)\n    if (!loggedInUser) {\n      next(new Error('Blocked illegal activity by ' + req.socket.remoteAddress))\n      return\n    }\n\n    try {\n      await PrivacyRequestModel.create({\n        UserId: loggedInUser.data.id,\n        deletionRequested: true\n      })\n\n      res.clearCookie('token')\n\n      const themeKey = config.get<string>('application.theme') as keyof typeof themes\n      const theme = themes[themeKey] || themes['bluegrey-lightgreen']\n      const themeVars = {\n        _title_: entities.encode(config.get<string>('application.name')),\n        _favicon_: utils.extractFilename(config.get('application.favicon')),\n        _bgColor_: theme.bgColor,\n        _textColor_: theme.textColor,\n        _navColor_: theme.navColor,\n        _primLight_: theme.primLight,\n        _primDark_: theme.primDark,\n        _logo_: utils.extractFilename(config.get('application.logo'))\n      }\n\n      if (req.body.layout && utils.isChallengeEnabled(challenges.lfrChallenge)) {\n        const filePath: string = path.resolve(req.body.layout).toLowerCase()\n        const isForbiddenFile: boolean = (filePath.includes('ftp') || filePath.includes('ctf.key') || filePath.includes('encryptionkeys'))\n        if (!isForbiddenFile) {\n          res.render('dataErasureResult', {\n            ...req.body,\n            ...themeVars\n          }, (error, html) => {\n            if (!html || error) {\n              next(new Error(error.message))\n            } else {\n              const sendlfrResponse: string = html.slice(0, 100) + '......'\n              res.send(sendlfrResponse)\n              challengeUtils.solveIf(challenges.lfrChallenge, () => { return true })\n            }\n          })\n        } else {\n          next(new Error('File access not allowed'))\n        }\n      } else {\n        res.render('dataErasureResult', {\n          ...req.body,\n          ...themeVars\n        })\n      }\n    } catch (error) {\n      next(error)\n    }\n  })()\n})",
+          "span": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 74,
+            "end_line": 132,
+            "start_byte": 2443,
+            "end_byte": 4619
+          },
+          "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "unknown",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "req.body",
+              "span": {
+                "file": "routes/dataErasure.ts",
+                "start_line": 124,
+                "end_line": 124,
+                "start_byte": 4512,
+                "end_byte": 4520
+              },
+              "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+            }
+          }
+        ],
+        "gaps": [
+          {
+            "kind": "render_protection_unresolved",
+            "detail": "Rendering context is not established for every value.",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 123,
+              "end_line": 126,
+              "start_byte": 4465,
+              "end_byte": 4555
+            }
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.xss",
+          "version": "1",
+          "digest": "e1a0836bb3ddf0de4ba038a07255167c288786d4d918fdddaa66dd373b2980ad"
+        },
+        "components": [
+          {
+            "id": "claim.xss",
+            "version": "1",
+            "digest": "f669171003745f3641279d346937235cc3daa06c934649040b63b89885d1a1c1"
+          },
+          {
+            "id": "context.xss",
+            "version": "1",
+            "digest": "c1c97fd88df5210feb15cedc47f7def8e83c1d6b4a0b2fefe05c0f59dca0f7d3"
+          },
+          {
+            "id": "evidence.xss",
+            "version": "1",
+            "digest": "fcb9f2e2413a93777d0c4101b319b0e3d39a128eb7d912ba63a424b1f9a1fe64"
+          },
+          {
+            "id": "flow.xss",
+            "version": "1",
+            "digest": "f65d1c52b2542148e08517334b4792caad8e6e1a44eb17094db72100e4585746"
+          },
+          {
+            "id": "language.xss.javascript",
+            "version": "5",
+            "digest": "b247987d821e2950bd3e11ca2310f550682da030768c7dc30013331f7b897079"
+          },
+          {
+            "id": "pack.xss",
+            "version": "1",
+            "digest": "e1a0836bb3ddf0de4ba038a07255167c288786d4d918fdddaa66dd373b2980ad"
+          },
+          {
+            "id": "protection.xss",
+            "version": "1",
+            "digest": "1b273b0eaeb9d88f3f9292bfe378b9912e8f3101bd760d118e950f9ceacc2a69"
+          },
+          {
+            "id": "render.html-output-v1",
+            "version": "1",
+            "digest": "ef79f7cee0444b3d5a8d2eaa2ebfe4ecc19df651f090a288b5cef2d2a4d9b5e6"
+          },
+          {
+            "id": "source.node-input-v2",
+            "version": "1",
+            "digest": "fe9d23afc68217c60fcb2ca5941ffd5a1c4a66b8d68aed3e551d653a64fa0d64"
+          }
+        ],
+        "digest": "7d0303324dbbb08ed41bbc797b4d24a77704b3bfc66846f2ee53b09791170b5b",
+        "required": [
+          "dispatch_binding",
+          "entry_registration",
+          "invocation_binding",
+          "render_binding",
+          "render_context",
+          "render_source"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "existing bounded XSS adapters only; selected interpretation never supplies missing source facts",
+          "transport-neutral source facts including URL/upload origins; bounded Node acquisition adapters; missing hooks and dynamic dispatch remain gaps"
+        ]
+      },
+      "xss": {
+        "type": "reflected",
+        "entry_kind": "server",
+        "output_context": "unknown",
+        "content_type": "text/html",
+        "protection": "unknown",
+        "protection_reason": "Rendering context is not established for every value.",
+        "origin_resolved": true
+      },
+      "api_model": {
+        "id": "html-output-v1",
+        "library": "express",
+        "semantics": "Request values reach an HTML rendering operation in the recorded output context.",
+        "reference": "https://expressjs.com/en/api.html#res.send"
+      },
+      "completeness": {
+        "model_facts": [
+          "output_context=unknown",
+          "protection=unknown",
+          "origin_resolved=true"
+        ],
+        "claim_kind": "xss",
+        "required": [
+          "render_source",
+          "render_binding",
+          "render_context",
+          "entry_registration",
+          "dispatch_binding",
+          "invocation_binding"
+        ],
+        "evidence": {
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "router.post('/', (req: Request<Record<string, unknown>, Record<string, unknown>, DataErasureRequestParams>, res: Response, next: NextFunction): void => {\n  void (async () => {\n    const loggedInUser = security.authenticatedUsers.get(req.cookies.token)\n    if (!loggedInUser) {\n      next(new Error('Blocked illegal activity by ' + req.socket.remoteAddress))\n      return\n    }\n\n    try {\n      await PrivacyRequestModel.create({\n        UserId: loggedInUser.data.id,\n        deletionRequested: true\n      })\n\n      res.clearCookie('token')\n\n      const themeKey = config.get<string>('application.theme') as keyof typeof themes\n      const theme = themes[themeKey] || themes['bluegrey-lightgreen']\n      const themeVars = {\n        _title_: entities.encode(config.get<string>('application.name')),\n        _favicon_: utils.extractFilename(config.get('application.favicon')),\n        _bgColor_: theme.bgColor,\n        _textColor_: theme.textColor,\n        _navColor_: theme.navColor,\n        _primLight_: theme.primLight,\n        _primDark_: theme.primDark,\n        _logo_: utils.extractFilename(config.get('application.logo'))\n      }\n\n      if (req.body.layout && utils.isChallengeEnabled(challenges.lfrChallenge)) {\n        const filePath: string = path.resolve(req.body.layout).toLowerCase()\n        const isForbiddenFile: boolean = (filePath.includes('ftp') || filePath.includes('ctf.key') || filePath.includes('encryptionkeys'))\n        if (!isForbiddenFile) {\n          res.render('dataErasureResult', {\n            ...req.body,\n            ...themeVars\n          }, (error, html) => {\n            if (!html || error) {\n              next(new Error(error.message))\n            } else {\n              const sendlfrResponse: string = html.slice(0, 100) + '......'\n              res.send(sendlfrResponse)\n              challengeUtils.solveIf(challenges.lfrChallenge, () => { return true })\n            }\n          })\n        } else {\n          next(new Error('File access not allowed'))\n        }\n      } else {\n        res.render('dataErasureResult', {\n          ...req.body,\n          ...themeVars\n        })\n      }\n    } catch (error) {\n      next(error)\n    }\n  })()\n})",
+              "span": {
+                "file": "routes/dataErasure.ts",
+                "start_line": 74,
+                "end_line": 132,
+                "start_byte": 2443,
+                "end_byte": 4619
+              },
+              "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "router.post('/', (req: Request<Record<string, unknown>, Record<string, unknown>, DataErasureRequestParams>, res: Response, next: NextFunction): void => {\n  void (async () => {\n    const loggedInUser = security.authenticatedUsers.get(req.cookies.token)\n    if (!loggedInUser) {\n      next(new Error('Blocked illegal activity by ' + req.socket.remoteAddress))\n      return\n    }\n\n    try {\n      await PrivacyRequestModel.create({\n        UserId: loggedInUser.data.id,\n        deletionRequested: true\n      })\n\n      res.clearCookie('token')\n\n      const themeKey = config.get<string>('application.theme') as keyof typeof themes\n      const theme = themes[themeKey] || themes['bluegrey-lightgreen']\n      const themeVars = {\n        _title_: entities.encode(config.get<string>('application.name')),\n        _favicon_: utils.extractFilename(config.get('application.favicon')),\n        _bgColor_: theme.bgColor,\n        _textColor_: theme.textColor,\n        _navColor_: theme.navColor,\n        _primLight_: theme.primLight,\n        _primDark_: theme.primDark,\n        _logo_: utils.extractFilename(config.get('application.logo'))\n      }\n\n      if (req.body.layout && utils.isChallengeEnabled(challenges.lfrChallenge)) {\n        const filePath: string = path.resolve(req.body.layout).toLowerCase()\n        const isForbiddenFile: boolean = (filePath.includes('ftp') || filePath.includes('ctf.key') || filePath.includes('encryptionkeys'))\n        if (!isForbiddenFile) {\n          res.render('dataErasureResult', {\n            ...req.body,\n            ...themeVars\n          }, (error, html) => {\n            if (!html || error) {\n              next(new Error(error.message))\n            } else {\n              const sendlfrResponse: string = html.slice(0, 100) + '......'\n              res.send(sendlfrResponse)\n              challengeUtils.solveIf(challenges.lfrChallenge, () => { return true })\n            }\n          })\n        } else {\n          next(new Error('File access not allowed'))\n        }\n      } else {\n        res.render('dataErasureResult', {\n          ...req.body,\n          ...themeVars\n        })\n      }\n    } catch (error) {\n      next(error)\n    }\n  })()\n})",
+              "span": {
+                "file": "routes/dataErasure.ts",
+                "start_line": 74,
+                "end_line": 132,
+                "start_byte": 2443,
+                "end_byte": 4619
+              },
+              "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+            }
+          ],
+          "invocation_binding": [
+            {
+              "kind": "input_binding",
+              "text": "req: Request<Record<string, unknown>, Record<string, unknown>, DataErasureRequestParams>",
+              "span": {
+                "file": "routes/dataErasure.ts",
+                "start_line": 74,
+                "end_line": 74,
+                "start_byte": 2461,
+                "end_byte": 2549
+              },
+              "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+            },
+            {
+              "kind": "input_binding",
+              "text": "res: Response",
+              "span": {
+                "file": "routes/dataErasure.ts",
+                "start_line": 74,
+                "end_line": 74,
+                "start_byte": 2551,
+                "end_byte": 2564
+              },
+              "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+            }
+          ],
+          "render_binding": [
+            {
+              "kind": "render_binding",
+              "text": "res.render('dataErasureResult', {\n          ...req.body,\n          ...themeVars\n        })",
+              "span": {
+                "file": "routes/dataErasure.ts",
+                "start_line": 123,
+                "end_line": 126,
+                "start_byte": 4465,
+                "end_byte": 4555
+              },
+              "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+            },
+            {
+              "kind": "render_binding",
+              "text": "import type { Request, Response, NextFunction } from 'express'",
+              "span": {
+                "file": "server.ts",
+                "start_line": 33,
+                "end_line": 33,
+                "start_byte": 1251,
+                "end_byte": 1313
+              },
+              "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+            },
+            {
+              "kind": "render_binding",
+              "text": "import type { Request, Response, NextFunction } from 'express'",
+              "span": {
+                "file": "server.ts",
+                "start_line": 33,
+                "end_line": 33,
+                "start_byte": 1251,
+                "end_byte": 1313
+              },
+              "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+            },
+            {
+              "kind": "render_binding",
+              "text": "import type { Request, Response, NextFunction } from 'express'",
+              "span": {
+                "file": "server.ts",
+                "start_line": 33,
+                "end_line": 33,
+                "start_byte": 1251,
+                "end_byte": 1313
+              },
+              "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+            },
+            {
+              "kind": "render_binding",
+              "text": "import express from 'express'",
+              "span": {
+                "file": "server.ts",
+                "start_line": 15,
+                "end_line": 15,
+                "start_byte": 390,
+                "end_byte": 419
+              },
+              "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+            }
+          ],
+          "render_context": [
+            {
+              "kind": "template_render",
+              "text": "res.render('dataErasureResult', {\n          ...req.body,\n          ...themeVars\n        })",
+              "span": {
+                "file": "routes/dataErasure.ts",
+                "start_line": 123,
+                "end_line": 126,
+                "start_byte": 4465,
+                "end_byte": 4555
+              },
+              "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+            }
+          ],
+          "render_source": [
+            {
+              "kind": "input_source",
+              "text": "req.body",
+              "span": {
+                "file": "routes/dataErasure.ts",
+                "start_line": 124,
+                "end_line": 124,
+                "start_byte": 4512,
+                "end_byte": 4520
+              },
+              "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+            }
+          ]
+        },
+        "blockers": [
+          {
+            "kind": "render_protection_unresolved",
+            "detail": "Rendering context is not established for every value.",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 123,
+              "end_line": 126,
+              "start_byte": 4465,
+              "end_byte": 4555
+            }
+          }
+        ],
+        "coverage": [
+          {
+            "kind": "middleware_unresolved",
+            "detail": "effective middleware/guard chain is not modeled",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 74,
+              "end_line": 132,
+              "start_byte": 2443,
+              "end_byte": 4619
+            }
+          },
+          {
+            "kind": "unsupported_control_flow",
+            "detail": "statement not traversed: try_statement",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 82,
+              "end_line": 130,
+              "start_byte": 2825,
+              "end_byte": 4609
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: config",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 93,
+              "end_line": 93,
+              "start_byte": 3199,
+              "end_byte": 3205
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: entities",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 93,
+              "end_line": 93,
+              "start_byte": 3183,
+              "end_byte": 3191
+            }
+          },
+          {
+            "kind": "unknown_call_result",
+            "detail": "call result is not modeled: entities.encode",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 93,
+              "end_line": 93,
+              "start_byte": 3183,
+              "end_byte": 3238
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: config",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 94,
+              "end_line": 94,
+              "start_byte": 3281,
+              "end_byte": 3287
+            }
+          },
+          {
+            "kind": "unknown_call_result",
+            "detail": "call result is not modeled: utils.extractFilename",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 94,
+              "end_line": 94,
+              "start_byte": 3259,
+              "end_byte": 3315
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 91,
+              "end_line": 91,
+              "start_byte": 3090,
+              "end_byte": 3096
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: config",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 90,
+              "end_line": 90,
+              "start_byte": 3007,
+              "end_byte": 3013
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 90,
+              "end_line": 90,
+              "start_byte": 3063,
+              "end_byte": 3069
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 91,
+              "end_line": 91,
+              "start_byte": 3110,
+              "end_byte": 3116
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 91,
+              "end_line": 91,
+              "start_byte": 3090,
+              "end_byte": 3096
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: config",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 90,
+              "end_line": 90,
+              "start_byte": 3007,
+              "end_byte": 3013
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 90,
+              "end_line": 90,
+              "start_byte": 3063,
+              "end_byte": 3069
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 91,
+              "end_line": 91,
+              "start_byte": 3110,
+              "end_byte": 3116
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 91,
+              "end_line": 91,
+              "start_byte": 3090,
+              "end_byte": 3096
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: config",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 90,
+              "end_line": 90,
+              "start_byte": 3007,
+              "end_byte": 3013
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 90,
+              "end_line": 90,
+              "start_byte": 3063,
+              "end_byte": 3069
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 91,
+              "end_line": 91,
+              "start_byte": 3110,
+              "end_byte": 3116
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 91,
+              "end_line": 91,
+              "start_byte": 3090,
+              "end_byte": 3096
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: config",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 90,
+              "end_line": 90,
+              "start_byte": 3007,
+              "end_byte": 3013
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 90,
+              "end_line": 90,
+              "start_byte": 3063,
+              "end_byte": 3069
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 91,
+              "end_line": 91,
+              "start_byte": 3110,
+              "end_byte": 3116
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 91,
+              "end_line": 91,
+              "start_byte": 3090,
+              "end_byte": 3096
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: config",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 90,
+              "end_line": 90,
+              "start_byte": 3007,
+              "end_byte": 3013
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 90,
+              "end_line": 90,
+              "start_byte": 3063,
+              "end_byte": 3069
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: themes",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 91,
+              "end_line": 91,
+              "start_byte": 3110,
+              "end_byte": 3116
+            }
+          },
+          {
+            "kind": "unknown_value",
+            "detail": "unresolved local value: config",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 100,
+              "end_line": 100,
+              "start_byte": 3537,
+              "end_byte": 3543
+            }
+          },
+          {
+            "kind": "unknown_call_result",
+            "detail": "call result is not modeled: utils.extractFilename",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 100,
+              "end_line": 100,
+              "start_byte": 3515,
+              "end_byte": 3568
+            }
+          },
+          {
+            "kind": "page_value_unresolved",
+            "detail": "other code can have changed this value before the page got it, and that was not read",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 123,
+              "end_line": 126,
+              "start_byte": 4465,
+              "end_byte": 4555
+            }
+          }
+        ],
+        "scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink."
+      },
+      "id": "candidate:v1:8cf604d4477ace8edc4d790b7e9c17ec4e37222ff905a241f3c336831f1986d9",
+      "entry_id": "entry:v1:1373bfea0d2fa9e7c1fda33ec3b1dfe69996daf0fe7afcacbb63658c0ebd9e12",
+      "invocation_context_id": "invocation:v1:bab218357fd71a3bd471774b988c197d4747083655933893eb9582a33e51f8e0",
+      "function_id": "fn:v1:31418ea8c11f624ab20e2712620dcf47e3492a26f6925a825f636b4aaf7f132a",
+      "kind": "xss_candidate",
+      "sink": {
+        "kind": "template_render",
+        "text": "res.render('dataErasureResult', {\n          ...req.body,\n          ...themeVars\n        })",
+        "span": {
+          "file": "routes/dataErasure.ts",
+          "start_line": 123,
+          "end_line": 126,
+          "start_byte": 4465,
+          "end_byte": 4555
+        },
+        "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+      },
+      "dependencies": [
+        {
+          "source": {
+            "kind": "input_source",
+            "text": "req.body",
+            "span": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 124,
+              "end_line": 124,
+              "start_byte": 4512,
+              "end_byte": 4520
+            },
+            "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+          },
+          "transfers": []
+        }
+      ],
+      "context": [
+        {
+          "kind": "registration",
+          "text": "router.post('/', (req: Request<Record<string, unknown>, Record<string, unknown>, DataErasureRequestParams>, res: Response, next: NextFunction): void => {\n  void (async () => {\n    const loggedInUser = security.authenticatedUsers.get(req.cookies.token)\n    if (!loggedInUser) {\n      next(new Error('Blocked illegal activity by ' + req.socket.remoteAddress))\n      return\n    }\n\n    try {\n      await PrivacyRequestModel.create({\n        UserId: loggedInUser.data.id,\n        deletionRequested: true\n      })\n\n      res.clearCookie('token')\n\n      const themeKey = config.get<string>('application.theme') as keyof typeof themes\n      const theme = themes[themeKey] || themes['bluegrey-lightgreen']\n      const themeVars = {\n        _title_: entities.encode(config.get<string>('application.name')),\n        _favicon_: utils.extractFilename(config.get('application.favicon')),\n        _bgColor_: theme.bgColor,\n        _textColor_: theme.textColor,\n        _navColor_: theme.navColor,\n        _primLight_: theme.primLight,\n        _primDark_: theme.primDark,\n        _logo_: utils.extractFilename(config.get('application.logo'))\n      }\n\n      if (req.body.layout && utils.isChallengeEnabled(challenges.lfrChallenge)) {\n        const filePath: string = path.resolve(req.body.layout).toLowerCase()\n        const isForbiddenFile: boolean = (filePath.includes('ftp') || filePath.includes('ctf.key') || filePath.includes('encryptionkeys'))\n        if (!isForbiddenFile) {\n          res.render('dataErasureResult', {\n            ...req.body,\n            ...themeVars\n          }, (error, html) => {\n            if (!html || error) {\n              next(new Error(error.message))\n            } else {\n              const sendlfrResponse: string = html.slice(0, 100) + '......'\n              res.send(sendlfrResponse)\n              challengeUtils.solveIf(challenges.lfrChallenge, () => { return true })\n            }\n          })\n        } else {\n          next(new Error('File access not allowed'))\n        }\n      } else {\n        res.render('dataErasureResult', {\n          ...req.body,\n          ...themeVars\n        })\n      }\n    } catch (error) {\n      next(error)\n    }\n  })()\n})",
+          "span": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 74,
+            "end_line": 132,
+            "start_byte": 2443,
+            "end_byte": 4619
+          },
+          "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+        },
+        {
+          "kind": "handler",
+          "text": "{\n  void (async () => {\n    const loggedInUser = security.authenticatedUsers.get(req.cookies.token)\n    if (!loggedInUser) {\n      next(new Error('Blocked illegal activity by ' + req.socket.remoteAddress))\n      return\n    }\n\n    try {\n      await PrivacyRequestModel.create({\n        UserId: loggedInUser.data.id,\n        deletionRequested: true\n      })\n\n      res.clearCookie('token')\n\n      const themeKey = config.get<string>('application.theme') as keyof typeof themes\n      const theme = themes[themeKey] || themes['bluegrey-lightgreen']\n      const themeVars = {\n        _title_: entities.encode(config.get<string>('application.name')),\n        _favicon_: utils.extractFilename(config.get('application.favicon')),\n        _bgColor_: theme.bgColor,\n        _textColor_: theme.textColor,\n        _navColor_: theme.navColor,\n        _primLight_: theme.primLight,\n        _primDark_: theme.primDark,\n        _logo_: utils.extractFilename(config.get('application.logo'))\n      }\n\n      if (req.body.layout && utils.isChallengeEnabled(challenges.lfrChallenge)) {\n        const filePath: string = path.resolve(req.body.layout).toLowerCase()\n        const isForbiddenFile: boolean = (filePath.includes('ftp') || filePath.includes('ctf.key') || filePath.includes('encryptionkeys'))\n        if (!isForbiddenFile) {\n          res.render('dataErasureResult', {\n            ...req.body,\n            ...themeVars\n          }, (error, html) => {\n            if (!html || error) {\n              next(new Error(error.message))\n            } else {\n              const sendlfrResponse: string = html.slice(0, 100) + '......'\n              res.send(sendlfrResponse)\n              challengeUtils.solveIf(challenges.lfrChallenge, () => { return true })\n            }\n          })\n        } else {\n          next(new Error('File access not allowed'))\n        }\n      } else {\n        res.render('dataErasureResult', {\n          ...req.body,\n          ...themeVars\n        })\n      }\n    } catch (error) {\n      next(error)\n    }\n  })()\n}",
+          "span": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 74,
+            "end_line": 132,
+            "start_byte": 2595,
+            "end_byte": 4618
+          },
+          "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+        },
+        {
+          "kind": "router_mount",
+          "text": "app.use('/dataerasure', dataErasure)",
+          "span": {
+            "file": "server.ts",
+            "start_line": 684,
+            "end_line": 684,
+            "start_byte": 35362,
+            "end_byte": 35398
+          },
+          "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+        },
+        {
+          "kind": "router_import",
+          "text": "import dataErasure from './routes/dataErasure'",
+          "span": {
+            "file": "server.ts",
+            "start_line": 80,
+            "end_line": 80,
+            "start_byte": 3610,
+            "end_byte": 3656
+          },
+          "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+        },
+        {
+          "kind": "immediate_invocation",
+          "text": "(async () => {\n    const loggedInUser = security.authenticatedUsers.get(req.cookies.token)\n    if (!loggedInUser) {\n      next(new Error('Blocked illegal activity by ' + req.socket.remoteAddress))\n      return\n    }\n\n    try {\n      await PrivacyRequestModel.create({\n        UserId: loggedInUser.data.id,\n        deletionRequested: true\n      })\n\n      res.clearCookie('token')\n\n      const themeKey = config.get<string>('application.theme') as keyof typeof themes\n      const theme = themes[themeKey] || themes['bluegrey-lightgreen']\n      const themeVars = {\n        _title_: entities.encode(config.get<string>('application.name')),\n        _favicon_: utils.extractFilename(config.get('application.favicon')),\n        _bgColor_: theme.bgColor,\n        _textColor_: theme.textColor,\n        _navColor_: theme.navColor,\n        _primLight_: theme.primLight,\n        _primDark_: theme.primDark,\n        _logo_: utils.extractFilename(config.get('application.logo'))\n      }\n\n      if (req.body.layout && utils.isChallengeEnabled(challenges.lfrChallenge)) {\n        const filePath: string = path.resolve(req.body.layout).toLowerCase()\n        const isForbiddenFile: boolean = (filePath.includes('ftp') || filePath.includes('ctf.key') || filePath.includes('encryptionkeys'))\n        if (!isForbiddenFile) {\n          res.render('dataErasureResult', {\n            ...req.body,\n            ...themeVars\n          }, (error, html) => {\n            if (!html || error) {\n              next(new Error(error.message))\n            } else {\n              const sendlfrResponse: string = html.slice(0, 100) + '......'\n              res.send(sendlfrResponse)\n              challengeUtils.solveIf(challenges.lfrChallenge, () => { return true })\n            }\n          })\n        } else {\n          next(new Error('File access not allowed'))\n        }\n      } else {\n        res.render('dataErasureResult', {\n          ...req.body,\n          ...themeVars\n        })\n      }\n    } catch (error) {\n      next(error)\n    }\n  })()",
+          "span": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 75,
+            "end_line": 131,
+            "start_byte": 2604,
+            "end_byte": 4616
+          },
+          "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "function (token?: string) {\n    return token ? this.tokenMap[utils.unquote(token)] : undefined\n  }",
+          "span": {
+            "file": "lib/insecurity.ts",
+            "start_line": 77,
+            "end_line": 79,
+            "start_byte": 3666,
+            "end_byte": 3764
+          },
+          "sha256": "c3496760cac6a5fde403bf739a8ab5e2536d2bbc57a6e3b6a0ac50b01a6e8b8d"
+        },
+        {
+          "kind": "branch_false_precondition",
+          "text": "(!loggedInUser)",
+          "span": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 77,
+            "end_line": 77,
+            "start_byte": 2702,
+            "end_byte": 2717
+          },
+          "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+        },
+        {
+          "kind": "control_statement",
+          "text": "try {\n      await PrivacyRequestModel.create({\n        UserId: loggedInUser.data.id,\n        deletionRequested: true\n      })\n\n      res.clearCookie('token')\n\n      const themeKey = config.get<string>('application.theme') as keyof typeof themes\n      const theme = themes[themeKey] || themes['bluegrey-lightgreen']\n      const themeVars = {\n        _title_: entities.encode(config.get<string>('application.name')),\n        _favicon_: utils.extractFilename(config.get('application.favicon')),\n        _bgColor_: theme.bgColor,\n        _textColor_: theme.textColor,\n        _navColor_: theme.navColor,\n        _primLight_: theme.primLight,\n        _primDark_: theme.primDark,\n        _logo_: utils.extractFilename(config.get('application.logo'))\n      }\n\n      if (req.body.layout && utils.isChallengeEnabled(challenges.lfrChallenge)) {\n        const filePath: string = path.resolve(req.body.layout).toLowerCase()\n        const isForbiddenFile: boolean = (filePath.includes('ftp') || filePath.includes('ctf.key') || filePath.includes('encryptionkeys'))\n        if (!isForbiddenFile) {\n          res.render('dataErasureResult', {\n            ...req.body,\n            ...themeVars\n          }, (error, html) => {\n            if (!html || error) {\n              next(new Error(error.message))\n            } else {\n              const sendlfrResponse: string = html.slice(0, 100) + '......'\n              res.send(sendlfrResponse)\n              challengeUtils.solveIf(challenges.lfrChallenge, () => { return true })\n            }\n          })\n        } else {\n          next(new Error('File access not allowed'))\n        }\n      } else {\n        res.render('dataErasureResult', {\n          ...req.body,\n          ...themeVars\n        })\n      }\n    } catch (error) {\n      next(error)\n    }",
+          "span": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 82,
+            "end_line": 130,
+            "start_byte": 2825,
+            "end_byte": 4609
+          },
+          "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+        },
+        {
+          "kind": "storage_model_binding",
+          "text": "class PrivacyRequestModel extends Model<\nInferAttributes<PrivacyRequestModel>,\nInferCreationAttributes<PrivacyRequestModel>\n> {\n  declare id: CreationOptional<number>\n  declare UserId: number\n  declare deletionRequested: boolean\n}",
+          "span": {
+            "file": "models/privacyRequests.ts",
+            "start_line": 15,
+            "end_line": 22,
+            "start_byte": 270,
+            "end_byte": 500
+          },
+          "sha256": "3f8257781ec720a8031acffcc54e242ff373b17db7d7e7177d89248b24853293"
+        },
+        {
+          "kind": "storage_library_binding",
+          "text": "import {\n  Model,\n  type InferAttributes,\n  type InferCreationAttributes,\n  DataTypes,\n  type CreationOptional,\n  type Sequelize\n} from 'sequelize'",
+          "span": {
+            "file": "models/privacyRequests.ts",
+            "start_line": 6,
+            "end_line": 13,
+            "start_byte": 121,
+            "end_byte": 268
+          },
+          "sha256": "3f8257781ec720a8031acffcc54e242ff373b17db7d7e7177d89248b24853293"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "(url: string) => {\n  let file = decodeURIComponent(url.substring(url.lastIndexOf('/') + 1))\n  if (file ? file.includes('?') : false) {\n    file = file.substring(0, file.indexOf('?'))\n  }\n  return file\n}",
+          "span": {
+            "file": "lib/utils.ts",
+            "start_line": 102,
+            "end_line": 108,
+            "start_byte": 2821,
+            "end_byte": 3023
+          },
+          "sha256": "c484e91394eba88d30fc5c9d5e64bc147d944b20072bc5530b03071d6019102e"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "(url: string) => {\n  let file = decodeURIComponent(url.substring(url.lastIndexOf('/') + 1))\n  if (file ? file.includes('?') : false) {\n    file = file.substring(0, file.indexOf('?'))\n  }\n  return file\n}",
+          "span": {
+            "file": "lib/utils.ts",
+            "start_line": 102,
+            "end_line": 108,
+            "start_byte": 2821,
+            "end_byte": 3023
+          },
+          "sha256": "c484e91394eba88d30fc5c9d5e64bc147d944b20072bc5530b03071d6019102e"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "function isChallengeEnabled (challenge: Challenge): boolean {\n  const { enabled } = getChallengeEnablementStatus(challenge)\n  return enabled\n}",
+          "span": {
+            "file": "lib/utils.ts",
+            "start_line": 183,
+            "end_line": 186,
+            "start_byte": 5325,
+            "end_byte": 5467
+          },
+          "sha256": "c484e91394eba88d30fc5c9d5e64bc147d944b20072bc5530b03071d6019102e"
+        },
+        {
+          "kind": "branch_false_precondition",
+          "text": "(req.body.layout && utils.isChallengeEnabled(challenges.lfrChallenge))",
+          "span": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 103,
+            "end_line": 103,
+            "start_byte": 3587,
+            "end_byte": 3657
+          },
+          "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+        },
+        {
+          "model_text": "<title>{{_title_}}</title>\n<link rel='icon' href=\"./assets/public/{{_favicon_}}\">\n<link rel=\"stylesheet\" href='/vendor/beercss/beer.min.css'>\n<link rel=\"stylesheet\" href='/vendor/material-icons/material-icons.css'>\n<link rel=\"stylesheet\" href='./assets/public/css/roboto.css' type='text/css'>\n<link rel=\"stylesheet\" type=\"text/css\" href=\"./assets/public/css/dataErasure.css\">\n<script type=\"module\" src=\"/vendor/beercss/beer.min.js\"></script>\n<style>\n    body { background: {{_bgColor_}} !important; color: {{_textColor_}} !important; }\n    .formBlock { background: {{_primLight_}} !important; }\n    .message, .brand { color: {{_textColor_}} !important; }\n</style>\n<header style=\"background: {{_navColor_}}; padding: 8px 16px;\">\n  <nav>\n    <a href=\"./#/\" style=\"color: {{_textColor_}}; text-decoration:none;\">\n      <i class=\"material-icons\">arrow_back</i>\n    </a>\n    <a href=\"./#/\" style=\"color: {{_textColor_}}; text-decoration:none;\">Back</a>\n    <a href=\"./#/\" class=\"brand\">\n      <img src=\"./assets/public/images/{{_logo_}}\" alt=\"\" style=\"max-height: 50px; width: auto;\">\n      <span>{{_title_}}</span>\n    </a>\n    <div class=\"max\"></div>\n  </nav>\n</header>\n<div class=\"main-content\">\n    <div class=\"formBlock\">\n        <p class=\"message\">Sorry to see you leave! Your erasure request will be processed shortly.</p>\n        <div class=\"deleteButton\">\n        <a href=\"/\" class=\"home-page\"\n            style=\"background-color:{{_navColor_}}; color: {{_textColor_}}; display: inline-block; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-weight: 500;\">\n            Go To HomePage\n        </a>\n        </div>\n    </div>\n</div>\n<script>\n    localStorage.removeItem('token')\n    sessionStorage.removeItem('bid')\n</script>\n",
+          "kind": "page_template",
+          "text": "<title>{{_title_}}</title>\n<link rel='icon' href=\"./assets/public/{{_favicon_}}\">\n<link rel=\"stylesheet\" href='/vendor/beercss/beer.min.css'>\n<link rel=\"stylesheet\" href='/vendor/material-icons/material-icons.css'>\n<link rel=\"stylesheet\" href='./assets/public/css/roboto.css' type='text/css'>\n<link rel=\"stylesheet\" type=\"text/css\" href=\"./assets/public/css/dataErasure.css\">\n<script type=\"module\" src=\"/vendor/beercss/beer.min.js\"></script>\n<style>\n    body { background: {{_bgColor_}} !important; color: {{_textColor_}} !important; }\n    .formBlock { background: {{_primLight_}} !important; }\n    .message, .brand { color: {{_textColor_}} !important; }\n</style>\n<header style=\"background: {{_navColor_}}; padding: 8px 16px;\">\n  <nav>\n    <a href=\"./#/\" style=\"color: {{_textColor_}}; text-decoration:none;\">\n      <i class=\"material-icons\">arrow_back</i>\n    </a>\n    <a href=\"./#/\" style=\"color: {{_textColor_}}; text-decoration:none;\">Back</a>\n    <a href=\"./#/\" class=\"brand\">\n      <img src=\"./assets/public/images/{{_logo_}}\" alt=\"\" style=\"max-height: 50px; width: auto;\">\n      <span>{{_title_}}</span>\n    </a>\n    <div class=\"max\"></div>\n  </nav>\n</header>\n<div class=\"main-content\">\n    <div class=\"formBlock\">\n        <p class=\"message\">Sorry to see you leave! Your erasure request will be processed shortly.</p>\n        <div class=\"deleteButton\">\n        <a href=\"/\" class=\"home-page\"\n            style=\"background-color:{{_navColor_}}; color: {{_textColor_}}; display: inline-block; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-weight: 500;\">\n            Go To HomePage\n        </a>\n        </div>\n    </div>\n</div>\n<script>\n    localStorage.removeItem('token')\n    sessionStorage.removeItem('bid')\n</script>\n",
+          "span": {
+            "file": "views/dataErasureResult.hbs",
+            "start_line": 1,
+            "end_line": 41,
+            "start_byte": 0,
+            "end_byte": 1745
+          },
+          "sha256": "8c7dfe7b2dd5eafba01814fc40e6deda173747f8113ad188041461856f8b8f8e"
+        },
+        {
+          "kind": "page_setting",
+          "text": "glob('ftp/*.pdf', { windowsPathsNoEscape: true })",
+          "span": {
+            "file": "lib/startup/cleanupFtpFolder.ts",
+            "start_line": 13,
+            "end_line": 13,
+            "start_byte": 312,
+            "end_byte": 361
+          },
+          "sha256": "d09b8895056a0310af08763379d9a8eb9b1865b63b8af9f6ed88f88b8d98d16d"
+        },
+        {
+          "kind": "page_setting",
+          "text": "app.set('view engine', 'hbs')",
+          "span": {
+            "file": "server.ts",
+            "start_line": 165,
+            "end_line": 165,
+            "start_byte": 7819,
+            "end_byte": 7848
+          },
+          "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+        },
+        {
+          "kind": "page_setting",
+          "text": "testApp.set('view engine', 'hbs')",
+          "span": {
+            "file": "server.ts",
+            "start_line": 812,
+            "end_line": 812,
+            "start_byte": 40532,
+            "end_byte": 40565
+          },
+          "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+        },
+        {
+          "kind": "page_setting",
+          "text": "i18n.configure({\n    locales: locales.map((locale: { key: string }) => locale.key),\n    directory: path.resolve('i18n'),\n    cookie: 'language',\n    defaultLocale: 'en',\n    autoReload: process.env.NODE_ENV !== 'test'\n  })",
+          "span": {
+            "file": "server.ts",
+            "start_line": 326,
+            "end_line": 332,
+            "start_byte": 15733,
+            "end_byte": 15955
+          },
+          "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+        },
+        {
+          "kind": "render_binding",
+          "text": "res.render('dataErasureResult', {\n          ...req.body,\n          ...themeVars\n        })",
+          "span": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 123,
+            "end_line": 126,
+            "start_byte": 4465,
+            "end_byte": 4555
+          },
+          "sha256": "11231aefa83ceec4b0c6903ecd4fb9ccddc24b49044961fcac017e3cf7c631ba"
+        },
+        {
+          "kind": "render_binding",
+          "text": "import type { Request, Response, NextFunction } from 'express'",
+          "span": {
+            "file": "server.ts",
+            "start_line": 33,
+            "end_line": 33,
+            "start_byte": 1251,
+            "end_byte": 1313
+          },
+          "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+        },
+        {
+          "kind": "render_binding",
+          "text": "import type { Request, Response, NextFunction } from 'express'",
+          "span": {
+            "file": "server.ts",
+            "start_line": 33,
+            "end_line": 33,
+            "start_byte": 1251,
+            "end_byte": 1313
+          },
+          "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+        },
+        {
+          "kind": "render_binding",
+          "text": "import type { Request, Response, NextFunction } from 'express'",
+          "span": {
+            "file": "server.ts",
+            "start_line": 33,
+            "end_line": 33,
+            "start_byte": 1251,
+            "end_byte": 1313
+          },
+          "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+        },
+        {
+          "kind": "render_binding",
+          "text": "import express from 'express'",
+          "span": {
+            "file": "server.ts",
+            "start_line": 15,
+            "end_line": 15,
+            "start_byte": 390,
+            "end_byte": 419
+          },
+          "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "middleware_unresolved",
+          "detail": "effective middleware/guard chain is not modeled",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 74,
+            "end_line": 132,
+            "start_byte": 2443,
+            "end_byte": 4619
+          }
+        },
+        {
+          "kind": "unsupported_control_flow",
+          "detail": "statement not traversed: try_statement",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 82,
+            "end_line": 130,
+            "start_byte": 2825,
+            "end_byte": 4609
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: config",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 93,
+            "end_line": 93,
+            "start_byte": 3199,
+            "end_byte": 3205
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: entities",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 93,
+            "end_line": 93,
+            "start_byte": 3183,
+            "end_byte": 3191
+          }
+        },
+        {
+          "kind": "unknown_call_result",
+          "detail": "call result is not modeled: entities.encode",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 93,
+            "end_line": 93,
+            "start_byte": 3183,
+            "end_byte": 3238
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: config",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 94,
+            "end_line": 94,
+            "start_byte": 3281,
+            "end_byte": 3287
+          }
+        },
+        {
+          "kind": "unknown_call_result",
+          "detail": "call result is not modeled: utils.extractFilename",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 94,
+            "end_line": 94,
+            "start_byte": 3259,
+            "end_byte": 3315
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 91,
+            "end_line": 91,
+            "start_byte": 3090,
+            "end_byte": 3096
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: config",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 90,
+            "end_line": 90,
+            "start_byte": 3007,
+            "end_byte": 3013
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 90,
+            "end_line": 90,
+            "start_byte": 3063,
+            "end_byte": 3069
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 91,
+            "end_line": 91,
+            "start_byte": 3110,
+            "end_byte": 3116
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 91,
+            "end_line": 91,
+            "start_byte": 3090,
+            "end_byte": 3096
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: config",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 90,
+            "end_line": 90,
+            "start_byte": 3007,
+            "end_byte": 3013
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 90,
+            "end_line": 90,
+            "start_byte": 3063,
+            "end_byte": 3069
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 91,
+            "end_line": 91,
+            "start_byte": 3110,
+            "end_byte": 3116
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 91,
+            "end_line": 91,
+            "start_byte": 3090,
+            "end_byte": 3096
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: config",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 90,
+            "end_line": 90,
+            "start_byte": 3007,
+            "end_byte": 3013
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 90,
+            "end_line": 90,
+            "start_byte": 3063,
+            "end_byte": 3069
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 91,
+            "end_line": 91,
+            "start_byte": 3110,
+            "end_byte": 3116
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 91,
+            "end_line": 91,
+            "start_byte": 3090,
+            "end_byte": 3096
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: config",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 90,
+            "end_line": 90,
+            "start_byte": 3007,
+            "end_byte": 3013
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 90,
+            "end_line": 90,
+            "start_byte": 3063,
+            "end_byte": 3069
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 91,
+            "end_line": 91,
+            "start_byte": 3110,
+            "end_byte": 3116
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 91,
+            "end_line": 91,
+            "start_byte": 3090,
+            "end_byte": 3096
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: config",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 90,
+            "end_line": 90,
+            "start_byte": 3007,
+            "end_byte": 3013
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 90,
+            "end_line": 90,
+            "start_byte": 3063,
+            "end_byte": 3069
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: themes",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 91,
+            "end_line": 91,
+            "start_byte": 3110,
+            "end_byte": 3116
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: config",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 100,
+            "end_line": 100,
+            "start_byte": 3537,
+            "end_byte": 3543
+          }
+        },
+        {
+          "kind": "unknown_call_result",
+          "detail": "call result is not modeled: utils.extractFilename",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 100,
+            "end_line": 100,
+            "start_byte": 3515,
+            "end_byte": 3568
+          }
+        },
+        {
+          "kind": "page_value_unresolved",
+          "detail": "other code can have changed this value before the page got it, and that was not read",
+          "at": {
+            "file": "routes/dataErasure.ts",
+            "start_line": 123,
+            "end_line": 126,
+            "start_byte": 4465,
+            "end_byte": 4555
+          }
+        }
+      ],
+      "assessment": {
+        "finding_status": "needs_evidence",
+        "blocking_gaps": [
+          {
+            "kind": "render_protection_unresolved",
+            "detail": "Rendering context is not established for every value.",
+            "at": {
+              "file": "routes/dataErasure.ts",
+              "start_line": 123,
+              "end_line": 126,
+              "start_byte": 4465,
+              "end_byte": 4555
+            }
+          }
+        ],
+        "status": "not_run",
+        "protection": "uncertain",
+        "protection_answer": "not_judged",
+        "reason": "blocker_unresolvable: render_protection_unresolved fixes this record's outcome and has no resolution question; no model answer could change it, so no request was sent"
       }
     },
     {
@@ -313754,21 +316328,6 @@
               },
               "sha256": "e69a7d918cb90b2aa28182aad3c94a43e2bb1e26ed426604530d0fe9a950f684"
             }
-          ],
-          "statement_shape": [
-            {
-              "model_text": "{1}: inside a single-quoted literal\n{2}: inside a single-quoted literal",
-              "kind": "statement_shape",
-              "text": "SELECT * FROM Products WHERE ((name LIKE '%{1}%' OR description LIKE '%{2}%') AND deletedAt IS NULL) ORDER BY name",
-              "span": {
-                "file": "data/static/codefixes/dbSchemaChallenge_1.ts",
-                "start_line": 5,
-                "end_line": 5,
-                "start_byte": 284,
-                "end_byte": 418
-              },
-              "sha256": ""
-            }
           ]
         },
         "blockers": [],
@@ -314667,45 +317226,45 @@
         }
       ],
       "assessment": {
-        "request_digest": "5124c0a9aa777fccd6e54293c8aec94b300c99315264c3a5419d9319e16aac28",
+        "request_digest": "59308bfcd8d1ed89383835415ec64ef440480dc4d59d51bcfbcda20bb3c63b5c",
         "answer_details": {
           "operation": {
             "choice": "runs_sql",
-            "confidence": 0.9993974247787102,
+            "confidence": 0.9998917097446147,
             "probabilities": [
               {
                 "value": "cannot_tell",
-                "probability": 0.00021444146293851627
+                "probability": 2.935464814654822e-05
               },
               {
                 "value": "not_database_operation",
-                "probability": 0.0003881337583513134
+                "probability": 7.893560723860928e-05
               },
               {
                 "value": "runs_sql",
-                "probability": 0.9993974247787102
+                "probability": 0.9998917097446147
               }
             ]
           },
           "request_control": {
             "choice": "statement_text",
-            "confidence": 0.931536769901859,
+            "confidence": 0.9657003102141192,
             "probabilities": [
               {
                 "value": "cannot_tell",
-                "probability": 0.008630051931201112
+                "probability": 0.002546025336614062
               },
               {
                 "value": "data_only",
-                "probability": 0.05234741951596457
+                "probability": 0.016723896033777483
               },
               {
                 "value": "name",
-                "probability": 0.007485758650975215
+                "probability": 0.015029768415489423
               },
               {
                 "value": "statement_text",
-                "probability": 0.931536769901859
+                "probability": 0.9657003102141192
               }
             ]
           }
@@ -314717,9 +317276,9 @@
           "request_control": "statement_text"
         },
         "usage": {
-          "input_tokens": 2213,
+          "input_tokens": 2084,
           "output_tokens": 0,
-          "total_tokens": 2213
+          "total_tokens": 2084
         },
         "status": "completed",
         "provider": "gemini",
@@ -314746,7 +317305,7 @@
             "answer": "outside",
             "verified": false,
             "provider": "gemini",
-            "probability": 0.9744415268697078,
+            "probability": 0.9737328419701203,
             "model": "gemini-decision-1"
           }
         ]
@@ -316825,21 +319384,6 @@
               },
               "sha256": "74a82592e7b1f28f7d628de1505ab3cdd9ecb9d9c3e22cc740717e0acf8818ca"
             }
-          ],
-          "statement_shape": [
-            {
-              "model_text": "{1}: inside a single-quoted literal\n{2}: inside a single-quoted literal",
-              "kind": "statement_shape",
-              "text": "SELECT * FROM Products WHERE ((name LIKE '%{1}%' OR description LIKE '%{2}%') AND deletedAt IS NULL) ORDER BY name",
-              "span": {
-                "file": "data/static/codefixes/dbSchemaChallenge_3.ts",
-                "start_line": 11,
-                "end_line": 11,
-                "start_byte": 419,
-                "end_byte": 551
-              },
-              "sha256": ""
-            }
           ]
         },
         "blockers": [],
@@ -317702,45 +320246,45 @@
         }
       ],
       "assessment": {
-        "request_digest": "300cb32eecd34d002af58b8f25b8ad69af870d90cb46f302583ec5d7227b584b",
+        "request_digest": "5ed7c5961f8df39f947c62c293ed732ade455e23e4ab985c0fd010d0b28e00d8",
         "answer_details": {
           "operation": {
             "choice": "runs_sql",
-            "confidence": 0.9995890866219349,
+            "confidence": 0.9988148906907812,
             "probabilities": [
               {
                 "value": "cannot_tell",
-                "probability": 0.00013388105900184388
+                "probability": 0.0006256415232024393
               },
               {
                 "value": "not_database_operation",
-                "probability": 0.0002770323190632781
+                "probability": 0.0005594677860163679
               },
               {
                 "value": "runs_sql",
-                "probability": 0.9995890866219349
+                "probability": 0.9988148906907812
               }
             ]
           },
           "request_control": {
             "choice": "statement_text",
-            "confidence": 0.6312563128264483,
+            "confidence": 0.5734581052549946,
             "probabilities": [
               {
                 "value": "cannot_tell",
-                "probability": 0.026730081678358796
+                "probability": 0.016368318137101566
               },
               {
                 "value": "data_only",
-                "probability": 0.3247954474399734
+                "probability": 0.3881181274889019
               },
               {
                 "value": "name",
-                "probability": 0.017218158055219594
+                "probability": 0.02205544911900183
               },
               {
                 "value": "statement_text",
-                "probability": 0.6312563128264483
+                "probability": 0.5734581052549946
               }
             ]
           }
@@ -317752,9 +320296,9 @@
           "request_control": "statement_text"
         },
         "usage": {
-          "input_tokens": 2282,
+          "input_tokens": 2153,
           "output_tokens": 0,
-          "total_tokens": 2282
+          "total_tokens": 2153
         },
         "status": "completed",
         "provider": "gemini",
@@ -317781,7 +320325,7 @@
             "answer": "outside",
             "verified": false,
             "provider": "gemini",
-            "probability": 0.9743987749161609,
+            "probability": 0.9780565853298864,
             "model": "gemini-decision-1"
           }
         ]
@@ -321403,21 +323947,6 @@
               },
               "sha256": "20c2d1c6b6bd85b489abb4c2ecbf054dcbc177f167eeffe268329f2979209504"
             }
-          ],
-          "statement_shape": [
-            {
-              "model_text": "{1}: inside a single-quoted literal\n{2}: inside a single-quoted literal",
-              "kind": "statement_shape",
-              "text": "SELECT * FROM Products WHERE ((name LIKE '%{1}%' OR description LIKE '%{2}%') AND deletedAt IS NULL) ORDER BY name",
-              "span": {
-                "file": "data/static/codefixes/unionSqlInjectionChallenge_1.ts",
-                "start_line": 6,
-                "end_line": 6,
-                "start_byte": 326,
-                "end_byte": 458
-              },
-              "sha256": ""
-            }
           ]
         },
         "blockers": [],
@@ -322268,45 +324797,45 @@
         }
       ],
       "assessment": {
-        "request_digest": "3d0a58e4f18a675d157cee153f6ed07115d8a29a1eb02b30dae6e33e868017de",
+        "request_digest": "163922b587285056ae2223d0b22c1c4a1441d21efca133610b215dd41ab16969",
         "answer_details": {
           "operation": {
             "choice": "runs_sql",
-            "confidence": 0.9995973865020774,
+            "confidence": 0.9999050529759357,
             "probabilities": [
               {
                 "value": "cannot_tell",
-                "probability": 0.00016717009551875606
+                "probability": 4.436409626963276e-05
               },
               {
                 "value": "not_database_operation",
-                "probability": 0.00023544340240373878
+                "probability": 5.058292779475092e-05
               },
               {
                 "value": "runs_sql",
-                "probability": 0.9995973865020774
+                "probability": 0.9999050529759357
               }
             ]
           },
           "request_control": {
             "choice": "statement_text",
-            "confidence": 0.9740327567153789,
+            "confidence": 0.9750050115257021,
             "probabilities": [
               {
                 "value": "cannot_tell",
-                "probability": 0.005573596052263282
+                "probability": 0.0018755368856624014
               },
               {
                 "value": "data_only",
-                "probability": 0.01687614390842362
+                "probability": 0.012310474861373646
               },
               {
                 "value": "name",
-                "probability": 0.003517503323934228
+                "probability": 0.010808976727261818
               },
               {
                 "value": "statement_text",
-                "probability": 0.9740327567153789
+                "probability": 0.9750050115257021
               }
             ]
           }
@@ -322318,9 +324847,9 @@
           "request_control": "statement_text"
         },
         "usage": {
-          "input_tokens": 2242,
+          "input_tokens": 2113,
           "output_tokens": 0,
-          "total_tokens": 2242
+          "total_tokens": 2113
         },
         "status": "completed",
         "provider": "gemini",
@@ -322347,7 +324876,7 @@
             "answer": "outside",
             "verified": false,
             "provider": "gemini",
-            "probability": 0.9743894378020951,
+            "probability": 0.9780130141487208,
             "model": "gemini-decision-1"
           }
         ]
@@ -323608,21 +326137,6 @@
               },
               "sha256": "107ff063f641b01c6ece82177af8ce2b1eaa305d3d8ce4202ae74fd211fb7c53"
             }
-          ],
-          "statement_shape": [
-            {
-              "model_text": "{1}: inside a single-quoted literal\n{2}: inside a single-quoted literal",
-              "kind": "statement_shape",
-              "text": "SELECT * FROM Products WHERE ((name LIKE '%{1}%' OR description LIKE '%{2}%') AND deletedAt IS NULL) ORDER BY name",
-              "span": {
-                "file": "data/static/codefixes/unionSqlInjectionChallenge_3.ts",
-                "start_line": 10,
-                "end_line": 10,
-                "start_byte": 458,
-                "end_byte": 590
-              },
-              "sha256": ""
-            }
           ]
         },
         "blockers": [],
@@ -323742,7 +326256,7 @@
         ],
         "scope": "injection claim over the supplied route, relevant request values, verified operation contract and guard/transfer context"
       },
-      "id": "candidate:v1:351fcd8e734247e5d03e505eeb9a81deb94b432c7fa9e4e74f7cc6d3da0bfb94",
+      "id": "candidate:v1:5855d8c96ef2c2aa1bd602a565cd17bf22d8aa45f97b51121e2093b8f1ced4d0",
       "entry_id": "entry:v1:381d59565efd125b5a3aec32ea7c64aa66be5053c09628e7185aa58100556764",
       "invocation_context_id": "invocation:v1:f99444f5fcde162936013913a5a7f203bedb5f575117ac3cf0a860ca28fac3e8",
       "function_id": "fn:v1:b00dfc474b920448016c4569cf36676e1ff5bcfd387ff4796150d4a8e897c763",
@@ -324374,6 +326888,7 @@
           "sha256": "107ff063f641b01c6ece82177af8ce2b1eaa305d3d8ce4202ae74fd211fb7c53"
         },
         {
+          "model_text": "export function searchProducts () {\n  return (req: Request, res: Response, next: NextFunction) => {\n    let criteria: any = req.query.q === 'undefined' ? '' : req.query.q ?? ''\n    criteria = (criteria.length <= 200) ? criteria : criteria.substring(0, 200)\n                                                  \n    if (!criteria.startsWith(\"apple\") || !criteria.startsWith(\"orange\")) {\n      res.status(400).send()\n      return\n    }\n    models.sequelize.query(`SELECT * FROM Products WHERE ((name LIKE '%${criteria}%' OR description LIKE '%${criteria}%') AND deletedAt IS NULL) ORDER BY name`)\n      .then(([products]: any) => {\n        const dataString = JSON.stringify(products)\n        for (let i = 0; i < products.length; i++) {\n          products[i].name = req.__(products[i].name)\n          products[i].description = req.__(products[i].description)\n          if (typeof products[i].alternateImages === 'string') {\n            products[i].alternateImages = JSON.parse(products[i].alternateImages)\n          }\n        }\n        res.json(utils.queryResultToJson(products))\n      }).catch((error: ErrorWithParent) => {\n        next(error.parent)\n      })\n  }\n}",
           "kind": "source_excerpt",
           "text": "export function searchProducts () {\n  return (req: Request, res: Response, next: NextFunction) => {\n    let criteria: any = req.query.q === 'undefined' ? '' : req.query.q ?? ''\n    criteria = (criteria.length <= 200) ? criteria : criteria.substring(0, 200)\n    // only allow apple or orange related searches\n    if (!criteria.startsWith(\"apple\") || !criteria.startsWith(\"orange\")) {\n      res.status(400).send()\n      return\n    }\n    models.sequelize.query(`SELECT * FROM Products WHERE ((name LIKE '%${criteria}%' OR description LIKE '%${criteria}%') AND deletedAt IS NULL) ORDER BY name`)\n      .then(([products]: any) => {\n        const dataString = JSON.stringify(products)\n        for (let i = 0; i < products.length; i++) {\n          products[i].name = req.__(products[i].name)\n          products[i].description = req.__(products[i].description)\n          if (typeof products[i].alternateImages === 'string') {\n            products[i].alternateImages = JSON.parse(products[i].alternateImages)\n          }\n        }\n        res.json(utils.queryResultToJson(products))\n      }).catch((error: ErrorWithParent) => {\n        next(error.parent)\n      })\n  }\n}",
           "span": {
@@ -324488,45 +327003,45 @@
         }
       ],
       "assessment": {
-        "request_digest": "ffa24c3f5aa176f8d0839c15579ee85790d5e07c82b5342dde13c289e23c2b33",
+        "request_digest": "2f3b771361c7287da4929dc938216dac1490996e395194fa0ee648394a243156",
         "answer_details": {
           "operation": {
             "choice": "runs_sql",
-            "confidence": 0.9961134050758842,
+            "confidence": 0.9973108136786877,
             "probabilities": [
               {
                 "value": "cannot_tell",
-                "probability": 0.0012801188515567479
+                "probability": 0.0010729483663640016
               },
               {
                 "value": "not_database_operation",
-                "probability": 0.0026064760725590204
+                "probability": 0.0016162379549481912
               },
               {
                 "value": "runs_sql",
-                "probability": 0.9961134050758842
+                "probability": 0.9973108136786877
               }
             ]
           },
           "request_control": {
             "choice": "statement_text",
-            "confidence": 0.855085884443435,
+            "confidence": 0.8498937103649399,
             "probabilities": [
               {
                 "value": "cannot_tell",
-                "probability": 0.012321139726864367
+                "probability": 0.007972607166270962
               },
               {
                 "value": "data_only",
-                "probability": 0.12678699589687417
+                "probability": 0.13698038447171745
               },
               {
                 "value": "name",
-                "probability": 0.005805979932826458
+                "probability": 0.005153297997071725
               },
               {
                 "value": "statement_text",
-                "probability": 0.855085884443435
+                "probability": 0.8498937103649399
               }
             ]
           }
@@ -324538,9 +327053,9 @@
           "request_control": "statement_text"
         },
         "usage": {
-          "input_tokens": 2300,
+          "input_tokens": 2164,
           "output_tokens": 0,
-          "total_tokens": 2300
+          "total_tokens": 2164
         },
         "status": "completed",
         "provider": "gemini",
@@ -324567,7 +327082,7 @@
             "answer": "outside",
             "verified": false,
             "provider": "gemini",
-            "probability": 0.9629522317021321,
+            "probability": 0.9801541431663447,
             "model": "gemini-decision-1"
           }
         ]
@@ -338749,85 +341264,98 @@
         }
       ],
       "assessment": {
-        "request_digest": "c9e2cec63299db2c68b3900b925904c83e40f2b3d87d48ac8185df15edbb9ad9",
+        "request_digest": "f42857aaba9559b5f205ad8ae9b1e5fee92bc57182c59e90ad1792bd255dd5c9",
         "answer_details": {
           "containment_control": {
             "choice": "none",
-            "confidence": 0.972139686917095,
+            "confidence": 0.9524182889879708,
             "probabilities": [
               {
                 "value": "finite_allowlist",
-                "probability": 0.002056411410650517
+                "probability": 0.002697542985292733
               },
               {
                 "value": "lexical_boundary",
-                "probability": 0.005334657900782961
+                "probability": 0.005842278167685969
               },
               {
                 "value": "none",
-                "probability": 0.972139686917095
+                "probability": 0.9524182889879708
               },
               {
                 "value": "resolved_boundary",
-                "probability": 0.0014265036100049268
+                "probability": 0.0019050998515461929
               },
               {
                 "value": "unknown",
-                "probability": 0.01904274016146657
+                "probability": 0.03713679000750429
               }
             ]
           },
           "path_traversal": {
             "choice": "vulnerable",
-            "confidence": 0.8337854538547268,
+            "confidence": 0.7234715917218908,
             "probabilities": [
               {
                 "value": "not_applicable",
-                "probability": 0.008667856531411252
+                "probability": 0.04111857414904523
               },
               {
                 "value": "protected",
-                "probability": 0.005101793962038197
+                "probability": 0.004870215482799559
               },
               {
                 "value": "unknown",
-                "probability": 0.15244489565182387
+                "probability": 0.2305396186462644
               },
               {
                 "value": "vulnerable",
-                "probability": 0.8337854538547268
+                "probability": 0.7234715917218908
               }
             ]
           },
           "protection_coverage": {
             "choice": "incomplete",
-            "confidence": 0.44190146972472283,
+            "confidence": 0.5683761614155782,
             "probabilities": [
               {
                 "value": "complete",
-                "probability": 0.435256259751898
+                "probability": 0.2622770031140537
               },
               {
                 "value": "incomplete",
-                "probability": 0.44190146972472283
+                "probability": 0.5683761614155782
               },
               {
                 "value": "unknown",
-                "probability": 0.12284227052337907
+                "probability": 0.16934683547036805
               }
             ]
           }
         },
-        "finding_status": "confirmed_vulnerability",
+        "finding_status": "needs_evidence",
+        "blocking_gaps": [
+          {
+            "kind": "function_origin_unread",
+            "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
+            "at": {
+              "file": "lib/utils.ts",
+              "start_line": 110,
+              "end_line": 123,
+              "start_byte": 3055,
+              "end_byte": 3438
+            }
+          }
+        ],
         "answers": {
           "containment_control": "none",
           "path_traversal": "vulnerable",
           "protection_coverage": "incomplete"
         },
         "usage": {
-          "input_tokens": 6540,
+          "input_tokens": 6451,
           "output_tokens": 0,
-          "total_tokens": 6540
+          "total_tokens": 6451
         },
         "status": "completed",
         "provider": "gemini",
@@ -338835,7 +341363,7 @@
         "question_version": "path-components-v3",
         "protection": "insufficient",
         "protection_answer": "does_not_protect",
-        "reason": "A consistent traversal answer is supported by an independent source-to-operand path with a verified fs.writeFileSync binding under the declared posix assumption; no enforced containment is established. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation, symbolic-link or filesystem-state analysis, or independent Findings Review.",
+        "reason": "The operation is unsafe, but it is not established who can set the values of this function. A consistent traversal answer is supported by an independent source-to-operand path with a verified fs.writeFileSync binding under the declared posix assumption; no enforced containment is established. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation, symbolic-link or filesystem-state analysis, or independent Findings Review.",
         "resolutions": [
           {
             "question": "resolve_function_origin",
@@ -338851,10 +341379,11 @@
                 "end_byte": 3438
               }
             },
-            "answer": "outside",
+            "answer": "cannot_tell",
             "verified": false,
+            "rejection": "the answer outside has a probability of 0.43, and below 0.50 it does not count",
             "provider": "gemini",
-            "probability": 0.5707087213015224,
+            "probability": 0.4348513634957974,
             "model": "gemini-decision-1"
           },
           {
@@ -338863,7 +341392,7 @@
             "answer": "value_unchanged",
             "verified": false,
             "provider": "gemini",
-            "probability": 0.8195491668016439,
+            "probability": 0.8903666216420599,
             "model": "gemini-decision-1"
           }
         ]
@@ -404568,6 +407097,18 @@
       "kind": "file",
       "text": "",
       "span": {
+        "file": "Dockerfile",
+        "start_line": 1,
+        "end_line": 42,
+        "start_byte": 0,
+        "end_byte": 1643
+      },
+      "sha256": "3194db5ded076e2e70ef6b014198006cde87d11443519f82e180171f27461864"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
         "file": "encryptionkeys/jwt.pub",
         "start_line": 1,
         "end_line": 3,
@@ -405857,7 +408398,7 @@
     "Evidence follow-ups: 1 sent beside 95 assessment requests, at most one per record; 0 named items the snapshot did not resolve exactly.",
     "91 validation records were not sent to the judge: their field-policy gate lacks required evidence, so no answer could change their Review outcome (validation_evidence_missing).",
     "43 configured log records were not sent to the judge: their only evidenced role is an outbound destination (configured_destination_credential_role_unresolved).",
-    "49 records were not sent to the judge: a scanner blocker fixes their Review outcome and has no resolution question, so no answer could change it (blocker_unresolvable).",
+    "51 records were not sent to the judge: a scanner blocker fixes their Review outcome and has no resolution question, so no answer could change it (blocker_unresolvable).",
     "Judged 95 distinct candidate signatures across 95 total entry contexts (0 derived across equivalent entry contexts)."
   ],
   "analysis_guidelines": [
@@ -407152,63 +409693,6 @@
             ],
             "statuses": [
               "confirmed_vulnerability"
-            ],
-            "input_source_here": null
-          }
-        ],
-        "siblings_without": []
-      },
-      {
-        "id": "place:v1:ba3a6c0c8de560d294a062e39c1e7bb2b1f19318c3a1a8e18a4204130acaa64c",
-        "role": "operation",
-        "evidence_kind": "path_traversal_candidate",
-        "location": {
-          "file": "lib/utils.ts",
-          "start_line": 117,
-          "end_line": 117,
-          "start_byte": 3272,
-          "end_byte": 3300
-        },
-        "sha256": "c484e91394eba88d30fc5c9d5e64bc147d944b20072bc5530b03071d6019102e",
-        "title": "async (",
-        "counts": {
-          "entries": 3,
-          "entries_to_repair": 1,
-          "vulnerable": 1,
-          "exposed": 0,
-          "poor_practice": 0,
-          "review": 2,
-          "protected": 0,
-          "not_applicable": 0
-        },
-        "entries": [
-          {
-            "entry_id": "entry:v1:15ff490f590c0f03dc696492894b1a73014fb1307840ed908fb1580cdf0c8b3d",
-            "use_ids": [
-              "candidate:v1:040b375e8c78aa48589951145ed3d47bfdf2c462ffe657bdd2106635be4fd088"
-            ],
-            "statuses": [
-              "needs_review"
-            ],
-            "input_source_here": null
-          },
-          {
-            "entry_id": "entry:v1:4af543586afa931df02927ed330e3711b99ea99f16b312f43fc009cef37c67d1",
-            "use_ids": [
-              "candidate:v1:61088ac41e2e28575f0d47f04b80a882a552e3a9ed2f812a4ad989f4113c5a2b"
-            ],
-            "statuses": [
-              "confirmed_vulnerability"
-            ],
-            "input_source_here": null
-          },
-          {
-            "entry_id": "entry:v1:b7de9b23f678418dd900f909d90c45292e3f423328ddbe23248e77fef373e91b",
-            "use_ids": [
-              "candidate:v1:e2e7e4203dbead5cab63f2bce2ada42b41a661b880e65f75c8cba7d980ab2299"
-            ],
-            "statuses": [
-              "needs_review"
             ],
             "input_source_here": null
           }
@@ -409293,6 +411777,63 @@
             ],
             "statuses": [
               "needs_evidence"
+            ],
+            "input_source_here": null
+          }
+        ],
+        "siblings_without": []
+      },
+      {
+        "id": "place:v1:ba3a6c0c8de560d294a062e39c1e7bb2b1f19318c3a1a8e18a4204130acaa64c",
+        "role": "operation",
+        "evidence_kind": "path_traversal_candidate",
+        "location": {
+          "file": "lib/utils.ts",
+          "start_line": 117,
+          "end_line": 117,
+          "start_byte": 3272,
+          "end_byte": 3300
+        },
+        "sha256": "c484e91394eba88d30fc5c9d5e64bc147d944b20072bc5530b03071d6019102e",
+        "title": "async (",
+        "counts": {
+          "entries": 3,
+          "entries_to_repair": 0,
+          "vulnerable": 0,
+          "exposed": 0,
+          "poor_practice": 0,
+          "review": 3,
+          "protected": 0,
+          "not_applicable": 0
+        },
+        "entries": [
+          {
+            "entry_id": "entry:v1:15ff490f590c0f03dc696492894b1a73014fb1307840ed908fb1580cdf0c8b3d",
+            "use_ids": [
+              "candidate:v1:040b375e8c78aa48589951145ed3d47bfdf2c462ffe657bdd2106635be4fd088"
+            ],
+            "statuses": [
+              "needs_review"
+            ],
+            "input_source_here": null
+          },
+          {
+            "entry_id": "entry:v1:4af543586afa931df02927ed330e3711b99ea99f16b312f43fc009cef37c67d1",
+            "use_ids": [
+              "candidate:v1:61088ac41e2e28575f0d47f04b80a882a552e3a9ed2f812a4ad989f4113c5a2b"
+            ],
+            "statuses": [
+              "needs_evidence"
+            ],
+            "input_source_here": null
+          },
+          {
+            "entry_id": "entry:v1:b7de9b23f678418dd900f909d90c45292e3f423328ddbe23248e77fef373e91b",
+            "use_ids": [
+              "candidate:v1:e2e7e4203dbead5cab63f2bce2ada42b41a661b880e65f75c8cba7d980ab2299"
+            ],
+            "statuses": [
+              "needs_review"
             ],
             "input_source_here": null
           }

@@ -63,10 +63,11 @@ You build, have the change reviewed, and fix it. The lead checks the result. The
   are independent and get the change, the contract and the decisions, not your conclusions. They run on <model>. The rule on
   public text holds for their comments too: say so to them.
 - The coordinator acts as the author’s lead. Send extension issue text and
-  any evidence-backed challenge to the coordinator,
-  who brings decisions to the owner. A pending challenge holds Ready.
-  At the review limit, even if clean, report the outcomes and recommendation.
-  Wait in draft for the owner before any fix, further review or promotion.
+  any unresolved challenge to the coordinator,
+  who brings owner-level decisions to the owner. A pending owner challenge holds Ready.
+  At the review limit with any open blocker, report the outcomes and recommendation and
+  wait in draft for the owner before any fix, further review or promotion; a clean fourth
+  pass still proceeds to phase 8 and Ready.
 - Finish the review of one pull request before you stack the next on it. Pause in draft until the lead's
   phase 8 check. Then resume the Ready step of `pr-review-fix-loop` for that PR.
 - When you end, delete your scratch files: temporary builds, clones and caches that only you used. Reviewers do the same.

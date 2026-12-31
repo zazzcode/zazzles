@@ -4,7 +4,19 @@
 [Capability inventory](../../../.zazz/evaluation/nodejs-goof-capabilities.md) ·
 [Independent XSS answer key](xss-answer-key.md)
 
-## Current report (2026-12-24, Google Gemini)
+## Current report (2026-12-31, Google Gemini)
+
+A full scan of Node.js Goof at `add14ba` with the scanner on `stage` at `986f079b0` and Google Gemini `gemini-decision-1`. These are judgments from reading the source. Nothing was run.
+
+| Entries | Records | Vulnerable | Exposed | Poor practice | Protected | Review | Not applicable |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 20 | 40 | 8 | 2 | 0 | 2 | 28 | 0 |
+
+- **Answer key:** all 8 keyed positives are Vulnerable; no keyed control is a finding.
+- **Changed vs 2026-12-24:** one additional Review XSS record at `routes/index.js:223-227` (`GET /edit/:id`); all Vulnerable, Exposed, and Protected records are unchanged.
+- **Usage:** 23 requests, 116,175 input tokens, no failures.
+
+## Previous report (2026-12-24, Google Gemini)
 
 A full scan of Node.js Goof at `add14ba` with the scanner on `stage` at `676776b3d` and Google Gemini
 `gemini-decision-1`. These are judgments from reading the source. Nothing was run. [Run record](../../../.zazz/evaluation/code-scan-sample-runs-20261224.md) · [Provenance](metadata.json)

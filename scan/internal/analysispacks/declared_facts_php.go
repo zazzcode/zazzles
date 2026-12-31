@@ -1,6 +1,10 @@
 package analysispacks
 
-import "github.com/zazzcode/zazzles/scan/internal/lang"
+import (
+	"strings"
+
+	"github.com/zazzcode/zazzles/scan/internal/lang"
+)
 
 // PHPShellExec is also the operation saved for a PHP backtick expression.
 const PHPShellExec = "shell_exec"
@@ -688,4 +692,151 @@ var PHPDoctrineORMMethods = declare(lang.PHP, tagSQL, map[string]PHPDoctrineORMM
 	"setsql":                {Operation: PHPORMText, SelectFunction: true},
 	"setparameter":          {Operation: PHPORMParameter},
 	"setparameters":         {Operation: PHPORMParameters},
+})
+
+// PHPDoctrineFinderOperation distinguishes the arguments and results
+// of repository finders. Zero means no finder matched.
+type PHPDoctrineFinderOperation uint8
+
+const (
+	// PHPFinderID uses a single identifier.
+	PHPFinderID PHPDoctrineFinderOperation = iota + 1
+	// PHPFinderAll returns all rows without a criterion.
+	PHPFinderAll
+	// PHPFinderBy accepts an array or a field named by a method suffix.
+	PHPFinderBy
+	// PHPFinderCount records the criteria but returns no entity.
+	PHPFinderCount
+)
+
+const (
+	// PHPDoctrineFind is also the only finder accepted on a manager.
+	PHPDoctrineFind = "find"
+	// PHPDoctrineFindBy is both a complete name and a field prefix.
+	PHPDoctrineFindBy = "findby"
+	// PHPDoctrineFindOneBy is the single-result counterpart of PHPDoctrineFindBy.
+	PHPDoctrineFindOneBy = "findoneby"
+)
+
+// PHPDoctrineFinder describes a complete finder method after case folding.
+type PHPDoctrineFinder struct {
+	Operation PHPDoctrineFinderOperation
+	Many      bool
+}
+
+// PHPDoctrineFinders lists complete method names, including both
+// By methods with no field suffix.
+var PHPDoctrineFinders = declare(lang.PHP, tagSQL, map[string]PHPDoctrineFinder{
+	PHPDoctrineFind:      {Operation: PHPFinderID},
+	"findall":            {Operation: PHPFinderAll, Many: true},
+	PHPDoctrineFindBy:    {Operation: PHPFinderBy, Many: true},
+	PHPDoctrineFindOneBy: {Operation: PHPFinderBy},
+	"count":              {Operation: PHPFinderCount},
+})
+
+// PHPDoctrineMagicFinder describes a prefix followed by a field name.
+type PHPDoctrineMagicFinder PHPDoctrineFinder
+
+// PHPDoctrineMagicFinders holds only the prefixes that admit a suffix.
+var PHPDoctrineMagicFinders = declare(lang.PHP, tagSQL, map[string]PHPDoctrineMagicFinder{
+	PHPDoctrineFindBy:    {Operation: PHPFinderBy, Many: true},
+	PHPDoctrineFindOneBy: {Operation: PHPFinderBy},
+})
+
+// The PHP file keeps one language's declarations together for registration
+// and the owner check. Receiver resolution and storage stay in langphp.
+const (
+	// PHPDoctrineManagerClass is the spelling on an issued manager.
+	PHPDoctrineManagerClass = `Doctrine\ORM\EntityManagerInterface`
+	// PHPDoctrineConnectionClass is the spelling on an issued connection.
+	PHPDoctrineConnectionClass = `Doctrine\DBAL\Connection`
+)
+
+// PHPDoctrineReceiver describes a class. A manager handle alone does
+// not make a receiver an entity manager.
+type PHPDoctrineReceiver struct {
+	Handle        string
+	EntityManager bool
+}
+
+// PHPDoctrineReceivers uses fully qualified, lower-case class names.
+var PHPDoctrineReceivers = declare(lang.PHP, tagSQL, map[string]PHPDoctrineReceiver{
+	strings.ToLower(PHPDoctrineConnectionClass): {Handle: "doctrine_connection"},
+	strings.ToLower(PHPDoctrineManagerClass):    {Handle: "doctrine_manager", EntityManager: true},
+	`doctrine\orm\entitymanager`:                {Handle: "doctrine_manager", EntityManager: true},
+	`doctrine\persistence\objectmanager`:        {Handle: "doctrine_manager"},
+	`doctrine\persistence\managerregistry`:      {Handle: "doctrine_registry"},
+})
+
+// PHPDoctrineRepositoryBase marks a repository ancestor.
+type PHPDoctrineRepositoryBase struct{}
+
+// PHPDoctrineRepositoryBases uses the qualified name of a base class.
+var PHPDoctrineRepositoryBases = declare(lang.PHP, tagSQL, map[string]PHPDoctrineRepositoryBase{
+	`doctrine\bundle\doctrinebundle\repository\serviceentityrepository`: {},
+	`doctrine\orm\entityrepository`:                                     {},
+})
+
+// PHPDoctrineManagerProperty marks a repository property on $this.
+type PHPDoctrineManagerProperty struct{}
+
+// PHPDoctrineManagerProperties matches the original case.
+var PHPDoctrineManagerProperties = declare(lang.PHP, tagSQL, map[string]PHPDoctrineManagerProperty{
+	"_em": {},
+})
+
+// PHPDoctrineStorageOperation identifies an entity manager action.
+type PHPDoctrineStorageOperation uint8
+
+const (
+	// PHPDoctrinePersist manages the first object.
+	PHPDoctrinePersist PHPDoctrineStorageOperation = iota + 1
+	// PHPDoctrineFlush consumes the call without changing a record.
+	PHPDoctrineFlush
+	// PHPDoctrineRemove checks the first value for a delete.
+	PHPDoctrineRemove
+)
+
+// PHPDoctrineStorageMethod supplies the action before SQL method folding.
+type PHPDoctrineStorageMethod struct{ Operation PHPDoctrineStorageOperation }
+
+// PHPDoctrineStorageMethods matches the exact method spelling.
+var PHPDoctrineStorageMethods = declare(lang.PHP, tagSQL, map[string]PHPDoctrineStorageMethod{
+	"persist": {Operation: PHPDoctrinePersist},
+	"flush":   {Operation: PHPDoctrineFlush},
+	"remove":  {Operation: PHPDoctrineRemove},
+})
+
+// PHPMailMethod identifies which list receives a message argument.
+type PHPMailMethod uint8
+
+const (
+	// PHPMailRecipient adds a recipient.
+	PHPMailRecipient PHPMailMethod = iota + 1
+	// PHPMailContent adds part of the message.
+	PHPMailContent
+)
+
+// PHPMailMethods matches the folded method on an existing message.
+var PHPMailMethods = declare(lang.PHP, accountFamilyName, map[string]PHPMailMethod{
+	"to":      PHPMailRecipient,
+	"addto":   PHPMailRecipient,
+	"cc":      PHPMailRecipient,
+	"addcc":   PHPMailRecipient,
+	"bcc":     PHPMailRecipient,
+	"addbcc":  PHPMailRecipient,
+	"html":    PHPMailContent,
+	"text":    PHPMailContent,
+	"subject": PHPMailContent,
+	"context": PHPMailContent,
+})
+
+// PHPInvocationMethod is the zero-based position of a method in a callable object search.
+type PHPInvocationMethod uint8
+
+// PHPInvocationMethods gives the order in which an object can supply a function.
+var PHPInvocationMethods = declare(lang.PHP, tagNameResolution, map[string]PHPInvocationMethod{
+	"__invoke": 0,
+	"handle":   1,
+	"process":  2,
 })

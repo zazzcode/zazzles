@@ -19,21 +19,22 @@ import (
 )
 
 // queryUsage is the command line of audit query.
-const queryUsage = "usage: audit query <summary|deps|dep|copy|why|residual|advisories|release|evidence|runtime|schema|validate> [arguments] --bundle <dir> [--format jsonl|table] [filters]; " +
+const queryUsage = "usage: audit query <summary|deps|dep|copy|why|residual|advisories|release|evidence|runtime|plan|schema|validate> [arguments] --bundle <dir> [--format jsonl|table] [filters]; " +
 	"audit query evidence --bundle <dir> [--project <dir>] [--section <name>] [--link <dir>]... prints JSON; " +
-	"audit query runtime --bundle <dir> [--project <dir>] [--runtime node|python|php|java] [--environment <name>] [--declarations] prints JSON lines"
+	"audit query runtime --bundle <dir> [--project <dir>] [--runtime node|python|php|java] [--environment <name>] [--declarations] prints JSON lines; " +
+	"audit query plan --bundle <dir> [--project <dir>] [--unit <id>] prints JSON lines"
 
 // querySubcommands lists each subcommand with its positional argument count.
 var querySubcommands = map[string]int{
 	"summary": 0, "deps": 0, "dep": 1, "copy": 1, "why": 1, "residual": 0,
-	"advisories": 0, "release": 2, "evidence": 0, "runtime": 0, "schema": 1, "validate": 0,
+	"advisories": 0, "release": 2, "evidence": 0, "runtime": 0, "plan": 0, "schema": 1, "validate": 0,
 }
 
 // queryFlagScope names the subcommands each filter flag applies to; a flag absent here
 // applies to every subcommand.
 var queryFlagScope = map[string][]string{
-	"bundle":   {"summary", "deps", "dep", "copy", "why", "residual", "advisories", "release", "evidence", "runtime", "validate"},
-	"format":   {"summary", "deps", "dep", "copy", "why", "residual", "advisories", "release", "evidence", "runtime", "validate"},
+	"bundle":   {"summary", "deps", "dep", "copy", "why", "residual", "advisories", "release", "evidence", "runtime", "plan", "validate"},
+	"format":   {"summary", "deps", "dep", "copy", "why", "residual", "advisories", "release", "evidence", "runtime", "plan", "validate"},
 	"scope":    {"deps", "residual", "advisories"},
 	"class":    {"deps"},
 	"decision": {"deps"},
@@ -51,13 +52,14 @@ var queryFlagScope = map[string][]string{
 	"runtime":      {"runtime"},
 	"environment":  {"runtime"},
 	"declarations": {"runtime"},
+	"unit":         {"plan"},
 }
 
 // queryOptions holds the parsed command line of one query.
 type queryOptions struct {
 	sub, bundle, format, project, scope, by string
 	source                                  string
-	section, runtime, environment           string
+	section, runtime, environment, unit     string
 	declarations                            bool
 	links                                   []string
 	classes, kinds, ids, bands              []string
@@ -158,6 +160,7 @@ func parseQuery(args []string) (queryOptions, error) {
 	fs.StringVar(&o.section, "section", "", "one evidence section")
 	fs.StringVar(&o.runtime, "runtime", "", "node, python, php or java")
 	fs.StringVar(&o.environment, "environment", "", "one runtime environment")
+	fs.StringVar(&o.unit, "unit", "", "one planned pull request")
 	fs.BoolVar(&o.declarations, "declarations", false, "each row's declarations in full")
 	fs.Func("link", "a separately audited member bundle; repeatable", func(dir string) error {
 		if dir == "" {
@@ -178,9 +181,10 @@ func parseQuery(args []string) (queryOptions, error) {
 		o.args, rest = append(o.args, rest[0]), rest[1:]
 	}
 	var misplaced []string
-	var emptyMember, formatSet bool
+	var emptyMember, emptyUnit, formatSet bool
 	fs.Visit(func(f *flag.Flag) {
 		emptyMember = emptyMember || f.Name == "member" && o.member == ""
+		emptyUnit = emptyUnit || f.Name == "unit" && o.unit == ""
 		formatSet = formatSet || f.Name == "format"
 		if allowed, scoped := queryFlagScope[f.Name]; scoped && !slices.Contains(allowed, o.sub) {
 			misplaced = append(misplaced, "--"+f.Name)
@@ -191,6 +195,9 @@ func parseQuery(args []string) (queryOptions, error) {
 		return o, usageFailure("usage", strings.Join(misplaced, ", ")+" does not apply to "+o.sub)
 	case emptyMember:
 		return o, usageFailure("usage", "--member requires a directory")
+	// Without this, a program with an empty variable would get the whole list as an answer.
+	case emptyUnit:
+		return o, usageFailure("usage", "--unit requires an ID")
 	case len(o.args) != want:
 		return o, usageFailure("usage", fmt.Sprintf("%s takes %d argument(s)", o.sub, want))
 	case o.sub != "schema" && o.bundle == "":
@@ -199,8 +206,8 @@ func parseQuery(args []string) (queryOptions, error) {
 		return o, usageFailure("usage", "--format must be json for evidence")
 	case o.sub == "evidence" && o.section != "" && !slices.Contains(evidenceSectionNames(), o.section):
 		return o, usageFailure("usage", "--section must be one of "+strings.Join(evidenceSectionNames(), ", "))
-	case o.sub == "runtime" && o.format != "jsonl":
-		return o, usageFailure("usage", "--format must be jsonl for runtime")
+	case (o.sub == "runtime" || o.sub == "plan") && o.format != "jsonl":
+		return o, usageFailure("usage", "--format must be jsonl for "+o.sub)
 	case o.runtime != "" && !slices.Contains(runtimeNames, o.runtime):
 		return o, usageFailure("usage", "--runtime must be node, python, php or java")
 	case o.sub != "evidence" && o.format != "jsonl" && o.format != "table":
@@ -284,6 +291,8 @@ func runQuery(o queryOptions) ([]outLine, error) {
 		return q.evidenceQuery(o)
 	case "runtime":
 		return q.runtimeQuery(o)
+	case "plan":
+		return q.planQuery(o)
 	}
 	return q.validate(o)
 }

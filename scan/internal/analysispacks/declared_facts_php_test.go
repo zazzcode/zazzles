@@ -411,3 +411,161 @@ func TestPHPDoctrineORMMethods(t *testing.T) {
 		t.Errorf("got %d keys and %v allocations", n, allocations)
 	}
 }
+
+// TestPHPDoctrineFinders checks the exact and prefix roles independently,
+// including misses in one role that succeed in the other.
+func TestPHPDoctrineFinders(t *testing.T) {
+	exact := map[string]PHPDoctrineFinder{
+		"find":      {Operation: PHPFinderID},
+		"findall":   {Operation: PHPFinderAll, Many: true},
+		"findby":    {Operation: PHPFinderBy, Many: true},
+		"findoneby": {Operation: PHPFinderBy},
+		"count":     {Operation: PHPFinderCount},
+	}
+	magic := map[string]PHPDoctrineMagicFinder{
+		"findby":    {Operation: PHPFinderBy, Many: true},
+		"findoneby": {Operation: PHPFinderBy},
+	}
+	if len(PHPDoctrineFinders.Names()) != len(exact) || len(PHPDoctrineMagicFinders.Names()) != len(magic) {
+		t.Fatal("unexpected finder count")
+	}
+	if PHPDoctrineFind != "find" || PHPDoctrineFindBy != "findby" || PHPDoctrineFindOneBy != "findoneby" {
+		t.Fatal("unexpected finder keys")
+	}
+	names := []string{"find", "findall", "findby", "findoneby", "count", "findbycode", "findonebycode", "findBy", "Find", "findx", ""}
+	if a := testing.AllocsPerRun(100, func() {
+		for _, name := range names {
+			want, exists := exact[name]
+			if got, ok := PHPDoctrineFinders.Get(name); ok != exists || got != want || ok && got.Operation == 0 {
+				t.Fatalf("wrong exact answer for %q", name)
+			}
+			prefix, exists := magic[name]
+			if got, ok := PHPDoctrineMagicFinders.Get(name); ok != exists || got != prefix || ok && got.Operation == 0 {
+				t.Fatalf("wrong prefix answer for %q", name)
+			}
+		}
+	}); a != 0 {
+		t.Fatalf("finder allocations %g", a)
+	}
+}
+
+// TestPHPDoctrineReceivers checks all four roles and their unrelated misses.
+func TestPHPDoctrineReceivers(t *testing.T) {
+	classes := map[string]PHPDoctrineReceiver{
+		`doctrine\dbal\connection`:             {Handle: "doctrine_connection"},
+		`doctrine\orm\entitymanager`:           {Handle: "doctrine_manager", EntityManager: true},
+		`doctrine\orm\entitymanagerinterface`:  {Handle: "doctrine_manager", EntityManager: true},
+		`doctrine\persistence\objectmanager`:   {Handle: "doctrine_manager"},
+		`doctrine\persistence\managerregistry`: {Handle: "doctrine_registry"},
+	}
+	bases := map[string]bool{`doctrine\orm\entityrepository`: true, `doctrine\bundle\doctrinebundle\repository\serviceentityrepository`: true}
+	actions := map[string]PHPDoctrineStorageOperation{"persist": PHPDoctrinePersist, "flush": PHPDoctrineFlush, "remove": PHPDoctrineRemove}
+	if PHPDoctrineManagerClass != `Doctrine\ORM\EntityManagerInterface` || PHPDoctrineConnectionClass != `Doctrine\DBAL\Connection` {
+		t.Fatal("changed class spelling")
+	}
+	if len(PHPDoctrineReceivers.Names()) != len(classes) || len(PHPDoctrineRepositoryBases.Names()) != len(bases) ||
+		len(PHPDoctrineManagerProperties.Names()) != 1 || len(PHPDoctrineStorageMethods.Names()) != len(actions) {
+		t.Fatal("unexpected key count")
+	}
+	keys := []string{"", "_em", "_EM", "_em2", "Persist", "Flush", "Remove", `Doctrine\ORM\EntityManager`, `\doctrine\orm\entitymanager`, `Doctrine\ORM\EntityRepository`}
+	for name := range classes {
+		keys = append(keys, name)
+	}
+	for name := range bases {
+		keys = append(keys, name)
+	}
+	for name := range actions {
+		keys = append(keys, name)
+	}
+	if n := testing.AllocsPerRun(100, func() {
+		for _, key := range keys {
+			want, exists := classes[key]
+			if row, ok := PHPDoctrineReceivers.Get(key); ok != exists || row != want {
+				t.Fatalf("receiver %q gave %+v, %v", key, row, ok)
+			}
+			if _, ok := PHPDoctrineRepositoryBases.Get(key); ok != bases[key] {
+				t.Fatalf("base %q gave %v", key, ok)
+			}
+			if _, ok := PHPDoctrineManagerProperties.Get(key); ok != (key == "_em") {
+				t.Fatalf("property %q gave %v", key, ok)
+			}
+			action, found := actions[key]
+			if row, ok := PHPDoctrineStorageMethods.Get(key); ok != found || row.Operation != action || ok && action == 0 {
+				t.Fatalf("method %q gave %+v, %v", key, row, ok)
+			}
+		}
+	}); n != 0 {
+		t.Fatalf("receiver lookup allocations %g", n)
+	}
+}
+
+func TestPHPMailMethods(t *testing.T) {
+	want := map[string]PHPMailMethod{
+		"addbcc": PHPMailRecipient, "addcc": PHPMailRecipient, "addto": PHPMailRecipient,
+		"bcc": PHPMailRecipient, "cc": PHPMailRecipient, "to": PHPMailRecipient,
+		"context": PHPMailContent, "html": PHPMailContent, "subject": PHPMailContent, "text": PHPMailContent,
+	}
+	if got := len(PHPMailMethods.Names()); got != len(want) {
+		t.Fatalf("got %d methods, want %d", got, len(want))
+	}
+	for key, expected := range want {
+		if row, ok := PHPMailMethods.Get(key); !ok || row != expected {
+			t.Errorf("wrong destination for %q: %+v, %t", key, row, ok)
+		}
+	}
+	for _, key := range []string{"", "To", "addCc", "BCC", "Subject", " send", "message", "htmlTemplate", "contextual", "to ", "send"} {
+		if row, ok := PHPMailMethods.Get(key); ok || row != 0 {
+			t.Errorf("unexpected answer for %q", key)
+		}
+	}
+	keys := []string{"to", "addbcc", "html", "context", "other", ""}
+	hits := 0
+	allocs := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, key := range keys {
+			if _, ok := PHPMailMethods.Get(key); ok {
+				hits++
+			}
+		}
+	})
+	if hits != 4 || allocs != 0 {
+		t.Errorf("%d hits, %g allocations", hits, allocs)
+	}
+}
+
+func TestPHPInvocationMethods(t *testing.T) {
+	want := []string{"__invoke", "handle", "process"}
+	keys := PHPInvocationMethods.Names()
+	if len(keys) != len(want) {
+		t.Fatalf("got %v, want %v", keys, want)
+	}
+	seen := make([]bool, len(want))
+	for _, key := range keys {
+		pos, ok := PHPInvocationMethods.Get(key)
+		if !ok || int(pos) >= len(want) || seen[pos] {
+			t.Fatalf("invalid position %d for %q, present %t", pos, key, ok)
+		}
+		seen[pos] = true
+		if key != want[pos] {
+			t.Errorf("position %d has %q, want %q", pos, key, want[pos])
+		}
+	}
+	for _, key := range []string{"", "invoke", "__INVOKE", "Handle", "handle ", "handler", "Process", "processes"} {
+		if _, ok := PHPInvocationMethods.Get(key); ok {
+			t.Errorf("unexpected match for %q", key)
+		}
+	}
+	probes := append(keys, "other")
+	hits := 0
+	allocs := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, key := range probes {
+			if _, ok := PHPInvocationMethods.Get(key); ok {
+				hits++
+			}
+		}
+	})
+	if hits != len(want) || allocs != 0 {
+		t.Errorf("%d hits, %g allocations", hits, allocs)
+	}
+}

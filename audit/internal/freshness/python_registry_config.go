@@ -68,8 +68,8 @@ func PublicPyPIIndex(value string) bool {
 }
 
 // knownPinLine matches the lines of a requirements file that cannot name an unread package index:
-// comments, pins, local paths, hashes, includes, and an index address, which PinSourcesPublic judges.
-var knownPinLine = regexp.MustCompile(`^(?:#|[A-Za-z0-9]|\.{0,2}/|-[rc]|--hash[= ]|--require-hashes(?:[ \t]+#.*)?$|(?:-e|-i|--requirement|--constraint|--editable|--index-url)[ \t=])`)
+// pins, local paths, hashes, includes, and an index address, which PinSourcesPublic judges.
+var knownPinLine = regexp.MustCompile(`^(?:[A-Za-z0-9]|\.{0,2}/|-[rc]|--hash[= ]|--require-hashes(?:[ \t]+#.*)?$|(?:-e|-i|--requirement|--constraint|--editable|--index-url)[ \t=])`)
 
 // PinSourcesPublic reports whether every line of each requirements source has a known form and
 // names no package index other than public PyPI. A leading UTF-8 byte order mark is removed before
@@ -83,21 +83,15 @@ func PinSourcesPublic(sources [][]byte) bool {
 		}
 		for _, raw := range run.ConfigLines(data) {
 			line := strings.TrimSpace(raw)
-			if line == "" {
-				continue
-			}
-			if strings.HasSuffix(line, "\\") || !knownPinLine.MatchString(line) {
+			if strings.HasSuffix(line, "\\") {
 				return false
 			}
-			if line[0] != '-' {
+			fields := run.RequirementFields(line)
+			if len(fields) == 0 {
 				continue
 			}
-			// pip reads every option on an option line; whitespace followed by # begins a comment.
-			fields := strings.Fields(line)
-			if comment := slices.IndexFunc(fields, func(f string) bool { return strings.HasPrefix(f, "#") }); comment >= 0 {
-				fields = fields[:comment]
-			}
-			if len(fields) == 0 || slices.ContainsFunc(fields[1:], func(f string) bool { return strings.HasPrefix(f, "-") }) {
+			// An option after a pin can affect the source of other packages.
+			if !knownPinLine.MatchString(line) || slices.ContainsFunc(fields[1:], func(f string) bool { return strings.HasPrefix(f, "-") }) {
 				return false
 			}
 			key, value, hasEq := strings.Cut(fields[0], "=")

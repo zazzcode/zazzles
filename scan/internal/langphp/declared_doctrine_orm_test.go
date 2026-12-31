@@ -45,6 +45,7 @@ func ormMethods() []ormExample {
 	return append(append([]ormExample{}, ormExamples...), ormExample{method: "getquery_"}, ormExample{method: "setparam"}, ormExample{method: "getresults"})
 }
 
+// TestDoctrineORMSelection checks startup membership and call priority.
 func TestDoctrineORMSelection(t *testing.T) {
 	for _, ex := range ormMethods() {
 		t.Run(ex.method, func(t *testing.T) {
@@ -267,6 +268,8 @@ func TestDoctrineORMTerminalWork(t *testing.T) {
 	}
 }
 
+// TestDoctrineORMBoundaries checks receiver restrictions and calls
+// that continue through other Doctrine decisions.
 func TestDoctrineORMBoundaries(t *testing.T) {
 	f, call, nodes, args := builderInputs(t)
 	for _, tc := range []struct {
@@ -337,8 +340,8 @@ func TestDoctrineORMBoundaries(t *testing.T) {
 	})
 }
 
-// The repository supplies an entity when inherited. A local override
-// belongs to normal method flow even on the same receiver.
+// TestDoctrineORMRepository checks that a repository supplies an entity
+// for an inherited method and leaves a local override to normal dispatch.
 func TestDoctrineORMRepository(t *testing.T) {
 	s, m, call, _, _ := phpWitnessHarness(t, `
  class Stock extends \Doctrine\ORM\EntityRepository {

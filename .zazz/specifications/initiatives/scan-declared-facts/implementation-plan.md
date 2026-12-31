@@ -34,6 +34,7 @@ Every existing file, function, table and test that this plan names was read in t
 - [Shared design](#shared-design)
 - [The first slice: the command calls of Python](#the-first-slice-the-command-calls-of-python)
 - [Track 1 · The roadmap](#track-1--the-roadmap)
+  - [Adding roles across languages](#adding-roles-across-languages)
 - [Track 2 · One change of behavior at a time](#track-2--one-change-of-behavior-at-a-time)
 - [The existing contracts](#the-existing-contracts)
 - [Deferred](#deferred)
@@ -177,13 +178,25 @@ only this:
   has the reason). A key of two parts is built with the first table that needs it, not before
   ([elegant before complex](../../../standards/design-principles.md#3-elegant-before-complex)).
 
-### The tags: one table for each category
+<a id="the-tags-one-table-for-each-category"></a>
 
-The owner asked on 2026-12-28 whether the rows are "grouped by function or category", with the
-example "`systemaccess`: `subprocess.run`, `os.system`, `os.popen`". The answer, which the owner
-accepted: **yes, by category. Each language file has one table for each category, and a category
-is named after a weakness family that the scanner already has:** `command`, `sql`, `path`,
-`ssrf` and so on. No new word is made where a family has one.
+### Categories and roles
+
+The owner chose categories so related operations can be found together.
+**Each table has one language, one category and one role.** A category
+can contain several tables. For example, a Python path operation and a
+path transformation share the category `path` and answer different
+questions. Use an existing family first and keep its spelling.
+
+A shared category has one meaning across languages, written in lower
+snake_case, for example `control_flow`. The Go constant is
+`tagControlFlow`. Use an exported row type such as `PythonExitCall`
+for the precise role. A tag groups rows for inspection. The reader asks
+the specific table after it establishes the binding. Two consumers that
+need the same answer for the same key share a lookup. Where the questions
+differ, keep the answers independent even if the spelling is the same.
+See the [design decision](../../../proposals/declared-facts-roles.md)
+and [Scan agent guidance](../../../../scan/AGENTS.md#adding-or-reviewing-a-name).
 
 The example of the first slice: `declared_facts_python.go` holds the table `PythonCommandCalls`
 of the category `command`, with `subprocess.run`, `os.system`, `os.popen` and 25 more. A person
@@ -384,6 +397,26 @@ turn comes. The number of names determines the order of T1-9 to T1-11.
 [Contract 35](35-php-content-effects.md) uses the PHP content catalog for
 the remaining four names in the T1-4 estimate. The two other functions in
 that catalog keep their existing behavior and owner.
+
+### Adding roles across languages
+
+Michael chose `control_flow` for names a reader uses to decide whether
+execution can continue. [Contract 54](54-control-flow.md) applies the
+pattern to Python first. It leaves all existing tables in place.
+The other readers get their own inventories and tests before any moves.
+
+| Reader | Next application | What stays in the reader |
+| --- | --- | --- |
+| Python | Share the four qualified names between the statement and import checks. | Statement kind, binding, shadowing and source declarations |
+| JavaScript and TypeScript | Check Node's `process.exit` separately from the five imported navigation names. Keep the approved 18 receiver reads and 26 callbacks in distinct roles. | Global receiver, module, aliases, local declarations and the independent write and callback decisions |
+| PHP | Check the named forms of `exit` and `die` across control flow, response and output handling. | Case handling, arguments, bare forms and the parser's `exit_statement` |
+| Java | Exercise the existing servlet rows and 80 controls. Use the pattern for remaining entry, input and logging names. | Receivers and statement syntax, including returns, throws and loop exits |
+| A future Go reader | Start only when a reader can establish a binding and has its own contract. | Builtin shadowing and package resolution |
+
+Treat syntax and internal labels separately from library names. Require
+a new contract for any behavior change. Keep the [names analyzer](#enforcement-by-an-analyzer)
+as separate item 27. Its dependency and CI work stay on hold. Retain the
+existing scoped checks and recount the merged inventory by meaning.
 
 ### The answer for JavaScript and TypeScript
 
@@ -842,7 +875,7 @@ The quotes are the owner's words, with the spelling corrected.
 | The download of `isomorphic-dompurify` | "approve the isomorphic-dompurify download too". 2026-12-28 |
 | [The download rule](#the-download-rule) | Downloaded for testing and validation, never committed. 2026-12-28 |
 | N-1 · The one counter of names | "yes automatic test option A": the names test is automatic, and the names page of contract 09 is produced from its output. 2026-12-28 |
-| The grouping of rows | The owner asked whether rows are "grouped by function or category". Accepted: [one table for each category](#the-tags-one-table-for-each-category) in each language file, named after the scanner's weakness families. 2026-12-28 |
+| The grouping of rows | Michael chose [grouping by category](#the-tags-one-table-for-each-category) on 2026-12-28. On 2026-12-30 he chose `control_flow` with the specific role `PythonExitCall`. Each language keeps its own declarations. |
 | N-2 · The additions to 09 | "yes to both additions": the decided share first, and a fourth gain for a weak record that leaves Review for a finding. 2026-12-28 |
 | N-3 · Crediting | "yes, a checked row with a proven origin may credit", under [the four conditions](#the-rule-on-crediting). 2026-12-28 |
 | The report | "yes add that requirement": [no crediting row ships before the report says what the Protected rests on](#what-a-protected-rests-on). 2026-12-28 |
@@ -1061,6 +1094,7 @@ the chosen base contains all separately delivered prerequisites.
 | 51 | T1-10 · Symfony request, bag and upload method names | [51](51-symfony-inputs.md) | `scan-declared-facts-51-symfony-inputs` | `scan-declared-facts-50-php-callbacks` | 13 | Input category and reviewed PHP registrations in #1007 | Equal output, scoped names test and allocation check |
 | 52 | T1-5 · Python final names for function selection | [52](52-python-final-names.md) | `scan-declared-facts-52-python-final-names` | `scan-declared-facts-51-symfony-inputs` | 19 | Reviewed inventory and scoped fixture in #1009 | Same 104 final names, original consumer subsets, equal output and allocation checks |
 | 53 | T1-10 · Qualified Python framework calls | [53](53-python-framework-calls.md) | `scan-declared-facts-53-python-framework-calls` | `stage` | 18 | Merged Python inventory in #1010 | Same compiled comparisons, early returns, narrower uses and project reports |
+| 54 | T1-9 · Control flow and Python exit calls | [54](54-control-flow.md) | `scan-declared-facts-54-control-flow` | `scan-declared-facts-53-python-framework-calls` | 17 | Contract 53 reviewed, shared category chosen | Both readers agree on the four names and preserve every decision and declaration |
 | — | T2-6, the PHP rows, remaining T1-4 and T1-5, remaining T1-7, T1-8 to T1-11, T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
 
 ### What a change needs from contract 09

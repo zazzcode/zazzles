@@ -118,4 +118,6 @@ The approved pages after the work do not change.
 ## Open
 
 - The Agent does not read the plan (04) and does not write the work file (04b-2).
+- Before 04b-2: can one real pull request stand for two planned ones? The page standard lets directories that take the runtime from one file share
+  a pull request, and today the second entry is refused because the first has its number.
 - A refresh that reads the states from the host is slice 09.

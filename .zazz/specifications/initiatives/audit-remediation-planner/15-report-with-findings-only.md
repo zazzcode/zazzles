@@ -91,13 +91,15 @@ recommendation also names copies that its dependency does not bring in, so a ran
 | What the audit saved about the affected package version | What the page says |
 | --- | --- |
 | Packages that require it | The list, "Packages that require it", and always "This list can be incomplete." |
-| None. The dependency paths can still name a package that brings it in, as for Maven | "Audit recorded no range that another package requires." |
+| None that the page can show | "This page has none. Another package can still require it." |
 
 - With counted copies the list is that of the lockfile. A range that the lockfile does not have comes from a saved recommendation, or the row says "range not
   recorded". Without counted copies the list has the ranges of today that the recommendations saved.
 - The range that a recommendation has for a package that it moves is that of the proposed release. It is advice and never stands on the page.
 - A member of the workspace that requires the package stands in the list by its folder. What a project declares stands in
   [D-5](#d-5--direct-dependencies-keep-what-only-the-action-table-showed).
+- **The page speaks only of itself.** It does not say what Audit recorded or what the lockfile has. The dependency paths can name a package that brings
+  this one in, as for Maven, and a data file can have a range that the page leaves out.
 - **The page gives no count and calls no list complete.** Four reviews each found a case in which it was wrong about what it lacks. The lockfile
   itself does not name every package: `yarn.lock` of Yarn 1 has no peers, Audit does not follow those of Yarn Berry, and what a package from git needs is not read.
   *Rejected:* a condition for each such case.

@@ -64,7 +64,7 @@ months left. After you upgrade, the next audits do not ask again until that line
 The upgrade is in the plan also when no package has a known vulnerability. A fix can need a newer runtime earlier. Then the upgrade is
 in the plan for that fix.
 
-For pinned Python packages the plan has the upgrade when Audit found
+When a pinned Python package is vulnerable, the plan has the upgrade only when Audit found
 [one set of versions](remediation-plan.md#pinned-python-packages) that fits together. Without such a set there is no ordered plan and so no step:
 `digest.md` and `summary.md` name the date and the target, and `report.html` names the date.
 

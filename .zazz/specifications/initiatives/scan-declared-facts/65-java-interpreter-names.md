@@ -120,3 +120,9 @@ five more partial places, traced the suffix to an existing pair
 and identified the two-item workload. A flag field in every row
 would repeat the same value six times for one comparison and label.
 Keep the single constant. Recheck on the actual parent.
+
+The [#1045](https://github.com/zazzcode/zazzles/pull/1045) change
+counts as eleven files with no fixture change. The original
+and submitted readers gave the same 89 named results twice,
+including the 26 new cases. Seven isolated changes broke the
+same examples on each side, including the option and the label.

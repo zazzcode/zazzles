@@ -121,7 +121,8 @@ places. No earlier table owns any of the four names.
    Describe current reader treatment in both consumer comments. Show
    the definition as a schema table in the architecture guide, followed
    by the four names, both consumers and the path from alias to decision.
-   Verify every role, category, example key and field against its declaration.
+   Verify the four language examples and links against their declarations.
+   Keep the complete inventory in code and in verification evidence.
 4. Use the [offline comparison agreement](https://github.com/zazzcode/zazzles/pull/961#issuecomment-8200144182).
    Rebuild parent and head with identical tests. Check executable identity,
    selected names and project IDs. Require direct byte equality and equal
@@ -169,9 +170,9 @@ the original examples. Require both sets of cases to match the rows.
 A single import can supply two roots. Check the identity of its source
 declaration and preserve a separate test for two distinct imports.
 
-
-The owner requested a schema table. Keep the worked example and
-definitions in their own guide linked from the architecture overview.
+The owner requested a schema table, then chose one worked example
+and four language examples with source links in place of a second
+complete inventory. Link the guide from the architecture overview.
 That brings the estimate from 17 to 18 files. The pilot uses one
 direct lookup. The compiled variant had a small advantage on the
 statement benchmark within the observed same-build variation.

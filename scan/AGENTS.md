@@ -5,7 +5,7 @@ For a library, framework or builtin name in a language reader, apply
 [the rule for matching names](../.zazz/standards/general-detection.md#frameworks-and-libraries-the-general-rule-first).
 See [Declared Facts](../.zazz/architecture/analysis-packs.md#declared-facts)
 for the layout, [table definitions](../.zazz/architecture/declared-facts.md)
-for each role and [the user guide](../docs/scan/how-it-works/static-analysis.md#the-general-rule-first)
+for examples by language and [the user guide](../docs/scan/how-it-works/static-analysis.md#the-general-rule-first)
 for what a recognized name tells the reader.
 
 ## Adding or reviewing a name
@@ -39,9 +39,9 @@ the examples for both consumers and the expectation in
 [`TestDeclaredFactsCount`](internal/analysispacks/declared_facts_test.go).
 [Coverage](internal/langpy/declared_exit_coverage_test.go) compares both example sets to the registered keys.
 For a new question under the same category, give its answer a separate
-row type. Keep a different key form in its own table. When a type, field,
-category or example key changes, check the corresponding definition
-against the row and its tests.
+row type. Keep a different key form in its own table. When one of the four
+[examples](../.zazz/architecture/declared-facts.md#examples-by-language)
+changes, update it against the declaration and its tests.
 
 Run the focused checks from the repository root, then the reader tests
 and the [checks required for the change](../docs/contributing.md#verification).

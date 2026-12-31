@@ -69,8 +69,8 @@ sentence there links the [remediation plan](#read-the-plan-as-a-page) or says wh
 |---|---|
 | Overview | How many instances, packages and advisories are affected, by severity, and what could not be audited. |
 | Coverage & limitations | The inputs, sources and limits of the run. |
-| Direct dependencies that bring in an affected package, under **Saved dependency records** | What your manifest declares, what is installed, which ranges the installed packages require of the affected one, and places in the code that use it. A place is a hint. |
-| All findings | Switch between instances, packages and advisories. The severity of an instance is its highest recorded band. Open its advisory list for individual severities. |
+| Direct dependencies that bring in an affected package, under **Saved dependency records** | What your manifest declares, what is installed, and places in the code that use it. A place is a hint. |
+| All findings | Switch between instances, packages and advisories. The severity of an instance is its highest recorded band. Open its advisory list for individual severities. The details of a package have its **Dependency paths** and **Required ranges**: which installed packages require it, and in which versions. |
 | No single fix recorded | The packages for which Audit recorded no single release as the fix. Each row says how many of its advisories name a fixed release, or gives the reason. |
 
 What Audit recommends is in `remediation.json` and, for npm, pnpm and Yarn, in [`digest.md`](#read-the-digest).

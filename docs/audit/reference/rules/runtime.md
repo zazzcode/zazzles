@@ -191,9 +191,9 @@ long-term support. `recommended` is also given when no upgrade is planned. `dige
 **The upgrade does not need a vulnerable package.** A project in which nothing is affected gets a plan with the upgrade alone, also when
 Audit does not read the packages of its lockfile. An affected package that gets no update stands in the plan as open, beside the upgrade.
 When the plan cannot name each of them, as for pinned Python packages, or Audit could not audit the project, there is no plan, so the
-upgrade has no step either. Then `upgrade` is absent, the limit `upgrade_without_order` stands beside the target, and the reports name the EOL and this reason.
+upgrade has no step either. Then `upgrade` is absent, the limit `upgrade_without_order` stands beside the target, and `digest.md` and `summary.md` name the EOL and this reason. `report.html` names the EOL.
 One [set of versions for the pins](ecosystems.md#one-set-of-versions-for-a-requirements-file) gives such a project an order. The
-remediation plan then has the upgrade, and the reports say so.
+remediation plan then has the upgrade, and `digest.md` and `summary.md` say so.
 
 - **A fix can need a larger line.** While a copy stays open only because its fixed release needs a newer line, Audit evaluates the plan
   on the next one. It evaluates at most three lines and keeps the smallest one that clears the most copies. The limit

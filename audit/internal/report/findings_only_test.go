@@ -88,22 +88,22 @@ func TestRequiredRangesSayWhatTheyLack(t *testing.T) {
 	saved := func(from, text string, moved bool) model.CandidateRequirement {
 		return model.CandidateRequirement{Project: "one", Ecosystem: "python", Package: "lib-one", Version: "1.0.0", From: from, Range: text, Kind: "prod", Moved: moved}
 	}
-	const none = "Audit did not record which packages require it."
+	const none, more = "Audit recorded no other package that requires it.", " This list can be incomplete."
 	for name, tc := range map[string]struct {
 		copies   []digest.CopyState
 		saved    []model.CandidateRequirement
 		mismatch bool
 		want     string
 	}{
-		"the lockfile has all": {copies: copies(facts.Edge{Range: "^1"}, facts.Edge{From: "a@2.0.0(peer@1)", Range: "^1.0", Kind: "prod"}, facts.Edge{From: "node_modules/<b>", Range: "<2", Kind: "peer"}),
+		"the lockfile has both": {copies: copies(facts.Edge{Range: "^1"}, facts.Edge{From: "a@2.0.0(peer@1)", Range: "^1.0", Kind: "prod"}, facts.Edge{From: "node_modules/<b>", Range: "<2", Kind: "peer"}),
 			saved: []model.CandidateRequirement{saved("a@2.0.0(peer@1)", "^3.0", true), saved("z", "^9", false)},
-			want:  "Packages that require it a@2.0.0 requires ^1.0 (prod) node_modules/<b> requires <2 (peer)"},
+			want:  "Packages that require it a@2.0.0 requires ^1.0 (prod) node_modules/<b> requires <2 (peer)" + more},
 		"members of the workspace": {copies: copies(facts.Edge{From: "importer:libs/common", Range: "1.0.0", Kind: "prod"}, facts.Edge{From: "packages/b", Range: "^1.0.0", Kind: "dev"}),
-			want: "Packages that require it libs/common requires 1.0.0 (prod) packages/b requires ^1.0.0 (dev)"},
+			want: "Packages that require it libs/common requires 1.0.0 (prod) packages/b requires ^1.0.0 (dev)" + more},
 		"the lockfile has no ranges": {copies: copies(facts.Edge{From: "a", Kind: "prod"}, facts.Edge{From: "b", Kind: "prod"}), saved: []model.CandidateRequirement{saved("a", "~1.0", false), saved("b", "^3.0", true)},
-			want: "Packages that require it a requires ~1.0 (prod) b · range not recorded (prod)"},
-		"only the project requires it":                {copies: copies(facts.Edge{Range: "^1"}), saved: []model.CandidateRequirement{saved("z", "^9", false)}},
-		"no counted copy":                             {saved: []model.CandidateRequirement{saved("a", "~1.0", false), saved("b", "^3.0", true)}, want: "Packages that require it a requires ~1.0 (prod) This list can be incomplete."},
+			want: "Packages that require it a requires ~1.0 (prod) b · range not recorded (prod)" + more},
+		"only the project requires it":                {copies: copies(facts.Edge{Range: "^1"}), saved: []model.CandidateRequirement{saved("z", "^9", false)}, want: none},
+		"no counted copy":                             {saved: []model.CandidateRequirement{saved("a", "~1.0", false), saved("b", "^3.0", true)}, want: "Packages that require it a requires ~1.0 (prod)" + more},
 		"no counted copy, and all of them move":       {saved: []model.CandidateRequirement{saved("b", "^3.0", true)}, want: none},
 		"nothing is saved":                            {want: none},
 		"the copies do not belong to the saved audit": {copies: copies(facts.Edge{From: "a", Range: "^1", Kind: "prod"}), mismatch: true, want: none},

@@ -181,9 +181,10 @@ func parseQuery(args []string) (queryOptions, error) {
 		o.args, rest = append(o.args, rest[0]), rest[1:]
 	}
 	var misplaced []string
-	var emptyMember, formatSet bool
+	var emptyMember, emptyUnit, formatSet bool
 	fs.Visit(func(f *flag.Flag) {
 		emptyMember = emptyMember || f.Name == "member" && o.member == ""
+		emptyUnit = emptyUnit || f.Name == "unit" && o.unit == ""
 		formatSet = formatSet || f.Name == "format"
 		if allowed, scoped := queryFlagScope[f.Name]; scoped && !slices.Contains(allowed, o.sub) {
 			misplaced = append(misplaced, "--"+f.Name)
@@ -194,6 +195,9 @@ func parseQuery(args []string) (queryOptions, error) {
 		return o, usageFailure("usage", strings.Join(misplaced, ", ")+" does not apply to "+o.sub)
 	case emptyMember:
 		return o, usageFailure("usage", "--member requires a directory")
+	// Without this, a program with an empty variable would get the whole list as an answer.
+	case emptyUnit:
+		return o, usageFailure("usage", "--unit requires an ID")
 	case len(o.args) != want:
 		return o, usageFailure("usage", fmt.Sprintf("%s takes %d argument(s)", o.sub, want))
 	case o.sub != "schema" && o.bundle == "":

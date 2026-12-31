@@ -14,10 +14,8 @@ func (q *queryBundle) planQuery(o queryOptions) ([]outLine, error) {
 	if !q.hasRun {
 		return nil, bundleFailure("missing", entry{"file", "raw/run.json"})
 	}
-	plan, line, _, err := q.provenPlan(*o.build)
+	plan, line, _ := q.provenPlan(*o.build)
 	switch {
-	case err != nil:
-		return nil, err
 	case line != nil:
 		return nil, bundleFailure("plan_not_proven", entry{"plan", line})
 	case plan == nil:

@@ -218,6 +218,25 @@ func TestQueryPlanUnit(t *testing.T) {
 	}
 }
 
+// A project can have two runtimes. A unit gives only the one that it changes.
+func TestQueryPlanTwoRuntimes(t *testing.T) {
+	parallel(t)
+	record := remediationplan.Record{Projects: []remediationplan.Project{{Dir: ".", Ecosystem: "made-up",
+		Runtimes: []remediationplan.Runtime{{ID: "engine"}, {ID: "server"}},
+		Units:    []remediationplan.Unit{{ID: "tests"}, {ID: "runtime:engine", Runtime: "engine"}, {ID: "runtime:server", Runtime: "server"}}}}}
+	for unit, want := range map[string][]string{"tests": nil, "runtime:engine": {"engine"}, "runtime:server": {"server"}} {
+		var got []string
+		for _, line := range (provenRecord{record: record}).lines("", unit) {
+			if line.obj.get("kind") == "runtime" {
+				got = append(got, line.obj.get("runtime").(remediationplan.Runtime).ID)
+			}
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("unit %s gives the runtimes %v, want %v", unit, got, want)
+		}
+	}
+}
+
 // One folder can hold two projects, and one ID can stand in both. Each line then says whose it is.
 func TestQueryPlanSameFolder(t *testing.T) {
 	parallel(t)
@@ -327,6 +346,8 @@ func TestQueryPlanUsage(t *testing.T) {
 	}{
 		{[]string{"plan", "--project", "elsewhere"}, `{"error":"unknown_project","project":"elsewhere"}`},
 		{[]string{"plan", "--unit", "nothing"}, `{"error":"unknown_unit","unit":"nothing"}`},
+		{[]string{"plan", "--unit", ""}, `--unit requires an ID`},
+		{[]string{"plan", "--unit="}, `--unit requires an ID`},
 		{[]string{"deps", "--unit", "common"}, `--unit does not apply to deps`},
 		{[]string{"plan", "--format", "table"}, `--format must be jsonl for plan`},
 		{[]string{"plan", "--limit", "5"}, `--limit does not apply to plan`},

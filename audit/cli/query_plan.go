@@ -15,8 +15,8 @@ import (
 // validatePlan is the line of audit query validate for the saved plan. An absent record and a proven
 // one print no line, so the output for a bundle without one keeps its bytes.
 func (q *queryBundle) validatePlan(running model.RunBuild) (object, bool, error) {
-	_, line, failed, err := q.provenPlan(running)
-	return line, failed, err
+	_, line, failed := q.provenPlan(running)
+	return line, failed, nil
 }
 
 // provenRecord is a saved plan that was proven, with the digest of the bytes that were proven.
@@ -30,13 +30,13 @@ type provenRecord struct {
 // bytes differ, because equal bytes are the proof whichever build wrote them. It gives the plan only
 // when it is proven, and else the line that says why. An absent record gives neither. A record
 // that is not proven and not wrong either stays valid with a notice.
-func (q *queryBundle) provenPlan(running model.RunBuild) (*provenRecord, object, bool, error) {
+func (q *queryBundle) provenPlan(running model.RunBuild) (*provenRecord, object, bool) {
 	if !q.files.Exists(planName) {
-		return nil, nil, false, nil
+		return nil, nil, false
 	}
 	line := object{{"file", planName}, {"schema", schema.IdentifierFor(schema.RemediationPlan)}, {"mode", schema.Current.String()}}
-	invalid := func(reason string, err error) (*provenRecord, object, bool, error) {
-		return nil, append(line, entry{"result", schema.ResultInvalid}, entry{"reason", reason}, entry{"error", err.Error()}), true, nil
+	invalid := func(reason string, err error) (*provenRecord, object, bool) {
+		return nil, append(line, entry{"result", schema.ResultInvalid}, entry{"reason", reason}, entry{"error", err.Error()}), true
 	}
 	notice := func(name string) object {
 		return append(line, entry{"result", schema.ResultValid}, entry{"notice", name}, entry{"fix", "audit report writes it again"})
@@ -56,7 +56,7 @@ func (q *queryBundle) provenPlan(running model.RunBuild) (*provenRecord, object,
 	case errors.As(err, &version):
 		return invalid("plan_version_unsupported", err)
 	case errors.As(err, &algorithm):
-		return nil, notice("plan_algorithm_differs"), false, nil
+		return nil, notice("plan_algorithm_differs"), false
 	}
 	// The schema names the place of a break, which the types do not.
 	if json.Valid(data) {
@@ -72,17 +72,17 @@ func (q *queryBundle) provenPlan(running model.RunBuild) (*provenRecord, object,
 	case err != nil:
 		return invalid("plan_not_rebuilt", errors.New(planFailure(err)))
 	case bytes.Equal(rebuilt, data):
-		return &provenRecord{record: saved, sha256: digest(data)}, nil, false, nil
+		return &provenRecord{record: saved, sha256: digest(data)}, nil, false
 	// No command leaves the plan of another run, so somebody put the file there.
 	case runID(saved) != runID(current):
 		return invalid("plan_other_run", errors.New(planName+" belongs to another audit run"))
 	// The digests of files do not depend on code, so they are asked before the build. The facts do.
 	case dataOf(saved) != dataOf(current) || !slices.Equal(saved.Identity.Inputs, current.Identity.Inputs):
-		return nil, notice("plan_stale"), false, nil
+		return nil, notice("plan_stale"), false
 	case !reflect.DeepEqual(model.RunBuild(saved.Identity.Build), running):
-		return nil, append(notice("plan_other_build"), entry{"written_by", writtenBy(saved.Identity.Build)}), false, nil
+		return nil, append(notice("plan_other_build"), entry{"written_by", writtenBy(saved.Identity.Build)}), false
 	case saved.Identity.FactsSHA256 != current.Identity.FactsSHA256:
-		return nil, notice("plan_stale"), false, nil
+		return nil, notice("plan_stale"), false
 	}
 	// The bytes do not say whether a person or the code made the difference.
 	return invalid("plan_mismatch", errors.New(planName+" differs from what this build writes from the same evidence"))

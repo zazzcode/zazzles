@@ -243,7 +243,8 @@ The planned pull requests of [`remediation-plan.json`](reference/records.md#reme
 ```
 
 The first call lists each project with its planned pull requests in their order, and what stays open. The second gives one planned pull
-request with its steps, in the order in which to apply them. Every line has `kind`, and `dir` and `ecosystem` of its project:
+request with its steps, in the order of the plan. A step can need one that comes after it, which `needs` names. So a unit is applied
+as a whole, and a single step does not always hold alone. Every line has `kind`, and `dir` and `ecosystem` of its project:
 
 | `kind` | Printed | Value |
 |---|---|---|

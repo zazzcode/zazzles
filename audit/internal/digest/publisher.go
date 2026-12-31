@@ -49,8 +49,7 @@ var PublisherLimits = []string{
 	"A part of a larger project can be announced in the main project's repository. Audit finds that place when the vendor is known to it, or when GitHub's database already has an advisory for the package. The first advisory can be missed.",
 	"A publisher can announce some advisories in one repository and others in a second place.",
 	"A Python name that mixes `-`, `_` and `.` may not be found in GitHub's database.",
-	"A package that an upgrade newly brings in was not checked. Run Audit again after the upgrade.",
-	"An advisory whose text settles no version at all is listed as undecided and does not hold back a target.",
+	"An advisory whose text settles no version at all is listed as undecided.",
 }
 
 // publisherReasons words each reason, in the order shown.

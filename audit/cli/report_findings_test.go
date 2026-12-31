@@ -23,6 +23,8 @@ type drawnReport struct {
 	records  []depdigest.Record
 	copies   []depdigest.CopyState
 	projects []facts.ProjectCandidates
+	// installed are the copies that the audit found in the lockfiles.
+	installed []facts.ProjectCopies
 }
 
 // savedReports draws the report of every published sample and of every saved audit in testdata, with a plan page
@@ -78,7 +80,7 @@ func drawSaved(t *testing.T, dir string, page bool) drawnReport {
 	}
 	in := b.digestInputWithoutTrials(f, reportCompanion(dir, f))
 	built := depdigest.Build(in)
-	r := drawnReport{findings: f, records: built.Records, copies: built.Copies, projects: in.Candidates}
+	r := drawnReport{findings: f, records: built.Records, copies: built.Copies, projects: in.Candidates, installed: in.Copies}
 	displayCandidates(&f, in.Candidates)
 	if page {
 		f.PlanPage = &model.PlanPageView{File: planPageName}
@@ -101,7 +103,7 @@ var (
 		"Package recommendations", "Remediation agent handoff", "Plan coverage", "Needs a decision", "Decision evidence", "Next decision",
 		"Actions in order", "Left open", "Planned: ", "Decision set: ", "Python pins that have to move", "Some upgrade options could not be verified",
 		"Line with enough support", "Phase 0", "Version to patch", "plan installs", "No exact upgrade target", "No fix available",
-		"Audit the project again after the change", "The plan covers", "step-by-step plan", "Audit's recommendations are in"}
+		"Audit the project again after the change", "Run Audit again after", "that an upgrade newly brings in", "hold back a target", "The plan covers", "step-by-step plan", "Audit's recommendations are in"}
 	adviceID = regexp.MustCompile(` id="((?:actions|changes|decisions|saved-actions|left-open|dependency-detail|needs|sequence|phase-|act-|open-)[^"]*)"`)
 	dataKind = regexp.MustCompile(` data-record="([^"]*)"`)
 	anchorID = regexp.MustCompile(` id="([^"]+)"`)
@@ -159,15 +161,7 @@ func TestReportShowsOnlyFindings(t *testing.T) {
 				}
 			}
 		}
-		today, proposed := requiredRanges(r)
-		for _, line := range proposed {
-			if slices.ContainsFunc(today, func(have requiredRange) bool { return have.text == line.text }) {
-				continue
-			}
-			if ranges++; strings.Contains(text, line.text) {
-				t.Errorf("the report has the range of a proposed release %q", line.text)
-			}
-		}
+		ranges += expectInstalledRanges(t, r)
 		for _, record := range r.records {
 			for _, action := range []*depdigest.Action{record.Action, record.Fallback} {
 				if action == nil {
@@ -192,38 +186,109 @@ func compatibilityRow(c model.PlatformCompatibility) string {
 	return "<td>" + c.Project + " · <code>" + c.Package + " " + c.DriverVersion + "</code>"
 }
 
-// requiredRange is what a package on the way requires of an affected package below a direct dependency.
-type requiredRange struct{ dir, dependency, text string }
+// rangeRow is one required range on the page.
+var rangeRow = regexp.MustCompile(`<li><code>([^<]*)</code>(?: requires <code>([^<]*)</code>| · range not recorded)`)
 
-// requiredRanges gives the ranges of the saved recommendations: those of installed releases, and those of
-// releases that a recommendation proposes.
-func requiredRanges(r drawnReport) (today, proposed []requiredRange) {
-	for _, p := range r.projects {
-		if p.Recommendations == nil {
+// libraryRows gives the rows of a project's affected packages.
+func libraryRows(doc string, i int, p model.Project) []string {
+	// The section of the project ends at the next one, or at the list after the last.
+	_, section, _ := strings.Cut(doc, fmt.Sprintf(`id="project-%d-%s"`, i, p.Ecosystem))
+	section, _, _ = strings.Cut(section, fmt.Sprintf(`id="project-%d-`, i+1))
+	section, _, _ = strings.Cut(section, "<h3>No single fix recorded</h3>")
+	return strings.Split(section, `<tr class="library-row"`)[1:]
+}
+
+func libraryRow(rows []string, l model.Library) string {
+	row := ""
+	for _, candidate := range rows {
+		if strings.Contains(candidate, ` data-name="`+html.EscapeString(l.Name)+`"`) &&
+			strings.Contains(candidate, `<td class="version-column">`+html.EscapeString(l.Version)+`<`) && strings.Contains(candidate, `<td class="scope-column">`+l.Scope) {
+			row = candidate
+		}
+	}
+	return row
+}
+
+// installedRanges gives what the lockfile says that other packages require of a package version, by the location
+// of the other package, and whether the audit counted a copy of that version.
+func (r drawnReport) installedRanges(p model.Project, l model.Library) (ranges map[string][]string, counted bool) {
+	ranges = map[string][]string{}
+	for _, project := range r.installed {
+		if project.Dir != p.Dir || project.Ecosystem != p.Ecosystem {
 			continue
 		}
-		for _, saved := range *p.Recommendations {
+		for _, copy := range project.Copies {
+			if copy.Name != l.Name || copy.Version != l.Version || copy.Status != "affected" {
+				continue
+			}
+			counted = true
+			for _, edge := range copy.Dependents {
+				if edge.From != "" {
+					from, _, _ := strings.Cut(edge.From, "(")
+					ranges[from] = append(ranges[from], edge.Range)
+				}
+			}
+		}
+	}
+	return ranges, counted
+}
+
+// recommendedRanges gives the ranges that the saved recommendations have for a package version: those of releases that
+// stay, and those of releases that a recommendation proposes.
+func (r drawnReport) recommendedRanges(p model.Project, l model.Library) (stay, proposed map[string][]string) {
+	stay, proposed = map[string][]string{}, map[string][]string{}
+	for _, project := range r.projects {
+		if project.Dir != p.Dir || project.Ecosystem != p.Ecosystem || project.Recommendations == nil {
+			continue
+		}
+		for _, saved := range *project.Recommendations {
 			for _, copy := range slices.Concat(saved.Covered, saved.Remaining) {
 				for _, edge := range copy.Selectors {
-					if edge.From == "" || edge.Range == "" {
+					if copy.Name != l.Name || copy.Version != l.Version || edge.Range == "" {
 						continue
 					}
-					line := requiredRange{p.Dir, saved.Controller.Name, " → " + edge.Name + " " + edge.Range + " ("}
-					if from, _, peers := strings.Cut(edge.From, "("); peers {
-						line.text = from + line.text
-					} else {
-						line.text = edge.From + line.text
-					}
+					to := stay
 					if slices.ContainsFunc(saved.Actions, func(a facts.RecommendationAction) bool { return a.Location == edge.From && a.Target != "" }) {
-						proposed = append(proposed, line)
-					} else {
-						today = append(today, line)
+						to = proposed
+					}
+					from, _, _ := strings.Cut(edge.From, "(")
+					to[from] = append(to[from], edge.Range)
+				}
+			}
+		}
+	}
+	return stay, proposed
+}
+
+// expectInstalledRanges looks up each required range of the page in the saved data: at its own package, from an
+// installed package, and not from a release that is proposed. It gives the number of proposed ranges that it looked for.
+func expectInstalledRanges(t *testing.T, r drawnReport) (left int) {
+	t.Helper()
+	for i, p := range r.findings.Projects {
+		rows := libraryRows(r.doc, i, p)
+		for _, l := range p.Libraries {
+			installed, counted := r.installedRanges(p, l)
+			stay, proposed := r.recommendedRanges(p, l)
+			for _, m := range rangeRow.FindAllStringSubmatch(libraryRow(rows, l), -1) {
+				from, text := html.UnescapeString(m[1]), html.UnescapeString(m[2])
+				have, known := installed[from]
+				if counted && !known {
+					t.Errorf("%s %s: %s is not an installed package that requires it", l.Name, l.Version, from)
+				}
+				if !slices.Contains(have, text) && !slices.Contains(stay[from], text) {
+					t.Errorf("%s %s: the range %q of %s is not one of today", l.Name, l.Version, text, from)
+				}
+			}
+			for from, ranges := range proposed {
+				for _, text := range ranges {
+					if !slices.Contains(installed[from], text) && !slices.Contains(stay[from], text) {
+						left++
 					}
 				}
 			}
 		}
 	}
-	return today, proposed
+	return left
 }
 
 // block gives the part of a page from the first place of start to the next place of end.
@@ -282,11 +347,9 @@ func (c factCheck) packages(r drawnReport) {
 	c.t.Helper()
 	doc := r.doc
 	for i, p := range r.findings.Projects {
-		// The section of the project ends at the next one, or at the list after the last.
 		_, section, _ := strings.Cut(doc, fmt.Sprintf(`id="project-%d-%s"`, i, p.Ecosystem))
 		section, _, _ = strings.Cut(section, fmt.Sprintf(`id="project-%d-`, i+1))
-		section, _, _ = strings.Cut(section, "<h3>No single fix recorded</h3>")
-		rows := strings.Split(section, `<tr class="library-row"`)[1:]
+		rows := libraryRows(doc, i, p)
 		for _, l := range p.Libraries {
 			owner := p.Dir + " " + l.Name + " " + l.Version
 			if l.Abandoned != nil {
@@ -297,13 +360,7 @@ func (c factCheck) packages(r drawnReport) {
 			if len(l.Advisories) == 0 {
 				continue
 			}
-			row := ""
-			for _, candidate := range rows {
-				if strings.Contains(candidate, ` data-name="`+html.EscapeString(l.Name)+`"`) &&
-					strings.Contains(candidate, `<td class="version-column">`+html.EscapeString(l.Version)+`<`) && strings.Contains(candidate, `<td class="scope-column">`+l.Scope) {
-					row = candidate
-				}
-			}
+			row := libraryRow(rows, l)
 			if row == "" {
 				c.t.Errorf("the report has no row for %s (%s)", owner, l.Scope)
 				continue
@@ -311,6 +368,30 @@ func (c factCheck) packages(r drawnReport) {
 			c.count["version"]++
 			c.count["scope"]++
 			c.has("severity", owner, block(row, `<td class="severity-column">`, "</td>"), severityWord(l))
+			installed, _ := r.installedRanges(p, l)
+			stay, _ := r.recommendedRanges(p, l)
+			for from, ranges := range installed {
+				for _, text := range ranges {
+					// pnpm-lock.yaml has no ranges. A saved recommendation can have the one of the installed release.
+					if text == "" && len(stay[from]) > 0 {
+						text = stay[from][0]
+					}
+					fact := "<li><code>" + from + "</code>"
+					if text != "" {
+						fact += " requires <code>" + text + "</code>"
+					}
+					c.has("required range", owner, row, fact)
+				}
+			}
+			if len(installed) == 0 {
+				for from, ranges := range stay {
+					for _, text := range ranges {
+						if from != "" && !strings.HasPrefix(from, "importer:") {
+							c.has("required range", owner, row, "<li><code>"+from+"</code> requires <code>"+text+"</code>")
+						}
+					}
+				}
+			}
 			c.has("recorded fix", owner, block(row, `<td class="fix-column">`, "</td>"), l.Fix.Target)
 			for _, id := range l.Fix.Unresolved {
 				c.has("advisory without a fix", owner, row, id)
@@ -426,10 +507,6 @@ func (c factCheck) directDependencies(r drawnReport) {
 		if record.InstalledDeprecated != nil && *record.InstalledDeprecated {
 			c.has("deprecated release", record.ID, block(r.doc, "<p data-deprecated>"+html.EscapeString(record.Project.Dir)+" · "+html.EscapeString(record.Name)+" ", "</p>"), "Installed release deprecated")
 		}
-	}
-	today, _ := requiredRanges(r)
-	for _, line := range today {
-		c.has("required range", line.dir+" "+line.dependency, entries(line.dir, line.dependency), line.text)
 	}
 	for _, p := range r.projects {
 		if p.Recommendations == nil {

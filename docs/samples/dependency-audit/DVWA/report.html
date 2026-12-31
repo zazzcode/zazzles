@@ -37,7 +37,7 @@ Audit run <code>01a2c890-aa05-7fd2-914b-aaa469267e9e</code> · made 2026-12-30 2
 <details class="ledger no-print" id="ledger"><summary>Saved dependency records</summary>
 
 <section class="scope" id="uses"><h2>Direct dependencies that bring in an affected package</h2><p class="sub">What the project declares and what is installed. A place in the code is a hint, and does not say that the weak code runs.</p>
-<ul><li><code>vulnerabilities/api</code> · <strong>zircote/swagger-php 4.11.1</strong> · prod · declared <code>^4.10</code> in composer.json · brings in <code>symfony/yaml v8.1.2</code> · Use not assessed<details><summary>1 required range for an affected package, as installed</summary><ul><li><code>zircote/swagger-php → symfony/yaml &gt;=3.3 (prod)</code></li></ul></details></li></ul></section></details>
+<ul><li><code>vulnerabilities/api</code> · <strong>zircote/swagger-php 4.11.1</strong> · prod · declared <code>^4.10</code> in composer.json · brings in <code>symfony/yaml v8.1.2</code> · Use not assessed</li></ul></section></details>
 <style>:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
@@ -278,6 +278,7 @@ details{max-width:100%}
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-hwfg-qwvh-2wfx">GHSA-hwfg-qwvh-2wfx</a> · <span class="advisory-severity">high</span> · Exponential and Quadratic Parse Times in the YAML Parser Let a Single Document Hold a Process</li><li><a href="#adv-GHSA-2v3c-qxhr-7vpv">GHSA-2v3c-qxhr-7vpv</a> · <span class="advisory-severity">high</span> · CVE-2026-109413: Unbounded Recursion in the YAML Inline Lexer Lets a Single Document Crash the Process</li></ul>
 
+<section class="dependency-paths"><h5>Required ranges</h5><details><summary>1 installed package requires it</summary><ul><li><code>zircote/swagger-php</code> requires <code>&gt;=3.3</code> (prod)</li></ul></details></section>
 
 </details></td></tr></tbody></table></div>
 
@@ -401,7 +402,7 @@ details{max-width:100%}
 <h3 id="publisher-check">Publisher advisories</h3><p>Publishers&#39; own advisories: for the packages that were checked, they list no further advisory that affects an installed version.</p><p>complete; 7 of 7 repositories answered; 6 of 6 public packages checked; answers from 2026-12-30 12:28 UTC to 2026-12-30 12:40 UTC.</p>
 
 
-<h4>What this check can miss</h4><ul><li>A part of a larger project can be announced in the main project&#39;s repository. Audit finds that place when the vendor is known to it, or when GitHub&#39;s database already has an advisory for the package. The first advisory can be missed.</li><li>A publisher can announce some advisories in one repository and others in a second place.</li><li>A Python name that mixes <code>-</code>, <code>_</code> and <code>.</code> may not be found in GitHub&#39;s database.</li><li>A package that an upgrade newly brings in was not checked. Run Audit again after the upgrade.</li><li>An advisory whose text settles no version at all is listed as undecided and does not hold back a target.</li></ul>
+<h4>What this check can miss</h4><ul><li>A part of a larger project can be announced in the main project&#39;s repository. Audit finds that place when the vendor is known to it, or when GitHub&#39;s database already has an advisory for the package. The first advisory can be missed.</li><li>A publisher can announce some advisories in one repository and others in a second place.</li><li>A Python name that mixes <code>-</code>, <code>_</code> and <code>.</code> may not be found in GitHub&#39;s database.</li><li>An advisory whose text settles no version at all is listed as undecided.</li></ul>
 
 <p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md">Dependency Audit rules</a></p>
 </section>

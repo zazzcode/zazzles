@@ -91,7 +91,7 @@ recommendation also names copies that its dependency does not bring in, so a ran
 | What the audit saved about the affected package version | What the page says |
 | --- | --- |
 | Packages that require it | The list, "Packages that require it", and always "This list can be incomplete." |
-| None | "Audit recorded no other package that requires it." |
+| None. The dependency paths can still name a package that brings it in, as for Maven | "Audit recorded no range that another package requires." |
 
 - With counted copies the list is that of the lockfile. A range that the lockfile does not have comes from a saved recommendation, or the row says "range not
   recorded". Without counted copies the list has the ranges of today that the recommendations saved.

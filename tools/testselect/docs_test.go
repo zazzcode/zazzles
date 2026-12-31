@@ -496,6 +496,31 @@ func TestUnreviewedDoc(t *testing.T) { _, _ = os.ReadFile("../docs/unreviewed.md
 			}
 		}
 	})
+
+	t.Run("deleted reviewed page still runs its reading test", func(t *testing.T) {
+		if err := os.Remove(filepath.Join(dir, "docs/reviewed.md")); err != nil {
+			t.Fatal(err)
+		}
+		gitIn(t, dir, "add", "-A")
+		gitIn(t, dir, "commit", "-q", "-m", "delete reviewed")
+		got := selectionOutput(t, dir, "-base", "HEAD^")
+		for _, line := range []string{"docs_only=true", "doc_guard=true", "doc_tests=./reviewed", "doc_tests_run=^(TestReviewedDoc)$"} {
+			if !strings.Contains("\n"+got, "\n"+line+"\n") {
+				t.Errorf("selection must include %q, got:\n%s", line, got)
+			}
+		}
+	})
+
+	t.Run("renamed unreviewed page falls back to Go lane and selects reader", func(t *testing.T) {
+		gitIn(t, dir, "mv", "docs/unreviewed.md", "docs/unreviewed-renamed.md")
+		gitIn(t, dir, "commit", "-q", "-m", "rename unreviewed")
+		got := selectionOutput(t, dir, "-base", "HEAD^")
+		for _, line := range []string{"docs_only=false", "areas=unreviewed"} {
+			if !strings.Contains("\n"+got, "\n"+line+"\n") {
+				t.Errorf("selection must include %q, got:\n%s", line, got)
+			}
+		}
+	})
 }
 
 // TestDocumentationLaneRunsToolTests: the check job, which the

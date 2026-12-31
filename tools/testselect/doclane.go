@@ -21,14 +21,14 @@ import (
 // the read to particular tests. Otherwise it returns ok == false so the caller
 // exits the documentation-only lane and falls back to the normal Go lane.
 func docLaneSelection(root string, changed []string) (packages, run string, ok bool) {
-	scanned, err := scanDocLanePackages(root)
+	scanned, err := scanDocLanePackages(root, changed...)
 	if err != nil {
 		return "", "", false
 	}
 	return selectDocLane(scanned, changed)
 }
 
-func scanDocLanePackages(root string) ([]*pkg, error) {
+func scanDocLanePackages(root string, changed ...string) ([]*pkg, error) {
 	modPath, err := readModulePath(root)
 	if err != nil {
 		return nil, err
@@ -53,7 +53,7 @@ func scanDocLanePackages(root string) ([]*pkg, error) {
 			Dir:      dir,
 			HasTests: true,
 		}
-		if err := scanTests(root, p, testFilesByDir[dir]); err != nil {
+		if err := scanTests(root, p, testFilesByDir[dir], changed...); err != nil {
 			return nil, err
 		}
 		scanned = append(scanned, p)

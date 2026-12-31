@@ -44,11 +44,13 @@ var readOverrides = []readOverride{
 
 // scanTests parses a package's test files. It records the module paths the tests name
 // relative to their directory ("../testdata/x", filepath.Join("..", "docs")), keeping
-// those that leave the package directory and exist, and the tests that call
-// skipUnderRace. A path built partly at run time keeps its literal prefix, widened to
-// the nearest directory that exists, so an unknown suffix selects more, not less.
+// those that leave the package directory and exist (or appear in changed, so deleted or
+// renamed paths stay tracked), and the tests that call skipUnderRace. A path built
+// partly at run time keeps its literal prefix, widened to the nearest directory that
+// exists, so an unknown suffix selects more, not less.
 // It also traces each read to the tests that reach it (see traceReads).
-func scanTests(root string, p *pkg, files []string) error {
+func scanTests(root string, p *pkg, files []string, changed ...string) error {
+	known := knownPaths(changed)
 	var found []literalRead
 	mentions := map[string]map[string]bool{} // top-level name -> names its declarations mention
 	assigns := map[string][]string{}         // top-level name -> names its declarations assign to
@@ -99,7 +101,7 @@ func scanTests(root string, p *pkg, files []string) error {
 						}
 					}
 				}
-				if r, ok := resolveRead(root, p.Dir, lit); ok {
+				if r, ok := resolveRead(root, p.Dir, lit, known); ok {
 					found = append(found, literalRead{r, names})
 				}
 			}
@@ -364,11 +366,30 @@ func pathLiterals(node ast.Node) []pathLiteral {
 	return out
 }
 
+func knownPaths(paths []string) map[string]bool {
+	if len(paths) == 0 {
+		return nil
+	}
+	known := make(map[string]bool, len(paths)*2)
+	for _, f := range paths {
+		f = path.Clean(f)
+		if f == "" || f == "." {
+			continue
+		}
+		known[f] = true
+		for d := path.Dir(f); d != "." && d != "/"; d = path.Dir(d) {
+			known[d] = true
+		}
+	}
+	return known
+}
+
 // resolveRead turns a literal into the module-relative path it reads, if it names one
-// outside the package directory. A complete literal must exist; a partial one is
-// widened to its nearest existing directory. A concatenated prefix may end inside a
-// file name, so it first drops its last element; a Join prefix ends at a separator.
-func resolveRead(root, dir string, pl pathLiteral) (string, bool) {
+// outside the package directory. A complete literal must exist on disk or in known
+// (so deleted or renamed paths from a diff stay tracked); a partial one is widened to
+// its nearest existing directory. A concatenated prefix may end inside a file name,
+// so it first drops its last element; a Join prefix ends at a separator.
+func resolveRead(root, dir string, pl pathLiteral, known map[string]bool) (string, bool) {
 	lit, partial := pl.value, pl.partial
 	if lit != ".." && !strings.HasPrefix(lit, "../") {
 		return "", false
@@ -396,7 +417,7 @@ func resolveRead(root, dir string, pl pathLiteral) (string, bool) {
 		rel = path.Dir(rel)
 	}
 	for {
-		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(rel))); err == nil {
+		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(rel))); err == nil || known[rel] {
 			return rel, true
 		}
 		if !partial || rel == "." {

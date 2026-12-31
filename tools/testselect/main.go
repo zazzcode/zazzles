@@ -97,7 +97,7 @@ func planSelection(dir, base, head string, all, push bool, stderr io.Writer) sel
 			}
 		}
 	}
-	m, err := loadModule(dir)
+	m, err := loadModule(dir, diff.files...)
 	switch {
 	case err != nil:
 		// Without the graph, race-skipped tests are also unknown. Run the whole

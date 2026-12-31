@@ -168,7 +168,7 @@ type selection struct {
 	all      bool                // every package and every check: no diff narrows anything
 	docsOnly bool                // verified prose-only diff; no Go graph was loaded
 	// docTests and docTestsRun are the documentation tests a prose-only diff
-	// still runs: the pages they read changed (see docLaneTests).
+	// still runs: the pages they read changed (see docLaneSelection).
 	docTests, docTestsRun string
 	affected              map[string]bool // packages to vet, with or without tests
 	changed               []string        // the changed files, when the selection came from a diff
@@ -372,8 +372,9 @@ type narrowing struct {
 	why   string
 }
 
-// reviewedNarrowing lists the only reads choose narrows a package for. A package
-// that is not listed, or a read outside an entry's paths, runs the whole package.
+// reviewedNarrowing lists the only reads choose and docLaneSelection narrow a
+// package for. A package that is not listed, or a read outside an entry's paths,
+// runs whole on the Go lane (and exits the documentation-only lane).
 //
 // The trace in scanTests knows which tests hold a path literal. It cannot know
 // that those are the only tests a file affects: a test can open a file another
@@ -381,8 +382,7 @@ type narrowing struct {
 // file, build a path at run time, or use what an earlier test stored. Running the
 // whole package hid all of that. So an entry is added only after reading the
 // package's tests, and says why the tests holding the literals are every test
-// those files can affect. Add one only when the whole package is slow enough to
-// matter. The full suite on every push to stage is the backstop.
+// those files can affect. The full suite on every push to stage is the backstop.
 var reviewedNarrowing = []narrowing{
 	{"github.com/zazzcode/zazzles/audit/cli", []string{"README.md", "docs"},
 		"its tests open README.md, docs/README.md, docs/automation.md and the files under docs/audit by literal alone, read their text and never open a file a page links to; no non-test file, init or TestMain reads documentation. The whole package takes 3 to 4 minutes under the race detector on a CI runner"},
@@ -395,7 +395,7 @@ var reviewedNarrowing = []narrowing{
 	{"github.com/zazzcode/zazzles/audit/internal/report", []string{".zazz/specifications/audit/13-agent-ready-output/09-decision-first-report.md"},
 		"only specFlawWords opens that specification by literal alone and extracts its flaw word block; no non-test file, init or TestMain reads documentation"},
 	{"github.com/zazzcode/zazzles/internal/scanmeaning", []string{".zazz/architecture/decisions.md", "agent", "scan"},
-		"only TestMeaningOwners opens decisions.md and walks agent/ and scan/ by literal alone; Go file changes still run the whole package via addRead, and no non-test file, init or TestMain reads documentation"},
+		"owners_test (TestMeaningOwners) opens decisions.md and walks agent/ and scan/ by literal alone, and impact_test (TestOneRepairComparator, TestHomeListsSortByRank) inspects .go files under agent/ and scan/ by literal alone; Go file changes still run the whole package via addRead, and no non-test file, init or TestMain reads documentation"},
 	{"github.com/zazzcode/zazzles/internal/sensitivefields", []string{"agent", "scan"},
 		"only TestNoNameListsInCode walks agent/ and scan/ by literal alone and inspects .go files; Go file changes still run the whole package via addRead"},
 	{"github.com/zazzcode/zazzles/scan/cli", []string{"docs/automation.md", "docs/scan"},

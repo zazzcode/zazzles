@@ -170,17 +170,17 @@ func TestReportWithoutPageHasNoLink(t *testing.T) {
 	})
 }
 
-// What the report learns of the page: whose steps they are, who moves the pins, and that a page left in the
+// What the report learns of the page: whose steps they are, and that a page left in the
 // folder counts only when it is known to be of these findings.
 func TestWhatTheReportKnowsOfThePage(t *testing.T) {
 	parallel(t)
 	fakeTools(t)
 	set, _ := setRun(t, made(), map[string]string{".python-version": "3.13\n", "requirements.txt": "a==1\nb==1\n"})
 	rows := nodeFixtureRun(t, "node-ordering", nil)
-	for out, pins := range map[string]bool{set: true, rows: false} {
+	for _, out := range []string{set, rows} {
 		f, p := findings(t, out), onlyProject(t, out)
 		page := planPageBeside(f, out, "")
-		if p.NoPlan != nil || !page.Has(p.Dir, p.Ecosystem) || page.MovesPins(p.Dir, p.Ecosystem) != pins {
+		if p.NoPlan != nil || !page.Has(p.Dir, p.Ecosystem) {
 			t.Errorf("the page of a plan from %q: %+v", p.Source, page)
 		}
 		// These runs have no ID, so a page that no command drew just now can be of any findings.

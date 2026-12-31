@@ -3,7 +3,6 @@ package cli
 import (
 	"maps"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
@@ -92,15 +91,15 @@ func projectCandidateView(overview *model.CandidateOverview, entry facts.Project
 			overview.EdgeGaps = append(overview.EdgeGaps, model.CandidateGapSummary{
 				Project: entry.Dir, Ecosystem: entry.Ecosystem, ID: gap.ID, Location: location, Target: gap.Edge.To,
 				Package: gap.Edge.Name, Selector: gap.Edge.Range, Kind: gap.Edge.Kind, Scope: gap.Scope,
-				Reason: gap.Reason, NextStep: gap.NextStep, Excluded: gap.Excluded,
+				Reason: gap.Reason, NextStep: gap.NextStep,
 			})
 		}
 	}
 	if rt := entry.Runtime; rt != nil {
 		out := model.CandidateRuntimeSummary{
 			Project: entry.Dir, Ecosystem: entry.Ecosystem, Runtime: rt.Runtime, Current: rt.Current, CurrentSource: rt.CurrentSource,
-			CurrentStatus: rt.CurrentStatus, CurrentEOL: rt.CurrentEOL, Recommended: rt.Recommended, RecommendedEOL: rt.RecommendedEOL,
-			Evaluated: rt.Evaluated, Schedule: rt.Schedule, ImpactUnavailable: rt.ImpactUnavailable,
+			CurrentStatus: rt.CurrentStatus, CurrentEOL: rt.CurrentEOL, Recommended: rt.Recommended,
+			Evaluated: rt.Evaluated, Schedule: rt.Schedule,
 			CurrentEndPrecision: rt.CurrentEndPrecision, RecommendedEndPrecision: rt.RecommendedEndPrecision,
 			ScheduleID: rt.ScheduleID, ScheduleSHA256: rt.ScheduleSHA256, CurrentBasis: rt.CurrentBasis, Limits: rt.Limits,
 			RecommendedReason: rt.RecommendedReason, Stays: rt.Recommended != "" && !entry.UpgradesRuntime(),
@@ -120,22 +119,6 @@ func projectCandidateView(overview *model.CandidateOverview, entry facts.Project
 		}
 		overview.Runtimes = append(overview.Runtimes, out)
 	}
-	if plan := entry.Plan; plan != nil {
-		out := model.CandidatePlanSummary{Project: entry.Dir, Ecosystem: entry.Ecosystem, Recommendations: plan.Recommendations,
-			Covered: len(plan.Covered), Remaining: locationView(plan.Remaining, entry.ReleaseAge)}
-		for _, action := range plan.Actions {
-			out.Actions = append(out.Actions, model.CandidatePlanAction{CandidateActionSummary: actionView(action.RecommendationAction),
-				Recommendations: action.Recommendations, Joint: action.Joint})
-		}
-		for _, conflict := range plan.Conflicts {
-			out.Conflicts = append(out.Conflicts, model.CandidatePlanConflict{Package: conflict.Package, Location: conflict.Location,
-				Targets: conflict.Targets, Recommendations: conflict.Recommendations})
-		}
-		for _, excluded := range plan.Excluded {
-			out.Excluded = append(out.Excluded, model.CandidatePlanExclusion{Recommendation: excluded.Recommendation, Reason: excluded.Reason})
-		}
-		overview.Plans = append(overview.Plans, out)
-	}
 	if entry.Recommendations == nil {
 		return
 	}
@@ -144,153 +127,15 @@ func projectCandidateView(overview *model.CandidateOverview, entry facts.Project
 		out := model.CandidateRecommendationSummary{
 			Project: entry.Dir, Ecosystem: entry.Ecosystem, ID: recommendation.ID,
 			Controller: root.Name, Location: root.To, Manifest: root.Manifest, Declaration: root.Range, Scope: recommendation.Scope,
-			Status: recommendation.Status, Coverage: recommendation.Coverage, Eligibility: recommendation.Eligibility,
-			AdvisoryScope: recommendation.AdvisoryScope, Reason: recommendation.Reason,
-			MinimumKnown: recommendation.MinimumKnown, RequiresResolution: recommendation.RequiresResolution,
-			ConditionalCopies: recommendation.ConditionalCopies, GapIDs: recommendation.GapIDs,
+			Covered: locationView(recommendation.Covered), Remaining: locationView(recommendation.Remaining),
 		}
 		out.InstalledDeprecated = recommendation.InstalledDeprecated != nil && *recommendation.InstalledDeprecated
-		out.HeldBy = heldBy(recommendation)
 		for _, action := range recommendation.Actions {
-			out.Actions = append(out.Actions, actionView(action))
+			out.Actions = append(out.Actions, model.CandidateActionSummary{Package: action.Package, Location: action.Location, Current: action.Current})
 		}
-		if option := recommendation.RuntimeOption; option != nil {
-			out.RuntimeOption = &model.CandidateRuntimeOption{Target: option.Target}
-			for _, name := range slices.Sorted(maps.Keys(option.Engines)) {
-				out.RuntimeOption.Engines = append(out.RuntimeOption.Engines, strings.TrimSpace(name+" "+option.Engines[name]))
-			}
-		}
-		for _, alternative := range recommendation.Alternatives {
-			view := &model.CandidateMinimum{Target: alternative.Target, ChangeSize: alternative.ChangeSize, Coverage: alternative.Coverage, Covered: alternative.Covered}
-			switch alternative.Kind {
-			case "minimum":
-				out.Minimum = view
-			case "full_coverage":
-				out.FullCoverage = view
-			}
-		}
-		out.Covered = locationView(recommendation.Covered, entry.ReleaseAge)
-		out.Remaining = locationView(recommendation.Remaining, entry.ReleaseAge)
 		overview.Required = append(overview.Required, requirements(entry, recommendation)...)
 		overview.Recommendations = append(overview.Recommendations, out)
 	}
-}
-
-func actionView(action facts.RecommendationAction) model.CandidateActionSummary {
-	return model.CandidateActionSummary{
-		Action: action.Action, Package: action.Package, Location: action.Location, Current: action.Current,
-		Target: action.Target, Declaration: action.Declaration, ManifestEdit: action.ManifestEdit, ResolvesTo: action.ResolvesTo, ResolvesStatus: action.ResolvesStatus, ManifestEdits: selectorView(action.ManifestEdits), Selectors: selectorView(action.Selectors),
-		ChangeSize: action.ChangeSize, RefactorRequired: action.RefactorRequired, UnmetPeers: action.UnmetPeers, UndatedDependencies: action.UndatedDependencies,
-	}
-}
-
-// stepView words a next step so a planner needs no registry lookup, and says when the change
-// needs a refactor specification.
-func stepView(step facts.RecommendationStep, age *facts.ReleaseAgeRecord) string {
-	text := stepText(step, age)
-	if step.RefactorRequired {
-		text += " · major change: refactor specification"
-	}
-	return text
-}
-
-func stepText(step facts.RecommendationStep, age *facts.ReleaseAgeRecord) string {
-	at := step.Package
-	if step.Location != "" {
-		at += " at " + step.Location
-	}
-	blockers := strings.Join(selectorView(step.Selectors), ", ")
-	switch step.Action {
-	case "refresh":
-		text := "refresh the lock for " + at + " → " + step.Target + " (selectors already admit it"
-		if step.ResolvesTo != "" {
-			text += "; resolves to " + step.ResolvesTo
-			switch step.ResolvesStatus {
-			case "clears":
-				text += ", clears"
-			case "affected":
-				text += ", still affected"
-			}
-		}
-		if len(step.UndatedDependencies) > 0 {
-			text += "; publish time unknown: " + strings.Join(step.UndatedDependencies, ", ")
-		}
-		return text + ")"
-	case "manifest-edit":
-		return "edit the declaration so " + at + " admits " + step.Target + " (" + blockers + ")"
-	case "parent-upgrade":
-		text := "upgrade parent " + at + " → " + step.Target
-		if len(step.Through) > 0 {
-			text += " (installs " + strings.Join(step.Through, ", ") + ")"
-		} else if admitted, ok := strings.CutPrefix(step.Reason, "admits_"); ok {
-			text += " (admits " + admitted + ")"
-		}
-		return text
-	case "override":
-		return "override " + at + " → " + step.Target + " (blocked by " + blockers + ")"
-	case "upgrade-blocked":
-		if published, ok := strings.CutPrefix(step.Reason, "release_too_new:"); ok {
-			text := at + " → " + step.Target + " clears it but is newer than the minimum release age (published " + published
-			if age != nil {
-				if end := facts.InstallableAt(published, age.MinutesFor(step.Package, step.Target)); end != "" {
-					text += "; can be installed from " + end
-				}
-			}
-			return text + ")"
-		}
-		if dependency, ok := strings.CutPrefix(step.Reason, "dependency_too_new:"); ok {
-			return at + " → " + step.Target + " clears it but needs a package newer than the minimum release age (" + dependency + ")"
-		}
-		if ids, ok := strings.CutPrefix(step.Reason, "affected_release:"); ok {
-			fixes := "fixes it"
-			if step.Release != nil && slices.ContainsFunc(step.Release.NamedBy, func(a facts.StepAdvisory) bool { return a.Undecided }) {
-				fixes = "may fix it"
-			}
-			return at + " → " + step.Target + " " + fixes + " but has an advisory of its own: " + ids
-		}
-		if ids, ok := strings.CutPrefix(step.Reason, "advisory_range_unknown:"); ok {
-			return at + " → " + step.Target + " may clear it: the text does not settle whether it is affected by " + ids
-		}
-		if read, ok := strings.CutPrefix(step.Reason, "release_not_listed"); ok {
-			text := at + " → " + step.Target + " clears it, as its advisory says, but Audit's list of releases does not have it"
-			if read != "" {
-				text += " (list read " + strings.TrimPrefix(read, ":") + ")"
-			}
-			return text + "; run Audit again"
-		}
-		if other, ok := strings.CutPrefix(step.Reason, "set_search_limit:"); ok {
-			return at + " → " + step.Target + " clears it but conflicts with " + other + "; the search for versions that fit together stopped at its limit"
-		}
-		if other, ok := strings.CutPrefix(step.Reason, "set_ends_worse:"); ok {
-			return at + " → " + step.Target + " clears it, but the versions that fit it would bring back a conflict with or an affected version of " + other
-		}
-		return at + " → " + step.Target + " clears it but is blocked: " + strings.ReplaceAll(step.Reason, "_", " ")
-	case "replace":
-		text := "replace " + step.Package + ": no clearing release"
-		if strings.HasSuffix(step.Reason, "_deprecated") {
-			text += " (newest release is deprecated)"
-		}
-		if step.Release != nil {
-			text += "; " + step.Release.Version + " leaves the fewest advisories (" + strconv.Itoa(len(step.Release.NamedBy)) + ")"
-		}
-		return text
-	}
-	return strings.TrimSpace(step.Action + " " + at + " " + step.Target)
-}
-
-// heldBy lists the blockers behind held trials: all of them when no candidate was found,
-// otherwise those of trials other than the newest evaluated.
-func heldBy(recommendation facts.Recommendation) []string {
-	var out []string
-	// Only held trials carry blockers, so the chosen target never contributes one.
-	for _, trial := range recommendation.Evaluated {
-		for _, blocker := range trial.Blockers {
-			if !slices.Contains(out, blocker) {
-				out = append(out, blocker)
-			}
-		}
-	}
-	return out
 }
 
 // requirements lists what packages require of a recommendation's affected copies. What a project itself declares is
@@ -313,44 +158,10 @@ func requirements(entry facts.ProjectCandidates, r facts.Recommendation) []model
 	return out
 }
 
-func selectorView(edges []facts.Edge) []string {
-	var out []string
-	for _, edge := range edges {
-		from := edge.From
-		if from == "" {
-			from = edge.Manifest
-		}
-		text := strings.TrimSpace(from + " → " + edge.Name + " " + edge.Range)
-		if edge.Kind != "" {
-			text += " (" + edge.Kind + ")"
-		}
-		out = append(out, text)
-	}
-	return out
-}
-
-func locationView(copies []facts.RecommendationCopy, age *facts.ReleaseAgeRecord) []model.CandidateLocationSummary {
+func locationView(copies []facts.RecommendationCopy) []model.CandidateLocationSummary {
 	var out []model.CandidateLocationSummary
 	for _, copy := range copies {
-		var targets []string
-		for _, step := range copy.NextSteps {
-			if step.RefactorRequired && step.Action == "override" && step.Location == copy.Location && step.Package == copy.Name && step.Target != "" {
-				targets = append(targets, step.Target)
-			}
-		}
-		out = append(out, model.CandidateLocationSummary{RefactorTargets: targets,
-			Location: copy.Location, Package: copy.Name, Version: copy.Version,
-			Target: copy.Target, Reason: copy.Reason, AdvisoryIDs: copy.AdvisoryIDs, Selectors: selectorView(copy.Selectors),
-			NextSteps: stepTexts(copy.NextSteps, age), Becomes: copy.Becomes,
-		})
-	}
-	return out
-}
-
-func stepTexts(steps []facts.RecommendationStep, age *facts.ReleaseAgeRecord) []string {
-	var out []string
-	for _, step := range steps {
-		out = append(out, stepView(step, age))
+		out = append(out, model.CandidateLocationSummary{Location: copy.Location, Package: copy.Name, Version: copy.Version})
 	}
 	return out
 }

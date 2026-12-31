@@ -362,7 +362,6 @@ func TestMixedReportPreservesSavedVerdict(t *testing.T) {
 	result := depdigest.Build(in)
 	displayCandidates(&f, in.Candidates)
 	f.Projects = append(f.Projects, model.Project{Dir: "service", Ecosystem: "python"})
-	f.CandidateReport.Unresolved = append(f.CandidateReport.Unresolved, model.CandidateAssessmentSummary{Project: "service", Ecosystem: "python", Package: "example", Version: "1", Status: "unknown"})
 	var page strings.Builder
 	if err := report.WriteHTMLEvidence(&page, f, "", &report.Digest{Header: result.Header, Records: result.Records, Copies: result.Copies}, nil); err != nil {
 		t.Fatal(err)

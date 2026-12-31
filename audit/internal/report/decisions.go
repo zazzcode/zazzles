@@ -2,7 +2,6 @@ package report
 
 import (
 	"cmp"
-	"fmt"
 	"html/template"
 	"slices"
 	"strconv"
@@ -23,27 +22,21 @@ type Digest struct {
 	Mismatch bool
 }
 
-// screen is the first screen of report.html: the verdict, the run conditions, the action tables
-// and Left open, rendered from the digest's own sections.
+// screen is the first screen of report.html: what was found and the run conditions, rendered from the
+// digest's own sections, and the saved records of dependencies and workspace members.
 type screen struct {
 	Present    bool
-	HasActions bool
 	Verdict    []template.HTML
 	Table      [][]template.HTML
 	TableHead  []string
 	Conditions []condition
 	Members    []memberTable
 	Selected   []selectedTable
-	Order      template.HTML
-	Projects   []actionProject
-	Left       capped[leftRow]
 	// Outcomes are the digest's paragraphs about the run.
-	Outcomes, LeftOutcomes []template.HTML
+	Outcomes []template.HTML
 	// Uses are the direct dependencies that bring in an affected package.
 	Uses     capped[packageUse]
-	NotShown []template.HTML
 	Mismatch bool
-	outcomes []digest.Outcome
 	headers  map[projectKey]digest.ProjectHeader
 	required map[libKey][]requiredRange
 }
@@ -110,30 +103,6 @@ type selectedTable struct {
 type memberRow struct {
 	Dir, Prod, Dev string
 	Exclusive      int
-}
-
-type actionProject struct {
-	Heading   template.HTML
-	Rows      capped[tableRow]
-	Hidden    int
-	YarnScope bool
-}
-
-// tableRow is one row of an action table: the digest's sixteen cells and the row's detail.
-type tableRow struct {
-	ID, Anchor, Scope, Class, Flags string
-	Kind, Name, Dir, Ecosystem      string
-	More                            bool
-	// Cells are the digest's cells as plain text, which the template escapes; the table is set
-	// in a monospace font in place of code spans.
-	Cells        []string
-	Entry        template.HTML
-	Usage        []string
-	Pointers     []adviceLink
-	Alternatives []template.HTML
-	Cleared      capped[copyLine]
-	Leaves       []lineLink
-	Fallback     template.HTML
 }
 
 // packageUse is a direct dependency that brings in an affected package: what the manifest declares, what is
@@ -267,24 +236,6 @@ func installedRelease(r model.CandidateRecommendationSummary) string {
 	return ""
 }
 
-// copyLine is one copy in a row's or a Left open line's detail.
-type copyLine struct {
-	ID   string
-	Text template.HTML
-}
-
-type lineLink struct{ ID, Anchor string }
-
-// leftRow is one Left open line: the digest's seven cells, its kind and its left copies.
-type leftRow struct {
-	ID, Anchor, Kind string
-	More             bool
-	Cells            []string
-	Copies           capped[copyLine]
-	Count            int
-	Fallback         template.HTML
-}
-
 // memberTables adds each project's selected copies and workspace member totals.
 func memberTables(s *screen, scope string, projects []digest.ProjectHeader, scoped map[projectKey]bool) {
 	for _, project := range projects {
@@ -330,19 +281,6 @@ func newScreen(f model.Findings, d *Digest) screen {
 		}
 	}
 	return s
-}
-
-// installPath words an install location compactly: an npm location's node_modules/ segments
-// become " › " separators (node_modules/a/node_modules/b is a › b); other locators are kept.
-func installPath(location string) string {
-	if !strings.HasPrefix(location, "node_modules/") {
-		return location
-	}
-	var parts []string
-	for _, part := range strings.Split(location, "node_modules/")[1:] {
-		parts = append(parts, strings.TrimSuffix(part, "/"))
-	}
-	return strings.Join(parts, " › ")
 }
 
 // verdictLines splits what the digest found into its sentences and its table.
@@ -436,130 +374,6 @@ func sourcesLimitTrust(h digest.Header) bool {
 		}
 	}
 	return false
-}
-
-// entryTexts maps each row ID to its Commands and notes entry.
-func entryTexts(commands string) map[string]string {
-	out := map[string]string{}
-	for _, line := range strings.Split(commands, "\n") {
-		_, rest, ok := strings.Cut(line, ". `")
-		if !ok {
-			continue
-		}
-		id, text, ok := strings.Cut(rest, "`: ")
-		if ok {
-			out[id] = text
-		}
-	}
-	return out
-}
-
-// rowDetail fills a row's expandable detail from its record and the copies it clears.
-func rowDetail(row *tableRow, r digest.Record, cleared []digest.CopyState, mismatch bool) {
-	if u := r.Usage; u != nil {
-		for _, name := range []string{"code", "scripts", "ci", "config", "markup", "other"} {
-			if s, ok := u.Surfaces[name]; ok {
-				for _, where := range s.Where {
-					row.Usage = append(row.Usage, where)
-				}
-			}
-		}
-		row.Usage = append(row.Usage, u.Mentions...)
-	}
-	if cc := r.CodeChange; cc != nil {
-		for _, p := range cc.Pointers {
-			row.Pointers = append(row.Pointers, adviceLink{Label: statusLabel(p.Kind), URL: p.URL})
-		}
-	}
-	for _, a := range r.Alternatives {
-		var m markup
-		m.text(a.Kind + " ").code(a.Target).text(fmt.Sprintf(" (%s): clears %d", a.Change, a.Clears))
-		if a.Leaves != nil {
-			m.text(fmt.Sprintf(", leaves %d", *a.Leaves))
-		}
-		m.text(" · " + statusLabel(a.Status))
-		row.Alternatives = append(row.Alternatives, m.html())
-	}
-	if mismatch {
-		var m markup
-		refList(&m, "Clears", r.Clears)
-		m.text(". Per-copy lines withheld: the stored records differ from this build's placement; ").code("audit query dep " + digest.CodeText(r.ID))
-		replayHint(&m)
-		row.Fallback = m.html()
-		return
-	}
-	var lines []copyLine
-	for _, c := range cleared {
-		var m markup
-		m.text(c.Name + " " + c.Version + " · " + installPath(c.Location))
-		if c.Target != "" {
-			m.text(" → " + c.Target)
-		}
-		writeSelectionLabel(&m, c.Selection)
-		lines = append(lines, copyLine{ID: c.ID, Text: m.html()})
-	}
-	row.Cleared = capList(lines)
-}
-
-// replayHint follows the query in a fallback line: audit query refuses a bundle whose records
-// disagree with the placement until it is replayed.
-func writeSelectionLabel(m *markup, selection *digest.SelectedCopy) {
-	if selection == nil {
-		return
-	}
-	m.text(" · " + selection.Disposition)
-	if len(selection.OtherMembers) > 0 {
-		m.text(" · also reached by ")
-		for i, member := range selection.OtherMembers {
-			if i > 0 {
-				m.text(", ")
-			}
-			m.code(member)
-		}
-	}
-}
-
-func replayHint(m *markup) {
-	m.text(" after the bundle is replayed with ").code("audit ingest --raw").text(".")
-}
-
-// lineKind names a Left open line's kind from its record.
-func lineKind(records []digest.Record, dir, id string) string {
-	for _, r := range records {
-		if r.Project.Dir == dir && r.ID == id {
-			return digest.LeftKind(r)
-		}
-	}
-	return digest.LeftKind(digest.Record{})
-}
-
-// lineFallback is a Left open line's record list and query when the placement disagrees.
-func lineFallback(records []digest.Record, dir, id string) template.HTML {
-	var refs []string
-	more := 0
-	query := id
-	for _, r := range records {
-		if r.Project.Dir != dir {
-			continue
-		}
-		if r.ID == id && r.Group != nil {
-			refs, more = r.Group.Refs, r.Group.More
-		}
-		for _, cause := range r.Residual {
-			if cause.ID == id {
-				refs, more, query = cause.Refs, cause.More, r.ID
-			}
-		}
-	}
-	var m markup
-	m.text("Left copies: ")
-	codes(&m, refs)
-	if more > 0 {
-		m.text(" and " + strconv.Itoa(more) + " more")
-	}
-	m.text(". Per-copy lines withheld: the stored records differ from this build's placement; ").code("audit query dep " + digest.CodeText(query))
-	replayHint(&m)
-	return m.html()
 }
 
 // Mismatched reports whether the in-memory build disagrees with the stored records on what the

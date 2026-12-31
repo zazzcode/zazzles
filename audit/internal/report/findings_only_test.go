@@ -192,7 +192,7 @@ func TestDirectDependenciesKeepTheirFacts(t *testing.T) {
 }
 
 // Without counted copies the saved recommendations are the only place that names the direct dependency behind
-// an affected package. The report takes that from them, and nothing of what they propose.
+// an affected package. The report takes that from them.
 func TestDirectDependenciesWithoutRecords(t *testing.T) {
 	f, d := twoProjects()
 	order := 1
@@ -200,8 +200,8 @@ func TestDirectDependenciesWithoutRecords(t *testing.T) {
 		Project: digest.ProjectRef{Dir: "one", Ecosystem: "python"}, Action: &digest.Action{Class: digest.ClassOverride}, Clears: &digest.Cleared{}}}
 	saved := func(dir string) model.CandidateRecommendationSummary {
 		return model.CandidateRecommendationSummary{Project: dir, Ecosystem: "python", Controller: "parent", Location: "at", Manifest: "pyproject.toml", Declaration: ">=4,<5", Scope: "dev",
-			InstalledDeprecated: true, Actions: []model.CandidateActionSummary{{Package: "parent", Location: "at", Current: "4.1.0", Target: "4.9.9"}},
-			Covered:   []model.CandidateLocationSummary{{Package: "child", Version: "1.0.0", Target: "1.9.9", Location: "x"}, {Package: "child", Version: "1.0.0", Location: "y"}},
+			InstalledDeprecated: true, Actions: []model.CandidateActionSummary{{Package: "parent", Location: "at", Current: "4.1.0"}},
+			Covered:   []model.CandidateLocationSummary{{Package: "child", Version: "1.0.0", Location: "x"}, {Package: "child", Version: "1.0.0", Location: "y"}},
 			Remaining: []model.CandidateLocationSummary{{Package: "other", Version: "2.0.0"}}}
 	}
 	idle := saved("two")
@@ -214,9 +214,6 @@ func TestDirectDependenciesWithoutRecords(t *testing.T) {
 		"brings in <code>child 1.0.0</code>, <code>other 2.0.0</code> · Use not assessed</li>"
 	if strings.Count(uses, want) != 1 || strings.Count(uses, "<li>") != 2 {
 		t.Errorf("want once, beside the one record: %s\nin %s", want, uses)
-	}
-	if strings.Contains(doc, "4.9.9") || strings.Contains(doc, "1.9.9") {
-		t.Error("a proposed release is in the report")
 	}
 }
 

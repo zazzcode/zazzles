@@ -72,47 +72,6 @@ func TestRuntimeBadgesAggregate(t *testing.T) {
 	}
 }
 
-// A package Audit could not decide keeps the audit tool's own fix and the advisories that fix
-// leaves open. An enrichment fix or a fix of another package is not the tool's.
-func TestToolFixNote(t *testing.T) {
-	tool := func(target string, open ...string) model.Fix {
-		return model.Fix{Target: target, Source: "tool", Unresolved: open}
-	}
-	enriched := model.Fix{Target: "9.9.9", Source: "osv"}
-	original := tool("2.15.0", "CVE-2025-45768")
-	settled := tool("2.15.0")
-	settled.AboveLastAffected = []model.LastAffected{{ID: "CVE-2025-45768", Version: "2.10.1"}}
-	p := model.Project{Libraries: []model.Library{
-		{Name: "settled", Version: "1.0.0", Fix: settled, ToolFix: &original},
-		{Name: "pyjwt", Version: "2.8.0", Fix: tool("2.15.0", "CVE-2025-45768")},
-		{Name: "requests", Version: "2.32.3", Fix: tool("2.33.0")},
-		{Name: "jinja2", Version: "3.0.0"},
-		{Name: "many", Version: "1.0.0", Fix: tool("2.0.0", "CVE-1", "CVE-2")},
-		{Name: "nofix", Version: "1.0.0", Fix: tool("", "CVE-3", "CVE-4")},
-		{Name: "enriched", Version: "1.0.0", Fix: enriched},
-		{Name: "restored", Version: "1.0.0", Fix: enriched, ToolFix: &original},
-		{Name: "child", Version: "1.0.0", Fix: model.Fix{Target: "3.0.0", Source: "tool", Package: "parent"}},
-		{Name: "uncertain", Version: "1.0.0", Fix: model.Fix{Available: true, Source: "tool", Unresolved: []string{"GHSA-1"}}},
-	}}
-	for _, tc := range []struct{ name, version, want string }{
-		{"settled", "1.0.0", "The audit tool names 2.15.0 as its fix. It is above the last affected version 2.10.1 of CVE-2025-45768."},
-		{"pyjwt", "2.8.0", "The audit tool names 2.15.0 as its fix. That release leaves CVE-2025-45768 open."},
-		{"requests", "2.32.3", "The audit tool names 2.33.0 as its fix."},
-		{"jinja2", "3.0.0", ""},
-		{"many", "1.0.0", "The audit tool names 2.0.0 as its fix. That release leaves CVE-1, CVE-2 open."},
-		{"nofix", "1.0.0", "The audit tool lists no fixed release for CVE-3, CVE-4."},
-		{"enriched", "1.0.0", ""},
-		{"restored", "1.0.0", "The audit tool names 2.15.0 as its fix. That release leaves CVE-2025-45768 open."},
-		{"child", "1.0.0", ""},
-		{"uncertain", "1.0.0", "The audit tool reports a fix but names no release."},
-		{"pyjwt", "2.9.0", ""},
-	} {
-		if got := toolFixNote(p, tc.name, tc.version); got != tc.want {
-			t.Errorf("%s %s: got %q, want %q", tc.name, tc.version, got, tc.want)
-		}
-	}
-}
-
 // A runtime image or any measured environment counts as a deployment, as lifecycle's
 // deployment_unobserved does; an end-of-life measurement keeps its place.
 func TestMeasuredEnvironmentObserved(t *testing.T) {

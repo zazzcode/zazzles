@@ -7,7 +7,6 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/model"
-	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
 // twoProjects have one kind of saved assessment each, and a runtime that is at its end. The names mean
@@ -22,8 +21,7 @@ func twoProjects() (model.Findings, *Digest) {
 				Advisories: []model.Advisory{{IDs: []string{"GHSA-2222-3333-4444"}, Severity: "high"}}}},
 			RequiresMoves: []model.TargetNeeds{{Package: name, Version: "1.0.0", Target: "1.5.0", Status: "known", Moves: []model.NeedsMove{{Package: "other-" + dir, Pinned: "2.0", Range: ">=3"}}}}})
 		c := f.CandidateReport
-		c.Groups = append(c.Groups, model.CandidateGroupSummary{Project: dir, Ecosystem: "python", Package: name, Current: "1.0.0", Target: "1.9.0", Action: "published-fix"})
-		c.Unresolved = append(c.Unresolved, model.CandidateAssessmentSummary{Project: dir, Ecosystem: "python", Package: "open-" + dir, Version: "1", Status: "unknown"})
+		c.Groups = append(c.Groups, model.CandidateGroupSummary{Project: dir, Ecosystem: "python", Package: name, Current: "1.0.0", Target: "1.9.0"})
 		c.Runtimes = append(c.Runtimes, model.CandidateRuntimeSummary{Project: dir, Ecosystem: "python", Runtime: "python", Current: "3.8", CurrentStatus: "eol", Recommended: "3.14"})
 		f.Runtimes.Summary = append(f.Runtimes.Summary, model.RuntimeRow{Project: dir, Ecosystem: "python", Runtime: "python", Environment: "observed:production", Status: "eol"})
 		d.Header.Projects = append(d.Header.Projects, digest.ProjectHeader{Dir: dir, Ecosystem: "python"})
@@ -32,7 +30,7 @@ func twoProjects() (model.Findings, *Digest) {
 }
 
 func pageWith(steps ...model.PlanPageProject) *model.PlanPageView {
-	return &model.PlanPageView{File: "remediation-plan.html", Steps: steps, When: remediationplan.WhenMerged(true, false)}
+	return &model.PlanPageView{File: "remediation-plan.html", Steps: steps}
 }
 
 func rendered(t *testing.T, f model.Findings, d *Digest) string {

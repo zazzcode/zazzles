@@ -22,10 +22,7 @@ type libraryRef struct{ Anchor, Label string }
 // advisoryBlock is one advisory's detail, rendered once under its primary ID with the items of
 // "Report: advisory content" in order.
 type advisoryBlock struct {
-	Instances          []*installation
-	Covered, Remaining int
-	// Judged counts the instances of the projects that the report plans itself.
-	Judged     int
+	Instances  []*installation
 	ID, Anchor string
 	// Shown is the ID a reader sees (Advisory.ShownID); ID finds the advisory in the other files.
 	Shown       string

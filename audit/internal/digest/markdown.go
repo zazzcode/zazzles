@@ -60,12 +60,11 @@ func Render(h Header, records []Record) (data []byte, overCap bool) {
 	return s.data, len(s.data) > DigestLimit
 }
 
-// settled is digest.md as Render writes it: the views, the overflow rules applied and the file.
+// settled is digest.md as Render writes it: the views, how far they are collapsed and the file.
 type settled struct {
-	views   []view
-	c       collapse
-	applied []string
-	data    []byte
+	views []view
+	c     collapse
+	data  []byte
 }
 
 // settle applies the overflow rules in their order until the file fits or every rule applies.
@@ -80,16 +79,14 @@ func settle(h Header, records []Record) settled {
 		func(c *collapse) { c.setLines = true }, func(c *collapse) { c.devLeft = true },
 		func(c *collapse) { c.devNotes = true },
 	}
-	var applied []string
 	for _, step := range steps {
 		if len(data) <= DigestLimit {
 			break
 		}
 		step(&c)
-		applied = notShown(views, c)
-		data = render(h, views, c, applied)
+		data = render(h, views, c, notShown(views, c))
 	}
-	return settled{views: views, c: c, applied: applied, data: data}
+	return settled{views: views, c: c, data: data}
 }
 
 func buildViews(h Header, records []Record) []view {

@@ -502,22 +502,6 @@ func currentRuntime(b *model.CandidateRuntimeSummary) string {
 	return current
 }
 
-// targetText is a baseline's target line with its reason, in the
-// companion's terms. A runtime that stays has none.
-func targetText(b *model.CandidateRuntimeSummary) string {
-	if b.Stays {
-		return b.NoTarget()
-	}
-	out := "no target"
-	if b.Recommended != "" {
-		out = "target " + b.Recommended
-		if b.RecommendedReason != "" {
-			out += " (" + b.RecommendedReason + ")"
-		}
-	}
-	return out
-}
-
 func blockerText(b model.CandidateRuntimeImpact) string {
 	subject := strings.TrimSpace(b.Package + " " + b.Version)
 	if subject == "" {

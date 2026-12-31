@@ -8,6 +8,8 @@ import "strings"
 // keep each record's own ID.
 type Sections struct {
 	Verdict, Conditions, Order, LeftOpen, MemberTables string
+	// Found is the verdict without its lines about the plan and the recommendations.
+	Found string
 	// Publisher is the section on the publishers' own advisories, empty without the check.
 	Publisher string
 	// PublisherCollapsed is set when that section keeps its counts only.
@@ -90,6 +92,9 @@ func RenderSectionsCut(h Header, records []Record, cut Cut) Sections {
 	var b strings.Builder
 	writeVerdict(&b, h, s.views)
 	out.Verdict = b.String()
+	b.Reset()
+	writeFound(&b, h, s.views)
+	out.Found = b.String()
 	b.Reset()
 	writeConditions(&b, h, s.views)
 	out.Conditions = b.String()

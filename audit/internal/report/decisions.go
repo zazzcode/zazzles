@@ -83,6 +83,9 @@ func (s *screen) setOutcomes(plan *packagePlan, page *model.PlanPageView) {
 	onThePage := func(p digest.ProjectHeader) bool { return page.Has(p.Dir, p.Ecosystem) }
 	for _, o := range s.outcomes {
 		text := o.Text()
+		if text == "" {
+			continue
+		}
 		if o.Counted {
 			// Its copies are those of the record, and it says when their count is incomplete. In Left open the
 			// record speaks for them.
@@ -120,9 +123,9 @@ func (s *screen) setOutcomes(plan *packagePlan, page *model.PlanPageView) {
 				}
 				said = append(said, has+" no plan for "+digest.ProjectNames(rest)+".")
 			}
-			o.NoPlan = strings.Join(said, " ")
+			o.NoPlan.Text = strings.Join(said, " ")
 			if onPage {
-				o.Where = ""
+				o.Where.Text = ""
 			}
 			for i, line := range s.Verdict {
 				if line == outcome(text) {
@@ -428,13 +431,13 @@ func conditions(f model.Findings, h digest.Header, sections digest.Sections) []c
 func projectCondition(p digest.ProjectHeader, text string) string {
 	switch p.Reason {
 	case "not_requested":
-		if p.Tool == "" && p.Lockfile == "" && p.Runtime == "" {
+		if p.Tool == "" && p.Lockfile == "" && p.Runtime.State == "" {
 			return "This project was outside the requested scope."
 		}
 	case "unsupported: ecosystem":
 		text = strings.Replace(text, "; copies not computed (unsupported: ecosystem).", ". Audit can report package versions for this ecosystem, but cannot count individual installations or predict how many a change would clear.", 1)
 	}
-	if p.Runtime != "" {
+	if p.Runtime.State != "" {
 		before, runtime, ok := strings.Cut(text, " Runtime: ")
 		if ok {
 			for id, label := range map[string]string{"python": "Python", "node": "Node.js", "php": "PHP"} {

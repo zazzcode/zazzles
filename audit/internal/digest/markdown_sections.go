@@ -161,7 +161,7 @@ func writeLeftOpen(b *strings.Builder, h Header, views []view, c collapse) {
 // count of all lines, so a table without shown lines is told apart from no line at all.
 func writeLeftTable(b *strings.Builder, lines []leftLine, total int, list []Outcome) {
 	b.WriteString("## Left open\n\n")
-	writeOutcomes(b, list, false)
+	writeOutcomes(b, list, false, Outcome.Text)
 	if total == 0 {
 		return
 	}

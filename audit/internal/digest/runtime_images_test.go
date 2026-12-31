@@ -28,7 +28,7 @@ func TestRuntimeConditionNamesTheImagesDeclared(t *testing.T) {
 	}}
 	in.Findings.Projects[0].Dir = "."
 	res := built(t, in)
-	got := res.Header.Projects[0].Runtime
+	got := res.Header.Projects[0].Runtime.State
 	if !strings.Contains(got, "images declare `node:18`, `node:22-slim`") || strings.Contains(got, "postgres") {
 		t.Fatalf("runtime condition: %s", got)
 	}

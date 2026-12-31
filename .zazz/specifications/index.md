@@ -317,7 +317,9 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 ### Audit remediation planner
 
-- 2026-12-30 · [Audit remediation planner 09b — The list of pull requests in the page](initiatives/audit-remediation-planner/09b-pull-request-list.md) · Built, not reviewed
+- 2026-12-30 · [Audit remediation planner 15 — The audit report shows only findings](initiatives/audit-remediation-planner/15-report-with-findings-only.md) · Being built on `audit-report-findings-only`
+- 2026-12-30 · [Audit remediation planner 14 — Fixed releases that do not fit today](initiatives/audit-remediation-planner/14-fixed-releases-that-do-not-fit.md) · Merged, [#1011](https://github.com/zazzcode/zazzles/pull/1011)
+- 2026-12-30 · [Audit remediation planner 09b — The list of pull requests in the page](initiatives/audit-remediation-planner/09b-pull-request-list.md) · Merged, [#1013](https://github.com/zazzcode/zazzles/pull/1013)
 - 2026-12-30 · [Audit remediation planner 05 — Two documents, one plan](initiatives/audit-remediation-planner/05-two-documents.md) · 05a built and reviewed four times
 - 2026-12-29 · [Audit remediation planner 13 — Python: one set of versions that fit together](initiatives/audit-remediation-planner/13-python-version-set.md) · Draft, not reviewed
 - 2026-12-29 · [Audit remediation planner 03f — Where Audit looks for the runtime version](initiatives/audit-remediation-planner/03f-runtime-sources.md) · Draft, not reviewed

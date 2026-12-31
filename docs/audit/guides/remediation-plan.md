@@ -310,8 +310,11 @@ The box then has the link "PR #123", "ready for your decision", "tests passed" a
 - **`note`** is one line of your own, of at most 500 characters. With `not_made` it has to say why.
 - **Write `<` as `\u003c`.** A text with `</script>` would end the list there, so write `\u003c/script>`.
 
-**With a mistake the page uses nothing of the list.** It shows the plan, and a message at the top names each wrong entry. Without
-a script, the page shows the plan and says that the states need one.
+**With a mistake in what a box shows, the page uses nothing of the list.** It shows the plan, and a message at the top names each wrong
+entry by its `unit`, `dir` and `ecosystem`. Without a script, the page shows the plan and says that the states need one.
+
+**The page does not find every mistake.** One that changes no box, such as a key of your own, shows no message. `audit report` checks the whole
+list and refuses it, so run it after you changed the list.
 
 **`audit report` keeps what you wrote** and does not write the plan again. When the list is about another plan or has a
 mistake, `report` leaves the plan and the page as they are, writes its other files, and exits 3 with one line that begins with

@@ -16,7 +16,13 @@
   };
 
   const problems = [];
-  const report = (name, ...values) => problems.push([...values.map(value => text(value).slice(0, 120)), word(name)].join(': '));
+  const report = (name, ...values) => problems.push([...values.map(value => text(value).slice(0, 200)), word(name)].join(': '));
+
+  // An entry is named by what stands in the list, so that whoever wrote it finds it.
+  const named = key => {
+    const [dir, ecosystem, unit] = key.split('\n');
+    return `unit "${unit}", dir "${dir}", ecosystem "${ecosystem}"`;
+  };
 
   const form = new RegExp(word('address-form'));
   const address = value => value.toLowerCase().replace(/\/$/, '');
@@ -25,8 +31,8 @@
   const entries = new Map(), addresses = new Set(), numbers = new Set();
   const check = (project, entry) => {
     const { state, number, url, tests, note } = entry, key = [project.dir, project.ecosystem, entry.unit].join('\n'), box = boxes.get(key);
-    if (!box) return report('unknown', key);
-    const id = box.querySelector('.order').id;
+    const id = named(key);
+    if (!box) return report('unknown', id);
     if (entries.has(key)) return report('twice', id);
     entries.set(key, entry);
     if (box.dataset.drawn !== undefined) {
@@ -54,7 +60,7 @@
     else if (work.plan_sha256 !== word('plan-sha256')) report('other-plan');
     else {
       for (const project of list) project.requests.forEach(entry => check(project, Object(entry)));
-      for (const [key, box] of boxes) if (!entries.has(key)) report('missing', box.querySelector('.order').id);
+      for (const key of boxes.keys()) if (!entries.has(key)) report('missing', named(key));
     }
   } catch (error) {
     report('broken', error.message);

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"html"
 	"os"
 	"os/exec"
@@ -451,6 +452,15 @@ func TestListScript(t *testing.T) {
 			change(&l[0])
 		})
 	}
+	// An entry is named by its own words, which stand in the list.
+	who := func(n int) string {
+		l, err := ReadList([]byte(doc))
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := l.Projects[0]
+		return fmt.Sprintf(`unit "%s", dir "%s", ecosystem "%s"`, p.Requests[n-1].Unit, p.Dir, p.Ecosystem)
+	}
 	at := func(url string) string { return first(func(l *plan.Request) { l.URL = url }) }
 	block := listForm.FindStringSubmatch(first(func(*plan.Request) {}))[1]
 	entries := func(change func([]any) []any) string {
@@ -475,31 +485,31 @@ func TestListScript(t *testing.T) {
 		"no list":                  {withList(t, doc, `{"projects": {}}`), form},
 		"no entries":               {withList(t, doc, `{"projects": [{"dir": "."}]}`), form},
 		"only the entries":         {withList(t, doc, "[]"), form},
-		"an unknown state":         {first(func(l *plan.Request) { l.State = "Merged" }), "p1-1: Merged: This state is not known."},
-		"a name of the language":   {first(func(l *plan.Request) { l.State = "constructor" }), "p1-1: constructor: This state is not known."},
-		"an unknown result":        {first(func(l *plan.Request) { l.Tests = "green" }), "p1-1: green: This result is not known."},
-		"an unknown ID":            {first(func(l *plan.Request) { l.Unit = "nobody" }), ". pnpm nobody: This page has no pull request with this dir, ecosystem and unit.p1-1: This pull request is missing in the list."},
+		"an unknown state":         {first(func(l *plan.Request) { l.State = "Merged" }), who(1) + ": Merged: This state is not known."},
+		"a name of the language":   {first(func(l *plan.Request) { l.State = "constructor" }), who(1) + ": constructor: This state is not known."},
+		"an unknown result":        {first(func(l *plan.Request) { l.Tests = "green" }), who(1) + ": green: This result is not known."},
+		"an unknown ID":            {first(func(l *plan.Request) { l.Unit = "nobody" }), `unit "nobody", dir ".", ecosystem "pnpm": This page has no pull request with this dir, ecosystem and unit.` + who(1) + ": This pull request is missing in the list."},
 		"no entry":                 {entries(func(l []any) []any { return append(l, nil) }), "This page has no pull request with this dir, ecosystem and unit."},
-		"an entry twice":           {entries(func(l []any) []any { return append(l, l[1]) }), "p1-2: This pull request stands in the list twice."},
-		"an entry missing":         {entries(func(l []any) []any { return l[:5] }), "p1-6: This pull request is missing in the list."},
-		"ready and not tested":     {first(func(l *plan.Request) { l.State = plan.WorkReady }), "p1-1: It can only be ready when its tests passed."},
-		"ready and failed":         {first(func(l *plan.Request) { l.State, l.Tests = plan.WorkReady, plan.TestsFailed }), "p1-1: It can only be ready when its tests passed."},
+		"an entry twice":           {entries(func(l []any) []any { return append(l, l[1]) }), who(2) + ": This pull request stands in the list twice."},
+		"an entry missing":         {entries(func(l []any) []any { return l[:5] }), who(6) + ": This pull request is missing in the list."},
+		"ready and not tested":     {first(func(l *plan.Request) { l.State = plan.WorkReady }), who(1) + ": It can only be ready when its tests passed."},
+		"ready and failed":         {first(func(l *plan.Request) { l.State, l.Tests = plan.WorkReady, plan.TestsFailed }), who(1) + ": It can only be ready when its tests passed."},
 		"an address alone":         {at("https://git.example/app/changes/new"), "The url does not end with the number of the pull request, so the entry needs the key number, a whole number"},
 		"no number at all":         {at(""), "so the entry needs the key number, a whole number from 1 to 999999999."},
 		"a number below one":       {first(func(l *plan.Request) { l.Number = -4 }), "so the entry needs the key number, a whole number"},
-		"one number twice":         {first(func(l *plan.Request) { l.Number = 1231 }), "p1-2: 1231: Two pull requests have this number."},
+		"one number twice":         {first(func(l *plan.Request) { l.Number = 1231 }), who(2) + ": 1231: Two pull requests have this number."},
 		"a number of a plan":       {first(func(l *plan.Request) { l.State, l.URL, l.Number = plan.WorkPlanned, plan.NoAddress, 5 }), none},
 		"tests of a plan":          {first(func(l *plan.Request) { l.State, l.URL, l.Tests = plan.WorkPlanned, plan.NoAddress, plan.TestsPassed }), none},
-		"a note of two lines":      {first(func(l *plan.Request) { l.Note = "One.\nTwo." }), "p1-1: The note has to be one line"},
-		"a note that is long":      {first(func(l *plan.Request) { l.Note = strings.Repeat("ö", plan.NoteLimit+1) }), "p1-1: The note has to be one line"},
+		"a note of two lines":      {first(func(l *plan.Request) { l.Note = "One.\nTwo." }), who(1) + ": The note has to be one line"},
+		"a note that is long":      {first(func(l *plan.Request) { l.Note = strings.Repeat("ö", plan.NoteLimit+1) }), who(1) + ": The note has to be one line"},
 		"one address twice":        {at(mergedOne + "1/"), "Two pull requests have this address."},
 		"no address":               {at(plan.NoAddress), address},
 		"an address of a plan":     {first(func(l *plan.Request) { l.State = plan.WorkPlanned }), none},
 		"an address of nothing":    {first(func(l *plan.Request) { l.State, l.Note = plan.WorkNotMade, "Why." }), none},
 		"not made without why": {first(func(l *plan.Request) {
 			l.State, l.URL = plan.WorkNotMade, plan.NoAddress
-		}), "p1-1: The note has to be one line of at most 500 characters. In the state not_made it has to say why."},
-		"a note that is no text": {withList(t, doc, strings.Replace(block, `"note": ""`, `"note": 7`, 1)), "p1-1: The note has to be one line"},
+		}), who(1) + ": The note has to be one line of at most 500 characters. In the state not_made it has to say why."},
+		"a note that is no text": {withList(t, doc, strings.Replace(block, `"note": ""`, `"note": 7`, 1)), who(1) + ": The note has to be one line"},
 		"plain http":             {at("http://git.example/1"), address},
 		"a script":               {at("javascript:alert(1)//https://git.example/1"), address},
 		"a user":                 {at("https://name:word@git.example/1"), address},
@@ -530,7 +540,7 @@ func TestListScript(t *testing.T) {
 		t.Errorf("after the work the page shows %+v", seen)
 	}
 	spoiled := changedList(t, after, func(l []plan.Request) { l[0].Note += "!" })
-	if seen := readByScript(t, spoiled); !strings.Contains(seen.Alarm, "p1-1: This page is drawn from remediation-work.json.") {
+	if seen := readByScript(t, spoiled); !strings.Contains(seen.Alarm, `unit "tests", dir ".", ecosystem "npm": This page is drawn from remediation-work.json.`) {
 		t.Errorf("a changed list after the work shows %q", seen.Alarm)
 	}
 }

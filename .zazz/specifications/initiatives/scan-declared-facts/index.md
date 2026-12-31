@@ -65,6 +65,7 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 | First recorded | Document |
 | --- | --- |
 | 2026-12-31 | [60 — Java inherited method names](60-java-object-methods.md) |
+| 2026-12-31 | [61 — Java HTTP entries and their parameters](61-java-http.md) |
 | 2026-12-30 | [38 — JavaScript database package names](38-js-store-packages.md) |
 | 2026-12-30 | [39 — JavaScript Prisma method names](39-js-prisma-methods.md) |
 | 2026-12-30 | [40 — JavaScript model write names](40-js-model-writes.md) |

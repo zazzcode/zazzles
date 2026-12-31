@@ -132,6 +132,9 @@ const (
 
 	// javaResponseClass is the simple class name common to both servlet namespaces.
 	javaResponseClass = "HttpServletResponse"
+
+	// JavaServletRequestClass is the simple request type in either servlet namespace.
+	JavaServletRequestClass = "HttpServletRequest"
 	// javaDecoder is the receiver class used by the reader and decoder catalog.
 	javaDecoder = "com.thoughtworks.xstream.XStream"
 	// javaDecoderOperation is the report spelling checked against the decoder contract.
@@ -236,4 +239,66 @@ var JavaObjectMethods = declare(lang.Java, tagNameResolution, map[string]JavaObj
 	"notifyAll": {},
 	"toString":  {},
 	"wait":      {},
+})
+
+// JavaHandlerAnnotation distinguishes supported verbs from recognized
+// annotations that rule out the entire method.
+type JavaHandlerAnnotation struct {
+	// Verb is empty for an unsupported mapping. A miss is ignored.
+	Verb string
+}
+
+// The same spelling rejects a method mapping and supplies a class prefix.
+const javaRequestMapping = "RequestMapping"
+
+// JavaHandlerAnnotations preserves the method veto even beside a supported verb.
+var JavaHandlerAnnotations = declare(lang.Java, tagEntry, map[string]JavaHandlerAnnotation{
+	"GetMapping": {Verb: "GET"}, "Get": {Verb: "GET"},
+	"PostMapping": {Verb: "POST"}, "Post": {Verb: "POST"},
+	"PutMapping": {}, "Put": {}, "DeleteMapping": {}, "Delete": {},
+	"PatchMapping": {}, "Patch": {}, javaRequestMapping: {},
+})
+
+// JavaClassAnnotation names the role of a class annotation. Each walk
+// still decides whether to use its arguments and when to stop.
+type JavaClassAnnotation uint8
+
+const (
+	// JavaController marks a controller whose argument can supply a prefix.
+	JavaController JavaClassAnnotation = iota + 1
+	// JavaRestController marks a controller without reading its arguments.
+	JavaRestController
+	// JavaClassPrefix supplies a mapping independently of the controller mark.
+	JavaClassPrefix
+	// JavaServletMapping supplies a servlet path unless a controller takes priority.
+	JavaServletMapping
+)
+
+// JavaClassAnnotations lets both class walks recognize the same controller names.
+var JavaClassAnnotations = declare(lang.Java, tagEntry, map[string]JavaClassAnnotation{
+	"Controller": JavaController, "RestController": JavaRestController,
+	javaRequestMapping: JavaClassPrefix, "WebServlet": JavaServletMapping,
+})
+
+// JavaServletHandler names a possible handler before the reader checks its signature.
+type JavaServletHandler struct {
+	// Verb is the HTTP method used in the route and report.
+	Verb string
+}
+
+// JavaServletHandlers lists the verbs both readers of a saved report accept.
+var JavaServletHandlers = declare(lang.Java, tagEntry, map[string]JavaServletHandler{
+	"doGet": {Verb: "GET"}, "doPost": {Verb: "POST"},
+})
+
+// JavaInputAnnotation identifies a request field on a handler parameter.
+type JavaInputAnnotation struct {
+	// Part selects the source and the rule for an omitted key.
+	Part string
+}
+
+// JavaInputAnnotations groups aliases that select the same part of the request.
+var JavaInputAnnotations = declare(lang.Java, tagInput, map[string]JavaInputAnnotation{
+	"RequestParam": {Part: "http.query"}, "QueryValue": {Part: "http.query"},
+	"RequestHeader": {Part: "http.header"}, "Header": {Part: "http.header"},
 })

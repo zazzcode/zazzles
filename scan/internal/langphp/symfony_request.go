@@ -16,7 +16,10 @@ func symfonyRequestProperty(receiver phpValue, name string) (phpValue, bool) {
 		return phpValue{}, false
 	}
 	switch name {
-	case "query", "request", "attributes", "cookies", "headers", "files", "server":
+	case analysispacks.PHPSymfonyPropertyQuery, analysispacks.PHPSymfonyPropertyRequest,
+		analysispacks.PHPSymfonyPropertyAttributes, analysispacks.PHPSymfonyPropertyCookies,
+		analysispacks.PHPSymfonyPropertyHeaders, analysispacks.PHPSymfonyPropertyFiles,
+		analysispacks.PHPSymfonyPropertyServer:
 		return phpValue{binding: "symfony_bag", driver: name}, true
 	}
 	return phpValue{}, false

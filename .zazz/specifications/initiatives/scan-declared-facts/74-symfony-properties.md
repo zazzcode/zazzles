@@ -28,8 +28,9 @@ value because its spelling already identifies the bag. These
 unverified rows describe the current reader.
 
 The [PHP reader](../../../../scan/internal/langphp/symfony_request.go)
-first checks for the `symfony_request` binding. Look up the exact
-property once in `PHPSymfonyRequestProperties`. On a hit return a
+first checks for the `symfony_request` binding. Keep the compiled
+switch and use constants from `phpSymfonyRequestProperties` for its
+seven cases. On a hit return a
 fresh `phpValue` with just the `symfony_bag` binding and the original
 name as driver. Return the zero value and false on any miss. Preserve
 case, whitespace and dynamic text. Keep class, object identity,
@@ -61,9 +62,11 @@ and passes the `*analysis.AnalysisReport` to
 It handles `parse.Registrations` separately. No new language check,
 dependency, policy or accepted form enters shared code.
 
-Compare direct lookup with a compiled switch using declared constants.
-Prefer one list at comparable cost. A switch needs every constant
-checked independently against its row and the original spelling.
+The switch retains the original selection cost. A direct map lookup
+would need fewer declarations. In two balanced trials it added
+about 12 to 13 ns on bound direct reads and 10 ns through Twig.
+Check every constant independently against its original spelling
+and compare the complete case list with the rows.
 
 ## Checks
 
@@ -159,3 +162,7 @@ None. Use the existing input meaning.
 
 2026-12-31 · Checked the two callers and the inventory after the
 report merge. Kept properties separate from bag drivers and methods.
+
+2026-12-31 · The original tests now report failures on the affected
+subtest even when two drivers are exchanged. Selected the compiled
+switch after measuring the lookup and both callers.

@@ -368,14 +368,21 @@ langjs	xss_versions.go	sanitizerAdvisories	raw	a word in the message about raw t
 langjs	xss_web_response.go	flow.webResponseConstructor	from	constant content type dictionary description
 langjs	xss_web_response.go	flow.webResponseConstructor	map	constant content type dictionary description
 langjs	xss_web_response.go	flow.webResponseConstructor	values	constant content type dictionary description
+langphp	account_enumeration.go	phpFlow.emitEnumeration	request	word in the account lookup scope description
 langphp	account_enumeration.go	phpFlow.emitEnumeration	to	prose about reducing a response to literals
 langphp	account_plain.go	plainSQLCall	exec	a database method on a receiver
 langphp	account_plain.go	plainSQLCall	prepare	selects the text argument of a plain member call without a DBAL receiver
+langphp	account_plain.go	plainSQLCall	query	a lowercased database method name checked without a binding
 langphp	account_plain.go	sqlWriteWhere	delete	the delete operation returned after parsing SQL text
 langphp	account_plain.go	sqlWriteWhere	update	the update operation returned after parsing SQL text
 langphp	authorization.go	phpFlow.authzCompleteness	subject	the subject of an authorization operation in the scope description
+langphp	authorization.go	phpFlow.bindAuthzEntity	attributes	the source container of the route placeholder
+langphp	authorization.go	phpFlow.emitAuthz	attributes	the container of a recorded path argument
 langphp	authorization.go	phpFlow.noteAuthzDelete	delete	the operation label of a recorded state change
 langphp	authorization.go	phpFlow.noteAuthzProperty	update	the operation label of a property change
+langphp	authorization_guards.go	addressKey	headers	the container checked for a client address key
+langphp	authorization_guards.go	addressKey	server	the container checked for a client address key
+langphp	authorization_guards.go	phpFlow.addressExpr	server	the container used to classify a server address key
 langphp	authorization_guards.go	phpFlow.storedGetter	get	prefix of a possible stored getter
 langphp	authorization_guards.go	phpFlow.unclassified	has	word in the description of an unclassified check
 langphp	authorization_guards.go	phpFlow.writesComparedField	get	prefix stripped from a getter to find the field
@@ -386,18 +393,25 @@ langphp	call_index.go	phpSet.computeReference	__invoke	the default method for a 
 langphp	call_methods.go	phpFlow.methodCall	exec	a method of a database connection
 langphp	call_methods.go	phpFlow.methodCall	execute	the exact method on an ordinary prepared database statement
 langphp	call_methods.go	phpFlow.methodCall	prepare	the empty argument check and three driver branches for ordinary database connections
+langphp	call_methods.go	phpFlow.methodCall	query	a database method checked for arguments and dispatched by driver
 langphp	calls.go	phpFlow.callValues	join	the PHP function that combines strings like implode
+langphp	class_index.go	phpClassIndex.method	files	word in a class resolution diagnostic about the scanned files
+langphp	class_index.go	phpClassIndex.resolve	files	word in a class resolution diagnostic about the scanned files
 langphp	class_index.go	phpFlow.propertyRead	all	word in a property resolution message
 langphp	code_redirect.go	phpFlow.codeUse	file	a word in the scope description contrasting source text with a file destination
+langphp	code_redirect.go	phpFlow.codeUse	server	the execution context recorded on a code use
 langphp	command.go	phpFlow.phpProcessUse	text	the description of shell text in a process call
 langphp	command.go	phpFlow.phpProcessUse	to	prose about a capture limit and passing a command to a shell
+langphp	configuration.go	deployView.installed	server	word in a web server configuration description
 langphp	configuration.go	deployView.installed	to	the destination in a description of an installed web server setting
 langphp	configuration.go	deployView.shipped	to	the destination in evidence of a copied configuration file
 langphp	configuration.go	phpSet.emitConfig	has	word in a configuration message
 langphp	configuration.go	phpSet.emitConfig	to	prose about a report entry and the application facts joined to a setting
 langphp	configuration.go	phpSet.finishConfiguration	file	a word in the messages for an unread configuration file and a file list limit
+langphp	configuration.go	phpSet.finishConfiguration	files	word in the file list limit diagnostic
 langphp	configuration_deploy.go	phpSet.emitIni	file	a word in the deployment file scope label
 langphp	configuration_deploy.go	phpSet.emitIni	to	the destination in evidence of a copied PHP configuration file
+langphp	configuration_deploy.go	phpSet.requestIncludes	request	word in a description of an include operand
 langphp	configuration_schedule.go	phpSet.emitSchedules	file	a word in the explanation of where a schedule was declared
 langphp	configuration_schedule.go	phpSet.scheduledJobs	file	a word in the cron file scope label
 langphp	configuration_schedule.go	phpSet.scheduledJobs	from	a word in the source image description
@@ -407,29 +421,47 @@ langphp	control.go	phpFlow.stmts	to	the description of an unresolved include pat
 langphp	deserialization.go	phpHasDeserializationHook	__invoke	an own method counted among class hooks
 langphp	doctrine_sql.go	phpFlow.doctrineSQLCall	has	word in a receiver resolution message
 langphp	doctrine_sql.go	phpFlow.runDoctrineQuery	execute	the common recorded operation for every Doctrine query terminal
+langphp	doctrine_storage.go	phpFlow.doctrinePropertyWrite	query	a source container checked on a property write
+langphp	doctrine_storage.go	phpFlow.doctrinePropertyWrite	request	a source container checked on a property write
 langphp	doctrine_storage_link.go	phpSet.doctrineWriterCensus	set	a prefix used to recognize entity setters
 langphp	entries.go	phpSet.phpRoutes	file	the symbol kind of a route handler and its server mapping step
+langphp	exposure.go	phpFlow.recordExposure	request	word in the diagnostic operation scope description
+langphp	flow.go	phpFlow.projectValue	query	the bag driver used when projecting a field
 langphp	flow.go	phpFlow.render	file	the evidence kind for a full PHP source file containing inline markup
 langphp	function_danger.go	phpDangerousClasses	process	the name of a class whose construction is itself an operation
 langphp	function_danger.go	phpDangerousNames	exec	the database method in the list of method names used to select functions
+langphp	function_danger.go	phpDangerousNames	query	a database operation name in a list of call names
 langphp	function_danger.go	phpStatementWord	delete	a substring looked up in SQL statement text
 langphp	function_danger.go	phpStatementWord	exec	a word of SQL statement text
 langphp	function_danger.go	phpStatementWord	select	a substring looked up in SQL statement text
 langphp	function_danger.go	phpStatementWord	update	a substring looked up in SQL statement text
 langphp	function_danger.go	phpStatementWord	where	a substring looked up in SQL statement text
+langphp	function_handed.go	phpSet.classMarks	attributes	the grammar field holding declaration attributes
 langphp	function_records.go	recordPicker.commit	has	word in a limit message
 langphp	function_roots.go	phpSet.functionRoots	file	a word in the explanation of reading one entry file
 langphp	function_roots.go	phpSet.functionRoots	from	a word in the message about calls from entries
 langphp	function_roots.go	phpSet.functionRoots	to	prose about the limit on following calls to a function
 langphp	function_roots.go	phpSet.functionRoots	where	a word in the message about calls from entries
+langphp	function_uses.go	phpSet.noteMarks	attributes	the grammar field holding declaration attributes
+langphp	general_routes.go	routeReader.mark	attributes	the grammar field holding declaration attributes
 langphp	includes.go	phpFlow.includeExpression	execute	the file role of an include expression
+langphp	log_writes.go	phpLogObject.LogValues	headers	the additional container recorded for the whole server
+langphp	log_writes.go	phpLogObject.LogValues	server	the whole logged server container with an empty key
 langphp	log_writes.go	phpLogSyntax.Runs	update	the grammar field for the update part of a loop
 langphp	logging.go	phpFlow.phpLoggingMethod	context	the named argument and slot for a logger's context
+langphp	logging.go	phpLogOrigin	cookies	the normalized cookies container of a log value
 langphp	logging.go	phpLogOrigin	get	lowercase name of the GET container
+langphp	logging.go	phpLogOrigin	headers	the normalized container for a server header
+langphp	logging.go	phpLogOrigin	query	the normalized query container of a log value
+langphp	logging.go	phpLogOrigin	request	a container normalized to the body
+langphp	logging.go	phpLogOrigin	server	the server container before header normalization
 langphp	mailer.go	phpFlow.phpMailCall	subject	the recorded label of the second positional argument of the PHP mail function
 langphp	mailer.go	phpFlow.phpMailCall	to	the recorded label of the first positional argument of the PHP mail function
+langphp	mass_assignment.go	phpFlow.massAssignmentCall	request	the source container of form data
 langphp	mass_assignment.go	phpFlow.recordMassAssignment	set	a word in the message about mapped fields
 langphp	mass_assignment.go	phpFlow.recordMassAssignment	to	prose about whether a framework contract applies to the target
+langphp	mass_assignment.go	phpWholeBag	query	a container identifying a whole bag
+langphp	mass_assignment.go	phpWholeBag	request	a container identifying a whole bag
 langphp	modules.go	phpModule.evidence	file	the evidence kind for an entire file
 langphp	modules.go	phpModule.inlineHTMLBefore	text	the PHP grammar node for text outside a code block
 langphp	modules.go	phpSet.report	file	the evidence kind for source and Twig files and a word in the entry error and report limitations
@@ -441,19 +473,26 @@ langphp	named_operations.go	phpFlow.namedFile	remove	word that identifies a file
 langphp	named_operations.go	phpFlow.namedHTML	html	a substring of the media type in the content type header
 langphp	named_operations.go	phpFlow.namedHTTPRequest	delete	an HTTP verb in a request name
 langphp	named_operations.go	phpFlow.namedHTTPRequest	get	verb in a possible outbound request
+langphp	named_operations.go	phpFlow.namedHTTPRequest	request	a function word or lowercased HTTP method with the async suffix removed
 langphp	named_operations.go	phpFlow.namedRedirect	add	a word that excludes a redirect name
 langphp	named_operations.go	phpFlow.namedRedirect	get	word that excludes a possible redirect
 langphp	named_operations.go	phpFlow.namedRedirect	has	word that excludes a possible redirect
+langphp	named_operations.go	phpFlow.namedRedirect	headers	a word in a header operation or receiver name
 langphp	named_operations.go	phpFlow.namedRedirect	set	a word in a name that assigns a location header
 langphp	named_operations.go	phpFlow.namedRedirect	to	a redirect operation on a redirect receiver
 langphp	named_operations.go	phpNamedWords	delete	a word in names of HTTP and file operations
 langphp	named_operations.go	phpNamedWords	file	a word in the operation or receiver name used to classify a named operation
 langphp	named_operations.go	phpNamedWords	get	word in a function or method name
+langphp	named_operations.go	phpNamedWords	headers	a word in a header operation or receiver name
 langphp	named_operations.go	phpNamedWords	remove	word that selects a filesystem or scoped File call for inspection
+langphp	named_operations.go	phpNamedWords	request	a receiver word excluding non-client requests, a function word or a normalized HTTP method
 langphp	named_operations.go	phpNamedWords	to	a redirect word used to select named operations
+langphp	outside_entry.go	phpFlow.outsideRequest	request	the source container of an outside request value
 langphp	outside_entry.go	phpInputName	get	prefix stripped from a possible input name
 langphp	outside_entry.go	phpRequestName	get	prefix stripped from a possible request name
+langphp	outside_entry.go	phpRequestName	request	a name after lowercasing and removing a getter prefix
 langphp	page_calls.go	phpFlow.recordValues	has	word in a page limit message
+langphp	page_calls.go	phpFlow.recordValues	request	word in the diagnostic about page settings and helpers
 langphp	page_templates.go	phpSet.readPageSetup	text	a PHP grammar node that bounds the enclosing page setup
 langphp	password_hash.go	emitPasswordHash	password_hash	the saved kind of a claim
 langphp	password_hash.go	phpSet.finishPasswordHashers	hash	a method on a password hasher
@@ -461,10 +500,13 @@ langphp	path.go	phpFlow.pathUse	execute	the file role used to recognize executio
 langphp	path.go	phpPathRole	delete	the file operation label returned for unlink
 langphp	path.go	phpPathRole	execute	the file role returned for a PHP include
 langphp	php_url_open.go	phpFlow.symfonyOperationMethod	file	a method on a Symfony controller receiver
+langphp	php_url_open.go	phpFlow.symfonyOperationMethod	headers	an HTTP client options key
+langphp	php_url_open.go	phpFlow.symfonyOperationMethod	request	the method called on an HTTP client
 langphp	recovery_delivery.go	hashOutputBits	md5	the name of an algorithm
 langphp	recovery_delivery.go	hashOutputBits	sha1	the name of an algorithm
 langphp	security_fields.go	phpSet.passwordHashCall	hash	a method on a password hasher
 langphp	sql.go	phpFlow.sqlClaim	execute	the internal operation that selects saved text and evidence for a prepared statement
+langphp	sql.go	phpFlow.sqlClaim	server	word in the description of which code establishes query requirements
 langphp	sql.go	phpFlow.sqlClaim	text	the description of the SQL text that a database call constructs
 langphp	sql.go	phpFlow.sqlExecPrepared	execute	the recorded operation for an ordinary prepared statement
 langphp	sql.go	phpFlow.sqlPrepare	prepare	the recorded operation label of an ordinary prepared statement
@@ -485,18 +527,40 @@ langphp	sql_operand_text.go	phpParenthesis	where	an SQL keyword before a parenth
 langphp	sql_operand_text.go	phpQuotedOperands	delete	an SQL statement keyword in a token sequence
 langphp	sql_operand_text.go	phpQuotedOperands	select	an SQL statement keyword in a token sequence
 langphp	sql_operand_text.go	phpQuotedOperands	update	an SQL statement keyword in a token sequence
+langphp	sql_text_emit.go	phpFlow.sqlTextEmit	server	word in the description of which code establishes query requirements
 langphp	sql_text_emit.go	phpFlow.sqlTextEmit	text	the description of SQL text in an emitted operation
 langphp	sql_text_follow.go	phpFlow.sqlTextList	set	the list event that replaces the previous array
 langphp	sql_text_follow.go	phpFlow.sqlTextListEvents	set	the event label for assigning an array
 langphp	sql_text_pieces.go	phpFlow.sqlTextSyntax	join	the PHP function that joins array elements into a string
 langphp	sql_text_record.go	phpFlow.sqlTextCall	join	the PHP function that joins text like implode
+langphp	symfony_access.go	readAccessRules	attributes	an access rule key recorded as unmodeled
 langphp	symfony_access_attr.go	attributeHasSubject	subject	the named subject argument of a Symfony authorization attribute
+langphp	symfony_access_attr.go	phpFlow.grantedAttribute	attributes	the grammar field holding declaration attributes
 langphp	symfony_access_attr.go	phpFlow.isGrantedAccess	subject	the description of a voter subject in an unresolved access check
+langphp	symfony_controller.go	phpFlow.symfonyObjectCreation	headers	word in a diagnostic about response headers
 langphp	symfony_controller.go	phpFlow.symfonyObjectCreation	html	the initial media type of a Symfony response
 langphp	symfony_controller.go	phpFlow.symfonyResponseContent	html	the media type of a response when its content is set
 langphp	symfony_controller.go	phpFlow.symfonyResponseHeader	set	the method that writes a Symfony response header
 langphp	symfony_controller.go	phpFlow.symfonyResponseMedia	html	the media type returned for an HTML response
+langphp	symfony_controller.go	phpFlow.symfonyResponseProperty	headers	a property of the tracked response object
+langphp	symfony_entry.go	phpFlow.symfonyAttribute	attributes	the grammar field holding declaration attributes
+langphp	symfony_entry.go	phpFlow.symfonyParameter	attributes	the source container for a route placeholder
+langphp	symfony_entry.go	phpFlow.symfonyParameter	query	the source container for mapped query arguments
+langphp	symfony_request.go	phpFlow.requestCall	attributes	a bag driver accepted by all
+langphp	symfony_request.go	phpFlow.requestCall	cookies	a bag driver accepted by all
+langphp	symfony_request.go	phpFlow.requestCall	files	the upload container and a bag driver excluded by certain getters
+langphp	symfony_request.go	phpFlow.requestCall	headers	the request metadata container and a bag driver accepted by all
+langphp	symfony_request.go	phpFlow.requestCall	query	the bag driver accepted by has and all
+langphp	symfony_request.go	phpFlow.requestCall	request	a bag driver accepted by all
+langphp	symfony_request.go	phpFlow.symfonyBagInput	attributes	the existing bag driver used to select a field origin
+langphp	symfony_request.go	phpFlow.symfonyBagInput	cookies	the existing bag driver used to select a field origin
+langphp	symfony_request.go	phpFlow.symfonyBagInput	files	the existing bag driver used to select a field origin
+langphp	symfony_request.go	phpFlow.symfonyBagInput	headers	the existing bag driver used to select a field origin
+langphp	symfony_request.go	phpFlow.symfonyBagInput	query	the existing bag driver used to select a field origin
+langphp	symfony_request.go	phpFlow.symfonyBagInput	request	the existing bag driver used to select a field origin
+langphp	symfony_request.go	phpFlow.symfonyBagInput	server	the driver selecting server evidence or a named input
 langphp	symfony_route_source.go	symfonyClassRoutes	__invoke	the exact public method for a class route without method routes
+langphp	symfony_route_source.go	symfonyRouteDeclarations	attributes	the grammar field holding declaration attributes
 langphp	symfony_routes.go	symfonyProject.routes	__invoke	the default controller method for a configured route with an empty method
 langphp	symfony_routes.go	symfonyProject.routes	to	the explanation of an unresolved route controller
 langphp	twig.go	phpFlow.twigAutoescape	html	a Twig autoescape option
@@ -514,6 +578,7 @@ langphp	twig_functions.go	twigScope.apply	number_format	the name of a Twig filte
 langphp	twig_functions.go	twigScope.apply	trim	the name of a Twig filter applied to a template value
 langphp	twig_functions.go	twigScope.property	get	prefix for building the name of a property getter
 langphp	twig_functions.go	twigScope.property	has	prefix for building the name of a property getter
+langphp	twig_functions.go	twigScope.property	request	a Twig application member checked before method dispatch and a word in a field description
 langphp	twig_layout.go	twigLayout.output	html	the strategy used to write a Twig layout
 langphp	twig_template.go	twigReader.define	set	the Twig tag that assigns a captured value
 langphp	twig_template.go	twigReader.openBlock	html	the initial escape strategy of a Twig block
@@ -530,11 +595,16 @@ langphp	twig_write.go	twigScope.callWrite	nl2br	the name in a Twig filter label 
 langphp	twig_write.go	twigScope.callWrite	number_format	the name in a Twig filter label used to check template writes
 langphp	twig_write.go	twigScope.callWrite	trim	the name in a Twig filter label used to check template writes
 langphp	twig_write.go	twigStrategy	html	the name returned for the HTML escaping strategy
+langphp	upload.go	phpFlow.phpUploadMetadata	files	the upload source container compared without regard to case
+langphp	upload.go	phpFlow.symfonyUploadControlMethod	files	the upload source container compared without regard to case
+langphp	value_uses.go	phpSet.noteClassHeader	attributes	the grammar field holding declaration attributes
+langphp	value_uses.go	phpSet.noteValue	attributes	the grammar field holding declaration attributes
 langphp	values.go	phpFlow.held	has	word in a value limit message
 langphp	values.go	phpFlow.held	to	the limit on how many parts of a value can be followed
 langphp	values.go	phpFullGap	has	word in a value limit message
 langphp	values.go	phpFullGap	to	the limit on how many steps of a value can be kept
 langphp	xss.go	phpFlow.recordXSS	context	the output context in an explanation of a source transformation
+langphp	xss.go	phpFlow.recordXSS	server	the entry kind recorded for server rendering
 langphp	xss.go	phpFlow.recordXSS	text	the description of HTML text as a rendering position
 langpy	command.go	pythonFlow.supportedCommandGap	decode	Conversion of subprocess output
 langpy	deserialization.go	pythonFlow.isDeserializationTransfer	decode	A transfer of content from a stream or a buffer
@@ -562,11 +632,21 @@ parse	command_completeness.go	operandPathFacts	path	the heading for operand path
 parse	configured_logging.go	ConfiguredLogging.Uses	value	a configured value in the log use explanations
 parse	entry_context.go	register	callable	the snapshot label for a lexical handler body
 parse	html_placement.go	HTMLPlacement.closeTag	select	the HTML element name in a closing tag
+parse	log_data_class.go	LogDataClass	cookies	a container used when classifying a logged value
+parse	log_data_class.go	LogDataClass	headers	a container used when classifying a logged value
 parse	log_data_class.go	LogDataClass	query	the name of the query part of a request
 parse	log_write_list.go	logWriteCollector.given	name	the grammar field for the function's own name or, if absent, the enclosing binding's name
+parse	log_writes.go	LogPlace.lower	headers	the normalized header container
+parse	log_writes.go	LogPlace.lower	request	a container alias normalized to body
+parse	log_writes.go	LogPlace.lower	server	the container with HTTP-prefixed fields
+parse	log_writes.go	LogWrites.below	server	a synthetic container for normalizing a field when the logged container is empty
+parse	log_writes.go	logParts	cookies	a shared log part name and its normalized container
 parse	log_writes.go	logParts	get	a name for request data mapped to the query label
+parse	log_writes.go	logParts	headers	a shared log part name and its normalized container
 parse	log_writes.go	logParts	query	a request part name and the label for several request parts
 parse	log_writes.go	logParts	values	request field alias for body
+parse	log_writes.go	logText	cookies	a container whose log values are text
+parse	log_writes.go	logText	headers	a container whose log values are text
 parse	log_writes.go	logWritten	name	a word in the explanation of a write to a logged value
 parse	log_writes.go	logWritten	to	a description of an intervening write to a logged value
 parse	log_writes.go	logWritten	value	a word in the explanation of a write to a logged value
@@ -576,6 +656,7 @@ parse	path_claims.go	FinishPathFlows	at	path coverage explanation
 parse	path_claims.go	FinishPathFlows	from	a word in the explanation of a selection from a collection
 parse	path_claims.go	FinishPathFlows	path	a word in the explanation of a file operand or its dependencies
 parse	path_claims.go	FinishPathFlows	raw	a protection label and a word in the explanation of a selected value
+parse	path_claims.go	FinishPathFlows	request	word in the description of an item selected by comparison
 parse	path_claims.go	FinishPathFlows	text	the text before decoding in a path check explanation
 parse	path_claims.go	FinishPathFlows	value	a word in the explanation of a file operand or its dependencies
 parse	path_claims.go	guardDescription	path	a file path in the explanation of a check
@@ -597,9 +678,13 @@ parse	registrations_saved.go	DefinitionLabel	name	the grammar field for a name
 parse	sql_text.go	sqlTextRule	values	SQL VALUES fragment kind
 parse	sql_text_source.go	AttachSQLTextSource	all	a word in the explanation of source excerpt limits
 parse	sql_text_source.go	AttachSQLTextSource	file	a word in the explanations of source file excerpts and their limits
+parse	sql_text_source.go	AttachSQLTextSource	files	word in the excerpt size diagnostic
 parse	sql_text_source.go	AttachSQLTextSource	get	a verb in the text about excerpt limits
 parse	sql_text_source.go	AttachSQLTextSource	has	a verb in the text of a report
 parse	sql_text_source.go	AttachSQLTextSource	to	a description of shortening SQL source excerpts to fit the file
+parse	ssrf_completeness.go	ssrfScope	headers	word in the description of the outbound client scope
+parse	ssrf_completeness.go	ssrfScope	request	word in the description of the outbound client scope
+parse	storage_origin.go	blockUnlinkedStoredOrigins	request	word in the explanation of an unlinked stored value
 parse	storage_origin.go	blockUnlinkedStoredOrigins	value	a value in the explanation of a stored dependency
 parse	stored_census.go	storeCensus.writeSet	open	the scanner's own word for a store whose writes are not all known
 parse	upload_claims.go	uploadScope	path	a path in the description of the upload check

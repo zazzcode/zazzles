@@ -170,3 +170,9 @@ after any integration change.
   existing startup names.
 - 2026-12-31 · Independent review added raw short ranges, alias writes,
   startup priority and a separate count of visits and contributions.
+
+The [#1047](https://github.com/zazzcode/zazzles/pull/1047) change
+counts as twelve files and one fixture. The original
+and submitted readers gave the same 400 named results twice,
+including the 312 new cases. Nine isolated changes broke the
+same examples on each side, including the empty intervals and alias write.

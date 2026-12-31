@@ -1,7 +1,9 @@
 # Workspace Setup and GitHub Comment Reference
 
-Load this reference during Step 1 (cloud or sandboxed sessions) or Step 4
-(closing an issue, creating the worktree, and posting the start checkpoint).
+Load the relevant section on demand during Steps 1–5 as linked from `SKILL.md`
+(cloud/sandboxed setup, PR/worktree checks, multi-issue batch intake, tracker
+status, worktree creation, GitHub comment templates, and the pre-draft PR
+self-check).
 
 ## GitHub CLI working directory
 
@@ -22,9 +24,10 @@ duplicated:
 gh pr list --repo <owner>/<repo> --state all --search "<num>" \
   --json number,state,isDraft,headRefName,title,closingIssuesReferences
 
-# Also scan open PR bodies/branches when selecting a batch of issues
+# Also scan open PR branch names (headRefName) and bodies for single-issue
+# triage or batch selection, since --search does not match branch names
 gh pr list --repo <owner>/<repo> --state open --limit 100 \
-  --json number,headRefName,title,body,closingIssuesReferences
+  --json number,isDraft,headRefName,title,body,closingIssuesReferences
 
 # Check existing sibling worktrees (fast and sandbox-safe)
 git --git-dir=.bare worktree list

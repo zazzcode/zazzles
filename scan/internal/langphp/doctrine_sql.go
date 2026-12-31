@@ -96,7 +96,7 @@ func (f *phpFlow) doctrineSQLCall(n *sitter.Node, receiver phpValue, method stri
 	case "doctrine_manager", "doctrine_registry", "doctrine_repository", "doctrine_builder", "doctrine_query":
 		return f.doctrineORMCall(n, receiver, kind, method, nodes, values)
 	}
-	if receiver.class == "" && receiver.classDecl == nil && doctrineDBALConnectionOperation(method) {
+	if receiver.class == "" && receiver.classDecl == nil && doctrineDBALConnectionOperation(doctrineDBALOperation(method)) {
 		gap := f.gap("php_call_unresolved", "Doctrine-compatible operation has no resolved receiver", n)
 		f.gaps = append(f.gaps, gap)
 		v := phpTransfer(phpProtect(sliceFrom(values, 0), "unknown"), f.module.evidence("call_argument_dependency", n))
@@ -106,16 +106,18 @@ func (f *phpFlow) doctrineSQLCall(n *sitter.Node, receiver phpValue, method stri
 	return phpValue{}, false
 }
 
-func doctrineDBALConnectionOperation(method string) bool {
-	return method == "executequery" || method == "executestatement" || doctrineDBALFetch(method)
+// doctrineDBALOperation uses the zero operation for an unknown name.
+func doctrineDBALOperation(method string) analysispacks.PHPDoctrineDBALOperation {
+	row, _ := analysispacks.PHPDoctrineDBALMethods.Get(method)
+	return row.Operation
 }
 
-func doctrineDBALFetch(method string) bool {
-	switch method {
-	case "fetchone", "fetchassociative", "fetchnumeric", "fetchallassociative", "fetchallnumeric", "fetchfirstcolumn", "iterateassociative":
-		return true
-	}
-	return false
+func doctrineDBALConnectionOperation(op analysispacks.PHPDoctrineDBALOperation) bool {
+	return op == analysispacks.PHPDBALQuery || op == analysispacks.PHPDBALStatement || doctrineDBALFetch(op)
+}
+
+func doctrineDBALFetch(op analysispacks.PHPDoctrineDBALOperation) bool {
+	return op == analysispacks.PHPDBALFetch || op == analysispacks.PHPDBALFetchOne
 }
 
 func (f *phpFlow) doctrineDBALCall(n *sitter.Node, receiver phpValue, kind, method string, nodes []*sitter.Node, values []phpValue) (phpValue, bool) {
@@ -124,46 +126,49 @@ func (f *phpFlow) doctrineDBALCall(n *sitter.Node, receiver phpValue, kind, meth
 		if len(values) == 0 {
 			break
 		}
-		if method == "prepare" {
+		op := doctrineDBALOperation(method)
+		if op == analysispacks.PHPDBALPrepare {
 			return f.newDoctrineQuery(n, nodes[0], values[0], receiver, "doctrine_statement"), true
 		}
-		if doctrineDBALConnectionOperation(method) {
+		if doctrineDBALConnectionOperation(op) {
 			query := f.newDoctrineQuery(n, nodes[0], values[0], receiver, "doctrine_statement")
 			if len(values) > 1 {
 				query = f.doctrineBind(n, query, values[1], false)
 			}
-			return f.doctrineDBALResult(n, f.runDoctrineQuery(n, query, doctrineDBALDriver), method), true
+			return f.doctrineDBALResult(n, f.runDoctrineQuery(n, query, doctrineDBALDriver), op), true
 		}
 	case "doctrine_statement":
-		switch method {
-		case "bindparam", "bindvalue":
+		op := doctrineDBALOperation(method)
+		switch op {
+		case analysispacks.PHPDBALBind:
 			if len(values) >= 2 {
 				f.writeObject(f.doctrineBind(n, receiver, values[1], true))
 				return phpValue{}, true
 			}
-		case "executequery", "executestatement":
+		case analysispacks.PHPDBALQuery, analysispacks.PHPDBALStatement:
 			if len(values) > 0 {
 				receiver = f.doctrineBind(n, receiver, values[0], false)
 			}
-			return f.doctrineDBALResult(n, f.runDoctrineQuery(n, receiver, doctrineDBALDriver), method), true
+			return f.doctrineDBALResult(n, f.runDoctrineQuery(n, receiver, doctrineDBALDriver), op), true
 		}
 	case "doctrine_result":
-		if doctrineDBALFetch(method) {
-			return f.doctrineDBALResult(n, receiver, method), true
+		op := doctrineDBALOperation(method)
+		if doctrineDBALFetch(op) {
+			return f.doctrineDBALResult(n, receiver, op), true
 		}
 	}
 	return phpValue{}, false
 }
 
-func (f *phpFlow) doctrineDBALResult(n *sitter.Node, value phpValue, method string) phpValue {
-	if doctrineDBALFetch(method) {
+func (f *phpFlow) doctrineDBALResult(n *sitter.Node, value phpValue, op analysispacks.PHPDoctrineDBALOperation) phpValue {
+	if doctrineDBALFetch(op) {
 		v := f.sqlFetch(n, value)
-		if method == "fetchone" && len(v.columns) == 1 {
+		if op == analysispacks.PHPDBALFetchOne && len(v.columns) == 1 {
 			return f.projectValue(v, v.columns[0], n)
 		}
 		return v
 	}
-	if method == "executestatement" {
+	if op == analysispacks.PHPDBALStatement {
 		return phpValue{}
 	}
 	value.binding = "doctrine_result"

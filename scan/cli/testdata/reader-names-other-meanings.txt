@@ -212,6 +212,7 @@ langjs	xss_tokens.go	flow.noteTokenSigning	sign	a signing operation on a token l
 langjs	xss_versions.go	sanitizerAdvisories	raw	a word in the message about raw text
 langphp	account_enumeration.go	phpFlow.lookupCriteria	count	a Doctrine repository method taking a criteria array
 langphp	account_plain.go	plainSQLCall	exec	a database method on a receiver
+langphp	account_plain.go	plainSQLCall	prepare	selects the text argument of a plain member call without a DBAL receiver
 langphp	account_plain.go	sqlWriteWhere	delete	the delete operation returned after parsing SQL text
 langphp	account_plain.go	sqlWriteWhere	update	the update operation returned after parsing SQL text
 langphp	authorization.go	phpFlow.noteAuthzDelete	delete	the operation label of a recorded state change
@@ -223,6 +224,7 @@ langphp	authorization_guards.go	phpFlow.writesComparedField	set	the prefix of a 
 langphp	authorization_plain.go	phpFlow.notePlainSQL	delete	the operation label of a plain SQL deletion
 langphp	authorization_plain.go	phpFlow.notePlainSQL	update	the operation label of a plain SQL update
 langphp	call_methods.go	phpFlow.methodCall	exec	a method of a database connection
+langphp	call_methods.go	phpFlow.methodCall	prepare	the empty argument check and three driver branches for ordinary database connections
 langphp	calls.go	phpFlow.callValues	join	the PHP function that combines strings like implode
 langphp	class_index.go	phpFlow.propertyRead	all	word in a property resolution message
 langphp	code_redirect.go	phpFlow.codeUse	file	a word in the scope description contrasting source text with a file destination
@@ -276,6 +278,7 @@ langphp	php_url_open.go	phpFlow.symfonyOperationMethod	file	a method on a Symfon
 langphp	recovery_delivery.go	hashOutputBits	md5	the name of an algorithm
 langphp	recovery_delivery.go	hashOutputBits	sha1	the name of an algorithm
 langphp	security_fields.go	phpSet.passwordHashCall	hash	a method on a password hasher
+langphp	sql.go	phpFlow.sqlPrepare	prepare	the recorded operation label of an ordinary prepared statement
 langphp	sql.go	selectColumns	from	the SQL keyword after a list of columns
 langphp	sql.go	selectColumns	select	the SQL keyword before a list of columns
 langphp	sql_facts.go	phpFlow.operandValue	hash	the kind of an operand

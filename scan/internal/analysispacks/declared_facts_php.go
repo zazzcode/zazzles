@@ -581,3 +581,45 @@ var PHPDoctrineBuilderTexts = declare(lang.PHP, tagSQL, map[string]PHPDoctrineBu
 	"add":  {Range: PHPDoctrinePart},
 	"join": {Range: PHPDoctrineCondition}, "innerjoin": {Range: PHPDoctrineCondition}, "leftjoin": {Range: PHPDoctrineCondition},
 })
+
+// PHPDoctrineDBALOperation distinguishes the existing kinds of DBAL call.
+// Zero denotes an unknown method.
+type PHPDoctrineDBALOperation uint8
+
+const (
+	// PHPDBALPrepare makes a statement without running it.
+	PHPDBALPrepare PHPDoctrineDBALOperation = iota + 1
+	// PHPDBALBind binds an explicit parameter to a statement.
+	PHPDBALBind
+	// PHPDBALQuery executes and keeps the result.
+	PHPDBALQuery
+	// PHPDBALStatement executes and discards the result.
+	PHPDBALStatement
+	// PHPDBALFetch reads a row from the result.
+	PHPDBALFetch
+	// PHPDBALFetchOne projects a single column when there is exactly one.
+	PHPDBALFetchOne
+)
+
+// PHPDoctrineDBALMethod gives the operation and the independent
+// startup choice to read functions containing its last name.
+type PHPDoctrineDBALMethod struct {
+	Operation      PHPDoctrineDBALOperation
+	SelectFunction bool
+}
+
+// PHPDoctrineDBALMethods describes DBAL names after the PHP reader folds case.
+var PHPDoctrineDBALMethods = declare(lang.PHP, tagSQL, map[string]PHPDoctrineDBALMethod{
+	"prepare":             {Operation: PHPDBALPrepare, SelectFunction: true},
+	"bindparam":           {Operation: PHPDBALBind},
+	"bindvalue":           {Operation: PHPDBALBind},
+	"executequery":        {Operation: PHPDBALQuery, SelectFunction: true},
+	"executestatement":    {Operation: PHPDBALStatement, SelectFunction: true},
+	"fetchone":            {Operation: PHPDBALFetchOne},
+	"fetchassociative":    {Operation: PHPDBALFetch},
+	"fetchnumeric":        {Operation: PHPDBALFetch},
+	"fetchallassociative": {Operation: PHPDBALFetch},
+	"fetchallnumeric":     {Operation: PHPDBALFetch},
+	"fetchfirstcolumn":    {Operation: PHPDBALFetch},
+	"iterateassociative":  {Operation: PHPDBALFetch},
+})

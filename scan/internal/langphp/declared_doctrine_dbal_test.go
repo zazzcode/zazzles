@@ -250,7 +250,7 @@ func checkDBALRow(t *testing.T, got phpValue, project bool) {
 // dbalConversion supplies the method to the result step separately
 // from dispatch so a wrong eligibility answer cannot hide it.
 func dbalConversion(f *phpFlow, n *sitter.Node, v phpValue, method string) phpValue {
-	return f.doctrineDBALResult(n, v, method)
+	return f.doctrineDBALResult(n, v, doctrineDBALOperation(method))
 }
 
 // TestDoctrineDBALResults separates fetchone from reading a whole

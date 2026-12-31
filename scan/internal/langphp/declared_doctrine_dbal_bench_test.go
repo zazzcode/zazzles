@@ -21,7 +21,7 @@ func BenchmarkDoctrineDBALEligibility(b *testing.B) {
 			var ok bool
 			b.ReportAllocs()
 			for b.Loop() {
-				ok = doctrineDBALConnectionOperation(key)
+				ok = doctrineDBALConnectionOperation(doctrineDBALOperation(key))
 			}
 			if ok != ex.hit {
 				b.Fatal("unexpected connection predicate")

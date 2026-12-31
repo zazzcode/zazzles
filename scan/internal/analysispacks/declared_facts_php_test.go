@@ -330,3 +330,40 @@ func TestPHPDoctrineBuilderTexts(t *testing.T) {
 		t.Errorf("got %d keys and %v allocations", n, allocations)
 	}
 }
+
+// TestPHPDoctrineDBALMethods checks the operation and startup flag.
+func TestPHPDoctrineDBALMethods(t *testing.T) {
+	groups := []struct {
+		names          []string
+		op             PHPDoctrineDBALOperation
+		selectFunction bool
+	}{
+		{[]string{"prepare"}, PHPDBALPrepare, true},
+		{[]string{"bindparam", "bindvalue"}, PHPDBALBind, false},
+		{[]string{"executequery"}, PHPDBALQuery, true},
+		{[]string{"executestatement"}, PHPDBALStatement, true},
+		{[]string{"fetchone"}, PHPDBALFetchOne, false},
+		{[]string{"fetchassociative", "fetchnumeric", "fetchallassociative", "fetchallnumeric", "fetchfirstcolumn", "iterateassociative"}, PHPDBALFetch, false},
+	}
+	n := 0
+	allocs := testing.AllocsPerRun(1000, func() {
+		n = 0
+		for _, group := range groups {
+			for _, name := range group.names {
+				row, ok := PHPDoctrineDBALMethods.Get(name)
+				if !ok || row.Operation != group.op || row.Operation == 0 || row.SelectFunction != group.selectFunction {
+					t.Fatalf("unexpected DBAL answer for %q", name)
+				}
+				n++
+			}
+		}
+		for _, name := range []string{"", "prepare_", "bindParam", "fetchOne", "fetchall", "execute"} {
+			if row, ok := PHPDoctrineDBALMethods.Get(name); ok || row != (PHPDoctrineDBALMethod{}) {
+				t.Fatalf("unexpected DBAL method %q", name)
+			}
+		}
+	})
+	if allocs != 0 || n != 12 || len(PHPDoctrineDBALMethods.Names()) != n {
+		t.Fatalf("got %d names, %g allocations", n, allocs)
+	}
+}

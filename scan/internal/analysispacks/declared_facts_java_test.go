@@ -156,3 +156,18 @@ func TestJavaStaticLookupAllocatesNothing(t *testing.T) {
 		t.Errorf("got %v allocations and correct=%v, want zero allocations and all lookups correct", allocations, correct)
 	}
 }
+
+// TestJavaObjectMethodLookupAllocatesNothing covers both outcomes because
+// most names in a class will miss the inherited set.
+func TestJavaObjectMethodLookupAllocatesNothing(t *testing.T) {
+	n := testing.AllocsPerRun(1000, func() {
+		_, hit := JavaObjectMethods.Get("equals")
+		_, miss := JavaObjectMethods.Get("Equals")
+		if !hit || miss {
+			t.Fatal("incorrect inherited name membership")
+		}
+	})
+	if n != 0 {
+		t.Errorf("lookups allocated %g times", n)
+	}
+}

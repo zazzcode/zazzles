@@ -219,3 +219,21 @@ type JavaPathMethod struct {
 var JavaPathMethods = declare(lang.Java, TagPath, map[string]JavaPathMethod{
 	JavaReadString: {Class: javaFiles, FactoryClass: "Path", Factory: "of", Operation: javaFiles + "." + JavaReadString},
 })
+
+// JavaObjectMethod marks a name where an inherited overload can make
+// a method reference ambiguous to the reader.
+type JavaObjectMethod struct{}
+
+// JavaObjectMethods keeps the reader from attributing a reference to
+// a private method solely because it is the only local candidate.
+var JavaObjectMethods = declare(lang.Java, tagNameResolution, map[string]JavaObjectMethod{
+	"clone":     {},
+	"equals":    {},
+	"finalize":  {},
+	"getClass":  {},
+	"hashCode":  {},
+	"notify":    {},
+	"notifyAll": {},
+	"toString":  {},
+	"wait":      {},
+})

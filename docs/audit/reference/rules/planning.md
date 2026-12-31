@@ -421,7 +421,7 @@ npm query '[name="<name>"]:not([version="2.0.5"])' --package-lock-only --expect-
   a new release of a library can ask for another affected version, and then every range fits.
 - **When it lists a copy:** remove the entry of that copy from the lockfile, run the install again and repeat the check. A copy that is still listed counts as open until the next audit.
 - **A listed copy need not be affected.** It can also have a release that came out after the audit or that Audit did not look at. The next audit tells.
-- **The count of the row** has a `?` and the doubt `forced_copy_can_stay` in `clears.unconfirmed`. In a set, each package has its own check, behind the commands of the set in `digest.md` and `report.html`. A shortened digest keeps them all.
+- **The count of the row** has a `?` and the doubt `forced_copy_can_stay` in `clears.unconfirmed`. In a set, each package has its own check, behind the commands of the set in `digest.md`. A shortened digest keeps them all.
 - **Seen with npm 12.2.0** and a local registry on 2026-12-30: of 215 plans of random projects, 112 left nothing listed. In 71 an affected copy stayed, and the check listed it each time: 36 after an earlier update of the same package,
   29 in other workspaces, and 6 where the package has dependencies or an optional peer. The advice removed the affected copy in 53 of the 71. In 32 plans the check listed only copies that no advisory covers. These projects are made to be difficult.
 - **The check needs npm 10 or newer.** npm 9 lists the copy and does not fail, and npm 8 can list nothing.

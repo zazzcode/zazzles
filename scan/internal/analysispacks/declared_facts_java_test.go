@@ -156,3 +156,198 @@ func TestJavaStaticLookupAllocatesNothing(t *testing.T) {
 		t.Errorf("got %v allocations and correct=%v, want zero allocations and all lookups correct", allocations, correct)
 	}
 }
+
+// TestJavaObjectMethodLookupAllocatesNothing covers both outcomes because
+// most names in a class will miss the inherited set.
+func TestJavaObjectMethodLookupAllocatesNothing(t *testing.T) {
+	n := testing.AllocsPerRun(1000, func() {
+		_, hit := JavaObjectMethods.Get("equals")
+		_, miss := JavaObjectMethods.Get("Equals")
+		if !hit || miss {
+			t.Fatal("incorrect inherited name membership")
+		}
+	})
+	if n != 0 {
+		t.Errorf("lookups allocated %g times", n)
+	}
+}
+
+// TestJavaEntryLookup checks the payload and presence independently.
+// A recognized but unsupported annotation must differ from a miss.
+func TestJavaEntryLookup(t *testing.T) {
+	for _, tc := range []struct {
+		name, verb string
+		known      bool
+	}{
+		{"Get", "GET", true}, {"GetMapping", "GET", true},
+		{"Post", "POST", true}, {"PostMapping", "POST", true},
+		{"Put", "", true}, {"PutMapping", "", true},
+		{"Patch", "", true}, {"PatchMapping", "", true},
+		{"Delete", "", true}, {"DeleteMapping", "", true},
+		{"RequestMapping", "", true},
+		{"RequestMarking", "", false}, {"get", "", false}, {"Pux", "", false},
+		{"web.Get", "", false}, {"Controller", "", false}, {"", "", false},
+	} {
+		row, ok := JavaHandlerAnnotations.Get(tc.name)
+		if row.Verb != tc.verb || ok != tc.known {
+			t.Errorf("handler %q gave %q, %t", tc.name, row.Verb, ok)
+		}
+	}
+	for name, expected := range map[string]JavaClassAnnotation{
+		"Controller": JavaController, "RestController": JavaRestController,
+		"WebServlet": JavaServletMapping, "RequestMapping": JavaClassPrefix,
+		"controller": 0, "RequestMarking": 0, "Get": 0, "": 0,
+	} {
+		if got, ok := JavaClassAnnotations.Get(name); got != expected || ok != (expected != 0) {
+			t.Errorf("class %q gave %d, %t", name, got, ok)
+		}
+	}
+	for name, expected := range map[string]string{
+		"doGet": "GET", "doPost": "POST", "doPut": "", "DoGet": "", "Get": "", "": "",
+	} {
+		if got, ok := JavaServletHandlers.Get(name); got.Verb != expected || ok != (expected != "") {
+			t.Errorf("servlet %q gave %q, %t", name, got.Verb, ok)
+		}
+	}
+	if JavaServletRequestClass != "HttpServletRequest" {
+		t.Errorf("unexpected request %q", JavaServletRequestClass)
+	}
+	for name, expected := range map[string]string{
+		"RequestParam": "http.query", "QueryValue": "http.query",
+		"RequestHeader": "http.header", "Header": "http.header",
+		"header": "", "RequestValue": "", "Get": "", "": "",
+	} {
+		if got, ok := JavaInputAnnotations.Get(name); got.Part != expected || ok != (expected != "") {
+			t.Errorf("input %q gave %q, %t", name, got.Part, ok)
+		}
+	}
+}
+
+// TestJavaEntryLookupAllocatesNothing exercises the separate readers,
+// including the recognized annotation without a verb.
+func TestJavaEntryLookupAllocatesNothing(t *testing.T) {
+	hits := 0
+	n := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, key := range [...]string{"Get", "Put", "Controller", "doGet", "QueryValue", "Missing"} {
+			if _, ok := JavaHandlerAnnotations.Get(key); ok {
+				hits++
+			}
+			if _, ok := JavaClassAnnotations.Get(key); ok {
+				hits++
+			}
+			if _, ok := JavaServletHandlers.Get(key); ok {
+				hits++
+			}
+			if _, ok := JavaInputAnnotations.Get(key); ok {
+				hits++
+			}
+		}
+	})
+	if n != 0 || hits != 5 {
+		t.Errorf("entry lookups had %d hits and %g allocations", hits, n)
+	}
+}
+
+// TestJavaLogLookupAllocatesNothing covers both roles on the same input.
+// Their spelling constants also need a check outside the registry.
+func TestJavaLogLookupAllocatesNothing(t *testing.T) {
+	if JavaLoggerSuffix != ".Logger" || JavaLoggerFactorySuffix != ".LoggerFactory" || JavaLogManagerSuffix != ".LogManager" {
+		t.Fatalf("unexpected suffixes %q %q %q", JavaLoggerSuffix, JavaLoggerFactorySuffix, JavaLogManagerSuffix)
+	}
+	for _, tc := range []struct {
+		name            string
+		method, factory bool
+	}{
+		{"debug", true, false}, {"error", true, false}, {"fine", true, false}, {"info", true, false},
+		{"severe", true, false}, {"trace", true, false}, {"warn", true, false}, {"warning", true, false},
+		{"getLogger", false, true}, {"GetLogger", false, false}, {"INFO", false, false},
+		{"getLoggex", false, false}, {"infx", false, false}, {"", false, false},
+	} {
+		var method, factory bool
+		n := testing.AllocsPerRun(1000, func() {
+			_, method = JavaLogMethods.Get(tc.name)
+			_, factory = JavaLoggerFactories.Get(tc.name)
+		})
+		if method != tc.method || factory != tc.factory || n != 0 {
+			t.Errorf("%q method %t factory %t allocations %g", tc.name, method, factory, n)
+		}
+	}
+}
+
+// TestJavaAnnotationElements checks distinct meanings independently of
+// the reader. Two aliases must never collapse into the same value.
+func TestJavaAnnotationElements(t *testing.T) {
+	if JavaServletAnnotationSuffix != ".annotation" || JavaServletHTTPSegment != ".http." {
+		t.Fatalf("unexpected servlet fragments %q and %q", JavaServletAnnotationSuffix, JavaServletHTTPSegment)
+	}
+	distinct := map[JavaAnnotationElement]bool{0: true}
+	for _, tc := range []struct {
+		key  string
+		want JavaAnnotationElement
+	}{
+		{"value", JavaDefaultElement}, {"name", JavaNameElement}, {"path", JavaPathElement}, {"urlPatterns", JavaServletElement},
+		{"Value", 0}, {"Name", 0}, {"paths", 0}, {"urlPattern", 0}, {"", 0},
+	} {
+		var got JavaAnnotationElement
+		var found bool
+		n := testing.AllocsPerRun(1000, func() { got, found = JavaAnnotationElements.Get(tc.key) })
+		if n != 0 || got != tc.want || found != (tc.want != 0) {
+			t.Errorf("%q got %v %t allocations %g, want %v", tc.key, got, found, n, tc.want)
+		}
+		if found {
+			if distinct[got] {
+				t.Errorf("repeated or zero element for %q", tc.key)
+			}
+			distinct[got] = true
+		}
+	}
+	if len(distinct) != 5 {
+		t.Errorf("want four distinct nonzero elements, got %v", distinct)
+	}
+}
+
+// TestJavaImplicitTypes distinguishes a simple key from a qualified
+// answer. The dotted input is handled by the reader before this lookup.
+func TestJavaImplicitTypes(t *testing.T) {
+	if JavaSimpleString != "String" || JavaQualifiedString != "java.lang.String" {
+		t.Fatal(JavaSimpleString, JavaQualifiedString)
+	}
+	for _, tc := range []struct{ key, expected string }{
+		{"String", "java.lang.String"},
+		{"java.lang.String", ""},
+		{"Strung", ""},
+		{"string", ""},
+		{"StringBuilder", ""},
+		{"", ""},
+	} {
+		var value JavaImplicitType
+		var ok bool
+		allocs := testing.AllocsPerRun(1000, func() { value, ok = JavaImplicitTypes.Get(tc.key) })
+		if allocs != 0 || value.Qualified != tc.expected || ok != (tc.expected != "") {
+			t.Errorf("lookup of %q got %q %t and %g allocations, want %q", tc.key, value.Qualified, ok, allocs, tc.expected)
+		}
+	}
+}
+
+// TestJavaInterpreters checks the six independent spellings, the option
+// and the spelling changes that keep a lookup from matching.
+func TestJavaInterpreters(t *testing.T) {
+	if JavaInterpreterFlag != "-c" {
+		t.Fatal(JavaInterpreterFlag)
+	}
+	for _, tc := range []struct {
+		name string
+		hit  bool
+	}{
+		{"sh", true}, {"bash", true}, {"/bin/sh", true}, {"/bin/bash", true}, {"/usr/bin/sh", true}, {"/usr/bin/bash", true},
+		{"", false}, {"-c", false}, {"Sh", false}, {"base", false}, {"bin/sh", false}, {"/bin/basH", false}, {"/usr/bin/sh ", false}, {"/usr/bin/baSh", false},
+	} {
+		var row JavaInterpreter
+		var ok bool
+		allocs := testing.AllocsPerRun(1000, func() { row, ok = JavaInterpreters.Get(tc.name) })
+		if allocs != 0 || ok != tc.hit || row != (JavaInterpreter{}) {
+			t.Errorf("lookup %q returned %+v, %t, %g allocations, want hit %t", tc.name, row, ok, allocs, tc.hit)
+		}
+	}
+}

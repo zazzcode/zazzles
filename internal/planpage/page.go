@@ -50,7 +50,7 @@ var page = template.Must(template.New("page").Funcs(template.FuncMap{
 func Write(w io.Writer, r remediationplan.Record) error { return write(w, r, nil, nil) }
 
 // WriteAgain draws the page of a record again and keeps what the list of its older page says of the pull requests.
-func WriteAgain(w io.Writer, r remediationplan.Record, old remediationplan.List) error {
+func WriteAgain(w io.Writer, r remediationplan.Record, old remediationplan.Work) error {
 	return write(w, r, nil, &old)
 }
 
@@ -60,7 +60,7 @@ func WriteWork(w io.Writer, r remediationplan.Record, work remediationplan.Work)
 	return write(w, r, &work, nil)
 }
 
-func write(w io.Writer, r remediationplan.Record, work *remediationplan.Work, old *remediationplan.List) error {
+func write(w io.Writer, r remediationplan.Record, work, old *remediationplan.Work) error {
 	if err := r.Check(); err != nil {
 		return fmt.Errorf(recordDoesNotHold, err)
 	}

@@ -386,7 +386,7 @@ func readWhole(data []byte, into any) error {
 		return err
 	}
 	if at := lacking(saved, whole, ""); at != "" {
-		return fmt.Errorf("%s has no value", at)
+		return fmt.Errorf("%s has no value", strings.TrimPrefix(at, "/"))
 	}
 	return nil
 }

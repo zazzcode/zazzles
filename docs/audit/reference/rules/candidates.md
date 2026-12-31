@@ -13,8 +13,8 @@ advisories evidenced in the audit. Audit first checks whether the current declar
 can clear the known copies with a refresh. It then checks exact controller releases.
 A shared-parent recommendation names the required child and intermediate resolutions,
 their selectors, and any manifest edits. A missing edge can hold a completeness claim
-while an independently evidenced candidate remains visible. The summary and HTML report
-show the covered and remaining locations and link the detailed remediation evidence.
+while an independently evidenced candidate remains visible. The summary shows how many copies are
+covered and remain, and `remediation.json` holds the locations and the evidence.
 Use a verified package-manager preview and a new audit to establish installed clearance.
 
 | Input | Recommendation evidence |
@@ -263,7 +263,7 @@ limit `a .yarnrc.yml outside the repository could not be read; a release-age gat
 A gate set only in `YARN_NPM_MINIMAL_AGE_GATE` is not seen. Yarn 1 has no such setting.
 
 If the lowest release that fixes a finding is too new, Audit marks the step
-`upgrade-blocked` with `release_too_new` and the publish time. `digest.md` and the report also say when the
+`upgrade-blocked` with `release_too_new` and the publish time. `digest.md` also says when the
 wait ends, for example "`next 16.3.1` was published `2026-12-22T09:00:00Z` and can be installed from
 `2026-12-23T09:00:00Z`". Rerun after that time. A missing publish time leaves the release's
 age unknown. The age check never blocks an already installed version.
@@ -278,7 +278,7 @@ rows have [no commands](planning.md#pnpm-commands).
 The same limit applies to the packages an upgrade brings in. When a release needs a new package,
 and every version that fits is too new, npm, pnpm and Yarn refuse the install under this limit. Audit then treats
 the release as if it were too new itself: it takes an older release, or marks the step
-`upgrade-blocked` with `dependency_too_new`, the package and its publish time. `digest.md` and the report list it
+`upgrade-blocked` with `dependency_too_new`, the package and its publish time. `digest.md` lists it
 with the other fixes that are too new, with the time from which that package can be installed. It names one waiting package for each fix; another one
 can hold the fix longer, so run Audit again at that time. A package that fits
 and is already locked is kept, whatever its age. An optional package never holds a release: npm
@@ -288,13 +288,13 @@ what the run has already read, and a package it has not read is named as below.
 
 New packages are not checked in a project that sets any root override: npm or pnpm `overrides`, or Yarn
 `resolutions`. An override can decide which release is installed, and Audit does not follow every form
-of it. The recommendations then ignore the age of new packages. The run conditions of the report,
+of it. The recommendations then ignore the age of new packages. The run conditions of
 `summary.md` and `digest.md` say it in one line, and `candidates[].release_age` has
 `new_packages_unchecked`. After the upgrade, look up when each new package in the lockfile was
 published. The same applies when the overrides could not be read. [Issue 620](https://github.com/zazzcode/zazzles/issues/620) tracks the exact check.
 
 If the publish time of a new package is unknown, or its releases could not be read, Audit does not treat it as too new. It names the
-package: in `digest.md` beside the upgrade, in the report's note on the action, and in
+package: in `digest.md` beside the upgrade and in
 `undated_dependencies`.
 
 Every run saves the project declaration in

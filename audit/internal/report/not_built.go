@@ -126,7 +126,7 @@ const (
 	// laterNote explains the words of fixReason. It stands once above a table or a list, not in each row.
 	laterNote = "Releases of the same kind: `-jre` is not followed by `-android`, a plain number not by `-jre`, and a number not by a date. A line is all releases with the same major number. " +
 		"Where a later release is named, Audit compared it only with the advisories listed for the installed version, by the ranges that they state. " +
-		"A later version can have advisories of its own, which this audit did not ask for. Audit the project again after the change."
+		"A later version can have advisories of its own, which this audit did not ask for."
 )
 
 // LaterNote is the note above the packages of a project, "" when none of them has a reason.

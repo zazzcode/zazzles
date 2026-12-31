@@ -1,0 +1,41 @@
+{
+  "schema": "zazzles.remediation.plan-work/v2",
+  "plan_sha256": "94b38127ff5cb71f5d1028aa4ac8487b11cb7ec3bfa809403f515dd82adb5c4b",
+  "read_at": "2026-12-30T22:00:00Z",
+  "projects": [
+    {
+      "dir": ".",
+      "ecosystem": "yarn",
+      "requests": [
+        {
+          "unit": "tests",
+          "state": "merged",
+          "url": "https://git.example/vuln-yarn-classic/pull/101",
+          "tests": "passed",
+          "note": "This is an example: the four pull requests are made up."
+        },
+        {
+          "unit": "removals",
+          "state": "merged",
+          "url": "https://git.example/vuln-yarn-classic/pull/102",
+          "tests": "passed",
+          "note": ""
+        },
+        {
+          "unit": "common",
+          "state": "ready",
+          "url": "https://git.example/vuln-yarn-classic/pull/103",
+          "tests": "passed",
+          "note": "The tests of all three packages pass."
+        },
+        {
+          "unit": "forced:common:pkg:.:override:path-to-regexp",
+          "state": "open",
+          "url": "https://git.example/vuln-yarn-classic/pull/104",
+          "tests": "failed",
+          "note": "One route of packages/api no longer matches with this version."
+        }
+      ]
+    }
+  ]
+}

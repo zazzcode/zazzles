@@ -77,9 +77,17 @@ func TestMavenReportsGiveNoWrongReason(t *testing.T) {
 					t.Errorf("%s %s says %q", name, file, wrong)
 				}
 			}
-			for _, want := range []string{"This report has no step-by-step plan for " + name + ".", "Audit does not build recommendations for " + name + " yet.",
-				"Audit does not look up support dates for " + name + " packages yet.", "Audit does not ask the publishers of " + name + " packages yet.",
-				"not inspected; Audit does not inspect the archives of " + name + " packages yet."} {
+			plan := []string{"This report has no step-by-step plan for " + name + ".", "Audit does not build recommendations for " + name + " yet."}
+			if file == "report.html" {
+				for _, advice := range plan {
+					if strings.Contains(text, advice) {
+						t.Errorf("%s %s says %q", name, file, advice)
+					}
+				}
+				plan = []string{"Why there are no steps: remediation plan."}
+			}
+			for _, want := range append(plan, "Audit does not look up support dates for "+name+" packages yet.", "Audit does not ask the publishers of "+name+" packages yet.",
+				"not inspected; Audit does not inspect the archives of "+name+" packages yet.") {
 				if !strings.Contains(text, want) {
 					t.Errorf("%s %s does not say %q", name, file, want)
 				}
@@ -157,6 +165,9 @@ func TestMavenReportsSayWhyThereIsNoFix(t *testing.T) {
 	mavenScanner(t, scan, 1)
 	expect(t, 0, releaseLists(t, releases), "run", "--target", target, "--out", out, "--java-inventory", ".="+suppliedInventory(t, gradleDocument(t)))
 	text := mavenReports(t, out)["report.html"]
+	if strings.Contains(text, "names a fixed release") || strings.Contains(text, "name a fixed release") {
+		t.Error("a count of the advisories stands in place of the reason, or beside it")
+	}
 	for row, want := range map[string]string{
 		"commons-io:commons-io 2.7 · ":               "An advisory names a fixed version, but no later stable release of the same kind on Maven Central clears all such advisories.",
 		"org.apache.commons:commons-lang3 3.17.0 · ": "No advisory states a fix for the range that holds this version. Of the advisories, 1 gives only a last affected version (3.17.0). On Maven Central, the newest stable release of the same kind in the 3 line is 3.19.0. It is outside the range of every advisory listed for the installed version.",
@@ -546,7 +557,7 @@ func TestJavaReportsKeepTheirProperties(t *testing.T) {
 			t.Fatalf("%s: %d projects, want %d", name, len(f.Projects), want)
 		}
 		page, _, _ := strings.Cut(string(get(t, filepath.Join(out, "report.html"))), "<script>")
-		page, unfixed, _ := strings.Cut(page, "<h3>No fix available</h3>")
+		page, unfixed, _ := strings.Cut(page, "<h3>No single fix recorded</h3>")
 		unfixed, _, _ = strings.Cut(unfixed, `id="advisories"`)
 		if n := strings.Count(unfixed, laterReleaseNote); n > 1 || n == 0 && strings.Contains(unfixed, "the installed version.") {
 			t.Errorf("%s: the note stands %d times in the list", name, n)
@@ -680,7 +691,7 @@ func TestJavaReportsKeepTheirProperties(t *testing.T) {
 }
 
 // laterReleaseNote is the part of the note that says what a named release was not compared with.
-const laterReleaseNote = "A later version can have advisories of its own, which this audit did not ask for. Audit the project again after the change."
+const laterReleaseNote = "A later version can have advisories of its own, which this audit did not ask for."
 
 // TestQueryNamesTheProjectsWithoutCopies checks a run with an npm and a Maven project: an answer from copies
 // says that the Maven project is not in it.

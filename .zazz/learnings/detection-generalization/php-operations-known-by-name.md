@@ -251,9 +251,9 @@ Paid requests in review 3: 10 + 3 + 10 + 10 = 33 of the 40 allowed; review 4: 3.
   path record.
 - `Requests::get($url)` of the Requests library (WordPress) is no longer read by name; `wp_remote_get` is.
 - `Cache::get('next:' . $k, $u)`: the result takes the fixed start of the first argument, so `$u` does not start it.
-- A PHP log record with a request value cannot be judged: `source.php-input-v1` does not apply to `log_sink_candidate`, so
-  the selection fails before the request (also on `stage`; `error_log` in plain PHP too). Adding the kind and the logging
-  protocol to that component makes the records reach the model (checked with a stub).
+- Resolved ([#305](https://github.com/zazzcode/zazzles/issues/305)): PHP log records with a request value (plain PHP and
+  form-discovered routes) now select `source.php-input-logging-v1` (preserving `source.php-input-v1`'s digest across existing
+  PHP families) so they reach the decision model.
 - `$this->http->respond(302, ['Location' => $u])`: a call whose name says neither response nor header.
 - In plain PHP, a response made with HTML and then written with `echo $res->getBody()` has the named record at the response
   and none at the `echo`.

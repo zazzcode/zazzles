@@ -64,6 +64,16 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 
 | First recorded | Document |
 | --- | --- |
+| 2026-12-31 | [60 — Java inherited method names](60-java-object-methods.md) |
+| 2026-12-31 | [61 — Java HTTP entries and their parameters](61-java-http.md) |
+| 2026-12-31 | [62 — Java logging method names](62-java-logging.md) |
+| 2026-12-31 | [63 — Java annotation elements](63-java-annotation-elements.md) |
+| 2026-12-31 | [64 — Java implicit type names](64-java-implicit-types.md) |
+| 2026-12-31 | [65 — Java interpreter names](65-java-interpreter-names.md) |
+| 2026-12-31 | [66 — PHP Doctrine fluent setters](66-php-doctrine-setters.md) |
+| 2026-12-31 | [67 — PHP Doctrine builder text and roots](67-php-doctrine-builder.md) |
+| 2026-12-31 | [68 — PHP Doctrine DBAL methods](68-php-doctrine-dbal.md) |
+| 2026-12-31 | [69 — PHP Doctrine ORM methods](69-php-doctrine-orm.md) |
 | 2026-12-30 | [38 — JavaScript database package names](38-js-store-packages.md) |
 | 2026-12-30 | [39 — JavaScript Prisma method names](39-js-prisma-methods.md) |
 | 2026-12-30 | [40 — JavaScript model write names](40-js-model-writes.md) |

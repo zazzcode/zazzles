@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/run"
+	"github.com/zazzcode/zazzles/internal/testprogram"
 )
 
 const composerFixture = "../testdata/composer"
@@ -66,9 +67,7 @@ case "$pass" in all) exit %d;; prod) exit %d;; esac
 			put(t, filepath.Join(fixtures, tc.scope+".stderr"), []byte(tc.pass.stderr))
 		}
 	}
-	if err := os.WriteFile(tool, []byte(script), 0700); err != nil {
-		t.Fatal(err)
-	}
+	testprogram.Write(t, tool, []byte(script))
 	return tool
 }
 

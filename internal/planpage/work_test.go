@@ -42,7 +42,7 @@ func workOf(r plan.Record, of func(p plan.Project, u plan.Unit) *plan.Request) p
 // became is an entry in a state, with tests that passed.
 func became(state string) *plan.Request {
 	if state == plan.WorkNotMade {
-		return &plan.Request{State: state, Reason: "The oven does not start."}
+		return &plan.Request{State: state, URL: plan.NoAddress, Tests: plan.TestsNotRun, Note: "The oven does not start."}
 	}
 	return &plan.Request{State: state, Tests: plan.TestsPassed}
 }
@@ -260,7 +260,7 @@ func (d dice) work(r plan.Record, finished bool) plan.Work {
 	})
 	for i := range w.Projects {
 		for j := range w.Projects[i].Requests {
-			if d.one(4) {
+			if w.Projects[i].Requests[j].Made() && d.one(4) {
 				w.Projects[i].Requests[j].URL = ""
 			}
 		}
@@ -333,13 +333,14 @@ func TestWorkStandsInItsBox(t *testing.T) {
 					}
 					continue
 				}
+				link := entry.URL
 				want := []string{fmt.Sprintf("tag pr: PR #%d", entry.Number), "tag " + entry.State + ": " + saysState[entry.State], map[string]string{plan.TestsPassed: "tag tests: tests passed",
 					plan.TestsFailed: "tag tests failed: tests failed", plan.TestsNotRun: "tag tests not_run: tests not run"}[entry.Tests]}
 				if entry.State == plan.WorkNotMade {
-					want = want[1:2]
+					want, link = want[1:2], ""
 				}
-				if !slices.Equal(b.tags, want) || b.link != entry.URL {
-					t.Errorf("%s: %s says %q with the link %q, want %q with %q", at.name, b.name, b.tags, b.link, want, entry.URL)
+				if !slices.Equal(b.tags, want) || b.link != link {
+					t.Errorf("%s: %s says %q with the link %q, want %q with %q", at.name, b.name, b.tags, b.link, want, link)
 				}
 				if reason := slices.Contains(b.lines, "Not made: The oven does not start."); reason != (entry.State == plan.WorkNotMade) {
 					t.Errorf("%s: %s is %s and has the lines %q", at.name, b.name, entry.State, b.lines)

@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/internal/testprogram"
 )
 
 const pipHelp = "--requirement --no-deps --disable-pip --format --progress-spinner"
@@ -100,9 +101,7 @@ esac
 `, shellWord(log), shellWord(versionLine), shellWord(helpArgs), shellWord(help), shellWord(scanArgs),
 		pathPosition, pathPosition, pathPosition, lockCheck, pathPosition, shellWord(filepath.Join(work, "snapshot")),
 		shellWord(f.tool), shellWord(filepath.Join(work, "config")), f.onScan, shellWord(response), configCheck, f.exit)
-	if err := os.WriteFile(filepath.Join(exeDir, f.tool), []byte(script), 0755); err != nil {
-		t.Fatal(err)
-	}
+	testprogram.Write(t, filepath.Join(exeDir, f.tool), []byte(script))
 	return log
 }
 

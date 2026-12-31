@@ -13,6 +13,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/compare"
 	"github.com/zazzcode/zazzles/audit/internal/evidence"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
+	"github.com/zazzcode/zazzles/internal/testprogram"
 )
 
 // The answer keys of these tests are the "Chain answer keys" table of
@@ -397,7 +398,7 @@ func pythonBundle(t *testing.T, python, pins, report string) string {
 	}
 	pythonTool(t, "pip-audit", "2.10.1", "", []byte(report), strings.Count(report, `"id"`))
 	tool := filepath.Join(getenv(t, "PATH"), "pip-audit")
-	put(t, tool, bytes.Replace(get(t, tool), []byte("#!/bin/sh\n"), []byte("#!"+interpreter+"\n"), 1))
+	testprogram.Write(t, tool, bytes.Replace(get(t, tool), []byte("#!/bin/sh\n"), []byte("#!"+interpreter+"\n"), 1))
 	out := auditTarget(t, target, filepath.Join(dir, "bundle"), "composer")
 	if m := findings(t, out).Projects[0].Markers; m == nil || m.Version != python {
 		t.Fatalf("captured markers %+v, want Python %s", m, python)

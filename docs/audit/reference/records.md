@@ -141,13 +141,12 @@ beside `findings.json`. `run`, `ingest` (also `--raw`), `enrich` and `report` wr
 on a folder without `raw/` writes none and removes an older one.
 
 The same commands draw [`remediation-plan.html`](../guides/remediation-plan.md) from it, the
-plan as a page. The remediation Agent does not read either file yet. The page begins with a list of the planned pull requests
-(schema `zazzles.remediation.pull-requests/v1`), into which you can
-[write links and states](../guides/remediation-plan.md#write-the-links-and-states-into-the-page). `plan_sha256` in it names the plan file.
+plan as a page. The remediation Agent does not read either file yet. The page begins with a copy of the [record of the work](#the-record-of-the-work) that has every
+planned pull request, and into which you can [write states](../guides/remediation-plan.md#write-the-states-into-the-page). [Two files behind the page](../guides/remediation-plan.md#two-files-behind-the-page) says how the two work together.
 
 | File | What it says about the plan |
 |---|---|
-| `report.html` | It links the page. A project with steps on the page has no plan in the report. Every other project keeps Audit's single recommendations there, when there are any. The record says in `no_plan` why it has no steps. Beside a page the report numbers single recommendations ("recommendation 1") without a sequence, because Audit saved no order for them. What it lists as open for a project with steps comes from `stays_open` in the record. Without a page, or when the saved page is not known to be of these findings, the report has no link and keeps the recommendations of every project |
+| `report.html` | One sentence links the page, and names the projects that have steps there when others have none. It has no plan and no recommendation itself, for no project. The record says in `no_plan` why a project has no steps. Without a page, or when the saved page is not known to be of these findings, the sentence says why there is no link |
 | `digest.md`, `summary.md` | A plan only for projects whose installed copies Audit counts: npm, pnpm and Yarn. For a Composer or Python project they say that there is no step-by-step plan. For pinned Python packages with a set of versions they name `remediation-plan.html` |
 
 So the record can hold steps for a Composer or Python project while `digest.md` says that it has
@@ -187,33 +186,41 @@ jq -c '.projects[] | {dir, source, no_plan: .no_plan.reason}' <run folder>/remed
 
 ### The record of the work
 
-`remediation-work.json` (schema `zazzles.remediation.plan-work/v1`) says what became of each planned pull request. It
+`remediation-work.json` (schema `zazzles.remediation.plan-work/v2`, [file](../schema/zazzles.remediation.plan-work.v2.schema.json),
+[example](../../samples/dependency-audit/vuln-yarn-classic/after-the-work/remediation-work.json)) says what became of each planned pull request. It
 stands beside `remediation-plan.json`. Audit reads it and never writes, changes or checks it against the pull
-requests. Only `audit report` reads it, to draw [the page after the work](../guides/remediation-plan.md#after-the-work). For links and states alone, the list in the page is enough.
+requests. Only `audit report` reads it, to draw [the page after the work](../guides/remediation-plan.md#after-the-work).
 Nothing in Zazzles writes it yet.
 
 ```json
-{"schema": "zazzles.remediation.plan-work/v1",
+{"schema": "zazzles.remediation.plan-work/v2",
  "plan_sha256": "<SHA-256 of remediation-plan.json>",
  "read_at": "2026-12-29T10:59:00Z",
  "projects": [{"dir": ".", "ecosystem": "npm", "requests": [
-   {"unit": "tests", "state": "merged", "number": 123, "url": "https://git.example/app/pull/123", "tests": "passed"},
-   {"unit": "option_b", "state": "not_made", "reason": "The application does not start with this version."}]}]}
+   {"unit": "tests", "state": "merged", "url": "https://git.example/app/pull/123", "tests": "passed", "note": ""},
+   {"unit": "option_b", "state": "not_made", "url": "not created yet", "tests": "not_run",
+    "note": "The application does not start with this version."}]}]}
 ```
 
 | Field | Contents |
 |---|---|
 | `plan_sha256` | The SHA-256 of the plan file that the work follows, as 64 lowercase hex digits |
-| `read_at` | When the states were read, in UTC |
+| `read_at` | When the states were read, in UTC. Empty only in the page of a plan |
 | `projects[]` | `dir` and `ecosystem` as in the plan. Leave a project out while nothing of it was begun |
-| `requests[].unit` | The `id` of the planned pull request in the plan's `units`. Leave it out while it was not begun |
-| `requests[].state` | `open`, `ready`, `merged`, `closed` or `not_made` |
-| `requests[].number`, `url` | The real pull request. `url` is optional: plain HTTPS without a user, query or fragment |
-| `requests[].tests` | `passed`, `failed` or `not_run`. With `ready` only `passed` |
-| `requests[].reason` | Only with `not_made`, which has no number, address or tests: why, in one line of at most 500 characters |
+| `requests[].unit` | The `id` of the planned pull request in the plan's `units`. Leave it out while it was not begun, or write it as `planned` |
+| `requests[].state` | `planned`, `open`, `ready`, `merged`, `closed` or `not_made` |
+| `requests[].url` | The address of the real pull request: plain HTTPS: only ASCII characters without a space (write `%20`), and no user, query or fragment. Empty when it has a `number` and you do not want a link. `not created yet` with `planned` and `not_made` |
+| `requests[].number` | Optional. The number of the real pull request, from 1 to 999999999. It wins over the address. Without it, Audit takes the number at the end of `url` |
+| `requests[].tests` | `passed`, `failed` or `not_run`. With `ready` only `passed`, with `planned` and `not_made` only `not_run` |
+| `requests[].note` | One line of at most 500 characters, or empty. With `not_made` it says why |
+| `about`, `requests[].name`, `title` | Optional, for who reads the file. Audit writes them into the page and decides nothing from them |
+
+**The list in the page is this record**, with an entry for each planned pull request. Audit fills it from the plan, or from
+`remediation-work.json` when that file is there.
 
 Audit refuses a file over 1 MiB, an unknown or repeated key, a project or unit that the plan does not have, two entries for
-one unit, and one number or address for two units.
+one unit, and one number or address for two units. Two addresses are the same when only capitals or a slash at the end differ.
+The message names a wrong key by its place: `projects/0/requests/3/note` is the note of the fourth entry of the first project.
 
 #### Write it by hand
 

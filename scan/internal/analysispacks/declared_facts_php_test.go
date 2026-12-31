@@ -265,3 +265,149 @@ func TestPHPExitLookup(t *testing.T) {
 		t.Errorf("got %d hits and %g allocations, want two and zero", hits, allocs)
 	}
 }
+
+// TestPHPDoctrineFluentSetters checks every accepted key independently
+// of the reader and keeps the exact lookup allocation free.
+func TestPHPDoctrineFluentSetters(t *testing.T) {
+	names := []string{
+		"setmaxresults", "setfirstresult", "distinct", "setcacheable", "setcacheregion", "setlifetime",
+		"setcachemode", "resetdqlpart", "resetdqlparts", "sethint", "sethydrationmode", "usequerycache",
+		"enableresultcache", "disableresultcache", "setresultcachelifetime", "setresultcacheid",
+		"setlockmode", "setfetchmode", "setquerycachelifetime",
+	}
+	misses := []string{"", "setMaxResults", "resetdqlpar", "resetdqlpartx", "resetdqlpartss", "setparameter"}
+	hits := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, k := range names {
+			if _, ok := PHPDoctrineFluentSetters.Get(k); ok {
+				hits++
+			}
+		}
+		for _, k := range misses {
+			if _, ok := PHPDoctrineFluentSetters.Get(k); ok {
+				t.Fatalf("accepted %q", k)
+			}
+		}
+	})
+	if hits != 19 || allocations != 0 {
+		t.Fatalf("got %d hits and %v allocations", hits, allocations)
+	}
+}
+
+// TestPHPDoctrineBuilderTexts checks the range, root flag and startup
+// membership independently of the reader.
+func TestPHPDoctrineBuilderTexts(t *testing.T) {
+	groups := []struct {
+		keys []string
+		want PHPDoctrineBuilderText
+	}{
+		{[]string{"select", "addselect", "set", "indexby"}, PHPDoctrineBuilderText{Range: PHPDoctrineAllArgs}},
+		{[]string{"from", "update", "delete"}, PHPDoctrineBuilderText{Root: true}},
+		{[]string{"where", "andwhere", "orwhere", "having", "andhaving", "orhaving", "orderby", "addorderby", "groupby", "addgroupby"}, PHPDoctrineBuilderText{SelectFunction: true}},
+		{[]string{"add"}, PHPDoctrineBuilderText{Range: PHPDoctrinePart}},
+		{[]string{"join", "innerjoin", "leftjoin"}, PHPDoctrineBuilderText{Range: PHPDoctrineCondition}},
+	}
+	n := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		n = 0
+		for _, g := range groups {
+			for _, key := range g.keys {
+				row, ok := PHPDoctrineBuilderTexts.Get(key)
+				if !ok || row != g.want {
+					t.Fatalf("unexpected answer for %q", key)
+				}
+				n++
+			}
+		}
+		for _, miss := range []string{"", "where_", "leftJoin", "getquery", "setparameter"} {
+			if _, ok := PHPDoctrineBuilderTexts.Get(miss); ok {
+				t.Fatalf("unexpected method %q", miss)
+			}
+		}
+	})
+	if n != 21 || allocations != 0 {
+		t.Errorf("got %d keys and %v allocations", n, allocations)
+	}
+}
+
+// TestPHPDoctrineDBALMethods checks the operation and startup flag.
+func TestPHPDoctrineDBALMethods(t *testing.T) {
+	groups := []struct {
+		names          []string
+		op             PHPDoctrineDBALOperation
+		selectFunction bool
+	}{
+		{[]string{"prepare"}, PHPDBALPrepare, true},
+		{[]string{"bindparam", "bindvalue"}, PHPDBALBind, false},
+		{[]string{"executequery"}, PHPDBALQuery, true},
+		{[]string{"executestatement"}, PHPDBALStatement, true},
+		{[]string{"fetchone"}, PHPDBALFetchOne, false},
+		{[]string{"fetchassociative", "fetchnumeric", "fetchallassociative", "fetchallnumeric", "fetchfirstcolumn", "iterateassociative"}, PHPDBALFetch, false},
+	}
+	n := 0
+	allocs := testing.AllocsPerRun(1000, func() {
+		n = 0
+		for _, group := range groups {
+			for _, name := range group.names {
+				row, ok := PHPDoctrineDBALMethods.Get(name)
+				if !ok || row.Operation != group.op || row.Operation == 0 || row.SelectFunction != group.selectFunction {
+					t.Fatalf("unexpected DBAL answer for %q", name)
+				}
+				n++
+			}
+		}
+		for _, name := range []string{"", "prepare_", "bindParam", "fetchOne", "fetchall", "execute"} {
+			if row, ok := PHPDoctrineDBALMethods.Get(name); ok || row != (PHPDoctrineDBALMethod{}) {
+				t.Fatalf("unexpected DBAL method %q", name)
+			}
+		}
+	})
+	if allocs != 0 || n != 12 || len(PHPDoctrineDBALMethods.Names()) != n {
+		t.Fatalf("got %d names, %g allocations", n, allocs)
+	}
+}
+
+// TestPHPDoctrineORMMethods distinguishes equal return types reached
+// through different receivers and checks exact startup membership.
+func TestPHPDoctrineORMMethods(t *testing.T) {
+	groups := []struct {
+		keys []string
+		want PHPDoctrineORMMethod
+	}{
+		{[]string{"getmanager"}, PHPDoctrineORMMethod{Operation: PHPORMRegistryManager}},
+		{[]string{"getentitymanager"}, PHPDoctrineORMMethod{Operation: PHPORMRepositoryManager}},
+		{[]string{"getrepository"}, PHPDoctrineORMMethod{Operation: PHPORMRepository}},
+		{[]string{"getconnection"}, PHPDoctrineORMMethod{Operation: PHPORMConnection}},
+		{[]string{"createquerybuilder"}, PHPDoctrineORMMethod{Operation: PHPORMBuilder}},
+		{[]string{"getquery"}, PHPDoctrineORMMethod{Operation: PHPORMBuilderQuery}},
+		{[]string{"createnativequery", "createquery"}, PHPDoctrineORMMethod{Operation: PHPORMNewQuery, SelectFunction: true}},
+		{[]string{"setsql", "setdql"}, PHPDoctrineORMMethod{Operation: PHPORMText, SelectFunction: true}},
+		{[]string{"getresult", "getarrayresult", "execute", "toiterable"}, PHPDoctrineORMMethod{Operation: PHPORMMany}},
+		{[]string{"getsingleresult", "getoneornullresult"}, PHPDoctrineORMMethod{Operation: PHPORMOne}},
+		{[]string{"getsinglescalarresult", "getscalarresult", "getsinglecolumnresult"}, PHPDoctrineORMMethod{Operation: PHPORMScalar}},
+		{[]string{"setparameters"}, PHPDoctrineORMMethod{Operation: PHPORMParameters}},
+		{[]string{"setparameter"}, PHPDoctrineORMMethod{Operation: PHPORMParameter}},
+	}
+	n := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		n = 0
+		for _, g := range groups {
+			for _, key := range g.keys {
+				row, ok := PHPDoctrineORMMethods.Get(key)
+				if !ok || row != g.want {
+					t.Fatalf("unexpected answer for %q", key)
+				}
+				n++
+			}
+		}
+		for _, key := range []string{"", "find", "getQuery", "getquery_", "setparam", "executequery", "setmaxresults", "where"} {
+			if row, ok := PHPDoctrineORMMethods.Get(key); ok || row != (PHPDoctrineORMMethod{}) {
+				t.Fatalf("unexpected answer for %q", key)
+			}
+		}
+	})
+	if n != 21 || allocations != 0 {
+		t.Errorf("got %d keys and %v allocations", n, allocations)
+	}
+}

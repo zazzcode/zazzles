@@ -1,7 +1,6 @@
 package judge
 
 import (
-	"encoding/json"
 	"errors"
 	"sort"
 
@@ -71,6 +70,13 @@ func documentRef(e analysis.Evidence) documentSpan {
 	return documentSpan{e.Span.File, e.Span.StartLine, documentText(e)}
 }
 
+// documentSourceKinds are the context evidence kinds included in a MongoDB
+// document-operation request's source list.
+var documentSourceKinds = map[string]bool{
+	"handler": true, "helper_definition": true, "validation_schema": true,
+	"validation_control": true, "condition_helper": true, "referenced_definition": true,
+}
+
 // documentPayload builds the request of a database package operation.
 func (c *Client) documentPayload(use analysis.CandidateUse) ([]byte, error) {
 	binding := use.Completeness.Evidence["sink_binding"]
@@ -93,12 +99,9 @@ func (c *Client) documentPayload(use analysis.CandidateUse) ([]byte, error) {
 	var source []analysis.Evidence
 	seen := map[analysis.Span]bool{}
 	for _, e := range use.Context {
-		switch e.Kind {
-		case "handler", "helper_definition", "validation_schema", "validation_control", "condition_helper", "referenced_definition":
-			if !seen[e.Span] {
-				seen[e.Span] = true
-				source = append(source, e)
-			}
+		if documentSourceKinds[e.Kind] && !seen[e.Span] {
+			seen[e.Span] = true
+			source = append(source, e)
 		}
 	}
 	// An excerpt inside a larger one adds nothing.
@@ -149,7 +152,7 @@ func (c *Client) documentPayload(use analysis.CandidateUse) ([]byte, error) {
 	if len(facts) > 0 {
 		task += documentFactsTask
 	}
-	evidence, err := json.Marshal(struct {
+	evidence, err := c.marshalRequest(struct {
 		Task     string         `json:"task"`
 		Language string         `json:"query_language"`
 		Entry    string         `json:"entry,omitempty"`
@@ -168,7 +171,7 @@ func (c *Client) documentPayload(use analysis.CandidateUse) ([]byte, error) {
 		for _, q := range questions {
 			qs = append(qs, map[string]any{"type": "choice", "name": q.name, "instructions": q.instructions, "choices": q.choices})
 		}
-		return json.Marshal(map[string]any{"model": c.model, "input": string(evidence), "questions": qs})
+		return c.marshalRequest(map[string]any{"model": c.model, "input": string(evidence), "questions": qs})
 	}
 	qs := map[string]any{}
 	for _, q := range questions {
@@ -182,7 +185,7 @@ func (c *Client) documentPayload(use analysis.CandidateUse) ([]byte, error) {
 	if c.provider == "gemini" {
 		field = "input"
 	}
-	return json.Marshal(map[string]any{"model": c.model, field: string(evidence), "questions": qs})
+	return c.marshalRequest(map[string]any{"model": c.model, field: string(evidence), "questions": qs})
 }
 
 // applyDocumentPolicy turns the two answers into an outcome. A finding needs a

@@ -158,7 +158,7 @@ func TestDependencyAgeOverrides(t *testing.T) {
 				wantNewUnchecked(t, out, tc.overrides != nil)
 				for _, name := range []string{"digest.md", "summary.md", "report.html"} {
 					want := 0
-					if tc.overrides != nil {
+					if tc.overrides != nil && name != "report.html" { // It is about the new packages of a change.
 						want = 1
 					}
 					if n := bytes.Count(get(t, filepath.Join(out, name)), []byte(model.NewPackagesUnchecked)); n != want {

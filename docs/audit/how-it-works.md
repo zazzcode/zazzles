@@ -155,8 +155,8 @@ Keep the full folder for replay. Start with the file that answers your question.
 | [`evidence.json`](reference/records.md#run-evidence) | Counts by unit, scope and project, source states, disagreements, lock consistency and excluded member locks. Rebuilt from the folder. [Size limits](reference/records.md#run-evidence) can prevent publication. |
 | [`raw/run.json` and `raw/`](reference/manifest.md#run-manifest-schema) | Replay manifest, file paths and digests, tool output, captured inputs and optional compressed candidate inputs. |
 
-The report and summary use the same decision records as the digest. When rebuilt
-copy placement disagrees with the records, use the records’ own lists and
+The summary uses the same decision records as the digest. The report shows only what was found.
+When rebuilt copy placement disagrees with the records, use the records’ own lists and
 `audit query dep <id> --bundle <dir>`. The report and summary also show run evidence.
 
 Audit keeps reusable advisory and registry responses in a shared cache
@@ -227,10 +227,25 @@ flowchart LR
   B --> C[Planned pull requests]
   C --> D[remediation-plan.json]
   D --> E[remediation-plan.html]
+  D --> F[Somebody makes the pull requests]
+  F --> G[remediation-work.json]
+  G --> E
 ```
 
+**See each file of one small example,** `vuln-yarn-classic` with four planned pull requests:
+
+| File | What it says | Example | Form |
+|---|---|---|---|
+| `remediation-plan.json` | What to do. Audit writes it, and `audit report` leaves it as it is [once the work began](guides/remediation-plan.md#when-the-plan-file-stays) | [Plan](../samples/dependency-audit/vuln-yarn-classic/remediation-plan.json) | [Schema](schema/zazzles.audit.remediation-plan.v1.schema.json) · [Fields](reference/records.md#remediation-plan) |
+| `remediation-work.json` | What became of each planned pull request: its state, address, tests and a note | [Work](../samples/dependency-audit/vuln-yarn-classic/after-the-work/remediation-work.json) | [Schema](schema/zazzles.remediation.plan-work.v2.schema.json) · [Fields](reference/records.md#the-record-of-the-work) |
+| `remediation-plan.html` | Both, for you to read | [Before the work](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/remediation-plan.html) · [after it](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/after-the-work/remediation-plan.html) | [How to read it](guides/remediation-plan.md) |
+
+The pull requests in the example of the work are made up. The one of [juice-shop](https://zazzcode.github.io/zazzles/dependency-audit/juice-shop/remediation-plan.html)
+shows a large plan in two phases.
+
 **1. Steps.** For npm, pnpm and Yarn the steps are the rows of the plan; for Composer they are its actions.
-Flat Python requirements have fixed releases but no known order, so such a project gets a list and no ordered plan.
+For pinned Python packages Audit looks for [one set of versions](guides/remediation-plan.md#pinned-python-packages) that takes the fixes and fits
+together. The set is one planned pull request. Only a project without such a set gets a list and no ordered plan.
 
 **2. Planned pull requests.** The planner groups the steps and puts them in this order:
 
@@ -277,13 +292,30 @@ up to the plan's total. What Audit does not know, the page says in words.
 **5. Your decision.** Each pull request is meant to be prepared and tested before you decide. You then merge it or close it
 without merging. "Decision required" marks forced versions and new runtime versions, and says what follows from each answer.
 
-**6. After the work.** The page begins with [one list of its pull requests](guides/remediation-plan.md#write-the-links-and-states-into-the-page).
-Write a link and a state there, and the page shows them. For test results and the choice between two options, a second file beside the plan, `remediation-work.json`, says which planned pull request became which real
-one, its state and whether its tests passed. `audit report` then draws the page again with links and states, and leaves the
-plan as it was. With two options you can choose one on the page: it lists what to merge, in order, and what to close. The page
+**6. After the work.** [Two JSON files stand behind the page](guides/remediation-plan.md#two-files-behind-the-page). `remediation-plan.json`
+says what to do. `audit report` leaves it as it is once the work began; `enrich` and a new audit make a new plan. `remediation-work.json` says what became of each planned pull request: its state, its address and
+whether its tests passed. `audit report` draws the page from both. For a quick link or state you can also
+[write it into the page](guides/remediation-plan.md#write-the-states-into-the-page), whose list has the same form. With two options and the
+second file you can choose one on the page: it lists what to merge, in order, and what to close. The page
 asks no server, so it is as old as the time that it names.
 
-**Limits today.** Nothing in Zazzles writes the list or `remediation-work.json` yet: you or your own tool do it. The remediation Agent does
+The two files are tied by a fingerprint. `remediation-work.json` has the SHA-256 of the plan that it follows, and names each pull request
+by its `unit`, the ID that it has in the plan:
+
+```json
+{
+  "unit": "common",
+  "state": "ready",
+  "url": "https://git.example/vuln-yarn-classic/pull/103",
+  "tests": "passed",
+  "note": "The tests of all three packages pass."
+}
+```
+
+A state is `planned`, `open`, `ready`, `merged`, `closed` or `not_made`. Audit refuses work of another plan, a pull request that the plan does not
+have, and a state that does not fit its tests or address. It then says why and leaves the page as it was.
+
+**Limits today.** Nothing in Zazzles writes `remediation-work.json` yet: you or your own tool do it. The remediation Agent does
 not follow the page yet, so its pull requests can be grouped and ordered in another way. No page shows what is really fixed: run
 Audit again for that.
 
@@ -339,9 +371,8 @@ The audit retains that declaration separately from native extension evidence.
 ## Runtime lifecycle
 
 Under **Runtime lifecycle**, read **Runtime status** to see each project's saved baseline and
-its source. The line to move to is in the [remediation plan](guides/remediation-plan.md). A project
-without steps in the plan has the same checks in **Phase 0** under
-**Check runtime**, with the target when an upgrade is planned and else the next line with enough support. A declared minimum can be near its support deadline while
+its source. The line to move to is in the [remediation plan](guides/remediation-plan.md), and for a project
+without steps there in `remediation.json`. A declared minimum can be near its support deadline while
 production already uses a newer line. Check the measured versions in development, CI and
 production before using the plan. **Verification required** means the evidence cannot
 establish support. Review the declaration separately if the deployed version meets the target.
@@ -415,7 +446,7 @@ when a runtime baseline exists, else "not evaluated", and the missing evidence (
 limits); a last line counts the rest and points to `audit query runtime`. When `summary.md` would exceed 60,000 bytes, the block and the
 rows collapse to one line after the run evidence block does. The `Runtime lifecycle` section of the report lists one row per project,
 runtime, environment and context: affected root, environment, declaration source, status, end
-date with its precision, evaluation runtime with the target or, without a planned upgrade, "no change planned", "no upgrade planned", "upgrade needed, no order found" or "upgrade needed, no step planned", blockers and missing evidence. A row
+date with its precision, current release with the locked packages that do not accept it, and missing evidence. A row
 lists its first declaration and folds the rest; 30 rows are shown and the rest fold below them.
 Runtime maintenance, package deprecation, abandoned packages and advisories keep separate
 labels. The digest's run conditions state every project's runtime baseline, in the companion's

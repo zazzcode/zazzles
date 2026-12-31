@@ -5,6 +5,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"net/http"
@@ -24,6 +26,7 @@ type Client struct {
 	provider, model, key, endpoint string
 	http                           *http.Client
 	limiter                        *requestLimiter
+	unescapedHTML                  bool
 }
 
 // New configures an explicit provider and credential without making a request.
@@ -166,13 +169,27 @@ func (c *Client) payload(use analysis.CandidateUse) ([]byte, error) {
 	return payload, err
 }
 
+// marshalRequest uses the same escaping for the nested evidence string, any
+// extra questions, and the provider envelope.
+func (c *Client) marshalRequest(v any) ([]byte, error) {
+	return jsonv2.Marshal(v, json.DefaultOptionsV1(), jsontext.EscapeForHTML(!c.unescapedHTML))
+}
+
 // budgetedPayload always compacts the wire representation before applying the
 // role-based context budget. Candidate indices are remapped before wire projection.
-func (c *Client) budgetedPayload(use analysis.CandidateUse) ([]byte, []analysis.EvidenceOmission, error) {
+func (c Client) budgetedPayload(use analysis.CandidateUse) ([]byte, []analysis.EvidenceOmission, error) {
 	if analysispacks.ObservationOnly(use.Kind) {
 		return nil, nil, errors.New(analysispacks.OutboundNotAssessed)
 	}
 	payload, err := c.payloadForm(use, true)
+	if err != nil || len(payload) <= requestLimit {
+		return payload, nil, err
+	}
+	// Keep the original bytes when they fit. Otherwise try the complete
+	// request without HTML escapes before shedding evidence. The value
+	// receiver keeps this choice local to this request and all its retries.
+	c.unescapedHTML = true
+	payload, err = c.payloadForm(use, true)
 	if err != nil || len(payload) <= requestLimit {
 		return payload, nil, err
 	}
@@ -212,10 +229,16 @@ func (c *Client) payloadForm(use analysis.CandidateUse, compact bool) ([]byte, e
 	return c.payloadWith(use, compact, true)
 }
 
+// familyRequestUse selects the record seen by the family request. Both the
+// builder and the budget need the same view of the evidence.
+func familyRequestUse(use analysis.CandidateUse) analysis.CandidateUse {
+	return withoutPageValueFacts(withoutStartFacts(renderJudgedApart(judgedApart(use))))
+}
+
 // payloadWith builds the request; resolve false leaves out the resolution
 // questions, the last reduction for a request that does not otherwise fit.
 func (c *Client) payloadWith(use analysis.CandidateUse, compact, resolve bool) ([]byte, error) {
-	payload, err := c.familyPayload(withoutPageValueFacts(withoutStartFacts(renderJudgedApart(judgedApart(use)))), compact, resolve)
+	payload, err := c.familyPayload(familyRequestUse(use), compact, resolve)
 	if err != nil {
 		return nil, err
 	}
@@ -398,7 +421,7 @@ func (c *Client) familyPayload(use analysis.CandidateUse, compact, resolve bool)
 	if len(asks) > 0 {
 		instruction += " Questions named resolve_* ask about one point the scanner could not resolve; answer each from the supplied source alone. Their _cite companions offer ordered eN/gN evidence chains: cite only the chain you relied on, and none when no chain fits. The scanner checks each cited chain against this request before an answer counts."
 	}
-	evidence, err := json.Marshal(struct {
+	evidence, err := c.marshalRequest(struct {
 		Components         any                            `json:"analysis_components,omitempty"`
 		Instruction        string                         `json:"instruction"`
 		AnalysisGuidelines *guidelines.AnalysisGuidelines `json:"analysis_guidelines,omitempty"`
@@ -422,7 +445,7 @@ func (c *Client) familyPayload(use analysis.CandidateUse, compact, resolve bool)
 		for _, q := range extra {
 			qs = append(qs, map[string]any{"type": "choice", "name": q.name, "instructions": q.instructions, "choices": q.choices})
 		}
-		return json.Marshal(map[string]any{"model": c.model, "input": string(evidence), "questions": qs})
+		return c.marshalRequest(map[string]any{"model": c.model, "input": string(evidence), "questions": qs})
 	}
 	qs := map[string]any{}
 	for _, q := range expectedQuestions {
@@ -443,7 +466,7 @@ func (c *Client) familyPayload(use analysis.CandidateUse, compact, resolve bool)
 	if c.provider == "gemini" {
 		field = "input"
 	}
-	return json.Marshal(map[string]any{"model": c.model, field: string(evidence), "questions": qs})
+	return c.marshalRequest(map[string]any{"model": c.model, field: string(evidence), "questions": qs})
 }
 
 type answer struct {

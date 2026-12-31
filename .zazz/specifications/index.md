@@ -317,6 +317,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 ### Audit remediation planner
 
+- 2026-12-30 · [Audit remediation planner 04b — The plan file and the work file](initiatives/audit-remediation-planner/04b-plan-and-work-files.md) · 04b-1 built, reviewed once and repaired
 - 2026-12-30 · [Audit remediation planner 15 — The audit report shows only findings](initiatives/audit-remediation-planner/15-report-with-findings-only.md) · Being built on `audit-report-findings-only`
 - 2026-12-30 · [Audit remediation planner 14 — Fixed releases that do not fit today](initiatives/audit-remediation-planner/14-fixed-releases-that-do-not-fit.md) · Merged, [#1011](https://github.com/zazzcode/zazzles/pull/1011)
 - 2026-12-30 · [Audit remediation planner 09b — The list of pull requests in the page](initiatives/audit-remediation-planner/09b-pull-request-list.md) · Merged, [#1013](https://github.com/zazzcode/zazzles/pull/1013)
@@ -373,6 +374,16 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 ### Declared facts
 
+- 2026-12-31 · [Declared facts 60 — Java inherited method names](initiatives/scan-declared-facts/60-java-object-methods.md) · In review ([#1040](https://github.com/zazzcode/zazzles/pull/1040))
+- 2026-12-31 · [Declared facts 61 — Java HTTP entries and their parameters](initiatives/scan-declared-facts/61-java-http.md) · In review ([#1041](https://github.com/zazzcode/zazzles/pull/1041))
+- 2026-12-31 · [Declared facts 62 — Java logging method names](initiatives/scan-declared-facts/62-java-logging.md) · In review ([#1042](https://github.com/zazzcode/zazzles/pull/1042))
+- 2026-12-31 · [Declared facts 63 — Java annotation elements](initiatives/scan-declared-facts/63-java-annotation-elements.md) · In review ([#1043](https://github.com/zazzcode/zazzles/pull/1043))
+- 2026-12-31 · [Declared facts 64 — Java implicit type names](initiatives/scan-declared-facts/64-java-implicit-types.md) · In review ([#1044](https://github.com/zazzcode/zazzles/pull/1044))
+- 2026-12-31 · [Declared facts 65 — Java interpreter names](initiatives/scan-declared-facts/65-java-interpreter-names.md) · In review ([#1045](https://github.com/zazzcode/zazzles/pull/1045))
+- 2026-12-31 · [Declared facts 66 — PHP Doctrine fluent setters](initiatives/scan-declared-facts/66-php-doctrine-setters.md) · In review ([#1046](https://github.com/zazzcode/zazzles/pull/1046))
+- 2026-12-31 · [Declared facts 67 — PHP Doctrine builder text and roots](initiatives/scan-declared-facts/67-php-doctrine-builder.md) · In review ([#1047](https://github.com/zazzcode/zazzles/pull/1047))
+- 2026-12-31 · [Declared facts 68 — PHP Doctrine DBAL methods](initiatives/scan-declared-facts/68-php-doctrine-dbal.md) · In review ([#1048](https://github.com/zazzcode/zazzles/pull/1048))
+- 2026-12-31 · [Declared facts 69 — PHP Doctrine ORM methods](initiatives/scan-declared-facts/69-php-doctrine-orm.md) · In review ([#1049](https://github.com/zazzcode/zazzles/pull/1049))
 - 2026-12-30 · [Declared facts 38 — JavaScript database package names](initiatives/scan-declared-facts/38-js-store-packages.md) · In review ([#977](https://github.com/zazzcode/zazzles/pull/977))
 - 2026-12-30 · [Declared facts 39 — JavaScript Prisma method names](initiatives/scan-declared-facts/39-js-prisma-methods.md) · In review ([#978](https://github.com/zazzcode/zazzles/pull/978))
 - 2026-12-30 · [Declared facts 40 — JavaScript model write names](initiatives/scan-declared-facts/40-js-model-writes.md) · In review ([#979](https://github.com/zazzcode/zazzles/pull/979))

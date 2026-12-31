@@ -52,8 +52,8 @@ func planPageOf(data []byte, w io.Writer) error {
 
 // planPageBeside says what report.html needs to know of the page that will stand beside it, nil when none
 // will. The staged files come first, then those that stay in the saved folder. Rule: a record that is not
-// known to be of these findings, or a page without their hash, gives nil, so the report keeps its own
-// recommendations.
+// known to be of these findings, or a page without their hash, gives nil, so the report has no link and
+// says why.
 func planPageBeside(f model.Findings, stage, saved string) *model.PlanPageView {
 	read := func(name string) (data []byte, folder string) {
 		for _, folder := range []string{stage, saved} {

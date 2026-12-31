@@ -61,7 +61,7 @@ func TestGuidesPutTestsFirst(t *testing.T) {
 		"running-a-remediation.md": "or on the last of the drafts with the [working tests](#make-the-tests-work-first) and the [removals](",
 		"planning-review-units.md": "missing or broken tests come first. when they are more than a few files, or when siblings follow, they get a draft of their own and the other units build on it. a draft that removes packages that nothing uses comes next, and the other units then build on that one",
 	} {
-		body := strings.Join(strings.Fields(strings.ToLower(readFixture(t, filepath.Join("..", ".."), "docs/agent/"+file))), " ")
+		body := strings.Join(strings.Fields(strings.ToLower(readFixture(t, filepath.Join("..", "..", "docs", "agent"), file))), " ")
 		if !strings.Contains(body, want) {
 			t.Errorf("%s omits %q", file, want)
 		}

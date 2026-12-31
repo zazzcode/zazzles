@@ -121,18 +121,18 @@ func (c *Client) withQuestion(payload []byte, field string, facts any, name, ins
 	if json.Unmarshal(payload, &body) != nil || json.Unmarshal(body[input], &text) != nil || !strings.HasSuffix(text, "}") {
 		return nil, errors.New("could not add the question " + name)
 	}
-	encoded, err := json.Marshal(facts)
+	encoded, err := c.marshalRequest(facts)
 	if err != nil {
 		return nil, errors.New("could not encode the facts of the question " + name)
 	}
 	text = strings.TrimSuffix(text, "}") + `,"` + field + `":` + string(encoded) + "}"
-	if body[input], err = json.Marshal(text); err != nil {
+	if body[input], err = c.marshalRequest(text); err != nil {
 		return nil, errors.New("could not encode evidence")
 	}
 	if body["questions"], err = c.addQuestion(body["questions"], name, instructions, choices); err != nil {
 		return nil, err
 	}
-	return json.Marshal(body)
+	return c.marshalRequest(body)
 }
 
 func (c *Client) addQuestion(questions json.RawMessage, name, instructions string, choices []map[string]string) (json.RawMessage, error) {
@@ -141,11 +141,11 @@ func (c *Client) addQuestion(questions json.RawMessage, name, instructions strin
 		if err := json.Unmarshal(questions, &list); err != nil {
 			return nil, errors.New("could not read the questions")
 		}
-		q, err := json.Marshal(map[string]any{"type": "choice", "name": name, "instructions": instructions, "choices": choices})
+		q, err := c.marshalRequest(map[string]any{"type": "choice", "name": name, "instructions": instructions, "choices": choices})
 		if err != nil {
 			return nil, err
 		}
-		return json.Marshal(append(list, q))
+		return c.marshalRequest(append(list, q))
 	}
 	var byName map[string]json.RawMessage
 	if err := json.Unmarshal(questions, &byName); err != nil {
@@ -155,12 +155,12 @@ func (c *Client) addQuestion(questions json.RawMessage, name, instructions strin
 	for _, choice := range choices {
 		criteria[choice["value"]] = choice["description"]
 	}
-	q, err := json.Marshal(map[string]any{"type": "choice", "instructions": instructions, "criteria": criteria})
+	q, err := c.marshalRequest(map[string]any{"type": "choice", "instructions": instructions, "criteria": criteria})
 	if err != nil {
 		return nil, err
 	}
 	byName[name] = q
-	return json.Marshal(byName)
+	return c.marshalRequest(byName)
 }
 
 func originFacts(use analysis.CandidateUse, e *analysis.EntryPoint) map[string]any {

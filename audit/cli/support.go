@@ -1,12 +1,10 @@
 package cli
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -312,23 +310,14 @@ func (b bundle) pinsPublic(entry pythonRun) bool {
 	}
 	sources := make([][]byte, 0, len(entry.Sources))
 	for _, source := range entry.Sources {
-		sources = append(sources, bytes.TrimPrefix(b.Raw[source.Raw.Path], []byte("\xef\xbb\xbf")))
+		sources = append(sources, b.Raw[source.Raw.Path])
 	}
-	return !slices.ContainsFunc(sources, func(data []byte) bool { return !knownPinLines(data) }) && freshness.PinSourcesPublic(sources)
+	return freshness.PinSourcesPublic(sources)
 }
 
-// knownPinLine matches the lines of a requirements file that cannot name an unread package index:
-// comments, pins, local paths, hashes, includes, and an index address, which PinSourcesPublic judges.
-var knownPinLine = regexp.MustCompile(`^(?:#|[A-Za-z0-9]|\.{0,2}/|-[rc]|--hash[= ]|--require-hashes(?:[ \t]+#.*)?$|(?:-e|-i|--requirement|--constraint|--editable|--index-url)[ \t=])`)
-
-// knownPinLines reports whether every line has a known form. Any other line is no proof that the
-// packages come from the public index.
+// knownPinLines reports whether every line has a known form and names no other package index.
 func knownPinLines(data []byte) bool {
-	// pip also ends a line at these characters, and the readers here do not.
-	return !bytes.ContainsAny(data, "\v\f\x1c\x1d\x1e\u0085\u2028\u2029") && !slices.ContainsFunc(run.ConfigLines(data), func(line string) bool {
-		line = strings.TrimSpace(line)
-		return line != "" && !knownPinLine.MatchString(line)
-	})
+	return freshness.PinSourcesPublic([][]byte{data})
 }
 
 func pythonScope(group, input string) string {

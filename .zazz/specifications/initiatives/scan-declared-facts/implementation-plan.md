@@ -389,6 +389,14 @@ in the PHP call switch in T1-9.
 in the PHP call switch in T1-9.
 [Contract 50](50-php-callbacks.md) covers PHP callbacks in T1-9.
 [Contract 51](51-symfony-inputs.md) covers Symfony input methods in T1-10.
+[Contract 66](66-php-doctrine-setters.md) shares one T1-9 comparison
+for Doctrine setters on two PHP receivers.
+[Contract 67](67-php-doctrine-builder.md) keeps the T1-9 argument ranges, roots
+and function selection for 21 PHP Doctrine builder methods.
+[Contract 68](68-php-doctrine-dbal.md) keeps the T1-9 receiver, result and
+startup decisions for twelve PHP Doctrine DBAL methods.
+[Contract 69](69-php-doctrine-orm.md) keeps the T1-9 receiver, parameter, result
+and startup decisions for 21 PHP Doctrine ORM methods.
 [Contract 52](52-python-final-names.md) covers the remaining Python names for function selection in T1-5.
 [Contract 53](53-python-framework-calls.md) covers qualified Python framework calls in T1-10.
 Each remaining outline gets a fresh count at its base when its
@@ -399,6 +407,25 @@ the remaining four names in the T1-4 estimate. The two other functions in
 that catalog keep their existing behavior and owner.
 
 ### Adding roles across languages
+
+Michael chose `entry` for names that register or expose a handler.
+[Contract 61](61-java-http.md) uses the category for Java class and
+method annotations and servlet handler names. The request fields
+stay under `input`. The reader keeps separate walks for controller
+and servlet declarations because the stopping conditions differ.
+The Java registry in the preceding change remains usable on its own.
+
+Michael chose `name_resolution` for names used to decide which
+definition a reference can select. [Contract 60](60-java-object-methods.md)
+uses `JavaObjectMethod` for names where the Java reader considers a
+possible inherited overload. The definition and receiver checks stay
+with the Java reader. This addition can land independently.
+
+Michael approved `setting` for a name that identifies a configuration
+option. [Contract 63](63-java-annotation-elements.md) uses one Java
+role to distinguish the default annotation element from three
+context-specific aliases. The caller decides which alias applies
+and handles missing arguments and competing values.
 
 Michael chose `control_flow` for names a reader uses to decide whether
 execution can continue. [Contract 54](54-control-flow.md) applies the
@@ -1099,12 +1126,22 @@ the chosen base contains all separately delivered prerequisites.
 | 43 | T1-8 · Java receiver names | [43](43-java-receiver-names.md) | `scan-declared-facts-43-java-receiver-names` | `stage` | 12 | T1-2 and the Java reader tests on the base | Equal output, scoped names test and allocation check |
 | 44 | T1-8 · Java instance method names | [44](44-java-instance-methods.md) | `scan-declared-facts-44-java-instance-methods` | `stage` | 16 | T1-2 and the Java reader tests on the base | Equal output, scoped names test and allocation check |
 | 45 | T1-8 · Java static binding names | [45](45-java-static-bindings.md) | `scan-declared-facts-45-java-static-bindings` | `stage` | 12 | T1-2 and the Java reader tests on the base | Equal output, scoped names test and allocation check |
+| 60 | T1-9 · Java inherited method names | [60](60-java-object-methods.md) | `scan-declared-facts-60-java-object-methods` | `stage` | 12 | Java binding checks on stage | Definition, receiver, candidate and registration identity |
+| 61 | T1-10 · Java HTTP names | [61](61-java-http.md) | `scan-declared-facts-61-java-http` | `scan-declared-facts-60-java-object-methods` | 14 + fixture | Java registry and coverage in #1040 | Handler, route, input and gap identities |
+| 62 | T1-9 · Java logging method names | [62](62-java-logging.md) | `scan-declared-facts-62-java-logging` | `scan-declared-facts-61-java-http` | 13 | Java registry and HTTP handler checks in #1041 | Logger field, initializer and call identities |
+| 63 | T1-10 · Java annotation elements | [63](63-java-annotation-elements.md) | `scan-declared-facts-63-java-annotation-elements` | `scan-declared-facts-62-java-logging` | 13 and a scoped fixture | Registry and Java test baseline after #1042 | Which annotation argument supplies a value |
+| 64 | T1-9 · Java implicit type names | [64](64-java-implicit-types.md) | `scan-declared-facts-64-java-implicit-types` | `scan-declared-facts-63-java-annotation-elements` | 15 | Java reader and input test baseline after #1043 | The implicit type of an unbound simple name |
+| 65 | T1-9 · Java interpreter names | [65](65-java-interpreter-names.md) | `scan-declared-facts-65-java-interpreter-names` | `scan-declared-facts-64-java-implicit-types` | 11 | Java command reader after #1044 | Exact first operand, common option and saved label |
 | 46 | T1-9 · PHP string transform names | [46](46-php-string-transforms.md) | `scan-declared-facts-46-php-string-transforms` | `stage` | 16 | T1-4 and the call index on the base | Equal output, scoped names test and allocation check |
 | 47 | T1-9 · PHP string calls with unknown effect | [47](47-php-string-calls.md) | `scan-declared-facts-47-php-string-calls` | `stage` | 13 | T1-4 and the call index on the base | Equal output, scoped names test and allocation check |
 | 48 | T1-9 · PHP file call names | [48](48-php-file-calls.md) | `scan-declared-facts-48-php-file-calls` | `stage` | 17 | T1-4 and the PHP startup lists on the base | Equal output, scoped names test and allocation check |
 | 49 | T1-9 · PHP MySQLi function names | [49](49-php-mysqli-calls.md) | `scan-declared-facts-49-php-mysqli-calls` | `stage` | 16 | T1-4 and the PHP startup lists on the base | Equal output, scoped names test and allocation check |
 | 50 | T1-9 · PHP callback names | [50](50-php-callbacks.md) | `scan-declared-facts-50-php-callbacks` | `stage` | 12 | Approved callback category and T1-4 | Equal output, scoped names test and allocation check |
 | 51 | T1-10 · Symfony request, bag and upload method names | [51](51-symfony-inputs.md) | `scan-declared-facts-51-symfony-inputs` | `scan-declared-facts-50-php-callbacks` | 13 | Input category and reviewed PHP registrations in #1007 | Equal output, scoped names test and allocation check |
+| 66 | T1-9 · PHP Doctrine fluent setters | [66](66-php-doctrine-setters.md) | `scan-declared-facts-66-php-doctrine-setters` | `stage` | 11 | Existing PHP SQL family | Same receiver and separate flag in both branches |
+| 67 | T1-9 · PHP Doctrine builder text and roots | [67](67-php-doctrine-builder.md) | `scan-declared-facts-67-php-doctrine-builder` | `scan-declared-facts-66-php-doctrine-setters` | 12 | Reviewed PHP reader in [#1046](https://github.com/zazzcode/zazzles/pull/1046) | Preserve raw ranges, alias writes, selection priority and one scoped fixture |
+| 68 | T1-9 · PHP Doctrine DBAL methods | [68](68-php-doctrine-dbal.md) | `scan-declared-facts-68-php-doctrine-dbal` | `scan-declared-facts-67-php-doctrine-builder` | 12 | Reviewed PHP reader in [#1047](https://github.com/zazzcode/zazzles/pull/1047) | Preserve eligibility, bind positions, projection and one scoped fixture |
+| 69 | T1-9 · PHP Doctrine ORM methods | [69](69-php-doctrine-orm.md) | `scan-declared-facts-69-php-doctrine-orm` | `scan-declared-facts-68-php-doctrine-dbal` | 12 | Reviewed PHP reader in [#1048](https://github.com/zazzcode/zazzles/pull/1048) | Preserve receiver choices, cardinality, writes and one scoped fixture |
 | 52 | T1-5 · Python final names for function selection | [52](52-python-final-names.md) | `scan-declared-facts-52-python-final-names` | `scan-declared-facts-51-symfony-inputs` | 19 | Reviewed inventory and scoped fixture in #1009 | Same 104 final names, original consumer subsets, equal output and allocation checks |
 | 53 | T1-10 · Qualified Python framework calls | [53](53-python-framework-calls.md) | `scan-declared-facts-53-python-framework-calls` | `stage` | 18 | Merged Python inventory in #1010 | Same compiled comparisons, early returns, narrower uses and project reports |
 | 54 | T1-9 · Control flow and Python exit calls | [54](54-control-flow.md) | `scan-declared-facts-54-control-flow` | `scan-declared-facts-53-python-framework-calls` | 18 | Contract 53 reviewed, shared category chosen | Both readers agree on the four names and preserve every decision and declaration |

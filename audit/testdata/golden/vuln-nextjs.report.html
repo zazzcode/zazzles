@@ -3,30 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-1ViiHTpgitVmlyXXLtf6mGpx6QqrmbXe7KHUemsPnGk='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-X1Ez1qzMAOy8N2rPWaY7GHm3sHr9te0H&#43;2bP4Uj759A='; base-uri 'none'; form-action 'none'">
 <title>vuln-nextjs · Dependency Audit</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23165f52'/%3E%3Cpath d='M6 7H19L7 19H20' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
-<noscript><style>.more-toggle,.more-label,.action-filter{display:none}.scroll tbody.more{display:table-row-group!important}</style></noscript>
+<noscript><style>.more-toggle,.more-label{display:none}.scroll tbody.more{display:table-row-group!important}</style></noscript>
 </head>
 <body data-default-view="rows">
-<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles</div><h1>vuln-nextjs <small>Dependency Audit</small></h1>
-<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub"><time>2026-11-29T12:00:00Z</time> · all scope</p>
+<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Dependency Audit</span></div><h1>vuln-nextjs</h1>
+<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub"><time>2026-11-29T12:00:00Z</time> · scope all</p>
 <nav><a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
 <section class="scope" id="verdict">
 
-<h2>Remediation overview</h2>
-<p>The <a href="remediation-plan.html">remediation plan</a> has no steps, and says why.</p>
-<strong>Recommendations not evaluated</strong> · Request candidate evaluation with <code>--remediation-facts</code>.
+<h2>Overview</h2>
+<p>Why there are no steps: <a href="remediation-plan.html">remediation plan</a>.</p>
 <div class="metrics">
 <a href="#instances">Affected dependency instances<b>7</b></a>
-
 <a href="#advisories">Security advisories<b>63</b><small>Distinct advisory IDs</small></a></div>
 <p>Publishers&#39; own advisories: not checked. An advisory that only a package&#39;s publisher lists would be missing here. <a href="#publisher-check">Details</a></p>
 <div class="severity"><b>Instance severity</b><b>Critical</b><b>High</b><b>Moderate</b><b>Low</b><b>Unknown</b><b>Total</b>
 <span>Production</span><b>2</b><b>4</b><b>0</b><b>0</b><b>0</b><b>6</b><span>Development</span><b>0</b><b>1</b><b>0</b><b>0</b><b>0</b><b>1</b><span>All scopes</span><b>2</b><b>5</b><b>0</b><b>0</b><b>0</b><b>7</b></div>
 <details><summary>How instances are counted</summary>Each affected installation at a location in a project counts once, at its highest recorded severity. A package version can have multiple installations. Advisory IDs can affect multiple projects.</details>
 <details class="no-print"><summary>Saved verdict</summary><section data-section="verdict">
-<p>7 affected copies in 1 project: 6 production, 1 development.</p><p>Planned: 0 cleared by 0 rows. Left: 7 in 3 lines. Code change likely: 0 rows.</p><p>Decision set: rows 1, 2, 3. Open their records; every other row is complete here.</p><p>Publishers&#39; own advisories: not checked. An advisory that only a package&#39;s publisher lists would be missing here.</p>
+<p>7 affected copies in 1 project: 6 production, 1 development.</p><p>Publishers&#39; own advisories: not checked. An advisory that only a package&#39;s publisher lists would be missing here.</p>
 <div class="scroll"><table><thead><tr><th>Scope</th><th>Critical</th><th>High</th><th>Moderate</th><th>Low</th><th>Total</th></tr></thead><tbody><tr><td>prod</td><td>2</td><td>4</td><td>0</td><td>0</td><td>6</td></tr><tr><td>dev</td><td>0</td><td>1</td><td>0</td><td>0</td><td>1</td></tr></tbody></table></div>
 </section></details></section>
 <section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Usage and test coverage require verification. </small></summary>
@@ -34,62 +32,13 @@
 <dl class="conditions"><dt>Scope</dt><dd><code>all</code>.</dd><dt>Project root (pnpm)</dt><dd><span class="flag">Coverage gap</span> tool <code>pnpm 11.25.0</code>, lockfile <code>pnpm-lock.yaml</code> <code>sha256:bbff30fb</code>. Candidate evaluation: off. Runtime: <code>node</code> lifecycle <code>supported</code> (worst of 1 row); no runtime baseline.</dd><dt>Advisory sources</dt><dd><span class="flag">Coverage gap</span> <code>osv</code> not fetched, <code>nvd</code> not fetched, <code>kev</code> not fetched, <code>epss</code> not fetched.</dd><dt>Publisher advisories</dt><dd><span class="flag">Coverage gap</span> not checked (<code>--publisher-advisories</code> was not used).</dd><dt>Usage scan</dt><dd>complete, 5 files, 7 categories.</dd><dt>Vendored contents</dt><dd><span class="flag">Coverage gap</span> not inspected (<code>--inspect-artifacts</code> off).</dd><dt>Limits</dt><dd>none.</dd><dt>Other units, not used below</dt><dd>7 affected package versions; 63 advisories; 71 advisory ID sets; 99 occurrences.</dd><dt>Advisory detail</dt><dd><span class="flag">Coverage gap</span> not fetched (offline).</dd></dl>
 <ul class="release-age"><li><code>.</code> (pnpm): Release age: declared 1440 minutes (<code>pnpm-11-default</code>); effective: not applied (candidate evaluation off).</li></ul>
 <div class="evidence-block" data-block="evidence"><h3>Run evidence</h3><ul><li>Affected copies by scope: all 7 (1/1 projects) · prod 6 (1/1 projects) · dev 1 (1/1 projects) · unknown 0 (1/1 projects).</li><li>Excluded member locks: none.</li><li>Sources not final: 8: <code>.</code> epss, all pass: <code>missing_input</code> (<code>skipped_offline</code>); <code>.</code> kev, all pass: <code>missing_input</code> (<code>skipped_offline</code>); <code>.</code> nvd, all pass: <code>missing_input</code> (<code>skipped_offline</code>); and 5 more.</li><li>Open disagreements: 0.</li><li>Inconsistent lock edges: 0.</li><li>Evidence complete: no, 6 limits.</li><li>Full evidence: <a href="#evidence">Run evidence</a>, <code>evidence.json</code> and <code>audit query evidence</code>.</li></ul></div><div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Runtime status: <code>node</code> <code>supported</code> (1 <code>supported</code> of 1 row).</li><li>Lifecycle assessed <code>2026-11-29T12:00:00Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-harness</code> <code>sha256:37d8fbb8</code>, 0 days old.</li><li>Not available: recommendations not requested; package freshness not requested.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
-<details class="ledger no-print" id="ledger"><summary>Saved dependency records · 3 rows</summary>
+<details class="ledger no-print" id="ledger"><summary>Saved dependency records</summary>
 <section class="scope"><h2>Workspace members of <code>.</code> (pnpm)</h2>
 <div class="scroll"><table><thead><tr><th>Member</th><th>Prod C/H/M/L/U</th><th>Dev C/H/M/L/U</th><th>Exclusive</th></tr></thead><tbody>
 <tr><td><code>.</code></td><td>1/2/0/0/0</td><td>0/1/0/0/0</td><td>4</td></tr><tr><td><code>targets/react2shell</code></td><td>1/2/0/0/0</td><td>0/0/0/0/0</td><td>3</td></tr></tbody></table></div></section>
-<section class="scope" id="saved-actions" data-section="actions"><h2>Actions</h2>
-<p>Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). <code>Clears</code> and <code>Open</code> hold only in this order; <code>Alone</code> holds in any order; <code>Leaves</code> is what stays open after every row.</p>
-<div class="action-filter" data-filters><label>Scope <select data-filter="scope"><option value="">all</option><option>prod</option><option>dev</option><option>unknown</option></select></label>
-<label>Action <select data-filter="class"><option value="">all</option><option>runtime-prerequisite</option><option>remove-unused</option><option>refresh-in-range</option><option>bump</option><option>major</option><option>parent-led</option><option>override</option><option>replace</option><option>none</option></select></label>
-<label>Text <input type="search" data-filter="text"></label></div>
-<h3>Actions in order: <code>.</code> (pnpm, <code>package.json</code>)</h3>
-<div class="scroll"><table class="actions-table" data-actions><thead><tr><th>#</th><th>ID</th><th>Subject</th><th>Declared</th><th>Installed</th><th>Scope</th><th>Used</th><th>Affected C/H/M/L/U</th><th>Action</th><th>Target</th><th>Alone</th><th>Clears</th><th>Leaves</th><th>Open</th><th>Runtime</th><th>Flags</th></tr></thead>
-<tbody class="action" data-id="dep:package.json:next" data-scope="prod" data-class="none">
-<tr class="action-row"><td>1</td><td>dep:package.json:next</td><td><a href="#d-e080e050be">next</a></td><td>13.4.19</td><td>13.4.19</td><td>prod</td><td>script</td><td>1/2/0/0/0</td><td>none</td><td>-</td><td>0</td><td>0</td><td>3</td><td>7</td><td>-</td><td></td></tr>
-<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No package-manager command. Used at <code>package.json:7</code> and 5 more. Leaves 3 (see Left open). Notes: <code>referenced_by_tooling_only</code>.</p>
-<p>Used at package.json:7, package.json:8, package.json:9</p>
 
-
-
-<p>Leaves: <a href="#l-bdc8e5400c"><code>dep:package.json:next#not_evaluated</code></a></p></details></td></tr></tbody>
-<tbody class="action" data-id="dep:targets/react2shell/package.json:next" data-scope="prod" data-class="none">
-<tr class="action-row"><td>2</td><td>dep:targets/react2shell/package.json:next</td><td><a href="#d-c1f9cb8076">next</a></td><td>15.0.4</td><td>15.0.4</td><td>prod</td><td>script</td><td>1/2/0/0/0</td><td>none</td><td>-</td><td>0</td><td>0</td><td>3</td><td>7</td><td>-</td><td></td></tr>
-<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No package-manager command. Used at <code>targets/react2shell/package.json:7</code> and 5 more. Leaves 3 (see Left open). Notes: <code>referenced_by_tooling_only</code>.</p>
-<p>Used at targets/react2shell/package.json:7, targets/react2shell/package.json:8, targets/react2shell/package.json:9</p>
-
-
-
-<p>Leaves: <a href="#l-81a388b950"><code>dep:targets/react2shell/package.json:next#not_evaluated</code></a></p></details></td></tr></tbody>
-<tbody class="action" data-id="dep:package.json:eslint-config-next" data-scope="dev" data-class="none" data-flags="usage?">
-<tr class="action-row"><td>3</td><td>dep:package.json:eslint-config-next</td><td><a href="#d-8ab1568193">eslint-config-next</a></td><td>13.4.19</td><td>13.4.19</td><td>dev</td><td>?</td><td>0/1/0/0/0</td><td>none</td><td>-</td><td>0</td><td>0</td><td>1</td><td>7</td><td>-</td><td>usage?</td></tr>
-<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No package-manager command. Usage inconclusive: <code>mention_only</code>, <code>convention_loaded</code>. Mentioned at <code>all.json:642</code>, <code>all.json:643</code>, <code>all.json:644</code>. Leaves 1 (see Left open). Notes: <code>usage_inconclusive</code>.</p>
-<p>Used at all.json:642, all.json:643, all.json:644</p>
-
-
-
-<p>Leaves: <a href="#l-af4f2615be"><code>dep:package.json:eslint-config-next#not_evaluated</code></a></p></details></td></tr></tbody>
-</table></div>
-
-</section>
-<section class="scope" id="left-open" data-section="left-open"><h2>Left open</h2>
-
-<div class="scroll"><table class="left-table"><thead><tr><th>ID</th><th>Kind</th><th>Left copies</th><th>Controllers</th><th>Copies</th><th>Worst band</th><th>Scope</th><th>Route</th></tr></thead>
-<tbody class="left" data-line="dep:package.json:next#not_evaluated" data-kind="dependency residual" id="l-bdc8e5400c">
-<tr class="left-row"><td>dep:package.json:next#not_evaluated</td><td>dependency residual</td><td>next 13.4.19, postcss 8.4.14, zod 3.21.4</td><td>next</td><td>3</td><td>critical</td><td>prod</td><td>none next</td></tr>
-<tr class="left-detail"><td colspan="8"><details><summary>3 left copies</summary><ul><li data-copy="c-45161e29af">zod 3.21.4 · zod@3.21.4</li><li data-copy="c-4b661dd894">postcss 8.4.14 · postcss@8.4.14</li><li data-copy="c-e76d51d501">next 13.4.19 · next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</li></ul>
-</details></td></tr></tbody>
-<tbody class="left" data-line="dep:targets/react2shell/package.json:next#not_evaluated" data-kind="dependency residual" id="l-81a388b950">
-<tr class="left-row"><td>dep:targets/react2shell/package.json:next#not_evaluated</td><td>dependency residual</td><td>next 15.0.4, postcss 8.4.31, sharp 0.33.5</td><td>next</td><td>3</td><td>critical</td><td>prod</td><td>none next</td></tr>
-<tr class="left-detail"><td colspan="8"><details><summary>3 left copies</summary><ul><li data-copy="c-7c7c9f2734">sharp 0.33.5 · sharp@0.33.5</li><li data-copy="c-991778639b">next 15.0.4 · next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</li><li data-copy="c-df86a97c20">postcss 8.4.31 · postcss@8.4.31</li></ul>
-</details></td></tr></tbody>
-<tbody class="left" data-line="dep:package.json:eslint-config-next#not_evaluated" data-kind="dependency residual" id="l-af4f2615be">
-<tr class="left-row"><td>dep:package.json:eslint-config-next#not_evaluated</td><td>dependency residual</td><td>minimatch 9.0.3</td><td>eslint-config-next</td><td>1</td><td>high</td><td>dev</td><td>none minimatch</td></tr>
-<tr class="left-detail"><td colspan="8"><details><summary>1 left copy</summary><ul><li data-copy="c-bccdd3b123">minimatch 9.0.3 · minimatch@9.0.3</li></ul>
-</details></td></tr></tbody>
-</table></div>
-
-</section></details>
+<section class="scope" id="uses"><h2>Direct dependencies that bring in an affected package</h2><p class="sub">What the project declares and what is installed. A place in the code is a hint, and does not say that the weak code runs.</p>
+<ul><li><code>.</code> · <strong>next 13.4.19</strong> · prod · declared <code>13.4.19</code> in dependencies · 3 affected copies · Used at package.json:7, package.json:8, package.json:9 and 3 more · <code>dep:package.json:next</code></li><li><code>.</code> · <strong>next 15.0.4</strong> · prod · declared <code>15.0.4</code> in dependencies · 3 affected copies · Used at targets/react2shell/package.json:7, targets/react2shell/package.json:8, targets/react2shell/package.json:9 and 3 more · <code>dep:targets/react2shell/package.json:next</code></li><li><code>.</code> · <strong>eslint-config-next 13.4.19</strong> · dev · declared <code>13.4.19</code> in devDependencies · 1 affected copy · Used at all.json:642, all.json:643, all.json:644 · <code>dep:package.json:eslint-config-next</code></li></ul></section></details>
 <style>:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
@@ -160,10 +109,6 @@ th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;o
 .dependency-group.dev .dependency-heading{border-left-color:#546798;background:#edf0f7}
 .dependency-table{min-width:56rem}
 .dependency-scroll{container-type:inline-size}
-.dependency-table.row-toggle .library-row{cursor:pointer}
-@media(hover:hover){.dependency-table.row-toggle .library-row:hover{background:#f3f8f6}}
-.row-toggle .detail-row:has(>td>.library-details:not([open])){display:none}
-.row-toggle .library-details>summary{display:none}
 .detail-row>td{padding:0;background:#f5f9f8}
 .library-details{position:sticky;left:0;max-width:100cqw;padding:14px 22px 20px}
 .library-details h5{margin:0 0 8px;font-size:15px}
@@ -188,9 +133,6 @@ th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;o
 .flag{display:inline-block;color:#8c401d;background:#fff1e8;border-radius:4px;padding:0 6px;font-size:12px;font-weight:650}
 .note-callout{margin:8px 0 6px;padding:7px 12px;border-left:3px solid #d9a47e;background:#fffaf5;border-radius:0 6px 6px 0;line-height:1.5}
 .conditions{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:8px 0}.conditions dt{font-weight:600}.conditions dd{margin:0}
-.actions-table,.left-table{font-size:13px;line-height:1.4}.actions-table .action-row,.left-row{font:12px/1.4 ui-monospace,monospace}.actions-table :is(th,td),.left-table :is(th,td){padding:5px 6px}
-.action-detail>td,.left-detail>td{padding:0 6px 6px;border-bottom:1px solid var(--line)}.action-detail details,.left-detail details{font-size:13px}
-.action-filter{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}
 .more-toggle{position:absolute;opacity:0;pointer-events:none}.more-toggle:not(:checked)+.scroll tbody.more{display:none}
 .more-label{display:inline-block;color:var(--green);font-weight:600;cursor:pointer;margin-top:4px}
 .index ul{columns:2}.advisory{margin:14px 0;padding-top:12px;border-top:1px solid var(--line)}.advisory h4{margin:0}
@@ -199,19 +141,19 @@ body{--mint:#e5f3ed}
 header{display:grid;grid-template-columns:1fr auto;gap:7px 20px;align-items:center}
 header nav{grid-area:1/2;justify-content:end}
 header .view{grid-area:2/2;justify-self:end;background:#e8efed;border-radius:8px;padding:4px;gap:3px}
-header p,header h1{margin:0}
-header small{font-size:.62em;color:var(--muted)}
-nav,.links{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+header p,header h1{margin:0}header .sub{grid-column:1/-1}
+.logo{font-size:18px}
+.logo span{border-left:2px solid var(--line);padding-left:10px;font-weight:650}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
 a{font-weight:580;text-underline-offset:3px}
 nav a{text-decoration:none}a:hover{text-decoration:underline}
-.indexes a,.links a{padding:8px 12px;border-radius:6px;background:var(--mint)}
+.indexes a{padding:8px 12px;border-radius:6px;background:var(--mint)}
 .indexes a[aria-current]{background:var(--green);color:white}
 #verdict{background:none;border:0;padding:0}
 .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px;margin:16px 0}
 .metrics a{display:flex;flex-direction:column;padding:14px 16px;color:var(--ink);background:white;border-radius:8px;border:1px solid var(--line);border-top:3px solid var(--green);text-decoration:none}
-.metrics a:hover,.sequence a:hover{border-color:var(--green);background:#f8fffc}
+.metrics a:hover{border-color:var(--green);background:#f8fffc}
 .metrics b{order:-1;font-size:30px;line-height:1.25;letter-spacing:-1px;color:var(--green)}
-.metrics a.warn{border-top-color:#993235}.metrics a.warn b{color:#993235}
 small,.status{font-size:13px;color:var(--muted);font-weight:450}
 .severity{display:grid;grid-template-columns:1.6fr repeat(6,1fr);background:white;padding:10px 15px;border-radius:8px;gap:6px;margin:10px 0;text-align:center}
 .severity>*:nth-child(7n+1){text-align:left}
@@ -220,24 +162,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 .ledger[open],#verdict details[open]{display:block}
 .ledger{max-width:100%;margin-top:10px}
 #run-conditions{margin-top:8px;background:#e6efed;padding:6px 12px}
-.phase-zero{background:#f1f8f4;border-radius:8px;margin:16px 0}
-.phase-zero>summary{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 18px;border-radius:8px;background:var(--green);color:white}
-.phase-zero>summary:hover{background:#114b41;color:white}
-.phase-zero>summary strong:last-child{margin-left:auto}
-.phase-zero>summary:after{content:"⌄";font-size:20px}.phase-zero[open]>summary:after{content:"⌃"}
-.phase-zero>p,.phase-zero>a{display:block;padding:6px 16px;margin:0}
-.phase-zero strong b,.sequence li b{display:inline-block;text-align:center;width:26px;line-height:26px;border-radius:50%;background:white;color:var(--green)}
-.sequence,.sequence ol{display:grid;gap:28px;align-items:stretch}
-.sequence{grid-template-columns:3fr 1fr;gap:36px}
-.sequence ol{grid-template-columns:repeat(3,1fr);padding:0;margin:0;list-style:none}
-.sequence li{position:relative}
-.sequence li+li:before{content:"→";position:absolute;top:40%;left:-24px;color:#477869;font-size:20px}
-.sequence a{display:block;height:100%;padding:16px;border-radius:9px;background:#f4faf7;border:1px solid #b9d5cb;text-decoration:none}
-.sequence strong{display:block;font-size:20px;margin:8px 0}
-.sequence li b{background:var(--green);color:white;margin-right:6px}
-.sequence .decision{position:relative;background:#fff7e6;border-color:#e6c797;color:#774910}
-.decision:before{content:"";position:absolute;top:0;height:100%;border-left:1px solid var(--line);left:-19px}
-.badge,em,:where(.bands b){display:inline-block;border-radius:6px;padding:3px 8px;font:650 12px/1.5 system-ui;background:#edf0f2;color:#455865;text-transform:capitalize}
+.badge,em{display:inline-block;border-radius:6px;padding:3px 8px;font:650 12px/1.5 system-ui;background:#edf0f2;color:#455865;text-transform:capitalize}
 .critical,.eol{color:#993235;background:#fff0f0}.high{color:#963e14;background:#fff2e8}
 .moderate,.ending,em{color:#805314;background:#fff5e5}.low{color:#315d88;background:#eff6ff}.supported{color:#265f45;background:#e2f5ec}
 .dataset,.layout,.pane,[data-record],.tools>*{min-width:0}
@@ -251,10 +176,6 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 [data-record] h4{margin:15px 0 4px}
 [data-record] details{margin-top:10px}
 [data-record] details>summary{padding:5px 0}
-.bands{display:flex;flex-wrap:wrap;gap:5px}
-.bands span{display:none}
-[data-view=split] .bands span{display:block;width:100%}
-[data-view=split] .bands{order:5;width:100%}
 [data-view=split] .expand{display:none}
 [data-view=split] [data-record]>summary{pointer-events:none}
 [data-view=split] [data-record]>summary:after{display:none}
@@ -270,9 +191,6 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 .table-wrap{overflow:auto}
 @media(max-width:1000px){
  header{display:flex;flex-direction:column;align-items:start}
- .sequence,.sequence ol{grid-template-columns:1fr}
- .sequence li+li:before{content:"↓";top:-30px;left:50%}
- .decision:before{top:-19px;width:100%;border-top:1px solid var(--line);border-left:none;left:0;height:0}
  .conditions{grid-template-columns:1fr}
 }
 @media(max-width:720px){
@@ -285,7 +203,6 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
  .severity b:nth-child(7n+6):before{content:"Unknown "}.severity b:nth-child(7n):before{content:"Total "}
  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
  .metrics a{padding:10px}
- .phase-zero>summary span{width:100%}
  [data-record]>summary strong{flex-basis:100%}
  .index ul{columns:1}
 }
@@ -294,41 +211,19 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
  .scroll,.table-wrap{overflow:visible}
  .more-toggle:not(:checked)+.scroll tbody.more{display:table-row-group}
  .scope{padding:6px;margin-top:10px}
- .phase-zero>summary{color:var(--ink);background:white}
- [data-record]>summary,.phase-zero>summary{break-after:avoid}
- .badge,.bands b{border:1px solid}
+ [data-record]>summary{break-after:avoid}
+ .badge{border:1px solid}
  .layout{display:block!important}
- .sequence,.sequence ol{display:block}
- .sequence li+li:before,.decision:before{content:none}
- .sequence a{height:auto;padding:6px}
 }
-.phase-zero .badge,em{text-transform:none}
-#actions>p a{margin-inline-start:8px}
-[data-record=decision] summary strong,[data-record=instance] summary strong,[data-record=package] summary strong{font-family:ui-monospace,monospace}
+em{text-transform:none}
+[data-record=instance] summary strong,[data-record=package] summary strong{font-family:ui-monospace,monospace}
 [data-record=advisory] .advisory{padding-top:0;border:0}
 #findings{margin-top:28px}
-.project-effect{border-bottom:1px solid var(--line);padding:9px 0}
-.project-effect strong{display:inline-block;min-width:6em}
-.phase-zero>summary strong:first-child{font-weight:700}
 .tools button{overflow-wrap:anywhere}
-.settings,details{max-width:100%}
+details{max-width:100%}
 @media print{.no-print{display:none!important}.severity{break-inside:avoid}pre{color:var(--ink);background:white;border:1px solid var(--line)}}
 </style>
 
-
-<section id="actions" class="scope">
-<h2>Runtime prerequisites</h2>
-
-
-<details class="phase-zero"><summary><strong>Phase <b>0</b> — Runtime prerequisites</strong>
-<span>Root · Node.js · 1 place checked <b class="badge supported">● Supported</b></span><span>Deployed version <b class="badge unknown">● Verification required</b></span>
-<strong>Check runtime</strong></summary>
-<p>Verify development, CI and production before dependent changes. Upgrade an unsupported runtime first. If a measured supported version already meets the target, review the declared minimum separately. <b>Verification required</b> means Audit could not establish support from the evidence: check the version that actually runs.</p>
-
-
-<p>1 place checked is supported.</p>
-<a href="#runtime">Runtime lifecycle and sources</a></details>
-</section>
 
 
 <h2 id="findings">All findings</h2>
@@ -337,39 +232,25 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
 <details data-record="instance" id="instance-c-45161e29af"><summary><strong>zod 3.21.4</strong> <span>Root · pnpm</span> <small>prod</small> <b class="badge high">high</b></summary>
 <h4>Installed location · <a href="#lib-0-zod_403.21.4_40prod">Package</a></h4><pre>zod@3.21.4</pre>
-<p>Plan coverage · Not assessed
- · <a href="#d-e080e050be">Root step 1</a></p>
 <details class="linked"><summary>Security advisories (2)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-mrhx-c7xc-m3w5">Zod can exhaust memory while validating oversized constrained collections · GHSA-mrhx-c7xc-m3w5</a> npm-advisory:1243066</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-m95q-7qp3-xv42">Zod denial of service vulnerability · GHSA-m95q-7qp3-xv42</a> npm-advisory:1099462</p></details>
 </details><details data-record="instance" id="instance-c-4b661dd894"><summary><strong>postcss 8.4.14</strong> <span>Root · pnpm</span> <small>prod</small> <b class="badge high">high</b></summary>
 <h4>Installed location · <a href="#lib-0-postcss_408.4.14_40prod">Package</a></h4><pre>postcss@8.4.14</pre>
-<p>Plan coverage · Not assessed
- · <a href="#d-e080e050be">Root step 1</a></p>
 <details class="linked"><summary>Security advisories (5)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-6g55-p6wh-862q">PostCSS: Arbitrary file read and information disclosure via attacker-controlled sourceMappingURL in CSS comments · GHSA-6g55-p6wh-862q</a> npm-advisory:1124252</p><p><b class="badge high">high</b> <a href="#adv-GHSA-r28c-9q8g-f849">PostCSS: Path Traversal in Previous Source Map Auto-Loading (sourceMappingURL) leads to Arbitrary .map File Disclosure · GHSA-r28c-9q8g-f849</a> npm-advisory:1139510</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-7fh5-64p2-3v2j">PostCSS line return parsing error · GHSA-7fh5-64p2-3v2j</a> npm-advisory:1109574</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-qx2v-qp2m-jg93">PostCSS has XSS via Unescaped &lt;/style&gt; in its CSS Stringify Output · GHSA-qx2v-qp2m-jg93</a> npm-advisory:1117015</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-fxqj-rqcc-2cmp">PostCSS: incomplete fix of GHSA-6g55-p6wh-862q — attacker-controlled sourceMappingURL reads arbitrary .map files when `from` is unset · GHSA-fxqj-rqcc-2cmp</a> npm-advisory:1130709</p></details>
 </details><details data-record="instance" id="instance-c-7c7c9f2734"><summary><strong>sharp 0.33.5</strong> <span>Root · pnpm</span> <small>prod</small> <b class="badge high">high</b></summary>
 <h4>Installed location · <a href="#lib-0-sharp_400.33.5_40prod">Package</a></h4><pre>sharp@0.33.5</pre>
-<p>Plan coverage · Not assessed
- · <a href="#d-c1f9cb8076">Root step 2</a></p>
 <details class="linked"><summary>Security advisories (3)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-f88m-g3jw-g9cj">sharp inherited vulnerabilities in libvips: CVE-2026-33327, CVE-2026-33328, CVE-2026-35590, CVE-2026-35591 · GHSA-f88m-g3jw-g9cj</a> npm-advisory:1124066</p><p><b class="badge high">high</b> <a href="#adv-GHSA-rgj7-g3m4-5g8c">sharp: Vulnerabilities in libheif: GHSA-g89c-p67h-r497 and GHSA-2jg2-4ch7-h545 · GHSA-rgj7-g3m4-5g8c</a> npm-advisory:1193725</p><p><b class="badge high">high</b> <a href="#adv-GHSA-wq5f-xc86-pv6w">sharp : Vulnerability in librsvg dependency CVE-2026-96889 · GHSA-wq5f-xc86-pv6w</a> npm-advisory:1241331</p></details>
 </details><details data-record="instance" id="instance-c-991778639b"><summary><strong>next 15.0.4</strong> <span>Root · pnpm</span> <small>prod</small> <b class="badge critical">critical</b></summary>
 <h4>Installed location · <a href="#lib-0-next_4015.0.4_40prod">Package</a></h4><pre>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</pre>
-<p>Plan coverage · Not assessed
- · <a href="#d-c1f9cb8076">Root step 2</a></p>
-<details class="linked"><summary>Security advisories (42)</summary><p><b class="badge critical">critical</b> <a href="#adv-GHSA-9qr9-h5gf-34mp">Next.js is vulnerable to RCE in React flight protocol · GHSA-9qr9-h5gf-34mp</a> npm-advisory:1111372</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-f82v-jwr5-mffw">Authorization Bypass in Next.js Middleware · GHSA-f82v-jwr5-mffw</a> npm-advisory:1113690</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-p293-qw3h-jr36">Next.js: Unauthenticated Remote Code Execution on windows-hosted servers · GHSA-p293-qw3h-jr36</a> npm-advisory:1193677</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-2xp9-vwfh-vxw4">Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used · GHSA-2xp9-vwfh-vxw4</a> npm-advisory:1193733</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-2464-fhr4-w9xw">Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used · GHSA-2464-fhr4-w9xw</a> npm-advisory:1242817</p><p><b class="badge high">high</b> <a href="#adv-GHSA-67rr-84xm-4c7r">Next.JS vulnerability can lead to DoS via cache poisoning  · GHSA-67rr-84xm-4c7r</a> npm-advisory:1105948</p><p><b class="badge high">high</b> <a href="#adv-GHSA-mwv6-3258-q52c">Next Vulnerable to Denial of Service with Server Components · GHSA-mwv6-3258-q52c</a> npm-advisory:1111391</p><p><b class="badge high">high</b> <a href="#adv-GHSA-h25m-26qc-wcjf">Next.js HTTP request deserialization can lead to DoS when using insecure React Server Components · GHSA-h25m-26qc-wcjf</a> npm-advisory:1112653</p><p><b class="badge high">high</b> <a href="#adv-GHSA-q4gf-8mx6-v5v3">Next.js has a Denial of Service with Server Components · GHSA-q4gf-8mx6-v5v3</a> npm-advisory:1116376</p><p><b class="badge high">high</b> <a href="#adv-GHSA-8h8q-6873-q5fj">Next.js Vulnerable to Denial of Service with Server Components · GHSA-8h8q-6873-q5fj</a> npm-advisory:1117931</p><p><b class="badge high">high</b> <a href="#adv-GHSA-mg66-mrh9-m8jx">Next.js vulnerable to Denial of Service via connection exhaustion in applications using Cache Components · GHSA-mg66-mrh9-m8jx</a> npm-advisory:1118950</p><p><b class="badge high">high</b> <a href="#adv-GHSA-c4j6-fc7j-m34r">Next.js vulnerable to server-side request forgery in applications using WebSocket upgrades · GHSA-c4j6-fc7j-m34r</a> npm-advisory:1118954</p><p><b class="badge high">high</b> <a href="#adv-GHSA-36qx-fr4f-26g5">Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n · GHSA-36qx-fr4f-26g5</a> npm-advisory:1118962</p><p><b class="badge high">high</b> <a href="#adv-GHSA-m99w-x7hq-7vfj">Next.js: Denial of Service in App Router using Server Actions · GHSA-m99w-x7hq-7vfj</a> npm-advisory:1124172</p><p><b class="badge high">high</b> <a href="#adv-GHSA-89xv-2m56-2m9x">Next.js: Server-Side Request Forgery in Server Actions on custom servers · GHSA-89xv-2m56-2m9x</a> npm-advisory:1124185</p><p><b class="badge high">high</b> <a href="#adv-GHSA-p9j2-gv94-2wf4">Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname · GHSA-p9j2-gv94-2wf4</a> npm-advisory:1124193</p><p><b class="badge high">high</b> <a href="#adv-GHSA-p3m5-59mp-jv5r">Next.js: Denial of Service in App Router using Server Actions · GHSA-p3m5-59mp-jv5r</a> npm-advisory:1242819</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-7m27-7ghc-44w9">Next.js Allows a Denial of Service (DoS) with Server Actions · GHSA-7m27-7ghc-44w9</a> npm-advisory:1101439</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-g5qg-72qw-gw5v">Next.js Affected by Cache Key Confusion for Image Optimization API Routes · GHSA-g5qg-72qw-gw5v</a> npm-advisory:1107226</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-xv57-4mr9-wg8v">Next.js Content Injection Vulnerability for Image Optimization · GHSA-xv57-4mr9-wg8v</a> npm-advisory:1107513</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-4342-x723-ch2f">Next.js Improper Middleware Redirect Handling Leads to SSRF · GHSA-4342-x723-ch2f</a> npm-advisory:1107512</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-w37m-7fhw-fmv9">Next Server Actions Source Code Exposure  · GHSA-w37m-7fhw-fmv9</a> npm-advisory:1111381</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-9g9p-9gw9-jx7f">Next.js self-hosted applications vulnerable to DoS via Image Optimizer remotePatterns configuration · GHSA-9g9p-9gw9-jx7f</a> npm-advisory:1112593</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-ggv3-7p47-pfv8">Next.js: HTTP request smuggling in rewrites · GHSA-ggv3-7p47-pfv8</a> npm-advisory:1114897</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-3x4c-7xq6-9pq8">Next.js: Unbounded next/image disk cache growth can exhaust storage · GHSA-3x4c-7xq6-9pq8</a> npm-advisory:1114940</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-ffhc-5mcf-pf4q">Next.js vulnerable to cross-site scripting in App Router applications using CSP nonces · GHSA-ffhc-5mcf-pf4q</a> npm-advisory:1118944</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-gx5p-jg67-6x7h">Next.js has cross-site scripting in beforeInteractive scripts with untrusted input · GHSA-gx5p-jg67-6x7h</a> npm-advisory:1118948</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-h64f-5h5j-jqjh">Next.js has a Denial of Service in the Image Optimization API · GHSA-h64f-5h5j-jqjh</a> npm-advisory:1118952</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-wfc6-r584-vfw7">Next.js vulnerable to cache poisoning in React Server Component responses · GHSA-wfc6-r584-vfw7</a> npm-advisory:1118958</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-68g3-v927-f742">Next.js: Cache confusion of response bodies for requests with bodies · GHSA-68g3-v927-f742</a> npm-advisory:1124187</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-4633-3j49-mh5q">Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences · GHSA-4633-3j49-mh5q</a> npm-advisory:1124189</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-4c39-4ccg-62r3">Next.js: Unbounded Server Action payload in Edge runtime · GHSA-4c39-4ccg-62r3</a> npm-advisory:1124191</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-955p-x3mx-jcvp">Next.js: Unauthenticated disclosure of internal Server Function endpoints · GHSA-955p-x3mx-jcvp</a> npm-advisory:1124197</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-4jqv-mc3x-m676">Next.js has cache poisoning of SSG and ISR pages in self-hosted applications · GHSA-4jqv-mc3x-m676</a> npm-advisory:1241491</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-mcj8-r9mp-w47p">Next.js has cache poisoning in SSG/ISR rendering that leads to cross-user content substitution and persistent denial of service · GHSA-mcj8-r9mp-w47p</a> npm-advisory:1241494</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-7qx7-33qx-rqx2">Next.js: SVG rejection bypass in the image optimization · GHSA-7qx7-33qx-rqx2</a> npm-advisory:1248079</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-f3mh-rxg3-f5g2">Next.js: HttpOnly cookie exposure through internal response header on Next.js Edge runtime routes · GHSA-f3mh-rxg3-f5g2</a> npm-advisory:1248081</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-pc58-hwjq-p385">Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses · GHSA-pc58-hwjq-p385</a> npm-advisory:1248082</p><p><b class="badge low">low</b> <a href="#adv-GHSA-3h52-269p-cp9r">Information exposure in Next.js dev server due to lack of origin verification · GHSA-3h52-269p-cp9r</a> npm-advisory:1105461</p><p><b class="badge low">low</b> <a href="#adv-GHSA-qpjv-v59x-3qc4">Next.js Race Condition to Cache Poisoning · GHSA-qpjv-v59x-3qc4</a> npm-advisory:1108291</p><p><b class="badge low">low</b> <a href="#adv-GHSA-3g8h-86w9-wvmq">Next.js&#39;s Middleware / Proxy redirects can be cache-poisoned · GHSA-3g8h-86w9-wvmq</a> npm-advisory:1118942</p><p><b class="badge low">low</b> <a href="#adv-GHSA-vfv6-92ff-j949">Next.js vulnerable to cache poisoning via collisions in React Server Component cache-busting · GHSA-vfv6-92ff-j949</a> npm-advisory:1118946</p></details>
+<details class="linked"><summary>Security advisories (42)</summary><p><b class="badge critical">critical</b> <a href="#adv-GHSA-9qr9-h5gf-34mp">Next.js is vulnerable to RCE in React flight protocol · GHSA-9qr9-h5gf-34mp</a> npm-advisory:1111372</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-f82v-jwr5-mffw">Authorization Bypass in Next.js Middleware · GHSA-f82v-jwr5-mffw</a> npm-advisory:1113690, npm-advisory:1113688</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-p293-qw3h-jr36">Next.js: Unauthenticated Remote Code Execution on windows-hosted servers · GHSA-p293-qw3h-jr36</a> npm-advisory:1193677</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-2xp9-vwfh-vxw4">Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used · GHSA-2xp9-vwfh-vxw4</a> npm-advisory:1193733</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-2464-fhr4-w9xw">Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used · GHSA-2464-fhr4-w9xw</a> npm-advisory:1242817</p><p><b class="badge high">high</b> <a href="#adv-GHSA-67rr-84xm-4c7r">Next.JS vulnerability can lead to DoS via cache poisoning  · GHSA-67rr-84xm-4c7r</a> npm-advisory:1105948</p><p><b class="badge high">high</b> <a href="#adv-GHSA-mwv6-3258-q52c">Next Vulnerable to Denial of Service with Server Components · GHSA-mwv6-3258-q52c</a> npm-advisory:1111391, npm-advisory:1111390</p><p><b class="badge high">high</b> <a href="#adv-GHSA-h25m-26qc-wcjf">Next.js HTTP request deserialization can lead to DoS when using insecure React Server Components · GHSA-h25m-26qc-wcjf</a> npm-advisory:1112653</p><p><b class="badge high">high</b> <a href="#adv-GHSA-q4gf-8mx6-v5v3">Next.js has a Denial of Service with Server Components · GHSA-q4gf-8mx6-v5v3</a> npm-advisory:1116376</p><p><b class="badge high">high</b> <a href="#adv-GHSA-8h8q-6873-q5fj">Next.js Vulnerable to Denial of Service with Server Components · GHSA-8h8q-6873-q5fj</a> npm-advisory:1117931</p><p><b class="badge high">high</b> <a href="#adv-GHSA-mg66-mrh9-m8jx">Next.js vulnerable to Denial of Service via connection exhaustion in applications using Cache Components · GHSA-mg66-mrh9-m8jx</a> npm-advisory:1118950</p><p><b class="badge high">high</b> <a href="#adv-GHSA-c4j6-fc7j-m34r">Next.js vulnerable to server-side request forgery in applications using WebSocket upgrades · GHSA-c4j6-fc7j-m34r</a> npm-advisory:1118954</p><p><b class="badge high">high</b> <a href="#adv-GHSA-36qx-fr4f-26g5">Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n · GHSA-36qx-fr4f-26g5</a> npm-advisory:1118962</p><p><b class="badge high">high</b> <a href="#adv-GHSA-m99w-x7hq-7vfj">Next.js: Denial of Service in App Router using Server Actions · GHSA-m99w-x7hq-7vfj</a> npm-advisory:1124172</p><p><b class="badge high">high</b> <a href="#adv-GHSA-89xv-2m56-2m9x">Next.js: Server-Side Request Forgery in Server Actions on custom servers · GHSA-89xv-2m56-2m9x</a> npm-advisory:1124185</p><p><b class="badge high">high</b> <a href="#adv-GHSA-p9j2-gv94-2wf4">Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname · GHSA-p9j2-gv94-2wf4</a> npm-advisory:1124193</p><p><b class="badge high">high</b> <a href="#adv-GHSA-p3m5-59mp-jv5r">Next.js: Denial of Service in App Router using Server Actions · GHSA-p3m5-59mp-jv5r</a> npm-advisory:1242819</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-7m27-7ghc-44w9">Next.js Allows a Denial of Service (DoS) with Server Actions · GHSA-7m27-7ghc-44w9</a> npm-advisory:1101439, npm-advisory:1101437</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-g5qg-72qw-gw5v">Next.js Affected by Cache Key Confusion for Image Optimization API Routes · GHSA-g5qg-72qw-gw5v</a> npm-advisory:1107226, npm-advisory:1107228</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-xv57-4mr9-wg8v">Next.js Content Injection Vulnerability for Image Optimization · GHSA-xv57-4mr9-wg8v</a> npm-advisory:1107513, npm-advisory:1107514</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-4342-x723-ch2f">Next.js Improper Middleware Redirect Handling Leads to SSRF · GHSA-4342-x723-ch2f</a> npm-advisory:1107512, npm-advisory:1107515</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-w37m-7fhw-fmv9">Next Server Actions Source Code Exposure  · GHSA-w37m-7fhw-fmv9</a> npm-advisory:1111381</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-9g9p-9gw9-jx7f">Next.js self-hosted applications vulnerable to DoS via Image Optimizer remotePatterns configuration · GHSA-9g9p-9gw9-jx7f</a> npm-advisory:1112593</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-ggv3-7p47-pfv8">Next.js: HTTP request smuggling in rewrites · GHSA-ggv3-7p47-pfv8</a> npm-advisory:1114897</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-3x4c-7xq6-9pq8">Next.js: Unbounded next/image disk cache growth can exhaust storage · GHSA-3x4c-7xq6-9pq8</a> npm-advisory:1114940</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-ffhc-5mcf-pf4q">Next.js vulnerable to cross-site scripting in App Router applications using CSP nonces · GHSA-ffhc-5mcf-pf4q</a> npm-advisory:1118944</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-gx5p-jg67-6x7h">Next.js has cross-site scripting in beforeInteractive scripts with untrusted input · GHSA-gx5p-jg67-6x7h</a> npm-advisory:1118948</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-h64f-5h5j-jqjh">Next.js has a Denial of Service in the Image Optimization API · GHSA-h64f-5h5j-jqjh</a> npm-advisory:1118952</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-wfc6-r584-vfw7">Next.js vulnerable to cache poisoning in React Server Component responses · GHSA-wfc6-r584-vfw7</a> npm-advisory:1118958</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-68g3-v927-f742">Next.js: Cache confusion of response bodies for requests with bodies · GHSA-68g3-v927-f742</a> npm-advisory:1124187</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-4633-3j49-mh5q">Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences · GHSA-4633-3j49-mh5q</a> npm-advisory:1124189</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-4c39-4ccg-62r3">Next.js: Unbounded Server Action payload in Edge runtime · GHSA-4c39-4ccg-62r3</a> npm-advisory:1124191</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-955p-x3mx-jcvp">Next.js: Unauthenticated disclosure of internal Server Function endpoints · GHSA-955p-x3mx-jcvp</a> npm-advisory:1124197</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-4jqv-mc3x-m676">Next.js has cache poisoning of SSG and ISR pages in self-hosted applications · GHSA-4jqv-mc3x-m676</a> npm-advisory:1241491</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-mcj8-r9mp-w47p">Next.js has cache poisoning in SSG/ISR rendering that leads to cross-user content substitution and persistent denial of service · GHSA-mcj8-r9mp-w47p</a> npm-advisory:1241494</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-7qx7-33qx-rqx2">Next.js: SVG rejection bypass in the image optimization · GHSA-7qx7-33qx-rqx2</a> npm-advisory:1248079</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-f3mh-rxg3-f5g2">Next.js: HttpOnly cookie exposure through internal response header on Next.js Edge runtime routes · GHSA-f3mh-rxg3-f5g2</a> npm-advisory:1248081</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-pc58-hwjq-p385">Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses · GHSA-pc58-hwjq-p385</a> npm-advisory:1248082</p><p><b class="badge low">low</b> <a href="#adv-GHSA-3h52-269p-cp9r">Information exposure in Next.js dev server due to lack of origin verification · GHSA-3h52-269p-cp9r</a> npm-advisory:1105461, npm-advisory:1105462</p><p><b class="badge low">low</b> <a href="#adv-GHSA-qpjv-v59x-3qc4">Next.js Race Condition to Cache Poisoning · GHSA-qpjv-v59x-3qc4</a> npm-advisory:1108291, npm-advisory:1108410</p><p><b class="badge low">low</b> <a href="#adv-GHSA-3g8h-86w9-wvmq">Next.js&#39;s Middleware / Proxy redirects can be cache-poisoned · GHSA-3g8h-86w9-wvmq</a> npm-advisory:1118942</p><p><b class="badge low">low</b> <a href="#adv-GHSA-vfv6-92ff-j949">Next.js vulnerable to cache poisoning via collisions in React Server Component cache-busting · GHSA-vfv6-92ff-j949</a> npm-advisory:1118946</p></details>
 </details><details data-record="instance" id="instance-c-bccdd3b123"><summary><strong>minimatch 9.0.3</strong> <span>Root · pnpm</span> <small>dev</small> <b class="badge high">high</b></summary>
 <h4>Installed location · <a href="#lib-0-minimatch_409.0.3_40dev">Package</a></h4><pre>minimatch@9.0.3</pre>
-<p>Plan coverage · Not assessed
- · <a href="#d-8ab1568193">Root step 3</a></p>
 <details class="linked"><summary>Security advisories (4)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-3ppc-4f35-3m26">minimatch has a ReDoS via repeated wildcards with non-matching literal in pattern · GHSA-3ppc-4f35-3m26</a> npm-advisory:1113465</p><p><b class="badge high">high</b> <a href="#adv-GHSA-7r86-cg39-jmmj">minimatch has ReDoS: matchOne() combinatorial backtracking via multiple non-adjacent GLOBSTAR segments · GHSA-7r86-cg39-jmmj</a> npm-advisory:1113544</p><p><b class="badge high">high</b> <a href="#adv-GHSA-23c5-xmqv-rm74">minimatch ReDoS: nested *() extglobs generate catastrophically backtracking regular expressions · GHSA-23c5-xmqv-rm74</a> npm-advisory:1113552</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-g3hv-75wg-m249">minimatch has potential denial of service via globparts amplification · GHSA-g3hv-75wg-m249</a> npm-advisory:1244623</p></details>
 </details><details data-record="instance" id="instance-c-df86a97c20"><summary><strong>postcss 8.4.31</strong> <span>Root · pnpm</span> <small>prod</small> <b class="badge high">high</b></summary>
 <h4>Installed location · <a href="#lib-0-postcss_408.4.31_40prod">Package</a></h4><pre>postcss@8.4.31</pre>
-<p>Plan coverage · Not assessed
- · <a href="#d-c1f9cb8076">Root step 2</a></p>
 <details class="linked"><summary>Security advisories (4)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-6g55-p6wh-862q">PostCSS: Arbitrary file read and information disclosure via attacker-controlled sourceMappingURL in CSS comments · GHSA-6g55-p6wh-862q</a> npm-advisory:1124252</p><p><b class="badge high">high</b> <a href="#adv-GHSA-r28c-9q8g-f849">PostCSS: Path Traversal in Previous Source Map Auto-Loading (sourceMappingURL) leads to Arbitrary .map File Disclosure · GHSA-r28c-9q8g-f849</a> npm-advisory:1139510</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-qx2v-qp2m-jg93">PostCSS has XSS via Unescaped &lt;/style&gt; in its CSS Stringify Output · GHSA-qx2v-qp2m-jg93</a> npm-advisory:1117015</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-fxqj-rqcc-2cmp">PostCSS: incomplete fix of GHSA-6g55-p6wh-862q — attacker-controlled sourceMappingURL reads arbitrary .map files when `from` is unset · GHSA-fxqj-rqcc-2cmp</a> npm-advisory:1130709</p></details>
 </details><details data-record="instance" id="instance-c-e76d51d501"><summary><strong>next 13.4.19</strong> <span>Root · pnpm</span> <small>prod</small> <b class="badge critical">critical</b></summary>
 <h4>Installed location · <a href="#lib-0-next_4013.4.19_40prod">Package</a></h4><pre>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</pre>
-<p>Plan coverage · Not assessed
- · <a href="#d-e080e050be">Root step 1</a></p>
-<details class="linked"><summary>Security advisories (39)</summary><p><b class="badge critical">critical</b> <a href="#adv-GHSA-f82v-jwr5-mffw">Authorization Bypass in Next.js Middleware · GHSA-f82v-jwr5-mffw</a> npm-advisory:1113690</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-p293-qw3h-jr36">Next.js: Unauthenticated Remote Code Execution on windows-hosted servers · GHSA-p293-qw3h-jr36</a> npm-advisory:1193677</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-2xp9-vwfh-vxw4">Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used · GHSA-2xp9-vwfh-vxw4</a> npm-advisory:1193733</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-2464-fhr4-w9xw">Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used · GHSA-2464-fhr4-w9xw</a> npm-advisory:1242817</p><p><b class="badge high">high</b> <a href="#adv-GHSA-fr5h-rqp8-mj6g">Next.js Server-Side Request Forgery in Server Actions · GHSA-fr5h-rqp8-mj6g</a> npm-advisory:1097295</p><p><b class="badge high">high</b> <a href="#adv-GHSA-77r5-gw3j-2mpf">Next.js Vulnerable to HTTP Request Smuggling · GHSA-77r5-gw3j-2mpf</a> npm-advisory:1098118</p><p><b class="badge high">high</b> <a href="#adv-GHSA-fq54-2j52-jc42">Next.js Denial of Service (DoS) condition · GHSA-fq54-2j52-jc42</a> npm-advisory:1100393</p><p><b class="badge high">high</b> <a href="#adv-GHSA-7gfc-8cq8-jh5f">Next.js authorization bypass vulnerability · GHSA-7gfc-8cq8-jh5f</a> npm-advisory:1107420</p><p><b class="badge high">high</b> <a href="#adv-GHSA-mwv6-3258-q52c">Next Vulnerable to Denial of Service with Server Components · GHSA-mwv6-3258-q52c</a> npm-advisory:1111391</p><p><b class="badge high">high</b> <a href="#adv-GHSA-5j59-xgg2-r9c4">Next has a Denial of Service with Server Components - Incomplete Fix Follow-Up · GHSA-5j59-xgg2-r9c4</a> npm-advisory:1112182</p><p><b class="badge high">high</b> <a href="#adv-GHSA-h25m-26qc-wcjf">Next.js HTTP request deserialization can lead to DoS when using insecure React Server Components · GHSA-h25m-26qc-wcjf</a> npm-advisory:1112653</p><p><b class="badge high">high</b> <a href="#adv-GHSA-q4gf-8mx6-v5v3">Next.js has a Denial of Service with Server Components · GHSA-q4gf-8mx6-v5v3</a> npm-advisory:1116376</p><p><b class="badge high">high</b> <a href="#adv-GHSA-8h8q-6873-q5fj">Next.js Vulnerable to Denial of Service with Server Components · GHSA-8h8q-6873-q5fj</a> npm-advisory:1117931</p><p><b class="badge high">high</b> <a href="#adv-GHSA-c4j6-fc7j-m34r">Next.js vulnerable to server-side request forgery in applications using WebSocket upgrades · GHSA-c4j6-fc7j-m34r</a> npm-advisory:1118954</p><p><b class="badge high">high</b> <a href="#adv-GHSA-36qx-fr4f-26g5">Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n · GHSA-36qx-fr4f-26g5</a> npm-advisory:1118962</p><p><b class="badge high">high</b> <a href="#adv-GHSA-m99w-x7hq-7vfj">Next.js: Denial of Service in App Router using Server Actions · GHSA-m99w-x7hq-7vfj</a> npm-advisory:1124172</p><p><b class="badge high">high</b> <a href="#adv-GHSA-p9j2-gv94-2wf4">Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname · GHSA-p9j2-gv94-2wf4</a> npm-advisory:1124193</p><p><b class="badge high">high</b> <a href="#adv-GHSA-p3m5-59mp-jv5r">Next.js: Denial of Service in App Router using Server Actions · GHSA-p3m5-59mp-jv5r</a> npm-advisory:1242819</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-g77x-44xx-532m">Denial of Service condition in Next.js image optimization · GHSA-g77x-44xx-532m</a> npm-advisory:1100421</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-7m27-7ghc-44w9">Next.js Allows a Denial of Service (DoS) with Server Actions · GHSA-7m27-7ghc-44w9</a> npm-advisory:1101439</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-g5qg-72qw-gw5v">Next.js Affected by Cache Key Confusion for Image Optimization API Routes · GHSA-g5qg-72qw-gw5v</a> npm-advisory:1107226</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-4342-x723-ch2f">Next.js Improper Middleware Redirect Handling Leads to SSRF · GHSA-4342-x723-ch2f</a> npm-advisory:1107512</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-xv57-4mr9-wg8v">Next.js Content Injection Vulnerability for Image Optimization · GHSA-xv57-4mr9-wg8v</a> npm-advisory:1107513</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-9g9p-9gw9-jx7f">Next.js self-hosted applications vulnerable to DoS via Image Optimizer remotePatterns configuration · GHSA-9g9p-9gw9-jx7f</a> npm-advisory:1112593</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-ggv3-7p47-pfv8">Next.js: HTTP request smuggling in rewrites · GHSA-ggv3-7p47-pfv8</a> npm-advisory:1114897</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-3x4c-7xq6-9pq8">Next.js: Unbounded next/image disk cache growth can exhaust storage · GHSA-3x4c-7xq6-9pq8</a> npm-advisory:1114940</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-ffhc-5mcf-pf4q">Next.js vulnerable to cross-site scripting in App Router applications using CSP nonces · GHSA-ffhc-5mcf-pf4q</a> npm-advisory:1118944</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-gx5p-jg67-6x7h">Next.js has cross-site scripting in beforeInteractive scripts with untrusted input · GHSA-gx5p-jg67-6x7h</a> npm-advisory:1118948</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-h64f-5h5j-jqjh">Next.js has a Denial of Service in the Image Optimization API · GHSA-h64f-5h5j-jqjh</a> npm-advisory:1118952</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-68g3-v927-f742">Next.js: Cache confusion of response bodies for requests with bodies · GHSA-68g3-v927-f742</a> npm-advisory:1124187</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-4633-3j49-mh5q">Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences · GHSA-4633-3j49-mh5q</a> npm-advisory:1124189</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-4c39-4ccg-62r3">Next.js: Unbounded Server Action payload in Edge runtime · GHSA-4c39-4ccg-62r3</a> npm-advisory:1124191</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-955p-x3mx-jcvp">Next.js: Unauthenticated disclosure of internal Server Function endpoints · GHSA-955p-x3mx-jcvp</a> npm-advisory:1124197</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-pc58-hwjq-p385">Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses · GHSA-pc58-hwjq-p385</a> npm-advisory:1248082</p><p><b class="badge low">low</b> <a href="#adv-GHSA-c59h-r6p8-q9wc">Next.js missing cache-control header may lead to CDN caching empty reply · GHSA-c59h-r6p8-q9wc</a> npm-advisory:1094729</p><p><b class="badge low">low</b> <a href="#adv-GHSA-3h52-269p-cp9r">Information exposure in Next.js dev server due to lack of origin verification · GHSA-3h52-269p-cp9r</a> npm-advisory:1105461</p><p><b class="badge low">low</b> <a href="#adv-GHSA-qpjv-v59x-3qc4">Next.js Race Condition to Cache Poisoning · GHSA-qpjv-v59x-3qc4</a> npm-advisory:1108291</p><p><b class="badge low">low</b> <a href="#adv-GHSA-3g8h-86w9-wvmq">Next.js&#39;s Middleware / Proxy redirects can be cache-poisoned · GHSA-3g8h-86w9-wvmq</a> npm-advisory:1118942</p><p><b class="badge low">low</b> <a href="#adv-GHSA-vfv6-92ff-j949">Next.js vulnerable to cache poisoning via collisions in React Server Component cache-busting · GHSA-vfv6-92ff-j949</a> npm-advisory:1118946</p></details>
+<details class="linked"><summary>Security advisories (39)</summary><p><b class="badge critical">critical</b> <a href="#adv-GHSA-f82v-jwr5-mffw">Authorization Bypass in Next.js Middleware · GHSA-f82v-jwr5-mffw</a> npm-advisory:1113690, npm-advisory:1113688</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-p293-qw3h-jr36">Next.js: Unauthenticated Remote Code Execution on windows-hosted servers · GHSA-p293-qw3h-jr36</a> npm-advisory:1193677</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-2xp9-vwfh-vxw4">Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used · GHSA-2xp9-vwfh-vxw4</a> npm-advisory:1193733</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-2464-fhr4-w9xw">Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used · GHSA-2464-fhr4-w9xw</a> npm-advisory:1242817</p><p><b class="badge high">high</b> <a href="#adv-GHSA-fr5h-rqp8-mj6g">Next.js Server-Side Request Forgery in Server Actions · GHSA-fr5h-rqp8-mj6g</a> npm-advisory:1097295</p><p><b class="badge high">high</b> <a href="#adv-GHSA-77r5-gw3j-2mpf">Next.js Vulnerable to HTTP Request Smuggling · GHSA-77r5-gw3j-2mpf</a> npm-advisory:1098118</p><p><b class="badge high">high</b> <a href="#adv-GHSA-fq54-2j52-jc42">Next.js Denial of Service (DoS) condition · GHSA-fq54-2j52-jc42</a> npm-advisory:1100393</p><p><b class="badge high">high</b> <a href="#adv-GHSA-7gfc-8cq8-jh5f">Next.js authorization bypass vulnerability · GHSA-7gfc-8cq8-jh5f</a> npm-advisory:1107420</p><p><b class="badge high">high</b> <a href="#adv-GHSA-mwv6-3258-q52c">Next Vulnerable to Denial of Service with Server Components · GHSA-mwv6-3258-q52c</a> npm-advisory:1111391, npm-advisory:1111390</p><p><b class="badge high">high</b> <a href="#adv-GHSA-5j59-xgg2-r9c4">Next has a Denial of Service with Server Components - Incomplete Fix Follow-Up · GHSA-5j59-xgg2-r9c4</a> npm-advisory:1112182</p><p><b class="badge high">high</b> <a href="#adv-GHSA-h25m-26qc-wcjf">Next.js HTTP request deserialization can lead to DoS when using insecure React Server Components · GHSA-h25m-26qc-wcjf</a> npm-advisory:1112653</p><p><b class="badge high">high</b> <a href="#adv-GHSA-q4gf-8mx6-v5v3">Next.js has a Denial of Service with Server Components · GHSA-q4gf-8mx6-v5v3</a> npm-advisory:1116376</p><p><b class="badge high">high</b> <a href="#adv-GHSA-8h8q-6873-q5fj">Next.js Vulnerable to Denial of Service with Server Components · GHSA-8h8q-6873-q5fj</a> npm-advisory:1117931</p><p><b class="badge high">high</b> <a href="#adv-GHSA-c4j6-fc7j-m34r">Next.js vulnerable to server-side request forgery in applications using WebSocket upgrades · GHSA-c4j6-fc7j-m34r</a> npm-advisory:1118954</p><p><b class="badge high">high</b> <a href="#adv-GHSA-36qx-fr4f-26g5">Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n · GHSA-36qx-fr4f-26g5</a> npm-advisory:1118962</p><p><b class="badge high">high</b> <a href="#adv-GHSA-m99w-x7hq-7vfj">Next.js: Denial of Service in App Router using Server Actions · GHSA-m99w-x7hq-7vfj</a> npm-advisory:1124172</p><p><b class="badge high">high</b> <a href="#adv-GHSA-p9j2-gv94-2wf4">Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname · GHSA-p9j2-gv94-2wf4</a> npm-advisory:1124193</p><p><b class="badge high">high</b> <a href="#adv-GHSA-p3m5-59mp-jv5r">Next.js: Denial of Service in App Router using Server Actions · GHSA-p3m5-59mp-jv5r</a> npm-advisory:1242819</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-g77x-44xx-532m">Denial of Service condition in Next.js image optimization · GHSA-g77x-44xx-532m</a> npm-advisory:1100421</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-7m27-7ghc-44w9">Next.js Allows a Denial of Service (DoS) with Server Actions · GHSA-7m27-7ghc-44w9</a> npm-advisory:1101439, npm-advisory:1101437</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-g5qg-72qw-gw5v">Next.js Affected by Cache Key Confusion for Image Optimization API Routes · GHSA-g5qg-72qw-gw5v</a> npm-advisory:1107226, npm-advisory:1107228</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-4342-x723-ch2f">Next.js Improper Middleware Redirect Handling Leads to SSRF · GHSA-4342-x723-ch2f</a> npm-advisory:1107512, npm-advisory:1107515</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-xv57-4mr9-wg8v">Next.js Content Injection Vulnerability for Image Optimization · GHSA-xv57-4mr9-wg8v</a> npm-advisory:1107513, npm-advisory:1107514</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-9g9p-9gw9-jx7f">Next.js self-hosted applications vulnerable to DoS via Image Optimizer remotePatterns configuration · GHSA-9g9p-9gw9-jx7f</a> npm-advisory:1112593</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-ggv3-7p47-pfv8">Next.js: HTTP request smuggling in rewrites · GHSA-ggv3-7p47-pfv8</a> npm-advisory:1114897</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-3x4c-7xq6-9pq8">Next.js: Unbounded next/image disk cache growth can exhaust storage · GHSA-3x4c-7xq6-9pq8</a> npm-advisory:1114940</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-ffhc-5mcf-pf4q">Next.js vulnerable to cross-site scripting in App Router applications using CSP nonces · GHSA-ffhc-5mcf-pf4q</a> npm-advisory:1118944</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-gx5p-jg67-6x7h">Next.js has cross-site scripting in beforeInteractive scripts with untrusted input · GHSA-gx5p-jg67-6x7h</a> npm-advisory:1118948</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-h64f-5h5j-jqjh">Next.js has a Denial of Service in the Image Optimization API · GHSA-h64f-5h5j-jqjh</a> npm-advisory:1118952</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-68g3-v927-f742">Next.js: Cache confusion of response bodies for requests with bodies · GHSA-68g3-v927-f742</a> npm-advisory:1124187</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-4633-3j49-mh5q">Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences · GHSA-4633-3j49-mh5q</a> npm-advisory:1124189</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-4c39-4ccg-62r3">Next.js: Unbounded Server Action payload in Edge runtime · GHSA-4c39-4ccg-62r3</a> npm-advisory:1124191</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-955p-x3mx-jcvp">Next.js: Unauthenticated disclosure of internal Server Function endpoints · GHSA-955p-x3mx-jcvp</a> npm-advisory:1124197</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-pc58-hwjq-p385">Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses · GHSA-pc58-hwjq-p385</a> npm-advisory:1248082</p><p><b class="badge low">low</b> <a href="#adv-GHSA-c59h-r6p8-q9wc">Next.js missing cache-control header may lead to CDN caching empty reply · GHSA-c59h-r6p8-q9wc</a> npm-advisory:1094729</p><p><b class="badge low">low</b> <a href="#adv-GHSA-3h52-269p-cp9r">Information exposure in Next.js dev server due to lack of origin verification · GHSA-3h52-269p-cp9r</a> npm-advisory:1105461, npm-advisory:1105462</p><p><b class="badge low">low</b> <a href="#adv-GHSA-qpjv-v59x-3qc4">Next.js Race Condition to Cache Poisoning · GHSA-qpjv-v59x-3qc4</a> npm-advisory:1108291, npm-advisory:1108410</p><p><b class="badge low">low</b> <a href="#adv-GHSA-3g8h-86w9-wvmq">Next.js&#39;s Middleware / Proxy redirects can be cache-poisoned · GHSA-3g8h-86w9-wvmq</a> npm-advisory:1118942</p><p><b class="badge low">low</b> <a href="#adv-GHSA-vfv6-92ff-j949">Next.js vulnerable to cache poisoning via collisions in React Server Component cache-busting · GHSA-vfv6-92ff-j949</a> npm-advisory:1118946</p></details>
 </details></section>
 
 <section id="packages" class="scope dataset" data-list="package"><h2>Affected packages</h2>
@@ -422,6 +303,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 1 path: <code>. · next</code></p>
 <details><summary>All paths</summary><ul><li><code>. · next</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><p>This page has none. Another package can still require it.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-next_4015.0.4_40prod" data-name="next" data-severity="5">
@@ -444,6 +326,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 1 path: <code>targets/react2shell · next</code></p>
 <details><summary>All paths</summary><ul><li><code>targets/react2shell · next</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><p>This page has none. Another package can still require it.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-postcss_408.4.14_40prod" data-name="postcss" data-severity="4">
@@ -466,6 +349,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 1 path: <code>. · next &gt; postcss</code></p>
 <details><summary>All paths</summary><ul><li><code>. · next &gt; postcss</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><details><summary>Packages that require it</summary><ul><li><code>next@13.4.19</code> · range not recorded (prod)</li></ul></details><p>This list can be incomplete.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-postcss_408.4.31_40prod" data-name="postcss" data-severity="4">
@@ -488,6 +372,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 1 path: <code>targets/react2shell · next &gt; postcss</code></p>
 <details><summary>All paths</summary><ul><li><code>targets/react2shell · next &gt; postcss</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><details><summary>Packages that require it</summary><ul><li><code>next@15.0.4</code> · range not recorded (prod)</li></ul></details><p>This list can be incomplete.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-sharp_400.33.5_40prod" data-name="sharp" data-severity="4">
@@ -510,6 +395,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 1 path: <code>targets/react2shell · next &gt; sharp</code></p>
 <details><summary>All paths</summary><ul><li><code>targets/react2shell · next &gt; sharp</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><details><summary>Packages that require it</summary><ul><li><code>next@15.0.4</code> · range not recorded (optional)</li></ul></details><p>This list can be incomplete.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-zod_403.21.4_40prod" data-name="zod" data-severity="4">
@@ -532,6 +418,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 1 path: <code>. · next &gt; zod</code></p>
 <details><summary>All paths</summary><ul><li><code>. · next &gt; zod</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><details><summary>Packages that require it</summary><ul><li><code>next@13.4.19</code> · range not recorded (prod)</li></ul></details><p>This list can be incomplete.</p></section>
 
 </details></td></tr></tbody></table></div>
 
@@ -573,6 +460,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 5 paths: <code>. · eslint-config-next &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></p>
 <details><summary>All paths</summary><ul><li><code>. · eslint-config-next &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></li><li><code>. · eslint-config-next &gt; eslint-plugin-import &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></li><li><code>. · eslint-config-next &gt; eslint-import-resolver-typescript &gt; eslint-plugin-import &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></li><li><code>. · eslint-config-next &gt; eslint-plugin-import &gt; eslint-module-utils &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></li><li><code>. · eslint-config-next &gt; eslint-import-resolver-typescript &gt; eslint-plugin-import &gt; eslint-module-utils &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><details><summary>Packages that require it</summary><ul><li><code>@typescript-eslint/typescript-estree@6.21.0</code> · range not recorded (prod)</li></ul></details><p>This list can be incomplete.</p></section>
 
 </details></td></tr></tbody></table></div>
 
@@ -580,15 +468,16 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 </section>
 </section>
-<h3>No fix available</h3>
+<h3>No single fix recorded</h3>
+<p class="sub">Audit recorded no single release as the fix of these packages.</p>
 
 <section class="dependency-group prod" aria-labelledby="no-fix-prod">
 <h4 class="dependency-heading" id="no-fix-prod">Production dependencies</h4>
-<p class="sub">No entries without a fix in this scope.</p>
+<p class="sub">No such package in this scope.</p>
 </section>
 <section class="dependency-group dev" aria-labelledby="no-fix-dev">
 <h4 class="dependency-heading" id="no-fix-dev">Development and test dependencies</h4>
-<p class="sub">No entries without a fix in this scope.</p>
+<p class="sub">No such package in this scope.</p>
 </section>
 </div></section>
 <section class="scope dataset" id="advisories" data-list="advisory" data-section="advisories" data-category="advisory"><h2>Security advisories</h2><div class="tools" hidden></div><div class="status" role="status"></div>
@@ -599,9 +488,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · minimatch ReDoS: nested *() extglobs generate catastrophically backtracking regular expressions</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>minimatch</code>): affected <code>&gt;=9.0.0 &lt;9.0.7</code>; patched <code>&gt;=9.0.7</code></p>
-<ul><li><code>minimatch 9.0.3</code> at <code>minimatch@9.0.3</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>minimatch</code>): affected <code>&gt;=9.0.0 &lt;9.0.7</code>; patched <code>&gt;=9.0.7</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-minimatch_409.0.3_40dev"><code>minimatch 9.0.3</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-23c5-xmqv-rm74">Advisory database record</a></p>
 
@@ -613,9 +500,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · minimatch has a ReDoS via repeated wildcards with non-matching literal in pattern</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>minimatch</code>): affected <code>&gt;=9.0.0 &lt;9.0.6</code>; patched <code>&gt;=9.0.6</code></p>
-<ul><li><code>minimatch 9.0.3</code> at <code>minimatch@9.0.3</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>minimatch</code>): affected <code>&gt;=9.0.0 &lt;9.0.6</code>; patched <code>&gt;=9.0.6</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-minimatch_409.0.3_40dev"><code>minimatch 9.0.3</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-3ppc-4f35-3m26">Advisory database record</a></p>
 
@@ -627,9 +512,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · minimatch has ReDoS: matchOne() combinatorial backtracking via multiple non-adjacent GLOBSTAR segments</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/407.html">CWE-407</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>minimatch</code>): affected <code>&gt;=9.0.0 &lt;9.0.7</code>; patched <code>&gt;=9.0.7</code></p>
-<ul><li><code>minimatch 9.0.3</code> at <code>minimatch@9.0.3</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>minimatch</code>): affected <code>&gt;=9.0.0 &lt;9.0.7</code>; patched <code>&gt;=9.0.7</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-minimatch_409.0.3_40dev"><code>minimatch 9.0.3</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-7r86-cg39-jmmj">Advisory database record</a></p>
 
@@ -641,9 +524,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · minimatch has potential denial of service via globparts amplification</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/405.html">CWE-405</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>minimatch</code>): affected <code>&gt;=7.0.0 &lt;11.0.1</code>; patched <code>&gt;=11.0.1</code></p>
-<ul><li><code>minimatch 9.0.3</code> at <code>minimatch@9.0.3</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>minimatch</code>): affected <code>&gt;=7.0.0 &lt;11.0.1</code>; patched <code>&gt;=11.0.1</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-minimatch_409.0.3_40dev"><code>minimatch 9.0.3</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-g3hv-75wg-m249">Advisory database record</a></p>
 
@@ -655,9 +536,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">critical</strong> · Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1395.html">CWE-1395</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=10.0.0 &lt;=15.5.27</code>; patched <code>&gt;=15.5.28</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=10.0.0 &lt;=15.5.27</code>; patched <code>&gt;=15.5.28</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-2464-fhr4-w9xw">Advisory database record</a></p>
 
@@ -669,9 +548,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">critical</strong> · Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1395.html">CWE-1395</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=10.0.0 &lt;15.5.24</code>; patched <code>&gt;=15.5.24</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=10.0.0 &lt;15.5.24</code>; patched <code>&gt;=15.5.24</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-2xp9-vwfh-vxw4">Advisory database record</a></p>
 
@@ -683,9 +560,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/863.html">CWE-863</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=12.2.0 &lt;15.5.16</code>; patched <code>&gt;=15.5.16</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=12.2.0 &lt;15.5.16</code>; patched <code>&gt;=15.5.16</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-36qx-fr4f-26g5">Advisory database record</a></p>
 
@@ -697,9 +572,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">low</strong> · Next.js&#39;s Middleware / Proxy redirects can be cache-poisoned</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/349.html">CWE-349</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=12.2.0 &lt;15.5.16</code>; patched <code>&gt;=15.5.16</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=12.2.0 &lt;15.5.16</code>; patched <code>&gt;=15.5.16</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-3g8h-86w9-wvmq">Advisory database record</a></p>
 
@@ -707,13 +580,11 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-query"><code>audit query advisories --id GHSA-3g8h-86w9-wvmq</code></p></article>
 <article class="advisory" data-record="advisory" data-title="Information exposure in Next.js dev server due to lack of origin verification" id="adv-GHSA-3h52-269p-cp9r" data-advisory="GHSA-3h52-269p-cp9r">
 <h4>GHSA-3h52-269p-cp9r</h4>
-<p class="sub">Aliases: npm-advisory:1105461</p>
+<p class="sub">Aliases: npm-advisory:1105461, npm-advisory:1105462</p>
 <p><strong class="advisory-severity">low</strong> · Information exposure in Next.js dev server due to lack of origin verification</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1385.html">CWE-1385</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next 13.4.19</code>): affected <code>&gt;=13.0 &lt;14.2.30</code>; patched <code>&gt;=14.2.35</code></p><p>Audit tool (<code>next 15.0.4</code>): affected <code>&gt;=15.0.0 &lt;15.2.2</code>; patched <code>&gt;=15.2.8</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next 13.4.19</code>): affected <code>&gt;=13.0 &lt;14.2.30</code>; patched <code>&gt;=14.2.35</code></p><p>Audit tool (<code>next 15.0.4</code>): affected <code>&gt;=15.0.0 &lt;15.2.2</code>; patched <code>&gt;=15.2.8</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-3h52-269p-cp9r">Advisory database record</a></p>
 
@@ -725,9 +596,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · Next.js: Unbounded next/image disk cache growth can exhaust storage</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=10.0.0 &lt;15.5.14</code>; patched <code>&gt;=15.5.14</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=10.0.0 &lt;15.5.14</code>; patched <code>&gt;=15.5.14</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-3x4c-7xq6-9pq8">Advisory database record</a></p>
 
@@ -735,13 +604,11 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-query"><code>audit query advisories --id GHSA-3x4c-7xq6-9pq8</code></p></article>
 <article class="advisory" data-record="advisory" data-title="Next.js Improper Middleware Redirect Handling Leads to SSRF" id="adv-GHSA-4342-x723-ch2f" data-advisory="GHSA-4342-x723-ch2f">
 <h4>GHSA-4342-x723-ch2f</h4>
-<p class="sub">Aliases: npm-advisory:1107512</p>
+<p class="sub">Aliases: npm-advisory:1107512, npm-advisory:1107515</p>
 <p><strong class="advisory-severity">moderate</strong> · Next.js Improper Middleware Redirect Handling Leads to SSRF</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/918.html">CWE-918</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next 13.4.19</code>): affected <code>&gt;=0.9.9 &lt;14.2.32</code>; patched <code>&gt;=14.2.35</code></p><p>Audit tool (<code>next 15.0.4</code>): affected <code>&gt;=15.0.0-canary.0 &lt;15.4.7</code>; patched <code>&gt;=15.4.10</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next 13.4.19</code>): affected <code>&gt;=0.9.9 &lt;14.2.32</code>; patched <code>&gt;=14.2.35</code></p><p>Audit tool (<code>next 15.0.4</code>): affected <code>&gt;=15.0.0-canary.0 &lt;15.4.7</code>; patched <code>&gt;=15.4.10</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-4342-x723-ch2f">Advisory database record</a></p>
 
@@ -753,9 +620,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/116.html">CWE-116</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.0.0 &lt;15.5.21</code>; patched <code>&gt;=15.5.21</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.0.0 &lt;15.5.21</code>; patched <code>&gt;=15.5.21</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-4633-3j49-mh5q">Advisory database record</a></p>
 
@@ -767,9 +632,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · Next.js: Unbounded Server Action payload in Edge runtime</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.0.0 &lt;15.5.21</code>; patched <code>&gt;=15.5.21</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.0.0 &lt;15.5.21</code>; patched <code>&gt;=15.5.21</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-4c39-4ccg-62r3">Advisory database record</a></p>
 
@@ -781,9 +644,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · Next has a Denial of Service with Server Components - Incomplete Fix Follow-Up</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> <a href="https://cwe.mitre.org/data/definitions/502.html">CWE-502</a> <a href="https://cwe.mitre.org/data/definitions/1395.html">CWE-1395</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.3.1-canary.0 &lt;14.2.35</code>; patched <code>&gt;=14.2.35</code></p>
-<ul><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.3.1-canary.0 &lt;14.2.35</code>; patched <code>&gt;=14.2.35</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-5j59-xgg2-r9c4">Advisory database record</a></p>
 
@@ -795,9 +656,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · Next.js: Cache confusion of response bodies for requests with bodies</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/524.html">CWE-524</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.0.0 &lt;15.5.21</code>; patched <code>&gt;=15.5.21</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.0.0 &lt;15.5.21</code>; patched <code>&gt;=15.5.21</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-68g3-v927-f742">Advisory database record</a></p>
 
@@ -809,9 +668,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · Next.js Vulnerable to HTTP Request Smuggling</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/444.html">CWE-444</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.4.0 &lt;13.5.1</code>; patched <code>&gt;=13.5.11</code></p>
-<ul><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.4.0 &lt;13.5.1</code>; patched <code>&gt;=13.5.11</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-77r5-gw3j-2mpf">Advisory database record</a></p>
 
@@ -823,9 +680,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · Next.js authorization bypass vulnerability</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/285.html">CWE-285</a> <a href="https://cwe.mitre.org/data/definitions/863.html">CWE-863</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=9.5.5 &lt;14.2.15</code>; patched <code>&gt;=14.2.35</code></p>
-<ul><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=9.5.5 &lt;14.2.15</code>; patched <code>&gt;=14.2.35</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-7gfc-8cq8-jh5f">Advisory database record</a></p>
 
@@ -833,13 +688,11 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-query"><code>audit query advisories --id GHSA-7gfc-8cq8-jh5f</code></p></article>
 <article class="advisory" data-record="advisory" data-title="Next.js Allows a Denial of Service (DoS) with Server Actions" id="adv-GHSA-7m27-7ghc-44w9" data-advisory="GHSA-7m27-7ghc-44w9">
 <h4>GHSA-7m27-7ghc-44w9</h4>
-<p class="sub">Aliases: npm-advisory:1101439</p>
+<p class="sub">Aliases: npm-advisory:1101439, npm-advisory:1101437</p>
 <p><strong class="advisory-severity">moderate</strong> · Next.js Allows a Denial of Service (DoS) with Server Actions</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next 13.4.19</code>): affected <code>&gt;=13.0.0 &lt;13.5.8</code>; patched <code>&gt;=13.5.11</code></p><p>Audit tool (<code>next 15.0.4</code>): affected <code>&gt;=15.0.0 &lt;15.1.2</code>; patched <code>&gt;=15.1.11</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next 13.4.19</code>): affected <code>&gt;=13.0.0 &lt;13.5.8</code>; patched <code>&gt;=13.5.11</code></p><p>Audit tool (<code>next 15.0.4</code>): affected <code>&gt;=15.0.0 &lt;15.1.2</code>; patched <code>&gt;=15.1.11</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-7m27-7ghc-44w9">Advisory database record</a></p>
 
@@ -851,9 +704,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · Next.js Vulnerable to Denial of Service with Server Components</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.0.0 &lt;15.5.16</code>; patched <code>&gt;=15.5.16</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.0.0 &lt;15.5.16</code>; patched <code>&gt;=15.5.16</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-8h8q-6873-q5fj">Advisory database record</a></p>
 
@@ -865,9 +716,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · Next.js: Unauthenticated disclosure of internal Server Function endpoints</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/201.html">CWE-201</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.0.0 &lt;15.5.21</code>; patched <code>&gt;=15.5.21</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.0.0 &lt;15.5.21</code>; patched <code>&gt;=15.5.21</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-955p-x3mx-jcvp">Advisory database record</a></p>
 
@@ -879,9 +728,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · Next.js self-hosted applications vulnerable to DoS via Image Optimizer remotePatterns configuration</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=10.0.0 &lt;15.5.10</code>; patched <code>&gt;=15.5.10</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=10.0.0 &lt;15.5.10</code>; patched <code>&gt;=15.5.10</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-9g9p-9gw9-jx7f">Advisory database record</a></p>
 
@@ -893,9 +740,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · Next.js vulnerable to server-side request forgery in applications using WebSocket upgrades</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/918.html">CWE-918</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.4.13 &lt;15.5.16</code>; patched <code>&gt;=15.5.16</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.4.13 &lt;15.5.16</code>; patched <code>&gt;=15.5.16</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-c4j6-fc7j-m34r">Advisory database record</a></p>
 
@@ -907,9 +752,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">low</strong> · Next.js missing cache-control header may lead to CDN caching empty reply</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=0.9.9 &lt;13.4.20-canary.13</code>; patched <code>&gt;=13.5.11</code></p>
-<ul><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=0.9.9 &lt;13.4.20-canary.13</code>; patched <code>&gt;=13.5.11</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-c59h-r6p8-q9wc">Advisory database record</a></p>
 
@@ -917,13 +760,11 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-query"><code>audit query advisories --id GHSA-c59h-r6p8-q9wc</code></p></article>
 <article class="advisory" data-record="advisory" data-title="Authorization Bypass in Next.js Middleware" id="adv-GHSA-f82v-jwr5-mffw" data-advisory="GHSA-f82v-jwr5-mffw">
 <h4>GHSA-f82v-jwr5-mffw</h4>
-<p class="sub">Aliases: npm-advisory:1113690</p>
+<p class="sub">Aliases: npm-advisory:1113690, npm-advisory:1113688</p>
 <p><strong class="advisory-severity">critical</strong> · Authorization Bypass in Next.js Middleware</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/285.html">CWE-285</a> <a href="https://cwe.mitre.org/data/definitions/863.html">CWE-863</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next 13.4.19</code>): affected <code>&gt;=13.0.0 &lt;13.5.9</code>; patched <code>&gt;=13.5.11</code></p><p>Audit tool (<code>next 15.0.4</code>): affected <code>&gt;=15.0.0 &lt;15.2.3</code>; patched <code>&gt;=15.2.8</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next 13.4.19</code>): affected <code>&gt;=13.0.0 &lt;13.5.9</code>; patched <code>&gt;=13.5.11</code></p><p>Audit tool (<code>next 15.0.4</code>): affected <code>&gt;=15.0.0 &lt;15.2.3</code>; patched <code>&gt;=15.2.8</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-f82v-jwr5-mffw">Advisory database record</a></p>
 
@@ -935,9 +776,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · Next.js vulnerable to cross-site scripting in App Router applications using CSP nonces</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/79.html">CWE-79</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.4.0 &lt;15.5.16</code>; patched <code>&gt;=15.5.16</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.4.0 &lt;15.5.16</code>; patched <code>&gt;=15.5.16</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-ffhc-5mcf-pf4q">Advisory database record</a></p>
 
@@ -949,9 +788,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · Next.js Denial of Service (DoS) condition</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.3.1 &lt;13.5.0</code>; patched <code>&gt;=13.5.11</code></p>
-<ul><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.3.1 &lt;13.5.0</code>; patched <code>&gt;=13.5.11</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-fq54-2j52-jc42">Advisory database record</a></p>
 
@@ -963,9 +800,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · Next.js Server-Side Request Forgery in Server Actions</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/918.html">CWE-918</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.4.0 &lt;14.1.1</code>; patched <code>&gt;=14.2.35</code></p>
-<ul><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.4.0 &lt;14.1.1</code>; patched <code>&gt;=14.2.35</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-fr5h-rqp8-mj6g">Advisory database record</a></p>
 
@@ -973,13 +808,11 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-query"><code>audit query advisories --id GHSA-fr5h-rqp8-mj6g</code></p></article>
 <article class="advisory" data-record="advisory" data-title="Next.js Affected by Cache Key Confusion for Image Optimization API Routes" id="adv-GHSA-g5qg-72qw-gw5v" data-advisory="GHSA-g5qg-72qw-gw5v">
 <h4>GHSA-g5qg-72qw-gw5v</h4>
-<p class="sub">Aliases: npm-advisory:1107226</p>
+<p class="sub">Aliases: npm-advisory:1107226, npm-advisory:1107228</p>
 <p><strong class="advisory-severity">moderate</strong> · Next.js Affected by Cache Key Confusion for Image Optimization API Routes</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/524.html">CWE-524</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next 13.4.19</code>): affected <code>&gt;=0.9.9 &lt;14.2.31</code>; patched <code>&gt;=14.2.35</code></p><p>Audit tool (<code>next 15.0.4</code>): affected <code>&gt;=15.0.0 &lt;=15.4.4</code>; patched <code>&gt;=15.4.10</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next 13.4.19</code>): affected <code>&gt;=0.9.9 &lt;14.2.31</code>; patched <code>&gt;=14.2.35</code></p><p>Audit tool (<code>next 15.0.4</code>): affected <code>&gt;=15.0.0 &lt;=15.4.4</code>; patched <code>&gt;=15.4.10</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-g5qg-72qw-gw5v">Advisory database record</a></p>
 
@@ -991,9 +824,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · Denial of Service condition in Next.js image optimization</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/674.html">CWE-674</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=10.0.0 &lt;14.2.7</code>; patched <code>&gt;=14.2.35</code></p>
-<ul><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=10.0.0 &lt;14.2.7</code>; patched <code>&gt;=14.2.35</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-g77x-44xx-532m">Advisory database record</a></p>
 
@@ -1005,9 +836,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · Next.js: HTTP request smuggling in rewrites</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/444.html">CWE-444</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=9.5.0 &lt;15.5.13</code>; patched <code>&gt;=15.5.13</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=9.5.0 &lt;15.5.13</code>; patched <code>&gt;=15.5.13</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-ggv3-7p47-pfv8">Advisory database record</a></p>
 
@@ -1019,9 +848,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · Next.js has cross-site scripting in beforeInteractive scripts with untrusted input</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/79.html">CWE-79</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.0.0 &lt;15.5.16</code>; patched <code>&gt;=15.5.16</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.0.0 &lt;15.5.16</code>; patched <code>&gt;=15.5.16</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-gx5p-jg67-6x7h">Advisory database record</a></p>
 
@@ -1033,9 +860,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · Next.js HTTP request deserialization can lead to DoS when using insecure React Server Components</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> <a href="https://cwe.mitre.org/data/definitions/502.html">CWE-502</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.0.0 &lt;15.0.8</code>; patched <code>&gt;=15.0.8</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.0.0 &lt;15.0.8</code>; patched <code>&gt;=15.0.8</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-h25m-26qc-wcjf">Advisory database record</a></p>
 
@@ -1047,9 +872,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · Next.js has a Denial of Service in the Image Optimization API</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=10.0.0 &lt;15.5.16</code>; patched <code>&gt;=15.5.16</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=10.0.0 &lt;15.5.16</code>; patched <code>&gt;=15.5.16</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-h64f-5h5j-jqjh">Advisory database record</a></p>
 
@@ -1061,9 +884,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · Next.js: Denial of Service in App Router using Server Actions</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/834.html">CWE-834</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.0.0 &lt;15.5.21</code>; patched <code>&gt;=15.5.21</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.0.0 &lt;15.5.21</code>; patched <code>&gt;=15.5.21</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-m99w-x7hq-7vfj">Advisory database record</a></p>
 
@@ -1071,13 +892,11 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-query"><code>audit query advisories --id GHSA-m99w-x7hq-7vfj</code></p></article>
 <article class="advisory" data-record="advisory" data-title="Next Vulnerable to Denial of Service with Server Components" id="adv-GHSA-mwv6-3258-q52c" data-advisory="GHSA-mwv6-3258-q52c">
 <h4>GHSA-mwv6-3258-q52c</h4>
-<p class="sub">Aliases: npm-advisory:1111391</p>
+<p class="sub">Aliases: npm-advisory:1111391, npm-advisory:1111390</p>
 <p><strong class="advisory-severity">high</strong> · Next Vulnerable to Denial of Service with Server Components</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> <a href="https://cwe.mitre.org/data/definitions/502.html">CWE-502</a> <a href="https://cwe.mitre.org/data/definitions/1395.html">CWE-1395</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next 13.4.19</code>): affected <code>&gt;=13.3.0 &lt;14.2.34</code>; patched <code>&gt;=14.2.35</code></p><p>Audit tool (<code>next 15.0.4</code>): affected <code>&gt;=15.0.0-canary.0 &lt;15.0.6</code>; patched <code>&gt;=15.0.7</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next 13.4.19</code>): affected <code>&gt;=13.3.0 &lt;14.2.34</code>; patched <code>&gt;=14.2.35</code></p><p>Audit tool (<code>next 15.0.4</code>): affected <code>&gt;=15.0.0-canary.0 &lt;15.0.6</code>; patched <code>&gt;=15.0.7</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-mwv6-3258-q52c">Advisory database record</a></p>
 
@@ -1089,9 +908,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">critical</strong> · Next.js: Unauthenticated Remote Code Execution on windows-hosted servers</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/22.html">CWE-22</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.4.0 &lt;15.5.24</code>; patched <code>&gt;=15.5.24</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.4.0 &lt;15.5.24</code>; patched <code>&gt;=15.5.24</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-p293-qw3h-jr36">Advisory database record</a></p>
 
@@ -1103,9 +920,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · Next.js: Denial of Service in App Router using Server Actions</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.0.0 &lt;=15.5.27</code>; patched <code>&gt;=15.5.28</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.0.0 &lt;=15.5.27</code>; patched <code>&gt;=15.5.28</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-p3m5-59mp-jv5r">Advisory database record</a></p>
 
@@ -1117,9 +932,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/918.html">CWE-918</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=12.0.0 &lt;15.5.21</code>; patched <code>&gt;=15.5.21</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=12.0.0 &lt;15.5.21</code>; patched <code>&gt;=15.5.21</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-p9j2-gv94-2wf4">Advisory database record</a></p>
 
@@ -1131,9 +944,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/444.html">CWE-444</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&lt;=15.5.28</code>; patched <code>&gt;=15.5.29</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&lt;=15.5.28</code>; patched <code>&gt;=15.5.29</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-pc58-hwjq-p385">Advisory database record</a></p>
 
@@ -1145,9 +956,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · Next.js has a Denial of Service with Server Components</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.0.0 &lt;15.5.15</code>; patched <code>&gt;=15.5.15</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.0.0 &lt;15.5.15</code>; patched <code>&gt;=15.5.15</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-q4gf-8mx6-v5v3">Advisory database record</a></p>
 
@@ -1155,13 +964,11 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-query"><code>audit query advisories --id GHSA-q4gf-8mx6-v5v3</code></p></article>
 <article class="advisory" data-record="advisory" data-title="Next.js Race Condition to Cache Poisoning" id="adv-GHSA-qpjv-v59x-3qc4" data-advisory="GHSA-qpjv-v59x-3qc4">
 <h4>GHSA-qpjv-v59x-3qc4</h4>
-<p class="sub">Aliases: npm-advisory:1108291</p>
+<p class="sub">Aliases: npm-advisory:1108291, npm-advisory:1108410</p>
 <p><strong class="advisory-severity">low</strong> · Next.js Race Condition to Cache Poisoning</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/362.html">CWE-362</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next 13.4.19</code>): affected <code>&gt;=0.9.9 &lt;14.2.24</code>; patched <code>&gt;=14.2.35</code></p><p>Audit tool (<code>next 15.0.4</code>): affected <code>&gt;=15.0.0 &lt;15.1.6</code>; patched <code>&gt;=15.1.11</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next 13.4.19</code>): affected <code>&gt;=0.9.9 &lt;14.2.24</code>; patched <code>&gt;=14.2.35</code></p><p>Audit tool (<code>next 15.0.4</code>): affected <code>&gt;=15.0.0 &lt;15.1.6</code>; patched <code>&gt;=15.1.11</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-qpjv-v59x-3qc4">Advisory database record</a></p>
 
@@ -1173,9 +980,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">low</strong> · Next.js vulnerable to cache poisoning via collisions in React Server Component cache-busting</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/328.html">CWE-328</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.4.6 &lt;15.5.16</code>; patched <code>&gt;=15.5.16</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=13.4.6 &lt;15.5.16</code>; patched <code>&gt;=15.5.16</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-vfv6-92ff-j949">Advisory database record</a></p>
 
@@ -1183,13 +988,11 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-query"><code>audit query advisories --id GHSA-vfv6-92ff-j949</code></p></article>
 <article class="advisory" data-record="advisory" data-title="Next.js Content Injection Vulnerability for Image Optimization" id="adv-GHSA-xv57-4mr9-wg8v" data-advisory="GHSA-xv57-4mr9-wg8v">
 <h4>GHSA-xv57-4mr9-wg8v</h4>
-<p class="sub">Aliases: npm-advisory:1107513</p>
+<p class="sub">Aliases: npm-advisory:1107513, npm-advisory:1107514</p>
 <p><strong class="advisory-severity">moderate</strong> · Next.js Content Injection Vulnerability for Image Optimization</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/20.html">CWE-20</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next 13.4.19</code>): affected <code>&gt;=0.9.9 &lt;14.2.31</code>; patched <code>&gt;=14.2.35</code></p><p>Audit tool (<code>next 15.0.4</code>): affected <code>&gt;=15.0.0 &lt;=15.4.4</code>; patched <code>&gt;=15.4.10</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next 13.4.19</code>): affected <code>&gt;=0.9.9 &lt;14.2.31</code>; patched <code>&gt;=14.2.35</code></p><p>Audit tool (<code>next 15.0.4</code>): affected <code>&gt;=15.0.0 &lt;=15.4.4</code>; patched <code>&gt;=15.4.10</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-xv57-4mr9-wg8v">Advisory database record</a></p>
 
@@ -1201,9 +1004,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · Next.js has cache poisoning of SSG and ISR pages in self-hosted applications</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/524.html">CWE-524</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=15.0.0 &lt;15.5.27</code>; patched <code>&gt;=15.5.27</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=15.0.0 &lt;15.5.27</code>; patched <code>&gt;=15.5.27</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-4jqv-mc3x-m676">Advisory database record</a></p>
 
@@ -1215,9 +1016,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · Next.JS vulnerability can lead to DoS via cache poisoning </p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/444.html">CWE-444</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=15.0.4-canary.51 &lt;15.1.8</code>; patched <code>&gt;=15.1.11</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=15.0.4-canary.51 &lt;15.1.8</code>; patched <code>&gt;=15.1.11</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-67rr-84xm-4c7r">Advisory database record</a></p>
 
@@ -1229,9 +1028,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · Next.js: SVG rejection bypass in the image optimization</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1287.html">CWE-1287</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=15.0.0 &lt;=15.5.28</code>; patched <code>&gt;=15.5.29</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=15.0.0 &lt;=15.5.28</code>; patched <code>&gt;=15.5.29</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-7qx7-33qx-rqx2">Advisory database record</a></p>
 
@@ -1243,9 +1040,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · Next.js: Server-Side Request Forgery in Server Actions on custom servers</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/918.html">CWE-918</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=14.1.1 &lt;15.5.21</code>; patched <code>&gt;=15.5.21</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=14.1.1 &lt;15.5.21</code>; patched <code>&gt;=15.5.21</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-89xv-2m56-2m9x">Advisory database record</a></p>
 
@@ -1257,9 +1052,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">critical</strong> · Next.js is vulnerable to RCE in React flight protocol</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/502.html">CWE-502</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=14.3.0-canary.77 &lt;15.0.5</code>; patched <code>&gt;=15.0.7</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=14.3.0-canary.77 &lt;15.0.5</code>; patched <code>&gt;=15.0.7</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-9qr9-h5gf-34mp">Advisory database record</a></p>
 
@@ -1271,9 +1064,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · Next.js: HttpOnly cookie exposure through internal response header on Next.js Edge runtime routes</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/200.html">CWE-200</a> <a href="https://cwe.mitre.org/data/definitions/201.html">CWE-201</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=15.0.0 &lt;=15.5.28</code>; patched <code>&gt;=15.5.29</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=15.0.0 &lt;=15.5.28</code>; patched <code>&gt;=15.5.29</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-f3mh-rxg3-f5g2">Advisory database record</a></p>
 
@@ -1285,9 +1076,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · Next.js has cache poisoning in SSG/ISR rendering that leads to cross-user content substitution and persistent denial of service</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/524.html">CWE-524</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=15.0.0 &lt;15.5.27</code>; patched <code>&gt;=15.5.27</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=15.0.0 &lt;15.5.27</code>; patched <code>&gt;=15.5.27</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-mcj8-r9mp-w47p">Advisory database record</a></p>
 
@@ -1299,9 +1088,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · Next.js vulnerable to Denial of Service via connection exhaustion in applications using Cache Components</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=15.0.0 &lt;15.5.16</code>; patched <code>&gt;=15.5.16</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=15.0.0 &lt;15.5.16</code>; patched <code>&gt;=15.5.16</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-mg66-mrh9-m8jx">Advisory database record</a></p>
 
@@ -1313,9 +1100,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · Next Server Actions Source Code Exposure </p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/497.html">CWE-497</a> <a href="https://cwe.mitre.org/data/definitions/502.html">CWE-502</a> <a href="https://cwe.mitre.org/data/definitions/1395.html">CWE-1395</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=15.0.0-canary.0 &lt;15.0.6</code>; patched <code>&gt;=15.0.7</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=15.0.0-canary.0 &lt;15.0.6</code>; patched <code>&gt;=15.0.7</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-w37m-7fhw-fmv9">Advisory database record</a></p>
 
@@ -1327,9 +1112,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · Next.js vulnerable to cache poisoning in React Server Component responses</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/436.html">CWE-436</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=14.2.0 &lt;15.5.16</code>; patched <code>&gt;=15.5.16</code></p>
-<ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>next</code>): affected <code>&gt;=14.2.0 &lt;15.5.16</code>; patched <code>&gt;=15.5.16</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-wfc6-r584-vfw7">Advisory database record</a></p>
 
@@ -1341,9 +1124,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · PostCSS: Arbitrary file read and information disclosure via attacker-controlled sourceMappingURL in CSS comments</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/22.html">CWE-22</a> <a href="https://cwe.mitre.org/data/definitions/200.html">CWE-200</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>postcss</code>): affected <code>&lt;=8.5.11</code>; patched <code>&gt;=8.5.12</code></p>
-<ul><li><code>postcss 8.4.14</code> at <code>postcss@8.4.14</code>: left open (<code>not_evaluated</code>)</li><li><code>postcss 8.4.31</code> at <code>postcss@8.4.31</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>postcss</code>): affected <code>&lt;=8.5.11</code>; patched <code>&gt;=8.5.12</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-postcss_408.4.14_40prod"><code>postcss 8.4.14</code></a>, <a href="#lib-0-postcss_408.4.31_40prod"><code>postcss 8.4.31</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-6g55-p6wh-862q">Advisory database record</a></p>
 
@@ -1355,9 +1136,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · PostCSS line return parsing error</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/74.html">CWE-74</a> <a href="https://cwe.mitre.org/data/definitions/144.html">CWE-144</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>postcss</code>): affected <code>&lt;8.4.31</code>; patched <code>&gt;=8.4.31</code></p>
-<ul><li><code>postcss 8.4.14</code> at <code>postcss@8.4.14</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>postcss</code>): affected <code>&lt;8.4.31</code>; patched <code>&gt;=8.4.31</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-postcss_408.4.14_40prod"><code>postcss 8.4.14</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-7fh5-64p2-3v2j">Advisory database record</a></p>
 
@@ -1369,9 +1148,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · PostCSS: incomplete fix of GHSA-6g55-p6wh-862q — attacker-controlled sourceMappingURL reads arbitrary .map files when `from` is unset</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/22.html">CWE-22</a> <a href="https://cwe.mitre.org/data/definitions/200.html">CWE-200</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>postcss</code>): affected <code>&lt;=8.5.22</code>; patched <code>&gt;=8.5.23</code></p>
-<ul><li><code>postcss 8.4.14</code> at <code>postcss@8.4.14</code>: left open (<code>not_evaluated</code>)</li><li><code>postcss 8.4.31</code> at <code>postcss@8.4.31</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>postcss</code>): affected <code>&lt;=8.5.22</code>; patched <code>&gt;=8.5.23</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-postcss_408.4.14_40prod"><code>postcss 8.4.14</code></a>, <a href="#lib-0-postcss_408.4.31_40prod"><code>postcss 8.4.31</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-fxqj-rqcc-2cmp">Advisory database record</a></p>
 
@@ -1383,9 +1160,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · PostCSS has XSS via Unescaped &lt;/style&gt; in its CSS Stringify Output</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/79.html">CWE-79</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>postcss</code>): affected <code>&lt;8.5.10</code>; patched <code>&gt;=8.5.10</code></p>
-<ul><li><code>postcss 8.4.14</code> at <code>postcss@8.4.14</code>: left open (<code>not_evaluated</code>)</li><li><code>postcss 8.4.31</code> at <code>postcss@8.4.31</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>postcss</code>): affected <code>&lt;8.5.10</code>; patched <code>&gt;=8.5.10</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-postcss_408.4.14_40prod"><code>postcss 8.4.14</code></a>, <a href="#lib-0-postcss_408.4.31_40prod"><code>postcss 8.4.31</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-qx2v-qp2m-jg93">Advisory database record</a></p>
 
@@ -1397,9 +1172,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · PostCSS: Path Traversal in Previous Source Map Auto-Loading (sourceMappingURL) leads to Arbitrary .map File Disclosure</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/22.html">CWE-22</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>postcss</code>): affected <code>&lt;=8.5.17</code>; patched <code>&gt;=8.5.18</code></p>
-<ul><li><code>postcss 8.4.14</code> at <code>postcss@8.4.14</code>: left open (<code>not_evaluated</code>)</li><li><code>postcss 8.4.31</code> at <code>postcss@8.4.31</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>postcss</code>): affected <code>&lt;=8.5.17</code>; patched <code>&gt;=8.5.18</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-postcss_408.4.14_40prod"><code>postcss 8.4.14</code></a>, <a href="#lib-0-postcss_408.4.31_40prod"><code>postcss 8.4.31</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-r28c-9q8g-f849">Advisory database record</a></p>
 
@@ -1411,9 +1184,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · sharp inherited vulnerabilities in libvips: CVE-2026-33327, CVE-2026-33328, CVE-2026-35590, CVE-2026-35591</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1395.html">CWE-1395</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>sharp</code>): affected <code>&lt;0.35.0</code>; patched <code>&gt;=0.35.0</code></p>
-<ul><li><code>sharp 0.33.5</code> at <code>sharp@0.33.5</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>sharp</code>): affected <code>&lt;0.35.0</code>; patched <code>&gt;=0.35.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-sharp_400.33.5_40prod"><code>sharp 0.33.5</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-f88m-g3jw-g9cj">Advisory database record</a></p>
 
@@ -1425,9 +1196,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · sharp: Vulnerabilities in libheif: GHSA-g89c-p67h-r497 and GHSA-2jg2-4ch7-h545</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/122.html">CWE-122</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>sharp</code>): affected <code>&lt;0.35.4</code>; patched <code>&gt;=0.35.4</code></p>
-<ul><li><code>sharp 0.33.5</code> at <code>sharp@0.33.5</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>sharp</code>): affected <code>&lt;0.35.4</code>; patched <code>&gt;=0.35.4</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-sharp_400.33.5_40prod"><code>sharp 0.33.5</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-rgj7-g3m4-5g8c">Advisory database record</a></p>
 
@@ -1439,9 +1208,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · sharp : Vulnerability in librsvg dependency CVE-2026-96889</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/416.html">CWE-416</a> <a href="https://cwe.mitre.org/data/definitions/1395.html">CWE-1395</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>sharp</code>): affected <code>&lt;0.35.5</code>; patched <code>&gt;=0.35.5</code></p>
-<ul><li><code>sharp 0.33.5</code> at <code>sharp@0.33.5</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>sharp</code>): affected <code>&lt;0.35.5</code>; patched <code>&gt;=0.35.5</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-sharp_400.33.5_40prod"><code>sharp 0.33.5</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-wq5f-xc86-pv6w">Advisory database record</a></p>
 
@@ -1453,9 +1220,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · Zod denial of service vulnerability</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>zod</code>): affected <code>&lt;=3.22.2</code>; patched <code>&gt;=3.22.3</code></p>
-<ul><li><code>zod 3.21.4</code> at <code>zod@3.21.4</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>zod</code>): affected <code>&lt;=3.22.2</code>; patched <code>&gt;=3.22.3</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-zod_403.21.4_40prod"><code>zod 3.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-m95q-7qp3-xv42">Advisory database record</a></p>
 
@@ -1467,9 +1232,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · Zod can exhaust memory while validating oversized constrained collections</p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>zod</code>): affected <code>&lt;4.6.6</code>; patched <code>&gt;=4.6.6</code></p>
-<ul><li><code>zod 3.21.4</code> at <code>zod@3.21.4</code>: left open (<code>not_evaluated</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>zod</code>): affected <code>&lt;4.6.6</code>; patched <code>&gt;=4.6.6</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-zod_403.21.4_40prod"><code>zod 3.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-mrhx-c7xc-m3w5">Advisory database record</a></p>
 
@@ -1480,16 +1243,21 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="scope" id="runtime" data-section="runtime" data-category="runtime-maintenance"><h2>Runtime lifecycle</h2>
 <p class="sub">Runtime maintenance: the support status of each runtime the projects declare, kept apart from package deprecation, abandoned packages and advisories. It is never a finding and never changes a count or the exit code.</p>
 <p>Lifecycle assessed <code>2026-11-29T12:00:00Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-harness</code> <code>sha256:37d8fbb8279ae90cc7b7c10bee947e5f2fc82bb160b08424539dbb45d68aa385</code>, 0 days old.</p><p>Not available: recommendations not requested; package freshness not requested.</p>
-<div class="scroll"><table class="runtime-lifecycle"><thead><tr><th>Affected root</th><th>Runtime</th><th>Environment</th><th>Declaration source</th><th>Status</th><th>End</th><th>Evaluation runtime</th><th><abbr title="Blockers: what stops a move to the target. Gaps: evidence Audit could not verify for this row.">Blockers /<br>gaps</abbr></th></tr></thead><tbody>
+<div class="scroll"><table class="runtime-lifecycle"><thead><tr><th>Affected root</th><th>Runtime</th><th>Environment</th><th>Declaration source</th><th>Status</th><th>End</th><th>Current release</th><th><abbr title="Evidence that Audit could not verify for this row.">Gaps</abbr></th></tr></thead><tbody>
 <tr data-runtime-row data-project="." data-runtime="node" data-environment="project" data-context="" data-status="supported"><td><code>.</code></td><td>node</td><td>project</td>
 <td><code>package.json:43 engines.node &gt;=24.0.0 (engines, direct)</code></td>
-<td><code>supported</code></td><td>24: 2028-04-30</td><td>not evaluated</td>
-<td>Gaps: <code>deployment_unobserved</code></td></tr>
+<td><code>supported</code></td><td>24: 2028-04-30</td><td>—</td>
+<td><code>deployment_unobserved</code></td></tr>
 </tbody></table></div>
 
+<h3>Runtime status</h3><p><span>Root · Node.js · 1 place checked <b class="badge supported">● Supported</b></span> <span>Deployed version <b class="badge unknown">● Verification required</b></span> </p>
+<p><b>Verification required</b> means Audit could not establish support from the evidence: check the version that actually runs.</p>
+
+
+<p>1 place checked is supported.</p>
 </section>
 <section class="scope" id="support" data-section="support"><h2>Support dates</h2>
-<p class="sub">Until when each version line gets security fixes. This is information: it changes no recommended version. The source page of each date is in <code>findings.json</code>.</p>
+<p class="sub">Until when each version line gets security fixes. This is information. The source page of each date is in <code>findings.json</code>.</p>
 <h3><code>.</code> <small>pnpm</small></h3><p class="sub">Status on 2026-11-29, from dates read on or after 2026-11-29.</p><ul><li><code>next</code> <code>13.4.19</code>: warning, security fixes ended on 2024-12-21. Fix target <code>15.5.29</code>: warning, security fixes end on 2027-01-31, within twelve months. Newest release: not known.</li><li><code>next</code> <code>15.0.4</code>: warning, security fixes end on 2027-01-31, within twelve months. Fix target <code>15.5.29</code>: warning, security fixes end on 2027-01-31, within twelve months. Newest release: not known.</li></ul><p>13 other direct dependencies: the end is unknown. That does not mean supported.</p>
 </section>
 <section class="scope" id="maintenance" data-section="maintenance"><h2>Package and runtime maintenance</h2>
@@ -1526,7 +1294,6 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md">Dependency Audit rules</a></p>
 </section>
 <section class="scope" id="units" data-section="units"><h2>Other counting units</h2>
-<p>These units are not used for clears or leaves, which count affected copies.</p>
 <ul>
 <li><strong>71 distinct advisory IDs</strong> (advisory ID sets as the tools report them, by ordering band) · 6 critical · 27 high · 31 moderate · 7 low · 0 info · 0 unknown</li>
 <li>By tool severity · 6 critical · 27 high · 31 moderate · 7 low · 0 info · 0 unknown</li>
@@ -1562,24 +1329,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p>Graph gaps:</p><p class="sub">None.</p>
 <h3>Evidence needs</h3><p>Evidence Audit does not observe; the Framework owns it.</p><ul><li><code>graph_validation</code> · not_observed_by_audit · owner framework · <code>lock_only_partial:graph.inconsistent_edges,graph.unchecked_edges</code></li><li><code>hosted_checks</code> · not_observed_by_audit · owner framework · <code>audit_runs_no_hosted_checks</code></li><li><code>installation</code> · not_observed_by_audit · owner framework · <code>audit_installs_nothing</code></li><li><code>installed_inventory</code> · not_observed_by_audit · owner framework · <code>installed_inventory_not_captured</code></li><li><code>tests</code> · not_observed_by_audit · owner framework · <code>audit_runs_no_tests</code></li></ul>
 </section>
-<details class="no-print"><summary>Supporting records and recommendations</summary><nav class="scope index" id="index" data-section="index" aria-label="Sections"><h2>Sections</h2><ul>
-<li><a href="#ledger">Saved rows</a></li><li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#support">Support dates</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
+<details class="no-print"><summary>Supporting records</summary><nav class="scope index" id="index" data-section="index" aria-label="Sections"><h2>Sections</h2><ul>
+<li><a href="#ledger">Saved dependency records</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#support">Support dates</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
 <li><a href="#services">Services and images</a></li><li><a href="#coverage">Coverage and limits</a></li><li><a href="#units">Other counting units</a></li><li><a href="#evidence">Run evidence</a></li><li><a href="#provenance">Run provenance</a></li></ul></nav>
-<section class="scope" id="dependency-detail" data-section="dependency-detail"><h2>Per-dependency detail</h2>
-
-<section class="dependency-detail" id="d-e080e050be"><h3><code>next</code> <small><code>dep:package.json:next</code></small></h3>
-<p>No package-manager command. Used at <code>package.json:7</code> and 5 more. Leaves 3 (see Left open). Notes: <code>referenced_by_tooling_only</code>.</p><p>Leaves: <a href="#l-bdc8e5400c"><code>dep:package.json:next#not_evaluated</code></a></p>
-
-</section><section class="dependency-detail" id="d-c1f9cb8076"><h3><code>next</code> <small><code>dep:targets/react2shell/package.json:next</code></small></h3>
-<p>No package-manager command. Used at <code>targets/react2shell/package.json:7</code> and 5 more. Leaves 3 (see Left open). Notes: <code>referenced_by_tooling_only</code>.</p><p>Leaves: <a href="#l-81a388b950"><code>dep:targets/react2shell/package.json:next#not_evaluated</code></a></p>
-
-</section><section class="dependency-detail" id="d-8ab1568193"><h3><code>eslint-config-next</code> <small><code>dep:package.json:eslint-config-next</code></small></h3>
-<p>No package-manager command. Usage inconclusive: <code>mention_only</code>, <code>convention_loaded</code>. Mentioned at <code>all.json:642</code>, <code>all.json:643</code>, <code>all.json:644</code>. Leaves 1 (see Left open). Notes: <code>usage_inconclusive</code>.</p><p>Leaves: <a href="#l-af4f2615be"><code>dep:package.json:eslint-config-next#not_evaluated</code></a></p>
-
-</section>
-
-
-</section>
 </details><section class="scope" id="provenance" data-section="provenance"><h2>Run provenance</h2>
 <p><strong>vuln-nextjs</strong> · <time>2026-11-29T12:00:00Z</time> · Scope: all</p>
 <p>Audit dev · pnpm 11.25.0</p>
@@ -1834,13 +1586,12 @@ function reportViews() {
   const groups = sections.map(prepare);
   function facets(item) {
     const s = item.firstElementChild;
-    const project = one('span',s).textContent.replace(/ step \d+$/,'').split(' · ')[0];
+    const project = one('span',s).textContent.split(' · ')[0];
     return {project,scope:one('small',s).textContent,band:one('.badge',s)?.textContent};
   }
   function facts(item) {
     let refs = [];
     if (item.dataset.record === 'advisory') refs = all('.advisory-libraries a',item);
-    if (item.dataset.record === 'change') refs = all('[id^="copies-"] a',item);
     const linked = refs.map(a=>records.get(a.hash.slice(1))).filter(Boolean);
     return (linked.length ? linked : [item]).map(r=>({...facets(r),text:identity(r).toLowerCase()}));
   }
@@ -1851,13 +1602,13 @@ function reportViews() {
     for (const r of rows) counts.set(identity(r),(counts.get(identity(r)) || 0) + 1);
     function describe(item) {
       const label = identity(item);
-      if ((type === 'instance' || type === 'decision') && counts.get(label) > 1) {
+      if (type === 'instance' && counts.get(label) > 1) {
         return label + ' · ' + one('pre',item).textContent;
       }
       return label;
     }
     const ui = createList(section,rows,describe,draw);
-    let page=0, group, returnTo, matching;
+    let page=0, returnTo, matching;
     const size=25;
     tools.hidden=false;
     const search=element('input');
@@ -1877,18 +1628,9 @@ function reportViews() {
     const projects = [...new Set([...info.values()].flat().map(f=>f.project))];
     const project=menu('All projects',projects.map(p=>[p,p]));
     const scope=menu('All scopes',[['prod','Production'],['dev','Development'],['unknown','Unknown']]);
-    const category=type==='change' ? menu('All phases',[['1','Lockfile refresh'],['2','Dependency upgrades'],['3','Grouped overrides'],['refactor','Refactor likely']])
-      : type==='decision' ? menu('All reasons',[...new Set(rows.map(r=>r.dataset.reason))].map(s=>[s,s]))
-      : menu('All severities',severityOrder.map(s=>[s,s]));
-    if (type==='change' && rows.some(r=>r.dataset.phase==='0')) category.add(new Option('Runtime prerequisites','0'),1);
-    if (type==='change') {
-      all('[data-filter-plan]',byID('actions')).forEach(a=>{
-        const option=[...category.options].find(o=>o.value===a.dataset.filterPlan);
-        if(option) option.text=a.querySelector('b').nextSibling.textContent.trim();
-      });
-    }
+    const severity=menu('All severities',severityOrder.map(s=>[s,s]));
     const order=[['name','Name A–Z'],['reverse','Name Z–A']];
-    if (type!=='change' && rows.some(r=>facets(r).band)) order.push(['severity','Severity ↓'],['least','Severity ↑']);
+    if (rows.some(r=>facets(r).band)) order.push(['severity','Severity ↓'],['least','Severity ↑']);
     const sort=menu('Saved order',order);
     const clear=button('Clear filters',()=>{reset();sort.value='';redrawFilters()});
     const back=button('Return',()=>navigate(returnTo));
@@ -1908,19 +1650,14 @@ function reportViews() {
       draw(undefined, document.body.dataset.view==='split' ? rows.find(row=>!row.hidden) : null);
     }
     function reset() {
-      search.value=project.value=scope.value=category.value='';
-      group=null;
+      search.value=project.value=scope.value=severity.value='';
       page=0;
     }
     function matches(item) {
-      if (group && !group.ids.has(item.id)) return false;
-      const filter=category.value;
-      if (filter && type==='change' && !(filter==='refactor' ? item.dataset.refactor : item.dataset.phase===filter)) return false;
-      if (filter && type==='decision' && item.dataset.reason!==filter) return false;
-      if (filter && !['change','decision'].includes(type) && facets(item).band!==filter) return false;
+      if (severity.value && facets(item).band!==severity.value) return false;
       const query=search.value.trim().toLowerCase();
       const own=type==='advisory' ? item.firstElementChild.textContent+' '+(one('.sub',item)?.textContent||'')
-        : identity(item)+' '+item.id+' '+(one('pre',item)?.textContent||'')+' '+(item.dataset.reason||'');
+        : identity(item)+' '+item.id+' '+(one('pre',item)?.textContent||'');
       return info.get(item).some(f=>(!project.value||project.value===f.project) &&
         (!scope.value||f.scope.split(' ').includes(scope.value)) &&
         (!query||own.toLowerCase().includes(query)||f.text.includes(query)));
@@ -1933,17 +1670,14 @@ function reportViews() {
           if (['name','reverse'].includes(sort.value)) {
             return identity(a).localeCompare(identity(b))*(sort.value==='name'?1:-1);
           }
-          const left=rank(a), right=rank(b);
-          // A package review can lack a severity. Keep it after ranked decisions.
-          if (left<0 || right<0) return Number(left<0)-Number(right<0);
-          return (left-right)*(sort.value==='least'?-1:1);
+          return (rank(a)-rank(b))*(sort.value==='least'?-1:1);
         });
       }
       const index=matching.indexOf(reveal || keep);
       if (index>=0) page=Math.floor(index/size);
       const total=matching.length;
       const active=matching.slice(page*size,(page+1)*size);
-      const criteria=[group?.label,search.value,...[project,scope,category,sort].map(s=>s.value && s.selectedOptions[0].text)].filter(Boolean);
+      const criteria=[search.value,...[project,scope,severity,sort].map(s=>s.value && s.selectedOptions[0].text)].filter(Boolean);
       status.textContent=(total?'':'No matches · ')+total+' of '+rows.length+(criteria.length?' · '+criteria.join(' · '):'');
       back.hidden=!returnTo;
       if (returnTo) back.textContent='Return to '+identity(returnTo);
@@ -1961,14 +1695,7 @@ function reportViews() {
       if (origin && origin.closest('.dataset')!==section) returnTo=origin;
       ui.select(item,true);
     }
-    function filter(value, origin, ids) {
-      reset();
-      returnTo=origin;
-      if (ids) group={ids,label:identity(origin)};
-      else category.value=value;
-      draw();
-    }
-    lists.set(section,{open,filter});
+    lists.set(section,{open});
     draw();
   }
   sections.forEach((s,i)=>init(s,groups[i]));
@@ -2005,49 +1732,18 @@ function reportViews() {
   document.addEventListener('click',e=>{
     const a=e.target.closest('a[href^="#"]');
     if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
-    let target=byID(a.hash.slice(1));
+    const target=byID(a.hash.slice(1));
     if (!target) return;
     e.preventDefault();
     const origin=a.closest('[data-record]');
-    if(a.dataset.group) {
-      const ids=new Set(all('a',target).map(link=>link.hash.slice(1)));
-      target=one('[data-list="'+a.dataset.group+'"]');
-      lists.get(target).filter(null,origin || byID(a.hash.slice('#packages-'.length)),ids);
-    } else if(a.dataset.filterPlan) {
-      target=byID('changes');
-      lists.get(target).filter(a.dataset.filterPlan);
-    }
     if(location.hash!=='#'+target.id)history.pushState(null,'','#'+target.id);
     navigate(target,origin);
   });
   function follow(){
-    const id=location.hash.slice(1);
-    const decision=id.startsWith('l-') && all('#decisions [data-record]').find(r=>all('a',r).some(a=>a.hash==='#'+id));
-    navigate(decision||byID(id));
+    navigate(byID(location.hash.slice(1)));
   }
   addEventListener('hashchange',follow);
   follow();
-  // Filters for the action tables: scope, action class and text, read from the rows' data- attributes.
-  const filters = document.querySelector('[data-filters]');
-  if (filters) {
-    const scope = filters.querySelector('[data-filter="scope"]');
-    const action = filters.querySelector('[data-filter="class"]');
-    const words = filters.querySelector('[data-filter="text"]');
-    const apply = () => {
-      const needle = words.value.trim().toLowerCase();
-      // A filter shows its matches among the collapsed rows too.
-      if (scope.value || action.value || needle) {
-        for (const toggle of document.querySelectorAll('[id^="actions-"].more-toggle')) toggle.checked = true;
-      }
-      for (const row of document.querySelectorAll('[data-actions] tbody[data-id]')) {
-        const shown = (!scope.value || row.dataset.scope === scope.value) &&
-          (!action.value || row.dataset.class === action.value) &&
-          (!needle || (row.dataset.id + ' ' + (row.dataset.flags || '')).toLowerCase().includes(needle));
-        row.hidden = !shown;
-      }
-    };
-    for (const control of [scope, action, words]) control.addEventListener('input', apply);
-  }
   for (const table of document.querySelectorAll('[data-maintenance]')) {
     const button = table.querySelector('[data-release-age]');
     const body = table.tBodies[0];

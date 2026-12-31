@@ -8,7 +8,7 @@ import (
 
 // A set of Python versions gives the plan its order, also when the upgrade of Python is not due yet. So no view says
 // that an order is missing. Each view names the upgrade when the record of the plan has it, and else gives the
-// line for later, in the same words.
+// line for later, in the same words. The report does neither.
 func TestRuntimeBesideASetOfVersions(t *testing.T) {
 	parallel(t)
 	fakeTools(t)
@@ -22,8 +22,9 @@ func TestRuntimeBesideASetOfVersions(t *testing.T) {
 			if planned := len(onlyProject(t, out).Runtimes) > 0; planned != (tc.end == "") {
 				t.Fatalf("the record has an upgrade: %v", planned)
 			}
+			expectNoRuntimeAdvice(t, out)
 			later := "Next line with enough support: " + tc.line + " (until " + tc.end + ")."
-			for _, name := range []string{"digest.md", "summary.md", "report.html", planPageName} {
+			for _, name := range []string{"digest.md", "summary.md", planPageName} {
 				text := string(get(t, filepath.Join(out, name)))
 				if strings.HasSuffix(name, ".html") {
 					text = htmlText(text)

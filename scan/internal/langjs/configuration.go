@@ -6,6 +6,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -97,10 +98,15 @@ func (s *moduleSet) directoryListing(out *analysis.AnalysisReport, m *sourceModu
 	for i := first; i < index; i++ {
 		joined = append(joined, s.mountMiddleware(m, args.NamedChild(i)))
 	}
-	// A listing with a path is the setting of its own registration.
+	// A listing with a path is the setting of its own registration, unless a
+	// mount prefix above its router cannot be known (open, cut, or unread).
 	reach := analysis.SettingScope{Kind: analysis.SettingEntry}
 	if !hasPath {
 		reach = s.settingReach(m, use, index)
+	} else if fn, _ := memberCall(use); fn == nil || slices.ContainsFunc(s.placesOf(m, registrationReceiver(m.src, fn.ChildByFieldName("object"))), func(p mountPlace) bool {
+		return p.open || p.cut != nil || p.unread != nil
+	}) {
+		reach = analysis.SettingScope{Kind: analysis.SettingUnknown}
 	}
 	s.recordConfiguration(out, m, use, receiver, &analysis.ConfigurationFacts{
 		Check: analysis.CheckDirectoryListing, Setting: setting, Value: "serve-index", Scope: rel, Joined: joined,
@@ -125,7 +131,7 @@ func (s *moduleSet) settingReach(m *sourceModule, use *sitter.Node, index uint) 
 		return unknown
 	}
 	places := s.placesOf(m, registrationReceiver(m.src, fn.ChildByFieldName("object")))
-	if len(places) != 1 || places[0].open || places[0].cut != nil {
+	if len(places) != 1 || places[0].open || places[0].cut != nil || places[0].unread != nil {
 		return unknown
 	}
 	if len(places[0].mounts) > 0 {

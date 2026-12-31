@@ -10,7 +10,7 @@ Some are from earlier audits, so a published sample can show other numbers.
 [Get the page](#get-the-page) · [What it is](#what-the-page-is-and-is-not) · [Phases and options](#phases-and-options) ·
 [Cards](#the-cards) · [Path](#the-path-step-by-step) · [Stacked](#independent-or-stacked) · [Decision required](#decision-required) ·
 [Counts](#how-to-read-the-counts) · [What stays open](#what-stays-open) · [Details](#the-details) ·
-[Links and states](#write-the-links-and-states-into-the-page) · [After the work](#after-the-work) · [Several directories, or no plan](#several-directories-or-no-plan)
+[Two files](#two-files-behind-the-page) · [States](#write-the-states-into-the-page) · [After the work](#after-the-work) · [Several directories, or no plan](#several-directories-or-no-plan)
 
 ## Get the page
 
@@ -24,7 +24,7 @@ must be new or an empty folder. A second run into the same folder stops with
 `audit: output directory is not empty; use --replace only for an audit run`.
 
 Open `audit-results/remediation-plan.html` in a browser. It is one file.
-Its one script shows the [links and states](#write-the-links-and-states-into-the-page) that you write into it, and loads and sends nothing.
+Its one script shows the [states](#write-the-states-into-the-page) that you write into it, and loads and sends nothing.
 Without [`--remediation-facts`](recommendations.md#read-candidate-recommendations), the plan has no
 ordered steps.
 
@@ -48,7 +48,7 @@ The page opens with this sentence:
 
 The remediation Agent does not follow the page yet, so it can group and order its pull requests in another way.
 Read what each real pull request says it stands on before you merge it. The page is a file and does not change
-when you merge. It can [show the real pull requests](#write-the-links-and-states-into-the-page) once somebody wrote them into it. [Run Audit again](#get-the-page) to see what is still open.
+when you merge. It can [show the real pull requests](#write-the-states-into-the-page) once somebody wrote them into it. [Run Audit again](#get-the-page) to see what is still open.
 
 The header names the audit run that the plan is from: its ID, its time, and whether the checkout had uncommitted changes. The
 "Data hash" in "Where the plan came from" names the data. See [which run is it](saved-audits.md#which-run-is-it).
@@ -160,9 +160,9 @@ A major upgrade needs no separate answer. You decide by merging or closing it. L
 - "6 of the plan's 10 fixes" is the share of a phase or a step. With two options it reads "3 of Option A's 9 fixes".
   Audit counts it with the whole plan merged. Merged alone, a step can fix fewer, so run Audit again after a part to get
   the exact number.
-- "1 planned version not decided" stands beside a count when an advisory does not say clearly whether it names a version of
+- "1 planned version not decided" stands beside a count, or below the number of a card, when an advisory does not say clearly whether it names a version of
   the plan. The count takes that version for fixed. "What stays open" names it with the advisory. Read the advisory.
-- "But the package manager can refuse the plan" stands beside a count when Audit found no set of versions that all go together. The sentence below
+- "But the package manager can refuse the plan" stands in the same places when Audit found no set of versions that all go together. The sentence below
   names each pair, such as "a 1.4.0 refuses b 1.4.0", and so does the step. Look at that pair: try its steps with the package manager, or look
   for another release of one of the two. A step that needs neither of them can go ahead. The count holds only when the whole plan can be installed.
 - "1 step not confirmed" stands there when Audit cannot tell what a new package brings with it. The step names the package to look up in the lockfile.
@@ -231,19 +231,56 @@ phrase up with underscores for spaces. A detail can follow a colon, as in
 | "conflicts with an earlier pick" | `conflict` |
 | "adds no coverage" | `no_added_coverage` |
 
-## Write the links and states into the page
+## Two files behind the page
 
-`remediation-plan.html` begins with a list of all planned pull requests, in JSON. Open the file in a text editor, change the entry of
-the pull request, save the file and load the page again. You need no command. A planned one looks like this:
+The page is a view of two JSON files. Each has one job:
+
+| File | Who writes it | What it says | When it changes |
+|---|---|---|---|
+| `remediation-plan.json` | Audit | **What to do:** the steps, the commands, their order, and which option each belongs to | `enrich` and a new audit always make a new plan. `report` can write it again [until the work began](#when-the-plan-file-stays) |
+| `remediation-work.json` | Whoever makes the pull requests | **What became of it:** for each planned pull request its state, number, address, tests and a note | After each pull request |
+
+```text
+remediation-plan.json  ─┐
+                        ├─ audit report ─→ remediation-plan.html
+remediation-work.json  ─┘
+```
+
+1. Audit writes the plan and draws the page. Every box says "planned".
+2. Somebody makes a pull request from the plan and writes its state into `remediation-work.json`.
+3. `audit report` draws the page again from both files. It then leaves the plan as it is, and never changes the work file.
+
+The work file names the plan by its SHA-256, a fingerprint of the file. So Audit notices when the two do not belong together.
+That is also why the states are not in the plan: each change there would give it another fingerprint.
+
+<a id="when-the-plan-file-stays"></a>**When the plan file stays.** `audit report` leaves the plan alone as soon as `remediation-work.json` is there or the list in the page
+has a change. Before that it writes the plan again, and another build of Audit can give the file another fingerprint. So take the
+SHA-256 when you write the work file for the first time, and not earlier. `enrich` and `--replace` make a new plan at any time, also after the work
+began. The work file then belongs to the old plan, and `report` refuses it: put a new audit into a new folder.
+
+**Today you or your own tool write the work file.** The remediation Agent does not read the plan and does not write the work file yet.
+[The record of the work](../reference/records.md#the-record-of-the-work) has each field and an example.
+
+There are two ways to say what became of a pull request:
+
+| Way | Use it when |
+|---|---|
+| [In the page itself](#write-the-states-into-the-page) | You want links and states quickly, with an editor and without a command |
+| [In `remediation-work.json`](#after-the-work) | A tool writes the states, or you want to choose between two options on the page |
+
+## Write the states into the page
+
+`remediation-plan.html` begins with a list of all planned pull requests, in JSON. The list has the form of `remediation-work.json`. Open the
+page in a text editor, change the entry of the pull request, save the file and load the page again. You need no command. A planned one looks like this:
 
 ```json
 {
-  "id": "p1-3",
-  "directory": ".",
+  "unit": "forced:common:pkg:.:override:postcss",
   "name": "Pull request 3 of 6",
   "title": "Forced version of postcss",
-  "status": "planned",
+  "state": "planned",
   "url": "not created yet",
+  "tests": "not_run",
   "note": ""
 }
 ```
@@ -252,39 +289,46 @@ After you opened the pull request and its tests passed:
 
 ```json
 {
-  "id": "p1-3",
-  "directory": ".",
+  "unit": "forced:common:pkg:.:override:postcss",
   "name": "Pull request 3 of 6",
   "title": "Forced version of postcss",
-  "status": "ready",
+  "state": "ready",
   "url": "https://git.example/app/pull/123",
-  "note": "All tests passed."
+  "tests": "passed",
+  "note": "Reviewed by the shop team."
 }
 ```
 
-The box then has the link "PR #123", "ready for your decision" and your note. The top of the page counts the states, such as
+The box then has the link "PR #123", "ready for your decision", "tests passed" and your note. The top of the page counts the states, such as
 "1 of 6 merged, 2 open". When one was closed or not made, it also says that fewer packages can be fixed than the plan below says.
 
-- **Change only `status`, `url` and `note`.** The `id` is the box on the page: `remediation-plan.html#p1-3` opens it.
-- **`status`** is `planned`, `open`, `ready`, `merged`, `closed` or `not_made`. The [table below](#after-the-work) says what they mean.
-- **`url`** is a plain `https` address without a user, a query or a fragment. With `planned` and `not_made` it stays `not created yet`.
-- **`note`** is one text of your own. With `not_made` it has to say why.
+- **Change only `state`, `url`, `tests` and `note`.** `name` is the name of the box on the page, and `unit` its ID in the plan.
+- **`state`** is `planned`, `open`, `ready`, `merged`, `closed` or `not_made`. The [table below](#after-the-work) says what they mean.
+- **`url`** is a plain `https` address: only ASCII characters without a space (write `%20`), and no user, query or fragment. With `planned` and `not_made` it stays `not created yet`.
+- **The number** comes from the end of the address. When the address does not end with it, add a key such as `"number": 123`.
+- **`tests`** is `passed`, `failed` or `not_run`. A pull request can only be `ready` when its tests passed.
+- **`note`** is one line of your own, of at most 500 characters. With `not_made` it has to say why.
 - **Write `<` as `\u003c`.** A text with `</script>` would end the list there, so write `\u003c/script>`.
 
-**With a mistake the page uses nothing of the list.** It shows the plan, and a message at the top names each wrong entry. Without
-a script, the page shows the plan and says that the states need one.
+**With a mistake in what a box shows, the page uses nothing of the list.** It shows the plan, and a message at the top names each wrong
+entry by its `unit`, `dir` and `ecosystem`. Without a script, the page shows the plan and says that the states need one.
 
-**`audit report` keeps what you wrote** and does not write the plan again. When the list is about another plan or cannot be
-read, `report` leaves the plan and the page as they are, writes its other files, and exits 3 with one line that begins with
+**The page does not find every mistake.** One that changes no box, such as a key of your own, shows no message. `audit report` checks the whole
+list and refuses it, so run it after you changed the list.
+
+**`audit report` keeps what you wrote** and does not write the plan again. When the list is about another plan or has a
+mistake, `report` leaves the plan and the page as they are, writes its other files, and exits 3 with one line that begins with
 `list: the pull requests in remediation-plan.html were not carried over`. Commands that make a new plan do not keep the list:
 `run --replace`, `ingest --replace` and `enrich`. Put a new audit into a new folder.
 
+**A page of an earlier build** has another form of the list. `audit report` draws it again when nobody changed its list. A list with
+changes stays as it is, with the same line and exit 3: write its values into `remediation-work.json`.
+
 ## After the work
 
-The list has links, states and notes. For test results and the choice between two options, the page needs a second file in the run
-folder. That file then decides alone, and the list only shows what it says. It is
-[`remediation-work.json`](../reference/records.md#the-record-of-the-work). Nothing in Zazzles writes that file yet, so you
-or your own tool write it. The [record's page](../reference/records.md#write-it-by-hand) shows how. Then draw the page again:
+Write [`remediation-work.json`](../reference/records.md#the-record-of-the-work) into the run folder, beside the plan. That file then
+decides alone, and the list in the page is a copy of it. Both have the same form, so you can also save the list of the page as that
+file: fill in `read_at`, the time when you read the states. The [record's page](../reference/records.md#write-it-by-hand) shows how. Then draw the page again:
 
 ```bash
 ./bin/audit report --out ./audit-results
@@ -349,7 +393,7 @@ that takes the fixes and fits together. A found set is the plan, as one planned 
 | "As far as Audit could read, these versions fit together on Python `3.10`, but the package manager can refuse them because of `promise 2.3`, which Audit could not check." | Audit does not know what this package needs. Try the install first. If pip refuses the set, its message names the package |
 | "Audit read what `sqlalchemy 1.4.44` needs, but the package manager has to build it on Python `3.13`, which can fail." | The versions fit, but this release has no wheel for your Python. Try the install first |
 | "As far as Audit could read, these versions fit together on Python `3.10`." | A release has no wheel at all. Audit read its needs in its source archive, and a build can need something else. Try the install first |
-| "Fixes all 13, if the package manager accepts the set" | The set has one of these two kinds of parts. "What can stop the install" in the details lists each of them with its reason |
+| "Fixes all 13", and below it "If the package manager accepts the set" | The set has one of these two kinds of parts. "What can stop the install" in the details lists each of them with its reason |
 | "Each new version of a listed package was at least 1440 minutes (24 hours) old when Audit looked." | The minimum age of `--min-release-age` |
 | "The package manager chooses the packages that no file lists on the day of the install. Audit did not check them for advisories." | Run Audit again on what was installed |
 | "`requirements.txt` has the hashes of today's version. Write those of the new one." | The install refuses the new version without its hashes |
@@ -393,10 +437,10 @@ The last part needs `--remediation-facts` and an answer from PyPI. Without it th
 known." A record of an earlier build has no names for the packages without a fix. The page then says how many are missing, and
 `findings.json` names them in each project's `libraries`.
 
-`report.html` links this page and has [no plan of its own](results.md#read-the-first-screen) for a project that has steps here.
-For every other project it keeps Audit's single recommendations, when there are any.
+`report.html` links this page and has [only the findings](results.md#read-the-first-screen), also for a project that has no
+steps here. What Audit recommends for such a project is in `remediation.json`.
 
 If Audit cannot draw the page, only the page is missing. Standard error has
 `plan page: not written: <reason>`, the other files are published and the command exits 3.
-`report.html` then has no link and shows Audit's recommendations itself.
+`report.html` then has no link and says so. The recommendations are in `remediation.json`.
 [Troubleshoot it](troubleshooting.md).

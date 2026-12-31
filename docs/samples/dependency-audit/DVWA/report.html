@@ -3,49 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-1ViiHTpgitVmlyXXLtf6mGpx6QqrmbXe7KHUemsPnGk='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-X1Ez1qzMAOy8N2rPWaY7GHm3sHr9te0H&#43;2bP4Uj759A='; base-uri 'none'; form-action 'none'">
 <title>DVWA · Dependency Audit</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23165f52'/%3E%3Cpath d='M6 7H19L7 19H20' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
-<noscript><style>.more-toggle,.more-label,.action-filter{display:none}.scroll tbody.more{display:table-row-group!important}</style></noscript>
+<noscript><style>.more-toggle,.more-label{display:none}.scroll tbody.more{display:table-row-group!important}</style></noscript>
 </head>
 <body data-default-view="rows">
-<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles</div><h1>DVWA <small>Dependency Audit</small></h1>
-<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub">Revision <code>a1978a2fed195acd093010af6395f86a281537ca</code> · <time>2026-12-30T22:13:36.713874Z</time> · all scope<br>
+<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Dependency Audit</span></div><h1>DVWA</h1>
+<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub">Revision <code>a1978a2fed195acd093010af6395f86a281537ca</code> · <time>2026-12-30T22:13:36.713874Z</time> · scope all<br>
 Audit run <code>01a2c890-aa05-7fd2-914b-aaa469267e9e</code> · made 2026-12-30 20:07 UTC · no uncommitted changes</p>
-<nav><a href="#actions">Proposed changes (1)</a> <a href="#decisions">Needs a decision (0)</a> <a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
+<nav><a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
 <section class="scope" id="verdict">
 
-<h2>Remediation overview</h2>
-<p>2 advisories found in 1 package version: 2 high. This page lists Audit&#39;s assessment of each package, without a count of installed copies. Both are still open. Audit&#39;s recommendations are in <code>remediation.json</code>.</p>
-<a href="#actions">Proposed remediation plan</a> · Some upgrade options could not be verified. Package assessment only.
-
+<h2>Overview</h2>
+<p>2 advisories found in 1 package version: 2 high. Both are still open. Audit counted no installed copies for PHP.</p>
+<p>There is no link to a remediation plan: Audit found no plan page of this audit in the folder of this report.</p>
 <div class="metrics">
 <a href="#packages">Affected packages<b>1</b><small>Package versions by project</small></a>
 
-
-<a href="#changes">Proposed changes<b>1</b></a>
-<a class="warn" href="#decisions">Needs a decision<b>0</b></a>
 <a href="#advisories">Security advisories<b>2</b><small>Distinct advisory IDs</small></a></div>
 <p>Publishers&#39; own advisories: for the packages that were checked, they list no further advisory that affects an installed version. <a href="#publisher-check">Details</a></p>
 
 <details><summary>How instances are counted</summary>Each affected installation at a location in a project counts once, at its highest recorded severity. A package version can have multiple installations. Advisory IDs can affect multiple projects.</details>
 <details class="no-print"><summary>Saved verdict</summary><section data-section="verdict">
-<p>2 advisories found in 1 package version: 2 high. This page lists Audit&#39;s assessment of each package, without a count of installed copies. Both are still open. Audit&#39;s recommendations are in <code>remediation.json</code>.</p><p>Publishers&#39; own advisories: for the packages that were checked, they list no further advisory that affects an installed version.</p>
+<p>2 advisories found in 1 package version: 2 high. Both are still open. Audit counted no installed copies for PHP.</p><p>Publishers&#39; own advisories: for the packages that were checked, they list no further advisory that affects an installed version.</p>
 
 </section></details></section>
-<section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Some upgrade options could not be verified · Usage and test coverage require verification. </small></summary>
+<section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Usage and test coverage require verification. </small></summary>
 <a href="#run-settings">Run settings</a> · <a href="#limits">Project status and limits</a><h3>Run conditions</h3>
-<dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>a1978a2f</code>.</dd><dt>Project <code>vulnerabilities/api</code> (php)</dt><dd><span class="flag">Coverage gap</span> tool <code>composer 2.11.3</code>, lockfile <code>vulnerabilities/api/composer.lock</code> <code>sha256:589993ae</code>. Audit can report package versions for this ecosystem, but cannot count individual installations or predict how many a change would clear. The project does not specify a PHP version; evaluated on <code>8.4.x</code>. Line with enough support: <code>8.4.x</code> (until 2028-12-31). Whether an upgrade is needed is not known, so none is planned. Verify the deployed version before applying changes.</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched</code>, <code>CISA KEV</code> <code>fetched</code>, <code>NVD</code> <code>fetched</code>, <code>OSV</code> <code>fetched, unavailable (not_found)</code>.</dd><dt>Publisher advisories</dt><dd>complete; 7 of 7 repositories answered; 6 of 6 public packages checked; answers from 2026-12-30 12:28 UTC to 2026-12-30 12:40 UTC.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd>inspected, 0 archives (<code>--inspect-artifacts</code>).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 1 build, cache, metadata or output directories</code>.</dd><dt>Other units</dt><dd>1 affected package version; 2 advisories; 2 advisory ID sets; 2 occurrences.</dd></dl>
+<dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>a1978a2f</code>.</dd><dt>Project <code>vulnerabilities/api</code> (php)</dt><dd><span class="flag">Coverage gap</span> tool <code>composer 2.11.3</code>, lockfile <code>vulnerabilities/api/composer.lock</code> <code>sha256:589993ae</code>. Audit can report package versions for this ecosystem, but cannot count individual installations. The project does not specify a PHP version.</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched</code>, <code>CISA KEV</code> <code>fetched</code>, <code>NVD</code> <code>fetched</code>, <code>OSV</code> <code>fetched, unavailable (not_found)</code>.</dd><dt>Publisher advisories</dt><dd>complete; 7 of 7 repositories answered; 6 of 6 public packages checked; answers from 2026-12-30 12:28 UTC to 2026-12-30 12:40 UTC.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd>inspected, 0 archives (<code>--inspect-artifacts</code>).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 1 build, cache, metadata or output directories</code>.</dd><dt>Other units</dt><dd>1 affected package version; 2 advisories; 2 advisory ID sets; 2 occurrences.</dd></dl>
 
 <div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Runtime status: <code>php</code> <code>unknown</code> (2 <code>unknown</code> of 2 rows).</li><li>Lifecycle assessed <code>2026-12-30T20:07:33.637989Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-26</code> <code>sha256:a70ac548</code>, 18 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-26</code> <code>sha256:a70ac548</code>.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
-<details class="ledger no-print" id="ledger"><summary>Installation records unavailable</summary>
-<section class="scope" id="saved-actions" data-section="actions"><h2>Actions</h2>
-<p>Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). <code>Clears</code> and <code>Open</code> hold only in this order; <code>Alone</code> holds in any order; <code>Leaves</code> is what stays open after every row.</p>
+<details class="ledger no-print" id="ledger"><summary>Saved dependency records</summary>
 
-</section>
-<section class="scope" id="left-open" data-section="left-open"><h2>Left open</h2>
-<p>2 advisories found in 1 package version: 2 high. This page lists Audit&#39;s assessment of each package, without a count of installed copies. Both are still open. Audit&#39;s recommendations are in <code>remediation.json</code>.</p>
-<p>Audit's assessment of each package is under <a href="#actions">Proposed remediation plan</a>.</p></section></details>
+<section class="scope" id="uses"><h2>Direct dependencies that bring in an affected package</h2><p class="sub">What the project declares and what is installed. A place in the code is a hint, and does not say that the weak code runs.</p>
+<ul><li><code>vulnerabilities/api</code> · <strong>zircote/swagger-php 4.11.1</strong> · prod · declared <code>^4.10</code> in composer.json · brings in <code>symfony/yaml v8.1.2</code> · Use not assessed</li></ul></section></details>
 <style>:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
@@ -116,10 +108,6 @@ th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;o
 .dependency-group.dev .dependency-heading{border-left-color:#546798;background:#edf0f7}
 .dependency-table{min-width:56rem}
 .dependency-scroll{container-type:inline-size}
-.dependency-table.row-toggle .library-row{cursor:pointer}
-@media(hover:hover){.dependency-table.row-toggle .library-row:hover{background:#f3f8f6}}
-.row-toggle .detail-row:has(>td>.library-details:not([open])){display:none}
-.row-toggle .library-details>summary{display:none}
 .detail-row>td{padding:0;background:#f5f9f8}
 .library-details{position:sticky;left:0;max-width:100cqw;padding:14px 22px 20px}
 .library-details h5{margin:0 0 8px;font-size:15px}
@@ -144,9 +132,6 @@ th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;o
 .flag{display:inline-block;color:#8c401d;background:#fff1e8;border-radius:4px;padding:0 6px;font-size:12px;font-weight:650}
 .note-callout{margin:8px 0 6px;padding:7px 12px;border-left:3px solid #d9a47e;background:#fffaf5;border-radius:0 6px 6px 0;line-height:1.5}
 .conditions{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:8px 0}.conditions dt{font-weight:600}.conditions dd{margin:0}
-.actions-table,.left-table{font-size:13px;line-height:1.4}.actions-table .action-row,.left-row{font:12px/1.4 ui-monospace,monospace}.actions-table :is(th,td),.left-table :is(th,td){padding:5px 6px}
-.action-detail>td,.left-detail>td{padding:0 6px 6px;border-bottom:1px solid var(--line)}.action-detail details,.left-detail details{font-size:13px}
-.action-filter{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}
 .more-toggle{position:absolute;opacity:0;pointer-events:none}.more-toggle:not(:checked)+.scroll tbody.more{display:none}
 .more-label{display:inline-block;color:var(--green);font-weight:600;cursor:pointer;margin-top:4px}
 .index ul{columns:2}.advisory{margin:14px 0;padding-top:12px;border-top:1px solid var(--line)}.advisory h4{margin:0}
@@ -155,19 +140,19 @@ body{--mint:#e5f3ed}
 header{display:grid;grid-template-columns:1fr auto;gap:7px 20px;align-items:center}
 header nav{grid-area:1/2;justify-content:end}
 header .view{grid-area:2/2;justify-self:end;background:#e8efed;border-radius:8px;padding:4px;gap:3px}
-header p,header h1{margin:0}
-header small{font-size:.62em;color:var(--muted)}
-nav,.links{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+header p,header h1{margin:0}header .sub{grid-column:1/-1}
+.logo{font-size:18px}
+.logo span{border-left:2px solid var(--line);padding-left:10px;font-weight:650}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
 a{font-weight:580;text-underline-offset:3px}
 nav a{text-decoration:none}a:hover{text-decoration:underline}
-.indexes a,.links a{padding:8px 12px;border-radius:6px;background:var(--mint)}
+.indexes a{padding:8px 12px;border-radius:6px;background:var(--mint)}
 .indexes a[aria-current]{background:var(--green);color:white}
 #verdict{background:none;border:0;padding:0}
 .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px;margin:16px 0}
 .metrics a{display:flex;flex-direction:column;padding:14px 16px;color:var(--ink);background:white;border-radius:8px;border:1px solid var(--line);border-top:3px solid var(--green);text-decoration:none}
-.metrics a:hover,.sequence a:hover{border-color:var(--green);background:#f8fffc}
+.metrics a:hover{border-color:var(--green);background:#f8fffc}
 .metrics b{order:-1;font-size:30px;line-height:1.25;letter-spacing:-1px;color:var(--green)}
-.metrics a.warn{border-top-color:#993235}.metrics a.warn b{color:#993235}
 small,.status{font-size:13px;color:var(--muted);font-weight:450}
 .severity{display:grid;grid-template-columns:1.6fr repeat(6,1fr);background:white;padding:10px 15px;border-radius:8px;gap:6px;margin:10px 0;text-align:center}
 .severity>*:nth-child(7n+1){text-align:left}
@@ -176,24 +161,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 .ledger[open],#verdict details[open]{display:block}
 .ledger{max-width:100%;margin-top:10px}
 #run-conditions{margin-top:8px;background:#e6efed;padding:6px 12px}
-.phase-zero{background:#f1f8f4;border-radius:8px;margin:16px 0}
-.phase-zero>summary{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 18px;border-radius:8px;background:var(--green);color:white}
-.phase-zero>summary:hover{background:#114b41;color:white}
-.phase-zero>summary strong:last-child{margin-left:auto}
-.phase-zero>summary:after{content:"⌄";font-size:20px}.phase-zero[open]>summary:after{content:"⌃"}
-.phase-zero>p,.phase-zero>a{display:block;padding:6px 16px;margin:0}
-.phase-zero strong b,.sequence li b{display:inline-block;text-align:center;width:26px;line-height:26px;border-radius:50%;background:white;color:var(--green)}
-.sequence,.sequence ol{display:grid;gap:28px;align-items:stretch}
-.sequence{grid-template-columns:3fr 1fr;gap:36px}
-.sequence ol{grid-template-columns:repeat(3,1fr);padding:0;margin:0;list-style:none}
-.sequence li{position:relative}
-.sequence li+li:before{content:"→";position:absolute;top:40%;left:-24px;color:#477869;font-size:20px}
-.sequence a{display:block;height:100%;padding:16px;border-radius:9px;background:#f4faf7;border:1px solid #b9d5cb;text-decoration:none}
-.sequence strong{display:block;font-size:20px;margin:8px 0}
-.sequence li b{background:var(--green);color:white;margin-right:6px}
-.sequence .decision{position:relative;background:#fff7e6;border-color:#e6c797;color:#774910}
-.decision:before{content:"";position:absolute;top:0;height:100%;border-left:1px solid var(--line);left:-19px}
-.badge,em,:where(.bands b){display:inline-block;border-radius:6px;padding:3px 8px;font:650 12px/1.5 system-ui;background:#edf0f2;color:#455865;text-transform:capitalize}
+.badge,em{display:inline-block;border-radius:6px;padding:3px 8px;font:650 12px/1.5 system-ui;background:#edf0f2;color:#455865;text-transform:capitalize}
 .critical,.eol{color:#993235;background:#fff0f0}.high{color:#963e14;background:#fff2e8}
 .moderate,.ending,em{color:#805314;background:#fff5e5}.low{color:#315d88;background:#eff6ff}.supported{color:#265f45;background:#e2f5ec}
 .dataset,.layout,.pane,[data-record],.tools>*{min-width:0}
@@ -207,10 +175,6 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 [data-record] h4{margin:15px 0 4px}
 [data-record] details{margin-top:10px}
 [data-record] details>summary{padding:5px 0}
-.bands{display:flex;flex-wrap:wrap;gap:5px}
-.bands span{display:none}
-[data-view=split] .bands span{display:block;width:100%}
-[data-view=split] .bands{order:5;width:100%}
 [data-view=split] .expand{display:none}
 [data-view=split] [data-record]>summary{pointer-events:none}
 [data-view=split] [data-record]>summary:after{display:none}
@@ -226,9 +190,6 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 .table-wrap{overflow:auto}
 @media(max-width:1000px){
  header{display:flex;flex-direction:column;align-items:start}
- .sequence,.sequence ol{grid-template-columns:1fr}
- .sequence li+li:before{content:"↓";top:-30px;left:50%}
- .decision:before{top:-19px;width:100%;border-top:1px solid var(--line);border-left:none;left:0;height:0}
  .conditions{grid-template-columns:1fr}
 }
 @media(max-width:720px){
@@ -241,7 +202,6 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
  .severity b:nth-child(7n+6):before{content:"Unknown "}.severity b:nth-child(7n):before{content:"Total "}
  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
  .metrics a{padding:10px}
- .phase-zero>summary span{width:100%}
  [data-record]>summary strong{flex-basis:100%}
  .index ul{columns:1}
 }
@@ -250,62 +210,21 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
  .scroll,.table-wrap{overflow:visible}
  .more-toggle:not(:checked)+.scroll tbody.more{display:table-row-group}
  .scope{padding:6px;margin-top:10px}
- .phase-zero>summary{color:var(--ink);background:white}
- [data-record]>summary,.phase-zero>summary{break-after:avoid}
- .badge,.bands b{border:1px solid}
+ [data-record]>summary{break-after:avoid}
+ .badge{border:1px solid}
  .layout{display:block!important}
- .sequence,.sequence ol{display:block}
- .sequence li+li:before,.decision:before{content:none}
- .sequence a{height:auto;padding:6px}
 }
-.phase-zero .badge,em{text-transform:none}
-#actions>p a{margin-inline-start:8px}
-[data-record=decision] summary strong,[data-record=instance] summary strong,[data-record=package] summary strong{font-family:ui-monospace,monospace}
+em{text-transform:none}
+[data-record=instance] summary strong,[data-record=package] summary strong{font-family:ui-monospace,monospace}
 [data-record=advisory] .advisory{padding-top:0;border:0}
 #findings{margin-top:28px}
-.project-effect{border-bottom:1px solid var(--line);padding:9px 0}
-.project-effect strong{display:inline-block;min-width:6em}
-.phase-zero>summary strong:first-child{font-weight:700}
 .tools button{overflow-wrap:anywhere}
-.settings,details{max-width:100%}
+details{max-width:100%}
 @media print{.no-print{display:none!important}.severity{break-inside:avoid}pre{color:var(--ink);background:white;border:1px solid var(--line)}}
 </style>
 
 
-<section id="actions" class="scope">
-<h2>Proposed remediation plan</h2>
 
-<p class="project-effect"><strong>vulnerabilities/api</strong> · <code>vulnerabilities/api/composer.lock</code> · 1 action serving 1 recommendation · 1 covered · 0 remaining <a href="#proposal-0-1">First change</a></p>
-
-<details class="phase-zero"><summary><strong>Phase <b>0</b> — Runtime prerequisites</strong>
-<span>PHP version <b class="badge unknown">● Verification required</b></span><span>vulnerabilities/api · PHP · 2 places checked <b class="badge unknown">● Verification required</b></span><span>Deployed version <b class="badge unknown">● Verification required</b></span>
-<strong>Check runtime</strong></summary>
-<p>Verify development, CI and production before dependent changes. Upgrade an unsupported runtime first. If a measured supported version already meets the target, review the declared minimum separately. <b>Verification required</b> means Audit could not establish support from the evidence: check the version that actually runs.</p>
-<p id="baseline-61bdbae29a"><b>vulnerabilities/api</b> · PHP version unconfirmed · Line with enough support: 8.4.x (until 2028-12-31). Whether an upgrade is needed is not known, so none is planned. · <a href="#maintenance"><code>Runtime baseline</code></a></p>
-<ul class="runtime-attention"><li><b>vulnerabilities/api</b> · PHP project declaration <b class="badge unknown">● Verification required</b> · no runtime image or measured deployment (<code>deployment_unobserved</code>), no version declared (<code>no_declaration</code>)</li><li><b>vulnerabilities/api</b> · PHP build image Dockerfile <b class="badge unknown">● Verification required</b> · a Dockerfile Audit could not read completely (<code>dockerfile_incomplete</code>), a floating alias or tag that names no line (<code>floating</code>), a floating alias or tag that names no line (<code>floating_tag</code>)</li></ul>
-
-<a href="#runtime">Runtime lifecycle and sources</a></details>
-<h3>Suggested remediation sequence</h3>
-<div class="sequence"><ol><li><a href="#phase-1" data-filter-plan="1"><b>1</b> Composer lock refresh<strong>1 change</strong>Verify compatibility</a></li><li><a href="#phase-2" data-filter-plan="2"><b>2</b> Package upgrades<strong>None proposed</strong>No saved action</a></li><li><a href="#phase-3" data-filter-plan="3"><b>3</b> Constraint changes<strong>None proposed</strong>No saved action</a></li></ol>
-<a class="decision" href="#decisions">Needs a decision<strong>0 reviews</strong>Review before or during any phase</a></div>
-<p>Counts refer to saved package actions. Runtime upgrades are prerequisites in Phase 0. The remediation agent confirms sequencing, reviews compatibility, plans any refactor and checks test coverage before changing code. Verification is unassessed.</p>
-<details class="no-print"><summary>Change groups and saved steps</summary>
-<p id="phase-1">Composer lock refresh · <a href="#proposal-0-1">vulnerabilities/api step 1</a> </p><p id="phase-2">Package upgrades · </p><p id="phase-3">Constraint changes · </p>
-</details></section>
-
-
-<section id="changes" class="scope dataset" data-list="change"><h2>Proposed changes · 1</h2>
-<div class="tools" hidden></div><div class="status" role="status"></div>
-<div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
-<details data-record="proposal" id="proposal-0-1" data-phase="1">
-<summary><strong>symfony/yaml v8.1.2 → v8.1.11</strong> <span>vulnerabilities/api step 1</span> <small>prod</small> <b>child refresh</b></summary>
-<h4>Proposed change</h4><p>child-refresh symfony/yaml at symfony/yaml · v8.1.2 → v8.1.11 (resolves to v8.2.2, clears) · serves zircote/swagger-php</p>
-
-<pre>symfony/yaml</pre><p><a href="#lib-0-symfony_2fyaml_40v8.1.2_40prod">Affected package and advisories</a> · <a href="#plan-e291859e27">Saved assessment</a></p></details></section>
-<section class="scope dataset" id="decisions" data-list="decision"><h2>Needs a decision · 0</h2>
-<div class="tools" hidden></div><div class="status" role="status"></div>
-<div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
-</section>
 <h2 id="findings">All findings</h2>
 <nav class="indexes"><a href="#instances">Dependency instances (unavailable)</a> <a href="#packages">Affected packages (1)</a> <a href="#advisories">Security advisories (2)</a></nav>
 <section class="scope dataset" id="instances" data-list="instance"><h2>Dependency instances</h2><div class="tools" hidden></div><div class="status" role="status"></div>
@@ -352,7 +271,6 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">patch</span>
 
 
-<span class="fix-note">Plan: <code>v8.1.11</code></span>
 
 </td>
 <td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-0" hidden>2 advisories · 0 paths</button></td>
@@ -361,6 +279,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-hwfg-qwvh-2wfx">GHSA-hwfg-qwvh-2wfx</a> · <span class="advisory-severity">high</span> · Exponential and Quadratic Parse Times in the YAML Parser Let a Single Document Hold a Process</li><li><a href="#adv-GHSA-2v3c-qxhr-7vpv">GHSA-2v3c-qxhr-7vpv</a> · <span class="advisory-severity">high</span> · CVE-2026-109413: Unbounded Recursion in the YAML Inline Lexer Lets a Single Document Crash the Process</li></ul>
 
+<section class="dependency-paths"><h5>Required ranges</h5><details><summary>Packages that require it</summary><ul><li><code>zircote/swagger-php</code> requires <code>&gt;=3.3</code> (prod)</li></ul></details><p>This list can be incomplete.</p></section>
 
 </details></td></tr></tbody></table></div>
 
@@ -372,15 +291,16 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="sub">No vulnerable dependencies found in this scope.</p>
 </section>
 </section>
-<h3>No fix available</h3>
+<h3>No single fix recorded</h3>
+<p class="sub">Audit recorded no single release as the fix of these packages.</p>
 
 <section class="dependency-group prod" aria-labelledby="no-fix-prod">
 <h4 class="dependency-heading" id="no-fix-prod">Production dependencies</h4>
-<p class="sub">No entries without a fix in this scope.</p>
+<p class="sub">No such package in this scope.</p>
 </section>
 <section class="dependency-group dev" aria-labelledby="no-fix-dev">
 <h4 class="dependency-heading" id="no-fix-dev">Development and test dependencies</h4>
-<p class="sub">No entries without a fix in this scope.</p>
+<p class="sub">No such package in this scope.</p>
 </section>
 </div></section>
 <section class="scope dataset" id="advisories" data-list="advisory" data-section="advisories" data-category="advisory"><h2>Security advisories</h2><div class="tools" hidden></div><div class="status" role="status"></div>
@@ -391,9 +311,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · Exponential and Quadratic Parse Times in the YAML Parser Let a Single Document Hold a Process · CVSS 8.7 (nvd cvss 4.0) · EPSS 0.74%</p>
 <p class="advisory-description">The Symfony Yaml components Inline and Parser, parse some YAML documents inefficiently, so that a small crafted document can take disproportionately long to process, keeping a PHP process busy for seconds or minutes, potentially causing a denial of service in Symfony versions prior to 5.4.56, 6.x prior to 6.4.50, 7.x prior to 7.4.23, and 8.x prior to 8.1.11.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> <a href="https://cwe.mitre.org/data/definitions/407.html">CWE-407</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/yaml</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.56|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.50|&gt;=7</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>symfony/yaml</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.56|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.50|&gt;=7.0.0,&lt;7.1.0|&gt;=7.1.0,&lt;7.2.0|&gt;=7.2.0,&lt;7.3.0|&gt;=7.3.0,&lt;7.4.0|&gt;=7.4.0,&lt;7.4.23|&gt;=8.0.0,&lt;8.1.0|&gt;=8.1.0,&lt;8.1.11</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fyaml_40v8.1.2_40prod"><code>symfony/yaml v8.1.2</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-hwfg-qwvh-2wfx">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-123792">NVD CVE-2026-123792</a> · <a href="https://github.com/symfony/symfony/commit/08db22d52e5d3e6ec2f5c50db30a4d818100ffb9">Commit</a> · <a href="https://github.com/symfony/symfony/commit/487f63bf2cacebc8ed8273c5c10d92955acd2402">Commit</a> · <a href="https://github.com/symfony/symfony/commit/49e03035eda3000e978a4612db74900013255ccd">Commit</a></p>
 
@@ -405,9 +323,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · CVE-2026-109413: Unbounded Recursion in the YAML Inline Lexer Lets a Single Document Crash the Process · CVSS 8.7 (nvd cvss 4.0) · EPSS 0.40%</p>
 <p class="advisory-description">Yaml\Parser::lexInlineStructure() recursed through lexInlineMapping() and lexInlineSequence() for every { and [ of an inline collection, without entering the nesting level that the rest of the parser bounds with maxNestingLevel.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/674.html">CWE-674</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=2.0.0 &lt;5.4.54</code>, <code>&gt;=6.0.0 &lt;6.4.45</code>, <code>&gt;=7.0.0 &lt;7.4.18</code>, <code>&gt;=8.0.0 &lt;8.1.6</code>; first fixed <code>5.4.54</code>, <code>6.4.45</code>, <code>7.4.18</code>, <code>8.1.6</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=2.0.0 &lt;5.4.54</code>, <code>&gt;=6.0.0 &lt;6.4.45</code>, <code>&gt;=7.0.0 &lt;7.4.18</code>, <code>&gt;=8.0.0 &lt;8.1.6</code>; first fixed <code>5.4.54</code>, <code>6.4.45</code>, <code>7.4.18</code>, <code>8.1.6</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fyaml_40v8.1.2_40prod"><code>symfony/yaml v8.1.2</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-2v3c-qxhr-7vpv">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-109413">NVD CVE-2026-109413</a> · <a href="https://github.com/symfony/symfony/commit/116287c3b5bc057e7a0420d2e52d384e14ea9417">Commit</a> · <a href="https://github.com/symfony/symfony/commit/2a8bf9c58d862b0c76a35ce288d1ba6a27223aad">Commit</a> · <a href="https://github.com/symfony/symfony/commit/8fb436fed9658a79d220e9f2b1ba8a2095559018">Commit</a></p>
 
@@ -418,20 +334,25 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="scope" id="runtime" data-section="runtime" data-category="runtime-maintenance"><h2>Runtime lifecycle</h2>
 <p class="sub">Runtime maintenance: the support status of each runtime the projects declare, kept apart from package deprecation, abandoned packages and advisories. It is never a finding and never changes a count or the exit code.</p>
 <p>Lifecycle assessed <code>2026-12-30T20:07:33.637989Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-26</code> <code>sha256:a70ac548f057429fbe78e153ab112b0e681e449c08465b766406824dcefd6cae</code>, 18 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-26</code> <code>sha256:a70ac548f057429fbe78e153ab112b0e681e449c08465b766406824dcefd6cae</code>.</p>
-<div class="scroll"><table class="runtime-lifecycle"><thead><tr><th>Affected root</th><th>Runtime</th><th>Environment</th><th>Declaration source</th><th>Status</th><th>End</th><th>Evaluation runtime</th><th><abbr title="Blockers: what stops a move to the target. Gaps: evidence Audit could not verify for this row.">Blockers /<br>gaps</abbr></th></tr></thead><tbody>
+<div class="scroll"><table class="runtime-lifecycle"><thead><tr><th>Affected root</th><th>Runtime</th><th>Environment</th><th>Declaration source</th><th>Status</th><th>End</th><th>Current release</th><th><abbr title="Evidence that Audit could not verify for this row.">Gaps</abbr></th></tr></thead><tbody>
 <tr data-runtime-row data-project="vulnerabilities/api" data-runtime="php" data-environment="project" data-context="" data-status="unknown"><td><code>vulnerabilities/api</code></td><td>php</td><td>project</td>
 <td>none</td>
-<td><code>unknown</code> · <code>no_declaration</code></td><td>—</td><td>php 8.4.x (current unbound, unbound); no upgrade planned</td>
-<td>Gaps: <code>deployment_unobserved</code></td></tr>
+<td><code>unknown</code> · <code>no_declaration</code></td><td>—</td><td>not known</td>
+<td><code>deployment_unobserved</code></td></tr>
 <tr data-runtime-row data-project="vulnerabilities/api" data-runtime="php" data-environment="build" data-context="Dockerfile" data-status="unknown"><td><code>vulnerabilities/api</code></td><td>php</td><td>build <code>Dockerfile</code></td>
 <td><code>Dockerfile:1 FROM php:8-apache (container_stage, indirect) · dockerfile_incomplete, floating_tag</code></td>
-<td><code>unknown</code> · <code>floating</code></td><td>—</td><td>php 8.4.x (current unbound, unbound); no upgrade planned</td>
-<td>Gaps: <code>dockerfile_incomplete</code>, <code>floating_tag</code></td></tr>
+<td><code>unknown</code> · <code>floating</code></td><td>—</td><td>not known</td>
+<td><code>dockerfile_incomplete</code>, <code>floating_tag</code></td></tr>
 </tbody></table></div>
 <p>Limits: <code>runtime_declaration_unreadable:Dockerfile</code></p>
+<h3>Runtime status</h3><p><span>PHP version <b class="badge unknown">● Verification required</b></span> <span>vulnerabilities/api · PHP · 2 places checked <b class="badge unknown">● Verification required</b></span> <span>Deployed version <b class="badge unknown">● Verification required</b></span> </p>
+<p><b>Verification required</b> means Audit could not establish support from the evidence: check the version that actually runs.</p>
+<p id="baseline-61bdbae29a"><b>vulnerabilities/api</b> · PHP version unconfirmed · <a href="#maintenance"><code>Runtime baseline</code></a></p>
+<ul class="runtime-attention"><li><b>vulnerabilities/api</b> · PHP project declaration <b class="badge unknown">● Verification required</b> · no runtime image or measured deployment (<code>deployment_unobserved</code>), no version declared (<code>no_declaration</code>)</li><li><b>vulnerabilities/api</b> · PHP build image Dockerfile <b class="badge unknown">● Verification required</b> · a Dockerfile Audit could not read completely (<code>dockerfile_incomplete</code>), a floating alias or tag that names no line (<code>floating</code>), a floating alias or tag that names no line (<code>floating_tag</code>)</li></ul>
+
 </section>
 <section class="scope" id="support" data-section="support"><h2>Support dates</h2>
-<p class="sub">Until when each version line gets security fixes. This is information: it changes no recommended version. The source page of each date is in <code>findings.json</code>.</p>
+<p class="sub">Until when each version line gets security fixes. This is information. The source page of each date is in <code>findings.json</code>.</p>
 <h3><code>vulnerabilities/api</code> <small>php</small></h3><p class="sub">Status on 2026-12-30, from dates read on or after 2026-12-23.</p><ul><li><code>zircote/swagger-php</code> <code>4.11.1</code>: end unknown (no source has a date for this package). Newest release, on another line: <code>7.17.0</code>: end unknown (no source has a date for this package); release age not checked.</li></ul>
 </section>
 <section class="scope" id="maintenance" data-section="maintenance"><h2>Package and runtime maintenance</h2>
@@ -446,7 +367,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 </section>
 
-<h3>Runtime baseline · vulnerabilities/api (php)</h3><ul><li>Current runtime: php unbound · source unbound · unknown</li><li>Line with enough support: 8.4.x (until 2028-12-31). Whether an upgrade is needed is not known, so none is planned.</li><li>Recommendations evaluated on php 8.4.x (its newest release)</li><li>No locked package excludes php 8.4.x</li><li>Release schedule: https://www.php.net/supported-versions.php</li></ul>
+<h3>Runtime baseline · vulnerabilities/api (php)</h3><ul><li>Current runtime: php unbound · source unbound · unknown</li><li>Release schedule: https://www.php.net/supported-versions.php</li></ul>
 
 </section>
 <section class="scope" id="services" data-section="services"><h2>Services and images</h2>
@@ -482,17 +403,11 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h3 id="publisher-check">Publisher advisories</h3><p>Publishers&#39; own advisories: for the packages that were checked, they list no further advisory that affects an installed version.</p><p>complete; 7 of 7 repositories answered; 6 of 6 public packages checked; answers from 2026-12-30 12:28 UTC to 2026-12-30 12:40 UTC.</p>
 
 
-<h4>What this check can miss</h4><ul><li>A part of a larger project can be announced in the main project&#39;s repository. Audit finds that place when the vendor is known to it, or when GitHub&#39;s database already has an advisory for the package. The first advisory can be missed.</li><li>A publisher can announce some advisories in one repository and others in a second place.</li><li>A Python name that mixes <code>-</code>, <code>_</code> and <code>.</code> may not be found in GitHub&#39;s database.</li><li>A package that an upgrade newly brings in was not checked. Run Audit again after the upgrade.</li><li>An advisory whose text settles no version at all is listed as undecided and does not hold back a target.</li></ul>
-<details><summary>Assessment details</summary>
-<p>vulnerabilities/api (php) · Candidate coverage partial · release limit, requires resolution</p>
-
-
-</details>
+<h4>What this check can miss</h4><ul><li>A part of a larger project can be announced in the main project&#39;s repository. Audit finds that place when the vendor is known to it, or when GitHub&#39;s database already has an advisory for the package. The first advisory can be missed.</li><li>A publisher can announce some advisories in one repository and others in a second place.</li><li>A Python name that mixes <code>-</code>, <code>_</code> and <code>.</code> may not be found in GitHub&#39;s database.</li><li>An advisory whose text settles no version at all is listed as undecided.</li></ul>
 
 <p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md">Dependency Audit rules</a></p>
 </section>
 <section class="scope" id="units" data-section="units"><h2>Other counting units</h2>
-<p>These units are not used for clears or leaves, which count affected copies.</p>
 <ul>
 <li><strong>2 distinct advisory IDs</strong> (advisory ID sets as the tools report them, by ordering band) · 0 critical · 2 high · 0 moderate · 0 low · 0 info · 0 unknown</li>
 <li>By tool severity · 0 critical · 2 high · 0 moderate · 0 low · 0 info · 0 unknown</li>
@@ -512,30 +427,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 </details>
 <h3>Run evidence</h3>
 <p>No run evidence was built for this bundle.</p></section>
-<details class="no-print"><summary>Supporting records and recommendations</summary><nav class="scope index" id="index" data-section="index" aria-label="Sections"><h2>Sections</h2><ul>
-<li><a href="#ledger">Saved rows</a></li><li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#support">Support dates</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
+<details class="no-print"><summary>Supporting records</summary><nav class="scope index" id="index" data-section="index" aria-label="Sections"><h2>Sections</h2><ul>
+<li><a href="#ledger">Saved dependency records</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#support">Support dates</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
 <li><a href="#services">Services and images</a></li><li><a href="#coverage">Coverage and limits</a></li><li><a href="#units">Other counting units</a></li><li><a href="#evidence">Run evidence</a></li><li><a href="#provenance">Run provenance</a></li></ul></nav>
-<section class="scope" id="dependency-detail" data-section="dependency-detail"><h2>Per-dependency detail</h2>
-<details id="plan-e291859e27"><summary>Consolidated plan · vulnerabilities/api (php)</summary><p>1 action serving 1 recommendation · 1 covered · 0 remaining</p>
-<ol><li title="recommendation 7c9f87aa678dbe74f1fcc326b18386fbaa3f36c5b957ea704a31d08052a74c0a">child-refresh symfony/yaml at symfony/yaml · v8.1.2 → v8.1.11 (resolves to v8.2.2, clears) · serves zircote/swagger-php</li></ol>
-
-<p>For grouped remaining instances, see the <a href="#left-open">Left open</a> table.</p></details>
-
-<h3>Other assessed controllers</h3><details class="controller"><summary><code>zircote/swagger-php</code> · vulnerabilities/api (php) · Refresh within <code>^4.10</code> · partial coverage · 1 covered · 1 require a named child resolution · 0 remaining</summary>
-<p>composer.json <code>^4.10</code> · prod scope · Eligibility eligible · Advisory evidence partial · requires resolution</p>
-<p>Proposed actions</p><ul><li>range-refresh <code>zircote/swagger-php</code> at <code>zircote/swagger-php</code> · <code>^4.10</code> · composer.json → zircote/swagger-php ^4.10 (prod)</li><li>child-refresh <code>symfony/yaml</code> at <code>symfony/yaml</code> · <code>v8.1.2 → v8.1.11</code> (resolves to v8.2.2, clears) · zircote/swagger-php → symfony/yaml &gt;=3.3 (prod)</li></ul>
-
-<ul><li>Covered <code>symfony/yaml</code> · requires resolution · <code>v8.1.11</code> · PKSA-nktx-f1n1-b4yd, PKSA-xz3r-9gp4-4m1z · zircote/swagger-php → symfony/yaml &gt;=3.3 (prod)</li></ul>
-
-
-<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
-</details>
-
-<details id="candidate-groups"><summary>1 exact-version candidate group</summary>
-<div class="scroll"><table><thead><tr><th>Project</th><th>Action</th><th>Package</th><th>Version change</th><th>Size</th><th>Copy coverage</th></tr></thead>
-<tbody><tr><td>vulnerabilities/api</td><td>range-refresh</td><td><code>symfony/yaml</code></td><td><code>v8.1.2 → v8.1.11</code></td><td>patch</td><td>1 covered · 0 uncovered</td></tr></tbody></table></div></details>
-<p>0 copies without an available candidate · 0 copies with unknown candidate coverage</p>
-</section>
 </details><section class="scope" id="provenance" data-section="provenance"><h2>Run provenance</h2>
 <p><strong>DVWA</strong> · <a href="https://github.com/digininja/DVWA">Source repository</a> · <code>a1978a2fed195acd093010af6395f86a281537ca</code> · <time>2026-12-30T22:13:36.713874Z</time> · Scope: all</p>
 <p>Data hash: <code>c2c21c46c4a82bbd32ed33ea46e540cbd2e2d71175a125c5fcf6d1c0b0c60dc3</code></p>
@@ -791,13 +685,12 @@ function reportViews() {
   const groups = sections.map(prepare);
   function facets(item) {
     const s = item.firstElementChild;
-    const project = one('span',s).textContent.replace(/ step \d+$/,'').split(' · ')[0];
+    const project = one('span',s).textContent.split(' · ')[0];
     return {project,scope:one('small',s).textContent,band:one('.badge',s)?.textContent};
   }
   function facts(item) {
     let refs = [];
     if (item.dataset.record === 'advisory') refs = all('.advisory-libraries a',item);
-    if (item.dataset.record === 'change') refs = all('[id^="copies-"] a',item);
     const linked = refs.map(a=>records.get(a.hash.slice(1))).filter(Boolean);
     return (linked.length ? linked : [item]).map(r=>({...facets(r),text:identity(r).toLowerCase()}));
   }
@@ -808,13 +701,13 @@ function reportViews() {
     for (const r of rows) counts.set(identity(r),(counts.get(identity(r)) || 0) + 1);
     function describe(item) {
       const label = identity(item);
-      if ((type === 'instance' || type === 'decision') && counts.get(label) > 1) {
+      if (type === 'instance' && counts.get(label) > 1) {
         return label + ' · ' + one('pre',item).textContent;
       }
       return label;
     }
     const ui = createList(section,rows,describe,draw);
-    let page=0, group, returnTo, matching;
+    let page=0, returnTo, matching;
     const size=25;
     tools.hidden=false;
     const search=element('input');
@@ -834,18 +727,9 @@ function reportViews() {
     const projects = [...new Set([...info.values()].flat().map(f=>f.project))];
     const project=menu('All projects',projects.map(p=>[p,p]));
     const scope=menu('All scopes',[['prod','Production'],['dev','Development'],['unknown','Unknown']]);
-    const category=type==='change' ? menu('All phases',[['1','Lockfile refresh'],['2','Dependency upgrades'],['3','Grouped overrides'],['refactor','Refactor likely']])
-      : type==='decision' ? menu('All reasons',[...new Set(rows.map(r=>r.dataset.reason))].map(s=>[s,s]))
-      : menu('All severities',severityOrder.map(s=>[s,s]));
-    if (type==='change' && rows.some(r=>r.dataset.phase==='0')) category.add(new Option('Runtime prerequisites','0'),1);
-    if (type==='change') {
-      all('[data-filter-plan]',byID('actions')).forEach(a=>{
-        const option=[...category.options].find(o=>o.value===a.dataset.filterPlan);
-        if(option) option.text=a.querySelector('b').nextSibling.textContent.trim();
-      });
-    }
+    const severity=menu('All severities',severityOrder.map(s=>[s,s]));
     const order=[['name','Name A–Z'],['reverse','Name Z–A']];
-    if (type!=='change' && rows.some(r=>facets(r).band)) order.push(['severity','Severity ↓'],['least','Severity ↑']);
+    if (rows.some(r=>facets(r).band)) order.push(['severity','Severity ↓'],['least','Severity ↑']);
     const sort=menu('Saved order',order);
     const clear=button('Clear filters',()=>{reset();sort.value='';redrawFilters()});
     const back=button('Return',()=>navigate(returnTo));
@@ -865,19 +749,14 @@ function reportViews() {
       draw(undefined, document.body.dataset.view==='split' ? rows.find(row=>!row.hidden) : null);
     }
     function reset() {
-      search.value=project.value=scope.value=category.value='';
-      group=null;
+      search.value=project.value=scope.value=severity.value='';
       page=0;
     }
     function matches(item) {
-      if (group && !group.ids.has(item.id)) return false;
-      const filter=category.value;
-      if (filter && type==='change' && !(filter==='refactor' ? item.dataset.refactor : item.dataset.phase===filter)) return false;
-      if (filter && type==='decision' && item.dataset.reason!==filter) return false;
-      if (filter && !['change','decision'].includes(type) && facets(item).band!==filter) return false;
+      if (severity.value && facets(item).band!==severity.value) return false;
       const query=search.value.trim().toLowerCase();
       const own=type==='advisory' ? item.firstElementChild.textContent+' '+(one('.sub',item)?.textContent||'')
-        : identity(item)+' '+item.id+' '+(one('pre',item)?.textContent||'')+' '+(item.dataset.reason||'');
+        : identity(item)+' '+item.id+' '+(one('pre',item)?.textContent||'');
       return info.get(item).some(f=>(!project.value||project.value===f.project) &&
         (!scope.value||f.scope.split(' ').includes(scope.value)) &&
         (!query||own.toLowerCase().includes(query)||f.text.includes(query)));
@@ -890,17 +769,14 @@ function reportViews() {
           if (['name','reverse'].includes(sort.value)) {
             return identity(a).localeCompare(identity(b))*(sort.value==='name'?1:-1);
           }
-          const left=rank(a), right=rank(b);
-          // A package review can lack a severity. Keep it after ranked decisions.
-          if (left<0 || right<0) return Number(left<0)-Number(right<0);
-          return (left-right)*(sort.value==='least'?-1:1);
+          return (rank(a)-rank(b))*(sort.value==='least'?-1:1);
         });
       }
       const index=matching.indexOf(reveal || keep);
       if (index>=0) page=Math.floor(index/size);
       const total=matching.length;
       const active=matching.slice(page*size,(page+1)*size);
-      const criteria=[group?.label,search.value,...[project,scope,category,sort].map(s=>s.value && s.selectedOptions[0].text)].filter(Boolean);
+      const criteria=[search.value,...[project,scope,severity,sort].map(s=>s.value && s.selectedOptions[0].text)].filter(Boolean);
       status.textContent=(total?'':'No matches · ')+total+' of '+rows.length+(criteria.length?' · '+criteria.join(' · '):'');
       back.hidden=!returnTo;
       if (returnTo) back.textContent='Return to '+identity(returnTo);
@@ -918,14 +794,7 @@ function reportViews() {
       if (origin && origin.closest('.dataset')!==section) returnTo=origin;
       ui.select(item,true);
     }
-    function filter(value, origin, ids) {
-      reset();
-      returnTo=origin;
-      if (ids) group={ids,label:identity(origin)};
-      else category.value=value;
-      draw();
-    }
-    lists.set(section,{open,filter});
+    lists.set(section,{open});
     draw();
   }
   sections.forEach((s,i)=>init(s,groups[i]));
@@ -962,49 +831,18 @@ function reportViews() {
   document.addEventListener('click',e=>{
     const a=e.target.closest('a[href^="#"]');
     if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
-    let target=byID(a.hash.slice(1));
+    const target=byID(a.hash.slice(1));
     if (!target) return;
     e.preventDefault();
     const origin=a.closest('[data-record]');
-    if(a.dataset.group) {
-      const ids=new Set(all('a',target).map(link=>link.hash.slice(1)));
-      target=one('[data-list="'+a.dataset.group+'"]');
-      lists.get(target).filter(null,origin || byID(a.hash.slice('#packages-'.length)),ids);
-    } else if(a.dataset.filterPlan) {
-      target=byID('changes');
-      lists.get(target).filter(a.dataset.filterPlan);
-    }
     if(location.hash!=='#'+target.id)history.pushState(null,'','#'+target.id);
     navigate(target,origin);
   });
   function follow(){
-    const id=location.hash.slice(1);
-    const decision=id.startsWith('l-') && all('#decisions [data-record]').find(r=>all('a',r).some(a=>a.hash==='#'+id));
-    navigate(decision||byID(id));
+    navigate(byID(location.hash.slice(1)));
   }
   addEventListener('hashchange',follow);
   follow();
-  // Filters for the action tables: scope, action class and text, read from the rows' data- attributes.
-  const filters = document.querySelector('[data-filters]');
-  if (filters) {
-    const scope = filters.querySelector('[data-filter="scope"]');
-    const action = filters.querySelector('[data-filter="class"]');
-    const words = filters.querySelector('[data-filter="text"]');
-    const apply = () => {
-      const needle = words.value.trim().toLowerCase();
-      // A filter shows its matches among the collapsed rows too.
-      if (scope.value || action.value || needle) {
-        for (const toggle of document.querySelectorAll('[id^="actions-"].more-toggle')) toggle.checked = true;
-      }
-      for (const row of document.querySelectorAll('[data-actions] tbody[data-id]')) {
-        const shown = (!scope.value || row.dataset.scope === scope.value) &&
-          (!action.value || row.dataset.class === action.value) &&
-          (!needle || (row.dataset.id + ' ' + (row.dataset.flags || '')).toLowerCase().includes(needle));
-        row.hidden = !shown;
-      }
-    };
-    for (const control of [scope, action, words]) control.addEventListener('input', apply);
-  }
   for (const table of document.querySelectorAll('[data-maintenance]')) {
     const button = table.querySelector('[data-release-age]');
     const body = table.tBodies[0];

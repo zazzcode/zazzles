@@ -17,6 +17,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/cachedir"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/internal/testprogram"
 )
 
 type adviceTransport func(*http.Request) (*http.Response, error)
@@ -135,7 +136,7 @@ func TestEnrichCache(t *testing.T) {
 	fakeTools(t, "pnpm")
 	tool := filepath.Join(getenv(t, "PATH"), "pnpm")
 	script := bytes.Replace(get(t, tool), []byte("#!/bin/sh"), []byte("#!/bin/sh\n[ -z \"${NVD_API_KEY:-}\" ] || exit 97"), 1)
-	put(t, tool, script)
+	testprogram.Write(t, tool, script)
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "pnpm/vuln-nextjs")
 	out := filepath.Join(dir, "out")

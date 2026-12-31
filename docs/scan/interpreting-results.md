@@ -889,13 +889,17 @@ results.
 
 ### Request size and omitted evidence
 
-A request to the decision model is limited to 65,536 bytes. Above that, the scanner leaves out whole
-pieces of surrounding context: first text that another piece already contains, then other files,
-then the same file, the farthest from the operation first. It never leaves out the operation, its
-controls or required evidence. The request says what is missing (`evidence_omitted_for_size`), and
-the record lists it in `assessment.evidence_omissions`. When the required evidence alone is too
-large, nothing is sent: the record stays in Review with a reason that starts with
-`evidence_too_large`. A large XSS record is judged in several requests instead.
+A request to the decision model is limited to 65,536 bytes. If it is too large, the scanner first
+writes markup characters directly in JSON. This keeps all the evidence and questions intact.
+
+If the request still exceeds the limit, the scanner leaves out whole pieces of surrounding context.
+It starts with text another piece contains, then drops broad excerpts before targeted evidence.
+The scanner marks an omission as lossless only if the request still contains the text. It keeps
+the operation, its controls and required evidence. The request describes missing context in
+`evidence_omitted_for_size`, and the record lists omissions in `assessment.evidence_omissions`.
+
+A large XSS record can be split across several requests. When required evidence alone is too large
+to send, the record stays in Review with a reason that starts with `evidence_too_large`.
 
 ### Completion and compatibility
 

@@ -1,90 +1,79 @@
 package remediationplan
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
 )
 
-// ListSchema is the schema identifier of the list of pull requests in the page of a plan.
-const ListSchema = "zazzles.remediation.pull-requests/v1"
+// The page of a plan begins with a copy of the record of the work that has every planned pull request. This file has what
+// the copy needs beside the rules of that record.
 
-// What the list says of a pull request that nobody has made. The other states are those of the record of the work.
-const (
-	ListPlanned = "planned"
-	NoAddress   = "not created yet"
-)
+// earlierList is the schema of the list in a page that an earlier build drew. Its notes do not say whether tests passed.
+const earlierList = "zazzles.remediation.pull-requests/v1"
 
-// List has every planned pull request of a plan, in the order of its page. The page has it at its beginning, where the
-// remediation writes what became of each one. The script of the page asks whether the values are allowed.
-type List struct {
-	About        string   `json:"about"` // for who changes the list
-	Schema       string   `json:"schema"`
-	PlanSHA256   string   `json:"plan_sha256"`
-	PullRequests []Listed `json:"pull_requests"`
+// Encode gives the record as a person reads it. It has no "<", so it cannot end the element of the page that holds it.
+func (w Work) Encode() ([]byte, error) { return json.MarshalIndent(w, "", "  ") }
+
+// Begun says whether somebody wrote what became of any pull request, or when the states were read.
+func (w Work) Begun() bool {
+	return w.ReadAt != "" || slices.ContainsFunc(w.Projects, func(p WorkProject) bool { return slices.ContainsFunc(p.Requests, Request.Begun) })
 }
 
-// Listed is one planned pull request. ID, Directory, Name and Title are the plan's. The others are what became of it.
-type Listed struct {
-	ID        string `json:"id"` // its place on the page
-	Directory string `json:"directory"`
-	Name      string `json:"name"` // as the page names it, such as "Pull request 3 of 16"
-	Title     string `json:"title"`
-	Status    string `json:"status"`
-	URL       string `json:"url"`
-	Note      string `json:"note"`
+// DecodeList reads the copy in a page. It gives nil for the list of an earlier build that nobody changed, and refuses one
+// that somebody changed.
+func DecodeList(data []byte) (*Work, error) {
+	var earlier struct {
+		Schema       string `json:"schema"`
+		PullRequests []struct {
+			Status string `json:"status"`
+			URL    string `json:"url"`
+			Note   string `json:"note"`
+		} `json:"pull_requests"`
+	}
+	if json.Unmarshal(data, &earlier) == nil && earlier.Schema == earlierList {
+		for _, l := range earlier.PullRequests {
+			if l.Status != WorkPlanned || l.URL != NoAddress || l.Note != "" {
+				return nil, errors.New("the page is from an earlier build. Write what became of the pull requests into remediation-work.json")
+			}
+		}
+		return nil, nil
+	}
+	w, err := DecodeWork(data)
+	if err != nil {
+		return nil, err
+	}
+	return &w, nil
 }
 
-// Begun says whether somebody wrote what became of a pull request.
-func (l Listed) Begun() bool { return l.Status != ListPlanned || l.URL != NoAddress || l.Note != "" }
-
-// Encode gives the list as a person reads it. It has no "<", so it cannot end the element of the page that holds it.
-func (l List) Encode() ([]byte, error) { return json.MarshalIndent(l, "", "  ") }
-
-// DecodeList reads a list that somebody can have changed. It takes any text as a value, and refuses a key that is
-// given twice, is not known or is missing.
-func DecodeList(data []byte) (List, error) {
-	if !json.Valid(data) {
-		return List{}, errors.New("it is not one JSON document")
+// Keep gives a new copy with what an older one of the same plan says of each pull request. It refuses an older one that
+// has a mistake or does not have the same pull requests, because a value would then be lost.
+func (w Work) Keep(old Work) (Work, error) {
+	if old.PlanSHA256 != w.PlanSHA256 {
+		return Work{}, errors.New("it is about another plan")
 	}
-	if err := RefuseDoubledKey("the list", data); err != nil {
-		return List{}, err
+	if err := old.fits(w); err != nil {
+		return Work{}, err
 	}
-	var l List
-	if err := readWhole(bytes.TrimSpace(data), &l); err != nil {
-		return List{}, fmt.Errorf("it is no list of %s: %w", ListSchema, err)
-	}
-	if l.Schema != ListSchema {
-		return List{}, errors.New("it has another schema than " + ListSchema)
-	}
-	return l, nil
-}
-
-// Keep gives the list with what an older list of the same plan says of each pull request. It refuses an older list
-// that does not have the same pull requests, because a value would then be lost.
-func (l List) Keep(old List) (List, error) {
-	if old.PlanSHA256 != l.PlanSHA256 {
-		return List{}, errors.New("it is about another plan")
-	}
-	out, seen := l, map[string]bool{}
-	out.PullRequests = slices.Clone(l.PullRequests)
-	for _, was := range old.PullRequests {
-		i := slices.IndexFunc(out.PullRequests, func(now Listed) bool { return now.ID == was.ID })
-		if i < 0 {
-			return List{}, fmt.Errorf("the plan has no pull request %q", was.ID)
+	out := w
+	out.ReadAt = old.ReadAt
+	out.Projects = slices.Clone(w.Projects)
+	for i, p := range out.Projects {
+		at := slices.IndexFunc(old.Projects, func(was WorkProject) bool { return was.Dir == p.Dir && was.Ecosystem == p.Ecosystem })
+		requests := slices.Clone(p.Requests)
+		for j, now := range requests {
+			k := -1
+			if at >= 0 {
+				k = slices.IndexFunc(old.Projects[at].Requests, func(was Request) bool { return was.Unit == now.Unit })
+			}
+			if k < 0 {
+				return Work{}, fmt.Errorf("project %q (%s), unit %q is missing", p.Dir, p.Ecosystem, now.Unit)
+			}
+			requests[j] = old.Projects[at].Requests[k]
+			requests[j].Name, requests[j].Title = now.Name, now.Title
 		}
-		if seen[was.ID] {
-			return List{}, fmt.Errorf("pull request %q is given twice", was.ID)
-		}
-		seen[was.ID] = true
-		out.PullRequests[i].Status, out.PullRequests[i].URL, out.PullRequests[i].Note = was.Status, was.URL, was.Note
-	}
-	for _, now := range out.PullRequests {
-		if !seen[now.ID] {
-			return List{}, fmt.Errorf("pull request %q is missing", now.ID)
-		}
+		out.Projects[i].Requests = requests
 	}
 	return out, nil
 }

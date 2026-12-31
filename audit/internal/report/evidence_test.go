@@ -91,7 +91,7 @@ func TestEvidenceSectionListCap(t *testing.T) {
 }
 
 // TestEvidenceBlockLines holds the first-screen block to 8 lines in both views, after the run
-// conditions and before the actions, and omits it without evidence.
+// conditions and before the findings, and omits it without evidence.
 func TestEvidenceBlockLines(t *testing.T) {
 	f := fixture()
 	d := digestFixture([]string{"zz"}, "r", nil)
@@ -104,9 +104,9 @@ func TestEvidenceBlockLines(t *testing.T) {
 	if lines := strings.Count(block, "<h3>") + strings.Count(block, "<li>"); lines > 8 {
 		t.Errorf("the block has %d lines", lines)
 	}
-	conditions, actions := strings.Index(doc, `data-section="run-conditions"`), strings.Index(doc, `data-section="actions"`)
-	if m[0] < conditions || m[0] > actions {
-		t.Errorf("block at %d, run conditions at %d, actions at %d", m[0], conditions, actions)
+	conditions, findings := strings.Index(doc, `data-section="run-conditions"`), strings.Index(doc, `id="findings"`)
+	if m[0] < conditions || m[0] > findings {
+		t.Errorf("block at %d, run conditions at %d, findings at %d", m[0], conditions, findings)
 	}
 	for _, want := range []string{"Affected copies by scope: all 7 (1/1 projects) · prod 6 (1/1 projects) · dev 1 (1/1 projects) · unknown null <code>scope_not_audited</code> (0/1 projects).",
 		"Excluded member locks: 5, not audited: <code>app-00/package-lock.json</code> (owner <code>.</code>)", "; and 2 more.",

@@ -21,6 +21,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/internal/testprogram"
 )
 
 // The isolation of the Yarn harness (specification audit/22, D-2): the tools it starts, the
@@ -169,9 +170,7 @@ func yarnEnv(t *testing.T, root string, line int, registry, proxy string, tools 
 		"npm":  "exec " + prefix + "'" + tools.npm + `' "$@"`,
 	}
 	for name, body := range shims {
-		if err := os.WriteFile(sub("bin", name), []byte("#!/bin/sh\n"+body+"\n"), 0o755); err != nil {
-			t.Fatal(err)
-		}
+		testprogram.Write(t, sub("bin", name), []byte("#!/bin/sh\n"+body+"\n"))
 	}
 	if line == 1 {
 		// Yarn 1 reads its registry and proxy from the home .yarnrc; Yarn 4 reads neither file.

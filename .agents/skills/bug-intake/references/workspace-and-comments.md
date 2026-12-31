@@ -1,7 +1,9 @@
 # Workspace Setup and GitHub Comment Reference
 
-Load this reference during Step 1 (cloud or sandboxed sessions) or Step 4
-(closing an issue, creating the worktree, and posting the start checkpoint).
+Load the relevant section on demand during Steps 1–5 as linked from `SKILL.md`
+(cloud/sandboxed setup, PR/worktree checks, multi-issue batch intake, tracker
+status, worktree creation, GitHub comment templates, and the pre-draft PR
+self-check).
 
 ## GitHub CLI working directory
 
@@ -10,6 +12,38 @@ Load this reference during Step 1 (cloud or sandboxed sessions) or Step 4
   read-only triage, or `<repo-container>/Issue-<num>-<three-to-four-words>/`
   after creation), or
 - from `<repo-container>` with `--repo <owner>/<repo>` explicitly set.
+
+## Checking existing PRs and worktrees
+
+Check both closing links and non-closing references (`Refs #<num>`, branch
+names, or PR titles) so a paused draft PR without a closing keyword is never
+duplicated:
+
+```bash
+# Inspect all PRs mentioning the issue number (filter incidental matches via git log)
+gh pr list --repo <owner>/<repo> --state all --search "<num>" \
+  --json number,state,isDraft,headRefName,title,closingIssuesReferences
+
+# Also scan open PR branch names (headRefName) and bodies for single-issue
+# triage or batch selection, since --search does not match branch names
+gh pr list --repo <owner>/<repo> --state open --limit 100 \
+  --json number,isDraft,headRefName,title,body,closingIssuesReferences
+
+# Check existing sibling worktrees (fast and sandbox-safe)
+git --git-dir=.bare worktree list
+```
+
+## Tracker labels and Project board status
+
+- Verify existing repository labels with `gh label list --repo <owner>/<repo>`
+  before applying an active-work label (for example `in work`). Never invent or
+  create labels unasked.
+- If the owner tracks issues on a GitHub Project board (for example
+  `In Progress` when work starts and `In Review` when a PR becomes Ready),
+  verify that `gh auth status` includes the `project` scope before calling
+  `gh project`. If `project` scope is absent, apply the verified repository
+  active-work label and tell the owner that `gh auth refresh -s project` is
+  needed to update Project board status.
 
 ## Worktree creation
 
@@ -51,11 +85,14 @@ After either creation method, run `direnv allow` when the repository has `.envrc
 direnv allow "<repo-container>/Issue-<num>-<three-to-four-words>"
 ```
 
-**Environment note for sandboxed agents:** `git fetch`, `git pull`, `gh`, `wt`
-(reads user Worktrunk config and hooks), and `direnv allow` (writes allow state
-under the user's home directory) may require elevated/unsandboxed execution when
-running inside a restricted terminal sandbox. Never let `wt` fall back to an
-unconfigured path (such as `.bare.<branch>`) if it cannot read its config.
+**Environment note for sandboxed agents:** `git fetch`, `git pull`, `git push`,
+`gh`, `wt` (reads user Worktrunk config and hooks), and `direnv allow` (writes
+allow state under the user's home directory) may require elevated/unsandboxed
+execution when running inside a restricted terminal sandbox. Never let `wt`
+fall back to an unconfigured path (such as `.bare.<branch>`) if it cannot read
+its config. Run each unsandboxed `git push`, `gh pr`, and `gh issue` call as
+its own single command without `&&` chaining so prefix-based command approval
+works reliably during unattended runs.
 
 ### Verify checkout before editing
 
@@ -147,3 +184,40 @@ Publish with `--body-file` from inside the new worktree (or with `--repo <owner>
 ```bash
 gh issue comment <num> --body-file <comment-file>
 ```
+
+## Pre-draft PR self-check
+
+Before opening a draft PR, run three quick checks that catch the most common
+Pass 1 review pebbles:
+
+1. **Invariant-focused comments:** Ensure new code and test comments explain
+   the rule or invariant rather than citing raw issue numbers (unless the
+   repository's standard specifically asks for an issue link).
+2. **Contract completeness:** Record required contract justifications (such as
+   language-specific conditional rationales or scope choices) on the governing
+   issue comment, not only in the PR description.
+3. **PR metadata:** Include the planned vs. actual file count when the
+   repository checks PR size, and place the repository's mandatory test-change
+   alert at the top of the PR body whenever an authorized edit to an existing
+   test is included.
+
+## Multi-issue batch intake
+
+When triaging and delivering several bug issues in one session:
+
+1. **Phase 1 — Parallel read-only triage:** Assign one worker per issue against
+   the updated integration checkout (`<integration>/`, never edited). Give each
+   worker a unique scratch directory (`/tmp/triage-issue-<num>/`, deleted when
+   done) and have every worker report its outcome classification and evidence
+   to the lead before mutating GitHub or creating worktrees.
+2. **Phase 2 — Lead-gated execution:** The lead verifies Path 4A evidence
+   before closure, pauses Path 4B decision/test-approval items without
+   creating worktrees, and **serializes** all `wt switch --create` +
+   `direnv allow` commands so `.bare/` and hooks never race. Per-issue delivery
+   then runs in parallel inside each isolated sibling worktree, with serial
+   independent review passes per PR.
+3. **Safe resume after interruption:** If a worker stops mid-run (rate limit,
+   network error, or session restart), inspect `git status --short --branch`,
+   `git log`, the ignored run log (e.g., `.zazz/ephemeral/issue-<num>-run-log.md`),
+   existing issue comments, and `gh pr list --state open` before acting so no
+   duplicate PRs, comments, or review passes are posted.

@@ -72,6 +72,50 @@ func TestPinSourcesPublicLineEnds(t *testing.T) {
 	}
 }
 
+// TestPinSourcesPublicBOMAndKnownLines checks that a leading UTF-8 BOM is removed before
+// checking lines, and only known line forms count as proof that sources are public.
+func TestPinSourcesPublicBOMAndKnownLines(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		source string
+		want   bool
+	}{
+		{"BOM private --index-url", "\ufeff--index-url https://pypi.internal.example/simple\nflask==1.0\n", false},
+		{"BOM private --index-url=", "\ufeff--index-url=https://pypi.internal.example/simple\nflask==1.0\n", false},
+		{"BOM private -i", "\ufeff-i https://pypi.internal.example/simple\nflask==1.0\n", false},
+		{"private -i with = in query", "-i https://pypi.internal.example/simple?token=abc\nflask==1.0\n", false},
+		{"BOM private --extra-index-url", "\ufeff--extra-index-url https://pypi.internal.example/simple\nflask==1.0\n", false},
+		{"BOM private --find-links", "\ufeff--find-links ./wheels\nflask==1.0\n", false},
+		{"BOM --no-index", "\ufeff--no-index\nflask==1.0\n", false},
+		{"BOM public --index-url", "\ufeff--index-url https://pypi.org/simple\nflask==1.0\n", true},
+		{"public --index-url= with comment", "--index-url=https://pypi.org/simple # comment\nflask==1.0\n", true},
+		{"BOM plain pin", "\ufeffflask==1.0\n", true},
+		{"BOM comment then pin", "\ufeff# comment\nflask==1.0\n", true},
+		{"mid-file BOM before index", "flask==1.0\n\ufeff--index-url https://pypi.org/simple\n", false},
+		{"mid-file BOM before pin", "flask==1.0\n\ufeffrequests==2.0\n", false},
+		{"double BOM before private index", "\ufeff\ufeff--index-url https://pypi.internal.example/simple\nflask==1.0\n", false},
+		{"unknown option", "--new-index https://pypi.internal.example/simple\nflask==1.0\n", false},
+		{"unknown flag --prefer-binary", "--prefer-binary\nflask==1.0\n", false},
+		{"unknown flag --pre", "--pre\nflask==1.0\n", false},
+		{"short -i without separator", "-ihttps://pypi.internal.example/simple\nflask==1.0\n", false},
+		{"extra option on --require-hashes", "--require-hashes --index-url https://pypi.internal.example/simple\nflask==1.0\n", false},
+		{"extra option on -r line", "-r other.txt --extra-index-url https://pypi.internal.example/simple\nflask==1.0\n", false},
+		{"extra option on -c line", "-c constraints.txt --index-url https://pypi.internal.example/simple\nflask==1.0\n", false},
+		{"extra option on -e line", "-e ./local --extra-index-url https://pypi.internal.example/simple\nflask==1.0\n", false},
+		{"form feed before private index", "# note\f--index-url https://pypi.internal.example/simple\nflask==1.0\n", false},
+		{"vertical tab before private index", "flask==1.0\v--extra-index-url https://pypi.internal.example/simple\n", false},
+		{"NEL before private index", "flask==1.0\u0085--index-url https://pypi.internal.example/simple\n", false},
+		{"known valid forms", "-r other.txt\n-rother.txt\n-c constraints.txt\n--require-hashes # ok\n--hash=sha256:abc\n-e ./local\n./pkg\n../pkg\nflask==1.0 --hash=sha256:abc\n", true},
+		{"include with comment mentioning flag", "-r other.txt # -i https://pypi.internal.example/simple\nflask==1.0\n", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := PinSourcesPublic([][]byte{[]byte(tc.source)}); got != tc.want {
+				t.Errorf("PinSourcesPublic(%q) = %t, want %t", tc.source, got, tc.want)
+			}
+		})
+	}
+}
+
 // AC18: Yarn's registry settings hold the project like npm's: .yarnrc.yml with another
 // npmRegistryServer or a scope on another host, a .yarnrc registry on another host, a YARN_
 // variable naming another registry, and an unreadable .yarnrc.yml. Yarn's own name for the

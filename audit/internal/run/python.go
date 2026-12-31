@@ -34,7 +34,14 @@ var includeOption = regexp.MustCompile(`^(--requirement|--constraint|-r|-c)(?:\s
 
 // pipLineEnd matches each line end of Python's str.splitlines, which pip and pip-audit use.
 var pipLineEnd = regexp.MustCompile(`\r\n|[\n\v\f\r\x{1c}-\x{1e}\x{85}\x{2028}\x{2029}]`)
-var hashOption = regexp.MustCompile(`(?:[ \t]+--hash(?:=|[ \t]+)[a-zA-Z0-9]+:[a-fA-F0-9]+)+$`)
+
+const requirementHash = `--hash(?:=|[ \t]+)[a-zA-Z0-9]+:[a-fA-F0-9]+`
+const buildSetting = `--config-settings(?:=|[ \t]+)[a-zA-Z0-9_][a-zA-Z0-9_.-]*=[^\s\p{Z}]+`
+
+// A build setting leaves the source unchanged, but unlike a hash it
+// still keeps the requirement out of the audit snapshot.
+var hashOption = regexp.MustCompile(`(?:[ \t]+` + requirementHash + `)+$`)
+var sourceNeutralOptions = regexp.MustCompile(`(?:[ \t]+(?:` + requirementHash + `|` + buildSetting + `))+$`)
 
 func PythonLock(name string) bool { return slices.Contains(pythonLocks, name) }
 
@@ -489,6 +496,16 @@ func uncomment(line string) string {
 		}
 	}
 	return strings.TrimSpace(line)
+}
+
+// RequirementFields removes comments and known trailing options that cannot
+// change the source of a requirement. Keep all flags on directives visible.
+func RequirementFields(line string) []string {
+	line = uncomment(line)
+	if !strings.HasPrefix(line, "-") {
+		line = sourceNeutralOptions.ReplaceAllString(line, "")
+	}
+	return strings.Fields(line)
 }
 
 func pinned(line string) bool {

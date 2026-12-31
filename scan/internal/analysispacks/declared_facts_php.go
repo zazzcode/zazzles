@@ -533,3 +533,159 @@ var PHPExitCalls = declare(lang.PHP, tagControlFlow, map[string]PHPExitCall{
 	PHPDie: {},
 	"exit": {},
 })
+
+// PHPDoctrineFluentSetter marks a method that returns the builder or
+// query without contributing text or a parameter.
+type PHPDoctrineFluentSetter struct{}
+
+// PHPDoctrineFluentSetters lists the names shared by both receiver paths.
+// The PHP reader folds case before choosing a path.
+var PHPDoctrineFluentSetters = declare(lang.PHP, tagSQL, map[string]PHPDoctrineFluentSetter{
+	"setmaxresults": {}, "setfirstresult": {}, "distinct": {},
+	"resetdqlpart": {}, "resetdqlparts": {}, "sethint": {},
+	"sethydrationmode": {}, "setlockmode": {}, "setfetchmode": {},
+	"setcacheable": {}, "setcacheregion": {}, "setcachemode": {}, "setlifetime": {},
+	"usequerycache": {}, "setquerycachelifetime": {},
+	"enableresultcache": {}, "disableresultcache": {},
+	"setresultcachelifetime": {}, "setresultcacheid": {},
+})
+
+// PHPDoctrineTextRange describes which builder arguments can supply text.
+type PHPDoctrineTextRange uint8
+
+const (
+	// PHPDoctrineAllArgs considers the entire argument list.
+	PHPDoctrineAllArgs PHPDoctrineTextRange = iota
+	// PHPDoctrinePart selects the second argument after the part name.
+	PHPDoctrinePart
+	// PHPDoctrineCondition selects the fourth argument of a join.
+	PHPDoctrineCondition
+)
+
+// PHPDoctrineBuilderText marks a builder operation with a text range.
+// Root marks the methods that name an entity. SelectFunction is the
+// separate startup choice for reading functions by the operation name.
+type PHPDoctrineBuilderText struct {
+	Range                PHPDoctrineTextRange
+	Root, SelectFunction bool
+}
+
+// PHPDoctrineBuilderTexts describes the existing builder text methods.
+var PHPDoctrineBuilderTexts = declare(lang.PHP, tagSQL, map[string]PHPDoctrineBuilderText{
+	"where": {SelectFunction: true}, "andwhere": {SelectFunction: true}, "orwhere": {SelectFunction: true},
+	"having": {SelectFunction: true}, "andhaving": {SelectFunction: true}, "orhaving": {SelectFunction: true},
+	"orderby": {SelectFunction: true}, "addorderby": {SelectFunction: true},
+	"groupby": {SelectFunction: true}, "addgroupby": {SelectFunction: true},
+	"select": {}, "addselect": {}, "set": {}, "indexby": {},
+	"from": {Root: true}, "update": {Root: true}, "delete": {Root: true},
+	"add":  {Range: PHPDoctrinePart},
+	"join": {Range: PHPDoctrineCondition}, "innerjoin": {Range: PHPDoctrineCondition}, "leftjoin": {Range: PHPDoctrineCondition},
+})
+
+// PHPDoctrineDBALOperation distinguishes the existing kinds of DBAL call.
+// Zero denotes an unknown method.
+type PHPDoctrineDBALOperation uint8
+
+const (
+	// PHPDBALPrepare makes a statement without running it.
+	PHPDBALPrepare PHPDoctrineDBALOperation = iota + 1
+	// PHPDBALBind binds an explicit parameter to a statement.
+	PHPDBALBind
+	// PHPDBALQuery executes and keeps the result.
+	PHPDBALQuery
+	// PHPDBALStatement executes and discards the result.
+	PHPDBALStatement
+	// PHPDBALFetch reads a row from the result.
+	PHPDBALFetch
+	// PHPDBALFetchOne projects a single column when there is exactly one.
+	PHPDBALFetchOne
+)
+
+// PHPDoctrineDBALMethod gives the operation and the independent
+// startup choice to read functions containing its last name.
+type PHPDoctrineDBALMethod struct {
+	Operation      PHPDoctrineDBALOperation
+	SelectFunction bool
+}
+
+// PHPDoctrineDBALMethods describes DBAL names after the PHP reader folds case.
+var PHPDoctrineDBALMethods = declare(lang.PHP, tagSQL, map[string]PHPDoctrineDBALMethod{
+	"prepare":             {Operation: PHPDBALPrepare, SelectFunction: true},
+	"bindparam":           {Operation: PHPDBALBind},
+	"bindvalue":           {Operation: PHPDBALBind},
+	"executequery":        {Operation: PHPDBALQuery, SelectFunction: true},
+	"executestatement":    {Operation: PHPDBALStatement, SelectFunction: true},
+	"fetchone":            {Operation: PHPDBALFetchOne},
+	"fetchassociative":    {Operation: PHPDBALFetch},
+	"fetchnumeric":        {Operation: PHPDBALFetch},
+	"fetchallassociative": {Operation: PHPDBALFetch},
+	"fetchallnumeric":     {Operation: PHPDBALFetch},
+	"fetchfirstcolumn":    {Operation: PHPDBALFetch},
+	"iterateassociative":  {Operation: PHPDBALFetch},
+})
+
+// PHPDoctrineORMOperation distinguishes actions on Doctrine ORM
+// receivers. Zero means there is no action in this table.
+type PHPDoctrineORMOperation uint8
+
+const (
+	// PHPORMRegistryManager returns the registry's manager.
+	PHPORMRegistryManager PHPDoctrineORMOperation = iota + 1
+	// PHPORMRepositoryManager returns the repository's manager.
+	PHPORMRepositoryManager
+	// PHPORMConnection returns the manager's connection.
+	PHPORMConnection
+	// PHPORMRepository returns a repository for a class.
+	PHPORMRepository
+	// PHPORMBuilder starts a builder on a manager or a repository.
+	PHPORMBuilder
+	// PHPORMNewQuery starts a query with the first operand.
+	PHPORMNewQuery
+	// PHPORMBuilderQuery turns a builder into a distinct query.
+	PHPORMBuilderQuery
+	// PHPORMMany runs a query and can request multiple entities.
+	PHPORMMany
+	// PHPORMOne runs a query and can request one entity.
+	PHPORMOne
+	// PHPORMScalar runs a query without requesting an entity.
+	PHPORMScalar
+	// PHPORMText adds the first argument as query text.
+	PHPORMText
+	// PHPORMParameter binds the second argument.
+	PHPORMParameter
+	// PHPORMParameters binds the first argument.
+	PHPORMParameters
+)
+
+// PHPDoctrineORMMethod keeps the startup selection separate from
+// the operation. The reader checks which receivers admit the operation.
+type PHPDoctrineORMMethod struct {
+	Operation      PHPDoctrineORMOperation
+	SelectFunction bool
+}
+
+// PHPDoctrineORMMethods holds ORM methods after the reader folds case.
+// Finders and builder text keep their own dispatch rules.
+var PHPDoctrineORMMethods = declare(lang.PHP, tagSQL, map[string]PHPDoctrineORMMethod{
+	"getmanager":            {Operation: PHPORMRegistryManager},
+	"getentitymanager":      {Operation: PHPORMRepositoryManager},
+	"getconnection":         {Operation: PHPORMConnection},
+	"getrepository":         {Operation: PHPORMRepository},
+	"createquerybuilder":    {Operation: PHPORMBuilder},
+	"createquery":           {Operation: PHPORMNewQuery, SelectFunction: true},
+	"createnativequery":     {Operation: PHPORMNewQuery, SelectFunction: true},
+	"getquery":              {Operation: PHPORMBuilderQuery},
+	"getresult":             {Operation: PHPORMMany},
+	"getarrayresult":        {Operation: PHPORMMany},
+	"toiterable":            {Operation: PHPORMMany},
+	"execute":               {Operation: PHPORMMany},
+	"getoneornullresult":    {Operation: PHPORMOne},
+	"getsingleresult":       {Operation: PHPORMOne},
+	"getsinglescalarresult": {Operation: PHPORMScalar},
+	"getscalarresult":       {Operation: PHPORMScalar},
+	"getsinglecolumnresult": {Operation: PHPORMScalar},
+	"setdql":                {Operation: PHPORMText, SelectFunction: true},
+	"setsql":                {Operation: PHPORMText, SelectFunction: true},
+	"setparameter":          {Operation: PHPORMParameter},
+	"setparameters":         {Operation: PHPORMParameters},
+})

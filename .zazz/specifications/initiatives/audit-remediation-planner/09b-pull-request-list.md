@@ -53,7 +53,7 @@ says that fewer packages can be fixed than the page says below. The page of 09a 
 
 ### D-3 — One mistake, and no value is used
 
-The script checks the whole list first. With a mistake every box shows the plan, and one message at the top names each wrong entry. So
+The script checks all that a box shows first; the rest is [left to `audit report`](04b-plan-and-work-files.md#d-3--one-set-of-rules). With a mistake every box shows the plan, and one message at the top names each wrong entry. So
 nothing is shown as merged by mistake. An address must be plain HTTPS without a user, query or fragment, and stand there once. Every
 value is written as text or as a checked address, never as markup.
 
@@ -102,5 +102,5 @@ print, and scripts blocked.
 ## Open
 
 - **Answered by the owner on 2026-12-30:** the list does not replace `remediation-work.json`. The Agent writes that file and never
-  the list. The list becomes a copy of it in the same format, in slice 04b
-  ([two files, each with one job](implementation-plan.md#two-files-each-with-one-job)). Until 04b is built, the list is as written here.
+  the list. The list is a copy of it in the same format since [04b-1](04b-plan-and-work-files.md), which replaces the keys in D-1 above and the
+  second row of D-4 for a list with a mistake.

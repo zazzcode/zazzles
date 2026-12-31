@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -42,16 +43,14 @@ func httpHandler(m *method, out *analysis.AnalysisReport) (handler, bool) {
 	var verb, namespace string
 	for _, annotation := range httpAnnotations(modifiers) {
 		pkg, role := annotationRole(s, m.resolve, annotation)
-		switch role {
-		case "GetMapping", "Get":
-			verb = "GET"
-		case "PostMapping", "Post":
-			verb = "POST"
-		case "PutMapping", "Put", "DeleteMapping", "Delete", "PatchMapping", "Patch", "RequestMapping":
-			return handler{}, false
-		default:
+		entry, known := analysispacks.JavaHandlerAnnotations.Get(role)
+		if !known {
 			continue
 		}
+		if entry.Verb == "" {
+			return handler{}, false
+		}
+		verb = entry.Verb
 		if mapping != nil || pkg == "" {
 			return handler{}, false
 		}
@@ -60,7 +59,7 @@ func httpHandler(m *method, out *analysis.AnalysisReport) (handler, bool) {
 	if mapping == nil {
 		return handler{}, false
 	}
-	path, ok := mappingPath(s, mapping, "path")
+	path, ok := mappingPath(s, mapping, analysispacks.JavaPathElement)
 	if !ok {
 		return handler{}, false
 	}
@@ -100,21 +99,22 @@ func readController(c *class) *controllerInfo {
 	info := &controllerInfo{instance: classInstance(c)}
 	for _, annotation := range httpAnnotations(modifiersOf(c.node)) {
 		pkg, role := annotationRole(s, c.resolve, annotation)
-		switch role {
-		case "Controller", "RestController":
+		kind, _ := analysispacks.JavaClassAnnotations.Get(role)
+		switch kind {
+		case analysispacks.JavaController, analysispacks.JavaRestController:
 			if pkg == "" || info.mark != nil {
 				return &controllerInfo{}
 			}
 			info.mark = annotation
-			if role == "RestController" || len(codeChildren(annotation.ChildByFieldName("arguments"))) == 0 {
+			if kind == analysispacks.JavaRestController || len(codeChildren(annotation.ChildByFieldName("arguments"))) == 0 {
 				continue
 			}
-		case "RequestMapping":
+		case analysispacks.JavaClassPrefix:
 		default:
 			continue
 		}
-		path, ok := mappingPath(s, annotation, "path")
-		info.prefixes = append(info.prefixes, classPrefix{namespace: pkg, path: path, read: ok, onMark: role == "Controller"})
+		path, ok := mappingPath(s, annotation, analysispacks.JavaPathElement)
+		info.prefixes = append(info.prefixes, classPrefix{namespace: pkg, path: path, read: ok, onMark: kind == analysispacks.JavaController})
 	}
 	return info
 }
@@ -152,7 +152,7 @@ func httpInputs(m *method, namespace string) (handler, bool) {
 		}
 		seen[name] = true
 		if p.Kind() == "formal_parameter" && p.ChildByFieldName("dimensions") == nil {
-			if m.resolve(s.text(typ)) == "java.lang.String" {
+			if m.resolve(s.text(typ)) == analysispacks.JavaQualifiedString {
 				if part, key := requestField(m, p, namespace, name); key != "" {
 					input := parse.HTTPInput(part, name, s.evidence("input_source", p))
 					input.Projection = []string{key}
@@ -199,14 +199,11 @@ func requestField(m *method, p *sitter.Node, namespace, name string) (part, key 
 	var source *sitter.Node
 	for _, annotation := range httpAnnotations(modifiersOf(p)) {
 		pkg, role := annotationRole(s, m.resolve, annotation)
-		switch role {
-		case "RequestParam", "QueryValue":
-			part = "http.query"
-		case "RequestHeader", "Header":
-			part = "http.header"
-		default:
+		input, known := analysispacks.JavaInputAnnotations.Get(role)
+		if !known {
 			continue
 		}
+		part = input.Part
 		if source != nil || pkg != namespace {
 			return "", ""
 		}
@@ -215,7 +212,7 @@ func requestField(m *method, p *sitter.Node, namespace, name string) (part, key 
 	if source == nil {
 		return "", ""
 	}
-	value, ok := annotationValue(s, source, "name")
+	value, ok := annotationValue(s, source, analysispacks.JavaNameElement)
 	if ok && value == nil && part == "http.query" {
 		return part, name
 	}
@@ -265,7 +262,7 @@ func annotationRole(s *source, resolve func(string) string, annotation *sitter.N
 	return pkg, s.text(role)
 }
 
-func mappingPath(s *source, annotation *sitter.Node, alias string) (string, bool) {
+func mappingPath(s *source, annotation *sitter.Node, alias analysispacks.JavaAnnotationElement) (string, bool) {
 	value, ok := annotationValue(s, annotation, alias)
 	path := plainLiteral(s, value)
 	if !ok || !strings.HasPrefix(path, "/") || strings.Contains(path, "//") {
@@ -276,11 +273,12 @@ func mappingPath(s *source, annotation *sitter.Node, alias string) (string, bool
 
 // The unnamed argument, or the pair named value or its alias. The value is
 // nil when there is none, and two of them compete.
-func annotationValue(s *source, annotation *sitter.Node, alias string) (value *sitter.Node, ok bool) {
+func annotationValue(s *source, annotation *sitter.Node, alias analysispacks.JavaAnnotationElement) (value *sitter.Node, ok bool) {
 	for _, arg := range codeChildren(annotation.ChildByFieldName("arguments")) {
 		if arg.Kind() == "element_value_pair" {
 			key := s.text(arg.ChildByFieldName("key"))
-			if key != "value" && key != alias {
+			element, found := analysispacks.JavaAnnotationElements.Get(key)
+			if !found || (element != analysispacks.JavaDefaultElement && element != alias) {
 				continue
 			}
 			arg = arg.ChildByFieldName("value")

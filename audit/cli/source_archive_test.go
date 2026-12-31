@@ -121,7 +121,7 @@ func TestSourceArchiveDecides(t *testing.T) {
 			[]string{"No set of versions fits together with any of the fixes.", "With a 2 no set fits together: c 1 needs a ==1."}, []string{"could not check"}},
 		"it accepts the fix": {"a>=1\n[test]\nd\n", "found; fix a 2; needed b 2; not checked c source_needs",
 			[]string{"As far as Audit could read, these versions fit together on Python 3.13. Audit read what c 1 needs, but the package manager has to build it on Python 3.13, which can fail. Take them together or not at all.",
-				"Fixes the one vulnerable package, if the package manager accepts the set",
+				"Fixes the one vulnerable packageIf the package manager accepts the set",
 				"Audit read what c 1 needs, but the package manager has to build it: it has no wheel, and a build can need something else than its source states.",
 				"The new versions were compared with what the packages of the set ask for, as far as Audit could read it."},
 			[]string{"could not check", "does not know what c"}},

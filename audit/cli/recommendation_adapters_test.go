@@ -440,3 +440,52 @@ func TestFlatRequirementOSVInterval(t *testing.T) {
 		t.Fatalf("a release past a listed fix cleared without an interval: %+v", r)
 	}
 }
+
+// TestRecommendationPythonPinSourcesPublicGate checks end-to-end that with
+// --remediation-facts, recommendations do not query PyPI when a requirements file has a UTF-8
+// BOM before a private index, an unknown option, a non-CR/LF pip line break, or an unread include.
+func TestRecommendationPythonPinSourcesPublicGate(t *testing.T) {
+	parallel(t)
+	fakeTools(t)
+	for _, tc := range []struct {
+		name         string
+		requirements string
+		exitCode     int
+		public       bool
+	}{
+		{"BOM private index", "\ufeff--index-url https://pypi.internal.example/simple\n" + recommendationChild + "==1.0.0\n", 0, false},
+		{"unknown option", "--new-index https://pypi.internal.example/simple\n" + recommendationChild + "==1.0.0\n", 3, false},
+		{"form feed private index", "# note\f--index-url https://pypi.internal.example/simple\n" + recommendationChild + "==1.0.0\n", 0, false},
+		{"unread include", "-r ../other.txt\n" + recommendationChild + "==1.0.0\n", 3, false},
+		{"BOM plain pin", "\ufeff" + recommendationChild + "==1.0.0\n", 0, true},
+		{"BOM public index", "\ufeff--index-url https://pypi.org/simple\n" + recommendationChild + "==1.0.0\n", 0, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			target, out, raw := filepath.Join(dir, "target"), filepath.Join(dir, "out"), filepath.Join(dir, "pip.json")
+			put(t, filepath.Join(target, "requirements.txt"), []byte(tc.requirements))
+			put(t, raw, []byte(fmt.Sprintf(`{"dependencies":[{"name":%q,"version":"1.0.0","vulns":[{"id":"GHSA-2222-3333-4444","fix_versions":["1.0.1"]}]}],"fixes":[]}`,
+				recommendationChild)))
+			var asked []string
+			env := testEnv()
+			env.publicPyPIDefaults = func(string) bool { return true }
+			env.advisoryTransport = adviceTransport(noAdvisoryLookup)
+			env.packageTransport = adviceTransport(func(req *http.Request) (*http.Response, error) {
+				asked = append(asked, req.URL.String())
+				return pypiFixtureResponse(req)
+			})
+			expect(t, tc.exitCode, env, "ingest", "--target", target, "--sources", "osv", "--remediation-facts", "--pip-all", ".::requirements.txt="+raw, "--out", out)
+			got := readRecommendationCompanion(t, out).Candidates[0]
+			ineligible := slices.Contains(got.Reasons, "registry_ineligible")
+			if tc.public {
+				if ineligible || len(asked) == 0 {
+					t.Fatalf("public input was held: reasons=%v asked=%v", got.Reasons, asked)
+				}
+				return
+			}
+			if !ineligible || len(asked) > 0 {
+				t.Fatalf("non-public input queried public registry or missed registry_ineligible: reasons=%v asked=%v", got.Reasons, asked)
+			}
+		})
+	}
+}

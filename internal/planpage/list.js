@@ -19,10 +19,7 @@
   const report = (name, ...values) => problems.push([...values.map(value => text(value).slice(0, 200)), word(name)].join(': '));
 
   // An entry is named by what stands in the list, so that whoever wrote it finds it.
-  const named = key => {
-    const [dir, ecosystem, unit] = key.split('\n');
-    return `unit "${unit}", dir "${dir}", ecosystem "${ecosystem}"`;
-  };
+  const named = (dir, ecosystem, unit) => `unit "${unit ?? ''}", dir "${dir ?? ''}", ecosystem "${ecosystem ?? ''}"`;
 
   const form = new RegExp(word('address-form'));
   const address = value => value.toLowerCase().replace(/\/$/, '');
@@ -31,7 +28,7 @@
   const entries = new Map(), addresses = new Set(), numbers = new Set();
   const check = (project, entry) => {
     const { state, number, url, tests, note } = entry, key = [project.dir, project.ecosystem, entry.unit].join('\n'), box = boxes.get(key);
-    const id = named(key);
+    const id = named(project.dir, project.ecosystem, entry.unit);
     if (!box) return report('unknown', id);
     if (entries.has(key)) return report('twice', id);
     entries.set(key, entry);
@@ -60,7 +57,7 @@
     else if (work.plan_sha256 !== word('plan-sha256')) report('other-plan');
     else {
       for (const project of list) project.requests.forEach(entry => check(project, Object(entry)));
-      for (const key of boxes.keys()) if (!entries.has(key)) report('missing', named(key));
+      for (const key of boxes.keys()) if (!entries.has(key)) report('missing', named(...key.split('\n')));
     }
   } catch (error) {
     report('broken', error.message);

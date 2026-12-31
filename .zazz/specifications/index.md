@@ -388,7 +388,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-12-30 · [Declared facts 52 — Python final names for function selection](initiatives/scan-declared-facts/52-python-final-names.md) · Merged on 2026-12-30 ([#1010](https://github.com/zazzcode/zazzles/pull/1010))
 - 2026-12-30 · [Declared facts 53 — Qualified Python framework calls](initiatives/scan-declared-facts/53-python-framework-calls.md) · In review ([#1016](https://github.com/zazzcode/zazzles/pull/1016))
 - 2026-12-30 · [Declared facts 54 — Control flow and Python exit calls](initiatives/scan-declared-facts/54-control-flow.md) · In review ([#1017](https://github.com/zazzcode/zazzles/pull/1017))
-- 2026-12-30 · [Declared facts 55 — JavaScript and TypeScript exit calls](initiatives/scan-declared-facts/55-js-exits.md) · In progress
+- 2026-12-30 · [Declared facts 55 — JavaScript and TypeScript exit calls](initiatives/scan-declared-facts/55-js-exits.md) · In review ([#1028](https://github.com/zazzcode/zazzles/pull/1028))
 - 2026-12-29 · [Declared facts 26 — The output libraries and template engines of the JavaScript reader, as rows](initiatives/scan-declared-facts/26-js-output-libraries.md) · Merged on 2026-12-29 ([#931](https://github.com/zazzcode/zazzles/pull/931))
 - 2026-12-29 · [Declared facts 28 — PHP process calls, output transforms and validators](initiatives/scan-declared-facts/28-php-builtins.md) · Merged on 2026-12-29 ([#956](https://github.com/zazzcode/zazzles/pull/956))
 - 2026-12-29 · [Declared facts 29 — Python directory and archive calls](initiatives/scan-declared-facts/29-python-path-calls.md) · Merged on 2026-12-29 ([#961](https://github.com/zazzcode/zazzles/pull/961))

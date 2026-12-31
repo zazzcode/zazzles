@@ -1,8 +1,8 @@
 # Audit remediation planner 04 — The Agent works from the plan
 
 **Feature:** [Audit remediation planner](index.md), slice 04 · **Branch of the build:** `planner-04-agent-reads`, on [04a](04a-plan-query.md) · **Integration branch:** `stage`, merged by a person
-**Drafted:** 2026-12-29, written again on 2026-12-31 (model: Claude Opus 5.6) · **State:** draft, not built. It waits for the owner's approval of the
-[texts for the Agent](04-card-texts.md) and of the [tests that change](#existing-tests-that-change)
+**Drafted:** 2026-12-29, written again on 2026-12-31 (model: Claude Opus 5.6) · **State:** not reviewed, not built. The owner approved the
+[texts for the Agent](04-card-texts.md) and the [tests that change](#existing-tests-that-change) on 2026-12-31
 **Follows:** [O8, two files](implementation-plan.md#two-files-each-with-one-job), [03c](03c-one-upgrade-one-request.md), [13](13-python-version-set.md)
 
 [Capability](#capability) · [What changed since the first draft](#what-changed-since-the-first-draft) · [Decisions](#decisions) ·
@@ -96,9 +96,9 @@ A script outside Zazzles that reads this field loses it, and the release notes s
 
 ## Existing tests that change
 
-> **🚨 Test change requested — owner approval required**
+> **🚨 Test change requested — approved by the owner on 2026-12-31**
 >
-> Not approved yet. The build changes none of these before.
+> The approval covers these five tests with these phrases. Another change of an existing test needs a new one.
 
 All five read the installed cards and look for fixed phrases. Those phrases give the order of today.
 

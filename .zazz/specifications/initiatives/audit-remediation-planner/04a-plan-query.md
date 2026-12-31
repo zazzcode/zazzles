@@ -1,7 +1,7 @@
 # Audit remediation planner 04a — A query for the plan
 
 **Feature:** [Audit remediation planner](index.md), slice 04a · **Branch of the build:** `planner-04a-plan-query` · **Base:** `stage`, merged by a person
-**Drafted:** 2026-12-31 (model: Claude Opus 5.6) · **State:** draft, not reviewed, not built. It waits for the owner
+**Drafted:** 2026-12-31 (model: Claude Opus 5.6) · **State:** not reviewed. The build started on 2026-12-31, after the owner approved 04
 **Follows:** [O8, two files](implementation-plan.md#two-files-each-with-one-job), [02, the proof](02-record-in-the-bundle.md#d-4--how-validate-proves-it) · **Needed by:** [04](04-agent-reads-the-record.md), whose cards name this command
 
 [Capability](#capability) · [Decisions](#decisions) · [Output](#output) · [States and errors](#states-and-errors) · [Files](#files) ·

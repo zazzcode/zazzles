@@ -2,8 +2,8 @@
 
 [Specification 04](04-agent-reads-the-record.md) · [Initiative](index.md) · 2026-12-31 · Written by the lead (model: Claude Opus 5.6)
 
-**Proposed, and not approved. No file under `agent/` was changed.** The build puts these texts into the cards word for word, after the
-owner approved them. This page replaces the proposal of 2026-12-29, which stands in the history of the branch.
+**Approved by the owner on 2026-12-31, not built. No file under `agent/` was changed.** The build puts these texts into the cards word for
+word. This page replaces the proposal of 2026-12-29, which stands in the history of the branch.
 
 ## What the Agent does differently
 

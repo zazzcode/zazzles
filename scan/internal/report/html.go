@@ -249,6 +249,8 @@ type htmlView struct {
 	Glossary            []analysis.FindingType
 	CheckMatches        []analysis.CheckMatch
 	Root                string
+	Target              string
+	TargetRevision      string
 	Rows                []*htmlRow
 	ClientRows          []*htmlRow
 	Gaps                []analysis.Gap
@@ -346,6 +348,7 @@ func HTMLPreparedWith(w io.Writer, p *Prepared, run *analysis.RunManifest, opts 
 	v := htmlView{Counts: review.Counts, Run: review.Run, Rows: review.Rows, PresentationVersion: r.PresentationVersion,
 		RendererProducer: currentRunProducer(), FullLabels: review.FullLabels,
 		Discovery: r.Discovery, CheckMatches: r.CheckMatches, Glossary: r.FindingTypes, Root: r.Root,
+		Target: reportTargetTitle(r.Root, review.Run), TargetRevision: reportTargetRevision(review.Run),
 		Gaps: r.Gaps, Limitations: r.Limitations, LimitedRun: analysis.LimitedRunNotice(r), Practice: r.Practice, Skipped: r.SkippedFamilies, Only: r.OnlyFamilies}
 	v.Previous = previousLink(opts)
 	hash := sha256.Sum256([]byte(sortSource))
@@ -444,6 +447,26 @@ func HTMLPreparedWith(w io.Writer, p *Prepared, run *analysis.RunManifest, opts 
 	v.Start = review.Start
 	return htmlReport.Execute(w, v)
 }
+func reportTargetTitle(root string, run *analysis.RunManifest) string {
+	if run != nil && run.Target != nil && run.Target.RepositoryID != nil {
+		if id := strings.TrimSpace(*run.Target.RepositoryID); id != "" {
+			return id
+		}
+	}
+	clean := strings.TrimRight(strings.ReplaceAll(strings.TrimSpace(root), "\\", "/"), "/")
+	if base := path.Base(clean); base != "" && base != "." && base != "/" {
+		return base
+	}
+	return "Source findings"
+}
+
+func reportTargetRevision(run *analysis.RunManifest) string {
+	if run != nil && run.Target != nil && run.Target.Revision != nil {
+		return strings.TrimSpace(*run.Target.Revision)
+	}
+	return ""
+}
+
 func displayLabel(value string) string {
 	switch value {
 	case "confirmed_vulnerability":

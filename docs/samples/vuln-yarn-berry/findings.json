@@ -1,0 +1,422 @@
+{
+  "finding_types": [
+    {
+      "id": "dom-xss",
+      "label": "Client-side XSS",
+      "description": "Browser or API data reaches a DOM or framework rendering operation in an active output context.",
+      "interpretation": "Client entries identify browser sources and verified sinks. Raw flows are construction findings; unknown origin, trust-to-template linkage or API response mapping remains Review. Framework defaults can protect a specific output.",
+      "remediation": "Prefer text APIs and default framework escaping/sanitization. Sanitize rich HTML before rendering, remove unnecessary trust bypasses and verify API origins.",
+      "coverage": "bounded browser DOM and Angular/React/Vue analysis"
+    },
+    {
+      "id": "rendering-flow-review",
+      "label": "Rendering Flow Review",
+      "description": "Data returned by an API needs its browser consumer linked before a rendering claim can be assessed.",
+      "interpretation": "JSON output alone is not an XSS sink or a vulnerability. This record is incomplete flow context for further analysis.",
+      "remediation": "Locate the browser consumer, establish its output context and protections, and assess that rendering flow before changing API data handling.",
+      "coverage": "bounded API response evidence"
+    },
+    {
+      "id": "sql-injection",
+      "label": "SQL Injection",
+      "description": "Input changes executable SQL structure instead of remaining a data value, potentially changing what the database reads or writes.",
+      "interpretation": "An SQL Injection pill identifies the risk family being reviewed. String-built executable SQL is poor practice to remediate even without a proven exploit; a library-managed search value may remain unresolved. The finding status and evidence determine the actual claim. The pill alone does not confirm injection.",
+      "remediation": "Use the verified driver's parameter-binding API for values. Review dynamic identifiers separately. Keep business-field validation independent of query-structure protection.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "nosql-injection",
+      "label": "NoSQL Injection",
+      "description": "Untrusted input changes a NoSQL query's operators, selector structure, or executable expression rather than remaining an allowed data value.",
+      "interpretation": "Executable $where string construction is poor practice to refactor even without a proven exploit. An unmodeled document constraint alone is Review, not an established defect. Inspect actual value types, keys, transformations, library behavior, and the named status.",
+      "remediation": "Prefer data-only query APIs, constrain scalar slots and permitted keys/operators, and avoid building executable $where strings from input.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "command-injection",
+      "label": "Command Injection",
+      "description": "Request-controlled values reach an operating-system process: shell command text, the executable, a separate argument or process shell configuration.",
+      "interpretation": "One record per process use, with separate shell-syntax, executable-selection and argument facets under a declared POSIX assumption. A Confirmed vulnerability record is a static source judgment, not runtime exploitation or independent Findings Review. Shell-disabled argument arrays do not by themselves establish protection; an unknown utility's options and unmodeled platform behavior remain Review.",
+      "remediation": "Prefer eliminating process execution. Otherwise use a fixed trusted absolute executable, pass values as separate arguments with the shell disabled, and enforce utility-specific constraints such as a finite set of permitted values. Do not rely on stripping punctuation or on `--` as a universal option terminator.",
+      "coverage": "bounded Node child_process and Python os/subprocess analysis"
+    },
+    {
+      "id": "path-traversal",
+      "label": "Path Traversal",
+      "description": "A request-controlled value selects the file a read or write operation opens, so '..' segments, an absolute path or an unconstrained name can reach files outside the intended directory.",
+      "interpretation": "One record per filesystem use, with separate traversal, containment-control and coverage assessments under a declared POSIX assumption. A Confirmed vulnerability record is a static source judgment (CWE-22), not runtime exploitation or independent Findings Review. Normalization, join or resolve calls, a '..' blacklist, a prefix check without a separator and error handling do not establish containment. Framework file-serving wrappers, uploads, deletes, archives and symbolic-link or race behavior are not modeled and stay Review or uncovered.",
+      "remediation": "Select files by a trusted identifier or a finite allow-list. Otherwise resolve the final path and enforce a path-component-boundary containment check against the trusted directory before the operation, and decide deliberately how symbolic links are treated.",
+      "coverage": "bounded Node fs and Python open/io.open/pathlib read and write analysis"
+    },
+    {
+      "id": "input-validation",
+      "label": "Input Validation",
+      "description": "Server-side checks enforce the business requirements for a field, such as required presence, runtime type, permitted format, range, or length.",
+      "interpretation": "Poor input validation means an applicable requirement is not adequately enforced. This neutral family label also covers unresolved checks and supported protection: no validator identified in an analyzed slice is not proof that every execution path lacks validation. Free-text punctuation is not itself a defect.",
+      "remediation": "Define field-specific requirements and enforce them before use on all applicable paths. Verify guard behavior and middleware. Apply destination-specific protection separately.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "account-creation-validation",
+      "label": "Account Creation Validation",
+      "description": "Required account fields and enforcing guards must be checked before an account is persisted.",
+      "interpretation": "Review field requirements, conditional bypasses, and generated persistence behavior. A modeled create operation alone does not prove a registration bypass.",
+      "remediation": "Enforce required fields before persistence, terminate rejected paths, add appropriate database constraints, and test the persisted result.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "server-side-request-forgery",
+      "label": "Server-Side Request Forgery",
+      "description": "A request-controlled value chooses the destination of an outbound HTTP request the server makes, so it can reach hosts the requester cannot reach directly.",
+      "interpretation": "One record per outbound call whose destination operand a request value reaches through a verified client, with separate destination-control, restriction and coverage assessments. A Confirmed vulnerability record is a static source judgment (CWE-918), not network reachability, DNS, redirect or deployment-policy analysis. A string prefix test is poor practice, not a restriction. Second-order destinations and unverified clients stay outbound observations.",
+      "remediation": "Select destinations from a fixed table of trusted URLs. Otherwise parse the URL, allow-list scheme and host before the request, and disable or re-check redirects.",
+      "coverage": "bounded global fetch, axios and Python requests/httpx/urllib destination analysis"
+    },
+    {
+      "id": "outbound-request-safety",
+      "label": "Outbound Request Safety",
+      "description": "Input used in an outbound request may affect its destination, headers, or other request values. Unrestricted destination control can lead to server-side request forgery (SSRF).",
+      "interpretation": "The current scanner records bounded outbound-use evidence. A pill does not establish SSRF, destination reachability, or complete response-flow analysis.",
+      "remediation": "Verify allowed destinations and protocols, redirect handling, network boundaries, and sensitive request values for the specific HTTP client.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "reflected-xss",
+      "label": "Reflected XSS",
+      "description": "Request-controlled content is reflected into a browser response in a context that allows it to execute as script.",
+      "interpretation": "Request input reaches an HTML response or template output. Raw output is a construction finding; unknown context or sanitizers remain Review. Escaping protects only its modeled output context. Runtime exploitation is not implied.",
+      "remediation": "Use context-appropriate output encoding and safe template or DOM APIs. Input validation alone does not replace correct output handling.",
+      "coverage": "bounded server response and template analysis"
+    },
+    {
+      "id": "stored-xss",
+      "label": "Stored XSS",
+      "description": "Untrusted data is persisted and later rendered in an active browser context.",
+      "interpretation": "A matching model and field link source writes to rendering reads. Unresolved write origins remain Review; a verified raw path is a construction finding. A dependency version alone does not establish a reachable XSS flow.",
+      "remediation": "Preserve the intended stored data; apply context-appropriate escaping or maintained sanitization at every rendering sink, and review existing stored content.",
+      "coverage": "bounded model-field write/read and server template analysis"
+    },
+    {
+      "id": "sensitive-data-logging",
+      "label": "Sensitive Data Logging",
+      "description": "Logs expose credentials, tokens, personal information, or other sensitive values to readers or storage that should not receive them.",
+      "interpretation": "Covers verified console and winston calls in analyzed route handlers that receive request values with credential or personal-data evidence. A field name is a hint for review, not proof; Authorization and Cookie headers are credentials by HTTP semantics. Morgan request logging that records URLs is checked against credentials read from the query string. Constant messages are not leaks. Non-request secrets and logger redaction configuration are not yet analyzed.",
+      "remediation": "Avoid logging secrets; minimize sensitive fields and apply verified redaction before emission. Review log access and retention.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "sensitive-operation-review",
+      "label": "Sensitive Operation Review",
+      "description": "A possible sensitive use was recorded but does not yet map to a more specific supported risk family.",
+      "interpretation": "This is an analysis category. Inspect the evidence and missing operation semantics before making a security claim.",
+      "remediation": "Resolve the source, operation, API behavior, and required protection before selecting a fix.",
+      "coverage": "bounded analysis"
+    }
+  ],
+  "presentation_version": 7,
+  "selected_scope": {},
+  "schema_version": 4,
+  "root": "vuln-yarn-berry",
+  "registrations": null,
+  "dispatch_bindings": null,
+  "callables": null,
+  "functions": [],
+  "invocation_contexts": null,
+  "entries": [],
+  "uses": [],
+  "gaps": [],
+  "files": [
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "packages/api/bin/serve.js",
+        "start_line": 1,
+        "end_line": 11,
+        "start_byte": 0,
+        "end_byte": 304
+      },
+      "sha256": "a90cf55e872ffd30f3fa0e69f2035266eba85a38dd630b970beaf3c307e3d299"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "packages/api/src/app.js",
+        "start_line": 1,
+        "end_line": 77,
+        "start_byte": 0,
+        "end_byte": 2684
+      },
+      "sha256": "a8ce77ad3dacd799c89e7f533b36ca1d9b2f4e9655ecfeca9923bdfb0f4341dc"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "packages/api/src/config.js",
+        "start_line": 1,
+        "end_line": 24,
+        "start_byte": 0,
+        "end_byte": 647
+      },
+      "sha256": "cb22bd60fd60ef2140541d6562de3d3231665c7901962c3f4681be33a8947ea2"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "packages/api/test/api.test.js",
+        "start_line": 1,
+        "end_line": 94,
+        "start_byte": 0,
+        "end_byte": 3569
+      },
+      "sha256": "280cb135c740e3fd8821992117aa41631842c3d4aa4563d22720f08c1e40c706"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "packages/shared/src/index.js",
+        "start_line": 1,
+        "end_line": 32,
+        "start_byte": 0,
+        "end_byte": 760
+      },
+      "sha256": "6ada99be7d9c87bc69dd116b3b3e6b25ac7a72ae043b4e1c7e4c0265bc5cca88"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "packages/shared/test/shared.test.js",
+        "start_line": 1,
+        "end_line": 23,
+        "start_byte": 0,
+        "end_byte": 813
+      },
+      "sha256": "decca0fc46b4ec038ad1f041378d53e63c5707f549c2c18a8c2ba5a148519029"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "packages/web/scripts/build.js",
+        "start_line": 1,
+        "end_line": 39,
+        "start_byte": 0,
+        "end_byte": 1245
+      },
+      "sha256": "74be4cf6355bbc98fc06df4cc92c2190166725fa0b19f4f5a87c29676187a670"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "packages/web/src/render.js",
+        "start_line": 1,
+        "end_line": 39,
+        "start_byte": 0,
+        "end_byte": 1186
+      },
+      "sha256": "ac7ef726b3b3098df53fefb163af8ce56292077f279aee0fe43e6fdfb5408732"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "packages/web/test/web.test.js",
+        "start_line": 1,
+        "end_line": 53,
+        "start_byte": 0,
+        "end_byte": 2359
+      },
+      "sha256": "f7ec950d9ce55efd802e484ffda7641fb1847b57648334b790921a3b17371564"
+    }
+  ],
+  "limitations": [
+    "ESM relative imports, literal CommonJS requires and direct exported handlers are resolved; dynamic imports, re-exports and mutated module bindings remain uncertain",
+    "Verified Express receiver construction required, with direct registrations or route(path) chains on it; a stored route object and effective middleware are not resolved",
+    "Supported helpers bind identifier parameters and direct returns; finite literal tables and local literal-argument factories retain closure contexts. Unsupported branches/captures, wrappers, unknown calls, recursion and asynchronous continuations remain gaps",
+    "SQL text, NoSQL $where strings, query documents, and request-field validation are candidate findings, not confirmed vulnerabilities",
+    "Judged 0 distinct candidate signatures across 0 total entry contexts (0 derived across equivalent entry contexts)."
+  ],
+  "analysis_guidelines": [
+    {
+      "id": "javascript",
+      "version": "5",
+      "languages": [
+        "javascript",
+        "typescript"
+      ]
+    }
+  ],
+  "shared_code": {
+    "version": 5,
+    "places": [],
+    "cards": [],
+    "included_pages": [],
+    "registrations": [
+      {
+        "site_kind": "inline",
+        "site": "packages/api/src/app.js:60-68@2168-2461",
+        "name": null,
+        "result_handed": false,
+        "definition": "60-68@2189-2460",
+        "object_id": "obj:v1:128bdc58d6f06915b34f63efeb4041add74eaed435beede6325704cd69f4e714",
+        "object_tie": "none",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "site_kind": "inline",
+        "site": "packages/api/src/app.js:69-71@2465-2586",
+        "name": null,
+        "result_handed": false,
+        "definition": "69-71@2489-2585",
+        "object_id": "obj:v1:769f59cbd14a0a6bebb4e4251a5f70c2ded23644a311c5a4f55cabc207fad87c",
+        "object_tie": "none",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "site_kind": "inline",
+        "site": "packages/api/src/app.js:72-72@2590-2630",
+        "name": null,
+        "result_handed": false,
+        "definition": "72-72@2609-2629",
+        "object_id": "obj:v1:128bdc58d6f06915b34f63efeb4041add74eaed435beede6325704cd69f4e714",
+        "object_tie": "none",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      }
+    ],
+    "objects": [
+      {
+        "id": "obj:v1:128bdc58d6f06915b34f63efeb4041add74eaed435beede6325704cd69f4e714",
+        "label": "server",
+        "binding": "packages/api/src/app.js:57-57@2012-2040",
+        "entry_ids": [],
+        "entries_left_out": 0,
+        "entries_outside_selection": 0,
+        "handed_to": [],
+        "package_values": {
+          "total": 0,
+          "lines": []
+        },
+        "unresolved_values": 0
+      },
+      {
+        "id": "obj:v1:769f59cbd14a0a6bebb4e4251a5f70c2ded23644a311c5a4f55cabc207fad87c",
+        "label": "events",
+        "binding": "packages/api/src/app.js:58-58@2050-2115",
+        "entry_ids": [],
+        "entries_left_out": 0,
+        "entries_outside_selection": 0,
+        "handed_to": [],
+        "package_values": {
+          "total": 0,
+          "lines": []
+        },
+        "unresolved_values": 0
+      }
+    ],
+    "file_digests": [],
+    "untied_left_out": 0,
+    "untied_without_object": 11
+  },
+  "sensitive_fields": {
+    "source": "foundation",
+    "sha256": "f8be457fef15e970068a3d52ca3bc7eca0cce8986d8edb47fda72816e0b10e85",
+    "entries": {
+      "credentials": [
+        "*password*",
+        "*passwd*",
+        "*secret*",
+        "*token",
+        "*_token_*",
+        "*_pwd_*",
+        "*_passphrase_*",
+        "*_passcode_*",
+        "*_recovery_code_*",
+        "*_otp_*",
+        "*_totp_*",
+        "*_mfa_*",
+        "*_credential_*",
+        "*_credentials_*",
+        "*_jwt_*",
+        "*_bearer_*",
+        "*_api_key_*",
+        "*_private_key_*",
+        "*_access_key_*",
+        "*_session_id_*",
+        "*_cvv_*",
+        "*_cvv2_*",
+        "*_cvc_*",
+        "authorization",
+        "cookie"
+      ],
+      "identifiers": [
+        "username",
+        "address",
+        "*_email_*",
+        "*_email_address_*",
+        "*_phone_*",
+        "*_phone_number_*",
+        "*_telephone_*",
+        "*_cellphone_*",
+        "*_mobile_*",
+        "*_full_name_*",
+        "*_first_name_*",
+        "*_given_name_*",
+        "*_last_name_*",
+        "*_surname_*",
+        "*_family_name_*",
+        "*_street_address_*",
+        "*_dob_*",
+        "*_date_of_birth_*",
+        "*_birthdate_*",
+        "*_birthday_*",
+        "*_national_id_*",
+        "*_passport_*",
+        "*_driver_license_*",
+        "*_drivers_license_*",
+        "*_driver_licence_*",
+        "*_drivers_licence_*",
+        "*_driving_licence_*",
+        "*_diagnosis_*",
+        "*_medical_record_number_*",
+        "*_iban_*",
+        "*_bank_account_*",
+        "*_bank_acct_*",
+        "*_account_number_*",
+        "*_account_no_*",
+        "*_credit_card_*",
+        "*_credit_card_number_*",
+        "*_card_number_*",
+        "*_card_no_*"
+      ],
+      "tax_ids": [
+        "*_ssn_*",
+        "*_ss_number_*",
+        "*_ss_no_*",
+        "*_social_security_number_*",
+        "*_social_security_no_*",
+        "*_national_insurance_number_*",
+        "*_tax_id_*",
+        "*_taxpayer_identification_number_*",
+        "*_vat_number_*",
+        "tin",
+        "itin",
+        "ein"
+      ]
+    }
+  }
+}

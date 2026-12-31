@@ -6623,18 +6623,6 @@
                   "mentions": [
                     {
                       "kind": "function_mention",
-                      "text": "'desk/enter': [body(credentials), alice],",
-                      "span": {
-                        "file": "tests/workshop-cases.mjs",
-                        "start_line": 53,
-                        "end_line": 53,
-                        "start_byte": 2948,
-                        "end_byte": 2989
-                      },
-                      "sha256": "820fdb39c6fc15649619642aef1fbe7599bf091ac1842120e2770152599d5838"
-                    },
-                    {
-                      "kind": "function_mention",
                       "text": "const { findOne } = bound((await database()).collection('people'));",
                       "span": {
                         "file": "pages/api/workshop/desk/unlock.js",
@@ -8297,18 +8285,6 @@
                     }
                   ],
                   "mentions": [
-                    {
-                      "kind": "function_mention",
-                      "text": "'desk/unlock': [body(credentials), alice],",
-                      "span": {
-                        "file": "tests/workshop-cases.mjs",
-                        "start_line": 67,
-                        "end_line": 67,
-                        "start_byte": 3733,
-                        "end_byte": 3775
-                      },
-                      "sha256": "820fdb39c6fc15649619642aef1fbe7599bf091ac1842120e2770152599d5838"
-                    },
                     {
                       "kind": "function_mention",
                       "text": "const { findOne } = bound((await database()).collection('people'));",
@@ -412865,18 +412841,6 @@
                 "mentions": [
                   {
                     "kind": "function_mention",
-                    "text": "'desk/enter': [body(credentials), alice],",
-                    "span": {
-                      "file": "tests/workshop-cases.mjs",
-                      "start_line": 53,
-                      "end_line": 53,
-                      "start_byte": 2948,
-                      "end_byte": 2989
-                    },
-                    "sha256": "820fdb39c6fc15649619642aef1fbe7599bf091ac1842120e2770152599d5838"
-                  },
-                  {
-                    "kind": "function_mention",
                     "text": "const { findOne } = bound((await database()).collection('people'));",
                     "span": {
                       "file": "pages/api/workshop/desk/unlock.js",
@@ -413452,18 +413416,6 @@
                   }
                 ],
                 "mentions": [
-                  {
-                    "kind": "function_mention",
-                    "text": "'desk/unlock': [body(credentials), alice],",
-                    "span": {
-                      "file": "tests/workshop-cases.mjs",
-                      "start_line": 67,
-                      "end_line": 67,
-                      "start_byte": 3733,
-                      "end_byte": 3775
-                    },
-                    "sha256": "820fdb39c6fc15649619642aef1fbe7599bf091ac1842120e2770152599d5838"
-                  },
                   {
                     "kind": "function_mention",
                     "text": "const { findOne } = bound((await database()).collection('people'));",

@@ -339,3 +339,25 @@ func TestClaimAppliesIsOneAnswer(t *testing.T) {
 		t.Errorf("the page template asks whether the claim applies %d times, want 2 (a record and a reason)", n)
 	}
 }
+
+func TestHTMLAuditStyleHeader(t *testing.T) {
+	repoID, rev := "juice-shop", "f189f521266f42c6bd05884468292000cee852ed"
+	r := &analysis.AnalysisReport{SchemaVersion: analysis.ReportSchemaVersion, Root: "/tmp/juice-shop"}
+	run := &analysis.RunManifest{Target: &analysis.RunTarget{RepositoryID: &repoID, Revision: &rev}}
+	var out bytes.Buffer
+	if err := HTMLPrepared(&out, prepareInPlace(r), run); err != nil {
+		t.Fatal(err)
+	}
+	html := out.String()
+	for _, want := range []string{
+		`<title>juice-shop · Code Scan</title>`,
+		`<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Code Scan</span></div><h1>juice-shop</h1>`,
+		`Revision <code>f189f521266f42c6bd05884468292000cee852ed</code>`,
+		`data-review-presentation="saved"`,
+		`<nav><a href="#server-entries">Server / API</a> <a href="#browser-entries">Browser</a> <a href="#evidence">Evidence</a></nav></header>`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("missing Audit-style header fragment %q", want)
+		}
+	}
+}

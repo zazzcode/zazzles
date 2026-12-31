@@ -1,27 +1,27 @@
 package report
 
 import (
-	"slices"
 	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
-// Rule C3: an unreadable lockfile reports unavailable impact, never "No locked package excludes".
-func TestRuntimeLinesImpactUnavailable(t *testing.T) {
-	rt := &model.CandidateRuntimeSummary{Runtime: "node", Current: "22.0.0", Recommended: "24.x", Evaluated: "24.x", ImpactUnavailable: true}
-	lines := runtimeLines(rt)
-	if !slices.Contains(lines, "Runtime impact could not be read from the lockfile") {
-		t.Fatalf("lines: %v", lines)
-	}
-	for _, line := range lines {
-		if strings.HasPrefix(line, "No locked package") {
-			t.Fatalf("unavailable impact reported as none: %v", lines)
+// The page says what a project runs on today and which schedule has the dates, never which line to move to
+// or what stops the move.
+func TestRuntimeLinesSayWhatIs(t *testing.T) {
+	rt := &model.CandidateRuntimeSummary{Runtime: "node", Current: "22.0.0", CurrentStatus: "ending", CurrentEOL: "2027-04-30", Recommended: "24.x", RecommendedEOL: "2028-04-30",
+		Evaluated: "24.x", RecommendedReason: "enough_support", ImpactUnavailable: true, Schedule: "node-schedule", Limits: []string{"no_lockfile"},
+		Blockers: []model.CandidateRuntimeImpact{{Package: "zz-a", Version: "1.0.0", Requires: "<24"}}}
+	lines := strings.Join(runtimeLines(rt), "\n")
+	for _, fact := range []string{"22.0.0", "2027-04-30", "node-schedule"} {
+		if !strings.Contains(lines, fact) {
+			t.Errorf("no %q in %s", fact, lines)
 		}
 	}
-	rt.ImpactUnavailable = false
-	if !slices.Contains(runtimeLines(rt), "No locked package excludes node 24.x") {
-		t.Fatalf("lines: %v", runtimeLines(rt))
+	for _, advice := range []string{"24.x", "2028-04-30", "enough_support", "zz-a", "excludes", "impact"} {
+		if strings.Contains(lines, advice) {
+			t.Errorf("%q in %s", advice, lines)
+		}
 	}
 }

@@ -9,7 +9,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
-func TestSelectedReportOmitsWholeProjectCandidatePlans(t *testing.T) {
+func TestSelectedReportOmitsCandidatePlans(t *testing.T) {
 	f := model.Findings{
 		Scope:    "all",
 		Projects: []model.Project{{Dir: ".", Ecosystem: "pnpm"}, {Dir: "other", Ecosystem: "npm"}},
@@ -31,14 +31,9 @@ func TestSelectedReportOmitsWholeProjectCandidatePlans(t *testing.T) {
 	if err := WriteHTMLEvidence(&out, f, "", d, nil); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"outside-plan-location", "outside-candidate-group"} {
+	for _, name := range []string{"outside-plan-location", "outside-candidate-group", "other-project-location", "other-project-group"} {
 		if strings.Contains(out.String(), name) {
-			t.Errorf("whole-workspace detail %q leaked into selected report", name)
-		}
-	}
-	for _, name := range []string{"other-project-location", "other-project-group"} {
-		if !strings.Contains(out.String(), name) {
-			t.Errorf("the unselected project lost %q", name)
+			t.Errorf("the report has %q of a saved plan", name)
 		}
 	}
 }

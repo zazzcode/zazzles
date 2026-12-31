@@ -2,7 +2,6 @@ package report
 
 import (
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 
@@ -10,13 +9,6 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
-
-// planOf has the words of the plan that the report made itself. None may stand in a report whose projects
-// all have their steps on the plan page.
-var planOf = []string{"Proposed remediation plan", "Proposed changes", "Suggested remediation sequence", "Covered by proposed plan",
-	"Remaining after proposed changes", "Refactor likely", "Phase <b>0</b>", "Upgrade an unsupported runtime first", "Consolidated plan",
-	`id="actions"`, `id="changes"`, `id="saved-actions"`, `id="dependency-detail"`, `data-record="change"`, `data-record="proposal"`,
-	"Plan coverage", "projected clear", "Planned: ", "Decision set: "}
 
 // twoProjects have one kind of saved assessment each, and a runtime that is at its end. The names mean
 // nothing: only the page says which of them has steps.
@@ -62,75 +54,65 @@ func rendered(t *testing.T, f model.Findings, d *Digest) string {
 	return doc
 }
 
-// A project keeps its recommendations in the report exactly when the plan page has no steps for it. What is
-// wrong stays for both, and there is one link for the whole report.
-func TestReportLeavesTheStepsToThePlanPage(t *testing.T) {
+// The one sentence at the top leads to the plan page, or says why there is none.
+func TestSentenceAboutThePlan(t *testing.T) {
 	one, two := model.PlanPageProject{Dir: "one", Ecosystem: "python"}, model.PlanPageProject{Dir: "two", Ecosystem: "python"}
+	const link = `<a href="remediation-plan.html">remediation plan</a>`
+	options := func(on bool) *model.RunRecord {
+		return &model.RunRecord{Options: &model.RunOptions{AdvisoryOptions: model.AdvisoryOptions{RemediationFacts: &on}}}
+	}
+	enriched := func(on bool) *model.RunRecord { // A later step without the evaluation.
+		r := options(on)
+		r.Steps = []model.EnrichStep{{Options: options(false).Options.AdvisoryOptions}}
+		return r
+	}
+	inventory := func(f *model.Findings) {
+		for i := range f.Projects {
+			f.Projects[i].Ecosystem = "maven"
+		}
+	}
+	selected := &digest.Selection{Projects: []digest.ProjectSelection{{Dir: "one", Ecosystem: "python", Members: []string{"."}}}}
 	for _, tc := range []struct {
-		name  string
-		page  *model.PlanPageView
-		keeps []string
-		says  string
+		name      string
+		page      *model.PlanPageView
+		run       *model.RunRecord
+		change    func(*model.Findings)
+		selection *digest.Selection
+		says      string
 	}{
-		{"no page", nil, []string{"one", "two"}, ""},
-		{"a page without steps", pageWith(), []string{"one", "two"},
-			`The <a href="remediation-plan.html">remediation plan</a> has no steps, and says why.`},
-		{"steps for one project", pageWith(one), []string{"two"},
-			`What to do, and in which order, for <code>one</code> (python): <a href="remediation-plan.html">remediation plan</a>. It also says why there are no steps for the rest.`},
-		{"steps for all", pageWith(one, two), nil, `What to do, and in which order: <a href="remediation-plan.html">remediation plan</a>.`},
-		{"steps for a project of another name", pageWith(model.PlanPageProject{Dir: "one", Ecosystem: "npm"}), []string{"one", "two"}, ""},
+		{name: "steps for all", page: pageWith(one, two), says: "What to do, and in which order: " + link + "."},
+		{name: "steps for some", page: pageWith(one), says: "What to do for <code>one</code> (python), and why there are no steps for the rest: " + link + "."},
+		{name: "steps for a project of another ecosystem", page: pageWith(model.PlanPageProject{Dir: "one", Ecosystem: "npm"}), says: "Why there are no steps: " + link + "."},
+		{name: "no steps", page: pageWith(), says: "Why there are no steps: " + link + "."},
+		{name: "selected members", page: pageWith(one, two), selection: selected,
+			says: "What to do, and in which order: " + link + ", for the whole project and not only for the selected copies."},
+		{name: "selected members, no steps", page: pageWith(), selection: selected,
+			says: "Why there are no steps: " + link + ", for the whole project and not only for the selected copies."},
+		{name: "only an inventory", run: options(true), change: inventory, says: "There is no remediation plan: Audit does not build one for Maven yet."},
+		{name: "an inventory beside another project", run: options(true), change: func(f *model.Findings) { f.Projects[0].Ecosystem = "maven" },
+			says: "There is no link to a remediation plan: Audit found no plan page of this audit in the folder of this report."},
+		{name: "the evaluation was off", run: options(false), says: "There is no remediation plan: this audit ran without <code>--remediation-facts</code>."},
+		{name: "the evaluation was off in every step", run: enriched(false), says: "There is no remediation plan: this audit ran without <code>--remediation-facts</code>."},
+		{name: "only a later step was without the evaluation", run: enriched(true),
+			says: "There is no link to a remediation plan: Audit found no plan page of this audit in the folder of this report."},
+		{name: "the evaluation was on", run: options(true),
+			says: "There is no link to a remediation plan: Audit found no plan page of this audit in the folder of this report."},
+		{name: "no saved options",
+			says: "There is no link to a remediation plan: Audit found no plan page of this audit in the folder of this report."},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f, d := twoProjects()
-			f.PlanPage = tc.page
+			f.PlanPage, f.Run, d.Header.Selection = tc.page, tc.run, tc.selection
+			if tc.change != nil {
+				tc.change(&f)
+			}
 			doc := rendered(t, f, d)
-			if !strings.Contains(doc, tc.says) {
-				t.Errorf("the report does not say %q", tc.says)
+			if n := strings.Count(doc, "<p>"+tc.says+"</p>"); n != 1 {
+				t.Errorf("the report says it %d times: %q", n, tc.says)
 			}
-			if links := strings.Count(doc, `href="remediation-plan.html"`); links > 1 || (links == 1) != (tc.page != nil) {
-				t.Errorf("%d links to the plan page", links)
-			}
-			for _, dir := range []string{"one", "two"} {
-				keeps := slices.Contains(tc.keeps, dir)
-				_, changes, _ := strings.Cut(doc, `id="changes"`)
-				if got := strings.Contains(changes, "<strong>lib-"+dir+" 1.0.0 → 1.9.0</strong>"); got != keeps {
-					t.Errorf("project %s has a recommendation: %t, want %t", dir, got, keeps)
-				}
-				if got := strings.Contains(doc, "open-"+dir); got != keeps {
-					t.Errorf("project %s has its package without a release: %t, want %t", dir, got, keeps)
-				}
-				// The lowest fix, the moves of pins and the state of the runtime are no steps.
-				for _, want := range []string{"lib-" + dir, "other-" + dir} {
-					if !strings.Contains(doc, want) {
-						t.Errorf("project %s lost %s", dir, want)
-					}
-				}
-			}
-			if got := strings.Count(doc, "Plan: <code>1.9.0"); got != len(tc.keeps) {
-				t.Errorf("%d targets of a plan in the table of packages, want %d", got, len(tc.keeps))
-			}
-			if strings.Count(doc, "GHSA-2222-3333-4444") == 0 || !strings.Contains(doc, "1.5.0") || !strings.Contains(doc, "End of life") {
-				t.Error("a finding, its fixed release or the state of the runtime is missing")
-			}
-			if len(tc.keeps) == 0 {
-				for _, old := range planOf {
-					if strings.Contains(doc, old) {
-						t.Errorf("the report still has %q", old)
-					}
-				}
+			if n := strings.Count(strings.ToLower(doc), "remediation plan"); n != 1 {
+				t.Errorf("%d sentences about a plan", n)
 			}
 		})
-	}
-}
-
-// The pins that have to move leave the report only when the steps on the page move them.
-func TestPinsLeaveOnlyWithTheirSteps(t *testing.T) {
-	for _, pins := range []bool{false, true} {
-		f, d := twoProjects()
-		f.PlanPage = pageWith(model.PlanPageProject{Dir: "one", Ecosystem: "python", Pins: pins})
-		doc := rendered(t, f, d)
-		if strings.Contains(doc, "other-one") == pins || !strings.Contains(doc, "other-two") {
-			t.Errorf("steps move the pins: %t, and the report has them: %t", pins, strings.Contains(doc, "other-one"))
-		}
 	}
 }

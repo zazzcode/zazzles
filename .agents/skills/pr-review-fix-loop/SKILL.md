@@ -130,26 +130,29 @@ Report each role, unique label and exact model in public-safe comments.
    [example posts](references/pass.md#comment-on-the-pull-request) for the format.
    A combined summary cannot replace them.
 6. **Verify fixes & decide** with the rules below:
-   - **Same-reviewer verification:** Resume the pass's reviewer (still read-only) to verify
-     fixes, answer any written push-back and check that the repair stayed within its IDs.
-     If author and reviewer still disagree after one exchange, an **uninvolved lead** decides
-     narrow implementation/wording disputes (logged on the PR); when the lead acted as author
-     or fixer for the disputed item, it cannot decide its own challenge and escalates to the
-     human owner or an uninvolved lead. The human owner always decides contract, acceptance,
-     test-expectation or product-behavior disputes.
-   - **Triggered fresh Pass 2+** is required when: (1) only one fresh pass has completed on a
-     code/behavior PR (ensuring two independent perspectives even when Pass 1 was clean or
-     found only text/metadata-only pebbles), (2) a fix changed production code, test assertions
-     or executable evidence/timing calculations, (3) Pass 1 found a structural/approach problem,
-     (4) the PR is large or high-risk (large code diff, new status-deciding rule,
-     Critical/Large-exception tier or security/data/saved-format contract), or (5) the
-     base/parent changed outside trivial integration merges. Doc/prose-only PRs without
-     structural or command changes close after Pass 1 (plus line-by-line verification of fixes).
-   - **Line-by-line fast path (text/metadata-only pebbles):** When the only open items are
-     wording-only or derived metadata-only pebbles (never code, test assertions, executable
-     commands or contract scope) **and no triggered fresh pass is still owed**, verify the
-     batched edit line by line (same reviewer or lead) with deterministic checks and post a
-     linked outcome without consuming a fresh counted pass.
+   - **Same-reviewer verification (optional except for push-back):** Resume the pass's reviewer
+     (still read-only) to answer written push-back or, when selected, to verify Pass 1 fixes
+     and confirm the repair stayed within its IDs. If author and reviewer still disagree after
+     one exchange, an **uninvolved lead** decides narrow implementation/wording disputes (logged
+     on the PR); when the lead acted as author or fixer for the disputed item, it cannot decide
+     its own challenge and MUST escalate to the **human owner**. The human owner also decides
+     contract, acceptance, test-expectation or product-behavior disputes.
+   - **Triggered fresh passes (while under the pass cap):**
+     - **Fresh Pass 2 (owed once after Pass 1, not repeated once completed):** required when
+       (1) it is a code/behavior PR with only one fresh pass completed (including clean or
+       text/metadata-only Pass 1), (2) Pass 1 found a structural, operational or approach
+       problem, or (3) the PR is large or high-risk (large code diff, new status-deciding rule,
+       Critical/Large-exception tier or security/data/saved-format contract).
+     - **Further fresh pass (per cycle, while under the cap):** required when since the last
+       fresh pass (4) a fix changed production code, test assertions, executable
+       commands/evidence or approach, or (5) the base/parent changed outside trivial
+       integration merges. Doc/prose-only PRs without structural, operational or command
+       changes close after Pass 1 (plus line-by-line verification of fixes).
+   - **Line-by-line fast path (text/metadata-only pebbles):** When the only open items since
+     the last review are wording-only or derived metadata-only pebbles (never code, test
+     assertions, executable commands or contract scope) **and no triggered fresh pass is owed**,
+     verify the batched edit line by line (same reviewer or lead) with deterministic checks and
+     post a linked outcome without consuming a fresh counted pass.
 
 ## Changed comparison
 
@@ -204,12 +207,12 @@ Take the first applicable action allowed by all holds. Recheck limits before eac
 | A finding stopped by a `pr-fix-findings` halt condition waits for the owner | Resolve the other findings, then wait. No pass starts before the owner answers and the finding is fixed or rejected |
 | A changed comparison requires Recheck | Start the next fresh pass with those carried IDs (under the cap) |
 | A fix introduced a behavioral regression or hit the recurring-form stop rule | Stop patching forms. Compare approaches or declare a bounded limit with an issue; ask the owner if contract scope changes |
-| Unanswered written push-back (from any pass) or Pass 1 fixes awaiting same-reviewer verification | Run same-reviewer verification first; escalate unresolved disputes (uninvolved lead for narrow choices; human owner for scope/behavior/tests or when the lead acted as author/fixer) |
-| A Fresh Pass 2+ trigger applies (code/behavior PR with only 1 fresh pass completed, behavior/test/evidence fix, structural rework, large/high-risk PR, or non-trivial base move) | Start the next fresh independent pass (under the cap; different model family if cross-model rotation is active) |
-| Only `text/metadata-only` pebbles were fixed and no Fresh Pass 2+ trigger is owed | Verify line by line (same reviewer or lead) with deterministic checks and post a linked outcome — no fresh pass needed; recheck CI if a commit was pushed |
-| Base or head moved | Recheck the diff, conflicts and evidence. Apply project integration-merge exceptions. If the reviewed change differs outside those exceptions, run another fresh pass (under the cap); otherwise update the pins and continue down the table |
-| A scope/behavior/test-expectation (or lead-authored) challenge still waits for the owner after the reviewer exchange | Wait in Draft until the owner decides (an evidence-backed rejection still allows an otherwise due pass) |
-| None of these (clean Pass 1 on a doc/prose-only PR, verified code PR with all triggers satisfied, or a clean Pass 4 with green checks) | Check readiness in [Ready](#ready) |
+| Unanswered written push-back (from any pass), or Pass 1 fixes when same-reviewer verification is chosen | Run same-reviewer verification first; escalate unresolved disputes (uninvolved lead for narrow choices; human owner for scope/behavior/tests or any lead-authored challenge) |
+| Under the pass cap and an unsatisfied fresh-pass trigger applies (Pass 2 not yet run on a code/behavior PR, Pass 1 structural/operational defect, or large/high-risk PR; OR a fix/base move since the last fresh pass changed code, tests, executable commands/evidence, approach, or base outside trivial merges) | Start the next fresh independent pass (different model family if cross-model rotation is active) |
+| Only `text/metadata-only` pebbles were fixed since the last review, they still await verification, and no fresh-pass trigger above applies | Verify line by line (same reviewer or lead) with deterministic checks and post a linked outcome — no fresh pass needed; recheck CI if a commit was pushed |
+| Base or head moved | Recheck the diff, conflicts and evidence. Apply project integration-merge exceptions. If the reviewed change differs outside those exceptions and under the cap, run another fresh pass; otherwise update the pins and continue down the table |
+| A scope/behavior/test-expectation or lead-authored challenge still waits for the owner after the reviewer exchange | Wait in Draft until the owner decides (an evidence-backed rejection still allows an otherwise due pass) |
+| None of these (clean Pass 1 or verified `text/metadata-only` Pass 1 fixes on a doc/prose-only PR; verified code PR with all triggers satisfied; or a clean Pass 4 with green checks) | Check readiness in [Ready](#ready) |
 
 ## Workflow evidence
 

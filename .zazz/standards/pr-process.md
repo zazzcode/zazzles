@@ -278,8 +278,8 @@ solution (owner, 2026-12-28 and 2026-12-31).
   reason or holding the ID). If disagreement persists after one exchange, an **uninvolved
   lead** decides narrow implementation or wording disputes (logged on the PR); if the lead
   acted as author or fixer for the disputed item, it MUST NOT decide its own challenge and
-  MUST escalate to the human owner or an uninvolved lead. The **human owner** MUST decide any
-  dispute affecting contract scope, acceptance criteria, existing test expectations or decided
+  MUST escalate to the **human owner**. The **human owner** MUST also decide any dispute
+  affecting contract scope, acceptance criteria, existing test expectations or decided
   product behavior before Ready. A scope conflict or unresolved halt blocks the next pass. No
   agent can waive a behavioral blocker.
 
@@ -337,14 +337,15 @@ run side by side. Different pull requests may be reviewed at the same time.
   - **Doc/prose-only PRs** (no code, test or executable-command changes): one clean full Pass 1
     (or Pass 1 + same-reviewer/lead line-by-line verification of fixes) is sufficient unless
     Pass 1 uncovered structural, operational or policy defects.
-  - **Code/behavior PRs** require a **triggered fresh Pass 2** whenever: (1) only one fresh
-    pass has completed on a code/behavior PR (ensuring at least two independent perspectives,
-    including when Pass 1 was clean or found only text/metadata-only pebbles), (2) a fix
-    changed production code, test assertions or executable evidence/timing calculations,
-    (3) Pass 1 found a structural/approach defect, (4) the PR is large/high-risk (~800+ changed
-    code lines, new status-deciding rule or shared walk, Critical/Large-exception tier, or
-    security/data/saved-format contract), or (5) the base/parent changed outside trivial
-    integration merges.
+  - **Code/behavior PRs** require a **fresh Pass 2** (once, when only one fresh pass has
+    completed) if: (1) it is a code/behavior PR (ensuring at least two independent
+    perspectives, including when Pass 1 was clean or found only text/metadata-only pebbles),
+    (2) Pass 1 found a structural, operational or approach defect, or (3) the PR is
+    large/high-risk (~800+ changed code lines, new status-deciding rule or shared walk,
+    Critical/Large-exception tier, or security/data/saved-format contract). On any pass
+    under the cap, another fresh pass is also required when: (4) a fix since the last fresh
+    pass changed production code, test assertions, executable commands/evidence or approach,
+    or (5) the base/parent changed since the last fresh pass outside trivial integration merges.
   - Merging `stage` or the parent branch with no semantic conflict (or keeping both sides of an
     index) does not trigger another pass; any other conflict resolution does. A `[sand]` left in
     place needs no pass; fixing it after all triggers verification. End every outcome comment
@@ -401,8 +402,10 @@ Author fixes both in commit B, runs mdlint/docguard, same reviewer verifies line
 - Agents MUST NOT force-push, with or without an open pull request. Carry a lower fix upward by merging the lower branch into
   the one above it. Rebase only branches that were never pushed. This rule takes precedence over the stack guides.
 - A pull request is ready for the owner when its review passes ended as [Review passes run in series](#review-passes-run-in-series)
-  says, every `[boulder]`, `[rock]` and `[pebble]` is fixed and checked or its rejection is accepted by the owner, each proposed
-  extension has a linked issue, its gates passed and it has no conflict. Say which is missing.
+  says, every `[boulder]`, `[rock]` and `[pebble]` is fixed and verified (or resolved via
+  same-reviewer push-back acceptance, uninvolved-lead decision on a narrow dispute, or owner
+  acceptance on an owner-level challenge), each proposed extension has a linked issue, its
+  gates passed and it has no conflict. Say which is missing.
 
 ## Zazzles checks for the PR skills
 

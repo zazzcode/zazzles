@@ -90,6 +90,8 @@ var exitImports = []struct {
 	{"case", "import sys", "sys.Exit()", "", "", nil},
 	{"twice", "import sys", "sys.exit()\n        sys.exit()", "", "", []string{"sys"}},
 	{"sameNode", "import flask, sys", "sys.exit()\n        flask.abort(400)", "", "", []string{"sys"}},
+	{"sameKeySeparate", "import flask as a\nimport flask as b", "b.abort(400)\n        a.abort(401)\n        b.abort(402)", "", "", []string{"b", "a"}},
+	{"sameKeyShared", "import flask as a, flask as b", "b.abort(400)\n        a.abort(401)\n        b.abort(402)", "", "", []string{"b"}},
 	{"order", "import sys\nimport flask", "flask.abort(400)\n        sys.exit()", "", "", []string{"flask", "sys"}},
 }
 

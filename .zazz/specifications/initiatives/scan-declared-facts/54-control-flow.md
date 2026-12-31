@@ -176,3 +176,10 @@ complete inventory. Link the guide from the architecture overview.
 That brings the estimate from 17 to 18 files. The pilot uses one
 direct lookup. The compiled variant had a small advantage on the
 statement benchmark within the observed same-build variation.
+
+[Review one on #1017](https://github.com/zazzcode/zazzles/pull/1017#issuecomment-8240092610)
+identified a missing case for declaration identity. Hold the resolved
+key fixed. Calls through aliases b, a, b retain the declarations for
+b then a when the imports are separate, and one declaration when they
+share a statement. Keep the earlier examples unchanged. Identify each
+benchmark build and verify both new examples on the compared readers.

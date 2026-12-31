@@ -41,9 +41,6 @@ func (f *phpFlow) methodCall(n *sitter.Node, nodes []*sitter.Node, values []phpV
 	if v, ok := f.symfonyControllerCall(n, receiver, method, values); ok {
 		return v
 	}
-	if v, ok := f.doctrineStorageCall(n, receiver, method, values); ok {
-		return v
-	}
 	if v, ok := f.doctrineSQLCall(n, receiver, method, nodes, values); ok {
 		return v
 	}

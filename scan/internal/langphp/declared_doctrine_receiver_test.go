@@ -11,13 +11,10 @@ import (
 
 // Match the two original decisions in their production order.
 func receiverCall(f *phpFlow, n *sitter.Node, v phpValue, name string, nodes []*sitter.Node, args []phpValue) (phpValue, bool) {
-	if out, ok := f.doctrineStorageCall(n, v, name, args); ok {
-		return out, true
-	}
 	return f.doctrineSQLCall(n, v, name, nodes, args)
 }
 
-func receiverHandle(class string) string { return doctrineHandle(class) }
+func receiverHandle(class string) string { return doctrineClass(class).Handle }
 
 const (
 	receiverManager    = `Doctrine\ORM\EntityManagerInterface`

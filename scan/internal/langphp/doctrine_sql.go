@@ -12,20 +12,26 @@ import (
 const (
 	doctrineDBALDriver = "doctrine-dbal"
 	doctrineORMDriver  = "doctrine-orm"
-	doctrineConnection = `Doctrine\DBAL\Connection`
-	doctrineManager    = `Doctrine\ORM\EntityManagerInterface`
+	doctrineConnection = analysispacks.PHPDoctrineConnectionClass
+	doctrineManager    = analysispacks.PHPDoctrineManagerClass
 )
 
-func doctrineHandle(class string) string {
-	switch strings.ToLower(class) {
-	case `doctrine\dbal\connection`:
-		return "doctrine_connection"
-	case `doctrine\orm\entitymanagerinterface`, `doctrine\orm\entitymanager`, `doctrine\persistence\objectmanager`:
-		return "doctrine_manager"
-	case `doctrine\persistence\managerregistry`:
-		return "doctrine_registry"
+// The class determines both the opaque handle and whether storage is
+// available. An explicit binding can still select another SQL receiver.
+func doctrineClass(class string) analysispacks.PHPDoctrineReceiver {
+	if class == "" {
+		return analysispacks.PHPDoctrineReceiver{}
 	}
-	return ""
+	row, _ := analysispacks.PHPDoctrineReceivers.Get(strings.ToLower(class))
+	return row
+}
+
+// Keep the actual class and repository decision for this call only.
+// A repository binding can exist on an unrelated class declaration.
+type doctrineTarget struct {
+	kind          string
+	entityManager bool
+	repository    *phpClassDecl
 }
 
 func (f *phpFlow) doctrineRepository(decl *phpClassDecl) bool {
@@ -36,8 +42,7 @@ func (f *phpFlow) doctrineRepository(decl *phpClassDecl) bool {
 		}
 		idx := f.set.classIndex()
 		name := idx.qualify(decl.module, phpText(decl.module, parent), parent.StartByte())
-		switch strings.ToLower(name) {
-		case `doctrine\bundle\doctrinebundle\repository\serviceentityrepository`, `doctrine\orm\entityrepository`:
+		if _, ok := analysispacks.PHPDoctrineRepositoryBases.Get(strings.ToLower(name)); ok {
 			return true
 		}
 		decl, _ = idx.parentOf(decl)
@@ -49,7 +54,7 @@ func (f *phpFlow) doctrineProperty(n *sitter.Node, base phpValue, key string) (p
 	if f.symfony == nil {
 		return phpValue{}, false
 	}
-	if key == "_em" && phpVarName(f.module, phpField(n, "object")) == "this" && f.doctrineRepository(base.classDecl) {
+	if _, ok := analysispacks.PHPDoctrineManagerProperties.Get(key); ok && phpVarName(f.module, phpField(n, "object")) == "this" && f.doctrineRepository(base.classDecl) {
 		return f.doctrineReceiver(n, doctrineManager), true
 	}
 	for decl, depth := base.classDecl, 0; decl != nil && depth <= phpClassDepth; depth++ {
@@ -59,8 +64,8 @@ func (f *phpFlow) doctrineProperty(n *sitter.Node, base phpValue, key string) (p
 				return phpValue{}, false
 			}
 			class := f.set.classIndex().qualify(decl.module, strings.TrimPrefix(phpText(decl.module, typeNode), "?"), typeNode.StartByte())
-			if doctrineHandle(class) == "doctrine_connection" {
-				v := f.doctrineReceiver(n, class)
+			if row := doctrineClass(class); row.Handle == "doctrine_connection" {
+				v := f.doctrineBoundReceiver(n, class, row.Handle)
 				v.evidence = append(v.evidence, decl.module.evidence("server_binding", property))
 				return v, true
 			}
@@ -72,29 +77,40 @@ func (f *phpFlow) doctrineProperty(n *sitter.Node, base phpValue, key string) (p
 }
 
 func (f *phpFlow) doctrineReceiver(n *sitter.Node, class string) phpValue {
-	return phpValue{binding: doctrineHandle(class), class: class, evidence: []analysis.Evidence{f.module.evidence("sink_binding", n)}}
+	return f.doctrineBoundReceiver(n, class, doctrineClass(class).Handle)
 }
 
+func (f *phpFlow) doctrineBoundReceiver(n *sitter.Node, class, binding string) phpValue {
+	return phpValue{binding: binding, class: class, evidence: []analysis.Evidence{f.module.evidence("sink_binding", n)}}
+}
+
+// Storage sees the original case first, even when the repository
+// declares its own method. SQL folds only the remaining calls.
 func (f *phpFlow) doctrineSQLCall(n *sitter.Node, receiver phpValue, method string, nodes []*sitter.Node, values []phpValue) (phpValue, bool) {
 	if f.symfony == nil {
 		return phpValue{}, false
 	}
+	row := doctrineClass(receiver.class)
+	if row.EntityManager && f.doctrineStorageCall(n, method, values) {
+		return phpValue{}, true
+	}
 	method = strings.ToLower(method)
-	kind := receiver.binding
+	target := doctrineTarget{kind: receiver.binding, entityManager: row.EntityManager}
 	if receiver.classDecl != nil && f.doctrineRepository(receiver.classDecl) {
 		// An application override is dispatched through normal PHP method flow.
 		if _, fn, _, _ := f.set.classIndex().method(receiver.classDecl, method); fn != nil {
 			return phpValue{}, false
 		}
-		kind = "doctrine_repository"
+		target.kind = "doctrine_repository"
+		target.repository = receiver.classDecl
 	} else if receiver.binding == "symfony_opaque" {
-		kind = doctrineHandle(receiver.class)
+		target.kind = row.Handle
 	}
-	switch kind {
+	switch target.kind {
 	case "doctrine_connection", "doctrine_statement", "doctrine_result":
-		return f.doctrineDBALCall(n, receiver, kind, method, nodes, values)
+		return f.doctrineDBALCall(n, receiver, target.kind, method, nodes, values)
 	case "doctrine_manager", "doctrine_registry", "doctrine_repository", "doctrine_builder", "doctrine_query":
-		return f.doctrineORMCall(n, receiver, kind, method, nodes, values)
+		return f.doctrineORMCall(n, receiver, target, method, nodes, values)
 	}
 	if receiver.class == "" && receiver.classDecl == nil && doctrineDBALConnectionOperation(doctrineDBALOperation(method)) {
 		gap := f.gap("php_call_unresolved", "Doctrine-compatible operation has no resolved receiver", n)
@@ -182,9 +198,9 @@ func doctrineORMOperation(method string) analysispacks.PHPDoctrineORMOperation {
 	return row.Operation
 }
 
-func (f *phpFlow) doctrineORMCall(n *sitter.Node, receiver phpValue, kind, method string, nodes []*sitter.Node, values []phpValue) (phpValue, bool) {
+func (f *phpFlow) doctrineORMCall(n *sitter.Node, receiver phpValue, target doctrineTarget, method string, nodes []*sitter.Node, values []phpValue) (phpValue, bool) {
 	op := doctrineORMOperation(method)
-	switch kind {
+	switch target.kind {
 	case "doctrine_registry":
 		if op == analysispacks.PHPORMRegistryManager {
 			return f.doctrineReceiver(n, doctrineManager), true
@@ -200,14 +216,14 @@ func (f *phpFlow) doctrineORMCall(n *sitter.Node, receiver phpValue, kind, metho
 			return f.newDoctrineQuery(n, nil, phpValue{}, receiver, "doctrine_builder"), true
 		}
 		if finder := doctrineFinderName(method); finder.Operation != 0 {
-			return f.doctrineFinder(n, receiver, method, finder, values)
+			return f.doctrineFinder(n, receiver, target, method, finder, values)
 		}
 	case "doctrine_manager":
 		switch {
 		case op == analysispacks.PHPORMConnection:
 			return f.doctrineReceiver(n, doctrineConnection), true
 		case method == analysispacks.PHPDoctrineFind:
-			return f.doctrineFinder(n, receiver, method, doctrineFinderName(method), values)
+			return f.doctrineFinder(n, receiver, target, method, doctrineFinderName(method), values)
 		case op == analysispacks.PHPORMRepository:
 			if len(nodes) > 0 {
 				return phpValue{binding: "doctrine_repository", class: f.doctrineClassArgument(nodes[0])}, true

@@ -33,6 +33,8 @@ func expectedDeclaredCounts() map[string]int {
 		"java/entry/JavaServletHandler":                  2,
 		"java/input/JavaInputAnnotation":                 4,
 		"java/name_resolution/JavaObjectMethod":          9,
+		"java/logging/JavaLogMethod":                     8,
+		"java/logging/JavaLoggerFactory":                 1,
 
 		"javascript/sql/JSSQLMethod": 7,
 
@@ -144,6 +146,8 @@ func TestDeclaredCategories(t *testing.T) {
 		{lang.Java, tagNameResolution, false, false},
 		{lang.Java, tagEntry, true, true},
 		{lang.Java, tagEntry, false, false},
+		{lang.Java, tagLogging, false, true},
+		{lang.Java, tagLogging, true, false},
 		{"unsupported", TagCommand, false, false},
 		{lang.Python, "ControlFlow", true, false},
 		{lang.Python, "control-flow", true, false},

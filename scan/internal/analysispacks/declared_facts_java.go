@@ -302,3 +302,29 @@ var JavaInputAnnotations = declare(lang.Java, tagInput, map[string]JavaInputAnno
 	"RequestParam": {Part: "http.query"}, "QueryValue": {Part: "http.query"},
 	"RequestHeader": {Part: "http.header"}, "Header": {Part: "http.header"},
 })
+
+const (
+	// JavaLoggerSuffix keeps the package boundary for field types and owners.
+	JavaLoggerSuffix = ".Logger"
+	// JavaLoggerFactorySuffix joins a factory to the field's exact namespace.
+	JavaLoggerFactorySuffix = ".LoggerFactory"
+	// JavaLogManagerSuffix allows the manager in that same namespace.
+	JavaLogManagerSuffix = ".LogManager"
+)
+
+// JavaLogMethod marks a method that needs a bound logger receiver.
+type JavaLogMethod struct{}
+
+// JavaLogMethods excludes the factory that establishes the receiver.
+var JavaLogMethods = declare(lang.Java, tagLogging, map[string]JavaLogMethod{
+	"debug": {}, "error": {}, "fine": {}, "info": {},
+	"severe": {}, "trace": {}, "warn": {}, "warning": {},
+})
+
+// JavaLoggerFactory marks an initializer whose owner still needs to match.
+type JavaLoggerFactory struct{}
+
+// JavaLoggerFactories keeps the initializer separate from the later call.
+var JavaLoggerFactories = declare(lang.Java, tagLogging, map[string]JavaLoggerFactory{
+	"getLogger": {},
+})

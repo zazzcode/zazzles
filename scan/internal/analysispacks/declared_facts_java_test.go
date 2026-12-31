@@ -248,3 +248,29 @@ func TestJavaEntryLookupAllocatesNothing(t *testing.T) {
 		t.Errorf("entry lookups had %d hits and %g allocations", hits, n)
 	}
 }
+
+// TestJavaLogLookupAllocatesNothing covers both roles on the same input.
+// Their spelling constants also need a check outside the registry.
+func TestJavaLogLookupAllocatesNothing(t *testing.T) {
+	if JavaLoggerSuffix != ".Logger" || JavaLoggerFactorySuffix != ".LoggerFactory" || JavaLogManagerSuffix != ".LogManager" {
+		t.Fatalf("unexpected suffixes %q %q %q", JavaLoggerSuffix, JavaLoggerFactorySuffix, JavaLogManagerSuffix)
+	}
+	for _, tc := range []struct {
+		name            string
+		method, factory bool
+	}{
+		{"debug", true, false}, {"error", true, false}, {"fine", true, false}, {"info", true, false},
+		{"severe", true, false}, {"trace", true, false}, {"warn", true, false}, {"warning", true, false},
+		{"getLogger", false, true}, {"GetLogger", false, false}, {"INFO", false, false},
+		{"getLoggex", false, false}, {"infx", false, false}, {"", false, false},
+	} {
+		var method, factory bool
+		n := testing.AllocsPerRun(1000, func() {
+			_, method = JavaLogMethods.Get(tc.name)
+			_, factory = JavaLoggerFactories.Get(tc.name)
+		})
+		if method != tc.method || factory != tc.factory || n != 0 {
+			t.Errorf("%q method %t factory %t allocations %g", tc.name, method, factory, n)
+		}
+	}
+}

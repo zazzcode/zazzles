@@ -78,6 +78,9 @@ const tagNameResolution Tag = "name_resolution"
 // tagOutbound marks calls in the outbound observation family.
 const tagOutbound Tag = "outbound"
 
+// tagLogging groups names used to bind a logger and select calls on it.
+const tagLogging Tag = "logging"
+
 // tagDeserialization marks calls in the deserialization family.
 const tagDeserialization Tag = "deserialization"
 

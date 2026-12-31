@@ -173,9 +173,13 @@ No pending design decision. Keep item 27 separate. No change to
   miss consumption and both physical read sequences.
 - 2026-12-31 · Rechecked both maps and their caller plus the inventory at
   `f234ef032`. The ten keys account for ten literals. Across all
-  relevant declarations there are 82 whole occurrences in 81 literals.
-  The remaining 72 are in 71 literals. There are also five places
-  with different case, nine partial matches and five suffix matches.
+  relevant declarations, 82 whole occurrences in 80 distinct string
+  literals become 72 in 70. Count a literal once by package, file and
+  source offset. Counting each distinct word per literal gives 81 pairs
+  before and 71 after. One string in [the shared parser](../../../../scan/internal/parse/xss_claims.go#L58)
+  contains both context and to. Another in [function roots](../../../../scan/internal/langphp/function_roots.go#L137)
+  contains to twice. Five places with different case, nine partial
+  matches and five suffix matches remain.
   The quoted occurrences of text and subject already have grammar
   names. Only addto, cc, addcc, bcc and addbcc leave the word count.
 - 2026-12-31 · A one-field row slowed the focused project even with
@@ -183,3 +187,8 @@ No pending design decision. Keep item 27 separate. No change to
   in the comparison. Selecting the node first also avoided building
   evidence only to discard it. Check both comment masking and fallback
   positions against the original reader.
+- 2026-12-31 · [First review](https://github.com/zazzcode/zazzles/pull/1057#issuecomment-8263983310)
+  corrected the distinction between literals, distinct words in
+  each literal and occurrences. The [names check](../../../../scan/cli/reader_names_test.go#L268)
+  groups a word by package, file and declaration. Repetitions there and
+  joined names need manual inspection.

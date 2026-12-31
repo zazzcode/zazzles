@@ -201,13 +201,9 @@ func (b bundle) otherCandidateGraphsOnRuntime(index int, p model.Project, scope 
 			if err != nil {
 				continue
 			}
-			sources := make([][]byte, 0, len(entry.Sources))
-			for _, source := range entry.Sources {
-				sources = append(sources, b.Raw[source.Raw.Path])
-			}
 			defaults := declarations.PublicDefaults
 			if p.Tool.Name == run.PipAudit {
-				defaults = defaults && freshness.PinSourcesPublic(sources)
+				defaults = defaults && b.pinsPublic(entry)
 			}
 			graph := python.CopyGraphForProjection(entry.Source, b.Raw[entry.Snapshot.Path], declarations.Manifest,
 				declarations.Workspaces, defaults, p.Markers, entry.Scope)

@@ -228,7 +228,7 @@ func TestReportCommand(t *testing.T) {
 	if _, err := os.Stat(log); !os.IsNotExist(err) {
 		t.Fatal("report executed a tool")
 	}
-	// 09 AC11 on a bundle with a consolidated plan, cleared-copy lines and confirmation lines.
+	// 09 AC11 on a bundle with copies and direct dependencies.
 	planned := queryTwoControllers(t)
 	doc := reportDoc(t, planned)
 	rendered := map[string][]byte{}
@@ -238,8 +238,8 @@ func TestReportCommand(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if !strings.Contains(doc, "Plan: <code>") || !strings.Contains(doc, "<p>Clears:</p>") || !strings.Contains(doc, "plan installs") {
-		t.Fatal("the two-controller fixture lacks a plan note, cleared copies or confirmation lines")
+	if !instanceRow.MatchString(doc) || !usesList.MatchString(doc) {
+		t.Fatal("the two-controller fixture lacks copies or direct dependencies")
 	}
 	expect(t, 0, testEnv(), "report", "--out", planned)
 	for name, want := range rendered {

@@ -89,7 +89,7 @@ func TestAuditPlanningGallery(t *testing.T) {
 			}
 			file := filepath.Join(dir, "report.html")
 			before, _ := os.ReadFile(file)
-			t.Logf("%s %d to %d bytes, %d copies, %d changes, %d decisions", sample.name, len(before), page.Len(), len(built.Copies), bytes.Count(page.Bytes(), []byte(`data-record="change"`))+bytes.Count(page.Bytes(), []byte(`data-record="proposal"`)), bytes.Count(page.Bytes(), []byte(`data-record="decision"`))+bytes.Count(page.Bytes(), []byte(`data-record="review"`)))
+			t.Logf("%s %d to %d bytes, %d copies", sample.name, len(before), page.Len(), len(built.Copies))
 			sampleFile(t, file, page.Bytes())
 		})
 	}

@@ -28,6 +28,11 @@ func (t dependencyTable) Provided(l model.Library) string { return t.screen.Prov
 // FixReason is why a package has no fix target, or why its target leaves advisories open.
 func (t dependencyTable) FixReason(l model.Library) string { return t.screen.FixReason(t.project, l) }
 
+// RequiredBy is what other packages of the project require of a package version.
+func (t dependencyTable) RequiredBy(l model.Library) []requiredRange {
+	return t.screen.RequiredBy(t.project, l)
+}
+
 var cweID = regexp.MustCompile(`^CWE-([0-9]+)$`)
 
 func cweURL(id string) string {

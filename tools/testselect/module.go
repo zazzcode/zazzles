@@ -72,7 +72,7 @@ func goCommand(dir string, args ...string) ([]byte, error) {
 
 // loadModule lists the module's packages and their test dependency sets, then scans
 // each package's test files for the paths they read and the race-skipped tests.
-func loadModule(dir string) (*module, error) {
+func loadModule(dir string, changed ...string) (*module, error) {
 	rootOut, err := goCommand(dir, "list", "-m", "-f", "{{.Dir}}")
 	if err != nil {
 		return nil, err
@@ -125,7 +125,7 @@ func loadModule(dir string) (*module, error) {
 			p.Deps[d] = true
 		}
 		tests := append(append([]string{}, lp.TestGoFiles...), lp.XTestGoFiles...)
-		if err := scanTests(root, p, tests); err != nil {
+		if err := scanTests(root, p, tests, changed...); err != nil {
 			return nil, err
 		}
 		m.Pkgs = append(m.Pkgs, p)

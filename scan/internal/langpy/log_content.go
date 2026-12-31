@@ -2,6 +2,7 @@ package langpy
 
 import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 	"slices"
 )
@@ -121,7 +122,7 @@ func (l pyLine) harmless(n *sitter.Node, names int) bool {
 			return true
 		}
 		switch name := pyText(m, fn); {
-		case name == "len" || name == "bool" || name == "isinstance":
+		case name == "len" || name == "bool" || name == analysispacks.PythonIsInstance:
 			return l.builtin(name, fn)
 		case name == "str":
 			return l.builtin(name, fn) && arguments()

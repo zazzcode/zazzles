@@ -29,8 +29,7 @@ type PlanPageProject struct {
 }
 
 // NewPlanPage reads from a record what the report has to know of the page that is drawn from it. A plan
-// with two ends leaves open what is open at its last one. A record with steps that does not list what stays
-// open gives nil, as if there were no page.
+// with two ends leaves open what is open at its last one.
 func NewPlanPage(file string, r remediationplan.Record) *PlanPageView {
 	view := &PlanPageView{File: file}
 	var whole, options, refused bool
@@ -39,13 +38,10 @@ func NewPlanPage(file string, r remediationplan.Record) *PlanPageView {
 		if p.NoPlan != nil {
 			continue
 		}
-		if p.Beside == nil {
-			return nil
-		}
 		fork := p.Shape == remediationplan.ShapeFork
 		whole, options, refused = whole || !fork, options || fork, refused || p.CanBeRefused()
 		project := PlanPageProject{Dir: p.Dir, Ecosystem: p.Ecosystem, Pins: p.Source == remediationplan.SourcePlanner, Of: p.Affected.Of}
-		if len(p.Ends) > 0 {
+		if len(p.Ends) > 0 && p.Beside != nil {
 			last := p.Ends[len(p.Ends)-1].Place
 			for _, d := range p.Doubts(last) {
 				doubts, in = append(doubts, d.Said), append(in, "In `"+strings.ReplaceAll(p.Dir, "`", "")+"`: ")

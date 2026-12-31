@@ -122,7 +122,9 @@ type wsgiFrame struct {
 }
 
 // wsgiPassThrough are functions whose result still holds the parts of their argument.
-var wsgiPassThrough = map[string]bool{"str": true, "int": true, "list": true, "tuple": true, "sorted": true, "set": true, "reversed": true, "iter": true, "next": true, "filter": true, "dict": true,
+var wsgiPassThrough = map[string]bool{
+	"str": true, "int": true, "list": true, "tuple": true, "set": true, "reversed": true, "next": true, "dict": true,
+	analysispacks.PythonSorted: true, analysispacks.PythonIter: true, analysispacks.PythonFilter: true,
 	analysispacks.PythonUnquote: true, analysispacks.PythonUnquotePlus: true, analysispacks.PythonPosixNormpath: true, analysispacks.PythonPathNormpath: true}
 
 // wsgiStandardNames are the names that PEP 3333 defines: the second parameter and

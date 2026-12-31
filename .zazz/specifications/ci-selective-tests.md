@@ -14,6 +14,14 @@ The [contributor guide](../../docs/contributing.md#verification) describes the r
   Code Scan's saved reports, the Dependency Audit samples, the folders below `.zazz/evaluation`,
   schema mirrors, workflow and tooling paths, and changes to file modes fall outside the
   documentation lane.
+- For an eligible documentation-only diff, `tools/testselect` parses the repository's `*_test.go`
+  files directly (reusing `scanTests`, `traceReads` and `readOverrides`, without running `go list`)
+  to find every non-`tools/docguard`, non-`tools/testselect` package whose tests read a changed
+  file. When every such read is listed in `reviewedNarrowing` and traces to particular tests, the
+  diff stays in the fast documentation-only lane and the `check` job runs only those reading tests
+  alongside `tools/docguard`. When any reading package is not on `reviewedNarrowing` for that read,
+  or any matching read is untraced (such as in `init` or `TestMain`), `tools/testselect` exits the
+  documentation-only lane and falls back to the normal Go lane so no reading test is skipped.
 - A change to the files directly in `.zazz/evaluation` runs the Python tests of the scripts there,
   in the `check` job and in either lane.
 - For other pull requests, `tools/testselect` uses changed files, the `go list -test` graph,
@@ -42,11 +50,11 @@ The [contributor guide](../../docs/contributing.md#verification) describes the r
   - a path passed to a function that stores it for another test, where the trace follows the
     path only to the caller;
   - a test that depends on what another test stored or changed.
-- The reviewed list is therefore what makes narrowing safe. An entry names a package and the
-  read paths it holds for, and says why the tests holding the literals are every test those
-  files can affect. It is added only after reading the package's tests, and only when the whole
-  package is slow enough to matter. The list starts with `audit/cli` for the root `README.md`
-  and `docs`. `tools/docguard` runs in under a second and stays whole.
+- The reviewed list is therefore what makes narrowing safe, both on mixed Go-lane pull requests
+  and in the documentation-only lane. An entry names a package and the read paths it holds for,
+  and says why the tests holding the literals are every test those files can affect. It is added
+  only after reading the package's tests. `tools/docguard` runs in under a second and stays whole
+  (and always runs via `doc_guard` in the documentation-only lane).
 - The full suite on every push to `stage` is the backstop for a test a narrowed pull request
   should have run.
 - `.github/workflows/ci.yml` runs the `check` job for selection and Markdown lint on every event.
@@ -80,10 +88,12 @@ The [contributor guide](../../docs/contributing.md#verification) describes the r
 - `TestRunDocumentationOnly`, `TestRunPushCoverage` and
   `TestRunDocumentationExcludesRuntimeAndConfiguration` verify early exit without a Go graph,
   Markdown additions, deletions and renames, mixed PRs, full push fallback and sensitive paths.
-- `TestRunDataOnly` and `TestCheckJobRunsEvaluationTests` cover the data in the lane and the Python
-  tests. `TestUnreadDataIsNotRead` fails when a Go test names a file that the lane treats as unread, or
-  a folder above one, unless its package is on the reviewed list `sampleFolderReaders`. It cannot
-  see a listed package open another file of its folder, or a path that no literal names.
+- `TestRunDataOnly`, `TestCheckJobRunsEvaluationTests`, `TestRunDocumentationLaneDiscoversReaders`
+  and `TestDocLaneCoversRepositoryReads` cover the data in the lane, the Python tests, AST
+  discovery of reading tests in the fast lane, and Go-lane fallback for unreviewed or untraced
+  readers. `TestUnreadDataIsNotRead` fails when a Go test names a file that the lane treats as
+  unread, or a folder above one, unless its package is on the reviewed list `sampleFolderReaders`.
+  It cannot see a listed package open another file of its folder, or a path that no literal names.
 - On the pull request, probe commits show that an audit-only, a scan-only and an agent-only change
   each run only their area; documentation-only changes run Markdown lint and the result gate;
   a workflow or `go.mod`
@@ -111,3 +121,8 @@ trace are stated above.
 2026-12-22. Data that no Go test reads takes the documentation-only lane (owner's request). A pull
 request of scanner results, sample pages and scoring scripts ran the Go suite for 12 minutes. The
 Python tests of the scoring scripts now run in CI.
+
+2026-12-31. Replaced the hardcoded `docLaneTests` table with AST discovery over `*_test.go` files
+reusing `scanTests`, `traceReads` and `readOverrides` (issue #504). Reviewed doc-reading packages
+with traced reads run their reading tests in the fast `check` job; unreviewed packages or untraced
+reads exit the documentation-only lane and fall back to the Go lane so no reading test is skipped.

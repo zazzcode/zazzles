@@ -90,6 +90,7 @@ func planningBlocks(candidates *model.CandidateOverview) []planningBlock {
 	return blocks
 }
 
+// runtimeLines say what a project runs on today, and which schedule has the dates.
 func runtimeLines(rt *model.CandidateRuntimeSummary) []string {
 	var lines []string
 	current := "Current runtime: " + strings.TrimSpace(rt.Runtime+" "+rt.Current)
@@ -106,34 +107,6 @@ func runtimeLines(rt *model.CandidateRuntimeSummary) []string {
 		current += " · support ends " + rt.CurrentEOL
 	}
 	lines = append(lines, current)
-	if rt.Stays {
-		lines = append(lines, rt.Later())
-	} else if rt.Recommended != "" {
-		line := "Recommended runtime: " + rt.Runtime + " " + rt.Recommended
-		if rt.RecommendedEOL != "" {
-			line += " · support ends " + rt.RecommendedEOL
-		}
-		lines = append(lines, line)
-	}
-	moved := rt.Evaluated != "" && rt.Evaluated != rt.Current
-	if rt.Evaluated != "" {
-		line := "Recommendations evaluated on " + rt.Runtime + " " + rt.Evaluated
-		if strings.HasSuffix(rt.Evaluated, ".x") {
-			line += " (its newest release)"
-		}
-		lines = append(lines, line)
-	}
-	if moved {
-		if rt.ImpactUnavailable {
-			lines = append(lines, "Runtime impact could not be read from the lockfile")
-		} else if len(rt.Impact) == 0 {
-			lines = append(lines, "No locked package excludes "+rt.Runtime+" "+rt.Recommended)
-		}
-		for _, impact := range rt.Impact {
-			lines = append(lines, fmt.Sprintf("Excludes %s %s: %s %s at %s requires %s %s",
-				rt.Runtime, rt.Recommended, impact.Package, impact.Version, impact.Location, rt.Runtime, impact.Requires))
-		}
-	}
 	if rt.Schedule != "" {
 		lines = append(lines, "Release schedule: "+rt.Schedule)
 	}

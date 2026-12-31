@@ -32,7 +32,10 @@ type readOverride struct {
 
 var readOverrides = []readOverride{
 	{"audit/cli", "../..", []string{"audit"}, "TestNoForbiddenImports runs go list -deps ./audit/... from the module root; go.mod and go.sum already select everything", false},
-	{"agent/install", "../..", []string{"agent/assets/remediate", "docs/agent/running-a-remediation.md"}, "installer guidance tests read the shipped remediation assets and walkthrough from the module root", true},
+	{"agent/install", "../..", []string{"agent/assets/remediate"}, "installer guidance tests read the shipped remediation assets from the module root; documentation reads use direct paths", true},
+	{"agent/install", "..", nil, `install_test and preferences_test use ".." only as a temp-dir flag or path-prefix check`, false},
+	{"agent/install", "../", nil, `skill_index_guidance_test uses "../" only as a relative Markdown link prefix`, false},
+	{"agent/cli", "..", nil, `scan_packet_test uses ".." only to reject parent segments in path checks`, false},
 	{"scan/cli", "../..", nil, "predecessorRepositoryRoot only labels report roots; nothing is read from it", false},
 	{"agent", "..", nil, `assets_test uses ".." only to reject parent segments in asset paths`, false},
 	{"scan/internal/langphp", "..", nil, `configuration_test uses ".." only in strings.Contains checks`, false},
@@ -41,15 +44,18 @@ var readOverrides = []readOverride{
 
 // scanTests parses a package's test files. It records the module paths the tests name
 // relative to their directory ("../testdata/x", filepath.Join("..", "docs")), keeping
-// those that leave the package directory and exist, and the tests that call
-// skipUnderRace. A path built partly at run time keeps its literal prefix, widened to
-// the nearest directory that exists, so an unknown suffix selects more, not less.
+// those that leave the package directory and exist (or appear in changed, so deleted or
+// renamed paths stay tracked), and the tests that call skipUnderRace. A path built
+// partly at run time keeps its literal prefix, widened to the nearest directory that
+// exists, so an unknown suffix selects more, not less.
 // It also traces each read to the tests that reach it (see traceReads).
-func scanTests(root string, p *pkg, files []string) error {
+func scanTests(root string, p *pkg, files []string, changed ...string) error {
+	known := knownPaths(changed)
 	var found []literalRead
 	mentions := map[string]map[string]bool{} // top-level name -> names its declarations mention
 	assigns := map[string][]string{}         // top-level name -> names its declarations assign to
 	receivers := map[string][]string{}       // method name -> the types that declare it
+	vars := map[string]bool{}                // top-level package variables declared in test files
 	tests := map[string]bool{}
 	fset := token.NewFileSet()
 	for _, name := range files {
@@ -71,6 +77,11 @@ func scanTests(root string, p *pkg, files []string) error {
 				})
 				assigns[n] = append(assigns[n], assigned(decl)...)
 			}
+			if gen, ok := decl.(*ast.GenDecl); ok && gen.Tok == token.VAR {
+				for _, n := range names {
+					vars[n] = true
+				}
+			}
 			if fn, ok := decl.(*ast.FuncDecl); ok {
 				if typ := receiverType(fn); typ != "" {
 					receivers[fn.Name.Name] = append(receivers[fn.Name.Name], typ)
@@ -90,14 +101,14 @@ func scanTests(root string, p *pkg, files []string) error {
 						}
 					}
 				}
-				if r, ok := resolveRead(root, p.Dir, lit); ok {
+				if r, ok := resolveRead(root, p.Dir, lit, known); ok {
 					found = append(found, literalRead{r, names})
 				}
 			}
 		}
 		raceSkips(file, p)
 	}
-	p.ReadTests = traceReads(found, mentions, assigns, receivers, tests)
+	p.ReadTests = traceReads(found, mentions, assigns, receivers, vars, tests)
 	for r := range p.ReadTests {
 		p.Reads = append(p.Reads, r)
 	}
@@ -239,7 +250,7 @@ func assigned(decl ast.Decl) []string {
 // path a test takes from a file's content, a read made by code outside these files
 // or a path built from runtime.Caller or os.Getwd. So choose narrows a package
 // only for the reads reviewedNarrowing lists.
-func traceReads(found []literalRead, mentions map[string]map[string]bool, assigns, receivers map[string][]string, tests map[string]bool) map[string][]string {
+func traceReads(found []literalRead, mentions map[string]map[string]bool, assigns, receivers map[string][]string, vars, tests map[string]bool) map[string][]string {
 	mentionedBy := map[string][]string{}
 	for n, ms := range mentions {
 		for m := range ms {
@@ -268,7 +279,12 @@ func traceReads(found []literalRead, mentions map[string]map[string]bool, assign
 				readers[f.read][n] = true
 				some = true
 			}
-			users := append(slices.Clone(mentionedBy[n]), assigns[n]...)
+			users := slices.Clone(mentionedBy[n])
+			for _, v := range assigns[n] {
+				if vars[v] {
+					users = append(users, v)
+				}
+			}
 			for _, typ := range receivers[n] {
 				users = append(users, mentionedBy[typ]...)
 			}
@@ -350,11 +366,30 @@ func pathLiterals(node ast.Node) []pathLiteral {
 	return out
 }
 
+func knownPaths(paths []string) map[string]bool {
+	if len(paths) == 0 {
+		return nil
+	}
+	known := make(map[string]bool, len(paths)*2)
+	for _, f := range paths {
+		f = path.Clean(f)
+		if f == "" || f == "." {
+			continue
+		}
+		known[f] = true
+		for d := path.Dir(f); d != "." && d != "/"; d = path.Dir(d) {
+			known[d] = true
+		}
+	}
+	return known
+}
+
 // resolveRead turns a literal into the module-relative path it reads, if it names one
-// outside the package directory. A complete literal must exist; a partial one is
-// widened to its nearest existing directory. A concatenated prefix may end inside a
-// file name, so it first drops its last element; a Join prefix ends at a separator.
-func resolveRead(root, dir string, pl pathLiteral) (string, bool) {
+// outside the package directory. A complete literal must exist on disk or in known
+// (so deleted or renamed paths from a diff stay tracked); a partial one is widened to
+// its nearest existing directory. A concatenated prefix may end inside a file name,
+// so it first drops its last element; a Join prefix ends at a separator.
+func resolveRead(root, dir string, pl pathLiteral, known map[string]bool) (string, bool) {
 	lit, partial := pl.value, pl.partial
 	if lit != ".." && !strings.HasPrefix(lit, "../") {
 		return "", false
@@ -382,7 +417,7 @@ func resolveRead(root, dir string, pl pathLiteral) (string, bool) {
 		rel = path.Dir(rel)
 	}
 	for {
-		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(rel))); err == nil {
+		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(rel))); err == nil || known[rel] {
 			return rel, true
 		}
 		if !partial || rel == "." {

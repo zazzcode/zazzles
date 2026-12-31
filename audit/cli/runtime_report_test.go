@@ -357,8 +357,8 @@ type runtimeReportProject struct {
 }
 
 // TestRuntimeLifecycleParity: findings.runtimes, the report section, the first-screen block,
-// summary.md, the digest condition and audit query runtime state the same rows, statuses,
-// suggested lines and evaluation runtimes on every lifecycle fixture.
+// summary.md, the digest condition and audit query runtime state the same rows and statuses on every lifecycle
+// fixture. All but the report state the same suggested lines and evaluation runtimes.
 func TestRuntimeLifecycleParity(t *testing.T) {
 	parallel(t)
 	for fixture, out := range parityFixtures(t) {
@@ -447,8 +447,8 @@ func checkSummaryRows(t *testing.T, out string, f model.Findings, baselines map[
 	}
 }
 
-// checkRowParity: the report section and the query state each summary row's key, status,
-// and evaluation runtime, in summary order.
+// checkRowParity: the report section and the query state each summary row's key and status, in summary
+// order. The report has the current release, and the query the evaluation runtime.
 func checkRowParity(t *testing.T, out string, r *model.Runtimes, baselines map[runtimeReportProject]*facts.RuntimeBaseline) {
 	t.Helper()
 	rows := reportRuntimeRows(t, reportDoc(t, out))
@@ -476,11 +476,11 @@ func checkRowParity(t *testing.T, out string, r *model.Runtimes, baselines map[r
 			evaluated = base.Evaluated
 		}
 		switch {
-		case base != nil && evaluated != "" && !strings.Contains(row.Cells[6], evaluated):
-			t.Errorf("row %d evaluation runtime %q, want %s", i, row.Cells[6], evaluated)
+		case base != nil && !strings.HasPrefix(row.Cells[6], cmp.Or(base.Current, "not known")):
+			t.Errorf("row %d current release %q, want %q", i, row.Cells[6], base.Current)
 		case base != nil && (q.Baseline == nil || q.Baseline.Evaluated != evaluated):
 			t.Errorf("row %d query baseline %+v, want %s", i, q.Baseline, evaluated)
-		case base == nil && (row.Cells[6] != "not evaluated" || q.Baseline != nil):
+		case base == nil && (row.Cells[6] != "—" || q.Baseline != nil):
 			t.Errorf("row %d without a baseline: report %q, query %+v", i, row.Cells[6], q.Baseline)
 		}
 	}
@@ -647,8 +647,8 @@ func TestRuntimeReportDisclosureAndCaps(t *testing.T) {
 	})
 	t.Run("first screen budget", func(t *testing.T) {
 		// A project beyond the first has its own allowance; one project keeps the fixed budget.
-		if got := report.FirstScreenBudget(0, 0, 3) - report.FirstScreenBudget(0, 0, 1); got != 2*report.FirstScreenPerProject ||
-			report.FirstScreenBudget(0, 0, 0) != report.FirstScreenFixed || report.FirstScreenBudget(0, 0, 1) != report.FirstScreenFixed {
+		if got := report.FirstScreenBudget(3) - report.FirstScreenBudget(1); got != 2*report.FirstScreenPerProject ||
+			report.FirstScreenBudget(0) != report.FirstScreenFixed || report.FirstScreenBudget(1) != report.FirstScreenFixed {
 			t.Errorf("per-project allowance: two more projects add %d", got)
 		}
 		for name, out := range map[string]string{"eol-node": lifecycleOut(t, "eol-node"), "php-conflict": phpFixtureRun(t, "php-conflict", nil),
@@ -658,8 +658,9 @@ func TestRuntimeReportDisclosureAndCaps(t *testing.T) {
 			if want := map[string]int{"multi": 3}[name]; want != 0 && s.projects != want {
 				t.Errorf("%s: %d projects counted, want %d", name, s.projects, want)
 			}
-			if s.leftEnd > s.budgetFor() {
-				t.Errorf("%s: Left open ends at byte %d, over the budget %d", name, s.leftEnd, s.budgetFor())
+			t.Logf("%s: the run conditions end at byte %d (budget %d for %d projects)", name, s.end, s.budgetFor(), s.projects)
+			if s.end > s.budgetFor() {
+				t.Errorf("%s: the run conditions end at byte %d, over the budget %d", name, s.end, s.budgetFor())
 			}
 			block, _ := runtimeBlockText(t, out)
 			_, html, _ := strings.Cut(doc, `data-block="runtime"`)

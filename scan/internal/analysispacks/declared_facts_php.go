@@ -1,6 +1,10 @@
 package analysispacks
 
-import "github.com/zazzcode/zazzles/scan/internal/lang"
+import (
+	"strings"
+
+	"github.com/zazzcode/zazzles/scan/internal/lang"
+)
 
 // PHPShellExec is also the operation saved for a PHP backtick expression.
 const PHPShellExec = "shell_exec"
@@ -737,4 +741,68 @@ type PHPDoctrineMagicFinder PHPDoctrineFinder
 var PHPDoctrineMagicFinders = declare(lang.PHP, tagSQL, map[string]PHPDoctrineMagicFinder{
 	PHPDoctrineFindBy:    {Operation: PHPFinderBy, Many: true},
 	PHPDoctrineFindOneBy: {Operation: PHPFinderBy},
+})
+
+// The PHP file keeps one language's declarations together for registration
+// and the owner check. Receiver resolution and storage stay in langphp.
+const (
+	// PHPDoctrineManagerClass is the spelling on an issued manager.
+	PHPDoctrineManagerClass = `Doctrine\ORM\EntityManagerInterface`
+	// PHPDoctrineConnectionClass is the spelling on an issued connection.
+	PHPDoctrineConnectionClass = `Doctrine\DBAL\Connection`
+)
+
+// PHPDoctrineReceiver describes a class. A manager handle alone does
+// not make a receiver an entity manager.
+type PHPDoctrineReceiver struct {
+	Handle        string
+	EntityManager bool
+}
+
+// PHPDoctrineReceivers uses fully qualified, lower-case class names.
+var PHPDoctrineReceivers = declare(lang.PHP, tagSQL, map[string]PHPDoctrineReceiver{
+	strings.ToLower(PHPDoctrineConnectionClass): {Handle: "doctrine_connection"},
+	strings.ToLower(PHPDoctrineManagerClass):    {Handle: "doctrine_manager", EntityManager: true},
+	`doctrine\orm\entitymanager`:                {Handle: "doctrine_manager", EntityManager: true},
+	`doctrine\persistence\objectmanager`:        {Handle: "doctrine_manager"},
+	`doctrine\persistence\managerregistry`:      {Handle: "doctrine_registry"},
+})
+
+// PHPDoctrineRepositoryBase marks a repository ancestor.
+type PHPDoctrineRepositoryBase struct{}
+
+// PHPDoctrineRepositoryBases uses the qualified name of a base class.
+var PHPDoctrineRepositoryBases = declare(lang.PHP, tagSQL, map[string]PHPDoctrineRepositoryBase{
+	`doctrine\bundle\doctrinebundle\repository\serviceentityrepository`: {},
+	`doctrine\orm\entityrepository`:                                     {},
+})
+
+// PHPDoctrineManagerProperty marks a repository property on $this.
+type PHPDoctrineManagerProperty struct{}
+
+// PHPDoctrineManagerProperties matches the original case.
+var PHPDoctrineManagerProperties = declare(lang.PHP, tagSQL, map[string]PHPDoctrineManagerProperty{
+	"_em": {},
+})
+
+// PHPDoctrineStorageOperation identifies an entity manager action.
+type PHPDoctrineStorageOperation uint8
+
+const (
+	// PHPDoctrinePersist manages the first object.
+	PHPDoctrinePersist PHPDoctrineStorageOperation = iota + 1
+	// PHPDoctrineFlush consumes the call without changing a record.
+	PHPDoctrineFlush
+	// PHPDoctrineRemove checks the first value for a delete.
+	PHPDoctrineRemove
+)
+
+// PHPDoctrineStorageMethod supplies the action before SQL method folding.
+type PHPDoctrineStorageMethod struct{ Operation PHPDoctrineStorageOperation }
+
+// PHPDoctrineStorageMethods matches the exact method spelling.
+var PHPDoctrineStorageMethods = declare(lang.PHP, tagSQL, map[string]PHPDoctrineStorageMethod{
+	"persist": {Operation: PHPDoctrinePersist},
+	"flush":   {Operation: PHPDoctrineFlush},
+	"remove":  {Operation: PHPDoctrineRemove},
 })

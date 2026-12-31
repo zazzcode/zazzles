@@ -334,7 +334,7 @@ func TestDoctrineORMBoundaries(t *testing.T) {
 		}
 	})
 	t.Run("direct", func(t *testing.T) {
-		if got, ok := f.doctrineORMCall(call, phpValue{}, "doctrine_registry", "getManager", nil, nil); ok || !reflect.DeepEqual(got, phpValue{}) {
+		if got, ok := f.doctrineORMCall(call, phpValue{}, doctrineTarget{kind: "doctrine_registry"}, "getManager", nil, nil); ok || !reflect.DeepEqual(got, phpValue{}) {
 			t.Error("direct call folded")
 		}
 	})

@@ -418,6 +418,7 @@ langphp	modules.go	phpSet.report	file	the evidence kind for source and Twig file
 langphp	named_operations.go	phpFlow.namedFile	delete	a word in names of file operations
 langphp	named_operations.go	phpFlow.namedFile	file	a word in the operation or receiver name, including the final class word
 langphp	named_operations.go	phpFlow.namedFile	get	verb in a possible file operation
+langphp	named_operations.go	phpFlow.namedFile	remove	word that identifies a file operation and its write role
 langphp	named_operations.go	phpFlow.namedHTTPRequest	delete	an HTTP verb in a request name
 langphp	named_operations.go	phpFlow.namedHTTPRequest	get	verb in a possible outbound request
 langphp	named_operations.go	phpFlow.namedRedirect	add	a word that excludes a redirect name
@@ -427,6 +428,7 @@ langphp	named_operations.go	phpFlow.namedRedirect	set	a word in a name that assi
 langphp	named_operations.go	phpNamedWords	delete	a word in names of HTTP and file operations
 langphp	named_operations.go	phpNamedWords	file	a word in the operation or receiver name used to classify a named operation
 langphp	named_operations.go	phpNamedWords	get	word in a function or method name
+langphp	named_operations.go	phpNamedWords	remove	word that selects a filesystem or scoped File call for inspection
 langphp	outside_entry.go	phpInputName	get	prefix stripped from a possible input name
 langphp	outside_entry.go	phpRequestName	get	prefix stripped from a possible request name
 langphp	page_calls.go	phpFlow.recordValues	has	word in a page limit message

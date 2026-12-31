@@ -448,3 +448,53 @@ func TestPHPDoctrineFinders(t *testing.T) {
 		t.Fatalf("finder allocations %g", a)
 	}
 }
+
+// TestPHPDoctrineReceivers checks all four roles and their unrelated misses.
+func TestPHPDoctrineReceivers(t *testing.T) {
+	classes := map[string]PHPDoctrineReceiver{
+		`doctrine\dbal\connection`:             {Handle: "doctrine_connection"},
+		`doctrine\orm\entitymanager`:           {Handle: "doctrine_manager", EntityManager: true},
+		`doctrine\orm\entitymanagerinterface`:  {Handle: "doctrine_manager", EntityManager: true},
+		`doctrine\persistence\objectmanager`:   {Handle: "doctrine_manager"},
+		`doctrine\persistence\managerregistry`: {Handle: "doctrine_registry"},
+	}
+	bases := map[string]bool{`doctrine\orm\entityrepository`: true, `doctrine\bundle\doctrinebundle\repository\serviceentityrepository`: true}
+	actions := map[string]PHPDoctrineStorageOperation{"persist": PHPDoctrinePersist, "flush": PHPDoctrineFlush, "remove": PHPDoctrineRemove}
+	if PHPDoctrineManagerClass != `Doctrine\ORM\EntityManagerInterface` || PHPDoctrineConnectionClass != `Doctrine\DBAL\Connection` {
+		t.Fatal("changed class spelling")
+	}
+	if len(PHPDoctrineReceivers.Names()) != len(classes) || len(PHPDoctrineRepositoryBases.Names()) != len(bases) ||
+		len(PHPDoctrineManagerProperties.Names()) != 1 || len(PHPDoctrineStorageMethods.Names()) != len(actions) {
+		t.Fatal("unexpected key count")
+	}
+	keys := []string{"", "_em", "_EM", "_em2", "Persist", "Flush", "Remove", `Doctrine\ORM\EntityManager`, `\doctrine\orm\entitymanager`, `Doctrine\ORM\EntityRepository`}
+	for name := range classes {
+		keys = append(keys, name)
+	}
+	for name := range bases {
+		keys = append(keys, name)
+	}
+	for name := range actions {
+		keys = append(keys, name)
+	}
+	if n := testing.AllocsPerRun(100, func() {
+		for _, key := range keys {
+			want, exists := classes[key]
+			if row, ok := PHPDoctrineReceivers.Get(key); ok != exists || row != want {
+				t.Fatalf("receiver %q gave %+v, %v", key, row, ok)
+			}
+			if _, ok := PHPDoctrineRepositoryBases.Get(key); ok != bases[key] {
+				t.Fatalf("base %q gave %v", key, ok)
+			}
+			if _, ok := PHPDoctrineManagerProperties.Get(key); ok != (key == "_em") {
+				t.Fatalf("property %q gave %v", key, ok)
+			}
+			action, found := actions[key]
+			if row, ok := PHPDoctrineStorageMethods.Get(key); ok != found || row.Operation != action || ok && action == 0 {
+				t.Fatalf("method %q gave %+v, %v", key, row, ok)
+			}
+		}
+	}); n != 0 {
+		t.Fatalf("receiver lookup allocations %g", n)
+	}
+}

@@ -26,7 +26,7 @@ var finderNames = []finderExample{
 	{"findBy", false}, {"Find", false}, {"findOneByx", false}, {"findbyID", true},
 }
 
-func finderAccepted(name string) bool { return doctrineFinderName(name) }
+func finderAccepted(name string) bool { return doctrineFinderName(name).Operation != 0 }
 
 // TestDoctrineFinderNames checks the direct predicate before the caller folds case.
 func TestDoctrineFinderNames(t *testing.T) {
@@ -115,7 +115,7 @@ func TestDoctrineFinderDispatch(t *testing.T) {
 }
 
 func finderFields(f *phpFlow, name string, args []phpValue) ([]string, []phpDep, bool) {
-	return f.lookupCriteria(name, args)
+	return f.lookupCriteria(name, doctrineFinderName(strings.ToLower(name)), args)
 }
 
 // TestDoctrineFinderCriteria isolates the argument choice even when
@@ -328,7 +328,7 @@ func TestDoctrineFinderRepository(t *testing.T) {
 }
 
 func finderSubject(f *phpFlow, n *sitter.Node, v phpValue, name string, inputs []phpValue) phpValue {
-	return f.noteFinderSubject(n, v, name, inputs)
+	return f.noteFinderSubject(n, v, doctrineFinderName(strings.ToLower(name)).Operation, inputs)
 }
 
 // TestDoctrineFinderSubject reaches subject handling independently

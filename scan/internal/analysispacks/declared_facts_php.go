@@ -689,3 +689,52 @@ var PHPDoctrineORMMethods = declare(lang.PHP, tagSQL, map[string]PHPDoctrineORMM
 	"setparameter":          {Operation: PHPORMParameter},
 	"setparameters":         {Operation: PHPORMParameters},
 })
+
+// PHPDoctrineFinderOperation distinguishes the arguments and results
+// of repository finders. Zero means no finder matched.
+type PHPDoctrineFinderOperation uint8
+
+const (
+	// PHPFinderID uses a single identifier.
+	PHPFinderID PHPDoctrineFinderOperation = iota + 1
+	// PHPFinderAll returns all rows without a criterion.
+	PHPFinderAll
+	// PHPFinderBy accepts an array or a field named by a method suffix.
+	PHPFinderBy
+	// PHPFinderCount records the criteria but returns no entity.
+	PHPFinderCount
+)
+
+const (
+	// PHPDoctrineFind is also the only finder accepted on a manager.
+	PHPDoctrineFind = "find"
+	// PHPDoctrineFindBy is both a complete name and a field prefix.
+	PHPDoctrineFindBy = "findby"
+	// PHPDoctrineFindOneBy is the single-result counterpart of PHPDoctrineFindBy.
+	PHPDoctrineFindOneBy = "findoneby"
+)
+
+// PHPDoctrineFinder describes a complete finder method after case folding.
+type PHPDoctrineFinder struct {
+	Operation PHPDoctrineFinderOperation
+	Many      bool
+}
+
+// PHPDoctrineFinders lists complete method names, including both
+// By methods with no field suffix.
+var PHPDoctrineFinders = declare(lang.PHP, tagSQL, map[string]PHPDoctrineFinder{
+	PHPDoctrineFind:      {Operation: PHPFinderID},
+	"findall":            {Operation: PHPFinderAll, Many: true},
+	PHPDoctrineFindBy:    {Operation: PHPFinderBy, Many: true},
+	PHPDoctrineFindOneBy: {Operation: PHPFinderBy},
+	"count":              {Operation: PHPFinderCount},
+})
+
+// PHPDoctrineMagicFinder describes a prefix followed by a field name.
+type PHPDoctrineMagicFinder PHPDoctrineFinder
+
+// PHPDoctrineMagicFinders holds only the prefixes that admit a suffix.
+var PHPDoctrineMagicFinders = declare(lang.PHP, tagSQL, map[string]PHPDoctrineMagicFinder{
+	PHPDoctrineFindBy:    {Operation: PHPFinderBy, Many: true},
+	PHPDoctrineFindOneBy: {Operation: PHPFinderBy},
+})

@@ -273,7 +273,6 @@ langjs	xss_templates.go	flow.writeField	ejs	the extension of a page file
 langjs	xss_templates.go	settleFields	raw	a protection label
 langjs	xss_tokens.go	flow.noteTokenSigning	sign	a signing operation on a token library
 langjs	xss_versions.go	sanitizerAdvisories	raw	a word in the message about raw text
-langphp	account_enumeration.go	phpFlow.lookupCriteria	count	a Doctrine repository method taking a criteria array
 langphp	account_plain.go	plainSQLCall	exec	a database method on a receiver
 langphp	account_plain.go	plainSQLCall	prepare	selects the text argument of a plain member call without a DBAL receiver
 langphp	account_plain.go	sqlWriteWhere	delete	the delete operation returned after parsing SQL text
@@ -300,10 +299,8 @@ langphp	configuration_schedule.go	phpSet.scheduledJobs	file	a word in the cron f
 langphp	configuration_schedule.go	phpSet.scheduledJobs	from	a word in the source image description
 langphp	control.go	phpFlow.stmts	execute	the file role of an include statement
 langphp	control.go	phpFlow.stmts	set	a word in the message about possible include paths
-langphp	doctrine_sql.go	doctrineFinderName	count	a Doctrine repository finder method
 langphp	doctrine_sql.go	phpFlow.doctrineSQLCall	has	word in a receiver resolution message
 langphp	doctrine_sql.go	phpFlow.runDoctrineQuery	execute	the common recorded operation for every Doctrine query terminal
-langphp	doctrine_storage.go	phpFlow.doctrineFinder	count	the Doctrine method returning a row count
 langphp	doctrine_storage_link.go	phpSet.doctrineWriterCensus	set	a prefix used to recognize entity setters
 langphp	entries.go	phpSet.phpRoutes	file	the symbol kind of a route handler and its server mapping step
 langphp	flow.go	phpFlow.render	file	the evidence kind for a full PHP source file containing inline markup

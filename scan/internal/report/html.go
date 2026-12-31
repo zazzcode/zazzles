@@ -187,9 +187,9 @@ func outcomeCounts(c analysis.OutcomeCounts) []outcomeCount {
 }
 
 // htmlFigures are the figures at the top of the page, read from the totals of
-// the home index: the findings (problems whose worst result asks for a
-// repair, each once) by part and by result, the Review, Protected and Not
-// applicable problems, and the entry points.
+// the home index: confirmed findings (Vulnerable and Exposed, each once) by
+// part and by result, Poor practice as its own separate category, the Review,
+// Protected and Not applicable problems, and the entry points.
 type htmlFigures struct {
 	Findings, Entry, Shared, Settings int
 	Vulnerable, Exposed, PoorPractice int
@@ -199,9 +199,9 @@ type htmlFigures struct {
 
 // figuresOf reads the figures from the totals of a home index.
 func figuresOf(t analysis.HomeTotals) htmlFigures {
-	repair := func(c analysis.OutcomeCounts) int { return c.Vulnerable + c.Exposed + c.PoorPractice }
+	confirmed := func(c analysis.OutcomeCounts) int { return c.Vulnerable + c.Exposed }
 	all := t.Settings.Plus(t.Shared).Plus(t.Entries)
-	return htmlFigures{Findings: repair(all), Entry: repair(t.Entries), Shared: repair(t.Shared), Settings: repair(t.Settings),
+	return htmlFigures{Findings: confirmed(all), Entry: confirmed(t.Entries), Shared: confirmed(t.Shared), Settings: confirmed(t.Settings),
 		Vulnerable: all.Vulnerable, Exposed: all.Exposed, PoorPractice: all.PoorPractice, Review: all.Review, Protected: all.Protected, NotApplicable: all.NotApplicable}
 }
 

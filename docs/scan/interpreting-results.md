@@ -704,12 +704,14 @@ The [Agent packet v2](../agent/code-scan-evidence.md#registered-functions) has t
   included.
 - The record line counts every record by its own result: "54 evidence records · 5 Vulnerable, 7
   Exposed, 3 Poor practice, 32 Review, 5 Protected, 2 Not applicable".
-- Five tiles stand at the top. **Findings** counts the problems to repair (Vulnerable, Exposed and Poor
-  practice), each once, and splits them into entry-specific, shared and in settings. **Review**,
-  **Protected** and **Not applicable** count the other problems, and **Entry points** the server and
-  browser entries, with links to their tables. The chips below split the findings by result, zero
-  included: "Findings 2 Vulnerable 1 Exposed 0 Poor practice". The entries part opens with the same
-  count: "Entry-specific findings · 3 across 40 entry points".
+- Six tiles stand at the top. **Findings** counts confirmed security problems (**Vulnerable** and
+  **Exposed** only), each once, and splits them into entry-specific, shared and in settings.
+  **Poor practice** stands in its own separate category tile for weak constructions and hardening
+  items (never added to **Findings**). **Review**, **Protected** and **Not applicable** count the
+  other problems, and **Entry points** the server and browser entries, with links to their tables.
+  The chips below split confirmed findings by result and show **Poor practice** apart, zero
+  included: "Findings 2 Vulnerable 1 Exposed · Separate 0 Poor practice". The entries part opens with
+  the same confirmed count: "Entry-specific findings · 3 across 40 entry points".
 - **Start here** lists the first two repairs of the [repair order](#the-order-of-repair): a setting group,
   a shared place or an entry. Each names its rank, the item's problems by result, the entries its
   repair affects and those still to verify, and its place: "Repair 1 · 1 Exposed · 10 affected routes ·
@@ -774,9 +776,10 @@ The report contains excerpts of your source. Protect it like the source.
 - **The columns count problems**, each once, in its home, by its worst result: a problem with one
   caller that is a Confirmed vulnerability and one that is Protected counts once in Vulnerable and not
   in Protected. A problem whose every
-  caller is Protected counts in Protected only. The Vulnerable, Exposed and Poor practice columns of a part sum to its
-  share of **Findings** (in settings, shared or entry-specific), and the three shares to Findings; the
-  Review columns sum to **Review**.
+  caller is Protected counts in Protected only. The **Vulnerable** and **Exposed** columns of a part
+  sum to its share of **Findings** (in settings, shared or entry-specific), and the three shares to
+  **Findings**; the **Poor practice** columns sum to the separate **Poor practice** category; the
+  **Review** columns sum to **Review**.
 - **Records keep their own lines.** Inside a problem the records form groups by raw status, check and
   value origin. HTML still groups records of one kind at the same operation with the same status in
   one row of an entry; such a saved group is shown only where its records have their home. Text

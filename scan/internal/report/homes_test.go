@@ -125,7 +125,9 @@ func TestHomesOutputs(t *testing.T) {
 	for _, m := range figurePattern.FindAllStringSubmatch(page, -1) {
 		figures[m[1]] = m[2]
 	}
-	want := fmt.Sprintf("repair problems: %s (", figures["findings"])
+	findingsN, _ := strconv.Atoi(figures["findings"])
+	poorN, _ := strconv.Atoi(figures["poor-practice"])
+	want := fmt.Sprintf("repair problems: %d (", findingsN+poorN)
 	if !strings.Contains(text.String(), "\n"+want) {
 		t.Fatalf("text %q, want %q", firstLine(text.String(), "repair problems:"), want)
 	}
@@ -135,7 +137,7 @@ func TestHomesOutputs(t *testing.T) {
 	}
 	own := 0
 	for _, m := range regexp.MustCompile(`(?m)^  own: vulnerable=(\d+) exposed=(\d+) poor-practice=(\d+) review=(\d+)`).FindAllStringSubmatch(text.String(), -1) {
-		for _, column := range m[1:4] {
+		for _, column := range m[1:3] {
 			n, _ := strconv.Atoi(column)
 			own += n
 		}

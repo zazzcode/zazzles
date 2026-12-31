@@ -9,8 +9,8 @@
 <noscript><style>.more-toggle,.more-label{display:none}.scroll tbody.more{display:table-row-group!important}</style></noscript>
 </head>
 <body data-default-view="rows">
-<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles</div><h1>Python lockfile fixtures <small>Dependency Audit</small></h1>
-<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub"><time>2026-12-11T11:33:02.685182Z</time> · all scope</p>
+<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Dependency Audit</span></div><h1>Python lockfile fixtures</h1>
+<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub"><time>2026-12-11T11:33:02.685182Z</time> · scope all</p>
 <nav><a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
 <section class="scope" id="verdict">
 
@@ -137,8 +137,9 @@ body{--mint:#e5f3ed}
 header{display:grid;grid-template-columns:1fr auto;gap:7px 20px;align-items:center}
 header nav{grid-area:1/2;justify-content:end}
 header .view{grid-area:2/2;justify-self:end;background:#e8efed;border-radius:8px;padding:4px;gap:3px}
-header p,header h1{margin:0}
-header small{font-size:.62em;color:var(--muted)}
+header p,header h1{margin:0}header .sub{grid-column:1/-1}
+.logo{font-size:18px}
+.logo span{border-left:2px solid var(--line);padding-left:10px;font-weight:650}
 nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
 a{font-weight:580;text-underline-offset:3px}
 nav a{text-decoration:none}a:hover{text-decoration:underline}

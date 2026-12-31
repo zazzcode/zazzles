@@ -64,8 +64,9 @@ body{--mint:#e5f3ed}
 header{display:grid;grid-template-columns:1fr auto;gap:7px 20px;align-items:center}
 header nav{grid-area:1/2;justify-content:end}
 header .view{grid-area:2/2;justify-self:end;background:#e8efed;border-radius:8px;padding:4px;gap:3px}
-header p,header h1{margin:0}
-header small{font-size:.62em;color:var(--muted)}
+header p,header h1{margin:0}header .sub{grid-column:1/-1}
+.logo{font-size:18px}
+.logo span{border-left:2px solid var(--line);padding-left:10px;font-weight:650}
 nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
 a{font-weight:580;text-underline-offset:3px}
 nav a{text-decoration:none}a:hover{text-decoration:underline}

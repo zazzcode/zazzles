@@ -1,6 +1,6 @@
 # Reducing Review findings and making judgments more definitive
 
-[Proposal index](proposals.imdex.md) · [Design principles](../standards/design-principles.md) ·
+[Proposal index](proposals.imdex.md) · [Companion proposal: Resolving coverage blockers](scanner-coverage-blockers.md) · [Design principles](../standards/design-principles.md) ·
 [When our rules overrule the model](../learnings/detection-generalization/overruled-answers.md) ·
 [Code Scan sample runs of 2026-12-24](../evaluation/code-scan-sample-runs-20261224.md)
 
@@ -109,4 +109,4 @@ Adopt **Option C in three independent slices**, starting with **Slice 1** and **
 
 - **If Slice 1 is approved:** Author one standalone specification under `.zazz/specifications/scan/` covering `findings.json`, HTML, SARIF, `presentation_version` compatibility across all languages, and the accompanying user-facing input-validation documentation updates in `docs/scan/detection-capabilities/input-validation.md` (`VAL-R01`, `VAL-R02`), `docs/scan/analysis/input-validation.md`, `docs/scan/interpreting-results.md`, and the inline scan report text (`scan/internal/report/report.html`).
 - **If Slice 2b is approved:** Add a contract to the existing [Declared facts initiative](../specifications/initiatives/scan-declared-facts/implementation-plan.md).
-- **If Slices 2a, 2c, or 3 are approved:** Open scoped issues or standalone specifications per slice; validate Slice 2b/2c with a paid Gemini rerun on `vuln-nextjs` (and `juice-shop` / `oss-oopssec-store` for regression parity).
+- **If Slices 2a, 2c, or 3 are approved:** Open scoped issues or standalone specifications per slice; static-analysis `blocker_unresolvable` improvements (Slice 2a and broader cross-language flow limits) are tracked in the companion proposal [Resolving static-analysis coverage blockers](scanner-coverage-blockers.md) as a separate initiative. Validate Slice 2b/2c with a paid Gemini rerun on `vuln-nextjs` (and `juice-shop` / `oss-oopssec-store` for regression parity).

@@ -400,6 +400,13 @@ that catalog keep their existing behavior and owner.
 
 ### Adding roles across languages
 
+Michael chose `entry` for names that register or expose a handler.
+[Contract 61](61-java-http.md) uses the category for Java class and
+method annotations and servlet handler names. The request fields
+stay under `input`. The reader keeps separate walks for controller
+and servlet declarations because the stopping conditions differ.
+The Java registry in the preceding change remains usable on its own.
+
 Michael chose `name_resolution` for names used to decide which
 definition a reference can select. [Contract 60](60-java-object-methods.md)
 uses `JavaObjectMethod` for names where the Java reader considers a
@@ -1097,6 +1104,7 @@ the chosen base contains all separately delivered prerequisites.
 | 44 | T1-8 · Java instance method names | [44](44-java-instance-methods.md) | `scan-declared-facts-44-java-instance-methods` | `stage` | 16 | T1-2 and the Java reader tests on the base | Equal output, scoped names test and allocation check |
 | 45 | T1-8 · Java static binding names | [45](45-java-static-bindings.md) | `scan-declared-facts-45-java-static-bindings` | `stage` | 12 | T1-2 and the Java reader tests on the base | Equal output, scoped names test and allocation check |
 | 60 | T1-9 · Java inherited method names | [60](60-java-object-methods.md) | `scan-declared-facts-60-java-object-methods` | `stage` | 12 | Java binding checks on stage | Definition, receiver, candidate and registration identity |
+| 61 | T1-10 · Java HTTP names | [61](61-java-http.md) | `scan-declared-facts-61-java-http` | `scan-declared-facts-60-java-object-methods` | 14 + fixture | Java registry and coverage in #1040 | Handler, route, input and gap identities |
 | 46 | T1-9 · PHP string transform names | [46](46-php-string-transforms.md) | `scan-declared-facts-46-php-string-transforms` | `stage` | 16 | T1-4 and the call index on the base | Equal output, scoped names test and allocation check |
 | 47 | T1-9 · PHP string calls with unknown effect | [47](47-php-string-calls.md) | `scan-declared-facts-47-php-string-calls` | `stage` | 13 | T1-4 and the call index on the base | Equal output, scoped names test and allocation check |
 | 48 | T1-9 · PHP file call names | [48](48-php-file-calls.md) | `scan-declared-facts-48-php-file-calls` | `stage` | 17 | T1-4 and the PHP startup lists on the base | Equal output, scoped names test and allocation check |

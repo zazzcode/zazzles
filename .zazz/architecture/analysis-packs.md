@@ -106,6 +106,10 @@ covers the selected text.
 
 ### Declared Facts
 
+See the [table definitions](declared-facts.md) for the schema, examples by language and
+[one lookup with two uses](declared-facts.md#one-lookup-two-uses). The [extension guide](declared-facts.md#adding-a-role)
+explains when to share a lookup and when to keep roles separate.
+
 **The tables tell Code Scan what a known call means so it can follow the right value through
 the program.** Each language has one file with several small tables. JavaScript and TypeScript
 share a file. Each table answers a specific question.
@@ -292,6 +296,23 @@ both properties and extend the independent interface lists in
 [the servlet tests](../../scan/internal/langjava/servlet_test.go).
 The [reader](../../scan/internal/langjava/flow_calls.go) checks the receiver
 first. On a miss, the zero row preserves ordinary call handling.
+
+**Python function selection.** The [Python reader](../../scan/internal/langpy/dangerous_calls.go)
+checks final names before it decides which functions to read.
+It builds its index once. Some names come from the ends of qualified
+calls. The [six additional tables](../../scan/internal/analysispacks/declared_facts_python.go)
+give unqualified names grouped by family. For example, `compile`,
+`eval` and `exec` all appear in the index. Of those three, only `eval`
+and `exec` mark a module as having dynamic writes. When adding a name,
+check the [consumers separately](../../scan/internal/langpy/declared_final_names_test.go).
+A match in the index does not establish the call's binding or result.
+
+**Qualified Python calls.** The [framework reader](../../scan/internal/langpy/frameworks.go)
+uses the keys of the [Python tables](../../scan/internal/analysispacks/declared_facts_python.go)
+in its existing switch. Both FastAPI and Starlette supply an HTML response
+class. The [route reader](../../scan/internal/langpy/routes.go) checks only the
+FastAPI name for the response class option. Keep that narrower comparison
+when changing the table.
 
 **Symfony input methods.** The [PHP declarations](../../scan/internal/analysispacks/declared_facts_php.go)
 own the exact names for requests, bags and uploaded files. The

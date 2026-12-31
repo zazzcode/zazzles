@@ -101,6 +101,6 @@ print, and scripts blocked.
 
 ## Open
 
-- The Agent does not write the list yet (slice 09).
-- Whether the list replaces `remediation-work.json`. The record also has test results, the time of reading, and what the page needs to
-  offer the choice between two options.
+- **Answered by the owner on 2026-12-30:** the list does not replace `remediation-work.json`. The Agent writes that file and never
+  the list. The list becomes a copy of it in the same format, in slice 04b
+  ([two files, each with one job](implementation-plan.md#two-files-each-with-one-job)). Until 04b is built, the list is as written here.

@@ -1,6 +1,7 @@
 package analysispacks
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -237,5 +238,30 @@ func TestPHPSymfonyInputLookupAllocatesNothing(t *testing.T) {
 	})
 	if allocations != 0 || hits != 30 {
 		t.Fatalf("got %g allocations and %d hits, want zero allocations and 30 hits", allocations, hits)
+	}
+}
+
+func TestPHPExitLookup(t *testing.T) {
+	want := []string{"die", "exit"}
+	if got := PHPExitCalls.Names(); PHPDie != "die" || !slices.Equal(got, want) {
+		t.Errorf("bare %q, calls %q", PHPDie, got)
+	}
+	keys := []string{"die", "exit", "DiE", "EXIT", "\\die", "N\\exit", "dieX", "exit()", ""}
+	for _, key := range keys {
+		if _, ok := PHPExitCalls.Get(key); ok != slices.Contains(want, key) {
+			t.Errorf("unexpected membership for %q", key)
+		}
+	}
+	hits := 0
+	allocs := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, key := range keys {
+			if _, ok := PHPExitCalls.Get(key); ok {
+				hits++
+			}
+		}
+	})
+	if hits != len(want) || allocs != 0 {
+		t.Errorf("got %d hits and %g allocations, want two and zero", hits, allocs)
 	}
 }

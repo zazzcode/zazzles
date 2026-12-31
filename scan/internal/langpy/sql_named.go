@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -20,7 +21,13 @@ import (
 var sqlNamedComparison = regexp.MustCompile(`(?i)[=<>]|\b(like|in|is|between|order|by|asc|desc)\b`)
 
 // sqlNameWords are the words a name known as SQL may have: raw, RawSQL, raw_query, execute.
-var sqlNameWords = map[string]bool{"raw": true, "sql": true, "query": true, "execute": true, "executemany": true, "executescript": true, "many": true, "script": true}
+var sqlNameWords = map[string]bool{
+	"raw": true, analysispacks.PythonSQL: true, "query": true,
+	analysispacks.PythonExecute:       true,
+	analysispacks.PythonExecuteMany:   true,
+	analysispacks.PythonExecuteScript: true,
+	"many":                            true, "script": true,
+}
 
 var sqlClauseKeywords = map[string]bool{"where": true, "select": true, "order_by": true, "having": true, "tables": true, "group_by": true}
 
@@ -68,7 +75,9 @@ func (f *pythonFlow) sqlNamedArgument(fn *sitter.Node, nodes []*sitter.Node, val
 		}
 		return text
 	}
-	sqlName := len(words) > 0 && has("raw", "execute", "executemany", "executescript") && !slices.ContainsFunc(words, func(w string) bool { return !sqlNameWords[w] })
+	sqlName := len(words) > 0 &&
+		has("raw", analysispacks.PythonExecute, analysispacks.PythonExecuteMany, analysispacks.PythonExecuteScript) &&
+		!slices.ContainsFunc(words, func(w string) bool { return !sqlNameWords[w] })
 	if sqlName && len(nodes) > 0 && len(values[0].deps) > 0 && !values[0].constant {
 		return 0, nodes[0], true
 	}

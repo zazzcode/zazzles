@@ -143,9 +143,11 @@ func (f *flow) interpreterCall(call, fn, args *sitter.Node) {
 			}
 		}
 	}
-	if imp, ok := m.imports[name]; ok && imp.module == "next/navigation" && (imp.name == "redirect" || imp.name == "permanentRedirect") && !shadowed(call, name, m.src) {
-		contract = "next-redirect-v1"
-		binding = append(binding, m.evidence("sink_binding", imp.declaration))
+	if imp, ok := m.imports[name]; ok && imp.module == analysispacks.NextNavigation {
+		if _, redirect := analysispacks.JSNextNavigationRedirects.Get(imp.name); redirect && !shadowed(call, name, m.src) {
+			contract = "next-redirect-v1"
+			binding = append(binding, m.evidence("sink_binding", imp.declaration))
+		}
 	}
 	if contract != "" && slot < int(args.NamedChildCount()) {
 		arg := args.NamedChild(uint(slot))

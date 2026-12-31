@@ -10,7 +10,11 @@ import (
 
 // pyCodeBuiltins are the functions of the language that run a text as code. pyBuiltinNames does
 // not have them.
-var pyCodeBuiltins = map[string]bool{"eval": true, "exec": true, "compile": true}
+var pyCodeBuiltins = map[string]bool{
+	analysispacks.PythonEval:    true,
+	analysispacks.PythonExec:    true,
+	analysispacks.PythonCompile: true,
+}
 
 func (f *pythonFlow) interpreterOperation(n, fn *sitter.Node, nodes []*sitter.Node, values []pythonValue) {
 	name := pyText(f.module, fn)
@@ -28,7 +32,7 @@ func (f *pythonFlow) interpreterOperation(n, fn *sitter.Node, nodes []*sitter.No
 		q = name
 	}
 	switch q {
-	case "jinja2.Template", "jinja2.environment.Template", "flask.render_template_string", "mako.template.Template":
+	case analysispacks.PythonJinjaTemplate, "jinja2.environment.Template", "flask.render_template_string", "mako.template.Template":
 		// Template source compiled by a verified engine (close-findings-gaps D-24).
 		family, contract, keyword = "code", "python-template-source-v1", "source"
 		if q == "mako.template.Template" {
@@ -41,7 +45,7 @@ func (f *pythonFlow) interpreterOperation(n, fn *sitter.Node, nodes []*sitter.No
 	if family == "" {
 		return
 	}
-	if family == "code" && len(nodes) == 0 && name != "compile" {
+	if family == "code" && len(nodes) == 0 && name != analysispacks.PythonCompile {
 		return
 	}
 

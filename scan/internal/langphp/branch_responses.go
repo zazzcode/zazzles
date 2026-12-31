@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -145,7 +146,13 @@ func phpExitCall(m *phpModule, e *sitter.Node) bool {
 		return false
 	}
 	fn := strings.ToLower(phpText(m, phpField(e, "function")))
-	return fn == "exit" || fn == "die"
+	return phpExitName(fn)
+}
+
+// Callers keep their own case and namespace rules.
+func phpExitName(name string) bool {
+	_, ok := analysispacks.PHPExitCalls.Get(name)
+	return ok
 }
 
 // spanOf is the span of a response node; no evidence text is built.
@@ -194,7 +201,10 @@ func statementResponse(m *phpModule, e *sitter.Node) ([]analysis.BranchResponse,
 			if len(args) > 0 {
 				return []analysis.BranchResponse{literalResponse(m, analysis.ResponseStatus, args[0])}, true
 			}
-		case "die", "exit":
+		default:
+			if !phpExitName(fn) {
+				return nil, false
+			}
 			if len(args) > 0 {
 				return []analysis.BranchResponse{literalResponse(m, analysis.ResponseBody, args[0])}, true
 			}

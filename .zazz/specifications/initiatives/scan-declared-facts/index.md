@@ -64,6 +64,7 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 
 | First recorded | Document |
 | --- | --- |
+| 2026-12-31 | [66 — PHP Doctrine fluent setters](66-php-doctrine-setters.md) |
 | 2026-12-30 | [38 — JavaScript database package names](38-js-store-packages.md) |
 | 2026-12-30 | [39 — JavaScript Prisma method names](39-js-prisma-methods.md) |
 | 2026-12-30 | [40 — JavaScript model write names](40-js-model-writes.md) |
@@ -78,7 +79,6 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 | 2026-12-30 | [49 — PHP MySQLi function names](49-php-mysqli-calls.md) |
 | 2026-12-30 | [50 — PHP callback names](50-php-callbacks.md) |
 | 2026-12-30 | [51 — Symfony request, bag and upload method names](51-symfony-inputs.md) |
-| 2026-12-31 | [66 — PHP Doctrine fluent setters](66-php-doctrine-setters.md) |
 | 2026-12-30 | [52 — Python final names for function selection](52-python-final-names.md) |
 | 2026-12-30 | [53 — Qualified Python framework calls](53-python-framework-calls.md) |
 | 2026-12-30 | [54 — Control flow and Python exit calls](54-control-flow.md) |

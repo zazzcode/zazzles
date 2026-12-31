@@ -1104,7 +1104,7 @@ the chosen base contains all separately delivered prerequisites.
 | 54 | T1-9 · Control flow and Python exit calls | [54](54-control-flow.md) | `scan-declared-facts-54-control-flow` | `scan-declared-facts-53-python-framework-calls` | 18 | Contract 53 reviewed, shared category chosen | Both readers agree on the four names and preserve every decision and declaration |
 | 55 | T1-9 · JavaScript and TypeScript exit calls | [55](55-js-exits.md) | `scan-declared-facts-55-js-exits` | `scan-declared-facts-54-control-flow` | 15 | Reviewed control flow role in #1017 | Separate Node and Next exits, two destinations, all earlier results and scope checks |
 | 56 | T1-9 · PHP named exits | [56](56-php-exits.md) | `scan-declared-facts-56-php-exits` | `scan-declared-facts-55-js-exits` | 14 | Reviewed inventory in #1028 | Five uses of both names, a narrower bare check and unchanged syntax paths |
-| 57 | T1-9 · Python callbacks | [57](57-python-callbacks.md) | `scan-declared-facts-57-python-callbacks` | `scan-declared-facts-56-php-exits` | 18 | Reviewed inventory in #1031 | Qualified and fallback calls, attribute sort and independent narrower checks |
+| 57 | T1-9 · Python callbacks | [57](57-python-callbacks.md) | `scan-declared-facts-57-python-callbacks` | `stage` | 18 | Merged inventory in #1031 | Qualified and fallback calls, attribute sort and independent narrower checks |
 | — | T2-6, the PHP rows, remaining T1-4 and T1-5, remaining T1-7, T1-8 to T1-11, T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
 
 ### What a change needs from contract 09

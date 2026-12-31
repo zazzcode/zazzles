@@ -13,8 +13,8 @@ about classification in the reader. It makes no runtime prediction.
 
 Michael owns the project and deliverable. No separate Feature applies.
 One T1-9 slice. Use branch `scan-declared-facts-57-python-callbacks`
-on [#1031](https://github.com/zazzcode/zazzles/pull/1031).
-Recheck its integration with stage before each push. No issue or milestone. Use the
+on `stage` after [#1031](https://github.com/zazzcode/zazzles/pull/1031).
+Recheck integration before each push. No issue or milestone. Use the
 [orientation](../../../docs/zazzles-agent-orientation.md#working-protocol),
 [design principles](../../../standards/design-principles.md),
 [Scan instructions](../../../../scan/AGENTS.md), [shared design](implementation-plan.md#shared-design)
@@ -135,3 +135,9 @@ now separate equal-shaped thread arguments, the retained WSGI path and
 both named and inline sites. Rechecking the parent confirmed that
 only Thread entered the worker, even with identical named arguments.
 A qualified miss for filter still retained the argument path in WSGI.
+
+The branch began on #1031. After Michael merged it, the three
+unpublished commits moved to stage at `f68e63564`. Their patches and
+the trial merge tree matched. The 18 planned files for
+[#1033](https://github.com/zazzcode/zazzles/pull/1033) count as 17
+plus one fixture for the list of other meanings.

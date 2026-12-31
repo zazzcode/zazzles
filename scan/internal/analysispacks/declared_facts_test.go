@@ -46,6 +46,7 @@ func expectedDeclaredCounts() map[string]int {
 		"javascript/sql/JSSQLMethod": 7,
 
 		"javascript/receiver_read/JSReceiverRead": 18,
+		"javascript/callback/JSCallback":          26,
 
 		"javascript/control_flow/NodeProcessExit":      1,
 		"javascript/control_flow/JSNextNavigationExit": 5,

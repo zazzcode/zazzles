@@ -39,7 +39,7 @@ func (f *flow) interpreterCall(call, fn, args *sitter.Node) {
 		contract = "js-eval-v1"
 	case (name == "Function" || name == "globalThis.Function" || name == "window.Function") && unshadowed():
 		contract = "js-function-constructor-v1"
-	case f.client != nil && (name == "setTimeout" || name == "setInterval" || name == "window.setTimeout" || name == "window.setInterval" || name == "setImmediate" || name == "window.setImmediate") && unshadowed():
+	case f.client != nil && (name == analysispacks.JSSetTimeout || name == analysispacks.JSSetInterval || name == "window."+analysispacks.JSSetTimeout || name == "window."+analysispacks.JSSetInterval || name == analysispacks.JSSetImmediate || name == "window."+analysispacks.JSSetImmediate) && unshadowed():
 		if isFunction(unwrapTS(args.NamedChild(0))) {
 			return
 		}

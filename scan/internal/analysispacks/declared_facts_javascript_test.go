@@ -248,3 +248,32 @@ func TestJSReceiverReadLookup(t *testing.T) {
 		t.Errorf("lookups allocated %g times, want zero", allocs)
 	}
 }
+
+// TestJSCallbackLookup checks hits and misses together because both paths must avoid
+// allocating.
+func TestJSCallbackLookup(t *testing.T) {
+	want := []string{
+		"Promise", "catch", "every", "filter", "finally", "find", "findIndex", "findLast", "findLastIndex",
+		"flatMap", "forEach", "from", "map", "nextTick", "queueMicrotask", "reduce", "reduceRight",
+		"replace", "replaceAll", "setImmediate", "setInterval", "setTimeout", "some", "sort", "then", "toSorted",
+	}
+	if got := JSCallbacks.Names(); !slices.Equal(got, want) {
+		t.Errorf("callback names = %q, want %q", got, want)
+	}
+	misses := []string{"", "promise", "Map", "at", "push", "slice", "thenOne", "rows.map", "window.setTimeout"}
+	allocs := testing.AllocsPerRun(1000, func() {
+		for _, name := range want {
+			if _, ok := JSCallbacks.Get(name); !ok {
+				t.Fatalf("missing %q", name)
+			}
+		}
+		for _, name := range misses {
+			if _, ok := JSCallbacks.Get(name); ok {
+				t.Fatalf("unexpected hit for %q", name)
+			}
+		}
+	})
+	if allocs != 0 {
+		t.Errorf("lookups allocated %g times, want zero", allocs)
+	}
+}

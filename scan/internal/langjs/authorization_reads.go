@@ -125,7 +125,7 @@ func sentResult(m *sourceModule, handler, call *sitter.Node, p handlerParams) (*
 		if id := parent.ChildByFieldName("name"); id != nil && id.Kind() == "identifier" {
 			name, scope = id.Utf8Text(m.src), handler.ChildByFieldName("body")
 		}
-	case parent != nil && parent.Kind() == "member_expression" && memberName(m, parent) == "then":
+	case parent != nil && parent.Kind() == "member_expression" && memberName(m, parent) == analysispacks.JSThen:
 		then := parent.Parent()
 		if then == nil || then.Kind() != "call_expression" {
 			return nil, nil

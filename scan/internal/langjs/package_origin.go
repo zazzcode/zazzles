@@ -301,7 +301,7 @@ func (t *originTrace) call(m *sourceModule, n *sitter.Node, fields []string) boo
 		obj, prop := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
 		if obj != nil && prop != nil {
 			switch prop.Utf8Text(m.src) {
-			case "catch", "finally", "bind":
+			case analysispacks.JSCatch, analysispacks.JSFinally, "bind":
 				// The same promise value, or the same function with its receiver fixed.
 				return t.derive(m, obj, fields)
 			}

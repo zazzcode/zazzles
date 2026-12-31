@@ -288,7 +288,7 @@ func (c *pythonWitnessCompiler) nativeCall(n *sitter.Node) bool {
 		return true
 	}
 	switch q {
-	case "shlex.quote", "html.escape", "markupsafe.escape", "urllib.parse.quote", "urllib.parse.quote_plus", analysispacks.PythonUnquote, analysispacks.PythonUnquotePlus, "urllib.parse.urlencode",
+	case "shlex.quote", analysispacks.PythonHTMLEscape, analysispacks.PythonMarkupSafeEscape, "urllib.parse.quote", "urllib.parse.quote_plus", analysispacks.PythonUnquote, analysispacks.PythonUnquotePlus, "urllib.parse.urlencode",
 		"importlib.import_module":
 		return true
 	}

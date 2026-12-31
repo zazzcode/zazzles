@@ -1,6 +1,9 @@
 package analysispacks
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 // TestNodeModuleNames holds the three names that a record shows to the spellings of the
 // modules: each is a row, with node: and without it, and "fs/promises" is the promises object
@@ -181,5 +184,39 @@ func TestJSSQLLookupAllocatesNothing(t *testing.T) {
 	})
 	if n != 0 {
 		t.Errorf("SQL method lookups allocated %v times, want zero", n)
+	}
+}
+
+func TestJSExitLookup(t *testing.T) {
+	if NodeProcess != "process" || NextNavigation != "next/navigation" {
+		t.Errorf("unexpected bindings %q and %q", NodeProcess, NextNavigation)
+	}
+	checkJSExitLookup(t, NodeProcessExits, []string{"exit"})
+	checkJSExitLookup(t, JSNextNavigationExits, []string{"forbidden", "notFound", "permanentRedirect", "redirect", "unauthorized"})
+	checkJSExitLookup(t, JSNextNavigationRedirects, []string{"permanentRedirect", "redirect"})
+}
+
+func checkJSExitLookup[T any](t *testing.T, table *Table[T], want []string) {
+	t.Helper()
+	if got := table.Names(); !slices.Equal(got, want) {
+		t.Errorf("names = %q, want %q", got, want)
+	}
+	keys := []string{"", "process.exit", "exit", "Exit", "redirect", "Redirect", "notFound", "forbidden", "unauthorized", "permanentRedirect", "usePathname", "missing"}
+	for _, key := range keys {
+		if _, ok := table.Get(key); ok != slices.Contains(want, key) {
+			t.Errorf("unexpected membership for %q in %q", key, want)
+		}
+	}
+	hits := 0
+	allocs := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, key := range keys {
+			if _, ok := table.Get(key); ok {
+				hits++
+			}
+		}
+	})
+	if hits != len(want) || allocs != 0 {
+		t.Errorf("lookup for %q got %d hits and %g allocations, want %d and zero", want, hits, allocs, len(want))
 	}
 }

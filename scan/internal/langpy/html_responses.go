@@ -95,7 +95,7 @@ func (f *pythonFlow) jinjaFileTemplate(object, name *sitter.Node) (pythonValue, 
 	var environment *sitter.Node
 	pyWalk(f.module.tree.RootNode(), func(c *sitter.Node) {
 		if c.Kind() == "assignment" && pyText(f.module, pyField(c, "left")) == pyText(f.module, object) {
-			if right := pyField(c, "right"); right != nil && right.Kind() == "call" && f.qualified(pyText(f.module, pyField(right, "function"))) == "jinja2.Environment" {
+			if right := pyField(c, "right"); right != nil && right.Kind() == "call" && f.qualified(pyText(f.module, pyField(right, "function"))) == analysispacks.PythonJinjaEnvironment {
 				environment = right
 			}
 		}

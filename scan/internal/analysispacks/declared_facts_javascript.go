@@ -521,3 +521,43 @@ var JSSQLMethods = declare(lang.JavaScript, tagSQL, map[string]JSSQLMethod{
 	"execute":  {},
 	"raw":      {},
 })
+
+// NodeProcess is the identifier of the Node global. The reader checks local bindings.
+const NodeProcess = "process"
+
+// NodeProcessExit is a method that ends a path on the Node global.
+type NodeProcessExit struct{}
+
+// NodeProcessExits uses the property name after the reader checks the receiver text.
+var NodeProcessExits = declare(lang.JavaScript, tagControlFlow, map[string]NodeProcessExit{
+	"exit": {},
+})
+
+// NextNavigation is the module from which the reader resolves navigation imports.
+const NextNavigation = "next/navigation"
+
+const (
+	nextRedirect          = "redirect"
+	nextPermanentRedirect = "permanentRedirect"
+)
+
+// JSNextNavigationExit marks a named import the reader treats as ending a path.
+type JSNextNavigationExit struct{}
+
+// JSNextNavigationExits uses the original export name even when the import has an alias.
+var JSNextNavigationExits = declare(lang.JavaScript, tagControlFlow, map[string]JSNextNavigationExit{
+	nextRedirect:          {},
+	nextPermanentRedirect: {},
+	"notFound":            {},
+	"forbidden":           {},
+	"unauthorized":        {},
+})
+
+// JSNextNavigationRedirect marks an export that accepts a redirect destination.
+type JSNextNavigationRedirect struct{}
+
+// JSNextNavigationRedirects answers a narrower question than the exit check.
+var JSNextNavigationRedirects = declare(lang.JavaScript, tagRedirect, map[string]JSNextNavigationRedirect{
+	nextRedirect:          {},
+	nextPermanentRedirect: {},
+})

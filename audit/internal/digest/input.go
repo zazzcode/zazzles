@@ -51,7 +51,8 @@ type Input struct {
 
 // Note is a warning about one project, shown as a run condition. It changes no record.
 type Note struct {
-	Term, Dir, Ecosystem, Text string
+	Term, Dir, Ecosystem string
+	Statement
 }
 
 // ProjectInput is a project's saved lockfile graph and version rules.

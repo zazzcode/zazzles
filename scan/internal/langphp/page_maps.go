@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -31,7 +32,7 @@ func (f *phpFlow) mapCode() parse.MapCode {
 		},
 		Object: f.phpPath,
 		Step: func(n *sitter.Node) parse.Step {
-			if phpExitCall(f.module, n) || n.Kind() == "expression_statement" && strings.EqualFold(phpText(f.module, n.NamedChild(0)), "die") {
+			if phpExitCall(f.module, n) || n.Kind() == "expression_statement" && strings.EqualFold(phpText(f.module, n.NamedChild(0)), analysispacks.PHPDie) {
 				return parse.Leaves // die("x"); die;
 			}
 			return phpSteps[n.Kind()]

@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // moduleDirective returns the leading directive of a module ("use client" or
@@ -56,7 +57,7 @@ func reactClientModule(m *sourceModule) bool {
 		return true
 	}
 	for _, imp := range m.imports {
-		if imp.module == "react" || imp.module == "next/navigation" || imp.module == "client-only" {
+		if imp.module == "react" || imp.module == analysispacks.NextNavigation || imp.module == "client-only" {
 			return true
 		}
 	}
@@ -102,7 +103,7 @@ func nextNavigation(m *sourceModule, fn *sitter.Node) string {
 		return ""
 	}
 	imp, ok := m.imports[fn.Utf8Text(m.src)]
-	if !ok || imp.module != "next/navigation" {
+	if !ok || imp.module != analysispacks.NextNavigation {
 		return ""
 	}
 	return imp.name

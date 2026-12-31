@@ -84,14 +84,16 @@ type ProjectHeader struct {
 	Unknown       int
 	Dropped       int
 	Withheld      int
-	Runtime       string
+	Runtime       RuntimeClause
 	// RuntimeStays is set when the runtime has a line for later and the plan has no upgrade to it.
 	RuntimeStays bool
 	// ReleaseAge is the release-age condition of an npm or pnpm project, "" for others.
 	ReleaseAge string
 	// Commands names the Yarn line a Yarn project's commands are confirmed for, or why it has
 	// none; "" for other projects and for a Yarn project without its lockfile in the input.
-	Commands       string
+	Commands string
+	// YarnLine is the release line of Yarn in the lockfile, "not known", or "" where Commands is "".
+	YarnLine       string
 	CopiesComputed bool
 	// Usage is the usage scan's run condition, "" when the project was not scanned.
 	Usage          string
@@ -152,7 +154,10 @@ func newHeader(in Input) Header {
 			}
 		}
 		if p.Ecosystem == model.EcosystemYarn && i < len(in.Projects) && in.Projects[i].YarnLock {
-			ph.Commands = yarnCommands(in.Projects[i].YarnLine)
+			ph.Commands, ph.YarnLine = yarnCommands(in.Projects[i].YarnLine), "not known"
+			if line := in.Projects[i].YarnLine; line != 0 {
+				ph.YarnLine = strconv.Itoa(line)
+			}
 		}
 		if p.Lockfile != nil {
 			ph.Lockfile = p.Lockfile.Path
@@ -278,13 +283,48 @@ func (b *projectBuilder) fillHeader(ph *ProjectHeader) {
 	ph.Runtime, ph.RuntimeStays = runtimeCondition(b.in, b.project, b.cand)
 }
 
+// RuntimeClause is what the run conditions say of a project's runtime. State is what the project declares
+// and its support today, without a full stop. Plan follows it in digest.md: the line that was evaluated and
+// the one to move to. Without a State there is no clause.
+type RuntimeClause struct {
+	State, Plan string
+	// Unbound is the runtime whose version the project does not declare, and Images are the images that
+	// name one.
+	Unbound, Images string
+}
+
+// unboundRuntimes names the runtimes that a sentence can name.
+var unboundRuntimes = map[string]string{"python": "Python", "node": "Node.js", "php": "PHP"}
+
+// text is the clause as digest.md writes it, after the text before it.
+func (c RuntimeClause) text() string {
+	if c.State == "" {
+		return ""
+	}
+	return " Runtime: " + c.State + c.Plan
+}
+
+// fact is the clause without the plan.
+func (c RuntimeClause) fact() string {
+	label := unboundRuntimes[c.Unbound]
+	switch {
+	case c.State == "":
+		return ""
+	case label == "":
+		return " Runtime: " + c.State + "."
+	case c.Images == "":
+		return " The project does not specify a " + label + " version."
+	}
+	return " The project does not specify a " + label + " version. Declared container images include " + c.Images + "."
+}
+
 // runtimeCondition is a project's runtime clause in its run conditions: the runtime baseline the
 // digest describes (digestCandidates) when there is one, in the companion's terms, else the
 // lifecycle condition. Every project gets it, whether or not its copies were computed. It names a target
 // only where an upgrade is planned; stays says that there is a line for later and no upgrade.
-func runtimeCondition(in Input, p model.Project, cand *facts.ProjectCandidates) (text string, stays bool) {
+func runtimeCondition(in Input, p model.Project, cand *facts.ProjectCandidates) (clause RuntimeClause, stays bool) {
 	if cand == nil || cand.Runtime == nil {
-		return lifecycleCondition(in.Findings.Runtimes, p), false
+		return RuntimeClause{State: lifecycleCondition(in.Findings.Runtimes, p), Plan: "."}, false
 	}
 	rt := cand.Runtime
 	line := "`" + codeText(rt.Runtime) + "` "
@@ -297,27 +337,32 @@ func runtimeCondition(in Input, p model.Project, cand *facts.ProjectCandidates) 
 		}
 	} else {
 		line += "not bound by the project"
+		clause.Unbound = rt.Runtime
 	}
 	// Rule: one declaration states the runtime; the images the project builds and runs on, already
 	// recorded by the platform inventory, are named beside it so a planner sees the difference.
 	if in.Findings.Platform != nil {
 		if images := runtimeImages(rt.Runtime, p.Dir, in.Findings.Platform.Images); images != "" {
 			line += "; images declare " + images
+			clause.Images = images
 		}
 	}
+	clause.State = line
 	if rt.Evaluated != "" && rt.Evaluated != rt.Current {
-		line += "; evaluated on `" + codeText(rt.Evaluated) + "`"
+		clause.Plan += "; evaluated on `" + codeText(rt.Evaluated) + "`"
 	}
 	if rt.Recommended != "" && !cand.UpgradesRuntime() && (in.RuntimeDue == nil || !in.RuntimeDue(p, rt)) {
-		return line + ". " + model.NextRuntimeLine("`"+codeText(rt.Recommended)+"`", rt.RecommendedEOL, rt.Current, rt.CurrentStatus, rt.RecommendedReason, rt.Limits), true
+		clause.Plan += ". " + model.NextRuntimeLine("`"+codeText(rt.Recommended)+"`", rt.RecommendedEOL, rt.Current, rt.CurrentStatus, rt.RecommendedReason, rt.Limits)
+		return clause, true
 	}
 	if rt.Recommended != "" {
-		line += "; target `" + codeText(rt.Recommended) + "`"
+		clause.Plan += "; target `" + codeText(rt.Recommended) + "`"
 		if rt.RecommendedReason != "" {
-			line += " (`" + codeText(rt.RecommendedReason) + "`)"
+			clause.Plan += " (`" + codeText(rt.RecommendedReason) + "`)"
 		}
 	}
-	return line + ".", false
+	clause.Plan += "."
+	return clause, false
 }
 
 // lifecycleCondition states, for a project without a runtime baseline, the worst status of its
@@ -345,7 +390,7 @@ func lifecycleCondition(r *model.Runtimes, p model.Project) string {
 		}
 	}
 	line := span(rows[0].Runtime) + " lifecycle " + span(worst) + " (worst of " + quantity(len(rows), "row") + ")"
-	return line + javaCondition(rows) + "; no runtime baseline."
+	return line + javaCondition(rows) + "; no runtime baseline"
 }
 
 // javaCondition names the lines of a Java project, a level beside them that is not known, that their

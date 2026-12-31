@@ -272,8 +272,13 @@ func TestEndOfLifeNote(t *testing.T) {
 		{"a version that is not known", base(func(b *facts.RuntimeBaseline) { b.Current = "" }), 6, ""},
 		{"no runtime", nil, 6, ""},
 	} {
-		if got := endOfLifeNote(tc.base, tc.months); got != tc.want {
+		ends, planned := endOfLifeNote(tc.base, tc.months)
+		if got := ends + planned; got != tc.want {
 			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
+		}
+		// The first part says when support ends and nothing of a plan.
+		if strings.Contains(ends, "plan") || tc.want != "" && !strings.Contains(ends, "security fixes") {
+			t.Errorf("%s: the first part is %q", tc.name, ends)
 		}
 	}
 }

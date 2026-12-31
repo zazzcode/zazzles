@@ -106,6 +106,10 @@ covers the selected text.
 
 ### Declared Facts
 
+See the [table definitions](declared-facts.md) for the schema, examples by language and
+[one lookup with two uses](declared-facts.md#one-lookup-two-uses). The [extension guide](declared-facts.md#adding-a-role)
+explains when to share a lookup and when to keep roles separate.
+
 **The tables tell Code Scan what a known call means so it can follow the right value through
 the program.** Each language has one file with several small tables. JavaScript and TypeScript
 share a file. Each table answers a specific question.
@@ -302,6 +306,13 @@ give unqualified names grouped by family. For example, `compile`,
 and `exec` mark a module as having dynamic writes. When adding a name,
 check the [consumers separately](../../scan/internal/langpy/declared_final_names_test.go).
 A match in the index does not establish the call's binding or result.
+
+**Qualified Python calls.** The [framework reader](../../scan/internal/langpy/frameworks.go)
+uses the keys of the [Python tables](../../scan/internal/analysispacks/declared_facts_python.go)
+in its existing switch. Both FastAPI and Starlette supply an HTML response
+class. The [route reader](../../scan/internal/langpy/routes.go) checks only the
+FastAPI name for the response class option. Keep that narrower comparison
+when changing the table.
 
 **Symfony input methods.** The [PHP declarations](../../scan/internal/analysispacks/declared_facts_php.go)
 own the exact names for requests, bags and uploaded files. The

@@ -11,26 +11,33 @@ import (
 
 func independentCalls(t testing.TB, source string) (*flow, []*sitter.Node) {
 	t.Helper()
+	f := independentModule(t, "calls.js", source)
+	m := f.module
+	var calls []*sitter.Node
+	walkKinds(m.tree.RootNode(), map[string]bool{"call_expression": true}, func(n *sitter.Node) { calls = append(calls, n) })
+	if len(calls) == 0 {
+		t.Fatal("no calls in test source")
+	}
+	return f, calls
+}
+
+func independentModule(t testing.TB, file, source string) *flow {
+	t.Helper()
 	root := t.TempDir()
-	if err := os.WriteFile(filepath.Join(root, "calls.js"), []byte(source), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(root, file), []byte(source), 0600); err != nil {
 		t.Fatal(err)
 	}
 	ps, err := newParsers()
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &moduleSet{root: root, parsers: ps, modules: map[string]*sourceModule{}, allowed: map[string]bool{"calls.js": true}}
+	s := &moduleSet{root: root, parsers: ps, modules: map[string]*sourceModule{}, allowed: map[string]bool{file: true}}
 	t.Cleanup(s.close)
-	m, err := s.load("calls.js")
+	m, err := s.load(file)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var calls []*sitter.Node
-	walkKinds(m.tree.RootNode(), map[string]bool{"call_expression": true}, func(n *sitter.Node) { calls = append(calls, n) })
-	if len(calls) == 0 {
-		t.Fatal("no calls in test source")
-	}
-	return &flow{set: s, module: m}, calls
+	return &flow{set: s, module: m}
 }
 
 // TestDeclaredIndependentPairs holds the original pairs independently of the

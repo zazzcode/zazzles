@@ -498,3 +498,37 @@ func TestPHPDoctrineReceivers(t *testing.T) {
 		t.Fatalf("receiver lookup allocations %g", n)
 	}
 }
+
+func TestPHPMailMethods(t *testing.T) {
+	want := map[string]PHPMailDestination{
+		"addbcc": PHPMailRecipient, "addcc": PHPMailRecipient, "addto": PHPMailRecipient,
+		"bcc": PHPMailRecipient, "cc": PHPMailRecipient, "to": PHPMailRecipient,
+		"context": PHPMailContent, "html": PHPMailContent, "subject": PHPMailContent, "text": PHPMailContent,
+	}
+	if got := len(PHPMailMethods.Names()); got != len(want) {
+		t.Fatalf("got %d methods, want %d", got, len(want))
+	}
+	for key, expected := range want {
+		if row, ok := PHPMailMethods.Get(key); !ok || row.Destination != expected {
+			t.Errorf("wrong destination for %q: %+v, %t", key, row, ok)
+		}
+	}
+	for _, key := range []string{"", "To", "addCc", "BCC", "Subject", " send", "message", "htmlTemplate", "contextual", "to ", "send"} {
+		if row, ok := PHPMailMethods.Get(key); ok || row != (PHPMailMethod{}) {
+			t.Errorf("unexpected answer for %q", key)
+		}
+	}
+	keys := []string{"to", "addbcc", "html", "context", "other", ""}
+	hits := 0
+	allocs := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, key := range keys {
+			if _, ok := PHPMailMethods.Get(key); ok {
+				hits++
+			}
+		}
+	})
+	if hits != 4 || allocs != 0 {
+		t.Errorf("%d hits, %g allocations", hits, allocs)
+	}
+}

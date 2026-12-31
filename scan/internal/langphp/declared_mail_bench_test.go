@@ -6,15 +6,17 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	php "github.com/tree-sitter/tree-sitter-php/bindings/go"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // Measure selection with the same lowercased key the caller already has.
 func benchmarkMailList(name string) int {
-	switch {
-	case mailRecipientMethods[name]:
+	row, _ := analysispacks.PHPMailMethods.Get(name)
+	switch row.Destination {
+	case analysispacks.PHPMailRecipient:
 		return 1
-	case mailContentMethods[name]:
+	case analysispacks.PHPMailContent:
 		return 2
 	default:
 		return 0

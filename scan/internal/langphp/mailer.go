@@ -39,9 +39,6 @@ type phpMailSend struct {
 	at                  analysis.Evidence
 }
 
-var mailRecipientMethods = map[string]bool{"to": true, "addto": true, "cc": true, "addcc": true, "bcc": true, "addbcc": true}
-var mailContentMethods = map[string]bool{"html": true, "text": true, "subject": true, "context": true}
-
 func mailClass(class string) bool {
 	return strings.EqualFold(class, mimeEmailClass) || strings.EqualFold(class, templatedEmailClass)
 }
@@ -73,15 +70,19 @@ func (f *phpFlow) mailerCall(n *sitter.Node, receiver phpValue, method string, v
 			return receiver, true
 		}
 		args := phpArgs(n)
+		if len(values) == 0 {
+			return receiver, true
+		}
+		row, _ := analysispacks.PHPMailMethods.Get(lower)
 		for i, v := range values {
 			at := f.module.evidence("mail_operand", n)
 			if i < len(args) {
 				at = f.module.evidence("mail_operand", args[i])
 			}
-			switch {
-			case mailRecipientMethods[lower]:
+			switch row.Destination {
+			case analysispacks.PHPMailRecipient:
 				mail.recipients = append(mail.recipients, phpMailOperand{method: method, value: v, at: at})
-			case mailContentMethods[lower]:
+			case analysispacks.PHPMailContent:
 				mail.content = append(mail.content, phpMailOperand{method: method, value: v, at: at})
 			}
 		}

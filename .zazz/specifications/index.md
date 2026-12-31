@@ -384,7 +384,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-12-31 · [Declared facts 67 — PHP Doctrine builder text and roots](initiatives/scan-declared-facts/67-php-doctrine-builder.md) · In review ([#1047](https://github.com/zazzcode/zazzles/pull/1047))
 - 2026-12-31 · [Declared facts 68 — PHP Doctrine DBAL methods](initiatives/scan-declared-facts/68-php-doctrine-dbal.md) · In review ([#1048](https://github.com/zazzcode/zazzles/pull/1048))
 - 2026-12-31 · [Declared facts 69 — PHP Doctrine ORM methods](initiatives/scan-declared-facts/69-php-doctrine-orm.md) · In review ([#1049](https://github.com/zazzcode/zazzles/pull/1049))
-- 2026-12-31 · [Declared facts 70 — PHP Doctrine finders](initiatives/scan-declared-facts/70-php-doctrine-finders.md) · In review
+- 2026-12-31 · [Declared facts 70 — PHP Doctrine finders](initiatives/scan-declared-facts/70-php-doctrine-finders.md) · In review ([#1054](https://github.com/zazzcode/zazzles/pull/1054))
 - 2026-12-30 · [Declared facts 38 — JavaScript database package names](initiatives/scan-declared-facts/38-js-store-packages.md) · In review ([#977](https://github.com/zazzcode/zazzles/pull/977))
 - 2026-12-30 · [Declared facts 39 — JavaScript Prisma method names](initiatives/scan-declared-facts/39-js-prisma-methods.md) · In review ([#978](https://github.com/zazzcode/zazzles/pull/978))
 - 2026-12-30 · [Declared facts 40 — JavaScript model write names](initiatives/scan-declared-facts/40-js-model-writes.md) · In review ([#979](https://github.com/zazzcode/zazzles/pull/979))

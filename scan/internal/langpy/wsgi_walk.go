@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 func (c *wsgiCallback) eval(f *wsgiFrame, n *sitter.Node) wsgiMark {
@@ -385,7 +386,7 @@ func (c *wsgiCallback) call(f *wsgiFrame, n *sitter.Node) wsgiMark {
 		}
 	}
 	if !f.shadows(name) && (wsgiPassThrough[name] || wsgiPassThrough[c.set.qualified(m, name)]) {
-		all.raw = all.raw && name != "filter"
+		all.raw = all.raw && name != analysispacks.PythonFilter
 		return all
 	}
 	for _, a := range given {

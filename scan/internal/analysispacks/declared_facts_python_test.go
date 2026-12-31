@@ -160,3 +160,24 @@ func TestDeclaredPythonExitLookup(t *testing.T) {
 		}
 	}
 }
+
+func TestDeclaredPythonCallbackLookup(t *testing.T) {
+	checkPythonFinalNames(t, PythonCallbacks, `
+ map filter sorted min max iter isinstance callable
+ functools.reduce functools.cmp_to_key functools.wraps functools.update_wrapper
+ itertools.groupby re.sub re.subn heapq.nlargest heapq.nsmallest
+ threading.Thread threading.Timer multiprocessing.Process asyncio.to_thread
+ atexit.register signal.signal
+ `)
+	checkPythonFinalNames(t, PythonCallbackMethods, "sort")
+	for _, name := range []string{"sort", "items.sort", "Thread", "threading.thread", "Map"} {
+		if _, ok := PythonCallbacks.Get(name); ok {
+			t.Errorf("unexpected callback name %q", name)
+		}
+	}
+	for _, name := range []string{"sorted", "map", "items.sort", "Sort"} {
+		if _, ok := PythonCallbackMethods.Get(name); ok {
+			t.Errorf("unexpected callback method %q", name)
+		}
+	}
+}

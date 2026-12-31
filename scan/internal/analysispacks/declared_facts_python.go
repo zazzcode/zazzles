@@ -525,3 +525,48 @@ var PythonExitCalls = declare(lang.Python, tagControlFlow, map[string]PythonExit
 	"sys.exit":                  {},
 	"fastapi.HTTPException":     {},
 })
+
+// PythonCallback names a call the reader treats as invoking a supplied callable.
+// The reader resolves imports and checks bindings before using a bare name.
+type PythonCallback struct{}
+
+// PythonCallbackMethod names an attribute checked before import resolution.
+type PythonCallbackMethod struct{}
+
+const (
+	// PythonMap also belongs to the builtin list.
+	PythonMap = "map"
+	// PythonFilter also selects the WSGI operation that clears the raw flag.
+	PythonFilter = "filter"
+	// PythonSorted also retains argument parts in WSGI.
+	PythonSorted = "sorted"
+	// PythonMin also belongs to the builtin list.
+	PythonMin = "min"
+	// PythonMax also belongs to the builtin list.
+	PythonMax = "max"
+	// PythonIter also retains argument parts in WSGI.
+	PythonIter = "iter"
+	// PythonIsInstance also selects the builtin in the log content check.
+	PythonIsInstance = "isinstance"
+	// PythonCallable also belongs to the builtin list.
+	PythonCallable = "callable"
+	// PythonThread also selects the constructor whose target the reader follows.
+	PythonThread = "threading.Thread"
+	// PythonSort also counts as a mutation of the receiver.
+	PythonSort = "sort"
+)
+
+// PythonCallbacks holds the names accepted after resolution or on the fallback path.
+var PythonCallbacks = declare(lang.Python, tagCallback, map[string]PythonCallback{
+	PythonMap: {}, PythonFilter: {}, PythonSorted: {}, PythonMin: {}, PythonMax: {},
+	PythonIter: {}, PythonIsInstance: {}, PythonCallable: {},
+	"functools.reduce": {}, "functools.cmp_to_key": {}, "functools.wraps": {}, "functools.update_wrapper": {},
+	"itertools.groupby": {}, "re.sub": {}, "re.subn": {}, "heapq.nlargest": {}, "heapq.nsmallest": {},
+	PythonThread: {}, "threading.Timer": {}, "multiprocessing.Process": {},
+	"asyncio.to_thread": {}, "atexit.register": {}, "signal.signal": {},
+})
+
+// PythonCallbackMethods holds only the attribute names, regardless of receiver.
+var PythonCallbackMethods = declare(lang.Python, tagCallback, map[string]PythonCallbackMethod{
+	PythonSort: {},
+})

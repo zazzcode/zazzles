@@ -75,6 +75,9 @@ func expectedDeclaredCounts() map[string]int {
 
 		"python/control_flow/PythonExitCall": 4,
 
+		"python/callback/PythonCallback":       23,
+		"python/callback/PythonCallbackMethod": 1,
+
 		"python/input/PythonFrameworkInput": 1,
 		"python/sql/PythonConnectionCall":   5,
 		"python/path/PythonFileResponse":    4,

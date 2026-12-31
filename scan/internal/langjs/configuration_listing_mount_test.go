@@ -7,14 +7,15 @@ import (
 	"strings"
 	"testing"
 
+	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/report"
 )
 
-// TestExpressMiddlewareOnlyRouterMounts covers GitHub issue #345:
-// middleware-only routers (such as serve-index listings or express-session
-// without ordinary routes) retain their mount prefixes, record SettingUnknown
-// without setting_scope_unrecorded when a mount prefix is open/cut/unread, and
+// TestExpressMiddlewareOnlyRouterMounts checks that middleware-only Express
+// routers (such as serve-index listings or express-session without ordinary
+// routes) retain their mount prefixes, record SettingUnknown without
+// setting_scope_unrecorded when a mount prefix is open, cut, or unread, and
 // preserve findHandovers detection for unread wrappers inside .use(...).
 func TestExpressMiddlewareOnlyRouterMounts(t *testing.T) {
 	type wantConfig struct {
@@ -353,5 +354,107 @@ app.use('/a', wrap(r))
 	}
 	if !found {
 		t.Fatalf("expected GET /b entry with PrefixUnread != nil")
+	}
+}
+
+// TestNonExpressPathScopedUseMountPropagation verifies that path-scoped
+// .use('/...', ...) and .use(['/...', ...], ...) propagate mount prefixes on
+// non-Express routers where receiverUsable is false, while non-slash .use(...)
+// calls are not treated as path-scoped router mounts.
+func TestNonExpressPathScopedUseMountPropagation(t *testing.T) {
+	tests := []struct {
+		name         string
+		registration string
+		wantPrefixes []string
+		wantMounted  bool
+	}{
+		{
+			name:         "slash literal path on non-Express router",
+			registration: "files.use('/list', mw)",
+			wantPrefixes: []string{"/a", "/b"},
+			wantMounted:  true,
+		},
+		{
+			name:         "slash path array on non-Express router",
+			registration: "files.use(['/list', '/dir'], mw)",
+			wantPrefixes: []string{"/a", "/b"},
+			wantMounted:  true,
+		},
+		{
+			name:         "non-slash first argument is not a path-scoped mount",
+			registration: "files.use('utf8', mw)",
+			wantPrefixes: nil,
+			wantMounted:  false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := t.TempDir()
+			writeSource(t, root, "server.js", `
+import { Site } from 'invented'
+const mw = (req, res, next) => next()
+const app = new Site()
+const files = new Site()
+`+tt.registration+`
+app.use('/a', files)
+app.use('/b', files)
+`)
+			ps, err := newParsers()
+			if err != nil {
+				t.Fatal(err)
+			}
+			set := &moduleSet{
+				root:    root,
+				parsers: ps,
+				modules: map[string]*sourceModule{},
+				allowed: map[string]bool{"server.js": true},
+			}
+			defer set.close()
+
+			selected := []string{"server.js"}
+			set.passReceivers(selected)
+			set.findMounts(selected)
+
+			m := set.modules["server.js"]
+			if m == nil {
+				t.Fatal("server.js module not loaded")
+			}
+			if m.receivers["files"] {
+				t.Fatal("expected non-Express receiver 'files' to be absent from m.receivers")
+			}
+			var recv *sitter.Node
+			walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
+				if recv != nil {
+					return
+				}
+				fn := unwrapTS(call.ChildByFieldName("function"))
+				if fn == nil || textNode(fn.ChildByFieldName("property"), m.src) != "use" {
+					return
+				}
+				if obj := registrationReceiver(m.src, fn.ChildByFieldName("object")); obj != nil && obj.Utf8Text(m.src) == "files" {
+					recv = obj
+				}
+			})
+			if recv == nil {
+				t.Fatal("did not locate files.use(...) call")
+			}
+			places := set.placesOf(m, recv)
+			var gotPrefixes []string
+			mounted := false
+			for _, p := range places {
+				if len(p.mounts) > 0 {
+					mounted = true
+					gotPrefixes = append(gotPrefixes, p.prefix)
+				}
+			}
+			if mounted != tt.wantMounted {
+				t.Fatalf("mounted = %v, want %v (places=%+v)", mounted, tt.wantMounted, places)
+			}
+			sort.Strings(gotPrefixes)
+			if !slices.Equal(gotPrefixes, tt.wantPrefixes) {
+				t.Errorf("mount prefixes = %v, want %v", gotPrefixes, tt.wantPrefixes)
+			}
+		})
 	}
 }

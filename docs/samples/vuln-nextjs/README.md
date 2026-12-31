@@ -12,10 +12,10 @@ compare results as the lab grows.
 
 | Scan scope | Lab pin and date | HTML | JSON | SARIF | Provenance and results |
 |---|---|---|---|---|---|
-| Full Pages Router app | `aeae20a` · 2026-12-24 | [HTML](https://zazzcode.github.io/zazzles/vuln-nextjs/findings.html) | [JSON](findings.json) | [SARIF](findings.sarif) | [Metadata](metadata.json) · [68 of 77 known vulnerabilities detected](#full-application-scan) |
-| Prototype pollution fixture export | `f5d47de` · 2026-12-24 | [HTML](https://zazzcode.github.io/zazzles/vuln-nextjs/reports/prototype-pollution/findings.html) | [JSON](reports/prototype-pollution/findings.json) | [SARIF](reports/prototype-pollution/findings.sarif) | [Metadata](reports/prototype-pollution/metadata.json) · [14 of 15 in-scope cases Vulnerable](#prototype-pollution-fixture-scan) |
+| Full Pages Router app | `aeae20a` · 2026-12-31 | [HTML](https://zazzcode.github.io/zazzles/vuln-nextjs/findings.html) | [JSON](findings.json) | [SARIF](findings.sarif) | [Metadata](metadata.json) · [68 of 77 known vulnerabilities detected](#full-application-scan) |
+| Prototype pollution fixture export | `f5d47de` · 2026-12-31 | [HTML](https://zazzcode.github.io/zazzles/vuln-nextjs/reports/prototype-pollution/findings.html) | [JSON](reports/prototype-pollution/findings.json) | [SARIF](reports/prototype-pollution/findings.sarif) | [Metadata](reports/prototype-pollution/metadata.json) · [14 of 15 in-scope cases Vulnerable](#prototype-pollution-fixture-scan) |
 
-Both scans used the scanner on `stage` at `676776b3d` and Google Gemini `gemini-decision-1`.
+Both scans used the scanner on `stage` at `986f079b0` (exact parity with the 2026-12-24 `676776b3d` baseline) and Google Gemini `gemini-decision-1`.
 [Run record](../../../.zazz/evaluation/code-scan-sample-runs-20261224.md)
 
 | Report | Entries | Records | Vulnerable | Exposed | Poor practice | Protected | Review | Requests | Input tokens |

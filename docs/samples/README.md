@@ -3,12 +3,12 @@
 [Project introduction](../../README.md) · [Hosted previews](https://zazzcode.github.io/zazzles/samples.html) · [Dependency Audit data and revisions](dependency-audit/README.md)
 
 This page has twelve applications with a full row, sorted by language, and six more with a Code Scan report only.
-Eleven of the twelve have a Dependency Audit report, and eight of those a Code Scan report too. Ten also have a Remediation Plan.
+Eleven of the twelve have a Dependency Audit report, and ten of those a Code Scan report too. Ten also have a Remediation Plan.
 For DVWA only the report is published, because just one package is affected.
 OSTE-Vulnerable-Web-Application is new and has [no report yet](OSTE-Vulnerable-Web-Application/README.md#status): it has
 no packages to audit, and Code Scan has not run on it. Damn-Vulnerable-GraphQL-Application has no Code Scan report.
 capital is a Python application with a Yarn frontend.
-vuln-yarn-berry and vuln-yarn-classic are Yarn samples for Dependency Audit only. Start with
+vuln-yarn-berry and vuln-yarn-classic are Yarn workspace samples for Dependency Audit and also include Code Scan reports (zero findings reported). Start with
 the Remediation Plan of juice-shop to follow changes across two projects. The one of capital shows
 what can stay open. Select an app’s name to open its home repository.
 A dash means there is no published report for that product. The inventory column links to

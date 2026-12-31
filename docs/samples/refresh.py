@@ -35,7 +35,8 @@ def refresh_report(folder, label, executable, compress):
     report['root'] = label  # Public sample label; never publish a developer's home path.
     canonical = (json.dumps(report, indent=2, ensure_ascii=False) + '\n').encode()
     destination = folder / ('findings.json.gz' if compressed else 'findings.json')
-    destination.write_bytes(gzip.compress(canonical, mtime=0) if compressed else canonical)
+    if not (compressed and destination.exists() and gzip.decompress(destination.read_bytes()) == canonical):
+        destination.write_bytes(gzip.compress(canonical, mtime=0) if compressed else canonical)
     # Exporters consume the unchanged canonical schema, even when the stored
     # artifact is compressed to stay below hosting file-size limits.
     with tempfile.TemporaryDirectory(prefix='zazzles-sample-') as scratch:
@@ -46,10 +47,13 @@ def refresh_report(folder, label, executable, compress):
             if suffix == 'html':
                 # Source whitespace remains exact in canonical JSON; normalize the published view.
                 rendered = b'\n'.join(line.rstrip() for line in rendered.splitlines()).rstrip(b'\n') + b'\n'
+            raw_rendered = rendered
             if compressed and suffix == 'sarif':
                 suffix += '.gz'
                 rendered = gzip.compress(rendered, mtime=0)
             destination = folder / ('findings.' + suffix)
+            if compressed and suffix.endswith('.gz') and destination.exists() and gzip.decompress(destination.read_bytes()) == raw_rendered:
+                continue
             temporary = destination.with_suffix(destination.suffix + '.tmp')
             temporary.write_bytes(rendered)
             temporary.replace(destination)

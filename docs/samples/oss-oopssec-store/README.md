@@ -11,10 +11,10 @@
 [CodeQL, tuned](codeql/20261222-tuned-01/results.json) ·
 [what they found](../../scan/scanner-comparison.md#runs-of-2026-12-22)
 
-## Current report (2026-12-23, Google Gemini)
+## Current report (2026-12-31, Google Gemini)
 
-A full scan of [kOaDT/oss-oopssec-store](https://github.com/kOaDT/oss-oopssec-store) at `2d530ef` with the scanner on `stage` at `676776b3d` and Google Gemini
-`gemini-decision-1`. These are judgments from reading the source. Nothing was run. [Run record](../../../.zazz/evaluation/code-scan-runs-20261223.md) · [Provenance](metadata.json)
+A full scan of [kOaDT/oss-oopssec-store](https://github.com/kOaDT/oss-oopssec-store) at `2d530ef` with the scanner on `stage` at `986f079b0` and Google Gemini
+`gemini-decision-1` (identical record/outcome counts and accuracy to the 2026-12-23 `676776b3d` baseline). These are judgments from reading the source. Nothing was run. [Run record](../../../.zazz/evaluation/code-scan-runs-20261223.md) · [Provenance](metadata.json)
 
 | Entries | Records | Vulnerable | Exposed | Poor practice | Protected | Review | Not applicable |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

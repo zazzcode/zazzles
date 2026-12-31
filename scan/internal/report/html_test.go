@@ -180,10 +180,13 @@ func TestStandaloneHTMLGroupsAndEscapesSavedEvidence(t *testing.T) {
 	if strings.Count(html, `<details class="entry`) != 4 || strings.Count(html, `<article class="finding" `) != 3 {
 		t.Fatal("lost or duplicated rows/findings")
 	}
-	for _, bad := range []string{"<img", "<link", "fetch(", "XMLHttpRequest"} {
+	for _, bad := range []string{"<img", "fetch(", "XMLHttpRequest"} {
 		if strings.Contains(html, bad) {
 			t.Fatalf("active or external content: %s", bad)
 		}
+	}
+	if strings.Count(html, "<link") != 1 || !strings.Contains(html, `<link rel="icon" href="data:image/svg+xml,`) {
+		t.Fatal("expected only the embedded SVG favicon link")
 	}
 	if strings.Count(html, "<script>") != 1 || !strings.Contains(html, "<script>"+sortSource+"</script>") {
 		t.Fatal("report included a script other than the bundled sorter")
@@ -351,6 +354,7 @@ func TestHTMLAuditStyleHeader(t *testing.T) {
 	html := out.String()
 	for _, want := range []string{
 		`<title>juice-shop · Code Scan</title>`,
+		`<link rel="icon" href="data:image/svg+xml,`,
 		`<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Code Scan</span></div><h1>juice-shop</h1>`,
 		`Revision <code>f189f521266f42c6bd05884468292000cee852ed</code>`,
 		`data-review-presentation="saved"`,
@@ -361,3 +365,104 @@ func TestHTMLAuditStyleHeader(t *testing.T) {
 		}
 	}
 }
+
+func TestReportTargetTitleAndRevisionFallbacks(t *testing.T) {
+	empty := "   "
+	hostile := `<script>alert("x")</script>`
+	for _, tc := range []struct {
+		name string
+		root string
+		run  *analysis.RunManifest
+		want string
+	}{
+		{"repository id wins", "/tmp/other", &analysis.RunManifest{Target: &analysis.RunTarget{RepositoryID: strPtr("my-app")}}, "my-app"},
+		{"blank repository id falls back to root", "/tmp/my-repo/", &analysis.RunManifest{Target: &analysis.RunTarget{RepositoryID: &empty}}, "my-repo"},
+		{"windows backslash path", `C:\work\demo-app\`, nil, "demo-app"},
+		{"empty root fallback", "   ", nil, "Source findings"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := reportTargetTitle(tc.root, tc.run); got != tc.want {
+				t.Errorf("reportTargetTitle(%q) = %q, want %q", tc.root, got, tc.want)
+			}
+		})
+	}
+	if got := reportTargetRevision(nil); got != "" {
+		t.Errorf("reportTargetRevision(nil) = %q, want empty", got)
+	}
+	r := &analysis.AnalysisReport{SchemaVersion: analysis.ReportSchemaVersion, Root: hostile}
+	run := &analysis.RunManifest{Target: &analysis.RunTarget{RepositoryID: &hostile, Revision: &hostile}}
+	var out bytes.Buffer
+	if err := HTMLPrepared(&out, prepareInPlace(r), run); err != nil {
+		t.Fatal(err)
+	}
+	html := out.String()
+	if strings.Contains(html, hostile) || !strings.Contains(html, "&lt;script&gt;alert(&#34;x&#34;)&lt;/script&gt;") {
+		t.Fatal("Target or TargetRevision was not HTML-escaped")
+	}
+}
+
+func TestBuildReviewSummaryAndObservationTile(t *testing.T) {
+	// Empty Review returns nil summary and zero counts.
+	emptyReport := &analysis.AnalysisReport{SchemaVersion: analysis.ReportSchemaVersion, Root: "empty"}
+	emptyPrepared := prepareInPlace(emptyReport)
+	if sum, c, o := buildReviewSummary(emptyReport, emptyPrepared.Homes); sum != nil || c != 0 || o != 0 {
+		t.Fatalf("empty review = (%v, %d, %d), want (nil, 0, 0)", sum, c, o)
+	}
+
+	span := func(line int) analysis.Evidence {
+		return analysis.Evidence{Text: "op()", Span: analysis.Span{File: "app.js", StartLine: line, EndLine: line, StartByte: line * 10, EndByte: line*10 + 4}}
+	}
+	r := &analysis.AnalysisReport{
+		SchemaVersion: analysis.ReportSchemaVersion,
+		Root:          "review-app",
+		Entries:       []analysis.EntryPoint{testHTTPEntry(analysis.Route{ID: "r1", Method: "GET", PathPattern: "/a"})},
+		Uses: []analysis.CandidateUse{
+			{ID: "u-judged", EntryID: "r1", Kind: "nosql_query_candidate", Sink: span(1), Assessment: analysis.Assessment{Status: "completed", FindingStatus: "needs_evidence"}},
+			{ID: "u-limits", EntryID: "r1", Kind: "nosql_query_candidate", Sink: span(2), Completeness: &analysis.Completeness{Judged: []analysis.Gap{{Kind: "unknown_transfer"}}}, Assessment: analysis.Assessment{Status: "completed", FindingStatus: "needs_evidence"}},
+			{ID: "u-blocked", EntryID: "r1", Kind: "ssrf_candidate", Sink: span(3), Assessment: analysis.Assessment{Status: "not_run", Reason: "blocker_unresolvable: work_limit"}},
+			{ID: "u-dest", EntryID: "r1", Kind: "log_sink_candidate", Sink: span(4), Assessment: analysis.Assessment{Status: "not_run", Reason: "configured_destination_credential_role_unresolved"}},
+			{ID: "u-failed", EntryID: "r1", Kind: "sql_query_candidate", Sink: span(5), Assessment: analysis.Assessment{Status: "failed", Reason: "provider timeout"}},
+			{ID: "u-filtered", EntryID: "r1", Kind: "input_validation_candidate", Sink: span(6), Assessment: analysis.Assessment{Status: "not_run", Reason: "skipped by --skip-family"}},
+			{ID: "u-val", EntryID: "r1", Kind: "input_validation_candidate", Sink: span(7), Assessment: analysis.Assessment{Status: "not_run", Reason: "validation_evidence_missing: needs field_policy"}},
+			{ID: "u-xssdata", EntryID: "r1", Kind: "xss_data_candidate", Sink: span(8), Assessment: analysis.Assessment{Status: "not_run", Reason: "API data has no linked rendering claim to assess."}},
+			{ID: "u-outbound", EntryID: "r1", Kind: "outbound_http_candidate", Sink: span(9), Assessment: analysis.Assessment{Status: "not_run"}},
+			// Same sink span as u-val (line 7) with a real claim -> mixed problem counts as claim problem, not observation.
+			{ID: "u-mixed", EntryID: "r1", Kind: "input_validation_candidate", Sink: span(7), Assessment: analysis.Assessment{Status: "failed", Reason: "error"}},
+		},
+	}
+	var out bytes.Buffer
+	if err := HTML(&out, r); err != nil {
+		t.Fatal(err)
+	}
+	html := out.String()
+	// Verify safe lookup fallback when a finding's UseID is absent from r.Uses.
+	h, err := analysis.BuildHomes(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Findings = append(r.Findings, analysis.Finding{ID: "f-orphan", UseID: "missing-use", EntryID: "r1", Status: "needs_review", RecordType: "analysis"})
+	sum, probClaims, probObs := buildReviewSummary(r, h)
+	if sum == nil || sum.Total != 11 || sum.Observations != 3 || sum.Claims != 8 {
+		t.Fatalf("summary = %+v, want total=11 claims=8 obs=3", sum)
+	}
+	if probObs != 2 || probClaims < 7 {
+		t.Fatalf("problem split claims=%d obs=%d, want obs=2 (xssdata + outbound; mixed line 7 is claim)", probClaims, probObs)
+	}
+	for _, want := range []string{
+		`data-figure="review-observations">2<`,
+		`Code that should be reviewed (10 evidence records)`,
+		`<th scope="col">Category</th>`,
+		`Configured destination role unresolved`,
+		`Assessment failed or incomplete`,
+		`Not assessed (offline, filtered or stopped)`,
+		`Ingress reads without validation or declared policy`,
+		`Unlinked API data responses`,
+		`Outbound call observations`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("rendered HTML missing %q", want)
+		}
+	}
+}
+
+func strPtr(s string) *string { return &s }

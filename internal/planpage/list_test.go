@@ -489,6 +489,7 @@ func TestListScript(t *testing.T) {
 		"a name of the language":   {first(func(l *plan.Request) { l.State = "constructor" }), who(1) + ": constructor: This state is not known."},
 		"an unknown result":        {first(func(l *plan.Request) { l.Tests = "green" }), who(1) + ": green: This result is not known."},
 		"an unknown ID":            {first(func(l *plan.Request) { l.Unit = "nobody" }), `unit "nobody", dir ".", ecosystem "pnpm": This page has no pull request with this dir, ecosystem and unit.` + who(1) + ": This pull request is missing in the list."},
+		"an ID with a line break":  {first(func(l *plan.Request) { l.Unit += "\nboom" }), `boom", dir ".", ecosystem "pnpm": This page has no pull request with this dir, ecosystem and unit.` + who(1) + ": This pull request is missing in the list."},
 		"no entry":                 {entries(func(l []any) []any { return append(l, nil) }), "This page has no pull request with this dir, ecosystem and unit."},
 		"an entry twice":           {entries(func(l []any) []any { return append(l, l[1]) }), who(2) + ": This pull request stands in the list twice."},
 		"an entry missing":         {entries(func(l []any) []any { return l[:5] }), who(6) + ": This pull request is missing in the list."},

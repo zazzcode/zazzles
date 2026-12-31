@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-zCzz6rgrrmJry6ZPEDiJWNY8UF6A2xVwu1Lwy983rWo='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-y4EhVNhSYFulWIy1uink9qRXW83xC2ClEPRKWKkT74w='; base-uri 'none'; form-action 'none'">
 <title>vuln-nextjs · Dependency Remediation Plan</title>
 <script type="application/json" id="pull-requests">
 {
@@ -459,10 +459,7 @@ forced:option_b:pkg:.:override:minimatch</i>
   const report = (name, ...values) => problems.push([...values.map(value => text(value).slice(0, 200)), word(name)].join(': '));
 
   // An entry is named by what stands in the list, so that whoever wrote it finds it.
-  const named = key => {
-    const [dir, ecosystem, unit] = key.split('\n');
-    return `unit "${unit}", dir "${dir}", ecosystem "${ecosystem}"`;
-  };
+  const named = (dir, ecosystem, unit) => `unit "${unit ?? ''}", dir "${dir ?? ''}", ecosystem "${ecosystem ?? ''}"`;
 
   const form = new RegExp(word('address-form'));
   const address = value => value.toLowerCase().replace(/\/$/, '');
@@ -471,7 +468,7 @@ forced:option_b:pkg:.:override:minimatch</i>
   const entries = new Map(), addresses = new Set(), numbers = new Set();
   const check = (project, entry) => {
     const { state, number, url, tests, note } = entry, key = [project.dir, project.ecosystem, entry.unit].join('\n'), box = boxes.get(key);
-    const id = named(key);
+    const id = named(project.dir, project.ecosystem, entry.unit);
     if (!box) return report('unknown', id);
     if (entries.has(key)) return report('twice', id);
     entries.set(key, entry);
@@ -500,7 +497,7 @@ forced:option_b:pkg:.:override:minimatch</i>
     else if (work.plan_sha256 !== word('plan-sha256')) report('other-plan');
     else {
       for (const project of list) project.requests.forEach(entry => check(project, Object(entry)));
-      for (const key of boxes.keys()) if (!entries.has(key)) report('missing', named(key));
+      for (const key of boxes.keys()) if (!entries.has(key)) report('missing', named(...key.split('\n')));
     }
   } catch (error) {
     report('broken', error.message);

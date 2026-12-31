@@ -212,7 +212,7 @@ func (scan *pathGuardScan) run(u *analysis.CandidateUse, call *sitter.Node) {
 	}
 }
 
-var replaceNegatedClass = regexp.MustCompile(`\.replace(?:All)?\(\s*/\[\^([^\]\\/]*)\]\+?/g[a-z]*\s*,\s*("[^"/\\]*"|'[^'/\\]*')\s*\)\s*$`)
+var replaceNegatedClass = regexp.MustCompile(`\.` + analysispacks.JSReplace + `(?:All)?\(\s*/\[\^([^\]\\/]*)\]\+?/g[a-z]*\s*,\s*("[^"/\\]*"|'[^'/\\]*')\s*\)\s*$`)
 
 // separatorStrippingReplace reports `x.replace(/[^allowed]/g, "_")` whose
 // allowed class and replacement contain no path separator: the result is a
@@ -388,7 +388,8 @@ func pathPresenceOnly(n *sitter.Node, names []string, defs map[string]string, sr
 		return n.NamedChildCount() == 1 && pathPresenceOnly(n.NamedChild(0), names, defs, src, depth+1)
 	case "identifier":
 		def := defs[text]
-		if regexp.MustCompile(`\.(?:has|includes|indexOf|startsWith|endsWith|isAbsolute)\s*\(|[=!<>]=|&&|\|\|`).MatchString(def) {
+		if regexp.MustCompile(`\.(?:has|` + analysispacks.JSIncludes + `|` + analysispacks.JSIndexOf +
+			`|startsWith|endsWith|isAbsolute)\s*\(|[=!<>]=|&&|\|\|`).MatchString(def) {
 			return false
 		}
 		return true

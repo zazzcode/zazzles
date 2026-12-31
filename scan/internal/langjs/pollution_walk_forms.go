@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // pollutionSlicedParts names the array a walk reads: the identifier itself, or
@@ -16,7 +17,7 @@ func pollutionSlicedParts(m *sourceModule, walked *sitter.Node) string {
 		if slice == nil || slice.Kind() != "member_expression" || compactPollutionText(args, m.src) != "(0,-1)" {
 			return ""
 		}
-		if p := slice.ChildByFieldName("property"); p == nil || p.Utf8Text(m.src) != "slice" {
+		if p := slice.ChildByFieldName("property"); p == nil || p.Utf8Text(m.src) != analysispacks.JSSlice {
 			return ""
 		}
 		walked = unwrapTS(slice.ChildByFieldName("object"))
@@ -33,7 +34,7 @@ func pollutionForEachWalk(m *sourceModule, scope, call *sitter.Node, params []bo
 		return nil
 	}
 	prop, callback := fn.ChildByFieldName("property"), args.NamedChild(0)
-	if prop == nil || prop.Utf8Text(m.src) != "forEach" || !isFunction(callback) {
+	if prop == nil || prop.Utf8Text(m.src) != analysispacks.JSForEach || !isFunction(callback) {
 		return nil
 	}
 	steps, body := pollutionCallbackParameters(callback), callback.ChildByFieldName("body")
@@ -144,7 +145,7 @@ func pollutionPathPassedOn(m *sourceModule, arg *sitter.Node, path string) bool 
 		return false
 	}
 	text := compactPollutionText(arg, m.src)
-	return text == path || text == path+".slice(1)"
+	return text == path || text == path+"."+analysispacks.JSSlice+"(1)"
 }
 
 // pollutionSlotWrites lists the assignments to object[key] in the body, and the

@@ -193,7 +193,7 @@ func isQuoteDoubling(m *sourceModule, n *sitter.Node) bool {
 		return false
 	}
 	method := prop.Utf8Text(m.src)
-	if method != "replace" && method != "replaceAll" {
+	if method != analysispacks.JSReplace && method != analysispacks.JSReplaceAll {
 		return false
 	}
 	pattern, replacement := unwrapTS(args.NamedChild(0)), unwrapTS(args.NamedChild(1))
@@ -209,7 +209,7 @@ func isQuoteDoubling(m *sourceModule, n *sitter.Node) bool {
 		}
 	case "string":
 		inner, _ := stringLiteral(pattern, m.src)
-		if method != "replaceAll" || (inner != "'" && inner != `\'`) {
+		if method != analysispacks.JSReplaceAll || (inner != "'" && inner != `\'`) {
 			return false
 		}
 	default:

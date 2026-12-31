@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -394,7 +395,7 @@ func prunedEntries(m *sourceModule, n *sitter.Node, param, self string) (ok, rec
 		return false, false
 	}
 	entries := a[0]
-	if recv, cb := methodCall(m, entries, "map"); recv != nil {
+	if recv, cb := methodCall(m, entries, analysispacks.JSMap); recv != nil {
 		k, c, ok := entryPattern(m, cb)
 		body := unwrapParens(cb.ChildByFieldName("body"))
 		if !ok || c == "" || body == nil || body.Kind() != "array" || self == "" {
@@ -415,7 +416,7 @@ func prunedEntries(m *sourceModule, n *sitter.Node, param, self string) (ok, rec
 		}
 		recursive, entries = true, recv
 	}
-	recv, cb := methodCall(m, entries, "filter")
+	recv, cb := methodCall(m, entries, analysispacks.JSFilter)
 	if recv == nil {
 		return false, false
 	}
@@ -525,7 +526,7 @@ func keyFilter(m *sourceModule, f *sitter.Node) (filters, recursive bool) {
 			// The parameter itself, only where a typeof test shows a non-object.
 			return cond != nil && notObjectTest(m, cond, param)
 		}
-		if recv, cb := methodCall(m, n, "map"); recv != nil && recv.Utf8Text(m.src) == param && cond != nil && isArrayTest(m, cond, param) {
+		if recv, cb := methodCall(m, n, analysispacks.JSMap); recv != nil && recv.Utf8Text(m.src) == param && cond != nil && isArrayTest(m, cond, param) {
 			if cb.Utf8Text(m.src) == self && self != "" {
 				return true
 			}

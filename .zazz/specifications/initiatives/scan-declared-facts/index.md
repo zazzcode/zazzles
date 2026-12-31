@@ -64,6 +64,7 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 
 | First recorded | Document |
 | --- | --- |
+| 2026-12-31 | [59 — JavaScript and TypeScript callbacks](59-js-callbacks.md) |
 | 2026-12-31 | [60 — Java inherited method names](60-java-object-methods.md) |
 | 2026-12-31 | [61 — Java HTTP entries and their parameters](61-java-http.md) |
 | 2026-12-31 | [62 — Java logging method names](62-java-logging.md) |
@@ -96,6 +97,7 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 | 2026-12-30 | [55 — JavaScript and TypeScript exit calls](55-js-exits.md) |
 | 2026-12-30 | [56 — PHP named exits](56-php-exits.md) |
 | 2026-12-30 | [57 — Python callbacks](57-python-callbacks.md) |
+| 2026-12-30 | [58 — JavaScript and TypeScript receiver reads](58-js-receiver-reads.md) |
 | 2026-12-29 | [26 — The output libraries and template engines of the JavaScript reader, as rows](26-js-output-libraries.md) |
 | 2026-12-29 | [28 — PHP process calls, output transforms and validators](28-php-builtins.md) |
 | 2026-12-29 | [29 — Python directory and archive calls](29-python-path-calls.md) |

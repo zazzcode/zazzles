@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -16,8 +17,8 @@ import (
 // unknown flow never loses a control.
 
 var urlCheckCallMethods = map[string]bool{
-	"test": true, "match": true, "startsWith": true, "endsWith": true, "includes": true,
-	"indexOf": true, "toLowerCase": true, "toUpperCase": true, "trim": true,
+	"test": true, "match": true, "startsWith": true, "endsWith": true, analysispacks.JSIncludes: true,
+	analysispacks.JSIndexOf: true, "toLowerCase": true, "toUpperCase": true, "trim": true,
 }
 
 // nonEnforcingCheck reports a check call that cannot constrain the sink call.

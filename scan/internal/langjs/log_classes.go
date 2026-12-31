@@ -7,6 +7,7 @@ import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/internal/sensitivefields"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -192,7 +193,9 @@ func contentPreservingCall(n *sitter.Node, src []byte) bool {
 			return false
 		}
 		switch p.Utf8Text(src) {
-		case "toString", "trim", "trimStart", "trimEnd", "toLowerCase", "toUpperCase", "slice", "substring", "substr", "concat", "join", "normalize", "padStart", "padEnd":
+		case "toString", "trim", "trimStart", "trimEnd", "toLowerCase", "toUpperCase",
+			analysispacks.JSSlice, "substring", "substr", analysispacks.JSConcat, analysispacks.JSJoin,
+			"normalize", "padStart", "padEnd":
 			return true
 		}
 	}

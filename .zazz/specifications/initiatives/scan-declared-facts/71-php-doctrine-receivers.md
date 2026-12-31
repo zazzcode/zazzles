@@ -14,7 +14,9 @@ Michael owns this T1-9 change. Feature branch
 `scan-declared-facts-71-php-doctrine-receivers` on
 `scan-declared-facts-70-php-doctrine-finders`,
 [#1054](https://github.com/zazzcode/zazzles/pull/1054) at
-`c3e69a7b5` after #1046 through #1049.
+`b682cee91` after #1046 through #1049 and the merges of
+[#1037](https://github.com/zazzcode/zazzles/pull/1037) and
+[#1053](https://github.com/zazzcode/zazzles/pull/1053).
 The [finder change](70-php-doctrine-finders.md) touches dispatch,
 storage and declarations. Check each actual integration. No issue
 or milestone. Follow [orientation](../../../docs/zazzles-agent-orientation.md#working-protocol),
@@ -89,9 +91,9 @@ The pipeline handles `parse.Registrations` separately.
    remove checks at two declarations. Exercise filesystem, scoped
    File, file function, read and write, cache and uncalled selection.
    Recount exact places, rows, tags, keys and the sorted fixture.
-   Expect 80 tables and 724 keys to become 84 and 735. PHP moves
+   Expect 82 tables and 768 keys to become 86 and 779. PHP moves
    from 1,719 words at 7,445 places to 1,707 at 7,425. Two scoped
-   reasons for the other remove operation bring 447 reasons to 449.
+   reasons for the other remove operation bring 549 reasons to 551.
    Reverse the exact change, including the location of each key.
    Replacing doctrineHandle also removes three local handle strings
    from that function. They still occur elsewhere. The sink_binding
@@ -211,3 +213,6 @@ holds on #921 and Track 2.
 - 2026-12-31 · Corrected the place count after a fresh source
   comparison. Added the equal-result repository and manager cases
   and checks for the complete earlier write and field mapping.
+- 2026-12-31 · Repinned to the integrated PHP parent at `b682cee91`.
+  Recheck the reader examples on this parent and account for both
+  merged JavaScript roles in the starting inventory.

@@ -5,10 +5,11 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-var catchAllJoinText = regexp.MustCompile(`^[A-Za-z_$][\w$.]*\.join\(\s*(?:"[^"]*"|'[^']*'|` + "`[^`$]*`" + `)\s*\)$`)
+var catchAllJoinText = regexp.MustCompile(`^[A-Za-z_$][\w$.]*\.` + analysispacks.JSJoin + `\(\s*(?:"[^"]*"|'[^']*'|` + "`[^`$]*`" + `)\s*\)$`)
 
 // catchAllJoinTransforms returns the verified `catchAll.join("<literal>")`
 // steps of the request flows. A Next.js catch-all route parameter is a string

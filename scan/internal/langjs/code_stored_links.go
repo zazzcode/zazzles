@@ -217,7 +217,7 @@ func (s *moduleSet) htmlSanitizerCall(m *sourceModule, call *sitter.Node, depth 
 			return
 		}
 		if callee.Kind() == "member_expression" && args.NamedChildCount() >= 1 {
-			if prop := callee.ChildByFieldName("property"); prop != nil && prop.Utf8Text(target.src) == "replace" && args.NamedChild(0).Kind() == "regex" && strings.HasPrefix(args.NamedChild(0).Utf8Text(target.src), "/<") {
+			if prop := callee.ChildByFieldName("property"); prop != nil && prop.Utf8Text(target.src) == analysispacks.JSReplace && args.NamedChild(0).Kind() == "regex" && strings.HasPrefix(args.NamedChild(0).Utf8Text(target.src), "/<") {
 				found = true
 			}
 		}

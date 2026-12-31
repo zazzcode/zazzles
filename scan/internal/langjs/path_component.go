@@ -200,7 +200,7 @@ func excludesSlash(m *sourceModule, n *sitter.Node, name string, accepted bool, 
 		}
 	case "call_expression":
 		fn := n.ChildByFieldName("function")
-		if fn == nil || fn.Kind() != "member_expression" || memberName(m, fn) != "includes" || accepted {
+		if fn == nil || fn.Kind() != "member_expression" || memberName(m, fn) != analysispacks.JSIncludes || accepted {
 			return false
 		}
 		obj := fn.ChildByFieldName("object")

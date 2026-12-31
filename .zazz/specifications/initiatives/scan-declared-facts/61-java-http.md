@@ -186,3 +186,9 @@ the count to 67 and 600. The new layer builds on the same Java
 registry and tests. It can be reverted without disturbing the
 inherited method change. The class and method decisions use
 separate roles even for the same spelling.
+
+The [#1041](https://github.com/zazzcode/zazzles/pull/1041) change
+counts as fourteen files plus one scoped fixture. The original
+and submitted readers gave the same 158 named results twice,
+including the 69 new cases. Seven isolated changes broke the
+same examples on each side, including the exact message check.

@@ -60,9 +60,18 @@ work across SQL, storage, account and authorization readers.
 
 The `many` flag at [entity conversion](../../../../scan/internal/langphp/doctrine_storage.go)
 is currently unused. Preserve its value. Return the same phpValue
-and bool to methodCall. Only the existing report and its candidate
-uses reach [assembly](../../../../scan/internal/parse/assemble.go).
-No new report field, category or shared choice by language.
+and bool to methodCall. No new report field, category or shared
+choice by language.
+
+The `langphp` reader owns the syntax. Its operations, local values
+and flags stay in PHP. [langphp.Run](../../../../scan/internal/langphp/modules.go)
+returns a `*analysis.AnalysisReport` whose
+[Uses](../../../../scan/internal/analysis/analysis.go) field is
+`[]analysis.CandidateUse`. The [pipeline](../../../../scan/internal/pipeline/pipeline.go)
+calls [langphp.RunWithRegistrations](../../../../scan/internal/langphp/registrations.go)
+and passes the report to
+[parse.Assemble](../../../../scan/internal/parse/assemble.go).
+The pipeline handles `parse.Registrations` separately.
 
 ## Checks
 
@@ -168,3 +177,6 @@ counts as twelve files and one fixture. The original
 and submitted readers gave the same 697 named results twice,
 including the 588 new cases. Nine isolated changes broke the
 same examples on each side, including parameter positions and recorded query work.
+
+- 2026-12-31 · Review 1 named the PHP report, its candidate uses
+  and the handoff to shared assembly.

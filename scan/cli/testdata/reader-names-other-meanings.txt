@@ -287,6 +287,7 @@ langphp	authorization_guards.go	phpFlow.writesComparedField	set	the prefix of a 
 langphp	authorization_plain.go	phpFlow.notePlainSQL	delete	the operation label of a plain SQL deletion
 langphp	authorization_plain.go	phpFlow.notePlainSQL	update	the operation label of a plain SQL update
 langphp	call_methods.go	phpFlow.methodCall	exec	a method of a database connection
+langphp	call_methods.go	phpFlow.methodCall	execute	the exact method on an ordinary prepared database statement
 langphp	call_methods.go	phpFlow.methodCall	prepare	the empty argument check and three driver branches for ordinary database connections
 langphp	calls.go	phpFlow.callValues	join	the PHP function that combines strings like implode
 langphp	class_index.go	phpFlow.propertyRead	all	word in a property resolution message
@@ -297,9 +298,11 @@ langphp	configuration_deploy.go	phpSet.emitIni	file	a word in the deployment fil
 langphp	configuration_schedule.go	phpSet.emitSchedules	file	a word in the explanation of where a schedule was declared
 langphp	configuration_schedule.go	phpSet.scheduledJobs	file	a word in the cron file scope label
 langphp	configuration_schedule.go	phpSet.scheduledJobs	from	a word in the source image description
+langphp	control.go	phpFlow.stmts	execute	the file role of an include statement
 langphp	control.go	phpFlow.stmts	set	a word in the message about possible include paths
 langphp	doctrine_sql.go	doctrineFinderName	count	a Doctrine repository finder method
 langphp	doctrine_sql.go	phpFlow.doctrineSQLCall	has	word in a receiver resolution message
+langphp	doctrine_sql.go	phpFlow.runDoctrineQuery	execute	the common recorded operation for every Doctrine query terminal
 langphp	doctrine_storage.go	phpFlow.doctrineFinder	count	the Doctrine method returning a row count
 langphp	doctrine_storage_link.go	phpSet.doctrineWriterCensus	set	a prefix used to recognize entity setters
 langphp	entries.go	phpSet.phpRoutes	file	the symbol kind of a route handler and its server mapping step
@@ -314,6 +317,7 @@ langphp	function_records.go	recordPicker.commit	has	word in a limit message
 langphp	function_roots.go	phpSet.functionRoots	file	a word in the explanation of reading one entry file
 langphp	function_roots.go	phpSet.functionRoots	from	a word in the message about calls from entries
 langphp	function_roots.go	phpSet.functionRoots	where	a word in the message about calls from entries
+langphp	includes.go	phpFlow.includeExpression	execute	the file role of an include expression
 langphp	log_writes.go	phpLogSyntax.Runs	update	the grammar field for the update part of a loop
 langphp	logging.go	phpLogOrigin	get	lowercase name of the GET container
 langphp	mass_assignment.go	phpFlow.recordMassAssignment	set	a word in the message about mapped fields
@@ -336,11 +340,15 @@ langphp	outside_entry.go	phpRequestName	get	prefix stripped from a possible requ
 langphp	page_calls.go	phpFlow.recordValues	has	word in a page limit message
 langphp	password_hash.go	emitPasswordHash	password_hash	the saved kind of a claim
 langphp	password_hash.go	phpSet.finishPasswordHashers	hash	a method on a password hasher
+langphp	path.go	phpFlow.pathUse	execute	the file role used to recognize execution of an included path
 langphp	path.go	phpPathRole	delete	the file operation label returned for unlink
+langphp	path.go	phpPathRole	execute	the file role returned for a PHP include
 langphp	php_url_open.go	phpFlow.symfonyOperationMethod	file	a method on a Symfony controller receiver
 langphp	recovery_delivery.go	hashOutputBits	md5	the name of an algorithm
 langphp	recovery_delivery.go	hashOutputBits	sha1	the name of an algorithm
 langphp	security_fields.go	phpSet.passwordHashCall	hash	a method on a password hasher
+langphp	sql.go	phpFlow.sqlClaim	execute	the internal operation that selects saved text and evidence for a prepared statement
+langphp	sql.go	phpFlow.sqlExecPrepared	execute	the recorded operation for an ordinary prepared statement
 langphp	sql.go	phpFlow.sqlPrepare	prepare	the recorded operation label of an ordinary prepared statement
 langphp	sql.go	selectColumns	from	the SQL keyword after a list of columns
 langphp	sql.go	selectColumns	select	the SQL keyword before a list of columns

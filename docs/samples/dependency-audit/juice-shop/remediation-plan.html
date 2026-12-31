@@ -429,6 +429,7 @@ summary{font-weight:650}
 .card.b h3{color:var(--b)}
 .card.plain h3{color:var(--muted)}
 .big{font-size:25px;font-weight:750;line-height:1.2;margin:4px 0 12px}
+.under{color:var(--muted);margin:-8px 0 12px}
 dl{display:grid;grid-template-columns:104px minmax(0,1fr);gap:9px 12px;margin:0}
 dt{font-weight:700;font-size:13px;color:var(--muted);padding-top:2px}
 dd{margin:0}
@@ -520,7 +521,7 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
 <p class="big">42 of the plan&#39;s 73 fixes</p>
 <dl><dt>Rework</dt><dd><strong>None expected.</strong> Every package stays within its current major version.</dd><dt>Runtime</dt><dd>Stays on Node <code>24</code>.</dd><dt>To review</dt><dd>5 pull requests, the first one for tests.</dd><dt><a href="#p1-decision-3">Decision required</a></dt><dd>3 forced versions: <code>handlebars</code>, <code>moment</code> and <code>ws</code>.</dd><dt>If you stop</dt><dd>The 31 fixes of Phase 2 are missing.</dd></dl></section>
 <section class="card b"><h3>Phase 2 · Major upgrades</h3>
-<p class="big">Fixes 31 more: 73 of 81, 1 planned version not decided</p>
+<p class="big">Fixes 31 more: 73 of 81</p><p class="under">1 planned version not decided</p>
 <dl><dt>Rework</dt><dd><strong>Likely.</strong> 9 packages move to a new major version: <code>express-rate-limit</code>, <code>sanitize-html</code>, <code>@cyclonedx/cyclonedx-npm</code>, <code>express-jwt</code> and 5 more. 14 forced versions cross a major version. 3 packages move across a version line as part of a step. How much code must change is not known before it is tried.</dd><dt>Runtime</dt><dd>No change needed.</dd><dt>To review</dt><dd>23 more pull requests. 28 total for both phases.</dd><dt><a href="#p1-decision-5">Decision required</a></dt><dd>14 forced versions: <code>@fastify/busboy</code>, <code>@peculiar/utils</code>, <code>@tootallnate/once</code>, <code>base64url</code> and 10 more.</dd><dt>Still open</dt><dd>8 (4 critical, 3 high and 1 moderate). For 1 planned version Audit could not decide about an advisory: <code>tar 8.2.3</code> (<code>GHSA-7p36-m9mf-cxv7</code>).</dd></dl></section>
 </div>
 <div class="note"><p><strong>Recommended:</strong> merge Phase 1 first. Then go on with Phase 2 as far as its tests pass. <strong>The trade:</strong> Phase 2 fixes 31 more, and costs likely code changes.</p><p class="sub">A fixed rule makes this sentence. It compares what fixes advisories, without the forced versions. It does not know how much work a major upgrade is.</p></div>

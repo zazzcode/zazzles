@@ -153,6 +153,7 @@ summary{font-weight:650}
 .card.b h3{color:var(--b)}
 .card.plain h3{color:var(--muted)}
 .big{font-size:25px;font-weight:750;line-height:1.2;margin:4px 0 12px}
+.under{color:var(--muted);margin:-8px 0 12px}
 dl{display:grid;grid-template-columns:104px minmax(0,1fr);gap:9px 12px;margin:0}
 dt{font-weight:700;font-size:13px;color:var(--muted);padding-top:2px}
 dd{margin:0}
@@ -243,10 +244,10 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
 <p class="lead"><strong>One plan, in two phases.</strong> Phase 2 builds on Phase 1. All pull requests are prepared. You decide how far to merge.</p>
 <div class="scroll" role="region" aria-label="The plan as a bar" tabindex="0"><svg class="bar" viewBox="0 0 1000 34" role="img" aria-label="Vulnerable package copies: 7 Phase 1, 9 Phase 2"><rect class="fill-a" x="0" y="0" width="437" height="34"/><text class="on-a" x="218" y="22" text-anchor="middle">7 Phase 1</text><rect class="fill-b" x="437" y="0" width="562" height="34"/><text class="on-b" x="718" y="22" text-anchor="middle">9 Phase 2</text></svg></div>
 <div class="cards"><section class="card a"><h3>Phase 1 · Updates only</h3>
-<p class="big">7 of the plan&#39;s 16 fixes, 1 planned version not decided</p>
+<p class="big">7 of the plan&#39;s 16 fixes</p><p class="under">1 planned version not decided</p>
 <dl><dt>Rework</dt><dd><strong>None expected.</strong> Every package stays within its current major version.</dd><dt>Runtime</dt><dd>Stays on Node <code>24</code>.</dd><dt>To review</dt><dd>3 pull requests, the first one for tests.</dd><dt><a href="#p1-decision-3">Decision required</a></dt><dd>1 forced version: <code>mongodb</code>.</dd><dt>If you stop</dt><dd>The 9 fixes of Phase 2 are missing. For 1 planned version Audit could not decide about an advisory: <code>dompurify 3.5.2</code> (<code>GHSA-v9jr-rg53-9pgp</code>).</dd></dl></section>
 <section class="card b"><h3>Phase 2 · Major upgrades</h3>
-<p class="big">Fixes 9 more: 16 of 16, 1 planned version not decided</p>
+<p class="big">Fixes 9 more: 16 of 16</p><p class="under">1 planned version not decided</p>
 <dl><dt>Rework</dt><dd><strong>Likely.</strong> 1 package moves to a new major version: <code>next</code>. 2 forced versions cross a major version. 1 package moves across a version line as part of a step. How much code must change is not known before it is tried.</dd><dt>Runtime</dt><dd>No change needed.</dd><dt>To review</dt><dd>4 more pull requests. 7 total for both phases.</dd><dt><a href="#p1-decision-5">Decision required</a></dt><dd>2 forced versions: <code>glob</code> and <code>minimatch</code>.</dd><dt>Still open</dt><dd>For 1 planned version Audit could not decide about an advisory: <code>dompurify 3.5.2</code> (<code>GHSA-v9jr-rg53-9pgp</code>).</dd></dl></section>
 </div>
 <div class="note"><p><strong>Recommended:</strong> merge Phase 1 first. Then go on with Phase 2 as far as its tests pass. <strong>The trade:</strong> Phase 2 fixes 9 more, and costs likely code changes.</p><p class="sub">A fixed rule makes this sentence. It compares what fixes advisories, without the forced versions. It does not know how much work a major upgrade is.</p></div>

@@ -160,9 +160,9 @@ A major upgrade needs no separate answer. You decide by merging or closing it. L
 - "6 of the plan's 10 fixes" is the share of a phase or a step. With two options it reads "3 of Option A's 9 fixes".
   Audit counts it with the whole plan merged. Merged alone, a step can fix fewer, so run Audit again after a part to get
   the exact number.
-- "1 planned version not decided" stands beside a count when an advisory does not say clearly whether it names a version of
+- "1 planned version not decided" stands beside a count, or below the number of a card, when an advisory does not say clearly whether it names a version of
   the plan. The count takes that version for fixed. "What stays open" names it with the advisory. Read the advisory.
-- "But the package manager can refuse the plan" stands beside a count when Audit found no set of versions that all go together. The sentence below
+- "But the package manager can refuse the plan" stands in the same places when Audit found no set of versions that all go together. The sentence below
   names each pair, such as "a 1.4.0 refuses b 1.4.0", and so does the step. Look at that pair: try its steps with the package manager, or look
   for another release of one of the two. A step that needs neither of them can go ahead. The count holds only when the whole plan can be installed.
 - "1 step not confirmed" stands there when Audit cannot tell what a new package brings with it. The step names the package to look up in the lockfile.

@@ -117,6 +117,7 @@ summary{font-weight:650}
 .card.b h3{color:var(--b)}
 .card.plain h3{color:var(--muted)}
 .big{font-size:25px;font-weight:750;line-height:1.2;margin:4px 0 12px}
+.under{color:var(--muted);margin:-8px 0 12px}
 dl{display:grid;grid-template-columns:104px minmax(0,1fr);gap:9px 12px;margin:0}
 dt{font-weight:700;font-size:13px;color:var(--muted);padding-top:2px}
 dd{margin:0}
@@ -205,7 +206,7 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
 <p class="lead"><strong>One plan.</strong> There is nothing to choose between.</p>
 <div class="scroll" role="region" aria-label="The plan as a bar" tabindex="0"><svg class="bar" viewBox="0 0 1000 34" role="img" aria-label="Vulnerable packages: 30 fixed"><rect class="fill-a" x="0" y="0" width="1000" height="34"/><text class="on-a" x="500" y="22" text-anchor="middle">30 fixed</text></svg></div>
 <div class="cards one"><section class="card a"><h3>The plan</h3>
-<p class="big">Fixes 30 of 30, 1 planned version not decided</p>
+<p class="big">Fixes 30 of 30</p><p class="under">1 planned version not decided</p>
 <dl><dt>Rework</dt><dd><strong>None expected.</strong> Every package stays within its current major version. The change to PHP <code>8.3.x</code> can need code changes.</dd><dt>Runtime</dt><dd><strong>PHP <code>8.1.x</code> → <code>8.3.x</code>.</strong> For 2 of 31 steps it is not known whether today&#39;s runtime is enough.</dd><dt>To review</dt><dd>3 pull requests, the first one for tests.</dd><dt><a href="#p1-decision-3">Decision required</a></dt><dd>PHP <code>8.1.x</code> → <code>8.3.x</code>.</dd><dt>Still open</dt><dd>For 1 planned version Audit could not decide about an advisory: <code>masterminds/html5 2.13.1</code> (<code>GHSA-p6mp-phfc-4fr2</code>).</dd></dl></section>
 </div>
 <div class="note"><p><strong>Recommended:</strong> merge the plan in the order below, as far as its tests pass.</p></div>

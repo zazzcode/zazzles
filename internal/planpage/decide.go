@@ -22,9 +22,10 @@ type openingView struct {
 // words2 is a statement whose first words stand out.
 type words2 struct{ Strong, Text string }
 
+// card is one part of the plan. Fixes is only the number, and Under what that number takes for granted.
 type card struct {
-	Class, Title, Fixes string
-	Rows                []cardRow
+	Class, Title, Fixes, Under string
+	Rows                       []cardRow
 }
 
 // cardRow is one line of a card. With a URL its label leads to a decision.
@@ -260,6 +261,18 @@ func (p *project) withDoubt(count, place string) string {
 	return count
 }
 
+// underCount says below the number of a card what that number takes for granted, "" when there is nothing.
+func (p *project) underCount(place string) string {
+	var said []string
+	for _, d := range p.Doubts(place) {
+		said = append(said, d.Beside)
+	}
+	if p.canBeRefused() {
+		said = append(said, plan.IfSetAccepted)
+	}
+	return capital(inRow(said))
+}
+
 // ---- the opening ----
 
 func (p *project) opening() openingView {
@@ -306,7 +319,7 @@ func (p *project) firstCard() card {
 	c := card{Class: "a", Title: p.heading(plan.PlaceOptionA, p.columns()[0]...), Fixes: fixesNotKnown}
 	if text := capital(p.firstText()); text != "" {
 		if c.Fixes = text; text != stepNoFix {
-			c.Fixes = p.withDoubt(text, plan.PlaceOptionA)
+			c.Under = p.underCount(plan.PlaceOptionA)
 		}
 	}
 	stop := cardRow{Label: labelStop, words2: words2{Text: stopOpenNotKnown}}
@@ -342,7 +355,7 @@ func (p *project) secondCard() card {
 		if n := more(first, end.Cleared.Value); n != nil {
 			c.Fixes = fmt.Sprintf(fixesMore, *n, p.ofToday(*end.Cleared.Value))
 		}
-		c.Fixes = p.withDoubt(c.Fixes, plan.PlaceOptionB)
+		c.Under = p.underCount(plan.PlaceOptionB)
 	}
 	places := p.columns()[1]
 	review := sentences(p.reviewText(places, reviewMore, moreRequestNoun), fmt.Sprintf(reviewTotal, len(p.Units)))
@@ -353,7 +366,7 @@ func (p *project) secondCard() card {
 func (p *project) optionCard(place string) card {
 	c := card{Class: placeClass(place), Title: p.heading(place, plan.PlaceCommon, place), Fixes: fixesNotKnown}
 	if end := p.end(place); end != nil && end.Cleared.Value != nil {
-		c.Fixes = p.withDoubt(fmt.Sprintf(fixesCount, p.ofToday(*end.Cleared.Value)), place)
+		c.Fixes, c.Under = fmt.Sprintf(fixesCount, p.ofToday(*end.Cleared.Value)), p.underCount(place)
 	}
 	places := []string{plan.PlaceCommon, place}
 	c.Rows = append(p.costRows(places, p.reviewText(places, reviewFirst, requestNoun)), p.openRow(place))
@@ -374,7 +387,7 @@ func (p *project) wholeCard() card {
 				c.Fixes = fmt.Sprintf(fixesTheOne, p.noun.one)
 			}
 		}
-		c.Fixes = p.ifAccepted(p.withDoubt(c.Fixes, end.Place))
+		c.Under = p.underCount(end.Place)
 	}
 	places := p.columns()[0]
 	c.Rows = append(p.costRows(places, p.reviewText(places, reviewFirst, requestNoun)), p.openRow(end.Place))

@@ -137,7 +137,7 @@ action reaches.
 `remediation-plan.json` (schema `zazzles.audit.remediation-plan/v1`,
 [file](../schema/zazzles.audit.remediation-plan.v1.schema.json)) is the remediation plan of the
 repository in one file, with a part for each project. It stands at the top of the run folder,
-beside `findings.json`. `run`, `ingest` (also `--raw`), `enrich` and `report` write it. `enrich`
+beside `findings.json`. A program reads its planned pull requests one at a time with [`audit query plan`](../query.md#plan), which proves the file first. `run`, `ingest` (also `--raw`), `enrich` and `report` write it. `enrich`
 on a folder without `raw/` writes none and removes an older one.
 
 The same commands draw [`remediation-plan.html`](../guides/remediation-plan.md) from it, the

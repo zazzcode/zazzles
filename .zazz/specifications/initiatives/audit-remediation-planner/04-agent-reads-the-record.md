@@ -122,6 +122,8 @@ All five read the installed cards and look for fixed phrases. Those phrases give
 - **Left alone:** `TestInstallUnattendedRun` also holds the order of `SKILL.md`, "The order of a run". The steps keep their numbers, and step 6 says that with a plan the updates come first.
 - **Tried** in a copy outside the checkout: with the new texts and the tests of today exactly these five fail. With the proposed phrases all 147 tests of `agent/install` pass, also with the passages that review passes 5 and 6 changed. `TestInstallPythonPHPProof` holds phrases of the section on proof, and they all stay. The tests of `agent/internal/intake` and `agent/cli` pass
   unchanged, also with D-8.
+- **Two public guides are held too, and need no change of a test.** `TestGuidesPutTestsFirst` reads `running-a-remediation.md` and `planning-review-units.md`. Its phrases stay, and the sentences around them change: a planned
+  pull request stands on its `parent`. The first one, and work that is not in the plan, stands "on the original base, or on the last of the drafts with the working tests and the removals". Tried in the same copy: the test passes unchanged.
 
 ## Files
 
@@ -132,8 +134,8 @@ About 32 counted files, an estimate. One pull request: the cards and the output 
 | Twelve cards under `agent/assets/remediate/` | The [texts](04-card-texts.md), word for word |
 | The five test files above; `agent/install/plan_guidance_test.go`, new | The phrases; the acceptance below, in both installed copies |
 | `agent/internal/intake/recommendations.go`, `recommendations_plan_test.go` beside it, new | D-8 |
-| `docs/agent/how-it-works.md`, `running-a-remediation.md`, `planning-review-units.md` | How the Agent uses the plan. The text on `layer` goes |
-| `docs/audit/guides/remediation-plan.md`, `docs/audit/how-it-works.md`, `docs/audit/reference/records.md`, `docs/remediation/README.md`, `docs/remediation/audit/before-an-upgrade.md`, `docs/remediation/audit/choosing-an-upgrade.md`, `README.md` | The sentences that give the old order, and those that say that the Agent does not follow the plan yet. That nobody writes the work file for the user stays true until 04b-2 |
+| `docs/agent/how-it-works.md`, `running-a-remediation.md`, `planning-review-units.md` | How the Agent uses the plan. The text on `layer` goes. No sentence sends an `independent` step of the plan to the tests draft: it stands on its `parent` |
+| `docs/audit/guides/remediation-plan.md`, `docs/audit/how-it-works.md`, `docs/audit/reference/records.md`, `docs/remediation/README.md`, `docs/remediation/audit/before-an-upgrade.md`, `docs/remediation/audit/choosing-an-upgrade.md`, `README.md` | The sentences that give the old order, and those that say that the Agent does not follow the plan yet. In `before-an-upgrade.md` also where new tests go (D-5): the first draft makes the tests work and has the basic ones, and new tests for a forced version or for changed code stand in that draft. That nobody writes the work file for the user stays true until 04b-2 |
 | This page, the texts, the plan, the indexes | State |
 
 No byte of a plan, a report or a page changes, and `algorithm` stays.

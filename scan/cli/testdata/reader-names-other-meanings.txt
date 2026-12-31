@@ -337,9 +337,9 @@ parse	path_claims.go	FinishPathFlows	from	a word in the explanation of a selecti
 parse	path_claims.go	FinishPathFlows	raw	a protection label and a word in the explanation of a selected value
 parse	path_claims.go	guardDescription	release	a software version in the text of a claim
 parse	path_claims.go	guardDescription	send_from_directory	A phrase in a guard description
-parse	path_claims.go	pathOperationNames	join	a common path operation subject to the receiver check
+parse	path_claims.go	pathOperationNames	join	path module receiver constraint
 parse	path_claims.go	pathReceivers	fs	the name of a variable that holds a path or file module, matched by its spelling in every language
-parse	path_claims.go	pathTransformKinds	join	the path operation mapped to the join transform
+parse	path_claims.go	pathTransformKinds	join	path composition transform
 parse	path_claims.go	pathTransformKinds	trim	the last part of a callee name in the shared path transformation table
 parse	regex_capture.go	ApplyCaptureRule	raw	a protection label
 parse	sql_text_source.go	AttachSQLTextSource	all	a word in the explanation of source excerpt limits

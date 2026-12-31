@@ -89,15 +89,18 @@ writing temporary artifacts outside every worktree (for example under `/tmp/`)
 and removing them once verification finishes. Before classifying an issue as
 **Already resolved**, verify every contract requirement in the issue (expected
 behavior, regression test coverage, and any linked cleanup or spec notes—not
-only whether the runtime symptom disappeared); if required tests or cleanup
-remain, treat it as partially resolved. Classify the issue into one of three
-outcomes:
+only whether the runtime symptom disappeared). If only part of the issue is
+resolved, do not close under Step 4A: keep the issue open and route into
+Step 4B (**Still exists and actionable** when the remaining gap is clear and
+authorized, noting what is already resolved and what remains in the start
+comment, or **Needs rethink, decision, or spec** when owner input is needed).
+Classify the issue into one of three outcomes:
 
 | Outcome | Meaning | Next step |
 | --- | --- | --- |
-| **Already resolved** | Later work fixed the full defect, verified on the current integration head | Go to [Step 4A](#4a-already-resolved-comment-and-close) |
-| **Needs rethink, decision, or spec** | Open design choices remain in the issue, the subsystem changed enough that the original premise no longer holds, or scope outgrows an issue | Go to [Step 4B](#4b-still-exists-align-then-create-worktree) and **pause before creating a worktree** |
-| **Still exists and actionable** | Observed vs. expected behavior, reproduction, and acceptance criteria are clear with no unresolved owner decision | Go to [Step 4B](#4b-still-exists-align-then-create-worktree) |
+| **Already resolved** | Later work satisfied the full issue contract (behavior, tests, and cleanup), verified on the current integration head | Go to [Step 4A](#4a-already-resolved-comment-and-close) |
+| **Needs rethink, decision, or spec** | Open design choices remain, the premise changed, scope outgrows an issue, or a partial resolution needs owner direction | Go to [Step 4B](#4b-still-exists-align-then-create-worktree) and **pause before creating a worktree** |
+| **Still exists and actionable** | Observed vs. expected behavior, reproduction, and acceptance criteria for the issue (or remaining gap) are clear with no unresolved owner decision | Go to [Step 4B](#4b-still-exists-align-then-create-worktree) |
 
 ### 4A. Already resolved: comment and close
 
@@ -106,8 +109,8 @@ outcomes:
    verification command run on the current integration head, and the observed
    result. Keep secrets, raw logs, and machine-local paths out of public comments.
 3. Confirm closure is authorized (explicitly requested in the intake instruction
-   or confirmed by the owner). If only part of the issue is resolved, keep the
-   issue open, post what was resolved, and state the remaining gap.
+   or confirmed by the owner) and the full issue contract is satisfied (partial
+   resolution routes to Step 4B, not Step 4A).
 4. Post the resolution comment using the template and `gh issue comment <num> --body-file <file>`
    pattern in `references/workspace-and-comments.md`, remove any active-work label
    if present, and close as completed (`gh issue close <num> --reason completed`,

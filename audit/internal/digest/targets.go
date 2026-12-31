@@ -1,12 +1,14 @@
 package digest
 
 import (
+	"cmp"
 	"maps"
 	"net/url"
 	"slices"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
@@ -26,15 +28,37 @@ func (b *projectBuilder) repository(name string) string {
 	if b.in.Packages == nil {
 		return ""
 	}
-	return RepositoryURL(b.in.Packages[name].Repository)
+	return RepositoryURL(b.saved(name).Repository)
+}
+
+// saved gives the facts that the candidate inputs hold about a package, by the name it has in the registry
+// (packageOf for a declared dependency).
+func (b *projectBuilder) saved(name string) PackageFacts {
+	return b.in.Packages[freshness.CandidateKey(cmp.Or(model.EcosystemOf(b.eco()).GraphName, b.eco()), name)]
+}
+
+// statedNeed copies what a release asks of the runtime, nil when it asks for nothing. The evaluator
+// keeps the need of a PyPI release under the marker variable that it binds.
+func statedNeed(engines map[string]string) map[string]string {
+	if len(engines) == 0 {
+		return nil
+	}
+	need := maps.Clone(engines)
+	if python, ok := need["python_full_version"]; ok {
+		delete(need, "python_full_version")
+		need["python"] = python
+	}
+	return need
 }
 
 // targetFacts takes the target's runtime requirement, deprecation and publish time from the
-// recommendation's release evidence, or from the saved candidate inputs for a step target.
+// recommendation's release evidence, or from the saved candidate inputs for a step target. The
+// evidence leaves out an empty requirement, so the saved inputs say whether that one was read.
 func (b *projectBuilder) targetFacts(r *row) *Target {
 	s, own := r.subject, r.own
+	name := b.packageOf(s)
 	t := &Target{Version: own.target}
-	found := false
+	found, read := false, false
 	for _, id := range own.recommendations {
 		var evidence []facts.RecommendationRelease
 		if rec := b.recs[id]; rec != nil {
@@ -43,19 +67,19 @@ func (b *projectBuilder) targetFacts(r *row) *Target {
 			evidence = b.cand.Joint[i].ReleaseEvidence
 		}
 		for _, release := range evidence {
-			if release.Package == s.name && release.Version == own.target {
+			if release.Package == name && release.Version == own.target {
 				if len(release.Engines) > 0 {
-					t.Runtime = maps.Clone(release.Engines)
+					t.Runtime = statedNeed(release.Engines)
 				}
-				t.Deprecated, found = release.Deprecated, true
+				t.Deprecated, found, read = release.Deprecated, true, true
 			}
 		}
 	}
-	if facts, ok := b.in.Packages[s.name].Releases[own.target]; ok {
+	if facts, ok := b.saved(name).Releases[own.target]; ok {
+		if t.Runtime == nil {
+			t.Runtime, read = statedNeed(facts.Engines), facts.Engines != nil
+		}
 		if !found {
-			if len(facts.Engines) > 0 {
-				t.Runtime = maps.Clone(facts.Engines)
-			}
 			t.Deprecated = facts.Deprecated
 		}
 		t.Published = facts.Published
@@ -66,12 +90,16 @@ func (b *projectBuilder) targetFacts(r *row) *Target {
 		}
 	}
 	t.Compatibility = append([]string(nil), own.peers...)
-	t.RuntimeStatus = b.runtimeStatus(t.Runtime)
+	t.RuntimeStatus = runtimeUnknown
+	if read {
+		t.RuntimeStatus = b.runtimeStatus(t.Runtime)
+	}
 	return t
 }
 
-// runtimeStatus compares the target's runtime requirement with the project's current runtime
-// and the recommended line. A Python current that is a line ("3.9") is checked over the line.
+// runtimeStatus compares a requirement that was read with the project's current runtime and the
+// recommended line. An empty one asks for nothing. A stated line counts as its newest release. A Python floor
+// without a patch ("3.9") is checked over the line.
 func (b *projectBuilder) runtimeStatus(requirements map[string]string) string {
 	if b.cand == nil || b.cand.Runtime == nil {
 		if len(requirements) == 0 {
@@ -87,13 +115,13 @@ func (b *projectBuilder) runtimeStatus(requirements map[string]string) string {
 	if b.policy.Match == nil {
 		return runtimeUnknown
 	}
-	if rt.Runtime == "python" && rt.Current != "" && strings.Count(rt.Current, ".") < 2 {
-		// A Python current bound to a line is met only when the requirement admits the whole line.
+	if rt.Runtime == "python" && rt.Current != "" && rt.CurrentBasis != "line" && strings.Count(rt.Current, ".") < 2 {
+		// Such a floor is met only when the requirement admits the whole line.
 		if on, _ := model.PythonSpecifierOnLine(requirement, rt.Current); on == model.LineAll {
 			return runtimeMet
 		}
 	} else if rt.Current != "" {
-		if matches, supported := b.policy.Match(rt.Current, requirement); supported && matches {
+		if matches, supported := b.policy.Match(rt.CurrentRelease(), requirement); supported && matches {
 			return runtimeMet
 		}
 	} else if lines := b.in.RuntimeLines[rt.Runtime]; len(lines) > 0 && b.everyLine(rt.Runtime, lines, requirement) {

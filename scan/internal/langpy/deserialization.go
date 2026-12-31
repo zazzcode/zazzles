@@ -24,7 +24,7 @@ func (f *pythonFlow) deserializationOperation(call, fn *sitter.Node, args []*sit
 	}
 	keyword := ""
 	switch {
-	case pythonPickleLibrary(lib) && (method == "load" || method == "loads"):
+	case pythonPickleLibrary(lib) && (method == analysispacks.PythonLoad || method == analysispacks.PythonLoads):
 		facts.ContractID = analysispacks.PythonPickle
 	case q == "jsonpickle.decode":
 		facts.ContractID, keyword = analysispacks.PythonJSONPickle, "string"
@@ -33,7 +33,7 @@ func (f *pythonFlow) deserializationOperation(call, fn *sitter.Node, args []*sit
 		if !f.deserializationYAML(call, args, method, &facts) {
 			return
 		}
-	case pyText(m, pyField(fn, "attribute")) == "load":
+	case pyText(m, pyField(fn, "attribute")) == analysispacks.PythonLoad:
 		constructor := pyField(fn, "object")
 		if constructor == nil || constructor.Kind() != "call" {
 			return
@@ -126,7 +126,7 @@ func (f *pythonFlow) pickleSubclass(ctor *sitter.Node, name string) (analysis.Ev
 			continue
 		}
 		switch pyText(target, pyField(stmt, "name")) {
-		case "load":
+		case analysispacks.PythonLoad:
 			return analysis.Evidence{}, false
 		case "find_class":
 			restriction = target.evidence("deserialization_class_restriction", stmt)
@@ -185,12 +185,12 @@ func pythonDeserializerReassigned(m *pythonModule, root string) bool {
 
 func (f *pythonFlow) deserializationYAML(call *sitter.Node, args []*sitter.Node, method string, facts *analysis.DeserializationFacts) bool {
 	switch method {
-	case "unsafe_load", "unsafe_load_all":
+	case analysispacks.PythonUnsafeLoad, analysispacks.PythonUnsafeLoadAll:
 		return true
-	case "full_load", "full_load_all":
+	case analysispacks.PythonFullLoad, analysispacks.PythonFullLoadAll:
 		facts.Capability = analysis.DeserializationRestrictedTypes
 		return true
-	case "load", "load_all":
+	case analysispacks.PythonLoad, analysispacks.PythonLoadAll:
 	default:
 		return false
 	}
@@ -305,7 +305,7 @@ func (f *pythonFlow) isDeserializationTransfer(m *pythonModule, fn *sitter.Node)
 	switch q {
 	case "io.BytesIO", "io.StringIO", "base64.b64decode", "base64.urlsafe_b64decode", "base64.b32decode", "base64.b16decode",
 		"binascii.unhexlify", "binascii.a2b_base64", "zlib.decompress", "gzip.decompress", "bz2.decompress", "lzma.decompress",
-		"urllib.parse.unquote", "urllib.parse.unquote_plus", "urllib.parse.unquote_to_bytes", "urllib.parse.parse_qs", "urllib.parse.parse_qsl":
+		analysispacks.PythonUnquote, analysispacks.PythonUnquotePlus, "urllib.parse.unquote_to_bytes", "urllib.parse.parse_qs", "urllib.parse.parse_qsl":
 		return true
 	}
 	name := pyText(m, fn)
@@ -356,7 +356,7 @@ func (f *pythonFlow) deserializationGuard(e analysis.Evidence) string {
 // constructor, either inline or in a single dominating assignment.
 func (f *pythonFlow) itsdangerousControl(m *pythonModule, fn *sitter.Node) bool {
 	method := pyText(m, pyField(fn, "attribute"))
-	if method != "loads" && method != "unsign" {
+	if method != analysispacks.PythonLoads && method != "unsign" {
 		return false
 	}
 	receiver := pyField(fn, "object")

@@ -60,8 +60,11 @@ func (q *queryBundle) validatePlan(running model.RunBuild) (object, bool, error)
 		return invalid("plan_not_rebuilt", errors.New(planFailure(err)))
 	case bytes.Equal(rebuilt, data):
 		return nil, false, nil
+	// No command leaves the plan of another run, so somebody put the file there.
+	case runID(saved) != runID(current):
+		return invalid("plan_other_run", errors.New(planName+" belongs to another audit run"))
 	// The digests of files do not depend on code, so they are asked before the build. The facts do.
-	case !slices.Equal(saved.Identity.Inputs, current.Identity.Inputs):
+	case dataOf(saved) != dataOf(current) || !slices.Equal(saved.Identity.Inputs, current.Identity.Inputs):
 		return notice("plan_stale"), false, nil
 	case !reflect.DeepEqual(model.RunBuild(saved.Identity.Build), running):
 		return append(notice("plan_other_build"), entry{"written_by", writtenBy(saved.Identity.Build)}), false, nil
@@ -70,6 +73,22 @@ func (q *queryBundle) validatePlan(running model.RunBuild) (object, bool, error)
 	}
 	// The bytes do not say whether a person or the code made the difference.
 	return invalid("plan_mismatch", errors.New(planName+" differs from what this build writes from the same evidence"))
+}
+
+// runID is the audit run that a record names, "" when it names none.
+func runID(r remediationplan.Record) string {
+	if r.Identity.AuditRun == nil {
+		return ""
+	}
+	return r.Identity.AuditRun.ID
+}
+
+// dataOf is the hash of the findings that a record names, "" when it names no run.
+func dataOf(r remediationplan.Record) string {
+	if r.Identity.AuditRun == nil {
+		return ""
+	}
+	return r.Identity.AuditRun.DataSHA256
 }
 
 // rebuildPlan makes the record of the bundle as a writing command does, naming the given build.

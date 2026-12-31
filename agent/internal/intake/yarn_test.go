@@ -12,6 +12,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/internal/testprogram"
 )
 
 // yarnFixtures is the Audit module's Yarn fixtures, written by real Yarn.
@@ -171,9 +173,7 @@ case "$*" in
   *) exit 98 ;;
 esac
 `, responses)
-	if err := os.WriteFile(filepath.Join(os.Getenv("PATH"), "osv-scanner"), []byte(script), 0700); err != nil {
-		t.Fatal(err)
-	}
+	testprogram.Write(t, filepath.Join(os.Getenv("PATH"), "osv-scanner"), []byte(script))
 }
 
 func coverageOf(t *testing.T, r Result, id, scope string) Coverage {

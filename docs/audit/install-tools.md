@@ -54,6 +54,16 @@ export PATH="$(brew --prefix composer)/bin:$(brew --prefix php)/bin:$PATH"
 audit tools
 ```
 
+For [pip-audit from Homebrew](#install-pip-audit):
+
+```bash
+export PATH="$(brew --prefix pip-audit)/bin:$PATH"
+audit tools
+```
+
+Without it, `audit run` leaves the pinned Python files out and ends with exit code 3: "pip-audit was not found on a
+trusted absolute PATH". The report then says "Not audited" for them. That is not a clean result.
+
 ### Make a private folder
 
 ```bash
@@ -195,7 +205,8 @@ on that process's `PATH`.
 
 #### Install pip-audit
 
-On macOS use `brew install pip-audit` or `pipx install pip-audit==2.10.1`. On Linux, use
+On macOS use `brew install pip-audit` or `pipx install pip-audit==2.10.1`. After Homebrew, [put its own
+folder first on `PATH`](#use-the-tools-own-folder), because Audit does not use Homebrew's shared folder. On Linux, use
 `pipx install pip-audit==2.10.1`. On GitHub Actions, set up Python first, then run
 `python -m pip install 'pip-audit==2.10.1' filelock`. The tested version is **2.10.1** with
 Python 3.12 on Apple Silicon. `filelock` supplies the tool's HTTP cache dependency.

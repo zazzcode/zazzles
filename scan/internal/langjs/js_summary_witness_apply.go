@@ -60,6 +60,7 @@ func (f *flow) instantiateJSWitness(call *sitter.Node, plan *jsWitnessPlan, args
 		}
 		child.env[p.name] = child.transfer(args[i], "parameter_binding", p.node)
 	}
+	child.openLogWrites(helper.ChildByFieldName("body"))
 	for _, stmt := range plan.statements {
 		if helper.ChildByFieldName("body").Kind() != "statement_block" {
 			child.returns = append(child.returns, child.transfer(child.eval(stmt), "return_value", stmt))

@@ -40,6 +40,9 @@ func newPlanner(s Source) *planner {
 		p.actions = append(p.actions, action{PlanAction: a, source: fmt.Sprintf("%s%d]", planActions, i)})
 		p.raises = p.raises || planWords[a.Action] == raisesRuntime
 	}
+	if base := s.Candidates.Runtime; base != nil && base.Current == "" {
+		p.raises = p.raises || base.Evaluated != "" || len(base.Projections) > 0
+	}
 	for _, entry := range s.Candidates.Plan.Remaining {
 		for _, step := range entry.NextSteps {
 			p.next = append(p.next, nextStep{step, entry})
@@ -63,12 +66,12 @@ func movesDeclared(a facts.PlanAction) bool {
 // need says what the plan saved about the runtime of an action's release.
 func (p *planner) need(a facts.PlanAction) need {
 	switch {
+	case a.PrerequisiteReason == "current_runtime_unknown":
+		return need{remediationplan.RuntimeNotVerified, remediationplan.ReasonRuntimeNotStated}
 	case !p.raises || a.Prerequisite == "":
 		return need{state: remediationplan.RuntimeMet}
 	case a.PrerequisiteReason == "":
 		return need{state: remediationplan.RuntimeNeeded}
-	case a.PrerequisiteReason == "current_runtime_unknown":
-		return need{remediationplan.RuntimeNotVerified, remediationplan.ReasonRuntimeNotStated}
 	}
 	return need{remediationplan.RuntimeNotVerified, remediationplan.ReasonRuntimeRequirementUnknown}
 }
@@ -93,18 +96,68 @@ func (p *planner) fromActions() (remediationplan.Count, string) {
 		case a.Target != "":
 			a.held = true
 			s := p.actionStep(*a)
-			if !a.about() {
+			if a.about() {
+				// A joint recommendation is about several declared dependencies, which move together.
+				for _, id := range a.Recommendations {
+					s.Needs = union(s.Needs, declared[id])
+				}
+				s.Needs = slices.DeleteFunc(s.Needs, func(id string) bool { return id == s.ID })
+			} else {
 				s.Needs = following(a.Recommendations, declared)
 			}
 			p.steps = append(p.steps, s)
 		}
 	}
+	p.joinSets()
 	unbalanced := p.carryRest(nil, nil)
+	p.notConfirmed()
 	covered := 0
 	if p.Candidates.Plan != nil {
 		covered = len(p.Candidates.Plan.Covered)
 	}
 	return p.count(covered, remediationplan.BasisEvaluated), unbalanced
+}
+
+// notConfirmed says at each step what the plan asks to check before its fix is trusted. A row has that from the
+// digest, and these steps have no row.
+func (p *planner) notConfirmed() {
+	if p.Candidates.Plan == nil {
+		return
+	}
+	for _, u := range p.Candidates.Plan.Unconfirmed {
+		reason, look := remediationplan.ReasonClearsUnconfirmed, p.inLockfile(u.Package)
+		if u.Reason == facts.ReasonCanBeRefused {
+			reason, look = remediationplan.ReasonCanBeRefused, u.Refuses
+		}
+		for _, a := range p.actions {
+			for i := range p.steps {
+				s := &p.steps[i]
+				if a.Location == u.Location && slices.ContainsFunc(s.Moves, func(m remediationplan.Move) bool { return m.Name == a.Package && m.To == a.Target }) {
+					s.say(aboutClears, reason, look)
+				}
+			}
+		}
+	}
+}
+
+// joinSets makes each step of a joint recommendation of the plan need all the others: they hold together only.
+func (p *planner) joinSets() {
+	if p.Candidates == nil || p.Candidates.Plan == nil {
+		return
+	}
+	for _, id := range p.Candidates.Plan.Joint {
+		var set []string
+		for _, s := range p.steps {
+			if slices.Contains(s.recommendations, id) {
+				set = append(set, s.ID)
+			}
+		}
+		for i := range p.steps {
+			if s := &p.steps[i]; slices.Contains(set, s.ID) {
+				s.Needs = slices.DeleteFunc(union(s.Needs, set), func(id string) bool { return id == s.ID })
+			}
+		}
+	}
 }
 
 func (p *planner) actionStep(a action) made {
@@ -122,6 +175,9 @@ func (p *planner) actionStep(a action) made {
 		s.Line = line
 	}
 	s.move(a.Package, a.Current, a.Target, line)
+	for _, f := range a.Follows {
+		s.move(f.Package, f.Current, f.Target, p.line(p.size(f.Current, f.Target), f.Current))
+	}
 	for _, e := range a.ManifestEdits {
 		s.Edits = append(s.Edits, remediationplan.Edit{File: p.manifest(e), Value: e.Name, Before: e.Range, Target: a.Target})
 	}

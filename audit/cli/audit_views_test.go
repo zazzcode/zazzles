@@ -11,11 +11,15 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/report"
 )
 
+// savedViews holds the saved results of four samples from 2026-12-22. The tests of the views read them, so a new
+// audit of the published samples changes no expectation here. TestAuditPlanningGallery checks the published pages.
+const savedViews = "../testdata/views"
+
 func auditSample(t *testing.T) string {
 	t.Helper()
 	out := t.TempDir()
 	for _, name := range []string{"findings.json", companionName} {
-		data := get(t, filepath.Join("../../docs/samples/dependency-audit/juice-shop", name))
+		data := get(t, filepath.Join(savedViews, "juice-shop", name))
 		if err := os.WriteFile(filepath.Join(out, name), data, 0600); err != nil {
 			t.Fatal(err)
 		}
@@ -51,7 +55,7 @@ func TestAuditReportCountingUnits(t *testing.T) {
 		key string
 		n   int
 	}{
-		{`data-record="change"`, 12}, {`data-record="decision"`, 7}, {`data-record="instance"`, 69}, {`data-record="package"`, 59}, {`data-record="advisory"`, 151}, {`data-mixed="true"`, 4},
+		{`data-record="instance"`, 69}, {`data-record="package"`, 59}, {`data-record="advisory"`, 151},
 	} {
 		if n := strings.Count(doc, test.key); n != test.n {
 			t.Errorf("%s got %d want %d", test.key, n, test.n)
@@ -65,7 +69,7 @@ func renderSample(t *testing.T, out string, args ...string) string {
 	if code := reportCommand(append([]string{"--out", out}, args...), &stdout, &stderr); code != 0 {
 		t.Fatalf("report %d %s", code, stderr.String())
 	}
-	return reportDoc(t, out)
+	return string(get(t, filepath.Join(out, "report.html")))
 }
 
 // The published sample omits raw/. Exercise the renderer on the original pinned
@@ -88,8 +92,8 @@ func fixtureHTML(t *testing.T) string {
 	}
 	doc := page.String()
 	s := screenOffsets(t, doc)
-	t.Logf("published fixture %d bytes, first screen %d / %d", len(doc), s.leftEnd, s.budgetFor())
-	if s.leftEnd > s.budgetFor() {
+	t.Logf("published fixture %d bytes, first screen %d / %d", len(doc), s.end, s.budgetFor())
+	if s.end > s.budgetFor() {
 		t.Error("first screen over budget")
 	}
 	return doc
@@ -135,31 +139,21 @@ func TestAuditReportViewParity(t *testing.T) {
 	put(t, filepath.Join(project, ".zazzles/settings.yaml"), []byte("version: 1\nreports: {default_view: sensitive-example}\n"))
 	for _, bad := range []string{project, filepath.Join(project, "missing"), ""} {
 		var diag strings.Builder
-		if reportCommand([]string{"--out", out, "--report-project", bad}, &diag, &diag) == 0 || strings.Contains(diag.String(), "sensitive-example") || reportDoc(t, out) != first {
+		if reportCommand([]string{"--out", out, "--report-project", bad}, &diag, &diag) == 0 || strings.Contains(diag.String(), "sensitive-example") || string(get(t, filepath.Join(out, "report.html"))) != first {
 			t.Errorf("invalid project published or leaked %s", diag.String())
 		}
 	}
 }
 
-func TestAuditProposedPlanDetails(t *testing.T) {
+func TestAuditInstanceDetails(t *testing.T) {
 	parallel(t)
 	doc := fixtureHTML(t)
-	for _, word := range []string{`id="act-0-13"`, "7.7.8", "Why it remains", "Next decision", "Decision evidence", "Refactor likely", "remediation agent", "Remediation agent handoff", "1 additional clear · 11 related advisory IDs · 2 remaining", `id="instance-c-4715cbcb8f"`, `href="#instance-c-f7142a889f"`, `href="#instance-c-5e0a761c3b"`, "Recorded package checks"} {
+	for _, word := range []string{`id="instance-c-4715cbcb8f"`, `href="#instance-c-f7142a889f"`, `href="#instance-c-5e0a761c3b"`, "Recorded package checks"} {
 		if !strings.Contains(doc, word) {
 			t.Error("missing", word)
 		}
 	}
-	for key, n := range map[string]int{`data-reason="Replacement needed"`: 3, `data-reason="Further parent upgrade"`: 2, `data-reason="Resolution unverified"`: 2, `data-deprecated`: 4} {
-		if got := strings.Count(doc, key); got != n {
-			t.Errorf("%s %d want %d", key, got, n)
-		}
-	}
-}
-
-func TestAuditPlanPhases(t *testing.T) {
-	parallel(t)
-	doc := fixtureHTML(t)
-	for key, n := range map[string]int{`data-refactor="true"`: 8, `data-phase="1"`: 2, `data-phase="2"`: 8, `data-phase="3"`: 2, `Check runtime`: 1, `Support ending`: 15, `Verification required`: 18, `id="act-0-1"`: 1, `id="act-1-1"`: 1, `id="coverage"`: 1, `id="run-settings"`: 1} {
+	for key, n := range map[string]int{`data-deprecated`: 4, `Support ending`: 15, `Verification required`: 18, `id="coverage"`: 1, `id="run-settings"`: 1} {
 		if got := strings.Count(doc, key); got != n {
 			t.Errorf("%s %d want %d", key, got, n)
 		}
@@ -180,7 +174,7 @@ func TestAuditFreshReportViews(t *testing.T) {
 		}
 		expect(t, 0, testEnv(), "run", "--target", target, "--out", out)
 		doc := reportDoc(t, out)
-		if !strings.Contains(doc, `data-default-view="`+v+`"`) || !strings.Contains(doc, "Recommendations not evaluated") || strings.Contains(doc, `href="#actions"`) {
+		if !strings.Contains(doc, `data-default-view="`+v+`"`) || !strings.Contains(doc, `Why there are no steps: <a href="`+planPageName+`">remediation plan</a>.`) {
 			t.Errorf("wrong fresh report for %s", v)
 		}
 	}
@@ -212,14 +206,11 @@ func TestAuditImportAndDetachedReplayViews(t *testing.T) {
 	}
 }
 
-func TestAuditRecommendationsWithoutInstallationDigest(t *testing.T) {
+func TestAuditSamplesWithoutInstallationCounts(t *testing.T) {
 	parallel(t)
-	for _, tc := range []struct {
-		name, title, example string
-		actions, unresolved  int
-	}{
-		{"vuln-symfony", "Proposed remediation plan", "symfony/doctrine-bridge", 23, 7},
-		{"ThreatByte", "Package recommendations", "flask 2.2.5 → 3.1.3", 3, 1},
+	for _, tc := range []struct{ name, example string }{
+		{"vuln-symfony", "symfony/doctrine-bridge v6.4.22"},
+		{"ThreatByte", "flask 2.2.5"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f, page := samplePage(t, tc.name)
@@ -237,22 +228,19 @@ func TestAuditRecommendationsWithoutInstallationDigest(t *testing.T) {
 			} else if !section && tc.name == "vuln-symfony" {
 				t.Error("missing package maintenance section")
 			}
-			doc, _, ok := strings.Cut(page, `id="findings"`)
-			if !ok || !strings.Contains(doc, `href="#actions"`) || !strings.Contains(doc, `class="phase-zero"`) || !strings.Contains(doc, `class="sequence"`) || strings.Count(doc, `data-filter-plan="`) != 3 || !strings.Contains(doc, tc.title) || !strings.Contains(doc, tc.example) ||
-				strings.Count(doc, `data-record="proposal"`) != tc.actions || strings.Count(doc, `data-record="review"`) != tc.unresolved ||
-				strings.Contains(doc, "Covered by proposed plan") || strings.Contains(doc, "0 affected copies in computed projects") {
-				t.Fatalf("expected %d proposed actions and %d reviews before findings without installation credit", tc.actions, tc.unresolved)
+			if !strings.Contains(page, tc.example) || strings.Contains(page, "0 affected copies in computed projects") {
+				t.Fatalf("the page lacks %q, or counts installations that no data gives", tc.example)
 			}
 		})
 	}
 }
 
-// capital pairs a Python project with package recommendations and a Yarn frontend whose
-// installations are counted, so one page carries both explanations.
+// capital pairs a Python project whose installations are not counted and a Yarn frontend whose
+// installations are, so one page carries both explanations.
 func TestAuditPythonBesideYarnSample(t *testing.T) {
 	parallel(t)
 	_, page := samplePage(t, "capital")
-	for _, want := range []string{"Package recommendations", "fastapi 0.79.0 → 0.109.1", "Needs investigation", "search was inconclusive", "Project root", "Coverage gap", "individual installations", "python:3.9.10-slim", "Recommended Python 3.15.x", "Verify the deployed version", "Proposed remediation plan", "94 affected copies in computed projects", "frontend (yarn)"} {
+	for _, want := range []string{"fastapi 0.79.0", "Project root", "Coverage gap", "individual installations", "python:3.9.10-slim", "94 affected copies in computed projects", "frontend (yarn)"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("missing explanation %q", want)
 		}
@@ -269,20 +257,12 @@ func TestAuditPythonBesideYarnSample(t *testing.T) {
 	if !strings.Contains(page, "<summary>Package maintenance · ") || !strings.Contains(page, "Publication activity · Not assessed") {
 		t.Error("missing package maintenance section or its activity line")
 	}
-	doc, _, ok := strings.Cut(page, `id="findings"`)
-	if !ok || !strings.Contains(doc, `href="#actions"`) || !strings.Contains(doc, `class="phase-zero"`) || !strings.Contains(doc, `class="sequence"`) || strings.Count(doc, `data-filter-plan="`) != 4 ||
-		!strings.Contains(doc, "Package recommendations") || !strings.Contains(doc, "fastapi 0.79.0 → 0.109.1") {
-		t.Fatal("missing plan structure before the findings")
-	}
-	if strings.Count(doc, `data-record="proposal"`) != 2 || strings.Count(doc, `data-record="review"`) != 1 || strings.Count(doc, `data-record="change"`) != 4 || strings.Count(doc, `data-record="decision"`) != 4 {
-		t.Fatal("expected two Python recommendations, one review, and four Yarn changes and decisions")
-	}
 }
 
-// samplePage renders a curated gallery sample's report as the gallery test does.
+// samplePage renders the report of a saved sample as the gallery test does.
 func samplePage(t *testing.T, name string) (model.Findings, string) {
 	t.Helper()
-	dir := filepath.Join("../../docs/samples/dependency-audit", name)
+	dir := filepath.Join(savedViews, name)
 	f, err := loadFindings(dir)
 	if err != nil {
 		t.Fatal(err)
@@ -321,8 +301,8 @@ func TestPinnedRecommendationBundleViews(t *testing.T) {
 	env.packageTransport = adviceTransport(pypiFixtureResponse)
 	expect(t, 0, env, "run", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--no-input")
 	first := reportDoc(t, out)
-	if !strings.Contains(first, recommendationChild+" 1.0.0 → 1.1.0") || !strings.Contains(first, `data-record="proposal"`) || strings.Contains(first, "No run evidence was built") {
-		t.Fatal("missing package recommendation or run evidence")
+	if !strings.Contains(first, "<code>"+recommendationChild+" 1.1.0</code>") || strings.Contains(first, "No run evidence was built") {
+		t.Fatal("missing the recorded fix or run evidence")
 	}
 	saved := map[string]string{}
 	for _, file := range []string{"raw/run.json", "findings.json", companionName, evidenceName, digestName, dependenciesName, "summary.md"} {
@@ -382,12 +362,11 @@ func TestMixedReportPreservesSavedVerdict(t *testing.T) {
 	result := depdigest.Build(in)
 	displayCandidates(&f, in.Candidates)
 	f.Projects = append(f.Projects, model.Project{Dir: "service", Ecosystem: "python"})
-	f.CandidateReport.Unresolved = append(f.CandidateReport.Unresolved, model.CandidateAssessmentSummary{Project: "service", Ecosystem: "python", Package: "example", Version: "1", Status: "unknown"})
 	var page strings.Builder
 	if err := report.WriteHTMLEvidence(&page, f, "", &report.Digest{Header: result.Header, Records: result.Records, Copies: result.Copies}, nil); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"Saved dependency records · 62 rows", "Package reviews<b>1", "Needs a decision · 8"} {
+	for _, want := range []string{"Affected dependency instances<b>69</b>", "69 affected copies in 2 projects: 43 production, 26 development."} {
 		if !strings.Contains(page.String(), want) {
 			t.Errorf("missing %s", want)
 		}

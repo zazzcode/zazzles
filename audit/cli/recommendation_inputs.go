@@ -20,7 +20,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
-const recommendationEvaluator = 14
+const recommendationEvaluator = 15
 const pythonDeclarationName = "python-declarations.json"
 
 type pythonDeclarations struct {
@@ -178,16 +178,14 @@ func (b bundle) otherCandidateGraphsOnRuntime(index int, p model.Project, scope 
 			result.Reasons = []string{"declarations_unavailable"}
 			return result
 		}
-		override := ""
-		if base := b.runtimeBaseline(index, "php"); runtimeMove(base) != "" {
-			override = runtimeMove(base)
-		}
-		graph, err := composer.CopyGraphOn(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path], override)
-		if err != nil {
-			result.Reasons = []string{"lockfile_graph_unavailable"}
-			return result
-		}
-		return b.recommendCandidateGraph(graph, project, scope, policy)
+		return b.evaluateOnRuntime(index, p, func() facts.ProjectCandidates {
+			graph, err := composer.CopyGraphOn(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path], evaluatedRelease(b.runtimeBaseline(index, "php")))
+			if err != nil {
+				result.Reasons = []string{"lockfile_graph_unavailable"}
+				return result
+			}
+			return b.recommendCandidateGraph(graph, project, scope, policy)
+		})
 	case "python":
 		var declarations pythonDeclarations
 		if ref := pr.PythonDeclarations; ref != nil {
@@ -203,13 +201,9 @@ func (b bundle) otherCandidateGraphsOnRuntime(index int, p model.Project, scope 
 			if err != nil {
 				continue
 			}
-			sources := make([][]byte, 0, len(entry.Sources))
-			for _, source := range entry.Sources {
-				sources = append(sources, b.Raw[source.Raw.Path])
-			}
 			defaults := declarations.PublicDefaults
 			if p.Tool.Name == run.PipAudit {
-				defaults = defaults && freshness.PinSourcesPublic(sources)
+				defaults = defaults && b.pinsPublic(entry)
 			}
 			graph := python.CopyGraphForProjection(entry.Source, b.Raw[entry.Snapshot.Path], declarations.Manifest,
 				declarations.Workspaces, defaults, p.Markers, entry.Scope)

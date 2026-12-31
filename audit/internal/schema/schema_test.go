@@ -17,7 +17,7 @@ import (
 const testdata = "../../testdata"
 
 // currentEvaluator mirrors the audit's candidate evaluator version for mode selection.
-const currentEvaluator = 14
+const currentEvaluator = 15
 
 // TestGoldensValidate checks every golden and sample JSON under audit/testdata that carries one
 // of the four schema identifiers, and the legacy and evaluator-4 bundles in legacy mode.
@@ -46,7 +46,9 @@ func TestGoldensValidate(t *testing.T) {
 			return nil
 		}
 		mode := Current
-		if strings.Contains(filepath.ToSlash(name), "/recommendations/legacy08/") {
+		// The runs of an older evaluator keep the form that they had.
+		if strings.Contains(filepath.ToSlash(name), "/recommendations/legacy08/") || strings.Contains(filepath.ToSlash(name), "/runtime/pre-target/") ||
+			strings.Contains(filepath.ToSlash(name), "/views/") {
 			mode = Legacy
 		}
 		if err := Validate(file, data, mode); err != nil {
@@ -212,7 +214,7 @@ func TestValidatorRejects(t *testing.T) {
 
 func TestSchemaKeywordSubset(t *testing.T) {
 	names := Names()
-	want := []string{CandidateInputs, Dependency, Remediation, Run, Usage, Findings, Comparison, ComparisonObjective, ComparisonContext, Evidence, ComparisonEvidence, RuntimeSchedules, RuntimeLifecycle, RuntimeObservation, SupportDates, Inventory, RemediationPlan}
+	want := []string{CandidateInputs, Dependency, Remediation, Run, Usage, Findings, Comparison, ComparisonObjective, ComparisonContext, Evidence, ComparisonEvidence, RuntimeSchedules, RuntimeLifecycle, RuntimeObservation, SupportDates, Inventory, RemediationPlan, RemediationWork}
 	slices.Sort(want)
 	if !slices.Equal(names, want) {
 		t.Fatalf("embedded schemas %v, want %v", names, want)

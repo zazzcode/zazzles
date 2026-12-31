@@ -31,7 +31,7 @@ Each file has one type. Put a new rule into the type that matches the question i
 
 | Type | Holds | Files |
 | --- | --- | --- |
-| Design and project preferences | How the product decides, records and recommends, and how the project prefers work to be done | [`design-principles.md`](design-principles.md), [`scan-design.md`](scan-design.md), [`html-reports.md`](html-reports.md), [`general-detection.md`](general-detection.md), [`tracing.md`](tracing.md), [`decision-model-requests.md`](decision-model-requests.md), [`analyzers.md`](analyzers.md), [`project-preferences.md`](project-preferences.md) |
+| Design and project preferences | How the product decides, records and recommends, and how the project prefers work to be done | [`design-principles.md`](design-principles.md), [`scan-design.md`](scan-design.md), [`html-reports.md`](html-reports.md), [`remediation-plan-page.md`](remediation-plan-page.md), [`general-detection.md`](general-detection.md), [`tracing.md`](tracing.md), [`decision-model-requests.md`](decision-model-requests.md), [`analyzers.md`](analyzers.md), [`project-preferences.md`](project-preferences.md) |
 | Code and tests | How code is laid out and tested | [`code-structure.md`](code-structure.md), [`testing.md`](testing.md) |
 | Process | How bugs are investigated, how pull requests are sized, split, titled, reviewed and merged, and where the output of a run is kept | [`bug-fixes.md`](bug-fixes.md), [`pr-process.md`](pr-process.md), [`pr-slices.md`](pr-slices.md), [`run-artifacts.md`](run-artifacts.md) |
 | Implementation planning | How to organize an initiative and its work bundle, plan, supporting material and dependent slices | [`implementation-planning.md`](implementation-planning.md) |

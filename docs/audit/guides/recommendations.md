@@ -44,21 +44,22 @@ A fix that is still too new is shown as blocked with its publish time. For Maven
 ## Read the proposed change
 
 The same run writes [`remediation-plan.html`](remediation-plan.md), which puts the plan in pull
-requests. When the plan has a place to stop, it says where.
+requests. When the plan has two phases, it says where you can stop.
 
-For the example above, open `audit-candidates/report.html`. Review the consolidated
-plan and remaining copies. Follow an action's subject and expand a controller to
-check its proposed changes against the [advisory fix](results.md#follow-one-finding).
+For the example above, open `audit-candidates/remediation-plan.html`, and compare a step with the
+[advisory fix](results.md#follow-one-finding) in `report.html`. The report has only the findings.
+With `--remediation-facts`, `remediation.json` has what Audit recommends for every project whose
+recommendations were evaluated, also for one without steps on that page:
 
-| Report evidence | How to read it |
+| Evidence | How to read it |
 |---|---|
 | Controller and actions | The dependency declaration you can change. Audit checks refreshes within current declarations first, then looks for an eligible parent upgrade. |
 | Child and intermediate targets | Exact versions and selecting constraints to check in a package-manager preview. A declared range can still admit an affected release. |
 | Covered, conditional and remaining copies | Counts refer to locked locations. A conditional copy requires a named resolution. Remaining rows name the affected location and its reason. |
 | Coverage and minimum | Complete coverage refers to the known graph under the listed actions. An earlier inconclusive release can leave the minimum unknown. |
-| Edge gaps and sources | A missing selector, unresolved dependency, ambiguous provider or unbound runtime can hold coverage. The report identifies the missing evidence and the available advisory and registry sources. |
+| Edge gaps and sources | A missing selector, unresolved dependency, ambiguous provider or unbound runtime can hold coverage. `remediation.json` identifies the missing evidence, and the report names the advisory and registry sources. |
 
-When coverage is partial, expand the lock-edge details to find the missing
+When coverage is partial, expand **lock edge details** in the report, in the section **Coverage and limits**, to find the missing
 constraint or dependency. A published fix for a Python pin can be known even
 when its parent is unknown. Check [input and source requirements](../reference/rules/candidates.md#candidate-recommendations).
 
@@ -97,7 +98,7 @@ when present and `raw/`. Choose the least disruptive way to answer your question
 ## Usage scan
 
 For npm, pnpm and Yarn projects with affected copies, `run` looks for references to
-the direct dependencies that reach those copies. The **Used** column provides
+the direct dependencies that reach those copies. The **Used** column of `digest.md` provides
 a hint (`confidence: hint`) about references. It cannot establish whether the
 vulnerable code runs.
 

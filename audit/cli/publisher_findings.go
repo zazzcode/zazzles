@@ -295,11 +295,11 @@ func recordStatements(f model.Findings, ecosystem, name string) (stated []publis
 // another one. parent holds those of the package a parent upgrade names: its target stays, and the
 // advisories that do not leave it clear are unresolved.
 func foldFix(l model.Library, stated, parent []publisher.Stated, policy facts.VersionPolicy) (model.Fix, bool) {
-	// An advisory that settles no version would block every target.
-	settling := func(all []publisher.Stated) []publisher.Stated {
-		return slices.DeleteFunc(slices.Clone(all), func(s publisher.Stated) bool { return s.Unsettled() })
+	// An advisory that settles no version, or none from the installed one on, would block every target.
+	settling := func(all []publisher.Stated, installed string) []publisher.Stated {
+		return slices.DeleteFunc(slices.Clone(all), func(s publisher.Stated) bool { return s.Unsettled() || s.Endless(installed) })
 	}
-	stated, parent = settling(stated), settling(parent)
+	stated, parent = settling(stated, l.Version), settling(parent, "")
 	fix := l.Fix
 	if len(stated)+len(parent) == 0 || len(l.Advisories) == 0 || !policy.Known() {
 		return fix, false

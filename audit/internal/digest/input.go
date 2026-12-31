@@ -20,7 +20,7 @@ type Input struct {
 	Evaluator *int
 	// Projects is indexed like Findings.Projects.
 	Projects []ProjectInput
-	// Packages holds the saved candidate inputs by package name, nil when none were captured.
+	// Packages holds the saved candidate inputs by freshness.CandidateKey, nil when none were captured.
 	Packages map[string]PackageFacts
 	// Trial replays the coordinated trial of one controller and target over the saved
 	// candidate inputs (facts.ExplainControllerTrial), returning the covered locations. It is
@@ -41,6 +41,9 @@ type Input struct {
 	// Notes lists warnings about the projects from the saved evidence and the given candidates; nil
 	// without saved evidence.
 	Notes func(candidates []facts.ProjectCandidates) []Note
+	// RuntimeDue reports whether a project whose plan is a set of versions has the upgrade of its runtime
+	// beside it; nil without saved evidence.
+	RuntimeDue func(p model.Project, base *facts.RuntimeBaseline) bool
 	// Archives counts the archive entries of the saved candidate inputs: the published archives
 	// inspected for vendored contents.
 	Archives int
@@ -48,7 +51,8 @@ type Input struct {
 
 // Note is a warning about one project, shown as a run condition. It changes no record.
 type Note struct {
-	Term, Dir, Ecosystem, Text string
+	Term, Dir, Ecosystem string
+	Statement
 }
 
 // ProjectInput is a project's saved lockfile graph and version rules.
@@ -85,7 +89,8 @@ type PackageFacts struct {
 	Releases   map[string]ReleaseFacts
 }
 
-// ReleaseFacts is one release's runtime requirement, deprecation and publish time.
+// ReleaseFacts is one release's runtime requirement, deprecation and publish time. Engines is empty
+// for a release that states no requirement, and nil when it was not read.
 type ReleaseFacts struct {
 	Engines    map[string]string
 	Deprecated *bool

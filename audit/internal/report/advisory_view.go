@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
@@ -23,9 +22,8 @@ type libraryRef struct{ Anchor, Label string }
 // advisoryBlock is one advisory's detail, rendered once under its primary ID with the items of
 // "Report: advisory content" in order.
 type advisoryBlock struct {
-	Instances          []*installation
-	Covered, Remaining int
-	ID, Anchor         string
+	Instances  []*installation
+	ID, Anchor string
 	// Shown is the ID a reader sees (Advisory.ShownID); ID finds the advisory in the other files.
 	Shown       string
 	Aliases     []string
@@ -53,7 +51,7 @@ func advisoryAnchor(id string) string { return anchor("adv-", id) }
 
 // advisoryBlocks builds one block per primary advisory ID, in first-seen order over the
 // projects' libraries.
-func advisoryBlocks(f model.Findings, d *Digest) []advisoryBlock {
+func advisoryBlocks(f model.Findings) []advisoryBlock {
 	var order []string
 	seen := map[string][]occurrence{}
 	for i, p := range f.Projects {
@@ -72,12 +70,12 @@ func advisoryBlocks(f model.Findings, d *Digest) []advisoryBlock {
 	}
 	blocks := make([]advisoryBlock, 0, len(order))
 	for _, id := range order {
-		blocks = append(blocks, newAdvisoryBlock(id, seen[id], d))
+		blocks = append(blocks, newAdvisoryBlock(id, seen[id]))
 	}
 	return blocks
 }
 
-func newAdvisoryBlock(id string, occurrences []occurrence, d *Digest) advisoryBlock {
+func newAdvisoryBlock(id string, occurrences []occurrence) advisoryBlock {
 	a := occurrences[0].advisory
 	for _, o := range occurrences {
 		if o.advisory.Enrichment != nil {
@@ -89,7 +87,11 @@ func newAdvisoryBlock(id string, occurrences []occurrence, d *Digest) advisoryBl
 	if b.Title == "" {
 		b.Title = b.Shown
 	}
-	for _, alias := range append(slices.Clone(a.IDs), aliases(a)...) {
+	ids := append(slices.Clone(a.IDs), aliases(a)...)
+	for _, o := range occurrences { // A tool can give the advisory another ID for each package.
+		ids = append(ids, o.advisory.IDs...)
+	}
+	for _, alias := range ids {
 		if alias != b.Shown && !slices.Contains(b.Aliases, alias) {
 			b.Aliases = append(b.Aliases, alias)
 		}
@@ -109,29 +111,9 @@ func newAdvisoryBlock(id string, occurrences []occurrence, d *Digest) advisoryBl
 		b.Sources = sourceStatusLine(e.Status)
 	}
 	b.CWEs = weaknesses(a)
-	sources, fixed := patchSources(occurrences)
+	sources, _ := patchSources(occurrences)
 	b.Patch.Sources = sources
 	b.Patch.Warnings = disagreements(occurrences)
-	if d != nil {
-		if d.Mismatch {
-			b.Patch.Fallback = recordFallback(d.Records, id)
-		} else {
-			var copies []digest.CopyState
-			for _, c := range d.Copies {
-				if slices.Contains(c.Advisories, id) {
-					copies = append(copies, c)
-				}
-			}
-			// Locations and clearing steps already live in the linked installation
-			// records. Avoid repeating every path when there is no version to compare.
-			if len(copies) > 1 && !slices.ContainsFunc(copies, func(c digest.CopyState) bool { return c.Target != "" || c.ClearedBy == "" }) {
-				copies = nil
-			}
-			lines, warnings := confirmations(copies, fixed)
-			b.Patch.Copies = capList(lines)
-			b.Patch.Warnings = append(b.Patch.Warnings, warnings...)
-		}
-	}
 	for _, o := range occurrences {
 		ref := libraryRef{Anchor: libraryAnchor(o.project, o.library), Label: model.CleanText(o.library.Name) + " " + o.library.Version}
 		if !slices.Contains(b.Libraries, ref) {

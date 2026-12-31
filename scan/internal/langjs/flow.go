@@ -99,6 +99,10 @@ type flow struct {
 	// methodThis marks the flow of an entered object method, where this is the
 	// object it was called on and is not modeled.
 	methodThis bool
+	// around is the flow of the function around this one, whose names it can write to.
+	around *flow
+	// logWriteList are the writes in the body that is read (log_writes.go).
+	logWriteList *parse.LogWriteList
 	// pageClasses are the classes of a Next.js page whose render method is read.
 	pageClasses []originRef
 	// outside, set for a function that the project does not call, reads also the closures
@@ -132,6 +136,9 @@ func (f *flow) statements(body *sitter.Node) bool {
 	if body == nil {
 		return false
 	}
+	if around := body.Parent(); around == nil || aFunction(around) {
+		f.openLogWrites(body)
+	}
 	if body.Kind() != "statement_block" && body.Kind() != "program" {
 		// An expression-bodied function returns that expression. The route handler's
 		// own implicit return is recorded and then ignored by the caller.
@@ -147,6 +154,13 @@ func (f *flow) statements(body *sitter.Node) bool {
 }
 
 func (f *flow) statement(n *sitter.Node) bool {
+	f.noteLogWritesUntil(n.StartByte())
+	exits := f.readStatement(n)
+	f.noteLogWritesUntil(n.EndByte())
+	return exits
+}
+
+func (f *flow) readStatement(n *sitter.Node) bool {
 	switch n.Kind() {
 	case "statement_block":
 		return f.block(n)
@@ -180,7 +194,9 @@ func (f *flow) statement(n *sitter.Node) bool {
 			}
 			v := f.eval(d.ChildByFieldName("value"))
 			if name.Kind() == "identifier" {
-				f.env[name.Utf8Text(f.module.src)] = f.transfer(v, "assignment", d)
+				v := f.transfer(v, "assignment", d)
+				f.afterLogWrite(d, v)
+				f.env[name.Utf8Text(f.module.src)] = v
 				if name.Utf8Text(f.module.src) == f.request {
 					f.request = ""
 				}
@@ -188,6 +204,7 @@ func (f *flow) statement(n *sitter.Node) bool {
 					f.response = ""
 				}
 			} else {
+				f.afterLogWrite(d, v)
 				if name.Kind() == "object_pattern" {
 					for k := uint(0); k < name.NamedChildCount(); k++ {
 						binding := name.NamedChild(k)
@@ -210,7 +227,7 @@ func (f *flow) statement(n *sitter.Node) bool {
 							if field, ok := v.fields[binding.Utf8Text(f.module.src)]; ok && v.model == "" && len(v.deps) == 0 {
 								projected = field // a modeled result object such as a query's { rows }
 							}
-							f.env[binding.Utf8Text(f.module.src)] = f.transfer(projected, "field_projection", binding)
+							f.env[binding.Utf8Text(f.module.src)] = takeLogField(f.transfer(projected, "field_projection", binding), v, binding.Utf8Text(f.module.src))
 						} else if local, key, fallback := aliasBinding(binding, f.module.src); local != "" {
 							// { key: local } and { key: local = fallback } read the property key.
 							projected := v
@@ -267,6 +284,7 @@ func (f *flow) statement(n *sitter.Node) bool {
 		if f.pathArchiveForOf(n) {
 			return false
 		}
+		f.afterLogWrite(n, value{})
 		if !f.clientForOf(n) {
 			f.storeIterable(n)
 			f.branches(n)

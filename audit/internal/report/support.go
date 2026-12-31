@@ -10,6 +10,9 @@ import (
 
 const supportIntro = "Until when each version line gets security fixes. This is information: it changes no recommended version. The source page of each date is in"
 
+// pageSupportIntro is supportIntro for report.html, which has no recommended version.
+const pageSupportIntro = "Until when each version line gets security fixes. This is information. The source page of each date is in"
+
 // supportRowsShown is how many lines of a project summary.md lists.
 const supportRowsShown = 20
 

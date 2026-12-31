@@ -13,46 +13,46 @@ import (
 func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Node, values []pythonValue, all pythonValue) (pythonValue, bool) {
 	m := f.module
 	switch q {
-	case "flask.request.get_json":
+	case analysispacks.PythonFlaskRequestJSON:
 		return f.source(n, "json", ""), true
-	case "sqlite3.connect", "psycopg.connect", "psycopg2.connect", "pymysql.connect", "mysql.connector.connect":
+	case analysispacks.PythonSQLiteConnect, analysispacks.PythonPsycopgConnect, analysispacks.PythonPsycopg2Connect, analysispacks.PythonPyMySQLConnect, analysispacks.PythonMySQLConnectorConnect:
 		return pythonValue{binding: "db_connection", driver: strings.TrimSuffix(q, ".connect"), evidence: []analysis.Evidence{m.evidence("sink_binding", n)}}, true
-	case "flask.redirect", "flask.send_file", "flask.send_from_directory",
-		"starlette.responses.FileResponse", "fastapi.responses.FileResponse":
+	case analysispacks.PythonFlaskRedirect, analysispacks.PythonFlaskSendFile, analysispacks.PythonFlaskSendFromDirectory,
+		analysispacks.PythonStarletteFileResponse, analysispacks.PythonFastAPIFileResponse:
 		return pythonValue{rendered: true, binding: "non_html"}, true
-	case "flask.jsonify":
+	case analysispacks.PythonFlaskJSONify:
 		v := all
 		v.binding = "json"
 		v.rendered = true
 		return v, true
-	case "flask.render_template":
+	case analysispacks.PythonFlaskRenderTemplate:
 		f.renderTemplate(n)
 		return pythonValue{rendered: true}, true
-	case "markupsafe.escape", "html.escape":
+	case analysispacks.PythonMarkupSafeEscape, analysispacks.PythonHTMLEscape:
 		result := all
 		result.deps = append([]pythonDep{}, all.deps...)
 		for i := range result.deps {
 			d := &result.deps[i]
-			if q == "markupsafe.escape" && pythonMarkupPath(d.dep) {
+			if q == analysispacks.PythonMarkupSafeEscape && pythonMarkupPath(d.dep) {
 				continue
 			}
 			d.protection = "encoded"
-			if option := pyKeywordIn(m, n, "quote"); q == "html.escape" && option != nil && pyText(m, option) != "True" {
+			if option := pyKeywordIn(m, n, "quote"); q == analysispacks.PythonHTMLEscape && option != nil && pyText(m, option) != "True" {
 				d.protection = "text_encoded"
 			}
 		}
 		return pyTransfer(result, m.evidence("html_encoder", n)), true
-	case "markupsafe.Markup", "django.utils.safestring.mark_safe", "django.utils.safestring.SafeString", "django.template.defaultfilters.safe":
+	case analysispacks.PythonMarkupSafeMarkup, analysispacks.PythonDjangoMarkSafe, analysispacks.PythonDjangoSafeString, analysispacks.PythonDjangoSafeFilter:
 		return pyTransfer(all, m.evidence("trusted_html_wrapper", n)), true
-	case "fastapi.responses.HTMLResponse", "starlette.responses.HTMLResponse":
+	case analysispacks.PythonFastAPIHTMLResponse, analysispacks.PythonStarletteHTMLResponse:
 		v := all
 		f.recordXSS(m.evidence("html_response", n), v, "html_text", nil)
 		v.rendered = true
 		return v, true
-	case "django.http.HttpResponse", "pyramid.response.Response", "aiohttp.web.Response":
+	case analysispacks.PythonDjangoHTTPResponse, analysispacks.PythonPyramidResponse, analysispacks.PythonAioHTTPResponse:
 		// Django and Pyramid default to text/html; aiohttp must state it.
 		v := all
-		if content := pyKeywordIn(m, n, "content_type"); content != nil || q == "aiohttp.web.Response" {
+		if content := pyKeywordIn(m, n, "content_type"); content != nil || q == analysispacks.PythonAioHTTPResponse {
 			if literal, ok := pyLiteral(m, content); !ok || !strings.HasPrefix(literal, "text/html") {
 				v.rendered = true
 				v.binding = "non_html"
@@ -62,16 +62,16 @@ func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Nod
 		f.recordXSS(m.evidence("html_response", n), v, "html_text", nil)
 		v.rendered = true
 		return v, true
-	case "fastapi.responses.JSONResponse", "starlette.responses.JSONResponse":
+	case analysispacks.PythonFastAPIJSONResponse, analysispacks.PythonStarletteJSONResponse:
 		v := all
 		v.binding = "json"
 		v.rendered = true
 		return v, true
-	case "jinja2.Environment", "jinja2.environment.Environment", "jinja2.sandbox.SandboxedEnvironment":
+	case analysispacks.PythonJinjaEnvironment, analysispacks.PythonJinjaModuleEnvironment, analysispacks.PythonJinjaSandboxedEnvironment:
 		// A Jinja environment compiles source passed to from_string. A
 		// sandboxed environment is a recorded control, never protection.
 		return pythonValue{binding: "jinja_environment", evidence: []analysis.Evidence{m.evidence("sink_binding", n)}}, true
-	case "jinja2.Template":
+	case analysispacks.PythonJinjaTemplate:
 		v := pythonValue{}
 		if len(values) > 0 {
 			v = values[0]

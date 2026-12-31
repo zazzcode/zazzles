@@ -7,6 +7,7 @@ import (
 	"unicode/utf8"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // A fixed value is what a name holds on every run, worked out with the rules of
@@ -33,7 +34,7 @@ const (
 
 var fixedKinds = map[string]fixedKind{
 	"boolean": fixedBoolean, "byte": fixedByte, "short": fixedShort, "char": fixedChar, "int": fixedInt, "long": fixedLong,
-	"String": fixedString, "java.lang.String": fixedString,
+	analysispacks.JavaSimpleString: fixedString, analysispacks.JavaQualifiedString: fixedString,
 }
 
 // fixedAt gives the value that a declaration fixes for its name: that of a constant,

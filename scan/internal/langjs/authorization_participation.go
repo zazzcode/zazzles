@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // participationEvidence identifies the paired evidence of a per-actor
@@ -34,7 +35,7 @@ func (s *moduleSet) participationEvidence(m *sourceModule, p handlerParams, sel 
 			return
 		}
 		fn := call.ChildByFieldName("function")
-		if fn == nil || fn.Kind() != "member_expression" || memberName(m, fn) != "includes" {
+		if fn == nil || fn.Kind() != "member_expression" || memberName(m, fn) != analysispacks.JSIncludes {
 			return
 		}
 		check := call.Parent()
@@ -132,7 +133,7 @@ func participationList(m *sourceModule, at, list *sitter.Node, receiver string, 
 		return ""
 	}
 	fn := read.ChildByFieldName("function")
-	if fn == nil || fn.Kind() != "member_expression" || memberName(m, fn) != "findOne" ||
+	if fn == nil || fn.Kind() != "member_expression" || memberName(m, fn) != analysispacks.JSFindOne ||
 		textNode(fn.ChildByFieldName("object"), m.src) != receiver {
 		return ""
 	}

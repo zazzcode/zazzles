@@ -9,7 +9,8 @@ import (
 )
 
 // releaseAgeLine is one run-conditions line: the projects it names and their release-age
-// condition, in the digest's words.
+// condition, in the digest's words. Only Markdown says that the age of new packages was not checked, which
+// concerns an upgrade.
 type releaseAgeLine struct {
 	Labels   []releaseAgeLabel
 	HTML     template.HTML
@@ -37,7 +38,7 @@ func releaseAgeLines(projects []model.Project, candidates *model.CandidateOvervi
 			Labels: []releaseAgeLabel{{Dir: p.Dir, Ecosystem: p.Ecosystem}},
 			HTML: template.HTML(model.ReleaseAgeCondition(p.ReleaseAgePolicy, applied, func(code string) string {
 				return "<code>" + template.HTMLEscapeString(code) + "</code>"
-			}) + unchecked),
+			})),
 			Markdown: model.ReleaseAgeCondition(p.ReleaseAgePolicy, applied, digest.CodeSpan) + unchecked,
 		})
 	}

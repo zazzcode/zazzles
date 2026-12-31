@@ -1,0 +1,243 @@
+{
+ "schema": "zazzles.remediation.plan-work/v2",
+ "plan_sha256": "0fe97b8df916a5b19e9f475235f7f49d3a24e93c46ced20e3f2124d18406b14f",
+ "read_at": "2026-12-29T10:59:00Z",
+ "projects": [
+  {
+   "dir": ".",
+   "ecosystem": "npm",
+   "requests": [
+    {
+     "unit": "tests",
+     "state": "merged",
+     "number": 101,
+     "url": "https://git.example/juice-shop/pull/101",
+     "tests": "passed",
+     "note": ""
+    },
+    {
+     "unit": "common",
+     "state": "merged",
+     "number": 102,
+     "url": "https://git.example/juice-shop/pull/102",
+     "tests": "passed",
+     "note": ""
+    },
+    {
+     "unit": "forced:common:pkg:.:override:handlebars",
+     "state": "ready",
+     "number": 103,
+     "url": "https://git.example/juice-shop/pull/103",
+     "tests": "passed",
+     "note": ""
+    },
+    {
+     "unit": "forced:common:pkg:.:override:moment",
+     "state": "ready",
+     "number": 104,
+     "url": "https://git.example/juice-shop/pull/104",
+     "tests": "passed",
+     "note": ""
+    },
+    {
+     "unit": "forced:common:pkg:.:override:ws",
+     "state": "ready",
+     "number": 105,
+     "url": "https://git.example/juice-shop/pull/105",
+     "tests": "passed",
+     "note": ""
+    },
+    {
+     "unit": "major:option_b:dep:package.json:@cyclonedx/cyclonedx-npm",
+     "state": "ready",
+     "number": 106,
+     "url": "https://git.example/juice-shop/pull/106",
+     "tests": "passed",
+     "note": ""
+    },
+    {
+     "unit": "major:option_b:dep:package.json:express-jwt",
+     "state": "ready",
+     "number": 125,
+     "url": "https://git.example/juice-shop/pull/125",
+     "tests": "passed",
+     "note": ""
+    },
+    {
+     "unit": "major:option_b:dep:package.json:pdfkit",
+     "state": "ready",
+     "number": 126,
+     "url": "https://git.example/juice-shop/pull/126",
+     "tests": "passed",
+     "note": ""
+    },
+    {
+     "unit": "major:option_b:dep:package.json:file-type",
+     "state": "ready",
+     "number": 127,
+     "url": "https://git.example/juice-shop/pull/127",
+     "tests": "passed",
+     "note": ""
+    },
+    {
+     "unit": "major:option_b:dep:package.json:jsonwebtoken",
+     "state": "ready",
+     "number": 128,
+     "url": "https://git.example/juice-shop/pull/128",
+     "tests": "passed",
+     "note": ""
+    },
+    {
+     "unit": "forced:option_b:pkg:.:override:@fastify/busboy",
+     "state": "ready",
+     "number": 107,
+     "url": "https://git.example/juice-shop/pull/107",
+     "tests": "passed",
+     "note": ""
+    },
+    {
+     "unit": "forced:option_b:pkg:.:override:@tootallnate/once",
+     "state": "ready",
+     "number": 108,
+     "url": "https://git.example/juice-shop/pull/108",
+     "tests": "passed",
+     "note": ""
+    },
+    {
+     "unit": "forced:option_b:pkg:.:override:base64url",
+     "state": "ready",
+     "number": 109,
+     "url": "https://git.example/juice-shop/pull/109",
+     "tests": "passed",
+     "note": ""
+    },
+    {
+     "unit": "forced:option_b:pkg:.:override:glob",
+     "state": "ready",
+     "number": 110,
+     "url": "https://git.example/juice-shop/pull/110",
+     "tests": "passed",
+     "note": ""
+    },
+    {
+     "unit": "forced:option_b:pkg:.:override:minimatch",
+     "state": "ready",
+     "number": 111,
+     "url": "https://git.example/juice-shop/pull/111",
+     "tests": "passed",
+     "note": ""
+    },
+    {
+     "unit": "forced:option_b:pkg:.:override:tar",
+     "state": "ready",
+     "number": 112,
+     "url": "https://git.example/juice-shop/pull/112",
+     "tests": "passed",
+     "note": ""
+    },
+    {
+     "unit": "forced:option_b:pkg:.:override:undici",
+     "state": "ready",
+     "number": 113,
+     "url": "https://git.example/juice-shop/pull/113",
+     "tests": "passed",
+     "note": ""
+    },
+    {
+     "unit": "forced:option_b:pkg:.:override:uuid",
+     "state": "ready",
+     "number": 114,
+     "url": "https://git.example/juice-shop/pull/114",
+     "tests": "passed",
+     "note": ""
+    },
+    {
+     "unit": "runtime:node",
+     "state": "ready",
+     "number": 115,
+     "url": "https://git.example/juice-shop/pull/115",
+     "tests": "passed",
+     "note": ""
+    },
+    {
+     "unit": "option_b-on-runtime",
+     "state": "ready",
+     "number": 116,
+     "url": "https://git.example/juice-shop/pull/116",
+     "tests": "passed",
+     "note": ""
+    }
+   ]
+  },
+  {
+   "dir": "frontend",
+   "ecosystem": "npm",
+   "requests": [
+    {
+     "unit": "tests",
+     "state": "ready",
+     "number": 117,
+     "url": "https://git.example/juice-shop/pull/117",
+     "tests": "passed",
+     "note": ""
+    },
+    {
+     "unit": "common",
+     "state": "ready",
+     "number": 118,
+     "url": "https://git.example/juice-shop/pull/118",
+     "tests": "passed",
+     "note": ""
+    },
+    {
+     "unit": "forced:common:pkg:frontend:override:semver",
+     "state": "ready",
+     "number": 119,
+     "url": "https://git.example/juice-shop/pull/119",
+     "tests": "passed",
+     "note": ""
+    },
+    {
+     "unit": "forced:common:pkg:frontend:override:vite",
+     "state": "ready",
+     "number": 120,
+     "url": "https://git.example/juice-shop/pull/120",
+     "tests": "passed",
+     "note": ""
+    },
+    {
+     "unit": "forced:common:pkg:frontend:override:ws",
+     "state": "ready",
+     "number": 121,
+     "url": "https://git.example/juice-shop/pull/121",
+     "tests": "passed",
+     "note": ""
+    },
+    {
+     "unit": "runtime:node",
+     "state": "ready",
+     "number": 122,
+     "url": "https://git.example/juice-shop/pull/122",
+     "tests": "passed",
+     "note": ""
+    },
+    {
+     "unit": "option_b",
+     "state": "ready",
+     "number": 123,
+     "url": "https://git.example/juice-shop/pull/123",
+     "tests": "passed",
+     "note": ""
+    },
+    {
+     "unit": "forced:option_b:pkg:frontend:override:minimatch",
+     "state": "ready",
+     "number": 124,
+     "url": "https://git.example/juice-shop/pull/124",
+     "tests": "passed",
+     "note": ""
+    }
+   ]
+  }
+ ]
+}

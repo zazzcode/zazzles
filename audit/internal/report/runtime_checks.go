@@ -8,7 +8,15 @@ import (
 )
 
 type runtimeCheck struct {
-	Anchor, Project, Name, Current, Source, End, Target, Recommended, Record, Evidence string
+	Anchor, Project, Name, Current, Source, End, Record, Evidence string
+}
+
+// runtimeState is what is known of the runtimes of the projects.
+type runtimeState struct {
+	Checks    []runtimeCheck
+	Badges    []runtimeBadge
+	Attention []runtimeAttention
+	Supported int
 }
 
 type runtimeBadge struct{ Scope, Status string }
@@ -25,40 +33,39 @@ type runtimeAttention struct {
 type runtimeReason struct{ Text, Code string }
 
 var runtimeReasonText = map[string]string{
-	"no_declaration":                 "no version declared",
-	"detector_interpreter":           "the audit tool's own interpreter, not the application's",
-	"floating":                       "a floating alias or tag that names no line",
-	"floating_tag":                   "a floating alias or tag that names no line",
-	"deployment_unobserved":          "no runtime image or measured deployment",
-	"older_than_oldest_listed_eol":   "older than every line on the schedule",
-	"line_older_than_schedule":       "a line older than the saved schedule",
-	"line_newer_than_schedule":       "a line newer than the saved schedule",
-	"line_not_in_schedule":           "a line the saved schedule does not list",
-	"line_not_released":              "a line not yet released",
-	"line_prerelease":                "a prerelease line",
-	"provisional_date":               "end date not final",
-	"end_month_precision":            "end date known only to the month",
-	"unparsable_version":             "a version Audit cannot read",
-	"unsupported_syntax":             "a declaration Audit cannot read",
-	"unsupported_implementation":     "an implementation other than the reference interpreter, such as PyPy",
-	"missing_minimum":                "no minimum version",
-	"unresolved":                     "a declaration Audit could not resolve",
-	"variable_unresolved":            "a variable Audit could not resolve",
-	"file_reference":                 "a version kept in another file",
-	"disabled":                       "platform check turned off",
-	"platform_check_disabled":        "platform check turned off",
-	"matrix_include_unsupported":     "matrix include entries not read",
-	"marker_conflict":                "environment markers that disagree",
-	"upstream_only":                  "OpenJDK maintains the line; the end depends on the vendor, which Audit did not read",
-	"upstream_retired":               "OpenJDK no longer updates the line",
-	"upstream_unknown":               "no page of OpenJDK says whether it updates the line",
-	"not_long_term":                  "not a long-term line, and six months have passed since its release",
-	"parent_not_read":                "a parent POM Audit could not read",
-	"image_java_not_read":            "the Java of an image is not read yet",
-	"dockerfile_incomplete":          "a Dockerfile Audit could not read completely",
-	"declaration_oversized":          "a declaration too long to read",
-	"no_maintained_line":             "no maintained line on the schedule",
-	"every_maintained_line_excluded": "every maintained line excluded",
+	"no_declaration":               "no version declared",
+	"detector_interpreter":         "the audit tool's own interpreter, not the application's",
+	"floating":                     "a floating alias or tag that names no line",
+	"floating_tag":                 "a floating alias or tag that names no line",
+	"deployment_unobserved":        "no runtime image or measured deployment",
+	"older_than_oldest_listed_eol": "older than every line on the schedule",
+	"line_older_than_schedule":     "a line older than the saved schedule",
+	"line_newer_than_schedule":     "a line newer than the saved schedule",
+	"line_not_in_schedule":         "a line the saved schedule does not list",
+	"line_not_released":            "a line not yet released",
+	"line_prerelease":              "a prerelease line",
+	"provisional_date":             "end date not final",
+	"end_month_precision":          "end date known only to the month",
+	"unparsable_version":           "a version Audit cannot read",
+	"unsupported_syntax":           "a declaration Audit cannot read",
+	"unsupported_implementation":   "an implementation other than the reference interpreter, such as PyPy",
+	"missing_minimum":              "no minimum version",
+	"unresolved":                   "a declaration Audit could not resolve",
+	"variable_unresolved":          "a variable Audit could not resolve",
+	"file_reference":               "a version kept in another file",
+	"disabled":                     "platform check turned off",
+	"platform_check_disabled":      "platform check turned off",
+	"matrix_include_unsupported":   "matrix include entries not read",
+	"marker_conflict":              "environment markers that disagree",
+	"upstream_only":                "OpenJDK maintains the line; the end depends on the vendor, which Audit did not read",
+	"upstream_retired":             "OpenJDK no longer updates the line",
+	"upstream_unknown":             "no page of OpenJDK says whether it updates the line",
+	"not_long_term":                "not a long-term line, and six months have passed since its release",
+	"parent_not_read":              "a parent POM Audit could not read",
+	"image_java_not_read":          "the Java of an image is not read yet",
+	"dockerfile_incomplete":        "a Dockerfile Audit could not read completely",
+	"declaration_oversized":        "a declaration too long to read",
+	"no_maintained_line":           "no maintained line on the schedule",
 }
 
 func runtimeReasons(codes []string) []runtimeReason {
@@ -155,41 +162,18 @@ func setting(v *bool) string {
 	return "Disabled"
 }
 
-// Keep the plan baseline separate from measured environments. A declaration
+// Keep the saved baseline separate from measured environments. A declaration
 // cannot establish that a production runtime is supported.
-func (p *resultsPage) runtimeChecks(f model.Findings, d *Digest, x resultIndex) {
-	baselines := map[projectKey]model.CandidateRuntimeSummary{}
+func (p *resultsPage) runtimeChecks(f model.Findings) runtimeState {
+	s := runtimeState{}
 	if f.CandidateReport != nil {
-		for _, b := range f.CandidateReport.Runtimes {
-			baselines[projectKey{b.Project, b.Ecosystem}] = b
-		}
-	}
-	if d != nil && !d.Mismatch {
-		for _, r := range d.Records {
-			if r.Runtime == nil || r.Order == nil {
-				continue
-			}
-			k := projectKey{r.Project.Dir, r.Project.Ecosystem}
-			link, ok := x.steps[recordKey{k, r.ID}]
-			if !ok {
-				continue
-			}
-			move := r.Runtime
-			c := runtimeCheck{Evidence: shortAnchor("d-", k.dir+"\x00"+r.ID), Anchor: link.Anchor, Project: link.Label, Record: r.ID, Name: move.Name, Current: move.Current, Target: move.Recommended}
-			if b, ok := baselines[k]; ok && b.Runtime == move.Name {
-				c.Source, c.End = b.CurrentSource, b.CurrentEOL
-				if b.Evaluated != "" {
-					c.Target = b.Evaluated
+		for _, pr := range p.Projects {
+			for _, b := range f.CandidateReport.Runtimes {
+				if b.Project == pr.Dir && b.Ecosystem == pr.Ecosystem {
+					s.addCheck(runtimeCheck{Anchor: shortAnchor("baseline-", pr.Dir+"\x00"+pr.Ecosystem), Project: pr.Label, Name: b.Runtime, Current: b.Current,
+						Source: b.CurrentSource, End: b.CurrentEOL, Record: "Runtime baseline", Evidence: "maintenance"}, b.CurrentStatus)
 				}
-				delete(baselines, k)
 			}
-			p.addCheck(c, move.CurrentStatus)
-		}
-	}
-	// A saved candidate plan can exist without supported installation evidence.
-	for _, pr := range p.Projects {
-		if b, ok := baselines[projectKey{pr.Dir, pr.Ecosystem}]; ok {
-			p.addCheck(runtimeCheck{Anchor: shortAnchor("baseline-", pr.Dir+"\x00"+pr.Ecosystem), Project: pr.Label, Name: b.Runtime, Current: b.Current, Source: b.CurrentSource, End: b.CurrentEOL, Target: b.Evaluated, Recommended: b.Recommended, Record: "Runtime baseline", Evidence: "maintenance"}, b.CurrentStatus)
 		}
 	}
 	observed := map[projectKey]bool{}
@@ -216,10 +200,10 @@ func (p *resultsPage) runtimeChecks(f model.Findings, d *Digest, x resultIndex) 
 			}
 			counts[key]++
 			if row.Status != "supported" {
-				p.Attention = append(p.Attention, runtimeAttention{Project: project, Name: name, Where: where,
+				s.Attention = append(s.Attention, runtimeAttention{Project: project, Name: name, Where: where,
 					Lines: lineList(row.Lines), Status: row.Status, Reasons: runtimeReasons(append(slices.Clone(row.Reasons), row.Limits...))})
 			} else {
-				p.Supported++
+				s.Supported++
 			}
 			if row.Environment == "runtime" {
 				// A runtime image counts as a deployment, as lifecycle's deployment_unobserved does.
@@ -227,12 +211,6 @@ func (p *resultsPage) runtimeChecks(f model.Findings, d *Digest, x resultIndex) 
 			}
 			if strings.HasPrefix(row.Environment, "observed:") {
 				observed[projectKey{row.Project, row.Ecosystem}] = true
-				if row.Status == "eol" {
-					p.Guidance = append(p.Guidance, project+" · "+name+" "+where+" — upgrade the measured runtime before dependent changes.")
-				}
-			}
-			if row.Governing == "floor" && (row.Status == "eol" || row.Status == "ending") {
-				p.Guidance = append(p.Guidance, project+" · "+name+" "+where+" — update the declared floor separately if measured versions already meet the target.")
 			}
 		}
 		// One badge per project and runtime for each status, worst status first, with the number of
@@ -250,25 +228,26 @@ func (p *resultsPage) runtimeChecks(f model.Findings, d *Digest, x resultIndex) 
 			slices.SortStableFunc(list, func(a, b string) int { return runtimeRank(a) - runtimeRank(b) })
 			for _, status := range list {
 				n := counts[runtimeBadge{scope, status}]
-				p.Badges = append(p.Badges, runtimeBadge{scope + " · " + pluralize(n, "place checked", "places checked"), status})
+				s.Badges = append(s.Badges, runtimeBadge{scope + " · " + pluralize(n, "place checked", "places checked"), status})
 			}
 		}
 	}
-	if len(p.Badges) == 0 {
-		return
+	if len(s.Badges) == 0 {
+		return s
 	}
 	if len(observed) == 0 {
-		p.Badges = append(p.Badges, runtimeBadge{"Deployed version", "unknown"})
-		return
+		s.Badges = append(s.Badges, runtimeBadge{"Deployed version", "unknown"})
+		return s
 	}
 	for _, pr := range p.Projects {
 		if !observed[projectKey{pr.Dir, pr.Ecosystem}] && runtimeRecorded(f, pr.Ecosystem) {
-			p.Badges = append(p.Badges, runtimeBadge{pr.Label + " · deployed version", "unknown"})
+			s.Badges = append(s.Badges, runtimeBadge{pr.Label + " · deployed version", "unknown"})
 		}
 	}
+	return s
 }
 
-func (p *resultsPage) addCheck(c runtimeCheck, status string) {
+func (s *runtimeState) addCheck(c runtimeCheck, status string) {
 	switch c.Name {
 	case "php":
 		c.Name = "PHP"
@@ -286,16 +265,12 @@ func (p *resultsPage) addCheck(c runtimeCheck, status string) {
 	if strings.HasPrefix(c.Source, "ancestor-") {
 		c.Source = "Inherited · " + c.Source
 	}
-	p.Checks = append(p.Checks, c)
+	s.Checks = append(s.Checks, c)
 	badge := runtimeBadge{"Declared " + c.Name + " " + c.Current, status}
 	if c.Current == "" {
 		badge = runtimeBadge{c.Name + " version", "unknown"}
 	}
-	if !slices.Contains(p.Badges, badge) {
-		p.Badges = append(p.Badges, badge)
-	}
-	target := c.Name + " " + c.Target
-	if c.Target != "" && !slices.Contains(p.Targets, target) {
-		p.Targets = append(p.Targets, target)
+	if !slices.Contains(s.Badges, badge) {
+		s.Badges = append(s.Badges, badge)
 	}
 }

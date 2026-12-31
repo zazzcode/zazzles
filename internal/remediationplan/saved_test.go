@@ -2,6 +2,7 @@ package remediationplan
 
 import (
 	"errors"
+	"fmt"
 	"reflect"
 	"regexp"
 	"strings"
@@ -80,7 +81,7 @@ func TestDecodeRefuses(t *testing.T) {
 		}
 		return strings.Replace(sound, old, new, 1)
 	}
-	schema, algorithm := `"schema":"`+Schema+`"`, `"algorithm":1`
+	schema, algorithm := `"schema":"`+Schema+`"`, algorithmIs(Algorithm)
 	unknown := `{"surprise":true,`
 	later := func(version string) string { return `"schema":"zazzles.audit.remediation-plan/` + version + `"` }
 
@@ -91,7 +92,7 @@ func TestDecodeRefuses(t *testing.T) {
 		"another version": {with(schema, later("v2")),
 			"remediation-plan.json has schema zazzles.audit.remediation-plan/v2; this build reads zazzles.audit.remediation-plan/v1"},
 		"another version with an unknown field and another algorithm": {
-			strings.Replace(strings.Replace(with(schema, later("v13")), algorithm, `"algorithm":2`, 1), "{", unknown, 1),
+			strings.Replace(strings.Replace(with(schema, later("v13")), algorithm, algorithmIs(Algorithm+1), 1), "{", unknown, 1),
 			"remediation-plan.json has schema zazzles.audit.remediation-plan/v13; this build reads zazzles.audit.remediation-plan/v1"},
 		"another version with a key in another case": {strings.Replace(with(schema, later("v2")), "{", `{"Surprise":true,`, 1),
 			"remediation-plan.json has schema zazzles.audit.remediation-plan/v2; this build reads zazzles.audit.remediation-plan/v1"},
@@ -103,13 +104,13 @@ func TestDecodeRefuses(t *testing.T) {
 		}
 	}
 	for name, data := range map[string]string{
-		"another algorithm":                            with(algorithm, `"algorithm":2`),
-		"another algorithm with an unknown field":      strings.Replace(with(algorithm, `"algorithm":2`), "{", unknown, 1),
-		"another algorithm with a key in another case": strings.Replace(with(algorithm, `"algorithm":2`), "{", `{"Surprise":true,`, 1),
+		"another algorithm":                            with(algorithm, algorithmIs(Algorithm+1)),
+		"another algorithm with an unknown field":      strings.Replace(with(algorithm, algorithmIs(Algorithm+1)), "{", unknown, 1),
+		"another algorithm with a key in another case": strings.Replace(with(algorithm, algorithmIs(Algorithm+1)), "{", `{"Surprise":true,`, 1),
 	} {
 		_, err := Decode([]byte(data))
 		var other *OtherAlgorithmError
-		if !errors.As(err, &other) || other.Found != 2 || !strings.Contains(err.Error(), "algorithm 2") {
+		if !errors.As(err, &other) || other.Found != Algorithm+1 || !strings.Contains(err.Error(), fmt.Sprint("algorithm ", Algorithm+1)) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
@@ -127,8 +128,8 @@ func TestDecodeRefuses(t *testing.T) {
 	for name, tc := range map[string]struct{ data, place string }{
 		"a value under a key in another case":   {with(`"identity":`, `"identity":{"build":{"VCS_revision":"leaked"}},"identity":`), "/identity"},
 		"a list that the next one replaces":     {with(`"projects":`, `"projects":[{"Dir":"x"}],"projects":`), "/projects"},
-		"another algorithm first":               {with(algorithm, `"algorithm":2,`+algorithm), "/algorithm"},
-		"another algorithm last":                {last(`"algorithm":2`), "/algorithm"},
+		"another algorithm first":               {with(algorithm, algorithmIs(Algorithm+1)+","+algorithm), "/algorithm"},
+		"another algorithm last":                {last(algorithmIs(Algorithm + 1)), "/algorithm"},
 		"another version last":                  {last(later("v2")), "/schema"},
 		"the same value":                        {with(algorithm, algorithm+","+algorithm), "/algorithm"},
 		"written with an escape":                {last(`"\u0061lgorithm":2`), "/algorithm"},
@@ -243,3 +244,5 @@ func TestSavedFormHasOneLimit(t *testing.T) {
 		t.Errorf("a record over the limit: %d bytes, %v", len(data), err)
 	}
 }
+
+func algorithmIs(n int) string { return fmt.Sprintf(`"algorithm":%d`, n) }

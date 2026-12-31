@@ -889,13 +889,17 @@ results.
 
 ### Request size and omitted evidence
 
-A request to the decision model is limited to 65,536 bytes. Above that, the scanner leaves out whole
-pieces of surrounding context: first text that another piece already contains, then other files,
-then the same file, the farthest from the operation first. It never leaves out the operation, its
-controls or required evidence. The request says what is missing (`evidence_omitted_for_size`), and
-the record lists it in `assessment.evidence_omissions`. When the required evidence alone is too
-large, nothing is sent: the record stays in Review with a reason that starts with
-`evidence_too_large`. A large XSS record is judged in several requests instead.
+A request to the decision model is limited to 65,536 bytes. If it is too large, the scanner first
+writes markup characters directly in JSON. This keeps all the evidence and questions intact.
+
+If the request still exceeds the limit, the scanner leaves out whole pieces of surrounding context.
+It starts with text another piece contains, then drops broad excerpts before targeted evidence.
+The scanner marks an omission as lossless only if the request still contains the text. It keeps
+the operation, its controls and required evidence. The request describes missing context in
+`evidence_omitted_for_size`, and the record lists omissions in `assessment.evidence_omissions`.
+
+A large XSS record can be split across several requests. When required evidence alone is too large
+to send, the record stays in Review with a reason that starts with `evidence_too_large`.
 
 ### Completion and compatibility
 
@@ -921,7 +925,7 @@ holds the answers of its own scan, each with the question version it was asked u
 
 | Version | What changed in the request |
 | --- | --- |
-| 9 | Only the request about a call that runs [SQL text](analysis/database-injection.md). It names the calls that lead from the handler to the operation (`reached_through`), names each request value as the source reads it where the read follows directly, and orders the source along those calls. In JavaScript, TypeScript and Python it sends a slice of each file instead of the whole file or the lines around the call, and one line names the statements that are left out. Such a record saves the same slices, so its ID differs from that of an earlier build. Two routes behind one middleware that holds the call are two requests, each with its own route, where one answer could serve both before. Every other request is the same as in version 8 |
+| 9 | Only the request about a call that runs [SQL text](analysis/database-injection.md). It names the calls that lead from the handler to the operation (`reached_through`), names each request value as the source reads it where the read follows directly, and orders the source along those calls. In JavaScript, TypeScript and Python it sends a slice of each file instead of the whole file or the lines around the call, and one line names the statements that are left out. Such a record saves the same slices, so its ID differs from that of an earlier build. Two routes behind one middleware that holds the call are two requests, each with its own route, where one answer could serve both before. It no longer states whether a value sits inside a quoted literal (`statement`); the source shows it. Every other request is the same as in version 8 |
 | 8 | Repeated identifiers and source lines are sent once, under short names |
 
 The run manifest of a judged scan records the version as `evidence-v9`. `--validate-run`, an export with

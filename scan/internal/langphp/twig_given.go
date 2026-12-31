@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -93,17 +94,55 @@ func (r *phpTextReader) reads(n *sitter.Node) bool {
 // phpTextFunctions are functions of PHP that give a string, a number, a boolean
 // or an array of strings, whatever they get. None puts a value of another
 // argument into a variable.
-var phpTextFunctions = strings.Fields(`addslashes count date empty explode htmlentities htmlspecialchars implode in_array intval
-	is_array is_null is_numeric is_string isset json_encode lcfirst ltrim mb_strlen mb_strtolower mb_strtoupper mb_substr md5 nl2br number_format
-	rawurlencode rtrim sprintf str_contains str_pad str_repeat str_starts_with strip_tags strlen strtolower strtoupper substr trim
-	ucfirst ucwords urlencode`)
+var phpTextFunctions = func() map[string]bool {
+	names := map[string]bool{analysispacks.PHPAddSlashes: true}
+	for _, name := range strings.Fields(`date empty explode implode
+		is_null isset json_encode lcfirst mb_strlen mb_strtolower mb_strtoupper mb_substr
+		sprintf str_contains str_pad str_repeat str_starts_with`) {
+		names[name] = true
+	}
+	for _, name := range analysispacks.PHPOutputTransforms.Names() {
+		names[name] = true
+	}
+	for _, name := range analysispacks.PHPDigestCalls.Names() {
+		row, _ := analysispacks.PHPDigestCalls.Get(name)
+		if row.TwigText {
+			names[name] = true
+		}
+	}
+	for _, name := range analysispacks.PHPValidators.Names() {
+		row, _ := analysispacks.PHPValidators.Get(name)
+		if row.TwigText {
+			names[name] = true
+		}
+	}
+	for _, name := range analysispacks.PHPNumberResults.Names() {
+		row, _ := analysispacks.PHPNumberResults.Get(name)
+		if row.TwigText {
+			names[name] = true
+		}
+	}
+	for _, name := range analysispacks.PHPStringTransforms.Names() {
+		row, _ := analysispacks.PHPStringTransforms.Get(name)
+		if row.TwigText {
+			names[name] = true
+		}
+	}
+	for _, name := range analysispacks.PHPUnknownStringEffects.Names() {
+		row, _ := analysispacks.PHPUnknownStringEffects.Get(name)
+		if row.TwigText {
+			names[name] = true
+		}
+	}
+	return names
+}()
 
 func (r *phpTextReader) textFunction(call *sitter.Node) bool {
 	if call.Kind() != "function_call_expression" {
 		return false
 	}
 	name := strings.TrimPrefix(strings.ToLower(r.flow.callName(call)), `\`)
-	return slices.Contains(phpTextFunctions, name) && r.flow.phpBuiltinEffectName(name)
+	return phpTextFunctions[name] && r.flow.phpBuiltinEffectName(name)
 }
 
 // twigGiven says what is known about each name that a render call gives its

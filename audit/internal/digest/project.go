@@ -320,7 +320,27 @@ func (b *projectBuilder) versionAt(location string) string {
 	return ""
 }
 
+// packageOf names the package that a declared dependency installs. An alias installs one of another name. A
+// local or git copy is no release of a registry, so it keeps the declared name.
+func (b *projectBuilder) packageOf(s *subject) string {
+	if b.graph != nil && b.graph.Nodes[s.location].Origin != "" {
+		return s.name
+	}
+	return cmp.Or(b.lockedName(s.location), s.name)
+}
+
 func (b *projectBuilder) nameAt(location string) string {
+	if name := b.lockedName(location); name != "" {
+		return name
+	}
+	if i := strings.LastIndex(location, "node_modules/"); i >= 0 {
+		return location[i+len("node_modules/"):]
+	}
+	return location
+}
+
+// lockedName is the name of the package at a location, from the lockfile graph or the copies.
+func (b *projectBuilder) lockedName(location string) string {
 	if b.graph != nil {
 		if n, ok := b.graph.Nodes[location]; ok && n.Name != "" {
 			return n.Name
@@ -333,10 +353,7 @@ func (b *projectBuilder) nameAt(location string) string {
 			}
 		}
 	}
-	if i := strings.LastIndex(location, "node_modules/"); i >= 0 {
-		return location[i+len("node_modules/"):]
-	}
-	return location
+	return ""
 }
 
 // opaqueAt describes a declaration without a range from the saved lockfile entry.
@@ -497,17 +514,12 @@ func (b *projectBuilder) reachable(id string) []*copyInfo {
 }
 
 // digestCandidates gives the digest the runtime baseline it describes: the move and its impact on
-// the move target. Its evaluation omits current-line impact. Modern baselines with a disabled
-// PHP platform still report the prospective target and fallback.
+// the move target. Its evaluation omits current-line impact.
 func digestCandidates(cand *facts.ProjectCandidates) *facts.ProjectCandidates {
 	if cand == nil || cand.Runtime == nil {
 		return cand
 	}
 	out := *cand
-	if cand.Runtime.CurrentSource == "platform-disabled" && cand.Runtime.RecommendedReason == "" {
-		out.Runtime = nil
-		return &out
-	}
 	rt := *cand.Runtime
 	rt.Impact = rt.MoveImpact()
 	out.Runtime = &rt

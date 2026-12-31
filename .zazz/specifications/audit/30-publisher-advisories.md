@@ -53,9 +53,9 @@ URL or a path. With `--scope prod`, development requirements files are not read 
 |---|---|---|
 | PHP | `source.url`, then `support.source`, in the saved `composer.lock` | None |
 | Python | `project_urls` of the PyPI document (`CandidatePackage.Repository` reads it today) | Existing registry client and cache |
-| npm, pnpm, Yarn | `repository` in `registry.npmjs.org/<name>/latest` | One small request per package name, cached for 7 days |
+| npm, pnpm, Yarn | `repository` of the full npm document that the run holds, else the source link of the newest version on `api.deps.dev`, else `registry.npmjs.org/<name>/latest` | None, two or three requests per package name, cached for 7 days |
 
-The npm request holds only the package name and goes to a registry Audit already asks. Only an
+The npm request holds only the package name and goes to a registry Audit already asks. The requests to deps.dev hold the name and the newest version that deps.dev itself named, never the installed one (owner decision, 2026-12-29). Only an
 address on `github.com` with exactly an owner and a repository of `[A-Za-z0-9_.-]`, neither `.`
 nor `..`, is used. For npm the forms `https`, `git+https`, `git`, `git+ssh`, `ssh` and
 `github:owner/repo` and `owner/repo` are read. Packages of one repository share one lookup. A repository speaks only
@@ -113,12 +113,15 @@ redirect is followed at most twice and only on `api.github.com`. Bodies stop at 
 error or timeout is retried twice. A failed later page, or more than 10 pages, makes the repository
 `failed`. The check ends after 3 minutes; the rest is `failed` with `time_limit`.
 
-**Rate limit.** At the first 403 or 429 with no requests remaining or with `Retry-After`, no further request starts.
-The packages left are `rate_limited`. Audit does not wait for the next hour. Answers are kept in
+**Rate limit.** A host that answers 403 or 429 with no requests remaining or with `Retry-After` is not
+asked again, and Audit first finishes everything the other hosts can still answer. When every limit
+came as a 429 with a time that ends within the 3 minutes, Audit waits once and then asks only for the
+packages that a limit left open. Otherwise these packages are `rate_limited`. Audit does not wait for
+the next hour. A limit of deps.dev leaves no package open, because npm is asked instead. Answers are kept in
 the shared cache for 24 hours, so a later run continues where this one stopped. The cache holds all
 advisories of a repository, never only those for this project. `--max-age`, `--no-cache` and
 `--cache-dir` apply as for the other sources; the closed source lists of the cache and the run
-record get `publisher` and `repository`. Every answer carries the time it was fetched.
+record get `publisher`, `repository` and `deps_dev`. Every answer carries the time it was fetched.
 
 **Token.** A project with more than about 60 repositories cannot be checked without one, so there
 is an optional variable, `ZAZZLES_AUDIT_GITHUB_TOKEN`. It is handled as `NVD_API_KEY` is: read
@@ -205,7 +208,8 @@ copies, targets, the fix of a record and `compare` read this result and nothing 
    removing a trailing `/`, an `owner/` prefix and a `.js` suffix. A field that lists several names,
    separated by a comma, `;`, `&` or `and`, names each of them, and the entry's range is for all of
    them. With as many ranges as names, or with ranges that overlap, a range can be for one name only,
-   so the range counts as unreadable.
+   so which range is for which name stays open. A version past every range and past the fix that follows
+   each one is `clear` (added 2026-12-30). The others stay undecided.
    A word next to other words is a near miss. The ecosystem must be equal, `other` or empty. Case is ignored only for a near miss. Unless both are exact, `affected`
    becomes `undecided`, and such an entry counts only when the advisory has no exact one for the
    package. All fixes used are fixes of this package.
@@ -259,12 +263,13 @@ would block every version; the report says so.
   `Library.Fix` as `fillFixes` does it: with the library itself as `package`, the highest needed fix
   wins, and the source is `publisher`. This repeats until the target is `clear` for every saved
   publisher advisory of that package, also those that do not cover the installed version, but not
-  those whose whole line is `undecided`, which section 5 keeps out of target selection. When no
+  those whose whole line is `undecided`, which section 5 keeps out of target selection, and not those that leave
+  the installed version and every later one `undecided` (added 2026-12-30). When no
   named fix achieves that, the record has no target. An ID is in `unresolved` exactly when the final
   target, or the installed version without one, is `affected` or `undecided` for its advisory.
   An advisory that only the audit tool reports, without a named fix, stays there until enrichment,
   because a later source can name a higher one.
-  An advisory whose whole line is `undecided` is not in it; it stands in
+  An advisory whose whole line, or whose line from the installed version on, is `undecided` is not in it; it stands in
   `publisher_advisories.undecided[]` only.
   When the tool's fix is an upgrade of a parent package, the target stays and the ID is added to
   `unresolved`; the parent's target is checked against the parent's own advisories. The rule runs in
@@ -292,7 +297,9 @@ would block every version; the report says so.
 advisories of a package. The parts that are not `clear` join that list as intervals. A release is
 rejected when any source covers it, so a publisher's wider range also counts for an
 advisory the databases list. The same function serves the Node targets and the Python and PHP
-plans. If no release is free, the existing reason `affected_release` says so. A package that an
+plans. If no release is free, the existing reason `affected_release` says so. (Changed 2026-12-30: affected and
+undecided parts join the list apart, see
+[14, D-1](../initiatives/audit-remediation-planner/14-fixed-releases-that-do-not-fit.md#d-1--what-counts-as-no-release-with-a-fix).) A package that an
 upgrade would newly bring in has not been checked with its publisher; the report states this limit.
 
 The Python plan reads the saved pass again (`otherCandidateGraphsOnRuntime` in
@@ -374,7 +381,7 @@ Settled for this stack; Q5 is a separate issue.
 |---|---|---|
 | Q1: Should the check run by default? | Only with `--publisher-advisories`, because the issue calls it optional and it adds requests to GitHub and, for Node, one per package to the npm registry | It stays optional, as #523 says. The installed skill will use the flag. A run without it says "not checked" |
 | Q2: Which token variable? | A separate `ZAZZLES_AUDIT_GITHUB_TOKEN` | Keep it separate |
-| Q3: Where do npm addresses come from? | The npm registry, one request per name | Keep it. deps.dev answers many packages in one request, but it is a new receiver of package names and versions and that call is an alpha version |
+| Q3: Where do npm addresses come from? | At first the npm registry, one request per name. Since 2026-12-29 deps.dev first and npm as the fallback, by the owner's decision ([#965](https://github.com/zazzcode/zazzles/issues/965)) | npm stopped a project with 1,317 packages at its limit; deps.dev did not. Audit uses its stable API and asks for the newest version, because an installed version can name a project that the package has left. The request for many packages is an alpha version and is not used |
 | Q4: Should an unfinished check fail the run? | No. The exit code stays as it is; the state says what is missing | Keep it. A rate limit is no fault of the project |
 | Q5: What if every release is covered? One medium axios advisory (`>=1.16.0`, no fix) leaves none of its releases free | No target, as the issue asks. The report names the advisory that blocks | Name the release that leaves the least open, marked as still covered, in a later change |
 

@@ -9,7 +9,7 @@ const (
 	// Schema is the schema identifier of the record.
 	Schema = "zazzles.audit.remediation-plan/v1"
 	// Algorithm goes up whenever the same evidence gives other bytes.
-	Algorithm = 2
+	Algorithm = 6
 )
 
 // Where the steps of a project come from.
@@ -86,6 +86,13 @@ const (
 	ChangeBuild = "build"
 )
 
+// Why the line of a runtime changes: its end of life has passed or is near, or a step needs a newer line.
+const (
+	UpgradeEnded        = "ended"
+	UpgradeWithinLimit  = "within_limit"
+	UpgradeNeededByStep = "needed_by_step"
+)
+
 // The support status of a runtime's line and of its publisher.
 const (
 	StatusSupported = "supported"
@@ -134,12 +141,14 @@ const (
 	ReasonRuntimeAboveTarget         = "runtime_above_target"
 	ReasonPublisherNotRead           = "publisher_not_read"
 	ReasonClearsUnconfirmed          = "clears_unconfirmed"
+	ReasonCanBeRefused               = "package_manager_can_refuse"
 	ReasonJudgedWithWholePlan        = "judged_with_whole_plan"
 	ReasonRangeNotRead               = "range_not_read"
 	ReasonListCut                    = "list_cut"
 	ReasonBesideNotBalanced          = "beside_not_balanced"
 	ReasonRangeJudgedBeforePlan      = "range_judged_before_plan"
 	ReasonCommandCoversMore          = "command_covers_more"
+	ReasonDeclarationCovers          = "declaration_covers_override"
 	ReasonCountNotWorkedOut          = "count_not_worked_out"
 )
 
@@ -181,10 +190,21 @@ type Record struct {
 type Identity struct {
 	Target      string      `json:"target"`
 	Revision    *string     `json:"revision"`
+	AuditRun    *AuditRun   `json:"audit_run,omitempty"`
 	Evaluator   *int        `json:"evaluator"`
 	Build       ToolBuild   `json:"build"`
 	Inputs      []InputFile `json:"inputs"`
 	FactsSHA256 string      `json:"facts_sha256"`
+}
+
+// AuditRun names the run that collected the data, when it was made, and whether the checkout had
+// changes that Revision does not have. DataSHA256 is the hash of the findings that the record was made
+// from. A run of an earlier build has no ID, and the record then has no AuditRun.
+type AuditRun struct {
+	ID          string `json:"id"`
+	GeneratedAt string `json:"generated_at"`
+	Worktree    string `json:"worktree"`
+	DataSHA256  string `json:"data_sha256"`
 }
 
 // ToolBuild is the build of the tool that wrote the record.
@@ -263,7 +283,8 @@ type Value struct {
 }
 
 // Step is one matter that is applied or left out as a whole. Needs has the IDs
-// of the steps without which it does not hold. Build sets Place.
+// of the steps without which it does not hold, and OrderUnknown those of which nobody
+// knows whether it needs them. Build sets Place.
 type Step struct {
 	ID             string         `json:"id"`
 	Place          string         `json:"place"`
@@ -273,6 +294,7 @@ type Step struct {
 	Forced         string         `json:"forced"`
 	Line           string         `json:"line"`
 	Needs          []string       `json:"needs"`
+	OrderUnknown   []string       `json:"order_unknown,omitempty"`
 	Edits          []Edit         `json:"edits"`
 	Commands       []string       `json:"commands"`
 	Moves          []Move         `json:"moves"`
@@ -299,12 +321,13 @@ type Edit struct {
 	Target  string `json:"target,omitempty"`
 }
 
-// Move is a package that a step moves.
+// Move is a package that a step moves. Own is true of a forced version that also moves the project's own dependency.
 type Move struct {
 	Name string `json:"name"`
 	From string `json:"from,omitempty"`
 	To   string `json:"to,omitempty"`
 	Line string `json:"line"`
+	Own  bool   `json:"own,omitempty"`
 }
 
 // InstalledAfter is what must be installed after a step. File is the lockfile.
@@ -323,19 +346,31 @@ type StepRuntime struct {
 	Requires string `json:"requires,omitempty"`
 }
 
-// Runtime is a change of the runtime: of its line, or of who publishes it.
+// Runtime is a change of the runtime: of its line, or of who publishes it. Upgrade says why its line
+// changes. LineEOL and TargetEOL are the first days or months without security fixes, and Newest is the
+// newest supported line when that is not the target. An older record has none of the four.
 type Runtime struct {
-	ID              string `json:"id"`
-	Name            string `json:"name"`
-	Change          string `json:"change"`
-	Line            string `json:"line,omitempty"`
-	LineStatus      string `json:"line_status"`
-	TargetLine      string `json:"target_line,omitempty"`
-	Publisher       string `json:"publisher,omitempty"`
-	PublisherStatus string `json:"publisher_status"`
-	TargetPublisher string `json:"target_publisher,omitempty"`
-	Source          string `json:"source"`
-	Open            []Open `json:"open"`
+	ID              string       `json:"id"`
+	Name            string       `json:"name"`
+	Change          string       `json:"change"`
+	Upgrade         string       `json:"upgrade,omitempty"`
+	Line            string       `json:"line,omitempty"`
+	LineStatus      string       `json:"line_status"`
+	LineEOL         string       `json:"line_eol,omitempty"`
+	TargetLine      string       `json:"target_line,omitempty"`
+	TargetEOL       string       `json:"target_eol,omitempty"`
+	Newest          *RuntimeLine `json:"newest,omitempty"`
+	Publisher       string       `json:"publisher,omitempty"`
+	PublisherStatus string       `json:"publisher_status"`
+	TargetPublisher string       `json:"target_publisher,omitempty"`
+	Source          string       `json:"source"`
+	Open            []Open       `json:"open"`
+}
+
+// RuntimeLine is a line of a runtime with its end of life, a day or a month.
+type RuntimeLine struct {
+	Line string `json:"line"`
+	End  string `json:"end"`
 }
 
 // Unit is one planned pull request. Parent is the unit that it stands on, and

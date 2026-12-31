@@ -13,6 +13,7 @@ import (
 	"time"
 
 	audit "github.com/zazzcode/zazzles/audit/cli"
+	"github.com/zazzcode/zazzles/internal/testprogram"
 )
 
 func TestInspectSavedPair(t *testing.T) {
@@ -210,9 +211,7 @@ case "$*" in
   *) exit 98 ;;
 esac
 `, failure, report, exit)
-	if err := os.WriteFile(filepath.Join(bin, "npm"), []byte(script), 0700); err != nil {
-		t.Fatal(err)
-	}
+	testprogram.Write(t, filepath.Join(bin, "npm"), []byte(script))
 	t.Setenv("PATH", bin)
 }
 

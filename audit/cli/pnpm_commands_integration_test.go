@@ -262,9 +262,9 @@ func (tree pnpmTree) declared(t *testing.T, manifest, name string) map[string]st
 	return out
 }
 
-// without is a manifest with one name taken out of the sections a command may edit, in
+// withoutLine is a manifest with one name taken out of the sections a command may edit, in
 // canonical JSON, so two manifests that differ only there compare equal.
-func without(t *testing.T, manifest []byte, name string, sections ...string) string {
+func withoutLine(t *testing.T, manifest []byte, name string, sections ...string) string {
 	t.Helper()
 	var all map[string]any
 	if err := json.Unmarshal(manifest, &all); err != nil {
@@ -651,7 +651,7 @@ func (r pnpmRun) step(label, dir string, before pnpmTree, rec pnpmRecord, byID m
 		switch {
 		case !edited && !bytes.Equal(before.files[name], after.files[name]):
 			t.Errorf("%s: %s changed and the row does not name it", label, name)
-		case edited && without(t, before.files[name], rec.Name, section) != without(t, after.files[name], rec.Name, section):
+		case edited && withoutLine(t, before.files[name], rec.Name, section) != withoutLine(t, after.files[name], rec.Name, section):
 			t.Errorf("%s: %s changed outside %s of %s", label, name, rec.Name, section)
 		}
 	}

@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -283,12 +284,15 @@ func phpMapWitnessParams(bits uint64, args []*phpWitnessExpr) uint64 {
 	return out
 }
 func phpWitnessSinkFamily(name string) string {
-	switch name {
-	case "system", "exec", "shell_exec", "passthru":
+	if call := phpBuiltinCalls[name]; call != nil && call.command && call.witness {
 		return "command"
-	case "mysqli_query", "mysqli_real_query", "mysqli_multi_query", "mysqli_prepare":
+	}
+	switch name {
+	case analysispacks.PHPMySQLiQuery, analysispacks.PHPMySQLiRealQuery,
+		analysispacks.PHPMySQLiMultiQuery, analysispacks.PHPMySQLiPrepare:
 		return "sql"
-	case "file_get_contents", "readfile", "file", "unlink", "file_put_contents":
+	case analysispacks.PHPFileGetContents, analysispacks.PHPReadFile, analysispacks.PHPFile,
+		analysispacks.PHPUnlink, analysispacks.PHPFilePutContents:
 		return "path"
 	case "eval":
 		return "code"
@@ -301,21 +305,24 @@ func phpWitnessSinkFamily(name string) string {
 // The allowed call set includes only native modeled operations. APIs with
 // implicit by-reference output arguments are bounded to their unary form.
 func phpWitnessBuiltin(name string) (bool, int, int) {
+	if call := phpBuiltinCalls[name]; call != nil {
+		if call.witness {
+			return true, 1, 1
+		}
+		if call.summaryMin != 0 {
+			return true, call.summaryMin, call.summaryMax
+		}
+	}
 	switch name {
-	case "system", "exec", "shell_exec", "passthru", "htmlspecialchars", "htmlentities",
-		"urlencode", "rawurlencode", "strip_tags", "intval", "floatval", "doubleval",
-		"escapeshellarg", "escapeshellcmd", "basename", "realpath", "md5", "sha1", "strlen",
-		"strtoupper", "strtolower", "trim", "ltrim", "rtrim", "ucfirst", "ucwords", "strrev",
-		"nl2br", "stripslashes", "base64_encode", "base64_decode", "addslashes",
-		"print", "eval", "file_get_contents", "readfile", "file", "unlink":
+	case "basename", "realpath",
+		"print", "eval",
+		analysispacks.PHPFileGetContents, analysispacks.PHPReadFile, analysispacks.PHPFile, analysispacks.PHPUnlink:
 		return true, 1, 1
-	case "mysqli_query", "mysqli_real_query", "mysqli_multi_query", "mysqli_prepare", "mysqli_real_escape_string":
+	case analysispacks.PHPMySQLiQuery, analysispacks.PHPMySQLiRealQuery,
+		analysispacks.PHPMySQLiMultiQuery, analysispacks.PHPMySQLiPrepare,
+		analysispacks.PHPMySQLiRealEscapeString:
 		return true, 2, 2
-	case "json_decode":
-		return true, 1, 4
-	case "strrpos":
-		return true, 2, 3
-	case "file_put_contents":
+	case analysispacks.PHPFilePutContents:
 		return true, 2, 2
 	}
 	return false, 0, 0

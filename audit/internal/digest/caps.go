@@ -142,6 +142,7 @@ func recordFits(r Record) bool {
 //     usage.mentions, then the last usage location of the last surface in the Used order that
 //     still lists one (the surface's count and files keep the total); then the last of
 //     action.edits and of fallback.edits into edits_more;
+//   - a package record is cut as fitPackage says;
 //   - a residual group drops the last of group.packages, then of group.controllers, into their
 //     sibling counts.
 //
@@ -222,9 +223,14 @@ func fitEdits(r *Record) bool {
 	return false
 }
 
-// fitPackage cuts a package record: clears.refs, then ecosystem_detail.locations, then
-// package.controllers, then package.moves, each from the end into its sibling count.
+// fitPackage cuts a package record: package.releases as a whole, then clears.refs, then
+// ecosystem_detail.locations, then package.controllers, then package.moves, each from the end into
+// its sibling count.
 func fitPackage(r *Record) bool {
+	if p := r.Package; p != nil && p.Releases != nil {
+		p.Releases = nil
+		return true
+	}
 	if r.Clears != nil && len(r.Clears.Refs) > 0 {
 		r.Clears.Refs, r.Clears.More = trimLast(r.Clears.Refs), r.Clears.More+1
 		return true

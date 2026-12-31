@@ -13,12 +13,14 @@ import (
 
 // versionFiles reads the nearest directory, from the project up to the target root, that holds
 // any of the named version files: every line of that directory's files, direct in the project
-// and inherited from an ancestor, as pyenv and phpenv walk up. Node follows its binding
-// instead: the walk passes a directory whose files bind no exact release, keeping what it
-// read there, and stops at the nearest one that binds one. An unreadable file always stops it.
+// and inherited from an ancestor, as pyenv and phpenv walk up. For Node the walk keeps more: it
+// passes a directory whose files bind no exact release and also reads the nearest one that binds
+// one, for the table of runtimes. The version of the project does not come from there, see ask.
+// A directory whose files name nothing leaves no declaration, so there the walk stops, as it does
+// at a file that was not read.
 func (c *collector) versionFiles(p model.Project, runtime string, files [][2]string) {
 	for depth, dir := range selfAndAncestors(p.Dir) {
-		found, unreadable, pin, pins := false, false, "", 0
+		found, unreadable, pin, pins, stated := false, false, "", 0, 0
 		for _, file := range files {
 			rel := path.Join(dir, file[0])
 			facts := c.versionFile(rel, runtime, c.ancestorUses[projectRuntime{dir, runtime}] > 1)
@@ -31,13 +33,14 @@ func (c *collector) versionFiles(p model.Project, runtime string, files [][2]str
 			if depth > 0 {
 				binding = "inherited"
 			}
+			stated += len(facts.values)
 			for _, value := range facts.values {
 				s := site{project: p, runtime: runtime, source: file[1], file: rel, line: value.line,
 					environment: "local", binding: binding}
 				c.addNormalized(s, value.text, value.n)
 			}
 		}
-		if found && (runtime != "node" || unreadable || pins == 1) {
+		if found && (runtime != "node" || unreadable || pins == 1 || stated == 0) {
 			return
 		}
 	}
@@ -111,8 +114,13 @@ func (c *collector) nodeEngine(rel string, shared bool) engineFacts {
 			Engines map[string]json.RawMessage `json:"engines"`
 		}
 		var engine string
-		if json.Unmarshal(data, &manifest) == nil && json.Unmarshal(manifest.Engines["node"], &engine) == nil &&
-			strings.TrimSpace(engine) != "" {
+		err := json.Unmarshal(data, &manifest)
+		if declared, ok := manifest.Engines["node"]; ok && err == nil {
+			err = json.Unmarshal(declared, &engine)
+		}
+		if err != nil {
+			c.limits = append(c.limits, limitUnreadable+rel)
+		} else if strings.TrimSpace(engine) != "" {
 			text, n := normalizeDeclaration(engine, enginesNorm)
 			facts = engineFacts{pinDeclaration{line: lineAfter(data, `"engines"`, `"node"`), text: text, n: n}, true}
 		}
@@ -169,7 +177,7 @@ func (c *collector) python(p model.Project, markers *model.PythonMarkers) {
 	if data, ok := c.read(rel); ok {
 		var manifest pyproject
 		if toml.Unmarshal(data, &manifest) != nil {
-			c.limits = append(c.limits, "runtime_declaration_unreadable:"+rel)
+			c.limits = append(c.limits, limitUnreadable+rel)
 		} else {
 			if spec := manifest.Project.RequiresPython; spec != nil {
 				c.add(direct("requires_python", rel, "project.requires-python", "project", lineAfter(data, "requires-python")),
@@ -235,7 +243,7 @@ func (c *collector) pythonLocks(p model.Project) {
 			} `toml:"metadata"`
 		}
 		if toml.Unmarshal(data, &document) != nil {
-			c.limits = append(c.limits, "runtime_declaration_unreadable:"+rel)
+			c.limits = append(c.limits, limitUnreadable+rel)
 			continue
 		}
 		locations := pythonLockLocations(data)
@@ -278,7 +286,7 @@ func (c *collector) pythonLocks(p model.Project) {
 			} `json:"_meta"`
 		}
 		if json.Unmarshal(data, &document) != nil {
-			c.limits = append(c.limits, "runtime_declaration_unreadable:"+rel)
+			c.limits = append(c.limits, limitUnreadable+rel)
 			return
 		}
 		if v := document.Meta.Requires.FullVersion; v != "" {
@@ -306,7 +314,7 @@ func (c *collector) php(p model.Project) {
 			} `json:"config"`
 		}
 		if json.Unmarshal(data, &manifest) != nil {
-			c.limits = append(c.limits, "runtime_declaration_unreadable:"+rel)
+			c.limits = append(c.limits, limitUnreadable+rel)
 		} else {
 			var limits []string
 			if check := manifest.Config.PlatformCheck; check == false || check == "php-only" {
@@ -338,7 +346,7 @@ func (c *collector) php(p model.Project) {
 			Overrides map[string]any `json:"platform-overrides"`
 		}
 		if json.Unmarshal(data, &lock) != nil {
-			c.limits = append(c.limits, "runtime_declaration_unreadable:"+rel)
+			c.limits = append(c.limits, limitUnreadable+rel)
 		} else if value, present := lock.Overrides["php"]; present {
 			text, _ := value.(string)
 			if value == false {

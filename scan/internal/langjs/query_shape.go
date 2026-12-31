@@ -7,6 +7,8 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // inputFacts records which request fields were read, passed to some other call,
@@ -20,6 +22,7 @@ type inputFacts struct {
 	sunk       map[string]bool
 	// credentialDest maps container+key to a request value written to a credential-named property.
 	credentialDest map[string]credentialDestination
+	logWrites      parse.LogWrites
 }
 
 func newInputFacts() *inputFacts {
@@ -39,7 +42,8 @@ func (f *flow) noteInputTouch(values []value, name string) {
 	if f.facts == nil {
 		return
 	}
-	weakCall := name == "String" || name == "Number" || strings.HasSuffix(name, ".substring") || strings.HasSuffix(name, ".slice") || strings.Contains(name, "trunc")
+	weakCall := name == "String" || name == "Number" || strings.HasSuffix(name, ".substring") ||
+		strings.HasSuffix(name, "."+analysispacks.JSSlice) || strings.Contains(name, "trunc")
 	for _, v := range values {
 		for _, d := range v.deps {
 			if d.Source.Kind != "input_source" {
@@ -238,7 +242,7 @@ func requestFields(values []value) []string {
 }
 
 func queryKind(name string, args *sitter.Node, src []byte, values []value) string {
-	if strings.HasSuffix(name, ".query") {
+	if strings.HasSuffix(name, "."+analysispacks.JSSQLQuery) {
 		return "sql_query_candidate"
 	}
 	text := ""
@@ -267,7 +271,11 @@ func queryKind(name string, args *sitter.Node, src []byte, values []value) strin
 }
 
 func collectionWrite(name string) bool {
-	for _, suffix := range []string{".find", ".findOne", ".findById", ".update", ".updateOne", ".updateMany", ".insert", ".insertOne", ".insertMany", ".deleteOne", ".deleteMany", ".remove", ".replaceOne"} {
+	for _, suffix := range []string{
+		"." + analysispacks.JSFind, "." + analysispacks.JSFindOne, "." + analysispacks.JSFindByID,
+		"." + analysispacks.JSModelUpdate, "." + analysispacks.JSModelUpdateOne, "." + analysispacks.JSModelUpdateMany, ".insert", ".insertOne", ".insertMany",
+		".deleteOne", ".deleteMany", "." + analysispacks.JSModelRemove, ".replaceOne",
+	} {
 		if strings.HasSuffix(name, suffix) {
 			return true
 		}
@@ -341,11 +349,22 @@ func (f *flow) finishValidation() {
 	}
 }
 
-// sequelizeFinders take a where object whose values Sequelize binds.
-var sequelizeFinders = []string{".findAll", ".findOne", ".findAndCountAll", ".count", ".findOrCreate"}
+// A last-dot search and map lookup cost more than testing these short
+// suffixes. Group by final byte once so unrelated endings need no checks.
+var sequelizeFindersByEnd = func() [256][]string {
+	var groups [256][]string
+	for _, suffix := range analysispacks.JSSequelizeFinderSuffixes.Names() {
+		last := suffix[len(suffix)-1]
+		groups[last] = append(groups[last], suffix)
+	}
+	return groups
+}()
 
 func sequelizeFinderName(name string) bool {
-	for _, suffix := range sequelizeFinders {
+	if name == "" {
+		return false
+	}
+	for _, suffix := range sequelizeFindersByEnd[name[len(name)-1]] {
 		if strings.HasSuffix(name, suffix) {
 			return true
 		}

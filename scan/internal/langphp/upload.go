@@ -15,7 +15,7 @@ import (
 var (
 	phpContentSniff = regexp.MustCompile(`\b(getimagesize|finfo_file|finfo_buffer|mime_content_type|exif_imagetype)\s*\(`)
 	phpReEncode     = regexp.MustCompile(`\bimage(jpeg|png|gif|webp)\s*\(|\bimagecreatefrom\w+\s*\(`)
-	phpLiteralTest  = regexp.MustCompile(`(==|===|!=|!==)\s*['"][\w.+/-]{1,32}['"]|['"][\w.+/-]{1,32}['"]\s*(==|===|!=|!==)|\bin_array\s*\(`)
+	phpLiteralTest  = regexp.MustCompile(`(==|===|!=|!==)\s*['"][\w.+/-]{1,32}['"]|['"][\w.+/-]{1,32}['"]\s*(==|===|!=|!==)|\b` + analysispacks.PHPArrayMembership + `\s*\(`)
 	phpExtension    = regexp.MustCompile(`\.[A-Za-z0-9]{1,8}$`)
 )
 
@@ -274,14 +274,14 @@ func (f *phpFlow) symfonyUploadFacts(dir, name phpValue) *analysis.UploadFacts {
 	}
 	for _, d := range name.deps {
 		switch f.phpUploadMetadata(d) {
-		case "getclientoriginalname":
+		case analysispacks.PHPSymfonyGetClientOriginalNameLower:
 			facts.ExtensionOrigin = "client"
 			if len(name.deps) == 1 && !name.built && d.protection == "raw" {
 				facts.StoredName = "client"
 			}
-		case "getclientoriginalextension", "client_extension":
+		case analysispacks.PHPSymfonyGetClientOriginalExtensionLower, "client_extension":
 			facts.ExtensionOrigin = "client"
-		case "guessextension":
+		case analysispacks.PHPSymfonyGuessExtensionLower:
 			if facts.ExtensionOrigin != "client" {
 				facts.ExtensionOrigin = "content_derived"
 			}
@@ -326,7 +326,7 @@ func (f *phpFlow) symfonyUploadNameCall(n *sitter.Node, name string, nodes []*si
 		return phpValue{}, false
 	}
 	for _, d := range values[0].deps {
-		if f.phpUploadMetadata(d) == "getclientoriginalname" {
+		if f.phpUploadMetadata(d) == analysispacks.PHPSymfonyGetClientOriginalNameLower {
 			return phpTransfer(values[0], f.module.evidence("upload_extension_projection", n)), true
 		}
 	}
@@ -395,7 +395,7 @@ func (f *phpFlow) symfonyUploadTypeTest(test *sitter.Node, truth bool, receiver,
 	if test.Kind() == "function_call_expression" {
 		callee := phpCallee(test)
 		args := phpArgs(test)
-		if strings.EqualFold(strings.TrimPrefix(phpText(m, callee), `\`), "in_array") && len(args) >= 2 &&
+		if strings.EqualFold(strings.TrimPrefix(phpText(m, callee), `\`), analysispacks.PHPArrayMembership) && len(args) >= 2 &&
 			f.set.phpDeserializationBuiltin(m, callee) && len(phpArrayLiteralStrings(m, args[1])) > 0 {
 			if f.symfonyUploadFinalExtension(args[0], name, test.StartByte()) {
 				if truth {
@@ -407,9 +407,9 @@ func (f *phpFlow) symfonyUploadTypeTest(test *sitter.Node, truth bool, receiver,
 	}
 	phpWalk(test, func(node *sitter.Node) {
 		switch f.symfonyUploadControlMethod(node, receiver, name, test.StartByte()) {
-		case "getclientmimetype":
+		case analysispacks.PHPSymfonyGetClientMIMETypeLower:
 			kinds[analysis.UploadClientDeclaredType] = true
-		case "getmimetype", "guessextension":
+		case analysispacks.PHPSymfonyGetMIMETypeLower, analysispacks.PHPSymfonyGuessExtensionLower:
 			kinds[analysis.UploadContentSniff] = true
 		}
 	})
@@ -422,7 +422,8 @@ func (f *phpFlow) symfonyUploadFinalExtension(n *sitter.Node, name phpValue, at 
 	}
 	for _, d := range v.deps {
 		switch f.phpUploadMetadata(d) {
-		case "getclientoriginalextension", "client_extension", "guessextension":
+		case analysispacks.PHPSymfonyGetClientOriginalExtensionLower, "client_extension",
+			analysispacks.PHPSymfonyGuessExtensionLower:
 		default:
 			return false
 		}
@@ -460,7 +461,8 @@ func (f *phpFlow) symfonyUploadControlMethod(n *sitter.Node, receiver, name phpV
 		for _, from := range append(append([]phpDep{}, receiver.deps...), name.deps...) {
 			if checked.key == from.key && strings.EqualFold(from.container, "files") {
 				switch method := f.phpUploadMetadata(checked); method {
-				case "getclientmimetype", "getmimetype", "guessextension":
+				case analysispacks.PHPSymfonyGetClientMIMETypeLower, analysispacks.PHPSymfonyGetMIMETypeLower,
+					analysispacks.PHPSymfonyGuessExtensionLower:
 					return method
 				}
 			}

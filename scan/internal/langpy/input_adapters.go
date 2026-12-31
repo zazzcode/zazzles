@@ -37,7 +37,7 @@ func (f *pythonFlow) source(n *sitter.Node, container, key string) pythonValue {
 			}
 		}
 	}
-	v := pythonValue{deps: []pythonDep{{dep: analysis.Dependency{Source: e, Transfers: []analysis.Evidence{}}, protection: "raw", container: container, key: key}}}
+	v := pythonValue{deps: []pythonDep{{dep: analysis.Dependency{Source: e, Held: &analysis.Holder{}, Transfers: []analysis.Evidence{}}, protection: "raw", container: container, key: key}}}
 	if key != "" && container != "session" && container != generalContainer && f.inputs != nil {
 		f.inputs[container+"."+key] = v
 	}

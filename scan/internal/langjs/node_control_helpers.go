@@ -3,6 +3,7 @@ package langjs
 import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 	"strings"
 )
@@ -53,7 +54,8 @@ func (s *moduleSet) nodeControlHelperGaps(m *sourceModule, body *sitter.Node, na
 		if fn.Kind() == "member_expression" {
 			obj := fn.ChildByFieldName("object")
 			p := fn.ChildByFieldName("property")
-			if obj != nil && p != nil && (obj.Kind() == "array" || obj.Kind() == "string") && strings.Contains("|includes|indexOf|", "|"+p.Utf8Text(m.src)+"|") {
+			if obj != nil && p != nil && (obj.Kind() == "array" || obj.Kind() == "string") &&
+				strings.Contains("|"+analysispacks.JSIncludes+"|"+analysispacks.JSIndexOf+"|", "|"+p.Utf8Text(m.src)+"|") {
 				return
 			}
 		}

@@ -159,6 +159,9 @@ func (f *phpFlow) boundHelper(call *sitter.Node, callable *phpBoundCallable, val
 	// caller (the DVWA connection idiom): propagate them back.
 	for g := range globalNames {
 		if v, ok := h.env[g]; ok {
+			if h.dirty[g] {
+				f.logWritten(parse.LogWriteTo(g), v)
+			}
 			f.env[g] = v
 			f.markDirty(g)
 		}

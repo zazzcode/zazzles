@@ -70,7 +70,7 @@ func Match(ecosystem, name string, entries []Entry) (Line, bool) {
 		e.alternatives, e.readable = l.order.alternatives(n.Range)
 		// With as many ranges as names, or ranges that overlap, a range can be for one of the names.
 		if listed := len(listedNames(n.Package)); listed > 1 && (listed == len(e.alternatives) || l.order.overlap(e.alternatives)) {
-			e.alternatives, e.readable = nil, false
+			e.shared, e.readable = e.readable, false
 		}
 		e.fixes, e.fixesKnown = l.order.fixes(n.Patched)
 		count += len(e.alternatives) + len(e.fixes)
@@ -188,6 +188,23 @@ func (l Line) State(version string) State {
 // Unsettled reports that the advisory decides no version at all.
 func (l Line) Unsettled() bool { return len(l.parts) == 1 && l.parts[0].state == Undecided }
 
+// Endless reports that the advisory leaves a version undecided and every later one too. No upgrade ends
+// that doubt, so it says nothing against one.
+func (l Line) Endless(version string) bool {
+	if !l.order.valid(version) {
+		return false
+	}
+	for _, p := range slices.Backward(l.parts) {
+		if p.state != Undecided {
+			return false
+		}
+		if p.from.version == "" || l.order.places(place{version: version}, p.from) >= 0 {
+			return true
+		}
+	}
+	return false
+}
+
 // Fix returns the fixed version named for an installed version: the lowest above it in its major
 // version, else the lowest above it, that the advisory leaves clear.
 func (l Line) Fix(version string) string {
@@ -263,20 +280,21 @@ func (l Line) shown(version string) string {
 	return strings.TrimSuffix(version, l.order.lowest)
 }
 
-// Blocked returns the versions that are not clear as intervals, for the check of a release. An
-// exclusive lower bound includes its version. An advisory that decides nothing gives none, since
-// it would block every release.
-func (l Line) Blocked(name string) []model.OSVAffected {
+// Blocked returns the versions that are not clear as intervals, for the check of a release, or only those
+// of the states given. An exclusive lower bound includes its version. An advisory that decides nothing
+// gives none, since it would block every release.
+func (l Line) Blocked(name string, only ...State) []model.OSVAffected {
 	if l.Unsettled() {
 		return nil
 	}
+	out := func(p part) bool { return p.state == Clear || len(only) > 0 && !slices.Contains(only, p.state) }
 	var ranges []model.OSVRange
 	for i := 0; i < len(l.parts); i++ {
-		if l.parts[i].state == Clear {
+		if out(l.parts[i]) {
 			continue
 		}
 		from, to := l.parts[i].from, l.parts[i].to
-		for i+1 < len(l.parts) && l.parts[i+1].state != Clear {
+		for i+1 < len(l.parts) && !out(l.parts[i+1]) {
 			i++
 			to = l.parts[i].to
 		}

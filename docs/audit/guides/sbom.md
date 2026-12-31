@@ -11,7 +11,7 @@ No extra switch, registry request or decision model is required.
 Use the inventory to exchange package versions with other tools. It includes packages
 without reported advisories. For example, Capital's inventory contains 1,482 component
 records: 16 from its Python requirements and 1,466 from its Yarn lockfile. Its saved audit
-reports 97 affected package versions, 94 of them in the Yarn frontend. These quantities
+reports 106 affected package versions, 103 of them in the Yarn frontend. These quantities
 answer different questions.
 
 | Question | File to use |
@@ -20,9 +20,9 @@ answer different questions.
 | What was affected and what was checked? | `findings.json` and `evidence.json` carry the findings and coverage. |
 | Which changes were considered and why did an option fail? | `remediation.json` carries candidate evaluations, alternatives and gaps when requested. |
 | Which installations would a step clear? | `dependencies.jsonl` and `digest.md` record incremental plan credit where available. |
-| What should I review next? | `report.html` presents the proposed workflow, decisions and supporting records. |
+| What should I review next? | `remediation-plan.html` has the steps. `report.html` has the findings and the supporting records. |
 
-[Compare all eight sample inventories](../../samples/dependency-audit/README.md).
+[Compare all eleven sample inventories](../../samples/dependency-audit/README.md).
 
 ## Scope and confidence
 
@@ -57,6 +57,6 @@ generates the inventory. [Regenerating HTML offline](saved-audits.md#replay-or-r
 also rebuilds it when the raw bundle passes verification. A findings-only export cannot
 reconstruct the inventory and omits the file. Managed replacement clears a stale export.
 
-The public sample inventories were built separately from pinned project inputs. They can be
+The public sample inventories come from the audit runs of the samples. They can be
 used without the private raw run folders. Review application names, package names, revision,
 project paths and input digests before sharing a private inventory.

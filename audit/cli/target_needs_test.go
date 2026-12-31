@@ -103,14 +103,18 @@ func TestRequiresMoves(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("%+v", got)
 	}
-	if !slices.Equal(p.asked, []string{"flask@3.1.3"}) {
+	// The search for one set of versions also reads what a pin needs today, and ends at the first answer that is missing.
+	if !slices.Equal(p.asked, []string{"flask@3.1.3", "asgiref@3.0"}) {
 		t.Errorf("requests for a release: %v", p.asked)
 	}
-	for name, limit := range map[string]string{"digest.md": model.NeedsIntro, "summary.md": model.NeedsIntro, "report.html": "An installed package whose own requirements exclude"} {
+	for name, limit := range map[string]string{"digest.md": model.NeedsIntro, "summary.md": model.NeedsIntro} {
 		text := string(get(t, filepath.Join(out, name)))
 		if !strings.Contains(text, limit) || !strings.Contains(text, "blinker") || !strings.Contains(text, "1.9.0") {
 			t.Errorf("%s does not name the pin to move", name)
 		}
+	}
+	if strings.Contains(reportDoc(t, out), "An installed package whose own requirements exclude") {
+		t.Error("report.html names the pins that have to move with a recommended release")
 	}
 	if text := string(get(t, filepath.Join(out, "digest.md"))); !strings.Contains(text, "(`requirements.txt`, Python `3.9.18`)") {
 		t.Error("digest.md does not name the Python that decided the conditions")
@@ -320,8 +324,12 @@ func TestRequiresMovesUncertain(t *testing.T) {
 		p := &needsPyPI{releases: map[string][]string{"flask": {"1.0", "3.1.3"}}, requires: map[string]string{"flask@3.1.3": tc.requires}}
 		out, _ := needsRun(t, p, true, tc.files, map[string]string{"flask": "3.1.3"}, "--remediation-facts")
 		got := bundleFindings(t, out).Projects[0].RequiresMoves
-		if len(got) != 1 || len(got[0].Inputs) != tc.inputs || got[0].Status != tc.status || !reflect.DeepEqual(got[0].Moves, tc.moves) || len(p.asked) != 1 {
-			t.Errorf("%s: %+v, requests %v", tc.name, got, p.asked)
+		if len(got) != 1 || len(got[0].Inputs) != tc.inputs || got[0].Status != tc.status || !reflect.DeepEqual(got[0].Moves, tc.moves) {
+			t.Errorf("%s: %+v", tc.name, got)
+		}
+		// The search for one set of versions asks for more releases, and for none twice.
+		if len(p.asked) == 0 || p.asked[0] != "flask@3.1.3" || len(slices.Compact(slices.Sorted(slices.Values(p.asked)))) != len(p.asked) {
+			t.Errorf("%s: requests %v", tc.name, p.asked)
 		}
 	}
 }

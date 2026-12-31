@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -31,7 +32,7 @@ func indexFields(c *class) classFields {
 		}
 		typ := c.resolve(c.src.text(field.ChildByFieldName("type")))
 		final := hasModifier(field, "final")
-		namespace, logger := strings.CutSuffix(typ, ".Logger")
+		namespace, logger := strings.CutSuffix(typ, analysispacks.JavaLoggerSuffix)
 		instance := final && typ != "" && !hasModifier(field, "static") && !c.src.declaresType(typ)
 		for _, decl := range parse.Children(field) {
 			if decl.Kind() != "variable_declarator" {

@@ -22,7 +22,7 @@ func found(name, version, severity string, advisories ...string) FoundPackage {
 	for _, id := range advisories {
 		// A name with a star is on the list of known-exploited advisories.
 		plain, exploited := strings.CutSuffix(id, "*")
-		p.Advisories = append(p.Advisories, FoundAdvisory{remediationplan.Advisory{ID: plain, URL: known("https://advisories.example/" + plain)}, exploited})
+		p.Advisories = append(p.Advisories, FoundAdvisory{remediationplan.Advisory{ID: plain, URL: orNull("https://advisories.example/" + plain)}, exploited})
 	}
 	return p
 }
@@ -38,7 +38,7 @@ func with(s Source) remediationplan.Record {
 	if err != nil {
 		panic(err)
 	}
-	return WithBeside(r, RunOf(model.Findings{Scope: "all"}, nil, ""), []Source{s})
+	return WithBeside(r, RunOf(model.Findings{Scope: "all"}, ""), []Source{s})
 }
 
 // besideIn gives what is shown beside the plan, and fails when it does not add up.
@@ -63,10 +63,11 @@ func rowsProject() Source {
 			Packages: []digest.PackageCount{{Name: "stuck", Version: "3.0.0", Copies: 1}}, Route: digest.Route{Class: digest.ClassReplace, Package: "stuck"}}}
 	}))
 	pressed := member("pressed", "2.0.0", "1.0.0@pressed")
+	pressed.Clears.ByBand = map[string]int{"moderate": 1} // The set has the credit of its member.
 	p.set(digest.ClassOverride, pressed)
 	set := &p.records[slices.IndexFunc(p.records, func(r digest.Record) bool { return r.Kind == digest.KindSet })]
 	set.Clears.ByBand = map[string]int{"moderate": 1}
-	p.add(digest.Record{Kind: digest.KindResidual, ID: "res:app:shared:odd", Affected: digest.Counts{Copies: 2}, Advisories: &digest.AdvisoryRefs{IDs: []string{"A-odd", "A-both"}, More: 3},
+	p.add(digest.Record{Kind: digest.KindResidual, ID: "res:app:shared:odd", Affected: digest.Counts{Copies: 2}, Advisories: &digest.AdvisoryRefs{IDs: []string{"A-odd", "A-both", "A-hidden"}, More: 3},
 		Group: &digest.GroupInfo{Packages: []digest.PackageCount{{Name: "odd", Version: "1.0.0", Copies: 1}}, PackagesMore: 1, WorstBand: "high",
 			ByReason: map[string]int{"selected_again": 1, "range_excludes": 1}, Route: digest.Route{Class: digest.ClassNone, Package: "odd", Target: "9.0.0"}}})
 	s := p.source()
@@ -102,7 +103,7 @@ func TestBesideOfRows(t *testing.T) {
 			Advisories: link("A-stuck", "A-both"), Reason: remediationplan.Note{Code: "no_clearing_release", Text: "no clearing release"},
 			Way: remediationplan.Way{Action: "replace", Package: known("stuck"), Text: "Replace stuck."}, OpenAt: at},
 		{Source: "res:app:shared:odd", Packages: []remediationplan.PackageCount{{Name: "odd", Version: "1.0.0", Count: 1}}, PackagesMore: 1, Count: 2, Severity: "high",
-			Advisories: link("A-odd", "A-both"), AdvisoriesMore: 3, Reason: remediationplan.Note{Code: "range_excludes, selected_again", Text: "range excludes, installed again by a planned upgrade"},
+			Advisories: link("A-odd", "A-both"), AdvisoriesMore: 4, Reason: remediationplan.Note{Code: "range_excludes, selected_again", Text: "range excludes, installed again by a planned upgrade"},
 			Way: remediationplan.Way{Action: "blocked", Package: known("odd"), Target: known("9.0.0"), Text: "The upgrade of odd to 9.0.0 is blocked."}, OpenAt: at}})
 
 	// Cleared; open in a row; perhaps among the packages that a list left out; in no affected copy.
@@ -268,7 +269,7 @@ func TestBesideOfTheRuntime(t *testing.T) {
 		p.add(row("x", digest.ClassBump, "1.0.1", "patch"))
 		s := p.source()
 		b := &facts.RuntimeBaseline{Runtime: "engine", Current: "11.0.4", CurrentStatus: "eol", CurrentEOL: "2024-10", Evaluated: "17.x", Recommended: "17.x",
-			RecommendedEOL: "2029-09-30", Fallback: &facts.RuntimeFallback{Line: "15.x", End: "2028-01"}, Schedule: "https://schedule.example/engine", ScheduleRetrieved: "2026-12-12"}
+			RecommendedEOL: "2029-09-30", RecommendedReason: "enough_support", Schedule: "https://schedule.example/engine", ScheduleRetrieved: "2026-12-12"}
 		change(b)
 		s.Candidates.Runtime = b
 		s.RuntimeFiles = []RuntimeFile{{"engine", "app/wanted.json"}, {"other", "app/other.txt"}, {"engine", "Dockerfile"}}
@@ -284,7 +285,7 @@ func TestBesideOfTheRuntime(t *testing.T) {
 	judged, support := values(base(func(*facts.RuntimeBaseline) {}), remediationplan.Runtime{ID: "the engine", Name: "engine"})
 	same(t, "judged on", *judged, remediationplan.JudgedOn{Name: "engine", Line: known("17.x"), IsToday: "no"})
 	same(t, "support", support, []remediationplan.Support{{Runtime: known("the engine"), Name: "engine", Today: line("11.x", "eol", "2024-10"), Suggested: line("17.x", "supported", "2029-09-30"),
-		Fallback: line("15.x", "supported", "2028-01"), DeclaredIn: []string{"app/wanted.json", "Dockerfile"}, ScheduleURL: known("https://schedule.example/engine"), ScheduleRead: known("2026-12-12")}})
+		DeclaredIn: []string{"app/wanted.json", "Dockerfile"}, ScheduleURL: known("https://schedule.example/engine"), ScheduleRead: known("2026-12-12")}})
 
 	judged, support = values(base(func(b *facts.RuntimeBaseline) { b.Evaluated = b.Current }))
 	same(t, "judged on today's", *judged, remediationplan.JudgedOn{Name: "engine", Line: known("11.x"), IsToday: "yes"})
@@ -294,10 +295,15 @@ func TestBesideOfTheRuntime(t *testing.T) {
 	same(t, "nothing is stated today", support[0].Today, (*remediationplan.SupportLine)(nil))
 	judged, _ = values(base(func(b *facts.RuntimeBaseline) { b.Evaluated = "" }))
 	same(t, "the line was not saved", *judged, remediationplan.JudgedOn{Name: "engine", IsToday: "not_known"})
-	_, support = values(base(func(b *facts.RuntimeBaseline) { b.Fallback, b.ScheduleRetrieved = nil, "" }))
-	same(t, "without a fallback", []any{support[0].Suggested.Status, support[0].Fallback, support[0].ScheduleRead}, []any{"unknown", (*remediationplan.SupportLine)(nil), (*string)(nil)})
-	_, support = values(base(func(b *facts.RuntimeBaseline) { b.RecommendedEOL = "2027-02" }))
-	same(t, "a line that ends before the fallback", support[0].Suggested.Status, "unknown")
+	_, support = values(base(func(b *facts.RuntimeBaseline) { b.RecommendedReason, b.ScheduleRetrieved = "", "" }))
+	same(t, "without a reason and a date", []any{support[0].Suggested.Status, support[0].Fallback, support[0].ScheduleRead}, []any{"unknown", (*remediationplan.SupportLine)(nil), (*string)(nil)})
+	_, support = values(base(func(*facts.RuntimeBaseline) {}), remediationplan.Runtime{ID: "another", Name: "other"})
+	same(t, "the raise of another runtime", support[0].Runtime, (*string)(nil))
+	_, support = values(base(func(b *facts.RuntimeBaseline) { b.ScheduleRetrieved = "2026-12-12\x07\u202e" }))
+	same(t, "a day with what does not print", support[0].ScheduleRead, known("2026-12-12"))
+	if judged, support = values(base(func(b *facts.RuntimeBaseline) { b.Runtime = "" })); judged != nil || len(support) != 0 {
+		t.Errorf("a runtime without a name: %+v, %+v", judged, support)
+	}
 	none := base(func(*facts.RuntimeBaseline) {})
 	none.Candidates.Runtime = nil
 	if judged, support = values(none); judged != nil || support == nil || len(support) != 0 {
@@ -336,18 +342,22 @@ func TestBesideOfTheEvaluation(t *testing.T) {
 		same(t, name+": limits", b.limits(), tc.limits)
 		same(t, name+": release age", b.releaseAge(), tc.age)
 		same(t, name+": pins", b.pins(), tc.pins)
-		if c := b.checks(); len(c.Done) == 0 || len(c.NotDone) == 0 {
-			t.Errorf("%s: checks %+v", name, c)
-		}
 	}
-	if c := (&shown{}).checks(); c.Done == nil || len(c.Done) != 0 || len(c.NotDone) != 1 {
-		t.Errorf("a project that was not audited: %+v", c)
+	// A project that was not audited has no limit and no minimum age, whatever else was saved.
+	b := shown{Source: Source{Candidates: &facts.ProjectCandidates{Status: "computed"}}}
+	if age := b.releaseAge(); b.limits() != nil || age.State != "not_known" {
+		t.Errorf("a project that was not audited: limits %+v, release age %+v", b.limits(), age)
 	}
 }
 
 func TestFoundInTheFindings(t *testing.T) {
 	kev := func(state string, listed bool) *model.Enrichment {
-		return &model.Enrichment{Status: model.SourceStatus{KEV: state}, KEV: []model.KEVEntry{{Listed: listed}}}
+		return &model.Enrichment{Aliases: []string{"CVE-2026-0001"}, Status: model.SourceStatus{KEV: state},
+			KEV: []model.KEVEntry{{CVE: "CVE-2026-0001", CatalogVersion: "2026.01.01", Listed: listed}}}
+	}
+	// The record of the advisory was read, and it names no CVE.
+	withoutCVE := func(id string) *model.Enrichment {
+		return &model.Enrichment{Status: model.SourceStatus{OSV: "fetched", KEV: "not_applicable"}, OSV: &model.OSVDetail{ID: id}}
 	}
 	advisory := func(id, severity string, band string, e *model.Enrichment) model.Advisory {
 		a := model.Advisory{IDs: []string{id}, Severity: severity, URL: "https://advisories.example/" + id, Enrichment: e}
@@ -356,10 +366,14 @@ func TestFoundInTheFindings(t *testing.T) {
 		}
 		return a
 	}
-	p := model.Project{Dir: "app", Ecosystem: "made-up", Libraries: []model.Library{{Name: "clean"},
-		{Name: "a", Version: "1", Advisories: []model.Advisory{advisory("X-1", "low", "medium", kev("fetched", true)), advisory("X-2", "critical", "info", kev("not_applicable", false))}},
+	// The report links another of its IDs than the first, and that one is shown.
+	shown := advisory("GHSA-first", "low", "", nil)
+	shown.IDs, shown.URL = append(shown.IDs, "GHSA-linked"), model.GitHubAdvisoryURL+"GHSA-linked"
+	same(t, "the ID that a reader sees", FoundIn(model.Findings{}, model.Project{Libraries: []model.Library{{Name: "a", Advisories: []model.Advisory{shown}}}}).Packages[0].Advisories[0].ID, "GHSA-linked")
+	p := model.Project{Dir: "app", Ecosystem: "made-up", Lockfile: &model.File{}, Libraries: []model.Library{{Name: "clean"},
+		{Name: "a", Version: "1", Advisories: []model.Advisory{advisory("X-1", "low", "medium", kev("fetched", true)), advisory("X-2", "critical", "info", withoutCVE("OSV-2"))}},
 		{Name: "b", Version: "2", Advisories: []model.Advisory{advisory("X-3", "strange", "", kev("cached", false))}}}}
-	f := model.Findings{Runtimes: &model.Runtimes{Declarations: []model.RuntimeDeclaration{{Project: "app", Runtime: "engine", File: "a"}, {Project: "app", Runtime: "engine", File: "a"},
+	f := model.Findings{Run: asking("kev", "osv"), Runtimes: &model.Runtimes{Declarations: []model.RuntimeDeclaration{{Project: "app", Runtime: "engine", File: "a"}, {Project: "app", Runtime: "engine", File: "a"},
 		{Project: "app", Runtime: "engine"}, {Project: "other", Runtime: "engine", File: "b"}}}}
 	got := FoundIn(f, p)
 	link := func(id string) remediationplan.Advisory {
@@ -378,20 +392,52 @@ func TestFoundInTheFindings(t *testing.T) {
 		t.Error("without an advisory the list counts as read")
 	}
 
-	// The states of a source are those of every project, each once, in the saved order.
-	source := func(name, status string) facts.ProjectCandidates {
-		return facts.ProjectCandidates{AdvisorySources: []model.CandidateSourceSummary{{Name: name, Status: status}}}
+	// Only findings that are left of a failed audit are those of a part.
+	for status, left := range map[string]bool{"failed": true, "audited": false, "": false} {
+		p.Status = status
+		if FoundIn(f, p).FailedInPart != left || FoundIn(f, model.Project{Status: status}).FailedInPart {
+			t.Errorf("status %q: failed in part, want %v with findings and false without", status, left)
+		}
 	}
-	f = model.Findings{AuditVersion: "1.0.0", Scope: "prod", Limits: []string{"a limit in /srv/somebody/x"}, AdvisoryDetails: "cached",
-		Run: &model.RunRecord{Options: &model.RunOptions{AdvisoryOptions: model.AdvisoryOptions{Sources: []string{"osv"}}}}}
-	run := RunOf(f, []facts.ProjectCandidates{source("one", "fetched"), source("two", "cached"), source("one", "fetched, unavailable (not_found)")}, "2026-12-12T00:00:00Z")
-	same(t, "run", run, remediationplan.Run{AssessedAt: known("2026-12-12T00:00:00Z"), AuditVersion: "1.0.0", Scope: "prod", Limits: []string{"a limit in [local path]"},
-		Sources: []remediationplan.AdvisorySource{{Name: "one", Statuses: []string{"fetched", "unavailable (not_found)"}}, {Name: "two", Statuses: []string{"cached"}}}})
-	for details, want := range map[string]string{"cached": "cached", "enabled": "fetched", "": "not fetched"} {
-		f.AdvisoryDetails = details
-		same(t, "without candidates", RunOf(f, nil, ""), remediationplan.Run{AuditVersion: "1.0.0", Scope: "prod", Limits: []string{"a limit in [local path]"},
-			Sources: []remediationplan.AdvisorySource{{Name: "osv", Statuses: []string{want}}}})
+}
+
+// What the record tells about the run is what the run saved. The states of a source are those of the
+// advisories of every project, each once, and no word about the whole run stands for one.
+func TestRunIsWhatWasSaved(t *testing.T) {
+	saved := func(states ...string) model.Project {
+		p := model.Project{Libraries: []model.Library{{Name: "clean"}}}
+		for _, state := range states {
+			p.Libraries = append(p.Libraries, model.Library{Name: "a", Advisories: []model.Advisory{{}, {Enrichment: &model.Enrichment{Status: model.SourceStatus{OSV: state, KEV: "of-kev", EPSS: "of-epss", NVD: "of-nvd"}}}}})
+		}
+		return p
 	}
+	f := model.Findings{AuditVersion: "1.0.0\x07", Scope: "prod", Limits: []string{"z", "a limit in /srv/somebody/x"}, Run: asking("osv")}
+	want := func(statuses ...string) remediationplan.Run {
+		return remediationplan.Run{AuditVersion: "1.0.0", Scope: "prod", Limits: []string{"z", "a limit in [local path]"},
+			Sources: []remediationplan.AdvisorySource{{Name: "OSV", Statuses: append([]string{}, statuses...)}}}
+	}
+	for name, tc := range map[string]struct {
+		projects []model.Project
+		statuses []string
+	}{
+		"no advisory":               {[]model.Project{saved()}, nil},
+		"an advisory without state": {[]model.Project{saved("")}, nil},
+		"one state":                 {[]model.Project{saved("fetched", "fetched")}, []string{"fetched"}},
+		"states of two projects":    {[]model.Project{saved("not_found", "fetched"), saved("failed", "fetched"), saved("cached")}, []string{"cached", "unavailable (failed)", "fetched", "unavailable (not_found)"}},
+		"a project that failed":     {[]model.Project{{Status: "failed", Libraries: saved("fetched").Libraries}}, []string{"fetched"}},
+		"the other words":           {[]model.Project{saved("skipped", "sleeping\x07", "not_applicable")}, []string{"not_applicable", "unavailable (skipped)", "sleeping"}},
+	} {
+		for _, details := range []string{"enabled", "cached", "partial", "offline", ""} {
+			f.Projects, f.AdvisoryDetails = tc.projects, details
+			same(t, name+", details "+details, RunOf(f, ""), want(tc.statuses...))
+		}
+	}
+	// The sources stand in one order, each once. One that has no name keeps its word.
+	f.Projects, f.Run = []model.Project{saved("fetched")}, asking("unnamed", "osv", "nvd", "kev", "epss", "osv")
+	same(t, "sources", RunOf(f, "").Sources, []remediationplan.AdvisorySource{{Name: "FIRST EPSS", Statuses: []string{"of-epss"}}, {Name: "CISA KEV", Statuses: []string{"of-kev"}},
+		{Name: "NVD", Statuses: []string{"of-nvd"}}, {Name: "OSV", Statuses: []string{"fetched"}}, {Name: "unnamed", Statuses: []string{}}})
+	same(t, "the time", RunOf(f, "2026-12-12T00:00:00Z\x07").AssessedAt, known("2026-12-12T00:00:00Z"))
+	same(t, "a run that was not saved", RunOf(model.Findings{Scope: "all"}, ""), remediationplan.Run{Scope: "all", Sources: []remediationplan.AdvisorySource{}, Limits: []string{}})
 }
 
 // The values are the same whatever the ecosystem is called.
@@ -406,6 +452,106 @@ func TestBesideDoesNotReadTheLabel(t *testing.T) {
 			t.Errorf("the label %q changes the values", label)
 		}
 	}
+}
+
+// What the projects made at random need for the words of a line, for what does not fit and for the support
+// of the runtime stands here. Nothing of it asks the adapter.
+
+// The words of the record, written out a second time: for a reason, and for what goes on.
+var (
+	reasonWords = map[string]string{"affected_release": "affected release", "conflicting_dependency": "conflicting dependency", "consolidated_limit": "consolidated limit",
+		"no_clearing_release": "no clearing release", "parent_selector_excludes": "parent selector excludes", "range_excludes": "range excludes",
+		"recommendation_limit": "search limit reached", "selected_again": "installed again by a planned upgrade"}
+	wayTexts = map[string]string{"upgrade": "Upgrade {}.", "refresh": "Refresh {}, inside the range that is declared today.", "override": "Force {}.",
+		"replace": "Replace {}.", "blocked": "The upgrade of {} is blocked.", "none": "Audit names no step for it."}
+)
+
+// way is what goes on with a line, in words.
+func (l worldLine) way() string {
+	to := l.name
+	if l.target != "" {
+		to = l.name + " to " + l.target
+	}
+	return strings.ReplaceAll(wayTexts[l.action], "{}", to)
+}
+
+// orNull is the rule of the record for a text that is not saved.
+func orNull(text string) *string {
+	if text == "" {
+		return nil
+	}
+	return &text
+}
+
+// notes gives each note once, at its first place.
+func notes(all ...remediationplan.Note) []remediationplan.Note {
+	out := []remediationplan.Note{}
+	for _, n := range all {
+		if !slices.Contains(out, n) {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+// act adds an action to the plan, with the peers that it leaves unmet.
+func (w *world) act(a facts.PlanAction) {
+	for range w.IntN(3) {
+		peer := fmt.Sprint("peer ", w.IntN(5))
+		a.UnmetPeers, w.peers = append(a.UnmetPeers, peer), append(w.peers, remediationplan.Note{Code: "unmet_peers", Text: peer})
+	}
+	w.made.do(a)
+}
+
+// after gives a next step. Only a conflict of a blocked one says that something does not fit.
+func (w *world) after(action, name string) facts.RecommendationStep {
+	s := facts.RecommendationStep{Action: action, Package: name, Target: oneOf(w, "", "9.0.0"), Reason: oneOf(w, "", "conflicting_dependency:x 1.0.0", "conflicting_dependency:y 2.0.0 (<3)", "parent_selector_excludes:z ^1")}
+	if action == "upgrade-blocked" {
+		s.Target = oneOf(w, "9.0.0", "9.1.0")
+		if other, conflict := strings.CutPrefix(s.Reason, "conflicting_dependency:"); conflict {
+			w.conflicts = append(w.conflicts, remediationplan.Note{Code: "conflicting_dependency", Text: name + " " + s.Target + ": " + other})
+		}
+	}
+	return s
+}
+
+// supported gives the lines of the runtime their ends, and says until when each is supported. The suggested
+// line is supported when the rule gave its reason.
+func (w *world) supported(base *facts.RuntimeBaseline, today string) {
+	ends := []string{"", "2028-10", "2029-04"}
+	line := func(name, status string, end int) *remediationplan.SupportLine {
+		return &remediationplan.SupportLine{Line: name, Status: status, End: orNull(ends[end])}
+	}
+	want := remediationplan.Support{Name: "engine", DeclaredIn: []string{}}
+	if status, end := oneOf(w, "", "eol", "ending", "supported"), w.IntN(3); base.Current != "" {
+		base.CurrentStatus, base.CurrentEOL = status, ends[end]
+		if want.Today = line(today, status, end); base.Current != today {
+			want.Today.Line = today + ".x"
+		}
+		if status == "" {
+			want.Today.Status = "unknown"
+		}
+	}
+	suggested, status := w.IntN(3), "unknown"
+	base.RecommendedEOL = ends[suggested]
+	if w.one(4) {
+		w.reach("a target without its reason", true)
+	} else {
+		base.RecommendedReason, status = "enough_support", "supported"
+		w.reach("the end of the target is not known", suggested == 0)
+	}
+	want.Suggested = line(base.Recommended, status, suggested)
+	if w.one(2) {
+		base.Schedule, base.ScheduleRetrieved = "https://schedule.example/engine", "2026-12-12"
+		want.ScheduleURL, want.ScheduleRead = &base.Schedule, &base.ScheduleRetrieved
+	}
+	for i := range w.IntN(4) {
+		file := RuntimeFile{Runtime: oneOf(w, "engine", "other"), File: fmt.Sprint("file-", i)}
+		if w.files = append(w.files, file); file.Runtime == "engine" {
+			want.DeclaredIn = append(want.DeclaredIn, file.File)
+		}
+	}
+	w.support = append(w.support, want)
 }
 
 // planPage has the records from which the page of the plan is tested.
@@ -455,7 +601,31 @@ func recordFrom(t *testing.T, name string) []byte {
 	if err != nil {
 		t.Fatal(err)
 	}
-	encoded, err := remediationplan.Encode(WithBeside(r, RunOf(findings, companion.Candidates, manifest.AssessedAt), sources))
+	encoded, err := remediationplan.Encode(WithBeside(r, RunOf(findings, manifest.AssessedAt), sources))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return encoded
+}
+
+// withoutFacts leaves out the four facts that a record can lack. The saved records were made before them,
+// and the tests of each fact have it. Everything else is compared.
+func withoutFacts(t *testing.T, record []byte) []byte {
+	t.Helper()
+	r, err := remediationplan.Decode(record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range r.Projects {
+		if p.Beside == nil {
+			continue
+		}
+		p.Beside.PinsOpen, p.Beside.PinNeeds, p.Beside.AskedBy = nil, nil, nil
+		for i := range p.Beside.StaysOpen {
+			p.Beside.StaysOpen[i].NoFix = nil
+		}
+	}
+	encoded, err := remediationplan.Encode(r)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -478,7 +648,7 @@ func TestSampleRecords(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			file := filepath.Join(planPage, name+".json")
 			if name == madeUp || os.Getenv(bundlesVariable) != "" {
-				made := recordFrom(t, name)
+				made := withoutFacts(t, recordFrom(t, name))
 				if *update {
 					if err := os.MkdirAll(planPage, 0o755); err != nil {
 						t.Fatal(err)

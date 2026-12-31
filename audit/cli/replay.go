@@ -4,7 +4,10 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"maps"
 	"reflect"
+	"runtime/debug"
 	"slices"
 	"strings"
 
@@ -78,14 +81,14 @@ func (b *bundle) replay() (model.Findings, error) {
 		// The support dates are derived at publish from the saved snapshot and assessment time.
 		base.Projects[i].Support = nil
 		// The pins to move are derived at publish from the saved answers.
-		base.Projects[i].RequiresMoves = nil
+		base.Projects[i].RequiresMoves, base.Projects[i].PinSet = nil, nil
 	}
-	want, _ := json.Marshal(f)
-	got, _ := json.Marshal(base)
+	want, _ := json.Marshal(stripAdvisoryDisplay(f))
+	got, _ := json.Marshal(stripAdvisoryDisplay(base))
 	migrateLimits := !bytes.Equal(want, got)
 	if migrateLimits {
 		if !b.reevaluate || !b.matchesLegacyNPMLimits(got) {
-			return model.Findings{}, errors.New("enrichment replay evidence does not match the tool evidence" + otherBuildHelp)
+			return model.Findings{}, b.replayMismatchError(want, got)
 		}
 	}
 	final, err := report.ReadFindings(data)
@@ -144,8 +147,175 @@ func keepToolRanges(raw model.Findings, saved *model.Findings) {
 // Recompute the entire historical base from the saved tool and lockfile bytes.
 func (b bundle) matchesLegacyNPMLimits(got []byte) bool {
 	b.legacyNPMGraphLimits = true
-	historical, err := json.Marshal(b.normalize())
+	historical, err := json.Marshal(stripAdvisoryDisplay(b.normalize()))
 	return err == nil && bytes.Equal(historical, got)
+}
+
+// stripAdvisoryDisplay returns a copy of f with strictly display-only advisory fields cleared so
+// repairs to text cleaners or advisory link readers do not make an intact bundle fail replay.
+func stripAdvisoryDisplay(f model.Findings) model.Findings {
+	if len(f.Projects) == 0 {
+		return f
+	}
+	projects := slices.Clone(f.Projects)
+	for i := range projects {
+		if len(projects[i].Libraries) == 0 {
+			continue
+		}
+		libs := slices.Clone(projects[i].Libraries)
+		for j := range libs {
+			if len(libs[j].Advisories) == 0 {
+				continue
+			}
+			advisories := slices.Clone(libs[j].Advisories)
+			for k := range advisories {
+				advisories[k].Title = ""
+				advisories[k].URL = ""
+			}
+			libs[j].Advisories = advisories
+		}
+		projects[i].Libraries = libs
+	}
+	f.Projects = projects
+	return f
+}
+
+func (b *bundle) replayMismatchError(want, got []byte) error {
+	return errors.New(b.formatMismatch("enrichment replay evidence does not match the tool evidence", want, got))
+}
+
+func (b *bundle) formatMismatch(base string, want, got []byte) string {
+	prefix := base
+	if path := firstJSONDiff(want, got); path != "" {
+		prefix += " at " + path
+	}
+	var writer *model.RunBuild
+	if b.Manifest.Run != nil {
+		writer = b.Manifest.Run.Build
+	}
+	if writer == nil {
+		return prefix + otherBuildHelp
+	}
+	var running model.RunBuild
+	if b.runningBuild != nil {
+		running = *b.runningBuild
+	} else {
+		running = runBuild(Env{buildInfo: debug.ReadBuildInfo})
+	}
+	switch {
+	case !sameRunBuild(*writer, running):
+		return fmt.Sprintf("%s. Bundle was written by Audit %s; this build is %s. Saved evidence may be intact; run the audit again with this build. For a comparison, make both audits, before and after, with the same build",
+			prefix, formatRunBuild(*writer), formatRunBuild(running))
+	case knownSameBuild(*writer):
+		return fmt.Sprintf("%s. Bundle was written by the same Audit build (%s), so a file of the bundle was changed. Run the audit again with this build",
+			prefix, formatRunBuild(*writer))
+	default:
+		return prefix + otherBuildHelp
+	}
+}
+
+func sameRunBuild(a, b model.RunBuild) bool {
+	return a.AuditVersion == b.AuditVersion &&
+		a.VCSRevision == b.VCSRevision &&
+		(a.VCSModified != nil && *a.VCSModified) == (b.VCSModified != nil && *b.VCSModified)
+}
+
+func knownSameBuild(b model.RunBuild) bool {
+	if b.VCSModified != nil && *b.VCSModified {
+		return false
+	}
+	if gitSHA.MatchString(b.VCSRevision) {
+		return true
+	}
+	return b.AuditVersion != "" && b.AuditVersion != "dev"
+}
+
+func formatRunBuild(b model.RunBuild) string {
+	label := model.CleanText(b.AuditVersion)
+	if label == "" {
+		label = "unknown"
+	}
+	var details []string
+	if gitSHA.MatchString(b.VCSRevision) {
+		rev := b.VCSRevision
+		if len(rev) > 12 {
+			rev = rev[:12]
+		}
+		details = append(details, rev)
+	}
+	if b.VCSModified != nil && *b.VCSModified {
+		details = append(details, "modified")
+	}
+	if len(details) > 0 {
+		return label + " (" + strings.Join(details, ", ") + ")"
+	}
+	return label
+}
+
+func firstJSONDiff(want, got []byte) string {
+	var a, b any
+	decA := json.NewDecoder(bytes.NewReader(want))
+	decA.UseNumber()
+	decB := json.NewDecoder(bytes.NewReader(got))
+	decB.UseNumber()
+	if decA.Decode(&a) != nil || decB.Decode(&b) != nil {
+		return ""
+	}
+	path, _ := diffJSONValue("", a, b)
+	return path
+}
+
+func diffJSONValue(prefix string, a, b any) (string, bool) {
+	switch av := a.(type) {
+	case map[string]any:
+		bv, ok := b.(map[string]any)
+		if !ok {
+			return prefix, true
+		}
+		keys := map[string]struct{}{}
+		for k := range av {
+			keys[k] = struct{}{}
+		}
+		for k := range bv {
+			keys[k] = struct{}{}
+		}
+		for _, k := range slices.Sorted(maps.Keys(keys)) {
+			child := k
+			if prefix != "" {
+				child = prefix + "." + k
+			}
+			aVal, aOK := av[k]
+			bVal, bOK := bv[k]
+			if !aOK || !bOK {
+				return child, true
+			}
+			if path, changed := diffJSONValue(child, aVal, bVal); changed {
+				return path, true
+			}
+		}
+		return "", false
+	case []any:
+		bv, ok := b.([]any)
+		if !ok {
+			return prefix, true
+		}
+		n := min(len(av), len(bv))
+		for i := range n {
+			child := fmt.Sprintf("%s[%d]", prefix, i)
+			if path, changed := diffJSONValue(child, av[i], bv[i]); changed {
+				return path, true
+			}
+		}
+		if len(av) != len(bv) {
+			return fmt.Sprintf("%s[%d]", prefix, n), true
+		}
+		return "", false
+	default:
+		if !reflect.DeepEqual(a, b) {
+			return prefix, true
+		}
+		return "", false
+	}
 }
 
 func hasMaintenance(f model.Findings) bool {

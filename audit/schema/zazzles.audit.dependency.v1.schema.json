@@ -421,15 +421,46 @@
           "minimum": 0
         },
         "command_reason": {
-          "description": "Why commands is empty. template_not_implemented: Audit has no command for this action on this package manager or Yarn line (a Yarn refresh on Yarn 1, a template with a failed recorded case, or a Yarn project replayed without its lockfile); template_unverified: Audit has the template but not for this version, Yarn line or declaration.",
+          "description": "Why commands is empty. template_not_implemented: Audit has no command for this action on this package manager or Yarn line (a Yarn refresh on Yarn 1, a template with a failed recorded case, or a Yarn project replayed without its lockfile); template_unverified: Audit has the template but not for this version, Yarn line or declaration. declaration_covers_override: npm would refuse the override, and Audit cannot raise the project's own declaration of the package.",
           "type": "string",
           "enum": [
             "no_command_for_class",
             "template_not_implemented",
             "template_unverified",
             "opaque_declaration",
-            "command_conflicts_earlier_row"
+            "command_conflicts_earlier_row",
+            "declaration_covers_override"
           ]
+        },
+        "declaration": {
+          "description": "On an override package record: the project's own declaration of the package, when it covers versions that are forced. npm refuses to force those, so the commands also write the declaration. Omitted when no declaration is in the way.",
+          "type": "object",
+          "properties": {
+            "section": {
+              "description": "The section of the project's own manifest.",
+              "type": "string"
+            },
+            "before": {
+              "description": "The range that the lockfile states. Left out when it is no range, such as an address.",
+              "type": "string"
+            },
+            "after": {
+              "description": "The range that the command writes. It begins at the version that the project's own copy has after the plan: today's, or the target when a row moves that copy too. Left out when no command writes it.",
+              "type": "string"
+            },
+            "covers": {
+              "description": "The versions that are forced and that the declaration covers today.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "section",
+            "covers"
+          ],
+          "additionalProperties": false
         },
         "cwd": {
           "description": "Directory the commands run from, relative to the repository root.",
@@ -655,7 +686,7 @@
           "type": "string"
         },
         "reason": {
-          "description": "Reason code of the plan's unconfirmed entry.",
+          "description": "Reason code of the plan's unconfirmed entry, or forced_copy_can_stay: npm can leave an old copy of a forced package, and the last command of the package checks it.",
           "type": "string"
         },
         "check": {
@@ -1028,7 +1059,7 @@
           ]
         },
         "recommended": {
-          "description": "The target line: the newest maintained line every locked package admits.",
+          "description": "The target line of the runtime baseline in remediation.json.",
           "type": "string"
         },
         "recommended_eol": {
@@ -1036,15 +1067,7 @@
           "type": "string"
         },
         "recommended_reason": {
-          "description": "Why the target is that line: newest_maintained or stepped_down:<reason>, as the companion baseline states it.",
-          "type": "string"
-        },
-        "fallback": {
-          "description": "The smallest compatible maintained line with twelve months of security support. For Python, read the companion for any blockers on the fallback projection.",
-          "type": "string"
-        },
-        "fallback_eol": {
-          "description": "End of support of the fallback line.",
+          "description": "Why the target is that line: enough_support or newest_maintained, as that baseline states it.",
           "type": "string"
         },
         "impact": {
@@ -1164,6 +1187,24 @@
         "set_id": {
           "description": "ID of its set.",
           "type": "string"
+        },
+        "releases": {
+          "description": "What each different target release needs of the runtime. A release whose requirement was not read has no entry. Absent when no release has one, and when the record would not fit 4,096 bytes with it.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PackageRelease"
+          }
+        },
+        "own_moves": {
+          "description": "On an override: those of its moves that also move the project's own dependency, because a manifest of the project declares the copy. Absent when there is none.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OwnMove"
+          }
+        },
+        "own_moves_more": {
+          "description": "Entries cut from own_moves at 20.",
+          "type": "integer"
         }
       },
       "required": [
@@ -1173,6 +1214,63 @@
         "predicted_status",
         "controllers",
         "set_id"
+      ],
+      "additionalProperties": false
+    },
+    "OwnMove": {
+      "description": "A move of a copy that a manifest of the project declares.",
+      "type": "object",
+      "properties": {
+        "from": {
+          "description": "The version that the project has.",
+          "type": "string"
+        },
+        "to": {
+          "description": "The version that is forced.",
+          "type": "string"
+        },
+        "change": {
+          "description": "Size of the change.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "change"
+      ],
+      "additionalProperties": false
+    },
+    "PackageRelease": {
+      "description": "A target release of a package and its runtime requirement.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "description": "The target version.",
+          "type": "string"
+        },
+        "runtime": {
+          "description": "The release's declared runtime requirement by runtime name; absent when it states none.",
+          "type": "object",
+          "additionalProperties": {
+            "description": "Declared runtime range.",
+            "type": "string"
+          }
+        },
+        "runtime_status": {
+          "description": "The requirement compared with the current runtime and the recommended line.",
+          "type": "string",
+          "enum": [
+            "met_by_current",
+            "needs_recommended",
+            "exceeds_recommended",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "version",
+        "runtime_status"
       ],
       "additionalProperties": false
     },

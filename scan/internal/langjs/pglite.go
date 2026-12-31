@@ -3,6 +3,7 @@ package langjs
 import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // PGlite (@electric-sql/pglite) is embedded Postgres. A receiver is a PGlite
@@ -15,7 +16,7 @@ const pgliteModule = "@electric-sql/pglite"
 
 // pgliteCall classifies db.query / db.exec on a verified client.
 func (s *moduleSet) pgliteCall(m *sourceModule, call *sitter.Node, name, method string) []analysis.Evidence {
-	if method != "query" && method != "exec" {
+	if method != analysispacks.JSSQLQuery && method != analysispacks.JSSQLExec {
 		return nil
 	}
 	decl := s.singleDeclaration(m, call, name)
@@ -100,7 +101,7 @@ func (s *moduleSet) pgliteSource(m *sourceModule, v *sitter.Node, depth int) []a
 					if s.pgliteClass(m, obj) {
 						return []analysis.Evidence{m.evidence("sink_binding", v)}
 					}
-				case "catch", "finally":
+				case analysispacks.JSCatch, analysispacks.JSFinally:
 					return s.pgliteSource(m, obj, depth+1)
 				}
 			}

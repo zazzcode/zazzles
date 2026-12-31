@@ -290,6 +290,7 @@ changes, the API and screen behavior can each have a specification.
 | Write one contract | `spec-builder` | The regular template is bundled. Choose the stacked pair only for dependent PRs. |
 | Plan and specify an initiative | `initiative-builder`, `implementation-planner`, `spec-builder` | Keep the plan and slice contracts in the receiving project. Each authoring task can also use existing local formats. |
 | Execute an approved issue or contract | `spec-driven` | Add the four PR skills for the review loop. Add `spec-builder` to author a new contract. |
+| Triage and start a GitHub bug issue | `bug-intake` | Uses the bug issue as the contract. Add `spec-driven` and the four PR skills for delivery, plus `worktree` when using Worktrunk. |
 | Write standards, check documentation or transfer work | `standard-builder`, `doc-check` or `handoff` individually | Use local examples, checks or the project's ignored notes location respectively. |
 | Manage sibling worktrees | `worktree` | Optional integration for Git and Worktrunk (`wt`). Requires a suitable checkout layout. |
 | Publish dependent drafts | `gh-stack` | Optional integration for Git and GitHub CLI. Explicit PR bases work without the stack extension. Add the PR group to run reviews. |

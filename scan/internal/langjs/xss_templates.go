@@ -9,6 +9,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -459,9 +460,9 @@ func (f *flow) verifiedTemplateEngine(extension string) bool {
 				method = prop.Utf8Text(m.src)
 			}
 		}
-		verified = ok && !bindingReassigned(m, name) && !shadowed(call, name, m.src) &&
-			((extension == "ejs" && ((imp.module == "ejs-locals" && engine.Kind() == "identifier") || (imp.module == "ejs" && (method == "__express" || method == "renderFile")))) ||
-				(extension == "hbs" && imp.module == "hbs" && method == "__express") || (extension == "pug" && imp.module == "pug" && method == "renderFile"))
+		row, known := analysispacks.NodeViewEngines.Get(imp.module)
+		verified = ok && !bindingReassigned(m, name) && !shadowed(call, name, m.src) && known && row.Extension == extension &&
+			(row.Itself && engine.Kind() == "identifier" || slices.Contains(row.Methods, method))
 	})
 	return verified
 }

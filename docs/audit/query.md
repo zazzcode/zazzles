@@ -215,14 +215,11 @@ is the header: `kind` (`header`), the bundle's `scope`, `lifecycle` (`recorded` 
 `candidate_assessed_at` when a companion exists, and `availability`, the statements of the
 report's lifecycle block. Each further line is one row: `kind` (`runtime`), `project`,
 `ecosystem`, `runtime`, `environment`, `context`, `status`, `reasons`, `governing`, `lines`,
-`listed` and `conflict`. When the schedule suggests a target, the row includes `suggested`,
-`suggested_end` and `suggested_reason`, with `fallback` and `fallback_end` when available.
+`listed` and `conflict`.
 `declarations` contains IDs, or full declarations with `--declarations`. With a companion,
 `baseline` includes `current`, `current_basis`, `current_status`, target `recommended`,
-`recommended_reason`, `fallback` with its line, end and impact, `evaluated`, `schedule_id`,
-`schedule_sha256`, `blockers` and `limits`. A projected Python fallback adds
-`baseline.fallback.projection` with `status`, `blocker_count` and any `limits`, separate from
-the evaluated target's blockers. The full companion keeps the fallback projection details.
+`recommended_reason`, `evaluated`, `schedule_id`, `schedule_sha256`, `blockers` and `limits`.
+Only the baseline names a line to move to.
 
 ```bash
 ./bin/audit query runtime --bundle ./audit-results --runtime python --environment ci
@@ -292,6 +289,7 @@ An `invalid` line exits 3, with the whole report on standard error.
 |---|---|
 | `plan_invalid` | The file is damaged, over 16 MiB, has a key twice in one object, breaks the schema or is not a regular file. `error` says which |
 | `plan_version_unsupported` | It has another version of the schema, such as `v2` |
+| `plan_other_run` | The record names another [audit run](guides/saved-audits.md#which-run-is-it) than `findings.json`, or only one of the two names a run. No command leaves such a folder, so somebody put the file there |
 | `plan_mismatch` | This build writes other bytes from the same evidence. It does not say that somebody changed the file |
 | `plan_not_rebuilt` | The record could not be built again. `error` says why |
 
@@ -301,7 +299,7 @@ build wrote, gives the notice `plan_other_build` and not `plan_mismatch`.
 
 | `notice` | What it means |
 |---|---|
-| `plan_stale` | The record was made from other evidence than the folder holds now |
+| `plan_stale` | The record was made from other evidence than the folder holds now. Any changed value of `findings.json` counts, except the time at its top |
 | `plan_other_build` | Another build wrote it, and this build writes other bytes. `written_by` names that build |
 | `plan_algorithm_differs` | Other planning rules made it |
 
@@ -320,7 +318,7 @@ you must keep the original. `report` writes the record new, except in these case
 notice out, as it does for `evidence.json`. Use the default format to see a notice.
 `audit compare` and `evidence --link` do not check the plan record.
 
-The reports still show the plan: `report.html` for every project that has one, `digest.md` only
+Without the page, `report.html` says why it has no link to a plan. The recommendations are in `remediation.json`. `digest.md` has a plan only
 where Audit counts installed copies ([where to read it](reference/records.md#remediation-plan)).
 
 ## Older run folders

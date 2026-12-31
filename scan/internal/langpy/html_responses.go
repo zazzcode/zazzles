@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // returnsHTML reports a view whose returned string is an HTML response body.
@@ -94,7 +95,7 @@ func (f *pythonFlow) jinjaFileTemplate(object, name *sitter.Node) (pythonValue, 
 	var environment *sitter.Node
 	pyWalk(f.module.tree.RootNode(), func(c *sitter.Node) {
 		if c.Kind() == "assignment" && pyText(f.module, pyField(c, "left")) == pyText(f.module, object) {
-			if right := pyField(c, "right"); right != nil && right.Kind() == "call" && f.qualified(pyText(f.module, pyField(right, "function"))) == "jinja2.Environment" {
+			if right := pyField(c, "right"); right != nil && right.Kind() == "call" && f.qualified(pyText(f.module, pyField(right, "function"))) == analysispacks.PythonJinjaEnvironment {
 				environment = right
 			}
 		}
@@ -141,7 +142,7 @@ func (f *pythonFlow) moduleRelativePath(n *sitter.Node) (string, bool) {
 		part, literal := pyLiteral(f.module, pyField(n, "right"))
 		return filepath.Join(base, part), ok && literal
 	}
-	if pyText(f.module, n) == "Path(__file__).parent" && f.qualified("Path") == "pathlib.Path" {
+	if pyText(f.module, n) == "Path(__file__).parent" && f.qualified("Path") == analysispacks.PythonPathClass {
 		return filepath.Dir(f.module.file), true
 	}
 	return "", false

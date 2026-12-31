@@ -1856,21 +1856,6 @@
               },
               "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
             }
-          ],
-          "statement_shape": [
-            {
-              "model_text": "{1}: outside quotes",
-              "kind": "statement_shape",
-              "text": "SELECT * FROM item WHERE id = {1}",
-              "span": {
-                "file": "server.js",
-                "start_line": 4,
-                "end_line": 4,
-                "start_byte": 277,
-                "end_byte": 322
-              },
-              "sha256": ""
-            }
           ]
         },
         "blockers": [],
@@ -2094,7 +2079,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "64e0bb3f097a9db1f88edcc6fb48686209379f2cf031d21ea75c1c86f4b69231",
+        "request_digest": "587c0ea7cc959e3e86a026362d088dcfe614b2c4dcea32b19995b022243d1a62",
         "answer_details": {
           "operation": {
             "choice": "runs_sql",

@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -112,7 +113,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 				values = append(values, value{})
 			} else if isFunction(arg) && modelCall {
 				result := f.modelCallback(arg, modelValue, name)
-				if strings.HasSuffix(name, ".map") {
+				if strings.HasSuffix(name, "."+analysispacks.JSMap) {
 					mapped = &result
 				}
 				values = append(values, value{})
@@ -168,7 +169,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 	if kind == "" && modelCall && strings.HasPrefix(modelValue.model, "mongoose:") && requestDeps(values) {
 		if prop := fn.ChildByFieldName("property"); prop != nil {
 			switch prop.Utf8Text(f.module.src) {
-			case "find", "findOne", "findById", "update", "updateOne", "deleteOne":
+			case analysispacks.JSFind, analysispacks.JSFindOne, analysispacks.JSFindByID, analysispacks.JSModelUpdate, analysispacks.JSModelUpdateOne, "deleteOne":
 				kind = "nosql_query_candidate"
 			}
 		}
@@ -417,7 +418,7 @@ func continuationCall(fn *sitter.Node, src []byte) bool {
 		return false
 	}
 	switch prop.Utf8Text(src) {
-	case "then", "catch", "finally":
+	case analysispacks.JSThen, analysispacks.JSCatch, analysispacks.JSFinally:
 		return true
 	}
 	return false

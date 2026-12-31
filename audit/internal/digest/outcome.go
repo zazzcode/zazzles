@@ -11,21 +11,39 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
+// Statement is a text of the digest for its two kinds of reader. Text is what digest.md and summary.md
+// write. Fact is what report.html writes, which says nothing of a plan or a recommendation. It is ""
+// when the text speaks of nothing else, and Text is "" when digest.md says the fact in another place.
+type Statement struct{ Text, Fact string }
+
+// fact is a statement that says nothing of a plan.
+func fact(text string) Statement { return Statement{Text: text, Fact: text} }
+
 // Outcome is one paragraph that says what the report found and what is still open.
 type Outcome struct {
-	// Found, NoPlan and Open are the paragraph's parts in order. NoPlan is set only when the
-	// digest has no plan for the advisories Found counts; report.html, which lists package
-	// recommendations for such projects, words that part itself.
-	Found, NoPlan, Open string
+	// Found, NoPlan, Open and Where are the paragraph's parts in order. Where says where the
+	// recommendations are, or why there are none. NoPlan is set only when the
+	// digest has no plan for the advisories Found counts.
+	Found, NoPlan Statement
+	Open          string
+	Where         Statement
 	// Counted marks the paragraph about copies the verdict's numbers already state.
 	Counted bool
-	// Projects are the projects NoPlan speaks of.
+	// Projects are the projects NoPlan speaks of, or whose copies the paragraph counts.
 	Projects []ProjectHeader
 }
 
 // Text is the paragraph as digest.md and summary.md write it.
 func (o Outcome) Text() string {
-	return strings.Join(slices.DeleteFunc([]string{o.Found, o.NoPlan, o.Open}, func(s string) bool { return s == "" }), " ")
+	return sentences(o.Found.Text, o.NoPlan.Text, o.Open, o.Where.Text)
+}
+
+// Fact is the paragraph without what it says of the plan and the recommendations, as report.html
+// writes it. There Open follows the advisories it speaks of.
+func (o Outcome) Fact() string { return sentences(o.Found.Fact, o.Open, o.NoPlan.Fact, o.Where.Fact) }
+
+func sentences(parts ...string) string {
+	return strings.Join(slices.DeleteFunc(parts, func(s string) bool { return s == "" }), " ")
 }
 
 // projectOutcome is what a project's findings say apart from its installed copies.
@@ -43,6 +61,8 @@ type projectOutcome struct {
 	targets, leaving, left int
 	// recommended is set when remediation.json holds a recommendation for the project.
 	recommended bool
+	// planned is set when the remediation plan has the steps, from one set of versions for the pins.
+	planned bool
 }
 
 // maxOutcomeProjects bounds the projects a paragraph names and maxReason a reason's length, so
@@ -78,6 +98,7 @@ func newProjectOutcome(in Input, p model.Project) projectOutcome {
 	}
 	if _, c := companionFor(in, p); c != nil {
 		o.recommended = c.Plan != nil && len(c.Plan.Actions) > 0 || len(c.Groups) > 0 || c.Recommendations != nil && len(*c.Recommendations) > 0
+		o.planned = p.PinSet.Plans() && c.Plan == nil
 	}
 	return o
 }
@@ -143,31 +164,38 @@ func outcomes(h Header, views []view) []Outcome {
 	}
 	planned := plannedOutcomes(h, views, several)
 	// These read as complete too. One sentence with the note is enough.
-	if note := h.Publisher.Note(); len(clean) == 0 && len(planned) > 0 && note != "" {
-		planned[len(planned)-1].Found += " " + note
+	if note := h.Publisher.Note(); len(clean) == 0 && note != "" {
+		for i := len(planned) - 1; i >= 0; i-- {
+			if planned[i].Found.Text != "" {
+				planned[i].Found.Text += " " + note
+				break
+			}
+		}
 	}
 	out = append(out, planned...)
 	if len(unaudited) > 0 {
-		out = append(out, Outcome{Found: unauditedText(unaudited, several)})
+		out = append(out, Outcome{Found: fact(unauditedText(unaudited, several))})
 	}
 	if h.DiscoveryIncomplete {
-		out = append(out, Outcome{Found: "Audit did not cover the whole repository. The " + LimitsPlace + " say what is missing. This is not a clean result."})
+		out = append(out, Outcome{Found: fact("Audit did not cover the whole repository. The " + LimitsPlace + " say what is missing. This is not a clean result.")})
+	}
+	note := h.Publisher.Note()
+	if note != "" {
+		note = " " + note
 	}
 	switch {
 	case len(requested) == 0:
-		out = append(out, Outcome{Found: "Not audited: Audit found no project to audit. This is not a clean result."})
+		text := "Not audited: Audit found no project to audit. This is not a clean result."
 		if excluded > 0 {
-			out[len(out)-1].Found = "Not audited: every project is outside the requested ecosystems. This is not a clean result."
+			text = "Not audited: every project is outside the requested ecosystems. This is not a clean result."
 		}
+		out = append(out, Outcome{Found: fact(text)})
 	case len(clean) == len(requested) && !h.DiscoveryIncomplete:
-		out = append(out, Outcome{Found: cleanText(h, excluded, "") + notChecked(h, clean, several)})
+		out = append(out, Outcome{Found: fact(cleanText(h, excluded, "") + notChecked(h, clean, several) + note)})
 	case len(clean) == len(requested):
-		out = append(out, Outcome{Found: cleanText(h, excluded, "the "+pluralWas(len(clean), "project that was", "projects that were")+" audited") + notChecked(h, clean, several)})
+		out = append(out, Outcome{Found: fact(cleanText(h, excluded, "the "+pluralWas(len(clean), "project that was", "projects that were")+" audited") + notChecked(h, clean, several) + note)})
 	case len(clean) > 0:
-		out = append(out, Outcome{Found: cleanText(h, excluded, pluralWas(len(clean), "other project", "other projects")) + notChecked(h, clean, several)})
-	}
-	if note := h.Publisher.Note(); len(clean) > 0 && note != "" {
-		out[len(out)-1].Found += " " + note
+		out = append(out, Outcome{Found: fact(cleanText(h, excluded, pluralWas(len(clean), "other project", "other projects")) + notChecked(h, clean, several) + note)})
 	}
 	return out
 }
@@ -294,7 +322,7 @@ func imageOutcome(f model.Findings) (findings int, incomplete bool) {
 // uncountedOutcome counts the advisories of the projects without a plan, each once.
 func uncountedOutcome(h Header, projects []ProjectHeader, several bool) Outcome {
 	advisories, versions, bands := map[string]string{}, map[string]bool{}, map[string]int{}
-	var labels []string
+	var labels, without, with []string
 	var recommended []ProjectHeader
 	for _, p := range projects {
 		for id, band := range p.outcome.advisories {
@@ -306,6 +334,9 @@ func uncountedOutcome(h Header, projects []ProjectHeader, several bool) Outcome 
 		label := noPlanLabel(p)
 		if !slices.Contains(labels, label) {
 			labels = append(labels, label)
+		}
+		if of := map[bool]*[]string{true: &with, false: &without}[p.outcome.planned]; !slices.Contains(*of, label) {
+			*of = append(*of, label)
 		}
 		if p.outcome.recommended {
 			recommended = append(recommended, p)
@@ -328,8 +359,14 @@ func uncountedOutcome(h Header, projects []ProjectHeader, several bool) Outcome 
 	if several {
 		found += " of " + projectNames(projects)
 	}
-	o := Outcome{Found: found + ": " + strings.Join(split, ", ") + "." + scopeNote(h.Scope),
-		Projects: projects, NoPlan: "This report has no step-by-step plan for " + andList(labels) + ".", Open: "It is still open."}
+	o := Outcome{Found: fact(found + ": " + strings.Join(split, ", ") + "." + scopeNote(h.Scope)),
+		Projects: projects, NoPlan: Statement{Fact: notCountedText(projects)}, Open: "It is still open."}
+	if len(without) > 0 {
+		o.NoPlan.Text = "This report has no step-by-step plan for " + andList(without) + "."
+	}
+	if len(with) > 0 {
+		o.NoPlan.Text = strings.TrimSpace(o.NoPlan.Text + " The step-by-step plan for " + andList(with) + " is in `remediation-plan.html`.")
+	}
 	switch {
 	case len(advisories) == 2:
 		o.Open = "Both are still open."
@@ -338,16 +375,17 @@ func uncountedOutcome(h Header, projects []ProjectHeader, several bool) Outcome 
 	}
 	switch {
 	case h.companionUnread:
-		o.Open += " Audit's recommendations could not be read: `remediation.json` is missing or was changed. The advisories are in `findings.json`."
+		o.Where = Statement{Text: "Audit's recommendations could not be read: `remediation.json` is missing or was changed. The advisories are in `findings.json`.",
+			Fact: "`remediation.json` could not be read: it is missing or was changed."}
 	case !slices.ContainsFunc(projects, func(p ProjectHeader) bool { return !ofInventory(p.Ecosystem) }):
-		o.Open += " Audit does not build recommendations for " + andList(labels) + " yet. " + targetsText(projects) +
-			"The advisories and the fix targets are in " + FindingsPlace + "."
+		where := targetsText(projects) + "The advisories and the fix targets are in " + FindingsPlace + "."
+		o.Where = Statement{Text: "Audit does not build recommendations for " + andList(labels) + " yet. " + where, Fact: where}
 	case len(recommended) == 0:
-		o.Open += " Audit recorded no recommendation for " + pluralIt(len(advisories)) + ". The advisories are in `findings.json`."
+		o.Where.Text = "Audit recorded no recommendation for " + pluralIt(len(advisories)) + ". The advisories are in `findings.json`."
 	case len(recommended) == len(projects):
-		o.Open += " Audit's recommendations are in `remediation.json`."
+		o.Where.Text = "Audit's recommendations are in `remediation.json`."
 	default:
-		o.Open += " Audit's recommendations for " + projectNames(recommended) + " are in `remediation.json`. All advisories are in `findings.json`."
+		o.Where.Text = "Audit's recommendations for " + projectNames(recommended) + " are in `remediation.json`. All advisories are in `findings.json`."
 	}
 	return o
 }
@@ -456,41 +494,66 @@ func coveredOutcome(h Header, views []view, several, selection bool) []Outcome {
 		}
 	}
 	var out []Outcome
-	if total > 0 && planned == total {
-		text := "The plan covers all " + quantity(total, "affected copy")
-		if total == 1 {
-			text = "The plan covers the 1 affected copy"
-		}
-		if selection {
-			text += " in the selection"
-		}
+	if total > 0 {
+		of, incomplete, rest := "", "", scopeNote(h.Scope)
 		if several {
-			text += " of " + projectNames(projects)
+			of = " of " + projectNames(projects)
 		}
-		if unknown > 0 || len(partial) > 0 {
-			var gaps []string
-			if unknown > 0 {
-				gaps = append(gaps, pluralWas(unknown, "copy has", "copies have")+" unknown status")
-			}
-			if len(partial) > 0 {
-				gaps = append(gaps, "some copies could not be checked ("+strings.Join(spans(partial), ", ")+")")
-			}
-			text += " that Audit could count. The count is incomplete: " + strings.Join(gaps, " and ")
+		var gaps []string
+		if unknown > 0 {
+			gaps = append(gaps, pluralWas(unknown, "copy has", "copies have")+" unknown status")
 		}
-		text += "."
+		if len(partial) > 0 {
+			gaps = append(gaps, "some copies could not be checked ("+strings.Join(spans(partial), ", ")+")")
+		}
+		if len(gaps) > 0 {
+			incomplete = " The count is incomplete: " + strings.Join(gaps, " and ") + "."
+		}
 		if outside > 0 {
-			text += " " + outsideText(outside)
+			rest = " " + outsideText(outside) + rest
 		}
-		out = append(out, Outcome{Found: text + scopeNote(h.Scope) + " Nothing has been changed yet. Run Audit again after the work to confirm.", Counted: true})
+		found := Statement{Fact: strings.TrimSpace(countedFact(total, selection, incomplete != "", of) + incomplete + rest)}
+		if planned == total {
+			found.Text = coveredText(total, selection, incomplete != "", of) + incomplete + rest + " Nothing has been changed yet. Run Audit again after the work to confirm."
+		}
+		out = append(out, Outcome{Found: found, Counted: true, Projects: projects})
 	}
 	if len(unselected) > 0 {
 		text := "No affected copy is in the selection"
 		if several {
 			text += " of " + projectNames(unselected)
 		}
-		out = append(out, Outcome{Found: text + ". " + outsideText(emptyOutside)})
+		out = append(out, Outcome{Found: fact(text + ". " + outsideText(emptyOutside))})
 	}
 	return out
+}
+
+// coveredText opens the paragraph of a plan that covers every counted copy.
+func coveredText(total int, selection, incomplete bool, of string) string {
+	text := "The plan covers all " + quantity(total, "affected copy")
+	if total == 1 {
+		text = "The plan covers the 1 affected copy"
+	}
+	if selection {
+		text += " in the selection"
+	}
+	text += of
+	if incomplete {
+		text += " that Audit could count"
+	}
+	return text + "."
+}
+
+// countedFact is the count that the sentences after it speak of, "" when none of them does.
+func countedFact(total int, selection, incomplete bool, of string) string {
+	text := "Audit counted " + quantity(total, "affected copy")
+	if selection {
+		return text + " in the selection" + of + "."
+	}
+	if incomplete {
+		return text + of + "."
+	}
+	return ""
 }
 
 func outsideText(n int) string {
@@ -559,17 +622,25 @@ func unauditedText(projects []ProjectHeader, several bool) string {
 // uncountedLine is the console's text for a report without any counted copy: what was found, not
 // a zero that reads as clean.
 func (h Header) uncountedLine() string {
-	var parts, labels, notBuilt []string
+	var parts []string
+	var projects []ProjectHeader
 	for _, o := range outcomes(h, nil) {
-		parts = append(parts, o.Found)
-		for _, p := range o.Projects {
-			list := &labels
-			if ofInventory(p.Ecosystem) {
-				list = &notBuilt
-			}
-			if label := noPlanLabel(p); !slices.Contains(*list, label) {
-				*list = append(*list, label)
-			}
+		parts = append(parts, o.Found.Text)
+		projects = append(projects, o.Projects...)
+	}
+	return sentences(append(parts, notCountedText(projects))...)
+}
+
+// notCountedText says for which of the projects, all without counted copies, there is no count, and why.
+func notCountedText(projects []ProjectHeader) string {
+	var parts, labels, notBuilt []string
+	for _, p := range projects {
+		list := &labels
+		if ofInventory(p.Ecosystem) {
+			list = &notBuilt
+		}
+		if label := noPlanLabel(p); !slices.Contains(*list, label) {
+			*list = append(*list, label)
 		}
 	}
 	if len(labels) > 0 {
@@ -633,10 +704,10 @@ func andList(items []string) string {
 }
 
 // writeOutcomes writes each paragraph; the verdict leaves out the one its numbers state.
-func writeOutcomes(b *strings.Builder, list []Outcome, verdict bool) {
+func writeOutcomes(b *strings.Builder, list []Outcome, verdict bool, text func(Outcome) string) {
 	for _, o := range list {
-		if !verdict || !o.Counted {
-			b.WriteString(o.Text() + "\n\n")
+		if t := text(o); t != "" && (!verdict || !o.Counted) {
+			b.WriteString(t + "\n\n")
 		}
 	}
 }

@@ -17,13 +17,16 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 | First recorded | Area | Initiative or individual document | Recorded state |
 | --- | --- | --- | --- |
+| 2026-12-30 | Audit | [Dependency Audit 39: a default folder for reports](audit/39-default-report-folder.md) | In review |
+| 2026-12-29 | Code Scan | [Look up a variable without copying the file's mentions](standalone/scan-page-mention-lookup.md) | Merged ([#955](https://github.com/zazzcode/zazzles/pull/955)) |
 | 2026-12-28 | Code Scan | **[Declared facts](initiatives/scan-declared-facts/index.md)** · [Documents](#declared-facts) | The second plan of 2026-12-28: centralize first, tighten second. Pull request [#894](https://github.com/zazzcode/zazzles/pull/894). The state of each document is in [its list](#declared-facts) |
 | 2026-12-28 | Code Scan | [One follow-up request with the source that the model asked for](standalone/judge-follow-up-request.md) | Draft, owner decisions open |
 | 2026-12-28 | Project | [Copy development skills by task](standalone/portable-development-skills.md) | In work |
 | 2026-12-28 | Project | [A proposal skill for open decisions](standalone/portable-proposal-builder.md) | In work |
+| 2026-12-28 | Code Scan | **[Scan review finding reduction](initiatives/scan-review-finding-reduction/index.md)** · [Documents](#scan-review-finding-reduction) | Planned; deliverables 1 to 4 started by the owner, nothing merged. The initiative page has the state of each. 05 specified and reviewed, small form recommended; 02, 03 and 04 are an alternative route, not recommended. Also orders [350 L](report-shared-code-middleware/350-log-configured-address.md), [issue 896](https://github.com/zazzcode/zazzles/issues/896), [issue 905](https://github.com/zazzcode/zazzles/issues/905) and [issue 906](https://github.com/zazzcode/zazzles/issues/906) |
 | 2026-12-28 | Code Scan | [One shared analyzer for internal state and error text in a response](standalone/shared-data-exposure.md) | Draft, owner decisions open |
 | 2026-12-28 | Project | [State the purpose and scope of each skill](standalone/skill-purpose-and-scope.md) | In work |
-| 2026-12-27 | Audit | **[Audit remediation planner](initiatives/audit-remediation-planner/index.md)** · [Documents](#audit-remediation-planner) | Plan and 01 to 03 merged ([#874](https://github.com/zazzcode/zazzles/pull/874), [#879](https://github.com/zazzcode/zazzles/pull/879)) after four review passes. 01 merged ([#890](https://github.com/zazzcode/zazzles/pull/890), 2026-12-29); 02 built, draft [#903](https://github.com/zazzcode/zazzles/pull/903); 03 not built; 04 specified, waits for the owner. Scope since 2026-12-28: npm, pnpm, Yarn, Python and PHP; Java as requirements |
+| 2026-12-27 | Audit | **[Audit remediation planner](initiatives/audit-remediation-planner/index.md)** · [Documents](#audit-remediation-planner) | Plan and 01 to 03 merged ([#874](https://github.com/zazzcode/zazzles/pull/874), [#879](https://github.com/zazzcode/zazzles/pull/879)) after four review passes. 01 merged ([#890](https://github.com/zazzcode/zazzles/pull/890), 2026-12-29); 02 built, draft [#903](https://github.com/zazzcode/zazzles/pull/903); 03 not built. Scope since 2026-12-28: npm, pnpm, Yarn, Python and PHP; Java as requirements |
 | 2026-12-27 | Project | [Bug evidence and separate review of test changes](bug-evidence-and-test-approval.md) | — |
 | 2026-12-27 | Code Scan | [772 · A check counts for a value when it reads a place that holds the value](scan/772-check-places.md) | Paused 2026-12-28. Tried, not built: its reviews found forms that the rule gets wrong, and no rule to build is settled ([issue 772](https://github.com/zazzcode/zazzles/issues/772)) |
 | 2026-12-27 | Code Scan | [Emitted HTML in EJS and Handlebars](scan/js-emitted-template-markup.md) | Merged (PR #786) |
@@ -271,7 +274,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - [Audit review evidence](#audit-review-evidence) · [Code Scan architecture](#code-scan-architecture) · [Common entry and dispatch](#common-entry-and-dispatch) · [Declared facts](#declared-facts) · [Dependency remediation framework](#dependency-remediation-framework)
 - [Detection generalization](#detection-generalization) · [Detection parity](#detection-parity) · [Java dependency support](#java-dependency-support) · [Juice Shop review](#juice-shop-review)
 - [Remediation evidence](#remediation-evidence) · [Remediation reporting](#remediation-reporting) · [Remediation strategies](#remediation-strategies) · [Result outcomes](#result-outcomes)
-- [Runtime lifecycle](#runtime-lifecycle) · [Shared analysis engine](#shared-analysis-engine) · [Shared code in reports](#shared-code-in-reports) · [Source remediation workflow](#source-remediation-workflow)
+- [Runtime lifecycle](#runtime-lifecycle) · [Scan review finding reduction](#scan-review-finding-reduction) · [Shared analysis engine](#shared-analysis-engine) · [Shared code in reports](#shared-code-in-reports) · [Source remediation workflow](#source-remediation-workflow)
 
 ### Agent tooling
 
@@ -314,8 +317,18 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 ### Audit remediation planner
 
-- 2026-12-29 · [Audit remediation planner 04 — The Agent reads the record](initiatives/audit-remediation-planner/04-agent-reads-the-record.md) · Specified; waits for the owner's approval of the card texts and for decision J. Not built
-- 2026-12-29 · [Audit remediation planner 04 — The proposed text of the Agent's cards](initiatives/audit-remediation-planner/04-card-texts.md) · Proposed texts, not approved
+- 2026-12-30 · [Audit remediation planner 04b — The plan file and the work file](initiatives/audit-remediation-planner/04b-plan-and-work-files.md) · 04b-1 built, reviewed once and repaired
+- 2026-12-30 · [Audit remediation planner 15 — The audit report shows only findings](initiatives/audit-remediation-planner/15-report-with-findings-only.md) · Being built on `audit-report-findings-only`
+- 2026-12-30 · [Audit remediation planner 14 — Fixed releases that do not fit today](initiatives/audit-remediation-planner/14-fixed-releases-that-do-not-fit.md) · Merged, [#1011](https://github.com/zazzcode/zazzles/pull/1011)
+- 2026-12-30 · [Audit remediation planner 09b — The list of pull requests in the page](initiatives/audit-remediation-planner/09b-pull-request-list.md) · Merged, [#1013](https://github.com/zazzcode/zazzles/pull/1013)
+- 2026-12-30 · [Audit remediation planner 05 — Two documents, one plan](initiatives/audit-remediation-planner/05-two-documents.md) · 05a built and reviewed four times
+- 2026-12-29 · [Audit remediation planner 13 — Python: one set of versions that fit together](initiatives/audit-remediation-planner/13-python-version-set.md) · Draft, not reviewed
+- 2026-12-29 · [Audit remediation planner 03f — Where Audit looks for the runtime version](initiatives/audit-remediation-planner/03f-runtime-sources.md) · Draft, not reviewed
+- 2026-12-29 · [Audit remediation planner 03c — One upgrade, one pull request](initiatives/audit-remediation-planner/03c-one-upgrade-one-request.md) · Draft, not reviewed
+- 2026-12-29 · [Audit remediation planner 03d — The facts that the page is missing](initiatives/audit-remediation-planner/03d-audit-data.md) · Draft, not reviewed
+- 2026-12-29 · [Audit remediation planner 03e — Which audit run a plan belongs to](initiatives/audit-remediation-planner/03e-audit-run-identity.md) · Built, not reviewed
+- 2026-12-29 · [Audit remediation planner 09a — The page after the work](initiatives/audit-remediation-planner/09a-page-after-the-work.md) · Built on `planner-page-after-work`, not reviewed
+- 2026-12-29 · [Audit remediation planner 03b — The page in the owner's form](initiatives/audit-remediation-planner/03b-page-form.md) · Being built on `planner-page-form`, on top of 03; it replaces the form that 03 describes
 - 2026-12-28 · [Audit remediation planner 01 — The record of a plan, and its order](initiatives/audit-remediation-planner/01-plan-record-and-order.md) · Built; merged with [#890](https://github.com/zazzcode/zazzles/pull/890) on 2026-12-29. Decisions that block it confirmed by the owner on 2026-12-28
 - 2026-12-28 · [Audit remediation planner 02 — The record in the bundle](initiatives/audit-remediation-planner/02-record-in-the-bundle.md) · Built and reviewed on `planner-02-bundle-record`; [#903](https://github.com/zazzcode/zazzles/pull/903) is marked ready and not merged. Decisions that block it confirmed by the owner on 2026-12-28
 - 2026-12-28 · [Audit remediation planner 03 — The plan's page, stage 1](initiatives/audit-remediation-planner/03-page-stage-1.md) · Being built on `planner-03-page`, on top of 02; draft [#928](https://github.com/zazzcode/zazzles/pull/928). Decisions that block it confirmed by the owner on 2026-12-28
@@ -361,9 +374,53 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 ### Declared facts
 
+- 2026-12-31 · [Declared facts 59 — JavaScript and TypeScript callbacks](initiatives/scan-declared-facts/59-js-callbacks.md) · In review ([#1053](https://github.com/zazzcode/zazzles/pull/1053))
+- 2026-12-31 · [Declared facts 60 — Java inherited method names](initiatives/scan-declared-facts/60-java-object-methods.md) · In review ([#1040](https://github.com/zazzcode/zazzles/pull/1040))
+- 2026-12-31 · [Declared facts 61 — Java HTTP entries and their parameters](initiatives/scan-declared-facts/61-java-http.md) · In review ([#1041](https://github.com/zazzcode/zazzles/pull/1041))
+- 2026-12-31 · [Declared facts 62 — Java logging method names](initiatives/scan-declared-facts/62-java-logging.md) · In review ([#1042](https://github.com/zazzcode/zazzles/pull/1042))
+- 2026-12-31 · [Declared facts 63 — Java annotation elements](initiatives/scan-declared-facts/63-java-annotation-elements.md) · In review ([#1043](https://github.com/zazzcode/zazzles/pull/1043))
+- 2026-12-31 · [Declared facts 64 — Java implicit type names](initiatives/scan-declared-facts/64-java-implicit-types.md) · In review ([#1044](https://github.com/zazzcode/zazzles/pull/1044))
+- 2026-12-31 · [Declared facts 65 — Java interpreter names](initiatives/scan-declared-facts/65-java-interpreter-names.md) · In review ([#1045](https://github.com/zazzcode/zazzles/pull/1045))
+- 2026-12-31 · [Declared facts 66 — PHP Doctrine fluent setters](initiatives/scan-declared-facts/66-php-doctrine-setters.md) · In review ([#1046](https://github.com/zazzcode/zazzles/pull/1046))
+- 2026-12-31 · [Declared facts 67 — PHP Doctrine builder text and roots](initiatives/scan-declared-facts/67-php-doctrine-builder.md) · In review ([#1047](https://github.com/zazzcode/zazzles/pull/1047))
+- 2026-12-31 · [Declared facts 68 — PHP Doctrine DBAL methods](initiatives/scan-declared-facts/68-php-doctrine-dbal.md) · In review ([#1048](https://github.com/zazzcode/zazzles/pull/1048))
+- 2026-12-31 · [Declared facts 69 — PHP Doctrine ORM methods](initiatives/scan-declared-facts/69-php-doctrine-orm.md) · In review ([#1049](https://github.com/zazzcode/zazzles/pull/1049))
+- 2026-12-30 · [Declared facts 38 — JavaScript database package names](initiatives/scan-declared-facts/38-js-store-packages.md) · In review ([#977](https://github.com/zazzcode/zazzles/pull/977))
+- 2026-12-30 · [Declared facts 39 — JavaScript Prisma method names](initiatives/scan-declared-facts/39-js-prisma-methods.md) · In review ([#978](https://github.com/zazzcode/zazzles/pull/978))
+- 2026-12-30 · [Declared facts 40 — JavaScript model write names](initiatives/scan-declared-facts/40-js-model-writes.md) · In review ([#979](https://github.com/zazzcode/zazzles/pull/979))
+- 2026-12-30 · [Declared facts 41 — JavaScript SQL method names](initiatives/scan-declared-facts/41-js-sql-methods.md) · In review ([#980](https://github.com/zazzcode/zazzles/pull/980))
+- 2026-12-30 · [Declared facts 42 — Java servlet request methods](initiatives/scan-declared-facts/42-java-servlet-methods.md) · In review ([#981](https://github.com/zazzcode/zazzles/pull/981))
+- 2026-12-30 · [Declared facts 43 — Java receiver names](initiatives/scan-declared-facts/43-java-receiver-names.md) · In review ([#982](https://github.com/zazzcode/zazzles/pull/982))
+- 2026-12-30 · [Declared facts 44 — Java instance method names](initiatives/scan-declared-facts/44-java-instance-methods.md) · In review ([#983](https://github.com/zazzcode/zazzles/pull/983))
+- 2026-12-30 · [Declared facts 45 — Java static binding names](initiatives/scan-declared-facts/45-java-static-bindings.md) · In review ([#984](https://github.com/zazzcode/zazzles/pull/984))
+- 2026-12-30 · [Declared facts 46 — PHP string transform names](initiatives/scan-declared-facts/46-php-string-transforms.md) · In review ([#985](https://github.com/zazzcode/zazzles/pull/985))
+- 2026-12-30 · [Declared facts 47 — PHP string calls with unknown effect](initiatives/scan-declared-facts/47-php-string-calls.md) · In review ([#986](https://github.com/zazzcode/zazzles/pull/986))
+- 2026-12-30 · [Declared facts 48 — PHP file call names](initiatives/scan-declared-facts/48-php-file-calls.md) · In review ([#987](https://github.com/zazzcode/zazzles/pull/987))
+- 2026-12-30 · [Declared facts 49 — PHP MySQLi function names](initiatives/scan-declared-facts/49-php-mysqli-calls.md) · In review ([#989](https://github.com/zazzcode/zazzles/pull/989))
+- 2026-12-30 · [Declared facts 50 — PHP callback names](initiatives/scan-declared-facts/50-php-callbacks.md) · In review ([#1007](https://github.com/zazzcode/zazzles/pull/1007))
+- 2026-12-30 · [Declared facts 51 — Symfony request, bag and upload method names](initiatives/scan-declared-facts/51-symfony-inputs.md) · In review ([#1009](https://github.com/zazzcode/zazzles/pull/1009))
+- 2026-12-30 · [Declared facts 52 — Python final names for function selection](initiatives/scan-declared-facts/52-python-final-names.md) · Merged on 2026-12-30 ([#1010](https://github.com/zazzcode/zazzles/pull/1010))
+- 2026-12-30 · [Declared facts 53 — Qualified Python framework calls](initiatives/scan-declared-facts/53-python-framework-calls.md) · In review ([#1016](https://github.com/zazzcode/zazzles/pull/1016))
+- 2026-12-30 · [Declared facts 54 — Control flow and Python exit calls](initiatives/scan-declared-facts/54-control-flow.md) · In review ([#1017](https://github.com/zazzcode/zazzles/pull/1017))
+- 2026-12-30 · [Declared facts 55 — JavaScript and TypeScript exit calls](initiatives/scan-declared-facts/55-js-exits.md) · In review ([#1028](https://github.com/zazzcode/zazzles/pull/1028))
+- 2026-12-30 · [Declared facts 56 — PHP named exits](initiatives/scan-declared-facts/56-php-exits.md) · In review ([#1031](https://github.com/zazzcode/zazzles/pull/1031))
+- 2026-12-30 · [Declared facts 57 — Python callbacks](initiatives/scan-declared-facts/57-python-callbacks.md) · In review ([#1033](https://github.com/zazzcode/zazzles/pull/1033))
+- 2026-12-30 · [Declared facts 58 — JavaScript and TypeScript receiver reads](initiatives/scan-declared-facts/58-js-receiver-reads.md) · In review ([#1037](https://github.com/zazzcode/zazzles/pull/1037))
+- 2026-12-29 · [Declared facts 26 — The output libraries and template engines of the JavaScript reader, as rows](initiatives/scan-declared-facts/26-js-output-libraries.md) · Merged on 2026-12-29 ([#931](https://github.com/zazzcode/zazzles/pull/931))
+- 2026-12-29 · [Declared facts 28 — PHP process calls, output transforms and validators](initiatives/scan-declared-facts/28-php-builtins.md) · Merged on 2026-12-29 ([#956](https://github.com/zazzcode/zazzles/pull/956))
+- 2026-12-29 · [Declared facts 29 — Python directory and archive calls](initiatives/scan-declared-facts/29-python-path-calls.md) · Merged on 2026-12-29 ([#961](https://github.com/zazzcode/zazzles/pull/961))
+- 2026-12-29 · [Declared facts 30 — PHP array and file predicates](initiatives/scan-declared-facts/30-php-predicates.md) · Merged on 2026-12-29 ([#963](https://github.com/zazzcode/zazzles/pull/963))
+- 2026-12-29 · [Declared facts 31 — Python client and redirect names](initiatives/scan-declared-facts/31-python-destinations.md) · Merged on 2026-12-29 ([#964](https://github.com/zazzcode/zazzles/pull/964))
+- 2026-12-29 · [Declared facts 32 — Python path functions, constructors and methods](initiatives/scan-declared-facts/32-python-path-tables.md) · Merged on 2026-12-29 ([#967](https://github.com/zazzcode/zazzles/pull/967))
+- 2026-12-29 · [Declared facts 33 — PHP numeric results](initiatives/scan-declared-facts/33-php-numeric-results.md) · In review ([#969](https://github.com/zazzcode/zazzles/pull/969))
+- 2026-12-29 · [Declared facts 34 — PHP digest calls](initiatives/scan-declared-facts/34-php-digests.md) · In review ([#973](https://github.com/zazzcode/zazzles/pull/973))
+- 2026-12-29 · [Declared facts 35 — PHP content effects](initiatives/scan-declared-facts/35-php-content-effects.md) · In review ([#974](https://github.com/zazzcode/zazzles/pull/974))
+- 2026-12-29 · [Declared facts 36 — JavaScript independent results](initiatives/scan-declared-facts/36-js-independent-results.md) · In review ([#975](https://github.com/zazzcode/zazzles/pull/975))
+- 2026-12-29 · [Declared facts 37 — JavaScript model finder names](initiatives/scan-declared-facts/37-js-model-finders.md) · In review ([#976](https://github.com/zazzcode/zazzles/pull/976))
 - 2026-12-28 · [Declared facts 09 — The baseline, the census and the sample fixtures](initiatives/scan-declared-facts/09-findings-baseline.md) · Specified and reviewed in #894, not approved, not built
-- 2026-12-28 · [Declared facts 20 — The first slice: the command calls of Python](initiatives/scan-declared-facts/20-python-command-calls.md) · Specified. Built in [#899](https://github.com/zazzcode/zazzles/pull/899), which is ready for the owner's review since 2026-12-29, after three review passes. The owner answered its three questions on 2026-12-29. Not merged
+- 2026-12-28 · [Declared facts 20 — The first slice: the command calls of Python](initiatives/scan-declared-facts/20-python-command-calls.md) · Merged on 2026-12-29 ([#899](https://github.com/zazzcode/zazzles/pull/899)), after three review passes
 - 2026-12-28 · [Declared facts 21 — The import and the version of a package, shown to the decision model](initiatives/scan-declared-facts/21-package-evidence-in-requests.md) · Specified and reviewed in #894, not approved, not built
+- 2026-12-28 · [Declared facts 22 — The calls of `child_process` and `fs` of the JavaScript reader, as rows](initiatives/scan-declared-facts/22-js-module-operations.md) · Merged on 2026-12-29 ([#904](https://github.com/zazzcode/zazzles/pull/904))
 - 2026-12-28 · [Implementation plan](initiatives/scan-declared-facts/implementation-plan.md) · A plan, the second of 2026-12-28. Reviewed in #894, not approved
 
 ### Dependency remediation framework
@@ -556,6 +613,16 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-12-12 · [Audit 19E — Baseline evidence, PHP visibility and ordering controls](audit/19e-php-visibility.md)
 - 2026-12-12 · [Audit 19F — Lifecycle reporting, query and docs](audit/19f-lifecycle-reporting.md)
 - 2026-12-12 · [Audit 19G — Agent integration](audit/19g-agent-integration.md)
+
+### Scan review finding reduction
+
+- 2026-12-28 · [Initiative](initiatives/scan-review-finding-reduction/index.md) · [Implementation plan](initiatives/scan-review-finding-reduction/implementation-plan.md) · Planned
+- 2026-12-28 · [01 · A Review reason that does not contradict the saved answer](initiatives/scan-review-finding-reduction/01-render-reason.md) · Built, not merged ([PR #912](https://github.com/zazzcode/zazzles/pull/912))
+- 2026-12-28 · [05 · A Review record says when it has no claim to assess](initiatives/scan-review-finding-reduction/05-observed-records.md) · Specified, reviewed, reworked to the small form (wording and measure only). Needs the owner's decision
+- 2026-12-28 · [02 · An outbound call to a fixed address is Not applicable](initiatives/scan-review-finding-reduction/02-fixed-outbound-destination.md) · Alternative route, not recommended. Specified, not built
+- 2026-12-28 · [03 · A JSON response is not an XSS claim by itself](initiatives/scan-review-finding-reduction/03-json-response.md) · Alternative route, not recommended. Specified, not built
+- 2026-12-28 · [04 · A parameter that the framework fills is not a request field](initiatives/scan-review-finding-reduction/04-framework-parameters.md) · Alternative route, not recommended. Specified, not built
+- Ordered by this initiative, specified elsewhere: [350 L](report-shared-code-middleware/350-log-configured-address.md), [issue 896](https://github.com/zazzcode/zazzles/issues/896), [issue 905](https://github.com/zazzcode/zazzles/issues/905) and [issue 906](https://github.com/zazzcode/zazzles/issues/906). The [initiative](initiatives/scan-review-finding-reduction/index.md#specifications) has their state
 
 ### Shared analysis engine
 

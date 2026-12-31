@@ -39,24 +39,22 @@ func cachedLockImpact(requirements []facts.RuntimeImpact, rules rangeRules) func
 	}
 }
 
-// impactLines lists the target, each newer line it stepped over, and the current bound value.
+// impactLines lists the target, each line it stepped over, and the current bound value.
 // The bound value may admit different packages from the prospective release on its line.
-func impactLines(base *facts.RuntimeBaseline, choice freshness.Choice, legacyTargets bool) []impactLine {
+func impactLines(base *facts.RuntimeBaseline, choice freshness.Choice) []impactLine {
 	var lines []impactLine
 	current := ""
 	if base.Current != "" {
 		current = freshness.LineKey(base.Runtime, base.Current)
 	}
-	if target := freshness.LineKey(base.Runtime, base.Recommended); !legacyTargets && target != "" {
+	if target := freshness.LineKey(base.Runtime, base.Recommended); target != "" {
 		lines = append(lines, prospectiveImpactLine(target))
-	} else if move := runtimeMove(base); legacyTargets && move != "" {
-		lines = append(lines, impactLine{version: move, line: freshness.LineKey(base.Runtime, base.Evaluated)})
 	}
 	for _, line := range choice.SteppedOver {
 		lines = append(lines, prospectiveImpactLine(line))
 	}
 	if base.Current != "" {
-		lines = append(lines, impactLine{version: base.Current, line: current, bound: true})
+		lines = append(lines, impactLine{version: base.CurrentRelease(), line: current, bound: true})
 	}
 	return lines
 }
@@ -90,19 +88,16 @@ func phpOwnLocation(location string) bool {
 	return location == "composer.json" || location == phpPlatformLocation
 }
 
-// applyLockImpact keeps target, current and step-down evidence in the baseline. Fallback
-// evidence belongs to the fallback so it is never used for prerequisite links.
+// applyLockImpact keeps the evidence of the target, of the smaller lines that the locked packages
+// refuse and of the current version in the baseline.
 func applyLockImpact(base *facts.RuntimeBaseline, choice freshness.Choice, impact func(impactLine) []facts.RuntimeImpact,
-	readable bool, own func(location string) bool, legacyTargets bool) {
-	lines := impactLines(base, choice, legacyTargets)
-	base.ImpactUnavailable = !readable && (len(lines) > 0 || base.Fallback != nil)
+	readable bool, own func(location string) bool) {
+	lines := impactLines(base, choice)
+	base.ImpactUnavailable = !readable && len(lines) > 0
 	for _, at := range lines {
 		base.Impact = append(base.Impact, impact(at)...)
 	}
-	if base.Fallback != nil {
-		base.Fallback.Impact = append(base.Fallback.Impact, impact(prospectiveImpactLine(choice.Fallback))...)
-	}
-	finishImpact(base, own, legacyTargets)
+	finishImpact(base, own)
 }
 
 // rangeRules reads one runtime's ranges for impact reasons: the lowest release a range admits,
@@ -193,19 +188,17 @@ func phpLaterPatch(requires, version, line string) bool {
 
 // finishImpact orders impact by line, then by location and version, and adds the limit
 // recommended_below_locked_minimum when a row on the recommended line needs a newer line.
-func finishImpact(base *facts.RuntimeBaseline, own func(location string) bool, legacyTargets bool) {
+func finishImpact(base *facts.RuntimeBaseline, own func(location string) bool) {
 	slices.SortStableFunc(base.Impact, func(a, b facts.RuntimeImpact) int {
 		return freshness.CompareLineKeys(a.Line, b.Line)
 	})
-	if !legacyTargets {
-		sortImpact(base.Impact)
-		base.Impact = slices.Compact(base.Impact)
-	}
+	sortImpact(base.Impact)
+	base.Impact = slices.Compact(base.Impact)
 	recommended := freshness.LineKey(base.Runtime, base.Recommended)
 	if recommended != "" && slices.ContainsFunc(base.Impact, func(row facts.RuntimeImpact) bool {
-		return row.Line == recommended && row.Reason == "requires_newer" && (legacyTargets || !own(row.Location))
+		return row.Line == recommended && row.Reason == "requires_newer" && !own(row.Location)
 	}) {
-		base.Limits = append(base.Limits, "recommended_below_locked_minimum")
+		base.Limits = append(base.Limits, freshness.LimitBelowMinimum)
 	}
 }
 
@@ -232,7 +225,7 @@ func evaluatedImpact(base *facts.RuntimeBaseline) []facts.RuntimeImpact {
 	default:
 		return rows
 	}
-	return slices.Compact(impactOn(rows, impactLine{version: base.Current, line: line, bound: true}, rules))
+	return slices.Compact(impactOn(rows, impactLine{version: base.CurrentRelease(), line: line, bound: true}, rules))
 }
 
 // attachLifecycle records the project's lifecycle conflicts and measured releases on its
@@ -328,33 +321,24 @@ func lifecycleEvidence(derived *model.Runtimes, project, runtime string) ([]fact
 	return conflicts, observed
 }
 
-// linkPrerequisites checks each package action of a plan that moves Node.js or PHP against the
-// current runtime with the same range matching as eligibility: an action whose target release
-// declares no runtime requirement, or admits the current bound value, stays independent; one
-// admitted only on the evaluated runtime names the runtime-upgrade action, with the reason
-// release_requirement_unknown when the release has no evidence or its requirement cannot be
-// matched. An unset or unbound current runtime links every other package action with the
-// reason current_runtime_unknown. Actions and their order are unchanged.
-func linkPrerequisites(base *facts.RuntimeBaseline, platform map[string]string, candidates *facts.ProjectCandidates) {
-	var match func(version, requirement string) (bool, bool)
-	switch base.Runtime {
-	case "node":
-		match = npm.MatchRange
-		platform = map[string]string{"node": base.Current}
-	case "php":
-		match = model.MatchComposerConstraint
-		if platform == nil {
-			platform = map[string]string{"php": base.Current}
-		}
-	default:
-		// Python's current actions were judged on the current environment.
-		return
-	}
-	type release struct{ name, version string }
-	requires := map[release]map[string]string{}
+// prerequisiteMatch compares a release's need with a runtime whose move links the actions of a plan.
+// Python has no entry: its current actions were judged on the current environment.
+var prerequisiteMatch = map[string]func(version, requirement string) (bool, bool){
+	"node": npm.MatchRange,
+	"php":  model.MatchComposerConstraint,
+}
+
+// reasonRuntimeUnknown marks an action that Audit judged on a line, because today's version is not known.
+const reasonRuntimeUnknown = "current_runtime_unknown"
+
+type packageRelease struct{ name, version string }
+
+// evidenceNeeds gives what each release needs of the runtime by the evidence of the recommendations.
+func evidenceNeeds(candidates *facts.ProjectCandidates) map[packageRelease]map[string]string {
+	needs := map[packageRelease]map[string]string{}
 	record := func(evidence []facts.RecommendationRelease) {
 		for _, e := range evidence {
-			requires[release{e.Package, e.Version}] = e.Engines
+			needs[packageRelease{e.Package, e.Version}] = e.Engines
 		}
 	}
 	if candidates.Recommendations != nil {
@@ -365,10 +349,65 @@ func linkPrerequisites(base *facts.RuntimeBaseline, platform map[string]string, 
 	for _, j := range candidates.Joint {
 		record(j.ReleaseEvidence)
 	}
+	return needs
+}
+
+// releaseNeed is what the saved candidate inputs say that a release needs of the runtime: empty when it
+// asks for nothing, nil when its need was not read.
+type releaseNeed struct {
+	release packageRelease
+	engines map[string]string
+}
+
+// savedNeeds asks the saved candidate inputs about each release of the plan whose evidence states no
+// need. The evidence looks the same for a release that asks for nothing and for one whose need was not read.
+func (b bundle) savedNeeds(ecosystem string, candidates *facts.ProjectCandidates) []releaseNeed {
+	if b.candidates == nil {
+		return nil
+	}
+	evidence := evidenceNeeds(candidates)
+	var out []releaseNeed
+	for _, action := range candidates.Plan.Actions {
+		release := packageRelease{action.Package, action.Target}
+		if action.Target == "" || len(evidence[release]) > 0 {
+			continue
+		}
+		engines, held := b.candidates.savedNeed(cmp.Or(model.EcosystemOf(ecosystem).GraphName, ecosystem), release.name, release.version)
+		if held {
+			out = append(out, releaseNeed{release, engines})
+		}
+	}
+	return out
+}
+
+// linkPrerequisites checks each package action of a plan that moves Node.js or PHP against the
+// current runtime with the same range matching as eligibility: an action whose target release
+// declares no runtime requirement, or admits the current bound value, stays independent; one
+// admitted only on the evaluated runtime names the runtime-upgrade action, with the reason
+// release_requirement_unknown when the release has no evidence or its requirement cannot be
+// matched. An unset or unbound current runtime has no runtime-upgrade action to name, so every other
+// package action has only the reason current_runtime_unknown. Actions and their order are unchanged.
+// An entry of saved replaces the evidence of its release.
+func linkPrerequisites(base *facts.RuntimeBaseline, platform map[string]string, candidates *facts.ProjectCandidates, saved ...releaseNeed) {
+	match := prerequisiteMatch[base.Runtime]
+	if match == nil {
+		return
+	}
+	if platform == nil {
+		platform = map[string]string{base.Runtime: base.CurrentRelease()}
+	}
+	requires := evidenceNeeds(candidates)
+	for _, s := range saved {
+		if s.engines == nil {
+			delete(requires, s.release)
+		} else {
+			requires[s.release] = s.engines
+		}
+	}
 	unknown := base.Current == "" || base.CurrentBasis == "unbound"
 	for i := range candidates.Plan.Actions {
 		action := &candidates.Plan.Actions[i]
-		engines, found := requires[release{action.Package, action.Target}]
+		engines, found := requires[packageRelease{action.Package, action.Target}]
 		if base.Runtime == "node" {
 			// Audit's Node graph binds the Node selector.
 			if node := strings.TrimSpace(engines["node"]); node != "" {
@@ -382,7 +421,7 @@ func linkPrerequisites(base *facts.RuntimeBaseline, platform map[string]string, 
 			continue
 		}
 		if unknown {
-			action.Basis, action.Prerequisite, action.PrerequisiteReason = "runtime", "runtime-upgrade", "current_runtime_unknown"
+			action.Basis, action.PrerequisiteReason = "runtime", reasonRuntimeUnknown
 			continue
 		}
 		if action.Target == "" {

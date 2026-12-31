@@ -40,7 +40,12 @@ type Source struct {
 	VersionsStateLines bool
 	Versions           *model.VersionScheme // nil when a change cannot be measured
 	Ranges             model.RangeMatcher   // nil when no range can be read
+	Peers              PeersOf              // nil when the run saved no releases
 	ReleasePage        string               // the address of a release's page, "" when the registry has none
+	Following          string               // how packages that no step names can move too, "" when nobody has to say it
+	// SameVersion says that two spellings name one version, by the rule that counts the affected packages.
+	// Without it only equal text is one version.
+	SameVersion func(a, b string) bool
 }
 
 const (
@@ -72,17 +77,27 @@ func Project(s Source) remediationplan.ProjectInput {
 	if s.CopiesComputed {
 		source = remediationplan.SourceRows
 	}
-	if unbalanced = p.unknownWord(); unbalanced == "" && s.CopiesComputed {
+	set := s.planSet()
+	if set != nil {
+		source = remediationplan.SourcePlanner
+	}
+	switch unbalanced = p.unknownWord(); {
+	case unbalanced != "":
+	case set != nil:
+		cleared = p.fromSet(set)
+	case s.CopiesComputed:
 		cleared, unbalanced = p.fromRows()
-	} else if unbalanced == "" {
+	default:
 		cleared, unbalanced = p.fromActions()
 	}
+	p.link()
 	out.Runtimes = p.runtimes
 	switch {
 	case unbalanced != "":
 		out.Source = source
 		out.NoPlan = &remediationplan.Open{About: remediationplan.CheckBalance, Reason: remediationplan.NoPlanNotPlaced, Look: unbalanced}
-	case len(p.steps) == 0:
+	case len(p.steps) == 0 && (len(p.runtimes) == 0 || s.Affected > 0 && len(s.Candidates.Plan.Remaining) == 0):
+		// An upgrade of the runtime alone is a plan only when it names what stays open.
 		out.NoPlan = noStep(s)
 	default:
 		out.Source = source
@@ -98,7 +113,7 @@ func notEvaluated(s Source) *remediationplan.Open {
 	switch {
 	case !s.Audited:
 		return noPlan(remediationplan.NoPlanProjectNotAudited, inFindings+"the status of "+project)
-	case s.Affected == 0:
+	case s.Affected == 0 && (s.Candidates == nil || s.Candidates.Plan == nil):
 		return noPlan(remediationplan.NoPlanNothingAffected, inFindings+project)
 	case s.Candidates == nil:
 		return noPlan(remediationplan.NoPlanRecommendationsNotComputed, inPlan+"the candidates of "+project+removalRows(s))
@@ -116,6 +131,8 @@ func noStep(s Source) *remediationplan.Open {
 	switch {
 	case len(s.Candidates.Groups) > 0:
 		return noPlan(remediationplan.NoPlanPinsWithoutOrder, inPlan+"the groups of "+project)
+	case s.PinSet != nil: // A search for a set says that a pin has a fix, also where the evaluation confirmed none.
+		return noPlan(remediationplan.NoPlanPinsWithoutOrder, inFindings+"pin_set of "+project)
 	case len(s.Candidates.Reasons) == 0:
 		return noPlan(remediationplan.NoPlanNoStepFound, inPlan+"the plan of "+project)
 	}
@@ -157,7 +174,8 @@ type planner struct {
 	steps    []made
 	// removed are the overrides that a step removes already.
 	removed []remediationplan.Edit
-	// raises says that the plan was judged on another runtime than the project has today.
+	// raises says that the plan was judged on another runtime than the project has today, or on one line
+	// while today's is not known.
 	raises bool
 }
 
@@ -172,6 +190,9 @@ type made struct {
 	recommendations []string
 	// about are those of them that are about the declaration whose copy the step moves.
 	about []string
+	// asked are the ranges of libraries that keep out the release that their own copy goes to. A forced step can
+	// have none.
+	asked []facts.Edge
 }
 
 func (p *planner) count(n int, basis string) remediationplan.Count {
@@ -244,12 +265,14 @@ type need struct{ state, reason string }
 var needRank = []string{remediationplan.RuntimeMet, remediationplan.RuntimeNotVerified, remediationplan.RuntimeNeeded}
 
 // waits adds what is known about the runtime of a release that the step installs. The step waits
-// when one of its releases does. Requires is the text that was read.
+// when one of its releases does. Requires is the text that was read, of the release that decides the
+// state where it has one.
 func (p *planner) waits(s *made, n need, requires, release string) {
-	if slices.Index(needRank, n.state) > slices.Index(needRank, s.Runtime.State) {
+	decides := slices.Index(needRank, n.state) > slices.Index(needRank, s.Runtime.State)
+	if decides {
 		s.Runtime.State = n.state
 	}
-	if s.Runtime.Requires == "" {
+	if s.Runtime.Requires == "" || decides && requires != "" {
 		s.Runtime.Requires = requires
 	}
 	registry := "release " + release + " in its registry"
@@ -309,7 +332,9 @@ func (p *planner) explain(s *made) {
 		if e.Removes {
 			continue // It writes neither a text nor a release.
 		}
-		s.say("edits.after", remediationplan.ReasonPackageManagerDecides, lookAfter)
+		if e.After == "" {
+			s.say("edits.after", remediationplan.ReasonPackageManagerDecides, lookAfter)
+		}
 		if e.Target == "" {
 			unless("edits.target", remediationplan.ReasonPackageManagerDecides, lookAfter)
 		}
@@ -331,6 +356,9 @@ func (p *planner) explain(s *made) {
 func (s *made) look() string {
 	if strings.HasPrefix(s.Source, planActions) {
 		return inPlan + s.Source
+	}
+	if strings.HasPrefix(s.Source, setChanges) {
+		return inFindings + s.Source
 	}
 	return inRows + s.Source
 }
@@ -360,7 +388,7 @@ func (p *planner) runtimeName() string {
 
 // runtimeSource names the entry that says which runtime the project has.
 func (p *planner) runtimeSource() string {
-	if len(p.runtimes) > 0 && !strings.HasPrefix(p.runtimes[0].Source, planActions) {
+	if len(p.runtimes) > 0 && p.runtimes[0].Source != runtimeOnly && !strings.HasPrefix(p.runtimes[0].Source, planActions) {
 		return inRows + p.runtimes[0].Source
 	}
 	return inPlan + "the runtime of project " + p.Dir
@@ -372,6 +400,13 @@ func (p *planner) raise(source, target string) {
 	base := cmp.Or(p.Candidates.Runtime, &facts.RuntimeBaseline{})
 	r := remediationplan.Runtime{ID: name, Name: name, Change: remediationplan.ChangeRaise, Line: lineLike(base.Current, target),
 		LineStatus: remediationplan.StatusUnknown, TargetLine: target, PublisherStatus: remediationplan.StatusUnknown, Source: source}
+	// A run of an older build does not say why it has the upgrade, and its plan stays as it was.
+	if upgrade := cmp.Or(base.Upgrade, p.RuntimeDue); upgrade != "" {
+		r.Upgrade, r.LineEOL, r.TargetEOL = upgrade, base.CurrentEOL, base.RecommendedEOL
+		if newest := base.Newest; newest != nil {
+			r.Newest = &remediationplan.RuntimeLine{Line: newest.Line, End: newest.End}
+		}
+	}
 	switch base.CurrentStatus {
 	case remediationplan.StatusSupported, remediationplan.StatusEnding, remediationplan.StatusEOL:
 		r.LineStatus = base.CurrentStatus

@@ -244,9 +244,6 @@ func (b *projectBuilder) runtimeRecord(r *row) Record {
 	if rt != nil {
 		move.Current, move.Recommended, move.RecommendedEOL = rt.Current, rt.Recommended, rt.RecommendedEOL
 		move.RecommendedReason = rt.RecommendedReason
-		if rt.Fallback != nil {
-			move.Fallback, move.FallbackEOL = rt.Fallback.Line, rt.Fallback.End
-		}
 		switch rt.CurrentStatus {
 		case "supported", "ending", "eol":
 			move.CurrentStatus = rt.CurrentStatus
@@ -386,7 +383,7 @@ func (b *projectBuilder) packageRecord(p *row) Record {
 	}
 	target := uniformTarget(p)
 	action := &Action{Class: p.class, Target: target, Change: change, Cwd: b.dir(), ManifestEdit: p.set == setOverride,
-		Commands: p.commands, CommandReason: p.commandReason}
+		Commands: p.commands, CommandReason: p.commandReason, Declaration: p.declaration}
 	if len(action.Commands) > 0 {
 		action.CommandReason = ""
 	}
@@ -419,14 +416,36 @@ func (b *projectBuilder) packageRecord(p *row) Record {
 // packageMove carries the one target when every location has it, else the capped moves.
 func (b *projectBuilder) packageMove(p *row, from []string, target string, groups []Move, predicted string, controllers []string, more int) *PackageMove {
 	pm := &PackageMove{Name: p.name, From: from, To: target, Locations: len(p.locations), PredictedStatus: predicted,
-		Controllers: controllers, ControllersMore: more, SetID: setID(b.dir(), p.set)}
+		Controllers: controllers, ControllersMore: more, SetID: setID(b.dir(), p.set), Releases: b.releaseNeeds(p.name, target, groups), OwnMoves: b.ownMoves(p)}
 	if target == "" {
 		pm.Moves = groups
 		if len(groups) > capMoves {
 			pm.Moves, pm.MovesMore = slices.Clone(groups[:capMoves]), len(groups)-capMoves
 		}
 	}
+	if more := len(pm.OwnMoves) - capMoves; more > 0 {
+		pm.OwnMoves, pm.OwnMovesMore = slices.Clone(pm.OwnMoves[:capMoves]), more
+	}
 	return pm
+}
+
+// releaseNeeds says for each different target release of a package what it needs of the runtime, from
+// the saved candidate inputs.
+func (b *projectBuilder) releaseNeeds(name, target string, groups []Move) []PackageRelease {
+	targets := []string{target}
+	for _, g := range groups {
+		targets = appendUnique(targets, g.To)
+	}
+	var out []PackageRelease
+	for _, version := range targets {
+		release := b.saved(name).Releases[version]
+		if release.Engines == nil {
+			continue
+		}
+		need := statedNeed(release.Engines)
+		out = append(out, PackageRelease{Version: version, Runtime: need, RuntimeStatus: b.runtimeStatus(need)})
+	}
+	return out
 }
 
 func largerChange(a, b string) string {

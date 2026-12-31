@@ -190,7 +190,7 @@ func TestRawReplayNewLayout(t *testing.T) {
 	}
 }
 
-// TestReplayNamesOtherBuild: a build that cleaned advisory text in another way saved other titles.
+// TestReplayNamesOtherBuild: a build that read an evaluation field differently saved other evidence.
 // The refusal says what helps, also when only one of two audits comes from that build.
 func TestReplayNamesOtherBuild(t *testing.T) {
 	parallel(t)
@@ -201,7 +201,7 @@ func TestReplayNamesOtherBuild(t *testing.T) {
 	file := filepath.Join(out, "findings.json")
 	editJSON(t, file, func(doc map[string]any) {
 		library := doc["projects"].([]any)[0].(map[string]any)["libraries"].([]any)[0].(map[string]any)
-		library["advisories"].([]any)[0].(map[string]any)["title"] = "`a`[local path]"
+		library["advisories"].([]any)[0].(map[string]any)["affected"] = "<0.0.1"
 	})
 	rewriteManifest(t, out, func(doc map[string]any) {
 		doc["advisory_evidence"].(map[string]any)["sha256"] = digest(get(t, file))

@@ -11,19 +11,11 @@ If you want to explore first, [choose a sample report](../README.md#explore-samp
 
 **Coverage gap** flags what Audit could not establish. For example, Capital's Python project
 has package versions from pinned requirements, but no count of separate installations. Its image
-declares `python:3.9.10-slim`. The recommendations assume Python `3.15.x`. Confirm which
-version actually runs before testing a change.
+declares `python:3.9.10-slim`. Confirm which version actually runs.
 
 **Note** says how Audit read a project. It is not a gap and changes no count. For example,
 Capital's Yarn frontend says that Audit, not the lockfile, separated its production and
 development packages. See [Yarn scope](../reference/rules/ecosystems.md#yarn-scope).
-
-**Some upgrade options could not be verified** means the search was incomplete for part
-of the project. Open **Needs a decision** and read the individual cards. **Needs investigation**
-means more evidence is needed to choose a fix. A recorded dependency conflict calls for a
-choice about the blocking constraint. A likely refactor describes the work a proposed
-change may require. These are separate questions.
-[Read the corresponding JSON fields](../agents/README.md#when-a-fix-needs-investigation).
 
 Compare the project list and scope with what you meant to audit. Check **Run conditions**
 and the coverage and limits section for missing inputs. Use the [project status](../findings-schema.md#projects)
@@ -38,15 +30,15 @@ to decide what the result supports.
 | `failed` | Read the reason and [troubleshoot](troubleshooting.md). Keep any findings from completed inputs. |
 
 If the audit found nothing, report which projects and scopes were checked. A failed
-or missing source cannot establish a zero count. If the report shows findings but
-no proposed upgrades, [request candidate evaluation](recommendations.md#read-candidate-recommendations).
+or missing source cannot establish a zero count. If there are findings and
+no remediation plan, [request candidate evaluation](recommendations.md#read-candidate-recommendations).
 
 ### Choose the right count
 
 For supported npm, pnpm and Yarn lockfiles, the verdict counts affected **copies**.
 For Python, Composer, Maven and Gradle, check the affected **package versions** in each project.
 In a mixed repository, zero affected copies can coexist with vulnerable Python,
-PHP or Java packages. For a Maven or Gradle project, the report gives the paths and a fix target and
+PHP or Java packages. For a Maven or Gradle project, the report gives the paths and a fix target, and there is
 [no upgrade plan yet](../reference/rules/ecosystems.md#maven-fix-targets).
 
 Open the project's library list and check the installed version, scope and
@@ -68,49 +60,43 @@ means the figure is unavailable. Read its `reason` before drawing a conclusion.
 
 Check **Coverage & limitations** and follow **Run settings** for the saved scope and options.
 The opening totals distinguish installations, package versions and advisory IDs. Where the
-audit lacks installation evidence, start with the package count. A missing plan leaves
-projected coverage unassessed.
+audit lacks installation evidence, start with the package count.
+
+The report says what is wrong and never what to do. **Overview** says what was found, and one
+sentence there links the [remediation plan](#read-the-plan-as-a-page) or says why there is no link.
 
 | Section | What to check |
 |---|---|
-| Proposed remediation plan | Open **Check runtime** for project prerequisites. Follow a numbered phase to its changes. Each change counts the additional instances it would clear in the saved project order. |
-| Proposed changes | Follow a change to its affected instances or packages. **Refactor likely** counts each flagged group once. The remediation agent still needs to review compatibility and test coverage. |
-| Needs a decision | Check why each instance would remain affected, its possible next step and the saved evidence. Decisions can be reviewed during any phase. |
-| All findings | Switch between instances, packages and advisories. The severity of an instance is its highest recorded band. Open its advisory list for individual severities. |
+| Overview | How many instances, packages and advisories are affected, by severity, and what could not be audited. |
+| Coverage & limitations | The inputs, sources and limits of the run. |
+| Direct dependencies that bring in an affected package, under **Saved dependency records** | What your manifest declares, what is installed, and places in the code that use it. A place is a hint. |
+| All findings | Switch between instances, packages and advisories. The severity of an instance is its highest recorded band. Open its advisory list for individual severities. The details of a package have its **Dependency paths** and **Required ranges**: which packages require it, and in which versions. That list can lack a package, and the page says so: for Composer and Python, Audit does not count installed copies, and for Yarn the list has no peers. |
+| No single fix recorded | The packages for which Audit recorded no single release as the fix. Each row says how many of its advisories name a fixed release, or gives the reason. |
+
+What Audit recommends is in `remediation.json` and, for npm, pnpm and Yarn, in [`digest.md`](#read-the-digest).
+The report says the same with and without a plan page.
 
 Use **Expandable rows** (the default) to compare selected records, **Report cards** to read open records
 or **Split view** to step through matches. Switching layouts keeps your filters, place and
-return links across all five lists. **Return** takes you back to the source record.
+return links across all three lists. **Return** takes you back to the source record.
 **Back to list** focuses the selected item in split view. Clear filters to see the full list.
 
 Printing includes the matching details across pages. Reopening the file restores the
 [configured layout](saved-audits.md#replay-or-render-without-a-network). With scripts off,
-use section links and expand the native disclosures. The full saved action and residual
-tables remain available for reconciliation with `digest.md`.
-
-### Read a package recommendation
-
-Where installation counts are unavailable, the plan shows saved package actions. Composer
-separates runtime prerequisites, lock refreshes, package upgrades and constraint changes.
-A pinned Python requirement may have a published fix even when the parent dependency is unknown.
-Review each proposed version against the complete requirements before applying it.
-
-**Needs a decision** explains the unresolved choice. A higher parent release might replace an
-override, or a Composer conflict might prevent an upgrade. Read the individual options and
-blockers. A likely refactor still needs confirmation from the application's callers and tests.
+use section links and expand the native disclosures.
 
 ### Follow one finding
 
 1. Start with the highest-severity findings in each scope. Follow a library row to
    its advisories. Each advisory appears once with its title, description, weakness
-   and patch version. IDs can include registry IDs and CVEs. When the advisory database
+   and its affected and fixed versions. IDs can include registry IDs and CVEs. When the advisory database
    states no range and the audit tool gives locked versions of one package different ranges
-   for an advisory, the patch version lists each range with the versions it is for.
+   for an advisory, **Affected and fixed versions** lists each range with the versions it is for.
 2. Read **Lowest fix** for the installed version. For example, `4 unresolved` means
    four advisories have no verified fixed version. Patch, minor and major describe
-   the size of the proposed change.
-3. Compare the fix with the plan target, such as `Plan: 16.4.5`. The report warns
-   when the version proposed for an affected copy is still in an affected range.
+   the size of the change to that version. **No single fix recorded** does not mean that no fix exists:
+   read the fixed versions of each advisory.
+3. Compare the fix with the release in the [remediation plan](remediation-plan.md).
    Review the [proposed change](recommendations.md#read-the-proposed-change) before acting.
 
 Use the section index for maintenance, runtime lifecycle, services, images, coverage,
@@ -120,8 +106,8 @@ with `--bundle ./audit-results --id <ID>`. Full references and source evidence a
 
 ## Read the plan as a page
 
-`remediation-plan.html` beside the report shows the plan in pull requests, with what to decide and,
-when the plan has a place to stop, where you can stop. [Read the remediation plan](remediation-plan.md).
+`remediation-plan.html` beside the report shows the plan in pull requests, with what to decide
+and, when the plan has two phases, where you can stop. [Read the remediation plan](remediation-plan.md).
 
 ## Read the digest
 
@@ -135,21 +121,20 @@ are excluded from affected-copy totals.
 
 ### What was found and what is open
 
-The **Verdict** and **Left open** sections of `digest.md` and `summary.md`, and the
-**Remediation overview** of `report.html`, say in words what the audit found:
+The **Verdict** and **Left open** sections of `digest.md` and `summary.md` say in words what the audit found.
+The **Overview** of `report.html` has the same words without those about the plan:
 
 | Text | What it means |
 |---|---|
-| "127 advisories found in 29 package versions: … This report has no step-by-step plan for PHP. All 127 are still open." | Audit counts no installed copies for this project, as for every Python, Composer, Maven and Gradle project. Each advisory counts once. For Maven and Gradle there are no recommendations yet, and the text says so. The text names the file that holds the recommendations. `report.html` lists them and says so. |
+| "127 advisories found in 29 package versions: … This report has no step-by-step plan for PHP. All 127 are still open." | Audit counts no installed copies for this project, as for every Python, Composer, Maven and Gradle project. Each advisory counts once. For Maven and Gradle there are no recommendations yet, and the text says so. The text names the file that holds the recommendations. For pinned Python packages with a set of versions it says that the plan is in `remediation-plan.html`. `report.html` has the counts and leaves out what the text says about a plan and recommendations. |
 | "The plan covers all 7 affected copies. Nothing has been changed yet." | Every counted copy has an action. The copies stay affected until you apply the changes and run Audit again. The text says when the count is incomplete. |
-| A table under **Left open** | The plan leaves these copies affected. |
+| "The plan leaves 6 affected copies open, when every planned pull request is merged and holds.", or a table under **Left open** | The plan leaves these copies affected. The sentence has the condition of the plan: its pull requests are merged and hold, and where Audit could not check a part of a set, the package manager accepts the set. |
 | "Not audited: …" or "Not fully audited: …", then "This is not a clean result." | Audit stopped before the project was complete. The text gives the recorded reason. |
 | "No known advisories found." | Every requested project was audited and none has a known advisory. The text says when one of these applies: a scope that was not requested, excluded projects, packages that Audit could not check, advisories in pnpm's own packages, or findings of an [image report](../image-os-evidence.md). |
 | "The packages' own publishers were not asked." or "The check with the packages' own publishers is not complete." | An advisory that only a [publisher](../reference/rules/advisories.md#publishers-own-advisories) lists can be missing. The text stands behind "No known advisories found.", or else behind "The plan covers all …" or "No affected copy is in the selection …". |
 
 Counts of copies and their table appear only when Audit found affected copies, and only for the
-scope you requested. `report.html` names the projects that its counts of affected, covered and
-remaining instances do not include.
+scope you requested. `report.html` names the projects that its counts of instances do not include.
 
 "No known advisories found." covers the packages that Audit checked. It does not cover
 [GitHub Actions or container images](../README.md#known-limitations), apart from the findings of an
@@ -167,9 +152,9 @@ one target and, when available, a [verified command](#read-action-commands).
 | Column | How to read the forecast |
 |---|---|
 | `Alone` | Copies this row could clear on its own. Two rows can reach the same copy, so avoid summing this column. |
-| `Clears` | Copies credited to this row after the earlier rows run. `in #n` means row `n` clears this row's copies. A `?`, as in `2?`, means the count is not confirmed: the row's entry says which package to check after the step. |
+| `Clears` | Copies credited to this row after the earlier rows run. `in #n` means row `n` clears this row's copies. A `?`, as in `2?`, means the count is not confirmed: the row's entry says which package to check after the step. Every version forced with npm has one, and [a check](../reference/rules/planning.md#override-commands) after its commands. |
 | `Open` | Copies still affected immediately after this row in the printed order. |
-| `Leaves` | Copies attributed to this row that remain after the entire plan. See **Needs a decision** for the remaining instances. |
+| `Leaves` | Copies attributed to this row that remain after the entire plan. **Left open** lists the copies that no row clears. |
 
 The verdict's [decision set](../query.md#deps) identifies rows and left-open groups
 that need extra review in `dependencies.jsonl`. The digest contains the decision
@@ -198,8 +183,8 @@ The plan could clear more than 52 copies and still leave production findings ope
 To answer the team's question, check which copies the actions reach.
 
 1. Check **Run conditions** for missing projects or evidence. Inspect the selected scope.
-2. Open **Detail** for a proposed row. Compare **Lowest fix** with the plan target and check prerequisites.
-3. Filter **Needs a decision** to production. With a full run folder, use the queries below to inspect the totals and group remaining production copies by owner.
+2. Open a step in the [remediation plan](remediation-plan.md). Compare its release with **Lowest fix** in the report, and check which pull request must come first.
+3. Read what the plan leaves open. With a full run folder, use the queries below to inspect the totals and group remaining production copies by owner.
 4. [Capture a baseline](../reference/compare.md#capture-context) before changing the lockfile.
    After the change, verify the result. The 115 are a forecast.
 
@@ -244,6 +229,7 @@ not fit.
 | Reason | What to do |
 |---|---|
 | `command_conflicts_earlier_row` | [Review the earlier action](../reference/rules/planning.md#override-commands). Resolve the conflicting targets before applying either change. |
+| `declaration_covers_override` | [Change your own declaration first](../reference/rules/planning.md#override-commands), so that it no longer covers the copies that are forced. |
 | `opaque_declaration` | Inspect the original dependency declaration to understand what it resolves to. |
 | `no_command_for_class` | Review the action class to determine whether a package-manager command applies. |
 | `template_not_implemented` or `template_unverified` | Consult the documentation for your package manager and version before choosing a command. |

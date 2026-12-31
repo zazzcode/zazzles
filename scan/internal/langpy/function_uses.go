@@ -7,6 +7,8 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
+	"github.com/zazzcode/zazzles/scan/internal/lang"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -78,10 +80,11 @@ func (s *pythonSet) functionUses() *functionGraph {
 	family, names := s.methodFamily()
 	methodUnclear := map[string]bool{}
 	// unresolvedLines keeps the first lines of the calls that are not resolved, by name. They
-	// go to the functions of that name at the end: x.get stands in many places.
+	// go to the functions of that name at the end: x.get stands in many places. A line of a
+	// test file is never a mention (analysis.AddFunctionMentions), so it takes no place here.
 	unresolvedLines := map[string][]analysis.Evidence{}
 	keepLine := func(name string, m *pythonModule, n *sitter.Node) {
-		if len(unresolvedLines[name]) < maxUnresolvedLines {
+		if len(unresolvedLines[name]) < maxUnresolvedLines && !lang.TestFile(m.file) {
 			at := n
 			if p := n.Parent(); p != nil && p.Kind() == "call" {
 				at = p
@@ -335,25 +338,25 @@ func enclosingCall(n *sitter.Node) *sitter.Node {
 	return nil
 }
 
-// languageCallbacks call a function with data that the project gives them. The list says
-// what may be left out; a function that is handed to anything else stays an entry.
-var languageCallbacks = map[string]bool{"map": true, "filter": true, "sorted": true, "min": true, "max": true, "iter": true, "isinstance": true, "callable": true,
-	"functools.reduce": true, "functools.cmp_to_key": true, "functools.wraps": true, "functools.update_wrapper": true, "itertools.groupby": true, "re.sub": true, "re.subn": true, "heapq.nlargest": true, "heapq.nsmallest": true,
-	"threading.Thread": true, "threading.Timer": true, "multiprocessing.Process": true, "asyncio.to_thread": true, "atexit.register": true, "signal.signal": true}
-
+// languageCallback reports whether the reader treats the call as invoking a supplied function.
+// Attribute names take precedence. A resolved name decides even on a miss.
 func (s *pythonSet) languageCallback(m *pythonModule, call *sitter.Node) bool {
 	if call == nil {
 		return false
 	}
 	fn := call.ChildByFieldName("function")
 	name := pyText(m, fn)
-	if fn.Kind() == "attribute" && pyText(m, fn.ChildByFieldName("attribute")) == "sort" {
-		return true
+	if fn.Kind() == "attribute" {
+		if _, ok := analysispacks.PythonCallbackMethods.Get(pyText(m, fn.ChildByFieldName("attribute"))); ok {
+			return true
+		}
 	}
 	if q := s.qualified(m, name); q != "" {
-		return languageCallbacks[q]
+		_, ok := analysispacks.PythonCallbacks.Get(q)
+		return ok
 	}
-	return languageCallbacks[name] && m.funcs[name] == nil && m.vars[name] == nil
+	_, ok := analysispacks.PythonCallbacks.Get(name)
+	return ok && m.funcs[name] == nil && m.vars[name] == nil
 }
 
 // plainDecorator reports a mark that hands the function to nobody outside the project:

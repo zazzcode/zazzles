@@ -43,7 +43,15 @@ type Findings struct {
 	// RuntimeContext is the lifecycle assessment's replay marker and candidate time from run.json,
 	// for the report; nil without run.json.
 	RuntimeContext *RuntimeContext `json:"-"`
+	// AuditRun is what the report says of the run and of these findings; nil when the run has no ID.
+	AuditRun *AuditRunView `json:"-"`
+	// PlanPage is the page of the remediation plan beside the report; nil when none stands there.
+	PlanPage *PlanPageView `json:"-"`
 }
+
+// AuditRunView names the run that collected the data, when it was made and the state of the checkout, in
+// the words of the plan's page. DataSHA256 is the hash of the findings.
+type AuditRunView struct{ ID, Made, State, DataSHA256 string }
 
 // Project describes coverage and findings for one ecosystem at a directory.
 type Project struct {
@@ -69,6 +77,9 @@ type Project struct {
 	// RequiresMoves says which other pins exclude what a recommended Python release requires. Empty
 	// also when it was not collected, which does not mean that nothing has to move.
 	RequiresMoves []TargetNeeds `json:"requires_moves,omitempty"`
+	// PinSet is one set of versions for the pins of a Python project's requirements files; nil when
+	// Audit did not search for one.
+	PinSet *PinSet `json:"pin_set,omitempty"`
 
 	ScopeRule    string         `json:"scope_rule,omitempty"`
 	Markers      *PythonMarkers `json:"python_markers,omitempty"`

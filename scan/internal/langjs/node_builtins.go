@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // nodeCompletion reports a callback that a module of Node itself calls once, with the result
@@ -28,14 +29,15 @@ func (s *moduleSet) nodeCompletion(m *sourceModule, call, arg *sitter.Node) bool
 	}
 	module, name := s.nodeFunctionOf(m, calleeOf(call))
 	args := call.ChildByFieldName("arguments")
-	switch strings.TrimPrefix(module, "node:") {
-	case "timers":
-		return (name == "setTimeout" || name == "setInterval" || name == "setImmediate") && sameNode(argumentAt(args, 0), arg)
-	case "fs", "fs/promises":
+	file, _ := fsCoreModule(module)
+	switch plain := strings.TrimPrefix(module, "node:"); {
+	case plain == "timers":
+		return (name == analysispacks.JSSetTimeout || name == analysispacks.JSSetInterval || name == analysispacks.JSSetImmediate) && sameNode(argumentAt(args, 0), arg)
+	case file:
 		if name == "watch" || name == "watchFile" {
 			return false
 		}
-	case "zlib", "crypto":
+	case plain == "zlib", plain == "crypto":
 	default:
 		return false
 	}
@@ -46,8 +48,11 @@ func (s *moduleSet) nodeCompletion(m *sourceModule, call, arg *sitter.Node) bool
 // error first, (err, data) => ...
 func (s *moduleSet) nodeErrorFirst(m *sourceModule, call *sitter.Node) bool {
 	module, _ := s.nodeFunctionOf(m, calleeOf(call))
+	if file, _ := fsCoreModule(module); file {
+		return true
+	}
 	switch strings.TrimPrefix(module, "node:") {
-	case "fs", "fs/promises", "zlib", "crypto":
+	case "zlib", "crypto":
 		return true
 	}
 	return false
@@ -92,8 +97,8 @@ func (s *moduleSet) nodeModuleOf(m *sourceModule, n *sitter.Node) string {
 			return path
 		}
 	case "member_expression":
-		if strings.TrimPrefix(s.nodeModuleOf(m, unwrapTS(n.ChildByFieldName("object"))), "node:") == "fs" && textNode(n.ChildByFieldName("property"), m.src) == "promises" {
-			return "fs/promises"
+		if fsModuleItself(s.nodeModuleOf(m, unwrapTS(n.ChildByFieldName("object")))) && textNode(n.ChildByFieldName("property"), m.src) == "promises" {
+			return analysispacks.NodeFSPromises
 		}
 	case "identifier":
 		defs := s.nameDefs(m, n)
@@ -104,8 +109,8 @@ func (s *moduleSet) nodeModuleOf(m *sourceModule, n *sitter.Node) string {
 			if (imp.name == "default" || imp.name == "*") && nodeModule(imp.module) {
 				return imp.module
 			}
-			if imp.name == "promises" && strings.TrimPrefix(imp.module, "node:") == "fs" {
-				return "fs/promises"
+			if imp.name == "promises" && fsModuleItself(imp.module) {
+				return analysispacks.NodeFSPromises
 			}
 			return ""
 		}
@@ -114,8 +119,8 @@ func (s *moduleSet) nodeModuleOf(m *sourceModule, n *sitter.Node) string {
 				switch {
 				case len(ref.fields) == 0:
 					return path
-				case len(ref.fields) == 1 && ref.fields[0] == "promises" && strings.TrimPrefix(path, "node:") == "fs":
-					return "fs/promises"
+				case len(ref.fields) == 1 && ref.fields[0] == "promises" && fsModuleItself(path):
+					return analysispacks.NodeFSPromises
 				}
 			}
 		}
@@ -125,11 +130,20 @@ func (s *moduleSet) nodeModuleOf(m *sourceModule, n *sitter.Node) string {
 
 // nodeModule reports the modules of Node whose completion callbacks nodeCompletion knows.
 func nodeModule(path string) bool {
+	if file, _ := fsCoreModule(path); file {
+		return true
+	}
 	switch strings.TrimPrefix(path, "node:") {
-	case "fs", "fs/promises", "zlib", "crypto", "timers":
+	case "zlib", "crypto", "timers":
 		return true
 	}
 	return false
+}
+
+// fsModuleItself reports a spelling of the module fs that is not its promises object.
+func fsModuleItself(module string) bool {
+	core, promises := fsCoreModule(module)
+	return core && !promises
 }
 
 // standsAlone reports a call whose result nothing keeps: a statement of its own, awaited

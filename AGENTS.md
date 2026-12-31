@@ -50,7 +50,7 @@ For Go navigation, follow the [LSP and fallback rules](.zazz/standards/agent-exe
 | Organize an initiative and its work bundle | [Implementation planning](.zazz/standards/implementation-planning.md) and `initiative-builder` |
 | Sequence deliverables or revise an initiative plan | [Implementation planning](.zazz/standards/implementation-planning.md) and `implementation-planner` |
 | Author or refine a spec | Relevant [plan](.zazz/project/implementation-plan.md) and contract, `spec-builder`, and [spec hygiene](.zazz/standards/spec-hygiene.md) |
-| Take, resume, review or close a Zazzles bug | [Bug fixes](.zazz/standards/bug-fixes.md), starting with the issue and any prior comments |
+| Take, resume, review or close a Zazzles bug | `bug-intake` to triage and start; [Bug fixes](.zazz/standards/bug-fixes.md), starting with the issue and any prior comments |
 | Implement, test, resume, or verify work | Assigned contract and local run log, [execution guide](.zazz/docs/agent-execution-discipline.md), `spec-driven`, and matched [standards](.zazz/standards/index.yaml) |
 | Create or manage a worktree | [Worktree setup](.zazz/docs/worktree-setup.md); [Worktrunk commands](.zazz/docs/terminal-cheat-sheet.md#worktrees-with-worktrunk) only when using Worktrunk |
 | Look up a terminal command: worktrees, branches, build and test, disk space, pull requests | The matching section of the [terminal cheat sheet](.zazz/docs/terminal-cheat-sheet.md) |

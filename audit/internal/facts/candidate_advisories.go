@@ -102,7 +102,8 @@ func (s *candidateSearch) loadAdvisories(name string) {
 // An entry the installed copies' advisories already carry is not added twice. GIT ranges
 // describe commits, so they are dropped when the entry has a SEMVER or ECOSYSTEM range or
 // explicit versions; an entry with neither stays unknown. For Python they are dropped only
-// beside a version range (see besideVersionRange).
+// beside a version range (see besideVersionRange). A version that an advisory leaves undecided counts as
+// one it names, except when no release ends the doubt that the installed copies have today.
 func (s *candidateSearch) mergeAdvisories(name string, snapshot ReleaseSnapshot) {
 	if s.policy == nil || len(snapshot.Advisories) == 0 || s.advisoriesLoaded[name] {
 		return
@@ -115,7 +116,11 @@ func (s *candidateSearch) mergeAdvisories(name string, snapshot ReleaseSnapshot)
 		s.osv = make(map[string][]model.OSVAffected)
 	}
 	for _, advisory := range snapshot.Advisories {
-		for _, entry := range advisory.Affected {
+		undecided := advisory.Undecided
+		if s.doubtStays(name, advisory, snapshot) {
+			undecided = nil
+		}
+		for i, entry := range slices.Concat(advisory.Affected, undecided) {
 			if s.keepTagRanges {
 				entry.Ranges = besideVersionRange(entry)
 			} else {
@@ -124,7 +129,7 @@ func (s *candidateSearch) mergeAdvisories(name string, snapshot ReleaseSnapshot)
 			if s.publishedEntries == nil {
 				s.publishedEntries = make(map[string][]publishedEntry)
 			}
-			s.publishedEntries[name] = append(s.publishedEntries[name], publishedEntry{advisory.ID, entry})
+			s.publishedEntries[name] = append(s.publishedEntries[name], publishedEntry{advisory.ID, entry, i >= len(advisory.Affected), advisory.Severity})
 			if !slices.ContainsFunc(s.osv[name], func(have model.OSVAffected) bool { return reflect.DeepEqual(have, entry) }) {
 				s.osv[name] = append(s.osv[name], entry)
 			}
@@ -134,8 +139,38 @@ func (s *candidateSearch) mergeAdvisories(name string, snapshot ReleaseSnapshot)
 
 // publishedEntry is a published OSV entry with the ID of the advisory that carries it.
 type publishedEntry struct {
-	id    string
-	entry model.OSVAffected
+	id        string
+	entry     model.OSVAffected
+	undecided bool // the advisory does not settle whether it names these versions
+	severity  string
+}
+
+// doubtStays says whether an advisory leaves every installed copy of a package undecided and every newer
+// release too. To stay then gains nothing against it, so it is no reason to refuse a release.
+func (s *candidateSearch) doubtStays(name string, advisory PackageAdvisory, snapshot ReleaseSnapshot) bool {
+	named := func(entries []model.OSVAffected, version string) bool {
+		affected, _ := s.classifyEntries(entries, version)
+		return affected
+	}
+	if len(advisory.Undecided) == 0 || len(s.graph.byName[name]) == 0 {
+		return false
+	}
+	lowest := ""
+	for _, location := range s.graph.byName[name] {
+		version := s.graph.nodes[location].Version
+		if !s.validVersion(version) || !named(advisory.Undecided, version) {
+			return false
+		}
+		if lowest == "" || s.policy.Compare(version, lowest) < 0 {
+			lowest = version
+		}
+	}
+	for version := range snapshot.Releases {
+		if s.newer(lowest, version) && s.policy.Stable(version) && !named(advisory.Undecided, version) && !named(advisory.Affected, version) {
+			return false
+		}
+	}
+	return true
 }
 
 // decidableRanges drops an entry's GIT ranges when it has a SEMVER or ECOSYSTEM range or
@@ -161,6 +196,21 @@ func besideVersionRange(entry model.OSVAffected) []model.OSVRange {
 		return entry.Ranges
 	}
 	return decidableRanges(entry)
+}
+
+// PythonAffected is PublishedAffected for a Python package. As in the evaluation of candidates, a
+// commit range beside a version range does not count. A listed version that the policy cannot read, such as
+// 0.9-eevee, is none that pip takes, so it is not the version that is asked for.
+func PythonAffected(policy VersionPolicy, advisories []PackageAdvisory, version string) (affected, known bool) {
+	decided := make([]PackageAdvisory, len(advisories))
+	for i, a := range advisories {
+		decided[i] = PackageAdvisory{ID: a.ID, Affected: slices.Clone(a.Affected)}
+		for j, entry := range a.Affected {
+			decided[i].Affected[j].Ranges = besideVersionRange(entry)
+			decided[i].Affected[j].Versions = slices.DeleteFunc(slices.Clone(entry.Versions), func(v string) bool { return !policy.Valid(v) })
+		}
+	}
+	return PublishedAffected(policy, decided, version)
 }
 
 func versionRange(kind string) bool { return kind == "SEMVER" || kind == "ECOSYSTEM" }

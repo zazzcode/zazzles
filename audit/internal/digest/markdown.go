@@ -60,12 +60,11 @@ func Render(h Header, records []Record) (data []byte, overCap bool) {
 	return s.data, len(s.data) > DigestLimit
 }
 
-// settled is digest.md as Render writes it: the views, the overflow rules applied and the file.
+// settled is digest.md as Render writes it: the views, how far they are collapsed and the file.
 type settled struct {
-	views   []view
-	c       collapse
-	applied []string
-	data    []byte
+	views []view
+	c     collapse
+	data  []byte
 }
 
 // settle applies the overflow rules in their order until the file fits or every rule applies.
@@ -80,16 +79,14 @@ func settle(h Header, records []Record) settled {
 		func(c *collapse) { c.setLines = true }, func(c *collapse) { c.devLeft = true },
 		func(c *collapse) { c.devNotes = true },
 	}
-	var applied []string
 	for _, step := range steps {
 		if len(data) <= DigestLimit {
 			break
 		}
 		step(&c)
-		applied = notShown(views, c)
-		data = render(h, views, c, applied)
+		data = render(h, views, c, notShown(views, c))
 	}
-	return settled{views: views, c: c, applied: applied, data: data}
+	return settled{views: views, c: c, data: data}
 }
 
 func buildViews(h Header, records []Record) []view {
@@ -175,12 +172,46 @@ func orderLine() string {
 }
 
 func writeVerdict(b *strings.Builder, h Header, views []view) {
+	b.WriteString("## Verdict\n\n")
+	writeCounts(b, h, views, Outcome.Text)
+	writePlanned(b, views)
+	b.WriteString(h.Publisher.Verdict + "\n\n")
+	writeSeverities(b, h, views)
+}
+
+// writeFound is the verdict for a reader of the findings alone: without the lines on the plan.
+func writeFound(b *strings.Builder, h Header, views []view) {
+	writeCounts(b, h, views, Outcome.Fact)
+	b.WriteString(h.Publisher.Verdict + "\n\n")
+	writeSeverities(b, h, views)
+}
+
+// writeCounts writes the selection, the outcomes and the number of affected copies.
+func writeCounts(b *strings.Builder, h Header, views []view, text func(Outcome) string) {
 	w := func(format string, args ...any) { fmt.Fprintf(b, format, args...) }
-	total, computed := 0, 0
-	scopes := map[string]int{}
-	table := map[string]map[string]int{}
+	for _, p := range h.Projects {
+		if p.Selection != nil && p.Selection.Counts != nil {
+			selected, scopes, _ := p.decisionCounts()
+			w("Selection for %s (%s): **%s** (%s). Whole project: **%s** (%s), %d outside selection.\n",
+				span(p.Dir), codeText(p.Ecosystem), quantity(selected, "affected copy"), ScopeSplit(h.Scope, scopes), quantity(p.Affected, "affected copy"), ScopeSplit(h.Scope, p.ByScope), p.Selection.Outside)
+		}
+	}
+	// Rule: the sentences and the table of copy counts are written only when copies were counted,
+	// and only for the requested scope, so a zero there is always a count.
+	writeOutcomes(b, outcomes(h, views), true, text)
+	total, scopes, _ := copyCounts(views)
+	split := ScopeSplit(h.Scope, scopes)
+	if clauses := h.notComputed(); clauses != "" && total > 0 {
+		w("%s in computed projects (%s); %s.\n", quantity(total, "affected copy"), split, clauses)
+	} else if total > 0 {
+		w("%s in %s: %s.\n", quantity(total, "affected copy"), quantity(len(views), "project"), split)
+	}
+}
+
+// copyCounts sums the affected copies of the projects, by scope and by scope and band.
+func copyCounts(views []view) (total int, scopes map[string]int, table map[string]map[string]int) {
+	scopes, table = map[string]int{}, map[string]map[string]int{}
 	for _, v := range views {
-		computed++
 		affected, byScope, byBand := v.header.decisionCounts()
 		total += affected
 		for scope, n := range byScope {
@@ -195,23 +226,13 @@ func writeVerdict(b *strings.Builder, h Header, views []view) {
 			}
 		}
 	}
-	w("## Verdict\n\n")
-	for _, p := range h.Projects {
-		if p.Selection != nil && p.Selection.Counts != nil {
-			selected, scopes, _ := p.decisionCounts()
-			w("Selection for %s (%s): **%s** (%s). Whole project: **%s** (%s), %d outside selection.\n",
-				span(p.Dir), codeText(p.Ecosystem), quantity(selected, "affected copy"), ScopeSplit(h.Scope, scopes), quantity(p.Affected, "affected copy"), ScopeSplit(h.Scope, p.ByScope), p.Selection.Outside)
-		}
-	}
-	// Rule: the sentences and the table of copy counts are written only when copies were counted,
-	// and only for the requested scope, so a zero there is always a count.
-	writeOutcomes(b, outcomes(h, views), true)
-	split := ScopeSplit(h.Scope, scopes)
-	if clauses := h.notComputed(); clauses != "" && total > 0 {
-		w("%s in computed projects (%s); %s.\n", quantity(total, "affected copy"), split, clauses)
-	} else if total > 0 {
-		w("%s in %s: %s.\n", quantity(total, "affected copy"), quantity(computed, "project"), split)
-	}
+	return total, scopes, table
+}
+
+// writePlanned writes what the rows of the plan clear and leave, and the rows that need a decision.
+func writePlanned(b *strings.Builder, views []view) {
+	w := func(format string, args ...any) { fmt.Fprintf(b, format, args...) }
+	total, _, _ := copyCounts(views)
 	planned, rows, likely, lines := 0, 0, 0, 0
 	var decision []string
 	var groups []string
@@ -261,7 +282,12 @@ func writeVerdict(b *strings.Builder, h Header, views []view) {
 	} else if len(clauses) > 0 {
 		w("Decision set: %s. Open their records; every other row is complete here.\n\n", strings.Join(clauses, "; "))
 	}
-	w("%s\n\n", h.Publisher.Verdict)
+}
+
+// writeSeverities writes the table of the affected copies by scope and severity.
+func writeSeverities(b *strings.Builder, h Header, views []view) {
+	w := func(format string, args ...any) { fmt.Fprintf(b, format, args...) }
+	total, scopes, table := copyCounts(views)
 	if total == 0 {
 		return
 	}
@@ -308,10 +334,11 @@ func quantity(n int, noun string) string {
 	return strconv.Itoa(n) + " " + noun + "s"
 }
 
-// Condition is one run condition as digest.md writes it: "- " + Term + Sep + Text. Plain is the
-// text without the project's release-age sentence, for a reader that states release age apart.
+// Condition is one run condition as digest.md writes it: "- " + Term + Sep + Text. Fact is
+// for report.html, which states release age apart: the text without the project's release-age
+// sentence and without what speaks of the plan. A condition of the plan alone has none.
 type Condition struct {
-	Term, Sep, Text, Plain string
+	Term, Sep, Text, Fact string
 	// Project is the index of the project line's header in Header.Projects, else -1.
 	Project int
 }
@@ -322,67 +349,18 @@ func conditions(h Header, views []view) []Condition {
 	if h.TargetRevision != "" {
 		scope += " Target revision " + span(shortRevision(h.TargetRevision)) + "."
 	}
-	out := []Condition{{Term: "Scope", Sep: " ", Text: scope, Plain: scope, Project: -1}}
-	for i, p := range h.Projects {
-		head := "tool " + span(p.Tool)
-		if p.Lockfile != "" {
-			head += ", lockfile " + span(p.Lockfile)
-			if p.LockDigest != "" {
-				head += " " + span(p.LockDigest)
-			}
-		}
-		if p.Source != "" {
-			head += ", " + p.Source
-		}
-		var before, after string
-		switch {
-		case p.State == stateNoCopies:
-			before = head + "; copies not computed (" + p.noCopies() + ")."
-			if p.Runtime != "" {
-				after = " Runtime: " + p.Runtime
-			}
-		default:
-			before = head + ". Candidate evaluation: " + p.Candidates + "."
-			if len(p.Partial) > 0 {
-				before += " Copies: partial (" + codeText(strings.Join(p.Partial, ", ")) + ")."
-			}
-			if p.Unknown > 0 {
-				before += " Copies of unknown status: " + strconv.Itoa(p.Unknown) + "."
-			}
-			if p.Commands != "" {
-				before += " Commands: " + p.Commands + "."
-			}
-			if p.Runtime != "" {
-				after += " Runtime: " + p.Runtime
-			}
-			if p.Dropped > 0 {
-				after += " Dropped contradicting steps: " + strconv.Itoa(p.Dropped) + "."
-			}
-			if p.Withheld > 0 {
-				after += " Commands withheld because they would change a copy an earlier row moves: " + strconv.Itoa(p.Withheld) + "."
-			}
-		}
-		if p.Selection != nil {
-			after += " Selection: " + strings.Join(spans(p.Selection.Members), ", ") +
-				". Closure: " + strings.Join(spans(p.Selection.Closure), ", ") + "."
-		}
-
-		if p.MemberReason != "" {
-			after += " Member attribution unavailable: " + span(p.MemberReason) + "."
-		}
-		if p.Way != "" && p.outcome.status == "audited" {
-			after += " A package from a repository that Audit does not read can be missing. " + p.Way
-		}
-		age := ""
-		if p.ReleaseAge != "" {
-			age = " " + p.ReleaseAge
-		}
-		out = append(out, Condition{Term: "Project " + span(p.Dir) + " (" + codeText(p.Ecosystem) + ")", Sep: ": ",
-			Text: before + age + after, Plain: before + after, Project: i})
+	out := []Condition{{Term: "Scope", Sep: " ", Text: scope, Fact: scope, Project: -1}}
+	for i := range h.Projects {
+		out = append(out, conditionOf(h.Projects[i], i))
 	}
 	for _, n := range h.Notes {
-		text := span(n.Dir) + " (" + codeText(n.Ecosystem) + "): " + n.Text
-		out = append(out, Condition{Term: n.Term, Sep: ", ", Text: text, Plain: text, Project: -1})
+		c := Condition{Term: n.Term, Sep: ", ", Project: -1}
+		project := span(n.Dir) + " (" + codeText(n.Ecosystem) + "): "
+		c.Text = project + n.Text
+		if n.Fact != "" {
+			c.Fact = project + n.Fact
+		}
+		out = append(out, c)
 	}
 	sources := "none selected."
 	if len(h.Sources) > 0 {
@@ -423,10 +401,72 @@ func conditions(h Header, views []view) []Condition {
 		if c.Text == "" {
 			continue
 		}
-		c.Sep, c.Plain, c.Project = ": ", c.Text, -1
+		c.Sep, c.Fact, c.Project = ": ", c.Text, -1
 		out = append(out, c)
 	}
 	return out
+}
+
+// conditionOf is the run condition of the project at index i of the header.
+func conditionOf(p ProjectHeader, i int) Condition {
+	head := "tool " + span(p.Tool)
+	if p.Lockfile != "" {
+		head += ", lockfile " + span(p.Lockfile)
+		if p.LockDigest != "" {
+			head += " " + span(p.LockDigest)
+		}
+	}
+	if p.Source != "" {
+		head += ", " + p.Source
+	}
+	var text, fact strings.Builder
+	both := func(s string) {
+		text.WriteString(s)
+		fact.WriteString(s)
+	}
+	both(head)
+	switch {
+	case p.State == stateNoCopies && p.Reason == "unsupported: ecosystem":
+		text.WriteString("; copies not computed (" + p.noCopies() + ").")
+		fact.WriteString(". Audit can report package versions for this ecosystem, but cannot count individual installations.")
+	case p.State == stateNoCopies:
+		both("; copies not computed (" + p.noCopies() + ").")
+	default:
+		both(". Candidate evaluation: " + p.Candidates + ".")
+		if len(p.Partial) > 0 {
+			both(" Copies: partial (" + codeText(strings.Join(p.Partial, ", ")) + ").")
+		}
+		if p.Unknown > 0 {
+			both(" Copies of unknown status: " + strconv.Itoa(p.Unknown) + ".")
+		}
+		if p.Commands != "" {
+			text.WriteString(" Commands: " + p.Commands + ".")
+			fact.WriteString(" Yarn line: " + p.YarnLine + ".")
+		}
+	}
+	if p.ReleaseAge != "" {
+		text.WriteString(" " + p.ReleaseAge)
+	}
+	text.WriteString(p.Runtime.text())
+	fact.WriteString(p.Runtime.fact())
+	if p.State != stateNoCopies && p.Dropped > 0 {
+		text.WriteString(" Dropped contradicting steps: " + strconv.Itoa(p.Dropped) + ".")
+	}
+	if p.State != stateNoCopies && p.Withheld > 0 {
+		text.WriteString(" Commands withheld because they would change a copy an earlier row moves: " + strconv.Itoa(p.Withheld) + ".")
+	}
+	if p.Selection != nil {
+		both(" Selection: " + strings.Join(spans(p.Selection.Members), ", ") +
+			". Closure: " + strings.Join(spans(p.Selection.Closure), ", ") + ".")
+	}
+	if p.MemberReason != "" {
+		both(" Member attribution unavailable: " + span(p.MemberReason) + ".")
+	}
+	if p.Way != "" && p.outcome.status == "audited" {
+		both(" A package from a repository that Audit does not read can be missing. " + p.Way)
+	}
+	return Condition{Term: "Project " + span(p.Dir) + " (" + codeText(p.Ecosystem) + ")", Sep: ": ",
+		Text: text.String(), Fact: fact.String(), Project: i}
 }
 
 // limitNames says where the reader finds the packages and files that the limits of projects with an inventory
@@ -667,6 +707,9 @@ func entryText(r Record, v view, orderOf map[string]int, commandOnly bool) strin
 			commands = append(commands, span(command))
 		}
 		parts = append(parts, strings.Join(commands, ", then ")+".")
+		if text := checksText(r, v); text != "" {
+			parts = append(parts, text)
+		}
 	case a != nil && a.CommandReason == commandNoClass:
 		parts = append(parts, "No package-manager command.")
 	case a != nil:
@@ -691,6 +734,9 @@ func entryText(r Record, v view, orderOf map[string]int, commandOnly bool) strin
 			line += fmt.Sprintf(" and %d more in the record", r.Set.MembersMore)
 		}
 		parts = append(parts, line+".")
+	}
+	if r.Kind == KindSet && r.Set != nil {
+		parts = append(parts, overrideTexts(r.Set.Members, v)...)
 	}
 	if r.Clears != nil && len(r.Clears.Unconfirmed) > 0 {
 		parts = append(parts, doubtText(r.Clears))
@@ -725,13 +771,6 @@ func entryText(r Record, v view, orderOf map[string]int, commandOnly bool) strin
 			line += ", the target: " + span(rt.RecommendedReason)
 		}
 		parts = append(parts, line+".")
-		if rt.Fallback != "" {
-			fallback := "Fallback " + span(rt.Fallback)
-			if rt.FallbackEOL != "" {
-				fallback += " (supported until " + span(rt.FallbackEOL) + ")"
-			}
-			parts = append(parts, fallback+", only for a recorded reason.")
-		}
 		if len(rt.Impact) == 0 {
 			parts = append(parts, "No installed package's declared runtime range excludes it.")
 		} else {
@@ -775,6 +814,41 @@ func entryText(r Record, v view, orderOf map[string]int, commandOnly bool) strin
 	return strings.Join(parts, " ")
 }
 
+// overrideTexts says which packages of an override set the project declares itself: which of its own dependencies move,
+// which declarations are written too, and which cannot be written. It also says why a package of the set has no command.
+func overrideTexts(members []string, v view) []string {
+	var own, raised, left, out []string
+	for _, id := range members {
+		p, ok := v.packages[id]
+		if !ok || p.Package == nil || p.Action == nil {
+			continue
+		}
+		for _, m := range p.Package.OwnMoves {
+			own = append(own, span(p.Package.Name)+" from "+span(m.From)+" to "+span(m.To)+" ("+m.Change+")")
+		}
+		if n := p.Package.OwnMovesMore; n > 0 {
+			own = append(own, fmt.Sprintf("%d more of %s", n, span(p.Package.Name)))
+		}
+		switch d := p.Action.Declaration; {
+		case d == nil:
+		case d.After != "":
+			raised = append(raised, span(p.Package.Name)+" to "+span(d.After))
+		default:
+			left = append(left, span(p.Package.Name))
+		}
+	}
+	if len(own) > 0 {
+		out = append(out, "This also upgrades the project's own dependency: "+strings.Join(own, ", ")+".")
+	}
+	if len(raised) > 0 {
+		out = append(out, "The project's own declaration is raised too, "+strings.Join(raised, ", ")+": the package manager refuses to force a version on copies that the declaration covers.")
+	}
+	if len(left) > 0 {
+		out = append(out, "No command for "+strings.Join(left, ", ")+" ("+span(CommandDeclared)+"): the package manager refuses to force a version on copies that the project's own declaration covers, and Audit does not write that declaration. Change it by hand, so that it no longer covers the old version.")
+	}
+	return out
+}
+
 func spans(list []string) []string {
 	out := make([]string, len(list))
 	for i, s := range list {
@@ -790,6 +864,16 @@ func more(n int) string {
 	return fmt.Sprintf(" and %d more", n)
 }
 
+// commandedMembers are the package records of a set that have commands, in file order. The set record can name fewer.
+func commandedMembers(r Record, v view) (members []Record) {
+	for _, id := range slices.Sorted(maps.Keys(v.packages)) {
+		if p := v.packages[id]; p.Package != nil && p.Package.SetID == r.ID && p.Action != nil && len(p.Action.Commands) > 0 {
+			members = append(members, p)
+		}
+	}
+	return members
+}
+
 // wholeCommands is a row's whole command sequence. A set record whose list was cut to fit
 // its cap (commands_more) is reassembled from its member package records in file order: one
 // update naming every member for a refresh or parent set, every member's pkg set and the
@@ -801,12 +885,7 @@ func wholeCommands(r Record, v view) []string {
 	if r.Kind != KindSet || r.Action.CommandsMore == 0 {
 		return r.Action.Commands
 	}
-	var members []Record
-	for _, id := range slices.Sorted(maps.Keys(v.packages)) {
-		if p := v.packages[id]; p.Package != nil && p.Package.SetID == r.ID && p.Action != nil && len(p.Action.Commands) > 0 {
-			members = append(members, p)
-		}
-	}
+	members := commandedMembers(r, v)
 	if len(members) == 0 {
 		return r.Action.Commands
 	}
@@ -814,7 +893,7 @@ func wholeCommands(r Record, v view) []string {
 		var out []string
 		closing := ""
 		for _, m := range members {
-			commands := m.Action.Commands
+			commands, _ := splitCheck(m.Action.Commands)
 			out = append(out, commands[:len(commands)-1]...)
 			closing = commands[len(commands)-1]
 		}

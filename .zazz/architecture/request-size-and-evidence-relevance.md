@@ -19,7 +19,7 @@ Measurements, tried strategies and their dates are in [request size measurements
 
 ## Principles
 
-1. **Changes without loss are always on.** They save on every request and take nothing from the model.
+1. **Compact first.** Every request uses the compact representation. A request that already fits keeps its exact bytes for replay.
 2. **Leaving something out is the exception.** It happens only above the limit, and it is visible in the request (a gap), in the
    record (`assessment.evidence_omissions`) and in the trace.
 3. **What decides the claim is never left out:** the operation, the evidence of required roles and of roles that a policy reads,
@@ -75,12 +75,18 @@ JSON keys does not change this.
 
 ## Over the limit
 
-These steps run only when the compact request is still too large, until it fits. `budgetedPayload` (`client.go`) does the first two,
-`assess` the others:
+When a compact request exceeds 65,536 bytes, `budgetedPayload` in `client.go` encodes the complete request again. It writes
+`<`, `>` and `&` literally in both the nested evidence and the outer JSON. This preserves the decoded values and can save
+six bytes per character in the nested text. Quotes, backslashes and control characters still follow the JSON rules.
+The scanner measures the actual provider body after each change. It sends only the final request.
 
-1. **Leave out context** (`budgetUse` in `budget.go`), whole pieces only and in a fixed order: first text that is contained in
-   another piece, then pieces of other files, the largest first, then pieces of the same file, the farthest from the operation
-   first. The gap `evidence_omitted_for_size` says how much of what kind is missing and where.
+If the request still exceeds the limit, the scanner takes these steps in order and stops as soon as it fits.
+
+1. **Leave out whole pieces of context.** `budgetUse` in `budget.go` first removes text that another piece in the request
+   contains. The budget and the request builder apply the same filters before checking containment. If the last copy is
+   removed, the smaller item returns to the queue and any later loss is recorded. Broad `source_excerpt` items go before
+   targeted evidence. Within each group, other files come first, largest item first. In the same file, the item farthest
+   from the operation goes first. Lines that only list names go last. The gap `evidence_omitted_for_size` describes the loss.
 2. **Leave out the questions about open points.** A record is better judged without them than not at all.
 3. **Split by path**, for XSS only.
 4. **Send nothing.** The reason starts with `evidence_too_large` and lists the size of each part. The record stays in Review.

@@ -404,10 +404,46 @@ func (s *moduleSet) holdsRouters(m *sourceModule) bool {
 		if found || fn == nil || fn.ChildByFieldName("object") == nil {
 			return
 		}
-		method, args := textNode(fn.ChildByFieldName("property"), m.src), len(unwrappedCallArgs(call))
-		found = method == "route" && args > 0 || (httpMethod(method) != "" || method == "all" || fn.Kind() == "subscript_expression") && args > 1
+		method, args := textNode(fn.ChildByFieldName("property"), m.src), unwrappedCallArgs(call)
+		found = method == "route" && len(args) > 0 ||
+			(httpMethod(method) != "" || method == "all" || fn.Kind() == "subscript_expression") && len(args) > 1 ||
+			useMountCall(m, call, fn.ChildByFieldName("object"), method, args)
 	})
 	return found
+}
+
+// useMountCall reports a .use(...) registration whose receiver may carry middleware or
+// directory listings that need mount prefix propagation: any path-scoped .use('/...', ...)
+// (slash path literal or path array, general across frameworks) or any pathless .use(...)
+// on a verified Express receiver. Kept separate from routeReceiver so findHandovers still
+// detects unread wrappers inside .use(...).
+func useMountCall(m *sourceModule, call, object *sitter.Node, method string, args []*sitter.Node) bool {
+	if method != "use" || object == nil || len(args) == 0 {
+		return false
+	}
+	if len(args) > 1 && hasSlashPathArg(m, args[0]) {
+		return true
+	}
+	recv := registrationReceiver(m.src, object)
+	return recv != nil && recv.Kind() == "identifier" && receiverUsable(m, call, recv.Utf8Text(m.src))
+}
+
+func hasSlashPathArg(m *sourceModule, arg *sitter.Node) bool {
+	arg = unwrapTS(arg)
+	if arg == nil {
+		return false
+	}
+	if p, ok := pathLiteral(arg, m.src); ok {
+		return strings.HasPrefix(p, "/")
+	}
+	if arg.Kind() == "array" {
+		for i := uint(0); i < arg.NamedChildCount(); i++ {
+			if p, ok := pathLiteral(arg.NamedChild(i), m.src); ok && strings.HasPrefix(p, "/") {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // loadsOf are the files of the project that a file can load.
@@ -470,6 +506,10 @@ func (s *moduleSet) readMount(m *sourceModule, call *sitter.Node) {
 		verb := httpMethod(method) != "" || method == "all" || fn.Kind() == "subscript_expression"
 		if on, ok := s.routeReceiver(m, call); ok {
 			s.mounts.hold(on)
+		} else if useMountCall(m, call, object, method, args) {
+			if found := s.routersAt(routeValue{m: m, n: registrationReceiver(m.src, object)}, 0); len(found) > 0 {
+				s.mounts.hold(found[0])
+			}
 		}
 		if method == "prefix" && len(args) == 1 {
 			for _, o := range s.routersAt(routeValue{m: m, n: object}, 0) {
@@ -548,7 +588,10 @@ func (s *moduleSet) mountPaths(v routeValue) (paths []string, open bool) {
 	if len(paths) > 0 {
 		return paths, !whole || len(paths) < texts
 	}
-	return []string{""}, v.n.Kind() != "array" && !s.isMiddleware(v.m, v.n, 0)
+	if v.n.Kind() == "array" {
+		return []string{""}, !s.isMiddlewareArray(v.m, v.n)
+	}
+	return []string{""}, !s.isMiddleware(v.m, v.n, 0)
 }
 
 // routersAt lists where the value of an expression is made. For r.routes() that is the

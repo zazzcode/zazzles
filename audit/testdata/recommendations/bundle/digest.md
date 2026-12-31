@@ -1,6 +1,6 @@
 # Dependency audit digest
 
-`zazzles.audit.digest/v1` · generated `2026-11-29T12:00:00Z` · audit `dev` · evaluator `14`
+`zazzles.audit.digest/v1` · generated `2026-11-29T12:00:00Z` · audit `dev` · evaluator `15`
 Unit: **affected copy**, one installed instance of a package version that an advisory affects. Every count uses it.
 Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). `Clears` and `Open` hold only in this order; `Alone` holds in any order; `Leaves` is what stays open after every row.
 Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcommand> --bundle <this folder>`.
@@ -21,7 +21,7 @@ Publishers' own advisories: not checked. An advisory that only a package's publi
 ## Run conditions
 
 - Scope `all`.
-- Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:6dc58e8e`. Candidate evaluation: on. Copies: partial (unresolved_dependency). Release age: declared none; effective 0 minutes (`zazzles-floor`). Runtime: `node` not bound by the project; evaluated on `26.x`; target `26.x` (`newest_maintained`; fallback `24.x`).
+- Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:6dc58e8e`. Candidate evaluation: on. Copies: partial (unresolved_dependency). Release age: declared none; effective 0 minutes (`zazzles-floor`). Runtime: `node` not bound by the project; evaluated on `24.x`. Line with enough support: `24.x` (until 2028-04-30). Whether an upgrade is needed is not known, so none is planned.
 - Advisory sources: `OSV` `not_applicable`.
 - Publisher advisories: not checked (`--publisher-advisories` was not used).
 - Usage scan: not assessed.
@@ -41,17 +41,15 @@ Information only: it changes no target. All dates: `projects[].support` in `find
 
 | # | ID | Subject | Declared | Installed | Scope | Used | Affected C/H/M/L/U | Action | Target | Alone | Clears | Leaves | Open | Runtime | Flags |
 | ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
-| 1 | `rt:.:node` | `node` | `-` | `-` | prod | n/a | 0/0/0/0/0 | runtime-prerequisite | `26.x` | 0 | 0 | 0 | 3 | `-` |  |
-| 2 | `set:.:refresh` | refresh set | `-` | `-` | prod | n/a | 0/1/0/0/0 | refresh-in-range | `-` | 1 | 1 | 0 | 2 | `-` |  |
-| 3 | `dep:package.json:zazzles-fixture-direct` | `zazzles-fixture-direct` | `^1.0.0` | `1.0.0` | prod | n/a | 0/1/0/0/0 | refresh-in-range | `-` | 0 | in #2 | 0 | 2 | `-` |  |
-| 4 | `dep:package.json:zazzles-fixture-parent` | `zazzles-fixture-parent` | `1.0.0` | `1.0.0` | prod | n/a | 0/2/0/0/0 | parent-led | `1.0.2` | 2 | 2 | 0 | 0 | `-` |  |
+| 1 | `set:.:refresh` | refresh set | `-` | `-` | prod | n/a | 0/1/0/0/0 | refresh-in-range | `-` | 1 | 1 | 0 | 2 | `-` |  |
+| 2 | `dep:package.json:zazzles-fixture-direct` | `zazzles-fixture-direct` | `^1.0.0` | `1.0.0` | prod | n/a | 0/1/0/0/0 | refresh-in-range | `-` | 0 | in #1 | 0 | 2 | `-` |  |
+| 3 | `dep:package.json:zazzles-fixture-parent` | `zazzles-fixture-parent` | `1.0.0` | `1.0.0` | prod | n/a | 0/2/0/0/0 | parent-led | `1.0.2` | 2 | 2 | 0 | 0 | `-` |  |
 
 ### Commands and notes
 
-1. `rt:.:node`: No package-manager command. Bind the runtime to `26.x` (supported until `2029-04-30`), the target: `newest_maintained`. Fallback `24.x` (supported until `2028-04-30`), only for a recorded reason. No installed package's declared runtime range excludes it.
-2. `set:.:refresh`: `npm update zazzles-fixture-direct`.
-3. `dep:package.json:zazzles-fixture-direct`: No package-manager command. Its copies are cleared by row 2 (`set:.:refresh`).
-4. `dep:package.json:zazzles-fixture-parent`: `npm install --save-exact zazzles-fixture-parent@1.0.2`. Code change unlikely: within the installed line.
+1. `set:.:refresh`: `npm update zazzles-fixture-direct`.
+2. `dep:package.json:zazzles-fixture-direct`: No package-manager command. Its copies are cleared by row 1 (`set:.:refresh`).
+3. `dep:package.json:zazzles-fixture-parent`: `npm install --save-exact zazzles-fixture-parent@1.0.2`. Code change unlikely: within the installed line.
 
 ## Refresh set
 

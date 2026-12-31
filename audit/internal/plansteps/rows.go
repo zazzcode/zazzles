@@ -155,7 +155,8 @@ func (p *planner) declaredStep(r digest.Record) made {
 	s.about, s.recommendations = p.standsFor(r)
 	s.Edits = append([]remediationplan.Edit{own}, p.otherEdits(&s, r)...)
 	s.move(r.Name, r.Installed, r.Action.Target, s.Line)
-	n, requires := p.rowNeed(r)
+	target := cmp.Or(r.Target, &digest.Target{})
+	n, requires := p.releaseNeed(target.Runtime, target.RuntimeStatus)
 	p.waits(&s, n, requires, r.Name+" "+r.Action.Target)
 	return s
 }
@@ -164,30 +165,30 @@ func (p *planner) declaredStep(r digest.Record) made {
 func (p *planner) unconfirmed(s *made, r digest.Record) {
 	c := cleared(r)
 	for _, d := range c.Unconfirmed {
-		s.say(aboutClears, remediationplan.ReasonClearsUnconfirmed, d.Package+" in "+cmp.Or(p.Lockfile, "the lockfile"))
+		s.say(aboutClears, remediationplan.ReasonClearsUnconfirmed, p.inLockfile(d.Package))
 	}
 	if c.UnconfirmedMore > 0 {
 		s.say(aboutClears, remediationplan.ReasonClearsUnconfirmed, fmt.Sprintf("%splan.unconfirmed: %d packages more", inPlan, c.UnconfirmedMore))
 	}
 }
 
-// rowNeed reads the runtime of a row's target. The row compared more than its action did: also
-// every line of the runtime's schedule.
-func (p *planner) rowNeed(r digest.Record) (need, string) {
-	target := digest.Target{}
-	if r.Target != nil {
-		target = *r.Target
-	}
-	requires := target.Runtime[p.runtimeName()]
+func (p *planner) inLockfile(name string) string {
+	return name + " in " + cmp.Or(p.Lockfile, "the lockfile")
+}
+
+// releaseNeed reads what a row says about the runtime of a release that it installs. The row compared
+// more than the plan's action did: also every line of the runtime's schedule.
+func (p *planner) releaseNeed(runtime map[string]string, status string) (need, string) {
+	requires := runtime[p.runtimeName()]
 	base := p.Candidates.Runtime
 	switch {
-	case !p.raises || target.RuntimeStatus == "met_by_current":
+	case !p.raises || status == "met_by_current":
 		return need{state: remediationplan.RuntimeMet}, requires
-	case target.RuntimeStatus == "needs_recommended" && base != nil && base.Current != "" && base.CurrentBasis != "unbound":
+	case status == "needs_recommended" && base != nil && base.Current != "" && base.CurrentBasis != "unbound":
 		return need{state: remediationplan.RuntimeNeeded}, requires
-	case target.RuntimeStatus == "needs_recommended":
+	case status == "needs_recommended":
 		return need{remediationplan.RuntimeNotVerified, remediationplan.ReasonRuntimeNotStated}, requires
-	case target.RuntimeStatus == "exceeds_recommended":
+	case status == "exceeds_recommended":
 		return need{remediationplan.RuntimeNotVerified, remediationplan.ReasonRuntimeAboveTarget}, requires
 	}
 	return need{remediationplan.RuntimeNotVerified, remediationplan.ReasonRuntimeRequirementUnknown}, requires
@@ -288,6 +289,8 @@ func (p *planner) set(r digest.Record, members []digest.Record, declared map[str
 type copyMove struct {
 	location, version, release string
 	need                       need
+	// requires is the runtime requirement of the release, as it was read.
+	requires string
 	// later says that a next step moves it, and declared that a manifest of the project names it.
 	later, declared bool
 	recommendations []string
@@ -355,7 +358,38 @@ func (p *planner) member(r digest.Record, forced bool, declared map[string][]str
 	if len(steps) > 1 {
 		p.split(steps, parts, r)
 	}
+	if d := r.Action.Declaration; d != nil {
+		p.declare(steps, d, r)
+	}
 	return steps
+}
+
+// declare adds the project's own declaration to the steps of a forced version whose copies it covers. One of them writes
+// it: the one that also moves the project's own copy, when there is one. The others need that step.
+func (p *planner) declare(steps []made, d *digest.Declaration, r digest.Record) {
+	var covered []*made
+	for i := range steps {
+		if slices.ContainsFunc(steps[i].Moves, func(m remediationplan.Move) bool { return slices.Contains(d.Covers, m.From) }) {
+			covered = append(covered, &steps[i])
+		}
+	}
+	if d.After == "" { // the row has no command at all, so this is the reason of each of its steps
+		for i := range steps {
+			steps[i].say("commands", remediationplan.ReasonDeclarationCovers, inRows+r.ID)
+		}
+		return
+	}
+	own := func(s *made) bool {
+		return slices.ContainsFunc(s.Moves, func(m remediationplan.Move) bool { return m.Own })
+	}
+	at := max(0, slices.IndexFunc(covered, own))
+	for i, s := range covered {
+		if i != at {
+			s.Needs = union(s.Needs, []string{covered[at].ID})
+			continue
+		}
+		s.Edits = slices.Insert(s.Edits, 0, remediationplan.Edit{File: p.Manifest, Value: s.Name, Before: d.Before, After: d.After, Target: d.Version()})
+	}
 }
 
 // linkVersions gives each version the declared steps that its copies come with. While a copy is not
@@ -388,7 +422,7 @@ func (p *planner) memberStep(r digest.Record, versions []versionMove, forced boo
 		// The file is known only where Audit printed the command that writes it, and what stands there today
 		// is not saved.
 		file, s.Kind, s.Forced = "", remediationplan.KindChange, remediationplan.ForcedNotKnown
-		if len(r.Action.Commands) > 0 {
+		if len(r.Action.Commands) > 0 || r.Action.Declaration != nil {
 			file = p.Manifest
 		}
 	}
@@ -401,6 +435,7 @@ func (p *planner) memberStep(r digest.Record, versions []versionMove, forced boo
 		for _, to := range v.to {
 			s.Edits = append(s.Edits, remediationplan.Edit{File: file, Value: r.Package.Name, Forces: forced, Before: before, Target: to})
 			s.move(r.Package.Name, v.from, to, p.line(p.memberSize(r, v.from, to), v.from))
+			s.Moves[len(s.Moves)-1].Own = slices.ContainsFunc(r.Package.OwnMoves, func(m digest.OwnMove) bool { return m.From == v.from && m.To == to })
 			if to == "" {
 				s.say("edits.target", remediationplan.ReasonListCut, inRows+r.ID+": moves; remediation.json")
 			}
@@ -408,14 +443,19 @@ func (p *planner) memberStep(r digest.Record, versions []versionMove, forced boo
 		for _, c := range v.copies {
 			s.later = s.later || c.later
 			s.recommendations, s.about = union(s.recommendations, c.recommendations), union(s.about, c.about)
-			p.waits(&s, c.need, "", r.Package.Name+" "+c.release)
+			p.waits(&s, c.need, c.requires, r.Package.Name+" "+c.release)
 			if forced && c.source != "" {
 				s.say(aboutForced, remediationplan.ReasonRangeJudgedBeforePlan, inPlan+c.source)
 			}
-			if forced && slices.ContainsFunc(c.asked, func(e facts.Edge) bool {
-				return slices.ContainsFunc(v.to, func(to string) bool { return p.excludes(r.Package.Name, e, to) })
-			}) {
-				s.Forced = remediationplan.ForcedYes
+			if forced {
+				if len(p.refusing(r.Package.Name, c, v.to)) > 0 {
+					s.Forced = remediationplan.ForcedYes
+				}
+				own := v.to
+				if slices.Contains(v.to, c.release) {
+					own = []string{c.release}
+				}
+				s.asked = append(s.asked, p.refusing(r.Package.Name, c, own)...)
 			}
 		}
 	}
@@ -475,7 +515,8 @@ func (p *planner) versionsOf(r digest.Record, copies []copyMove, forced bool) ([
 
 // copiesOf gives the copies that a member moves, and how many of them are not known: their
 // location was cut from the member's list and the plan does not name it, or it does not name the
-// version that is installed there.
+// version that is installed there. What the member's row says about a release goes before what the plan
+// or a next step says about it.
 func (p *planner) copiesOf(r digest.Record, forced bool) ([]copyMove, int) {
 	var out []copyMove
 	known := locationsOf(r)
@@ -498,6 +539,12 @@ func (p *planner) copiesOf(r digest.Record, forced bool) ([]copyMove, int) {
 		// With more candidates than entries that were cut, the plan does not say which they are.
 		if len(more) <= cut {
 			out = append(out, more...)
+		}
+	}
+	for i := range out {
+		c := &out[i]
+		if at := slices.IndexFunc(r.Package.Releases, func(o digest.PackageRelease) bool { return o.Version == c.release }); at >= 0 {
+			c.need, c.requires = p.releaseNeed(r.Package.Releases[at].Runtime, r.Package.Releases[at].RuntimeStatus)
 		}
 	}
 	return out, r.Package.Locations - len(out)
@@ -549,7 +596,7 @@ func (p *planner) locationsMoved(name string, forced bool) []string {
 }
 
 // laterNeed is what is saved about the runtime of a next step: Audit judged its release on the
-// target runtime and kept no requirement.
+// target runtime and kept no requirement in the step.
 func (p *planner) laterNeed() need {
 	if !p.raises {
 		return need{state: remediationplan.RuntimeMet}

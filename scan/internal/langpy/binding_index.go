@@ -1,6 +1,9 @@
 package langpy
 
-import sitter "github.com/tree-sitter/go-tree-sitter"
+import (
+	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
+)
 
 // pythonBindingIndex is a module's binding write index for receiver typing
 // (step 1D). Like the JS index it is name-based and module-wide, so a name
@@ -43,7 +46,7 @@ func buildPythonBindingIndex(m *pythonModule) *pythonBindingIndex {
 			}
 		case "call":
 			switch pyText(m, pyField(n, "function")) {
-			case "exec", "eval", "globals", "locals", "vars", "setattr":
+			case analysispacks.PythonExec, analysispacks.PythonEval, "globals", "locals", "vars", "setattr":
 				idx.dynamic = true
 			}
 		}

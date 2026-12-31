@@ -9,6 +9,7 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
+	"time"
 
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
@@ -55,6 +56,9 @@ type planProject struct {
 	// Unsupported has the reasons of a project for which recommendations were asked and cannot be
 	// made. It is null for any other project.
 	Unsupported []string `json:"unsupported"`
+	// Peers has each saved release that was asked about its peers, by name and version, with the ranges
+	// that it names. A release that the run did not save has null.
+	Peers map[string]map[string]string `json:"peers"`
 	plansteps.Found
 }
 
@@ -70,13 +74,28 @@ func (q *queryBundle) plan(rows []depdigest.Record, build model.RunBuild) ([]byt
 	if err != nil {
 		return nil, err
 	}
+	peers, err := q.planPeers()
+	if err != nil {
+		return nil, err
+	}
 	evidence := q.planEvidence(f, companion)
+	var sources []plansteps.Source
+	var projects []remediationplan.ProjectInput
+	for i := range evidence.Projects {
+		p := &evidence.Projects[i]
+		s := p.source(evidence.Limit, companion.Candidates, rows)
+		s.Copies = p.copies(companion.Projects)
+		s.Peers = p.asked(peers)
+		sources = append(sources, s)
+		projects = append(projects, plansteps.Project(s))
+	}
+	// The steps come first: the evidence has the peers that they asked for.
 	encoded, err := compactJSON(evidence)
 	if err != nil {
 		return nil, err
 	}
-	in := remediationplan.Input{Identity: remediationplan.Identity{Target: evidence.Target, Evaluator: q.m.CandidateEvaluationVersion,
-		Build: remediationplan.ToolBuild(build), FactsSHA256: digest(append(encoded, '\n'))}}
+	in := remediationplan.Input{Projects: projects, Identity: remediationplan.Identity{Target: evidence.Target, Evaluator: q.m.CandidateEvaluationVersion,
+		AuditRun: q.auditRun, Build: remediationplan.ToolBuild(build), FactsSHA256: digest(append(encoded, '\n'))}}
 	if evidence.Revision != "" {
 		in.Identity.Revision = &evidence.Revision
 	}
@@ -85,13 +104,6 @@ func (q *queryBundle) plan(rows []depdigest.Record, build model.RunBuild) ([]byt
 	}
 	if d := q.m.Dependencies; d != nil {
 		in.Identity.Inputs = append(in.Identity.Inputs, remediationplan.InputFile{Path: d.Path, SHA256: d.SHA256})
-	}
-	var sources []plansteps.Source
-	for _, p := range evidence.Projects {
-		s := p.source(evidence.Limit, companion.Candidates, rows)
-		s.Copies = p.copies(companion.Projects)
-		sources = append(sources, s)
-		in.Projects = append(in.Projects, plansteps.Project(s))
 	}
 	record, err := buildPlan(in)
 	if err != nil {
@@ -116,7 +128,7 @@ func (q *queryBundle) planCompanion() (copyCompanion, error) {
 
 func (q *queryBundle) planEvidence(f model.Findings, companion copyCompanion) planEvidence {
 	out := planEvidence{Target: f.Target, Revision: f.TargetRevision, Limit: q.rowsLimit(),
-		Run: plansteps.RunOf(f, companion.Candidates, q.m.CandidateAssessedAt)}
+		Run: plansteps.RunOf(f, q.m.CandidateAssessedAt)}
 	in := depdigest.Input{Findings: f, Copies: companion.Projects, Candidates: companion.Candidates}
 	for _, p := range f.Projects {
 		manifest, _, _, _ := planFacts(p.Ecosystem)
@@ -134,6 +146,11 @@ func (q *queryBundle) planEvidence(f model.Findings, companion copyCompanion) pl
 			// Several files can fix the versions of such a project, so it has a list and no Lockfile.
 			// With more inputs the saved data does not say which one a step changes.
 			s.Lockfile = path.Join(p.Dir, p.PythonInputs[0].Source)
+		}
+		for _, c := range companion.Candidates {
+			if at, err := time.Parse(time.RFC3339, q.m.CandidateAssessedAt); err == nil && c.Dir == p.Dir && c.Ecosystem == p.Ecosystem {
+				s.RuntimeDue = upgradeBesideSet(p.PinSet, c.Runtime, at, bundle{Manifest: q.m}.upgradeMonths())
+			}
 		}
 		if f.Remediation != nil {
 			for _, status := range f.Remediation.Projects {
@@ -174,8 +191,9 @@ func affectedPackages(p model.Project) int {
 func (p planProject) source(limit string, candidates []facts.ProjectCandidates, rows []depdigest.Record) plansteps.Source {
 	s := plansteps.Source{Dir: p.Dir, Ecosystem: p.Ecosystem, Manifest: p.Manifest, Lockfile: p.Lockfile, Audited: p.Audited,
 		CopiesComputed: p.CopiesComputed, Affected: p.Affected, Limit: limit, Found: p.Found,
-		ReleasePage: model.EcosystemOf(p.Ecosystem).ReleasePage}
+		ReleasePage: model.EcosystemOf(p.Ecosystem).ReleasePage, Following: model.EcosystemOf(p.Ecosystem).Following}
 	_, s.VersionsStateLines, s.Versions, s.Ranges = planFacts(p.Ecosystem)
+	s.SameVersion = func(a, b string) bool { return recordKey(p.Ecosystem, "", a) == recordKey(p.Ecosystem, "", b) }
 	for _, r := range rows {
 		if r.Project.Dir == p.Dir && r.Project.Ecosystem == p.Ecosystem {
 			s.Records = append(s.Records, r)
@@ -278,16 +296,18 @@ type reportPlan struct {
 	q       *queryBundle
 	rows    []depdigest.Record
 	unbound error
+	work    *planWork // nil when nobody worked on the plan; else the record is left as it is
 }
 
 // planReportPlan reads the saved files of a bundle and takes the manifest and the rows that report
 // is about to write in place of the saved ones.
 func planReportPlan(out string, d reportDigest) reportPlan {
+	work := readPlanWork(out)
 	q, err := openQuery(out)
 	if err != nil {
-		return reportPlan{unbound: err}
+		return reportPlan{unbound: err, work: work}
 	}
-	p := reportPlan{q: q}
+	p := reportPlan{q: q, work: work}
 	p.rows, p.unbound = q.boundRows(d)
 	if p.unbound == nil && d.manifest != nil {
 		q.m = *d.manifest
@@ -304,6 +324,9 @@ func (q *queryBundle) boundRows(d reportDigest) ([]depdigest.Record, error) {
 		return nil, err
 	}
 	if _, _, err := q.readCompanion(); err != nil {
+		return nil, err
+	}
+	if _, err := q.planPeers(); err != nil {
 		return nil, err
 	}
 	rows, err := q.planRows()
@@ -326,20 +349,36 @@ func (p reportPlan) close() {
 
 // names are the files that report replaces for the plan: none when the record is left, and its page with it.
 func (p reportPlan) names() []string {
+	if p.work != nil {
+		return p.work.names()
+	}
 	if p.unbound != nil {
 		return nil
 	}
 	return []string{planName, planPageName}
 }
 
+// saved is the folder of a record that report leaves as it is, "" when it replaces the record.
+func (p reportPlan) saved(out string) string {
+	if slices.Contains(p.names(), planName) {
+		return ""
+	}
+	return out
+}
+
 // write writes the record into the staged folder and adds to the summary what finish prints.
 func (p reportPlan) write(out, stage string, build model.RunBuild, summary *digestSummary) (err error) {
-	if p.unbound == nil {
+	switch {
+	case p.work != nil:
+		if err := p.work.write(stage, summary); err != nil {
+			return err
+		}
+	case p.unbound == nil:
 		summary.plan, summary.planMissing, err = writePlan(p.q, p.rows, build, stage)
 		return err
 	}
-	if _, err := os.Lstat(filepath.Join(out, planName)); err == nil {
-		summary.plan = []string{"plan: " + planName + " was not checked against the evidence: " + planFailure(p.unbound)}
+	if _, err := os.Lstat(filepath.Join(out, planName)); err == nil && p.unbound != nil {
+		summary.plan = append(summary.plan, "plan: "+planName+" was not checked against the evidence: "+planFailure(p.unbound))
 	}
 	return nil
 }

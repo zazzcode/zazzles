@@ -15,6 +15,7 @@ import (
 	"github.com/zazzcode/zazzles/agent/internal/control"
 	"github.com/zazzcode/zazzles/agent/internal/intake"
 	audit "github.com/zazzcode/zazzles/audit/cli"
+	"github.com/zazzcode/zazzles/internal/testprogram"
 	"github.com/zazzcode/zazzles/internal/yarnlock"
 )
 
@@ -94,7 +95,7 @@ func yarnJourneyFixture(t *testing.T, dir, repo string) (commit func(map[string]
 	}
 	// Audit starts the scanner with its own environment, so each capture writes the answer into it.
 	scanner := func(output string, exit int) {
-		put(t, filepath.Join(bin, "osv-scanner"), fmt.Appendf(nil, `#!/bin/sh
+		testprogram.Write(t, filepath.Join(bin, "osv-scanner"), fmt.Appendf(nil, `#!/bin/sh
 case "$*" in
   '--version') printf 'osv-scanner version: 2.7.1\n' ;;
   'scan source --help') printf -- '--lockfile --format --no-resolve --all-packages\n' ;;
@@ -104,9 +105,6 @@ case "$*" in
   *) exit 98 ;;
 esac
 `, output, exit))
-		if err := os.Chmod(filepath.Join(bin, "osv-scanner"), 0700); err != nil {
-			t.Fatal(err)
-		}
 	}
 	t.Setenv("PATH", bin+":/usr/bin:/bin")
 	t.Setenv("HOME", dir)

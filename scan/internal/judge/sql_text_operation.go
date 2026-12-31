@@ -1,7 +1,6 @@
 package judge
 
 import (
-	"encoding/json"
 	"errors"
 	"regexp"
 	"slices"
@@ -35,24 +34,12 @@ const sqlTextPathTask = " reached_through lists calls in source that lead to the
 // database reaches the call. It is not a request value.
 const sqlTextStoredTask = " stored_values are values the application reads back from its session or its database; they also reach the call, and they are not sent with this request."
 
-// sqlTextStatementTask is added when the recorder attached its reading of the
-// statement text (parse.SQLTextPlacementKind): where each part that is not
-// literal text sits. It is the scanner's reading of quotes in the literal text
-// and says nothing about the value.
-const sqlTextStatementTask = " statement is the statement text as the scanner read it from source, with {1}, {2} and so on where a part is not literal text; statement.parts says for each whether it sits inside a quoted literal or outside quotes. It does not say which value fills a part or what was done to that value before; read that from source."
-
 // sqlTextTemplateTask is added for a tagged template (evidence template_tag): the
 // scanner does not know what the tag does with the substitutions.
 const sqlTextTemplateTask = " The call is a tagged template: the tag function receives the literal parts and the substituted values apart, and what reaches the database depends on that function. Decide from its definition in source when it is supplied, otherwise from what the source shows the tag to be."
 
 // sqlTextNotShownTask is added when an excerpt is the line of parse.SQLTextNotShown.
 const sqlTextNotShownTask = " " + parse.SQLTextNotShown + "names] in source is no code: it names the statements of that file, such as functions and routes, that this request leaves out or shows only in part; a name ×N stands for N of them, and … +N counts further ones."
-
-// sqlTextStatement is the scanner's reading of the statement text.
-type sqlTextStatement struct {
-	Text  string   `json:"text"`
-	Parts []string `json:"parts"`
-}
 
 // sqlTextOperation reports a record made by SQL text recognition: it is judged
 // with the SQL text request and policy, whatever language recorded it.
@@ -253,31 +240,23 @@ func (c *Client) sqlTextPayload(use analysis.CandidateUse) ([]byte, error) {
 	if len(reached) > 0 {
 		task += sqlTextPathTask
 	}
-	var statement *sqlTextStatement
-	if use.Completeness != nil {
-		if shape := use.Completeness.Evidence[parse.SQLTextPlacementKind]; len(shape) == 1 && shape[0].Text != "" && shape[0].ModelText != "" {
-			statement = &sqlTextStatement{shape[0].Text, strings.Split(shape[0].ModelText, "\n")}
-			task += sqlTextStatementTask
-		}
-		if len(use.Completeness.Evidence["template_tag"]) > 0 {
-			task += sqlTextTemplateTask
-		}
+	if use.Completeness != nil && len(use.Completeness.Evidence["template_tag"]) > 0 {
+		task += sqlTextTemplateTask
 	}
 	entry := ""
 	if use.InputFacts != nil {
 		entry = documentEntryNotes[use.InputFacts.Framework]
 	}
-	evidence, err := json.Marshal(struct {
-		Task      string            `json:"task"`
-		Language  string            `json:"query_language"`
-		Entry     string            `json:"entry,omitempty"`
-		Call      documentSpan      `json:"call"`
-		Reached   []documentSpan    `json:"reached_through,omitempty"`
-		Values    []string          `json:"request_values"`
-		Stored    []string          `json:"stored_values,omitempty"`
-		Statement *sqlTextStatement `json:"statement,omitempty"`
-		Source    []sqlTextExcerpt  `json:"source"`
-	}{task, analysispacks.SQLTextLanguage, entry, documentRef(use.Sink), reached, values, stored, statement, excerpts})
+	evidence, err := c.marshalRequest(struct {
+		Task     string           `json:"task"`
+		Language string           `json:"query_language"`
+		Entry    string           `json:"entry,omitempty"`
+		Call     documentSpan     `json:"call"`
+		Reached  []documentSpan   `json:"reached_through,omitempty"`
+		Values   []string         `json:"request_values"`
+		Stored   []string         `json:"stored_values,omitempty"`
+		Source   []sqlTextExcerpt `json:"source"`
+	}{task, analysispacks.SQLTextLanguage, entry, documentRef(use.Sink), reached, values, stored, excerpts})
 	if err != nil {
 		return nil, errors.New("could not encode evidence")
 	}
@@ -287,7 +266,7 @@ func (c *Client) sqlTextPayload(use analysis.CandidateUse) ([]byte, error) {
 		for _, q := range questions {
 			qs = append(qs, map[string]any{"type": "choice", "name": q.name, "instructions": q.instructions, "choices": q.choices})
 		}
-		return json.Marshal(map[string]any{"model": c.model, "input": string(evidence), "questions": qs})
+		return c.marshalRequest(map[string]any{"model": c.model, "input": string(evidence), "questions": qs})
 	}
 	qs := map[string]any{}
 	for _, q := range questions {
@@ -301,7 +280,7 @@ func (c *Client) sqlTextPayload(use analysis.CandidateUse) ([]byte, error) {
 	if c.provider == "gemini" {
 		field = "input"
 	}
-	return json.Marshal(map[string]any{"model": c.model, field: string(evidence), "questions": qs})
+	return c.marshalRequest(map[string]any{"model": c.model, field: string(evidence), "questions": qs})
 }
 
 // applySQLTextPolicy turns the two answers into an outcome. A limit of the

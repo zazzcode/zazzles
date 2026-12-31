@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -20,7 +21,13 @@ import (
 var sqlNamedComparison = regexp.MustCompile(`(?i)[=<>]|\b(like|in|is|between|order|by|asc|desc)\b`)
 
 // sqlNameWords are the words a name known as SQL may have: raw, RawSQL, raw_query, execute.
-var sqlNameWords = map[string]bool{"raw": true, "sql": true, "query": true, "execute": true, "executemany": true, "executescript": true, "many": true, "script": true}
+var sqlNameWords = map[string]bool{
+	"raw": true, analysispacks.PythonSQL: true, "query": true,
+	analysispacks.PythonExecute:       true,
+	analysispacks.PythonExecuteMany:   true,
+	analysispacks.PythonExecuteScript: true,
+	"many":                            true, "script": true,
+}
 
 var sqlClauseKeywords = map[string]bool{"where": true, "select": true, "order_by": true, "having": true, "tables": true, "group_by": true}
 
@@ -49,7 +56,7 @@ func pyWords(name string) []string {
 }
 
 // sqlNamedArgument returns the argument that holds the SQL of a call known by its name.
-func (f *pythonFlow) sqlNamedArgument(fn *sitter.Node, nodes []*sitter.Node, values []pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue) (int, *sitter.Node, []parse.SQLTextPiece, bool) {
+func (f *pythonFlow) sqlNamedArgument(fn *sitter.Node, nodes []*sitter.Node, values []pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue) (int, *sitter.Node, bool) {
 	name := pyText(f.module, fn)
 	if i := strings.LastIndex(name, "."); i >= 0 {
 		name = name[i+1:]
@@ -58,7 +65,7 @@ func (f *pythonFlow) sqlNamedArgument(fn *sitter.Node, nodes []*sitter.Node, val
 	has := func(w ...string) bool {
 		return slices.ContainsFunc(words, func(x string) bool { return slices.Contains(w, x) })
 	}
-	pieces := func(n *sitter.Node) ([]parse.SQLTextPiece, string) {
+	literal := func(n *sitter.Node) string {
 		f.sqlWork = &sqlTextWork{budget: 400}
 		p, _ := f.sqlPieces(n, 0)
 		f.sqlWork = nil
@@ -66,12 +73,13 @@ func (f *pythonFlow) sqlNamedArgument(fn *sitter.Node, nodes []*sitter.Node, val
 		for _, x := range p {
 			text += x.Text
 		}
-		return p, text
+		return text
 	}
-	sqlName := len(words) > 0 && has("raw", "execute", "executemany", "executescript") && !slices.ContainsFunc(words, func(w string) bool { return !sqlNameWords[w] })
+	sqlName := len(words) > 0 &&
+		has("raw", analysispacks.PythonExecute, analysispacks.PythonExecuteMany, analysispacks.PythonExecuteScript) &&
+		!slices.ContainsFunc(words, func(w string) bool { return !sqlNameWords[w] })
 	if sqlName && len(nodes) > 0 && len(values[0].deps) > 0 && !values[0].constant {
-		p, _ := pieces(nodes[0])
-		return 0, nodes[0], p, true
+		return 0, nodes[0], true
 	}
 	for i, kw := range kwNodes {
 		key := pyText(f.module, kw.Parent().ChildByFieldName("name"))
@@ -93,12 +101,12 @@ func (f *pythonFlow) sqlNamedArgument(fn *sitter.Node, nodes []*sitter.Node, val
 			if len(f.eval(part).deps) == 0 {
 				continue
 			}
-			if p, text := pieces(part); sqlNamedComparison.MatchString(text) || key != "tables" {
-				return len(nodes) + i, part, p, true
+			if key != "tables" || sqlNamedComparison.MatchString(literal(part)) {
+				return len(nodes) + i, part, true
 			}
 		}
 	}
-	return -1, nil, nil, false
+	return -1, nil, false
 }
 
 // sqlNamedGap is the limit of a record whose SQL is known by the call's name only.

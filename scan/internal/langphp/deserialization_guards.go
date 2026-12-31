@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -124,8 +125,12 @@ func phpPresenceOnly(m *phpModule, n *sitter.Node) bool {
 	case "unary_op_expression":
 		return strings.HasPrefix(phpText(m, n), "!") && phpPresenceOnly(m, phpField(n, "argument"))
 	case "function_call_expression":
-		switch strings.ToLower(strings.TrimPrefix(phpText(m, phpCallee(n)), `\`)) {
-		case "isset", "empty", "is_null", "is_string", "is_array", "is_scalar", "array_key_exists", "key_exists":
+		name := strings.ToLower(strings.TrimPrefix(phpText(m, phpCallee(n)), `\`))
+		if row, ok := analysispacks.PHPValidators.Get(name); ok && row.PresenceOnly {
+			return true
+		}
+		switch name {
+		case "isset", "empty", "is_null", "is_scalar", "key_exists":
 			return true
 		}
 	case "binary_expression":
@@ -179,9 +184,9 @@ func (f *phpFlow) phpDeserializationGuard(e analysis.Evidence) string {
 			return
 		}
 		switch strings.ToLower(strings.TrimPrefix(phpText(m, fn), `\`)) {
-		case "hash_hmac", "hash_equals", "sodium_crypto_auth_verify":
+		case analysispacks.PHPHashHMAC, "hash_equals", "sodium_crypto_auth_verify":
 			kind = analysis.DeserializationIntegrity
-		case "md5", "sha1", "hash", "crc32":
+		case analysispacks.PHPMD5, analysispacks.PHPSHA1, analysispacks.PHPHash, analysispacks.PHPCRC32:
 			kind = analysis.DeserializationUnkeyedHash
 		}
 	})

@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -57,7 +58,7 @@ func sqlJSCall(m *sourceModule, fn *sitter.Node) (string, bool) {
 		return "", false
 	}
 	switch method := prop.Utf8Text(m.src); method {
-	case "run", "exec", "prepare":
+	case analysispacks.JSSQLRun, analysispacks.JSSQLExec, "prepare":
 		return method, true
 	}
 	return "", false
@@ -126,7 +127,7 @@ func (f *flow) sqlRead(n, fn, args *sitter.Node) (string, *analysis.Evidence, bo
 	if _, ok := sqlJSCall(f.module, fn); ok || (fn.Kind() == "identifier" && f.set.sqlHelper(f.module, n, 0)) {
 		model = "sql:" + strings.ToLower(match[1])
 		f.set.rememberModel(model, []analysis.Evidence{f.module.evidence("storage_model_binding", n)})
-	} else if strings.HasSuffix(fn.Utf8Text(f.module.src), "sequelize.query") {
+	} else if strings.HasSuffix(fn.Utf8Text(f.module.src), "sequelize."+analysispacks.JSSQLQuery) {
 		model = f.set.sequelizeTable(match[1])
 	}
 	if model == "" {
@@ -141,7 +142,7 @@ func (f *flow) sqlWrite(n, fn, args *sitter.Node) {
 	if args.NamedChildCount() < 2 {
 		return
 	}
-	if method, ok := sqlJSCall(f.module, fn); !ok || method != "run" {
+	if method, ok := sqlJSCall(f.module, fn); !ok || method != analysispacks.JSSQLRun {
 		return
 	}
 	bound := args.NamedChild(1)

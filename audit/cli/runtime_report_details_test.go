@@ -6,15 +6,20 @@ import (
 	"testing"
 )
 
-func TestRuntimeReportExplainsEvaluatedBlockers(t *testing.T) {
+// TestRuntimeReportNamesWhatRefusesTheRelease: the locked packages that do not accept today's release are a fact, and
+// stand beside it. Those that would refuse a proposed line do not.
+func TestRuntimeReportNamesWhatRefusesTheRelease(t *testing.T) {
 	parallel(t)
+	if page := htmlText(reportDoc(t, nodeFixtureRun(t, "node-floor", nil))); strings.Contains(page, "Not accepted by") {
+		t.Error("the report names what refuses a proposed line")
+	}
 	out := nodeFixtureRun(t, "node-floor", func(target string) {
 		put(t, filepath.Join(target, ".nvmrc"), []byte("24.11.1\n"))
 	})
 	html := htmlText(reportSection(t, reportDoc(t, out), "runtime"))
 	query := strings.Join(queryRuntimeLines(t, out), "\n")
 	for _, pkg := range []string{"zz-legacy", "zz-modern"} {
-		if !strings.Contains(html, pkg) || !strings.Contains(query, `"package":"`+pkg+`"`) {
+		if _, refused, _ := strings.Cut(html, "24.11.1, exact Not accepted by "); !strings.Contains(refused, pkg) || !strings.Contains(query, `"package":"`+pkg+`"`) {
 			t.Errorf("evaluated runtime blocker %s is missing", pkg)
 		}
 	}
@@ -24,16 +29,16 @@ func TestRuntimeReportExplainsEvaluatedBlockers(t *testing.T) {
 	}
 }
 
-func TestRuntimeReportLabelsProjectionBlockers(t *testing.T) {
+// The blockers of a projected Python stay in summary.md. The report has the current release only.
+func TestSummaryLabelsProjectionBlockers(t *testing.T) {
 	parallel(t)
 	out := pythonFixtureRun(t, "python-markers", pythonFixtureRegistry(t, "python-markers", nil), nil)
 	html := htmlText(reportSection(t, reportDoc(t, out), "runtime"))
-	if !strings.Contains(html, "projected Python 3.15, Pipfile.lock requires ==3.9.18") ||
-		!strings.Contains(html, "projected Python 3.15, zz-capped") || !strings.Contains(html, "python 3.9.18") {
-		t.Error("HTML needs the projection line, file and package beside the current evaluation")
+	if strings.Contains(html, "projected Python") || !strings.Contains(html, "3.9.18, exact") {
+		t.Error("the report needs the current release, and nothing of a projected Python")
 	}
 	lines := strings.Join(summaryAttentionLines(t, out), "\n")
-	if !strings.Contains(lines, "projected Python 3.15, Pipfile.lock") || !strings.Contains(lines, "and 1 more") || !strings.Contains(lines, "evaluated `python 3.9.18") {
+	if !strings.Contains(lines, "projected Python 3.11, zz-patch") || !strings.Contains(lines, "and 1 more") || !strings.Contains(lines, "evaluated `python 3.9.18") {
 		t.Errorf("summary loses evaluated or projected runtime context: %s", lines)
 	}
 }
@@ -79,7 +84,7 @@ func TestLifecycleOnlyMaintenanceDisclosure(t *testing.T) {
 	}
 }
 
-func TestRuntimeFirstScreenWithoutActionsFitsBudget(t *testing.T) {
+func TestRuntimeFirstScreenFitsBudget(t *testing.T) {
 	parallel(t)
 	for _, tc := range []struct {
 		name  string
@@ -93,8 +98,8 @@ func TestRuntimeFirstScreenWithoutActionsFitsBudget(t *testing.T) {
 			_, out := lifecycleRun(t, tc.name, tc.exit, tc.flags...)
 			doc := reportDoc(t, out)
 			s := screenOffsets(t, doc)
-			if s.rows != 0 || s.projects != 1 || s.leftEnd > s.budgetFor() {
-				t.Errorf("first screen: %d bytes, budget %d, %d actions, %d projects", s.leftEnd, s.budgetFor(), s.rows, s.projects)
+			if s.projects != 1 || s.end > s.budgetFor() {
+				t.Errorf("first screen: %d bytes, budget %d, %d projects", s.end, s.budgetFor(), s.projects)
 			}
 			block, _ := runtimeBlockText(t, out)
 			if !strings.Contains(block, "2026-12-12") || !strings.Contains(block, "sha256:") ||

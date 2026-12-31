@@ -85,8 +85,8 @@ Use the following examples from a directory outside the target if you want to
 limit the audit to one ecosystem.
 [Audit setup](docs/audit/install-tools.md) · [Contributor builds](docs/contributing.md#development-setup)
 
-With `--remediation-facts`, Audit explains the newest compatible maintained runtime target
-and the fallback with at least twelve months of support when one qualifies.
+With `--remediation-facts`, Audit names the runtime version line to move to when a
+runtime has reached its end of life or is close to it.
 
 #### Audit a Node.js app with npm, pnpm or Yarn
 
@@ -135,9 +135,10 @@ lifecycle separately from its assessment of locked packages.
 
 ### Dependency Audit sample reports
 
-[Browse the eight examples](docs/samples/dependency-audit/README.md) or open the [hosted reports](https://zazzcode.github.io/zazzles/samples.html).
+[Browse the eleven examples](docs/samples/dependency-audit/README.md) or open the [hosted reports](https://zazzcode.github.io/zazzles/samples.html).
 [Juice Shop](https://github.com/juice-shop/juice-shop), [Vulnerable Next.js](https://github.com/zazzcode/vuln-nextjs), [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony), [ThreatByte](https://github.com/anotherik/ThreatByte), [Capital](https://github.com/Checkmarx/capital),
-[Damn Vulnerable GraphQL Application](https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application)
+[Damn Vulnerable GraphQL Application](https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application),
+[vulnapp-python](https://github.com/AquilaX-AI/vulnapp-python), [vuln-django-play-plus](https://github.com/zazzcode/vuln-django-play-plus), [DVWA](https://github.com/digininja/DVWA)
 and [two Yarn workspace samples](docs/samples/dependency-audit/README.md#yarn-samples) include [Audit reports, findings and recommendation evidence](docs/samples/dependency-audit/README.md)
 and a separate [CycloneDX SBOM](docs/audit/guides/sbom.md). Check revision and scope before comparing products.
 

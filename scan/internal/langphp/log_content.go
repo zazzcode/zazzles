@@ -55,8 +55,12 @@ func (f *phpFlow) visiblyHarmless(n *sitter.Node, paths parse.ConfigurationPaths
 		if paths.FactAt(parse.Span(m.file, n)) {
 			return true
 		}
-		switch strings.ToLower(strings.TrimPrefix(phpText(m, phpCallee(n)), `\`)) {
-		case "strlen", "count", "sizeof", "isset", "empty", "is_numeric", "is_int", "is_string", "is_array", "in_array", "array_key_exists":
+		name := strings.ToLower(strings.TrimPrefix(phpText(m, phpCallee(n)), `\`))
+		if call := phpBuiltinCalls[name]; call != nil && call.logNonContent {
+			return true
+		}
+		switch name {
+		case "isset", "empty":
 			return true
 		case "sprintf", "json_encode":
 			args := phpField(n, "arguments")

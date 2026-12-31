@@ -13,6 +13,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/publisher"
+	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
 // maxNotedPackages bounds the packages a note names; the rest is counted.
@@ -21,18 +22,19 @@ const maxNotedPackages = 5
 // digestNotes lists what the saved evidence says about a project beside its plan: fixes that are
 // too new to install, native Python packages without a wheel for the target Python, and packages
 // that need a newer Node or Python than the project declares. Notes are warnings. They are text of
-// digest.md and report.html and change no recommendation.
+// digest.md and change no recommendation. report.html has those that do not speak of the plan.
 func (b bundle) digestNotes(f model.Findings, candidates []facts.ProjectCandidates) []depdigest.Note {
 	var notes []depdigest.Note
 	for i, p := range f.Projects {
 		if i >= len(b.Manifest.Projects) {
 			break
 		}
-		add := func(term, text string) {
+		say := func(term, text, fact string) {
 			if text != "" {
-				notes = append(notes, depdigest.Note{Term: term, Dir: p.Dir, Ecosystem: p.Ecosystem, Text: text})
+				notes = append(notes, depdigest.Note{Term: term, Dir: p.Dir, Ecosystem: p.Ecosystem, Statement: depdigest.Statement{Text: text, Fact: fact}})
 			}
 		}
+		add := func(term, text string) { say(term, text, text) }
 		if model.EcosystemOf(p.Ecosystem).ReaderFix {
 			tooNew, unknown := fixAgeNotes(p)
 			add(tooNewTerm, tooNew)
@@ -43,11 +45,22 @@ func (b bundle) digestNotes(f model.Findings, candidates []facts.ProjectCandidat
 			continue
 		}
 		entry := &candidates[at]
-		add(tooNewTerm, tooNewNote(entry, b.minimumAge(i, p, entry)))
+		// These releases are next steps of the plan, not fixes that the findings record.
+		say(tooNewTerm, tooNewNote(entry, b.minimumAge(i, p, entry)), "")
+		base := entry.Runtime
+		if base != nil && p.PinSet != nil && p.PinSet.Status == model.PinSetFound {
+			// The set gives the order that the older plan did not have.
+			beside := *base
+			beside.Upgrade = cmp.Or(base.Upgrade, upgradeBesideSet(p.PinSet, base, b.assessedTime(), b.upgradeMonths()))
+			beside.Limits = slices.DeleteFunc(slices.Clone(base.Limits), func(l string) bool { return l == limitUpgradeWithoutOrder })
+			base = &beside
+		}
+		ends, planned := endOfLifeNote(base, b.upgradeMonths())
+		say("Runtime support", ends+planned, ends)
 		switch {
 		case p.Ecosystem == "python":
 			installed, _ := b.installedPackages(i, f.Scope)
-			add("Python wheels", b.wheelNote(entry, installed))
+			say("Python wheels", b.wheelNote(entry, installed), "")
 			add("Python floor", b.pythonFloorNote(i, entry, installed))
 		case model.NodeEcosystem(p.Ecosystem):
 			add("Node floor", b.nodeFloorNote(i, p, entry))
@@ -55,6 +68,39 @@ func (b bundle) digestNotes(f model.Findings, candidates []facts.ProjectCandidat
 	}
 	return notes
 }
+
+// runtimeDue reports whether the upgrade of the runtime stands beside the set of versions for the pins.
+func (b bundle) runtimeDue(p model.Project, base *facts.RuntimeBaseline) bool {
+	return upgradeBesideSet(p.PinSet, base, b.assessedTime(), b.upgradeMonths()) != ""
+}
+
+// endOfLifeNote says when the support of a runtime's line ends, and then whether the plan has its upgrade
+// or why not. It is silent about a line that is supported for more than a year and needs no upgrade.
+func endOfLifeNote(base *facts.RuntimeBaseline, months int) (ends, planned string) {
+	if base == nil || base.Current == "" || base.CurrentEOL == "" {
+		return "", ""
+	}
+	name := runtimeLabels[base.Runtime] + " " + freshness.LineKey(base.Runtime, base.Current)
+	fixes := name + " gets security fixes until " + base.CurrentEOL + "."
+	if base.CurrentStatus == "eol" {
+		fixes = name + " has had no security fixes since " + base.CurrentEOL + "."
+	}
+	switch {
+	case base.Upgrade == facts.UpgradeEnded, base.Upgrade == facts.UpgradeWithinLimit:
+		return fixes, " The plan has the upgrade to " + base.Recommended + "."
+	case base.Upgrade != "":
+		return "", ""
+	case slices.Contains(base.Limits, limitUpgradeWithoutOrder):
+		return fixes, " The plan has no step for the upgrade to " + base.Recommended + ", because Audit found no order for the updates of this project."
+	case slices.Contains(base.Limits, freshness.LimitNoLongerSupport), slices.Contains(base.Limits, freshness.LimitNoMaintainedLine):
+		return fixes, " " + remediationplan.NoLongerSupport
+	case base.CurrentStatus == "ending":
+		return fixes, " The plan has no upgrade yet. Audit adds it " + plural(months, "month") + " before that " + base.CurrentEndPrecision + "."
+	}
+	return "", ""
+}
+
+var runtimeLabels = map[string]string{"node": "Node", "php": "PHP", "python": "Python"}
 
 // tooNewTerm heads the list that the remediation framework's cooldown guide names.
 const tooNewTerm = "Fixes too new to install"
@@ -264,14 +310,14 @@ func (b bundle) lowestPython(i int) string {
 // project declares. PyPI records exist for affected packages only.
 func (b bundle) pythonFloorNote(i int, entry *facts.ProjectCandidates, installed []publisher.Installed) string {
 	floor, line := b.lowestPython(i), ""
-	if rt := entry.Runtime; floor == "" && rt != nil {
-		switch rt.CurrentBasis {
+	if floor == "" && entry.Runtime != nil {
+		switch pin, _ := b.declaredPython(i); pin.basis {
 		case "exact":
-			floor = rt.Current
+			floor = pin.current
 		case "line":
 			// A line is installed at its newest patch, so only a package that no release of the
 			// line satisfies stands above it.
-			floor, line = rt.Current, rt.Current
+			floor, line = pin.current, pin.current
 		}
 	}
 	if !model.StablePythonVersion(floor) {
@@ -312,10 +358,11 @@ func (b bundle) pythonFloorNote(i int, entry *facts.ProjectCandidates, installed
 }
 
 // nodeFloorNote names the locked production packages that do not run on the Node version the
-// project declares. yarn.lock records no Node requirement, so a Yarn project has no note.
+// project declares, also when another place states the version it uses. yarn.lock records no Node
+// requirement, so a Yarn project has no note.
 func (b bundle) nodeFloorNote(i int, p model.Project, entry *facts.ProjectCandidates) string {
-	rt, lock := entry.Runtime, b.Manifest.Projects[i].Lock
-	if rt == nil || lock == nil || rt.CurrentBasis != "floor" && rt.CurrentBasis != "exact" || !model.IsVersion(rt.Current) {
+	declared, lock := b.declaredNode(i), b.Manifest.Projects[i].Lock
+	if entry.Runtime == nil || lock == nil || declared.basis != "floor" && declared.basis != "exact" || !model.IsVersion(declared.current) {
 		return ""
 	}
 	requirements, readable := nodeLockRequirements(b.Raw[lock.Path], p.Ecosystem)
@@ -332,12 +379,12 @@ func (b bundle) nodeFloorNote(i int, p model.Project, entry *facts.ProjectCandid
 	var rows []string
 	for _, r := range requirements {
 		key := r.Package + " " + r.Version
-		if admits, known := npm.MatchRange(rt.Current, r.Requires); prod[key] && known && !admits {
+		if admits, known := npm.MatchRange(declared.current, r.Requires); prod[key] && known && !admits {
 			rows = append(rows, quoted(key)+" needs "+quoted(r.Requires))
 		}
 	}
 	if len(rows) == 0 {
 		return ""
 	}
-	return "the project declares Node " + quoted(rt.Current) + ", but locked production packages do not support it: " + noted(rows) + "."
+	return "the project declares Node " + quoted(declared.current) + ", but locked production packages do not support it: " + noted(rows) + "."
 }

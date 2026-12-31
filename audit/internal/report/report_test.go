@@ -43,7 +43,7 @@ func htmlOutput(t *testing.T, f model.Findings) string {
 
 func TestReportSections(t *testing.T) {
 	doc := htmlOutput(t, fixture())
-	for _, s := range []string{"Repository overview", "Development-only records", "Production records", "No fix available",
+	for _, s := range []string{"Repository overview", "Development-only records", "Production records", "No single fix recorded",
 		"Project status", "Scope and limits", "Reachability was not assessed", "an empty report is not a safety verdict",
 		`<table class="dependency-table" data-sortable`, `<td colspan="6"><details class="library-details"`, `href="#project-0-npm"`, "npm 12.2.0", "tool unavailable"} {
 		if !strings.Contains(strings.ToLower(doc), strings.ToLower(s)) {
@@ -233,7 +233,7 @@ func TestReportSeparatesDependencyScopes(t *testing.T) {
 		t.Fatal("expected a direct link to each dependency section")
 	}
 	prodTable := doc[prodStart:devStart]
-	noFixStart := strings.Index(doc, "<h3>No fix available</h3>")
+	noFixStart := strings.Index(doc, "<h3>No single fix recorded</h3>")
 	if noFixStart <= devStart {
 		t.Fatal("no-fix section should follow dependency tables")
 	}
@@ -555,7 +555,7 @@ func TestReportListCap(t *testing.T) {
 			t.Errorf("missing remainder %q", want)
 		}
 	}
-	noFix := doc[strings.Index(doc, "<h3>No fix available</h3>"):]
+	noFix := doc[strings.Index(doc, "<h3>No single fix recorded</h3>"):]
 	if shown := strings.Count(noFix[:strings.Index(noFix, "<details>")], "<li>"); shown != 30 {
 		t.Errorf("the no-fix list shows %d rows, want 30", shown)
 	}
@@ -823,11 +823,6 @@ func TestReportAdvisoryContent(t *testing.T) {
 			"Advisory database: affected <code>&lt;0.2.4</code>, <code>&gt;=1.0.0 &lt;1.2.6</code>; first fixed <code>0.2.4</code>, <code>1.2.6</code>",
 			"NVD <code>CVE-2021-44906</code>: fixed release <code>1.2.7</code>",
 			`<p class="warning">Sources disagree: NVD fixes in <code>1.2.7</code>`,
-			`<p class="warning"><code>minimist 1.2.0</code> at <code>node_modules/yargs/node_modules/minimist</code>: plan installs <code>1.2.5</code>, inside the affected range <code>&gt;=1.0.0 &lt;1.2.6</code></p>`,
-			"<code>minimist 0.0.8</code> at <code>node_modules/mkdirp/node_modules/minimist</code>: plan installs <code>0.2.4</code>, outside every affected range; at or above the fixed version <code>0.2.4</code>",
-			"<code>minimist 1.2.0</code> at <code>node_modules/minimist</code>: plan installs <code>1.2.8</code>, outside every affected range; at or above the fixed version <code>1.2.6</code>",
-			"<code>minimist 1.2.0</code> at <code>node_modules/optimist/node_modules/minimist</code>: left open (<code>range_excludes</code>)",
-			"<code>minimist 1.2.0</code> at <code>node_modules/rc/node_modules/minimist</code>: cleared by <code>dep:package.json:rc</code>; version not predicted",
 			"Affects: <a href=\"#lib-0-minimist_400.0.8_40prod\"><code>minimist 0.0.8</code></a>, <a href=\"#lib-0-minimist_401.2.0_40dev\"><code>minimist 1.2.0</code></a>",
 			"Sources: OSV fetched · NVD fetched · KEV fetched · EPSS skipped",
 			"<code>audit query advisories --id GHSA-xvch-5gv4-984h</code>"}
@@ -839,7 +834,7 @@ func TestReportAdvisoryContent(t *testing.T) {
 			}
 			last = i
 		}
-		for _, banned := range []string{"<code>1.0.4</code>", "source-evidence", "CVSS:3.1/"} {
+		for _, banned := range []string{"<code>1.0.4</code>", "source-evidence", "CVSS:3.1/", "plan installs", "left open", "cleared by"} {
 			if strings.Contains(block, banned) {
 				t.Errorf("block holds %q", banned)
 			}
@@ -852,19 +847,6 @@ func TestReportAdvisoryContent(t *testing.T) {
 			if open := strings.LastIndex(block[:warning[0]], "<details"); open >= 0 && !strings.Contains(block[open:warning[0]], "</details>") {
 				t.Error("a warning is inside a collapsed element")
 			}
-		}
-	})
-
-	t.Run("placement disagrees with the records", func(t *testing.T) {
-		f := minimistFindings("1.2.6")
-		d := digestFixture([]string{"mkdirp"}, "minimist", minimistCopies())
-		d.Mismatch = true
-		d.Records[0].Advisories.IDs = []string{"GHSA-xvch-5gv4-984h"}
-		d.Records[0].Leaves.Refs = []string{"c-0000000001"}
-		block := advisoryDoc(t, f, d, "GHSA-xvch-5gv4-984h")
-		if strings.Contains(block, "plan installs") || !strings.Contains(block, "<code>dep:package.json:mkdirp</code>: clears none; leaves <code>c-0000000001</code>") ||
-			!strings.Contains(block, "<code>audit query dep dep:package.json:mkdirp</code>") {
-			t.Fatalf("confirmation lines were not replaced by the record's list:\n%s", block)
 		}
 	})
 
@@ -905,7 +887,7 @@ func TestShownAdvisoryRecord(t *testing.T) {
 	for url, want := range map[string]string{"": "GHSA-2222-2222-2222", model.GitHubAdvisoryURL + "GHSA-9999-9999-9999": "GHSA-9999-9999-9999",
 		model.GitHubAdvisoryURL + "GHSA-8888-8888-8888": "GHSA-2222-2222-2222"} {
 		a.URL = url
-		b := newAdvisoryBlock(a.ID(), []occurrence{{advisory: a}}, nil)
+		b := newAdvisoryBlock(a.ID(), []occurrence{{advisory: a}})
 		if b.ID != "GHSA-2222-2222-2222" || b.Anchor != advisoryAnchor(b.ID) || b.Shown != want || slices.Contains(b.Aliases, want) || len(b.Aliases) != 2 {
 			t.Errorf("link %q: %+v, want %s", url, b, want)
 		}

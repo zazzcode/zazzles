@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // dominatingGuards lists the checks that dominate n. A check that does not
@@ -174,7 +175,7 @@ func (f *phpFlow) addressGuard(n *sitter.Node) (analysis.AuthorizationGuard, boo
 		name := strings.TrimPrefix(f.callName(n), "\\")
 		args := phpArgs(n)
 		switch name {
-		case "in_array":
+		case analysispacks.PHPArrayMembership:
 			if len(args) >= 2 {
 				src, ok = f.addressExpr(args[0])
 				lits = f.stringLiterals(args[1])
@@ -248,9 +249,9 @@ func (f *phpFlow) addressExpr(n *sitter.Node) (string, bool) {
 	case "member_call_expression":
 		name := strings.ToLower(phpText(f.module, phpField(n, "name")))
 		switch name {
-		case "getclientip", "getclientips":
+		case analysispacks.PHPSymfonyGetClientIPLower, analysispacks.PHPSymfonyGetClientIPsLower:
 			return analysis.AddressFrameworkIP, true
-		case "get":
+		case analysispacks.PHPSymfonyGet:
 			key := ""
 			if args := phpArgs(n); len(args) > 0 {
 				key, _ = phpStringLiteral(f.module, args[0])
@@ -473,7 +474,8 @@ func (f *phpFlow) storedGetter(n *sitter.Node) bool {
 		return false
 	}
 	switch strings.ToLower(name) {
-	case "getid", "getuser", "getowner", "getclientip", "getclientips":
+	case "getid", "getuser", "getowner", analysispacks.PHPSymfonyGetClientIPLower,
+		analysispacks.PHPSymfonyGetClientIPsLower:
 		return false
 	}
 	return true
@@ -486,7 +488,7 @@ func (f *phpFlow) requestSide(n *sitter.Node) bool {
 	if n.Kind() == "variable_name" {
 		return true
 	}
-	if n.Kind() == "member_call_expression" && strings.EqualFold(phpText(f.module, phpField(n, "name")), "get") {
+	if n.Kind() == "member_call_expression" && strings.EqualFold(phpText(f.module, phpField(n, "name")), analysispacks.PHPSymfonyGet) {
 		return true
 	}
 	return false
@@ -605,7 +607,7 @@ func (f *phpFlow) authzExits(body *sitter.Node) bool {
 		c := last.NamedChild(0)
 		if c != nil && c.Kind() == "function_call_expression" {
 			name := strings.ToLower(strings.TrimPrefix(f.callName(c), "\\"))
-			return name == "exit" || name == "die"
+			return phpExitName(name)
 		}
 	}
 	return false

@@ -641,26 +641,33 @@ func composerBranchCommits(lock []byte) []string {
 // inputs and libraries with their advisories, and the gaps of discovery) between the saved findings and those replayed from
 // the raw evidence.
 func checkReplayedFindings(raw string, saved model.Findings) error {
+	return checkReplayedFindingsWithBuild(raw, saved, nil)
+}
+
+func checkReplayedFindingsWithBuild(raw string, saved model.Findings, running *model.RunBuild) error {
 	b, err := readBundle(raw)
 	if err != nil {
 		return bundleFailure("invalid", entry{"file", "raw/run.json"}, entry{"message", truncateText("the raw evidence cannot be read for replay: "+err.Error(), 512)})
 	}
+	b.runningBuild = running
 	replayed, err := b.replay()
 	if err != nil {
-		return bundleFailure("invalid", entry{"file", advisoryEvidencePath}, entry{"message", "the findings cannot be derived again from the raw evidence" + otherBuildHelp})
+		return bundleFailure("invalid", entry{"file", advisoryEvidencePath}, entry{"message", truncateText("the findings cannot be derived again from the raw evidence: "+err.Error(), 512)})
 	}
 	// Without a recorded digest the whole project list must be the one the raw evidence gives
 	// again: members, markers, inputs and counts included, not only the advisory facts. The
-	// release-age policy, the support dates and the pins to move are derived at publish, not by replay, so they are
-	// left out.
+	// release-age policy, the support dates, the pins to move and display-only advisory fields
+	// are left out.
 	project := func(f model.Findings) ([]byte, error) {
-		projects := slices.Clone(f.Projects)
+		projects := slices.Clone(stripAdvisoryDisplay(f).Projects)
 		for i := range projects {
 			projects[i].ReleaseAgePolicy = nil
 			projects[i].Support = nil
-			projects[i].RequiresMoves = nil
+			projects[i].RequiresMoves, projects[i].PinSet = nil, nil
 		}
-		return json.Marshal(projects)
+		return json.Marshal(struct {
+			Projects []model.Project `json:"projects"`
+		}{Projects: projects})
 	}
 	want, err1 := project(replayed)
 	got, err2 := project(saved)
@@ -668,7 +675,11 @@ func checkReplayedFindings(raw string, saved model.Findings) error {
 	discovery := saved.DiscoveryIncomplete == replayed.DiscoveryIncomplete &&
 		run.DiscoveryGapsNamed(saved.Limits) == run.DiscoveryGapsNamed(replayed.Limits)
 	if err1 != nil || err2 != nil || !bytes.Equal(want, got) || !discovery {
-		return bundleFailure("invalid", entry{"file", advisoryEvidencePath}, entry{"message", "findings.json does not match the findings derived from the raw evidence" + otherBuildHelp})
+		msg := "findings.json does not match the findings derived from the raw evidence" + otherBuildHelp
+		if err1 == nil && err2 == nil && !bytes.Equal(want, got) {
+			msg = b.formatMismatch("findings.json does not match the findings derived from the raw evidence", want, got)
+		}
+		return bundleFailure("invalid", entry{"file", advisoryEvidencePath}, entry{"message", truncateText(msg, 512)})
 	}
 	return nil
 }

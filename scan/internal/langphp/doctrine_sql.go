@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 const (
@@ -95,7 +96,7 @@ func (f *phpFlow) doctrineSQLCall(n *sitter.Node, receiver phpValue, method stri
 	case "doctrine_manager", "doctrine_registry", "doctrine_repository", "doctrine_builder", "doctrine_query":
 		return f.doctrineORMCall(n, receiver, kind, method, nodes, values)
 	}
-	if receiver.class == "" && receiver.classDecl == nil && doctrineDBALConnectionOperation(method) {
+	if receiver.class == "" && receiver.classDecl == nil && doctrineDBALConnectionOperation(doctrineDBALOperation(method)) {
 		gap := f.gap("php_call_unresolved", "Doctrine-compatible operation has no resolved receiver", n)
 		f.gaps = append(f.gaps, gap)
 		v := phpTransfer(phpProtect(sliceFrom(values, 0), "unknown"), f.module.evidence("call_argument_dependency", n))
@@ -105,16 +106,18 @@ func (f *phpFlow) doctrineSQLCall(n *sitter.Node, receiver phpValue, method stri
 	return phpValue{}, false
 }
 
-func doctrineDBALConnectionOperation(method string) bool {
-	return method == "executequery" || method == "executestatement" || doctrineDBALFetch(method)
+// doctrineDBALOperation uses the zero operation for an unknown name.
+func doctrineDBALOperation(method string) analysispacks.PHPDoctrineDBALOperation {
+	row, _ := analysispacks.PHPDoctrineDBALMethods.Get(method)
+	return row.Operation
 }
 
-func doctrineDBALFetch(method string) bool {
-	switch method {
-	case "fetchone", "fetchassociative", "fetchnumeric", "fetchallassociative", "fetchallnumeric", "fetchfirstcolumn", "iterateassociative":
-		return true
-	}
-	return false
+func doctrineDBALConnectionOperation(op analysispacks.PHPDoctrineDBALOperation) bool {
+	return op == analysispacks.PHPDBALQuery || op == analysispacks.PHPDBALStatement || doctrineDBALFetch(op)
+}
+
+func doctrineDBALFetch(op analysispacks.PHPDoctrineDBALOperation) bool {
+	return op == analysispacks.PHPDBALFetch || op == analysispacks.PHPDBALFetchOne
 }
 
 func (f *phpFlow) doctrineDBALCall(n *sitter.Node, receiver phpValue, kind, method string, nodes []*sitter.Node, values []phpValue) (phpValue, bool) {
@@ -123,63 +126,74 @@ func (f *phpFlow) doctrineDBALCall(n *sitter.Node, receiver phpValue, kind, meth
 		if len(values) == 0 {
 			break
 		}
-		if method == "prepare" {
+		op := doctrineDBALOperation(method)
+		if op == analysispacks.PHPDBALPrepare {
 			return f.newDoctrineQuery(n, nodes[0], values[0], receiver, "doctrine_statement"), true
 		}
-		if doctrineDBALConnectionOperation(method) {
+		if doctrineDBALConnectionOperation(op) {
 			query := f.newDoctrineQuery(n, nodes[0], values[0], receiver, "doctrine_statement")
 			if len(values) > 1 {
 				query = f.doctrineBind(n, query, values[1], false)
 			}
-			return f.doctrineDBALResult(n, f.runDoctrineQuery(n, query, doctrineDBALDriver), method), true
+			return f.doctrineDBALResult(n, f.runDoctrineQuery(n, query, doctrineDBALDriver), op), true
 		}
 	case "doctrine_statement":
-		switch method {
-		case "bindparam", "bindvalue":
+		op := doctrineDBALOperation(method)
+		switch op {
+		case analysispacks.PHPDBALBind:
 			if len(values) >= 2 {
 				f.writeObject(f.doctrineBind(n, receiver, values[1], true))
 				return phpValue{}, true
 			}
-		case "executequery", "executestatement":
+		case analysispacks.PHPDBALQuery, analysispacks.PHPDBALStatement:
 			if len(values) > 0 {
 				receiver = f.doctrineBind(n, receiver, values[0], false)
 			}
-			return f.doctrineDBALResult(n, f.runDoctrineQuery(n, receiver, doctrineDBALDriver), method), true
+			return f.doctrineDBALResult(n, f.runDoctrineQuery(n, receiver, doctrineDBALDriver), op), true
 		}
 	case "doctrine_result":
-		if doctrineDBALFetch(method) {
-			return f.doctrineDBALResult(n, receiver, method), true
+		op := doctrineDBALOperation(method)
+		if doctrineDBALFetch(op) {
+			return f.doctrineDBALResult(n, receiver, op), true
 		}
 	}
 	return phpValue{}, false
 }
 
-func (f *phpFlow) doctrineDBALResult(n *sitter.Node, value phpValue, method string) phpValue {
-	if doctrineDBALFetch(method) {
+func (f *phpFlow) doctrineDBALResult(n *sitter.Node, value phpValue, op analysispacks.PHPDoctrineDBALOperation) phpValue {
+	if doctrineDBALFetch(op) {
 		v := f.sqlFetch(n, value)
-		if method == "fetchone" && len(v.columns) == 1 {
+		if op == analysispacks.PHPDBALFetchOne && len(v.columns) == 1 {
 			return f.projectValue(v, v.columns[0], n)
 		}
 		return v
 	}
-	if method == "executestatement" {
+	if op == analysispacks.PHPDBALStatement {
 		return phpValue{}
 	}
 	value.binding = "doctrine_result"
 	return value
 }
 
+// doctrineORMOperation returns zero for a miss. Finders, builder
+// text and fluent methods can still handle the call.
+func doctrineORMOperation(method string) analysispacks.PHPDoctrineORMOperation {
+	row, _ := analysispacks.PHPDoctrineORMMethods.Get(method)
+	return row.Operation
+}
+
 func (f *phpFlow) doctrineORMCall(n *sitter.Node, receiver phpValue, kind, method string, nodes []*sitter.Node, values []phpValue) (phpValue, bool) {
+	op := doctrineORMOperation(method)
 	switch kind {
 	case "doctrine_registry":
-		if method == "getmanager" {
+		if op == analysispacks.PHPORMRegistryManager {
 			return f.doctrineReceiver(n, doctrineManager), true
 		}
 	case "doctrine_repository":
-		switch method {
-		case "getentitymanager":
+		switch op {
+		case analysispacks.PHPORMRepositoryManager:
 			return f.doctrineReceiver(n, doctrineManager), true
-		case "createquerybuilder":
+		case analysispacks.PHPORMBuilder:
 			if receiver.classDecl != nil {
 				receiver.class = f.doctrineRepositoryEntity(receiver.classDecl)
 			}
@@ -189,37 +203,37 @@ func (f *phpFlow) doctrineORMCall(n *sitter.Node, receiver phpValue, kind, metho
 			return f.doctrineFinder(n, receiver, method, values)
 		}
 	case "doctrine_manager":
-		switch method {
-		case "getconnection":
+		switch {
+		case op == analysispacks.PHPORMConnection:
 			return f.doctrineReceiver(n, doctrineConnection), true
-		case "find":
+		case method == "find":
 			return f.doctrineFinder(n, receiver, method, values)
-		case "getrepository":
+		case op == analysispacks.PHPORMRepository:
 			if len(nodes) > 0 {
 				return phpValue{binding: "doctrine_repository", class: f.doctrineClassArgument(nodes[0])}, true
 			}
-		case "createquerybuilder":
+		case op == analysispacks.PHPORMBuilder:
 			return f.newDoctrineQuery(n, nil, phpValue{}, receiver, "doctrine_builder"), true
-		case "createquery", "createnativequery":
+		case op == analysispacks.PHPORMNewQuery:
 			if len(values) > 0 {
 				return f.newDoctrineQuery(n, nodes[0], values[0], receiver, "doctrine_query"), true
 			}
 		}
 	case "doctrine_builder":
-		if method == "getquery" {
+		if op == analysispacks.PHPORMBuilderQuery {
 			receiver.binding = "doctrine_query"
 			f.set.objects++
 			receiver.objectID = f.set.objects
 			return receiver, true
 		}
-		if first, end, ok := doctrineBuilderText(method, len(values)); ok {
-			if doctrineBuilderRoot(method) && len(nodes) > 0 {
+		if first, end, root, ok := doctrineBuilderText(method, len(values)); ok {
+			if root && len(nodes) > 0 {
 				if class := f.doctrineClassArgument(nodes[0]); class != "" {
 					receiver.class = class
 				}
 			}
 			for i := first; i < end; i++ {
-				if doctrineBuilderRoot(method) && len(values[i].deps) == 0 {
+				if root && len(values[i].deps) == 0 {
 					// An entity class constant or alias is not constructed text.
 					continue
 				}
@@ -228,32 +242,28 @@ func (f *phpFlow) doctrineORMCall(n *sitter.Node, receiver phpValue, kind, metho
 			f.writeObject(receiver)
 			return receiver, true
 		}
-		if q, ok := f.doctrineORMParameters(n, receiver, method, values); ok {
+		if q, ok := f.doctrineORMParameters(n, receiver, op, values); ok {
 			return q, true
 		}
 		// A fluent setter that adds no query text returns the same builder.
 		// Dropping it would lose the text the chain already carries.
 		return receiver, doctrineFluent(method)
 	case "doctrine_query":
-		switch method {
-		case "getresult", "getoneornullresult", "getsingleresult", "getsinglescalarresult", "getarrayresult",
-			"getscalarresult", "getsinglecolumnresult", "toiterable", "execute":
+		switch op {
+		case analysispacks.PHPORMMany, analysispacks.PHPORMOne, analysispacks.PHPORMScalar:
 			f.runDoctrineQuery(n, receiver, doctrineORMDriver)
-			switch method {
-			case "getresult", "getarrayresult", "toiterable", "execute", "getoneornullresult", "getsingleresult":
-				if receiver.class != "" {
-					return f.doctrineResultEntity(n, receiver.class, method != "getoneornullresult" && method != "getsingleresult"), true
-				}
+			if op != analysispacks.PHPORMScalar && receiver.class != "" {
+				return f.doctrineResultEntity(n, receiver.class, op == analysispacks.PHPORMMany), true
 			}
 			return phpValue{}, true
-		case "setdql", "setsql":
+		case analysispacks.PHPORMText:
 			if len(values) > 0 {
 				receiver = f.doctrineQueryText(receiver, nodes[0], values[0])
 				f.writeObject(receiver)
 			}
 			return receiver, true
 		}
-		if q, ok := f.doctrineORMParameters(n, receiver, method, values); ok {
+		if q, ok := f.doctrineORMParameters(n, receiver, op, values); ok {
 			return q, true
 		}
 		return receiver, doctrineFluent(method)
@@ -278,46 +288,36 @@ func (f *phpFlow) doctrineClassArgument(node *sitter.Node) string {
 	return f.set.classIndex().qualify(f.module, phpText(f.module, name), name.StartByte())
 }
 
-func doctrineBuilderText(operation string, args int) (first, end int, ok bool) {
-	switch operation {
-	case "where", "andwhere", "orwhere", "having", "andhaving", "orhaving", "select", "addselect",
-		"orderby", "addorderby", "groupby", "addgroupby", "set", "from", "update", "delete", "indexby":
-		return 0, args, true
-	case "add":
-		// add(dqlPartName, dqlPart): the part is query text.
-		return min(1, args), min(2, args), true
-	case "join", "innerjoin", "leftjoin":
-		return 3, min(4, args), true
+// doctrineBuilderText gives the half-open interval and whether the
+// first node can name a root. A short join keeps its start at three.
+func doctrineBuilderText(operation string, args int) (first, end int, root, ok bool) {
+	row, ok := analysispacks.PHPDoctrineBuilderTexts.Get(operation)
+	if !ok {
+		return 0, 0, false, false
 	}
-	return 0, 0, false
-}
-
-// doctrineBuilderRoot reports the operations whose first argument names the
-// root entity of the query.
-func doctrineBuilderRoot(operation string) bool {
-	return operation == "from" || operation == "update" || operation == "delete"
+	switch row.Range {
+	case analysispacks.PHPDoctrinePart:
+		return min(1, args), min(2, args), row.Root, true
+	case analysispacks.PHPDoctrineCondition:
+		return 3, min(4, args), row.Root, true
+	}
+	return 0, args, row.Root, true
 }
 
 // doctrineFluent lists QueryBuilder and Query setters that return the receiver
 // and contribute neither query text nor a bound value.
 // https://www.doctrine-project.org/projects/doctrine-orm/en/2.20/reference/query-builder.html
 func doctrineFluent(method string) bool {
-	switch method {
-	case "setmaxresults", "setfirstresult", "distinct", "setcacheable", "setcacheregion", "setlifetime",
-		"setcachemode", "resetdqlpart", "resetdqlparts", "sethint", "sethydrationmode", "usequerycache",
-		"enableresultcache", "disableresultcache", "setresultcachelifetime", "setresultcacheid",
-		"setlockmode", "setfetchmode", "setquerycachelifetime":
-		return true
-	}
-	return false
+	_, ok := analysispacks.PHPDoctrineFluentSetters.Get(method)
+	return ok
 }
 
-func (f *phpFlow) doctrineORMParameters(n *sitter.Node, q phpValue, method string, values []phpValue) (phpValue, bool) {
+func (f *phpFlow) doctrineORMParameters(n *sitter.Node, q phpValue, op analysispacks.PHPDoctrineORMOperation, values []phpValue) (phpValue, bool) {
 	index := 0
-	switch method {
-	case "setparameter":
+	switch op {
+	case analysispacks.PHPORMParameter:
 		index = 1
-	case "setparameters":
+	case analysispacks.PHPORMParameters:
 	default:
 		return phpValue{}, false
 	}

@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -203,7 +204,7 @@ func (f *pythonFlow) pathParts(m *pythonModule, n *sitter.Node) ([]*sitter.Node,
 		}
 	case "call":
 		q := f.importedAs(m, n.ChildByFieldName("function"))
-		if !pyModeledPathCalls[q] && !pyPathObjectNames[q] {
+		if _, ok := analysispacks.PythonPathTransforms.Get(q); !ok {
 			return nil, false
 		}
 		args := n.ChildByFieldName("arguments")
@@ -234,7 +235,7 @@ func (f *pythonFlow) pathObject(m *pythonModule, n *sitter.Node) bool {
 		switch n.Kind() {
 		case "call":
 			n = n.ChildByFieldName("function")
-			if pyPathObjectNames[f.importedAs(m, n)] {
+			if transform, _ := analysispacks.PythonPathTransforms.Get(f.importedAs(m, n)); transform.Constructor {
 				return true
 			}
 		case "attribute":
@@ -367,15 +368,13 @@ func (f *pythonFlow) pythonPathGuards(call *sitter.Node, u *analysis.CandidateUs
 	} else if len(sites) == 1 {
 		climb(sites[0])
 	}
-	// Also attach verified import declaration for any terminating abort/HTTPException
-	// used inside dominating guards so the model knows abort(403) does not fall through.
+	// Attach the original import once for each declaration used by exit calls in these guards.
 	for _, g := range guards {
 		if n := parse.NodeAt(m.tree.RootNode(), g.Span.StartByte, g.Span.EndByte); n != nil {
 			pyWalk(n, func(c *sitter.Node) {
 				if c.Kind() == "call" {
 					callee := pyText(m, c.ChildByFieldName("function"))
-					switch f.qualified(callee) {
-					case "flask.abort", "werkzeug.exceptions.abort", "sys.exit", "fastapi.HTTPException":
+					if f.exitCall(callee) {
 						root := strings.Split(callee, ".")[0]
 						if imp, ok := m.imports[root]; ok && imp.node != nil && !declSeen[int(imp.node.StartByte())] {
 							declSeen[int(imp.node.StartByte())] = true

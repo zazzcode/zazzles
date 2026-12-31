@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // pollutionMembershipGuard reads literal collections whose contents cannot
@@ -44,8 +45,8 @@ func pollutionMembershipGuard(m *sourceModule, call *sitter.Node, key string, pa
 			return nil, false
 		}
 		list = pollutionUnwrap(args.NamedChild(0))
-	case "includes":
-		if !pollutionBuiltin(m, call, "Array", "prototype.includes") {
+	case analysispacks.JSIncludes:
+		if !pollutionBuiltin(m, call, "Array", "prototype."+analysispacks.JSIncludes) {
 			return nil, false
 		}
 	default:

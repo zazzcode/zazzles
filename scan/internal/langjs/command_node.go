@@ -8,22 +8,10 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
-// Node child_process operations. Contract IDs are owned by the catalog;
-// the parser only selects one after the import/require binding is verified.
-var nodeCommandOps = map[string]struct {
-	contract string
-	shell    bool
-}{
-	"exec":         {analysispacks.NodeShellContract, true},
-	"execSync":     {analysispacks.NodeShellContract, true},
-	"execFile":     {analysispacks.NodeArgvContract, false},
-	"execFileSync": {analysispacks.NodeArgvContract, false},
-	"spawn":        {analysispacks.NodeArgvContract, false},
-	"spawnSync":    {analysispacks.NodeArgvContract, false},
-}
-
+// childProcessModule reports a spelling of the module child_process.
 func childProcessModule(module string) bool {
-	return module == "child_process" || module == "node:child_process"
+	_, ok := analysispacks.NodeCommandModules.Get(module)
+	return ok
 }
 
 // readCommandDestructuring records `const { exec, spawn: run } = require('child_process')`.
@@ -70,7 +58,7 @@ func (f *flow) nodeCommandBinding(call, fn *sitter.Node) (string, []analysis.Evi
 		} else {
 			return "", nil, false
 		}
-		if _, known := nodeCommandOps[b.name]; !known || bindingReassigned(m, name) {
+		if _, known := analysispacks.NodeCommandCalls.Get(b.name); !known || bindingReassigned(m, name) {
 			return "", nil, false
 		}
 		return b.name, []analysis.Evidence{m.evidence("sink_binding", b.declaration), m.evidence("sink_binding", fn)}, true
@@ -80,7 +68,7 @@ func (f *flow) nodeCommandBinding(call, fn *sitter.Node) (string, []analysis.Evi
 			return "", nil, false
 		}
 		op := prop.Utf8Text(m.src)
-		if _, known := nodeCommandOps[op]; !known {
+		if _, known := analysispacks.NodeCommandCalls.Get(op); !known {
 			return "", nil, false
 		}
 		switch obj.Kind() {
@@ -185,9 +173,9 @@ func (f *flow) commandCall(call, fn, args *sitter.Node) bool {
 	if !ok || args == nil {
 		return false
 	}
-	spec := nodeCommandOps[op]
-	b := &jsCommandBuilder{f: f, facts: &analysis.CommandFacts{Operation: "child_process." + op, ContractID: spec.contract, Platform: "posix", APIShellMode: "disabled", EffectiveShellMode: "disabled", ArgvShape: "none", Operands: []analysis.CommandOperand{}, Paths: []analysis.CommandPath{}}}
-	if spec.shell {
+	spec, _ := analysispacks.NodeCommandCalls.Get(op)
+	b := &jsCommandBuilder{f: f, facts: &analysis.CommandFacts{Operation: analysispacks.NodeChildProcess + "." + op, ContractID: spec.Contract, Platform: "posix", APIShellMode: "disabled", EffectiveShellMode: "disabled", ArgvShape: "none", Operands: []analysis.CommandOperand{}, Paths: []analysis.CommandPath{}}}
+	if spec.Shell {
 		b.facts.APIShellMode, b.facts.EffectiveShellMode = "enabled", "enabled"
 	}
 	var nodes []*sitter.Node
@@ -208,11 +196,11 @@ func (f *flow) commandCall(call, fn, args *sitter.Node) bool {
 	var argvNode, optionsNode *sitter.Node
 	for _, n := range nodes[1:] {
 		switch {
-		case n.Kind() == "array" && !spec.shell && argvNode == nil && optionsNode == nil:
+		case n.Kind() == "array" && !spec.Shell && argvNode == nil && optionsNode == nil:
 			argvNode = n
 		case isFunction(n):
 		case optionsNode == nil && (n.Kind() == "object" || n.Kind() == "identifier" || n.Kind() == "member_expression" || n.Kind() == "call_expression"):
-			if argvNode == nil && !spec.shell && n.Kind() != "object" {
+			if argvNode == nil && !spec.Shell && n.Kind() != "object" {
 				// A non-literal second argument may be an argv array or options.
 				argvNode = n
 			} else {
@@ -221,7 +209,7 @@ func (f *flow) commandCall(call, fn, args *sitter.Node) bool {
 		}
 	}
 	firstSlot := analysis.CommandSlotShell
-	if !spec.shell {
+	if !spec.Shell {
 		firstSlot = analysis.CommandSlotExecutable
 	}
 	// Options first: shell mode decides how the operands are read.
@@ -230,18 +218,18 @@ func (f *flow) commandCall(call, fn, args *sitter.Node) bool {
 		configEvidence = optionsNode
 		if optionsNode.Kind() != "object" {
 			b.facts.APIShellMode, b.facts.EffectiveShellMode = "unknown", "unknown"
-			if spec.shell {
+			if spec.Shell {
 				b.facts.APIShellMode = "enabled"
 				b.facts.EffectiveShellMode = "enabled"
 			}
 			b.gap("command_options_unresolved", "process options are not an object literal", optionsNode)
 		} else if props, resolved := jsOptions(f.module, optionsNode); !resolved {
-			if !spec.shell {
+			if !spec.Shell {
 				b.facts.APIShellMode, b.facts.EffectiveShellMode = "unknown", "unknown"
 			}
 			b.gap("command_options_unresolved", "process options contain a spread, computed or duplicate key", optionsNode)
 		} else {
-			f.nodeShellOption(b, spec.shell, props, optionsNode)
+			f.nodeShellOption(b, spec.Shell, props, optionsNode)
 			for _, key := range []string{"cwd", "env"} {
 				if v := props[key]; v != nil {
 					if value := f.quiet(v); len(value.deps) > 0 {
@@ -259,7 +247,7 @@ func (f *flow) commandCall(call, fn, args *sitter.Node) bool {
 	// A literal shell as the executable with -c keeps an interpreter command operand.
 	interpreterCommand := -1
 	literalExe, _ := stringLiteral(nodes[0], f.module.src)
-	if !spec.shell && argvNode != nil && argvNode.Kind() == "array" {
+	if !spec.Shell && argvNode != nil && argvNode.Kind() == "array" {
 		switch literalExe {
 		case "sh", "bash", "/bin/sh", "/bin/bash", "/usr/bin/sh", "/usr/bin/bash":
 			if argvNode.NamedChildCount() >= 2 {
@@ -275,7 +263,7 @@ func (f *flow) commandCall(call, fn, args *sitter.Node) bool {
 			b.gap("command_interpreter_unsupported", "Windows or PowerShell interpreter semantics are not modeled", nodes[0])
 		}
 	}
-	b.facts.JoinedShellText = !spec.shell && b.facts.EffectiveShellMode == "enabled" && b.facts.Interpreter == ""
+	b.facts.JoinedShellText = !spec.Shell && b.facts.EffectiveShellMode == "enabled" && b.facts.Interpreter == ""
 	b.operand(firstSlot, nodes[0], first)
 	switch {
 	case argvNode == nil:
@@ -321,7 +309,7 @@ func (f *flow) commandCall(call, fn, args *sitter.Node) bool {
 	gaps := append(append([]analysis.Gap{}, f.gaps...), b.gaps...)
 	use := analysis.CandidateUse{ID: fmt.Sprintf("use:%s:%s:%d", f.invocation.ID, f.module.file, call.StartByte()), EntryID: f.entry.ID, InvocationContextID: f.invocation.ID,
 		Kind: "command_execution_candidate", Sink: f.module.evidence("command_execution_candidate", call), Dependencies: b.deps, Context: context, Gaps: gaps,
-		Command: b.facts, APIModel: analysispacks.CommandContract(spec.contract), Assessment: analysis.Assessment{Status: "not_run"}}
+		Command: b.facts, APIModel: analysispacks.CommandContract(spec.Contract), Assessment: analysis.Assessment{Status: "not_run"}}
 	f.addUse(use)
 	return true
 }

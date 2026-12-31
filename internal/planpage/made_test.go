@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"html"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -57,17 +58,28 @@ func drawn(t *testing.T, r plan.Record) string {
 	return b.String()
 }
 
-var (
-	tagForm   = regexp.MustCompile(`<[^>]*>`)
-	spaceForm = regexp.MustCompile(`\s+`)
-	styleForm = regexp.MustCompile(`(?s)<style>.*?</style>`)
-	headForm  = regexp.MustCompile(`<h([1-6])[^>]*>`)
-)
+var headForm = regexp.MustCompile(`<h([1-6])[^>]*>`)
 
-// plain gives what a person reads: the text without markup.
+// plain gives what a person reads: the text without markup. An element for code stands inside a word
+// or a sentence, so it leaves no space.
 func plain(doc string) string {
-	doc = tagForm.ReplaceAllString(styleForm.ReplaceAllString(doc, ""), " ")
-	return strings.TrimSpace(spaceForm.ReplaceAllString(html.UnescapeString(doc), " "))
+	doc = shown(doc)
+	if i := strings.Index(doc, "<style>"); i >= 0 {
+		doc = doc[:i] + doc[strings.Index(doc, "</style>"):]
+	}
+	var out strings.Builder
+	for doc != "" {
+		text, tag, more := strings.Cut(doc, "<")
+		out.WriteString(text)
+		if !more {
+			break
+		}
+		tag, doc, _ = strings.Cut(tag, ">")
+		if tag != "code" && tag != "/code" {
+			out.WriteByte(' ')
+		}
+	}
+	return strings.Join(strings.Fields(html.UnescapeString(out.String())), " ")
 }
 
 // part cuts out what stands below the heading with an ID, up to the next heading of its level or higher.
@@ -148,6 +160,14 @@ func notRead(s *plan.Step) {
 }
 
 func noLine(s *plan.Step) { s.Line, s.Moves[0].Line = plan.LineNotStated, plan.LineNotStated }
+
+// lineOpen gives a step a line that nobody knows, in a project whose versions state lines.
+func lineOpen(s *plan.Step) {
+	noLine(s)
+	for _, about := range []string{"line", "moves.line"} {
+		s.Open = append(s.Open, plan.Open{About: about, Reason: plan.ReasonLineNotStated, Look: "both texts of " + s.ID})
+	}
+}
 
 func waits(s *plan.Step) {
 	s.Runtime = plan.StepRuntime{State: plan.RuntimeNeeded, Runtime: "kiln", Requires: "9"}
@@ -272,6 +292,28 @@ func emptyProject(t *testing.T, reason string) plan.Record {
 	return made(t, in)
 }
 
+// forcedOfB has a forced version of Option B on the common trunk, because the major upgrade waits for a
+// runtime and the forced version does not.
+func forcedOfB(t *testing.T) plan.Record {
+	in := madeProject("yard", madeStep("rope"), madeStep("nail", forced), madeStep("mast", leaves, waits), madeStep("hook", forced, leaves))
+	in.Runtimes = []plan.Runtime{kiln()}
+	return made(t, in)
+}
+
+// twoOnOne has a common step that waits for a runtime and a major upgrade that does not, so two pull
+// requests stand on one.
+func twoOnOne(t *testing.T) plan.Record {
+	in := madeProject("yard", madeStep("rope"), madeStep("wire", waits), madeStep("mast", leaves))
+	in.Runtimes = []plan.Runtime{kiln()}
+	return made(t, in)
+}
+
+func oneNotAudited(t *testing.T) plan.Record {
+	web := without("web", plan.AboutPlan, plan.NoPlanProjectNotAudited)
+	web.Affected = count(0, plan.BasisEvaluated)
+	return made(t, madeProject("api", madeStep("rope")), web)
+}
+
 func forkWithValues(t *testing.T) plan.Record {
 	t.Helper()
 	r := saved(t, "F1")
@@ -292,15 +334,56 @@ func forkWithValues(t *testing.T) plan.Record {
 func everyPage(t *testing.T) map[string]plan.Record {
 	out := map[string]plan.Record{"made-no-lines": noLines(t), "made-forced-leaves": forcedLeaves(t), "made-forced-only-in-A": forcedOnlyInA(t),
 		"made-400-steps": largePlan(t), "made-fork-with-values": forkWithValues(t), "made-nothing-affected": emptyProject(t, plan.NoPlanNothingAffected),
-		"made-not-audited": emptyProject(t, plan.NoPlanProjectNotAudited),
-		"made-rich-stack":  richStack(t), "made-rich-fork": richFork(t), "made-one-affected": oneAffected(t)}
+		"made-not-audited":              emptyProject(t, plan.NoPlanProjectNotAudited),
+		"made-forced-of-B-on-the-trunk": forcedOfB(t), "made-two-on-one": twoOnOne(t), "made-one-not-audited": oneNotAudited(t),
+		"made-rich-stack": richStack(t), "made-rich-fork": richFork(t), "made-one-affected": oneAffected(t),
+		"made-pins-and-nothing-counted": pinsAlone(t, count(0, plan.BasisEvaluated)),
+		"made-pins-and-no-count":        pinsAlone(t, dice{}.open("affected")),
+		"made-declared-and-forced":      declaredAndForced(t), "made-two-separate-plans": twoPlans(t), "made-forced-below": forcedBelow(t), "made-thin-pieces": thinPieces(t)}
 	for _, check := range []string{plan.CheckInput, plan.CheckRuntime, plan.CheckUnits, plan.CheckNeeds, plan.CheckBalance} {
 		out["made-not-placed-"+check] = notPlaced(t, check)
+	}
+	for _, status := range []string{plan.StatusSupported, plan.StatusEnding, plan.StatusEOL} {
+		out["made-runtime-of-today-"+status] = runtimeOfToday(t, status)
 	}
 	for _, name := range slices.Concat(sampleNames, handNames) {
 		out[name] = saved(t, name)
 	}
 	return out
+}
+
+// drawnPage is a record with its drawn page.
+type drawnPage struct {
+	name, doc string
+	record    plan.Record
+}
+
+var chosen, all []drawnPage
+
+// chosenPages has the pages of everyPage. They are drawn once for all tests, which only read them.
+func chosenPages(t *testing.T) []drawnPage {
+	t.Helper()
+	if chosen == nil {
+		records := everyPage(t)
+		for _, name := range slices.Sorted(maps.Keys(records)) {
+			chosen = append(chosen, drawnPage{name, drawn(t, records[name]), records[name]})
+		}
+	}
+	return chosen
+}
+
+// allPages adds those of the records that are made at random.
+func allPages(t *testing.T) []drawnPage {
+	t.Helper()
+	if all == nil {
+		out := slices.Clone(chosenPages(t))
+		for i := range randomPages {
+			r := randomRecord(t, uint64(i))
+			out = append(out, drawnPage{fmt.Sprintf("random-%03d", i), drawn(t, r), r})
+		}
+		all = out
+	}
+	return all
 }
 
 func forge() plan.Runtime {
@@ -363,10 +446,108 @@ func richStack(t *testing.T) plan.Record {
 	})
 }
 
+// pinsAlone has a fixed release for a pinned package, and a count that does not fit it.
+func pinsAlone(t *testing.T, affected plan.Count) plan.Record {
+	in := without("quarry", plan.AboutPlan, plan.NoPlanPinsWithoutOrder)
+	in.Affected = affected
+	return changed(t, made(t, in), func(b *plan.Beside) { b.Pins = []plan.Pin{{Package: "chisel", Today: "0.3", Fixed: "0.4"}} })
+}
+
 func oneAffected(t *testing.T) plan.Record {
 	in := madeProject("stile", madeStep("post"))
 	in.Affected = count(1, plan.BasisEvaluated)
 	return made(t, in)
+}
+
+// runtimeOfToday has a plan that changes no runtime, and one that is in use with a state of its support.
+func runtimeOfToday(t *testing.T, status string) plan.Record {
+	return changed(t, made(t, madeProject("pottery", madeStep("glaze"))), func(b *plan.Beside) {
+		b.Support = []plan.Support{{Name: "kiln", Today: &plan.SupportLine{Line: "7", Status: status, End: ptr("2027-04")}, DeclaredIn: []string{"kiln.cfg"}}}
+	})
+}
+
+// writing gives a step the package that it writes, with its texts of today and of tomorrow.
+func writing(name, before, after string) func(*plan.Step) {
+	return func(s *plan.Step) {
+		s.Name = name
+		s.Edits[0].Value, s.Edits[0].Before, s.Edits[0].After, s.Edits[0].Target = name, before, after, after
+		if before == "" {
+			s.Open = append(s.Open, plan.Open{About: "edits.before", Reason: plan.ReasonValueNotRead, Look: "ledger.toml"})
+		}
+	}
+}
+
+// declaredAndForced has two options that both declare mast and force it in one file, each with releases of its own.
+// Each text of today is known of one option only. Option A writes one release in two entries, and takes a third out.
+func declaredAndForced(t *testing.T) plan.Record {
+	in := madeProject("wharf", madeStep("mast", leaves, writing("mast", "", "3.0.0")), madeStep("mast-forced", forced, leaves, writing("mast", "1.9.0", "3.0.1")),
+		madeStep("boom", forced, lineOpen), madeStep("gaff", forced, lineOpen))
+	in.OptionA = ptr(planInput(madeStep("mast", writing("mast", "2.0.0", "2.0.4")), madeStep("mast-again", writing("mast", "2.0.0", "2.0.4")), madeStep("mast-forced", forced, writing("mast", "", "2.0.5")),
+		madeStep("mast-too", func(s *plan.Step) { s.Name = "mast" }, taking("ledger.toml"))))
+	return made(t, in)
+}
+
+// thinPieces has two bars with a piece at the edge of what the drawing can show: one is as wide as its number needs
+// and no wider, and one would have no width.
+func thinPieces(t *testing.T) plan.Record {
+	project := func(dir string, affected int) plan.ProjectInput {
+		in := madeProject(dir, madeStep("post"))
+		in.Affected = count(affected, plan.BasisEvaluated)
+		return in
+	}
+	r := made(t, project("mole", 39), project("weir", 900)) // of 590, one of 39 has 15 and one of 900 none
+	for i, p := range r.Projects {
+		b := *p.Beside
+		b.Severity = slices.Clone(b.Severity)
+		for j := range b.Severity {
+			b.Severity[j].Critical, b.Severity[j].High = 1, b.Severity[j].High-1
+		}
+		if r.Projects[i] = p.WithBeside(b); r.Projects[i].Beside == nil {
+			t.Fatal(r.Projects[i].Open)
+		}
+	}
+	return r
+}
+
+// forcedBelow has only a forced version below the major upgrade, and nobody worked out what the end clears.
+func forcedBelow(t *testing.T) plan.Record {
+	in := madeProject("reef", madeStep("kelp", forced), madeStep("coral", leaves))
+	in.Plan.Cleared = dice{}.open("cleared")
+	r, err := plan.Build(plan.Input{Identity: plan.Identity{Target: "clay-shop", Build: plan.ToolBuild{AuditVersion: "0.0.0"}}, Projects: []plan.ProjectInput{in}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r
+}
+
+// twoPlans has a fork of which no two parts share a word: each step, package, file and address says whose it is. Each
+// option has two steps that wait for the raise, one that does not, and forced versions beside each.
+func twoPlans(t *testing.T) plan.Record {
+	of := func(part string, change ...func(*plan.Step)) []plan.Step {
+		var out []plan.Step
+		for _, step := range []plan.Step{madeStep(part+"-wait", waits), madeStep(part+"-wait-too", waits), madeStep(part + "-free"),
+			madeStep(part+"-force", forced), madeStep(part+"-force-on", forced, needing(part+"-wait")), madeStep(part+"-unread", notRead)} {
+			step.Edits[0].File = part + "-file.toml"
+			step.Moves = append(step.Moves, plan.Move{Name: part + "-moved", From: "1", To: "2", Line: plan.LineLeaves})
+			for _, c := range change {
+				c(&step)
+			}
+			out = append(out, step)
+		}
+		return out
+	}
+	in := madeProject("delta", append(of("trunk"), of("east", leaves)...)...)
+	in.OptionA = ptr(planInput(append(of("trunk"), of("west")...)...))
+	in.Affected, in.Runtimes = count(20, plan.BasisEvaluated), []plan.Runtime{kiln()}
+	r := made(t, in)
+	return changed(t, r, func(b *plan.Beside) {
+		richValues(r.Projects[0], b)
+		b.JudgedOn = &plan.JudgedOn{Name: "kiln", Line: ptr("7"), IsToday: plan.IsTodayYes}
+		for i, part := range []string{"west", "east"} {
+			installed := plan.PackageCount{Name: part + "-wait", Version: "2.0.0", Count: 1}
+			b.StaysOpen[i].Packages = []plan.PackageCount{installed, installed} // two copies, in two places
+		}
+	})
 }
 
 // richValues gives each step a time of its own, and limits, young releases and facts beside the plan.
@@ -400,7 +581,9 @@ func richFork(t *testing.T) plan.Record {
 		both := b.StaysOpen[0]
 		both.Source, both.Count, both.Severity, both.OpenAt = "left:both", 3, plan.SeverityModerate, []string{plan.PlaceOptionA, plan.PlaceOptionB}
 		both.Packages, both.Reason.Text, both.Way.Text = []plan.PackageCount{{Name: "gull", Version: "1", Count: 1}, {Name: "gull", Version: "2", Count: 2}}, "Nobody looked.", "Wait."
-		b.StaysOpen[0].Count, b.StaysOpen[1].Count = b.StaysOpen[0].Count-3, b.StaysOpen[1].Count-3
+		for i := range b.StaysOpen {
+			b.StaysOpen[i].Count, b.StaysOpen[i].Packages[0].Count = b.StaysOpen[i].Count-3, b.StaysOpen[i].Packages[0].Count-3
+		}
 		b.StaysOpen = append(b.StaysOpen, both)
 		b.Severity = []plan.SeverityRow{{At: plan.AtToday, Critical: 2, High: 6, Moderate: 7, Low: 4, Unknown: 1},
 			{At: plan.PlaceOptionA, Critical: 1, High: 5, Moderate: 5, Low: 4}, {At: plan.PlaceOptionB, High: 1, Moderate: 3, Low: 2, Unknown: 1}}

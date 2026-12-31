@@ -14,6 +14,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/internal/testprogram"
 )
 
 const releaseAgeGeneric = "unsupported package-manager configuration; audit scope and read-only execution could not be verified"
@@ -52,9 +53,7 @@ func releaseAgeEnv(t *testing.T, tc releaseAgeCase) (string, string, string, Env
 	script := strings.Replace(string(get(t, "../testdata/fake-tools/tool.sh")), "#!/bin/sh\n",
 		"#!/bin/sh\nprintf '%s\\n' \"${npm_config_min_release_age-unset} ${NPM_CONFIG_MIN_RELEASE_AGE-unset} ${pnpm_config_minimum_release_age-unset}\" >> \"$FAKE_ENV_LOG\"\n", 1)
 	for _, tool := range []string{"npm", "pnpm"} {
-		if err := os.WriteFile(filepath.Join(bin, tool), []byte(script), 0o755); err != nil {
-			t.Fatal(err)
-		}
+		testprogram.Write(t, filepath.Join(bin, tool), []byte(script))
 	}
 	setenv(t, "PATH", bin)
 	setenv(t, "FAKE_ENV_LOG", envLog)

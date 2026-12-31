@@ -25,6 +25,7 @@ to it and does not repeat it.
 | Whether a change waits for the findings baseline | [What a change needs from contract 09](implementation-plan.md#what-a-change-needs-from-contract-09) |
 | The judged run of the eight samples, and the scale of what this work can decide | [The fresh run](implementation-plan.md#the-fresh-run-of-2026-12-28), [the scale](implementation-plan.md#the-scale-said-plainly) |
 | The types, the lookup and what the names test does | [Contract 20](20-python-command-calls.md#d-3--the-shared-types-and-the-lookup) |
+| How far the names test reaches for a name of one word, and what passes it | [Contract 22](22-js-module-operations.md#d-6--the-names-test-and-a-name-of-one-word) |
 | The trial with DOMPurify | [Contract 21](21-package-evidence-in-requests.md#the-trial-of-2026-12-28) |
 | The pass rule, and the budget of judged scans | [Contract 09](09-findings-baseline.md#d-5--the-pass-rule-the-gains-and-how-each-is-computed) |
 | The contracts of the first plan, which are not in the tree | [The existing contracts](implementation-plan.md#the-existing-contracts) |
@@ -63,7 +64,51 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 
 | First recorded | Document |
 | --- | --- |
-| 2026-12-28 | [Implementation plan](implementation-plan.md) |
+| 2026-12-31 | [59 — JavaScript and TypeScript callbacks](59-js-callbacks.md) |
+| 2026-12-31 | [60 — Java inherited method names](60-java-object-methods.md) |
+| 2026-12-31 | [61 — Java HTTP entries and their parameters](61-java-http.md) |
+| 2026-12-31 | [62 — Java logging method names](62-java-logging.md) |
+| 2026-12-31 | [63 — Java annotation elements](63-java-annotation-elements.md) |
+| 2026-12-31 | [64 — Java implicit type names](64-java-implicit-types.md) |
+| 2026-12-31 | [65 — Java interpreter names](65-java-interpreter-names.md) |
+| 2026-12-31 | [66 — PHP Doctrine fluent setters](66-php-doctrine-setters.md) |
+| 2026-12-31 | [67 — PHP Doctrine builder text and roots](67-php-doctrine-builder.md) |
+| 2026-12-31 | [68 — PHP Doctrine DBAL methods](68-php-doctrine-dbal.md) |
+| 2026-12-31 | [69 — PHP Doctrine ORM methods](69-php-doctrine-orm.md) |
+| 2026-12-30 | [38 — JavaScript database package names](38-js-store-packages.md) |
+| 2026-12-30 | [39 — JavaScript Prisma method names](39-js-prisma-methods.md) |
+| 2026-12-30 | [40 — JavaScript model write names](40-js-model-writes.md) |
+| 2026-12-30 | [41 — JavaScript SQL method names](41-js-sql-methods.md) |
+| 2026-12-30 | [42 — Java servlet request methods](42-java-servlet-methods.md) |
+| 2026-12-30 | [43 — Java receiver names](43-java-receiver-names.md) |
+| 2026-12-30 | [44 — Java instance method names](44-java-instance-methods.md) |
+| 2026-12-30 | [45 — Java static binding names](45-java-static-bindings.md) |
+| 2026-12-30 | [46 — PHP string transform names](46-php-string-transforms.md) |
+| 2026-12-30 | [47 — PHP string calls with unknown effect](47-php-string-calls.md) |
+| 2026-12-30 | [48 — PHP file call names](48-php-file-calls.md) |
+| 2026-12-30 | [49 — PHP MySQLi function names](49-php-mysqli-calls.md) |
+| 2026-12-30 | [50 — PHP callback names](50-php-callbacks.md) |
+| 2026-12-30 | [51 — Symfony request, bag and upload method names](51-symfony-inputs.md) |
+| 2026-12-30 | [52 — Python final names for function selection](52-python-final-names.md) |
+| 2026-12-30 | [53 — Qualified Python framework calls](53-python-framework-calls.md) |
+| 2026-12-30 | [54 — Control flow and Python exit calls](54-control-flow.md) |
+| 2026-12-30 | [55 — JavaScript and TypeScript exit calls](55-js-exits.md) |
+| 2026-12-30 | [56 — PHP named exits](56-php-exits.md) |
+| 2026-12-30 | [57 — Python callbacks](57-python-callbacks.md) |
+| 2026-12-30 | [58 — JavaScript and TypeScript receiver reads](58-js-receiver-reads.md) |
+| 2026-12-29 | [26 — The output libraries and template engines of the JavaScript reader, as rows](26-js-output-libraries.md) |
+| 2026-12-29 | [28 — PHP process calls, output transforms and validators](28-php-builtins.md) |
+| 2026-12-29 | [29 — Python directory and archive calls](29-python-path-calls.md) |
+| 2026-12-29 | [30 — PHP array and file predicates](30-php-predicates.md) |
+| 2026-12-29 | [31 — Python client and redirect names](31-python-destinations.md) |
+| 2026-12-29 | [32 — Python path functions, constructors and methods](32-python-path-tables.md) |
+| 2026-12-29 | [33 — PHP numeric results](33-php-numeric-results.md) |
+| 2026-12-29 | [34 — PHP digest calls](34-php-digests.md) |
+| 2026-12-29 | [35 — PHP content effects](35-php-content-effects.md) |
+| 2026-12-29 | [36 — JavaScript independent results](36-js-independent-results.md) |
+| 2026-12-29 | [37 — JavaScript model finder names](37-js-model-finders.md) |
 | 2026-12-28 | [09 — The baseline, the census and the sample fixtures](09-findings-baseline.md) |
 | 2026-12-28 | [20 — The first slice: the command calls of Python](20-python-command-calls.md) |
 | 2026-12-28 | [21 — The import and the version of a package, shown to the decision model](21-package-evidence-in-requests.md) |
+| 2026-12-28 | [22 — The calls of `child_process` and `fs` of the JavaScript reader, as rows](22-js-module-operations.md) |
+| 2026-12-28 | [Implementation plan](implementation-plan.md) |

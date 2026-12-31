@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -23,7 +24,7 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 	if f.rebound(fn) {
 		defer func() { out = f.underOpenName(fn, out, given, own) }()
 	}
-	if q == "flask.render_template" {
+	if q == analysispacks.PythonFlaskRenderTemplate {
 		f.followedCall(n)
 		before := len(f.report.Uses)
 		f.templateUsed = map[string]bool{}
@@ -95,7 +96,8 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 	// models, which can consume a call such as send_from_directory whole.
 	f.pathCall(n, fn, receiver, object, method, false)
 	f.uploadCall(n, fn, object, receiver, method, nodes, values)
-	if receiver.binding == "jinja_environment" && method == "from_string" && len(values) > 0 && len(values[0].deps) > 0 {
+	if receiver.binding == "jinja_environment" && method == analysispacks.PythonFromString &&
+		len(values) > 0 && len(values[0].deps) > 0 {
 		f.pythonInterpreter(n, "jinja2.Environment.from_string", fn, values[0], "code", "python-template-source-v1")
 	}
 	if v, ok := f.frameworkCall(n, q, nodes, values, all); ok {
@@ -112,7 +114,9 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 		return pythonValue{binding: "db_cursor", driver: receiver.driver, evidence: append(receiver.evidence, m.evidence("sink_binding", n))}
 	}
 	connectionExecution := receiver.binding == "db_connection" && (receiver.driver == "sqlite3" || receiver.driver == "psycopg")
-	operation := method == "execute" || method == "executemany" || (method == "executescript" && receiver.driver == "sqlite3")
+	operation := method == analysispacks.PythonExecute ||
+		method == analysispacks.PythonExecuteMany ||
+		(method == analysispacks.PythonExecuteScript && receiver.driver == "sqlite3")
 	if (connectionExecution || receiver.binding == "db_cursor") && operation {
 		result := f.sql(n, object, values, receiver)
 		result.binding = "db_cursor"
@@ -129,7 +133,7 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 			return v
 		}
 	}
-	if receiver.binding == "jinja_file" && method == "render" {
+	if receiver.binding == "jinja_file" && method == analysispacks.PythonRender {
 		f.renderJinjaFile(n, receiver)
 		return pythonValue{rendered: true}
 	}
@@ -139,7 +143,7 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 	if v, ok := f.containerWrite(n, object, method, receiver, values); ok {
 		return v
 	}
-	if receiver.binding == "jinja_template" && method == "render" {
+	if receiver.binding == "jinja_template" && method == analysispacks.PythonRender {
 		arguments := all
 		// Escaping affects substituted variables, never text compiled as template source.
 		if receiver.constant {
@@ -174,7 +178,7 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 	if v, ok := f.generalRequestCall(n, receiver, object, method, nodes, values); ok {
 		return v
 	}
-	if q == "threading.Thread" {
+	if q == analysispacks.PythonThread {
 		return f.threadValue(n)
 	}
 	if method == "start" && receiver.thread != nil {
@@ -298,7 +302,7 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 			f.gaps = append(f.gaps, f.gap("python_dispatch_unresolved", "Request-dependent call lacks a supported callable: "+name, n))
 		}
 	}
-	if pyPathObjectNames[q] {
+	if transform, _ := analysispacks.PythonPathTransforms.Get(q); transform.Constructor {
 		// A pathlib object keeps the value's dependencies; the receiver of a later
 		// read or write method carries the effective path.
 		v.binding = "pathlib_path"
@@ -309,7 +313,7 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 	if makesPackageLogger(f.installed(fn)) {
 		v.binding = pyPackageLogger
 	}
-	if strings.HasPrefix(q, "tarfile.") && pyArchiveOpens[q] != "" {
+	if row, ok := analysispacks.PythonPathCalls.Get(q); ok && row.TarReceiver {
 		// Opened TarFile carries archive provenance into extractall.
 		v.binding = "tarfile_archive"
 	}

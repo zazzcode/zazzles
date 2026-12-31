@@ -31,9 +31,9 @@ type phpDigest struct {
 func digestAlgorithm(m *phpModule, name string, nodes []*sitter.Node) (string, bool) {
 	algorithm := ""
 	switch name {
-	case "md5", "sha1", "crc32":
+	case analysispacks.PHPMD5, analysispacks.PHPSHA1, analysispacks.PHPCRC32:
 		algorithm = name
-	case "hash", "hash_hmac":
+	case analysispacks.PHPHash, analysispacks.PHPHashHMAC:
 		if len(nodes) > 0 {
 			if algo, ok := phpStringLiteral(m, nodes[0]); ok && algo != "" {
 				algorithm = strings.ToLower(algo)
@@ -50,7 +50,7 @@ func digestAlgorithm(m *phpModule, name string, nodes []*sitter.Node) (string, b
 // digestInput is the argument a digest hashes.
 func digestInput(name string, nodes []*sitter.Node) *sitter.Node {
 	i := 0
-	if name == "hash" || name == "hash_hmac" || name == "hash_pbkdf2" {
+	if name == analysispacks.PHPHash || name == analysispacks.PHPHashHMAC || name == "hash_pbkdf2" {
 		i = 1
 	}
 	if i < len(nodes) {

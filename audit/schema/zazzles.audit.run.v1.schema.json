@@ -118,6 +118,10 @@
       "description": "The runtime schedule snapshot the runtime baselines and the runtime lifecycle were evaluated on, held inline; written when a baseline was evaluated or a project was recognized. Replay reads it, never the schedule built into the binary.",
       "$ref": "#/$defs/RuntimeSchedules"
     },
+    "runtime_upgrade": {
+      "description": "The setting for the upgrade of a runtime near its end of life. Replay reads it, never the settings of the target. Absent in a bundle of an earlier build; --reevaluate then takes 6.",
+      "$ref": "#/$defs/RuntimeUpgrade"
+    },
     "support_dates": {
       "description": "The support date snapshot of libraries and frameworks, held inline. Replay reads it, never the one built into the binary. Absent in a bundle of an earlier build, which has no support fields.",
       "$ref": "#/$defs/SupportDates"
@@ -232,6 +236,21 @@
         "assessed_at",
         "sha256",
         "snapshot"
+      ],
+      "additionalProperties": false
+    },
+    "RuntimeUpgrade": {
+      "description": "When the plan has an upgrade of the runtime.",
+      "type": "object",
+      "properties": {
+        "months_before_eol": {
+          "description": "How many months before the end of life of a runtime's line the plan has its upgrade: runtime.upgrade_months_before_eol in .zazzles/settings.yaml, 6 without it. At most 24.",
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "months_before_eol"
       ],
       "additionalProperties": false
     },
@@ -1683,7 +1702,8 @@
             "registry",
             "schedules",
             "publisher",
-            "repository"
+            "repository",
+            "deps_dev"
           ]
         },
         "requests": {
@@ -1844,6 +1864,25 @@
       "description": "RunRecord holds the origin and the subsequent enrichment settings of a bundle.",
       "type": "object",
       "properties": {
+        "id": {
+          "description": "The ID of the run that collected the data, a UUIDv7: IDs in order are runs in order. A replay and enrich keep it. id, generated_at and worktree are all there, or none is: a run of an earlier build has none.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "generated_at": {
+          "description": "When the run collected the data. The generated_at at the top of the file says when the file was written.",
+          "type": "string"
+        },
+        "worktree": {
+          "description": "Whether target_revision is all that was audited: clean, dirty (uncommitted changes, or a lockfile that Git does not track), no_git (the folder has no Git) or unknown.",
+          "type": "string",
+          "enum": [
+            "clean",
+            "dirty",
+            "no_git",
+            "unknown"
+          ]
+        },
         "command": {
           "description": "The command of this run record.",
           "type": "string"

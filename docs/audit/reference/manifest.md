@@ -28,7 +28,7 @@ A bundle holds each file once: `findings.json` and `remediation.json` at the top
 under `raw/` the manifest, tool evidence, `remediation-inputs.json.gz` and, with
 `--evaluation-trace`, `evaluation-trace.jsonl.gz`. `raw/run.json` names neither `evidence.json` nor
 [`remediation-plan.json`](records.md#remediation-plan): `audit query validate` builds both again to
-check them, and `report.html` and `digest.md` show the plan as before. It does not name
+check them. It does not name
 [`remediation-plan.html`](../guides/remediation-plan.md) either, and `validate` does not check the page. When a runtime baseline was evaluated or a
 project was recognized, the manifest holds the schedule snapshot inline as `runtime_schedules`:
 the `snapshot` object and the `sha256` of its canonical bytes. The snapshot
@@ -37,7 +37,10 @@ lists each runtime's `boundary` rule, the `interpretation` of its source's end d
 `sources` (`url`, `revision`, `sha256`, `retrieved`) and its `lines`: each `line` with its
 `release`, `prerelease_start`, `lts_start` when recorded for a Node.js line, `active_end` and
 `security_end` (the first unsupported day or
-month) and `provisional`. The manifest also holds the support dates of libraries inline as
+month) and `provisional`. `runtime_upgrade` holds `months_before_eol`, the
+[setting for the upgrade of a runtime](../guides/maintenance.md#when-audit-plans-an-upgrade-of-the-runtime) from the target.
+Every run has it. A replay reads it here and never in the target, `ingest --raw --reevaluate` keeps it, and a run of an older
+build without it gets 6 there. The manifest also holds the support dates of libraries inline as
 `support_dates`: `assessed_at`, the time every status is computed for, the `snapshot`, its `sha256`,
 and `public_defaults`, the directories of the Python projects whose settings and `pyproject.toml` lead
 only to the public index. The snapshot
@@ -117,7 +120,7 @@ and got. A replay makes the same findings from it without a request; see
 
 | Field | Meaning |
 | --- | --- |
-| `keyed` | Whether `ZAZZLES_AUDIT_GITHUB_TOKEN` was set. The token is never saved. When GitHub refuses it, the rows left open for that reason have the `cause` `HTTP 401, token refused` |
+| `keyed` | Whether `ZAZZLES_AUDIT_GITHUB_TOKEN` was set. The token is never saved. When GitHub refuses it, the rows left open for that reason have the `cause` `HTTP 401, token refused`. The `cause` `npm registry` with the state `rate_limited` names the npm registry's limit; without a cause it was GitHub's |
 | `packages[]` | Each public package with the `repositories` asked and its `state`: `checked`, or the reason why not, with a short `cause` for a failure. When no advisory of its repositories names it, Audit asks GitHub's Advisory Database where the known advisories were published and asks there too; `published_elsewhere` means that the database has advisories for it, but no repository that was asked names it |
 | `repositories[]` | Each repository with `state`, `fetched_at` and the published advisories that concern the installed packages, with ranges and fixes as the publisher wrote them |
 | `not_public[]` | Installed versions not proven to come from a public registry. No request was made for them |
@@ -137,7 +140,7 @@ replay writes its own `timings` and omits `cache`, because it consults no source
 | `timings.phases[]` | `name` and `ms` for each phase that ran, in this order: `discover`, `native_audit`, `copy_graph`, `advisories`, `freshness`, `candidate_capture`, `candidate_evaluation`, `usage_scan`, `digest`, `projection`, `render`, `publish`. `candidate_capture` is time inside registry and package advisory fetches, prefetch included; `candidate_evaluation` is the rest of evaluation |
 | `cache.dir` | How the shared cache directory was chosen: `user-cache`, `env` (`ZAZZLES_AUDIT_CACHE`) or `flag` (`--cache-dir`). The path is never recorded |
 | `cache.enabled`, `cache.disabled_reason` | Whether the cache was used; when not, `flag` (`--no-cache`) or `unwritable` |
-| `cache.sources[]` | One entry for each source the run consulted, from `osv`, `nvd`, `epss`, `kev`, `registry`, `schedules`, `publisher` and `repository`, with network `requests`, cache `hits`, `oldest_hit_age_s` when there were hits, the age limit `limit_s` applied in this run, and for `nvd` whether requests were `keyed` |
+| `cache.sources[]` | One entry for each source the run consulted, from `osv`, `nvd`, `epss`, `kev`, `registry`, `schedules`, `publisher`, `repository` and `deps_dev`, with network `requests`, cache `hits`, `oldest_hit_age_s` when there were hits, the age limit `limit_s` applied in this run, and for `nvd` whether requests were `keyed`. For the repository addresses of npm packages, `deps_dev` counts the requests to deps.dev and `repository` those to npm. The saved addresses of both count as `repository` hits |
 
 ## Project passes and raw evidence
 

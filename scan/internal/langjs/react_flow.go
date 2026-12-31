@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // moduleDirective returns the leading directive of a module ("use client" or
@@ -56,7 +57,7 @@ func reactClientModule(m *sourceModule) bool {
 		return true
 	}
 	for _, imp := range m.imports {
-		if imp.module == "react" || imp.module == "next/navigation" || imp.module == "client-only" {
+		if imp.module == "react" || imp.module == analysispacks.NextNavigation || imp.module == "client-only" {
 			return true
 		}
 	}
@@ -102,7 +103,7 @@ func nextNavigation(m *sourceModule, fn *sitter.Node) string {
 		return ""
 	}
 	imp, ok := m.imports[fn.Utf8Text(m.src)]
-	if !ok || imp.module != "next/navigation" {
+	if !ok || imp.module != analysispacks.NextNavigation {
 		return ""
 	}
 	return imp.name
@@ -298,14 +299,15 @@ func (f *flow) reactCall(n, fn, args *sitter.Node) (value, bool) {
 	}
 	method := prop.Utf8Text(src)
 	switch method {
-	case "forEach", "map", "filter", "find", "some", "every", "flatMap":
+	case analysispacks.JSForEach, analysispacks.JSMap, analysispacks.JSFilter,
+		analysispacks.JSFind, analysispacks.JSSome, analysispacks.JSEvery, analysispacks.JSFlatMap:
 		if args.NamedChildCount() > 0 && isFunction(args.NamedChild(0)) {
 			receiver := f.eval(obj)
 			r := f.reactCallback(args.NamedChild(0), &receiver)
-			if method == "map" || method == "flatMap" {
+			if method == analysispacks.JSMap || method == analysispacks.JSFlatMap {
 				return f.transfer(r, "collection_map", n), true
 			}
-			if method == "filter" || method == "find" {
+			if method == analysispacks.JSFilter || method == analysispacks.JSFind {
 				return f.transfer(receiver, "collection_filter", n), true
 			}
 			return value{}, true

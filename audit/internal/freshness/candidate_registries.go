@@ -19,9 +19,14 @@ import (
 )
 
 const (
-	PyPI      = "pypi.org"
+	PyPI = "pypi.org"
+	// PyPIFiles is PyPI's own file server. Audit reads wheel metadata files and small source archives from it.
+	PyPIFiles = "files.pythonhosted.org"
 	Packagist = "repo.packagist.org"
 )
+
+// pypiSimple starts the path of a package's index.
+const pypiSimple = "/simple/"
 
 // CandidateEcosystem reports whether the client reads the registry of a graph node's ecosystem. Ask
 // it before an empty RegistryCandidateKey is read as "an npm package". It is an explicit list,
@@ -41,6 +46,25 @@ func RegistryCandidateKey(ecosystem, name string) string {
 	default:
 		return ""
 	}
+}
+
+// CandidateKey is the key of a package in the candidate inputs: the name of an npm package, else its
+// RegistryCandidateKey. It is empty for a package that the client does not read.
+func CandidateKey(ecosystem, name string) string {
+	if model.NPMPackages(ecosystem) {
+		return name
+	}
+	return RegistryCandidateKey(ecosystem, name)
+}
+
+// Package returns the saved answer about a package, without a request.
+func (s CandidateSnapshot) Package(ecosystem, name string) (CandidatePackage, bool) {
+	packages := s.Registries
+	if model.NPMPackages(ecosystem) {
+		packages = s.Packages
+	}
+	pkg, ok := packages[CandidateKey(ecosystem, name)]
+	return pkg, ok
 }
 
 func splitRegistryKey(key string) (ecosystem, name string) {
@@ -100,6 +124,11 @@ type pypiFile struct {
 	Yanked         *bool             `json:"yanked"`
 	RequiresPython json.RawMessage   `json:"requires_python"`
 	Digests        map[string]string `json:"digests"`
+	URL            string            `json:"url"`
+	Uploaded       string            `json:"upload_time_iso_8601"`
+	Size           int64             `json:"size"`
+	// Metadata is false, or holds the SHA-256 of the metadata file beside a wheel.
+	Metadata json.RawMessage `json:"core-metadata"`
 }
 
 type pypiResponse struct {
@@ -158,16 +187,15 @@ func (c *CandidateClient) readPyPI(ctx context.Context, name string) CandidatePa
 				release.DependencyReason = "metadata_limit"
 			default:
 				c.limits.lookups--
-				releaseDocument, reason := c.document(ctx, address+"/"+url.PathEscape(version)+"/json")
-				body, releaseFetched := releaseDocument.body, releaseDocument.fetched
+				document, reason := c.pypiRelease(ctx, name, version)
 				if reason != "" {
 					release.DependencyReason = reason
 				} else {
 					// The record is as old as the oldest document it was built from.
-					if releaseFetched.Before(record.Fetched) {
-						record.Fetched = releaseFetched
+					if document.fetched.Before(record.Fetched) {
+						record.Fetched = document.fetched
 					}
-					readPyPIRelease(body, name, version, &release)
+					readPyPIRelease(document.details, name, version, &release)
 				}
 			}
 		}
@@ -287,12 +315,11 @@ func wheelNames(files []pypiFile) []string {
 	return names
 }
 
-func readPyPIRelease(body []byte, name, version string, release *CandidateRelease) {
+func readPyPIRelease(details pypiResponse, name, version string, release *CandidateRelease) {
 	if release.DependencyReason != "" {
 		return
 	}
-	var details pypiResponse
-	if json.Unmarshal(body, &details) != nil || model.PythonPackage(details.Info.Name) != name ||
+	if model.PythonPackage(details.Info.Name) != name ||
 		details.Info.Version != version || len(details.URLs) != 1 || pypiArtifact(details.URLs).Artifact != release.Artifact {
 		release.DependencyReason = "release_identity_unverified"
 		return
@@ -434,11 +461,62 @@ var registrySpec = regexp.MustCompile(`^[a-zA-Z0-9._+*~^<>=|!, -]+$`)
 
 func safeRegistrySpec(value string) bool { return len(value) <= 256 && registrySpec.MatchString(value) }
 
+// needEvidence says what a release's own requirement of the runtime is worth beside a reason.
+type needEvidence int
+
+const (
+	// needNotRead is the answer for a reason without an entry below.
+	needNotRead needEvidence = iota
+	// needWhenStated: a requirement that is there was read, and one that is missing can have been left out.
+	needWhenStated
+	// needRead: the requirement was read, also when there is none.
+	needRead
+)
+
+var (
+	ineligibleReasons  = []string{"artifact_unavailable", "release_yanked"}
+	eligibilityReasons = []string{"artifact_status_unknown", "artifact_identity_unknown", "artifact_runtime_ambiguous",
+		"artifact_runtime_unknown", "artifact_target_unknown", "release_identity_unverified"}
+	// dependencyReasons holds every reason why the dependencies of a release are not known.
+	dependencyReasons = map[string]needEvidence{
+		"": needRead,
+		// The requirement is read from the files of the release, before its dependencies.
+		"artifact_dependencies_ambiguous": needRead,
+		"metadata_limit":                  needRead,
+		"metadata_unavailable":            needRead,
+		"metadata_timeout":                needRead,
+		"release_identity_unverified":     needNotRead,
+		// The requirement stands among the dependencies.
+		"release_dependencies_unknown":      needWhenStated,
+		"dependency_selector_unknown":       needWhenStated,
+		"platform_selector_unknown":         needWhenStated,
+		"virtual_or_conflicting_dependency": needWhenStated,
+	}
+	// runtimeSelectors are the names under which the registries with reasons keep that requirement.
+	runtimeSelectors = []string{"php", "python_full_version"}
+)
+
+// RuntimeNeed returns what a release needs of the runtime: empty when it asks for nothing, nil when its need
+// was not read. A registry's answer that Audit could not use has an empty list too.
+func (r CandidateRelease) RuntimeNeed() map[string]string {
+	if r.Ineligible != "" || r.EligibilityUnknown != "" {
+		return nil
+	}
+	stated := slices.ContainsFunc(runtimeSelectors, func(name string) bool { return r.Engines[name] != "" })
+	if evidence := dependencyReasons[r.DependencyReason]; evidence == needNotRead || evidence == needWhenStated && !stated {
+		return nil
+	}
+	if r.Engines == nil && r.Omitted("engines") {
+		return map[string]string{}
+	}
+	return r.Engines
+}
+
 func validRegistryRelease(ecosystem, version string, release CandidateRelease) bool {
-	if release.Integrity != "" || release.Tarball != "" || len(release.OmittedFields) != 0 ||
-		!slices.Contains([]string{"", "artifact_unavailable", "release_yanked"}, release.Ineligible) ||
-		!slices.Contains([]string{"", "artifact_status_unknown", "artifact_identity_unknown", "artifact_runtime_ambiguous", "artifact_runtime_unknown", "artifact_target_unknown", "release_identity_unverified"}, release.EligibilityUnknown) ||
-		!slices.Contains([]string{"", "artifact_dependencies_ambiguous", "metadata_limit", "metadata_unavailable", "metadata_timeout", "release_identity_unverified", "release_dependencies_unknown", "dependency_selector_unknown", "platform_selector_unknown", "virtual_or_conflicting_dependency"}, release.DependencyReason) {
+	_, known := dependencyReasons[release.DependencyReason]
+	if release.Integrity != "" || release.Tarball != "" || len(release.OmittedFields) != 0 || !known ||
+		release.Ineligible != "" && !slices.Contains(ineligibleReasons, release.Ineligible) ||
+		release.EligibilityUnknown != "" && !slices.Contains(eligibilityReasons, release.EligibilityUnknown) {
 		return false
 	}
 	if ecosystem == "python" {
@@ -520,6 +598,18 @@ func (s CandidateSnapshot) EligibleAt(assessedAt time.Time, maxAge time.Duration
 	for _, target := range s.TargetRequirements {
 		if !eligible(target.Fetched) {
 			return false
+		}
+	}
+	if set := s.PythonSet; set != nil {
+		for _, release := range set.Releases {
+			if !eligible(release.Fetched) {
+				return false
+			}
+		}
+		for _, index := range set.Indexes {
+			if !eligible(index.Fetched) {
+				return false
+			}
 		}
 	}
 	return !assessedAt.IsZero() && maxAge >= 0

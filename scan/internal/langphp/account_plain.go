@@ -8,6 +8,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -51,7 +52,7 @@ func plainSQLCall(m *phpModule, n *sitter.Node) *sitter.Node {
 	switch n.Kind() {
 	case "function_call_expression":
 		switch strings.ToLower(phpText(m, phpField(n, "function"))) {
-		case "mysqli_query", "mysqli_real_query", "mysqli_prepare":
+		case analysispacks.PHPMySQLiQuery, analysispacks.PHPMySQLiRealQuery, analysispacks.PHPMySQLiPrepare:
 			if len(args) >= 2 {
 				return args[1]
 			}
@@ -106,7 +107,7 @@ func plainAssignments(m *phpModule) map[string]plainAssigned {
 			return
 		}
 		fn := strings.ToLower(strings.TrimPrefix(phpText(m, phpField(right, "function")), `\`))
-		if fn == "password_hash" {
+		if fn == analysispacks.PHPPasswordHash {
 			vars[name] = plainAssigned{call: right}
 			return
 		}

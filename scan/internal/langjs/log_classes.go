@@ -7,6 +7,7 @@ import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/internal/sensitivefields"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -51,6 +52,8 @@ func (f *flow) classifyLogDeps(deps []analysis.Dependency, at *sitter.Node) (out
 			add("log_non_content_only", "only a derived non-content fact of "+label+" is logged")
 		case state == "unresolved":
 			add("log_transform_unresolved", label+" passes through a call whose effect on content is not modeled before logging: "+call)
+		case class != "container" && f.writtenBeforeLog(d, container, key):
+			add(parse.LogWrittenGap(label))
 		case class == "protocol_credential":
 			add("log_protocol_credential", label+" carries a credential under HTTP semantics and its content is written to the log")
 		case class == "container":
@@ -190,7 +193,9 @@ func contentPreservingCall(n *sitter.Node, src []byte) bool {
 			return false
 		}
 		switch p.Utf8Text(src) {
-		case "toString", "trim", "trimStart", "trimEnd", "toLowerCase", "toUpperCase", "slice", "substring", "substr", "concat", "join", "normalize", "padStart", "padEnd":
+		case "toString", "trim", "trimStart", "trimEnd", "toLowerCase", "toUpperCase",
+			analysispacks.JSSlice, "substring", "substr", analysispacks.JSConcat, analysispacks.JSJoin,
+			"normalize", "padStart", "padEnd":
 			return true
 		}
 	}

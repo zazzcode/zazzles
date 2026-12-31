@@ -80,6 +80,8 @@ func (f *phpFlow) phpLogUse(n *sitter.Node, value phpValue, written ...*sitter.N
 			kind, detail = "log_non_content_only", "only a derived non-content fact is emitted"
 		case d.protection == "unknown":
 			kind, detail = "log_transform_unresolved", "unmodeled content transformation"
+		case class != "container" && f.logWrites.Between(d.dep, phpLogPlace(d)):
+			kind, detail = parse.LogWrittenGap(key)
 		case class == "protocol_credential":
 			kind, detail = "log_protocol_credential", "HTTP credential content is emitted"
 		case class == "container":
@@ -129,7 +131,7 @@ func (f *phpFlow) recordLoggingPrivacy(n *sitter.Node, nodes []*sitter.Node, val
 		if i < len(values) {
 			for _, d := range values[i].deps {
 				container, field := phpLogOrigin(d)
-				if d.dep.Source.Kind == "input_source" && container != "" && field != "" && (d.protection == "" || d.protection == "raw") && len(d.dep.Transforms) == 0 {
+				if d.dep.Source.Kind == "input_source" && container != "" && field != "" && (d.protection == "" || d.protection == "raw") && len(d.dep.Transforms) == 0 && !f.logWrites.Between(d.dep, phpLogPlace(d)) {
 					sources = append(sources, parse.LoggingInput(field, d.dep))
 				}
 			}

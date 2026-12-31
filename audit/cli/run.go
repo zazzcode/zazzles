@@ -80,6 +80,15 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	if root, member := run.MemberTarget(target); root != "" {
 		return usage(stderr, fmt.Sprintf("%q uses the workspace lockfile at %q. Run Audit with --target %q --member %q", target, root, root, member))
 	}
+	settings, err := projectsettings.Load(target)
+	if err != nil {
+		return operational(stderr, err)
+	}
+	if options.out == "" {
+		if options.out, err = configuredOutput(target, settings.Reports.AuditFolder, rc.started, env.vars); err != nil {
+			return usage(stderr, err.Error())
+		}
+	}
 	out, err := destination(options.out, target, "", options.replace)
 	if err != nil {
 		return usage(stderr, err.Error())
@@ -88,10 +97,6 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		return usage(stderr, err.Error())
 	}
 	discoverStart := rc.now()
-	view, err := projectsettings.Resolve(target)
-	if err != nil {
-		return operational(stderr, err)
-	}
 	inventories, err := javaInventories(suppliedInventories, out)
 	if err != nil {
 		return usage(stderr, err.Error())
@@ -109,7 +114,8 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		return usage(stderr, err.Error())
 	}
 	b.vars = env.vars
-	b.reportView = view
+	b.reportView = settings.Reports.DefaultView
+	b.Manifest.RuntimeUpgrade = &runtimeUpgrade{settings.Runtime.UpgradeMonths}
 	// Measured releases are checked against the bundle's projects, after --ecosystems marked
 	// the projects it excludes.
 	observed, err := readRuntimeObservations(runtimeSources, b.Manifest.projects(), phpRuntimes)
@@ -154,12 +160,12 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	b.captureRecommendationInputs(target, detail, env)
 	b.captureSupportDates(target, env, now)
 	rc.add("native_audit", rc.now().Sub(nativeStart))
-	if err := b.capturePublisherAdvisories(&f, detail, env, rc, stderr); err != nil {
+	if err := b.capturePublisherAdvisories(&f, target, detail, packageFreshness, env, rc, stderr); err != nil {
 		return operational(stderr, err)
 	}
 	f.Remediation = &model.Remediation{}
 	b.candidates = newCandidateEvidence(detail, env, rc, b.publisherAnswers())
-	enrichFindings(&f, b.publisherAnswers(), detail, env, rc, stderr)
+	enrichFindings(&f, b.publisherAnswers(), b.readPackageAdvisories(f, detail, env, rc), detail, env, rc, stderr)
 	walk := b.assessPlatform(&f, target, phpRuntimes, now)
 	collectImageReports(&f, imageReports, now)
 	if err := b.captureRuntimes(f, target, walk, observed, now, "run"); err != nil {
@@ -177,6 +183,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 			return operational(stderr, err)
 		}
 	}
+	b.nameRun(f, target, out, env, rc)
 	if err := b.publish(out, f, options.replace, rc); err != nil {
 		return operational(stderr, err)
 	}

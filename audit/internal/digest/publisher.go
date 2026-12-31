@@ -49,14 +49,14 @@ var PublisherLimits = []string{
 	"A part of a larger project can be announced in the main project's repository. Audit finds that place when the vendor is known to it, or when GitHub's database already has an advisory for the package. The first advisory can be missed.",
 	"A publisher can announce some advisories in one repository and others in a second place.",
 	"A Python name that mixes `-`, `_` and `.` may not be found in GitHub's database.",
-	"A package that an upgrade newly brings in was not checked. Run Audit again after the upgrade.",
-	"An advisory whose text settles no version at all is listed as undecided and does not hold back a target.",
+	"An advisory whose text settles no version at all is listed as undecided.",
 }
 
 // publisherReasons words each reason, in the order shown.
 var publisherReasons = []struct{ code, text string }{
 	{tokenRefused, "GitHub refused the token"},
-	{"rate_limited", "GitHub's rate limit was reached"},
+	{publisher.RateLimited, "GitHub's rate limit was reached"},
+	{publisher.NPMRegistry, "The npm registry's rate limit was reached"},
 	{"offline", "Offline, and no saved answer"},
 	{"failed", "The lookup failed"},
 	{"no_access", "GitHub gave no access"},
@@ -69,7 +69,8 @@ var publisherReasons = []struct{ code, text string }{
 	{"inventory_incomplete", "The lockfile or the requirements hold entries that were not checked"},
 }
 
-// tokenRefused words the no_access rows of a refused token apart. It is not a saved reason.
+// tokenRefused words the no_access rows of a refused token apart, as the cause publisher.NPMRegistry
+// does the rate_limited rows of npm's limit. Neither is a saved reason.
 const tokenRefused = "token_refused"
 
 // stoppedEarly follows the counts of a check that another run can finish differently.
@@ -79,7 +80,29 @@ func publisherReason(n model.PublisherNotChecked) string {
 	if n.Reason == publisher.NoAccess && n.Cause == publisher.TokenRefused {
 		return tokenRefused
 	}
+	if n.Reason == publisher.RateLimited && n.Cause == publisher.NPMRegistry {
+		return publisher.NPMRegistry
+	}
 	return n.Reason
+}
+
+// PublisherLimitedBy tells whose rate limit left packages open. A row without a cause is GitHub's.
+func PublisherLimitedBy(c model.PublisherAdvisories) (github, npm bool) {
+	for _, n := range c.NotChecked {
+		reason := publisherReason(n)
+		github, npm = github || reason == publisher.RateLimited, npm || reason == publisher.NPMRegistry
+	}
+	return github, npm
+}
+
+func publisherLimit(c model.PublisherAdvisories) string {
+	switch github, npm := PublisherLimitedBy(c); {
+	case github && npm:
+		return "stopped by the rate limits of GitHub and the npm registry"
+	case npm:
+		return "stopped by the npm registry's rate limit"
+	}
+	return "stopped by GitHub's rate limit"
 }
 
 // PublisherTokenRefused says that GitHub refused the token and what to do, and is empty otherwise.
@@ -108,7 +131,7 @@ var lastingCauses = []string{publisher.TooManyPages, publisher.UnexpectedRedirec
 // refused token or for want of a saved answer. The other reasons and causes are the same in every run.
 func publisherStoppedEarly(c model.PublisherAdvisories) bool {
 	return slices.ContainsFunc(c.NotChecked, func(n model.PublisherNotChecked) bool {
-		return slices.Contains([]string{publisher.RateLimited, publisher.Offline, publisher.Failed, tokenRefused}, publisherReason(n)) &&
+		return slices.Contains([]string{publisher.RateLimited, publisher.NPMRegistry, publisher.Offline, publisher.Failed, tokenRefused}, publisherReason(n)) &&
 			!slices.Contains(lastingCauses, n.Cause)
 	})
 }
@@ -167,7 +190,7 @@ func NewPublisherText(f model.Findings) PublisherText {
 	if publisherStoppedEarly(*c) {
 		t.Verdict += " " + stoppedEarly
 	}
-	state := map[string]string{"done": "complete", "partial": "not complete", "rate_limited": "stopped by GitHub's rate limit", "failed": "failed",
+	state := map[string]string{"done": "complete", "partial": "not complete", "rate_limited": publisherLimit(*c), "failed": "failed",
 		"offline": "offline, saved answers only", "nothing_to_ask": "nobody to ask"}[c.State]
 	t.Condition = fmt.Sprintf("%s; %d of %s answered; %d of %s checked", state, c.RepositoriesAnswered, quantity(c.Repositories, "repository"),
 		c.PackagesChecked, quantity(c.Packages, "public package"))

@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -23,18 +24,19 @@ func readServlet(c *class) *servletInfo {
 	var info *servletInfo
 	for _, annotation := range httpAnnotations(modifiersOf(c.node)) {
 		pkg, role := annotationRole(c.src, c.resolve, annotation)
-		switch role {
-		case "Controller", "RestController":
+		kind, _ := analysispacks.JavaClassAnnotations.Get(role)
+		switch kind {
+		case analysispacks.JavaController, analysispacks.JavaRestController:
 			return nil
-		case "WebServlet":
+		case analysispacks.JavaServletMapping:
 			if info != nil {
 				info.path = "" // Two mappings compete.
 				continue
 			}
 			info = &servletInfo{mapping: annotation}
-			if namespace, ok := strings.CutSuffix(pkg, ".annotation"); ok {
+			if namespace, ok := strings.CutSuffix(pkg, analysispacks.JavaServletAnnotationSuffix); ok {
 				info.namespace = namespace
-				if path, _ := mappingPath(c.src, annotation, "urlPatterns"); path != "/" {
+				if path, _ := mappingPath(c.src, annotation, analysispacks.JavaServletElement); path != "/" {
 					info.path = path // The path "/" serves everything that no other servlet does.
 				}
 			}
@@ -43,17 +45,15 @@ func readServlet(c *class) *servletInfo {
 	return info
 }
 
-// The verbs that both readers of a saved report accept.
-var servletVerbs = map[string]string{"doGet": "GET", "doPost": "POST"}
-
 func servletHandler(m *method) (handler, bool) {
 	s, servlet := m.class.src, m.class.servlet
-	verb := servletVerbs[m.callable.Name]
+	entry, _ := analysispacks.JavaServletHandlers.Get(m.callable.Name)
+	verb := entry.Verb
 	if verb == "" || servlet.path == "" || hasModifier(m.node, "private") || m.isStatic() {
 		return handler{}, false
 	}
 	params := codeChildren(m.node.ChildByFieldName("parameters"))
-	if len(params) != 2 || !m.servletParameter(params[0], "HttpServletRequest") || !m.servletParameter(params[1], "HttpServletResponse") {
+	if len(params) != 2 || !m.servletParameter(params[0], analysispacks.JavaServletRequestClass) || !m.servletParameter(params[1], redirectMethod.SimpleReceiver) {
 		return handler{}, false
 	}
 	_, request := parameterParts(s, params[0])
@@ -68,7 +68,7 @@ func servletHandler(m *method) (handler, bool) {
 
 func (m *method) servletParameter(p *sitter.Node, name string) bool {
 	return p.Kind() == "formal_parameter" && p.ChildByFieldName("dimensions") == nil &&
-		m.resolve(m.class.src.text(p.ChildByFieldName("type"))) == m.class.servlet.namespace+".http."+name
+		m.resolve(m.class.src.text(p.ChildByFieldName("type"))) == m.class.servlet.namespace+analysispacks.JavaServletHTTPSegment+name
 }
 
 // servletEntries registers each handler of a servlet class. A class without one
@@ -100,72 +100,6 @@ func (s *source) servletEntries(out *analysis.AnalysisReport, c *class, methods 
 // classInstance identifies the object that serves the handlers of a class.
 func classInstance(c *class) string {
 	return fmt.Sprintf("java:%s:%s:%d", c.src.file.Span.File, c.src.file.SHA256, c.node.StartByte())
-}
-
-// A requestMethod says what a method of the request interface returns, and whether a
-// call is a read: its result holds text that the sender wrote, also inside an object.
-type requestMethod struct {
-	returns returnKind
-	read    bool
-}
-
-type returnKind uint8
-
-const (
-	objectResult returnKind = iota // Also for a method that the table lacks.
-	primitiveResult
-	noResult
-)
-
-// holdsNothing is a fact of the declaration: a number or a truth value cannot hold the
-// request. It is still chosen by the sender, so the caller gives it no inputs and does
-// not call it read text. Any other result that is no read can lead back to the request,
-// as that of startAsync does.
-func (m requestMethod) holdsNothing() bool { return m.returns != objectResult }
-
-// requestMethods is every method of ServletRequest and HttpServletRequest, in javax
-// and jakarta, through Servlet 6. In doubt a method is a read: a wrong "no read" costs
-// the source and leaves a gap, and a wrong read gives the model a record to judge.
-var requestMethods = map[string]requestMethod{
-	"getParameter": {objectResult, true}, "getParameterValues": {objectResult, true}, "getParameterMap": {objectResult, true},
-	"getParameterNames": {objectResult, true}, "getHeader": {objectResult, true}, "getHeaders": {objectResult, true},
-	"getHeaderNames": {objectResult, true}, "getTrailerFields": {objectResult, true}, "getContentType": {objectResult, true},
-	"getCookies": {objectResult, true}, "getRequestedSessionId": {objectResult, true}, "getQueryString": {objectResult, true},
-	"getRequestURI": {objectResult, true}, "getRequestURL": {objectResult, true}, "getPathInfo": {objectResult, true},
-	"getPathTranslated": {objectResult, true}, "getServletPath": {objectResult, true}, "getServerName": {objectResult, true},
-	"getInputStream": {objectResult, true}, "getReader": {objectResult, true}, "getPart": {objectResult, true},
-	"getParts":              {objectResult, true},
-	"getCharacterEncoding":  {objectResult, true}, // The charset of the Content-Type header, as written.
-	"getLocale":             {objectResult, true}, // Built from Accept-Language. A variant is free text.
-	"getLocales":            {objectResult, true},
-	"getContextPath":        {objectResult, true}, // Not decoded: the start of the URL as the sender wrote it.
-	"getHttpServletMapping": {objectResult, true}, // Its match value is a part of the URL.
-	"getMethod":             {objectResult, true}, // A caller of doGet can pass any verb.
-	"getProtocol":           {objectResult, true}, // A word of the request line.
-	"getScheme":             {objectResult, true}, // Behind a proxy a container can take it from a header.
-	"getRemoteAddr":         {objectResult, true}, // The same, from X-Forwarded-For.
-	"getRemoteHost":         {objectResult, true}, // A name that the owner of the address chose in DNS.
-	"getRemoteUser":         {objectResult, true}, // The name that the user logged in with.
-	"getUserPrincipal":      {objectResult, true},
-	"getAuthType":           {objectResult, true}, // A container can pass on the word of the header.
-	"getRealPath":           {objectResult, true}, // Holds its argument, which can be a request value.
-	"newPushBuilder":        {objectResult, true}, // Starts with the headers and query of the request.
-
-	"getAttribute": {objectResult, false}, "getAttributeNames": {objectResult, false}, "getSession": {objectResult, false},
-	"changeSessionId": {objectResult, false}, "getServletContext": {objectResult, false}, "getRequestDispatcher": {objectResult, false},
-	"getDispatcherType": {objectResult, false}, "startAsync": {objectResult, false}, "getAsyncContext": {objectResult, false},
-	"upgrade": {objectResult, false}, "getLocalAddr": {objectResult, false}, "getLocalName": {objectResult, false},
-	"getRequestId": {objectResult, false}, "getProtocolRequestId": {objectResult, false}, "getServletConnection": {objectResult, false},
-
-	"getContentLength": {primitiveResult, false}, "getContentLengthLong": {primitiveResult, false}, "getIntHeader": {primitiveResult, false},
-	"getDateHeader": {primitiveResult, false}, "getServerPort": {primitiveResult, false}, "getRemotePort": {primitiveResult, false},
-	"getLocalPort": {primitiveResult, false}, "isSecure": {primitiveResult, false}, "isAsyncStarted": {primitiveResult, false},
-	"isAsyncSupported": {primitiveResult, false}, "isTrailerFieldsReady": {primitiveResult, false}, "isUserInRole": {primitiveResult, false},
-	"isRequestedSessionIdValid": {primitiveResult, false}, "isRequestedSessionIdFromCookie": {primitiveResult, false}, "isRequestedSessionIdFromURL": {primitiveResult, false},
-	"isRequestedSessionIdFromUrl": {primitiveResult, false}, "authenticate": {primitiveResult, false},
-
-	"setAttribute": {noResult, false}, "removeAttribute": {noResult, false}, "setCharacterEncoding": {noResult, false},
-	"login": {noResult, false}, "logout": {noResult, false},
 }
 
 // requestRead gives the value of a read. It is a source of its own. The same call has

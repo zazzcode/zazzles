@@ -104,6 +104,11 @@ func (f *phpFlow) block(n *sitter.Node) bool {
 	if n == nil {
 		return false
 	}
+	if around := n.Parent(); around == nil || phpIsFunction(around) {
+		before := f.logWriteList
+		f.openLogWrites(n)
+		defer func() { f.logWriteList = before }() // an included page is read in the flow of the other
+	}
 	var list []*sitter.Node
 	for i := uint(0); i < n.NamedChildCount(); i++ {
 		list = append(list, n.NamedChild(i))
@@ -160,6 +165,7 @@ func (f *phpFlow) stmts(list []*sitter.Node) bool {
 		var alternativeGaps []analysis.Gap
 		for _, t := range targets {
 			b := f.clone()
+			b.logWriteList = f.logWriteList.Clone() // each reads the rest for itself
 			b.narrow(t.bindings)
 			b.inlineInclude(include, t)
 			if !b.stmts(list[i+1:]) {
@@ -177,6 +183,13 @@ func (f *phpFlow) stmts(list []*sitter.Node) bool {
 }
 
 func (f *phpFlow) stmt(n *sitter.Node) bool {
+	f.noteLogWritesUntil(n.StartByte())
+	ended := f.readStmt(n)
+	f.noteLogWritesUntil(n.EndByte())
+	return ended
+}
+
+func (f *phpFlow) readStmt(n *sitter.Node) bool {
 	switch n.Kind() {
 	case "php_tag", "text_interpolation", "comment":
 		return false
@@ -381,6 +394,7 @@ func (f *phpFlow) foreachBindings(n, body *sitter.Node) {
 	}
 	v := f.eval(collection)
 	f.noteArrayUse(n, v)
+	f.afterLogWrite(n, phpValue{})
 	keyed := len(targets) == 2
 	for i, t := range targets {
 		if t.Kind() == "by_ref" && t.NamedChildCount() == 1 {
@@ -413,11 +427,8 @@ func (f *phpFlow) terminatingCall(stmt *sitter.Node) bool {
 	if call.Kind() != "function_call_expression" {
 		return false
 	}
-	switch name := strings.ToLower(phpText(f.module, phpCallee(call))); name {
-	case "die", "exit":
-		return f.builtin(name)
-	}
-	return false
+	name := strings.ToLower(phpText(f.module, phpCallee(call)))
+	return phpExitName(name) && f.builtin(name)
 }
 
 func (f *phpFlow) switchStatement(n *sitter.Node) bool {

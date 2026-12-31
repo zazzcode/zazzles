@@ -7,12 +7,15 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // phpPlainCalls are built-ins that write no variable and return a new value.
 var phpPlainCalls = map[string]bool{
-	"mysqli_real_escape_string": true, "md5": true, "sha1": true, "stripslashes": true, "trim": true,
-	"intval": true, "isset": true, "empty": true, "is_object": true, "trigger_error": true,
+	analysispacks.PHPMySQLiRealEscapeString: true,
+	analysispacks.PHPMD5:                    true, analysispacks.PHPSHA1: true,
+	analysispacks.PHPStripSlashes: true, analysispacks.PHPTrim: true,
+	analysispacks.PHPIntegerConversion: true, "isset": true, "empty": true, "is_object": true, "trigger_error": true,
 }
 
 // phpRequestArrays are the superglobals whose elements a plain expression reads.
@@ -48,7 +51,7 @@ type phpSQLPart struct {
 // Anything else states none: an unknown is not a fact, and a fact decides nothing.
 func (f *phpFlow) sqlOperandFacts(n *sitter.Node) []string {
 	m := f.module
-	if m.tree.RootNode().HasError() || !f.nativeCall(n, "mysqli_query") || f.set.sqlFactHazard() {
+	if m.tree.RootNode().HasError() || !f.nativeCall(n, analysispacks.PHPMySQLiQuery) || f.set.sqlFactHazard() {
 		return nil
 	}
 	args := phpPlainArguments(n)
@@ -171,11 +174,11 @@ func (f *phpFlow) operandValue(n *sitter.Node, connection string) (string, *sitt
 	case "function_call_expression":
 		args := phpPlainArguments(n)
 		switch {
-		case len(args) == 1 && f.nativeCall(n, "intval"):
+		case len(args) == 1 && f.nativeCall(n, analysispacks.PHPIntegerConversion):
 			return "number", n, true
-		case len(args) == 2 && f.nativeCall(n, "mysqli_real_escape_string"):
+		case len(args) == 2 && f.nativeCall(n, analysispacks.PHPMySQLiRealEscapeString):
 			return "escape", n, phpConnectionName(f.module, args[0]) == connection
-		case len(args) == 1 && (f.nativeCall(n, "md5") || f.nativeCall(n, "sha1")):
+		case len(args) == 1 && (f.nativeCall(n, analysispacks.PHPMD5) || f.nativeCall(n, analysispacks.PHPSHA1)):
 			return "hash", n, true
 		}
 	}

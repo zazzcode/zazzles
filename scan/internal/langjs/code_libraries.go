@@ -3,6 +3,7 @@ package langjs
 import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"regexp"
 	"strings"
 )
@@ -139,7 +140,7 @@ var sandboxInvocation = regexp.MustCompile(`^\s*([A-Za-z_$][\w$]*)\(\s*([A-Za-z_
 
 func interpreterMemberMutated(m *sourceModule, name string) bool {
 	// Only interpreter-shaped calls need this whole-module pass; cache it once.
-	if !strings.Contains(name, "eval") && !strings.Contains(name, "Function") && !strings.Contains(name, "runIn") && !strings.Contains(name, "Script") && !strings.Contains(name, "compile") && !strings.Contains(name, "evaluate") && !strings.Contains(name, "setTimeout") && !strings.Contains(name, "setInterval") && !strings.Contains(name, "setImmediate") {
+	if !strings.Contains(name, "eval") && !strings.Contains(name, "Function") && !strings.Contains(name, "runIn") && !strings.Contains(name, "Script") && !strings.Contains(name, "compile") && !strings.Contains(name, "evaluate") && !strings.Contains(name, analysispacks.JSSetTimeout) && !strings.Contains(name, analysispacks.JSSetInterval) && !strings.Contains(name, analysispacks.JSSetImmediate) {
 		return false
 	}
 	if m.interpreterMutations == nil {

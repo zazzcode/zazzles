@@ -34,7 +34,7 @@ func TestRecommend(t *testing.T) {
 	oneEnd := fork(a(1, 0, 0, 0), b(0, 0, 0, 0))
 	oneEnd.Ends = oneEnd.Ends[1:]
 
-	three, none := credit(3), credit(0)
+	three, two, one, none := credit(3), credit(2), credit(1), credit(0)
 	for name, tc := range map[string]struct {
 		p    Project
 		want Recommendation
@@ -42,6 +42,10 @@ func TestRecommend(t *testing.T) {
 		"no plan":                          {Project{Shape: ShapeNone, NoPlan: &Open{}}, Recommendation{Rule: 1}},
 		"one stack":                        {Project{Shape: ShapeOneStack}, Recommendation{Rule: 2, Place: PlaceCommon}},
 		"on top, credited":                 {upgrades(ShapeMigrationOnTop, three), Recommendation{Rule: 3, Place: PlaceOptionB, Credit: &three}},
+		"on top, credited with two":        {upgrades(ShapeMigrationOnTop, two), Recommendation{Rule: 3, Place: PlaceOptionB, Credit: &two}},
+		"on top, credited with one":        {upgrades(ShapeMigrationOnTop, one), Recommendation{Rule: 3, Place: PlaceOptionB, Credit: &one}},
+		"alone, credited with two":         {upgrades(ShapeMigrationAlone, two), Recommendation{Rule: 5, Place: PlaceOptionB, Credit: &two}},
+		"alone, credited with one":         {upgrades(ShapeMigrationAlone, one), Recommendation{Rule: 5, Place: PlaceOptionB, Credit: &one}},
 		"on top, credited with nothing":    {upgrades(ShapeMigrationOnTop, none), Recommendation{Rule: 4, Place: PlaceOptionA, Credit: &none}},
 		"on top, a count that is open":     {upgrades(ShapeMigrationOnTop, openCount("a step")), Recommendation{Rule: 7}},
 		"alone, credited":                  {upgrades(ShapeMigrationAlone, three), Recommendation{Rule: 5, Place: PlaceOptionB, Credit: &three}},
@@ -55,11 +59,11 @@ func TestRecommend(t *testing.T) {
 		"fork: more high, fewer in all":          {fork(a(1, 2, 5, 5), b(1, 3, 0, 0)), Recommendation{Rule: 6, Place: PlaceOptionA, OptionA: ptr(a(1, 2, 5, 5)), OptionB: ptr(b(1, 3, 0, 0))}},
 		"fork: fewer in all":                     {fork(a(1, 2, 0, 5), b(1, 2, 4, 0)), Recommendation{Rule: 6, Place: PlaceOptionB, OptionA: ptr(a(1, 2, 0, 5)), OptionB: ptr(b(1, 2, 4, 0))}},
 		"fork: a tie, moderate against low":      {fork(a(1, 2, 3, 0), b(1, 2, 0, 3)), Recommendation{Rule: 6, Place: PlaceOptionA, OptionA: ptr(a(1, 2, 3, 0)), OptionB: ptr(b(1, 2, 0, 3))}},
-		"fork: one end is a sum of credits":      {creditedOnly, Recommendation{Rule: 7}},
-		"fork: one end has an open count":        {countOpen, Recommendation{Rule: 7}},
+		"fork: one end is a sum of credits":      {creditedOnly, Recommendation{Rule: 7, NotJudged: true}},
+		"fork: one end has an open count":        {countOpen, Recommendation{Rule: 7, NotJudged: true}},
 		"fork: no severity":                      {noSeverity, Recommendation{Rule: 7, NoSeverities: true}},
 		"fork: one severity is missing":          {noRow, Recommendation{Rule: 7, NoSeverities: true}},
-		"fork: Option A was not evaluated":       {oneEnd, Recommendation{Rule: 7}},
+		"fork: Option A was not evaluated":       {oneEnd, Recommendation{Rule: 7, NotJudged: true}},
 	} {
 		if got := Recommend(tc.p); !reflect.DeepEqual(got, tc.want) {
 			t.Errorf("%s: %+v, want %+v", name, got, tc.want)

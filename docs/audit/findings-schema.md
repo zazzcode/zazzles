@@ -37,7 +37,7 @@ project status and discovery coverage before interpreting counts.
 | `limits` | Run and project limitations |
 | `projects` | Sorted by target-relative directory, then ecosystem |
 | `advisory_details` | [Enrichment state](#enrichment-and-ordering) when recorded. Check each advisory for the evidence available to it. |
-| `run` | Effective options, producer and tool provenance, and subsequent enrichment steps |
+| `run` | The [identity of the run](#run-provenance), effective options, producer and tool provenance, and subsequent enrichment steps |
 | `totals` | Repository counts with each unit identified |
 | `remediation` | Installed copy assessment states and the optional companion reference |
 | `platform` | Database driver, server, container declarations and bound image OS evidence when present |
@@ -65,6 +65,7 @@ See [`audit query schema`](query.md#schema-kind) for the kinds available from th
 | The `audit compare --objective` file | [`zazzles.audit.comparison-objective.v1.schema.json`](schema/zazzles.audit.comparison-objective.v1.schema.json) |
 | `evidence.json` | [`zazzles.audit.evidence.v1.schema.json`](schema/zazzles.audit.evidence.v1.schema.json) |
 | [`remediation-plan.json`](reference/records.md#remediation-plan) ([`remediation-plan.html`](guides/remediation-plan.md) is drawn from it) | [`zazzles.audit.remediation-plan.v1.schema.json`](schema/zazzles.audit.remediation-plan.v1.schema.json) |
+| [`remediation-work.json`](reference/records.md#the-record-of-the-work), and the list of pull requests at the beginning of `remediation-plan.html` | [`zazzles.remediation.plan-work.v2.schema.json`](schema/zazzles.remediation.plan-work.v2.schema.json) |
 | `audit compare --format evidence`, and its `--advisory` or `--library` lookup | [`zazzles.audit.comparison-evidence.v1.schema.json`](schema/zazzles.audit.comparison-evidence.v1.schema.json) |
 | Each saved `inventory.json` | [`zazzles.audit.inventory.v1.schema.json`](schema/zazzles.audit.inventory.v1.schema.json) |
 | Each saved `usage.json` | [`zazzles.audit.usage.v1.schema.json`](schema/zazzles.audit.usage.v1.schema.json) |
@@ -78,7 +79,7 @@ not in the list; `files_not_named` counts those.
 
 The schemas use only `$schema`, `$id`, `$defs`, local `$ref`, `type`, `properties`, `required`,
 `additionalProperties`, `items`, `enum`, `const`, `oneOf` discriminated by a `const` property,
-`minimum`, `maxItems`, `pattern` and `description`. Most objects are closed
+`minimum`, `minItems`, `maxItems`, `pattern` and `description`. Most objects are closed
 (`additionalProperties: false`). The `Input`, `PythonInput` and `PythonMarkers` definitions
 allow extra properties in both the findings and run schemas. The dependency schema
 also leaves `ecosystem_detail` open for tool-specific fields.
@@ -102,6 +103,9 @@ recorded as `run.options.pretty`; `ingest --raw` writes a bundle the way its rec
 
 | Key | Meaning |
 |---|---|
+| `id` | The ID of the run that collected the data, a UUIDv7. IDs in order are runs in order. A replay, `report` and `enrich` keep it |
+| `generated_at` | When the run collected the data. The `generated_at` at the top of the file says when the file was written, so a replay changes only that one |
+| `worktree` | Whether `target_revision` is all that was audited: `clean`, `dirty`, `no_git` or `unknown`. See [the state of the checkout](guides/saved-audits.md#the-state-of-the-checkout) |
 | `command` | Original `run` or external-file `ingest` command |
 | `options` | Effective `scope`, `ecosystems` filter, `fail_on`, `sources`, `offline`, `max_age`, `remediation_facts`, `min_release_age` (with remediation facts, and for a run with a Maven or Gradle project, also one that failed), `inspect_artifacts`, `package_freshness`, `package_freshness_include` and `pretty`. Live runs also record `timeout` and `no_input`. Durations use Go duration syntax. |
 | `args` | Equivalent normalized option tokens. Supply target, output and external input arguments separately. The same options can produce updated results when sources change. |
@@ -109,6 +113,8 @@ recorded as `run.options.pretty`; `ingest --raw` writes a bundle the way its rec
 | `tools` | Version evidence for tools with captured passes. `origin` is `observed` or `supplied`. Optional `runtime` has a `name` and `version` when the audit has existing runtime evidence. |
 | `prompt_allowed` | Whether the audit could offer the lockfile prompt after CLI and environment checks |
 | `steps` | Completed `enrich` operations in order. Each step records its own `build`, `args` and advisory `options`. |
+
+`id`, `generated_at` and `worktree` are all there, or none of them is. A run of an earlier build has none, and no command adds them.
 
 The provenance object excludes paths, raw command arguments and environment values. A record
 with enrichment steps only means the original settings are unknown. Raw replay preserves the
@@ -227,7 +233,7 @@ reproduces it. It is never a finding. [Rules](reference/rules/lifecycle.md#runti
 
 | Key | Meaning |
 |---|---|
-| `algorithm` | Derivation rules, `audit-lifecycle-1` |
+| `algorithm` | Derivation rules, `audit-lifecycle-2` |
 | `assessed_at` | The assessment's single clock read, RFC 3339 UTC; equal to `generated_at` of the run that captured it |
 | `schedule` | The snapshot's `id`, `sha256`, `retrieved` date and `age_days` at `assessed_at` |
 | `summary` | One row per project, runtime, environment and context, plus a `project` row for every recognized project |
@@ -244,14 +250,12 @@ lists every governing line with its `status` (`supported`, `ending`, `eol` or `u
 `listed` holds declared lines that do not govern, each with its `kind`. `conflict` is true when
 two single-valued governing pins name different lines. Setup matrices retain all known lines
 as a set and expose floating alternatives with `floating_tag`. A floating alternative makes
-an otherwise supported row unknown. `suggested`, `suggested_end` and `suggested_reason` name the
-schedule-based target and its reason. `fallback` and `fallback_end` describe the smaller line
-with at least twelve months of support, when available. These fields use the row's governing
-line and saved snapshot. With a companion, read its lock-aware baseline for the project-level
-target. `reasons` explains the status, such as
+an otherwise supported row unknown. A row names no
+line to move to. The one target of a project is in the companion's
+[runtime baseline](reference/candidate-data.md#where-the-version-comes-from). `reasons` explains the status, such as
 `no_declaration`, `detector_interpreter` or `older_than_oldest_listed_eol`, and `limits` adds
 `deployment_unobserved` to a project without a `runtime` or `observed:*` row. A Java `project`
-row also has `image_java_not_read`. A Java row has no suggestion, and has `vendor` (`not_read`) and `sources`: the `url` of each
+row also has `image_java_not_read`. A Java row has `vendor` (`not_read`) and `sources`: the `url` of each
 page that the status rests on and the day it was `retrieved`.
 [The Java line](reference/rules/lifecycle.md#the-java-line)
 
@@ -272,7 +276,8 @@ from that text. Text longer than 256 bytes after cleaning is cut to 256 bytes, w
 lists the line keys it names, with up to four digits per component. A declaration outside that
 bound keeps its text with `unsupported_syntax` and no line. A container stage adds `stage_role` (`final`, `build` or
 `undetermined`), `server_role` (`server`, `cli` or `none`) and `ref`, `img:` and the
-`platform.images[].id` it was read from. A lock target adds its environment `marker`, and a
+`platform.images[].id` it was read from. `resolves_to` is what a declared name stands for: the image of the
+stage that `FROM` names, or the only version of the matrix key that a setup step names. A lock target adds its environment `marker`, and a
 measured release its `record_sha256`, the SHA-256 of the record file. No declaration holds both
 a `path` and a `sha256`, so tools that copy a bundle's bound files find no new reference.
 Saved findings must use target-relative declaration files and safe display text. A row's
@@ -326,6 +331,33 @@ move. [How Audit compares the pins](reference/rules/ecosystems.md#pins-that-have
 | `reason` | Why the requirements are unknown: `not_public`, `target_limit`, `target_time`, `requirements_not_stated`, `requirements_unreadable`, `release_identity_unverified` or a `metadata_` reason. With `partial`, `input_incomplete`: the file has a line whose package, version or condition Audit cannot read for certain |
 | `moves` | One row for each requirement that a pin excludes: `package`, `range`, `pinned`, and `constraint` when a constraints file holds the pin. `marker` is the condition PyPI states |
 | `moves[].reason` | Why it is unknown whether the pin has to move: `condition_unknown`, `pin_condition_unknown`, `no_exact_version` or `not_comparable`. Absent when it has to |
+
+### One set of versions for the pins
+
+`projects[].pin_set` is one set of versions for the pins of a project's requirements files that takes
+the fixes and fits together. It needs `--remediation-facts`. It is absent when no pin has a fix, for a
+lockfile, and when Audit did not search. That does not mean that no set exists. Nothing was installed or
+tested. [How Audit finds the set](reference/rules/ecosystems.md#one-set-of-versions-for-a-requirements-file)
+
+| Field | Meaning |
+|---|---|
+| `inputs` | The requirements files |
+| `python` | The Python version or line on which the releases fit together. It is a newer line than the project's when only that one has a set. Absent when it is unknown |
+| `apart` | Each `package` with different versions in several `files`, because of which these files are not installed together. Then each file that no other one includes has to fit by itself, with its includes. `changes` has the changes of all of them, and can have a package more than once, with another `from` or `to`. The line can stand in a file that one of `files` includes. Absent when the files are one environment |
+| `status` | `found`: the changes fit together, as far as Audit could read what each release needs. pip can refuse them because of what is in `not_checked`. `none`: a complete search found no set with any of the fixes. `not_known`: neither can be said. After a limit or a missing answer the status is still `found` when other fixes fit |
+| `reason` | With `none`, `no_fix_fits`. With `not_known`, what is missing: a possible other index (`not_public`), the Python version, a file or line, something that Audit cannot decide (`condition_unknown`), an answer or a limit. `address` says that another line installs the package from an address. `two_versions` is one file that states two versions of a package, with what it includes. `line_continued` is a line that ends with a backslash, which Audit does not read yet. `package`, `release`, `file` and `line` name the place |
+| `changes` | The pins that get another version: `package`, `from`, `to` and `why`. `fix` is a release for the package's own advisories, `needed` a move for another package |
+| `changes[].at` | The lines with today's version: `file`, `line` and `hashes`, when the line has hashes that the new version makes wrong. Hashes on continued lines are not read. Absent in a run of an older build |
+| `changes[].clear`, `changes[].reason` | `clear` is `true` when Audit compared the new version with the published advisories of its package and none names it. Otherwise `reason` says why that is not known: `advisory_not_compared`, `advisories_offline`, `advisories_unavailable` or `advisories_limit` |
+| `changes[].by` | What today's version does not meet, or what the fix that Audit names does not meet when the set has a later one. Absent when Audit could not read it |
+| `left_out` | The fixes with which no set was found, with what stands in the way in `by`. A release between today's and the fix was not tried, so another release can still help. When the files are not installed together, `at` has the lines that keep today's version, and `changes` can have the same package for the lines of another file. An entry with an empty `to` and `by` is a version with an advisory that nothing in its file asks to change, while another file changes it. With a `reason`, Audit does not know whether the fix fits, and `by` can be empty: `condition_unknown` (only something that Audit cannot decide keeps it out, such as a condition, a range, an age or an advisory), `address` (another line installs the package from an address or a path), a limit (`set_tries`, `set_limit`, `set_time`) or an answer that is missing |
+| `not_checked` | What pip can refuse the set for. With `no_wheel_for_python` and `source_needs` Audit read what the release needs and used it, but pip has to build it on this Python, which can fail. `source_needs` is a release without any wheel: its needs come from its source archive, and a build can need others. With the other reasons Audit does not know what it needs: `no_wheel` (`source` says why its [source archive](reference/rules/ecosystems.md#needs-from-a-source-archive) does not tell), `address` (a line that installs from an address or a path), `no_exact_version` (a line whose package Audit did not look up) or `no_pins` (a file without an exact version). The packages that no file lists are not checked for advisories, and no entry says so |
+
+An entry of `by` is a requirement or a problem. A requirement has `package` and `release`, or `file` and
+`line`, with the accepted `range`; `of` names what the range is for when that is another package or
+`Python`, and `condition` is one that Audit could not decide. A `problem` is `no_wheel`,
+`no_wheel_for_python`, `withdrawn`, `too_new`, `age_unknown`, `known_advisory` (a published advisory names
+the release) or `no_release`.
 
 ### Support dates
 
@@ -470,6 +502,9 @@ and the cause `HTTP 401, token refused`: GitHub refused the token, so renew it o
 and run Audit again. After the first such answer Audit sends no further request to GitHub, and what
 it then does not ask has the same reason and cause. Any other `no_access` has the HTTP status alone as
 its cause.
+
+A package with the reason `rate_limited` and the cause `npm registry` was left open by the limit of the
+npm registry. Without a cause it was GitHub's limit. Older files name no cause for npm either.
 
 Do not call a project clean while `not_checked` or `undecided` has rows.
 

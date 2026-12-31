@@ -8,17 +8,6 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
-// phpCommandOps is the D-6 operation table: one contract, shell-string
-// semantics for every entry.
-var phpCommandOps = map[string]string{
-	"system":     "system",
-	"exec":       "exec",
-	"shell_exec": "shell_exec",
-	"passthru":   "passthru",
-	"popen":      "popen",
-	"proc_open":  "proc_open",
-}
-
 // commandUse records a command_execution_candidate for a verified process
 // operation. slots lists operand slot names in call order.
 func (f *phpFlow) commandUse(n *sitter.Node, op string, slots []string, values []phpValue, nodes []*sitter.Node) phpValue {
@@ -66,7 +55,7 @@ func (f *phpFlow) phpProcessUse(n *sitter.Node, op, contract, shellMode, argvSha
 			control := o.Context[0]
 			switch d.protection {
 			case "shell_quoted":
-				protection, reason = "guarded", "escapeshellarg/escapeshellcmd quotes the shell operand"
+				protection, reason = "guarded", analysispacks.PHPShellQuoteReason
 			case "numeric":
 				// The path states the characters its check or conversion
 				// leaves and cites that check, not the operand it guards.

@@ -254,9 +254,13 @@ func (s *coordinatedSearch) copyEvidence(copy Copy, edges []Edge, target, reason
 	if edges == nil {
 		edges = []Edge{}
 	}
+	advisories := copy.AdvisoryIDs
+	if advisories == nil { // the copy was not assessed, for example because the lockfile and the manifests disagree on its scope
+		advisories = []string{}
+	}
 	return RecommendationCopy{
 		Location: copy.Location, Record: copy.Record, Name: copy.Name, Version: copy.Version,
-		AdvisoryIDs: copy.AdvisoryIDs, Selectors: edges, Target: target, Reason: reason,
+		AdvisoryIDs: advisories, Selectors: edges, Target: target, Reason: reason,
 	}
 }
 
@@ -609,6 +613,12 @@ func (s *coordinatedSearch) expectedRelease(name, selector string) (Release, boo
 
 // expectedVersion is expectedRelease with the version it selects.
 func (s *coordinatedSearch) expectedVersion(name, selector string) (string, Release, bool) {
+	return s.expectedThat(name, selector, nil)
+}
+
+// expectedThat is expectedVersion among the releases that fit, for a caller that judges them beside the versions
+// of a plan and not beside those of today.
+func (s *coordinatedSearch) expectedThat(name, selector string, fits func(Release) bool) (string, Release, bool) {
 	node := Node{}
 	for _, location := range s.graph.byName[name] {
 		if candidate := s.graph.nodes[location]; candidate.Public {
@@ -655,7 +665,10 @@ func (s *coordinatedSearch) expectedVersion(name, selector string) (string, Rele
 					continue
 				}
 			}
-		} else if eligibility, _ := s.eligibilityAt(node, versions[i], snapshot.Releases[versions[i]]); eligibility == "ineligible" {
+		} else if eligibility, _ := s.eligibility(node, versions[i], snapshot.Releases[versions[i]], fits == nil); eligibility == "ineligible" {
+			continue
+		}
+		if fits != nil && !fits(snapshot.Releases[versions[i]]) {
 			continue
 		}
 		return versions[i], snapshot.Releases[versions[i]], true

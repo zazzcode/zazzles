@@ -32,7 +32,7 @@ func (s *phpSet) outsideEntry(out *analysis.AnalysisReport, entry analysis.Entry
 	}
 	start := work
 	f := &phpFlow{
-		configuredLogs: &parse.ConfiguredLogging{}, set: s, module: m, entry: entry, invocation: invocation, report: out,
+		configuredLogs: &parse.ConfiguredLogging{}, logWrites: &parse.LogWrites{}, set: s, module: m, entry: entry, invocation: invocation, report: out,
 		env: map[string]phpValue{}, globals: map[string]phpValue{}, context: []analysis.Evidence{handler},
 		work: &work, stack: map[string]bool{}, constants: map[string]string{}, entryModule: m, entryModuleRoot: h.fn,
 		class: h.class, symfony: s.symfonyProjectOf(m.file), services: map[string]phpValue{}, general: true,
@@ -71,6 +71,9 @@ func (s *phpSet) outsideEntry(out *analysis.AnalysisReport, entry analysis.Entry
 		if len(v.deps) == 1 {
 			f.invocation.Inputs = append(f.invocation.Inputs, parse.HTTPInput(v.deps[0].container, name, v.deps[0].dep.Source))
 		}
+	}
+	if entry.Function != nil && phpIsClosure(h.fn) {
+		f.aroundLogs(h.fn)
 	}
 	if body := phpField(h.fn, "body"); h.fn.Kind() == "arrow_function" {
 		f.returnedHTML(body, f.eval(body))
@@ -342,6 +345,7 @@ func (f *phpFlow) closure(n *sitter.Node) phpValue {
 	if f.set.handlers[key] {
 		return phpValue{}
 	}
+	defer f.logWrites.Ahead(f.logWriteList, n.EndByte(), f.logNameIn(n))()
 	return f.evalChildren(n)
 }
 
@@ -360,6 +364,9 @@ func phpCaptured(f *phpFlow, n *sitter.Node) map[string]phpValue {
 				}
 			}
 		})
+	}
+	for name, v := range captured {
+		captured[name] = phpHeldApart(v) // a later write to the name is not one to the captured value
 	}
 	if this, ok := f.env["this"]; ok {
 		captured["this"] = this

@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>vulnapp-python · Recommendations JSON</title>
+<style>
+:root{color-scheme:light dark;--bg:#f2f6f5;--paper:#fff;--text:#192d39;--link:#125f51;--line:#cddcda}
+@media(prefers-color-scheme:dark){:root{--bg:#10191e;--paper:#16262d;--text:#ecf4f5;--link:#8bdeca;--line:#384f58}}
+body{background:var(--bg);color:var(--text);margin:0;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1200px;margin:auto;padding:1.5rem 4%;overflow-wrap:anywhere}
+nav{display:flex;flex-wrap:wrap;gap:.6rem 1.4rem}
+a{color:var(--link);font-weight:650;text-underline-offset:.18em}
+h1{font-size:clamp(1.5rem,4vw,2rem);line-height:1.2;margin-bottom:.5rem}
+pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-radius:.6rem;white-space:pre-wrap;font:14px/1.6 ui-monospace,monospace}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="../../samples.html">← Samples</a><a href="report.html">Audit report</a><a href="remediation-plan.html">Remediation Plan</a>
+<a href="findings.json.html">Findings</a><a href="remediation.json.html">Recommendations</a>
+<a href="remediation.json" download>Download original remediation.json</a></nav>
+<h1>vulnapp-python · Recommendations</h1>
+<small>Original file SHA-256 <code>c7dd8493f4f48743caf9383b8b61ccec2bd53ab8d6144e87f47c7e3150b3aee4</code></small>
+<pre>{
+  "schema": "zazzles.audit.remediation/v1",
+  "candidate_evaluation_version": 15,
+  "projects": [
+    {
+      "dir": ".",
+      "ecosystem": "python",
+      "status": "unsupported",
+      "reasons": [
+        "ecosystem"
+      ],
+      "copies": [],
+      "records": [],
+      "complete": false
+    },
+    {
+      "dir": "portal",
+      "ecosystem": "python",
+      "status": "unsupported",
+      "reasons": [
+        "ecosystem"
+      ],
+      "copies": [],
+      "records": [],
+      "complete": false
+    }
+  ],
+  "candidates": [
+    {
+      "tool": "pip-audit",
+      "registry": "PyPI",
+      "advisory_sources": [
+        {
+          "name": "FIRST EPSS",
+          "status": "fetched, not_applicable, unavailable (not_found)"
+        },
+        {
+          "name": "CISA KEV",
+          "status": "fetched, not_applicable"
+        },
+        {
+          "name": "NVD",
+          "status": "fetched, not_applicable, unavailable (not_found)"
+        },
+        {
+          "name": "OSV",
+          "status": "fetched, unavailable (not_found)"
+        }
+      ],
+      "dir": ".",
+      "ecosystem": "python",
+      "status": "partial",
+      "reasons": [
+        "flat_directness_unknown"
+      ],
+      "assessments": [
+        {
+          "location": "requirements.txt#certifi@2023.11.17",
+          "record": {
+            "name": "certifi",
+            "version": "2023.11.17"
+          },
+          "status": "candidate-found",
+          "results": [
+            {
+              "action": "published-fix",
+              "package": "certifi",
+              "location": "requirements.txt#certifi@2023.11.17",
+              "current": "2023.11.17",
+              "target": "2026.10.18",
+              "change_size": "major",
+              "status": "candidate-found",
+              "basis": "published_release_directness_unknown",
+              "application_declared": false,
+              "minimum_known": true,
+              "engines": {
+                "python_full_version": "&gt;=3.7"
+              }
+            }
+          ],
+          "gap_ids": [
+            "bacc641474220aa04f8614d44001eabd41fce64a497e70eb405ef9b9379b9f57",
+            "5d1b6622f2aafdb923f86d1d87641cdb957161ab4a0495a9f73871cfc2e81678"
+          ]
+        },
+        {
+          "location": "requirements.txt#flask@3.0.0",
+          "record": {
+            "name": "flask",
+            "version": "3.0.0"
+          },
+          "status": "candidate-found",
+          "results": [
+            {
+              "action": "published-fix",
+              "package": "flask",
+              "location": "requirements.txt#flask@3.0.0",
+              "current": "3.0.0",
+              "target": "3.1.3",
+              "change_size": "minor",
+              "status": "candidate-found",
+              "basis": "published_release_directness_unknown",
+              "application_declared": false,
+              "minimum_known": true,
+              "engines": {
+                "python_full_version": "&gt;=3.9"
+              }
+            }
+          ],
+          "gap_ids": [
+            "bacc641474220aa04f8614d44001eabd41fce64a497e70eb405ef9b9379b9f57",
+            "5d1b6622f2aafdb923f86d1d87641cdb957161ab4a0495a9f73871cfc2e81678"
+          ]
+        },
+        {
+          "location": "requirements.txt#pylint@3.0.3",
+          "record": {
+            "name": "pylint",
+            "version": "3.0.3"
+          },
+          "status": "candidate-found",
+          "results": [
+            {
+              "action": "published-fix",
+              "package": "pylint",
+              "location": "requirements.txt#pylint@3.0.3",
+              "current": "3.0.3",
+              "target": "4.1.5",
+              "change_size": "major",
+              "status": "candidate-found",
+              "basis": "published_release_directness_unknown",
+              "application_declared": false,
+              "minimum_known": true,
+              "engines": {
+                "python_full_version": "&gt;=3.10.0"
+              }
+            }
+          ],
+          "gap_ids": [
+            "bacc641474220aa04f8614d44001eabd41fce64a497e70eb405ef9b9379b9f57",
+            "5d1b6622f2aafdb923f86d1d87641cdb957161ab4a0495a9f73871cfc2e81678"
+          ]
+        },
+        {
+          "location": "requirements.txt#requests@2.31.0",
+          "record": {
+            "name": "requests",
+            "version": "2.31.0"
+          },
+          "status": "candidate-found",
+          "results": [
+            {
+              "action": "published-fix",
+              "package": "requests",
+              "location": "requirements.txt#requests@2.31.0",
+              "current": "2.31.0",
+              "target": "2.33.0",
+              "change_size": "minor",
+              "status": "candidate-found",
+              "basis": "published_release_directness_unknown",
+              "application_declared": false,
+              "minimum_known": true,
+              "engines": {
+                "python_full_version": "&gt;=3.10"
+              }
+            }
+          ],
+          "gap_ids": [
+            "bacc641474220aa04f8614d44001eabd41fce64a497e70eb405ef9b9379b9f57",
+            "5d1b6622f2aafdb923f86d1d87641cdb957161ab4a0495a9f73871cfc2e81678"
+          ]
+        },
+        {
+          "location": "requirements.txt#urllib3@2.1.0",
+          "record": {
+            "name": "urllib3",
+            "version": "2.1.0"
+          },
+          "status": "candidate-found",
+          "results": [
+            {
+              "action": "published-fix",
+              "package": "urllib3",
+              "location": "requirements.txt#urllib3@2.1.0",
+              "current": "2.1.0",
+              "target": "2.8.1",
+              "change_size": "minor",
+              "status": "candidate-found",
+              "basis": "published_release_directness_unknown",
+              "application_declared": false,
+              "minimum_known": true,
+              "engines": {
+                "python_full_version": "&gt;=3.10"
+              }
+            }
+          ],
+          "gap_ids": [
+            "bacc641474220aa04f8614d44001eabd41fce64a497e70eb405ef9b9379b9f57",
+            "5d1b6622f2aafdb923f86d1d87641cdb957161ab4a0495a9f73871cfc2e81678"
+          ]
+        }
+      ],
+      "groups": [
+        {
+          "id": "f455e04d8fcdf022457a297f285be8bc0f432186e0f53a329f7da2d6eefd85f6",
+          "action": "published-fix",
+          "package": "urllib3",
+          "location": "requirements.txt#urllib3@2.1.0",
+          "current": "2.1.0",
+          "target": "2.8.1",
+          "change_size": "minor",
+          "scope": "prod",
+          "basis": "published_release_directness_unknown",
+          "application_declared": false,
+          "covered": [
+            {
+              "location": "requirements.txt#urllib3@2.1.0",
+              "record": {
+                "name": "urllib3",
+                "version": "2.1.0"
+              }
+            }
+          ],
+          "uncovered": []
+        },
+        {
+          "id": "1a4bbc3af3c8c71594f2e52b42de5574a6e8e76b475823a6e3aad22742ebf8e4",
+          "action": "published-fix",
+          "package": "pylint",
+          "location": "requirements.txt#pylint@3.0.3",
+          "current": "3.0.3",
+          "target": "4.1.5",
+          "change_size": "major",
+          "scope": "prod",
+          "basis": "published_release_directness_unknown",
+          "application_declared": false,
+          "covered": [
+            {
+              "location": "requirements.txt#pylint@3.0.3",
+              "record": {
+                "name": "pylint",
+                "version": "3.0.3"
+              }
+            }
+          ],
+          "uncovered": []
+        },
+        {
+          "id": "005563a5ae4893e640288a6577ef39f096b94a6c32275d1a2018f87eaf08a20c",
+          "action": "published-fix",
+          "package": "certifi",
+          "location": "requirements.txt#certifi@2023.11.17",
+          "current": "2023.11.17",
+          "target": "2026.10.18",
+          "change_size": "major",
+          "scope": "prod",
+          "basis": "published_release_directness_unknown",
+          "application_declared": false,
+          "covered": [
+            {
+              "location": "requirements.txt#certifi@2023.11.17",
+              "record": {
+                "name": "certifi",
+                "version": "2023.11.17"
+              }
+            }
+          ],
+          "uncovered": []
+        },
+        {
+          "id": "dff1862b3499a19b95fce707c56e94b1c4abcbc97d194a2e0387de8b5f987011",
+          "action": "published-fix",
+          "package": "requests",
+          "location": "requirements.txt#requests@2.31.0",
+          "current": "2.31.0",
+          "target": "2.33.0",
+          "change_size": "minor",
+          "scope": "prod",
+          "basis": "published_release_directness_unknown",
+          "application_declared": false,
+          "covered": [
+            {
+              "location": "requirements.txt#requests@2.31.0",
+              "record": {
+                "name": "requests",
+                "version": "2.31.0"
+              }
+            }
+          ],
+          "uncovered": []
+        },
+        {
+          "id": "f38e1fe41a81a71500f0f9bdfc0cf575b7d87a2dd0f0e365b75e516c2ad0041f",
+          "action": "published-fix",
+          "package": "flask",
+          "location": "requirements.txt#flask@3.0.0",
+          "current": "3.0.0",
+          "target": "3.1.3",
+          "change_size": "minor",
+          "scope": "prod",
+          "basis": "published_release_directness_unknown",
+          "application_declared": false,
+          "covered": [
+            {
+              "location": "requirements.txt#flask@3.0.0",
+              "record": {
+                "name": "flask",
+                "version": "3.0.0"
+              }
+            }
+          ],
+          "uncovered": []
+        }
+      ],
+      "edge_gaps": [
+        {
+          "id": "bacc641474220aa04f8614d44001eabd41fce64a497e70eb405ef9b9379b9f57",
+          "edge": {
+            "manifest": "requirements.txt",
+            "reason": "flat_directness_unknown"
+          },
+          "scope": "prod",
+          "reason": "flat_directness_unknown",
+          "next_step": "supply-rooted-lock-graph"
+        },
+        {
+          "id": "5d1b6622f2aafdb923f86d1d87641cdb957161ab4a0495a9f73871cfc2e81678",
+          "edge": {
+            "manifest": "requirements.txt",
+            "reason": "flat_directness_unknown"
+          },
+          "scope": "dev",
+          "reason": "flat_directness_unknown",
+          "next_step": "supply-rooted-lock-graph"
+        }
+      ],
+      "recommendations": [],
+      "runtime": {
+        "runtime": "python",
+        "current": "3.11",
+        "current_source": "Dockerfile",
+        "current_basis": "line",
+        "current_status": "ending",
+        "current_eol": "2027-10",
+        "current_end_precision": "month",
+        "stated_by": {
+          "file": "Dockerfile",
+          "text": "python:3.11-slim-bullseye",
+          "place": "image",
+          "others": [
+            {
+              "file": ".github/workflows/aquilax-scan.yml",
+              "text": "3.12",
+              "place": "ci"
+            }
+          ]
+        },
+        "recommended": "3.12.x",
+        "recommended_eol": "2028-10",
+        "recommended_end_precision": "month",
+        "recommended_reason": "enough_support",
+        "newest": {
+          "line": "3.15.x",
+          "end": "2031-10"
+        },
+        "evaluated": "3.11",
+        "schedule": "https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml",
+        "schedule_id": "runtime-schedules-2026-12-26",
+        "schedule_sha256": "a70ac548f057429fbe78e153ab112b0e681e449c08465b766406824dcefd6cae",
+        "schedule_retrieved": "2026-12-12",
+        "conflicts": [],
+        "observed": [],
+        "limits": [
+          "upgrade_without_order"
+        ]
+      }
+    },
+    {
+      "tool": "pip-audit",
+      "registry": "PyPI",
+      "advisory_sources": [
+        {
+          "name": "FIRST EPSS",
+          "status": "fetched, not_applicable"
+        },
+        {
+          "name": "CISA KEV",
+          "status": "fetched, not_applicable"
+        },
+        {
+          "name": "NVD",
+          "status": "fetched, not_applicable"
+        },
+        {
+          "name": "OSV",
+          "status": "fetched, unavailable (not_found)"
+        }
+      ],
+      "dir": "portal",
+      "ecosystem": "python",
+      "status": "partial",
+      "reasons": [
+        "flat_directness_unknown"
+      ],
+      "assessments": [
+        {
+          "location": "requirements.txt#lxml@6.1.3",
+          "record": {
+            "name": "lxml",
+            "version": "6.1.3"
+          },
+          "status": "candidate-found",
+          "results": [
+            {
+              "action": "published-fix",
+              "package": "lxml",
+              "location": "requirements.txt#lxml@6.1.3",
+              "current": "6.1.3",
+              "target": "6.2.0",
+              "change_size": "minor",
+              "status": "candidate-found",
+              "basis": "published_release_directness_unknown",
+              "application_declared": false,
+              "minimum_known": true,
+              "engines": {
+                "python_full_version": "&gt;=3.8"
+              }
+            }
+          ],
+          "gap_ids": [
+            "c2e745c775d7fe89bcdfb6141ce569f65a95b85ca32f64c791f2ef210f5651ab",
+            "b9af8f9879695152c7117d92095f31dffd4b7b42bcf6ded7104946a6c0dd7689"
+          ]
+        },
+        {
+          "location": "requirements.txt#pydantic@2.10.4",
+          "record": {
+            "name": "pydantic",
+            "version": "2.10.4"
+          },
+          "status": "candidate-found",
+          "results": [
+            {
+              "action": "published-fix",
+              "package": "pydantic",
+              "location": "requirements.txt#pydantic@2.10.4",
+              "current": "2.10.4",
+              "target": "2.14.2",
+              "change_size": "minor",
+              "status": "candidate-found",
+              "basis": "published_release_directness_unknown",
+              "application_declared": false,
+              "minimum_known": true,
+              "engines": {
+                "python_full_version": "&gt;=3.10"
+              }
+            }
+          ],
+          "gap_ids": [
+            "c2e745c775d7fe89bcdfb6141ce569f65a95b85ca32f64c791f2ef210f5651ab",
+            "b9af8f9879695152c7117d92095f31dffd4b7b42bcf6ded7104946a6c0dd7689"
+          ]
+        },
+        {
+          "location": "requirements.txt#pyjwt@2.14.0",
+          "record": {
+            "name": "pyjwt",
+            "version": "2.14.0"
+          },
+          "status": "candidate-found",
+          "results": [
+            {
+              "action": "published-fix",
+              "package": "pyjwt",
+              "location": "requirements.txt#pyjwt@2.14.0",
+              "current": "2.14.0",
+              "target": "2.15.0",
+              "change_size": "minor",
+              "status": "candidate-found",
+              "basis": "published_release_directness_unknown",
+              "application_declared": false,
+              "minimum_known": true,
+              "engines": {
+                "python_full_version": "&gt;=3.9"
+              }
+            }
+          ],
+          "gap_ids": [
+            "c2e745c775d7fe89bcdfb6141ce569f65a95b85ca32f64c791f2ef210f5651ab",
+            "b9af8f9879695152c7117d92095f31dffd4b7b42bcf6ded7104946a6c0dd7689"
+          ]
+        },
+        {
+          "location": "requirements.txt#python-multipart@0.0.32",
+          "record": {
+            "name": "python-multipart",
+            "version": "0.0.32"
+          },
+          "status": "candidate-found",
+          "results": [
+            {
+              "action": "published-fix",
+              "package": "python-multipart",
+              "location": "requirements.txt#python-multipart@0.0.32",
+              "current": "0.0.32",
+              "target": "0.0.36",
+              "change_size": "patch",
+              "status": "candidate-found",
+              "basis": "published_release_directness_unknown",
+              "application_declared": false,
+              "minimum_known": true,
+              "engines": {
+                "python_full_version": "&gt;=3.11"
+              }
+            }
+          ],
+          "gap_ids": [
+            "c2e745c775d7fe89bcdfb6141ce569f65a95b85ca32f64c791f2ef210f5651ab",
+            "b9af8f9879695152c7117d92095f31dffd4b7b42bcf6ded7104946a6c0dd7689"
+          ]
+        },
+        {
+          "location": "requirements.txt#sqlalchemy@2.0.36",
+          "record": {
+            "name": "sqlalchemy",
+            "version": "2.0.36"
+          },
+          "status": "candidate-found",
+          "results": [
+            {
+              "action": "published-fix",
+              "package": "sqlalchemy",
+              "location": "requirements.txt#sqlalchemy@2.0.36",
+              "current": "2.0.36",
+              "target": "2.0.59",
+              "change_size": "patch",
+              "status": "candidate-found",
+              "basis": "published_release_directness_unknown",
+              "application_declared": false,
+              "minimum_known": true,
+              "engines": {
+                "python_full_version": "&gt;=3.7"
+              }
+            }
+          ],
+          "gap_ids": [
+            "c2e745c775d7fe89bcdfb6141ce569f65a95b85ca32f64c791f2ef210f5651ab",
+            "b9af8f9879695152c7117d92095f31dffd4b7b42bcf6ded7104946a6c0dd7689"
+          ]
+        }
+      ],
+      "groups": [
+        {
+          "id": "a1f793c3ada3d4eda4a96c45e1083725786ed6e3de5a4f0759ccfe7aa805c39c",
+          "action": "published-fix",
+          "package": "sqlalchemy",
+          "location": "requirements.txt#sqlalchemy@2.0.36",
+          "current": "2.0.36",
+          "target": "2.0.59",
+          "change_size": "patch",
+          "scope": "prod",
+          "basis": "published_release_directness_unknown",
+          "application_declared": false,
+          "covered": [
+            {
+              "location": "requirements.txt#sqlalchemy@2.0.36",
+              "record": {
+                "name": "sqlalchemy",
+                "version": "2.0.36"
+              }
+            }
+          ],
+          "uncovered": []
+        },
+        {
+          "id": "b7f87b1d3efff5dd2ee50c3568c114c929979941714967a26f775edea5e586a4",
+          "action": "published-fix",
+          "package": "lxml",
+          "location": "requirements.txt#lxml@6.1.3",
+          "current": "6.1.3",
+          "target": "6.2.0",
+          "change_size": "minor",
+          "scope": "prod",
+          "basis": "published_release_directness_unknown",
+          "application_declared": false,
+          "covered": [
+            {
+              "location": "requirements.txt#lxml@6.1.3",
+              "record": {
+                "name": "lxml",
+                "version": "6.1.3"
+              }
+            }
+          ],
+          "uncovered": []
+        },
+        {
+          "id": "9977d95e9f66ec5d6758aadd48d2e95548b2665088f319e45beaff2da58533f1",
+          "action": "published-fix",
+          "package": "pydantic",
+          "location": "requirements.txt#pydantic@2.10.4",
+          "current": "2.10.4",
+          "target": "2.14.2",
+          "change_size": "minor",
+          "scope": "prod",
+          "basis": "published_release_directness_unknown",
+          "application_declared": false,
+          "covered": [
+            {
+              "location": "requirements.txt#pydantic@2.10.4",
+              "record": {
+                "name": "pydantic",
+                "version": "2.10.4"
+              }
+            }
+          ],
+          "uncovered": []
+        },
+        {
+          "id": "a98d1c871895fc6a8004cd736f09b858e44720c245682857453309335db9ad1a",
+          "action": "published-fix",
+          "package": "python-multipart",
+          "location": "requirements.txt#python-multipart@0.0.32",
+          "current": "0.0.32",
+          "target": "0.0.36",
+          "change_size": "patch",
+          "scope": "prod",
+          "basis": "published_release_directness_unknown",
+          "application_declared": false,
+          "covered": [
+            {
+              "location": "requirements.txt#python-multipart@0.0.32",
+              "record": {
+                "name": "python-multipart",
+                "version": "0.0.32"
+              }
+            }
+          ],
+          "uncovered": []
+        },
+        {
+          "id": "cc9f7aed9345861dc824819da7d7f94e29a9425f4dee7ef7beef40973b07e253",
+          "action": "published-fix",
+          "package": "pyjwt",
+          "location": "requirements.txt#pyjwt@2.14.0",
+          "current": "2.14.0",
+          "target": "2.15.0",
+          "change_size": "minor",
+          "scope": "prod",
+          "basis": "published_release_directness_unknown",
+          "application_declared": false,
+          "covered": [
+            {
+              "location": "requirements.txt#pyjwt@2.14.0",
+              "record": {
+                "name": "pyjwt",
+                "version": "2.14.0"
+              }
+            }
+          ],
+          "uncovered": []
+        }
+      ],
+      "edge_gaps": [
+        {
+          "id": "c2e745c775d7fe89bcdfb6141ce569f65a95b85ca32f64c791f2ef210f5651ab",
+          "edge": {
+            "manifest": "requirements.txt",
+            "reason": "flat_directness_unknown"
+          },
+          "scope": "prod",
+          "reason": "flat_directness_unknown",
+          "next_step": "supply-rooted-lock-graph"
+        },
+        {
+          "id": "b9af8f9879695152c7117d92095f31dffd4b7b42bcf6ded7104946a6c0dd7689",
+          "edge": {
+            "manifest": "requirements.txt",
+            "reason": "flat_directness_unknown"
+          },
+          "scope": "dev",
+          "reason": "flat_directness_unknown",
+          "next_step": "supply-rooted-lock-graph"
+        }
+      ],
+      "recommendations": [],
+      "runtime": {
+        "runtime": "python",
+        "current": "3.11",
+        "current_source": "Dockerfile",
+        "current_basis": "line",
+        "current_status": "ending",
+        "current_eol": "2027-10",
+        "current_end_precision": "month",
+        "stated_by": {
+          "file": "Dockerfile",
+          "text": "python:3.11-slim-bullseye",
+          "place": "image",
+          "others": [
+            {
+              "file": ".github/workflows/aquilax-scan.yml",
+              "text": "3.12",
+              "place": "ci"
+            }
+          ]
+        },
+        "recommended": "3.12.x",
+        "recommended_eol": "2028-10",
+        "recommended_end_precision": "month",
+        "recommended_reason": "enough_support",
+        "newest": {
+          "line": "3.15.x",
+          "end": "2031-10"
+        },
+        "evaluated": "3.11",
+        "schedule": "https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml",
+        "schedule_id": "runtime-schedules-2026-12-26",
+        "schedule_sha256": "a70ac548f057429fbe78e153ab112b0e681e449c08465b766406824dcefd6cae",
+        "schedule_retrieved": "2026-12-12",
+        "conflicts": [],
+        "observed": [],
+        "limits": [
+          "upgrade_without_order"
+        ]
+      }
+    }
+  ]
+}</pre>
+</main>
+</body>
+</html>

@@ -111,8 +111,12 @@ counted files with no declared exception. `result` does not wait for it, so a re
 flags the pull request without blocking the merge.
 
 A verified documentation-only diff runs Markdown lint, the living-documentation guard
-(`go test ./tools/docguard`) and the result gate without Go format, vet, builds or other tests. This covers ordinary Markdown in repository prose locations, including a
-top-level module README. It also covers data that no Go test reads:
+(`go test ./tools/docguard`), any narrowed reading tests from reviewed packages, and the result
+gate without Go format, vet, builds or other tests. `tools/testselect` scans the repository's
+`*_test.go` files directly without loading the Go package graph; if an unreviewed package or an
+untraced test reads a changed page, it exits the documentation-only lane and falls back to the
+normal Go lane so no reading test is skipped. This covers ordinary Markdown in repository prose
+locations, including a top-level module README. It also covers data that no Go test reads:
 
 - pages under `docs/samples`, and the saved results of Semgrep, OpenGrep, Bearer and CodeQL there;
 - keys, scores and scripts directly in `.zazz/evaluation`, and JSON elsewhere in `.zazz`.
@@ -129,11 +133,10 @@ place test every package. On pushes to `stage` or `main`, any change outside the
 documentation lane or an unverifiable comparison triggers the full suite.
 
 A package normally runs whole. A package on the reviewed list `reviewedNarrowing` in
-`tools/testselect/select.go` runs only the tests that read the changed files, still under the
-race detector, when the only reason it was selected is that its tests read changed files that
-are not Go files and the list covers those files. The list holds `audit/cli` for the root
-`README.md` and `docs`: the whole package takes 3 to 4 minutes on a CI runner, and a README
-change needs one of its tests. The test steps run with `-timeout 20m` as a safety margin for
+`tools/testselect/select.go` runs only the tests that read the changed files — under the race
+detector on mixed Go-lane pull requests, or in the `check` job for documentation-only diffs —
+when the only reason it was selected is that its tests read changed files that are not Go files
+and the list covers those files. The test steps run with `-timeout 20m` as a safety margin for
 slow runners.
 
 The selector finds the reading tests by following each path written in a package's test files
@@ -148,9 +151,8 @@ path. It does not show every test a file can affect. The selector does not see:
 
 For this reason the list is what makes narrowing safe, not the trace. An entry is added only
 after someone has read the package's tests and written in the entry why the tests that name the
-paths are the only ones those files can affect. Add one only when the whole package is slow
-enough to matter. Every push to `stage` runs the full suite, which catches a test that a
-narrowed pull request should have run.
+paths are the only ones those files can affect. Every push to `stage` runs the full suite for
+non-documentation-only changes, which catches a test that a narrowed pull request should have run.
 
 Run `go run ./tools/testselect -base "$(git merge-base origin/stage HEAD)"` to preview selection
 for a committed pull-request diff. Add `-push` and use the previous pushed commit as the base to
@@ -231,15 +233,14 @@ transcribed as facts in `node-schedule-facts.json`, `php-facts.json` and `java-f
    keeping its `id` and `retrieved` values. Java tests use the snapshot that is built in. Copy it to `audit/testdata/runtime/schedules/replacement.json` too,
    keeping that file's `id` and its two changed ends: a Python line's `security_end` and a PHP
    line's `security_end`, each moved earlier so a fresh assessment at the replay instant
-   chooses the next fallback.
+   sees other ends.
 6. Move the tests pinned to the old retrieval date to the new one, and check what they assume
    still holds on the new snapshot:
    - `TestRuntimeScheduleSnapshotLines` states the snapshot `id`, the status of each listed line
      at the retrieval instant, the recommended lines, and the PHP year-end move.
    - `TestRuntimeScheduleReplayIdentity` captures at T1, the retrieval date, and replays at T2.
-     It assumes the PHP and Python fallbacks at T1 (`8.3.x`, `3.12.x`) are the lines
-     `replacement.json` shortens. At T2 those lines have less than 12 months left, so the
-     fresh fallback moves (`8.4.x`, `3.13.x`). The latest maintained targets still qualify.
+     It assumes that `replacement.json` shortens the PHP target at T1 (`8.3.x`). At T2 that line has no more
+     than 6 months left, so a fresh target is `8.4.x`. The Python target stays `3.11.x`.
      Pick T1, T2 and the two changed lines together.
 7. Run `go test ./audit/... -count=1`.
 

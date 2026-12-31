@@ -1,0 +1,183 @@
+package analysispacks
+
+import (
+	"slices"
+	"strings"
+	"testing"
+)
+
+func TestPythonPathCallLookup(t *testing.T) {
+	for _, c := range []struct {
+		name       string
+		found, tar bool
+	}{
+		{"os.walk", true, false},
+		{"tarfile.TarFile.open", true, true},
+		{"gzip.open", true, false},
+		{"tarfile.TarFile.extractall", false, false},
+		{"tarfile.other", false, false},
+		{"", false, false},
+	} {
+		var row PythonPathCall
+		var ok bool
+		allocs := testing.AllocsPerRun(1000, func() {
+			row, ok = PythonPathCalls.Get(c.name)
+		})
+		if ok != c.found || row.TarReceiver != c.tar || allocs != 0 {
+			t.Errorf("%q: found %t, tar %t, allocations %v, want %t, %t, 0", c.name, ok, row.TarReceiver, allocs, c.found, c.tar)
+		}
+	}
+}
+
+func TestPythonDestinationLookups(t *testing.T) {
+	for _, tc := range []struct {
+		name                        string
+		client, redirect, qualified bool
+	}{
+		{"xmlrpc.client.Server", true, false, true},
+		{"xmlrpc.client.ServerProxy", true, false, false},
+		{"flask.redirect", false, true, false},
+		{"Server", false, false, false},
+		{"flask.redirect_extra", false, false, false},
+		{"", false, false, false},
+	} {
+		var row PythonNetworkClient
+		var client, redirect bool
+		allocs := testing.AllocsPerRun(1000, func() {
+			row, client = PythonNetworkClients.Get(tc.name)
+			_, redirect = PythonRedirects.Get(tc.name)
+		})
+		if allocs != 0 || client != tc.client || redirect != tc.redirect || row.QualifiedOnly != tc.qualified {
+			t.Errorf("%q: client %t, redirect %t, qualified only %t, allocations %g", tc.name, client, redirect, row.QualifiedOnly, allocs)
+		}
+	}
+}
+
+func TestPythonPathTableLookups(t *testing.T) {
+	for _, tc := range []struct {
+		name                                 string
+		transform, constructor, method, file bool
+	}{
+		{"pathlib.Path", true, true, false, false},
+		{"os.path.abspath", true, false, false, false},
+		{"resolve", false, false, true, false},
+		{"write_bytes", false, false, false, true},
+		{"open", false, false, false, true},
+		{"pathlib.Path.open", false, false, false, false},
+		{"", false, false, false, false},
+	} {
+		var row PythonPathTransform
+		var transform, method, file bool
+		allocs := testing.AllocsPerRun(1000, func() {
+			row, transform = PythonPathTransforms.Get(tc.name)
+			_, method = PythonPathMethods.Get(tc.name)
+			_, file = PythonFileMethods.Get(tc.name)
+		})
+		if allocs != 0 {
+			t.Errorf("%q allocated %g times per lookup group", tc.name, allocs)
+		}
+		if transform != tc.transform || row.Constructor != tc.constructor || method != tc.method || file != tc.file {
+			t.Errorf("%q: transform %t, constructor %t, method %t, file %t, want %+v", tc.name, transform, row.Constructor, method, file, tc)
+		}
+	}
+}
+
+// Check the family boundaries separately from the combined index in the reader.
+func TestPythonFinalNameLookups(t *testing.T) {
+	checkPythonFinalNames(t, PythonCodeRoots, "eval exec compile Template from_string render_template_string")
+	checkPythonFinalNames(t, PythonPathRoots,
+		"remove copy copy2 copyfile move extractall save send_file send_from_directory FileResponse")
+	checkPythonFinalNames(t, PythonDeserializationRoots,
+		"load loads decode load_all unsafe_load unsafe_load_all full_load full_load_all")
+	checkPythonFinalNames(t, PythonSQLRoots, "execute executemany executescript sql")
+	checkPythonFinalNames(t, PythonPageRoots, "render render_template HTMLResponse HttpResponse Response")
+	checkPythonFinalNames(t, PythonNetworkRoots, "urlopen")
+}
+
+func checkPythonFinalNames[T any](t *testing.T, table *Table[T], expected string) {
+	t.Helper()
+	want := strings.Fields(expected)
+	slices.Sort(want)
+	if got := table.Names(); !slices.Equal(got, want) {
+		t.Errorf("names %v, want %v", got, want)
+	}
+	for _, name := range append(want, "NotAName", "") {
+		var found bool
+		allocs := testing.AllocsPerRun(1000, func() { _, found = table.Get(name) })
+		if found != slices.Contains(want, name) || allocs != 0 {
+			t.Errorf("%q found %t, allocations %v", name, found, allocs)
+		}
+	}
+}
+
+func TestPythonFrameworkLookups(t *testing.T) {
+	checkPythonFinalNames(t, pythonFrameworkInputs, `
+    flask.request.get_json
+`)
+	checkPythonFinalNames(t, pythonConnectionCalls, `
+    sqlite3.connect
+    psycopg.connect
+    psycopg2.connect
+    pymysql.connect
+    mysql.connector.connect
+`)
+	checkPythonFinalNames(t, pythonFileResponses, `
+    flask.send_file
+    flask.send_from_directory
+    starlette.responses.FileResponse
+    fastapi.responses.FileResponse
+`)
+	checkPythonFinalNames(t, pythonTemplateSources, `
+    jinja2.Environment
+    jinja2.environment.Environment
+    jinja2.sandbox.SandboxedEnvironment
+    jinja2.Template
+`)
+	checkPythonFinalNames(t, pythonFrameworkOutputs, `
+    flask.jsonify
+    flask.render_template
+    markupsafe.escape
+    html.escape
+    markupsafe.Markup
+    django.utils.safestring.mark_safe
+    django.utils.safestring.SafeString
+    django.template.defaultfilters.safe
+    fastapi.responses.HTMLResponse
+    starlette.responses.HTMLResponse
+    django.http.HttpResponse
+    pyramid.response.Response
+    aiohttp.web.Response
+    fastapi.responses.JSONResponse
+    starlette.responses.JSONResponse
+`)
+}
+
+func TestDeclaredPythonExitLookup(t *testing.T) {
+	checkPythonFinalNames(t, PythonExitCalls, "flask.abort werkzeug.exceptions.abort sys.exit fastapi.HTTPException")
+	for _, name := range []string{"abort", "other.abort", "sys.Exit", "sys.exit_more", "fastapi.httpexception"} {
+		if _, ok := PythonExitCalls.Get(name); ok {
+			t.Errorf("unexpected exit call %q", name)
+		}
+	}
+}
+
+func TestDeclaredPythonCallbackLookup(t *testing.T) {
+	checkPythonFinalNames(t, PythonCallbacks, `
+ map filter sorted min max iter isinstance callable
+ functools.reduce functools.cmp_to_key functools.wraps functools.update_wrapper
+ itertools.groupby re.sub re.subn heapq.nlargest heapq.nsmallest
+ threading.Thread threading.Timer multiprocessing.Process asyncio.to_thread
+ atexit.register signal.signal
+ `)
+	checkPythonFinalNames(t, PythonCallbackMethods, "sort")
+	for _, name := range []string{"sort", "items.sort", "Thread", "threading.thread", "Map"} {
+		if _, ok := PythonCallbacks.Get(name); ok {
+			t.Errorf("unexpected callback name %q", name)
+		}
+	}
+	for _, name := range []string{"sorted", "map", "items.sort", "Sort"} {
+		if _, ok := PythonCallbackMethods.Get(name); ok {
+			t.Errorf("unexpected callback method %q", name)
+		}
+	}
+}

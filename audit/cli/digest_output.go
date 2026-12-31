@@ -97,6 +97,7 @@ func (b bundle) digestInput(f model.Findings, companion []byte) depdigest.Input 
 	}
 	in.AssessedAt = b.runtimeAssessedTime()
 	in.Notes = func(candidates []facts.ProjectCandidates) []depdigest.Note { return b.digestNotes(f, candidates) }
+	in.RuntimeDue = b.runtimeDue
 	in.Support = b.recordSupport(f)
 	if b.candidates != nil {
 		in.Packages = candidateFacts(b.candidates.snapshot)
@@ -114,6 +115,7 @@ func (b bundle) digestInputWithoutTrials(f model.Findings, companion []byte) dep
 	in := b.digestInput(f, companion)
 	// The notes read the saved package records, which are here without a trial.
 	in.Notes = func(candidates []facts.ProjectCandidates) []depdigest.Note { return full.digestNotes(f, candidates) }
+	in.RuntimeDue = full.runtimeDue
 	if saved != nil {
 		in.Packages = candidateFacts(saved.snapshot)
 		in.Archives = len(saved.snapshot.Artifacts)
@@ -207,22 +209,38 @@ func (b bundle) yarnLine(i int, p model.Project) (bool, int) {
 	return true, yarnlock.Line(parsed, p.Tool.Pinned)
 }
 
-// candidateFacts reduces the saved candidate inputs to what target facts and pointers read.
+// candidateFacts reduces the saved candidate inputs to what target facts and pointers read, with
+// the keys of the inputs (freshness.CandidateKey).
 func candidateFacts(snapshot freshness.CandidateSnapshot) map[string]depdigest.PackageFacts {
 	out := map[string]depdigest.PackageFacts{}
-	for name, pkg := range snapshot.Packages {
-		pf := depdigest.PackageFacts{Repository: pkg.Repository, Releases: map[string]depdigest.ReleaseFacts{}}
-		for version, release := range pkg.Releases {
-			// A field the registry omitted is known-empty, as the evaluator reads it and as the saved
-			// inputs write it, so a live run and its replay agree on a release that is not deprecated.
-			deprecated := release.Deprecated
-			if deprecated == nil && release.Omitted("deprecated") {
-				no := false
-				deprecated = &no
+	for _, saved := range []map[string]freshness.CandidatePackage{snapshot.Packages, snapshot.Registries} {
+		for key, pkg := range saved {
+			pf := depdigest.PackageFacts{Repository: pkg.Repository, Releases: map[string]depdigest.ReleaseFacts{}}
+			for version, release := range pkg.Releases {
+				// A field the registry omitted is known-empty, as the evaluator reads it and as the saved
+				// inputs write it, so a live run and its replay agree on a release that is not deprecated.
+				deprecated := release.Deprecated
+				if deprecated == nil && release.Omitted("deprecated") {
+					no := false
+					deprecated = &no
+				}
+				pf.Releases[version] = depdigest.ReleaseFacts{Engines: release.RuntimeNeed(), Deprecated: deprecated, Published: release.Published}
 			}
-			pf.Releases[version] = depdigest.ReleaseFacts{Engines: release.Engines, Deprecated: deprecated, Published: release.Published}
+			out[key] = pf
 		}
-		out[name] = pf
+	}
+	return out
+}
+
+// savedRuntimes gives each project the baseline on which its saved plan was evaluated. The plan can have
+// asked for another line than the rule, so a reader of a saved plan never makes the baseline again.
+func savedRuntimes(f model.Findings, candidates []facts.ProjectCandidates) map[int]*facts.RuntimeBaseline {
+	out := map[int]*facts.RuntimeBaseline{}
+	for i, p := range f.Projects {
+		at := slices.IndexFunc(candidates, func(c facts.ProjectCandidates) bool { return c.Dir == p.Dir && c.Ecosystem == p.Ecosystem })
+		if at >= 0 && candidates[at].Runtime != nil {
+			out[i] = candidates[at].Runtime
+		}
 	}
 	return out
 }
@@ -241,7 +259,7 @@ func (b bundle) trialReplay(f model.Findings, candidates []facts.ProjectCandidat
 	}
 	cache := map[int]prepared{}
 	replay := &candidateEvidence{evaluator: b.candidates.evaluator, assessedAt: b.candidates.assessedAt, floor: b.candidates.floor,
-		inspect: b.candidates.inspect, snapshot: b.candidates.snapshot, runtimes: b.candidates.runtimes, reevaluate: b.candidates.reevaluate,
+		inspect: b.candidates.inspect, snapshot: b.candidates.snapshot, runtimes: savedRuntimes(f, candidates), reevaluate: b.candidates.reevaluate,
 		publishers: b.candidates.publishers}
 	saved := b
 	saved.candidates = replay

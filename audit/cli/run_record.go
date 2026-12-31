@@ -1,8 +1,10 @@
 package cli
 
 import (
+	"encoding/json"
 	"errors"
 	"maps"
+	"path"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -12,6 +14,9 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/enrich"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/run"
+	"github.com/zazzcode/zazzles/internal/planpage"
+	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
 func runBuild(env Env) model.RunBuild {
@@ -70,6 +75,63 @@ func (b *bundle) recordOrigin(command string, common commonFlags, detail enrichm
 		Command: command, Options: &options, Args: options.Arguments(), Build: &build,
 		Tools: b.recordedTools(), PromptAllowed: promptAllowed,
 	}
+}
+
+// nameRun gives the saved run its ID, its time and the state of the checkout, which is asked after the
+// project was read. Without an ID nothing is saved. f and the manifest share the record.
+func (b bundle) nameRun(f model.Findings, target, out string, env Env, rc *runContext) {
+	if rc.id == "" {
+		return
+	}
+	var versionFiles []string
+	for _, p := range f.Projects {
+		if p.Lockfile != nil {
+			versionFiles = append(versionFiles, p.Lockfile.Path)
+		}
+		for _, input := range p.PythonInputs {
+			versionFiles = append(versionFiles, path.Join(p.Dir, input.Source))
+		}
+	}
+	b.Manifest.Run.ID, b.Manifest.Run.GeneratedAt = rc.id, b.Manifest.GeneratedAt
+	b.Manifest.Run.Worktree = run.Worktree(env.Context, env.vars, target, out, f.TargetRevision, versionFiles)
+}
+
+// dataSHA256 is the hash of findings.json without its top generated_at, which a replay changes: the
+// other top members, sorted by name, as compact JSON. It is read from the bytes and not from the types
+// of this build, so a later build gets the same hash. A key that is given twice is refused: the hash
+// has the last value, and the types merge both.
+func dataSHA256(findings []byte) (string, error) {
+	if err := remediationplan.RefuseDoubledKey("findings.json", findings); err != nil {
+		return "", err
+	}
+	var members map[string]json.RawMessage
+	if err := json.Unmarshal(findings, &members); err != nil {
+		return "", err
+	}
+	delete(members, "generated_at")
+	data, err := compactJSON(members)
+	return digest(data), err
+}
+
+// planRun is what the record of the plan says of the run of f, whose bytes are data. It is nil for a run
+// without an ID.
+func planRun(f model.Findings, data []byte) (*remediationplan.AuditRun, error) {
+	if f.Run == nil || f.Run.ID == "" {
+		return nil, nil
+	}
+	sum, err := dataSHA256(data)
+	return &remediationplan.AuditRun{ID: f.Run.ID, GeneratedAt: f.Run.GeneratedAt, Worktree: f.Run.Worktree, DataSHA256: sum}, err
+}
+
+// describeRun gives the report the run of f, whose bytes are data, in the words of the plan's page.
+func describeRun(f *model.Findings, data []byte) error {
+	named, err := planRun(*f, data)
+	if f.AuditRun = nil; named == nil || err != nil {
+		return err
+	}
+	made, state, err := planpage.RunText(*named)
+	f.AuditRun = &model.AuditRunView{ID: named.ID, Made: made, State: state, DataSHA256: named.DataSHA256}
+	return err
 }
 
 func (b bundle) recordedTools() []model.RunTool {
@@ -139,6 +201,8 @@ type runContext struct {
 	advisory   *enrich.Client
 	registry   *freshness.Registry
 	fetchedAt  time.Time
+	// id names the run that collects data, "" without Env.NewID and for every other command.
+	id string
 	// recordCache is false for a raw replay, which consults no source.
 	recordCache bool
 	// digest is what finish prints about the digest and the plan the publish wrote.
@@ -190,7 +254,8 @@ func (o enrichmentFlags) sourceLimits() map[string]time.Duration {
 	limits := map[string]time.Duration{
 		cachedir.OSV: 24 * time.Hour, cachedir.NVD: 168 * time.Hour, cachedir.EPSS: 24 * time.Hour,
 		cachedir.KEV: 24 * time.Hour, cachedir.Registry: 24 * time.Hour, cachedir.Schedules: 24 * time.Hour,
-		cachedir.Publisher: 24 * time.Hour, cachedir.Repository: 168 * time.Hour,
+		cachedir.Publisher: 24 * time.Hour, cachedir.Repository: 168 * time.Hour, cachedir.DepsDev: 168 * time.Hour,
+		cachedir.ReleaseFiles: cachedir.Unlimited,
 	}
 	if o.maxAgeSet {
 		for source := range limits {
@@ -213,7 +278,7 @@ func (rc *runContext) openCache(o enrichmentFlags, target, out string, env Env) 
 		rc.sources = append(rc.sources, string(source))
 	}
 	if o.publisher {
-		rc.sources = append(rc.sources, cachedir.Publisher, cachedir.Repository)
+		rc.sources = append(rc.sources, cachedir.Publisher, cachedir.Repository, cachedir.DepsDev)
 	}
 	if o.noCache && o.cacheDir == "" {
 		rc.disabled = cachedir.DisabledFlag
@@ -284,9 +349,13 @@ func (rc *runContext) packageRegistry(env Env, offline bool) *freshness.Registry
 }
 
 // assessmentTime reads the clock once for a fresh assessment and makes that instant the run's
-// fetch time, so generated_at, the candidate assessment and the runtime lifecycle agree.
+// fetch time, so generated_at, the candidate assessment and the runtime lifecycle agree. The ID of
+// the run is read right after it.
 func (rc *runContext) assessmentTime(env Env) time.Time {
 	rc.fetchedAt = env.Now().UTC()
+	if env.NewID != nil {
+		rc.id = env.NewID()
+	}
 	return rc.fetchedAt
 }
 

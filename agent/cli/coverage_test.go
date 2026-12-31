@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	audit "github.com/zazzcode/zazzles/audit/cli"
+	"github.com/zazzcode/zazzles/internal/testprogram"
 )
 
 func TestReadOnlyPythonCoverage(t *testing.T) {
@@ -62,7 +63,7 @@ version = "2.0"
 	revision := git(t, "rev-parse", "HEAD")
 	pinSHA256 := pin(t, pinned)
 
-	stub := put(t, filepath.Join(bin, "pip-audit"), []byte(`#!/bin/sh
+	testprogram.Write(t, filepath.Join(bin, "pip-audit"), []byte(`#!/bin/sh
 case "$1" in
   --version) printf 'pip-audit 2.10.1\n' ;;
   --help) printf '%s\n' '--requirement --no-deps --disable-pip --format --progress-spinner' ;;
@@ -81,7 +82,7 @@ case "$1" in
   *) exit 79 ;;
 esac
 `))
-	osv := put(t, filepath.Join(bin, "osv-scanner"), []byte(`#!/bin/sh
+	testprogram.Write(t, filepath.Join(bin, "osv-scanner"), []byte(`#!/bin/sh
 case "$*" in
   --version) printf 'osv-scanner version: 2.3.3\n' ;;
   'scan source --help') printf '%s\n' '--lockfile --format --no-resolve' ;;
@@ -89,11 +90,6 @@ case "$*" in
   *) exit 79 ;;
 esac
 `))
-	for _, tool := range []string{stub, osv} {
-		if err := os.Chmod(tool, 0700); err != nil {
-			t.Fatal(err)
-		}
-	}
 	capture := func(t *testing.T, scope string, expectedCode int, options ...string) string {
 		t.Helper()
 		bundle := t.TempDir()

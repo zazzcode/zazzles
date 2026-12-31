@@ -8,6 +8,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -68,6 +69,10 @@ type phpFlow struct {
 	// capture, when set, keeps what each closure captures, and nothing else of the flow
 	// is wanted (enclosedValues).
 	capture map[string]map[string]phpValue
+	// logWrites are the fields of the request that the code of the entry wrote to.
+	logWrites *parse.LogWrites
+	// logWriteList are the writes in the body that is read (log_writes.go).
+	logWriteList *parse.LogWriteList
 }
 
 func (f *phpFlow) gap(kind, detail string, n *sitter.Node) analysis.Gap {
@@ -205,6 +210,7 @@ func (f *phpFlow) eval(n *sitter.Node) phpValue {
 	case "subscript_expression":
 		return f.subscript(n)
 	case "function_call_expression", "member_call_expression", "scoped_call_expression":
+		f.noteLogWritesUntil(n.StartByte())
 		return f.call(n)
 	case "object_creation_expression":
 		return f.objectCreation(n)
@@ -255,7 +261,11 @@ func (f *phpFlow) eval(n *sitter.Node) phpValue {
 			} else {
 				allStrings = false
 			}
-			value := f.eval(valueNode)
+			index := key
+			if pair.NamedChildCount() == 1 {
+				index = parse.LogIndex(pair)
+			}
+			value := phpPutField(f.eval(valueNode), index)
 			v = phpCombine(v, value)
 			if key != "" {
 				v.fields[key] = f.held(value, valueNode)
@@ -267,7 +277,7 @@ func (f *phpFlow) eval(n *sitter.Node) phpValue {
 		return v
 	case "shell_command_expression":
 		v := f.shellCommandValue(n)
-		f.commandUse(n, "shell_exec", []string{"shell_command"}, []phpValue{v}, []*sitter.Node{n})
+		f.commandUse(n, analysispacks.PHPShellExec, []string{"shell_command"}, []phpValue{v}, []*sitter.Node{n})
 		return phpValue{unknown: true, evidence: []analysis.Evidence{m.evidence("command_output", n)}}
 	case "include_expression", "include_once_expression", "require_expression", "require_once_expression":
 		return f.includeExpression(n)
@@ -373,6 +383,7 @@ func (f *phpFlow) assign(n *sitter.Node) phpValue {
 func (f *phpFlow) assignValue(n, left *sitter.Node, v phpValue) phpValue {
 	m := f.module
 	v = phpTransfer(v, m.evidence("assignment", n))
+	f.afterLogWrite(n, v)
 	if len(f.condition) > 0 && len(v.literals) > 0 {
 		lits := append([]phpLiteral{}, v.literals...)
 		for i := range lits {
@@ -420,6 +431,7 @@ func (f *phpFlow) assignValue(n, left *sitter.Node, v phpValue) phpValue {
 			name := phpVarName(m, obj)
 			if base, ok := f.env[name]; ok {
 				f.markDirty(name)
+				v := phpPutField(v, phpLogKey(m, left))
 				updated := base
 				if key != "" {
 					part := f.held(v, left)
@@ -516,8 +528,12 @@ func (f *phpFlow) projectValue(v phpValue, key string, n *sitter.Node) phpValue 
 			return f.regexCapture(v, group, n)
 		}
 	}
+	name := key
+	if n.Kind() == "subscript_expression" {
+		name = phpLogKey(f.module, n)
+	}
 	if field, ok := v.fields[key]; ok {
-		return phpTransfer(field, f.module.evidence("field_projection", n))
+		return phpTakeField(phpTransfer(field, f.module.evidence("field_projection", n)), v, name)
 	}
 	if v.binding == "db_row" && v.table != "" {
 		column := key
@@ -530,7 +546,7 @@ func (f *phpFlow) projectValue(v phpValue, key string, n *sitter.Node) phpValue 
 		e := f.module.evidence("storage_source", n)
 		return phpValue{deps: []phpDep{{dep: analysis.Dependency{Source: e, StorageKey: "php-sql:" + v.table + "." + column, Transfers: append([]analysis.Evidence{}, v.evidence...)}, protection: "raw"}}}
 	}
-	v = phpTransfer(v, f.module.evidence("field_projection", n))
+	v = phpTakeField(phpTransfer(v, f.module.evidence("field_projection", n)), v, name)
 	v.deps = append([]phpDep{}, v.deps...)
 	for i := range v.deps {
 		if v.deps[i].key == "" {

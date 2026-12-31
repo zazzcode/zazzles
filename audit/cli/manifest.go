@@ -62,6 +62,9 @@ type manifest struct {
 	// RuntimeSchedules holds, inline, the schedule snapshot the runtime baselines were
 	// evaluated on; written only when a baseline was evaluated.
 	RuntimeSchedules *runtimeSchedules `json:"runtime_schedules,omitempty"`
+	// RuntimeUpgrade is the setting for the upgrade of a runtime near its end of life. A replay reads it
+	// here and never from the target.
+	RuntimeUpgrade *runtimeUpgrade `json:"runtime_upgrade,omitempty"`
 	// SupportDates holds, inline, the support date snapshot of the run and its assessment time;
 	// absent in a bundle of an earlier build, which then has no support fields.
 	SupportDates *supportDates `json:"support_dates,omitempty"`
@@ -88,6 +91,19 @@ type manifest struct {
 	// Timings and Cache describe the run that wrote the manifest, not its evidence.
 	Timings *model.RunTimings `json:"timings,omitempty"`
 	Cache   *model.RunCache   `json:"cache,omitempty"`
+}
+
+// runtimeUpgrade says how many months before the end of life of a runtime's line the plan has its upgrade.
+type runtimeUpgrade struct {
+	MonthsBeforeEOL int `json:"months_before_eol"`
+}
+
+// upgradeMonths is the saved setting, or the default for a run of an earlier build that is evaluated again.
+func (b bundle) upgradeMonths() int {
+	if saved := b.Manifest.RuntimeUpgrade; saved != nil {
+		return saved.MonthsBeforeEOL
+	}
+	return projectsettings.DefaultUpgradeMonths
 }
 
 type projectRun struct {
@@ -163,6 +179,8 @@ type bundle struct {
 	legacyNPMGraphLimits bool
 	// run measures the publishing command; nil measures nothing.
 	run *runContext
+	// runningBuild is the running Audit build when supplied by the command, for replay mismatch diagnosis.
+	runningBuild *model.RunBuild
 	// reevaluate runs the current evaluator on saved inputs of another evaluator.
 	reevaluate bool
 	// oldLayout marks a bundle written before Audit 13.02, whose findings, companion and
@@ -199,8 +217,6 @@ type bundle struct {
 	// lifecycleFrom is a saved lifecycle algorithm --reevaluate derived again.
 	lifecycleSchedule *freshness.Snapshot
 	lifecycleFrom     string
-	// Older captures can have earlier lifecycle rows, candidate baselines, or both.
-	legacyLifecycleRows, legacyRuntimeTargets bool
 	// schedule is the saved runtime schedule snapshot, or the legacy one a pre-19 bundle is
 	// re-evaluated on; nil for a fresh assessment (runtimeSnapshot).
 	schedule *freshness.Snapshot
@@ -225,9 +241,37 @@ func newBundle(target string, options commonFlags, d run.Discovery, now time.Tim
 		}
 		m.Projects = append(m.Projects, entry)
 	}
+	m.Limits = append(m.Limits, constraintLimits(target, m.Projects)...)
 	slices.Sort(m.Ecosystems)
 	m.Ecosystems = slices.Compact(m.Ecosystems)
 	return bundle{Manifest: m, Raw: map[string][]byte{}, memberLocks: d.MemberLocks, maven: d.Maven}
+}
+
+// constraintLimits names each file that an audited input obeys with -c and that this run audits nowhere, in no
+// project and through no include.
+func constraintLimits(target string, projects []projectRun) (limits []string) {
+	audited, obeyed := map[string]bool{}, make([][]string, len(projects))
+	for i, p := range projects {
+		for _, input := range p.Python {
+			if run.PythonLock(input.Source) {
+				continue
+			}
+			installs, obeys := run.RequirementNames(filepath.Join(target, p.Project.Dir), input.Source)
+			for _, file := range append(installs, input.Source) {
+				audited[path.Join(p.Project.Dir, file)] = true
+			}
+			obeyed[i] = append(obeyed[i], obeys...)
+		}
+	}
+	for i, p := range projects {
+		slices.Sort(obeyed[i])
+		for _, file := range slices.Compact(obeyed[i]) {
+			if !audited[path.Join(p.Project.Dir, file)] {
+				limits = append(limits, p.Project.Dir+" ("+p.Project.Ecosystem+"): "+model.LimitConstraintsOnly+model.CleanTextUnbounded(file))
+			}
+		}
+	}
+	return limits
 }
 
 func layout(projects []model.Project) string {
@@ -421,6 +465,7 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 	var derive, render time.Duration
 	b.run = rc
 	b.Manifest.Run = findings.Run
+	b.Manifest.RuntimeUpgrade = &runtimeUpgrade{b.upgradeMonths()}
 	// Earlier layouts duplicated these files under raw/; a published bundle holds each once.
 	for _, name := range []string{rawCompanion, legacyCandidateInputsPath, candidateInputsPath, enrichmentEvidencePath, evaluationTracePath} {
 		delete(b.Raw, name)
@@ -435,7 +480,7 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 	var companion []byte
 	var trace *evaluationTrace
 	for i := range findings.Projects {
-		findings.Projects[i].RequiresMoves = nil
+		findings.Projects[i].RequiresMoves, findings.Projects[i].PinSet = nil, nil
 	}
 	if findings.Remediation != nil {
 		var err error
@@ -497,6 +542,9 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 	if err != nil {
 		return err
 	}
+	if err := describeRun(&findings, encoded); err != nil {
+		return err
+	}
 	b.recordAdvisories(findings, encoded)
 	digestStart := rc.now()
 	built := b.buildDigest(findings, companion, out)
@@ -544,7 +592,7 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 			return err
 		}
 		findings.RuntimeContext = runtimeContext(b.Manifest)
-		if err := renderAt(stage, findings, "", built.view(), e, b.reportView, &rc.digest); err != nil {
+		if err := renderAt(stage, "", findings, "", built.view(), e, b.reportView, &rc.digest); err != nil {
 			return err
 		}
 		render = rc.now().Sub(renderStart)

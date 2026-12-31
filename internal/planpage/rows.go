@@ -11,24 +11,22 @@ import (
 // rowView is one row of the table of pull requests.
 type rowView struct {
 	Name, Class, Title string
-	On                 string
-	StandsFor          string // how many pull requests the row stands for, when it is not one
-	Note               string
+	On, Note           string
 	What               []line
 	Steps              []stepView
 	StepsTitle         string
 	Open               []line
 	Clears             []line
 	Size               string
-	Tags               []tag
-	Sentences          []string
 }
 
 // stepView is one step with everything that the record says of it.
 type stepView struct {
 	Name, Source string
-	Leaves       bool
-	NotKnown     string // why nobody knows whether it is a forced version
+	Leaves       string   // that it leaves its line or is large, or ""
+	NotKnown     string   // why nobody knows whether it is a forced version
+	Asks         []string // which libraries keep out the version that it forces
+	Set          []string // why it moves with a set of versions
 	Edits        []string
 	Credit       line
 	Release      []line
@@ -42,47 +40,66 @@ type stepView struct {
 func (p *project) rows() []rowView {
 	var out []rowView
 	for _, g := range p.groups {
-		u := g.first()
-		r := rowView{Name: g.name, Title: g.title, Class: placeClass(u.Place), On: "on the base", Tags: p.tags(g), Sentences: p.sentences(g, everyMark)}
-		if g.on != nil {
-			r.On = "on " + g.on.name
+		for _, u := range g.units {
+			out = append(out, p.row(g, u))
 		}
-		steps := p.stepsOf(g)
-		switch u.Kind {
-		case plan.UnitTests:
-			r.What = []line{{Text: "Working tests for the application, so that a later pull request can fail them. Audit did not look for tests."}}
-			r.Clears = []line{{Text: "Nothing by itself."}}
-			r.Size = "Not known until they are written."
-		case plan.UnitRuntime:
-			r.What = p.runtimeLines(p.runtime(u.Runtime))
-			r.Clears = []line{{Text: "Nothing by itself."}}
-			if waiting := p.waitingFor(g); len(waiting) > 0 {
-				r.What = append(r.What, line{Text: waitFor(len(waiting)), Names: stepNames(waiting)})
-			} else {
-				r.What = append(r.What, line{Text: noStepNeedsIt})
-			}
-			r.Size = notAtThisTime
-		default:
-			what := stepNoun
-			if g.forced() {
-				what = forcedNoun
-				r.StandsFor = "Stands for " + requestNoun.count(len(g.units)) + "."
-				if len(g.units) > 1 {
-					r.On = "each " + r.On
-				}
-				if p.onlyIfStopped(g) {
-					r.Note = onlyIfYouStop
-				}
-			}
-			r.StepsTitle = what.count(len(steps))
-			for _, u := range g.units {
-				for _, id := range u.Steps {
-					r.Steps = append(r.Steps, p.step(u, p.steps[stepKey{u.Place, id}]))
-				}
-			}
-			r.Open, r.Clears, r.Size = p.openOf(steps, what), p.clearsOf(g, steps, what), sizeOf(steps)
+	}
+	return out
+}
+
+func (p *project) row(g *group, u plan.Unit) rowView {
+	r := rowView{Name: p.names[u.ID], Title: p.titleOfRequest(g, u), Class: placeClass(u.Place), On: onToday, Clears: []line{{Text: fixesNothing}}}
+	if u.Parent != "" {
+		r.On = fmt.Sprintf(onRequest, inSentence(p.names[u.Parent]))
+	}
+	if p.leftOutLater(g) {
+		r.Note = onlyIfYouStop
+	}
+	steps := p.stepsOfUnit(u)
+	switch u.Kind {
+	case plan.UnitTests:
+		r.What = []line{{Text: rowTests}}
+		r.Size = sizeOfTests
+	case plan.UnitRuntime:
+		r.What = append(p.runtimeLines(p.runtime(u.Runtime)), p.waitLines(g)...)
+		r.Size = notAtThisTime
+	default:
+		what := stepNoun
+		if g.forced() {
+			what = forcedNoun
 		}
-		out = append(out, r)
+		r.StepsTitle = what.count(len(steps))
+		for _, s := range steps {
+			r.Steps = append(r.Steps, p.step(s))
+		}
+		r.Open, r.Clears, r.Size = p.openOf(steps, what), p.clearsOf(u, steps, what), sizeOf(steps)
+	}
+	return r
+}
+
+// titleOfRequest says what one planned pull request does. The step of the path can have several.
+func (p *project) titleOfRequest(g *group, u plan.Unit) string {
+	steps := p.stepsOfUnit(u)
+	switch {
+	case g.forced():
+		return fmt.Sprintf(titleForcedOf, listed(stepNames(steps).Items))
+	case len(g.units) == 1:
+		return g.title
+	case slices.ContainsFunc(steps, func(s plan.Step) bool { return s.Line != plan.LineLeaves }):
+		return titleOfSteps(steps)
+	}
+	return fmt.Sprintf(titleMajorOf, listed(distinct(stepNames(steps).Items)))
+}
+
+// waitLines lists the steps that wait for a runtime, those of each part for themselves.
+func (p *project) waitLines(g *group) []line {
+	var out []line
+	for _, part := range p.byPart(p.waitingFor(g)) {
+		n := len(part.steps)
+		out = append(out, line{Text: stepsWait.of(n, part.says, n), Names: p.namesOf(part.steps)})
+	}
+	if len(out) == 0 {
+		return []line{{Text: noStepNeeds}}
 	}
 	return out
 }
@@ -91,33 +108,19 @@ func placeClass(place string) string {
 	return map[string]string{plan.PlaceOptionA: "a", plan.PlaceOptionB: "b"}[place]
 }
 
-// onlyIfStopped says whether a group belongs to the first place to stop and not to the stack above it.
-func (p *project) onlyIfStopped(g *group) bool {
-	return g.first().Place == plan.PlaceOptionA && p.Shape != plan.ShapeFork
-}
-
-// clearsOf states what a group clears. The count of a part is the group's when the group has all of
-// its steps. Else the credits of its steps are added, when each is known.
-func (p *project) clearsOf(g *group, steps []plan.Step, what noun) []line {
-	part := p.part(g.first().Place)
-	ordinary, forced := split(p.stepsAt(g.first().Place))
-	count := plan.Count{}
-	switch {
-	case g.forced() && len(forced) == len(steps):
-		count = part.ForcedClears
-	case !g.forced() && len(ordinary) == len(steps):
-		count = part.Clears
-	default:
-		count = added(steps)
+// clearsOf states what a planned pull request fixes. The count of a part is its own when it has all steps of
+// the part. Else the credits of its steps are added, when each is known.
+func (p *project) clearsOf(u plan.Unit, steps []plan.Step, what noun) []line {
+	forced, count := u.Kind == plan.UnitForced, added(steps)
+	if p.counts[stepsLike{u.Place, forced}] == len(steps) {
+		if count = p.part(u.Place).Clears; forced {
+			count = p.part(u.Place).ForcedClears
+		}
 	}
 	if count.Value == nil {
 		return []line{p.open(*count.Open)}
 	}
-	return []line{{Text: p.credit(count, these(len(steps), what))}}
-}
-
-func (p *project) stepsAt(place string) []plan.Step {
-	return slices.DeleteFunc(slices.Clone(p.Steps), func(s plan.Step) bool { return s.Place != place })
+	return []line{{Text: p.credit(count, thisOne.of(len(steps), what.of(len(steps))))}}
 }
 
 // added sums credits. The sum is open when one of them is.
@@ -132,82 +135,103 @@ func added(steps []plan.Step) plan.Count {
 	return plan.Count{Value: &sum, Basis: plan.BasisCredited}
 }
 
-func (p *project) step(u plan.Unit, s plan.Step) stepView {
-	v := stepView{Name: s.Name, Source: s.Source, Leaves: s.Line == plan.LineLeaves, Commands: s.Commands}
+func (p *project) step(s plan.Step) stepView {
+	v := stepView{Name: p.nameOf(s), Source: code(s.Source), Commands: s.Commands}
+	if s.Line == plan.LineLeaves {
+		v.Leaves = leavesItsLine
+	}
+	m := p.setMove(s)
+	if m != nil {
+		if v.Set = p.setSays(s, *m); m.Large {
+			v.Leaves = setIsLarge
+		}
+	}
 	if s.Forced == plan.ForcedNotKnown {
 		v.NotKnown = openWords[plan.ReasonRangeNotRead]
 	}
-	v.Edits = editTexts(s.Edits)
-	if s.Clears.Value != nil {
-		v.Credit.Text = p.credit(s.Clears, "it")
-	} else {
+	v.Asks, v.Edits = p.asksOf(s), editTexts(s.Edits)
+	if declaresToo(s.Edits) {
+		v.Edits = append(v.Edits, declarationToo)
+	}
+	switch {
+	case s.Clears.Value == nil:
 		v.Credit = p.open(*s.Clears.Open)
+	case m == nil || *s.Clears.Value > 0: // Else the step of a set says why it moves.
+		v.Credit.Text = p.credit(s.Clears, creditedStep)
+		if s.Forced != plan.ForcedNo && unconfirmed(s) {
+			v.Credit.Text = sentences(v.Credit.Text, forcedHolds)
+		}
 	}
 	var needs []string
 	for _, id := range s.Needs {
-		need, ok := p.steps[stepKey{s.Place, id}]
-		if !ok {
-			need = p.steps[stepKey{plan.PlaceCommon, id}]
-		}
-		needs = append(needs, need.Name)
+		needs = append(needs, p.nameOf(p.stepNamed(s.Place, id)))
 	}
 	if len(needs) > 0 {
-		v.Needs = "Needs " + listed(needs) + "."
+		v.Needs = fmt.Sprintf(needsSteps, listed(needs))
 	}
 	if s.Runtime.State == plan.RuntimeNeeded {
-		v.Runtime = "Needs the change of " + p.runtime(s.Runtime.Runtime).Name + " first."
+		v.Runtime = fmt.Sprintf(needsRuntime, runtimeName(p.runtime(s.Runtime.Runtime).Name))
 	}
 	if s.Runtime.Requires != "" {
-		v.Runtime = strings.TrimSpace(v.Runtime + " The release asks for the runtime " + s.Runtime.Requires + ".")
+		v.Runtime = sentences(v.Runtime, fmt.Sprintf(asksForRuntime, code(s.Runtime.Requires)))
 	}
-	p.movesOf(s, &v)
+	if m == nil { // A step of a set moves what its edit says.
+		p.movesOf(s, &v)
+	}
 	if p.Beside != nil {
 		for _, t := range p.Beside.Targets {
 			if t.Place != s.Place || t.Step != s.ID || t.Published == nil {
 				continue
 			}
-			v.Release = append(v.Release, line{Text: "Published " + moment(*t.Published) + ":", Links: []ref{linked(t.Package+" "+t.Version, t.URL)}})
+			v.Release = append(v.Release, line{Text: fmt.Sprintf(publishedAt, moment(*t.Published)), Links: []ref{linked(code(t.Package+" "+t.Version), t.URL)}})
 		}
 	}
 	return v
+}
+
+// declaresToo says whether a file gets the entry that forces a package and also a new declaration of that package.
+func declaresToo(edits []plan.Edit) bool {
+	return slices.ContainsFunc(edits, func(e plan.Edit) bool {
+		return !e.Forces && !e.Removes && slices.ContainsFunc(edits, func(o plan.Edit) bool { return o.Forces && o.File == e.File && o.Value == e.Value })
+	})
 }
 
 // movesOf lists the packages that a step moves, as far as that was worked out.
 func (p *project) movesOf(s plan.Step, v *stepView) {
 	v.Moves.Of = packageNoun
 	for _, m := range s.Moves {
-		v.Moves.Items = append(v.Moves.Items, moveText(m))
+		v.Moves.Items = append(v.Moves.Items, moveSaid(m))
 	}
-	i := slices.IndexFunc(s.Open, func(o plan.Open) bool { return o.About == "moves" })
-	if i < 0 || len(s.Moves) > 0 { // what else moves is said once, below the steps
+	if len(s.Moves) > 0 { // what else moves is said once, below the steps
 		return
 	}
+	i := slices.IndexFunc(s.Open, func(o plan.Open) bool { return o.About == aboutMoves }) // a step without moves says why
 	v.MovesNote = p.open(s.Open[i])
-	v.MovesNote.Text = "What it moves: " + lowerNot(v.MovesNote.Text)
+	v.MovesNote.Text = fmt.Sprintf(movesNotKnown, lowerNot(v.MovesNote.Text))
 }
 
-// lowerNot lets a sentence of the closed set go on after a colon.
-func lowerNot(sentence string) string {
-	if rest, ok := strings.CutPrefix(sentence, "Not "); ok {
-		return "not " + rest
+// lowerNot lets a statement of openWords go on after a colon.
+func lowerNot(statement string) string {
+	if strings.HasPrefix(statement, notBegins) {
+		return lowerFirst(statement)
 	}
-	return sentence
+	return statement
+}
+
+// moveSaid says a move and that it crosses a version line.
+func moveSaid(m plan.Move) string {
+	if m.Line == plan.LineLeaves {
+		return fmt.Sprintf(moveAcross, moveText(m))
+	}
+	return moveText(m)
 }
 
 func moveText(m plan.Move) string {
-	text := m.Name
-	if m.From != "" {
-		text += " " + m.From
-	}
+	text := code(strings.TrimSpace(m.Name + " " + m.From))
 	if m.To != "" {
-		text += " to " + m.To
-	} else {
-		text += " to a version that is not known"
+		return fmt.Sprintf(moveKnown, text, code(m.To))
 	}
-	if m.Line == plan.LineLeaves {
-		text += ", across a version line"
-	}
-	return text
+	return fmt.Sprintf(moveOpen, text)
 }
 
 // editTexts gives each edit once. Edits of several installed versions can read the same when the text
@@ -223,7 +247,7 @@ func editTexts(edits []plan.Edit) []string {
 	}
 	for i, text := range out {
 		if times[text] > 1 {
-			out[i] = fmt.Sprintf("%s (%d entries)", text, times[text])
+			out[i] = fmt.Sprintf(entriesOf, text, times[text])
 		}
 	}
 	return out
@@ -231,32 +255,25 @@ func editTexts(edits []plan.Edit) []string {
 
 // editText says what a step does to one value of a file.
 func editText(e plan.Edit) string {
-	file := "a file that is not known"
+	file := fileNotKnown
 	if e.File != "" {
-		file = e.File
+		file = code(e.File)
 	}
-	what := e.Value
+	what, first := code(e.Value), code(e.Value) // inside the sentence, and as its first words
 	if e.Forces {
-		what = "the entry that forces " + e.Value
+		what, first = fmt.Sprintf(entryForces, what), fmt.Sprintf(entryForcesHead, what)
 	}
 	switch {
 	case e.Removes && e.Before != "":
-		return fmt.Sprintf("Removes %s (today %s) from %s", what, e.Before, file)
+		return fmt.Sprintf(removesToday, what, code(e.Before), file)
 	case e.Removes:
-		return fmt.Sprintf("Removes %s from %s", what, file)
+		return fmt.Sprintf(removes, what, file)
 	case e.Absent:
-		return fmt.Sprintf("Adds %s to %s: %s", what, file, writtenText(e))
+		return fmt.Sprintf(adds, what, file, writtenText(e))
 	case e.Before != "":
-		return fmt.Sprintf("%s in %s: %s to %s", upperThe(what), file, e.Before, writtenText(e))
+		return fmt.Sprintf(changes, first, file, code(e.Before), writtenText(e))
 	}
-	return fmt.Sprintf("%s in %s: to %s", upperThe(what), file, writtenText(e))
-}
-
-func upperThe(what string) string {
-	if rest, ok := strings.CutPrefix(what, "the entry that forces "); ok {
-		return "The entry that forces " + rest
-	}
-	return what
+	return fmt.Sprintf(changesUnread, first, file, writtenText(e))
 }
 
 // openOf groups what is open below the steps of one row: the same reason about the same fields once,
@@ -268,7 +285,7 @@ func (p *project) openOf(steps []plan.Step, what noun) []line {
 	var order []entry
 	for _, s := range steps {
 		abouts := map[string][]string{}
-		looks := map[string]string{}
+		looks := map[string][]string{}
 		var reasons []string
 		for _, o := range s.Open {
 			if _, ok := abouts[o.Reason]; !ok {
@@ -281,8 +298,8 @@ func (p *project) openOf(steps []plan.Step, what noun) []line {
 			if !slices.Contains(abouts[o.Reason], about) {
 				abouts[o.Reason] = append(abouts[o.Reason], about)
 			}
-			if !strings.Contains("; "+looks[o.Reason]+"; ", "; "+o.Look+"; ") {
-				looks[o.Reason] = strings.TrimPrefix(looks[o.Reason]+"; "+o.Look, "; ")
+			if !slices.Contains(looks[o.Reason], o.Look) {
+				looks[o.Reason] = append(looks[o.Reason], o.Look)
 			}
 		}
 		for _, reason := range reasons {
@@ -290,17 +307,16 @@ func (p *project) openOf(steps []plan.Step, what noun) []line {
 			if _, ok := found[e]; !ok {
 				order = append(order, e)
 			}
-			found[e] = append(found[e], place{s.Name, looks[reason]})
+			found[e] = append(found[e], place{p.nameOf(s), inGroups(looks[reason])})
 		}
 	}
 	var out []line
 	for _, e := range order {
 		places := found[e]
-		concerned := fmt.Sprintf("For %d of %s", len(places), what.count(len(steps)))
+		l := line{Text: fmt.Sprintf(concernsSome, len(places), what.count(len(steps)), p.reason(e.reason), e.about)}
 		if len(steps) == 1 {
-			concerned = "For this " + what.one
+			l.Text = fmt.Sprintf(concernsOne, what.one, p.reason(e.reason), e.about)
 		}
-		l := line{Text: fmt.Sprintf("%s: %s This concerns %s.", concerned, say(p.words, "reason", openWords, e.reason), e.about)}
 		l.Names.Of = what
 		same := !slices.ContainsFunc(places, func(at place) bool { return at.look != places[0].look })
 		if same {
@@ -310,7 +326,7 @@ func (p *project) openOf(steps []plan.Step, what noun) []line {
 			for _, at := range places {
 				name := at.step
 				if !same {
-					name += ": look at " + at.look
+					name = fmt.Sprintf(lookAt, name, code(at.look))
 				}
 				l.Names.Items = append(l.Names.Items, name)
 			}

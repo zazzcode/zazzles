@@ -77,7 +77,7 @@ func TestRequestBudgetUnderLimitAlwaysCompact(t *testing.T) {
 func TestRequestBudgetShedsContextByRole(t *testing.T) {
 	c := offlineClient(t)
 	u := budgetFixture(t)
-	compact, err := c.payloadForm(u, true)
+	compact, err := unescapedBudgetForm(c, u)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +94,7 @@ func TestRequestBudgetShedsContextByRole(t *testing.T) {
 		t.Fatal("budget is not deterministic")
 	}
 	reduced, _ := budgetUse(u, func(r analysis.CandidateUse) bool {
-		p, err := c.payloadForm(r, true)
+		p, err := unescapedBudgetForm(c, r)
 		return err == nil && len(p) <= requestLimit
 	})
 	if !reflect.DeepEqual(reduced.Sink, u.Sink) || !reflect.DeepEqual(reduced.Dependencies, u.Dependencies) || !reflect.DeepEqual(reduced.ControlEdges, u.ControlEdges) {
@@ -388,15 +388,12 @@ func TestRequestWithLargeFunctionsOnThePath(t *testing.T) {
 	}
 }
 
-// TestRequestBudgetLosesAContainedCheck pins a known limit of the budget: it leaves out
-// evidence that an excerpt holds, as lossless, and can then leave out that excerpt too. The
-// check is gone and the record says that nothing was lost by it. Synthetic.
+// TestRequestBudgetLosesAContainedCheck verifies that when the budget drops a
+// source excerpt that held a previously lossless-omitted check, the check is
+// restored instead of being lost while recorded as lossless. Synthetic.
 func TestRequestBudgetLosesAContainedCheck(t *testing.T) {
-	const markup = "page.add('<li><a href=\"/x\">one</a></li><li><b>two</b></li>')\n"
-	const body = "/^[0-9]+$/.test(v)"
-	files := pathFiles(2, 3000, 8000, markup)
-	files["check.js"] = "const page = require('./page')\nfunction clean(v) { return " + body + " }\n" + strings.Repeat(markup, 170) + "module.exports = { clean }\n"
-	files["f1.js"] = "const { clean } = require('./check')\n" + strings.Replace(files["f1.js"], "function f1(v) {\n", "function f1(v) {\n  if (!clean(v)) { return }\n", 1)
+	const body = containedCheckBody
+	files := containedCheckFiles(15000)
 	use, _ := familyFixtureUse(t, files, "sql_query_candidate")
 	c := offlineClient(t)
 	full, _ := c.payloadForm(use, true)
@@ -404,26 +401,26 @@ func TestRequestBudgetLosesAContainedCheck(t *testing.T) {
 	if err != nil || len(full) <= requestLimit || len(sent) > requestLimit || !strings.Contains(string(full), body) {
 		t.Fatalf("%d bytes, sent %d: %v", len(full), len(sent), err)
 	}
+	at := strings.Index(files["check.js"], body)
+	if !slices.ContainsFunc(omitted, func(o analysis.EvidenceOmission) bool {
+		return o.Kind == parse.SQLTextSourceExcerptKind && o.Span.File == "check.js" &&
+			o.Span.StartByte <= at && o.Span.EndByte >= at+len(body) && !o.Lossless
+	}) {
+		t.Errorf("expected to shed the excerpt containing the check: %+v", omitted)
+	}
 	lossless := slices.ContainsFunc(omitted, func(o analysis.EvidenceOmission) bool {
 		return o.Kind == "helper_definition" && o.Span.File == "check.js" && o.Lossless
 	})
-	if strings.Contains(string(sent), body) || !lossless {
-		t.Errorf("the known limit is gone; say so in the specification: %+v", omitted)
+	if !strings.Contains(string(sent), body) || lossless {
+		t.Errorf("contained check was lost or falsely recorded lossless: %+v", omitted)
 	}
 }
 
-// TestRequestBudgetKnownLimitDropsACheckBeforeAnExcerpt pins a known limit of the budget
-// above 64 KiB: it leaves out a small check of a helper file before a large excerpt of code
-// that has nothing to do with the record. The record lists the check as a loss, but the
-// request neither shows nor names it. Synthetic.
+// TestRequestBudgetKnownLimitDropsACheckBeforeAnExcerpt verifies that above
+// 64 KiB the budget drops large unrelated source excerpts before a small helper
+// check on the call path, keeping the check in the sent request. Synthetic.
 func TestRequestBudgetKnownLimitDropsACheckBeforeAnExcerpt(t *testing.T) {
-	const markup = "page.add('<li><a href=\"/x\">one</a></li><li><b>two</b></li>')\n"
-	files := pathFiles(3, 15500, 1000, markup)
-	files["f2.js"] = pathFiles(3, 15500, 6000, markup)["f2.js"]
-	for i := 1; i <= 3; i++ {
-		name, head := fmt.Sprintf("f%d.js", i), fmt.Sprintf("function f%d(v) {\n", i)
-		files[name] = strings.Replace(files[name], head, fmt.Sprintf("function clean%d(v) { return /^[0-9]{%d}$/.test(v) }\n%s  if (!clean%d(v)) { return }\n", i, i, head, i), 1)
-	}
+	files := largeExcerptFiles(22000)
 	use, _ := familyFixtureUse(t, files, "sql_query_candidate")
 	c := offlineClient(t)
 	full, _ := c.payloadForm(use, true)
@@ -432,18 +429,14 @@ func TestRequestBudgetKnownLimitDropsACheckBeforeAnExcerpt(t *testing.T) {
 	if err != nil || len(full) <= requestLimit || len(sent) > requestLimit || !strings.Contains(string(full), "{2}$/.test(v)") {
 		t.Fatalf("%d bytes, sent %d: %v", len(full), len(sent), err)
 	}
-	check := slices.IndexFunc(omitted, func(o analysis.EvidenceOmission) bool {
-		return o.Kind == "helper_definition" && o.Span.File == "f2.js" && !o.Lossless
+	checkDropped := slices.ContainsFunc(omitted, func(o analysis.EvidenceOmission) bool {
+		return o.Kind == "helper_definition" && o.Span.File == "f2.js"
 	})
-	if strings.Contains(string(sent), "{2}$/.test(v)") || check < 0 || !slices.ContainsFunc(omitted[check+1:], func(o analysis.EvidenceOmission) bool {
+	excerptDropped := slices.ContainsFunc(omitted, func(o analysis.EvidenceOmission) bool {
 		return o.Kind == parse.SQLTextSourceExcerptKind && o.Bytes > 10000
-	}) {
-		t.Errorf("the known limit is gone; say so in the specification: %+v", omitted)
-	}
-	for _, line := range strings.Split(string(sent), parse.SQLTextNotShown)[1:] {
-		if names, _, _ := strings.Cut(line, "]"); strings.Contains(names, "clean2") {
-			t.Errorf("the request names the check now; say so in the specification: %s", names)
-		}
+	})
+	if !strings.Contains(string(sent), "{2}$/.test(v)") || checkDropped || !excerptDropped {
+		t.Errorf("helper check was not kept while shedding large excerpts: %+v", omitted)
 	}
 }
 

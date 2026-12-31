@@ -39,7 +39,7 @@ func TestPublisherReport(t *testing.T) {
 	got := texts(out)
 	want("found", got, "Publishers' own advisories: ", " advisories listed by the publisher only, not by OSV.", "1 of 1 public package checked", "publisher only")
 	for _, link := range []string{`<a href="https://github.com/npm/undici/security/advisories/` + id + `">publisher only</a>`, `<h3 id="publisher-check">`,
-		"From the publisher: ", `<span class="flag">publisher only</span> · <a href="https://github.com/npm/undici/security/advisories/` + id, "What this check can miss",
+		`<span class="flag">publisher only</span> · <a href="https://github.com/npm/undici/security/advisories/` + id, "What this check can miss",
 		"range as written <code>&gt;= 8.12.0, &lt; 8.14.1</code>", "Publisher (<code>undici</code>): affected"} {
 		if !strings.Contains(got["report.html"], link) {
 			t.Errorf("report.html: no %q", link)
@@ -54,7 +54,7 @@ func TestPublisherReport(t *testing.T) {
 		}
 	}
 
-	// The audit tool reports the advisory for project a, the publisher for project b: only b's action
+	// The audit tool reports the advisory for project a, the publisher for project b: only b's package
 	// carries the mark.
 	target = filepath.Join(t.TempDir(), "target")
 	npmProject(t, filepath.Join(target, "a"), "undici", "8.12.4", "")
@@ -63,13 +63,25 @@ func TestPublisherReport(t *testing.T) {
 	p = recordedPublishers(t)
 	p.releases = map[string][]string{"undici": {"8.12.4", "8.14.0", "8.14.1"}}
 	out, _ = ingestPublishers(t, p.env(), target, [][2]string{{"npm", "a"}, {"npm", "b"}}, "--remediation-facts", "--min-release-age=0")
-	actions := strings.Split(texts(out)["report.html"], "<p>From the publisher: ")[1:]
+	rows := strings.Split(texts(out)["report.html"], `<tr class="library-row"`)[1:]
+	if len(rows) != 2 {
+		t.Fatalf("%d packages with an advisory", len(rows))
+	}
 	for i, marked := range []bool{false, true} {
-		if len(actions) != 2 {
-			t.Fatalf("%d actions with a publisher's advisory", len(actions))
+		lines := strings.Split(block(rows[i], `<ul class="advisory-list">`, "</ul>"), "<li>")
+		mark := func(id string) (listed, marked bool) {
+			for _, line := range lines {
+				if strings.Contains(line, "#adv-"+id+`"`) {
+					return true, strings.Contains(line, ">publisher only</a>")
+				}
+			}
+			return false, false
 		}
-		if line, _, _ := strings.Cut(actions[i], "</p>"); strings.Contains(line, id) != marked || !strings.Contains(line, "GHSA-8gc2-q8ww-ghwg") {
-			t.Errorf("action %d: %s", i, line)
+		if listed, by := mark(id); !listed || by != marked {
+			t.Errorf("package %d: %s is listed: %t, with the mark: %t", i, id, listed, by)
+		}
+		if listed, by := mark("GHSA-8gc2-q8ww-ghwg"); !listed || !by {
+			t.Errorf("package %d: the publisher's advisory is listed: %t, with the mark: %t", i, listed, by)
 		}
 	}
 

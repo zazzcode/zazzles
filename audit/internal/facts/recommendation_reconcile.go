@@ -32,6 +32,8 @@ type planSearch struct {
 	// than were tried.
 	joints     []JointRecommendation
 	jointLimit bool
+	// setLimit is set when the search for packages that move together gave up on one of them.
+	setLimit bool
 	// jointWork counts the graph visits of the joint pass; jointMisses the lookups it answered
 	// from nothing the run had read.
 	jointWork   jointWork

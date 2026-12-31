@@ -2,7 +2,7 @@
 
 [Dependency Audit](README.md)
 
-[Discovery](#repository-discovery) · [Detection](#tools-and-advisory-data) · [Network](#what-leaves-the-machine) · [Outputs](#files-in-a-run) · [Recommendations](#rule-layers) · [Runtime](#runtime-lifecycle) · [Images](#container-os-packages)
+[Discovery](#repository-discovery) · [Detection](#tools-and-advisory-data) · [Network](#what-leaves-the-machine) · [Outputs](#files-in-a-run) · [Recommendations](#rule-layers) · [Remediation plan](#the-dependency-remediation-plan) · [Runtime](#runtime-lifecycle) · [Images](#container-os-packages)
 
 ## Capability
 
@@ -127,7 +127,7 @@ lockfiles, Yarn, Maven and Gradle projects. For a Maven project, Audit also asks
 documents of each package, by its name and version, for the list of versions of a package that a file names with a range, for the releases of each vulnerable package, and for when a release was published if their list changed within the [minimum release age](reference/rules/ecosystems.md#age-of-a-fix-target) or has no time; no other repository is contacted. A module of the project that another module needs is among the packages that OSV-Scanner sends. With a supplied inventory, it asks only for the releases and their times. Advisory enrichment sends validated identifiers to public advisory sources.
 Composer sends package names to public Packagist’s advisory endpoint and matches returned ranges
 against locked versions locally. When package freshness is enabled, Audit looks up eligible public package names at the npm registry.
-With `--publisher-advisories`, public package names go to the npm registry and PyPI, and public
+With `--publisher-advisories`, public package names go to deps.dev, the npm registry and PyPI, and public
 repository names, for some packages with the public package name, go to `api.github.com`
 ([details](reference/rules/advisories.md#publishers-own-advisories)).
 With `--remediation-facts`, Audit also asks PyPI once for each recommended release of a public Python
@@ -145,18 +145,18 @@ Keep the full folder for replay. Start with the file that answers your question.
 | File | What it tells you |
 |---|---|
 | [`sbom.cdx.json`](guides/sbom.md) | CycloneDX 1.7 package inventory, input scope and coverage limits. |
-| [`report.html`](guides/results.md) | Standalone decision and drill-down views. Works with scripts off. |
+| [`report.html`](guides/results.md) | What is wrong, with a link to the plan. Standalone, and works with scripts off. |
 | [`summary.md`](guides/ci.md#reading-the-job-summary) | Bounded Markdown view for CI. Rows may be omitted. |
 | [`digest.md` and `dependencies.jsonl`](reference/records.md#digest-and-dependency-records) | Ordered actions and records. Check [publication limits](reference/manifest.md#digest-availability) if absent. |
 | [`remediation-plan.html`](guides/remediation-plan.md) | The remediation plan in pull requests, for you to read. Drawn from the record beside it. |
-| [`remediation-plan.json`](reference/records.md#remediation-plan) | The remediation plan in one file, for programs. `report.html`, and `digest.md` for npm, pnpm and Yarn, show the plan too. |
+| [`remediation-plan.json`](reference/records.md#remediation-plan) | The remediation plan in one file, for programs. `digest.md` shows a plan of its own for npm, pnpm and Yarn. |
 | [`findings.json`](findings-schema.md) | Project status, scope, advisories, fixes, totals, options and tool provenance. |
 | [`remediation.json`](findings-schema.md#installed-copy-evidence) | Companion with version-independent copy IDs when copies were assessed, plus optional candidates. |
 | [`evidence.json`](reference/records.md#run-evidence) | Counts by unit, scope and project, source states, disagreements, lock consistency and excluded member locks. Rebuilt from the folder. [Size limits](reference/records.md#run-evidence) can prevent publication. |
 | [`raw/run.json` and `raw/`](reference/manifest.md#run-manifest-schema) | Replay manifest, file paths and digests, tool output, captured inputs and optional compressed candidate inputs. |
 
-The report and summary use the same decision records as the digest. When rebuilt
-copy placement disagrees with the records, use the records’ own lists and
+The summary uses the same decision records as the digest. The report shows only what was found.
+When rebuilt copy placement disagrees with the records, use the records’ own lists and
 `audit query dep <id> --bundle <dir>`. The report and summary also show run evidence.
 
 Audit keeps reusable advisory and registry responses in a shared cache
@@ -216,15 +216,121 @@ is counted on no row and stays open; where Audit cannot tell, the count
 has a `?` and the row says what to check. A refresh the current ranges already admit stays in the refresh set. Each
 row's `Clears` and `Open` hold in the order the table prints. [Digest rows](reference/rules/planning.md#digest-rows)
 
+## The dependency remediation plan
+
+Audit turns its recommendations into a plan of pull requests, and draws the plan as a page. Go code does all of it:
+no model is asked, no account is needed, and the same saved run gives the same plan.
+
+```mermaid
+flowchart LR
+  A[Saved audit evidence] --> B[Steps in Audit's order]
+  B --> C[Planned pull requests]
+  C --> D[remediation-plan.json]
+  D --> E[remediation-plan.html]
+  D --> F[Somebody makes the pull requests]
+  F --> G[remediation-work.json]
+  G --> E
+```
+
+**See each file of one small example,** `vuln-yarn-classic` with four planned pull requests:
+
+| File | What it says | Example | Form |
+|---|---|---|---|
+| `remediation-plan.json` | What to do. Audit writes it, and `audit report` leaves it as it is [once the work began](guides/remediation-plan.md#when-the-plan-file-stays) | [Plan](../samples/dependency-audit/vuln-yarn-classic/remediation-plan.json) | [Schema](schema/zazzles.audit.remediation-plan.v1.schema.json) · [Fields](reference/records.md#remediation-plan) |
+| `remediation-work.json` | What became of each planned pull request: its state, address, tests and a note | [Work](../samples/dependency-audit/vuln-yarn-classic/after-the-work/remediation-work.json) | [Schema](schema/zazzles.remediation.plan-work.v2.schema.json) · [Fields](reference/records.md#the-record-of-the-work) |
+| `remediation-plan.html` | Both, for you to read | [Before the work](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/remediation-plan.html) · [after it](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/after-the-work/remediation-plan.html) | [How to read it](guides/remediation-plan.md) |
+
+The pull requests in the example of the work are made up. The one of [juice-shop](https://zazzcode.github.io/zazzles/dependency-audit/juice-shop/remediation-plan.html)
+shows a large plan in two phases.
+
+**1. Steps.** For npm, pnpm and Yarn the steps are the rows of the plan; for Composer they are its actions.
+For pinned Python packages Audit looks for [one set of versions](guides/remediation-plan.md#pinned-python-packages) that takes the fixes and fits
+together. The set is one planned pull request. Only a project without such a set gets a list and no ordered plan.
+
+**2. Planned pull requests.** The planner groups the steps and puts them in this order:
+
+| Order | Pull request | Why there |
+|---:|---|---|
+| 1 | Working tests | Later pull requests need tests that can fail |
+| 2 | Removals of unused packages | What is gone needs no upgrade |
+| 3 | Updates that stay in their major version, together | Least rework, and all others are tested on them |
+| 4 | A new runtime version, when the plan has one | Problems with it show first, before other changes hide them |
+| 5 | Major upgrades, one each. Last those that need the new runtime | They can need code changes, and you can refuse one and take the others |
+| 6 | Forced versions, one each | You can take or leave each one |
+
+This is the order in each phase, and the runtime then stands in Phase 2. It stands in Phase 1 when an update there needs it. That update then
+comes after it.
+
+**Major upgrades that are linked share one pull request,** because one of them cannot be installed without the other. Audit joins them only
+when its saved data shows it: they are one recommendation, they write the same value, or a release accepts the other package only in one of the two versions.
+
+**A forced version stands on the upgrade of the same package,** when the plan has one. A project cannot ask for one version and force
+another one on it, and npm refuses to install that. When no upgrade of it is in the plan, the pull request of the forced version also raises
+the project's own declaration. It then begins at the version that the project has. When the project shares the old copy with the library, its own dependency moves to the forced
+version too, and the decision on the page says so.
+
+**Why some pull requests are stacked.** In the plan a later pull request can stand on another one: its branch is meant to
+start from the branch of the one below it. The page says for each one which reason holds:
+
+- **It needs what is below it.** A release that runs only on a new Node version stands on the pull request that raises Node.
+  Without it, the application may not install or start.
+- **The plan chooses it.** The tests and the updates come first, and each other pull request is tested together with them.
+- **Audit does not know whether it needs the other one.** The saved data does not say it. It is then stacked as a precaution.
+
+Merge a stack from the bottom. When you close one, those that stand on it cannot be merged as they are. So major upgrades, forced
+versions and the new runtime stand beside each other and not in one line, unless one needs another: you can close one and keep the
+rest. All of them change the same lockfile, so after each merge the next one is brought up to date and its tests run again.
+
+**3. One plan or two options.** The normal result is one plan. When it has major upgrades and also smaller steps, it has two
+phases, and you can stop after Phase 1. Only when two plans write the same value in different versions does the page
+show Option A and Option B, and you merge one of them. Audit's own runs do not produce two options yet.
+
+**4. The page.** Audit draws it from `remediation-plan.json`. Each planned pull request has one box. Every number is
+from the saved run: the share of a phase or a step, such as "4 of the plan's 51 fixes", is shown only when all shares add
+up to the plan's total. What Audit does not know, the page says in words.
+
+**5. Your decision.** Each pull request is meant to be prepared and tested before you decide. You then merge it or close it
+without merging. "Decision required" marks forced versions and new runtime versions, and says what follows from each answer.
+
+**6. After the work.** [Two JSON files stand behind the page](guides/remediation-plan.md#two-files-behind-the-page). `remediation-plan.json`
+says what to do. `audit report` leaves it as it is once the work began; `enrich` and a new audit make a new plan. `remediation-work.json` says what became of each planned pull request: its state, its address and
+whether its tests passed. `audit report` draws the page from both. For a quick link or state you can also
+[write it into the page](guides/remediation-plan.md#write-the-states-into-the-page), whose list has the same form. With two options and the
+second file you can choose one on the page: it lists what to merge, in order, and what to close. The page
+asks no server, so it is as old as the time that it names.
+
+The two files are tied by a fingerprint. `remediation-work.json` has the SHA-256 of the plan that it follows, and names each pull request
+by its `unit`, the ID that it has in the plan:
+
+```json
+{
+  "unit": "common",
+  "state": "ready",
+  "url": "https://git.example/vuln-yarn-classic/pull/103",
+  "tests": "passed",
+  "note": "The tests of all three packages pass."
+}
+```
+
+A state is `planned`, `open`, `ready`, `merged`, `closed` or `not_made`. Audit refuses work of another plan, a pull request that the plan does not
+have, and a state that does not fit its tests or address. It then says why and leaves the page as it was.
+
+**Limits today.** Nothing in Zazzles writes `remediation-work.json` yet: you or your own tool do it. The remediation Agent does
+not follow the page yet, so its pull requests can be grouped and ordered in another way. No page shows what is really fixed: run
+Audit again for that.
+
+[Read the remediation plan](guides/remediation-plan.md) explains the page, and the
+reference describes the [plan's record](reference/records.md#remediation-plan) and the
+[record of the work](reference/records.md#the-record-of-the-work).
+
 ## The runtime line
 
-The run conditions name the runtime the plan assumes. Audit reads the Node.js baseline from an
-exact `.nvmrc` or `.node-version`, else from the lowest version `engines.node` admits, and for
-a nested project from the nearest parent directory that declares one. It reads no CI
-configuration for this. When the project declares container images for the same runtime, they
-are shown beside the baseline, for example a declared floor of 20 next to an image on 22, so a
-reader sees both. The baseline is only compared with the support schedule; the images do not
-change it. [Runtime floor and baseline](reference/rules/runtime.md#runtime-floor)
+The run conditions name the runtime the plan assumes, and the file that states it. Audit looks in a fixed order: version files
+and platform settings, the images in Dockerfiles and Compose files, CI, the lowest version that the project
+supports, and last a measured release. The first place that names one version wins. The images of the project are shown beside it, for
+example a pinned 20 next to an image on 22, so a reader sees both.
+[Where Audit looks for the runtime version](guides/maintenance.md#where-audit-looks-for-the-runtime-version) ·
+[all cases](reference/rules/runtime.md#the-runtime-of-a-project)
 
 ## Advisory sources on a clean result
 
@@ -264,8 +370,9 @@ The audit retains that declaration separately from native extension evidence.
 
 ## Runtime lifecycle
 
-In **Phase 0**, open **Check runtime** to see each project's saved baseline, source and
-plan target when available. A declared minimum can be near its support deadline while
+Under **Runtime lifecycle**, read **Runtime status** to see each project's saved baseline and
+its source. The line to move to is in the [remediation plan](guides/remediation-plan.md), and for a project
+without steps there in `remediation.json`. A declared minimum can be near its support deadline while
 production already uses a newer line. Check the measured versions in development, CI and
 production before using the plan. **Verification required** means the evidence cannot
 establish support. Review the declaration separately if the deployed version meets the target.
@@ -281,18 +388,16 @@ files and pipelines, and states [what OpenJDK does with the line](reference/rule
 Lifecycle evidence changes no count, exit code
 or `--fail-on`.
 
-Each Node.js, Python and PHP row suggests a target and fallback from the saved schedule and its governing line.
-With recommendations, the companion adds the project's target and reason after checking locked
-Node.js or PHP constraints or running the bounded Python projection. The target starts at the
-newest maintained Node.js LTS, Python stable line or PHP supported branch. Audit records why it
-steps down and the impact on a fallback with at least twelve months of security support.
-The report, summary and runtime query surface blockers or uncertainty from a
-recorded Python fallback projection separately from the evaluated target's blockers.
+A row says how long a line has support and names no line to move to, because that depends on the locked packages too.
+With recommendations, the companion has one target for each project, after a check of the locked
+Node.js or PHP constraints or the bounded Python projection: the smallest supported
+line with [enough support](reference/rules/runtime.md#runtime-target).
 
 Use `--runtime-evidence` with a `zazzles.audit.runtime-observation/v1` record to add a release
 measured in an environment, such as `{"schema": "zazzles.audit.runtime-observation/v1",
 "project": "services/api", "environment": "production", "runtime": "python", "version":
-"3.11.9"}`. It gets an `observed:production` row of its own and never governs a declared row.
+"3.11.9"}`. It gets an `observed:production` row of its own and never governs a declared row. The plan
+uses it when no file names a version.
 `--php-runtime-evidence` accepts the same record for `"runtime": "php"`. It also accepts its own
 form with `php` and `ext_mongodb`, described above. Both give the same row. A measured-release record is bound to the run by
 its `record_sha256`. The flag accepts release lines with up to four digits per component.
@@ -310,13 +415,11 @@ Dockerfile or `<compose file>#<service>` for images. A summary row
 holds the most severe status of the lines it admits: `eol`, then `ending` (support ends within a
 year of the assessment), `unknown`, `supported`. A row whose pins disagree is marked `conflict`;
 every declaration stays listed. The companion's runtime baseline of every runtime names the
-kind of its bound value in `current_basis`: an exact pin or release is `exact`, a bound major or
+kind of its bound value in `current_basis`: one release is `exact`, a major or
 minor line is `line`, a declared lower bound is a `floor` (never the running release), and
-nothing bound is `unbound`. Node.js binds an `.nvmrc` or `.node-version` pin, then an
-`engines.node` floor; PHP a `config.platform.php` or lock `platform-overrides.php` pin, then a
-`require.php` floor. A disabled Composer platform check remains visible without a PHP manifest
-requirement or pin. Python binds an exact or line `.python-version`, then an exact or line lock record,
-then its `Requires-Python` floor as written, so only Python yields `line`.
+nothing bound is `unbound`. [One order for every language](reference/rules/runtime.md#the-runtime-of-a-project)
+decides which declaration states the value. A disabled Composer platform check remains visible without a PHP manifest
+requirement or pin.
 [Statuses and sources](reference/rules/lifecycle.md#runtime-lifecycle) and
 [baseline fields](reference/candidate-data.md#candidate-evidence)
 
@@ -337,19 +440,19 @@ run evidence block, and `summary.md` holds the same block after its evidence blo
 Below the block, `summary.md` lists the rows needing attention (`eol`, `ending` or `unknown`) in
 summary order, at most 10: affected root, runtime, environment and context, status with its
 reasons and `conflict` when the row's declarations disagree, end dates with their precision, the
-suggested target, reason and fallback, the first declaration source by file, line and field (its text stays in the
+first declaration source by file, line and field (its text stays in the
 report section and the query), the evaluation runtime with the first blocker or "no blockers"
 when a runtime baseline exists, else "not evaluated", and the missing evidence (the row's
 limits); a last line counts the rest and points to `audit query runtime`. When `summary.md` would exceed 60,000 bytes, the block and the
 rows collapse to one line after the run evidence block does. The `Runtime lifecycle` section of the report lists one row per project,
 runtime, environment and context: affected root, environment, declaration source, status, end
-date with its precision, suggested target and fallback, evaluation runtime, blockers and missing evidence. A row
+date with its precision, current release with the locked packages that do not accept it, and missing evidence. A row
 lists its first declaration and folds the rest; 30 rows are shown and the rest fold below them.
 Runtime maintenance, package deprecation, abandoned packages and advisories keep separate
 labels. The digest's run conditions state every project's runtime baseline, in the companion's
-terms, including the current release, the evaluation runtime when it moved, the target and
-the fallback. For a project without a runtime baseline, the digest reports the worst lifecycle
-status plus the schedule-based suggestion, reason and fallback when present.
+terms, including the current release, the evaluation runtime when it moved and the target, or the line for later when no upgrade is planned.
+For a project without a runtime baseline, the digest reports the worst lifecycle
+status and no target.
 
 The schedule identity is the snapshot `id` and the SHA-256 of its canonical bytes; its age is
 counted from the snapshot's retrieval date. An assessment more than 90 days after it has the

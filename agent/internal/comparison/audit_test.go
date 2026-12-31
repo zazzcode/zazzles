@@ -12,6 +12,7 @@ import (
 
 	"github.com/zazzcode/zazzles/agent/internal/intake"
 	auditcli "github.com/zazzcode/zazzles/audit/cli"
+	"github.com/zazzcode/zazzles/internal/testprogram"
 )
 
 var auditTestData = filepath.Join("..", "..", "..", "audit", "testdata")
@@ -196,9 +197,7 @@ func frozenAuditPair(t *testing.T) (Request, objective) {
 	if err := os.Mkdir(bin, 0700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(bin, "npm"), mustRead(t, filepath.Join(auditTestData, "fake-tools", "tool.sh")), 0700); err != nil {
-		t.Fatal(err)
-	}
+	testprogram.Write(t, filepath.Join(bin, "npm"), mustRead(t, filepath.Join(auditTestData, "fake-tools", "tool.sh")))
 	if err := os.WriteFile(filepath.Join(bin, "npm-cli.js"), nil, 0600); err != nil {
 		t.Fatal(err)
 	}

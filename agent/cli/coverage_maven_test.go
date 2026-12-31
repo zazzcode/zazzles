@@ -13,6 +13,7 @@ import (
 	"github.com/zazzcode/zazzles/agent/internal/intake"
 	audit "github.com/zazzcode/zazzles/audit/cli"
 	"github.com/zazzcode/zazzles/internal/mavenprobe"
+	"github.com/zazzcode/zazzles/internal/testprogram"
 )
 
 const mavenRun = "../internal/intake/testdata/maven-probe-run"
@@ -150,7 +151,7 @@ func auditedMaven(t *testing.T, bundle string) string {
 func composerShop(t *testing.T, repo string, code int, change func()) (revision, bundle string) {
 	t.Helper()
 	root := t.TempDir()
-	composer := put(t, filepath.Join(root, "composer"), []byte(`#!/bin/sh
+	testprogram.Write(t, filepath.Join(root, "composer"), []byte(`#!/bin/sh
 case "$*" in
   '--version '*) printf '%s\n' 'Composer version 2.11.3 2026-11-24 10:14:18' ;;
   'audit --help '*) printf '%s\n' '--locked --format=FORMAT --no-dev --no-interaction --no-plugins --no-scripts' ;;
@@ -158,9 +159,6 @@ case "$*" in
   *) exit 79 ;;
 esac
 `))
-	if err := os.Chmod(composer, 0700); err != nil {
-		t.Fatal(err)
-	}
 	t.Setenv("HOME", root)
 	t.Setenv("PATH", root+":/usr/bin:/bin")
 	if err := os.MkdirAll(filepath.Join(repo, "shop"), 0700); err != nil {

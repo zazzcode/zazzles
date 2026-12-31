@@ -23,25 +23,32 @@ var dangerousNames = func() map[string]bool {
 	for _, q := range analysispacks.PythonCommandCalls.Names() {
 		last(q)
 	}
-	for method := range pyPathlibOps {
+	for _, method := range analysispacks.PythonFileMethods.Names() {
 		last(method)
 	}
-	for q := range pyArchiveOpens {
+	for _, q := range analysispacks.PythonPathCalls.Names() {
 		last(q)
 	}
-	for q := range pyDirectoryOps {
-		last(q)
-	}
-	for q := range pyNetworkClients {
-		if q != "xmlrpc.client.Server" { // too common a name; it is found by its full name
+	for _, q := range analysispacks.PythonNetworkClients.Names() {
+		client, _ := analysispacks.PythonNetworkClients.Get(q)
+		if !client.QualifiedOnly {
 			last(q)
 		}
 	}
-	for _, name := range strings.Fields("eval exec compile open remove unlink copy copy2 copyfile move extractall save send_file send_from_directory FileResponse " +
-		"load loads decode load_all unsafe_load unsafe_load_all full_load full_load_all execute executemany executescript sql " +
-		"Template from_string render render_template render_template_string HTMLResponse HttpResponse Response " +
-		"redirect HttpResponseRedirect HttpResponsePermanentRedirect RedirectResponse HTTPFound HTTPMovedPermanently HTTPSeeOther urlopen") {
-		names[name] = true
+	for _, q := range analysispacks.PythonRedirects.Names() {
+		last(q)
+	}
+	for _, extra := range [][]string{
+		analysispacks.PythonCodeRoots.Names(),
+		analysispacks.PythonPathRoots.Names(),
+		analysispacks.PythonDeserializationRoots.Names(),
+		analysispacks.PythonSQLRoots.Names(),
+		analysispacks.PythonPageRoots.Names(),
+		analysispacks.PythonNetworkRoots.Names(),
+	} {
+		for _, name := range extra {
+			names[name] = true
+		}
 	}
 	return names
 }()
@@ -219,7 +226,11 @@ func (s *pythonSet) dangerousName(m *pythonModule, fn *sitter.Node) bool {
 	if _, sends := clientMethods[last(name)]; sends && fn.Kind() == "attribute" && s.importsClient(m) {
 		return true
 	}
-	return dangerousNames[last(name)] || dangerousNames[last(q)] || pyNetworkClients[q] != "" || clientCall.MatchString(q) || clientCall.MatchString(name) || redirectWord.MatchString(last(name)) || connectionClass.MatchString(name)
+	if dangerousNames[last(name)] || dangerousNames[last(q)] {
+		return true
+	}
+	_, client := analysispacks.PythonNetworkClients.Get(q)
+	return client || clientCall.MatchString(q) || clientCall.MatchString(name) || redirectWord.MatchString(last(name)) || connectionClass.MatchString(name)
 }
 
 // statementNames are the names that hold the text of a database statement.

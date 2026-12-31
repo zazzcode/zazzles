@@ -11,42 +11,6 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-// pyPathlibOps are the verified pathlib.Path read/write/delete methods: the receiver
-// carries the path; text, bytes, encoding and mode arguments are separate.
-var pyPathlibOps = map[string]struct{ role, content string }{
-	"read_text": {"read", ""}, "read_bytes": {"read", ""}, "write_text": {"write", "data"}, "write_bytes": {"write", "data"}, "open": {"", ""}, "unlink": {"delete", ""},
-}
-
-var pyPathObjectNames = map[string]bool{"pathlib.Path": true, "pathlib.PurePath": true, "pathlib.PosixPath": true, "pathlib.PurePosixPath": true}
-
-// pyModeledPathCalls are qualified calls modeled as path transformations. None
-// of them checks containment.
-var pyModeledPathCalls = map[string]bool{
-	"os.path.join": true, "os.path.abspath": true, "os.path.normpath": true, "os.path.realpath": true, "os.path.basename": true, "os.path.dirname": true,
-	"os.path.relpath": true, "os.path.commonpath": true, "os.path.isabs": true, "os.path.expanduser": true, "os.path.normcase": true,
-	"posixpath.join": true, "posixpath.abspath": true, "posixpath.normpath": true, "posixpath.realpath": true, "posixpath.basename": true, "posixpath.dirname": true,
-	"urllib.parse.unquote": true, "urllib.parse.unquote_plus": true, "os.getcwd": true, "werkzeug.utils.secure_filename": true,
-}
-
-// pyPathMethods are pathlib receiver methods that return another path object.
-var pyPathMethods = map[string]bool{"resolve": true, "joinpath": true, "absolute": true, "with_name": true, "with_suffix": true, "expanduser": true, "relative_to": true, "is_relative_to": true}
-
-// pyArchiveOpens are the verified archive/compressed-file opens whose first
-// argument is the file name; the value is the keyword that names it.
-var pyArchiveOpens = map[string]string{
-	"tarfile.open": "name", "tarfile.TarFile": "name", "tarfile.TarFile.open": "name",
-	"bz2.open": "filename", "bz2.BZ2File": "filename", "gzip.open": "filename", "gzip.GzipFile": "filename",
-	"lzma.open": "filename", "lzma.LZMAFile": "filename",
-}
-
-// pyDirectoryOps are the operations on directories. Those with a destination take it second.
-var pyDirectoryOps = map[string]struct{ role, keyword, destination string }{
-	"os.listdir": {"read", "path", ""}, "os.scandir": {"read", "path", ""}, "os.walk": {"read", "top", ""},
-	"os.mkdir": {"write", "path", ""}, "os.makedirs": {"write", "name", ""},
-	"os.rmdir": {"delete", "path", ""}, "os.removedirs": {"delete", "name", ""}, "shutil.rmtree": {"delete", "path", ""},
-	"os.rename": {"write", "src", "dst"}, "os.replace": {"write", "src", "dst"}, "shutil.copytree": {"write", "src", "dst"},
-}
-
 func pyPathModule(q string) bool {
 	return strings.HasPrefix(q, "pathlib.") || strings.HasPrefix(q, "os.path.") || strings.HasPrefix(q, "posixpath.") || q == "io.open"
 }
@@ -143,11 +107,11 @@ func (f *pythonFlow) pathOperation(call, fn *sitter.Node, receiver pythonValue, 
 	}
 	q := f.qualified(name)
 	switch {
-	case fn.Kind() == "identifier" && name == "open" && f.builtin("open"):
+	case fn.Kind() == "identifier" && name == analysispacks.PythonOpen && f.builtin(analysispacks.PythonOpen):
 		if path = argument(0, "file"); path == nil || path.Kind() == "list_splat" {
 			return
 		}
-		return "open", analysispacks.PythonOpenContract, f.openRole(call, argument(1, "mode")), path, nil, nil, []analysis.Evidence{m.evidence("sink_binding", fn)}, true
+		return analysispacks.PythonOpen, analysispacks.PythonOpenContract, f.openRole(call, argument(1, "mode")), path, nil, nil, []analysis.Evidence{m.evidence("sink_binding", fn)}, true
 	case q == "io.open":
 		if path = argument(0, "file"); path == nil || path.Kind() == "list_splat" || f.set.commandTampered(m, "io") {
 			return
@@ -158,11 +122,11 @@ func (f *pythonFlow) pathOperation(call, fn *sitter.Node, receiver pythonValue, 
 			return
 		}
 		return q, analysispacks.PythonOSFileContract, "delete", path, nil, nil, f.rootImportEvidence(name, fn), true
-	case q == "flask.send_file" || q == "flask.send_from_directory":
+	case q == analysispacks.PythonFlaskSendFile || q == analysispacks.PythonFlaskSendFromDirectory:
 		if f.set.commandTampered(m, "flask") {
 			return
 		}
-		if q == "flask.send_file" {
+		if q == analysispacks.PythonFlaskSendFile {
 			path = argument(0, "path_or_file")
 		} else if path = argument(1, "path"); path == nil {
 			path = pyKeywordIn(m, call, "filename")
@@ -171,7 +135,7 @@ func (f *pythonFlow) pathOperation(call, fn *sitter.Node, receiver pythonValue, 
 			return
 		}
 		return q, analysispacks.FlaskSendContract, "read", path, nil, nil, f.rootImportEvidence(name, fn), true
-	case q == "starlette.responses.FileResponse" || q == "fastapi.responses.FileResponse":
+	case q == analysispacks.PythonStarletteFileResponse || q == analysispacks.PythonFastAPIFileResponse:
 		if path = argument(0, "path"); path == nil || path.Kind() == "list_splat" || f.set.commandTampered(m, strings.Split(q, ".")[0]) {
 			return
 		}
@@ -186,43 +150,45 @@ func (f *pythonFlow) pathOperation(call, fn *sitter.Node, receiver pythonValue, 
 			return
 		}
 		return q, analysispacks.PythonShutilContract, "write", path, dest, nil, f.rootImportEvidence(name, fn), true
-	case pyDirectoryOps[q].role != "":
-		spec := pyDirectoryOps[q]
-		path = argument(0, spec.keyword)
-		if spec.destination != "" {
-			dest = argument(1, spec.destination)
+	}
+	if spec, known := analysispacks.PythonPathCalls.Get(q); known {
+		path = argument(0, spec.Keyword)
+		if spec.Destination != "" {
+			dest = argument(1, spec.Destination)
 		}
-		if path == nil || path.Kind() == "list_splat" || spec.destination != "" && dest == nil || f.set.commandTampered(m, strings.Split(q, ".")[0]) {
+		root, _, _ := strings.Cut(q, ".")
+		if path == nil || path.Kind() == "list_splat" || spec.Destination != "" && dest == nil || f.set.commandTampered(m, root) {
 			return
 		}
-		return q, analysispacks.PythonDirectoryContract, spec.role, path, dest, nil, f.rootImportEvidence(name, fn), true
-	case pyArchiveOpens[q] != "":
-		if path = argument(0, pyArchiveOpens[q]); path == nil || path.Kind() == "list_splat" || f.set.commandTampered(m, strings.Split(q, ".")[0]) {
-			return
+		role = spec.Role
+		if spec.Contract == analysispacks.PythonArchiveContract {
+			role = f.openRole(call, argument(1, "mode"))
 		}
-		return q, analysispacks.PythonArchiveContract, f.openRole(call, argument(1, "mode")), path, nil, nil, f.rootImportEvidence(name, fn), true
-	case method == "extractall" && object != nil && fn.Kind() == "attribute" && tarfileReceiver(receiver):
+		return q, spec.Contract, role, path, dest, nil, f.rootImportEvidence(name, fn), true
+	}
+	switch {
+	case method == analysispacks.PythonExtractAll && object != nil && fn.Kind() == "attribute" && tarfileReceiver(receiver):
 		// path may be nil (defaults to '.'); archive members come from the TarFile receiver.
 		path = argument(0, "path")
-		return "tarfile.TarFile.extractall", analysispacks.PythonTarExtractContract, "write", path, nil, nil, []analysis.Evidence{m.evidence("sink_binding", object), m.evidence("sink_binding", fn)}, true
-	case method == "save" && object != nil && fn.Kind() == "attribute" && uploadReceiver(receiver):
+		return analysispacks.PythonTarExtractOperation, analysispacks.PythonTarExtractContract, "write", path, nil, nil, []analysis.Evidence{m.evidence("sink_binding", object), m.evidence("sink_binding", fn)}, true
+	case method == analysispacks.PythonSave && object != nil && fn.Kind() == "attribute" && uploadReceiver(receiver):
 		if path = argument(0, "dst"); path == nil || path.Kind() == "list_splat" {
 			return
 		}
 		return "werkzeug.FileStorage.save", analysispacks.PythonSaveContract, "write", path, nil, nil, []analysis.Evidence{m.evidence("sink_binding", object), m.evidence("sink_binding", fn)}, true
 	case receiver.binding == "pathlib_path" && object != nil:
-		spec, known := pyPathlibOps[method]
+		spec, known := analysispacks.PythonFileMethods.Get(method)
 		if !known || f.set.commandTampered(m, "pathlib") {
 			return
 		}
-		role = spec.role
-		if method == "open" {
+		role = spec.Role
+		if method == analysispacks.PythonOpen {
 			role = f.openRole(call, argument(0, "mode"))
 		}
-		if spec.content != "" {
-			content = argument(0, "data")
+		if spec.Content != "" {
+			content = argument(0, spec.Content)
 		}
-		return "pathlib.Path." + method, analysispacks.PythonPathlibContract, role, object, nil, content, []analysis.Evidence{m.evidence("sink_binding", object)}, true
+		return analysispacks.PythonPathClass + "." + method, analysispacks.PythonPathlibContract, role, object, nil, content, []analysis.Evidence{m.evidence("sink_binding", object)}, true
 	}
 	return
 }
@@ -256,7 +222,7 @@ func (f *pythonFlow) verifiedSanitizers(d analysis.Dependency) []analysis.Eviden
 		if parse.TransformKind(e) != analysis.PathTransformSanitize {
 			continue
 		}
-		if m := sanitizerCallee.FindStringSubmatch(e.Text); len(m) == 2 && f.qualified(m[1]) == "werkzeug.utils.secure_filename" {
+		if m := sanitizerCallee.FindStringSubmatch(e.Text); len(m) == 2 && f.qualified(m[1]) == analysispacks.PythonSecureFilename {
 			out = append(out, e)
 		}
 	}
@@ -303,7 +269,7 @@ func (f *pythonFlow) pathCall(call, fn *sitter.Node, receiver pythonValue, objec
 	}
 	id := fmt.Sprintf("use:%s:%s:%d:%s", f.invocation.ID, m.file, call.StartByte(), "path_traversal_candidate")
 	var root *sitter.Node
-	if op == "flask.send_from_directory" {
+	if op == analysispacks.PythonFlaskSendFromDirectory {
 		if root = f.sendRoot(call, b, open); root == nil && !open {
 			f.set.opensRoot(id)
 		}

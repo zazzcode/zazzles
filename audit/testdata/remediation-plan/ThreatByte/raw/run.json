@@ -1,14 +1,14 @@
 {
   "schema": "zazzles.audit.run/v1",
   "audit_version": "dev",
-  "generated_at": "2026-12-29T02:02:20.477544Z",
+  "generated_at": "2026-12-30T03:50:07.435819Z",
   "target": "ThreatByte",
   "target_revision": "ede28f27e7e5061866a67b19b6088df4dd11c569",
   "mode": "run",
   "advisory_details": "enabled",
   "advisory_evidence": {
     "path": "findings.json",
-    "sha256": "1d934c62e71aeaf53f1e128305dbd41136d64bedb02745cf1890910906307075"
+    "sha256": "91b7f316637fa2d8173314f42a1c5eeae4435d651d2ab1deab2d194062a8c6bf"
   },
   "scope": "all",
   "layout": "single",
@@ -70,7 +70,7 @@
   },
   "remediation": {
     "path": "remediation.json",
-    "sha256": "00311bc0dd2e3e8fd384c086ac90e9aee35e129b81939406c54e11d9f1ca20d3",
+    "sha256": "602013f1aeaae6acfba4087d8f9b418dc58c6424885dfb1162e59aa47563bebd",
     "schema": "zazzles.audit.remediation/v1",
     "projects": [
       {
@@ -85,10 +85,11 @@
     ]
   },
   "candidate_assessed_at": "2026-12-22T13:43:21.544594Z",
-  "candidate_evaluation_version": 14,
+  "candidate_evaluation_version": 15,
   "reevaluated_from": {
-    "candidate_evaluation_version": 13,
-    "run_sha256": "e4eff821d4695d44a07776b271740a225e6ba83b47adf9cbc1089fd48afeb1fe"
+    "candidate_evaluation_version": 15,
+    "lifecycle_algorithm": "audit-lifecycle-1",
+    "run_sha256": "729b72d44e6cdd072b60c9a036596052bf53018b3cf1b5875b31bb835aa17630"
   },
   "candidate_inputs": {
     "path": "raw/remediation-inputs.json.gz",
@@ -668,9 +669,12 @@
       ]
     }
   },
+  "runtime_upgrade": {
+    "months_before_eol": 6
+  },
   "runtime_lifecycle": {
     "schema": "zazzles.audit.runtime-lifecycle/v1",
-    "algorithm": "audit-lifecycle-1",
+    "algorithm": "audit-lifecycle-2",
     "assessed_at": "2026-12-22T13:43:21.544594Z",
     "captured_by": "run",
     "schedule": {
@@ -755,7 +759,7 @@
   },
   "digest": {
     "path": "digest.md",
-    "sha256": "8733d5e781d5f0fcf96156cb22229fb8863e87e0b7d2e746513f82a21d866426"
+    "sha256": "0d870dc6554c61168edb191216e38c0f4eb026eb16ef94dcbd3672706ddcf519"
   },
   "dependencies": {
     "path": "dependencies.jsonl",
@@ -844,7 +848,7 @@
     }
   ],
   "timings": {
-    "total_ms": 51,
+    "total_ms": 50,
     "phases": [
       {
         "name": "copy_graph",
@@ -860,7 +864,7 @@
       },
       {
         "name": "render",
-        "ms": 21
+        "ms": 22
       },
       {
         "name": "publish",

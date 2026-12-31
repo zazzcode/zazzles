@@ -38,7 +38,9 @@ type candidateEvidence struct {
 	snapshot freshness.CandidateSnapshot
 	// runtimes holds each project's runtime baseline, built once per assessment; lifecycle is
 	// the bundle's runtime lifecycle object, derived once for every baseline.
-	runtimes     map[int]*facts.RuntimeBaseline
+	runtimes map[int]*facts.RuntimeBaseline
+	// nextLines are the runtime lines above the target of each baseline that a step can need.
+	nextLines    map[int][]string
 	phpPlatforms map[int]map[string]string
 	lifecycle    *derivedLifecycle
 	// trace collects the evaluation ledger into raw/evaluation-trace.jsonl.gz.
@@ -77,33 +79,60 @@ func newCandidateEvidence(options enrichmentFlags, env Env, rc *runContext, publ
 // projectionLookupAllowance is the run-wide projection lookup allowance; tests lower it.
 var projectionLookupAllowance = facts.ProjectionLookupAllowance
 
-// prefetch warms the registry client with the packuments of every affected copy's package and
-// each package on its paths, before demand-driven evaluation reads them one at a time.
+// prefetch warms the registry client with the packuments of the candidatePackages, before
+// demand-driven evaluation reads them one at a time.
 func (s *candidateEvidence) prefetch(copies facts.ProjectCopies, graph facts.Graph) {
 	if s == nil || s.live == nil {
 		return
 	}
-	var names []string
-	add := func(name, ecosystem string, public bool) {
-		if public && freshness.CandidateEcosystem(ecosystem) && freshness.RegistryCandidateKey(ecosystem, name) == "" {
-			names = append(names, name)
-		}
-	}
+	s.live.Prefetch(s.ctx, candidatePackages(copies, graph))
+}
+
+// candidatePackages names the public npm packages whose releases an evaluation of the project reads:
+// that of every affected copy and each package on its paths, and those that hold a range the lock
+// leaves out. No release is looked up for a copy no declared root reaches (facts.Unreached).
+func candidatePackages(copies facts.ProjectCopies, graph facts.Graph) []string {
+	nodes := graph.RangeParents()
 	for _, copy := range copies.Copies {
-		if copy.Status != "affected" {
+		if copy.Status != "affected" || facts.Unreached(graph.Nodes[copy.Location], copies.Ecosystem) {
 			continue
 		}
-		add(copy.Name, copies.Ecosystem, copy.Public)
+		nodes = append(nodes, facts.Node{Name: copy.Name, Public: copy.Public})
 		for _, route := range copy.Paths {
 			for _, location := range route.Locations {
-				if node, ok := graph.Nodes[location]; ok {
-					add(node.Name, copies.Ecosystem, node.Public)
-				}
+				nodes = append(nodes, graph.Nodes[location])
 			}
 		}
 	}
+	return npmPackages(copies.Ecosystem, nodes)
+}
+
+// broughtPackages names the public npm packages that an affected copy depends on. An evaluation reads
+// the releases of most of them, to see what a newer release of the copy would install.
+func broughtPackages(copies facts.ProjectCopies, graph facts.Graph) []string {
+	affected := map[string]bool{}
+	for _, copy := range copies.Copies {
+		affected[copy.Location] = copy.Status == "affected"
+	}
+	var nodes []facts.Node
+	for _, edge := range graph.Edges {
+		if affected[edge.From] {
+			nodes = append(nodes, graph.Nodes[edge.To])
+		}
+	}
+	return npmPackages(copies.Ecosystem, nodes)
+}
+
+// npmPackages names the public packages among the nodes that the npm registry serves, each once.
+func npmPackages(ecosystem string, nodes []facts.Node) []string {
+	var names []string
+	for _, node := range nodes {
+		if node.Public && freshness.CandidateEcosystem(ecosystem) && freshness.RegistryCandidateKey(ecosystem, node.Name) == "" {
+			names = append(names, node.Name)
+		}
+	}
 	slices.Sort(names)
-	s.live.Prefetch(s.ctx, slices.Compact(names))
+	return slices.Compact(names)
 }
 
 // captureTime is the time the live client spent inside registry and advisory fetches.
@@ -112,6 +141,14 @@ func (s *candidateEvidence) captureTime() time.Duration {
 		return 0
 	}
 	return s.live.CaptureTime()
+}
+
+// fetchedAt writes when a list was read, "" when that was not saved.
+func fetchedAt(at time.Time) string {
+	if at.IsZero() {
+		return ""
+	}
+	return at.UTC().Format(time.RFC3339)
 }
 
 func (s *candidateEvidence) Releases(node facts.Node) facts.ReleaseSnapshot {
@@ -136,7 +173,7 @@ func (s *candidateEvidence) Releases(node facts.Node) facts.ReleaseSnapshot {
 	}
 	result := facts.ReleaseSnapshot{
 		Complete: pkg.Complete, Reason: pkg.Reason, Releases: make(map[string]facts.Release, len(pkg.Releases)),
-		AdvisoriesComplete: pkg.AdvisoriesChecked,
+		AdvisoriesComplete: pkg.AdvisoriesChecked, Fetched: fetchedAt(pkg.Fetched),
 	}
 	for _, advisory := range pkg.Advisories {
 		result.Advisories = append(result.Advisories, facts.PackageAdvisory{ID: advisory.ID, Affected: advisory.Affected})
@@ -144,8 +181,10 @@ func (s *candidateEvidence) Releases(node facts.Node) facts.ReleaseSnapshot {
 	if s.publishers != nil {
 		_, stated, _ := s.publishers.Of(model.ProjectEcosystem(node.Ecosystem), node.Name)
 		for _, a := range stated {
-			if blocked := a.Blocked(node.Name); blocked != nil {
-				result.Advisories = append(result.Advisories, facts.PackageAdvisory{ID: a.ID, Affected: blocked})
+			if a.Blocked(node.Name) != nil {
+				result.Advisories = append(result.Advisories, facts.PackageAdvisory{ID: a.ID, Severity: publisherSeverity(a.Advisory),
+					Affected:  a.Blocked(node.Name, publisher.Affected),
+					Undecided: a.Blocked(node.Name, publisher.Undecided)})
 			}
 		}
 	}
@@ -259,6 +298,18 @@ func knownSelectors(release freshness.CandidateRelease, field string, value map[
 	return value
 }
 
+// savedNeed is what a release that the evaluation has looked up needs of the runtime, as RuntimeNeed
+// says; held is false for another release. It makes no request and adds nothing to the inputs.
+func (s *candidateEvidence) savedNeed(ecosystem, name, version string) (need map[string]string, held bool) {
+	snapshot := s.snapshot
+	if s.live != nil {
+		snapshot = s.live.Snapshot()
+	}
+	pkg, _ := snapshot.Package(ecosystem, name)
+	release, held := pkg.Releases[version]
+	return release.RuntimeNeed(), held
+}
+
 func (s *candidateEvidence) Inspect(node facts.Node, version string) facts.ArchiveSnapshot {
 	if !s.inspect || !node.Public || !freshness.CandidateEcosystem(node.Ecosystem) || freshness.RegistryCandidateKey(node.Ecosystem, node.Name) != "" {
 		return facts.ArchiveSnapshot{Reason: "bundle_unverified"}
@@ -342,15 +393,10 @@ func (s *candidateEvidence) useLimitedSnapshot() {
 	}
 }
 
-func (b *bundle) restoreCandidateInputs() error {
-	ref := b.Manifest.CandidateInputs
-	if ref == nil {
-		return nil
-	}
-	data := b.Raw[ref.Path]
+func decodeCandidateInputs(path string, data []byte) (freshness.CandidateSnapshot, error) {
 	var snapshot freshness.CandidateSnapshot
 	var err error
-	if ref.Path == legacyCandidateInputsPath {
+	if path == legacyCandidateInputsPath {
 		snapshot, err = freshness.DecodeLegacyCandidateSnapshot(data)
 	} else {
 		var plain []byte
@@ -359,7 +405,19 @@ func (b *bundle) restoreCandidateInputs() error {
 		}
 	}
 	if err != nil {
-		return errors.New("invalid saved remediation candidate inputs")
+		return freshness.CandidateSnapshot{}, errors.New("invalid saved remediation candidate inputs")
+	}
+	return snapshot, nil
+}
+
+func (b *bundle) restoreCandidateInputs() error {
+	ref := b.Manifest.CandidateInputs
+	if ref == nil {
+		return nil
+	}
+	snapshot, err := decodeCandidateInputs(ref.Path, b.Raw[ref.Path])
+	if err != nil {
+		return err
 	}
 	_, inspect := b.Manifest.Run.CandidateOptions()
 	b.candidates = &candidateEvidence{inspect: inspect, snapshot: snapshot, reevaluate: b.reevaluate, publishers: b.publisherAnswers()}
@@ -430,27 +488,12 @@ func displayCandidates(f *model.Findings, candidates []facts.ProjectCandidates) 
 		projectCandidateView(overview, entry)
 		byProject[identity{entry.Dir, entry.Ecosystem}] = entry.Reasons
 		for _, a := range entry.Assessments {
-			if a.Status == "unknown" || a.Status == "none-available" {
-				var reasons []string
-				for _, result := range a.Results {
-					if result.Status == "unknown" && result.Reason != "" && !slices.Contains(reasons, result.Reason) {
-						reasons = append(reasons, result.Reason)
-					}
-				}
-				overview.Unresolved = append(overview.Unresolved, model.CandidateAssessmentSummary{
-					ResultReasons: reasons,
-					Project:       entry.Dir, Ecosystem: entry.Ecosystem, Package: a.Record.Name, Version: a.Record.Version,
-					Location: a.Location, Reason: a.Reason, Status: a.Status,
-				})
-			}
 			switch a.Status {
 			case "none-available":
-				overview.NoneAvailable++
 				if a.Reason != "" {
 					overview.NoCandidateReasons[a.Reason]++
 				}
 			case "unknown":
-				overview.Unknown++
 				if a.Reason != "" {
 					overview.UnknownReasons[a.Reason]++
 				}
@@ -458,9 +501,7 @@ func displayCandidates(f *model.Findings, candidates []facts.ProjectCandidates) 
 		}
 		for _, group := range entry.Groups {
 			overview.Groups = append(overview.Groups, model.CandidateGroupSummary{
-				Project: entry.Dir, Ecosystem: entry.Ecosystem, Action: group.Action, Package: group.Package, Current: group.Current,
-				Target: group.Target, ChangeSize: group.ChangeSize, Declared: group.Declared, Scope: group.Scope, Location: group.Location,
-				Covered: len(group.Covered), Uncovered: len(group.Uncovered),
+				Project: entry.Dir, Ecosystem: entry.Ecosystem, Package: group.Package, Current: group.Current, Target: group.Target,
 			})
 		}
 	}

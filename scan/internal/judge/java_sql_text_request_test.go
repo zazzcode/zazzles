@@ -121,12 +121,12 @@ func (f javaSQLFixture) callers(t *testing.T, names []string) []javaSQLCaller {
 }
 
 type javaSQLSite struct {
-	call, operand, statement, placement string
+	call, operand string
 }
 
 var javaSQLSites = []javaSQLSite{
-	{`port.emit(("SELECT * FROM items WHERE name = '" + value + "'"), value)`, `("SELECT * FROM items WHERE name = '" + value + "'")`, "SELECT * FROM items WHERE name = '{1}'", "{1}: inside a single-quoted literal"},
-	{`printer.show("SELECT * FROM items WHERE id = " + value, value)`, `"SELECT * FROM items WHERE id = " + value`, "SELECT * FROM items WHERE id = {1}", "{1}: outside quotes"},
+	{`port.emit(("SELECT * FROM items WHERE name = '" + value + "'"), value)`, `("SELECT * FROM items WHERE name = '" + value + "'")`},
+	{`printer.show("SELECT * FROM items WHERE id = " + value, value)`, `"SELECT * FROM items WHERE id = " + value`},
 }
 
 func (f javaSQLFixture) checkUse(t *testing.T, u, log analysis.CandidateUse, w javaSQLCaller, site javaSQLSite) {
@@ -152,10 +152,6 @@ func (f javaSQLFixture) checkUse(t *testing.T, u, log analysis.CandidateUse, w j
 		}
 	}
 	evidence := u.Completeness.Evidence
-	shape := evidence[parse.SQLTextPlacementKind]
-	if len(shape) != 1 || shape[0].Span != query.Span || shape[0].Text != site.statement || shape[0].ModelText != site.placement {
-		t.Fatal("recorded statement placement changed")
-	}
 	if !slices.Equal(evidence["query_text"], []analysis.Evidence{query}) || !slices.Equal(evidence["bound_parameters"], []analysis.Evidence{arg}) {
 		t.Fatal("statement and parameter evidence changed")
 	}
@@ -167,13 +163,12 @@ func (f javaSQLFixture) checkUse(t *testing.T, u, log analysis.CandidateUse, w j
 }
 
 type javaSQLInput struct {
-	Task      string
-	Language  string `json:"query_language"`
-	Call      documentSpan
-	Reached   []documentSpan `json:"reached_through"`
-	Values    []string       `json:"request_values"`
-	Statement sqlTextStatement
-	Source    []sqlTextExcerpt
+	Task     string
+	Language string `json:"query_language"`
+	Call     documentSpan
+	Reached  []documentSpan `json:"reached_through"`
+	Values   []string       `json:"request_values"`
+	Source   []sqlTextExcerpt
 }
 
 func javaSQLPreview(t *testing.T, u analysis.CandidateUse) (javaSQLInput, DecisionTrace) {
@@ -278,7 +273,7 @@ func TestJavaSQLTextRequest(t *testing.T) {
 					ids[u.ID] = true
 					input, trace := javaSQLPreview(t, u)
 					if input.Language != analysispacks.SQLTextLanguage || input.Call != documentRef(u.Sink) || !slices.Equal(input.Reached, []documentSpan{documentRef(w.call)}) ||
-						!slices.Equal(input.Values, []string{w.source.Text}) || input.Statement.Text != site.statement || !slices.Equal(input.Statement.Parts, []string{site.placement}) {
+						!slices.Equal(input.Values, []string{w.source.Text}) {
 						t.Fatalf("wrong wire tuple for %s at %d", w.call.Text, w.call.Span.StartByte)
 					}
 					f.checkSource(t, u, input)

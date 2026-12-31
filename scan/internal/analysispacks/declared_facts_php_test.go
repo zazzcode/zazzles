@@ -1,0 +1,413 @@
+package analysispacks
+
+import (
+	"slices"
+	"strings"
+	"testing"
+)
+
+func TestPHPContentLookupAllocatesNothing(t *testing.T) {
+	names := []string{"array_shift", "json_decode", "base64_decode", "base64_encode", "addslashes", "strrpos", "JSON_DECODE", "other", ""}
+	hits := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, name := range names {
+			if _, ok := PHPContentEffects.Get(name); ok {
+				hits++
+			}
+		}
+	})
+	if allocations != 0 || hits != 6 {
+		t.Fatalf("got %g allocations and %d hits, want zero allocations and six hits", allocations, hits)
+	}
+}
+
+// These sets of builtins have separate readers, including the callback check.
+// A duplicate could hide the facts of an earlier row or switch arm.
+func TestPHPBuiltinNames(t *testing.T) {
+	seen := map[string]bool{}
+	for _, names := range [][]string{
+		PHPDigestCalls.Names(), PHPNumberResults.Names(),
+		PHPCommandCalls.Names(), PHPContentEffects.Names(), PHPOutputTransforms.Names(),
+		PHPShellQuotes.Names(), PHPValidators.Names(), PHPFileCalls.Names(), PHPUnknownStringEffects.Names(), PHPStringTransforms.Names(),
+		PHPMySQLiCalls.Names(), phpCallbacks.Names(),
+	} {
+		for _, name := range names {
+			if seen[name] {
+				t.Errorf("two call rows for %q", name)
+			}
+			seen[name] = true
+		}
+	}
+	if _, ok := PHPCommandCalls.Get(PHPShellExec); !ok {
+		t.Error("the operation for backticks has no process row")
+	}
+}
+
+func TestPHPNumberLookupAllocatesNothing(t *testing.T) {
+	names := []string{"intval", "strlen", "count", "COUNT", "unknown", ""}
+	found := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		found = 0
+		for _, name := range names {
+			if _, ok := PHPNumberResults.Get(name); ok {
+				found++
+			}
+		}
+	})
+	if allocations != 0 || found != 3 {
+		t.Fatalf("got %g allocations and %d hits, want zero allocations and three hits", allocations, found)
+	}
+}
+
+func TestPHPLookupAllocatesNothing(t *testing.T) {
+	names := []string{"exec", "strip_tags", "escapeshellarg", "is_array", "unknown", ""}
+	found := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		found = 0
+		for _, name := range names {
+			if _, ok := PHPCommandCalls.Get(name); ok {
+				found++
+			}
+			if _, ok := PHPOutputTransforms.Get(name); ok {
+				found++
+			}
+			if _, ok := PHPShellQuotes.Get(name); ok {
+				found++
+			}
+			if _, ok := PHPValidators.Get(name); ok {
+				found++
+			}
+		}
+	})
+	if allocations != 0 || found != 4 {
+		t.Fatalf("got %g allocations and %d hits, want zero allocations and four hits", allocations, found)
+	}
+}
+
+func TestPHPDigestLookupAllocatesNothing(t *testing.T) {
+	names := []string{"md5", "sha1", "hash", "hash_hmac", "crc32", "password_hash", "MD5", "other_hash", ""}
+	hits := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, name := range names {
+			if _, ok := PHPDigestCalls.Get(name); ok {
+				hits++
+			}
+		}
+	})
+	if allocations != 0 || hits != 6 {
+		t.Fatalf("got %g allocations and %d hits, want zero allocations and six hits", allocations, hits)
+	}
+}
+
+func TestPHPStringLookupAllocatesNothing(t *testing.T) {
+	names := []string{"trim", "number_format", "strip_whitespace", "TRIM", "trimmed", ""}
+	found := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		found = 0
+		for _, name := range names {
+			if _, ok := PHPStringTransforms.Get(name); ok {
+				found++
+			}
+		}
+	})
+	if allocations != 0 || found != 3 {
+		t.Fatalf("got %g allocations and %d hits, want zero allocations and three hits", allocations, found)
+	}
+}
+
+func TestPHPStringCallLookupAllocatesNothing(t *testing.T) {
+	names := []string{"preg_replace", "stristr", "stripos", "strpos", "strstr", "substr", "SUBSTR", "substring", ""}
+	found := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		found = 0
+		for _, name := range names {
+			if row, ok := PHPUnknownStringEffects.Get(name); ok {
+				found++
+				if row.TwigText != (name == "substr") {
+					t.Fatalf("unexpected text flag for %q", name)
+				}
+			}
+		}
+	})
+	if allocations != 0 || found != 6 {
+		t.Fatalf("got %g allocations and %d hits, want zero allocations and six hits", allocations, found)
+	}
+}
+
+func TestPHPFileLookupAllocatesNothing(t *testing.T) {
+	names := []string{"file_get_contents", "fopen", "readfile", "file", "file_put_contents", "unlink", "FILE", "read_file", "copy", ""}
+	found := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		found = 0
+		for _, name := range names {
+			if _, ok := PHPFileCalls.Get(name); ok {
+				found++
+			}
+		}
+	})
+	if allocations != 0 || found != 6 {
+		t.Fatalf("got %g allocations and %d hits, want zero allocations and six hits", allocations, found)
+	}
+}
+
+func TestPHPMySQLiLookupAllocatesNothing(t *testing.T) {
+	names := []string{"mysqli_connect", "mysqli_query", "mysqli_real_query", "mysqli_multi_query", "mysqli_prepare",
+		"mysqli_real_escape_string", "mysqli_fetch_assoc", "mysqli_fetch_array", "mysqli_fetch_row", "mysqli_fetch_object", "MYSQLI_QUERY", "query", ""}
+	found := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		found = 0
+		for _, name := range names {
+			if _, ok := PHPMySQLiCalls.Get(name); ok {
+				found++
+			}
+		}
+	})
+	if allocations != 0 || found != 10 {
+		t.Fatalf("got %g allocations and %d hits, want zero allocations and ten hits", allocations, found)
+	}
+}
+
+func TestPHPCallbackLookupAllocatesNothing(t *testing.T) {
+	// Pin the original names independently. A wrong key can leave the count unchanged.
+	names := strings.Fields(`
+		array_map array_filter array_walk array_walk_recursive array_reduce array_find array_find_key array_any array_all
+		usort uasort uksort array_diff_ukey array_udiff array_udiff_assoc array_udiff_uassoc array_diff_uassoc
+		array_uintersect array_uintersect_assoc array_uintersect_uassoc array_intersect_uassoc array_intersect_ukey
+		call_user_func call_user_func_array forward_static_call forward_static_call_array iterator_apply
+		preg_replace_callback preg_replace_callback_array mb_ereg_replace_callback ob_start spl_autoload_register
+		register_shutdown_function register_tick_function set_error_handler set_exception_handler header_register_callback
+	`)
+	for _, name := range names {
+		if _, ok := phpCallbacks.Get(name); !ok {
+			t.Errorf("missing callback %q", name)
+		}
+	}
+	names = append(names, "CALL_USER_FUNC", "other", "")
+	hits := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, name := range names {
+			if _, ok := phpCallbacks.Get(name); ok {
+				hits++
+			}
+		}
+	})
+	if allocations != 0 || hits != len(names)-3 {
+		t.Fatalf("got %g allocations and %d hits, want zero allocations and %d hits", allocations, hits, len(names)-3)
+	}
+}
+
+// Keep the expected keys independent of the table and its constants.
+func TestPHPSymfonyInputLookupAllocatesNothing(t *testing.T) {
+	names := strings.Fields(`
+ getPayload toArray getContent get getUri getRequestUri getPathInfo getQueryString
+ getSchemeAndHttpHost getHost getClientIp getClientIps getMethod isMethod
+ getString all has getInt getBoolean getDigits getAlpha getAlnum getEnum
+ getClientOriginalName getClientOriginalExtension getClientMimeType guessExtension
+ getMimeType getPathname getRealPath
+ `)
+	for _, name := range names {
+		if _, ok := phpSymfonyInputMethods.Get(name); !ok {
+			t.Errorf("missing method %q", name)
+		}
+	}
+	for exact, folded := range map[string]string{
+		"getClientIp":                PHPSymfonyGetClientIPLower,
+		"getClientIps":               PHPSymfonyGetClientIPsLower,
+		"getClientOriginalName":      PHPSymfonyGetClientOriginalNameLower,
+		"getClientOriginalExtension": PHPSymfonyGetClientOriginalExtensionLower,
+		"getClientMimeType":          PHPSymfonyGetClientMIMETypeLower,
+		"guessExtension":             PHPSymfonyGuessExtensionLower,
+		"getMimeType":                PHPSymfonyGetMIMETypeLower,
+	} {
+		if strings.ToLower(exact) != folded {
+			t.Errorf("%s folded to %q", exact, folded)
+		}
+	}
+	probes := append(names, "GET", "getclientip", "other", "")
+	hits := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, name := range probes {
+			if _, ok := phpSymfonyInputMethods.Get(name); ok {
+				hits++
+			}
+		}
+	})
+	if allocations != 0 || hits != 30 {
+		t.Fatalf("got %g allocations and %d hits, want zero allocations and 30 hits", allocations, hits)
+	}
+}
+
+func TestPHPExitLookup(t *testing.T) {
+	want := []string{"die", "exit"}
+	if got := PHPExitCalls.Names(); PHPDie != "die" || !slices.Equal(got, want) {
+		t.Errorf("bare %q, calls %q", PHPDie, got)
+	}
+	keys := []string{"die", "exit", "DiE", "EXIT", "\\die", "N\\exit", "dieX", "exit()", ""}
+	for _, key := range keys {
+		if _, ok := PHPExitCalls.Get(key); ok != slices.Contains(want, key) {
+			t.Errorf("unexpected membership for %q", key)
+		}
+	}
+	hits := 0
+	allocs := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, key := range keys {
+			if _, ok := PHPExitCalls.Get(key); ok {
+				hits++
+			}
+		}
+	})
+	if hits != len(want) || allocs != 0 {
+		t.Errorf("got %d hits and %g allocations, want two and zero", hits, allocs)
+	}
+}
+
+// TestPHPDoctrineFluentSetters checks every accepted key independently
+// of the reader and keeps the exact lookup allocation free.
+func TestPHPDoctrineFluentSetters(t *testing.T) {
+	names := []string{
+		"setmaxresults", "setfirstresult", "distinct", "setcacheable", "setcacheregion", "setlifetime",
+		"setcachemode", "resetdqlpart", "resetdqlparts", "sethint", "sethydrationmode", "usequerycache",
+		"enableresultcache", "disableresultcache", "setresultcachelifetime", "setresultcacheid",
+		"setlockmode", "setfetchmode", "setquerycachelifetime",
+	}
+	misses := []string{"", "setMaxResults", "resetdqlpar", "resetdqlpartx", "resetdqlpartss", "setparameter"}
+	hits := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, k := range names {
+			if _, ok := PHPDoctrineFluentSetters.Get(k); ok {
+				hits++
+			}
+		}
+		for _, k := range misses {
+			if _, ok := PHPDoctrineFluentSetters.Get(k); ok {
+				t.Fatalf("accepted %q", k)
+			}
+		}
+	})
+	if hits != 19 || allocations != 0 {
+		t.Fatalf("got %d hits and %v allocations", hits, allocations)
+	}
+}
+
+// TestPHPDoctrineBuilderTexts checks the range, root flag and startup
+// membership independently of the reader.
+func TestPHPDoctrineBuilderTexts(t *testing.T) {
+	groups := []struct {
+		keys []string
+		want PHPDoctrineBuilderText
+	}{
+		{[]string{"select", "addselect", "set", "indexby"}, PHPDoctrineBuilderText{Range: PHPDoctrineAllArgs}},
+		{[]string{"from", "update", "delete"}, PHPDoctrineBuilderText{Root: true}},
+		{[]string{"where", "andwhere", "orwhere", "having", "andhaving", "orhaving", "orderby", "addorderby", "groupby", "addgroupby"}, PHPDoctrineBuilderText{SelectFunction: true}},
+		{[]string{"add"}, PHPDoctrineBuilderText{Range: PHPDoctrinePart}},
+		{[]string{"join", "innerjoin", "leftjoin"}, PHPDoctrineBuilderText{Range: PHPDoctrineCondition}},
+	}
+	n := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		n = 0
+		for _, g := range groups {
+			for _, key := range g.keys {
+				row, ok := PHPDoctrineBuilderTexts.Get(key)
+				if !ok || row != g.want {
+					t.Fatalf("unexpected answer for %q", key)
+				}
+				n++
+			}
+		}
+		for _, miss := range []string{"", "where_", "leftJoin", "getquery", "setparameter"} {
+			if _, ok := PHPDoctrineBuilderTexts.Get(miss); ok {
+				t.Fatalf("unexpected method %q", miss)
+			}
+		}
+	})
+	if n != 21 || allocations != 0 {
+		t.Errorf("got %d keys and %v allocations", n, allocations)
+	}
+}
+
+// TestPHPDoctrineDBALMethods checks the operation and startup flag.
+func TestPHPDoctrineDBALMethods(t *testing.T) {
+	groups := []struct {
+		names          []string
+		op             PHPDoctrineDBALOperation
+		selectFunction bool
+	}{
+		{[]string{"prepare"}, PHPDBALPrepare, true},
+		{[]string{"bindparam", "bindvalue"}, PHPDBALBind, false},
+		{[]string{"executequery"}, PHPDBALQuery, true},
+		{[]string{"executestatement"}, PHPDBALStatement, true},
+		{[]string{"fetchone"}, PHPDBALFetchOne, false},
+		{[]string{"fetchassociative", "fetchnumeric", "fetchallassociative", "fetchallnumeric", "fetchfirstcolumn", "iterateassociative"}, PHPDBALFetch, false},
+	}
+	n := 0
+	allocs := testing.AllocsPerRun(1000, func() {
+		n = 0
+		for _, group := range groups {
+			for _, name := range group.names {
+				row, ok := PHPDoctrineDBALMethods.Get(name)
+				if !ok || row.Operation != group.op || row.Operation == 0 || row.SelectFunction != group.selectFunction {
+					t.Fatalf("unexpected DBAL answer for %q", name)
+				}
+				n++
+			}
+		}
+		for _, name := range []string{"", "prepare_", "bindParam", "fetchOne", "fetchall", "execute"} {
+			if row, ok := PHPDoctrineDBALMethods.Get(name); ok || row != (PHPDoctrineDBALMethod{}) {
+				t.Fatalf("unexpected DBAL method %q", name)
+			}
+		}
+	})
+	if allocs != 0 || n != 12 || len(PHPDoctrineDBALMethods.Names()) != n {
+		t.Fatalf("got %d names, %g allocations", n, allocs)
+	}
+}
+
+// TestPHPDoctrineORMMethods distinguishes equal return types reached
+// through different receivers and checks exact startup membership.
+func TestPHPDoctrineORMMethods(t *testing.T) {
+	groups := []struct {
+		keys []string
+		want PHPDoctrineORMMethod
+	}{
+		{[]string{"getmanager"}, PHPDoctrineORMMethod{Operation: PHPORMRegistryManager}},
+		{[]string{"getentitymanager"}, PHPDoctrineORMMethod{Operation: PHPORMRepositoryManager}},
+		{[]string{"getrepository"}, PHPDoctrineORMMethod{Operation: PHPORMRepository}},
+		{[]string{"getconnection"}, PHPDoctrineORMMethod{Operation: PHPORMConnection}},
+		{[]string{"createquerybuilder"}, PHPDoctrineORMMethod{Operation: PHPORMBuilder}},
+		{[]string{"getquery"}, PHPDoctrineORMMethod{Operation: PHPORMBuilderQuery}},
+		{[]string{"createnativequery", "createquery"}, PHPDoctrineORMMethod{Operation: PHPORMNewQuery, SelectFunction: true}},
+		{[]string{"setsql", "setdql"}, PHPDoctrineORMMethod{Operation: PHPORMText, SelectFunction: true}},
+		{[]string{"getresult", "getarrayresult", "execute", "toiterable"}, PHPDoctrineORMMethod{Operation: PHPORMMany}},
+		{[]string{"getsingleresult", "getoneornullresult"}, PHPDoctrineORMMethod{Operation: PHPORMOne}},
+		{[]string{"getsinglescalarresult", "getscalarresult", "getsinglecolumnresult"}, PHPDoctrineORMMethod{Operation: PHPORMScalar}},
+		{[]string{"setparameters"}, PHPDoctrineORMMethod{Operation: PHPORMParameters}},
+		{[]string{"setparameter"}, PHPDoctrineORMMethod{Operation: PHPORMParameter}},
+	}
+	n := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		n = 0
+		for _, g := range groups {
+			for _, key := range g.keys {
+				row, ok := PHPDoctrineORMMethods.Get(key)
+				if !ok || row != g.want {
+					t.Fatalf("unexpected answer for %q", key)
+				}
+				n++
+			}
+		}
+		for _, key := range []string{"", "find", "getQuery", "getquery_", "setparam", "executequery", "setmaxresults", "where"} {
+			if row, ok := PHPDoctrineORMMethods.Get(key); ok || row != (PHPDoctrineORMMethod{}) {
+				t.Fatalf("unexpected answer for %q", key)
+			}
+		}
+	})
+	if n != 21 || allocations != 0 {
+		t.Errorf("got %d keys and %v allocations", n, allocations)
+	}
+}

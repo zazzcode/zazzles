@@ -189,6 +189,14 @@ func (r *Registry) Advise(name, vulnerable string) {
 // advise answers a bulk advisory request: every asked package with an advisory gets it, and the
 // client matches the versions.
 func (r *Registry) advise(w http.ResponseWriter, req *http.Request) {
+	if req.Header.Get("Content-Encoding") == "gzip" { // npm compresses its request, pnpm does not
+		body, err := gzip.NewReader(req.Body)
+		if err != nil {
+			http.Error(w, "bad request", http.StatusBadRequest)
+			return
+		}
+		req.Body = io.NopCloser(body)
+	}
 	var asked map[string][]string
 	if err := json.NewDecoder(io.LimitReader(req.Body, 1<<20)).Decode(&asked); err != nil {
 		http.Error(w, "bad request", http.StatusBadRequest)

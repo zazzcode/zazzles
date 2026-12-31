@@ -10,7 +10,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/evidence"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/internal/projectsettings"
@@ -34,81 +33,55 @@ var script = reportview.Script + "\n" + auditScript
 const rulesURL = "https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md"
 
 var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
-	"styles":                     reportview.Styles,
-	"auditStyles":                func() template.CSS { return template.CSS(auditStyles) },
-	"setting":                    setting,
-	"planAnchor":                 func(eco, dir string) string { return shortAnchor("plan-", eco+"\x00"+dir) },
-	"shortLine":                  func(c *installation) string { return shortAnchor("l-", c.Dir+"\x00"+c.Line) },
-	"runtimeStatus":              runtimeStatus,
-	"join":                       strings.Join,
-	"table":                      tableView,
-	"classes":                    func() []string { return digest.ClassOrder },
-	"libraryAnchor":              libraryAnchor,
-	"libraryAdvisories":          libraryAdvisories,
-	"paths":                      libraryPaths,
-	"add":                        func(a, b int) int { return a + b },
-	"listCap":                    func() int { return listCap },
-	"sub":                        func(a, b int) int { return a - b },
-	"capProjects":                capList[model.Project],
-	"capUnfixed":                 capList[unfixedLibrary],
-	"capStrings":                 capList[string],
-	"overview":                   func(i int, p model.Project) overviewRow { return overviewRow{I: i, P: p} },
-	"maintained":                 maintained,
-	"unaudited":                  unaudited,
-	"counted":                    counted,
-	"cweURL":                     cweURL,
-	"statusLabel":                statusLabel,
-	"candidateReasonLabel":       candidateReasonLabel,
-	"candidateGapCounts":         candidateGapCounts,
-	"candidateRemainingVersions": candidateRemainingVersions,
-	"orderedRecommendations":     orderedRecommendations,
-	"planningBlocks":             planningBlocks,
-	"runtimeLines":               runtimeLines,
-	"planSummaryLine":            planSummaryLine,
-	"planActionLine":             planActionLine,
-	"planExclusionLine":          planExclusionLine,
-	"actionLabel":                actionLabel,
-	"resolvesNote":               resolvesNote,
-	"becomesNote":                becomesNote,
-	"deprecatedLine":             deprecatedLine,
-	"heldByLine":                 heldByLine,
-	"planConflictLine":           planConflictLine,
-	"runtimeOptionLine":          runtimeOptionLine,
-	"minimumLine":                minimumLine,
-	"severity":                   librarySeverity,
-	"rank":                       displaySeverityRank,
-	"fixes":                      fixes,
-	"coverageNotBuilt":           coverageNotBuilt,
-	"fixAge":                     model.FixAgeText,
-	"unfixedNote":                unfixedNote,
-	"readerReason":               readerReason,
-	"limitText":                  limitText,
-	"publishersNotAsked":         publishersNotAsked,
-	"inline":                     inline,
-	"clean":                      model.CleanText,
-	"groups":                     scopeGroups,
-	"yarnScope":                  yarnScope,
-	"abandoned":                  abandonedPackages,
-	"maintenanceTotals":          countMaintenance,
-	"maintenanceDate":            maintenanceDate,
-	"maintenanceLabel":           maintenanceLabel,
-	"projectCounts":              projectCounts,
-	"platformLink":               isPlatformSourceLink,
-	"quantity":                   quantity,
-	"pluralize":                  pluralize,
-	"recommendationLabels":       recommendationLabels,
-	"recommendationActions":      recommendationActions,
-	"planActionTitle":            planActionTitle,
-	"shortLocation":              shortLocation,
-	"releaseAgeLines":            releaseAgeLines,
-	"supportProjects":            supportProjects,
-	"supportIntro":               func() string { return supportIntro },
-	"supportNotRecorded":         func() string { return model.SupportNotRecorded },
-	"needsProjects":              needsProjects,
-	"needsIntro":                 func() string { return model.NeedsIntro },
-	"publisherCheck":             newPublisherCheck,
-	"publisherNote":              publisherNote,
-	"shortList":                  func(edges []string) []string { return shortEdges(edges, nil) },
+	"styles":               reportview.Styles,
+	"auditStyles":          func() template.CSS { return template.CSS(auditStyles) },
+	"setting":              setting,
+	"runtimeStatus":        runtimeStatus,
+	"join":                 strings.Join,
+	"table":                tableView,
+	"libraryAnchor":        libraryAnchor,
+	"libraryAdvisories":    libraryAdvisories,
+	"paths":                libraryPaths,
+	"add":                  func(a, b int) int { return a + b },
+	"listCap":              func() int { return listCap },
+	"sub":                  func(a, b int) int { return a - b },
+	"capProjects":          capList[model.Project],
+	"capUnfixed":           capList[unfixedLibrary],
+	"capStrings":           capList[string],
+	"overview":             func(i int, p model.Project) overviewRow { return overviewRow{I: i, P: p} },
+	"maintained":           maintained,
+	"packagesChecked":      packagesChecked,
+	"unaudited":            unaudited,
+	"cweURL":               cweURL,
+	"statusLabel":          statusLabel,
+	"candidateReasonLabel": candidateReasonLabel,
+	"candidateGapCounts":   candidateGapCounts,
+	"runtimeLines":         runtimeLines,
+	"severity":             librarySeverity,
+	"rank":                 displaySeverityRank,
+	"fixes":                fixes,
+	"fixAge":               model.FixAgeText,
+	"unfixedNote":          unfixedNote,
+	"readerReason":         readerReason,
+	"limitText":            limitText,
+	"publishersNotAsked":   publishersNotAsked,
+	"inline":               inline,
+	"clean":                model.CleanText,
+	"groups":               scopeGroups,
+	"yarnScope":            yarnScope,
+	"abandoned":            abandonedPackages,
+	"maintenanceTotals":    countMaintenance,
+	"maintenanceDate":      maintenanceDate,
+	"maintenanceLabel":     maintenanceLabel,
+	"projectCounts":        projectCounts,
+	"platformLink":         isPlatformSourceLink,
+	"quantity":             quantity,
+	"pluralize":            pluralize,
+	"supportProjects":      supportProjects,
+	"supportIntro":         func() string { return pageSupportIntro },
+	"supportNotRecorded":   func() string { return model.SupportNotRecorded },
+	"publisherCheck":       newPublisherCheck,
+	"publisherNote":        publisherNote,
 }).Funcs(evidenceFuncs).Parse(htmlSource + resultsSource + reportview.Header))
 
 type overview struct {
@@ -206,6 +179,8 @@ type unfixedLibrary struct {
 	Project, Name, Version, Severity string
 	// Why says why there is no fix, where the evidence tells.
 	Why string
+	// Named says how many of its advisories name a fixed release, where there is no Why.
+	Named string
 	// Age says what is known about the age of a release that clears it.
 	Age string
 }
@@ -223,10 +198,12 @@ func unfixedGroups(f model.Findings, scope string, s screen) []unfixedGroup {
 		for _, p := range f.Projects {
 			for _, library := range p.Libraries {
 				if library.Scope == scope.Scope && len(library.Advisories) > 0 && !library.Fix.Available {
-					group.Libraries = append(group.Libraries, unfixedLibrary{
-						Project: p.Dir, Name: library.Name, Version: library.Version,
-						Severity: librarySeverity(library), Why: s.FixReason(p, library), Age: model.FixAgeText(library),
-					})
+					row := unfixedLibrary{Project: p.Dir, Name: library.Name, Version: library.Version,
+						Severity: librarySeverity(library), Why: s.FixReason(p, library), Age: model.FixAgeText(library)}
+					if row.Why == "" {
+						row.Named = fixedReleases(p.Ecosystem, library)
+					}
+					group.Libraries = append(group.Libraries, row)
 				}
 			}
 		}
@@ -294,25 +271,14 @@ func unaudited(projects []model.Project) []model.Project {
 	return out
 }
 
-// counted lists the projects with a tool count: audited, or holding findings.
-func counted(projects []model.Project) []model.Project {
-	var out []model.Project
-	for _, p := range projects {
-		if p.Status == "audited" || len(p.Libraries) > 0 {
-			out = append(out, p)
-		}
-	}
-	return out
-}
-
 // maintained reports whether any maintenance or runtime evidence was collected.
 func maintained(projects []model.Project, candidates *model.CandidateOverview) bool {
-	for _, p := range projects {
-		if p.Maintenance != nil {
-			return true
-		}
-	}
-	return candidates != nil && len(candidates.Runtimes) > 0
+	return packagesChecked(projects) || candidates != nil && len(candidates.Runtimes) > 0
+}
+
+// packagesChecked reports whether the optional check of package maintenance ran for a project.
+func packagesChecked(projects []model.Project) bool {
+	return slices.ContainsFunc(projects, func(p model.Project) bool { return p.Maintenance != nil })
 }
 
 // WriteHTML renders the standalone report of a bundle without a digest, with a hash-pinned
@@ -338,8 +304,7 @@ func WriteHTMLEvidence(w io.Writer, f model.Findings, sourceURL string, d *Diges
 	s := newScreen(f, d)
 	// Rule: a zero is a count only when every requested project was audited.
 	unchecked := f.ExitCode() == 3 && model.ComputeTotals(f).Records == 0
-	f = selectedFindings(f, d)
-	details, others := dependencyDetails(s, f.CandidateReport)
+	f = findingsOnly(selectedFindings(f, d))
 	selectedProjects := make(map[int]bool)
 	if d != nil && d.Header.Selection != nil {
 		for i, project := range f.Projects {
@@ -352,9 +317,8 @@ func WriteHTMLEvidence(w io.Writer, f model.Findings, sourceURL string, d *Diges
 	if len(selectedProjects) != 0 {
 		scope = "all"
 	}
-	blocks := advisoryBlocks(f, d)
-	results := newResults(f, d, blocks)
-	s.setOutcomes(results.PackagePlan)
+	blocks := advisoryBlocks(f)
+	head := summarize(f)
 	return htmlReport.Execute(w, struct {
 		overview
 		UnfixedGroups     []unfixedGroup
@@ -363,8 +327,6 @@ func WriteHTMLEvidence(w io.Writer, f model.Findings, sourceURL string, d *Diges
 		Script            template.JS
 		Screen            screen
 		ReleaseAge        []releaseAgeLine
-		Details           []dependencyDetail
-		Others            []model.CandidateRecommendationSummary
 		Advisories        []advisoryBlock
 		SelectedProjects  map[int]bool
 		Evidence          *evidence.Evidence
@@ -374,7 +336,8 @@ func WriteHTMLEvidence(w io.Writer, f model.Findings, sourceURL string, d *Diges
 		Results           resultsPage
 		View              projectsettings.View
 		Unchecked         bool
-	}{summarize(f), unfixedGroups(f, scope, s), rulesURL, base64.StdEncoding.EncodeToString(hash[:]), sourceURL, template.JS(script),
-		s, releaseAgeLines(f.Projects, f.CandidateReport), details, others, blocks, selectedProjects, e, unwritten,
-		runtimeBlock(f), newRuntimeSection(f), results, view, unchecked})
+		PlanLink          planLink
+	}{head, unfixedGroups(f, scope, s), rulesURL, base64.StdEncoding.EncodeToString(hash[:]), sourceURL, template.JS(script),
+		s, releaseAgeLines(f.Projects, f.CandidateReport), blocks, selectedProjects, e, unwritten,
+		runtimeBlock(f), newRuntimeSection(f), newResults(f, d, blocks), view, unchecked, newPlanLink(f, d, head.NotBuilt)})
 }

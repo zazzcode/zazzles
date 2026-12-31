@@ -23,17 +23,9 @@ import (
 // value exists. What the call does is the decision model's question; the path
 // is its evidence.
 
-// storePackage is the query language a database client package speaks.
-type storePackage struct {
-	kind     string // candidate kind of a call on a value from the package
-	contract string
-}
-
-// storePackages maps a package to its query language. A new driver of a known
-// language is one entry; nothing else in the scanner names it.
-var storePackages = map[string]storePackage{
-	"mongodb": {"nosql_query_candidate", analysispacks.MongoDBDocumentContract},
-}
+// storePackageNames supplies the source filter and the startup set of kinds.
+// Only the exact import check in originTrace.module can establish a package.
+var storePackageNames = analysispacks.JSStorePackages.Names()
 
 const (
 	maxOriginWork  = 1500
@@ -55,7 +47,7 @@ type originTrace struct {
 // module path. It is a cheap filter, not evidence: the search still has to
 // reach the import.
 func namesStorePackage(src []byte) bool {
-	for pkg := range storePackages {
+	for _, pkg := range storePackageNames {
 		if bytes.Contains(src, []byte("'"+pkg+"'")) || bytes.Contains(src, []byte("\""+pkg+"\"")) || bytes.Contains(src, []byte("`"+pkg+"`")) {
 			return true
 		}
@@ -309,7 +301,7 @@ func (t *originTrace) call(m *sourceModule, n *sitter.Node, fields []string) boo
 		obj, prop := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
 		if obj != nil && prop != nil {
 			switch prop.Utf8Text(m.src) {
-			case "catch", "finally", "bind":
+			case analysispacks.JSCatch, analysispacks.JSFinally, "bind":
 				// The same promise value, or the same function with its receiver fixed.
 				return t.derive(m, obj, fields)
 			}
@@ -331,7 +323,7 @@ func moduleLoad(m *sourceModule, call *sitter.Node) (string, bool) {
 // module is the value of an export of a module path: a database package, or a
 // module of the repository.
 func (t *originTrace) module(m *sourceModule, path, name string, fields []string) bool {
-	if _, ok := storePackages[path]; ok {
+	if _, ok := analysispacks.JSStorePackages.Get(path); ok {
 		return t.found(path)
 	}
 	for _, r := range t.set.importRefs(m, path, name, fields) {

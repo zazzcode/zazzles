@@ -1,0 +1,279 @@
+package analysispacks
+
+import (
+	"slices"
+	"testing"
+)
+
+// TestNodeModuleNames holds the three names that a record shows to the spellings of the
+// modules: each is a row, with node: and without it, and "fs/promises" is the promises object
+// in both forms. TestDeclaredFactsCount holds the number of the rows.
+func TestNodeModuleNames(t *testing.T) {
+	for _, prefix := range []string{"", "node:"} {
+		if _, ok := NodeCommandModules.Get(prefix + NodeChildProcess); !ok {
+			t.Errorf("%s%s is no row", prefix, NodeChildProcess)
+		}
+		if row, ok := NodeFSModules.Get(prefix + NodeFS); !ok || row.Promises {
+			t.Errorf("%s%s: row %+v, found %v", prefix, NodeFS, row, ok)
+		}
+		if row, ok := NodeFSModules.Get(prefix + NodeFSPromises); !ok || !row.Promises {
+			t.Errorf("%s%s: row %+v, found %v", prefix, NodeFSPromises, row, ok)
+		}
+	}
+	for _, name := range NodeFSCalls.Names() {
+		if row, _ := NodeFSCalls.Get(name); row.Role != "read" && row.Role != "write" && row.Role != "delete" {
+			t.Errorf("%s: the role %q is not read, write or delete", name, row.Role)
+		}
+	}
+}
+
+// TestNodeLookupAllocatesNothing fails when a lookup of a module or of a member allocates:
+// the reader asks for every call with a member of the scanned code.
+func TestNodeLookupAllocatesNothing(t *testing.T) {
+	names := []string{"execFileSync", "readFile", "node:fs/promises", "node:child_process", "query", ""}
+	found := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		for _, name := range names {
+			if _, ok := NodeCommandCalls.Get(name); ok {
+				found++
+			}
+			if _, ok := NodeFSCalls.Get(name); ok {
+				found++
+			}
+			if _, ok := NodeFSModules.Get(name); ok {
+				found++
+			}
+			if _, ok := NodeCommandModules.Get(name); ok {
+				found++
+			}
+		}
+	})
+	if allocations != 0 {
+		t.Errorf("a lookup allocates %v times, want 0", allocations)
+	}
+	if found == 0 {
+		t.Error("no name was found")
+	}
+}
+
+// BenchmarkNodeLookup measures the two lookups that the reader makes for a call with a
+// member: one that finds a row and one that finds none. BenchmarkNodeReaderMapLookup is the
+// same on a plain map, as the reader had it before.
+func BenchmarkNodeLookup(b *testing.B) {
+	b.ReportAllocs()
+	for b.Loop() {
+		NodeFSCalls.Get("createReadStream")
+		NodeCommandCalls.Get("findOne")
+	}
+}
+
+func BenchmarkNodeReaderMapLookup(b *testing.B) {
+	files, commands := map[string]NodeFSCall{}, map[string]NodeCommandCall{}
+	for _, name := range NodeFSCalls.Names() {
+		files[name], _ = NodeFSCalls.Get(name)
+	}
+	for _, name := range NodeCommandCalls.Names() {
+		commands[name], _ = NodeCommandCalls.Get(name)
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		_, _ = files["createReadStream"]
+		_, _ = commands["findOne"]
+	}
+}
+
+// TestJSIndependentLookupAllocatesNothing covers a hit, a wrong receiver
+// and a missing method in a single pass through the table.
+func TestJSIndependentLookupAllocatesNothing(t *testing.T) {
+	calls := []struct{ receiver, method string }{
+		{"builtin:Date", "now"},
+		{"builtin:Date#instance", "now"},
+		{"builtin:Date", "missing"},
+	}
+	hits := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, c := range calls {
+			if r, ok := JSIndependentResults.Get(c.method); ok && r.Receiver == c.receiver {
+				hits++
+			}
+		}
+	})
+	if allocations != 0 || hits != 1 {
+		t.Errorf("got %v allocations and %d hits, want zero allocations and one hit", allocations, hits)
+	}
+}
+
+// TestJSFinderLookupAllocatesNothing covers a hit and a miss in each
+// table, including the dot that distinguishes a suffix from a bare name.
+func TestJSFinderLookupAllocatesNothing(t *testing.T) {
+	n := testing.AllocsPerRun(1000, func() {
+		row, model := JSModelReads.Get("findOne")
+		_, wrongModel := JSModelReads.Get("find")
+		_, account := JSAccountFinders.Get("find")
+		_, wrongAccount := JSAccountFinders.Get("findById")
+		_, suffix := JSSequelizeFinderSuffixes.Get(".findOrCreate")
+		_, bare := JSSequelizeFinderSuffixes.Get("findOrCreate")
+		if !model || !row.Sequelize || !row.Mongoose || wrongModel || !account || wrongAccount || !suffix || bare {
+			t.Fatal("finder membership changed")
+		}
+	})
+	if n != 0 {
+		t.Errorf("finder lookups allocated %v times, want zero", n)
+	}
+}
+
+// TestJSStoreLookupAllocatesNothing checks both fields and exact import paths.
+func TestJSStoreLookupAllocatesNothing(t *testing.T) {
+	n := testing.AllocsPerRun(1000, func() {
+		row, ok := JSStorePackages.Get("mongodb")
+		if !ok || row.Kind != "nosql_query_candidate" || row.Contract != "mongodb-document-query-v1" {
+			t.Fatalf("database package lookup = %+v, %t", row, ok)
+		}
+		for _, name := range []string{"", "MongoDB", "mongodb/client", "other"} {
+			if _, found := JSStorePackages.Get(name); found {
+				t.Fatalf("unexpected package %q", name)
+			}
+		}
+	})
+	if n != 0 {
+		t.Errorf("database package lookups allocated %v times, want zero", n)
+	}
+}
+
+// TestJSPrismaLookupAllocatesNothing checks hits and misses in both directions.
+func TestJSPrismaLookupAllocatesNothing(t *testing.T) {
+	n := testing.AllocsPerRun(1000, func() {
+		_, raw := JSPrismaRawMethods.Get("$executeRawUnsafe")
+		_, notRaw := JSPrismaRawMethods.Get("findUnique")
+		_, filter := JSPrismaFilterMethods.Get("findUnique")
+		_, notFilter := JSPrismaFilterMethods.Get("$executeRawUnsafe")
+		if !raw || notRaw || !filter || notFilter {
+			t.Fatal("Prisma client and model membership changed")
+		}
+	})
+	if n != 0 {
+		t.Errorf("Prisma table lookups allocated %v times, want zero", n)
+	}
+}
+
+// TestJSWriteLookupAllocatesNothing checks both memberships and the zero row.
+func TestJSWriteLookupAllocatesNothing(t *testing.T) {
+	n := testing.AllocsPerRun(1000, func() {
+		row, found := JSModelWrites.Get("save")
+		missing, other := JSModelWrites.Get("updateOne")
+		_, document := JSDocumentUpdates.Get("updateOne")
+		_, absent := JSDocumentUpdates.Get("save")
+		if !found || row != (JSModelWrite{Instance: "update"}) || other || missing != (JSModelWrite{}) || !document || absent {
+			t.Fatal("model write and document memberships changed")
+		}
+	})
+	if n != 0 {
+		t.Errorf("write table lookups allocated %v times, want zero", n)
+	}
+}
+
+// TestJSSQLLookupAllocatesNothing checks an exact match and a case miss.
+func TestJSSQLLookupAllocatesNothing(t *testing.T) {
+	n := testing.AllocsPerRun(1000, func() {
+		_, hit := JSSQLMethods.Get("execute")
+		_, miss := JSSQLMethods.Get("Execute")
+		if !hit || miss {
+			t.Fatal("SQL method membership changed")
+		}
+	})
+	if n != 0 {
+		t.Errorf("SQL method lookups allocated %v times, want zero", n)
+	}
+}
+
+func TestJSExitLookup(t *testing.T) {
+	if NodeProcess != "process" || NextNavigation != "next/navigation" {
+		t.Errorf("unexpected bindings %q and %q", NodeProcess, NextNavigation)
+	}
+	checkJSExitLookup(t, NodeProcessExits, []string{"exit"})
+	checkJSExitLookup(t, JSNextNavigationExits, []string{"forbidden", "notFound", "permanentRedirect", "redirect", "unauthorized"})
+	checkJSExitLookup(t, JSNextNavigationRedirects, []string{"permanentRedirect", "redirect"})
+}
+
+func checkJSExitLookup[T any](t *testing.T, table *Table[T], want []string) {
+	t.Helper()
+	if got := table.Names(); !slices.Equal(got, want) {
+		t.Errorf("names = %q, want %q", got, want)
+	}
+	keys := []string{"", "process.exit", "exit", "Exit", "redirect", "Redirect", "notFound", "forbidden", "unauthorized", "permanentRedirect", "usePathname", "missing"}
+	for _, key := range keys {
+		if _, ok := table.Get(key); ok != slices.Contains(want, key) {
+			t.Errorf("unexpected membership for %q in %q", key, want)
+		}
+	}
+	hits := 0
+	allocs := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, key := range keys {
+			if _, ok := table.Get(key); ok {
+				hits++
+			}
+		}
+	})
+	if hits != len(want) || allocs != 0 {
+		t.Errorf("lookup for %q got %d hits and %g allocations, want %d and zero", want, hits, allocs, len(want))
+	}
+}
+
+// TestJSReceiverReadLookup checks exact names and misses together because both paths
+// run as the reader builds its write cache.
+func TestJSReceiverReadLookup(t *testing.T) {
+	want := []string{
+		"at", "concat", "entries", "every", "filter", "find", "flat", "flatMap", "forEach",
+		"includes", "indexOf", "join", "keys", "map", "reduce", "slice", "some", "values",
+	}
+	if got := JSReceiverReads.Names(); !slices.Equal(got, want) {
+		t.Errorf("receiver names = %q, want %q", got, want)
+	}
+	misses := []string{"", "Map", "indexof", "sort", "reduceRight", "push", "mapMore", "rows.map"}
+	allocs := testing.AllocsPerRun(1000, func() {
+		for _, name := range want {
+			if _, ok := JSReceiverReads.Get(name); !ok {
+				t.Fatalf("missing %q", name)
+			}
+		}
+		for _, name := range misses {
+			if _, ok := JSReceiverReads.Get(name); ok {
+				t.Fatalf("unexpected hit for %q", name)
+			}
+		}
+	})
+	if allocs != 0 {
+		t.Errorf("lookups allocated %g times, want zero", allocs)
+	}
+}
+
+// TestJSCallbackLookup checks hits and misses together because both paths must avoid
+// allocating.
+func TestJSCallbackLookup(t *testing.T) {
+	want := []string{
+		"Promise", "catch", "every", "filter", "finally", "find", "findIndex", "findLast", "findLastIndex",
+		"flatMap", "forEach", "from", "map", "nextTick", "queueMicrotask", "reduce", "reduceRight",
+		"replace", "replaceAll", "setImmediate", "setInterval", "setTimeout", "some", "sort", "then", "toSorted",
+	}
+	if got := JSCallbacks.Names(); !slices.Equal(got, want) {
+		t.Errorf("callback names = %q, want %q", got, want)
+	}
+	misses := []string{"", "promise", "Map", "at", "push", "slice", "thenOne", "rows.map", "window.setTimeout"}
+	allocs := testing.AllocsPerRun(1000, func() {
+		for _, name := range want {
+			if _, ok := JSCallbacks.Get(name); !ok {
+				t.Fatalf("missing %q", name)
+			}
+		}
+		for _, name := range misses {
+			if _, ok := JSCallbacks.Get(name); ok {
+				t.Fatalf("unexpected hit for %q", name)
+			}
+		}
+	})
+	if allocs != 0 {
+		t.Errorf("lookups allocated %g times, want zero", allocs)
+	}
+}

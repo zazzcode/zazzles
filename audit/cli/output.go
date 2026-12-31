@@ -10,11 +10,13 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/report"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 	"github.com/zazzcode/zazzles/audit/internal/sbom"
+	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 )
 
 // evidenceName is the run evidence companion. The manifest does not bind it; validation
@@ -66,6 +68,37 @@ func destination(raw, target, source string, replace bool) (string, error) {
 	}
 	if data, err := run.ReadRegular(filepath.Join(out, "raw", "run.json")); err != nil || !isManifest(data) {
 		return "", errors.New("output does not contain a recognized run manifest")
+	}
+	return out, nil
+}
+
+// configuredOutput is the folder of a run without --out: a new one for each run, in the folder with the
+// name of the project, below the root that the settings of the project name. Rule: the settings can come
+// from somebody else, so a run never writes into a folder that has something in it (destination).
+func configuredOutput(target, root string, started time.Time, vars sysenv.Vars) (string, error) {
+	if root == "" {
+		return "", errors.New("expected --out, or reports.audit_folder in .zazzles/settings.yaml of the project")
+	}
+	wrong := func(why string) error {
+		return errors.New("reports.audit_folder in .zazzles/settings.yaml: " + why + "; choose another folder there, or use --out")
+	}
+	root = filepath.FromSlash(root)
+	if rest, ok := strings.CutPrefix(root, "~"); ok {
+		home, err := vars.HomeDir()
+		if err != nil {
+			return "", wrong("the home directory is not known")
+		}
+		root = filepath.Join(home, rest)
+	} else if !filepath.IsAbs(root) {
+		root = filepath.Join(target, root)
+	}
+	out, err := canonicalOutput(filepath.Join(root, filepath.Base(target), "audit-"+started.UTC().Format("20060102-150405")))
+	if err != nil {
+		return "", wrong(err.Error())
+	}
+	// Every search of a project leaves out .zazzles, so the next run does not read the files of this one.
+	if within(target, out) && !within(filepath.Join(target, ".zazzles"), out) {
+		return "", wrong("the reports would lie in the project itself, where only a folder below .zazzles is allowed, such as .zazzles/runs")
 	}
 	return out, nil
 }
@@ -143,7 +176,11 @@ func loadFindings(out string) (model.Findings, error) {
 	if err != nil {
 		return model.Findings{}, err
 	}
-	return report.ReadFindings(data)
+	f, err := report.ReadFindings(data)
+	if err != nil {
+		return f, err
+	}
+	return f, describeRun(&f, data)
 }
 
 func publish(out string, names []string, replacing bool, prepare func(string) error) error {

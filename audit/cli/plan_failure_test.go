@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
@@ -55,7 +56,7 @@ func TestPlanNotWrittenIsSaid(t *testing.T) {
 		{"enrich", []string{"enrich", "--sources", "osv"}, 0, fails, twice},
 		{"report", []string{"report"}, 0, fails, twice},
 		{"over the limit", []string{"report"}, 0, tooLarge, "plan: not written: the record has "},
-		{"a record that nobody could read", []string{"report"}, 0, unreadable, "plan: not written: remediation-plan.json was made by algorithm 2"},
+		{"a record that nobody could read", []string{"report"}, 0, unreadable, fmt.Sprint("plan: not written: remediation-plan.json was made by algorithm ", remediationplan.Algorithm+1)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			// The two commands write into one path, one after the other, so that nothing else can differ.
@@ -83,7 +84,14 @@ func TestPlanNotWrittenIsSaid(t *testing.T) {
 				t.Errorf("stdout %q, stderr %q; without the failure %q, %q", got.stdout, got.stderr, whole.stdout, whole.stderr)
 			}
 			delete(want, planName)
-			if files := treeDigests(t, out); !maps.Equal(files, want) {
+			delete(want, "remediation-plan.html") // Slice 03 adds the page: without the record there is no page.
+			files := treeDigests(t, out)
+			if files["report.html"] == want["report.html"] {
+				t.Error("the report links a page that is not there")
+			}
+			delete(want, "report.html") // Without the page the report keeps its own recommendations.
+			delete(files, "report.html")
+			if !maps.Equal(files, want) {
 				t.Errorf("files\n%v\nwant\n%v", files, want)
 			}
 		})
@@ -397,6 +405,8 @@ func TestPlanWithoutRawIsNotChecked(t *testing.T) {
 		{"another companion", "remediation.json: digest_mismatch", extend(companionName)},
 		{"other rows", "dependencies.jsonl: digest_mismatch", extend(dependenciesName)},
 		{"no rows", "dependencies.jsonl: ", remove(dependenciesName)},
+		{"no saved releases", candidateInputsPath + ": missing", remove(candidateInputsPath)},
+		{"other saved releases", candidateInputsPath + ": digest_mismatch", extend(candidateInputsPath)},
 		{"another companion beside rows that were not written", "remediation.json: digest_mismatch", func(t *testing.T, out string) {
 			m := runManifest(t, out)
 			m.Digest, m.Dependencies, m.Limits = nil, nil, append(m.Limits, digestUnbalanced)

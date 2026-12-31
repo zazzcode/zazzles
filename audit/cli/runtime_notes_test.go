@@ -30,8 +30,8 @@ func TestPythonWheelNote(t *testing.T) {
 		want   string
 	}{
 		{"none for the line", []string{"zz_easy-1.0.1.tar.gz", "zz_easy-1.0.1-cp311-cp311-win32.whl"},
-			"- Python wheels, `.` (python): no wheel for Python 3.15: `zz-easy 1.0.1` (no later stable release has one). Without a wheel, pip builds the package from source, which needs a compiler and can fail. Checked 3 packages; not known for 0 other."},
-		{"one for the line", []string{"zz_easy-1.0.1.tar.gz", "zz_easy-1.0.1-cp315-cp315-win32.whl"}, ""},
+			"- Python wheels, `.` (python): no wheel for Python 3.13: `zz-easy 1.0.1` (no later stable release has one). Without a wheel, pip builds the package from source, which needs a compiler and can fail. Checked 3 packages; not known for 0 other."},
+		{"one for the line", []string{"zz_easy-1.0.1.tar.gz", "zz_easy-1.0.1-cp313-cp313-win32.whl"}, ""},
 		{"stable ABI", []string{"zz_easy-1.0.1.tar.gz", "zz_easy-1.0.1-cp39-abi3-win32.whl"}, ""},
 		{"source only", []string{"zz_easy-1.0.1.tar.gz"}, ""},
 	} {
@@ -56,8 +56,8 @@ func TestPythonWheelNote(t *testing.T) {
 			if tc.want == "" && strings.Contains(text, "Python wheels") || !strings.Contains(text, tc.want) {
 				t.Fatalf("digest.md, want %q:\n%s", tc.want, text)
 			}
-			if page := get(t, filepath.Join(out, "report.html")); bytes.Contains(page, []byte("Python wheels")) != (tc.want != "") {
-				t.Error("report.html does not show what digest.md shows")
+			if strings.Contains(reportDoc(t, out), "Python wheels") {
+				t.Error("report.html speaks of the wheels of a proposed Python")
 			}
 			replay := filepath.Join(t.TempDir(), "replay")
 			env := lifecycleEnv()
@@ -66,10 +66,9 @@ func TestPythonWheelNote(t *testing.T) {
 			if string(get(t, filepath.Join(replay, "digest.md"))) != text {
 				t.Error("raw replay changed digest.md")
 			}
-			// report writes digest.md and the page again from the stored records.
+			// report writes digest.md again from the stored records.
 			expect(t, 0, env, "report", "--out", out)
-			if string(get(t, filepath.Join(out, "digest.md"))) != text ||
-				bytes.Contains(get(t, filepath.Join(out, "report.html")), []byte("Python wheels")) != (tc.want != "") {
+			if string(get(t, filepath.Join(out, "digest.md"))) != text {
 				t.Error("report changed the notes")
 			}
 		})
@@ -132,7 +131,7 @@ func TestTooNewNoteExclusion(t *testing.T) {
 }
 
 // TestTooNewNoteDependency: a fix that waits for a new package is in the list, with the time from
-// which that package can be installed, in digest.md, the report and a raw replay.
+// which that package can be installed, in digest.md and a raw replay. The report does not name the release.
 func TestTooNewNoteDependency(t *testing.T) {
 	entry := &facts.ProjectCandidates{Plan: &facts.ConsolidatedPlan{Remaining: []facts.RecommendationCopy{{NextSteps: []facts.RecommendationStep{
 		{Action: "upgrade-blocked", Package: "zz-a", Target: "2.0.0", Reason: "dependency_too_new:zz-new 1.0.0 2026-12-22T09:00:00Z"},
@@ -157,9 +156,8 @@ func TestTooNewNoteDependency(t *testing.T) {
 		if text := string(get(t, filepath.Join(dir, "digest.md"))); strings.Count(text, want) != 1 {
 			t.Errorf("digest.md lacks %q:\n%s", want, text)
 		}
-		page := string(get(t, filepath.Join(dir, "report.html")))
-		if !strings.Contains(page, "Fixes too new to install") || !strings.Contains(page, "<code>zz-run 2.0.0</code> needs <code>zz-new 1.0.0</code>, which was published") {
-			t.Error("report.html does not list the fix")
+		if strings.Contains(reportDoc(t, dir), "Fixes too new to install") {
+			t.Error("report.html lists a release that the plan would take")
 		}
 	}
 }

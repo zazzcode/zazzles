@@ -4,16 +4,182 @@ import (
 	"fmt"
 	"go/token"
 	"maps"
+	"regexp"
 	"slices"
 	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/lang"
 )
 
-// TestDeclaredFactsCount holds the number of rows of each table. A change that adds or
-// removes a row edits the number here, so that the growth of a table shows in review.
-func TestDeclaredFactsCount(t *testing.T) {
-	want := map[string]int{
-		"python/command/PythonCommandCall": 28,
+// expectedDeclaredCounts makes additions and removals visible in review.
+func expectedDeclaredCounts() map[string]int {
+	return map[string]int{
+		"php/control_flow/PHPExitCall":                   2,
+		"php/callback/PHPCallback":                       37,
+		"php/input/PHPSymfonyInputMethod":                30,
+		"php/sql/PHPMySQLiCall":                          10,
+		"php/sql/PHPDoctrineBuilderText":                 21,
+		"php/sql/PHPDoctrineDBALMethod":                  12,
+		"php/sql/PHPDoctrineFluentSetter":                19,
+		"php/sql/PHPDoctrineORMMethod":                   21,
+		"php/path/PHPFileCall":                           6,
+		"php/content_effect/PHPUnknownStringEffect":      6,
+		"php/content_effect/PHPStringTransform":          12,
+		"java/command/JavaCommandMethod":                 1,
+		"java/command/JavaInterpreter":                   6,
+		"java/path/JavaPathMethod":                       1,
+		"java/deserialization/JavaDeserializationMethod": 1,
+		"java/outbound/JavaOutboundMethod":               1,
+		"java/redirect/JavaRedirectMethod":               1,
+		"java/code/JavaCodeMethod":                       2,
+		"java/input/JavaRequestMethod":                   74,
+		"java/entry/JavaHandlerAnnotation":               11,
+		"java/entry/JavaClassAnnotation":                 4,
+		"java/entry/JavaServletHandler":                  2,
+		"java/input/JavaInputAnnotation":                 4,
+		"java/name_resolution/JavaObjectMethod":          9,
+		"java/name_resolution/JavaImplicitType":          1,
+		"java/logging/JavaLogMethod":                     8,
+		"java/logging/JavaLoggerFactory":                 1,
+		"java/setting/JavaAnnotationElement":             4,
+
+		"javascript/sql/JSSQLMethod": 7,
+
+		"javascript/receiver_read/JSReceiverRead": 18,
+		"javascript/callback/JSCallback":          26,
+
+		"javascript/control_flow/NodeProcessExit":      1,
+		"javascript/control_flow/JSNextNavigationExit": 5,
+		"javascript/redirect/JSNextNavigationRedirect": 2,
+
+		"javascript/authorization/JSModelWrite": 6,
+		"javascript/nosql/JSDocumentUpdate":     4,
+
+		"javascript/nosql/JSPrismaFilterMethod": 13,
+		"javascript/sql/JSPrismaRawMethod":      2,
+
+		"javascript/nosql/JSStorePackage": 1,
+
+		"javascript/account/JSAccountFinder":     4,
+		"javascript/authorization/JSModelRead":   4,
+		"javascript/sql/JSSequelizeFinderSuffix": 5,
+
+		"javascript/independent_result/JSIndependentResult": 53,
+
+		"javascript/code/NodeTemplateEngine":   7,
+		"javascript/command/NodeCommandCall":   6,
+		"javascript/command/NodeCommandModule": 2,
+		"javascript/path/NodeFSCall":           24,
+		"javascript/path/NodeFSModule":         4,
+		"javascript/xss/NodeOutputLibrary":     7,
+		"javascript/xss/NodePageCompiler":      3,
+		"javascript/xss/NodeUnescapedMarkup":   2,
+		"javascript/xss/NodeViewEngine":        4,
+		"php/account/PHPDigestCall":            6,
+		"php/command/PHPCommandCall":           6,
+		"php/command/PHPShellQuote":            2,
+		"php/content_effect/PHPContentEffect":  6,
+		"php/numeric_result/PHPNumberResult":   6,
+		"php/validation/PHPValidator":          11,
+		"php/xss/PHPOutputTransform":           5,
+		"python/command/PythonCommandCall":     28,
+		"python/path/PythonFileMethod":         6,
+		"python/path/PythonPathCall":           20,
+		"python/path/PythonPathMethod":         8,
+		"python/path/PythonPathTransform":      25,
+		"python/redirect/PythonRedirect":       9,
+		"python/ssrf/PythonNetworkClient":      15,
+
+		"python/control_flow/PythonExitCall": 4,
+
+		"python/callback/PythonCallback":       23,
+		"python/callback/PythonCallbackMethod": 1,
+
+		"python/input/PythonFrameworkInput": 1,
+		"python/sql/PythonConnectionCall":   5,
+		"python/path/PythonFileResponse":    4,
+		"python/code/PythonTemplateSource":  4,
+		"python/xss/PythonFrameworkOutput":  15,
+
+		"python/code/PythonCodeRoot":                       6,
+		"python/path/PythonPathRoot":                       10,
+		"python/deserialization/PythonDeserializationRoot": 8,
+		"python/sql/PythonSQLRoot":                         4,
+		"python/xss/PythonPageRoot":                        5,
+		"python/ssrf/PythonNetworkRoot":                    1,
 	}
+}
+
+// Only categories with a meaning across families belong here. The readers never consult this set.
+var sharedCategories = map[Tag]bool{
+	tagCallback:          true,
+	tagContentEffect:     true,
+	tagControlFlow:       true,
+	tagIndependentResult: true,
+	tagInput:             true,
+	tagEntry:             true,
+	tagNameResolution:    true,
+	tagSetting:           true,
+	TagNumericResult:     true,
+	tagReceiverRead:      true,
+}
+
+var sharedCategoryName = regexp.MustCompile("^[a-z]+(_[a-z]+)*$")
+
+func checkDeclaredCategory(language lang.Language, tag Tag, shared bool) error {
+	family := FamilyForName(string(tag))
+	switch {
+	case shared && family != nil:
+		return fmt.Errorf("the shared category %q collides with a family", tag)
+	case shared && !sharedCategoryName.MatchString(string(tag)):
+		return fmt.Errorf("the shared category %q needs lower snake_case", tag)
+	case shared:
+		return nil
+	case family == nil:
+		return fmt.Errorf("unknown family or shared category %q", tag)
+	case !family.supports(language):
+		return fmt.Errorf("the family %q has no adapter for %s", tag, language)
+	}
+	return nil
+}
+
+func TestDeclaredCategories(t *testing.T) {
+	for _, tc := range []struct {
+		language      lang.Language
+		tag           Tag
+		shared, valid bool
+	}{
+		{lang.Python, tagControlFlow, true, true},
+		{lang.JavaScript, tagReceiverRead, true, true},
+		{lang.JavaScript, tagReceiverRead, false, false},
+		{lang.Python, TagCommand, false, true},
+		{lang.Python, TagCommand, true, false},
+		{lang.Python, "unknown_category", false, false},
+		{lang.Python, tagControlFlow, false, false},
+		{lang.Java, tagNameResolution, true, true},
+		{lang.Java, tagNameResolution, false, false},
+		{lang.Java, tagSetting, true, true},
+		{lang.Java, tagSetting, false, false},
+		{lang.Java, tagEntry, true, true},
+		{lang.Java, tagEntry, false, false},
+		{lang.Java, tagLogging, false, true},
+		{lang.Java, tagLogging, true, false},
+		{"unsupported", TagCommand, false, false},
+		{lang.Python, "ControlFlow", true, false},
+		{lang.Python, "control-flow", true, false},
+		{lang.Python, "control__flow", true, false},
+		{lang.Python, "_flow", true, false},
+		{lang.Python, "flow_", true, false},
+		{lang.Python, "", true, false},
+	} {
+		if err := checkDeclaredCategory(tc.language, tc.tag, tc.shared); (err == nil) != tc.valid {
+			t.Errorf("%s tag %q shared %t: got %v, want valid %t", tc.language, tc.tag, tc.shared, err, tc.valid)
+		}
+	}
+}
+
+func TestDeclaredFactsCount(t *testing.T) {
+	want := expectedDeclaredCounts()
 	got := map[string]int{}
 	for _, table := range DeclaredTables() {
 		key := fmt.Sprintf("%s/%s/%s", table.Language, table.Tag, table.Row)
@@ -21,11 +187,8 @@ func TestDeclaredFactsCount(t *testing.T) {
 			t.Errorf("%s: two tables of one language, category and row type", key)
 		}
 		got[key] = len(table.Names)
-		family := FamilyForName(string(table.Tag))
-		if family == nil {
-			t.Errorf("%s: the category %q is no family of Families", key, table.Tag)
-		} else if !family.supports(table.Language) {
-			t.Errorf("%s: the family %q has no adapter for %s", key, table.Tag, table.Language)
+		if err := checkDeclaredCategory(table.Language, table.Tag, sharedCategories[table.Tag]); err != nil {
+			t.Errorf("%s: %v", key, err)
 		}
 		if !token.IsExported(table.Row) {
 			t.Errorf("%s: the row type needs a name of its own, which tells the tables of one category apart", key)

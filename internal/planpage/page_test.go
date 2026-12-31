@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"html/template"
 	"math"
 	"os"
 	"path/filepath"
@@ -21,21 +22,20 @@ var (
 	iconForm   = regexp.MustCompile(`<link rel="icon" href="data:image/svg\+xml,[^"]+">`)
 	policyForm = regexp.MustCompile(`<meta http-equiv="Content-Security-Policy" content="([^"]*)">`)
 	hrefForm   = regexp.MustCompile(`\shref="([^"]*)"`)
+	valueForm  = regexp.MustCompile(`="[^"]*"`) // a value of an attribute cannot add another one: its quotes are escaped
 	idForm     = regexp.MustCompile(`\sid="([^"]*)"`)
+	foldForm   = regexp.MustCompile(`<details( open)?><summary>[^<]`)
 )
 
-// inert says what in a page could load or run something.
+// inert says what in a page could load or run something, apart from the one script that its policy allows.
 func inert(t *testing.T, name, doc string) {
 	t.Helper()
 	if n := len(iconForm.FindAllString(doc, -1)); n != 1 {
 		t.Errorf("%s has %d icons", name, n)
 	}
-	policy := policyForm.FindStringSubmatch(doc)
-	if policy == nil || !strings.Contains(policy[1], "default-src &#39;none&#39;") && !strings.Contains(policy[1], "default-src 'none'") || strings.Contains(policy[1], "script-src") {
-		t.Errorf("%s has the policy %q", name, policy)
-	}
-	rest := iconForm.ReplaceAllString(doc, "")
-	if found := regexp.MustCompile(`(?i)<(script|iframe|link|img|object|embed|base|form)\b|<[^>]*\s(src|srcset|style|on[a-z]+)\s*=|@import|url\(`).FindString(rest); found != "" {
+	policyOf(t, name, doc)
+	rest := iconForm.ReplaceAllString(shown(doc), "") + wordsForm.FindString(doc)
+	if found := regexp.MustCompile(`(?i)<(script|iframe|link|img|object|embed|base|form)\b|<[^>]*\s(src|srcset|style|on[a-z]+)\s*=|@import|url\(`).FindString(valueForm.ReplaceAllString(rest, `=""`)); found != "" {
 		t.Errorf("%s has %q", name, found)
 	}
 	for _, href := range hrefForm.FindAllStringSubmatch(rest, -1) {
@@ -46,14 +46,14 @@ func inert(t *testing.T, name, doc string) {
 }
 
 func TestPageLoadsNothing(t *testing.T) {
-	for name, r := range everyPage(t) {
-		inert(t, name, drawn(t, r))
+	for _, at := range allPages(t) {
+		inert(t, at.name, at.doc)
 	}
 }
 
 func TestOnlyAPlainHTTPSAddressIsLinked(t *testing.T) {
 	for address, want := range map[string]bool{"https://registry.example/a/1": true, "http://registry.example/a/1": false, "javascript:alert(1)": false,
-		"https://name:word@registry.example/": false, "//registry.example/a": false, "https:///a": false, "data:text/html,x": false, "": false} {
+		"https://name:word@registry.example/": false, "//registry.example/a": false, "https:///a": false, "https://:443/x": false, "https://registry.example/%zz": false, "data:text/html,x": false, "": false} {
 		if got := linked("a 1", &address); (got.URL != "") != want || got.Text != "a 1" {
 			t.Errorf("%q gives %+v", address, got)
 		}
@@ -63,7 +63,7 @@ func TestOnlyAPlainHTTPSAddressIsLinked(t *testing.T) {
 			{Place: plan.PlaceCommon, Step: "flour", Package: "flour", Version: "2.0.4", URL: ptr("ftp://mill.example/flour")},
 			{Place: plan.PlaceCommon, Step: "yeast", Package: "yeast", Version: "2.0.4"}}
 	})
-	references := part(t, drawn(t, r), "references")
+	references := fold(t, drawn(t, r), "p1", "References")
 	has(t, "references", plain(references), "flour 2.0.4", "yeast 2.0.4")
 	lacks(t, "references", references, "mill.example", "ZgotmplZ")
 }
@@ -72,7 +72,7 @@ func TestOnlyAPlainHTTPSAddressIsLinked(t *testing.T) {
 func hostile(t *testing.T) (plan.Record, string) {
 	t.Helper()
 	long := strings.Repeat("z", 5000)
-	attack := "\"'><script>alert(1)</script><img src=x onerror=alert(1)>\u202e\u2066" + long
+	attack := "\"'><script>alert(1)</script><img src=x onerror=alert(1)>\u202e\u2066\u3164\ufe0f" + long
 	address := ptr("javascript:alert(1)//" + attack)
 	runtime := kiln()
 	runtime.ID, runtime.Name, runtime.Line, runtime.TargetLine, runtime.Source = attack, attack, attack, attack, attack
@@ -128,13 +128,38 @@ func TestPageHostileText(t *testing.T) {
 	r, long := hostile(t)
 	doc := drawn(t, r)
 	inert(t, "the page", strings.ReplaceAll(doc, long, "z"))
-	lacks(t, "the page", doc, "\u202e", "\u2066", "<script", "<img", "ZgotmplZ", `href="javascript`)
+	lacks(t, "the page", doc, "\u202e", "\u2066", "\u3164", "\ufe0f", "<img", "ZgotmplZ", `href="javascript`)
+	lacks(t, "the page", shown(doc), "<script")
 	has(t, "the page", doc, "&lt;script&gt;alert(1)", long)
+
+	spaced := noLines(t)
+	spaced.Identity.Target = "two\u00a0words\tapart\u2003here"
+	has(t, "other spaces", drawn(t, spaced), "<h1>two words apart here</h1>")
+}
+
+// TestNoCountIsBelowZero: the count of an end can be larger than that of today, when the two were taken in two ways.
+func TestNoCountIsBelowZero(t *testing.T) {
+	below, look := regexp.MustCompile(`(^|\s)-\d+ `), regexp.MustCompile(`Where to look: <code>.*?</code>`) // the record's own words name the sum that failed
+	for _, at := range allPages(t) {
+		if found := below.FindString(plain(look.ReplaceAllString(at.doc, ""))); found != "" {
+			t.Errorf("%s has the count %q", at.name, found)
+		}
+	}
+	in := madeProject("shed", madeStep("nail", credited(5)))
+	in.Affected = count(3, plan.BasisEvaluated)
+	r, err := plan.Build(plan.Input{Identity: plan.Identity{Target: "shed", Build: plan.ToolBuild{AuditVersion: "0.0.0"}}, Projects: []plan.ProjectInput{in}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := drawn(t, r)
+	has(t, "more fixed than affected", readCard(t, doc, "p1", "The plan"), "Fixes 5 vulnerable packages Rework", "Still open Not known: more is counted as cleared than is affected today.")
+	lacks(t, "more fixed than affected", plain(doc), "5 of 3")
+	lacks(t, "more fixed than affected", doc, "<svg class") // a bar cannot show more than there is
 }
 
 func TestPageStructure(t *testing.T) {
-	for name, r := range everyPage(t) {
-		doc := drawn(t, r)
+	for _, at := range allPages(t) {
+		name, r, doc := at.name, at.record, at.doc
 		levels := headForm.FindAllStringSubmatch(doc, -1)
 		if len(levels) == 0 || levels[0][1] != "1" {
 			t.Fatalf("%s does not begin with its title", name)
@@ -144,6 +169,18 @@ func TestPageStructure(t *testing.T) {
 				t.Errorf("%s: heading %d has level %s after %s", name, i, levels[i][1], levels[i-1][1])
 			}
 		}
+		// What stands above the text that told reads, and the parts of a page that a reader can jump to.
+		for _, once := range []string{`<html lang="en">`, `<meta charset="utf-8">`, `<meta name="viewport" content="width=device-width, initial-scale=1">`, "<header>", "<main>", "<footer>"} {
+			if n := strings.Count(doc, once); n != 1 {
+				t.Errorf("%s has %s %d times", name, once, n)
+			}
+		}
+		if folds, named := strings.Count(doc, "<details"), len(foldForm.FindAllString(doc, -1)); folds != named {
+			t.Errorf("%s has %d folds and %d with a name", name, folds, named)
+		}
+		if empty := regexp.MustCompile(`<(p|li|dt|dd|td|th|h[1-6]|summary|caption|ul|ol)\b[^>]*>\s*</`).FindString(doc); empty != "" {
+			t.Errorf("%s has an element without a text: %s", name, empty)
+		}
 		ids := map[string]bool{}
 		for _, id := range idForm.FindAllStringSubmatch(doc, -1) {
 			if ids[id[1]] {
@@ -151,23 +188,18 @@ func TestPageStructure(t *testing.T) {
 			}
 			ids[id[1]] = true
 		}
-		inner := 0
 		for _, href := range hrefForm.FindAllStringSubmatch(doc, -1) {
 			if target, ok := strings.CutPrefix(href[1], "#"); ok {
-				inner++
 				if !ids[target] {
 					t.Errorf("%s: the link %q has no target", name, href[1])
 				}
 			}
 		}
-		if inner < 3 {
-			t.Errorf("%s has %d inner links", name, inner)
-		}
 		for i, p := range r.Projects {
 			id := fmt.Sprintf("p%d", i+1)
-			at := strings.Index(doc, `id="`+id+`"`)
-			for _, section := range []string{"-decide", "-picture", "-requests", "-warnings", "-open"} {
-				next := strings.Index(doc, `id="`+id+section+`"`)
+			at := strings.Index(doc, `<h2 id="`+id+`"`)
+			for _, section := range []string{"-path", "-open", "-details"} {
+				next := strings.Index(doc, `<h3 id="`+id+section+`"`)
 				if next < 0 && p.NoPlan != nil {
 					continue
 				}
@@ -177,40 +209,27 @@ func TestPageStructure(t *testing.T) {
 				at = next
 			}
 		}
-		if s, f := strings.Index(doc, `id="source"`), strings.Index(doc, `id="references"`); s < strings.LastIndex(doc, `<h2 id="p`) || f < s {
-			t.Errorf("%s: sections 6 and 7 do not stand last", name)
+		if strings.Index(doc, `<h2 id="source"`) < strings.LastIndex(doc, `<h2 id="p`) {
+			t.Errorf("%s: what the page says of itself does not stand last", name)
 		}
 	}
 }
 
-func TestPageSaysAgentIsBehind(t *testing.T) {
-	const text = "The remediation Agent does not work from this page yet. It takes its steps and their order from Audit's other files, so " +
-		"its pull requests can be grouped and ordered in another way than here. Read what each one says it stands on before you merge it."
-	for name, r := range everyPage(t) {
-		doc := drawn(t, r)
-		if n := strings.Count(plain(doc), text); n != 1 {
-			t.Errorf("%s has the text %d times", name, n)
+// TestPageClaimsNoWork: before the work nothing of the plan is made. The two sentences on what is prepared are the
+// owner's, and each stands once in a part.
+func TestPageClaimsNoWork(t *testing.T) {
+	for _, at := range allPages(t) {
+		text := plain(at.doc)
+		has(t, at.name, text, "This is a plan: nothing has been installed or tested, and no pull request exists yet.")
+		for _, of := range []string{"One plan, in two phases. Phase 2 builds on Phase 1. All pull requests are prepared.", "Two separate plans. Both are prepared, and you merge one of them."} {
+			text = strings.ReplaceAll(text, of, "")
 		}
-		own := regexp.MustCompile(`(?s)<p id="agent-is-behind">(.*?)</p>`).FindStringSubmatch(doc)
-		if own == nil || plain(own[1]) != text {
-			t.Errorf("%s: its element holds %q", name, own)
-		}
+		lacks(t, at.name, text, "Agent", "the agent", "prepare", "opened by", "was built", "was merged", "were merged") // a package can have "agent" in its name
 	}
 }
 
-func TestPageClaimsNoWorkOfTheAgent(t *testing.T) {
-	for name, r := range everyPage(t) {
-		text := plain(drawn(t, r))
-		text = strings.ReplaceAll(text, agentIsBehind, "")
-		text = strings.ReplaceAll(text, agentIgnoresMark, "")
-		for _, mark := range markWords {
-			text = strings.ReplaceAll(text, mark.Sentence, "")
-		}
-		lacks(t, name, text, "Agent", "the agent", "prepare", "opened by", "was built") // a package can have "agent" in its name
-		has(t, name, text, "no pull request exists")
-	}
-}
-
+// TestLabelDecidesNothing gives each project another ecosystem. Only the label may change: beside the name of the part,
+// and in brackets where a name alone would not tell two parts from each other.
 func TestLabelDecidesNothing(t *testing.T) {
 	for _, name := range slices.Concat(sampleNames, handNames) {
 		r := saved(t, name)
@@ -221,13 +240,13 @@ func TestLabelDecidesNothing(t *testing.T) {
 		want := before
 		for i, p := range r.Projects {
 			label := fmt.Sprintf("label-%d", i)
-			if !strings.Contains(before, "("+p.Ecosystem+")") {
+			if !strings.Contains(before, "<small>"+p.Ecosystem+" · ") {
 				t.Errorf("%s does not print the label %q", name, p.Ecosystem)
 			}
-			want = strings.ReplaceAll(want, "("+p.Ecosystem+")", "("+label+")")
+			want = strings.NewReplacer("<small>"+p.Ecosystem+" · ", "<small>"+label+" · ", "("+p.Ecosystem+")", "("+label+")").Replace(want)
 			r.Projects[i].Ecosystem = label
 		}
-		if got := drawn(t, r); !sameLabels(got, want) {
+		if got := drawn(t, r); !sameLabels(shown(got), shown(want)) {
 			t.Errorf("%s: another label changes more than the label", name)
 		}
 	}
@@ -235,8 +254,8 @@ func TestLabelDecidesNothing(t *testing.T) {
 
 // sameLabels compares two pages without the number of a label: two projects can have had one label.
 func sameLabels(a, b string) bool {
-	number := regexp.MustCompile(`\(label-\d\)`)
-	return number.ReplaceAllString(a, "(label)") == number.ReplaceAllString(b, "(label)")
+	number := regexp.MustCompile(`label-\d`)
+	return number.ReplaceAllString(a, "label") == number.ReplaceAllString(b, "label")
 }
 
 func TestWriteRefusesARecordThatDoesNotHold(t *testing.T) {
@@ -256,9 +275,20 @@ func TestWriteRefusesARecordThatDoesNotHold(t *testing.T) {
 		r := saved(t, "vuln-nextjs")
 		spoil(&r)
 		var b bytes.Buffer
-		if err := Write(&b, r); err == nil || b.Len() > 0 {
+		if err := Write(&b, r); err == nil || !strings.HasPrefix(err.Error(), "the record does not hold: ") || b.Len() > 0 {
 			t.Errorf("%s: error %v, %d bytes written", name, err, b.Len())
 		}
+	}
+}
+
+// TestAPageThatIsNotWholeIsNotWritten draws with a template that breaks off after its first text.
+func TestAPageThatIsNotWholeIsNotWritten(t *testing.T) {
+	whole := page
+	page = template.Must(template.New("page").Parse(`begun {{.Nowhere}}`))
+	defer func() { page = whole }()
+	var b bytes.Buffer
+	if err := Write(&b, saved(t, "vuln-nextjs")); err == nil || b.Len() > 0 {
+		t.Errorf("error %v, %d bytes written", err, b.Len())
 	}
 }
 
@@ -304,6 +334,28 @@ func luminance(t *testing.T, color string) float64 {
 	return 0.2126*part(16) + 0.7152*part(8) + 0.0722*part(0)
 }
 
+// hue names a color by its three parts: gray when they are nearly one, and else by which is the largest and which the
+// smallest. The pale grounds are nearly white, so they have a hue and are not gray.
+func hue(t *testing.T, color string) string {
+	t.Helper()
+	var red, green, blue int
+	if n, err := fmt.Sscanf(color, "#%02x%02x%02x", &red, &green, &blue); n != 3 {
+		t.Fatalf("%q is no color that this test reads: %v", color, err)
+	}
+	most, least := max(red, green, blue), min(red, green, blue)
+	switch {
+	case (most-least)*6 < most && most < 200:
+		return "gray"
+	case blue == least:
+		return "amber"
+	case green == most:
+		return "green"
+	case green == least:
+		return "violet"
+	}
+	return "blue"
+}
+
 func contrast(t *testing.T, a, b string) float64 {
 	x, y := luminance(t, a), luminance(t, b)
 	return (max(x, y) + 0.05) / (min(x, y) + 0.05)
@@ -338,8 +390,39 @@ func TestPageColorsAreReadable(t *testing.T) {
 			t.Errorf("%s: %s on %s has %.2f to 1", what, text, ground, got)
 		}
 	}
-	light := []string{value("var(--paper)"), value("var(--bg)"), value("var(--head-bg)"), value("var(--warn-bg)"), value("var(--a-bg)"), value("var(--b-bg)")}
-	plainText := []string{value("var(--ink)"), value("var(--muted)"), value("var(--green)")}
+	// One blue from dark to light and gray for unknown, amber or gray for a warning, green for Phase 1 and Option A, violet for Phase 2 and Option B.
+	for i, severity := range plan.Severities[:4] {
+		if i > 0 && luminance(t, variables["--s-"+severity]) <= luminance(t, variables["--s-"+plan.Severities[i-1]]) {
+			t.Errorf("%s is not lighter than %s", severity, plan.Severities[i-1])
+		}
+	}
+	for name, want := range map[string]string{"--s-critical": "blue", "--s-high": "blue", "--s-moderate": "blue", "--s-low": "blue", "--s-unknown": "gray",
+		"--warn-line": "amber", "--warn-bg": "amber", "--a": "green", "--a-bg": "green", "--b": "violet", "--b-bg": "violet"} {
+		if got := hue(t, variables[name]); got != want {
+			t.Errorf("%s is %s, want %s", name, got, want)
+		}
+	}
+	own := map[string]string{".warn.info": "border-left-color:#9fb4ba", ".warn": "border-left:6px solid var(--warn-line)", ".ask summary": "background:var(--warn-bg)",
+		".card": "border-top:6px solid var(--a)", ".card.b": "border-top-color:var(--b)", ".card h3": "color:var(--a)", ".card.b h3": "color:var(--b)",
+		".fill-a": "fill:var(--a)", ".fill-b": "fill:var(--b)", ".dot.a": "background:var(--a)", ".dot.b": "background:var(--b)", ".phase.a": "color:var(--a)", ".phase.b": "color:var(--b)",
+		".step.a": "border-color:var(--a);background:var(--a-bg)", ".step.b": "border-color:var(--b);background:var(--b-bg)",
+		".tag.a": "background:var(--a-bg);color:var(--a)", ".tag.b": "background:var(--b-bg);color:var(--b)", ".scroll": "overflow-x:auto"} // and what is wide scrolls by itself
+	for _, severity := range plan.Severities {
+		own[".tag.sev-"+severity] = "background:var(--s-" + severity + ")"
+	}
+	for selector, want := range own {
+		if !regexp.MustCompile(`(?m)^` + regexp.QuoteMeta(selector) + `\{([^}]*;)?` + regexp.QuoteMeta(want) + `[;}]`).MatchString(pageStyles) {
+			t.Errorf("%s does not have %s", selector, want)
+		}
+	}
+	if gray := hue(t, "#9fb4ba"); gray != "gray" {
+		t.Errorf("a warning that informs is %s", gray)
+	}
+	if hidden := regexp.MustCompile(`display:\s*none|visibility:|opacity:|font-size:\s*0`).FindString(pageStyles); hidden != "" {
+		t.Errorf("the styles hide something: %s", hidden)
+	}
+	light := []string{value("var(--paper)"), value("var(--bg)"), value("var(--head-bg)"), value("var(--warn-bg)"), value("var(--a-bg)"), value("var(--b-bg)"), value("var(--alarm-bg)")}
+	plainText := []string{value("var(--ink)"), value("var(--muted)"), value("var(--green)"), value("var(--a)"), value("var(--b)")}
 	for _, text := range plainText {
 		for _, ground := range light {
 			enough("plain text", text, ground)
@@ -361,14 +444,13 @@ func TestPageColorsAreReadable(t *testing.T) {
 			checked++
 		case text != "" && !slices.Contains(plainText, text):
 			t.Errorf("%s has the color %s and no background", selector, text)
-		case ground != "" && !slices.Contains(light, ground) && !strings.HasPrefix(selector, ".s-"):
+		case ground != "" && !slices.Contains(light, ground):
 			t.Errorf("%s has the background %s and no text color", selector, ground)
 		}
 	}
-	for _, severity := range plan.Severities {
-		enough("a number in a bar of "+severity, fills[".n-"+severity], fills[".s-"+severity])
+	for _, piece := range []string{"a", "b", "open"} {
+		enough("a number in the bar, "+piece, fills[".on-"+piece], fills[".fill-"+piece])
 	}
-	enough("a label of the bars", fills[".label"], value("var(--paper)"))
 	if checked < 10 {
 		t.Errorf("only %d rules set a text on a background", checked)
 	}
@@ -380,8 +462,8 @@ func TestPagesForALook(t *testing.T) {
 	if folder == "" {
 		t.Skip("PLANPAGE_OUT names no folder")
 	}
-	for name, r := range everyPage(t) {
-		if err := os.WriteFile(filepath.Join(folder, name+".html"), []byte(drawn(t, r)), 0o644); err != nil {
+	for _, at := range chosenPages(t) {
+		if err := os.WriteFile(filepath.Join(folder, at.name+".html"), []byte(at.doc), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}

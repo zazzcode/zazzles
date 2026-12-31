@@ -10,26 +10,17 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-type codeBinding struct {
-	receiver, operation, contract, kind, context string
-}
-
-var scriptBinding = codeBinding{
-	receiver:  "javax.script.ScriptEngine",
-	operation: "ScriptEngine.eval",
-	contract:  analysispacks.JavaScriptEngineContract,
-	kind:      "code_execution_candidate",
-	context:   "server",
-}
+// Read the fixed row once. Both switches still match the method by name.
+var scriptBinding, _ = analysispacks.JavaCodeMethods.Get(analysispacks.JavaEval)
 
 // A method name identifies a candidate. The sole string operand and the
 // declaration of its receiver must independently support the binding.
-func (f *invocation) recordCode(m *method, call *sitter.Node, args []argument, b codeBinding) {
+func (f *invocation) recordCode(m *method, call *sitter.Node, args []argument, b analysispacks.JavaCodeMethod) {
 	unresolved := "java_code_unresolved"
-	if b.kind == analysispacks.TemplateKind {
+	if b.Kind == analysispacks.TemplateKind {
 		unresolved = "java_template_unresolved"
 	}
-	binding, helper, ok := f.stringOperand(m, call, args, b.receiver, b.operation, unresolved)
+	binding, helper, ok := f.stringOperand(m, call, args, b.Receiver, b.Operation, unresolved)
 	if !ok {
 		return
 	}
@@ -37,23 +28,23 @@ func (f *invocation) recordCode(m *method, call *sitter.Node, args []argument, b
 	f.addCode(call, arg, b, binding, helper)
 }
 
-func (f *invocation) addCode(call *sitter.Node, arg argument, b codeBinding, binding, helper []analysis.Evidence) {
+func (f *invocation) addCode(call *sitter.Node, arg argument, b analysispacks.JavaCodeMethod, binding, helper []analysis.Evidence) {
 	s := f.handler.class.src
-	sink := s.evidence(b.kind, call)
+	sink := s.evidence(b.Kind, call)
 	operand := s.evidence("code_operand", arg.node)
 	dep := arg.dep
 	dep.SinkSlot = "code"
 	dep.Transfers = append(slices.Clone(dep.Transfers), operand)
-	key := b.kind
+	key := b.Kind
 	if f.via != nil {
-		key = fmt.Sprintf("%s:%d", b.kind, f.via.StartByte())
+		key = fmt.Sprintf("%s:%d", b.Kind, f.via.StartByte())
 	}
 	use := analysis.CandidateUse{
 		ID:      parse.SnapshotID("candidate", sink, f.ctx.ID, key),
-		EntryID: f.ctx.EntryID, InvocationContextID: f.ctx.ID, Kind: b.kind, Sink: sink,
+		EntryID: f.ctx.EntryID, InvocationContextID: f.ctx.ID, Kind: b.Kind, Sink: sink,
 		Dependencies: []analysis.Dependency{dep}, Context: append(slices.Clone(binding), helper...),
-		APIModel: analysispacks.CodeContract(b.contract),
-		Code: &analysis.CodeFacts{Operation: b.operation, ContractID: b.contract, ExecutionContext: b.context, Shape: "whole_program",
+		APIModel: analysispacks.CodeContract(b.Contract),
+		Code: &analysis.CodeFacts{Operation: b.Operation, ContractID: b.Contract, ExecutionContext: b.Context, Shape: "whole_program",
 			Paths: []analysis.CommandPath{{Dependency: 0, Operand: "code", Protection: "raw"}}},
 		Assessment: analysis.Assessment{Status: "not_run"},
 	}

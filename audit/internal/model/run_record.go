@@ -7,10 +7,16 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"uuid"
 )
 
 // RunRecord holds the origin and the subsequent enrichment settings of a bundle.
 type RunRecord struct {
+	// ID, GeneratedAt and Worktree name the run that collected the data: a UUIDv7, its clock, and one
+	// of WorktreeStates. A replay keeps them. A run of an earlier build has none of the three.
+	ID            string       `json:"id,omitempty"`
+	GeneratedAt   string       `json:"generated_at,omitempty"`
+	Worktree      string       `json:"worktree,omitempty"`
 	Command       string       `json:"command,omitempty"`
 	Options       *RunOptions  `json:"options,omitempty"`
 	Args          []string     `json:"args,omitempty"`
@@ -18,6 +24,31 @@ type RunRecord struct {
 	Tools         []RunTool    `json:"tools,omitempty"`
 	PromptAllowed *bool        `json:"prompt_allowed,omitempty"`
 	Steps         []EnrichStep `json:"steps,omitempty"`
+}
+
+// The states of a checkout: whether the commit hash of a run names all that was audited.
+const (
+	WorktreeClean   = "clean"
+	WorktreeDirty   = "dirty"
+	WorktreeNoGit   = "no_git"
+	WorktreeUnknown = "unknown"
+)
+
+// WorktreeStates is the closed list of the states.
+var WorktreeStates = []string{WorktreeClean, WorktreeDirty, WorktreeNoGit, WorktreeUnknown}
+
+// identityWhole reports whether the record names its run in full, or not at all. Only a record of the
+// command that collected the data can name it.
+func (r *RunRecord) identityWhole() bool {
+	if r.ID == "" && r.GeneratedAt == "" && r.Worktree == "" {
+		return true
+	}
+	id, err := uuid.Parse(r.ID)
+	if err != nil || id.String() != r.ID || id[6]>>4 != 7 || id[8]>>6 != 2 {
+		return false
+	}
+	_, err = time.Parse(time.RFC3339Nano, r.GeneratedAt)
+	return err == nil && slices.Contains(WorktreeStates, r.Worktree) && r.Command != ""
 }
 
 // AdvisoryOptions records the effective options shared with enrich.
@@ -252,6 +283,9 @@ func (r *RunRecord) ValidFor(version, scope, failOn, advisoryDetails string) boo
 	if r == nil {
 		return true
 	}
+	if !r.identityWhole() {
+		return false
+	}
 	for _, step := range r.Steps {
 		if step.Command != "enrich" || !step.Build.Valid() || !step.Options.valid() ||
 			!slices.Equal(step.Args, step.Options.Arguments()) {
@@ -343,7 +377,7 @@ type RunCacheSource struct {
 }
 
 // RunCacheSources is the closed list of source names in report order.
-var RunCacheSources = []string{"osv", "nvd", "epss", "kev", "registry", "schedules", "publisher", "repository"}
+var RunCacheSources = []string{"osv", "nvd", "epss", "kev", "registry", "schedules", "publisher", "repository", "deps_dev"}
 
 // Valid checks phase names, order and values.
 func (t *RunTimings) Valid() bool {

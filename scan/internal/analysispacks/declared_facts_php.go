@@ -806,3 +806,27 @@ var PHPDoctrineStorageMethods = declare(lang.PHP, tagSQL, map[string]PHPDoctrine
 	"flush":   {Operation: PHPDoctrineFlush},
 	"remove":  {Operation: PHPDoctrineRemove},
 })
+
+// PHPMailMethod identifies which list receives a message argument.
+type PHPMailMethod uint8
+
+const (
+	// PHPMailRecipient adds a recipient.
+	PHPMailRecipient PHPMailMethod = iota + 1
+	// PHPMailContent adds part of the message.
+	PHPMailContent
+)
+
+// PHPMailMethods matches the folded method on an existing message.
+var PHPMailMethods = declare(lang.PHP, accountFamilyName, map[string]PHPMailMethod{
+	"to":      PHPMailRecipient,
+	"addto":   PHPMailRecipient,
+	"cc":      PHPMailRecipient,
+	"addcc":   PHPMailRecipient,
+	"bcc":     PHPMailRecipient,
+	"addbcc":  PHPMailRecipient,
+	"html":    PHPMailContent,
+	"text":    PHPMailContent,
+	"subject": PHPMailContent,
+	"context": PHPMailContent,
+})

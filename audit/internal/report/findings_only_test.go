@@ -88,7 +88,7 @@ func TestRequiredRangesSayWhatTheyLack(t *testing.T) {
 	saved := func(from, text string, moved bool) model.CandidateRequirement {
 		return model.CandidateRequirement{Project: "one", Ecosystem: "python", Package: "lib-one", Version: "1.0.0", From: from, Range: text, Kind: "prod", Moved: moved}
 	}
-	const none, more = "Audit recorded no other package that requires it.", " This list can be incomplete."
+	const none, more = "Audit recorded no range that another package requires.", " This list can be incomplete."
 	for name, tc := range map[string]struct {
 		copies   []digest.CopyState
 		saved    []model.CandidateRequirement
@@ -110,6 +110,8 @@ func TestRequiredRangesSayWhatTheyLack(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			f, d := twoProjects()
+			// The path names a package that brings it in, so no sentence may say that there is none.
+			f.Projects[0].Libraries[0].Paths = []model.Path{{Workspace: "app", Chain: []string{"parent", "lib-one"}}}
 			f.CandidateReport.Required, d.Copies, d.Mismatch = tc.saved, tc.copies, tc.mismatch
 			_, row, _ := strings.Cut(rendered(t, f, d), ` data-name="lib-one"`)
 			row, _, _ = strings.Cut(row, "</tbody>")
@@ -118,6 +120,9 @@ func TestRequiredRangesSayWhatTheyLack(t *testing.T) {
 				list, _, _ = strings.Cut(list, "</section>")
 				list = strings.NewReplacer("</summary>", " ", "</li>", " ").Replace(list)
 				got = strings.TrimSpace(html.UnescapeString(anyTag.ReplaceAllString(list, "")))
+			}
+			if !strings.Contains(html.UnescapeString(row), "parent > lib-one") {
+				t.Error("the page does not show the path")
 			}
 			if got != tc.want {
 				t.Errorf("the page says %q, want %q", got, tc.want)

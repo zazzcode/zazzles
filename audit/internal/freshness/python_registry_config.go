@@ -1,9 +1,12 @@
 package freshness
 
 import (
+	"bytes"
 	"errors"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/run"
@@ -64,27 +67,48 @@ func PublicPyPIIndex(value string) bool {
 	return strings.TrimSuffix(value, "/") == "https://pypi.org/simple"
 }
 
-// PinSourcesPublic checks source directives removed by the native audit snapshot.
+// knownPinLine matches the lines of a requirements file that cannot name an unread package index:
+// comments, pins, local paths, hashes, includes, and an index address, which PinSourcesPublic judges.
+var knownPinLine = regexp.MustCompile(`^(?:#|[A-Za-z0-9]|\.{0,2}/|-[rc]|--hash[= ]|--require-hashes(?:[ \t]+#.*)?$|(?:-e|-i|--requirement|--constraint|--editable|--index-url)[ \t=])`)
+
+// PinSourcesPublic reports whether every line of each requirements source has a known form and
+// names no package index other than public PyPI. A leading UTF-8 byte order mark is removed before
+// checking, and any unknown option or unrecognized line form returns false.
 func PinSourcesPublic(sources [][]byte) bool {
 	for _, data := range sources {
+		data = bytes.TrimPrefix(data, []byte("\xef\xbb\xbf"))
+		// pip also ends a line at these characters, and ConfigLines does not.
+		if bytes.ContainsAny(data, "\v\f\x1c\x1d\x1e\u0085\u2028\u2029") {
+			return false
+		}
 		for _, raw := range run.ConfigLines(data) {
 			line := strings.TrimSpace(raw)
-			if strings.HasSuffix(line, "\\") {
+			if line == "" {
+				continue
+			}
+			if strings.HasSuffix(line, "\\") || !knownPinLine.MatchString(line) {
 				return false
 			}
-			key, value, _ := strings.Cut(line, "=")
-			if fields := strings.Fields(key); len(fields) > 1 {
-				key, value = fields[0], fields[1]
+			if line[0] != '-' {
+				continue
 			}
-			switch strings.TrimSpace(key) {
-			case "--index-url", "-i":
-				// pip reads every option of the line.
-				line, _, _ = strings.Cut(strings.ReplaceAll(line, "\t", " "), " #")
-				if !PublicPyPIIndex(strings.TrimSpace(value)) || strings.Contains(line, " -") {
+			// pip reads every option on an option line; whitespace followed by # begins a comment.
+			fields := strings.Fields(line)
+			if comment := slices.IndexFunc(fields, func(f string) bool { return strings.HasPrefix(f, "#") }); comment >= 0 {
+				fields = fields[:comment]
+			}
+			if len(fields) == 0 || slices.ContainsFunc(fields[1:], func(f string) bool { return strings.HasPrefix(f, "-") }) {
+				return false
+			}
+			key, value, hasEq := strings.Cut(fields[0], "=")
+			if key == "--index-url" || key == "-i" {
+				if hasEq {
+					if len(fields) != 1 || !PublicPyPIIndex(value) {
+						return false
+					}
+				} else if len(fields) != 2 || !PublicPyPIIndex(fields[1]) {
 					return false
 				}
-			case "--extra-index-url", "--find-links", "-f", "--no-index", "--trusted-host":
-				return false
 			}
 		}
 	}

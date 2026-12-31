@@ -24,12 +24,22 @@ func expectedDeclaredCounts() map[string]int {
 		"php/content_effect/PHPUnknownStringEffect":      6,
 		"php/content_effect/PHPStringTransform":          12,
 		"java/command/JavaCommandMethod":                 1,
+		"java/command/JavaInterpreter":                   6,
 		"java/path/JavaPathMethod":                       1,
 		"java/deserialization/JavaDeserializationMethod": 1,
 		"java/outbound/JavaOutboundMethod":               1,
 		"java/redirect/JavaRedirectMethod":               1,
 		"java/code/JavaCodeMethod":                       2,
 		"java/input/JavaRequestMethod":                   74,
+		"java/entry/JavaHandlerAnnotation":               11,
+		"java/entry/JavaClassAnnotation":                 4,
+		"java/entry/JavaServletHandler":                  2,
+		"java/input/JavaInputAnnotation":                 4,
+		"java/name_resolution/JavaObjectMethod":          9,
+		"java/name_resolution/JavaImplicitType":          1,
+		"java/logging/JavaLogMethod":                     8,
+		"java/logging/JavaLoggerFactory":                 1,
+		"java/setting/JavaAnnotationElement":             4,
 
 		"javascript/sql/JSSQLMethod": 7,
 
@@ -77,6 +87,9 @@ func expectedDeclaredCounts() map[string]int {
 
 		"python/control_flow/PythonExitCall": 4,
 
+		"python/callback/PythonCallback":       23,
+		"python/callback/PythonCallbackMethod": 1,
+
 		"python/input/PythonFrameworkInput": 1,
 		"python/sql/PythonConnectionCall":   5,
 		"python/path/PythonFileResponse":    4,
@@ -99,6 +112,9 @@ var sharedCategories = map[Tag]bool{
 	tagControlFlow:       true,
 	tagIndependentResult: true,
 	tagInput:             true,
+	tagEntry:             true,
+	tagNameResolution:    true,
+	tagSetting:           true,
 	TagNumericResult:     true,
 }
 
@@ -132,6 +148,14 @@ func TestDeclaredCategories(t *testing.T) {
 		{lang.Python, TagCommand, true, false},
 		{lang.Python, "unknown_category", false, false},
 		{lang.Python, tagControlFlow, false, false},
+		{lang.Java, tagNameResolution, true, true},
+		{lang.Java, tagNameResolution, false, false},
+		{lang.Java, tagSetting, true, true},
+		{lang.Java, tagSetting, false, false},
+		{lang.Java, tagEntry, true, true},
+		{lang.Java, tagEntry, false, false},
+		{lang.Java, tagLogging, false, true},
+		{lang.Java, tagLogging, true, false},
 		{"unsupported", TagCommand, false, false},
 		{lang.Python, "ControlFlow", true, false},
 		{lang.Python, "control-flow", true, false},

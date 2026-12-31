@@ -112,13 +112,12 @@
   const groups = sections.map(prepare);
   function facets(item) {
     const s = item.firstElementChild;
-    const project = one('span',s).textContent.replace(/ step \d+$/,'').split(' · ')[0];
+    const project = one('span',s).textContent.split(' · ')[0];
     return {project,scope:one('small',s).textContent,band:one('.badge',s)?.textContent};
   }
   function facts(item) {
     let refs = [];
     if (item.dataset.record === 'advisory') refs = all('.advisory-libraries a',item);
-    if (item.dataset.record === 'change') refs = all('[id^="copies-"] a',item);
     const linked = refs.map(a=>records.get(a.hash.slice(1))).filter(Boolean);
     return (linked.length ? linked : [item]).map(r=>({...facets(r),text:identity(r).toLowerCase()}));
   }
@@ -129,13 +128,13 @@
     for (const r of rows) counts.set(identity(r),(counts.get(identity(r)) || 0) + 1);
     function describe(item) {
       const label = identity(item);
-      if ((type === 'instance' || type === 'decision') && counts.get(label) > 1) {
+      if (type === 'instance' && counts.get(label) > 1) {
         return label + ' · ' + one('pre',item).textContent;
       }
       return label;
     }
     const ui = createList(section,rows,describe,draw);
-    let page=0, group, returnTo, matching;
+    let page=0, returnTo, matching;
     const size=25;
     tools.hidden=false;
     const search=element('input');
@@ -155,18 +154,9 @@
     const projects = [...new Set([...info.values()].flat().map(f=>f.project))];
     const project=menu('All projects',projects.map(p=>[p,p]));
     const scope=menu('All scopes',[['prod','Production'],['dev','Development'],['unknown','Unknown']]);
-    const category=type==='change' ? menu('All phases',[['1','Lockfile refresh'],['2','Dependency upgrades'],['3','Grouped overrides'],['refactor','Refactor likely']])
-      : type==='decision' ? menu('All reasons',[...new Set(rows.map(r=>r.dataset.reason))].map(s=>[s,s]))
-      : menu('All severities',severityOrder.map(s=>[s,s]));
-    if (type==='change' && rows.some(r=>r.dataset.phase==='0')) category.add(new Option('Runtime prerequisites','0'),1);
-    if (type==='change') {
-      all('[data-filter-plan]',byID('actions')).forEach(a=>{
-        const option=[...category.options].find(o=>o.value===a.dataset.filterPlan);
-        if(option) option.text=a.querySelector('b').nextSibling.textContent.trim();
-      });
-    }
+    const severity=menu('All severities',severityOrder.map(s=>[s,s]));
     const order=[['name','Name A–Z'],['reverse','Name Z–A']];
-    if (type!=='change' && rows.some(r=>facets(r).band)) order.push(['severity','Severity ↓'],['least','Severity ↑']);
+    if (rows.some(r=>facets(r).band)) order.push(['severity','Severity ↓'],['least','Severity ↑']);
     const sort=menu('Saved order',order);
     const clear=button('Clear filters',()=>{reset();sort.value='';redrawFilters()});
     const back=button('Return',()=>navigate(returnTo));
@@ -186,19 +176,14 @@
       draw(undefined, document.body.dataset.view==='split' ? rows.find(row=>!row.hidden) : null);
     }
     function reset() {
-      search.value=project.value=scope.value=category.value='';
-      group=null;
+      search.value=project.value=scope.value=severity.value='';
       page=0;
     }
     function matches(item) {
-      if (group && !group.ids.has(item.id)) return false;
-      const filter=category.value;
-      if (filter && type==='change' && !(filter==='refactor' ? item.dataset.refactor : item.dataset.phase===filter)) return false;
-      if (filter && type==='decision' && item.dataset.reason!==filter) return false;
-      if (filter && !['change','decision'].includes(type) && facets(item).band!==filter) return false;
+      if (severity.value && facets(item).band!==severity.value) return false;
       const query=search.value.trim().toLowerCase();
       const own=type==='advisory' ? item.firstElementChild.textContent+' '+(one('.sub',item)?.textContent||'')
-        : identity(item)+' '+item.id+' '+(one('pre',item)?.textContent||'')+' '+(item.dataset.reason||'');
+        : identity(item)+' '+item.id+' '+(one('pre',item)?.textContent||'');
       return info.get(item).some(f=>(!project.value||project.value===f.project) &&
         (!scope.value||f.scope.split(' ').includes(scope.value)) &&
         (!query||own.toLowerCase().includes(query)||f.text.includes(query)));
@@ -211,17 +196,14 @@
           if (['name','reverse'].includes(sort.value)) {
             return identity(a).localeCompare(identity(b))*(sort.value==='name'?1:-1);
           }
-          const left=rank(a), right=rank(b);
-          // A package review can lack a severity. Keep it after ranked decisions.
-          if (left<0 || right<0) return Number(left<0)-Number(right<0);
-          return (left-right)*(sort.value==='least'?-1:1);
+          return (rank(a)-rank(b))*(sort.value==='least'?-1:1);
         });
       }
       const index=matching.indexOf(reveal || keep);
       if (index>=0) page=Math.floor(index/size);
       const total=matching.length;
       const active=matching.slice(page*size,(page+1)*size);
-      const criteria=[group?.label,search.value,...[project,scope,category,sort].map(s=>s.value && s.selectedOptions[0].text)].filter(Boolean);
+      const criteria=[search.value,...[project,scope,severity,sort].map(s=>s.value && s.selectedOptions[0].text)].filter(Boolean);
       status.textContent=(total?'':'No matches · ')+total+' of '+rows.length+(criteria.length?' · '+criteria.join(' · '):'');
       back.hidden=!returnTo;
       if (returnTo) back.textContent='Return to '+identity(returnTo);
@@ -239,14 +221,7 @@
       if (origin && origin.closest('.dataset')!==section) returnTo=origin;
       ui.select(item,true);
     }
-    function filter(value, origin, ids) {
-      reset();
-      returnTo=origin;
-      if (ids) group={ids,label:identity(origin)};
-      else category.value=value;
-      draw();
-    }
-    lists.set(section,{open,filter});
+    lists.set(section,{open});
     draw();
   }
   sections.forEach((s,i)=>init(s,groups[i]));
@@ -283,49 +258,18 @@
   document.addEventListener('click',e=>{
     const a=e.target.closest('a[href^="#"]');
     if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
-    let target=byID(a.hash.slice(1));
+    const target=byID(a.hash.slice(1));
     if (!target) return;
     e.preventDefault();
     const origin=a.closest('[data-record]');
-    if(a.dataset.group) {
-      const ids=new Set(all('a',target).map(link=>link.hash.slice(1)));
-      target=one('[data-list="'+a.dataset.group+'"]');
-      lists.get(target).filter(null,origin || byID(a.hash.slice('#packages-'.length)),ids);
-    } else if(a.dataset.filterPlan) {
-      target=byID('changes');
-      lists.get(target).filter(a.dataset.filterPlan);
-    }
     if(location.hash!=='#'+target.id)history.pushState(null,'','#'+target.id);
     navigate(target,origin);
   });
   function follow(){
-    const id=location.hash.slice(1);
-    const decision=id.startsWith('l-') && all('#decisions [data-record]').find(r=>all('a',r).some(a=>a.hash==='#'+id));
-    navigate(decision||byID(id));
+    navigate(byID(location.hash.slice(1)));
   }
   addEventListener('hashchange',follow);
   follow();
-  // Filters for the action tables: scope, action class and text, read from the rows' data- attributes.
-  const filters = document.querySelector('[data-filters]');
-  if (filters) {
-    const scope = filters.querySelector('[data-filter="scope"]');
-    const action = filters.querySelector('[data-filter="class"]');
-    const words = filters.querySelector('[data-filter="text"]');
-    const apply = () => {
-      const needle = words.value.trim().toLowerCase();
-      // A filter shows its matches among the collapsed rows too.
-      if (scope.value || action.value || needle) {
-        for (const toggle of document.querySelectorAll('[id^="actions-"].more-toggle')) toggle.checked = true;
-      }
-      for (const row of document.querySelectorAll('[data-actions] tbody[data-id]')) {
-        const shown = (!scope.value || row.dataset.scope === scope.value) &&
-          (!action.value || row.dataset.class === action.value) &&
-          (!needle || (row.dataset.id + ' ' + (row.dataset.flags || '')).toLowerCase().includes(needle));
-        row.hidden = !shown;
-      }
-    };
-    for (const control of [scope, action, words]) control.addEventListener('input', apply);
-  }
   for (const table of document.querySelectorAll('[data-maintenance]')) {
     const button = table.querySelector('[data-release-age]');
     const body = table.tBodies[0];

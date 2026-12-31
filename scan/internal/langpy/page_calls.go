@@ -725,8 +725,13 @@ func pyWholeInput(d pythonDep) bool {
 
 // pyBuiltinNames are the functions that Python has without an import.
 var pyBuiltinNames = func() map[string]bool {
-	out := map[string]bool{analysispacks.PythonOpen: true}
-	for _, name := range strings.Fields("abs all any ascii bin bool bytearray bytes callable chr dict dir divmod enumerate filter float format frozenset getattr hasattr hash hex id int isinstance issubclass iter len list map max min next oct ord pow print range repr reversed round set setattr slice sorted str sum super tuple type vars zip") {
+	out := map[string]bool{
+		analysispacks.PythonOpen: true,
+		analysispacks.PythonMap:  true, analysispacks.PythonFilter: true, analysispacks.PythonSorted: true,
+		analysispacks.PythonMin: true, analysispacks.PythonMax: true, analysispacks.PythonIter: true,
+		analysispacks.PythonIsInstance: true, analysispacks.PythonCallable: true,
+	}
+	for _, name := range strings.Fields("abs all any ascii bin bool bytearray bytes chr dict dir divmod enumerate float format frozenset getattr hasattr hash hex id int issubclass len list next oct ord pow print range repr reversed round set setattr slice str sum super tuple type vars zip") {
 		out[name] = true
 	}
 	return out

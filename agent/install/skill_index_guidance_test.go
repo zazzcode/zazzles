@@ -281,7 +281,7 @@ func TestInstallSetupEntry(t *testing.T) {
 			t.Errorf("setup link: %v", err)
 		}
 	}
-	guide := readFixture(t, filepath.Join("..", ".."), "docs/agent/installing.md")
+	guide := readFixture(t, filepath.Join("..", "..", "docs", "agent"), "installing.md")
 	assertOrder(t, "installing.md", flat(guidanceSection(t, "installing.md", guide, "Start here")), "git clone", "install --target", "--dry-run", "verify --target",
 		"delete the clone after `verify` succeeds", "in one commit of their own and before any other change", "`gh pr create --draft --repo owner/repo`", "step 0 and every later draft build on this commit",
 		"open `.zazzles/setup.md` there and follow it", "do not run an audit before that")

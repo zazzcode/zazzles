@@ -178,7 +178,7 @@ func (c *catalog) selectUse(use analysis.CandidateUse) (*analysis.ComponentSelec
 			switch use.InputFacts.Framework {
 			case "php", "unknown": // a route that is known by its form only
 				input = "source.php-input-v1"
-				if family.Name == "upload" || family.Name == "deserialization" || family.Name == "ssrf" {
+				if family.Name == "upload" || family.Name == "deserialization" || family.Name == "ssrf" || family.Name == "logging" {
 					input = "source.php-input-" + family.Name + "-v1"
 				}
 				if use.Kind == TemplateKind {

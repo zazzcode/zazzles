@@ -19,8 +19,10 @@ type CopyState struct {
 	Record         facts.RecordKey
 	Scope, Band    string
 	Members        []facts.MemberReach
-	Step           bool
-	Selection      *SelectedCopy
+	// Dependents are what the project and the installed packages require of the copy.
+	Dependents []facts.Edge
+	Step       bool
+	Selection  *SelectedCopy
 	// Advisories are the copy's primary advisory IDs.
 	Advisories []string
 	// Subjects are the dependency IDs whose declaration starts one of the copy's paths.
@@ -60,7 +62,7 @@ func (b *projectBuilder) copyStates(records []Record) []CopyState {
 	out := make([]CopyState, 0, len(b.ordered))
 	for _, c := range b.ordered {
 		s := CopyState{Dir: b.dir(), Ecosystem: b.eco(), ID: c.id, Location: c.c.Location, Name: c.c.Name, Version: c.c.Version,
-			Scope: c.scope, Band: c.band, Members: c.c.Members, Selection: c.selection, Advisories: slices.Clone(c.advisories), Subjects: slices.Clone(c.subjects)}
+			Scope: c.scope, Band: c.band, Members: c.c.Members, Dependents: c.c.Dependents, Selection: c.selection, Advisories: slices.Clone(c.advisories), Subjects: slices.Clone(c.subjects)}
 		s.Record = facts.RecordKey{Name: c.c.Name, Version: c.c.Version}
 		if c.c.Record != nil {
 			s.Record = *c.c.Record

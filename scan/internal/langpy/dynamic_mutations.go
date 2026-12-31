@@ -2,6 +2,7 @@ package langpy
 
 import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // Mutation indexing is conservative across lexical bindings of the same name.
@@ -110,7 +111,7 @@ func (s *pythonSet) indexStaticMutations() {
 				if root != nil && m.vars[pyText(m, root)] != nil {
 					method := pyText(m, fn.ChildByFieldName("attribute"))
 					switch method {
-					case "append", "extend", "insert", "pop", "clear", "update", "setdefault", "remove", "sort", "reverse":
+					case "append", "extend", "insert", "pop", "clear", "update", "setdefault", "remove", analysispacks.PythonSort, "reverse":
 						mark(pyText(m, root))
 					}
 				}

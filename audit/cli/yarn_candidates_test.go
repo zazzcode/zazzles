@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"cmp"
 	"encoding/json"
+	"html"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -400,8 +401,9 @@ func TestYarnUnreachedCopy(t *testing.T) {
 			if !grouped {
 				t.Error("no digest group leaves the unreached copy with selectors_unavailable")
 			}
-			if html := string(get(t, filepath.Join(out, "report.html"))); strings.Contains(html, "separate_controller") || !strings.Contains(html, "selectors_unavailable") {
-				t.Error("report.html does not give the unreached copy selectors_unavailable")
+			if doc := reportDoc(t, out); strings.Contains(doc, "separate_controller") || !slices.ContainsFunc(instanceRow.FindAllStringSubmatch(doc, -1),
+				func(m []string) bool { return html.UnescapeString(m[2]) == "minimist@1.2.5" }) {
+				t.Error("report.html does not list the unreached copy")
 			}
 		})
 	}

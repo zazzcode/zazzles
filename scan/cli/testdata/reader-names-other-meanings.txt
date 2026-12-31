@@ -1,5 +1,68 @@
 # A word that is the name of a row and stands in the reader of its language, or in parse, with another meaning.
 # package<TAB>file<TAB>declaration<TAB>word<TAB>what the word means at this place
+langjava	command.go	commandArray	value	the Java grammar field for a value
+langjava	command.go	invocation.commandBinding	name	the Java grammar field for a name
+langjava	command.go	invocation.recordCommand	name	the Java grammar field for a name
+langjava	enclosing.go	source.enclosingMethod	name	the Java grammar field for a name
+langjava	fields.go	indexFields	name	the Java grammar field for a name
+langjava	fields.go	indexFields	value	the Java grammar field for a value
+langjava	fields.go	invocation.fieldBinding	name	the Java grammar field for a name
+langjava	flow.go	flow.statement	name	the Java grammar field for a name
+langjava	flow.go	flow.statement	value	the Java grammar field for a value
+langjava	flow.go	flow.try	name	the Java grammar field for a name
+langjava	flow.go	flow.try	value	the Java grammar field for a value
+langjava	flow.go	source.followHandler	value	a request value in the handler walk explanation
+langjava	flow_calls.go	flow.call	name	the Java grammar field for a name
+langjava	flow_calls.go	flow.enter	name	the Java grammar field for a name
+langjava	flow_expressions.go	flow.answers	name	the Java grammar field for a name
+langjava	flow_expressions.go	flow.eval	value	the Java grammar field for a value
+langjava	flow_expressions.go	flow.match	name	the Java grammar field for a name
+langjava	flow_expressions.go	flow.unreadExpression	value	a value in the unread expression explanation
+langjava	flow_fixed.go	flow.constant	value	the Java grammar field for a value
+langjava	flow_fixed.go	flow.fixedAt	name	the Java grammar field for a name
+langjava	flow_fixed.go	flow.fixedAt	value	the Java grammar field for a value
+langjava	flow_loops.go	flow.loop	value	the Java grammar field for a value
+langjava	flow_loops.go	flow.round	name	the Java grammar field for a name
+langjava	flow_loops.go	flow.round	value	the Java grammar field for a value
+langjava	flow_loops.go	flow.unresolved	name	a local name in the loop explanation
+langjava	flow_scopes.go	flow.unset	name	the Java grammar field for a name
+langjava	helper.go	invocation.visitHelper	name	the Java grammar field for a name
+langjava	helper.go	method.bind	name	the Java grammar field for a name
+langjava	http.go	annotationRole	name	the Java grammar field for a name
+langjava	http.go	annotationValue	value	the Java grammar field for a value
+langjava	http.go	parameterParts	name	the Java grammar field for a name
+langjava	invocation.go	invocation.nestedCall	name	the Java grammar field for a name
+langjava	invocation.go	invocation.recordOperation	name	the Java grammar field for a name
+langjava	invocation.go	invocation.staticBinding	name	the Java grammar field for a name
+langjava	invocation.go	invocation.visit	name	the Java grammar field for a name
+langjava	invocation.go	method.analyze	name	the Java grammar field for a name
+langjava	invocation.go	method.unboundOperations	name	the Java grammar field for a name
+langjava	logging.go	invocation.recordLog	name	the Java grammar field for a name
+langjava	logging.go	loggerEvidence	name	the Java grammar field for a name
+langjava	logging.go	loggerEvidence	value	the Java grammar field for a value
+langjava	logging.go	loggerFactory	name	the Java grammar field for a name
+langjava	operation_function.go	readSource	path	the source file path in a read error
+langjava	operation_function.go	returns	value	the Java grammar field for the expression inside a cast
+langjava	operation_function.go	source.collect	name	the Java grammar field and a word in the missing method name explanation
+langjava	outbound.go	invocation.recordOutbound	name	the Java grammar field for a name
+langjava	path.go	invocation.recordPath	name	the Java grammar field for a name
+langjava	redirect.go	invocation.recordRedirect	name	the Java grammar field for a name
+langjava	registrations.go	registrationCollector.collect	name	the Java grammar field for a name
+langjava	scope.go	class.resolve	name	the Java grammar field for a name
+langjava	servlet.go	source.servletEntries	doGet	a method named in the explanation for a servlet without a handler
+langjava	servlet.go	source.servletEntries	doPost	a method named in the explanation for a servlet without a handler
+langjava	servlet.go	source.servletEntries	path	a route path in the unread servlet mapping explanation
+langjava	source.go	class.readMethods	name	the Java grammar field for a name
+langjava	source.go	source.declare	name	the Java grammar field for a name
+langjava	sql_source.go	source.attachSQLSource	name	the Java grammar field excluded when following an identifier
+langjava	sql_text.go	sqlRecord.build	name	the Java grammar field for a name
+langjava	value_uses.go	registrationClass.readMethod	name	the Java grammar field for a name
+langjava	value_uses.go	registrationFile.readClass	name	the Java grammar field for a name
+langjava	value_uses.go	registrationMethod.bind	name	the Java grammar field for a name
+langjava	value_uses.go	registrationMethod.bind	value	the Java grammar field for a value
+langjava	values.go	valueWalk.combine	value	a value in the explanation of the input limit
+langjava	values.go	valueWalk.step	value	a value in the explanation of the step limit
+langjava	values.go	valueWalk.union	value	a value in the explanation of an unread call
 langjs	account.go	digestChain	update	the update method in a digest chain
 langjs	account.go	moduleSet.recordPasswordHash	has	a verb in the text of a report
 langjs	analysis.go	moduleSet.handler	has	a verb in the text of a report
@@ -324,27 +387,55 @@ langpy	dynamic_mutations.go	pythonSet.indexStaticMutations	remove	Removal from a
 langpy	http_clients.go	clientMethods	open	the method of an HTTP client that takes a URL in its first argument
 langpy	http_clients.go	standardModules	copy	The standard library module
 langpy	named_templates.go	pyWholeTags	load	A template tag
+langpy	path.go	pythonFlow.recordTarFilter	filter	the keyword argument of a tar extraction call
 langpy	path.go	pythonFlow.sendRoot	send_from_directory	The text of a gap
 langpy	path_guards.go	pyMutatingCollectionMethods	remove	Removal from a collection
+langpy	validation.go	pythonFlow.validationClaim	max	a form validation bound
+langpy	validation.go	pythonFlow.validationClaim	min	a form validation bound
+langpy	validation.go	pythonSet.formPolicies	max	a form validation bound
+langpy	validation.go	pythonSet.formPolicies	min	a form validation bound
+langpy	wsgi_tables.go	wsgiCallback.bindItems	map	the WSGI table reference for the mapping itself
+langpy	wsgi_tables.go	wsgiCallback.compare	map	the WSGI table reference for the mapping itself
+langpy	wsgi_tables.go	wsgiCallback.item	map	the WSGI table reference for the mapping itself
+langpy	wsgi_tables.go	wsgiCallback.variable	map	the WSGI table reference for the mapping itself
 langpy	wsgi_walk.go	wsgiCallback.call	copy	A copy of an environment mapping
+parse	command_completeness.go	FinishOperandPaths	path	a path in the explanation of unresolved transfers
 parse	command_completeness.go	FinishOperandPaths	raw	a protection label
+parse	command_completeness.go	commandScope	path	a path in the description of the command check
+parse	command_completeness.go	operandPathFacts	path	the heading for operand paths
+parse	configured_logging.go	ConfiguredLogging.Uses	value	a configured value in the log use explanations
+parse	entry_context.go	register	callable	the snapshot label for a lexical handler body
 parse	html_placement.go	HTMLPlacement.closeTag	select	the HTML element name in a closing tag
 parse	log_data_class.go	LogDataClass	query	the name of the query part of a request
+parse	log_write_list.go	logWriteCollector.given	name	the grammar field for the function's own name or, if absent, the enclosing binding's name
 parse	log_writes.go	logParts	get	a name for request data mapped to the query label
 parse	log_writes.go	logParts	query	a request part name and the label for several request parts
+parse	log_writes.go	logWritten	name	a word in the explanation of a write to a logged value
+parse	log_writes.go	logWritten	value	a word in the explanation of a write to a logged value
+parse	page_reach.go	MapCode.part	value	the grammar field for a value
 parse	page_templates.go	PageTemplates.list	file	the file kind recorded by the directory walk
 parse	path_claims.go	FinishPathFlows	from	a word in the explanation of a selection from a collection
+parse	path_claims.go	FinishPathFlows	path	a word in the explanation of a file operand or its dependencies
 parse	path_claims.go	FinishPathFlows	raw	a protection label and a word in the explanation of a selected value
+parse	path_claims.go	FinishPathFlows	value	a word in the explanation of a file operand or its dependencies
+parse	path_claims.go	guardDescription	path	a file path in the explanation of a check
 parse	path_claims.go	guardDescription	release	a software version in the text of a claim
 parse	path_claims.go	guardDescription	send_from_directory	A phrase in a guard description
 parse	path_claims.go	pathOperationNames	join	path module receiver constraint
 parse	path_claims.go	pathReceivers	fs	the name of a variable that holds a path or file module, matched by its spelling in every language
+parse	path_claims.go	pathReceivers	path	a receiver in the shared path parser
+parse	path_claims.go	pathScope	path	a path in the description of the file operation check
 parse	path_claims.go	pathTransformKinds	join	path composition transform
 parse	path_claims.go	pathTransformKinds	trim	the last part of a callee name in the shared path transformation table
 parse	regex_capture.go	ApplyCaptureRule	raw	a protection label
+parse	registrations_saved.go	DefinitionLabel	name	the grammar field for a name
 parse	sql_text_source.go	AttachSQLTextSource	all	a word in the explanation of source excerpt limits
 parse	sql_text_source.go	AttachSQLTextSource	file	a word in the explanations of source file excerpts and their limits
 parse	sql_text_source.go	AttachSQLTextSource	get	a verb in the text about excerpt limits
 parse	sql_text_source.go	AttachSQLTextSource	has	a verb in the text of a report
+parse	storage_origin.go	blockUnlinkedStoredOrigins	value	a value in the explanation of a stored dependency
 parse	stored_census.go	storeCensus.writeSet	open	the scanner's own word for a store whose writes are not all known
+parse	upload_claims.go	uploadScope	path	a path in the description of the upload check
 parse	upload_claims.go	uploadScope	type	a word in the description of file type controls
+parse	value_uses.go	SiteValue	value	the identifier for a value site
+parse	xss_claims.go	AssembleXSSClaims	value	a value in the explanation of the output context

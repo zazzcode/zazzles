@@ -2,10 +2,10 @@
 
 
 
-## Current report (2026-12-24, Google Gemini)
+## Current report (2026-12-31, Google Gemini)
 
-A full scan of the [application](https://github.com/ryanmcmorrowsnyk/vulnerable-typescript-app) at `7f8b240` with the scanner on `stage` at `676776b3d` and Google Gemini
-`gemini-decision-1`. These are judgments from reading the source. Nothing was run. [Run record](../../../.zazz/evaluation/code-scan-sample-runs-20261224.md) · [Provenance](metadata.json)
+A full scan of the [application](https://github.com/ryanmcmorrowsnyk/vulnerable-typescript-app) at `7f8b240` with the scanner on `stage` at `986f079b0` and Google Gemini
+`gemini-decision-1` (exact parity with the 2026-12-24 `676776b3d` baseline). These are judgments from reading the source. Nothing was run. [Run record](../../../.zazz/evaluation/code-scan-sample-runs-20261224.md) · [Provenance](metadata.json)
 
 | Entries | Records | Vulnerable | Exposed | Poor practice | Protected | Review | Not applicable |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

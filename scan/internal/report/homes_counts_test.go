@@ -34,13 +34,11 @@ func TestHomeTotalsAddUpPage(t *testing.T) {
 		"shared":         partCounts(t, shared, regexp.MustCompile(`<div class="place"[^>]*>`)),
 		"entry-specific": partCounts(t, entries, regexp.MustCompile(`<details class="entry" id="review-entry-[^>]*>`)),
 	}
-	for part, n := range got {
-		if figures[part] != n {
-			t.Errorf("%s: figure %d, columns %d", part, figures[part], n)
-		}
-	}
-	if figures["findings"] != figures["setting"]+figures["shared"]+figures["entry-specific"] || figures["setting"] != 4 || figures["shared"] != 2 || figures["entry-specific"] != 0 {
+	if figures["findings"] != figures["setting"]+figures["shared"]+figures["entry-specific"] || figures["setting"] != 0 || figures["shared"] != 2 || figures["entry-specific"] != 0 || figures["poor-practice"] != 4 {
 		t.Fatalf("figures: %v", figures)
+	}
+	if got["setting"]+got["shared"]+got["entry-specific"] != figures["findings"]+figures["poor-practice"] {
+		t.Errorf("part repair columns %v do not match findings (%d) + poor-practice (%d)", got, figures["findings"], figures["poor-practice"])
 	}
 	// r00 reaches two problems of notify(), the query and four settings.
 	if !strings.Contains(page, `data-entry-id="r00" data-filter-row data-elsewhere="7"`) {

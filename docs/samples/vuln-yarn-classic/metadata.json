@@ -1,0 +1,18 @@
+{
+  "upstream": "https://github.com/zazzcode/vuln-yarn-classic",
+  "date": "2026-12-31",
+  "target_revision": "8430e794839efe2c513f3afd4e3910d8989a9d53",
+  "source_run": "run-2051140008",
+  "source_json_sha256": "887d1da6dd334ece26c2621a6432acc957032f0ca9531c70e63efedd535f3dc7",
+  "published_json_sha256": "8640d74a54604cd89da97b274f8dc880ffee2cd3b1ddd18eb8dbc78323f6aba6",
+  "scanner_revision": "stage 986f079b0",
+  "provider": "gemini",
+  "model": "gemini-decision-1",
+  "evaluation_mode": "full gemini-decision-1 scan: all analyzers, every record that can be judged",
+  "scanner_binary_sha256": "e7038fb90831dc8282414d7e52753fe10fc7a4be80d40540b9e32e5892a29b7f",
+  "entries": 0,
+  "published_records": 0,
+  "report_statuses": {},
+  "requests": 0,
+  "input_tokens": 0
+}

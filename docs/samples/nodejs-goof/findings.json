@@ -512,16 +512,16 @@
       "title": "Escaped fields observed; request-controlled rendering options need review",
       "summary": "The template escapes these field expressions, but the handler also forwards request-derived data as the complete rendering options object. That can affect template selection or engine options. Field escaping alone does not establish protection for this rendering flow.",
       "input_validation": "Input validation is separate from context-appropriate output encoding and sanitization.",
-      "use_protection": "Decision XSS exposure: Inconclusive. Scanner policy: It is not known what the page does with the request value.",
+      "use_protection": "Decision XSS exposure: Inconclusive. Scanner policy: The model answered that the page makes the request value safe; the scanner did not verify it.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at views/account.hbs:6: {{firstname}}. Its current Review status does not establish a code defect.",
-          "Resolve render_protection_unresolved at views/account.hbs:6: Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+          "Resolve render_protection_unresolved at views/account.hbs:6: The markup before this field does not establish where this escaped value appears.",
           "Resolve xss_context_unresolved at :0: Answers must agree with the established rendering context and protection facts.",
-          "Resolve render_output_unresolved at views/account.hbs:6: It is not known what the page does with the request value",
-          "Reconcile the semantic assessment with this exact source claim: It is not known what the page does with the request value. Answers: context=html_text; encoding=unknown; sanitizer=unknown; all paths protected=unknown; exposure=unknown. Static context=html_text, protection=unknown. Do not infer a code repair from contradictory answers."
+          "Resolve render_output_unresolved at views/account.hbs:6: The model answered that the page makes the request value safe; the scanner did not verify it",
+          "Reconcile the semantic assessment with this exact source claim: The model answered that the page makes the request value safe; the scanner did not verify it. Answers: context=html_text; encoding=unknown; sanitizer=absent; all paths protected=unknown; exposure=unknown. Static context=unknown, protection=unknown. Do not infer a code repair from contradictory answers."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -537,7 +537,7 @@
       "blocking_evidence": [
         {
           "kind": "render_output_unresolved",
-          "detail": "It is not known what the page does with the request value",
+          "detail": "The model answered that the page makes the request value safe; the scanner did not verify it",
           "source": "policy",
           "at": {
             "file": "views/account.hbs",
@@ -549,7 +549,7 @@
         },
         {
           "kind": "render_protection_unresolved",
-          "detail": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+          "detail": "The markup before this field does not establish where this escaped value appears.",
           "source": "policy",
           "at": {
             "file": "views/account.hbs",
@@ -579,16 +579,14 @@
       "title": "Escaped fields observed; request-controlled rendering options need review",
       "summary": "The template escapes these field expressions, but the handler also forwards request-derived data as the complete rendering options object. That can affect template selection or engine options. Field escaping alone does not establish protection for this rendering flow.",
       "input_validation": "Input validation is separate from context-appropriate output encoding and sanitization.",
-      "use_protection": "Decision XSS exposure: Inconclusive. Scanner policy: The model answered that the page makes the request value safe; the scanner did not verify it.",
+      "use_protection": "Decision XSS exposure: Inconclusive. Scanner policy: XSS assessment is inconclusive; absence of a positive answer is not protection.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at views/account.hbs:18: {{firstname}}. Its current Review status does not establish a code defect.",
-          "Resolve render_protection_unresolved at views/account.hbs:18: Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
-          "Resolve xss_context_unresolved at :0: Answers must agree with the established rendering context and protection facts.",
-          "Resolve render_output_unresolved at views/account.hbs:18: The model answered that the page makes the request value safe; the scanner did not verify it",
-          "Reconcile the semantic assessment with this exact source claim: The model answered that the page makes the request value safe; the scanner did not verify it. Answers: context=html_attribute; encoding=unknown; sanitizer=unknown; all paths protected=unknown; exposure=unknown. Static context=html_attribute, protection=unknown. Do not infer a code repair from contradictory answers."
+          "Resolve render_protection_unresolved at views/account.hbs:18: The markup before this field does not establish where this escaped value appears.",
+          "Reconcile the semantic assessment with this exact source claim: XSS assessment is inconclusive; absence of a positive answer is not protection. Answers: context=html_attribute; encoding=unknown; sanitizer=absent; all paths protected=unknown; exposure=unknown. Static context=unknown, protection=unknown. Do not infer a code repair from contradictory answers."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -603,21 +601,33 @@
       "assessment_state": "completed",
       "blocking_evidence": [
         {
-          "kind": "render_output_unresolved",
-          "detail": "The model answered that the page makes the request value safe; the scanner did not verify it",
-          "source": "policy",
+          "kind": "middleware_unresolved",
+          "detail": "effective middleware/guard chain is not modeled",
+          "source": "scanner",
           "at": {
-            "file": "views/account.hbs",
-            "start_line": 18,
-            "end_line": 18,
-            "start_byte": 508,
-            "end_byte": 521
+            "file": "app.js",
+            "start_line": 58,
+            "end_line": 58,
+            "start_byte": 1652,
+            "end_byte": 1728
+          }
+        },
+        {
+          "kind": "render_options_unresolved",
+          "detail": "Request-controlled whole-object render locals can also supply template-engine options.",
+          "source": "scanner",
+          "at": {
+            "file": "routes/index.js",
+            "start_line": 120,
+            "end_line": 120,
+            "start_byte": 3302,
+            "end_byte": 3336
           }
         },
         {
           "kind": "render_protection_unresolved",
-          "detail": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
-          "source": "policy",
+          "detail": "The markup before this field does not establish where this escaped value appears.",
+          "source": "scanner",
           "at": {
             "file": "views/account.hbs",
             "start_line": 18,
@@ -627,9 +637,52 @@
           }
         },
         {
-          "kind": "xss_context_unresolved",
-          "detail": "Answers must agree with the established rendering context and protection facts.",
-          "source": "policy"
+          "kind": "unknown_transfer",
+          "detail": "call may transform or discard its arguments: validator.rtrim",
+          "source": "scanner",
+          "at": {
+            "file": "routes/index.js",
+            "start_line": 116,
+            "end_line": 116,
+            "start_byte": 3175,
+            "end_byte": 3209
+          }
+        },
+        {
+          "kind": "unknown_transfer",
+          "detail": "call may transform or discard its arguments: validator.rtrim",
+          "source": "scanner",
+          "at": {
+            "file": "routes/index.js",
+            "start_line": 117,
+            "end_line": 117,
+            "start_byte": 3233,
+            "end_byte": 3266
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: validator",
+          "source": "scanner",
+          "at": {
+            "file": "routes/index.js",
+            "start_line": 116,
+            "end_line": 116,
+            "start_byte": 3175,
+            "end_byte": 3184
+          }
+        },
+        {
+          "kind": "unknown_value",
+          "detail": "unresolved local value: validator",
+          "source": "scanner",
+          "at": {
+            "file": "routes/index.js",
+            "start_line": 117,
+            "end_line": 117,
+            "start_byte": 3233,
+            "end_byte": 3242
+          }
         }
       ]
     },
@@ -646,16 +699,16 @@
       "title": "Escaped fields observed; request-controlled rendering options need review",
       "summary": "The template escapes these field expressions, but the handler also forwards request-derived data as the complete rendering options object. That can affect template selection or engine options. Field escaping alone does not establish protection for this rendering flow.",
       "input_validation": "Input validation is separate from context-appropriate output encoding and sanitization.",
-      "use_protection": "Decision XSS exposure: Inconclusive. Scanner policy: The model answered that the page makes the request value safe; the scanner did not verify it.",
+      "use_protection": "Decision XSS exposure: vulnerable. Scanner policy: The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at views/account.hbs:22: {{lastname}}. Its current Review status does not establish a code defect.",
-          "Resolve render_protection_unresolved at views/account.hbs:22: Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+          "Resolve render_protection_unresolved at views/account.hbs:22: The markup before this field does not establish where this escaped value appears.",
           "Resolve xss_context_unresolved at :0: Answers must agree with the established rendering context and protection facts.",
-          "Resolve render_output_unresolved at views/account.hbs:22: The model answered that the page makes the request value safe; the scanner did not verify it",
-          "Reconcile the semantic assessment with this exact source claim: The model answered that the page makes the request value safe; the scanner did not verify it. Answers: context=html_attribute; encoding=unknown; sanitizer=unknown; all paths protected=unknown; exposure=unknown. Static context=html_attribute, protection=unknown. Do not infer a code repair from contradictory answers."
+          "Resolve render_output_unresolved at views/account.hbs:22: The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together",
+          "Reconcile the semantic assessment with this exact source claim: The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together. Answers: context=html_attribute; encoding=unknown; sanitizer=absent; all paths protected=unknown; exposure=vulnerable. Static context=unknown, protection=unknown. Do not infer a code repair from contradictory answers."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -663,15 +716,17 @@
         "primary": "encode-for-the-output",
         "also": [],
         "established": false,
-        "basis": "kind",
-        "matched": {},
+        "basis": "answer",
+        "matched": {
+          "xss_exposure": "vulnerable"
+        },
         "reason": null
       },
       "assessment_state": "completed",
       "blocking_evidence": [
         {
           "kind": "render_output_unresolved",
-          "detail": "The model answered that the page makes the request value safe; the scanner did not verify it",
+          "detail": "The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together",
           "source": "policy",
           "at": {
             "file": "views/account.hbs",
@@ -683,7 +738,7 @@
         },
         {
           "kind": "render_protection_unresolved",
-          "detail": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+          "detail": "The markup before this field does not establish where this escaped value appears.",
           "source": "policy",
           "at": {
             "file": "views/account.hbs",
@@ -713,16 +768,16 @@
       "title": "Escaped fields observed; request-controlled rendering options need review",
       "summary": "The template escapes these field expressions, but the handler also forwards request-derived data as the complete rendering options object. That can affect template selection or engine options. Field escaping alone does not establish protection for this rendering flow.",
       "input_validation": "Input validation is separate from context-appropriate output encoding and sanitization.",
-      "use_protection": "Decision XSS exposure: Inconclusive. Scanner policy: It is not known what the page does with the request value.",
+      "use_protection": "Decision XSS exposure: vulnerable. Scanner policy: The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at views/account.hbs:26: {{country}}. Its current Review status does not establish a code defect.",
-          "Resolve render_protection_unresolved at views/account.hbs:26: Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+          "Resolve render_protection_unresolved at views/account.hbs:26: The markup before this field does not establish where this escaped value appears.",
           "Resolve xss_context_unresolved at :0: Answers must agree with the established rendering context and protection facts.",
-          "Resolve render_output_unresolved at views/account.hbs:26: It is not known what the page does with the request value",
-          "Reconcile the semantic assessment with this exact source claim: It is not known what the page does with the request value. Answers: context=html_attribute; encoding=unknown; sanitizer=unknown; all paths protected=unknown; exposure=unknown. Static context=html_attribute, protection=unknown. Do not infer a code repair from contradictory answers."
+          "Resolve render_output_unresolved at views/account.hbs:26: The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together",
+          "Reconcile the semantic assessment with this exact source claim: The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together. Answers: context=html_attribute; encoding=unknown; sanitizer=absent; all paths protected=unknown; exposure=vulnerable. Static context=unknown, protection=unknown. Do not infer a code repair from contradictory answers."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -730,15 +785,17 @@
         "primary": "encode-for-the-output",
         "also": [],
         "established": false,
-        "basis": "kind",
-        "matched": {},
+        "basis": "answer",
+        "matched": {
+          "xss_exposure": "vulnerable"
+        },
         "reason": null
       },
       "assessment_state": "completed",
       "blocking_evidence": [
         {
           "kind": "render_output_unresolved",
-          "detail": "It is not known what the page does with the request value",
+          "detail": "The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together",
           "source": "policy",
           "at": {
             "file": "views/account.hbs",
@@ -750,7 +807,7 @@
         },
         {
           "kind": "render_protection_unresolved",
-          "detail": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+          "detail": "The markup before this field does not establish where this escaped value appears.",
           "source": "policy",
           "at": {
             "file": "views/account.hbs",
@@ -780,16 +837,16 @@
       "title": "Escaped fields observed; request-controlled rendering options need review",
       "summary": "The template escapes these field expressions, but the handler also forwards request-derived data as the complete rendering options object. That can affect template selection or engine options. Field escaping alone does not establish protection for this rendering flow.",
       "input_validation": "Input validation is separate from context-appropriate output encoding and sanitization.",
-      "use_protection": "Decision XSS exposure: Inconclusive. Scanner policy: It is not known what the page does with the request value.",
+      "use_protection": "Decision XSS exposure: vulnerable. Scanner policy: The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at views/account.hbs:30: {{phone}}. Its current Review status does not establish a code defect.",
-          "Resolve render_protection_unresolved at views/account.hbs:30: Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+          "Resolve render_protection_unresolved at views/account.hbs:30: The markup before this field does not establish where this escaped value appears.",
           "Resolve xss_context_unresolved at :0: Answers must agree with the established rendering context and protection facts.",
-          "Resolve render_output_unresolved at views/account.hbs:30: It is not known what the page does with the request value",
-          "Reconcile the semantic assessment with this exact source claim: It is not known what the page does with the request value. Answers: context=html_attribute; encoding=unknown; sanitizer=unknown; all paths protected=unknown; exposure=unknown. Static context=html_attribute, protection=unknown. Do not infer a code repair from contradictory answers."
+          "Resolve render_output_unresolved at views/account.hbs:30: The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together",
+          "Reconcile the semantic assessment with this exact source claim: The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together. Answers: context=html_attribute; encoding=unknown; sanitizer=absent; all paths protected=no; exposure=vulnerable. Static context=unknown, protection=unknown. Do not infer a code repair from contradictory answers."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -797,15 +854,17 @@
         "primary": "encode-for-the-output",
         "also": [],
         "established": false,
-        "basis": "kind",
-        "matched": {},
+        "basis": "answer",
+        "matched": {
+          "xss_exposure": "vulnerable"
+        },
         "reason": null
       },
       "assessment_state": "completed",
       "blocking_evidence": [
         {
           "kind": "render_output_unresolved",
-          "detail": "It is not known what the page does with the request value",
+          "detail": "The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together",
           "source": "policy",
           "at": {
             "file": "views/account.hbs",
@@ -817,7 +876,7 @@
         },
         {
           "kind": "render_protection_unresolved",
-          "detail": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+          "detail": "The markup before this field does not establish where this escaped value appears.",
           "source": "policy",
           "at": {
             "file": "views/account.hbs",
@@ -847,16 +906,16 @@
       "title": "Escaped fields observed; request-controlled rendering options need review",
       "summary": "The template escapes these field expressions, but the handler also forwards request-derived data as the complete rendering options object. That can affect template selection or engine options. Field escaping alone does not establish protection for this rendering flow.",
       "input_validation": "Input validation is separate from context-appropriate output encoding and sanitization.",
-      "use_protection": "Decision XSS exposure: Inconclusive. Scanner policy: It is not known what the page does with the request value.",
+      "use_protection": "Decision XSS exposure: vulnerable. Scanner policy: The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at views/account.hbs:34: {{email}}. Its current Review status does not establish a code defect.",
-          "Resolve render_protection_unresolved at views/account.hbs:34: Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+          "Resolve render_protection_unresolved at views/account.hbs:34: The markup before this field does not establish where this escaped value appears.",
           "Resolve xss_context_unresolved at :0: Answers must agree with the established rendering context and protection facts.",
-          "Resolve render_output_unresolved at views/account.hbs:34: It is not known what the page does with the request value",
-          "Reconcile the semantic assessment with this exact source claim: It is not known what the page does with the request value. Answers: context=html_attribute; encoding=unknown; sanitizer=unknown; all paths protected=unknown; exposure=unknown. Static context=html_attribute, protection=unknown. Do not infer a code repair from contradictory answers."
+          "Resolve render_output_unresolved at views/account.hbs:34: The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together",
+          "Reconcile the semantic assessment with this exact source claim: The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together. Answers: context=html_attribute; encoding=unknown; sanitizer=absent; all paths protected=unknown; exposure=vulnerable. Static context=unknown, protection=unknown. Do not infer a code repair from contradictory answers."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -864,15 +923,17 @@
         "primary": "encode-for-the-output",
         "also": [],
         "established": false,
-        "basis": "kind",
-        "matched": {},
+        "basis": "answer",
+        "matched": {
+          "xss_exposure": "vulnerable"
+        },
         "reason": null
       },
       "assessment_state": "completed",
       "blocking_evidence": [
         {
           "kind": "render_output_unresolved",
-          "detail": "It is not known what the page does with the request value",
+          "detail": "The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together",
           "source": "policy",
           "at": {
             "file": "views/account.hbs",
@@ -884,7 +945,7 @@
         },
         {
           "kind": "render_protection_unresolved",
-          "detail": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+          "detail": "The markup before this field does not establish where this escaped value appears.",
           "source": "policy",
           "at": {
             "file": "views/account.hbs",
@@ -1201,16 +1262,19 @@
       "invocation_context_id": "invocation:v1:fc0d51a7a3b67ef21ed75c920ffb52eb4c8df97c2038469da316b2ac7658f43d",
       "record_type": "analysis",
       "status": "needs_evidence",
-      "title": "Protection evidence is inconclusive",
-      "summary": "Some protective behavior was observed, but the complete claim remains unresolved. Review the named source, path and assessment gaps before relying on this output.",
+      "title": "HTML rendering protection needs review",
+      "summary": "A source value reaches a rendering operation. Resolve its output context and every transformation before judging XSS.",
       "input_validation": "Input validation is separate from context-appropriate output encoding and sanitization.",
-      "use_protection": "Decision XSS exposure: protected. Scanner policy: Protection is not established on every relevant path in the stated output context.",
+      "use_protection": "Decision XSS exposure: vulnerable. Scanner policy: The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at views/edit.ejs:20: <%= todo.content %>. Its current Review status does not establish a code defect.",
-          "Reconcile the semantic assessment with this exact source claim: Protection is not established on every relevant path in the stated output context. Answers: context=html_attribute; encoding=adequate; sanitizer=absent; all paths protected=no; exposure=protected. Static context=html_attribute, protection=encoded. Do not infer a code repair from contradictory answers."
+          "Resolve render_protection_unresolved at views/edit.ejs:20: The markup before this field does not establish where this escaped value appears.",
+          "Resolve xss_context_unresolved at :0: Answers must agree with the established rendering context and protection facts.",
+          "Resolve render_output_unresolved at views/edit.ejs:20: The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together",
+          "Reconcile the semantic assessment with this exact source claim: The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together. Answers: context=html_attribute; encoding=unknown; sanitizer=absent; all paths protected=no; exposure=vulnerable. Static context=unknown, protection=unknown. Do not infer a code repair from contradictory answers."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -1218,23 +1282,42 @@
         "primary": "encode-for-the-output",
         "also": [],
         "established": false,
-        "basis": "kind",
-        "matched": {},
+        "basis": "answer",
+        "matched": {
+          "xss_exposure": "vulnerable"
+        },
         "reason": null
       },
       "assessment_state": "completed",
       "blocking_evidence": [
         {
-          "kind": "middleware_unresolved",
-          "detail": "effective middleware/guard chain is not modeled",
-          "source": "scanner",
+          "kind": "render_output_unresolved",
+          "detail": "The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together",
+          "source": "policy",
           "at": {
-            "file": "app.js",
-            "start_line": 62,
-            "end_line": 62,
-            "start_byte": 1842,
-            "end_byte": 1875
+            "file": "views/edit.ejs",
+            "start_line": 20,
+            "end_line": 20,
+            "start_byte": 603,
+            "end_byte": 622
           }
+        },
+        {
+          "kind": "render_protection_unresolved",
+          "detail": "The markup before this field does not establish where this escaped value appears.",
+          "source": "policy",
+          "at": {
+            "file": "views/edit.ejs",
+            "start_line": 20,
+            "end_line": 20,
+            "start_byte": 603,
+            "end_byte": 622
+          }
+        },
+        {
+          "kind": "xss_context_unresolved",
+          "detail": "Answers must agree with the established rendering context and protection facts.",
+          "source": "policy"
         }
       ]
     },
@@ -1248,16 +1331,19 @@
       "invocation_context_id": "invocation:v1:fc0d51a7a3b67ef21ed75c920ffb52eb4c8df97c2038469da316b2ac7658f43d",
       "record_type": "analysis",
       "status": "needs_evidence",
-      "title": "Protection evidence is inconclusive",
-      "summary": "Some protective behavior was observed, but the complete claim remains unresolved. Review the named source, path and assessment gaps before relying on this output.",
+      "title": "HTML rendering protection needs review",
+      "summary": "A source value reaches a rendering operation. Resolve its output context and every transformation before judging XSS.",
       "input_validation": "Input validation is separate from context-appropriate output encoding and sanitization.",
-      "use_protection": "Decision XSS exposure: protected. Scanner policy: Protection is not established on every relevant path in the stated output context.",
+      "use_protection": "Decision XSS exposure: protected. Scanner policy: The model answered that the page makes the request value safe; the scanner did not verify it.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at views/edit.ejs:23: <%= todo.content %>. Its current Review status does not establish a code defect.",
-          "Reconcile the semantic assessment with this exact source claim: Protection is not established on every relevant path in the stated output context. Answers: context=html_text; encoding=adequate; sanitizer=absent; all paths protected=no; exposure=protected. Static context=html_text, protection=encoded. Do not infer a code repair from contradictory answers."
+          "Resolve render_protection_unresolved at views/edit.ejs:23: The markup before this field does not establish where this escaped value appears.",
+          "Resolve xss_context_unresolved at :0: Answers must agree with the established rendering context and protection facts.",
+          "Resolve render_output_unresolved at views/edit.ejs:23: The model answered that the page makes the request value safe; the scanner did not verify it",
+          "Reconcile the semantic assessment with this exact source claim: The model answered that the page makes the request value safe; the scanner did not verify it. Answers: context=html_text; encoding=adequate; sanitizer=absent; all paths protected=no; exposure=protected. Static context=unknown, protection=unknown. Do not infer a code repair from contradictory answers."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -1272,16 +1358,102 @@
       "assessment_state": "completed",
       "blocking_evidence": [
         {
-          "kind": "middleware_unresolved",
-          "detail": "effective middleware/guard chain is not modeled",
-          "source": "scanner",
+          "kind": "render_output_unresolved",
+          "detail": "The model answered that the page makes the request value safe; the scanner did not verify it",
+          "source": "policy",
           "at": {
-            "file": "app.js",
-            "start_line": 62,
-            "end_line": 62,
-            "start_byte": 1842,
-            "end_byte": 1875
+            "file": "views/edit.ejs",
+            "start_line": 23,
+            "end_line": 23,
+            "start_byte": 742,
+            "end_byte": 761
           }
+        },
+        {
+          "kind": "render_protection_unresolved",
+          "detail": "The markup before this field does not establish where this escaped value appears.",
+          "source": "policy",
+          "at": {
+            "file": "views/edit.ejs",
+            "start_line": 23,
+            "end_line": 23,
+            "start_byte": 742,
+            "end_byte": 761
+          }
+        },
+        {
+          "kind": "xss_context_unresolved",
+          "detail": "Answers must agree with the established rendering context and protection facts.",
+          "source": "policy"
+        }
+      ]
+    },
+    {
+      "type_ids": [
+        "reflected-xss"
+      ],
+      "id": "finding:candidate:v1:494b05e9ee8a589688007623062bfc30422530aebfa7e85d3040ad3e8f191aea",
+      "use_id": "candidate:v1:494b05e9ee8a589688007623062bfc30422530aebfa7e85d3040ad3e8f191aea",
+      "entry_id": "entry:v1:1bdea7214ad06d53d0dd9a245aa6bdb0e94e77a9fbff665a03296c2e2f8bf6c2",
+      "invocation_context_id": "invocation:v1:fc0d51a7a3b67ef21ed75c920ffb52eb4c8df97c2038469da316b2ac7658f43d",
+      "record_type": "analysis",
+      "status": "needs_evidence",
+      "title": "HTML rendering protection needs review",
+      "summary": "A source value reaches a rendering operation. Resolve its output context and every transformation before judging XSS.",
+      "input_validation": "Input validation is separate from context-appropriate output encoding and sanitization.",
+      "use_protection": "Decision XSS exposure: vulnerable. Scanner policy: The model answered that the page does not write the request value, and also that the output is vulnerable to XSS; the two answers do not fit together.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at routes/index.js:223: res.render('edit', {\n        title: 'TODO',\n        todos: todos,\n        current: req.params.id\n      }). Its current Review status does not establish a code defect.",
+          "Resolve render_protection_unresolved at routes/index.js:223: Rendering context is not established for every value.",
+          "Resolve xss_context_unresolved at :0: Answers must agree with the established rendering context and protection facts.",
+          "Resolve render_output_unresolved at routes/index.js:223: The model answered that the page does not write the request value, and also that the output is vulnerable to XSS; the two answers do not fit together",
+          "Reconcile the semantic assessment with this exact source claim: The model answered that the page does not write the request value, and also that the output is vulnerable to XSS; the two answers do not fit together. Answers: context=unknown; encoding=not_present; sanitizer=absent; all paths protected=unknown; exposure=vulnerable. Static context=unknown, protection=unknown. Do not infer a code repair from contradictory answers."
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "encode-for-the-output",
+        "also": [],
+        "established": false,
+        "basis": "answer",
+        "matched": {
+          "xss_exposure": "vulnerable"
+        },
+        "reason": null
+      },
+      "assessment_state": "completed",
+      "blocking_evidence": [
+        {
+          "kind": "render_output_unresolved",
+          "detail": "The model answered that the page does not write the request value, and also that the output is vulnerable to XSS; the two answers do not fit together",
+          "source": "policy",
+          "at": {
+            "file": "routes/index.js",
+            "start_line": 223,
+            "end_line": 227,
+            "start_byte": 5608,
+            "end_byte": 5713
+          }
+        },
+        {
+          "kind": "render_protection_unresolved",
+          "detail": "Rendering context is not established for every value.",
+          "source": "policy",
+          "at": {
+            "file": "routes/index.js",
+            "start_line": 223,
+            "end_line": 227,
+            "start_byte": 5608,
+            "end_byte": 5713
+          }
+        },
+        {
+          "kind": "xss_context_unresolved",
+          "detail": "Answers must agree with the established rendering context and protection facts.",
+          "source": "policy"
         }
       ]
     },
@@ -12565,7 +12737,7 @@
         "gaps": [
           {
             "kind": "render_protection_unresolved",
-            "detail": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
             "at": {
               "file": "views/account.hbs",
               "start_line": 6,
@@ -12647,10 +12819,10 @@
       "xss": {
         "type": "reflected",
         "entry_kind": "server",
-        "output_context": "html_text",
+        "output_context": "unknown",
         "content_type": "text/html",
         "protection": "unknown",
-        "protection_reason": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+        "protection_reason": "The markup before this field does not establish where this escaped value appears.",
         "origin_resolved": true
       },
       "api_model": {
@@ -12661,7 +12833,7 @@
       },
       "completeness": {
         "model_facts": [
-          "output_context=html_text",
+          "output_context=unknown",
           "protection=unknown",
           "origin_resolved=true"
         ],
@@ -12823,7 +12995,7 @@
         "blockers": [
           {
             "kind": "render_protection_unresolved",
-            "detail": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
             "at": {
               "file": "views/account.hbs",
               "start_line": 6,
@@ -12909,6 +13081,17 @@
               "end_line": 117,
               "start_byte": 3233,
               "end_byte": 3266
+            }
+          },
+          {
+            "kind": "render_protection_unresolved",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
+            "at": {
+              "file": "views/account.hbs",
+              "start_line": 6,
+              "end_line": 6,
+              "start_byte": 108,
+              "end_byte": 121
             }
           },
           {
@@ -13390,6 +13573,17 @@
           }
         },
         {
+          "kind": "render_protection_unresolved",
+          "detail": "The markup before this field does not establish where this escaped value appears.",
+          "at": {
+            "file": "views/account.hbs",
+            "start_line": 6,
+            "end_line": 6,
+            "start_byte": 108,
+            "end_byte": 121
+          }
+        },
+        {
           "kind": "render_options_unresolved",
           "detail": "Request-controlled whole-object render locals can also supply template-engine options.",
           "at": {
@@ -13402,135 +13596,135 @@
         }
       ],
       "assessment": {
-        "request_digest": "4377295e02cc5968b22304706387c069b7fc1418149ff19df9961f58f1721896",
+        "request_digest": "7f312ce7a3f4a7976d1de2f12c0bae5f763962234676f06aa43932b6e0699a50",
         "answer_details": {
           "encoding_adequacy": {
             "choice": "unknown",
-            "confidence": 0.6724534695887685,
+            "confidence": 0.5308896000592332,
             "probabilities": [
               {
                 "value": "adequate",
-                "probability": 0.17369998478350213
+                "probability": 0.10271821226033052
               },
               {
                 "value": "inadequate",
-                "probability": 0.08100835173151438
+                "probability": 0.09369472399488349
               },
               {
                 "value": "not_present",
-                "probability": 0.072838193896215
+                "probability": 0.27269746368555275
               },
               {
                 "value": "unknown",
-                "probability": 0.6724534695887685
+                "probability": 0.5308896000592332
               }
             ]
           },
           "output_context": {
             "choice": "html_text",
-            "confidence": 0.9102959920362865,
+            "confidence": 0.7069372923207922,
             "probabilities": [
               {
                 "value": "active_attribute",
-                "probability": 0.0009250000505115743
+                "probability": 0.002327847665116601
               },
               {
                 "value": "html_attribute",
-                "probability": 0.006440581822727364
+                "probability": 0.026421091785264614
               },
               {
                 "value": "html_tag",
-                "probability": 0.0008868634090492036
+                "probability": 0.004481809156198998
               },
               {
                 "value": "html_text",
-                "probability": 0.9102959920362865
+                "probability": 0.7069372923207922
               },
               {
                 "value": "script",
-                "probability": 0.0006188742388237769
+                "probability": 0.001116466233386879
               },
               {
                 "value": "style",
-                "probability": 0.00046748057765356186
+                "probability": 0.0010404128754430593
               },
               {
                 "value": "template_code",
-                "probability": 0.003456283233887792
+                "probability": 0.009300199703263947
               },
               {
                 "value": "unknown",
-                "probability": 0.07380421754278152
+                "probability": 0.24390174668464185
               },
               {
                 "value": "unquoted_attribute",
-                "probability": 0.002033720671545134
+                "probability": 0.0028483222395010973
               },
               {
                 "value": "url",
-                "probability": 0.0010709864167331887
+                "probability": 0.0016248113363906821
               }
             ]
           },
           "sanitizer_effectiveness": {
-            "choice": "unknown",
-            "confidence": 0.7195576078528629,
+            "choice": "absent",
+            "confidence": 0.6132261951094058,
             "probabilities": [
               {
                 "value": "absent",
-                "probability": 0.15622101996511717
+                "probability": 0.6132261951094058
               },
               {
                 "value": "effective",
-                "probability": 0.07421350646019913
+                "probability": 0.035507175810067515
               },
               {
                 "value": "ineffective",
-                "probability": 0.05000786572182073
+                "probability": 0.08017385572759947
               },
               {
                 "value": "unknown",
-                "probability": 0.7195576078528629
+                "probability": 0.27109277335292725
               }
             ]
           },
           "xss_all_paths_protected": {
             "choice": "unknown",
-            "confidence": 0.7602655541511143,
+            "confidence": 0.6092739133680435,
             "probabilities": [
               {
                 "value": "no",
-                "probability": 0.14807793274026415
+                "probability": 0.2757681479978689
               },
               {
                 "value": "unknown",
-                "probability": 0.7602655541511143
+                "probability": 0.6092739133680435
               },
               {
                 "value": "yes",
-                "probability": 0.09165651310862151
+                "probability": 0.1149579386340877
               }
             ]
           },
           "xss_exposure": {
             "choice": "unknown",
-            "confidence": 0.6558037842185345,
+            "confidence": 0.5198136204741789,
             "probabilities": [
               {
                 "value": "not_applicable",
-                "probability": 0.004006366941390045
+                "probability": 0.011983158823973194
               },
               {
                 "value": "protected",
-                "probability": 0.1786869555665691
+                "probability": 0.17389702658721914
               },
               {
                 "value": "unknown",
-                "probability": 0.6558037842185345
+                "probability": 0.5198136204741789
               },
               {
                 "value": "vulnerable",
-                "probability": 0.16150289327350623
+                "probability": 0.29430619411462877
               }
             ]
           }
@@ -13539,7 +13733,7 @@
         "blocking_gaps": [
           {
             "kind": "render_protection_unresolved",
-            "detail": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
             "at": {
               "file": "views/account.hbs",
               "start_line": 6,
@@ -13561,7 +13755,7 @@
           },
           {
             "kind": "render_output_unresolved",
-            "detail": "It is not known what the page does with the request value",
+            "detail": "The model answered that the page makes the request value safe; the scanner did not verify it",
             "at": {
               "file": "views/account.hbs",
               "start_line": 6,
@@ -13574,14 +13768,14 @@
         "answers": {
           "encoding_adequacy": "unknown",
           "output_context": "html_text",
-          "sanitizer_effectiveness": "unknown",
+          "sanitizer_effectiveness": "absent",
           "xss_all_paths_protected": "unknown",
           "xss_exposure": "unknown"
         },
         "usage": {
-          "input_tokens": 5100,
+          "input_tokens": 5073,
           "output_tokens": 0,
-          "total_tokens": 5100
+          "total_tokens": 5073
         },
         "status": "completed",
         "provider": "gemini",
@@ -13589,15 +13783,15 @@
         "question_version": "xss-components-v4",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "It is not known what the page does with the request value.",
+        "reason": "The model answered that the page makes the request value safe; the scanner did not verify it.",
         "resolutions": [
           {
             "question": "resolve_render_output",
             "question_version": "render-output-v1",
-            "answer": "cannot_tell",
+            "answer": "made_safe",
             "verified": false,
             "provider": "gemini",
-            "probability": 0.45419229917081044,
+            "probability": 0.29257084681689044,
             "model": "gemini-decision-1"
           }
         ]
@@ -13897,7 +14091,7 @@
         "gaps": [
           {
             "kind": "render_protection_unresolved",
-            "detail": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
             "at": {
               "file": "views/account.hbs",
               "start_line": 18,
@@ -13979,10 +14173,10 @@
       "xss": {
         "type": "reflected",
         "entry_kind": "server",
-        "output_context": "html_attribute",
+        "output_context": "unknown",
         "content_type": "text/html",
         "protection": "unknown",
-        "protection_reason": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+        "protection_reason": "The markup before this field does not establish where this escaped value appears.",
         "origin_resolved": true
       },
       "api_model": {
@@ -13993,7 +14187,7 @@
       },
       "completeness": {
         "model_facts": [
-          "output_context=html_attribute",
+          "output_context=unknown",
           "protection=unknown",
           "origin_resolved=true"
         ],
@@ -14155,7 +14349,7 @@
         "blockers": [
           {
             "kind": "render_protection_unresolved",
-            "detail": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
             "at": {
               "file": "views/account.hbs",
               "start_line": 18,
@@ -14241,6 +14435,17 @@
               "end_line": 117,
               "start_byte": 3233,
               "end_byte": 3266
+            }
+          },
+          {
+            "kind": "render_protection_unresolved",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
+            "at": {
+              "file": "views/account.hbs",
+              "start_line": 18,
+              "end_line": 18,
+              "start_byte": 508,
+              "end_byte": 521
             }
           },
           {
@@ -14722,6 +14927,17 @@
           }
         },
         {
+          "kind": "render_protection_unresolved",
+          "detail": "The markup before this field does not establish where this escaped value appears.",
+          "at": {
+            "file": "views/account.hbs",
+            "start_line": 18,
+            "end_line": 18,
+            "start_byte": 508,
+            "end_byte": 521
+          }
+        },
+        {
           "kind": "render_options_unresolved",
           "detail": "Request-controlled whole-object render locals can also supply template-engine options.",
           "at": {
@@ -14734,186 +14950,151 @@
         }
       ],
       "assessment": {
-        "request_digest": "8aa1be9fe3b741463c230c6751c4a941d87093b3ba09dec96de9c15c788a2901",
+        "request_digest": "ab93566883fad84540166f4870bf07957cf0f8835dc0f64a3efe24e33672b9ef",
         "answer_details": {
           "encoding_adequacy": {
             "choice": "unknown",
-            "confidence": 0.6923719085658939,
+            "confidence": 0.48613337155252295,
             "probabilities": [
               {
                 "value": "adequate",
-                "probability": 0.13121971902733015
+                "probability": 0.21046253242563703
               },
               {
                 "value": "inadequate",
-                "probability": 0.09154342268015839
+                "probability": 0.1561032529243133
               },
               {
                 "value": "not_present",
-                "probability": 0.08486494972661751
+                "probability": 0.14730084309752658
               },
               {
                 "value": "unknown",
-                "probability": 0.6923719085658939
+                "probability": 0.48613337155252295
               }
             ]
           },
           "output_context": {
             "choice": "html_attribute",
-            "confidence": 0.9002788115668479,
+            "confidence": 0.6682734646193248,
             "probabilities": [
               {
                 "value": "active_attribute",
-                "probability": 0.024133988390114557
+                "probability": 0.020644603531652206
               },
               {
                 "value": "html_attribute",
-                "probability": 0.9002788115668479
+                "probability": 0.6682734646193248
               },
               {
                 "value": "html_tag",
-                "probability": 0.0024955223754317786
+                "probability": 0.007481518133012087
               },
               {
                 "value": "html_text",
-                "probability": 0.0028328394272042995
+                "probability": 0.007261578056275561
               },
               {
                 "value": "script",
-                "probability": 0.0006642016737819753
+                "probability": 0.0027929316010588782
               },
               {
                 "value": "style",
-                "probability": 0.0006512256577791249
+                "probability": 0.0020295866541832786
               },
               {
                 "value": "template_code",
-                "probability": 0.001193777700081078
+                "probability": 0.006639810272447917
               },
               {
                 "value": "unknown",
-                "probability": 0.04398146965055106
+                "probability": 0.2142940897326915
               },
               {
                 "value": "unquoted_attribute",
-                "probability": 0.020744806532556493
+                "probability": 0.06742084512707196
               },
               {
                 "value": "url",
-                "probability": 0.0030233570256515798
+                "probability": 0.0031615722722818347
               }
             ]
           },
           "sanitizer_effectiveness": {
-            "choice": "unknown",
-            "confidence": 0.6617031986307191,
+            "choice": "absent",
+            "confidence": 0.5706797791929153,
             "probabilities": [
               {
                 "value": "absent",
-                "probability": 0.23619780063730084
+                "probability": 0.5706797791929153
               },
               {
                 "value": "effective",
-                "probability": 0.030255810279216696
+                "probability": 0.03621901058324748
               },
               {
                 "value": "ineffective",
-                "probability": 0.07184319045276326
+                "probability": 0.07587693801231928
               },
               {
                 "value": "unknown",
-                "probability": 0.6617031986307191
+                "probability": 0.31722427221151783
               }
             ]
           },
           "xss_all_paths_protected": {
             "choice": "unknown",
-            "confidence": 0.7292136723490031,
+            "confidence": 0.48873000790325327,
             "probabilities": [
               {
                 "value": "no",
-                "probability": 0.20217075308274926
+                "probability": 0.4321244994314203
               },
               {
                 "value": "unknown",
-                "probability": 0.7292136723490031
+                "probability": 0.48873000790325327
               },
               {
                 "value": "yes",
-                "probability": 0.06861557456824754
+                "probability": 0.0791454926653264
               }
             ]
           },
           "xss_exposure": {
             "choice": "unknown",
-            "confidence": 0.6332775147085903,
+            "confidence": 0.5097302239158423,
             "probabilities": [
               {
                 "value": "not_applicable",
-                "probability": 0.0026089008175319782
+                "probability": 0.007551498796779342
               },
               {
                 "value": "protected",
-                "probability": 0.08263384485766692
+                "probability": 0.11783595528345638
               },
               {
                 "value": "unknown",
-                "probability": 0.6332775147085903
+                "probability": 0.5097302239158423
               },
               {
                 "value": "vulnerable",
-                "probability": 0.281479739616211
+                "probability": 0.364882322003922
               }
             ]
           }
         },
         "finding_status": "needs_evidence",
-        "blocking_gaps": [
-          {
-            "kind": "render_protection_unresolved",
-            "detail": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
-            "at": {
-              "file": "views/account.hbs",
-              "start_line": 18,
-              "end_line": 18,
-              "start_byte": 508,
-              "end_byte": 521
-            }
-          },
-          {
-            "kind": "xss_context_unresolved",
-            "detail": "Answers must agree with the established rendering context and protection facts.",
-            "at": {
-              "file": "",
-              "start_line": 0,
-              "end_line": 0,
-              "start_byte": 0,
-              "end_byte": 0
-            }
-          },
-          {
-            "kind": "render_output_unresolved",
-            "detail": "The model answered that the page makes the request value safe; the scanner did not verify it",
-            "at": {
-              "file": "views/account.hbs",
-              "start_line": 18,
-              "end_line": 18,
-              "start_byte": 508,
-              "end_byte": 521
-            }
-          }
-        ],
         "answers": {
           "encoding_adequacy": "unknown",
           "output_context": "html_attribute",
-          "sanitizer_effectiveness": "unknown",
+          "sanitizer_effectiveness": "absent",
           "xss_all_paths_protected": "unknown",
           "xss_exposure": "unknown"
         },
         "usage": {
-          "input_tokens": 10161,
+          "input_tokens": 5075,
           "output_tokens": 0,
-          "total_tokens": 10161
+          "total_tokens": 5075
         },
         "status": "completed",
         "provider": "gemini",
@@ -14921,35 +15102,18 @@
         "question_version": "xss-components-v4",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "The model answered that the page makes the request value safe; the scanner did not verify it.",
+        "reason": "XSS assessment is inconclusive; absence of a positive answer is not protection.",
         "resolutions": [
           {
             "question": "resolve_render_output",
             "question_version": "render-output-v1",
-            "answer": "made_safe",
+            "answer": "escaped_not_enough",
             "verified": false,
             "provider": "gemini",
-            "probability": 0.32014727309057006,
+            "probability": 0.28550847780278704,
             "model": "gemini-decision-1"
           }
-        ],
-        "follow_up": {
-          "kind": "value_definition",
-          "symbol": "validator",
-          "status": "sent",
-          "evidence": {
-            "kind": "follow_up_evidence",
-            "text": "var validator = require('validator');\n\n// zip-slip\nvar fileType = require('file-type');\nvar AdmZip = require('adm-zip');\nvar fs = require('fs');\n\n// prototype-pollution\nvar _ = require('lodash');\n\nfunction onLoginSuccessHook(redirectPage, session, username, res) {\n  session.loggedIn = 1\n\n  // Log the login action for audit\n  console.log(`User logged in: ${username}`)\n\n  if (redirectPage) {\n      return res.redirect(redirectPage)\n  } else {\n      return res.redirect('/admin')\n  }\n}",
-            "span": {
-              "file": "routes/index.js",
-              "start_line": 12,
-              "end_line": 33,
-              "start_byte": 363,
-              "end_byte": 848
-            },
-            "sha256": "a13d03f614346d07173ca0a4bb0917c35c8690ba5e14cdd3d091aa3810ea6d22"
-          }
-        }
+        ]
       }
     },
     {
@@ -15246,7 +15410,7 @@
         "gaps": [
           {
             "kind": "render_protection_unresolved",
-            "detail": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
             "at": {
               "file": "views/account.hbs",
               "start_line": 22,
@@ -15328,10 +15492,10 @@
       "xss": {
         "type": "reflected",
         "entry_kind": "server",
-        "output_context": "html_attribute",
+        "output_context": "unknown",
         "content_type": "text/html",
         "protection": "unknown",
-        "protection_reason": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+        "protection_reason": "The markup before this field does not establish where this escaped value appears.",
         "origin_resolved": true
       },
       "api_model": {
@@ -15342,7 +15506,7 @@
       },
       "completeness": {
         "model_facts": [
-          "output_context=html_attribute",
+          "output_context=unknown",
           "protection=unknown",
           "origin_resolved=true"
         ],
@@ -15504,7 +15668,7 @@
         "blockers": [
           {
             "kind": "render_protection_unresolved",
-            "detail": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
             "at": {
               "file": "views/account.hbs",
               "start_line": 22,
@@ -15590,6 +15754,17 @@
               "end_line": 117,
               "start_byte": 3233,
               "end_byte": 3266
+            }
+          },
+          {
+            "kind": "render_protection_unresolved",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
+            "at": {
+              "file": "views/account.hbs",
+              "start_line": 22,
+              "end_line": 22,
+              "start_byte": 633,
+              "end_byte": 645
             }
           },
           {
@@ -16071,6 +16246,17 @@
           }
         },
         {
+          "kind": "render_protection_unresolved",
+          "detail": "The markup before this field does not establish where this escaped value appears.",
+          "at": {
+            "file": "views/account.hbs",
+            "start_line": 22,
+            "end_line": 22,
+            "start_byte": 633,
+            "end_byte": 645
+          }
+        },
+        {
           "kind": "render_options_unresolved",
           "detail": "Request-controlled whole-object render locals can also supply template-engine options.",
           "at": {
@@ -16083,135 +16269,135 @@
         }
       ],
       "assessment": {
-        "request_digest": "842ef35d4130751083b73646bac5cea2452ba35d95ef0f07e0b3a6fd37baab39",
+        "request_digest": "268fae1d60face968a8de3c793e4f72a58dde4d323628c923c687cd9f0b72d28",
         "answer_details": {
           "encoding_adequacy": {
             "choice": "unknown",
-            "confidence": 0.5943391008232518,
+            "confidence": 0.41846809105344995,
             "probabilities": [
               {
                 "value": "adequate",
-                "probability": 0.20438085811289936
+                "probability": 0.25660681418220904
               },
               {
                 "value": "inadequate",
-                "probability": 0.10963679652460824
+                "probability": 0.17533442832181126
               },
               {
                 "value": "not_present",
-                "probability": 0.09164324453924057
+                "probability": 0.14959066644252983
               },
               {
                 "value": "unknown",
-                "probability": 0.5943391008232518
+                "probability": 0.41846809105344995
               }
             ]
           },
           "output_context": {
             "choice": "html_attribute",
-            "confidence": 0.782568099202143,
+            "confidence": 0.6807685165801393,
             "probabilities": [
               {
                 "value": "active_attribute",
-                "probability": 0.017403026070638167
+                "probability": 0.025010550876631024
               },
               {
                 "value": "html_attribute",
-                "probability": 0.782568099202143
+                "probability": 0.6807685165801393
               },
               {
                 "value": "html_tag",
-                "probability": 0.003979671624573727
+                "probability": 0.002791788030942438
               },
               {
                 "value": "html_text",
-                "probability": 0.004786685868910629
+                "probability": 0.003907166394888372
               },
               {
                 "value": "script",
-                "probability": 0.0012579255857640276
+                "probability": 0.002735842878954138
               },
               {
                 "value": "style",
-                "probability": 0.002398277002193943
+                "probability": 0.00138508325471381
               },
               {
                 "value": "template_code",
-                "probability": 0.0038617940900218055
+                "probability": 0.00656469862012514
               },
               {
                 "value": "unknown",
-                "probability": 0.12421243690446088
+                "probability": 0.1850646815908454
               },
               {
                 "value": "unquoted_attribute",
-                "probability": 0.05490750230012881
+                "probability": 0.08957476864012189
               },
               {
                 "value": "url",
-                "probability": 0.004624581351164934
+                "probability": 0.002196903132638458
               }
             ]
           },
           "sanitizer_effectiveness": {
-            "choice": "unknown",
-            "confidence": 0.581159730634807,
+            "choice": "absent",
+            "confidence": 0.5766079732539157,
             "probabilities": [
               {
                 "value": "absent",
-                "probability": 0.25988493115700534
+                "probability": 0.5766079732539157
               },
               {
                 "value": "effective",
-                "probability": 0.08813229545191072
+                "probability": 0.04657227760328668
               },
               {
                 "value": "ineffective",
-                "probability": 0.07082304275627696
+                "probability": 0.09253757063481644
               },
               {
                 "value": "unknown",
-                "probability": 0.581159730634807
+                "probability": 0.2842821785079813
               }
             ]
           },
           "xss_all_paths_protected": {
             "choice": "unknown",
-            "confidence": 0.650371792330811,
+            "confidence": 0.4461320213797051,
             "probabilities": [
               {
                 "value": "no",
-                "probability": 0.2515713280582877
+                "probability": 0.40033448337544486
               },
               {
                 "value": "unknown",
-                "probability": 0.650371792330811
+                "probability": 0.4461320213797051
               },
               {
                 "value": "yes",
-                "probability": 0.09805687961090116
+                "probability": 0.15353349524485016
               }
             ]
           },
           "xss_exposure": {
-            "choice": "unknown",
-            "confidence": 0.48871838614507657,
+            "choice": "vulnerable",
+            "confidence": 0.4051153785805793,
             "probabilities": [
               {
                 "value": "not_applicable",
-                "probability": 0.004472128646256469
+                "probability": 0.00497849707772714
               },
               {
                 "value": "protected",
-                "probability": 0.12928106085197816
+                "probability": 0.21431837413622287
               },
               {
                 "value": "unknown",
-                "probability": 0.48871838614507657
+                "probability": 0.37558775020547075
               },
               {
                 "value": "vulnerable",
-                "probability": 0.37752842435668876
+                "probability": 0.4051153785805793
               }
             ]
           }
@@ -16220,7 +16406,7 @@
         "blocking_gaps": [
           {
             "kind": "render_protection_unresolved",
-            "detail": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
             "at": {
               "file": "views/account.hbs",
               "start_line": 22,
@@ -16242,7 +16428,7 @@
           },
           {
             "kind": "render_output_unresolved",
-            "detail": "The model answered that the page makes the request value safe; the scanner did not verify it",
+            "detail": "The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together",
             "at": {
               "file": "views/account.hbs",
               "start_line": 22,
@@ -16255,14 +16441,14 @@
         "answers": {
           "encoding_adequacy": "unknown",
           "output_context": "html_attribute",
-          "sanitizer_effectiveness": "unknown",
+          "sanitizer_effectiveness": "absent",
           "xss_all_paths_protected": "unknown",
-          "xss_exposure": "unknown"
+          "xss_exposure": "vulnerable"
         },
         "usage": {
-          "input_tokens": 5103,
+          "input_tokens": 5076,
           "output_tokens": 0,
-          "total_tokens": 5103
+          "total_tokens": 5076
         },
         "status": "completed",
         "provider": "gemini",
@@ -16270,7 +16456,7 @@
         "question_version": "xss-components-v4",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "The model answered that the page makes the request value safe; the scanner did not verify it.",
+        "reason": "The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together.",
         "resolutions": [
           {
             "question": "resolve_render_output",
@@ -16278,7 +16464,7 @@
             "answer": "made_safe",
             "verified": false,
             "provider": "gemini",
-            "probability": 0.3271297532019568,
+            "probability": 0.3875996661648437,
             "model": "gemini-decision-1"
           }
         ]
@@ -16578,7 +16764,7 @@
         "gaps": [
           {
             "kind": "render_protection_unresolved",
-            "detail": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
             "at": {
               "file": "views/account.hbs",
               "start_line": 26,
@@ -16660,10 +16846,10 @@
       "xss": {
         "type": "reflected",
         "entry_kind": "server",
-        "output_context": "html_attribute",
+        "output_context": "unknown",
         "content_type": "text/html",
         "protection": "unknown",
-        "protection_reason": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+        "protection_reason": "The markup before this field does not establish where this escaped value appears.",
         "origin_resolved": true
       },
       "api_model": {
@@ -16674,7 +16860,7 @@
       },
       "completeness": {
         "model_facts": [
-          "output_context=html_attribute",
+          "output_context=unknown",
           "protection=unknown",
           "origin_resolved=true"
         ],
@@ -16836,7 +17022,7 @@
         "blockers": [
           {
             "kind": "render_protection_unresolved",
-            "detail": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
             "at": {
               "file": "views/account.hbs",
               "start_line": 26,
@@ -16922,6 +17108,17 @@
               "end_line": 117,
               "start_byte": 3233,
               "end_byte": 3266
+            }
+          },
+          {
+            "kind": "render_protection_unresolved",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
+            "at": {
+              "file": "views/account.hbs",
+              "start_line": 26,
+              "end_line": 26,
+              "start_byte": 752,
+              "end_byte": 763
             }
           },
           {
@@ -17403,6 +17600,17 @@
           }
         },
         {
+          "kind": "render_protection_unresolved",
+          "detail": "The markup before this field does not establish where this escaped value appears.",
+          "at": {
+            "file": "views/account.hbs",
+            "start_line": 26,
+            "end_line": 26,
+            "start_byte": 752,
+            "end_byte": 763
+          }
+        },
+        {
           "kind": "render_options_unresolved",
           "detail": "Request-controlled whole-object render locals can also supply template-engine options.",
           "at": {
@@ -17415,135 +17623,135 @@
         }
       ],
       "assessment": {
-        "request_digest": "2f20eb883b0614dea8061becbe46812d96d491316730301dca285567672e3cd0",
+        "request_digest": "b6ed2ed1e2a568324b52c884be462471503870329f19a751d625986075cb5ee6",
         "answer_details": {
           "encoding_adequacy": {
             "choice": "unknown",
-            "confidence": 0.6615481832623057,
+            "confidence": 0.4595290568956558,
             "probabilities": [
               {
                 "value": "adequate",
-                "probability": 0.1695322170079862
+                "probability": 0.16647992341870457
               },
               {
                 "value": "inadequate",
-                "probability": 0.07623741396837856
+                "probability": 0.10758720128826665
               },
               {
                 "value": "not_present",
-                "probability": 0.09268218576132956
+                "probability": 0.2664038183973729
               },
               {
                 "value": "unknown",
-                "probability": 0.6615481832623057
+                "probability": 0.4595290568956558
               }
             ]
           },
           "output_context": {
             "choice": "html_attribute",
-            "confidence": 0.8765726152389414,
+            "confidence": 0.5559934047953317,
             "probabilities": [
               {
                 "value": "active_attribute",
-                "probability": 0.013723028886508877
+                "probability": 0.02880792882035828
               },
               {
                 "value": "html_attribute",
-                "probability": 0.8765726152389414
+                "probability": 0.5559934047953317
               },
               {
                 "value": "html_tag",
-                "probability": 0.0011181449694237385
+                "probability": 0.0047839165491223275
               },
               {
                 "value": "html_text",
-                "probability": 0.003331555458653345
+                "probability": 0.003465849290621304
               },
               {
                 "value": "script",
-                "probability": 0.0009087853807822129
+                "probability": 0.0024874221490515194
               },
               {
                 "value": "style",
-                "probability": 0.0007068265204489074
+                "probability": 0.0016933554889829135
               },
               {
                 "value": "template_code",
-                "probability": 0.001756808899022177
+                "probability": 0.005369292378281163
               },
               {
                 "value": "unknown",
-                "probability": 0.08069511114800862
+                "probability": 0.19736986901713163
               },
               {
                 "value": "unquoted_attribute",
-                "probability": 0.019343272998975085
+                "probability": 0.19711066315360914
               },
               {
                 "value": "url",
-                "probability": 0.0018438504992356406
+                "probability": 0.0029182983575102837
               }
             ]
           },
           "sanitizer_effectiveness": {
-            "choice": "unknown",
-            "confidence": 0.6786494754497686,
+            "choice": "absent",
+            "confidence": 0.6197011149715512,
             "probabilities": [
               {
                 "value": "absent",
-                "probability": 0.20791690932933474
+                "probability": 0.6197011149715512
               },
               {
                 "value": "effective",
-                "probability": 0.07377535896562586
+                "probability": 0.037092709456942194
               },
               {
                 "value": "ineffective",
-                "probability": 0.039658256255270904
+                "probability": 0.06489381596838341
               },
               {
                 "value": "unknown",
-                "probability": 0.6786494754497686
+                "probability": 0.27831235960312317
               }
             ]
           },
           "xss_all_paths_protected": {
             "choice": "unknown",
-            "confidence": 0.7330929452741523,
+            "confidence": 0.45461713440491763,
             "probabilities": [
               {
                 "value": "no",
-                "probability": 0.17629669694491837
+                "probability": 0.436850929926268
               },
               {
                 "value": "unknown",
-                "probability": 0.7330929452741523
+                "probability": 0.45461713440491763
               },
               {
                 "value": "yes",
-                "probability": 0.09061035778092945
+                "probability": 0.10853193566881421
               }
             ]
           },
           "xss_exposure": {
-            "choice": "unknown",
-            "confidence": 0.6119272814786263,
+            "choice": "vulnerable",
+            "confidence": 0.4689809255506115,
             "probabilities": [
               {
                 "value": "not_applicable",
-                "probability": 0.002276602959757901
+                "probability": 0.0043668278888815805
               },
               {
                 "value": "protected",
-                "probability": 0.1467718116983899
+                "probability": 0.15808894948669877
               },
               {
                 "value": "unknown",
-                "probability": 0.6119272814786263
+                "probability": 0.3685632970738081
               },
               {
                 "value": "vulnerable",
-                "probability": 0.23902430386322582
+                "probability": 0.4689809255506115
               }
             ]
           }
@@ -17552,7 +17760,7 @@
         "blocking_gaps": [
           {
             "kind": "render_protection_unresolved",
-            "detail": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
             "at": {
               "file": "views/account.hbs",
               "start_line": 26,
@@ -17574,7 +17782,7 @@
           },
           {
             "kind": "render_output_unresolved",
-            "detail": "It is not known what the page does with the request value",
+            "detail": "The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together",
             "at": {
               "file": "views/account.hbs",
               "start_line": 26,
@@ -17587,14 +17795,14 @@
         "answers": {
           "encoding_adequacy": "unknown",
           "output_context": "html_attribute",
-          "sanitizer_effectiveness": "unknown",
+          "sanitizer_effectiveness": "absent",
           "xss_all_paths_protected": "unknown",
-          "xss_exposure": "unknown"
+          "xss_exposure": "vulnerable"
         },
         "usage": {
-          "input_tokens": 5102,
+          "input_tokens": 5075,
           "output_tokens": 0,
-          "total_tokens": 5102
+          "total_tokens": 5075
         },
         "status": "completed",
         "provider": "gemini",
@@ -17602,15 +17810,15 @@
         "question_version": "xss-components-v4",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "It is not known what the page does with the request value.",
+        "reason": "The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together.",
         "resolutions": [
           {
             "question": "resolve_render_output",
             "question_version": "render-output-v1",
-            "answer": "cannot_tell",
+            "answer": "made_safe",
             "verified": false,
             "provider": "gemini",
-            "probability": 0.4782687867647313,
+            "probability": 0.3340048125717117,
             "model": "gemini-decision-1"
           }
         ]
@@ -17910,7 +18118,7 @@
         "gaps": [
           {
             "kind": "render_protection_unresolved",
-            "detail": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
             "at": {
               "file": "views/account.hbs",
               "start_line": 30,
@@ -17992,10 +18200,10 @@
       "xss": {
         "type": "reflected",
         "entry_kind": "server",
-        "output_context": "html_attribute",
+        "output_context": "unknown",
         "content_type": "text/html",
         "protection": "unknown",
-        "protection_reason": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+        "protection_reason": "The markup before this field does not establish where this escaped value appears.",
         "origin_resolved": true
       },
       "api_model": {
@@ -18006,7 +18214,7 @@
       },
       "completeness": {
         "model_facts": [
-          "output_context=html_attribute",
+          "output_context=unknown",
           "protection=unknown",
           "origin_resolved=true"
         ],
@@ -18168,7 +18376,7 @@
         "blockers": [
           {
             "kind": "render_protection_unresolved",
-            "detail": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
             "at": {
               "file": "views/account.hbs",
               "start_line": 30,
@@ -18254,6 +18462,17 @@
               "end_line": 117,
               "start_byte": 3233,
               "end_byte": 3266
+            }
+          },
+          {
+            "kind": "render_protection_unresolved",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
+            "at": {
+              "file": "views/account.hbs",
+              "start_line": 30,
+              "end_line": 30,
+              "start_byte": 873,
+              "end_byte": 882
             }
           },
           {
@@ -18735,6 +18954,17 @@
           }
         },
         {
+          "kind": "render_protection_unresolved",
+          "detail": "The markup before this field does not establish where this escaped value appears.",
+          "at": {
+            "file": "views/account.hbs",
+            "start_line": 30,
+            "end_line": 30,
+            "start_byte": 873,
+            "end_byte": 882
+          }
+        },
+        {
           "kind": "render_options_unresolved",
           "detail": "Request-controlled whole-object render locals can also supply template-engine options.",
           "at": {
@@ -18747,135 +18977,135 @@
         }
       ],
       "assessment": {
-        "request_digest": "a54af502c36a73de26fce5edccb1aa7013b99984232b93173c43b59881b04964",
+        "request_digest": "2270d5dce3a8d142046d49358edcfd2862f42dbe2a2ee3347ce64ac46a2ce003",
         "answer_details": {
           "encoding_adequacy": {
             "choice": "unknown",
-            "confidence": 0.732705851021671,
+            "confidence": 0.4170520141046892,
             "probabilities": [
               {
                 "value": "adequate",
-                "probability": 0.11768805540881891
+                "probability": 0.1555220396489041
               },
               {
                 "value": "inadequate",
-                "probability": 0.07692099754839048
+                "probability": 0.1636545057098249
               },
               {
                 "value": "not_present",
-                "probability": 0.07268509602111967
+                "probability": 0.2637714405365818
               },
               {
                 "value": "unknown",
-                "probability": 0.732705851021671
+                "probability": 0.4170520141046892
               }
             ]
           },
           "output_context": {
             "choice": "html_attribute",
-            "confidence": 0.850403681779607,
+            "confidence": 0.5757904216456258,
             "probabilities": [
               {
                 "value": "active_attribute",
-                "probability": 0.013585617596449684
+                "probability": 0.0495166854757047
               },
               {
                 "value": "html_attribute",
-                "probability": 0.850403681779607
+                "probability": 0.5757904216456258
               },
               {
                 "value": "html_tag",
-                "probability": 0.0026247656685202798
+                "probability": 0.00805031161710951
               },
               {
                 "value": "html_text",
-                "probability": 0.002953536002699076
+                "probability": 0.006704486931404117
               },
               {
                 "value": "script",
-                "probability": 0.0010461766440731553
+                "probability": 0.0037305912854230616
               },
               {
                 "value": "style",
-                "probability": 0.001012385196914594
+                "probability": 0.0025443479415869796
               },
               {
                 "value": "template_code",
-                "probability": 0.0023114971853577977
+                "probability": 0.011167268349315598
               },
               {
                 "value": "unknown",
-                "probability": 0.10774901818034954
+                "probability": 0.23530094129297485
               },
               {
                 "value": "unquoted_attribute",
-                "probability": 0.015775892543543505
+                "probability": 0.10388357157293818
               },
               {
                 "value": "url",
-                "probability": 0.0025374292024855387
+                "probability": 0.0033113738879171728
               }
             ]
           },
           "sanitizer_effectiveness": {
-            "choice": "unknown",
-            "confidence": 0.7412398734299143,
+            "choice": "absent",
+            "confidence": 0.6301488022294957,
             "probabilities": [
               {
                 "value": "absent",
-                "probability": 0.15684171060398372
+                "probability": 0.6301488022294957
               },
               {
                 "value": "effective",
-                "probability": 0.05325888056631284
+                "probability": 0.040635188050399056
               },
               {
                 "value": "ineffective",
-                "probability": 0.04865953539978913
+                "probability": 0.0662968289446679
               },
               {
                 "value": "unknown",
-                "probability": 0.7412398734299143
+                "probability": 0.26291918077543747
               }
             ]
           },
           "xss_all_paths_protected": {
-            "choice": "unknown",
-            "confidence": 0.8043148642295852,
+            "choice": "no",
+            "confidence": 0.47552596661251506,
             "probabilities": [
               {
                 "value": "no",
-                "probability": 0.14947248148111245
+                "probability": 0.47552596661251506
               },
               {
                 "value": "unknown",
-                "probability": 0.8043148642295852
+                "probability": 0.46005154038769636
               },
               {
                 "value": "yes",
-                "probability": 0.04621265428930218
+                "probability": 0.06442249299978849
               }
             ]
           },
           "xss_exposure": {
-            "choice": "unknown",
-            "confidence": 0.7065695149352028,
+            "choice": "vulnerable",
+            "confidence": 0.40447756510818633,
             "probabilities": [
               {
                 "value": "not_applicable",
-                "probability": 0.0029666893515954878
+                "probability": 0.008385896301980389
               },
               {
                 "value": "protected",
-                "probability": 0.0909666526649795
+                "probability": 0.19838567734211923
               },
               {
                 "value": "unknown",
-                "probability": 0.7065695149352028
+                "probability": 0.3887508612477141
               },
               {
                 "value": "vulnerable",
-                "probability": 0.19949714304822216
+                "probability": 0.40447756510818633
               }
             ]
           }
@@ -18884,7 +19114,7 @@
         "blocking_gaps": [
           {
             "kind": "render_protection_unresolved",
-            "detail": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
             "at": {
               "file": "views/account.hbs",
               "start_line": 30,
@@ -18906,7 +19136,7 @@
           },
           {
             "kind": "render_output_unresolved",
-            "detail": "It is not known what the page does with the request value",
+            "detail": "The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together",
             "at": {
               "file": "views/account.hbs",
               "start_line": 30,
@@ -18919,14 +19149,14 @@
         "answers": {
           "encoding_adequacy": "unknown",
           "output_context": "html_attribute",
-          "sanitizer_effectiveness": "unknown",
-          "xss_all_paths_protected": "unknown",
-          "xss_exposure": "unknown"
+          "sanitizer_effectiveness": "absent",
+          "xss_all_paths_protected": "no",
+          "xss_exposure": "vulnerable"
         },
         "usage": {
-          "input_tokens": 5102,
+          "input_tokens": 5075,
           "output_tokens": 0,
-          "total_tokens": 5102
+          "total_tokens": 5075
         },
         "status": "completed",
         "provider": "gemini",
@@ -18934,15 +19164,15 @@
         "question_version": "xss-components-v4",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "It is not known what the page does with the request value.",
+        "reason": "The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together.",
         "resolutions": [
           {
             "question": "resolve_render_output",
             "question_version": "render-output-v1",
-            "answer": "cannot_tell",
+            "answer": "made_safe",
             "verified": false,
             "provider": "gemini",
-            "probability": 0.4683812803243879,
+            "probability": 0.3144243860713222,
             "model": "gemini-decision-1"
           }
         ]
@@ -19242,7 +19472,7 @@
         "gaps": [
           {
             "kind": "render_protection_unresolved",
-            "detail": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
             "at": {
               "file": "views/account.hbs",
               "start_line": 34,
@@ -19324,10 +19554,10 @@
       "xss": {
         "type": "reflected",
         "entry_kind": "server",
-        "output_context": "html_attribute",
+        "output_context": "unknown",
         "content_type": "text/html",
         "protection": "unknown",
-        "protection_reason": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+        "protection_reason": "The markup before this field does not establish where this escaped value appears.",
         "origin_resolved": true
       },
       "api_model": {
@@ -19338,7 +19568,7 @@
       },
       "completeness": {
         "model_facts": [
-          "output_context=html_attribute",
+          "output_context=unknown",
           "protection=unknown",
           "origin_resolved=true"
         ],
@@ -19500,7 +19730,7 @@
         "blockers": [
           {
             "kind": "render_protection_unresolved",
-            "detail": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
             "at": {
               "file": "views/account.hbs",
               "start_line": 34,
@@ -19586,6 +19816,17 @@
               "end_line": 117,
               "start_byte": 3233,
               "end_byte": 3266
+            }
+          },
+          {
+            "kind": "render_protection_unresolved",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
+            "at": {
+              "file": "views/account.hbs",
+              "start_line": 34,
+              "end_line": 34,
+              "start_byte": 985,
+              "end_byte": 994
             }
           },
           {
@@ -20067,6 +20308,17 @@
           }
         },
         {
+          "kind": "render_protection_unresolved",
+          "detail": "The markup before this field does not establish where this escaped value appears.",
+          "at": {
+            "file": "views/account.hbs",
+            "start_line": 34,
+            "end_line": 34,
+            "start_byte": 985,
+            "end_byte": 994
+          }
+        },
+        {
           "kind": "render_options_unresolved",
           "detail": "Request-controlled whole-object render locals can also supply template-engine options.",
           "at": {
@@ -20079,135 +20331,135 @@
         }
       ],
       "assessment": {
-        "request_digest": "9ab2355adf9dfd2efca68647a931312d3e64d0a0beb48341aa36d4d3d27794ba",
+        "request_digest": "1091c2792f5bec1f777253236d726c836aed13845036fac6c5b7eb8de21ef74f",
         "answer_details": {
           "encoding_adequacy": {
             "choice": "unknown",
-            "confidence": 0.6923981141496544,
+            "confidence": 0.5314637649499855,
             "probabilities": [
               {
                 "value": "adequate",
-                "probability": 0.13484053323666725
+                "probability": 0.2215711460986671
               },
               {
                 "value": "inadequate",
-                "probability": 0.10726256139988721
+                "probability": 0.09775089863526222
               },
               {
                 "value": "not_present",
-                "probability": 0.06549879121379124
+                "probability": 0.14921419031608515
               },
               {
                 "value": "unknown",
-                "probability": 0.6923981141496544
+                "probability": 0.5314637649499855
               }
             ]
           },
           "output_context": {
             "choice": "html_attribute",
-            "confidence": 0.8378000388944754,
+            "confidence": 0.6043188126176033,
             "probabilities": [
               {
                 "value": "active_attribute",
-                "probability": 0.014307689925700652
+                "probability": 0.03134858145940551
               },
               {
                 "value": "html_attribute",
-                "probability": 0.8378000388944754
+                "probability": 0.6043188126176033
               },
               {
                 "value": "html_tag",
-                "probability": 0.0018914079575080708
+                "probability": 0.005039397288142464
               },
               {
                 "value": "html_text",
-                "probability": 0.006374991071789155
+                "probability": 0.006379185995520879
               },
               {
                 "value": "script",
-                "probability": 0.0009929222305468362
+                "probability": 0.0034835451510739682
               },
               {
                 "value": "style",
-                "probability": 0.0014182157922985482
+                "probability": 0.0013695412370601586
               },
               {
                 "value": "template_code",
-                "probability": 0.002710236799198727
+                "probability": 0.007931412223203113
               },
               {
                 "value": "unknown",
-                "probability": 0.10444318985838533
+                "probability": 0.2448561647319831
               },
               {
                 "value": "unquoted_attribute",
-                "probability": 0.027938440342868496
+                "probability": 0.09242533121958611
               },
               {
                 "value": "url",
-                "probability": 0.002122867127228963
+                "probability": 0.0028480280764213444
               }
             ]
           },
           "sanitizer_effectiveness": {
-            "choice": "unknown",
-            "confidence": 0.6771650263053666,
+            "choice": "absent",
+            "confidence": 0.5581674636729849,
             "probabilities": [
               {
                 "value": "absent",
-                "probability": 0.19879112501980128
+                "probability": 0.5581674636729849
               },
               {
                 "value": "effective",
-                "probability": 0.06841909439954234
+                "probability": 0.04014679670860621
               },
               {
                 "value": "ineffective",
-                "probability": 0.0556247542752899
+                "probability": 0.07759899646333362
               },
               {
                 "value": "unknown",
-                "probability": 0.6771650263053666
+                "probability": 0.32408674315507535
               }
             ]
           },
           "xss_all_paths_protected": {
             "choice": "unknown",
-            "confidence": 0.7179268532534713,
+            "confidence": 0.5064999469771498,
             "probabilities": [
               {
                 "value": "no",
-                "probability": 0.21060021499266493
+                "probability": 0.38119031129870173
               },
               {
                 "value": "unknown",
-                "probability": 0.7179268532534713
+                "probability": 0.5064999469771498
               },
               {
                 "value": "yes",
-                "probability": 0.0714729317538638
+                "probability": 0.11230974172414848
               }
             ]
           },
           "xss_exposure": {
-            "choice": "unknown",
-            "confidence": 0.6042529474272887,
+            "choice": "vulnerable",
+            "confidence": 0.39926142419414845,
             "probabilities": [
               {
                 "value": "not_applicable",
-                "probability": 0.004301963912574843
+                "probability": 0.01048933502838989
               },
               {
                 "value": "protected",
-                "probability": 0.10511924210568607
+                "probability": 0.2608257021968611
               },
               {
                 "value": "unknown",
-                "probability": 0.6042529474272887
+                "probability": 0.3294235385806007
               },
               {
                 "value": "vulnerable",
-                "probability": 0.2863258465544504
+                "probability": 0.39926142419414845
               }
             ]
           }
@@ -20216,7 +20468,7 @@
         "blocking_gaps": [
           {
             "kind": "render_protection_unresolved",
-            "detail": "Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved.",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
             "at": {
               "file": "views/account.hbs",
               "start_line": 34,
@@ -20238,7 +20490,7 @@
           },
           {
             "kind": "render_output_unresolved",
-            "detail": "It is not known what the page does with the request value",
+            "detail": "The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together",
             "at": {
               "file": "views/account.hbs",
               "start_line": 34,
@@ -20251,14 +20503,14 @@
         "answers": {
           "encoding_adequacy": "unknown",
           "output_context": "html_attribute",
-          "sanitizer_effectiveness": "unknown",
+          "sanitizer_effectiveness": "absent",
           "xss_all_paths_protected": "unknown",
-          "xss_exposure": "unknown"
+          "xss_exposure": "vulnerable"
         },
         "usage": {
-          "input_tokens": 5102,
+          "input_tokens": 5075,
           "output_tokens": 0,
-          "total_tokens": 5102
+          "total_tokens": 5075
         },
         "status": "completed",
         "provider": "gemini",
@@ -20266,15 +20518,15 @@
         "question_version": "xss-components-v4",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "It is not known what the page does with the request value.",
+        "reason": "The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together.",
         "resolutions": [
           {
             "question": "resolve_render_output",
             "question_version": "render-output-v1",
-            "answer": "cannot_tell",
+            "answer": "made_safe",
             "verified": false,
             "provider": "gemini",
-            "probability": 0.40814408683852355,
+            "probability": 0.37942324898296914,
             "model": "gemini-decision-1"
           }
         ]
@@ -29119,6 +29371,19 @@
               }
             ]
           }
+        ],
+        "gaps": [
+          {
+            "kind": "render_protection_unresolved",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
+            "at": {
+              "file": "views/edit.ejs",
+              "start_line": 20,
+              "end_line": 20,
+              "start_byte": 603,
+              "end_byte": 622
+            }
+          }
         ]
       },
       "analysis_components": {
@@ -29197,10 +29462,10 @@
       "xss": {
         "type": "stored",
         "entry_kind": "server",
-        "output_context": "html_attribute",
+        "output_context": "unknown",
         "content_type": "text/html",
-        "protection": "encoded",
-        "protection_reason": "The template HTML-escapes this value in HTML text or a quoted non-active attribute.",
+        "protection": "unknown",
+        "protection_reason": "The markup before this field does not establish where this escaped value appears.",
         "related_entries": [
           "entry:v1:369696f90aeb500a8407a8e109aee3c7bfe7be8b62cd09d422c3f1aa48aa29be",
           "entry:v1:f54d064a9985f3f0ef4fad0403e99b6541da415537eae1a317ef5836f1db3f46"
@@ -29216,8 +29481,8 @@
       },
       "completeness": {
         "model_facts": [
-          "output_context=html_attribute",
-          "protection=encoded",
+          "output_context=unknown",
+          "protection=unknown",
           "origin_resolved=true"
         ],
         "claim_kind": "xss",
@@ -29435,7 +29700,19 @@
             }
           ]
         },
-        "blockers": [],
+        "blockers": [
+          {
+            "kind": "render_protection_unresolved",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
+            "at": {
+              "file": "views/edit.ejs",
+              "start_line": 20,
+              "end_line": 20,
+              "start_byte": 603,
+              "end_byte": 622
+            }
+          }
+        ],
         "coverage": [
           {
             "kind": "middleware_unresolved",
@@ -29446,6 +29723,17 @@
               "end_line": 62,
               "start_byte": 1842,
               "end_byte": 1875
+            }
+          },
+          {
+            "kind": "render_protection_unresolved",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
+            "at": {
+              "file": "views/edit.ejs",
+              "start_line": 20,
+              "end_line": 20,
+              "start_byte": 603,
+              "end_byte": 622
             }
           }
         ],
@@ -31423,154 +31711,200 @@
             "start_byte": 1842,
             "end_byte": 1875
           }
+        },
+        {
+          "kind": "render_protection_unresolved",
+          "detail": "The markup before this field does not establish where this escaped value appears.",
+          "at": {
+            "file": "views/edit.ejs",
+            "start_line": 20,
+            "end_line": 20,
+            "start_byte": 603,
+            "end_byte": 622
+          }
         }
       ],
       "assessment": {
-        "request_digest": "cb330dd41db8f3bffa182664894e2dafbddb23d134e68ebe35549ecc3ee881f5",
+        "request_digest": "ee45dc864c6ddfd75de9a270be2241e8b5ab94eaec8d577cfeac3ceb255f20d1",
         "answer_details": {
           "encoding_adequacy": {
-            "choice": "adequate",
-            "confidence": 0.6455160290169043,
+            "choice": "unknown",
+            "confidence": 0.3563248770351524,
             "probabilities": [
               {
                 "value": "adequate",
-                "probability": 0.6455160290169043
+                "probability": 0.31135455378691873
               },
               {
                 "value": "inadequate",
-                "probability": 0.10046228993525715
+                "probability": 0.14315255775947341
               },
               {
                 "value": "not_present",
-                "probability": 0.0680942734843563
+                "probability": 0.18916801141845546
               },
               {
                 "value": "unknown",
-                "probability": 0.18592740756348222
+                "probability": 0.3563248770351524
               }
             ]
           },
           "output_context": {
             "choice": "html_attribute",
-            "confidence": 0.9519157745529294,
+            "confidence": 0.6859304399616006,
             "probabilities": [
               {
                 "value": "active_attribute",
-                "probability": 0.006039947202198853
+                "probability": 0.03848490099100772
               },
               {
                 "value": "html_attribute",
-                "probability": 0.9519157745529294
+                "probability": 0.6859304399616006
               },
               {
                 "value": "html_tag",
-                "probability": 0.0021069738483337447
+                "probability": 0.005858277945589122
               },
               {
                 "value": "html_text",
-                "probability": 0.006544593800583175
+                "probability": 0.005878492585844383
               },
               {
                 "value": "script",
-                "probability": 0.000342259071387293
+                "probability": 0.0015036494778595758
               },
               {
                 "value": "style",
-                "probability": 0.00037690243079825344
+                "probability": 0.0015102344054085072
               },
               {
                 "value": "template_code",
-                "probability": 0.0015221186100800627
+                "probability": 0.0037468027437241374
               },
               {
                 "value": "unknown",
-                "probability": 0.02314314704077959
+                "probability": 0.2088019115322014
               },
               {
                 "value": "unquoted_attribute",
-                "probability": 0.006430753570776957
+                "probability": 0.0440433624331231
               },
               {
                 "value": "url",
-                "probability": 0.0015775298721329397
+                "probability": 0.00424192792364121
               }
             ]
           },
           "sanitizer_effectiveness": {
             "choice": "absent",
-            "confidence": 0.6169348195486865,
+            "confidence": 0.5889094400633865,
             "probabilities": [
               {
                 "value": "absent",
-                "probability": 0.6169348195486865
+                "probability": 0.5889094400633865
               },
               {
                 "value": "effective",
-                "probability": 0.09506114959681483
+                "probability": 0.05652055493790947
               },
               {
                 "value": "ineffective",
-                "probability": 0.09480475429834173
+                "probability": 0.12456082106719059
               },
               {
                 "value": "unknown",
-                "probability": 0.193199276556157
+                "probability": 0.23000918393151334
               }
             ]
           },
           "xss_all_paths_protected": {
             "choice": "no",
-            "confidence": 0.6405861802108547,
+            "confidence": 0.6399591410007273,
             "probabilities": [
               {
                 "value": "no",
-                "probability": 0.6405861802108547
+                "probability": 0.6399591410007273
               },
               {
                 "value": "unknown",
-                "probability": 0.18934678941477648
+                "probability": 0.2792097416490569
               },
               {
                 "value": "yes",
-                "probability": 0.1700670303743687
+                "probability": 0.0808311173502159
               }
             ]
           },
           "xss_exposure": {
-            "choice": "protected",
-            "confidence": 0.5057081989665428,
+            "choice": "vulnerable",
+            "confidence": 0.4524459630083263,
             "probabilities": [
               {
                 "value": "not_applicable",
-                "probability": 0.02248911268298299
+                "probability": 0.005484707418886902
               },
               {
                 "value": "protected",
-                "probability": 0.5057081989665428
+                "probability": 0.21401444989307467
               },
               {
                 "value": "unknown",
-                "probability": 0.11820549842793056
+                "probability": 0.3280548796797121
               },
               {
                 "value": "vulnerable",
-                "probability": 0.3535971899225436
+                "probability": 0.4524459630083263
               }
             ]
           }
         },
         "finding_status": "needs_evidence",
+        "blocking_gaps": [
+          {
+            "kind": "render_protection_unresolved",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
+            "at": {
+              "file": "views/edit.ejs",
+              "start_line": 20,
+              "end_line": 20,
+              "start_byte": 603,
+              "end_byte": 622
+            }
+          },
+          {
+            "kind": "xss_context_unresolved",
+            "detail": "Answers must agree with the established rendering context and protection facts.",
+            "at": {
+              "file": "",
+              "start_line": 0,
+              "end_line": 0,
+              "start_byte": 0,
+              "end_byte": 0
+            }
+          },
+          {
+            "kind": "render_output_unresolved",
+            "detail": "The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together",
+            "at": {
+              "file": "views/edit.ejs",
+              "start_line": 20,
+              "end_line": 20,
+              "start_byte": 603,
+              "end_byte": 622
+            }
+          }
+        ],
         "answers": {
-          "encoding_adequacy": "adequate",
+          "encoding_adequacy": "unknown",
           "output_context": "html_attribute",
           "sanitizer_effectiveness": "absent",
           "xss_all_paths_protected": "no",
-          "xss_exposure": "protected"
+          "xss_exposure": "vulnerable"
         },
         "usage": {
-          "input_tokens": 5871,
+          "input_tokens": 6589,
           "output_tokens": 0,
-          "total_tokens": 5871
+          "total_tokens": 6589
         },
         "status": "completed",
         "provider": "gemini",
@@ -31578,7 +31912,18 @@
         "question_version": "xss-components-v4",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "Protection is not established on every relevant path in the stated output context."
+        "reason": "The model answered that the page makes the request value safe, and also that the output is vulnerable to XSS; the two answers do not fit together.",
+        "resolutions": [
+          {
+            "question": "resolve_render_output",
+            "question_version": "render-output-v1",
+            "answer": "made_safe",
+            "verified": false,
+            "provider": "gemini",
+            "probability": 0.4126726970269107,
+            "model": "gemini-decision-1"
+          }
+        ]
       }
     },
     {
@@ -33383,6 +33728,19 @@
               }
             ]
           }
+        ],
+        "gaps": [
+          {
+            "kind": "render_protection_unresolved",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
+            "at": {
+              "file": "views/edit.ejs",
+              "start_line": 23,
+              "end_line": 23,
+              "start_byte": 742,
+              "end_byte": 761
+            }
+          }
         ]
       },
       "analysis_components": {
@@ -33461,10 +33819,10 @@
       "xss": {
         "type": "stored",
         "entry_kind": "server",
-        "output_context": "html_text",
+        "output_context": "unknown",
         "content_type": "text/html",
-        "protection": "encoded",
-        "protection_reason": "The template HTML-escapes this value in HTML text or a quoted non-active attribute.",
+        "protection": "unknown",
+        "protection_reason": "The markup before this field does not establish where this escaped value appears.",
         "related_entries": [
           "entry:v1:369696f90aeb500a8407a8e109aee3c7bfe7be8b62cd09d422c3f1aa48aa29be",
           "entry:v1:f54d064a9985f3f0ef4fad0403e99b6541da415537eae1a317ef5836f1db3f46"
@@ -33480,8 +33838,8 @@
       },
       "completeness": {
         "model_facts": [
-          "output_context=html_text",
-          "protection=encoded",
+          "output_context=unknown",
+          "protection=unknown",
           "origin_resolved=true"
         ],
         "claim_kind": "xss",
@@ -33699,7 +34057,19 @@
             }
           ]
         },
-        "blockers": [],
+        "blockers": [
+          {
+            "kind": "render_protection_unresolved",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
+            "at": {
+              "file": "views/edit.ejs",
+              "start_line": 23,
+              "end_line": 23,
+              "start_byte": 742,
+              "end_byte": 761
+            }
+          }
+        ],
         "coverage": [
           {
             "kind": "middleware_unresolved",
@@ -33710,6 +34080,17 @@
               "end_line": 62,
               "start_byte": 1842,
               "end_byte": 1875
+            }
+          },
+          {
+            "kind": "render_protection_unresolved",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
+            "at": {
+              "file": "views/edit.ejs",
+              "start_line": 23,
+              "end_line": 23,
+              "start_byte": 742,
+              "end_byte": 761
             }
           }
         ],
@@ -35687,143 +36068,189 @@
             "start_byte": 1842,
             "end_byte": 1875
           }
+        },
+        {
+          "kind": "render_protection_unresolved",
+          "detail": "The markup before this field does not establish where this escaped value appears.",
+          "at": {
+            "file": "views/edit.ejs",
+            "start_line": 23,
+            "end_line": 23,
+            "start_byte": 742,
+            "end_byte": 761
+          }
         }
       ],
       "assessment": {
-        "request_digest": "b7d55615f7fb69de1342da72b12736525505719fd84821ca465a4eeed97633db",
+        "request_digest": "d4a1676a0f869ce5c15eb3017b9fcc75f92b7ce63e490e6c6f7d29cf706b2772",
         "answer_details": {
           "encoding_adequacy": {
             "choice": "adequate",
-            "confidence": 0.6326797288433406,
+            "confidence": 0.4432019633484229,
             "probabilities": [
               {
                 "value": "adequate",
-                "probability": 0.6326797288433406
+                "probability": 0.4432019633484229
               },
               {
                 "value": "inadequate",
-                "probability": 0.09643162207110781
+                "probability": 0.11125356581827005
               },
               {
                 "value": "not_present",
-                "probability": 0.057962663304853175
+                "probability": 0.11986663714377298
               },
               {
                 "value": "unknown",
-                "probability": 0.2129259857806986
+                "probability": 0.3256778336895341
               }
             ]
           },
           "output_context": {
             "choice": "html_text",
-            "confidence": 0.9234801438571945,
+            "confidence": 0.7271524511118959,
             "probabilities": [
               {
                 "value": "active_attribute",
-                "probability": 0.0015435238071948266
+                "probability": 0.008673900327991915
               },
               {
                 "value": "html_attribute",
-                "probability": 0.026876637259851684
+                "probability": 0.06828459911252188
               },
               {
                 "value": "html_tag",
-                "probability": 0.002299444595685679
+                "probability": 0.007015153628339827
               },
               {
                 "value": "html_text",
-                "probability": 0.9234801438571945
+                "probability": 0.7271524511118959
               },
               {
                 "value": "script",
-                "probability": 0.0003174798305465392
+                "probability": 0.0015578907950239362
               },
               {
                 "value": "style",
-                "probability": 0.0003113457469860938
+                "probability": 0.001439634985804624
               },
               {
                 "value": "template_code",
-                "probability": 0.0008740401320491813
+                "probability": 0.0026884536256883544
               },
               {
                 "value": "unknown",
-                "probability": 0.03352049315604557
+                "probability": 0.14988876884257857
               },
               {
                 "value": "unquoted_attribute",
-                "probability": 0.002197558788736998
+                "probability": 0.0126856598579889
               },
               {
                 "value": "url",
-                "probability": 0.008579332825708889
+                "probability": 0.020613487712166027
               }
             ]
           },
           "sanitizer_effectiveness": {
             "choice": "absent",
-            "confidence": 0.6562118078251156,
+            "confidence": 0.6134642873621692,
             "probabilities": [
               {
                 "value": "absent",
-                "probability": 0.6562118078251156
+                "probability": 0.6134642873621692
               },
               {
                 "value": "effective",
-                "probability": 0.13133802050109789
+                "probability": 0.06349421337350447
               },
               {
                 "value": "ineffective",
-                "probability": 0.048438357456418946
+                "probability": 0.10586593404743032
               },
               {
                 "value": "unknown",
-                "probability": 0.16401181421736777
+                "probability": 0.21717556521689596
               }
             ]
           },
           "xss_all_paths_protected": {
             "choice": "no",
-            "confidence": 0.40828450918245707,
+            "confidence": 0.3510360367675096,
             "probabilities": [
               {
                 "value": "no",
-                "probability": 0.40828450918245707
+                "probability": 0.3510360367675096
               },
               {
                 "value": "unknown",
-                "probability": 0.20354068886441354
+                "probability": 0.3175232058240127
               },
               {
                 "value": "yes",
-                "probability": 0.3881748019531295
+                "probability": 0.33144075740847767
               }
             ]
           },
           "xss_exposure": {
             "choice": "protected",
-            "confidence": 0.6468904655373665,
+            "confidence": 0.45963481909305604,
             "probabilities": [
               {
                 "value": "not_applicable",
-                "probability": 0.015324916655579762
+                "probability": 0.014880055194675458
               },
               {
                 "value": "protected",
-                "probability": 0.6468904655373665
+                "probability": 0.45963481909305604
               },
               {
                 "value": "unknown",
-                "probability": 0.11189610388702806
+                "probability": 0.23040060836683818
               },
               {
                 "value": "vulnerable",
-                "probability": 0.22588851392002576
+                "probability": 0.2950845173454303
               }
             ]
           }
         },
         "finding_status": "needs_evidence",
+        "blocking_gaps": [
+          {
+            "kind": "render_protection_unresolved",
+            "detail": "The markup before this field does not establish where this escaped value appears.",
+            "at": {
+              "file": "views/edit.ejs",
+              "start_line": 23,
+              "end_line": 23,
+              "start_byte": 742,
+              "end_byte": 761
+            }
+          },
+          {
+            "kind": "xss_context_unresolved",
+            "detail": "Answers must agree with the established rendering context and protection facts.",
+            "at": {
+              "file": "",
+              "start_line": 0,
+              "end_line": 0,
+              "start_byte": 0,
+              "end_byte": 0
+            }
+          },
+          {
+            "kind": "render_output_unresolved",
+            "detail": "The model answered that the page makes the request value safe; the scanner did not verify it",
+            "at": {
+              "file": "views/edit.ejs",
+              "start_line": 23,
+              "end_line": 23,
+              "start_byte": 742,
+              "end_byte": 761
+            }
+          }
+        ],
         "answers": {
           "encoding_adequacy": "adequate",
           "output_context": "html_text",
@@ -35832,9 +36259,9 @@
           "xss_exposure": "protected"
         },
         "usage": {
-          "input_tokens": 5903,
+          "input_tokens": 6621,
           "output_tokens": 0,
-          "total_tokens": 5903
+          "total_tokens": 6621
         },
         "status": "completed",
         "provider": "gemini",
@@ -35842,7 +36269,800 @@
         "question_version": "xss-components-v4",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "Protection is not established on every relevant path in the stated output context."
+        "reason": "The model answered that the page makes the request value safe; the scanner did not verify it.",
+        "resolutions": [
+          {
+            "question": "resolve_render_output",
+            "question_version": "render-output-v1",
+            "answer": "made_safe",
+            "verified": false,
+            "provider": "gemini",
+            "probability": 0.5480981066052675,
+            "model": "gemini-decision-1"
+          }
+        ]
+      }
+    },
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "express",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "app.get('/edit/:id', routes.edit)",
+          "span": {
+            "file": "app.js",
+            "start_line": 62,
+            "end_line": 62,
+            "start_byte": 1842,
+            "end_byte": 1875
+          },
+          "sha256": "f84d3889f5bfafb0fc5906e5d7c948ae125a4643b6a39f2677f45ed9c1c56bcd"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.path",
+            "initial_type": "string",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "req.params.id",
+              "span": {
+                "file": "routes/index.js",
+                "start_line": 226,
+                "end_line": 226,
+                "start_byte": 5691,
+                "end_byte": 5704
+              },
+              "sha256": "a13d03f614346d07173ca0a4bb0917c35c8690ba5e14cdd3d091aa3810ea6d22"
+            },
+            "transfers": [
+              {
+                "kind": "expression",
+                "text": "current: req.params.id",
+                "span": {
+                  "file": "routes/index.js",
+                  "start_line": 226,
+                  "end_line": 226,
+                  "start_byte": 5682,
+                  "end_byte": 5704
+                },
+                "sha256": "a13d03f614346d07173ca0a4bb0917c35c8690ba5e14cdd3d091aa3810ea6d22"
+              }
+            ]
+          }
+        ],
+        "gaps": [
+          {
+            "kind": "render_protection_unresolved",
+            "detail": "Rendering context is not established for every value.",
+            "at": {
+              "file": "routes/index.js",
+              "start_line": 223,
+              "end_line": 227,
+              "start_byte": 5608,
+              "end_byte": 5713
+            }
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.xss",
+          "version": "1",
+          "digest": "e1a0836bb3ddf0de4ba038a07255167c288786d4d918fdddaa66dd373b2980ad"
+        },
+        "components": [
+          {
+            "id": "claim.xss",
+            "version": "1",
+            "digest": "f669171003745f3641279d346937235cc3daa06c934649040b63b89885d1a1c1"
+          },
+          {
+            "id": "context.xss",
+            "version": "1",
+            "digest": "c1c97fd88df5210feb15cedc47f7def8e83c1d6b4a0b2fefe05c0f59dca0f7d3"
+          },
+          {
+            "id": "evidence.xss",
+            "version": "1",
+            "digest": "fcb9f2e2413a93777d0c4101b319b0e3d39a128eb7d912ba63a424b1f9a1fe64"
+          },
+          {
+            "id": "flow.xss",
+            "version": "1",
+            "digest": "f65d1c52b2542148e08517334b4792caad8e6e1a44eb17094db72100e4585746"
+          },
+          {
+            "id": "language.xss.javascript",
+            "version": "5",
+            "digest": "b247987d821e2950bd3e11ca2310f550682da030768c7dc30013331f7b897079"
+          },
+          {
+            "id": "pack.xss",
+            "version": "1",
+            "digest": "e1a0836bb3ddf0de4ba038a07255167c288786d4d918fdddaa66dd373b2980ad"
+          },
+          {
+            "id": "protection.xss",
+            "version": "1",
+            "digest": "1b273b0eaeb9d88f3f9292bfe378b9912e8f3101bd760d118e950f9ceacc2a69"
+          },
+          {
+            "id": "render.html-output-v1",
+            "version": "1",
+            "digest": "ef79f7cee0444b3d5a8d2eaa2ebfe4ecc19df651f090a288b5cef2d2a4d9b5e6"
+          },
+          {
+            "id": "source.node-input-v2",
+            "version": "1",
+            "digest": "fe9d23afc68217c60fcb2ca5941ffd5a1c4a66b8d68aed3e551d653a64fa0d64"
+          }
+        ],
+        "digest": "7d0303324dbbb08ed41bbc797b4d24a77704b3bfc66846f2ee53b09791170b5b",
+        "required": [
+          "dispatch_binding",
+          "entry_registration",
+          "invocation_binding",
+          "render_binding",
+          "render_context",
+          "render_source"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "existing bounded XSS adapters only; selected interpretation never supplies missing source facts",
+          "transport-neutral source facts including URL/upload origins; bounded Node acquisition adapters; missing hooks and dynamic dispatch remain gaps"
+        ]
+      },
+      "xss": {
+        "type": "reflected",
+        "entry_kind": "server",
+        "output_context": "unknown",
+        "content_type": "text/html",
+        "protection": "unknown",
+        "protection_reason": "Rendering context is not established for every value.",
+        "origin_resolved": true
+      },
+      "api_model": {
+        "id": "html-output-v1",
+        "library": "express",
+        "semantics": "Request values reach an HTML rendering operation in the recorded output context.",
+        "reference": "https://expressjs.com/en/api.html#res.send"
+      },
+      "completeness": {
+        "model_facts": [
+          "output_context=unknown",
+          "protection=unknown",
+          "origin_resolved=true"
+        ],
+        "claim_kind": "xss",
+        "required": [
+          "render_source",
+          "render_binding",
+          "render_context",
+          "entry_registration",
+          "dispatch_binding",
+          "invocation_binding"
+        ],
+        "evidence": {
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "app.get('/edit/:id', routes.edit)",
+              "span": {
+                "file": "app.js",
+                "start_line": 62,
+                "end_line": 62,
+                "start_byte": 1842,
+                "end_byte": 1875
+              },
+              "sha256": "f84d3889f5bfafb0fc5906e5d7c948ae125a4643b6a39f2677f45ed9c1c56bcd"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "app.get('/edit/:id', routes.edit)",
+              "span": {
+                "file": "app.js",
+                "start_line": 62,
+                "end_line": 62,
+                "start_byte": 1842,
+                "end_byte": 1875
+              },
+              "sha256": "f84d3889f5bfafb0fc5906e5d7c948ae125a4643b6a39f2677f45ed9c1c56bcd"
+            }
+          ],
+          "invocation_binding": [
+            {
+              "kind": "input_binding",
+              "text": "req",
+              "span": {
+                "file": "routes/index.js",
+                "start_line": 216,
+                "end_line": 216,
+                "start_byte": 5470,
+                "end_byte": 5473
+              },
+              "sha256": "a13d03f614346d07173ca0a4bb0917c35c8690ba5e14cdd3d091aa3810ea6d22"
+            },
+            {
+              "kind": "input_binding",
+              "text": "res",
+              "span": {
+                "file": "routes/index.js",
+                "start_line": 216,
+                "end_line": 216,
+                "start_byte": 5475,
+                "end_byte": 5478
+              },
+              "sha256": "a13d03f614346d07173ca0a4bb0917c35c8690ba5e14cdd3d091aa3810ea6d22"
+            }
+          ],
+          "render_binding": [
+            {
+              "kind": "render_binding",
+              "text": "res.render('edit', {\n        title: 'TODO',\n        todos: todos,\n        current: req.params.id\n      })",
+              "span": {
+                "file": "routes/index.js",
+                "start_line": 223,
+                "end_line": 227,
+                "start_byte": 5608,
+                "end_byte": 5713
+              },
+              "sha256": "a13d03f614346d07173ca0a4bb0917c35c8690ba5e14cdd3d091aa3810ea6d22"
+            },
+            {
+              "kind": "render_binding",
+              "text": "express = require('express')",
+              "span": {
+                "file": "app.js",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 162,
+                "end_byte": 190
+              },
+              "sha256": "f84d3889f5bfafb0fc5906e5d7c948ae125a4643b6a39f2677f45ed9c1c56bcd"
+            }
+          ],
+          "render_context": [
+            {
+              "kind": "template_render",
+              "text": "res.render('edit', {\n        title: 'TODO',\n        todos: todos,\n        current: req.params.id\n      })",
+              "span": {
+                "file": "routes/index.js",
+                "start_line": 223,
+                "end_line": 227,
+                "start_byte": 5608,
+                "end_byte": 5713
+              },
+              "sha256": "a13d03f614346d07173ca0a4bb0917c35c8690ba5e14cdd3d091aa3810ea6d22"
+            }
+          ],
+          "render_source": [
+            {
+              "kind": "input_source",
+              "text": "req.params.id",
+              "span": {
+                "file": "routes/index.js",
+                "start_line": 226,
+                "end_line": 226,
+                "start_byte": 5691,
+                "end_byte": 5704
+              },
+              "sha256": "a13d03f614346d07173ca0a4bb0917c35c8690ba5e14cdd3d091aa3810ea6d22"
+            }
+          ]
+        },
+        "blockers": [
+          {
+            "kind": "render_protection_unresolved",
+            "detail": "Rendering context is not established for every value.",
+            "at": {
+              "file": "routes/index.js",
+              "start_line": 223,
+              "end_line": 227,
+              "start_byte": 5608,
+              "end_byte": 5713
+            }
+          }
+        ],
+        "coverage": [
+          {
+            "kind": "middleware_unresolved",
+            "detail": "effective middleware/guard chain is not modeled",
+            "at": {
+              "file": "app.js",
+              "start_line": 62,
+              "end_line": 62,
+              "start_byte": 1842,
+              "end_byte": 1875
+            }
+          }
+        ],
+        "scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink."
+      },
+      "id": "candidate:v1:494b05e9ee8a589688007623062bfc30422530aebfa7e85d3040ad3e8f191aea",
+      "entry_id": "entry:v1:1bdea7214ad06d53d0dd9a245aa6bdb0e94e77a9fbff665a03296c2e2f8bf6c2",
+      "invocation_context_id": "invocation:v1:fc0d51a7a3b67ef21ed75c920ffb52eb4c8df97c2038469da316b2ac7658f43d",
+      "function_id": "fn:v1:b53f7188d0e5efc459c9ea57ce4f207a7e42475cde3dcb9d88af48d592a8e575",
+      "kind": "xss_candidate",
+      "sink": {
+        "kind": "template_render",
+        "text": "res.render('edit', {\n        title: 'TODO',\n        todos: todos,\n        current: req.params.id\n      })",
+        "span": {
+          "file": "routes/index.js",
+          "start_line": 223,
+          "end_line": 227,
+          "start_byte": 5608,
+          "end_byte": 5713
+        },
+        "sha256": "a13d03f614346d07173ca0a4bb0917c35c8690ba5e14cdd3d091aa3810ea6d22"
+      },
+      "dependencies": [
+        {
+          "source": {
+            "kind": "input_source",
+            "text": "req.params.id",
+            "span": {
+              "file": "routes/index.js",
+              "start_line": 226,
+              "end_line": 226,
+              "start_byte": 5691,
+              "end_byte": 5704
+            },
+            "sha256": "a13d03f614346d07173ca0a4bb0917c35c8690ba5e14cdd3d091aa3810ea6d22"
+          },
+          "transfers": [
+            {
+              "kind": "expression",
+              "text": "current: req.params.id",
+              "span": {
+                "file": "routes/index.js",
+                "start_line": 226,
+                "end_line": 226,
+                "start_byte": 5682,
+                "end_byte": 5704
+              },
+              "sha256": "a13d03f614346d07173ca0a4bb0917c35c8690ba5e14cdd3d091aa3810ea6d22"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "kind": "registration",
+          "text": "app.get('/edit/:id', routes.edit)",
+          "span": {
+            "file": "app.js",
+            "start_line": 62,
+            "end_line": 62,
+            "start_byte": 1842,
+            "end_byte": 1875
+          },
+          "sha256": "f84d3889f5bfafb0fc5906e5d7c948ae125a4643b6a39f2677f45ed9c1c56bcd"
+        },
+        {
+          "kind": "handler",
+          "text": "{\n  Todo.\n    find({}).\n    sort('-updated_at').\n    exec(function (err, todos) {\n      if (err) return next(err);\n\n      res.render('edit', {\n        title: 'TODO',\n        todos: todos,\n        current: req.params.id\n      });\n    });\n}",
+          "span": {
+            "file": "routes/index.js",
+            "start_line": 216,
+            "end_line": 229,
+            "start_byte": 5486,
+            "end_byte": 5724
+          },
+          "sha256": "a13d03f614346d07173ca0a4bb0917c35c8690ba5e14cdd3d091aa3810ea6d22"
+        },
+        {
+          "kind": "storage_model_binding",
+          "text": "mongoose.model('Todo')",
+          "span": {
+            "file": "routes/index.js",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 80,
+            "end_byte": 102
+          },
+          "sha256": "a13d03f614346d07173ca0a4bb0917c35c8690ba5e14cdd3d091aa3810ea6d22"
+        },
+        {
+          "kind": "storage_library_binding",
+          "text": "mongoose = require('mongoose')",
+          "span": {
+            "file": "routes/index.js",
+            "start_line": 2,
+            "end_line": 2,
+            "start_byte": 37,
+            "end_byte": 67
+          },
+          "sha256": "a13d03f614346d07173ca0a4bb0917c35c8690ba5e14cdd3d091aa3810ea6d22"
+        },
+        {
+          "kind": "storage_model_binding",
+          "text": "mongoose.model('Todo')",
+          "span": {
+            "file": "routes/index.js",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 80,
+            "end_byte": 102
+          },
+          "sha256": "a13d03f614346d07173ca0a4bb0917c35c8690ba5e14cdd3d091aa3810ea6d22"
+        },
+        {
+          "kind": "storage_library_binding",
+          "text": "mongoose = require('mongoose')",
+          "span": {
+            "file": "routes/index.js",
+            "start_line": 2,
+            "end_line": 2,
+            "start_byte": 37,
+            "end_byte": 67
+          },
+          "sha256": "a13d03f614346d07173ca0a4bb0917c35c8690ba5e14cdd3d091aa3810ea6d22"
+        },
+        {
+          "kind": "storage_model_binding",
+          "text": "mongoose.model('Todo')",
+          "span": {
+            "file": "routes/index.js",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 80,
+            "end_byte": 102
+          },
+          "sha256": "a13d03f614346d07173ca0a4bb0917c35c8690ba5e14cdd3d091aa3810ea6d22"
+        },
+        {
+          "kind": "storage_library_binding",
+          "text": "mongoose = require('mongoose')",
+          "span": {
+            "file": "routes/index.js",
+            "start_line": 2,
+            "end_line": 2,
+            "start_byte": 37,
+            "end_byte": 67
+          },
+          "sha256": "a13d03f614346d07173ca0a4bb0917c35c8690ba5e14cdd3d091aa3810ea6d22"
+        },
+        {
+          "kind": "storage_callback",
+          "text": "function (err, todos) {\n      if (err) return next(err);\n\n      res.render('edit', {\n        title: 'TODO',\n        todos: todos,\n        current: req.params.id\n      });\n    }",
+          "span": {
+            "file": "routes/index.js",
+            "start_line": 220,
+            "end_line": 228,
+            "start_byte": 5544,
+            "end_byte": 5720
+          },
+          "sha256": "a13d03f614346d07173ca0a4bb0917c35c8690ba5e14cdd3d091aa3810ea6d22"
+        },
+        {
+          "kind": "branch_false_precondition",
+          "text": "(err)",
+          "span": {
+            "file": "routes/index.js",
+            "start_line": 221,
+            "end_line": 221,
+            "start_byte": 5577,
+            "end_byte": 5582
+          },
+          "sha256": "a13d03f614346d07173ca0a4bb0917c35c8690ba5e14cdd3d091aa3810ea6d22"
+        },
+        {
+          "model_text": "<% layout( 'layout' ) -%>\n\n<h1 id=\"page-title\"><%= title %></h1>\n<div id=\"list\">\n  <form action=\"/create\" method=\"post\" accept-charset=\"utf-8\">\n    <div class=\"item-new\">\n      <input class=\"input\" type=\"text\" name=\"content\" />\n    </div>\n  </form>\n\n<% todos.forEach( function ( todo ){ %>\n  <% if( todo._id == current ){ %>\n  <div class=\"item-new\">\n  <% }else{ %>\n  <div class=\"item\">\n  <% } %>\n\n    <% if( todo._id == current ){ %>\n    <form class=\"update-form\" action=\"/update/<%= todo._id %>\" method=\"post\" accept-charset=\"utf-8\">\n      <input class=\"update-input\" type=\"text\" name=\"content\" value=\"<%= todo.content %>\" />\n    </form>\n    <% }else{ %>\n    <a class=\"update-link\" href=\"/edit/<%= todo._id %>\" title=\"Update this todo item\"><%= todo.content %></a>\n    <% } %>\n\n    <% if( todo._id == current ){ %>\n    <a class=\"del-btn-edit\" href=\"/destroy/<%= todo._id %>\" title=\"Delete this todo item\">Delete</a>\n    <% }else{ %>\n    <a class=\"del-btn\" href=\"/destroy/<%= todo._id %>\" title=\"Delete this todo item\">Delete</a>\n    <% } %>\n  </div>\n<% }); %>\n</div>\n",
+          "kind": "page_template",
+          "text": "<% layout( 'layout' ) -%>\n\n<h1 id=\"page-title\"><%= title %></h1>\n<div id=\"list\">\n  <form action=\"/create\" method=\"post\" accept-charset=\"utf-8\">\n    <div class=\"item-new\">\n      <input class=\"input\" type=\"text\" name=\"content\" />\n    </div>\n  </form>\n\n<% todos.forEach( function ( todo ){ %>\n  <% if( todo._id == current ){ %>\n  <div class=\"item-new\">\n  <% }else{ %>\n  <div class=\"item\">\n  <% } %>\n\n    <% if( todo._id == current ){ %>\n    <form class=\"update-form\" action=\"/update/<%= todo._id %>\" method=\"post\" accept-charset=\"utf-8\">\n      <input class=\"update-input\" type=\"text\" name=\"content\" value=\"<%= todo.content %>\" />\n    </form>\n    <% }else{ %>\n    <a class=\"update-link\" href=\"/edit/<%= todo._id %>\" title=\"Update this todo item\"><%= todo.content %></a>\n    <% } %>\n\n    <% if( todo._id == current ){ %>\n    <a class=\"del-btn-edit\" href=\"/destroy/<%= todo._id %>\" title=\"Delete this todo item\">Delete</a>\n    <% }else{ %>\n    <a class=\"del-btn\" href=\"/destroy/<%= todo._id %>\" title=\"Delete this todo item\">Delete</a>\n    <% } %>\n  </div>\n<% }); %>\n</div>\n",
+          "span": {
+            "file": "views/edit.ejs",
+            "start_line": 1,
+            "end_line": 34,
+            "start_byte": 0,
+            "end_byte": 1068
+          },
+          "sha256": "867ce350c8ae5d7793208c3b170d98f2733bc15382900833efbc55a59f74e4fe"
+        },
+        {
+          "kind": "page_setting",
+          "text": "app.engine('ejs', ejsEngine)",
+          "span": {
+            "file": "app.js",
+            "start_line": 34,
+            "end_line": 34,
+            "start_byte": 923,
+            "end_byte": 951
+          },
+          "sha256": "f84d3889f5bfafb0fc5906e5d7c948ae125a4643b6a39f2677f45ed9c1c56bcd"
+        },
+        {
+          "kind": "page_setting",
+          "text": "app.engine('dust', cons.dust)",
+          "span": {
+            "file": "app.js",
+            "start_line": 35,
+            "end_line": 35,
+            "start_byte": 953,
+            "end_byte": 982
+          },
+          "sha256": "f84d3889f5bfafb0fc5906e5d7c948ae125a4643b6a39f2677f45ed9c1c56bcd"
+        },
+        {
+          "kind": "page_setting",
+          "text": "app.engine('hbs', hbs.__express)",
+          "span": {
+            "file": "app.js",
+            "start_line": 36,
+            "end_line": 36,
+            "start_byte": 984,
+            "end_byte": 1016
+          },
+          "sha256": "f84d3889f5bfafb0fc5906e5d7c948ae125a4643b6a39f2677f45ed9c1c56bcd"
+        },
+        {
+          "kind": "page_setting",
+          "text": "app.set('views', path.join(__dirname, 'views'))",
+          "span": {
+            "file": "app.js",
+            "start_line": 38,
+            "end_line": 38,
+            "start_byte": 1051,
+            "end_byte": 1098
+          },
+          "sha256": "f84d3889f5bfafb0fc5906e5d7c948ae125a4643b6a39f2677f45ed9c1c56bcd"
+        },
+        {
+          "kind": "page_setting",
+          "text": "app.set('view engine', 'ejs')",
+          "span": {
+            "file": "app.js",
+            "start_line": 39,
+            "end_line": 39,
+            "start_byte": 1100,
+            "end_byte": 1129
+          },
+          "sha256": "f84d3889f5bfafb0fc5906e5d7c948ae125a4643b6a39f2677f45ed9c1c56bcd"
+        },
+        {
+          "kind": "render_binding",
+          "text": "res.render('edit', {\n        title: 'TODO',\n        todos: todos,\n        current: req.params.id\n      })",
+          "span": {
+            "file": "routes/index.js",
+            "start_line": 223,
+            "end_line": 227,
+            "start_byte": 5608,
+            "end_byte": 5713
+          },
+          "sha256": "a13d03f614346d07173ca0a4bb0917c35c8690ba5e14cdd3d091aa3810ea6d22"
+        },
+        {
+          "kind": "render_binding",
+          "text": "express = require('express')",
+          "span": {
+            "file": "app.js",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 162,
+            "end_byte": 190
+          },
+          "sha256": "f84d3889f5bfafb0fc5906e5d7c948ae125a4643b6a39f2677f45ed9c1c56bcd"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "middleware_unresolved",
+          "detail": "effective middleware/guard chain is not modeled",
+          "at": {
+            "file": "app.js",
+            "start_line": 62,
+            "end_line": 62,
+            "start_byte": 1842,
+            "end_byte": 1875
+          }
+        }
+      ],
+      "assessment": {
+        "request_digest": "7565a1c643380b0ae0f92041b9d1a963aaa0fc268283945941cd7ad52b4c898e",
+        "answer_details": {
+          "encoding_adequacy": {
+            "choice": "not_present",
+            "confidence": 0.4498067855306225,
+            "probabilities": [
+              {
+                "value": "adequate",
+                "probability": 0.10455842562265921
+              },
+              {
+                "value": "inadequate",
+                "probability": 0.1213271474562905
+              },
+              {
+                "value": "not_present",
+                "probability": 0.4498067855306225
+              },
+              {
+                "value": "unknown",
+                "probability": 0.32430764139042784
+              }
+            ]
+          },
+          "output_context": {
+            "choice": "unknown",
+            "confidence": 0.3003783351025701,
+            "probabilities": [
+              {
+                "value": "active_attribute",
+                "probability": 0.04606064938616535
+              },
+              {
+                "value": "html_attribute",
+                "probability": 0.21723433051157814
+              },
+              {
+                "value": "html_tag",
+                "probability": 0.018673973751463586
+              },
+              {
+                "value": "html_text",
+                "probability": 0.1757697862391675
+              },
+              {
+                "value": "script",
+                "probability": 0.00809347235505136
+              },
+              {
+                "value": "style",
+                "probability": 0.006938364996426271
+              },
+              {
+                "value": "template_code",
+                "probability": 0.03950664661421446
+              },
+              {
+                "value": "unknown",
+                "probability": 0.3003783351025701
+              },
+              {
+                "value": "unquoted_attribute",
+                "probability": 0.04110494483645897
+              },
+              {
+                "value": "url",
+                "probability": 0.14623949620690407
+              }
+            ]
+          },
+          "sanitizer_effectiveness": {
+            "choice": "absent",
+            "confidence": 0.6481135061285773,
+            "probabilities": [
+              {
+                "value": "absent",
+                "probability": 0.6481135061285773
+              },
+              {
+                "value": "effective",
+                "probability": 0.030637888539137886
+              },
+              {
+                "value": "ineffective",
+                "probability": 0.04854874737699078
+              },
+              {
+                "value": "unknown",
+                "probability": 0.2726998579552939
+              }
+            ]
+          },
+          "xss_all_paths_protected": {
+            "choice": "unknown",
+            "confidence": 0.5006716670145973,
+            "probabilities": [
+              {
+                "value": "no",
+                "probability": 0.44665486333954335
+              },
+              {
+                "value": "unknown",
+                "probability": 0.5006716670145973
+              },
+              {
+                "value": "yes",
+                "probability": 0.05267346964585924
+              }
+            ]
+          },
+          "xss_exposure": {
+            "choice": "vulnerable",
+            "confidence": 0.44720386618393637,
+            "probabilities": [
+              {
+                "value": "not_applicable",
+                "probability": 0.01595724656446733
+              },
+              {
+                "value": "protected",
+                "probability": 0.2986438569985221
+              },
+              {
+                "value": "unknown",
+                "probability": 0.2381950302530743
+              },
+              {
+                "value": "vulnerable",
+                "probability": 0.44720386618393637
+              }
+            ]
+          }
+        },
+        "finding_status": "needs_evidence",
+        "blocking_gaps": [
+          {
+            "kind": "render_protection_unresolved",
+            "detail": "Rendering context is not established for every value.",
+            "at": {
+              "file": "routes/index.js",
+              "start_line": 223,
+              "end_line": 227,
+              "start_byte": 5608,
+              "end_byte": 5713
+            }
+          },
+          {
+            "kind": "xss_context_unresolved",
+            "detail": "Answers must agree with the established rendering context and protection facts.",
+            "at": {
+              "file": "",
+              "start_line": 0,
+              "end_line": 0,
+              "start_byte": 0,
+              "end_byte": 0
+            }
+          },
+          {
+            "kind": "render_output_unresolved",
+            "detail": "The model answered that the page does not write the request value, and also that the output is vulnerable to XSS; the two answers do not fit together",
+            "at": {
+              "file": "routes/index.js",
+              "start_line": 223,
+              "end_line": 227,
+              "start_byte": 5608,
+              "end_byte": 5713
+            }
+          }
+        ],
+        "answers": {
+          "encoding_adequacy": "not_present",
+          "output_context": "unknown",
+          "sanitizer_effectiveness": "absent",
+          "xss_all_paths_protected": "unknown",
+          "xss_exposure": "vulnerable"
+        },
+        "usage": {
+          "input_tokens": 5258,
+          "output_tokens": 0,
+          "total_tokens": 5258
+        },
+        "status": "completed",
+        "provider": "gemini",
+        "model": "gemini-decision-1",
+        "question_version": "xss-components-v4",
+        "protection": "uncertain",
+        "protection_answer": "not_judged",
+        "reason": "The model answered that the page does not write the request value, and also that the output is vulnerable to XSS; the two answers do not fit together.",
+        "resolutions": [
+          {
+            "question": "resolve_render_output",
+            "question_version": "render-output-v1",
+            "answer": "not_written",
+            "verified": false,
+            "provider": "gemini",
+            "probability": 0.5215172459702102,
+            "model": "gemini-decision-1"
+          }
+        ]
       }
     },
     {
@@ -45371,10 +46591,9 @@
     "Verified Express receiver construction required, with direct registrations or route(path) chains on it; a stored route object and effective middleware are not resolved",
     "Supported helpers bind identifier parameters and direct returns; finite literal tables and local literal-argument factories retain closure contexts. Unsupported branches/captures, wrappers, unknown calls, recursion and asynchronous continuations remain gaps",
     "SQL text, NoSQL $where strings, query documents, and request-field validation are candidate findings, not confirmed vulnerabilities",
-    "Evidence follow-ups: 1 sent beside 22 assessment requests, at most one per record; 0 named items the snapshot did not resolve exactly.",
     "16 validation records were not sent to the judge: their field-policy gate lacks required evidence, so no answer could change their Review outcome (validation_evidence_missing).",
     "1 records were not sent to the judge: a scanner blocker fixes their Review outcome and has no resolution question, so no answer could change it (blocker_unresolvable).",
-    "Judged 22 distinct candidate signatures across 22 total entry contexts (0 derived across equivalent entry contexts)."
+    "Judged 23 distinct candidate signatures across 23 total entry contexts (0 derived across equivalent entry contexts)."
   ],
   "analysis_guidelines": [
     {

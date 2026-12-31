@@ -1,0 +1,18 @@
+{
+  "upstream": "https://github.com/zazzcode/vuln-yarn-berry",
+  "date": "2026-12-31",
+  "target_revision": "f2d6f1cc6a3f1d8390fe981b1b7548f79848bc0f",
+  "source_run": "run-392358247",
+  "source_json_sha256": "515b09f26729ffee41a5862d23243c9a80d4d6b621c5c8faa21b13e8f8cf7005",
+  "published_json_sha256": "bbc56fa3f0cbba21d98b9d8478ac6a771e10511204412ae03f556ffd5888c24f",
+  "scanner_revision": "stage 986f079b0",
+  "provider": "gemini",
+  "model": "gemini-decision-1",
+  "evaluation_mode": "full gemini-decision-1 scan: all analyzers, every record that can be judged",
+  "scanner_binary_sha256": "e7038fb90831dc8282414d7e52753fe10fc7a4be80d40540b9e32e5892a29b7f",
+  "entries": 0,
+  "published_records": 0,
+  "report_statuses": {},
+  "requests": 0,
+  "input_tokens": 0
+}

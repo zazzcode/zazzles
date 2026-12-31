@@ -239,6 +239,23 @@ func TestSchemaOfTheWork(t *testing.T) {
 			t.Errorf("the schema takes a wrong %s", name)
 		}
 	}
+	// The schema writes out the two forms that the reader has. "" stands for a link or a time that is not there yet.
+	var document struct {
+		Properties map[string]struct{ Pattern string }
+		Defs       map[string]struct {
+			Properties map[string]struct{ Pattern string }
+		} `json:"$defs"`
+	}
+	if err := json.Unmarshal(get(t, filepath.Join("..", "schema", schema.RemediationWork)), &document); err != nil {
+		t.Fatal(err)
+	}
+	inside := func(form string) string { return strings.TrimSuffix(strings.TrimPrefix(form, "^"), "$") }
+	if got, want := document.Defs["Request"].Properties["url"].Pattern, "^("+remediationplan.NoAddress+"|"+inside(remediationplan.AddressForm)+")?$"; got != want {
+		t.Errorf("the schema has the address form %s, want %s", got, want)
+	}
+	if got, want := document.Properties["read_at"].Pattern, "^("+inside(remediationplan.TimeForm)+")?$"; got != want {
+		t.Errorf("the schema has the time form %s, want %s", got, want)
+	}
 	// An address and a time that the reader takes fit the schema, and one that it refuses does not.
 	plan := get(t, filepath.Join("..", "..", "docs", "samples", "dependency-audit", "vuln-yarn-classic", planName))
 	agrees := func(name, address, at string, taken bool) {
@@ -261,7 +278,7 @@ func TestSchemaOfTheWork(t *testing.T) {
 		"https://git.example/pull/7#a", "https://git.example/\\pull/7", "https://"} {
 		agrees(address, address, noon, false)
 	}
-	for at, taken := range map[string]bool{"2026-12-30T12:00:00+00:00": true, "2026-12-30T12:00:00.25Z": true, "2026-12-30T12:00:00+01:00": false, "2026-12-30": false, "today": false} {
+	for at, taken := range map[string]bool{"2026-12-30T12:00:00+00:00": true, "2026-12-30T12:00:00.25Z": true, "2026-12-30T12:00:00+01:00": false, "2026-12-30T9:00:00Z": false, "2026-12-30": false, "today": false} {
 		agrees(at, "", at, taken)
 	}
 	pages, err := filepath.Glob(filepath.Join("..", "..", "docs", "samples", "dependency-audit", "*", planPageName))

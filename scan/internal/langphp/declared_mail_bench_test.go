@@ -12,8 +12,8 @@ import (
 
 // Measure selection with the same lowercased key the caller already has.
 func benchmarkMailList(name string) int {
-	row, _ := analysispacks.PHPMailMethods.Get(name)
-	switch row.Destination {
+	destination, _ := analysispacks.PHPMailMethods.Get(name)
+	switch destination {
 	case analysispacks.PHPMailRecipient:
 		return 1
 	case analysispacks.PHPMailContent:

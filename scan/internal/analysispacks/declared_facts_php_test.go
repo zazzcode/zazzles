@@ -500,7 +500,7 @@ func TestPHPDoctrineReceivers(t *testing.T) {
 }
 
 func TestPHPMailMethods(t *testing.T) {
-	want := map[string]PHPMailDestination{
+	want := map[string]PHPMailMethod{
 		"addbcc": PHPMailRecipient, "addcc": PHPMailRecipient, "addto": PHPMailRecipient,
 		"bcc": PHPMailRecipient, "cc": PHPMailRecipient, "to": PHPMailRecipient,
 		"context": PHPMailContent, "html": PHPMailContent, "subject": PHPMailContent, "text": PHPMailContent,
@@ -509,12 +509,12 @@ func TestPHPMailMethods(t *testing.T) {
 		t.Fatalf("got %d methods, want %d", got, len(want))
 	}
 	for key, expected := range want {
-		if row, ok := PHPMailMethods.Get(key); !ok || row.Destination != expected {
+		if row, ok := PHPMailMethods.Get(key); !ok || row != expected {
 			t.Errorf("wrong destination for %q: %+v, %t", key, row, ok)
 		}
 	}
 	for _, key := range []string{"", "To", "addCc", "BCC", "Subject", " send", "message", "htmlTemplate", "contextual", "to ", "send"} {
-		if row, ok := PHPMailMethods.Get(key); ok || row != (PHPMailMethod{}) {
+		if row, ok := PHPMailMethods.Get(key); ok || row != 0 {
 			t.Errorf("unexpected answer for %q", key)
 		}
 	}

@@ -807,29 +807,26 @@ var PHPDoctrineStorageMethods = declare(lang.PHP, tagSQL, map[string]PHPDoctrine
 	"remove":  {Operation: PHPDoctrineRemove},
 })
 
-// PHPMailDestination identifies which list receives a message argument.
-type PHPMailDestination uint8
+// PHPMailMethod identifies which list receives a message argument.
+type PHPMailMethod uint8
 
 const (
 	// PHPMailRecipient adds a recipient.
-	PHPMailRecipient PHPMailDestination = iota + 1
+	PHPMailRecipient PHPMailMethod = iota + 1
 	// PHPMailContent adds part of the message.
 	PHPMailContent
 )
 
-// PHPMailMethod gives the destination for every argument of a builder call.
-type PHPMailMethod struct{ Destination PHPMailDestination }
-
 // PHPMailMethods matches the folded method on an existing message.
 var PHPMailMethods = declare(lang.PHP, accountFamilyName, map[string]PHPMailMethod{
-	"to":      {Destination: PHPMailRecipient},
-	"addto":   {Destination: PHPMailRecipient},
-	"cc":      {Destination: PHPMailRecipient},
-	"addcc":   {Destination: PHPMailRecipient},
-	"bcc":     {Destination: PHPMailRecipient},
-	"addbcc":  {Destination: PHPMailRecipient},
-	"html":    {Destination: PHPMailContent},
-	"text":    {Destination: PHPMailContent},
-	"subject": {Destination: PHPMailContent},
-	"context": {Destination: PHPMailContent},
+	"to":      PHPMailRecipient,
+	"addto":   PHPMailRecipient,
+	"cc":      PHPMailRecipient,
+	"addcc":   PHPMailRecipient,
+	"bcc":     PHPMailRecipient,
+	"addbcc":  PHPMailRecipient,
+	"html":    PHPMailContent,
+	"text":    PHPMailContent,
+	"subject": PHPMailContent,
+	"context": PHPMailContent,
 })

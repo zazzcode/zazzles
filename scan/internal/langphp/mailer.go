@@ -73,13 +73,14 @@ func (f *phpFlow) mailerCall(n *sitter.Node, receiver phpValue, method string, v
 		if len(values) == 0 {
 			return receiver, true
 		}
-		row, _ := analysispacks.PHPMailMethods.Get(lower)
+		destination, _ := analysispacks.PHPMailMethods.Get(lower)
 		for i, v := range values {
-			at := f.module.evidence("mail_operand", n)
+			node := n
 			if i < len(args) {
-				at = f.module.evidence("mail_operand", args[i])
+				node = args[i]
 			}
-			switch row.Destination {
+			at := f.module.evidence("mail_operand", node)
+			switch destination {
 			case analysispacks.PHPMailRecipient:
 				mail.recipients = append(mail.recipients, phpMailOperand{method: method, value: v, at: at})
 			case analysispacks.PHPMailContent:

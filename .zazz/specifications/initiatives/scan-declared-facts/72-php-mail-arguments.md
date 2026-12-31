@@ -27,7 +27,7 @@ Follow [orientation](../../../docs/zazzles-agent-orientation.md#working-protocol
 Give the existing PHP account family one role in the
 [PHP rows](../../../../scan/internal/analysispacks/declared_facts_php.go).
 The key is the same lowercased method spelling for both sets.
-A `PHPMailMethod` gives one destination. A miss selects neither list.
+A `PHPMailMethod` value selects a list directly. Zero selects neither.
 
 | Destination | Exact keys after folding |
 | --- | --- |
@@ -39,8 +39,9 @@ existing lowercasing, binding and object checks. Only a bound message
 with state and arguments needs the answer. Read it once for all
 arguments. Keep the original method spelling on each operand, including
 mixed case. Use the evidence of the argument at that position and
-the whole call when there is no corresponding node. Keep the evidence
-work even for a miss. It can initialize source comments. Keep any earlier
+the whole call when there is no corresponding node. Choose the node
+before building evidence. Do that work even for a miss because it
+can initialize source comments. Keep any earlier
 operands, aliases, value fields and ordering. A missing message,
 unknown method or empty argument list on this binding still consumes
 the call and returns the receiver. A miss cannot fall through to
@@ -50,7 +51,8 @@ Keep [method dispatch](../../../../scan/internal/langphp/call_methods.go)
 and its evaluation order, message creation, class resolution,
 transport, sending, URL generation and the PHP mail function intact.
 The positional labels to and subject of the PHP function are internal
-operand labels. The emitted record carries selected evidence. They do not select a builder method. Keep the logger's
+operand labels. The emitted record carries selected evidence. The
+labels do not select a builder method. Keep the logger's
 context, attribute subject, redirects, grammar names, Twig options
 and other meanings in their original declarations.
 
@@ -176,3 +178,8 @@ No pending design decision. Keep item 27 separate. No change to
   with different case, nine partial matches and five suffix matches.
   The quoted occurrences of text and subject already have grammar
   names. Only addto, cc, addcc, bcc and addbcc leave the word count.
+- 2026-12-31 · A one-field row slowed the focused project even with
+  the original reader. The direct typed value avoided that increase
+  in the comparison. Selecting the node first also avoided building
+  evidence only to discard it. Check both comment masking and fallback
+  positions against the original reader.

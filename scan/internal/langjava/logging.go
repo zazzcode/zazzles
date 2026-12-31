@@ -7,12 +7,16 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 func loggerFactory(c *class, call *sitter.Node, namespace string, fields classFields) bool {
 	src := c.src
-	if call == nil || call.Kind() != "method_invocation" || src.text(call.ChildByFieldName("name")) != "getLogger" || call.ChildByFieldName("type_arguments") != nil {
+	if call == nil || call.Kind() != "method_invocation" {
+		return false
+	}
+	if _, ok := analysispacks.JavaLoggerFactories.Get(src.text(call.ChildByFieldName("name"))); !ok || call.ChildByFieldName("type_arguments") != nil {
 		return false
 	}
 	receiver := call.ChildByFieldName("object")
@@ -25,7 +29,7 @@ func loggerFactory(c *class, call *sitter.Node, namespace string, fields classFi
 		return false
 	}
 	switch c.resolve(raw) {
-	case namespace + ".Logger", namespace + ".LoggerFactory", namespace + ".LogManager":
+	case namespace + analysispacks.JavaLoggerSuffix, namespace + analysispacks.JavaLoggerFactorySuffix, namespace + analysispacks.JavaLogManagerSuffix:
 	default:
 		return false
 	}
@@ -53,9 +57,7 @@ func (f *invocation) recordLog(m *method, call *sitter.Node, args []argument) {
 	}
 	src := m.class.src
 	name := call.ChildByFieldName("name")
-	switch src.text(name) {
-	case "info", "warn", "warning", "error", "debug", "trace", "fine", "severe":
-	default:
+	if _, ok := analysispacks.JavaLogMethods.Get(src.text(name)); !ok {
 		return
 	}
 	receiver := call.ChildByFieldName("object")

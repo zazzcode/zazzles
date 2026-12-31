@@ -59,12 +59,3 @@ func shortLocation(location string) string {
 	}
 	return head
 }
-
-// shortSelector shortens the location before the arrow of "from → name range".
-func shortSelector(selector string) string {
-	from, rest, ok := strings.Cut(selector, " → ")
-	if !ok {
-		return selector
-	}
-	return shortLocation(from) + " → " + rest
-}

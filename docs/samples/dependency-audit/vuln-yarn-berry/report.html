@@ -39,7 +39,7 @@ Audit run <code>01a2c890-8b8f-7808-b867-641ae5d4ceeb</code> · made 2026-12-30 2
 <tr><td><code>.</code></td><td>0/0/0/0/0</td><td>0/0/0/0/0</td><td>0</td></tr><tr><td><code>packages/api</code></td><td>0/4/1/0/0</td><td>0/0/0/0/0</td><td>3</td></tr><tr><td><code>packages/shared</code></td><td>0/0/1/0/0</td><td>0/0/0/0/0</td><td>0</td></tr><tr><td><code>packages/web</code></td><td>1/1/1/0/0</td><td>1/0/0/0/0</td><td>2</td></tr></tbody></table></div></section>
 
 <section class="scope" id="uses"><h2>Direct dependencies that bring in an affected package</h2><p class="sub">What the project declares and what is installed. A place in the code is a hint, and does not say that the weak code runs.</p>
-<ul><li><code>.</code> · <strong>strip-ansi 4.0.0</strong> · prod · declared <code>4.0.0</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:packages/api/package.json:strip-ansi</code><details><summary>1 required range for an affected package, as installed</summary><ul><li><code>strip-ansi@4.0.0 → ansi-regex ^3.0.0 (prod)</code></li></ul></details></li><li><code>.</code> · <strong>minimist 1.2.5</strong> · dev · declared <code>1.2.5</code> in devDependencies · 1 affected copy · Use not assessed · <code>dep:packages/web/package.json:minimist</code></li><li><code>.</code> · <strong>json5 2.2.1</strong> · prod · declared <code>2.2.1</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:packages/web/package.json:json5</code></li><li><code>.</code> · <strong>ws 8.17.0</strong> · prod · declared <code>8.17.0</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:packages/api/package.json:ws</code></li><li><code>.</code> · <strong>cookie-parser 1.4.6</strong> · prod · declared <code>1.4.6</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:packages/shared/package.json:cookie-parser</code></li><li><code>.</code> · <strong>page 1.11.6</strong> · prod · declared <code>1.11.6</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:packages/api/package.json:page</code><details><summary>1 required range for an affected package, as installed</summary><ul><li><code>page@1.11.6 → path-to-regexp ~1.2.1 (prod)</code></li></ul></details></li><li><code>.</code> · <strong>node-serialize 0.0.4</strong> · prod · declared <code>0.0.4</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:packages/web/package.json:node-serialize</code></li><li><code>.</code> · <strong>json5 2.2.1</strong> · prod · declared <code>2.2.1</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:packages/api/package.json:json5</code></li><li><code>.</code> · <strong>@harborview/shared</strong> · prod · declared <code>workspace:*</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:packages/api/package.json:@harborview/shared</code></li><li><code>.</code> · <strong>@harborview/shared</strong> · prod · declared <code>workspace:*</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:packages/web/package.json:@harborview/shared</code></li></ul></section></details>
+<ul><li><code>.</code> · <strong>strip-ansi 4.0.0</strong> · prod · declared <code>4.0.0</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:packages/api/package.json:strip-ansi</code></li><li><code>.</code> · <strong>minimist 1.2.5</strong> · dev · declared <code>1.2.5</code> in devDependencies · 1 affected copy · Use not assessed · <code>dep:packages/web/package.json:minimist</code></li><li><code>.</code> · <strong>json5 2.2.1</strong> · prod · declared <code>2.2.1</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:packages/web/package.json:json5</code></li><li><code>.</code> · <strong>ws 8.17.0</strong> · prod · declared <code>8.17.0</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:packages/api/package.json:ws</code></li><li><code>.</code> · <strong>cookie-parser 1.4.6</strong> · prod · declared <code>1.4.6</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:packages/shared/package.json:cookie-parser</code></li><li><code>.</code> · <strong>page 1.11.6</strong> · prod · declared <code>1.11.6</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:packages/api/package.json:page</code></li><li><code>.</code> · <strong>node-serialize 0.0.4</strong> · prod · declared <code>0.0.4</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:packages/web/package.json:node-serialize</code></li><li><code>.</code> · <strong>json5 2.2.1</strong> · prod · declared <code>2.2.1</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:packages/api/package.json:json5</code></li><li><code>.</code> · <strong>@harborview/shared</strong> · prod · declared <code>workspace:*</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:packages/api/package.json:@harborview/shared</code></li><li><code>.</code> · <strong>@harborview/shared</strong> · prod · declared <code>workspace:*</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:packages/web/package.json:@harborview/shared</code></li></ul></section></details>
 <style>:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
@@ -304,6 +304,7 @@ details{max-width:100%}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 1 path: <code>packages/web · node-serialize</code></p>
 <details><summary>All paths</summary><ul><li><code>packages/web · node-serialize</code></li></ul></details></section>
+
 <p>Unresolved: CVE-2017-5941</p>
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-json5_402.2.1_40prod" data-name="json5" data-severity="-3" data-rank="3">
@@ -327,6 +328,7 @@ details{max-width:100%}
 <p>Shortest of 2 paths: <code>packages/api · json5</code></p>
 <details><summary>All paths</summary><ul><li><code>packages/api · json5</code></li><li><code>packages/web · json5</code></li></ul></details></section>
 
+
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-ansi-regex_403.0.0_40prod" data-name="ansi-regex" data-severity="-4" data-rank="4">
 <td class="library-column"><code>ansi-regex</code><span class="dependency-kind">Transitive</span></td>
@@ -348,6 +350,7 @@ details{max-width:100%}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 1 path: <code>packages/api · strip-ansi &gt; ansi-regex</code></p>
 <details><summary>All paths</summary><ul><li><code>packages/api · strip-ansi &gt; ansi-regex</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><details><summary>1 installed package requires it</summary><ul><li><code>strip-ansi@4.0.0</code> requires <code>^3.0.0</code> (prod)</li></ul></details></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-ws_408.17.0_40prod" data-name="ws" data-severity="-5" data-rank="5">
@@ -371,6 +374,7 @@ details{max-width:100%}
 <p>Shortest of 1 path: <code>packages/api · ws</code></p>
 <details><summary>All paths</summary><ul><li><code>packages/api · ws</code></li></ul></details></section>
 
+
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-path-to-regexp_401.2.1_40prod" data-name="path-to-regexp" data-severity="-6" data-rank="6">
 <td class="library-column"><code>path-to-regexp</code><span class="dependency-kind">Transitive</span></td>
@@ -392,6 +396,7 @@ details{max-width:100%}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 1 path: <code>packages/api · page &gt; path-to-regexp</code></p>
 <details><summary>All paths</summary><ul><li><code>packages/api · page &gt; path-to-regexp</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><details><summary>1 installed package requires it</summary><ul><li><code>page@1.11.6</code> requires <code>~1.2.1</code> (prod)</li></ul></details></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-cookie_400.4.1_40prod" data-name="cookie" data-severity="-7" data-rank="7">
@@ -414,6 +419,7 @@ details{max-width:100%}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 3 paths: <code>packages/shared · cookie-parser &gt; cookie</code></p>
 <details><summary>All paths</summary><ul><li><code>packages/shared · cookie-parser &gt; cookie</code></li><li><code>packages/api · @harborview/shared &gt; cookie-parser &gt; cookie</code></li><li><code>packages/web · @harborview/shared &gt; cookie-parser &gt; cookie</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><details><summary>1 installed package requires it</summary><ul><li><code>cookie-parser@1.4.6</code> requires <code>0.4.1</code> (prod)</li></ul></details></section>
 
 </details></td></tr></tbody></table></div>
 
@@ -455,6 +461,7 @@ details{max-width:100%}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 1 path: <code>packages/web · minimist</code></p>
 <details><summary>All paths</summary><ul><li><code>packages/web · minimist</code></li></ul></details></section>
+
 
 </details></td></tr></tbody></table></div>
 
@@ -812,7 +819,7 @@ details{max-width:100%}
 <h3 id="publisher-check">Publisher advisories</h3><p>Publishers&#39; own advisories: 4 high advisories listed by the publisher only, not by OSV. The check is not complete: 4 public packages not checked, 1 package not proven public.</p><p>not complete; 14 of 14 repositories answered; 10 of 14 public packages checked; 4 public packages not checked, 1 package not proven public; answers from 2026-12-29 22:11 UTC to 2026-12-30 12:27 UTC.</p>
 <h4>Not checked</h4><ul><li>Its known advisories are published in another place (4): <code>ansi-regex</code>, <code>cookie-signature</code>, <code>minimist</code>, <code>node-serialize</code></li><li>Not proven to come from a public registry, so nobody was asked (1): <code>escape-html</code></li></ul>
 
-<h4>What this check can miss</h4><ul><li>A part of a larger project can be announced in the main project&#39;s repository. Audit finds that place when the vendor is known to it, or when GitHub&#39;s database already has an advisory for the package. The first advisory can be missed.</li><li>A publisher can announce some advisories in one repository and others in a second place.</li><li>A Python name that mixes <code>-</code>, <code>_</code> and <code>.</code> may not be found in GitHub&#39;s database.</li><li>A package that an upgrade newly brings in was not checked. Run Audit again after the upgrade.</li><li>An advisory whose text settles no version at all is listed as undecided and does not hold back a target.</li></ul>
+<h4>What this check can miss</h4><ul><li>A part of a larger project can be announced in the main project&#39;s repository. Audit finds that place when the vendor is known to it, or when GitHub&#39;s database already has an advisory for the package. The first advisory can be missed.</li><li>A publisher can announce some advisories in one repository and others in a second place.</li><li>A Python name that mixes <code>-</code>, <code>_</code> and <code>.</code> may not be found in GitHub&#39;s database.</li><li>An advisory whose text settles no version at all is listed as undecided.</li></ul>
 
 <p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md">Dependency Audit rules</a></p>
 </section>

@@ -38,7 +38,7 @@
 <details class="ledger no-print" id="ledger"><summary>Saved dependency records</summary>
 
 <section class="scope" id="uses"><h2>Direct dependencies that bring in an affected package</h2><p class="sub">What the project declares and what is installed. A place in the code is a hint, and does not say that the weak code runs.</p>
-<ul><li><code>node</code> · <strong>zazzles-fixture-direct 1.0.0</strong> · prod · declared <code>^1.0.0</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:node/package.json:zazzles-fixture-direct</code></li><li><code>node</code> · <strong>zazzles-fixture-parent 1.0.0</strong> · prod · declared <code>1.0.0</code> in dependencies · 2 affected copies · Use not assessed · <code>dep:node/package.json:zazzles-fixture-parent</code></li><li><code>pnpm</code> · <strong>zazzles-fixture-direct 1.0.0</strong> · prod · declared <code>^1.0.0</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:pnpm/package.json:zazzles-fixture-direct</code></li><li><code>pnpm</code> · <strong>zazzles-fixture-parent 1.0.0</strong> · prod · declared <code>1.0.0</code> in dependencies · 2 affected copies · Use not assessed · <code>dep:pnpm/package.json:zazzles-fixture-parent</code><details><summary>1 required range for an affected package, as installed</summary><ul><li><code>zazzles-fixture-retainer@1.0.0 → zazzles-fixture-child (prod)</code></li></ul></details></li><li><code>pnpm</code> · <strong>zazzles-fixture-retainer 1.0.0</strong> · prod · declared <code>1.0.0</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:pnpm/package.json:zazzles-fixture-retainer</code><details><summary>1 required range for an affected package, as installed</summary><ul><li><code>zazzles-fixture-parent@1.0.0 → zazzles-fixture-child 1.0.0 (prod)</code></li></ul></details></li><li><code>php</code> · <strong>fixture/framework 1.0.0</strong> · prod · declared <code>1.0.0</code> in composer.json · brings in <code>fixture/cache 1.0.0</code> · Use not assessed</li><li><code>php</code> · <strong>fixture/testkit 1.0.0</strong> · dev · declared <code>^1.0</code> in composer.json · brings in <code>fixture/testkit 1.0.0</code> · Use not assessed</li><li><code>python</code> · <strong>zazzles-fixture-parent 1.0.0</strong> · prod · declared <code>==1.0.0</code> in pyproject.toml · brings in <code>zazzles-fixture-child 1.0.0</code> · Use not assessed</li></ul></section></details>
+<ul><li><code>node</code> · <strong>zazzles-fixture-direct 1.0.0</strong> · prod · declared <code>^1.0.0</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:node/package.json:zazzles-fixture-direct</code></li><li><code>node</code> · <strong>zazzles-fixture-parent 1.0.0</strong> · prod · declared <code>1.0.0</code> in dependencies · 2 affected copies · Use not assessed · <code>dep:node/package.json:zazzles-fixture-parent</code></li><li><code>pnpm</code> · <strong>zazzles-fixture-direct 1.0.0</strong> · prod · declared <code>^1.0.0</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:pnpm/package.json:zazzles-fixture-direct</code></li><li><code>pnpm</code> · <strong>zazzles-fixture-parent 1.0.0</strong> · prod · declared <code>1.0.0</code> in dependencies · 2 affected copies · Use not assessed · <code>dep:pnpm/package.json:zazzles-fixture-parent</code></li><li><code>pnpm</code> · <strong>zazzles-fixture-retainer 1.0.0</strong> · prod · declared <code>1.0.0</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:pnpm/package.json:zazzles-fixture-retainer</code></li><li><code>php</code> · <strong>fixture/framework 1.0.0</strong> · prod · declared <code>1.0.0</code> in composer.json · brings in <code>fixture/cache 1.0.0</code> · Use not assessed</li><li><code>php</code> · <strong>fixture/testkit 1.0.0</strong> · dev · declared <code>^1.0</code> in composer.json · brings in <code>fixture/testkit 1.0.0</code> · Use not assessed</li><li><code>python</code> · <strong>zazzles-fixture-parent 1.0.0</strong> · prod · declared <code>==1.0.0</code> in pyproject.toml · brings in <code>zazzles-fixture-child 1.0.0</code> · Use not assessed</li></ul></section></details>
 <style>:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
@@ -302,6 +302,7 @@ details{max-width:100%}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 1 path: <code>. · zazzles-fixture-parent &gt; zazzles-fixture-child</code></p>
 <details><summary>All paths</summary><ul><li><code>. · zazzles-fixture-parent &gt; zazzles-fixture-child</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><details><summary>1 installed package requires it</summary><ul><li><code>node_modules/zazzles-fixture-parent</code> requires <code>1.0.0</code> (prod)</li></ul></details></section>
 <p>Unresolved: GHSA-xxxx-xxxx-xxxx</p>
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-zazzles-fixture-direct_401.0.0_40prod" data-name="zazzles-fixture-direct" data-severity="4">
@@ -323,6 +324,7 @@ details{max-width:100%}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 1 path: <code>. · zazzles-fixture-direct</code></p>
 <details><summary>All paths</summary><ul><li><code>. · zazzles-fixture-direct</code></li></ul></details></section>
+
 <p>Unresolved: GHSA-xxxx-xxxx-xxxx</p>
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-zazzles-fixture-second_401.0.0_40prod" data-name="zazzles-fixture-second" data-severity="4">
@@ -344,6 +346,7 @@ details{max-width:100%}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 1 path: <code>. · zazzles-fixture-parent &gt; zazzles-fixture-second</code></p>
 <details><summary>All paths</summary><ul><li><code>. · zazzles-fixture-parent &gt; zazzles-fixture-second</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><details><summary>1 installed package requires it</summary><ul><li><code>node_modules/zazzles-fixture-parent</code> requires <code>1.0.0</code> (prod)</li></ul></details></section>
 <p>Unresolved: GHSA-xxxx-xxxx-xxxx</p>
 </details></td></tr></tbody></table></div>
 
@@ -392,6 +395,7 @@ details{max-width:100%}
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-PKSA-test-0001-0000">PKSA-test-0001-0000</a> · <span class="advisory-severity">high</span></li></ul>
 
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit does not have the range of every installed package that requires it.</p></section>
 <p>Unresolved: PKSA-test-0001-0000</p>
 </details></td></tr></tbody></table></div>
 
@@ -428,6 +432,7 @@ details{max-width:100%}
 <tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-1-dev-detail-0"><summary>1 advisory · 0 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-PKSA-test-0002-0000">PKSA-test-0002-0000</a> · <span class="advisory-severity">high</span></li></ul>
+
 
 <p>Unresolved: PKSA-test-0002-0000</p>
 </details></td></tr></tbody></table></div>
@@ -476,6 +481,7 @@ details{max-width:100%}
 <tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-2-prod-detail-0"><summary>1 advisory · 0 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-CVE-2026-11111">CVE-2026-11111</a> · <span class="advisory-severity">unknown</span></li></ul>
+
 
 
 </details></td></tr></tbody></table></div>
@@ -529,6 +535,7 @@ details{max-width:100%}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 1 path: <code>. · zazzles-fixture-parent &gt; zazzles-fixture-child</code></p>
 <details><summary>All paths</summary><ul><li><code>. · zazzles-fixture-parent &gt; zazzles-fixture-child</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><details><summary>2 installed packages require it</summary><ul><li><code>zazzles-fixture-retainer@1.0.0</code> · range not recorded (prod)</li><li><code>zazzles-fixture-parent@1.0.0</code> requires <code>1.0.0</code> (prod)</li></ul></details></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-3-zazzles-fixture-direct_401.0.0_40prod" data-name="zazzles-fixture-direct" data-severity="4">
@@ -552,6 +559,7 @@ details{max-width:100%}
 <p>Shortest of 1 path: <code>. · zazzles-fixture-direct</code></p>
 <details><summary>All paths</summary><ul><li><code>. · zazzles-fixture-direct</code></li></ul></details></section>
 
+
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-3-zazzles-fixture-second_401.0.0_40prod" data-name="zazzles-fixture-second" data-severity="4">
 <td class="library-column"><code>zazzles-fixture-second</code><span class="dependency-kind">Transitive</span></td>
@@ -573,6 +581,7 @@ details{max-width:100%}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 1 path: <code>. · zazzles-fixture-parent &gt; zazzles-fixture-second</code></p>
 <details><summary>All paths</summary><ul><li><code>. · zazzles-fixture-parent &gt; zazzles-fixture-second</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><details><summary>1 installed package requires it</summary><ul><li><code>zazzles-fixture-parent@1.0.0</code> · range not recorded (prod)</li></ul></details></section>
 
 </details></td></tr></tbody></table></div>
 
@@ -625,6 +634,7 @@ details{max-width:100%}
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-FIXTURE-2026-1">FIXTURE-2026-1</a> · <span class="advisory-severity">unknown</span></li></ul>
 
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit does not have the range of every installed package that requires it.</p></section>
 
 </details></td></tr></tbody></table></div>
 

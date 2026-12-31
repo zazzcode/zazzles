@@ -82,9 +82,17 @@ The action table was the only place with the declared range of a direct dependen
 for all projects takes both: **Direct dependencies that bring in an affected package**, with the installed version, the declared range, the
 scope, the places in the code and the release notes. It keeps the id `uses` and the sentence that a place is a hint.
 
-**Per-dependency detail** had one more fact: the range that a package on the way requires of the affected package. The list now has it, for
-every project. Rule: a range is a fact when the package that requires it keeps its release in that recommendation. The range of a proposed
-release is advice, so it leaves with the proposal.
+### D-5b — A required range stands at the package that it is about
+
+**Per-dependency detail** had one more fact: the range that an installed package requires of the affected package. It now stands in the
+details of the affected package, under **Required ranges**, for every project. It does not stand under a direct dependency: a saved
+recommendation also names copies that its dependency does not bring in, so a range could stand at a dependency that has nothing to do with it.
+
+- **Counted copies** (npm, pnpm, Yarn) name every installed package that requires them, with the range of today. `pnpm-lock.yaml` has no
+  ranges. There a saved recommendation gives the range when it has the one of the installed release, and otherwise the row says "range not recorded".
+- **Without counted copies** the saved recommendations are the only source. For a package that a recommendation moves they have the range of
+  the proposed release. That range is advice and leaves. When no other recommendation has the range of today, the page says
+  "Audit does not have the range of every installed package that requires it."
 
 ### D-6 — Runtime
 
@@ -124,6 +132,7 @@ This is the only change to `summary.md`. A summary under the limit has the whole
 | Support dates of proposed releases that are not the recorded fix. Compatibility rows of a proposed database driver | the selection that `withoutPlanned` makes, for all projects |
 | Filters and links for phases, refactor and decisions, and the filter of the action table | `report-sort.js`. `internal/reportview` is shared with Code Scan and does not change |
 | "Audit the project again after the change" | `not_built.go` `laterNote` |
+| What the check of publisher advisories can miss **about an upgrade**. The guide to advisory sources says it | `digest/publisher.go` `PublisherLimits` |
 
 ## What stays
 
@@ -136,7 +145,7 @@ workspace members and selected copies, coverage, run conditions, evidence, count
 | | Criterion | Check |
 | --- | --- | --- |
 | P1 | No report has a part from [What leaves](#what-leaves): none of the ids, `data-record` values and headings, no recorded command, no link to an id that is not on the page, no proposed database driver, no range of a proposed release | New `TestReportShowsOnlyFindings`, over the 13 samples and the saved bundles in `audit/testdata`, with and without a plan page, for npm, pnpm, Yarn, Python, Composer and Maven |
-| P2 | Every fact of `findings.json` about a vulnerable package is on the page: name, version, scope, severity, recorded fix, paths, each advisory with its IDs, title, score, ranges and fixed versions; each affected copy with its location; deprecated and abandoned packages; the ranges of [D-5](#d-5--direct-dependencies-keep-what-only-the-action-table-showed); each runtime row and database service with its end; the installed drivers; the available update of a package | New `TestReportShowsEveryFinding`, which reads the data and not a saved page, over the same inputs. No saved audit has an affected package of an image, so `TestImagePackagesStayInTheReport` makes one |
+| P2 | Every fact of `findings.json` about a vulnerable package is on the page: name, version, scope, severity, recorded fix, paths, each advisory with its IDs, title, score, ranges and fixed versions; each affected copy with its location; deprecated and abandoned packages; the declared ranges of [D-5](#d-5--direct-dependencies-keep-what-only-the-action-table-showed) and the required ranges of [D-5b](#d-5b--a-required-range-stands-at-the-package-that-it-is-about); each runtime row and database service with its end; the installed drivers; the available update of a package | New `TestReportShowsEveryFinding`, which reads the data and not a saved page, over the same inputs. No saved audit has an affected package of an image, so `TestImagePackagesStayInTheReport` makes one |
 | P3 | The sentence at the top is the one of [D-2](#d-2--the-sentence-at-the-top) | A table with a case for each row |
 | P4 | [D-3](#d-3--no-fix-available-was-not-true): capital, vuln-symfony and Maven | A table; a control where one advisory of two names a fix |
 | P5 | The data files do not change | Replay of the saved bundles: the four files are byte for byte those of `stage`, except the pointer of [D-9](#d-9--one-pointer-in-summarymd), which has its own test. The existing goldens of `digest.md` and `summary.md` pass unchanged |
@@ -151,7 +160,7 @@ No assertion about a fact becomes weaker. When a test holds both, the part about
 | Slice | Branch | Base | Counted files | Boundary check |
 | --- | --- | --- | --- | --- |
 | 15a: the digest gives fact and plan as separate parts, the contract, two older samples | `audit-report-findings-only` | `stage` | 18, and 2 generated | No golden page and no other sample changes |
-| 15b: the page, its tests, the samples, the standard | `audit-report-page` | 15a | 66, and 13 generated | P1 to P7 |
+| 15b: the page, its tests, the samples, the standard | `audit-report-page` | 15a | 70, and 13 generated | P1 to P7 |
 | 15c: the guides | `audit-report-guides` | 15b | 11 | The guides name only parts that the page has |
 | 15d: the code that nothing uses any more | `audit-report-unused-code` | 15c | 37 | No published page and no golden changes by a byte |
 | 15e: the header of the plan page, `Zazzles \| Dependency Audit`, asked for by the owner on 2026-12-30 | `audit-report-header` | 15d | 4, and 13 generated | Only the header changes on a page |

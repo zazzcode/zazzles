@@ -36,6 +36,15 @@ type CandidateOverview struct {
 	EdgeGaps           []CandidateGapSummary
 	Sources            []CandidateProjectSources
 	Runtimes           []CandidateRuntimeSummary
+	Required           []CandidateRequirement
+}
+
+// CandidateRequirement is what one package requires of an installed package version, as a saved recommendation has it.
+type CandidateRequirement struct {
+	Project, Ecosystem, Package, Version string
+	From, Range, Kind                    string
+	// Moved is set when the recommendation changes the release of From. Range is then that of the proposed release.
+	Moved bool
 }
 
 // RuntimeBaseline is the companion's runtime baseline of a project's runtime, or nil when the
@@ -79,8 +88,6 @@ type CandidateRecommendationSummary struct {
 	Project, Ecosystem, ID, Controller, Location, Manifest, Declaration, Scope string
 	Actions                                                                    []CandidateActionSummary
 	Covered, Remaining                                                         []CandidateLocationSummary
-	// Requires lists what installed packages require of the affected copies, as "from → name range (kind)".
-	Requires []string
 	// InstalledDeprecated is set when the registry flags the controller's installed release.
 	InstalledDeprecated bool
 }

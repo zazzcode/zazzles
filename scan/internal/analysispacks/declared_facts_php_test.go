@@ -265,3 +265,32 @@ func TestPHPExitLookup(t *testing.T) {
 		t.Errorf("got %d hits and %g allocations, want two and zero", hits, allocs)
 	}
 }
+
+// TestPHPDoctrineFluentSetters checks every accepted key independently
+// of the reader and keeps the exact lookup allocation free.
+func TestPHPDoctrineFluentSetters(t *testing.T) {
+	names := []string{
+		"setmaxresults", "setfirstresult", "distinct", "setcacheable", "setcacheregion", "setlifetime",
+		"setcachemode", "resetdqlpart", "resetdqlparts", "sethint", "sethydrationmode", "usequerycache",
+		"enableresultcache", "disableresultcache", "setresultcachelifetime", "setresultcacheid",
+		"setlockmode", "setfetchmode", "setquerycachelifetime",
+	}
+	misses := []string{"", "setMaxResults", "resetdqlpar", "resetdqlpartx", "resetdqlpartss", "setparameter"}
+	hits := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, k := range names {
+			if _, ok := PHPDoctrineFluentSetters.Get(k); ok {
+				hits++
+			}
+		}
+		for _, k := range misses {
+			if _, ok := PHPDoctrineFluentSetters.Get(k); ok {
+				t.Fatalf("accepted %q", k)
+			}
+		}
+	})
+	if hits != 19 || allocations != 0 {
+		t.Fatalf("got %d hits and %v allocations", hits, allocations)
+	}
+}

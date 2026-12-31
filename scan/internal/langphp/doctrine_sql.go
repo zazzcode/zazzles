@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 const (
@@ -302,14 +303,8 @@ func doctrineBuilderRoot(operation string) bool {
 // and contribute neither query text nor a bound value.
 // https://www.doctrine-project.org/projects/doctrine-orm/en/2.20/reference/query-builder.html
 func doctrineFluent(method string) bool {
-	switch method {
-	case "setmaxresults", "setfirstresult", "distinct", "setcacheable", "setcacheregion", "setlifetime",
-		"setcachemode", "resetdqlpart", "resetdqlparts", "sethint", "sethydrationmode", "usequerycache",
-		"enableresultcache", "disableresultcache", "setresultcachelifetime", "setresultcacheid",
-		"setlockmode", "setfetchmode", "setquerycachelifetime":
-		return true
-	}
-	return false
+	_, ok := analysispacks.PHPDoctrineFluentSetters.Get(method)
+	return ok
 }
 
 func (f *phpFlow) doctrineORMParameters(n *sitter.Node, q phpValue, method string, values []phpValue) (phpValue, bool) {

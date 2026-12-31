@@ -418,7 +418,7 @@ func continuationCall(fn *sitter.Node, src []byte) bool {
 		return false
 	}
 	switch prop.Utf8Text(src) {
-	case "then", "catch", "finally":
+	case analysispacks.JSThen, analysispacks.JSCatch, analysispacks.JSFinally:
 		return true
 	}
 	return false

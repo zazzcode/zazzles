@@ -32,7 +32,7 @@ func (s *moduleSet) nodeCompletion(m *sourceModule, call, arg *sitter.Node) bool
 	file, _ := fsCoreModule(module)
 	switch plain := strings.TrimPrefix(module, "node:"); {
 	case plain == "timers":
-		return (name == "setTimeout" || name == "setInterval" || name == "setImmediate") && sameNode(argumentAt(args, 0), arg)
+		return (name == analysispacks.JSSetTimeout || name == analysispacks.JSSetInterval || name == analysispacks.JSSetImmediate) && sameNode(argumentAt(args, 0), arg)
 	case file:
 		if name == "watch" || name == "watchFile" {
 			return false

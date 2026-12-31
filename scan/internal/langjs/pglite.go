@@ -101,7 +101,7 @@ func (s *moduleSet) pgliteSource(m *sourceModule, v *sitter.Node, depth int) []a
 					if s.pgliteClass(m, obj) {
 						return []analysis.Evidence{m.evidence("sink_binding", v)}
 					}
-				case "catch", "finally":
+				case analysispacks.JSCatch, analysispacks.JSFinally:
 					return s.pgliteSource(m, obj, depth+1)
 				}
 			}

@@ -644,7 +644,7 @@ var nodeStandard = func() map[string]bool {
 // languageGlobals are the objects of the language and of Node that need no import.
 var languageGlobals = func() map[string]bool {
 	out := map[string]bool{}
-	for _, name := range strings.Fields("JSON Object Array String Number Math Promise console process Buffer URL URLSearchParams Date RegExp Map Set WeakMap Reflect Symbol Error Intl BigInt encodeURIComponent encodeURI escape require fetch setTimeout parseInt parseFloat Boolean structuredClone") {
+	for _, name := range strings.Fields("JSON Object Array String Number Math " + analysispacks.JSPromise + " console process Buffer URL URLSearchParams Date RegExp Map Set WeakMap Reflect Symbol Error Intl BigInt encodeURIComponent encodeURI escape require fetch " + analysispacks.JSSetTimeout + " parseInt parseFloat Boolean structuredClone") {
 		out[name] = true
 	}
 	return out

@@ -616,3 +616,58 @@ var JSReceiverReads = declare(lang.JavaScript, tagReceiverRead, map[string]JSRec
 	JSSome:     {},
 	"values":   {},
 })
+
+const (
+	// JSPromise also identifies the global constructor in a forwarding wrapper.
+	JSPromise = "Promise"
+	// JSCatch also marks the error handler of a forwarded promise.
+	JSCatch = "catch"
+	// JSFinally also tells the reader to follow a promise back to its receiver.
+	JSFinally = "finally"
+	// JSReplace also marks a single replacement in a known template.
+	JSReplace = "replace"
+	// JSReplaceAll also distinguishes a global replacement from a single literal change.
+	JSReplaceAll = "replaceAll"
+	// JSSetImmediate also selects the first argument of the corresponding Node timer.
+	JSSetImmediate = "setImmediate"
+	// JSSetInterval also marks a repeating timer in the browser reader.
+	JSSetInterval = "setInterval"
+	// JSSetTimeout also tells the reader to check a module for browser calls.
+	JSSetTimeout = "setTimeout"
+	// JSThen also identifies continuations that take their input in the first parameter.
+	JSThen = "then"
+)
+
+// JSCallback marks names the reader treats as able to invoke a supplied function.
+type JSCallback struct{}
+
+// JSCallbacks lists candidates for the language callback check. The reader
+// still resolves project bindings and counts receiver writes independently.
+var JSCallbacks = declare(lang.JavaScript, tagCallback, map[string]JSCallback{
+	JSPromise:        {},
+	JSCatch:          {},
+	JSEvery:          {},
+	JSFilter:         {},
+	JSFinally:        {},
+	JSFind:           {},
+	"findIndex":      {},
+	"findLast":       {},
+	"findLastIndex":  {},
+	JSFlatMap:        {},
+	JSForEach:        {},
+	"from":           {},
+	JSMap:            {},
+	"nextTick":       {},
+	"queueMicrotask": {},
+	JSReduce:         {},
+	"reduceRight":    {},
+	JSReplace:        {},
+	JSReplaceAll:     {},
+	JSSetImmediate:   {},
+	JSSetInterval:    {},
+	JSSetTimeout:     {},
+	JSSome:           {},
+	"sort":           {},
+	JSThen:           {},
+	"toSorted":       {},
+})

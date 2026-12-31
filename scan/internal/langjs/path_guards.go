@@ -212,7 +212,7 @@ func (scan *pathGuardScan) run(u *analysis.CandidateUse, call *sitter.Node) {
 	}
 }
 
-var replaceNegatedClass = regexp.MustCompile(`\.replace(?:All)?\(\s*/\[\^([^\]\\/]*)\]\+?/g[a-z]*\s*,\s*("[^"/\\]*"|'[^'/\\]*')\s*\)\s*$`)
+var replaceNegatedClass = regexp.MustCompile(`\.` + analysispacks.JSReplace + `(?:All)?\(\s*/\[\^([^\]\\/]*)\]\+?/g[a-z]*\s*,\s*("[^"/\\]*"|'[^'/\\]*')\s*\)\s*$`)
 
 // separatorStrippingReplace reports `x.replace(/[^allowed]/g, "_")` whose
 // allowed class and replacement contain no path separator: the result is a

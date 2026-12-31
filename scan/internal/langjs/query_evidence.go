@@ -161,7 +161,7 @@ func nativeStringOperation(m *sourceModule, n *sitter.Node) bool {
 		return false
 	}
 	switch prop.Utf8Text(m.src) {
-	case "substring", "substr", analysispacks.JSSlice, "replace", "trim":
+	case "substring", "substr", analysispacks.JSSlice, analysispacks.JSReplace, "trim":
 		return true
 	}
 	return false

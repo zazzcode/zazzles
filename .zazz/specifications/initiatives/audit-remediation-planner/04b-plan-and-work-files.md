@@ -1,7 +1,7 @@
 # Audit remediation planner 04b — The plan file and the work file
 
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
-**Drafted:** 2026-12-30 (model: Claude Opus 5.6) · **State:** 04b-1 is built, not reviewed. 04b-2 is not started
+**Drafted:** 2026-12-30 (model: Claude Opus 5.6) · **State:** 04b-1 is built, reviewed once and repaired. 04b-2 is not started
 **Follows:** [the owner's decision O8](implementation-plan.md#two-files-each-with-one-job), [09a](09a-page-after-the-work.md) and [09b](09b-pull-request-list.md)
 
 [Capability](#capability) · [Slices](#slices) · [Decisions](#decisions) · [Tests that change](#existing-tests-and-saved-outputs-that-change) ·

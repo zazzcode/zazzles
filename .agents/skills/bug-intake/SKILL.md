@@ -39,6 +39,9 @@ merge, or undelegated Ready promotion.
 - `direnv` when the repository contains `.envrc`
 - In a cloud session (no local `.bare/` container): GitHub access to fetch the
   integration branch and create a working branch or checkout from `origin/<integration>`
+- In a restricted terminal sandbox: `git pull`, `git fetch`, `gh`, `wt`, and
+  `direnv allow` may require unsandboxed execution; check the sandbox note in
+  `references/workspace-and-comments.md` before Step 1.3 or Step 2
 
 ## Workflow
 
@@ -52,8 +55,8 @@ merge, or undelegated Ready promotion.
    reproducing the bug:
    - **Local `.bare/` container:** check `git -C <integration> status --short --branch`
      first; if any tracked or untracked changes appear, stop and report them.
-     Otherwise fast-forward (`git -C <integration> pull --ff-only`) and fetch
-     `origin <integration>:refs/remotes/origin/<integration>`.
+     Otherwise fast-forward (`git -C <integration> pull --ff-only`) and run
+     `git --git-dir=.bare fetch origin <integration>:refs/remotes/origin/<integration>`.
    - **Cloud session:** check `git status --short --branch` is clean, then fetch
      `origin/<integration>` from GitHub using the cloud procedure in
      `references/workspace-and-comments.md`.
@@ -67,9 +70,9 @@ when running from `<repo-container>`, which is not itself a Git checkout.
 1. Fetch the issue body, state, labels, and **all comments**
    (`gh issue view <num> --comments`).
 2. Check whether the issue is already closed, already labeled as active work,
-   already linked to an open or merged PR (`gh pr list --state all --search "<num>"`),
-   or already has an active sibling worktree (`wt -C .bare list` or
-   `git --git-dir=.bare worktree list`).
+   already linked to an open or merged PR (`gh pr list --state all --search "<num>"`;
+   filter incidental matches against `git log` in Step 3), or already has an
+   active sibling worktree (`git --git-dir=.bare worktree list`, or `wt -C .bare list`).
 3. Stop and report before taking action when:
    - the issue is already closed (unless explicitly asked to verify a regression or reopen)
    - the issue is already labeled as active work (unless explicitly resuming existing work)
@@ -82,14 +85,22 @@ updated integration checkout (read-only). Check any linked specifications,
 evaluations, or sample fixtures referenced by the issue.
 
 Reproduce or verify directly against the integration head whenever feasible,
-writing temporary artifacts outside every worktree (for example under `/tmp/`).
+writing temporary artifacts outside every worktree (for example under `/tmp/`)
+and removing them once verification finishes. Before classifying an issue as
+**Already resolved**, verify every contract requirement in the issue (expected
+behavior, regression test coverage, and any linked cleanup or spec notes—not
+only whether the runtime symptom disappeared). If only part of the issue is
+resolved, do not close under Step 4A: keep the issue open and route into
+Step 4B (**Still exists and actionable** when the remaining gap is clear and
+authorized, noting what is already resolved and what remains in the start
+comment, or **Needs rethink, decision, or spec** when owner input is needed).
 Classify the issue into one of three outcomes:
 
 | Outcome | Meaning | Next step |
 | --- | --- | --- |
-| **Already resolved** | Later work fixed the full defect, verified on the current integration head | Go to [Step 4A](#4a-already-resolved-comment-and-close) |
-| **Needs rethink, decision, or spec** | Open design choices remain in the issue, the subsystem changed enough that the original premise no longer holds, or scope outgrows an issue | Go to [Step 4B](#4b-still-exists-align-then-create-worktree) and **pause before creating a worktree** |
-| **Still exists and actionable** | Observed vs. expected behavior, reproduction, and acceptance criteria are clear with no unresolved owner decision | Go to [Step 4B](#4b-still-exists-align-then-create-worktree) |
+| **Already resolved** | Later work satisfied the full issue contract (behavior, tests, and cleanup), verified on the current integration head | Go to [Step 4A](#4a-already-resolved-comment-and-close) |
+| **Needs rethink, decision, or spec** | Open design choices remain, the premise changed, scope outgrows an issue, or a partial resolution needs owner direction | Go to [Step 4B](#4b-still-exists-align-then-create-worktree) and **pause before creating a worktree** |
+| **Still exists and actionable** | Observed vs. expected behavior, reproduction, and acceptance criteria for the issue (or remaining gap) are clear with no unresolved owner decision | Go to [Step 4B](#4b-still-exists-align-then-create-worktree) |
 
 ### 4A. Already resolved: comment and close
 
@@ -98,17 +109,22 @@ Classify the issue into one of three outcomes:
    verification command run on the current integration head, and the observed
    result. Keep secrets, raw logs, and machine-local paths out of public comments.
 3. Confirm closure is authorized (explicitly requested in the intake instruction
-   or confirmed by the owner). If only part of the issue is resolved, keep the
-   issue open, post what was resolved, and state the remaining gap.
-4. Post the resolution comment using the template in
-   `references/workspace-and-comments.md`, remove any active-work label if
-   present, and close as completed (`gh issue close <num> --reason completed`,
+   or confirmed by the owner) and the full issue contract is satisfied (partial
+   resolution routes to Step 4B, not Step 4A).
+4. Post the resolution comment using the template and `gh issue comment <num> --body-file <file>`
+   pattern in `references/workspace-and-comments.md`, remove any active-work label
+   if present, and close as completed (`gh issue close <num> --reason completed`,
    from inside `<integration>/` or with `--repo <owner>/<repo>`).
-5. Stop. Do not create a worktree.
+5. Verify the final issue state (`gh issue view <num> --json state,stateReason`)
+   and confirm `<integration>` remains clean (`git -C <integration> status --short --branch`).
+   Stop. Do not create a worktree or ephemeral run log; the public resolution
+   comment is the durable record.
 
 ### 4B. Still exists: align, then create worktree
 
-1. **Check authorization and blockers before creating a worktree:**
+1. **Check authorization and blockers before creating a worktree** (while paused
+   under any bullet below, do not create a worktree or mutate GitHub issue
+   labels or state):
    - If the issue leaves the approach open ("to be decided" or multiple options)
      or the subsystem changed materially so the bug needs a rethink: present
      your findings against the repo's design principles and architecture,

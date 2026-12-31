@@ -32,7 +32,7 @@ func (f *pythonFlow) interpreterOperation(n, fn *sitter.Node, nodes []*sitter.No
 		q = name
 	}
 	switch q {
-	case "jinja2.Template", "jinja2.environment.Template", "flask.render_template_string", "mako.template.Template":
+	case analysispacks.PythonJinjaTemplate, "jinja2.environment.Template", "flask.render_template_string", "mako.template.Template":
 		// Template source compiled by a verified engine (close-findings-gaps D-24).
 		family, contract, keyword = "code", "python-template-source-v1", "source"
 		if q == "mako.template.Template" {

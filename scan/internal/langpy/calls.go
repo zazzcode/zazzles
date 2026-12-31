@@ -24,7 +24,7 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 	if f.rebound(fn) {
 		defer func() { out = f.underOpenName(fn, out, given, own) }()
 	}
-	if q == "flask.render_template" {
+	if q == analysispacks.PythonFlaskRenderTemplate {
 		f.followedCall(n)
 		before := len(f.report.Uses)
 		f.templateUsed = map[string]bool{}

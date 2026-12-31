@@ -4,13 +4,17 @@ import (
 	"fmt"
 	"go/token"
 	"maps"
+	"regexp"
 	"slices"
 	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/lang"
 )
 
 // expectedDeclaredCounts makes additions and removals visible in review.
 func expectedDeclaredCounts() map[string]int {
 	return map[string]int{
+		"php/control_flow/PHPExitCall":                   2,
 		"php/callback/PHPCallback":                       37,
 		"php/input/PHPSymfonyInputMethod":                30,
 		"php/sql/PHPMySQLiCall":                          10,
@@ -26,6 +30,10 @@ func expectedDeclaredCounts() map[string]int {
 		"java/input/JavaRequestMethod":                   74,
 
 		"javascript/sql/JSSQLMethod": 7,
+
+		"javascript/control_flow/NodeProcessExit":      1,
+		"javascript/control_flow/JSNextNavigationExit": 5,
+		"javascript/redirect/JSNextNavigationRedirect": 2,
 
 		"javascript/authorization/JSModelWrite": 6,
 		"javascript/nosql/JSDocumentUpdate":     4,
@@ -65,12 +73,74 @@ func expectedDeclaredCounts() map[string]int {
 		"python/redirect/PythonRedirect":       9,
 		"python/ssrf/PythonNetworkClient":      15,
 
+		"python/control_flow/PythonExitCall": 4,
+
+		"python/input/PythonFrameworkInput": 1,
+		"python/sql/PythonConnectionCall":   5,
+		"python/path/PythonFileResponse":    4,
+		"python/code/PythonTemplateSource":  4,
+		"python/xss/PythonFrameworkOutput":  15,
+
 		"python/code/PythonCodeRoot":                       6,
 		"python/path/PythonPathRoot":                       10,
 		"python/deserialization/PythonDeserializationRoot": 8,
 		"python/sql/PythonSQLRoot":                         4,
 		"python/xss/PythonPageRoot":                        5,
 		"python/ssrf/PythonNetworkRoot":                    1,
+	}
+}
+
+// Only categories with a meaning across families belong here. The readers never consult this set.
+var sharedCategories = map[Tag]bool{
+	tagCallback:          true,
+	tagContentEffect:     true,
+	tagControlFlow:       true,
+	tagIndependentResult: true,
+	tagInput:             true,
+	TagNumericResult:     true,
+}
+
+var sharedCategoryName = regexp.MustCompile("^[a-z]+(_[a-z]+)*$")
+
+func checkDeclaredCategory(language lang.Language, tag Tag, shared bool) error {
+	family := FamilyForName(string(tag))
+	switch {
+	case shared && family != nil:
+		return fmt.Errorf("the shared category %q collides with a family", tag)
+	case shared && !sharedCategoryName.MatchString(string(tag)):
+		return fmt.Errorf("the shared category %q needs lower snake_case", tag)
+	case shared:
+		return nil
+	case family == nil:
+		return fmt.Errorf("unknown family or shared category %q", tag)
+	case !family.supports(language):
+		return fmt.Errorf("the family %q has no adapter for %s", tag, language)
+	}
+	return nil
+}
+
+func TestDeclaredCategories(t *testing.T) {
+	for _, tc := range []struct {
+		language      lang.Language
+		tag           Tag
+		shared, valid bool
+	}{
+		{lang.Python, tagControlFlow, true, true},
+		{lang.Python, TagCommand, false, true},
+		{lang.Python, TagCommand, true, false},
+		{lang.Python, "unknown_category", false, false},
+		{lang.Python, tagControlFlow, false, false},
+		{"unsupported", TagCommand, false, false},
+		{lang.Python, "ControlFlow", true, false},
+		{lang.Python, "control-flow", true, false},
+		{lang.Python, "control__flow", true, false},
+		{lang.Python, "_flow", true, false},
+		{lang.Python, "flow_", true, false},
+		{lang.Python, "", true, false},
+	} {
+		if err := checkDeclaredCategory(tc.language, tc.tag, tc.shared); (err == nil) != tc.valid {
+			t.Errorf("%s tag %q shared %t: got %v, want valid %t", tc.language, tc.tag, tc.shared, err, tc.valid)
+		}
 	}
 }
 
@@ -83,31 +153,8 @@ func TestDeclaredFactsCount(t *testing.T) {
 			t.Errorf("%s: two tables of one language, category and row type", key)
 		}
 		got[key] = len(table.Names)
-		family := FamilyForName(string(table.Tag))
-		if table.Tag == tagCallback {
-			if family != nil {
-				t.Errorf("%s: the callback category %q collides with a family", key, table.Tag)
-			}
-		} else if table.Tag == tagInput {
-			if family != nil {
-				t.Errorf("%s: the input category %q collides with a family", key, table.Tag)
-			}
-		} else if table.Tag == tagIndependentResult {
-			if family != nil {
-				t.Errorf("%s: the independent result category %q collides with a family", key, table.Tag)
-			}
-		} else if table.Tag == tagContentEffect {
-			if family != nil {
-				t.Errorf("%s: the content category %q collides with a family", key, table.Tag)
-			}
-		} else if table.Tag == TagNumericResult {
-			if family != nil {
-				t.Errorf("%s: the result category %q collides with a family", key, table.Tag)
-			}
-		} else if family == nil {
-			t.Errorf("%s: the category %q is no family of Families", key, table.Tag)
-		} else if !family.supports(table.Language) {
-			t.Errorf("%s: the family %q has no adapter for %s", key, table.Tag, table.Language)
+		if err := checkDeclaredCategory(table.Language, table.Tag, sharedCategories[table.Tag]); err != nil {
+			t.Errorf("%s: %v", key, err)
 		}
 		if !token.IsExported(table.Row) {
 			t.Errorf("%s: the row type needs a name of its own, which tells the tables of one category apart", key)

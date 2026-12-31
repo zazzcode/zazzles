@@ -39,6 +39,8 @@ func TestAuditPlanningGallery(t *testing.T) {
 		{"vulnapp-python", "https://github.com/AquilaX-AI/vulnapp-python", 10, 30, 30, false},
 		{"vuln-django-play-plus", "https://github.com/zazzcode/vuln-django-play-plus", 11, 88, 107, false},
 		{"DVWA", "https://github.com/digininja/DVWA", 1, 2, 2, true},
+		{"python-lockfiles", "", 10, 25, 31, true},
+		{"candidate-recommendations", "", 10, 7, 10, true},
 	} {
 		t.Run(sample.name, func(t *testing.T) {
 			dir := filepath.Join("../../docs/samples/dependency-audit", sample.name)

@@ -7,6 +7,7 @@ import (
 	"html/template"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	plan "github.com/zazzcode/zazzles/internal/remediationplan"
 )
@@ -122,11 +123,12 @@ func (v *listView) fill(r plan.Record, work, old *plan.Work) error {
 }
 
 // ReadList reads the list of a page, nil when the page has none, or has that of an earlier build which nobody changed.
-// Whoever changed it can have made a mistake, which is the error. Rule: a page with a script has a list. When it does not
-// stand where Audit writes it, another tool changed the page, and what somebody wrote would be lost without an error.
+// Whoever changed it can have made a mistake, which is the error. Rule: a page with a script has a list, and Audit writes
+// UTF-8. When the list is not found or the bytes are others, another tool changed the page, and what somebody wrote would be
+// lost without an error.
 func ReadList(page []byte) (*plan.Work, error) {
 	_, rest, found := bytes.Cut(page, []byte(`<script type="application/json" id="pull-requests">`))
-	if !found && bytes.Contains(bytes.ToLower(page), []byte("<script")) {
+	if !utf8.Valid(page) || bytes.IndexByte(page, 0) >= 0 || !found && bytes.Contains(bytes.ToLower(page), []byte("<script")) {
 		return nil, errors.New(listNotFound)
 	}
 	if !found {

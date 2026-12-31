@@ -60,6 +60,54 @@ type sheddable struct {
 	distance  int
 }
 
+type omittedEntry struct {
+	key  spanKey
+	item analysis.EvidenceOmission
+}
+
+// restoreOrphanedLossless restores any previously lossless-omitted item whose
+// last kept holder was just dropped, re-queuing it in remaining as a lossy
+// candidate. Checking widest spans first ensures restoring B in A ⊂ B ⊂ C
+// keeps A validly contained in B.
+func restoreOrphanedLossless(
+	dropped map[spanKey]bool,
+	holders []analysis.Evidence,
+	droppedLossless, remaining []sheddable,
+	entries []omittedEntry,
+) ([]sheddable, []sheddable, []omittedEntry) {
+	sort.Slice(droppedLossless, func(i, j int) bool {
+		a, b := droppedLossless[i], droppedLossless[j]
+		wa, wb := a.key.end-a.key.start, b.key.end-b.key.start
+		if wa != wb {
+			return wa > wb
+		}
+		return lessSheddable(a, b)
+	})
+	keptLossless := droppedLossless[:0]
+	restored := map[spanKey]bool{}
+	for _, d := range droppedLossless {
+		if hasKeptHolder(d.key, d.noSource, dropped, holders) {
+			keptLossless = append(keptLossless, d)
+			continue
+		}
+		delete(dropped, d.key)
+		restored[d.key] = true
+		d.contained = false
+		remaining = insertSheddable(remaining, d)
+	}
+	droppedLossless = keptLossless
+	if len(restored) > 0 {
+		filtered := entries[:0]
+		for _, e := range entries {
+			if !restored[e.key] {
+				filtered = append(filtered, e)
+			}
+		}
+		entries = filtered
+	}
+	return droppedLossless, remaining, entries
+}
+
 // budgetUse returns a reduced copy of use whose context leaves out the fewest
 // whole evidence items, in a fixed order, needed for fit(use) to hold. Blocking
 // and path evidence is never removed. The second result lists what was left out,
@@ -160,10 +208,6 @@ func budgetUse(use analysis.CandidateUse, fit func(analysis.CandidateUse) bool) 
 	// is later dropped, any lossless item left without a kept holder is
 	// restored and re-queued as lossy so it is neither falsely recorded as
 	// lossless nor stuck kept past the floor.
-	type omittedEntry struct {
-		key  spanKey
-		item analysis.EvidenceOmission
-	}
 	dropped := map[spanKey]bool{}
 	var entries []omittedEntry
 	var droppedLossless []sheddable
@@ -185,37 +229,7 @@ func budgetUse(use analysis.CandidateUse, fit func(analysis.CandidateUse) bool) 
 		if item.contained {
 			droppedLossless = append(droppedLossless, item)
 		} else if len(droppedLossless) > 0 {
-			// Check largest previously-dropped lossless items first so restoring
-			// an intermediate holder B in A ⊂ B ⊂ C keeps A validly contained in B.
-			sort.Slice(droppedLossless, func(i, j int) bool {
-				a, b := droppedLossless[i], droppedLossless[j]
-				if a.bytes != b.bytes {
-					return a.bytes > b.bytes
-				}
-				return lessSheddable(a, b)
-			})
-			keptLossless := droppedLossless[:0]
-			restored := map[spanKey]bool{}
-			for _, d := range droppedLossless {
-				if hasKeptHolder(d.key, d.noSource, dropped, holders) {
-					keptLossless = append(keptLossless, d)
-					continue
-				}
-				delete(dropped, d.key)
-				restored[d.key] = true
-				d.contained = false
-				remaining = insertSheddable(remaining, d)
-			}
-			droppedLossless = keptLossless
-			if len(restored) > 0 {
-				filtered := entries[:0]
-				for _, e := range entries {
-					if !restored[e.key] {
-						filtered = append(filtered, e)
-					}
-				}
-				entries = filtered
-			}
+			droppedLossless, remaining, entries = restoreOrphanedLossless(dropped, holders, droppedLossless, remaining, entries)
 		}
 		omitted := make([]analysis.EvidenceOmission, len(entries))
 		for i, e := range entries {
@@ -248,7 +262,9 @@ func holderItems(use analysis.CandidateUse) []analysis.Evidence {
 	if documentOperation(use) {
 		out := []analysis.Evidence{use.Sink}
 		if c := use.Completeness; c != nil {
-			out = append(out, c.Evidence["sink_binding"]...)
+			if binding := c.Evidence["sink_binding"]; len(binding) > 0 {
+				out = append(out, binding[:len(binding)-1]...)
+			}
 		}
 		for _, e := range use.Context {
 			if documentSourceKinds[e.Kind] {

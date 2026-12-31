@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -25,11 +26,12 @@ func sentEvidenceForProperty(t *testing.T, use analysis.CandidateUse) []analysis
 		var out []analysis.Evidence
 		out = append(out, use.Sink)
 		if use.Completeness != nil {
-			out = append(out, use.Completeness.Evidence["sink_binding"]...)
+			if binding := use.Completeness.Evidence["sink_binding"]; len(binding) > 0 {
+				out = append(out, binding[:len(binding)-1]...)
+			}
 		}
 		for _, e := range use.Context {
-			switch e.Kind {
-			case "handler", "helper_definition", "validation_schema", "validation_control", "condition_helper", "referenced_definition":
+			if documentSourceKinds[e.Kind] {
 				out = append(out, e)
 			}
 		}
@@ -393,5 +395,58 @@ func TestRequestBudgetShedsSourceExcerptsBeforeTargetedEvidence(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("shedding order = %v, want %v", got, want)
+	}
+}
+
+// TestRequestBudgetDocumentOperationHolders verifies that for a MongoDB
+// document-operation record, only evidence actually sent by documentPayload
+// (use.Sink, sink_binding[:len-1], and documentSourceKinds context items) can
+// act as a lossless holder.
+func TestRequestBudgetDocumentOperationHolders(t *testing.T) {
+	ev := func(kind, file string, from, to int) analysis.Evidence {
+		return analysis.Evidence{
+			Kind:   kind,
+			Text:   strings.Repeat("x", to-from),
+			SHA256: file,
+			Span:   analysis.Span{File: file, StartByte: from, EndByte: to, StartLine: 1, EndLine: 1},
+		}
+	}
+	unsentKind := ev("middleware_summary", "mw.js", 0, 400)        // not in documentSourceKinds
+	insideUnsent := ev("helper_definition", "mw.js", 50, 120)      // inside unsentKind only -> NOT lossless
+	trailingBinding := ev("sink_binding", "bind.js", 0, 300)       // binding[len-1], omitted from receiver_path -> NOT a holder
+	insideTrailing := ev("helper_definition", "bind.js", 20, 90)   // inside trailingBinding only -> NOT lossless
+	keptHandler := ev("handler", "route.js", 0, 500)               // in documentSourceKinds and onPath via dep
+	insideHandler := ev("helper_definition", "route.js", 100, 180) // inside keptHandler -> lossless
+	dep := ev("input_source", "route.js", 10, 20)
+
+	use := analysis.CandidateUse{
+		Kind:         "nosql_query_candidate",
+		APIModel:     &analysis.APIModel{ID: analysispacks.MongoDBDocumentContract},
+		Sink:         ev("sink", "store.js", 10, 20),
+		Dependencies: []analysis.Dependency{{Source: dep}},
+		Completeness: &analysis.Completeness{
+			Required: []string{"sink_binding"},
+			Evidence: map[string][]analysis.Evidence{
+				"sink_binding": {ev("sink_binding", "db.js", 0, 40), trailingBinding},
+			},
+		},
+		Context: []analysis.Evidence{unsentKind, insideUnsent, insideTrailing, keptHandler, insideHandler},
+	}
+
+	reduced, omitted := budgetUse(use, func(u analysis.CandidateUse) bool { return len(u.Context) <= 1 })
+	assertLosslessOmissionsContained(t, use, reduced, omitted)
+
+	bySpan := map[analysis.Span]analysis.EvidenceOmission{}
+	for _, o := range omitted {
+		bySpan[o.Span] = o
+	}
+	if o, ok := bySpan[insideHandler.Span]; !ok || !o.Lossless {
+		t.Fatalf("insideHandler should be omitted losslessly (held by kept handler), got %+v", omitted)
+	}
+	if o, ok := bySpan[insideUnsent.Span]; !ok || o.Lossless {
+		t.Fatalf("insideUnsent must not be recorded lossless (unsent kind is not in documentSourceKinds), got %+v", omitted)
+	}
+	if o, ok := bySpan[insideTrailing.Span]; !ok || o.Lossless {
+		t.Fatalf("insideTrailing must not be recorded lossless (trailing sink_binding is not sent in receiver_path), got %+v", omitted)
 	}
 }

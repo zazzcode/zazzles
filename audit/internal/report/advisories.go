@@ -29,7 +29,7 @@ func (t dependencyTable) Provided(l model.Library) string { return t.screen.Prov
 func (t dependencyTable) FixReason(l model.Library) string { return t.screen.FixReason(t.project, l) }
 
 // RequiredBy is what other packages of the project require of a package version.
-func (t dependencyTable) RequiredBy(l model.Library) requiredRanges {
+func (t dependencyTable) RequiredBy(l model.Library) []requiredRange {
 	return t.screen.RequiredBy(t.project, l)
 }
 

@@ -179,3 +179,9 @@ The [#1037](https://github.com/zazzcode/zazzles/pull/1037) change
 counts as 42 files and one fixture. Two additional predicate cases
 cover the branch and helper comparisons. Both original runs used
 separate processes to keep existing test record names stable.
+
+[Review one](https://github.com/zazzcode/zazzles/pull/1037#issuecomment-8243630947)
+found that a group comment left the twelve shared names unexplained
+when read individually. Each name now explains its other use. The draft
+also names the standards checked and explains the human review level.
+No criteria or reader decisions changed.

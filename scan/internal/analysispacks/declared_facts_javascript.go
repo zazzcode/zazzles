@@ -565,18 +565,30 @@ var JSNextNavigationRedirects = declare(lang.JavaScript, tagRedirect, map[string
 // These methods appear in other decisions with narrower requirements.
 // JSFind above is also a receiver read.
 const (
-	JSConcat   = "concat"
-	JSEvery    = "every"
-	JSFilter   = "filter"
-	JSFlatMap  = "flatMap"
-	JSForEach  = "forEach"
+	// JSConcat links receiver reads to the way the reader combines route lists.
+	JSConcat = "concat"
+	// JSEvery also tells the reader to look for a callback that tests every element.
+	JSEvery = "every"
+	// JSFilter also tells the React reader to keep the receiver as the source of selected elements.
+	JSFilter = "filter"
+	// JSFlatMap also tells the React reader to follow the callback result.
+	JSFlatMap = "flatMap"
+	// JSForEach also marks a loop that can register routes from a list.
+	JSForEach = "forEach"
+	// JSIncludes also identifies the Boolean membership test in a condition.
 	JSIncludes = "includes"
-	JSIndexOf  = "indexOf"
-	JSJoin     = "join"
-	JSMap      = "map"
-	JSReduce   = "reduce"
-	JSSlice    = "slice"
-	JSSome     = "some"
+	// JSIndexOf also identifies a membership test that returns a position.
+	JSIndexOf = "indexOf"
+	// JSJoin also tells the text reader to combine the pieces of a list.
+	JSJoin = "join"
+	// JSMap also tells the React reader to use the callback result for the new collection.
+	JSMap = "map"
+	// JSReduce also marks a call whose callback takes an accumulator.
+	JSReduce = "reduce"
+	// JSSlice also identifies a call that selects part of a string.
+	JSSlice = "slice"
+	// JSSome also tells the reader to look for a callback that tests for a match.
+	JSSome = "some"
 )
 
 // JSReceiverRead is a method the route reader treats as leaving its receiver unchanged.

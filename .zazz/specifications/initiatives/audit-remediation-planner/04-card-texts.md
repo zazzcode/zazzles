@@ -2,7 +2,7 @@
 
 [Specification 04](04-agent-reads-the-record.md) · [Initiative](index.md) · 2026-12-31 · Written by the lead (model: Claude Opus 5.6)
 
-**Approved by the owner on 2026-12-31 at `489cf3a9d`. Review pass 5 then changed 13 passages, marked "Changed after the approval". They wait for the
+**Approved by the owner on 2026-12-31 at `489cf3a9d`. Review passes 5 and 6 then changed 14 passages, marked "Changed after the approval". They wait for the
 owner. Not built: no file under `agent/` was changed.** The build puts these texts into the cards word for word. This page replaces the proposal of 2026-12-29, which stands in the history of the branch.
 
 ## What the Agent does differently
@@ -16,6 +16,7 @@ owner. Not built: no file under `agent/` was changed.** The build puts these tex
 | 5 | Writes new tests for each package that changes | New tests only for a forced version and where application code changes, as the owner decided on 2026-12-29. Else the tests that exist run before and after | `tests.md` 3 |
 | 6 | Says nothing on a plan that is missing, changed or old | One table with the next step for each case. None waits for a person | `recommendations.md` 7 |
 | 7 | Does not raise a runtime whose support ends soon when its own state says `none` | Follows the plan, which does | `runtimes.md` 4 |
+| 8 | Proves a Python or PHP fix only on top of the runtime upgrade | Also proves one below it, on its own draft | `supervised-trials.md` 1 |
 
 **What stays word for word:** the Agent prepares everything without asking and never merges, closes or marks a pull request ready. Forced versions and
 removals need no word of the owner. How an override is proven, the look at a higher major version, the cooldown period, reviews and limits stay too.
@@ -23,7 +24,7 @@ removals need no word of the owner. How an override is proven, the look at a hig
 ## How to read it
 
 Each passage shows the text of today, copied from the card at `fb9db22e3`, then the proposed text, then why. Everything else in the cards stays.
-49 passages in 11 cards. **Read [`stack.md` 5](#stackmd-5-what-a-draft-stands-on-the-one-rule) and [`dependencies.md` 7](#dependenciesmd-7-where-the-plan-is) first.** The others mostly follow from them.
+50 passages in 12 cards. **Read [`stack.md` 5](#stackmd-5-what-a-draft-stands-on-the-one-rule) and [`dependencies.md` 7](#dependenciesmd-7-where-the-plan-is) first.** The others mostly follow from them.
 
 ## What changed after the approval
 
@@ -35,13 +36,14 @@ Each passage shows the text of today, copied from the card at `fb9db22e3`, then 
 | [`dependencies.md` 9](#dependenciesmd-9-packages-without-a-step-and-changed-declarations) | What to do with a way on that is no replacement |
 | [`recommendations.md` 7](#recommendationsmd-7-new-section-before-check-the-evaluated-runtime) | A next step for a wrong call, and for pins without groups |
 | [`stack.md` 4](#stackmd-4-independent-migrations) | The plan has decided the order for its units, also when they change the same lockfile |
-| [`stack.md` 5](#stackmd-5-what-a-draft-stands-on-the-one-rule) | **The main one.** What needs a held runtime is held with it, and no longer moves onto the old runtime. Clear places for the removals when the test tool moves with the runtime, for projects that share a runtime, and for the full list of Python |
+| [`stack.md` 5](#stackmd-5-what-a-draft-stands-on-the-one-rule) | **The main one.** What needs a held runtime is held with it, and no longer moves onto the old runtime. Clear places for the removals when the test tool moves with the runtime, for projects that share a runtime, and for the full list of Python. What stands on the removals |
 | [`stack.md` 8](#stackmd-8-integrate-drafts-that-change-one-lockfile) | What to do when two drafts change the same lockfile |
 | [`tests.md` 2](#testsmd-2-deliver-the-tests) | What the first draft has |
 | [`tests.md` 3](#testsmd-3-which-changes-get-new-tests) | New tests go into the draft of the change that needs them, as the page shows |
 | [`python.md` 2](#pythonmd-2-the-place-of-the-full-lists) | It points to the one rule |
 | [`python.md` 3](#pythonmd-3-audit-after-the-new-python) | With a plan, the updates come before the new Python |
 | [`substitution.md` 1](#substitutionmd-1-a-replacement-and-the-runtime) | It waits for a new runtime only when it needs it |
+| [`supervised-trials.md` 1](#supervised-trialsmd-1-a-fix-below-the-runtime) | **New.** How a Python or PHP fix is proven when the runtime stands on the updates. Without it the Agent would report such fixes as undecided |
 
 | Card, under `agent/assets/remediate/` | Passages |
 |---|---:|
@@ -56,6 +58,7 @@ Each passage shows the text of today, copied from the card at `fb9db22e3`, then 
 | [`references/ecosystems/pnpm.md`](#referencesecosystemspnpmmd) | 1 |
 | [`references/ecosystems/python.md`](#referencesecosystemspythonmd) | 3 |
 | [`references/substitution.md`](#referencessubstitutionmd) | 1 |
+| [`references/ecosystems/supervised-trials.md`](#referencesecosystemssupervised-trialsmd) | 1 |
 
 ## `SKILL.md`
 
@@ -831,13 +834,15 @@ trial, before you publish.
 
 - **A unit without a draft,** because there was nothing to do or it is held: what stood on it stands on its `parent`.
   What needs a held unit is held with it. For a held runtime, that is each step whose `runtime.state` is `needed`.
-- **Removals that you found** go into the unit `removals`. If the plan has none, their draft comes right after the tests.
+- **Removals that you found** go into the unit `removals`. If the plan has none, their draft comes right after the tests, and
+  what stood on the tests stands on it.
 - **A change that also needs another draft** stands on that one, such as an update that runs only on the new
   runtime. If only some steps of a unit need it, give those a draft of their own there. Everything that they need
   must still be below them: move that too.
 - **Two drafts that need each other** become one, in the place of the lower one. Its PR names both units. An example is a
   test tool that has to move together with the runtime. Then the removals come below that draft, where the old tool
-  still tests them. If no test runs on the old runtime, they come right after it.
+  still tests them, and what stood on the removals stands on that draft. If no test runs on the old runtime, the
+  removals come right after it, and the updates on them.
 - **Projects that take their runtime from one file** and move to the same version share one runtime draft. The tests of
   the second project stand on the common updates of the first, and the runtime stands on those of the last. If they move
   to different versions, there are two runtime drafts, the higher version on the lower one.
@@ -910,7 +915,7 @@ solutions, and [the rule on drafts](#what-a-draft-stands-on) holds for their uni
 
 ````text
 - Some stand beside it: merge them all into a new local branch and run the checks there.
-  When two change the same lockfile, keep the one on the branch and run the commands of the other draft's steps again.
+  When two change the same lockfile, keep the one on the branch and apply the steps of the other draft again.
 
 ````
 
@@ -1240,3 +1245,33 @@ new version. Then:
 ````
 
 **Why:** A replacement that does not need the new runtime stands below it.
+
+## `references/ecosystems/supervised-trials.md`
+
+### supervised-trials.md 1: A fix below the runtime
+
+**Changed after the approval, waits for the owner.**
+
+**Today:**
+
+````text
+If the stack has a runtime upgrade, capture that layer before you change any package
+
+````
+
+**Proposed:**
+
+````text
+With a plan, the updates stand below the runtime upgrade. Prove each advisory that they fix on their own draft, with the
+steps above: the runtime is still the old one there. It stays fixed on every draft above when points 1 and 2 hold there too,
+and the lockfile or list still has the version that you proved, or another one outside the recorded range. A package that
+you removed must still be gone. Do not read `full_stack` for such an advisory. It says `unverified`, because the packages and
+the runtime both changed. Name the draft that proves the fix in the PR and in the final result.
+
+What follows is for an advisory that is fixed above the runtime upgrade.
+
+If the stack has a runtime upgrade, capture that layer before you change any package
+
+````
+
+**Why:** Today the runtime comes first, and the card can prove a fix only on top of it. With the updates first, each of their fixes would be reported as undecided.

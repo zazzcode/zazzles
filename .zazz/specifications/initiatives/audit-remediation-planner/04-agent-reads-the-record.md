@@ -2,7 +2,7 @@
 
 **Feature:** [Audit remediation planner](index.md), slice 04 · **Branch of the build:** `planner-04-agent-reads`, on [04a](04a-plan-query.md) · **Integration branch:** `stage`, merged by a person
 **Drafted:** 2026-12-29, written again on 2026-12-31 (model: Claude Opus 5.6) · **State:** in review, not built. The owner approved the
-[texts for the Agent](04-card-texts.md) and the [tests that change](#existing-tests-that-change) on 2026-12-31. The passages that review pass 5 changed are marked there and wait for the owner
+[texts for the Agent](04-card-texts.md) and the [tests that change](#existing-tests-that-change) on 2026-12-31. The passages that review passes 5 and 6 changed are marked there and wait for the owner
 **Follows:** [O8, two files](implementation-plan.md#two-files-each-with-one-job), [03c](03c-one-upgrade-one-request.md), [13](13-python-version-set.md)
 
 [Capability](#capability) · [What changed since the first draft](#what-changed-since-the-first-draft) · [Decisions](#decisions) ·
@@ -64,11 +64,11 @@ published schema and exists today. *Rejected:* a copy of the schema among the ca
 `stack.md` says it once: a draft stands on the draft of its unit's `parent`. Eight rules add what the plan cannot know, such as a held unit, a removal that the Agent finds, or an update
 that runs only on the new runtime. **The [text](04-card-texts.md#stackmd-5-what-a-draft-stands-on-the-one-rule) is the rule, and this page does not repeat it.** Other cards point to it.
 
-**Checked** by a script on the ten published plans, five records written by hand and one made-up plan. It took each step alone as failed, each as one that needs the new runtime, and each unit as empty: 546 cases. In each
+**Checked** by a script on the ten published plans, five records written by hand and one made-up plan. It took each step alone as failed, each as one that needs the new runtime, and each unit as empty. It also put in a removals draft that the Agent finds, and a test tool that moves with the runtime: 571 cases. In each
 one every draft has one base without a loop, all steps that a step needs are below it, and so is the runtime when its `runtime.state` is `needed`. Without the clause "move that too" the script finds two errors, both in the made-up plan. No real plan has that case today.
 
 **Found in review pass 5:** the first text moved the drafts on a held runtime onto the old one. In `capital`, `frontend`, that were 8 drafts whose packages do not support it. What needs a held runtime is now held with it.
-The script did not compare the runtime then. The script does not cover the rules on shared runtimes, on drafts that need each other, on the full list of Python and on young releases. The rule on a shared runtime is that of [03c, D-5](03c-one-upgrade-one-request.md).
+The script did not compare the runtime then. The script does not cover the rules on shared runtimes, on other drafts that need each other, on the full list of Python and on young releases. The rule on a shared runtime is that of [03c, D-5](03c-one-upgrade-one-request.md).
 
 ### D-4 — When a step fails
 
@@ -87,6 +87,10 @@ without any test gets two for its start and its main pages in every case, becaus
 
 The plan puts the updates before the new Python, because Audit chose them for today's version. The card has the Python version first. With a plan, the plan's order holds, and
 the full list of installed packages comes last. Each update changes what that list must name.
+
+**How a fix is proven then** (found in review pass 6): `audit compare` can prove a fix across a runtime upgrade only when the runtime stands below it. For Python and PHP the card asked for that order, so with the updates first each of
+their fixes would be reported as undecided. Tried with the comparator: the step from the baseline to the updates says `remediated`, and the whole stack says `unverified`. The card now proves such a fix on its own draft, and it
+stays fixed above as long as its version stays. *Rejected for now:* teach `audit compare` the new order. That changes Audit, and the evidence that it needs is there already.
 
 ### D-7 — A runtime near its end
 
@@ -116,20 +120,20 @@ All five read the installed cards and look for fixed phrases. Those phrases give
 
 - **Risk:** the tests then hold that a card points to the rule, and no longer that it repeats the order. The rule itself is held by its phrases and by a new test.
 - **Left alone:** `TestInstallUnattendedRun` also holds the order of `SKILL.md`, "The order of a run". The steps keep their numbers, and step 6 says that with a plan the updates come first.
-- **Tried** in a copy outside the checkout: with the new texts and the tests of today exactly these five fail. With the proposed phrases all 147 tests of `agent/install` pass, also with the passages that review pass 5 changed. The tests of `agent/internal/intake` and `agent/cli` pass
+- **Tried** in a copy outside the checkout: with the new texts and the tests of today exactly these five fail. With the proposed phrases all 147 tests of `agent/install` pass, also with the passages that review passes 5 and 6 changed. `TestInstallPythonPHPProof` holds phrases of the section on proof, and they all stay. The tests of `agent/internal/intake` and `agent/cli` pass
   unchanged, also with D-8.
 
 ## Files
 
-About 31 counted files, an estimate. One pull request: the cards and the output that they describe are judged together.
+About 32 counted files, an estimate. One pull request: the cards and the output that they describe are judged together.
 
 | Path | Change |
 |---|---|
-| Eleven cards under `agent/assets/remediate/` | The [texts](04-card-texts.md), word for word |
+| Twelve cards under `agent/assets/remediate/` | The [texts](04-card-texts.md), word for word |
 | The five test files above; `agent/install/plan_guidance_test.go`, new | The phrases; the acceptance below, in both installed copies |
-| `agent/internal/intake/recommendations.go`, one test in `agent/cli` | D-8 |
+| `agent/internal/intake/recommendations.go`, `recommendations_plan_test.go` beside it, new | D-8 |
 | `docs/agent/how-it-works.md`, `running-a-remediation.md`, `planning-review-units.md` | How the Agent uses the plan. The text on `layer` goes |
-| `docs/audit/guides/remediation-plan.md`, `docs/audit/how-it-works.md`, `docs/audit/reference/records.md`, `docs/remediation/README.md`, `docs/remediation/audit/before-an-upgrade.md`, `README.md` | The sentences that give the old order, and those that say that the Agent does not follow the plan yet. That nobody writes the work file for the user stays true until 04b-2 |
+| `docs/audit/guides/remediation-plan.md`, `docs/audit/how-it-works.md`, `docs/audit/reference/records.md`, `docs/remediation/README.md`, `docs/remediation/audit/before-an-upgrade.md`, `docs/remediation/audit/choosing-an-upgrade.md`, `README.md` | The sentences that give the old order, and those that say that the Agent does not follow the plan yet. That nobody writes the work file for the user stays true until 04b-2 |
 | This page, the texts, the plan, the indexes | State |
 
 No byte of a plan, a report or a page changes, and `algorithm` stays.
@@ -147,13 +151,13 @@ No byte of a plan, a report or a page changes, and `algorithm` stays.
 | # | What holds | Test |
 |---:|---|---|
 | 1 | The cards name `audit query plan` as the source of the plan, and none sends the Agent to `digest.md` or `remediation.json` for an order | `TestInstallPlanIsTheSource`, new. Fails when an old sentence comes back |
-| 2 | Each `kind` that the query prints is in the table of the card, and each field named there is in the schema | `TestInstallPlanFields`, new. Fails when a field is renamed |
+| 2 | Each `kind` that the query prints is in the table of the card, and each field named there is in the schema. The one exception is `plan_sha256`, which the query adds | `TestInstallPlanFields`, new. Fails when a field is renamed |
 | 3 | `stack.md` has the rule on what a draft stands on. Each card that had a sentence of the old rule links to it, and none of these sentences is left. The test lists the cards and the sentences | `TestInstallPlanIsTheSource` |
 | 4 | Each error of the query, and each reason of `no_plan`, has a next step in `recommendations.md`. Three reasons fall under "another reason": `project_not_audited`, `evaluation_unsupported`, `recommendations_not_computed` | `TestInstallPlanStates`, new. It reads the reasons from `internal/remediationplan` and names these three, so a new reason fails |
-| 5 | `inspect` and `coverage` print no `plan`, and all else as before | A test in `agent/cli` |
+| 5 | `inspect` and `coverage` print no `plan`, and all else as before | `TestNoPlanInTheOutput` in `agent/internal/intake`, new. Both commands print this one type. Fails when the field comes back |
 | 6 | The texts are those that the owner approved | The reviewer compares them with the page |
-| 7 | The cards say: one draft for each planned pull request, also for each forced version; what needs a held runtime is held with it; new tests only for a forced version or changed code, in that draft; without a `fork` there is no option | `TestInstallPlanRules`, new. Fails when one of these sentences is taken out |
-| 8 | On scratch copies of `capital` (npm and Python), `ThreatByte` (Python) and `vuln-symfony` (PHP), a fresh Agent names the same planned pull requests, parents and order as the plan file | One round, before the pull request is ready. It opens nothing on GitHub. The lead compares its list with `audit query plan` |
+| 7 | The cards say: one draft for each planned pull request, also for each forced version; what needs a held runtime is held with it; new tests only for a forced version or changed code, in that draft; without a `fork` there is no option; what stands on a removals draft that the Agent finds; how a fix below the runtime is proven | `TestInstallPlanRules`, new. Fails when one of these sentences is taken out |
+| 8 | On scratch copies of juice-shop (npm, many drafts side by side), `capital` (Yarn and Python) and `vuln-symfony` (PHP), a fresh Agent names the same planned pull requests, parents and order as the plan file. For one fix of `vuln-symfony` it says how it is proven in the final result | One round, before the pull request is ready. It opens nothing on GitHub. The lead compares its list with `audit query plan` |
 
 ## Not verified
 

@@ -9,7 +9,7 @@
 **Delivery topology:** one deliverable, one branch, one pull request
 **Integration branch:** `stage` · **Merge policy:** human review; agents push the feature branch only
 **Drafted:** 2026-12-28 (model: Opus) · **State:** built on 2026-12-28 on top of 01, which merged on 2026-12-29
-([#890](https://github.com/zazzcode/zazzles/pull/890)); draft [#903](https://github.com/zazzcode/zazzles/pull/903) against `stage`
+([#890](https://github.com/zazzcode/zazzles/pull/890)); merged with [#903](https://github.com/zazzcode/zazzles/pull/903) on 2026-12-29
 **Run log:** `.zazz/ephemeral/audit-remediation-planner-run-log.md`, section "02" · **Tracking:** the run log only
 **Implementation:** one lead; [section 5](#5-agent-implementation-rules) says what it may delegate
 

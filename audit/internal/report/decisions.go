@@ -44,6 +44,7 @@ type screen struct {
 	Mismatch bool
 	outcomes []digest.Outcome
 	headers  map[projectKey]digest.ProjectHeader
+	required map[libKey]*requiredRanges
 }
 
 // Listed reports whether the page has saved records of dependencies or of workspace members.
@@ -70,6 +71,11 @@ func (s screen) Provided(p model.Project, l model.Library) string {
 func (s screen) FixReason(p model.Project, l model.Library) string {
 	header := s.headers[projectKey{p.Dir, p.Ecosystem}]
 	return fixReason(p.Ecosystem, l, header.Releases, header.AgeState)
+}
+
+// RequiredBy is what installed packages require of a package version, nil when the audit has nothing on it.
+func (s screen) RequiredBy(p model.Project, l model.Library) *requiredRanges {
+	return s.required[libKey{projectKey{p.Dir, p.Ecosystem}, l.Name, l.Version, ""}]
 }
 
 // Unmarked reports whether packages can have a scope that the page does not mark, because the saved inventory
@@ -139,7 +145,6 @@ type packageUse struct {
 	// Affected counts the affected copies that it brings in. Without counted copies, Brings names the packages.
 	Affected int
 	Brings   []string
-	Requires []string // what the installed packages on the way require of the affected ones
 	State    string
 	Usage    []string
 	More     int // the places beside Usage, which the record counts and does not name
@@ -153,7 +158,6 @@ var usageStates = map[string]string{"not-found": "No reference found", "inconclu
 // projects without records, which only the saved recommendations name.
 func packageUses(f model.Findings, records []digest.Record) []packageUse {
 	var out []packageUse
-	required := requiredRanges(f.CandidateReport)
 	recorded := map[projectKey]bool{}
 	for _, r := range records {
 		if r.Kind != digest.KindDependency {
@@ -161,8 +165,7 @@ func packageUses(f model.Findings, records []digest.Record) []packageUse {
 		}
 		recorded[projectKey{r.Project.Dir, r.Project.Ecosystem}] = true
 		u := packageUse{ID: digest.CodeText(r.ID), Dir: r.Project.Dir, Name: r.Name, Version: r.Installed, Declared: r.Declared, DeclaredIn: r.DeclaredIn,
-			Scope: r.Scope, Deprecated: r.InstalledDeprecated != nil && *r.InstalledDeprecated, Affected: r.Affected.Copies, State: "Use not assessed",
-			Requires: required[declaredKey{projectKey{r.Project.Dir, r.Project.Ecosystem}, r.Name, r.Declared}]}
+			Scope: r.Scope, Deprecated: r.InstalledDeprecated != nil && *r.InstalledDeprecated, Affected: r.Affected.Copies, State: "Use not assessed"}
 		if r.Opaque != nil {
 			u.Source = r.Opaque.Source
 		}
@@ -199,30 +202,68 @@ func packageUses(f model.Findings, records []digest.Record) []packageUse {
 			continue
 		}
 		out = append(out, packageUse{Dir: r.Project, Name: r.Controller, Version: installedRelease(r), Declared: r.Declaration, DeclaredIn: r.Manifest,
-			Scope: r.Scope, Deprecated: r.InstalledDeprecated, Brings: brings, State: "Use not assessed",
-			Requires: required[declaredKey{projectKey{r.Project, r.Ecosystem}, r.Controller, r.Declaration}]})
+			Scope: r.Scope, Deprecated: r.InstalledDeprecated, Brings: brings, State: "Use not assessed"})
 	}
 	return out
 }
 
-// declaredKey is a direct dependency as a project declares it.
-type declaredKey struct {
-	projectKey
-	name, declared string
+// requiredRanges are what the installed packages require of one affected package version.
+type requiredRanges struct {
+	Rows []requiredRange
+	// Partial is set when the saved audit can lack a range of today.
+	Partial bool
 }
 
-// requiredRanges lists what installed packages require of the affected packages below each direct dependency.
-func requiredRanges(c *model.CandidateOverview) map[declaredKey][]string {
-	out := map[declaredKey][]string{}
-	if c == nil {
-		return out
+// requiredRange is what one installed package requires. Range is "" when the audit did not record it.
+type requiredRange struct{ From, Range, Kind string }
+
+func (r *requiredRanges) add(row requiredRange) {
+	if !slices.Contains(r.Rows, row) {
+		r.Rows = append(r.Rows, row)
 	}
-	for _, r := range c.Recommendations {
-		key := declaredKey{projectKey{r.Project, r.Ecosystem}, r.Controller, r.Declaration}
-		for _, line := range r.Requires {
-			if short := shortSelector(line); !slices.Contains(out[key], short) {
-				out[key] = append(out[key], short)
+}
+
+// requiredByPackage lists the ranges at the package that they are about. Rule: a counted copy names every installed
+// package that requires it. A saved recommendation then only gives a range that the lockfile does not have. Without
+// counted copies the recommendations are all there is, and they lack the range of a package that they move.
+func requiredByPackage(c *model.CandidateOverview, copies []digest.CopyState) map[libKey]*requiredRanges {
+	type requirer struct {
+		of         libKey
+		from, kind string
+	}
+	out, counted, saved := map[libKey]*requiredRanges{}, map[libKey]bool{}, map[requirer]string{}
+	at := func(k libKey) *requiredRanges {
+		if out[k] == nil {
+			out[k] = &requiredRanges{}
+		}
+		return out[k]
+	}
+	var required []model.CandidateRequirement
+	if c != nil {
+		required = c.Required
+	}
+	for _, r := range required {
+		if of := (libKey{projectKey{r.Project, r.Ecosystem}, r.Package, r.Version, ""}); !r.Moved && r.Range != "" {
+			saved[requirer{of, r.From, r.Kind}] = r.Range
+		}
+	}
+	for _, copy := range copies {
+		k := libKey{projectKey{copy.Dir, copy.Ecosystem}, copy.Name, copy.Version, ""}
+		counted[k] = true
+		for _, edge := range copy.Dependents {
+			if edge.From != "" {
+				at(k).add(requiredRange{shortLocation(edge.From), cmp.Or(edge.Range, saved[requirer{k, edge.From, edge.Kind}]), edge.Kind})
 			}
+		}
+	}
+	for _, r := range required {
+		k := libKey{projectKey{r.Project, r.Ecosystem}, r.Package, r.Version, ""}
+		switch {
+		case counted[k]:
+		case !r.Moved:
+			at(k).add(requiredRange{shortLocation(r.From), r.Range, r.Kind})
+		case saved[requirer{k, r.From, r.Kind}] == "":
+			at(k).Partial = true
 		}
 	}
 	return out
@@ -286,6 +327,11 @@ func newScreen(f model.Findings, d *Digest) screen {
 	for _, p := range d.Header.Projects {
 		s.headers[projectKey{p.Dir, p.Ecosystem}] = p
 	}
+	copies := d.Copies
+	if d.Mismatch {
+		copies = nil
+	}
+	s.required = requiredByPackage(f.CandidateReport, copies)
 	verdictLines(&s, sections.Found)
 	s.Conditions = conditions(f, d.Header, sections)
 	memberTables(&s, d.Header.Scope, d.Header.Projects, yarnScoped(f))

@@ -8,6 +8,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 )
 
 // noAdvisoryLookups is the status of every advisory source of an audited project with no advisory.
@@ -170,7 +171,7 @@ func projectCandidateView(overview *model.CandidateOverview, entry facts.Project
 		}
 		out.Covered = locationView(recommendation.Covered, entry.ReleaseAge)
 		out.Remaining = locationView(recommendation.Remaining, entry.ReleaseAge)
-		out.Requires = requiredToday(recommendation)
+		overview.Required = append(overview.Required, requirements(entry, recommendation)...)
 		overview.Recommendations = append(overview.Recommendations, out)
 	}
 }
@@ -292,23 +293,24 @@ func heldBy(recommendation facts.Recommendation) []string {
 	return out
 }
 
-// requiredToday lists what installed packages require of a recommendation's affected copies. Rule: a range is of
-// today only when the recommendation keeps the release of the package that requires it. The range of another
-// release is a proposal. What the project itself declares is not listed.
-func requiredToday(r facts.Recommendation) []string {
-	moved := map[string]bool{"": true}
+// requirements lists what packages require of a recommendation's affected copies. What a project itself declares is
+// not listed. The range of a package that the recommendation moves is marked: it is that of the proposed release.
+func requirements(entry facts.ProjectCandidates, r facts.Recommendation) []model.CandidateRequirement {
+	moved := map[string]bool{}
 	for _, a := range r.Actions {
 		moved[a.Location] = moved[a.Location] || a.Target != ""
 	}
-	var today []facts.Edge
+	var out []model.CandidateRequirement
 	for _, copy := range slices.Concat(r.Covered, r.Remaining) {
 		for _, edge := range copy.Selectors {
-			if !moved[edge.From] {
-				today = append(today, edge)
+			if edge.From == "" || strings.HasPrefix(edge.From, pnpm.ImporterPrefix) {
+				continue
 			}
+			out = append(out, model.CandidateRequirement{Project: entry.Dir, Ecosystem: entry.Ecosystem, Package: copy.Name, Version: copy.Version,
+				From: edge.From, Range: edge.Range, Kind: edge.Kind, Moved: moved[edge.From]})
 		}
 	}
-	return selectorView(today)
+	return out
 }
 
 func selectorView(edges []facts.Edge) []string {

@@ -40,6 +40,15 @@ type CandidateOverview struct {
 	Sources            []CandidateProjectSources
 	Plans              []CandidatePlanSummary
 	Runtimes           []CandidateRuntimeSummary
+	Required           []CandidateRequirement
+}
+
+// CandidateRequirement is what one package requires of an installed package version, as a saved recommendation has it.
+type CandidateRequirement struct {
+	Project, Ecosystem, Package, Version string
+	From, Range, Kind                    string
+	// Moved is set when the recommendation changes the release of From. Range is then that of the proposed release.
+	Moved bool
 }
 
 // RuntimeBaseline is the companion's runtime baseline of a project's runtime, or nil when the

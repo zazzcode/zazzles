@@ -402,6 +402,25 @@ that catalog keep their existing behavior and owner.
 
 ### Adding roles across languages
 
+Michael chose `entry` for names that register or expose a handler.
+[Contract 61](61-java-http.md) uses the category for Java class and
+method annotations and servlet handler names. The request fields
+stay under `input`. The reader keeps separate walks for controller
+and servlet declarations because the stopping conditions differ.
+The Java registry in the preceding change remains usable on its own.
+
+Michael chose `name_resolution` for names used to decide which
+definition a reference can select. [Contract 60](60-java-object-methods.md)
+uses `JavaObjectMethod` for names where the Java reader considers a
+possible inherited overload. The definition and receiver checks stay
+with the Java reader. This addition can land independently.
+
+Michael approved `setting` for a name that identifies a configuration
+option. [Contract 63](63-java-annotation-elements.md) uses one Java
+role to distinguish the default annotation element from three
+context-specific aliases. The caller decides which alias applies
+and handles missing arguments and competing values.
+
 Michael chose `control_flow` for names a reader uses to decide whether
 execution can continue. [Contract 54](54-control-flow.md) applies the
 pattern to Python first. It leaves all existing tables in place.
@@ -409,6 +428,9 @@ pattern to Python first. It leaves all existing tables in place.
 JavaScript and TypeScript reader from the narrower destination check.
 [Contract 56](56-php-exits.md) shares PHP call membership after each
 caller prepares its key. Only the bare expression uses a single name.
+[Contract 57](57-python-callbacks.md) separates callback names from
+the attribute spelling checked before qualification. Builtins, thread
+construction and WSGI keep their own subsets.
 Each reader gets its own inventory and tests before any moves.
 
 | Reader | Next application | What stays in the reader |
@@ -1092,6 +1114,12 @@ the chosen base contains all separately delivered prerequisites.
 | 43 | T1-8 · Java receiver names | [43](43-java-receiver-names.md) | `scan-declared-facts-43-java-receiver-names` | `stage` | 12 | T1-2 and the Java reader tests on the base | Equal output, scoped names test and allocation check |
 | 44 | T1-8 · Java instance method names | [44](44-java-instance-methods.md) | `scan-declared-facts-44-java-instance-methods` | `stage` | 16 | T1-2 and the Java reader tests on the base | Equal output, scoped names test and allocation check |
 | 45 | T1-8 · Java static binding names | [45](45-java-static-bindings.md) | `scan-declared-facts-45-java-static-bindings` | `stage` | 12 | T1-2 and the Java reader tests on the base | Equal output, scoped names test and allocation check |
+| 60 | T1-9 · Java inherited method names | [60](60-java-object-methods.md) | `scan-declared-facts-60-java-object-methods` | `stage` | 12 | Java binding checks on stage | Definition, receiver, candidate and registration identity |
+| 61 | T1-10 · Java HTTP names | [61](61-java-http.md) | `scan-declared-facts-61-java-http` | `scan-declared-facts-60-java-object-methods` | 14 + fixture | Java registry and coverage in #1040 | Handler, route, input and gap identities |
+| 62 | T1-9 · Java logging method names | [62](62-java-logging.md) | `scan-declared-facts-62-java-logging` | `scan-declared-facts-61-java-http` | 13 | Java registry and HTTP handler checks in #1041 | Logger field, initializer and call identities |
+| 63 | T1-10 · Java annotation elements | [63](63-java-annotation-elements.md) | `scan-declared-facts-63-java-annotation-elements` | `scan-declared-facts-62-java-logging` | 13 and a scoped fixture | Registry and Java test baseline after #1042 | Which annotation argument supplies a value |
+| 64 | T1-9 · Java implicit type names | [64](64-java-implicit-types.md) | `scan-declared-facts-64-java-implicit-types` | `scan-declared-facts-63-java-annotation-elements` | 15 | Java reader and input test baseline after #1043 | The implicit type of an unbound simple name |
+| 65 | T1-9 · Java interpreter names | [65](65-java-interpreter-names.md) | `scan-declared-facts-65-java-interpreter-names` | `scan-declared-facts-64-java-implicit-types` | 11 | Java command reader after #1044 | Exact first operand, common option and saved label |
 | 46 | T1-9 · PHP string transform names | [46](46-php-string-transforms.md) | `scan-declared-facts-46-php-string-transforms` | `stage` | 16 | T1-4 and the call index on the base | Equal output, scoped names test and allocation check |
 | 47 | T1-9 · PHP string calls with unknown effect | [47](47-php-string-calls.md) | `scan-declared-facts-47-php-string-calls` | `stage` | 13 | T1-4 and the call index on the base | Equal output, scoped names test and allocation check |
 | 48 | T1-9 · PHP file call names | [48](48-php-file-calls.md) | `scan-declared-facts-48-php-file-calls` | `stage` | 17 | T1-4 and the PHP startup lists on the base | Equal output, scoped names test and allocation check |
@@ -1104,6 +1132,7 @@ the chosen base contains all separately delivered prerequisites.
 | 54 | T1-9 · Control flow and Python exit calls | [54](54-control-flow.md) | `scan-declared-facts-54-control-flow` | `scan-declared-facts-53-python-framework-calls` | 18 | Contract 53 reviewed, shared category chosen | Both readers agree on the four names and preserve every decision and declaration |
 | 55 | T1-9 · JavaScript and TypeScript exit calls | [55](55-js-exits.md) | `scan-declared-facts-55-js-exits` | `scan-declared-facts-54-control-flow` | 15 | Reviewed control flow role in #1017 | Separate Node and Next exits, two destinations, all earlier results and scope checks |
 | 56 | T1-9 · PHP named exits | [56](56-php-exits.md) | `scan-declared-facts-56-php-exits` | `scan-declared-facts-55-js-exits` | 14 | Reviewed inventory in #1028 | Five uses of both names, a narrower bare check and unchanged syntax paths |
+| 57 | T1-9 · Python callbacks | [57](57-python-callbacks.md) | `scan-declared-facts-57-python-callbacks` | `stage` | 18 | Merged inventory in #1031 | Qualified and fallback calls, attribute sort and independent narrower checks |
 | — | T2-6, the PHP rows, remaining T1-4 and T1-5, remaining T1-7, T1-8 to T1-11, T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
 
 ### What a change needs from contract 09

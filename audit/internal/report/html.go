@@ -54,6 +54,7 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"capStrings":                 capList[string],
 	"overview":                   func(i int, p model.Project) overviewRow { return overviewRow{I: i, P: p} },
 	"maintained":                 maintained,
+	"packagesChecked":            packagesChecked,
 	"unaudited":                  unaudited,
 	"counted":                    counted,
 	"cweURL":                     cweURL,
@@ -102,7 +103,7 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"shortLocation":              shortLocation,
 	"releaseAgeLines":            releaseAgeLines,
 	"supportProjects":            supportProjects,
-	"supportIntro":               func() string { return supportIntro },
+	"supportIntro":               func() string { return pageSupportIntro },
 	"supportNotRecorded":         func() string { return model.SupportNotRecorded },
 	"needsIntro":                 func() string { return model.NeedsIntro },
 	"publisherCheck":             newPublisherCheck,
@@ -205,6 +206,8 @@ type unfixedLibrary struct {
 	Project, Name, Version, Severity string
 	// Why says why there is no fix, where the evidence tells.
 	Why string
+	// Named says how many of its advisories name a fixed release, where there is no Why.
+	Named string
 	// Age says what is known about the age of a release that clears it.
 	Age string
 }
@@ -222,10 +225,12 @@ func unfixedGroups(f model.Findings, scope string, s screen) []unfixedGroup {
 		for _, p := range f.Projects {
 			for _, library := range p.Libraries {
 				if library.Scope == scope.Scope && len(library.Advisories) > 0 && !library.Fix.Available {
-					group.Libraries = append(group.Libraries, unfixedLibrary{
-						Project: p.Dir, Name: library.Name, Version: library.Version,
-						Severity: librarySeverity(library), Why: s.FixReason(p, library), Age: model.FixAgeText(library),
-					})
+					row := unfixedLibrary{Project: p.Dir, Name: library.Name, Version: library.Version,
+						Severity: librarySeverity(library), Why: s.FixReason(p, library), Age: model.FixAgeText(library)}
+					if row.Why == "" {
+						row.Named = fixedReleases(p.Ecosystem, library)
+					}
+					group.Libraries = append(group.Libraries, row)
 				}
 			}
 		}
@@ -306,12 +311,12 @@ func counted(projects []model.Project) []model.Project {
 
 // maintained reports whether any maintenance or runtime evidence was collected.
 func maintained(projects []model.Project, candidates *model.CandidateOverview) bool {
-	for _, p := range projects {
-		if p.Maintenance != nil {
-			return true
-		}
-	}
-	return candidates != nil && len(candidates.Runtimes) > 0
+	return packagesChecked(projects) || candidates != nil && len(candidates.Runtimes) > 0
+}
+
+// packagesChecked reports whether the optional check of package maintenance ran for a project.
+func packagesChecked(projects []model.Project) bool {
+	return slices.ContainsFunc(projects, func(p model.Project) bool { return p.Maintenance != nil })
 }
 
 // WriteHTML renders the standalone report of a bundle without a digest, with a hash-pinned
@@ -333,10 +338,8 @@ func WriteHTMLEvidence(w io.Writer, f model.Findings, sourceURL string, d *Diges
 	if e != nil && e.Unwritten != "" {
 		unwritten, e = e.Unwritten, nil
 	}
-	f = runtimesThatStay(f, d)
 	hash := sha256.Sum256([]byte(script))
 	s := newScreen(f, d)
-	link := newPlanLink(f, d)
 	// Rule: a zero is a count only when every requested project was audited.
 	unchecked := f.ExitCode() == 3 && model.ComputeTotals(f).Records == 0
 	f = selectedFindings(f, d)
@@ -352,13 +355,11 @@ func WriteHTMLEvidence(w io.Writer, f model.Findings, sourceURL string, d *Diges
 	if len(selectedProjects) != 0 {
 		scope = "all"
 	}
-	blocks := advisoryBlocks(f, d)
+	blocks := advisoryBlocks(f)
+	// The deprecation notices come from the saved recommendations, which then leave.
 	results := newResults(f, d, blocks)
-	s.setOutcomes(results.PackagePlan, f.PlanPage)
-	f = withoutPlanned(f)
-	details, others := dependencyDetails(s, f.CandidateReport)
-	c := f.CandidateReport
-	showDetails := !results.OnPage || len(details)+len(others) > 0 || c != nil && len(c.Plans)+len(c.Groups) > 0
+	f = findingsOnly(f)
+	head := summarize(f)
 	return htmlReport.Execute(w, struct {
 		overview
 		UnfixedGroups     []unfixedGroup
@@ -367,8 +368,6 @@ func WriteHTMLEvidence(w io.Writer, f model.Findings, sourceURL string, d *Diges
 		Script            template.JS
 		Screen            screen
 		ReleaseAge        []releaseAgeLine
-		Details           []dependencyDetail
-		Others            []model.CandidateRecommendationSummary
 		Advisories        []advisoryBlock
 		SelectedProjects  map[int]bool
 		Evidence          *evidence.Evidence
@@ -378,10 +377,8 @@ func WriteHTMLEvidence(w io.Writer, f model.Findings, sourceURL string, d *Diges
 		Results           resultsPage
 		View              projectsettings.View
 		Unchecked         bool
-		PlanLink          *planLink
-		Needs             []needsProject
-		ShowDetails       bool
-	}{summarize(f), unfixedGroups(f, scope, s), rulesURL, base64.StdEncoding.EncodeToString(hash[:]), sourceURL, template.JS(script),
-		s, releaseAgeLines(f.Projects, f.CandidateReport), details, others, blocks, selectedProjects, e, unwritten,
-		runtimeBlock(f), newRuntimeSection(f), results, view, unchecked, link, needsProjects(f.Projects), showDetails})
+		PlanLink          planLink
+	}{head, unfixedGroups(f, scope, s), rulesURL, base64.StdEncoding.EncodeToString(hash[:]), sourceURL, template.JS(script),
+		s, releaseAgeLines(f.Projects, f.CandidateReport), blocks, selectedProjects, e, unwritten,
+		runtimeBlock(f), newRuntimeSection(f), results, view, unchecked, newPlanLink(f, d, head.NotBuilt)})
 }

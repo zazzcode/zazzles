@@ -135,52 +135,30 @@ func newResults(f model.Findings, d *Digest, blocks []advisoryBlock) resultsPage
 					for _, row := range d.Records {
 						if row.Project.Dir == r.Project && row.Project.Ecosystem == r.Ecosystem && row.Name == r.Controller && row.Order != nil {
 							notice.Version = row.Installed
-							if !f.PlanPage.Has(r.Project, r.Ecosystem) {
-								notice.Anchor = shortAnchor("d-", r.Project+"\x00"+row.ID)
-							}
 							break
 						}
 					}
 				}
 				if notice.Version == "" {
-					for _, a := range r.Actions {
-						if a.Location == r.Location && a.Package == r.Controller {
-							notice.Version = a.Current
-							break
-						}
-					}
+					notice.Version = installedRelease(r)
 				}
 				p.Deprecations = append(p.Deprecations, notice)
 			}
-			for _, loc := range r.Remaining {
-				key := recordKey{projectKey{r.Project, r.Ecosystem}, loc.Location}
-				x.options[key] = append(x.options[key], loc)
-			}
-		}
-		for _, r := range c.Projects {
-			p.Partial = p.Partial || r.Candidates == "partial"
 		}
 	}
 	if d != nil && !d.Mismatch {
-		p.indexSteps(d, x)
 		for _, c := range d.Copies {
 			p.addInstallation(c, x)
 		}
-		p.finishChanges(x)
 	}
 	if d != nil {
 		p.leaveOut(d.Header.Projects)
 	}
-	if f.CandidateReport != nil && !f.CopyDetailsUnavailable && (d == nil || !d.Mismatch) {
-		p.packageRecommendations(f, x)
-	}
-	p.openOnPage(f, x)
-	p.runtimeState, p.Status = p.runtimeChecks(f, d, x, false), p.runtimeChecks(f, d, x, true)
+	p.Status = p.runtimeChecks(f)
 	return p
 }
 
-// leaveOut names the projects without counted copies. Rule: with no counted copy beside them the
-// page has no plan figures, because their zeros would seem to speak for those projects.
+// leaveOut names the projects without counted copies beside those that have some.
 func (p *resultsPage) leaveOut(headers []digest.ProjectHeader) {
 	var out []digest.ProjectHeader
 	for _, h := range headers {
@@ -188,16 +166,8 @@ func (p *resultsPage) leaveOut(headers []digest.ProjectHeader) {
 			out = append(out, h)
 		}
 	}
-	if len(out) == 0 {
-		return
-	}
-	if len(p.Instances) > 0 {
+	if len(out) > 0 && len(p.Instances) > 0 {
 		p.LeftOut = inline(digest.ProjectNames(out))
-		return
-	}
-	p.Planned = false
-	for _, pr := range p.Projects {
-		pr.Planned = false
 	}
 }
 
@@ -293,15 +263,6 @@ func (p *resultsPage) addInstallation(c digest.CopyState, x resultIndex) {
 		if a := x.advice[id]; a != nil && !slices.Contains(item.Advice, a) {
 			item.Advice = append(item.Advice, a)
 			a.Instances = append(a.Instances, item)
-			if pr.OnPage {
-				continue
-			}
-			a.Judged++
-			if c.ClearedBy != "" {
-				a.Covered++
-			} else if pr.Planned {
-				a.Remaining++
-			}
 		}
 	}
 	// A repeated package may have hundreds of identical advisory lists. Keep
@@ -312,42 +273,6 @@ func (p *resultsPage) addInstallation(c digest.CopyState, x resultIndex) {
 		x.first[lib] = item
 	}
 	slices.SortStableFunc(item.Advice, func(a, b *advisoryBlock) int { return displaySeverityRank(b.Band) - displaySeverityRank(a.Band) })
-	opts := x.options[recordKey{k, c.Location}]
-	if ch := x.changes[recordKey{k, c.ClearedBy}]; ch != nil {
-		ch.Instances = append(ch.Instances, item)
-		item.Links = append(item.Links, stepLink{ch.Anchor, ch.Label})
-		ch.Scopes = addScope(ch.Scopes, c.Scope)
-		if lib != "" {
-			ref := libraryRef{lib, c.Name + " " + c.Version}
-			if !slices.Contains(ch.Packages, ref) {
-				ch.Packages = append(ch.Packages, ref)
-			}
-		}
-		ch.includeAdvisories(item)
-		for _, o := range opts {
-			if o.Package == c.Name && o.Version == c.Version && slices.Contains(o.RefactorTargets, c.Target) {
-				ch.Refactor = true
-				ch.Flags = append(ch.Flags, c.Name+" "+c.Version+" → "+c.Target+" · "+c.Location)
-				break
-			}
-		}
-	} else if pr.Planned && !pr.OnPage && c.ClearedBy == "" {
-		pr.Left++
-		item.ReasonLabel, item.Why, item.Next = decisionText(c.Reason)
-		p.decide(item, x)
-	}
-	for _, id := range c.Subjects {
-		key := recordKey{k, id}
-		if ch := x.changes[key]; ch != nil {
-			ch.includeAdvisories(item)
-			if item.Decision != "" {
-				ch.Remaining = append(ch.Remaining, item)
-			}
-		}
-		if link, ok := x.steps[key]; ok && !slices.Contains(item.Links, link) {
-			item.Links = append(item.Links, link)
-		}
-	}
 }
 
 // decide lists an installed copy that stays affected, with the options that were saved for it.

@@ -69,8 +69,20 @@ const tagControlFlow Tag = "control_flow"
 // tagInput marks how a framework exposes request data to an application.
 const tagInput Tag = "input"
 
+// tagEntry marks names a framework uses to register or expose a handler.
+const tagEntry Tag = "entry"
+
+// tagNameResolution marks names that affect which definition a reference can select.
+const tagNameResolution Tag = "name_resolution"
+
+// tagSetting marks a name that identifies a configuration option.
+const tagSetting Tag = "setting"
+
 // tagOutbound marks calls in the outbound observation family.
 const tagOutbound Tag = "outbound"
+
+// tagLogging groups names used to bind a logger and select calls on it.
+const tagLogging Tag = "logging"
 
 // tagDeserialization marks calls in the deserialization family.
 const tagDeserialization Tag = "deserialization"

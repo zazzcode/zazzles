@@ -132,6 +132,9 @@ const (
 
 	// javaResponseClass is the simple class name common to both servlet namespaces.
 	javaResponseClass = "HttpServletResponse"
+
+	// JavaServletRequestClass is the simple request type in either servlet namespace.
+	JavaServletRequestClass = "HttpServletRequest"
 	// javaDecoder is the receiver class used by the reader and decoder catalog.
 	javaDecoder = "com.thoughtworks.xstream.XStream"
 	// javaDecoderOperation is the report spelling checked against the decoder contract.
@@ -218,4 +221,169 @@ type JavaPathMethod struct {
 // JavaPathMethods lists the Java file methods by exact name.
 var JavaPathMethods = declare(lang.Java, TagPath, map[string]JavaPathMethod{
 	JavaReadString: {Class: javaFiles, FactoryClass: "Path", Factory: "of", Operation: javaFiles + "." + JavaReadString},
+})
+
+// JavaObjectMethod marks a name where an inherited overload can make
+// a method reference ambiguous to the reader.
+type JavaObjectMethod struct{}
+
+// JavaObjectMethods keeps the reader from attributing a reference to
+// a private method solely because it is the only local candidate.
+var JavaObjectMethods = declare(lang.Java, tagNameResolution, map[string]JavaObjectMethod{
+	"clone":     {},
+	"equals":    {},
+	"finalize":  {},
+	"getClass":  {},
+	"hashCode":  {},
+	"notify":    {},
+	"notifyAll": {},
+	"toString":  {},
+	"wait":      {},
+})
+
+// JavaHandlerAnnotation distinguishes supported verbs from recognized
+// annotations that rule out the entire method.
+type JavaHandlerAnnotation struct {
+	// Verb is empty for an unsupported mapping. A miss is ignored.
+	Verb string
+}
+
+// The same spelling rejects a method mapping and supplies a class prefix.
+const javaRequestMapping = "RequestMapping"
+
+// JavaHandlerAnnotations preserves the method veto even beside a supported verb.
+var JavaHandlerAnnotations = declare(lang.Java, tagEntry, map[string]JavaHandlerAnnotation{
+	"GetMapping": {Verb: "GET"}, "Get": {Verb: "GET"},
+	"PostMapping": {Verb: "POST"}, "Post": {Verb: "POST"},
+	"PutMapping": {}, "Put": {}, "DeleteMapping": {}, "Delete": {},
+	"PatchMapping": {}, "Patch": {}, javaRequestMapping: {},
+})
+
+// JavaClassAnnotation names the role of a class annotation. Each walk
+// still decides whether to use its arguments and when to stop.
+type JavaClassAnnotation uint8
+
+const (
+	// JavaController marks a controller whose argument can supply a prefix.
+	JavaController JavaClassAnnotation = iota + 1
+	// JavaRestController marks a controller without reading its arguments.
+	JavaRestController
+	// JavaClassPrefix supplies a mapping independently of the controller mark.
+	JavaClassPrefix
+	// JavaServletMapping supplies a servlet path unless a controller takes priority.
+	JavaServletMapping
+)
+
+// JavaClassAnnotations lets both class walks recognize the same controller names.
+var JavaClassAnnotations = declare(lang.Java, tagEntry, map[string]JavaClassAnnotation{
+	"Controller": JavaController, "RestController": JavaRestController,
+	javaRequestMapping: JavaClassPrefix, "WebServlet": JavaServletMapping,
+})
+
+// JavaServletHandler names a possible handler before the reader checks its signature.
+type JavaServletHandler struct {
+	// Verb is the HTTP method used in the route and report.
+	Verb string
+}
+
+// JavaServletHandlers lists the verbs both readers of a saved report accept.
+var JavaServletHandlers = declare(lang.Java, tagEntry, map[string]JavaServletHandler{
+	"doGet": {Verb: "GET"}, "doPost": {Verb: "POST"},
+})
+
+// JavaInputAnnotation identifies a request field on a handler parameter.
+type JavaInputAnnotation struct {
+	// Part selects the source and the rule for an omitted key.
+	Part string
+}
+
+// JavaInputAnnotations groups aliases that select the same part of the request.
+var JavaInputAnnotations = declare(lang.Java, tagInput, map[string]JavaInputAnnotation{
+	"RequestParam": {Part: "http.query"}, "QueryValue": {Part: "http.query"},
+	"RequestHeader": {Part: "http.header"}, "Header": {Part: "http.header"},
+})
+
+const (
+	// JavaLoggerSuffix keeps the package boundary for field types and owners.
+	JavaLoggerSuffix = ".Logger"
+	// JavaLoggerFactorySuffix joins a factory to the field's exact namespace.
+	JavaLoggerFactorySuffix = ".LoggerFactory"
+	// JavaLogManagerSuffix allows the manager in that same namespace.
+	JavaLogManagerSuffix = ".LogManager"
+)
+
+// JavaLogMethod marks a method that needs a bound logger receiver.
+type JavaLogMethod struct{}
+
+// JavaLogMethods excludes the factory that establishes the receiver.
+var JavaLogMethods = declare(lang.Java, tagLogging, map[string]JavaLogMethod{
+	"debug": {}, "error": {}, "fine": {}, "info": {},
+	"severe": {}, "trace": {}, "warn": {}, "warning": {},
+})
+
+// JavaLoggerFactory marks an initializer whose owner still needs to match.
+type JavaLoggerFactory struct{}
+
+// JavaLoggerFactories keeps the initializer separate from the later call.
+var JavaLoggerFactories = declare(lang.Java, tagLogging, map[string]JavaLoggerFactory{
+	"getLogger": {},
+})
+
+// JavaAnnotationElement identifies which caller can use a named argument.
+// A key unknown to the reader has the zero value.
+type JavaAnnotationElement uint8
+
+const (
+	// JavaDefaultElement supplies a value in all four annotation contexts.
+	JavaDefaultElement JavaAnnotationElement = iota + 1
+	// JavaPathElement supplies a method path or a class prefix.
+	JavaPathElement
+	// JavaNameElement supplies a request parameter or header key.
+	JavaNameElement
+	// JavaServletElement supplies the servlet path.
+	JavaServletElement
+)
+
+// JavaAnnotationElements lets each caller accept its own alias alongside value.
+var JavaAnnotationElements = declare(lang.Java, tagSetting, map[string]JavaAnnotationElement{
+	"value": JavaDefaultElement, "path": JavaPathElement,
+	"name": JavaNameElement, "urlPatterns": JavaServletElement,
+})
+
+const (
+	// JavaServletAnnotationSuffix is removed from the resolved annotation package.
+	JavaServletAnnotationSuffix = ".annotation"
+	// JavaServletHTTPSegment joins the servlet namespace to a parameter type.
+	JavaServletHTTPSegment = ".http."
+)
+
+const (
+	// JavaSimpleString is the spelling that can name the implicitly available type.
+	JavaSimpleString = "String"
+	// JavaQualifiedString is the full type name used after resolution.
+	JavaQualifiedString = "java.lang.String"
+)
+
+// JavaImplicitType supplies the qualified name for an unbound simple type.
+type JavaImplicitType struct {
+	// Qualified is empty when the reader has no implicit binding.
+	Qualified string
+}
+
+// JavaImplicitTypes applies after the reader checks qualification, imports and shadows.
+var JavaImplicitTypes = declare(lang.Java, tagNameResolution, map[string]JavaImplicitType{
+	JavaSimpleString: {Qualified: JavaQualifiedString},
+})
+
+// JavaInterpreterFlag is the option shared by the comparison and the saved label.
+const JavaInterpreterFlag = "-c"
+
+// JavaInterpreter marks an exact first operand of the Java reader.
+type JavaInterpreter struct{}
+
+// JavaInterpreters lists the spellings the reader compares before looking at the option.
+var JavaInterpreters = declare(lang.Java, TagCommand, map[string]JavaInterpreter{
+	"sh": {}, "bash": {},
+	"/bin/sh": {}, "/bin/bash": {},
+	"/usr/bin/sh": {}, "/usr/bin/bash": {},
 })

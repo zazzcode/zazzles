@@ -224,11 +224,12 @@ func TestRunSavesTheUpgradeSetting(t *testing.T) {
 	}
 }
 
-// Between a year and the limit the reports say when Audit adds the upgrade. On the day of the limit the
-// plan has it, and the sentence is gone.
+// Between a year and the limit the digest says when Audit adds the upgrade. On the day of the limit the
+// plan has it, and the sentence is gone. The report has the end of the support on both days, and nothing of an upgrade.
 func TestEndOfLifeSentenceOnTwoDates(t *testing.T) {
 	parallel(t)
-	const want = "Node 22 gets security fixes until 2027-04-30. The plan has no upgrade yet. Audit adds it 6 months before that day."
+	const ends = "Node 22 gets security fixes until 2027-04-30."
+	const want = ends + " The plan has no upgrade yet. Audit adds it 6 months before that day."
 	for day, planned := range map[string]bool{"2026-10-29": false, "2026-10-30": true} {
 		at, err := time.Parse(time.DateOnly, day)
 		if err != nil {
@@ -238,10 +239,12 @@ func TestEndOfLifeSentenceOnTwoDates(t *testing.T) {
 		if got := len(plannedRuntimes(t, out)) == 1; got != planned {
 			t.Errorf("%s: planned %v", day, got)
 		}
-		for _, name := range []string{"digest.md", "report.html"} {
-			if got := bytes.Contains(get(t, filepath.Join(out, name)), []byte(want)); got == planned {
-				t.Errorf("%s: the sentence in %s: %v", day, name, got)
-			}
+		if got := bytes.Contains(get(t, filepath.Join(out, "digest.md")), []byte(want)); got == planned {
+			t.Errorf("%s: the sentence in digest.md: %v", day, got)
+		}
+		expectNoRuntimeAdvice(t, out)
+		if !strings.Contains(reportDoc(t, out), ends) {
+			t.Errorf("%s: report.html does not say %q", day, ends)
 		}
 	}
 }
@@ -276,7 +279,7 @@ func TestEndOfLifeNote(t *testing.T) {
 		if got := ends + planned; got != tc.want {
 			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
 		}
-		// The first part says when support ends and nothing of a plan.
+		// report.html has the first part, which says when support ends and nothing of a plan.
 		if strings.Contains(ends, "plan") || tc.want != "" && !strings.Contains(ends, "security fixes") {
 			t.Errorf("%s: the first part is %q", tc.name, ends)
 		}

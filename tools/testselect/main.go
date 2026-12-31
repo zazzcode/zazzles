@@ -91,12 +91,13 @@ func planSelection(dir, base, head string, all, push bool, stderr io.Writer) sel
 		} else {
 			diff, diffErr = changedFiles(dir, base, head)
 			if diffErr == nil && diff.docsOnly {
-				packages, run := docLaneSelection(dir, diff.files)
-				return selection{docsOnly: true, changed: diff.files, docTests: packages, docTestsRun: run}
+				if packages, run, ok := docLaneSelection(dir, diff.files); ok {
+					return selection{docsOnly: true, changed: diff.files, docTests: packages, docTestsRun: run}
+				}
 			}
 		}
 	}
-	m, err := loadModule(dir)
+	m, err := loadModule(dir, diff.files...)
 	switch {
 	case err != nil:
 		// Without the graph, race-skipped tests are also unknown. Run the whole

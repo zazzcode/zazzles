@@ -74,7 +74,7 @@ func (f *invocation) recordCommand(m *method, call *sitter.Node) bool {
 	if len(items) > maxArguments {
 		return f.commandGap(call, "work_limit")
 	}
-	if typ == nil || m.resolve(s.text(typ)) != "java.lang.String" {
+	if typ == nil || m.resolve(s.text(typ)) != analysispacks.JavaQualifiedString {
 		return f.commandGap(call, "java_command_unresolved")
 	}
 	binding, ok := f.commandBinding(m, call)
@@ -213,15 +213,12 @@ func (f *invocation) commandOperand(use *analysis.CandidateUse, item *sitter.Nod
 // establish a separate shell operand only when its position is present.
 func commandInterpreter(facts *analysis.CommandFacts) bool {
 	exe := facts.Operands[0].Constant
-	switch exe {
-	case "sh", "bash", "/bin/sh", "/bin/bash", "/usr/bin/sh", "/usr/bin/bash":
-		if facts.Operands[1].Constant == "-c" {
-			facts.EffectiveShellMode = "enabled"
-			facts.Interpreter = exe + " -c"
-			return true
-		}
+	if _, ok := analysispacks.JavaInterpreters.Get(exe); !ok || facts.Operands[1].Constant != analysispacks.JavaInterpreterFlag {
+		return false
 	}
-	return false
+	facts.EffectiveShellMode = "enabled"
+	facts.Interpreter = exe + " " + analysispacks.JavaInterpreterFlag
+	return true
 }
 
 func (f *invocation) commandPrior(use *analysis.CandidateUse, path *analysis.CommandPath, prior *priorCall) {

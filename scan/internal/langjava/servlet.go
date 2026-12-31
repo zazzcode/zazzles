@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -23,18 +24,19 @@ func readServlet(c *class) *servletInfo {
 	var info *servletInfo
 	for _, annotation := range httpAnnotations(modifiersOf(c.node)) {
 		pkg, role := annotationRole(c.src, c.resolve, annotation)
-		switch role {
-		case "Controller", "RestController":
+		kind, _ := analysispacks.JavaClassAnnotations.Get(role)
+		switch kind {
+		case analysispacks.JavaController, analysispacks.JavaRestController:
 			return nil
-		case "WebServlet":
+		case analysispacks.JavaServletMapping:
 			if info != nil {
 				info.path = "" // Two mappings compete.
 				continue
 			}
 			info = &servletInfo{mapping: annotation}
-			if namespace, ok := strings.CutSuffix(pkg, ".annotation"); ok {
+			if namespace, ok := strings.CutSuffix(pkg, analysispacks.JavaServletAnnotationSuffix); ok {
 				info.namespace = namespace
-				if path, _ := mappingPath(c.src, annotation, "urlPatterns"); path != "/" {
+				if path, _ := mappingPath(c.src, annotation, analysispacks.JavaServletElement); path != "/" {
 					info.path = path // The path "/" serves everything that no other servlet does.
 				}
 			}
@@ -43,17 +45,15 @@ func readServlet(c *class) *servletInfo {
 	return info
 }
 
-// The verbs that both readers of a saved report accept.
-var servletVerbs = map[string]string{"doGet": "GET", "doPost": "POST"}
-
 func servletHandler(m *method) (handler, bool) {
 	s, servlet := m.class.src, m.class.servlet
-	verb := servletVerbs[m.callable.Name]
+	entry, _ := analysispacks.JavaServletHandlers.Get(m.callable.Name)
+	verb := entry.Verb
 	if verb == "" || servlet.path == "" || hasModifier(m.node, "private") || m.isStatic() {
 		return handler{}, false
 	}
 	params := codeChildren(m.node.ChildByFieldName("parameters"))
-	if len(params) != 2 || !m.servletParameter(params[0], "HttpServletRequest") || !m.servletParameter(params[1], redirectMethod.SimpleReceiver) {
+	if len(params) != 2 || !m.servletParameter(params[0], analysispacks.JavaServletRequestClass) || !m.servletParameter(params[1], redirectMethod.SimpleReceiver) {
 		return handler{}, false
 	}
 	_, request := parameterParts(s, params[0])
@@ -68,7 +68,7 @@ func servletHandler(m *method) (handler, bool) {
 
 func (m *method) servletParameter(p *sitter.Node, name string) bool {
 	return p.Kind() == "formal_parameter" && p.ChildByFieldName("dimensions") == nil &&
-		m.resolve(m.class.src.text(p.ChildByFieldName("type"))) == m.class.servlet.namespace+".http."+name
+		m.resolve(m.class.src.text(p.ChildByFieldName("type"))) == m.class.servlet.namespace+analysispacks.JavaServletHTTPSegment+name
 }
 
 // servletEntries registers each handler of a servlet class. A class without one

@@ -155,3 +155,8 @@ Compare to stage directly. Keep the Java rows together in the plan.
 The original reader at this base has 62 tables and 570 keys across
 all languages. Expect 63 and 579 after this change. The earlier
 registration and allocation tests stay intact.
+
+The [#1040](https://github.com/zazzcode/zazzles/pull/1040) change
+counts as twelve files. Repeating the original and new examples in
+two fresh processes gave the same 116 names. The three isolated
+changes broke the same examples on each side.

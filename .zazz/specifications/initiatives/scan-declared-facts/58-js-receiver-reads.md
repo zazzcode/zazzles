@@ -174,3 +174,8 @@ The independent contract review traced both loop filters and showed
 why a total count can hide a write in the wrong counter. It added both
 cache orders and a separate count for split strings. Rechecking the
 parent confirmed the 238 whole places and the separate loop filters.
+
+The [#1037](https://github.com/zazzcode/zazzles/pull/1037) change
+counts as 42 files and one fixture. Two additional predicate cases
+cover the branch and helper comparisons. Both original runs used
+separate processes to keep existing test record names stable.

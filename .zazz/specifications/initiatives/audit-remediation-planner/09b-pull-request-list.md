@@ -53,7 +53,7 @@ says that fewer packages can be fixed than the page says below. The page of 09a 
 
 ### D-3 — One mistake, and no value is used
 
-The script checks the whole list first. With a mistake every box shows the plan, and one message at the top names each wrong entry. So
+The script checks all that a box shows first; the rest is [left to `audit report`](04b-plan-and-work-files.md#d-3--one-set-of-rules). With a mistake every box shows the plan, and one message at the top names each wrong entry. So
 nothing is shown as merged by mistake. An address must be plain HTTPS without a user, query or fragment, and stand there once. Every
 value is written as text or as a checked address, never as markup.
 

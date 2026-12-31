@@ -310,8 +310,11 @@ The box then has the link "PR #123", "ready for your decision", "tests passed" a
 - **`note`** is one line of your own, of at most 500 characters. With `not_made` it has to say why.
 - **Write `<` as `\u003c`.** A text with `</script>` would end the list there, so write `\u003c/script>`.
 
-**With a mistake the page uses nothing of the list.** It shows the plan, and a message at the top names each wrong entry. Without
-a script, the page shows the plan and says that the states need one.
+**With a mistake in what a box shows, the page uses nothing of the list.** It shows the plan, and a message at the top names each wrong
+entry by its `unit`, `dir` and `ecosystem`. Without a script, the page shows the plan and says that the states need one.
+
+**The page does not find every mistake.** One that changes no box, such as a key of your own, shows no message. `audit report` checks the whole
+list and refuses it, so run it after you changed the list.
 
 **`audit report` keeps what you wrote** and does not write the plan again. When the list is about another plan or has a
 mistake, `report` leaves the plan and the page as they are, writes its other files, and exits 3 with one line that begins with
@@ -390,7 +393,7 @@ that takes the fixes and fits together. A found set is the plan, as one planned 
 | "As far as Audit could read, these versions fit together on Python `3.10`, but the package manager can refuse them because of `promise 2.3`, which Audit could not check." | Audit does not know what this package needs. Try the install first. If pip refuses the set, its message names the package |
 | "Audit read what `sqlalchemy 1.4.44` needs, but the package manager has to build it on Python `3.13`, which can fail." | The versions fit, but this release has no wheel for your Python. Try the install first |
 | "As far as Audit could read, these versions fit together on Python `3.10`." | A release has no wheel at all. Audit read its needs in its source archive, and a build can need something else. Try the install first |
-| "Fixes all 13, if the package manager accepts the set" | The set has one of these two kinds of parts. "What can stop the install" in the details lists each of them with its reason |
+| "Fixes all 13", and below it "If the package manager accepts the set" | The set has one of these two kinds of parts. "What can stop the install" in the details lists each of them with its reason |
 | "Each new version of a listed package was at least 1440 minutes (24 hours) old when Audit looked." | The minimum age of `--min-release-age` |
 | "The package manager chooses the packages that no file lists on the day of the install. Audit did not check them for advisories." | Run Audit again on what was installed |
 | "`requirements.txt` has the hashes of today's version. Write those of the new one." | The install refuses the new version without its hashes |

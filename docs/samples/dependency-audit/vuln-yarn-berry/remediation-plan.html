@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-O7nFYjtaLMgd8tBBIl5SMZYdgOAAIaW2ciRvjGDA/xA='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-zCzz6rgrrmJry6ZPEDiJWNY8UF6A2xVwu1Lwy983rWo='; base-uri 'none'; form-action 'none'">
 <title>vuln-yarn-berry · Dependency Remediation Plan</title>
 <script type="application/json" id="pull-requests">
 {
@@ -384,7 +384,13 @@ forced:common:pkg:.:override:path-to-regexp</i>
   };
 
   const problems = [];
-  const report = (name, ...values) => problems.push([...values.map(value => text(value).slice(0, 120)), word(name)].join(': '));
+  const report = (name, ...values) => problems.push([...values.map(value => text(value).slice(0, 200)), word(name)].join(': '));
+
+  // An entry is named by what stands in the list, so that whoever wrote it finds it.
+  const named = key => {
+    const [dir, ecosystem, unit] = key.split('\n');
+    return `unit "${unit}", dir "${dir}", ecosystem "${ecosystem}"`;
+  };
 
   const form = new RegExp(word('address-form'));
   const address = value => value.toLowerCase().replace(/\/$/, '');
@@ -393,8 +399,8 @@ forced:common:pkg:.:override:path-to-regexp</i>
   const entries = new Map(), addresses = new Set(), numbers = new Set();
   const check = (project, entry) => {
     const { state, number, url, tests, note } = entry, key = [project.dir, project.ecosystem, entry.unit].join('\n'), box = boxes.get(key);
-    if (!box) return report('unknown', key);
-    const id = box.querySelector('.order').id;
+    const id = named(key);
+    if (!box) return report('unknown', id);
     if (entries.has(key)) return report('twice', id);
     entries.set(key, entry);
     if (box.dataset.drawn !== undefined) {
@@ -422,7 +428,7 @@ forced:common:pkg:.:override:path-to-regexp</i>
     else if (work.plan_sha256 !== word('plan-sha256')) report('other-plan');
     else {
       for (const project of list) project.requests.forEach(entry => check(project, Object(entry)));
-      for (const [key, box] of boxes) if (!entries.has(key)) report('missing', box.querySelector('.order').id);
+      for (const key of boxes.keys()) if (!entries.has(key)) report('missing', named(key));
     }
   } catch (error) {
     report('broken', error.message);

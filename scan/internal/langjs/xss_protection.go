@@ -218,7 +218,7 @@ func neutralStringCall(m *sourceModule, call *sitter.Node) bool {
 		return false
 	}
 	switch prop.Utf8Text(m.src) {
-	case "join", "toString", "trim":
+	case analysispacks.JSJoin, "toString", "trim":
 		return true
 	}
 	return false

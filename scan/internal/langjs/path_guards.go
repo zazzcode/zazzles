@@ -388,7 +388,8 @@ func pathPresenceOnly(n *sitter.Node, names []string, defs map[string]string, sr
 		return n.NamedChildCount() == 1 && pathPresenceOnly(n.NamedChild(0), names, defs, src, depth+1)
 	case "identifier":
 		def := defs[text]
-		if regexp.MustCompile(`\.(?:has|includes|indexOf|startsWith|endsWith|isAbsolute)\s*\(|[=!<>]=|&&|\|\|`).MatchString(def) {
+		if regexp.MustCompile(`\.(?:has|` + analysispacks.JSIncludes + `|` + analysispacks.JSIndexOf +
+			`|startsWith|endsWith|isAbsolute)\s*\(|[=!<>]=|&&|\|\|`).MatchString(def) {
 			return false
 		}
 		return true

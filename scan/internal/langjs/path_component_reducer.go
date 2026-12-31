@@ -2,6 +2,7 @@ package langjs
 
 import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // componentReducer recognizes a pure string helper whose every return is the
@@ -69,7 +70,7 @@ func substringOf(m *sourceModule, n *sitter.Node, name string) bool {
 		return false
 	}
 	obj, method := fn.ChildByFieldName("object"), memberName(m, fn)
-	if obj == nil || obj.Utf8Text(m.src) != name || method != "slice" && method != "substring" {
+	if obj == nil || obj.Utf8Text(m.src) != name || method != analysispacks.JSSlice && method != "substring" {
 		return false
 	}
 	for _, arg := range namedArgs(n.ChildByFieldName("arguments")) {
@@ -108,7 +109,7 @@ func componentPureExpression(m *sourceModule, n *sitter.Node, name string, depth
 		obj := fn.ChildByFieldName("object")
 		method := memberName(m, fn)
 		if obj == nil || obj.Kind() != "identifier" || obj.Utf8Text(m.src) != name ||
-			(method != "includes" && method != "indexOf" && method != "lastIndexOf") {
+			(method != analysispacks.JSIncludes && method != analysispacks.JSIndexOf && method != "lastIndexOf") {
 			return false
 		}
 		for _, arg := range namedArgs(n.ChildByFieldName("arguments")) {

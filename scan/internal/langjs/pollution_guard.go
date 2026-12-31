@@ -264,7 +264,7 @@ func pollutionContainsTests(m *sourceModule, n *sitter.Node, name string, passes
 			return pollutionContainsTests(m, n.ChildByFieldName("argument"), name, !passes)
 		}
 	case "call_expression":
-		if literal := contains(n, "includes"); literal != "" && !passes {
+		if literal := contains(n, analysispacks.JSIncludes); literal != "" && !passes {
 			return []string{literal}
 		}
 	case "binary_expression":
@@ -276,7 +276,7 @@ func pollutionContainsTests(m *sourceModule, n *sitter.Node, name string, passes
 			return append(pollutionContainsTests(m, left, name, passes), pollutionContainsTests(m, right, name, passes)...)
 		}
 		// indexOf(name) compared with -1 or 0 states whether the name occurs.
-		literal, bound := contains(left, "indexOf"), compactPollutionText(right, m.src)
+		literal, bound := contains(left, analysispacks.JSIndexOf), compactPollutionText(right, m.src)
 		if literal == "" {
 			return nil
 		}

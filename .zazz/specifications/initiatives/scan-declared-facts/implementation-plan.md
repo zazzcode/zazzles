@@ -437,6 +437,12 @@ caller prepares its key. Only the bare expression uses a single name.
 [Contract 57](57-python-callbacks.md) separates callback names from
 the attribute spelling checked before qualification. Builtins, thread
 construction and WSGI keep their own subsets.
+
+Michael chose `receiver_read` for methods the reader treats as leaving
+the receiver unchanged when counting writes. [Contract 58](58-js-receiver-reads.md)
+belongs to T1-7 because the method name is enough for this decision.
+The eight names also used in callback checks keep both roles.
+
 Each reader gets its own inventory and tests before any moves.
 
 | Reader | Next application | What stays in the reader |
@@ -1142,6 +1148,7 @@ the chosen base contains all separately delivered prerequisites.
 | 55 | T1-9 · JavaScript and TypeScript exit calls | [55](55-js-exits.md) | `scan-declared-facts-55-js-exits` | `scan-declared-facts-54-control-flow` | 15 | Reviewed control flow role in #1017 | Separate Node and Next exits, two destinations, all earlier results and scope checks |
 | 56 | T1-9 · PHP named exits | [56](56-php-exits.md) | `scan-declared-facts-56-php-exits` | `scan-declared-facts-55-js-exits` | 14 | Reviewed inventory in #1028 | Five uses of both names, a narrower bare check and unchanged syntax paths |
 | 57 | T1-9 · Python callbacks | [57](57-python-callbacks.md) | `scan-declared-facts-57-python-callbacks` | `stage` | 18 | Merged inventory in #1031 | Qualified and fallback calls, attribute sort and independent narrower checks |
+| 58 | T1-7 · JavaScript receiver reads | [58](58-js-receiver-reads.md) | `scan-declared-facts-58-js-receiver-reads` | `scan-declared-facts-57-python-callbacks` | 43 | Reviewed inventory in #1033 | Both write counters, separate callbacks and exact spelling reuse |
 | — | T2-6, the PHP rows, remaining T1-4 and T1-5, remaining T1-7, T1-8 to T1-11, T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
 
 ### What a change needs from contract 09

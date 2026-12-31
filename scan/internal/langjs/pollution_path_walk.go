@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // pollutionPathLoop reads a loop that steps a cursor through the parts of a
@@ -146,7 +147,7 @@ func pollutionPathParts(m *sourceModule, loop, part *sitter.Node) (parts, key st
 		if right != nil && right.Kind() == "call_expression" {
 			fn, args := right.ChildByFieldName("function"), right.ChildByFieldName("arguments")
 			if fn != nil && args != nil && fn.Kind() == "member_expression" && compactPollutionText(args, src) == "(0,-1)" {
-				if p := fn.ChildByFieldName("property"); p != nil && p.Utf8Text(src) == "slice" {
+				if p := fn.ChildByFieldName("property"); p != nil && p.Utf8Text(src) == analysispacks.JSSlice {
 					right = fn.ChildByFieldName("object")
 				}
 			}
@@ -189,7 +190,7 @@ func pollutionReduceWalk(m *sourceModule, scope, call *sitter.Node, params []bou
 		return nil
 	}
 	prop, callback, start := fn.ChildByFieldName("property"), args.NamedChild(0), unwrapTS(args.NamedChild(1))
-	if prop == nil || prop.Utf8Text(m.src) != "reduce" || !isFunction(callback) || start == nil {
+	if prop == nil || prop.Utf8Text(m.src) != analysispacks.JSReduce || !isFunction(callback) || start == nil {
 		return nil
 	}
 	steps, ok := functionParameters(callback, m.src)

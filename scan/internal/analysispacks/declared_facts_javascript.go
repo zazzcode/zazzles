@@ -325,7 +325,7 @@ var JSIndependentResults = declare(lang.JavaScript, tagIndependentResult, map[st
 // These finder spellings recur in readers that make different decisions
 // about the model, arguments and result.
 const (
-	// JSFind is shared by collection and account lookups.
+	// JSFind is shared by account lookups, collection reads and callbacks.
 	JSFind = "find"
 	// JSFindOne is shared by both model readers and the Sequelize suffix check.
 	JSFindOne = "findOne"
@@ -560,4 +560,59 @@ type JSNextNavigationRedirect struct{}
 var JSNextNavigationRedirects = declare(lang.JavaScript, tagRedirect, map[string]JSNextNavigationRedirect{
 	nextRedirect:          {},
 	nextPermanentRedirect: {},
+})
+
+// These methods appear in other decisions with narrower requirements.
+// JSFind above is also a receiver read.
+const (
+	// JSConcat links receiver reads to the way the reader combines route lists.
+	JSConcat = "concat"
+	// JSEvery also tells the reader to look for a callback that tests every element.
+	JSEvery = "every"
+	// JSFilter also tells the React reader to keep the receiver as the source of selected elements.
+	JSFilter = "filter"
+	// JSFlatMap also tells the React reader to follow the callback result.
+	JSFlatMap = "flatMap"
+	// JSForEach also marks a loop that can register routes from a list.
+	JSForEach = "forEach"
+	// JSIncludes also identifies the Boolean membership test in a condition.
+	JSIncludes = "includes"
+	// JSIndexOf also identifies a membership test that returns a position.
+	JSIndexOf = "indexOf"
+	// JSJoin also tells the text reader to combine the pieces of a list.
+	JSJoin = "join"
+	// JSMap also tells the React reader to use the callback result for the new collection.
+	JSMap = "map"
+	// JSReduce also marks a call whose callback takes an accumulator.
+	JSReduce = "reduce"
+	// JSSlice also identifies a call that selects part of a string.
+	JSSlice = "slice"
+	// JSSome also tells the reader to look for a callback that tests for a match.
+	JSSome = "some"
+)
+
+// JSReceiverRead is a method the route reader treats as leaving its receiver unchanged.
+type JSReceiverRead struct{}
+
+// JSReceiverReads uses the property name alone. The reader counts assignments
+// separately, even when the same object also has a call on this list.
+var JSReceiverReads = declare(lang.JavaScript, tagReceiverRead, map[string]JSReceiverRead{
+	"at":       {},
+	JSConcat:   {},
+	"entries":  {},
+	JSEvery:    {},
+	JSFilter:   {},
+	JSFind:     {},
+	"flat":     {},
+	JSFlatMap:  {},
+	JSForEach:  {},
+	JSIncludes: {},
+	JSIndexOf:  {},
+	JSJoin:     {},
+	"keys":     {},
+	JSMap:      {},
+	JSReduce:   {},
+	JSSlice:    {},
+	JSSome:     {},
+	"values":   {},
 })

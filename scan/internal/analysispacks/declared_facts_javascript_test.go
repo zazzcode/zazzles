@@ -220,3 +220,31 @@ func checkJSExitLookup[T any](t *testing.T, table *Table[T], want []string) {
 		t.Errorf("lookup for %q got %d hits and %g allocations, want %d and zero", want, hits, allocs, len(want))
 	}
 }
+
+// TestJSReceiverReadLookup checks exact names and misses together because both paths
+// run as the reader builds its write cache.
+func TestJSReceiverReadLookup(t *testing.T) {
+	want := []string{
+		"at", "concat", "entries", "every", "filter", "find", "flat", "flatMap", "forEach",
+		"includes", "indexOf", "join", "keys", "map", "reduce", "slice", "some", "values",
+	}
+	if got := JSReceiverReads.Names(); !slices.Equal(got, want) {
+		t.Errorf("receiver names = %q, want %q", got, want)
+	}
+	misses := []string{"", "Map", "indexof", "sort", "reduceRight", "push", "mapMore", "rows.map"}
+	allocs := testing.AllocsPerRun(1000, func() {
+		for _, name := range want {
+			if _, ok := JSReceiverReads.Get(name); !ok {
+				t.Fatalf("missing %q", name)
+			}
+		}
+		for _, name := range misses {
+			if _, ok := JSReceiverReads.Get(name); ok {
+				t.Fatalf("unexpected hit for %q", name)
+			}
+		}
+	})
+	if allocs != 0 {
+		t.Errorf("lookups allocated %g times, want zero", allocs)
+	}
+}

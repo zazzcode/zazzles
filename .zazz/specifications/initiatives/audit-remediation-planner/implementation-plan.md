@@ -68,7 +68,7 @@ of 2026-12-28, [below](#what-is-decided). No milestone is assigned; release 1.0.
 
 ## What is decided
 
-By the owner, all on **2026-12-28**. A specification that contradicts a row stops and asks.
+By the owner on **2026-12-28**, and O8 on **2026-12-30**. A specification that contradicts a row stops and asks.
 
 | # | Decision |
 |---:|---|
@@ -79,6 +79,7 @@ By the owner, all on **2026-12-28**. A specification that contradicts a row stop
 | O5 | Several checkpoints. After each, `stage` works and something is usable. The whole plan is built, not a cut |
 | O6 | The series is built in the worktree `audit-remediation-planner`. A remediation run works unattended; the Agent merges nothing; nothing waits |
 | O7 | A change of an existing test or saved expected output needs the owner's approval. The pull request then begins with "🚨 Existing tests changed — additional review required". The move has its own slices |
+| O8 | Two files, each with one job. `remediation-plan.json` says what to do, and nobody changes it after Audit wrote it. `remediation-work.json` says what became of it, and the Agent writes it. The page is drawn from both, and the list in the page takes the format of the work file ([the rules](#two-files-each-with-one-job)) |
 
 Older decisions that stay: two options and not more, the order tests, removals, common steps, options (2026-12-26);
 a held decision and its fallback (2026-12-26 and 2026-12-27, `owner-decisions.md`, D-1 and D-2).
@@ -366,6 +367,7 @@ text just before the slice starts. "Rows" are those of the
 | 03e | [`03e-audit-run-identity.md`](03e-audit-run-identity.md) | Nobody can say which audit run a plan is from, or prove it | A UUIDv7 for each run, its time, the target repository and one hash of the audit data: in the saved data, the report and the plan, and compared by `query validate` | 03b; **the owner's go for each existing test and saved output that changes** | — | A plan of another run and a plan of changed data are each reported as that |
 | 03f | [`03f-runtime-sources.md`](03f-runtime-sources.md) | The plan says "not known" although a Dockerfile names the version, and it raises a runtime that needs no raise | One order of places for the runtime version. The plan raises a runtime when a step needs it or its support ends within `runtime.upgrade_months_before_eol`, 6 by default for every language. It is a normal step right after the updates | 03d-2; **the owner's go for each existing test and saved output that changes** | — | capital has no step that is not known; juice-shop has no Node step |
 | 04 | `04-agent-reads-the-record.md` | The Agent's text and its Go code see two plans | `inspect` and `coverage` return the record's steps and units. The cards name the record as the plan. The answer to issue 478's first part | 02, 03; approval of the card texts; the decisions that [block it](#the-list) | 4, 5, 6 at the Agent | The consumers agree on one bundle, and a changed record is refused |
+| 04b | `04b-agent-writes-the-work.md` | The Agent makes pull requests, and the page cannot show them, because nothing writes `remediation-work.json`. The list in the page has a second format for the same facts | The Agent writes the work file after each pull request and draws the page again. The list takes the format of the work file ([O8](#two-files-each-with-one-job)). Taken out of 09, which keeps the notes | 04, 09a, 09b; approval of the card texts and of each changed test | — | After a run on a sample, the work file, the list and the page name the same pull requests with the same states and tests |
 | 05 | [`05-two-documents.md`](05-two-documents.md) | One plan in two places will differ one day | The plan leaves `report.html`, `digest.md` and `summary.md`. Summary and link stay. Samples made again | 04; approval of each changed test; the decisions that [block it](#the-list) | — | No plan row in the three files; every number of the summary equals the record |
 | 06 | `06-agent-prepares-two-options.md` | An option that nobody prepares is no choice | The stack check knows place and option. Titles such as "OPTION A, 2 of 3 (merge only one stack)". The rule of two options stated once | 04; approval of the card texts; the decisions that [block it](#the-list) | 1 at the Agent | From F1 and F2 the check accepts two stacks from one base and refuses a mixed one |
 | 07 | `07-option-a-evaluated.md` | A derived A misses steps, and no part has a true count | A second evaluation in `audit/internal/facts/`, given as Option A only where Option B has an ordinary step of its own ([01, R4](01-plan-record-and-order.md#the-shape-and-the-places-agree)), which plan is given when neither holds the other (row X), a new evaluator version, counts for common, A and B, new advisories of a step, "A leads to B" or "not checked" | 01, 02, 06; approval of changed outputs; [the cost check](#costs); the decisions that [block it](#the-list) | 1, 9, 12, 13 | On the samples of step 0 the counts match, or each difference has its reason |
@@ -429,6 +431,7 @@ on it](../../../standards/pr-process.md#review-before-stacking).
 | 03f-0 to 03f-6 | [six branches](03f-runtime-sources.md#the-slices) | the branch before each | 10 to 38 | 03d-2; for the page 03c; the owner's go | A new run replays to its own bytes. An old run that differs is refused with a clear message | Checkpoint 2 |
 | 03e | `planner-audit-run-identity` | the branch before it | 41, 1 fixture, 3 mirrors | 03b, the owner's go | A replay keeps ID and hash; old folders stay valid | Checkpoint 2 |
 | 04 | `planner-04-agent-reads` | `stage` | 30 | 03, card texts approved, the decisions that [block it](#the-list) | Consumers agree | Checkpoint 3 |
+| 04b | `planner-04b-agent-writes` | `stage` | Not estimated | 04, card texts and tests approved | The work file, the list and the page agree | The page follows the work of the Agent |
 | 05a | `planner-report-one-plan` | the branch before it | [counted in the contract](05-two-documents.md#files) | Tests approved. Built before 04, because no Agent reads `report.html` | No plan section in `report.html` for a project that has steps on the page | The report links the page; `digest.md` still has rows |
 | 05b | `planner-05b-digest-summary` | `planner-report-one-plan` | 35 | 05a, tests approved | No action table in `digest.md` or `summary.md` | The move is complete in the product |
 | 05c | `planner-05c-samples` | `stage` | 30 | 05b, fresh sample runs | Published samples equal their command's output | Checkpoint 4 |
@@ -524,12 +527,41 @@ The page is a file. It does not change by itself when a pull request is merged (
    The page is then drawn again from both records, with links and states, by the
    [rules of the page](../../../standards/remediation-plan-page.md#after-the-work). The record's form and the page are built in
    [09a](09a-page-after-the-work.md). Nothing writes the record yet. For links and states alone, the page has
-   [one list](09b-pull-request-list.md) that a person or the Agent changes in the page itself (owner, 2026-12-30).
+   [one list](09b-pull-request-list.md) that a person can change in the page itself (owner, 2026-12-30). The Agent writes
+   the record and not the list ([O8](#two-files-each-with-one-job)).
 2. **A refresh after a merge.** Proposed by the lead: one command that a person or CI runs. It reads the states of the saved
    pull requests, saves them with the time, and draws the page again. It needs no model. The page says when the states were read.
 3. **What is really fixed** comes from a new audit and not from the states.
 
 Open, in the list below as [Q11](#the-list): whether point 2 is that command, and whether CI runs it after each merge.
+
+### Two files, each with one job
+
+Decided by the owner on 2026-12-30 (O8). The question was whether one JSON structure can define the plan's options, so that
+the page and the Agent both use it. For the plan it exists: `remediation-plan.json`. The Agent does not read it before 04.
+
+| File | Written by | Says | Changes |
+|---|---|---|---|
+| `remediation-plan.json` | Audit | What to do: steps, commands, order, the place of each step (common, Option A, Option B) | Never. A new audit makes a new plan |
+| `remediation-work.json` | The Agent, from 04b on. By hand until then | What became of each planned pull request: state, number, address, tests, and why one was not made | After each pull request |
+
+- **The Agent** reads the first file and writes the second. It never edits the HTML page.
+- **The page** is drawn from both by `audit report`, and is only a view. It does not read the work file by itself, so the Agent
+  runs `audit report` after it wrote the file.
+- **Why not one file:** the work file names the plan by its SHA-256. Progress inside the plan would change that hash after
+  the first pull request, and nobody could show that the plan is still the one that Audit made.
+- **The list in the page does not replace the work file.** It would lose the test results, the time of reading, and what the
+  choice between two options needs. It becomes a copy of the work file in the same format. Without a work file, a person can
+  still change the list by hand, and `audit report` keeps the change.
+
+**Today the two have different formats.** The work file has `unit`, `state`, `number`, `url`, `tests` and `reason`, grouped by
+project. The list has `id`, `status`, `url` and `note`, and an entry for each planned pull request. Specification 04b settles
+one set of keys, with these limits:
+
+1. No field of the work file is lost. Tests stay a field and do not become text in a note.
+2. A page that was saved with today's list is still read, or `audit report` says why not and leaves it.
+3. One reader in Go checks both. The script of the page asks for the same rules.
+4. The plan record, its schema and its `algorithm` do not change.
 
 ### User guide and workflow documentation
 

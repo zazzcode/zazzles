@@ -90,15 +90,17 @@ recommendation also names copies that its dependency does not bring in, so a ran
 
 | What the audit saved about the affected package version | What the page says |
 | --- | --- |
-| Counted copies, which have each package of the lockfile that requires them | The list, "Packages that require it". A range that the lockfile does not have comes from a saved recommendation, or the row says "range not recorded" |
-| Counted copies that only the project itself requires | No list. What a project declares stands in [D-5](#d-5--direct-dependencies-keep-what-only-the-action-table-showed) |
-| No counted copy, and a recommendation has ranges of today | The list, and always "This list can be incomplete." |
-| No counted copy and no range of today | "Audit did not record which packages require it." |
+| Packages that require it | The list, "Packages that require it", and always "This list can be incomplete." |
+| None | "Audit recorded no other package that requires it." |
 
+- With counted copies the list is that of the lockfile. A range that the lockfile does not have comes from a saved recommendation, or the row says "range not
+  recorded". Without counted copies the list has the ranges of today that the recommendations saved.
 - The range that a recommendation has for a package that it moves is that of the proposed release. It is advice and never stands on the page.
-- A member of the workspace that requires the package stands in the list by its folder.
-- The page gives no count. **Why:** three reviews each found another case in which the page was wrong about what it lacks. Without counted
-  copies nothing in the saved audit shows that a package is missing, so the page never says that such a list is complete.
+- A member of the workspace that requires the package stands in the list by its folder. What a project declares stands in
+  [D-5](#d-5--direct-dependencies-keep-what-only-the-action-table-showed).
+- **The page gives no count and calls no list complete.** Four reviews each found a case in which it was wrong about what it lacks. The lockfile
+  itself does not name every package: `yarn.lock` of Yarn 1 has no peers, Audit does not follow those of Yarn Berry, and what a package from git needs is not read.
+  *Rejected:* a condition for each such case.
 
 ### D-6 — Runtime
 

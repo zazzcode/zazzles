@@ -210,9 +210,9 @@ func libraryRow(rows []string, l model.Library) string {
 }
 
 // expectedRanges gives the rows of required ranges that the saved data has for a package version. A counted copy
-// has them from the lockfile, and then the list is complete. left counts the ranges of proposed releases that
+// has them from the lockfile, any other one from the recommendations. left counts the ranges of proposed releases that
 // may not be on the page.
-func (r drawnReport) expectedRanges(p model.Project, l model.Library) (rows []string, complete bool, left int) {
+func (r drawnReport) expectedRanges(p model.Project, l model.Library) (rows []string, left int) {
 	type requirer struct{ from, kind string }
 	stay, proposed := map[requirer][]string{}, map[requirer][]string{}
 	for _, project := range r.projects {
@@ -247,6 +247,7 @@ func (r drawnReport) expectedRanges(p model.Project, l model.Library) (rows []st
 			rows = append(rows, row)
 		}
 	}
+	counted := false
 	for _, project := range r.installed {
 		if project.Dir != p.Dir || project.Ecosystem != p.Ecosystem {
 			continue
@@ -255,7 +256,7 @@ func (r drawnReport) expectedRanges(p model.Project, l model.Library) (rows []st
 			if copy.Name != l.Name || copy.Version != l.Version || copy.Status != "affected" {
 				continue
 			}
-			complete = true
+			counted = true
 			for _, edge := range copy.Dependents {
 				by := requirer{edge.From, edge.Kind}
 				switch {
@@ -268,7 +269,7 @@ func (r drawnReport) expectedRanges(p model.Project, l model.Library) (rows []st
 			}
 		}
 	}
-	if !complete {
+	if !counted {
 		for by, ranges := range stay {
 			for _, text := range ranges {
 				add(by, text)
@@ -282,7 +283,7 @@ func (r drawnReport) expectedRanges(p model.Project, l model.Library) (rows []st
 			}
 		}
 	}
-	return rows, complete, left
+	return rows, left
 }
 
 // requiredRanges compares the list at each affected package with the saved data: every row, no other row, and
@@ -295,7 +296,7 @@ func (c factCheck) requiredRanges(r drawnReport) (left int) {
 			if len(l.Advisories) == 0 {
 				continue
 			}
-			want, complete, out := r.expectedRanges(p, l)
+			want, out := r.expectedRanges(p, l)
 			left += out
 			row := html.UnescapeString(libraryRow(rows, l))
 			got := rangeRow.FindAllString(row, -1)
@@ -305,7 +306,7 @@ func (c factCheck) requiredRanges(r drawnReport) (left int) {
 				c.t.Errorf("%s %s of %s: the page has the required ranges %q, want %q", l.Name, l.Version, p.Dir, got, want)
 			}
 			c.count["required range"] += len(got)
-			for text, on := range map[string]bool{"This list can be incomplete.": !complete && len(want) > 0, "Audit did not record which packages require it.": !complete && len(want) == 0} {
+			for text, on := range map[string]bool{"This list can be incomplete.": len(want) > 0, "Audit recorded no other package that requires it.": len(want) == 0} {
 				if strings.Contains(row, text) != on {
 					c.t.Errorf("%s %s of %s: the page has %q: %t, want %t", l.Name, l.Version, p.Dir, text, !on, on)
 				}
@@ -363,12 +364,34 @@ func TestReportShowsEveryFinding(t *testing.T) {
 	})
 	for _, kind := range []string{"version", "scope", "severity", "recorded fix", "path", "advisory", "advisory ID", "advisory title", "score",
 		"affected range", "patched range", "fixed version", "instance location", "deprecated release", "abandoned package", "replacement",
-		"declared range", "installed version", "required range", "This list can be incomplete.", "Audit did not record which packages require it.", "runtime status", "runtime end", "service end", "driver compatibility", "available update", "missing check"} {
+		"declared range", "installed version", "required range", "This list can be incomplete.", "Audit recorded no other package that requires it.", "runtime status", "runtime end", "service end", "driver compatibility", "available update", "missing check"} {
 		if count[kind] == 0 {
 			t.Errorf("no saved audit has a fact of the kind %q, so nothing shows that the report keeps it", kind)
 		}
 	}
 	t.Log(count)
+}
+
+// TestAPeerOfTheLockfileIsNotDenied starts from a yarn.lock in which one package has a peer. Audit does not follow peers
+// of Yarn, so the page may leave the package out, and then it has to say that something can be missing.
+func TestAPeerOfTheLockfileIsNotDenied(t *testing.T) {
+	parallel(t)
+	target := yarnTarget(t, "berry-basic")
+	lock := filepath.Join(target, "yarn.lock")
+	with := strings.Replace(string(get(t, lock)), "  resolution: \"resolve@npm:1.22.14\"\n", "  resolution: \"resolve@npm:1.22.14\"\n  peerDependencies:\n    minimist: ^1.2.0\n", 1)
+	if with == string(get(t, lock)) {
+		t.Fatal("the lockfile has no package to give a peer")
+	}
+	put(t, lock, []byte(with))
+	_, out := yarnCopies(t, target, "berry-basic", 0)
+	doc := string(get(t, filepath.Join(out, "report.html")))
+	rows := libraryRows(doc, 0, findings(t, out).Projects[0])
+	for _, version := range []string{"0.0.8", "1.2.5"} {
+		row := html.UnescapeString(libraryRow(rows, model.Library{Name: "minimist", Version: version, Scope: "prod"}))
+		if row == "" || strings.Contains(row, "This list can be incomplete.") == strings.Contains(row, "Audit recorded no other package that requires it.") {
+			t.Errorf("minimist %s says nothing about what can be missing: %.300q", version, row)
+		}
+	}
 }
 
 func (c factCheck) packages(r drawnReport) {

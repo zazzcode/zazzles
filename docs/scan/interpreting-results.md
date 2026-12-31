@@ -707,11 +707,14 @@ The [Agent packet v2](../agent/code-scan-evidence.md#registered-functions) has t
 - Six tiles stand at the top. **Findings** counts confirmed security problems (**Vulnerable** and
   **Exposed** only), each once, and splits them into entry-specific, shared and in settings.
   **Poor practice** stands in its own separate category tile for weak constructions and hardening
-  items (never added to **Findings**). **Review**, **Protected** and **Not applicable** count the
-  other problems, and **Entry points** the server and browser entries, with links to their tables.
-  The chips below split confirmed findings by result and show **Poor practice** apart, zero
-  included: "Findings 2 Vulnerable 1 Exposed · Separate 0 Poor practice". The entries part opens with
-  the same confirmed count: "Entry-specific findings · 3 across 40 entry points".
+  items (never added to **Findings**). **Review** is visually de-emphasized and leads with
+  unresolved security claims, noting any non-claim observations underneath; a **Why items are in
+  Review** table directly below categorizes every Review record by reason (unresolved security claims
+  vs observations). **Protected** and **Not applicable** count the other problems, and **Entry
+  points** the server and browser entries, with links to their tables. The chips below split
+  confirmed findings by result and show **Poor practice** apart, zero included: "Findings 2
+  Vulnerable 1 Exposed · 0 Poor practice". The entries part opens with the same confirmed count:
+  "Entry-specific findings · 3 across 40 entry points".
 - **Start here** lists the first two repairs of the [repair order](#the-order-of-repair): a setting group,
   a shared place or an entry. Each names its rank, the item's problems by result, the entries its
   repair affects and those still to verify, and its place: "Repair 1 · 1 Exposed · 10 affected routes ·

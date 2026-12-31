@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	_ "embed"
 	"encoding/base64"
+	"fmt"
 	"html/template"
 	"io"
 	"path"
@@ -193,8 +194,124 @@ func outcomeCounts(c analysis.OutcomeCounts) []outcomeCount {
 type htmlFigures struct {
 	Findings, Entry, Shared, Settings int
 	Vulnerable, Exposed, PoorPractice int
-	Review, Protected, NotApplicable  int
+	Review, ReviewClaims              int
+	ReviewObservations                int
+	Protected, NotApplicable          int
 	Entries, Server, Browser          int
+}
+
+type htmlReviewRow struct {
+	Category    string
+	Kind        string
+	Observation bool
+	Reason      string
+	Count       int
+	Share       string
+}
+
+type htmlReviewSummary struct {
+	Total           int
+	Claims          int
+	ClaimsPct       string
+	Observations    int
+	ObservationsPct string
+	Rows            []htmlReviewRow
+}
+
+func isReviewObservation(u analysis.CandidateUse) bool {
+	if u.Assessment.Status == "completed" {
+		return false
+	}
+	switch u.Kind {
+	case "input_validation_candidate", "xss_data_candidate", "outbound_http_candidate":
+		return true
+	default:
+		return false
+	}
+}
+
+func buildReviewSummary(r *analysis.AnalysisReport, h *analysis.Homes) (*htmlReviewSummary, int, int) {
+	uses := make(map[string]analysis.CandidateUse, len(r.Uses))
+	for _, u := range r.Uses {
+		uses[u.ID] = u
+	}
+	var judgedPlain, judgedLimits, blocked, obsValidation, obsXSSData, obsOutbound int
+	for _, f := range r.Findings {
+		if analysis.OutcomeOf(f) != analysis.OutcomeReview {
+			continue
+		}
+		u := uses[f.UseID]
+		if u.Assessment.Status == "completed" {
+			if u.Completeness != nil && len(u.Completeness.Judged) > 0 {
+				judgedLimits++
+			} else {
+				judgedPlain++
+			}
+			continue
+		}
+		switch u.Kind {
+		case "input_validation_candidate":
+			obsValidation++
+		case "xss_data_candidate":
+			obsXSSData++
+		case "outbound_http_candidate":
+			obsOutbound++
+		default:
+			blocked++
+		}
+	}
+	var probClaims, probObs int
+	for i := range h.Problems {
+		p := &h.Problems[i]
+		if p.Worst != analysis.OutcomeReview {
+			continue
+		}
+		allObs := len(p.Records) > 0
+		for _, idx := range p.Records {
+			if idx < 0 || idx >= len(r.Findings) || !isReviewObservation(uses[r.Findings[idx].UseID]) {
+				allObs = false
+				break
+			}
+		}
+		if allObs {
+			probObs++
+		} else {
+			probClaims++
+		}
+	}
+	total := judgedPlain + judgedLimits + blocked + obsValidation + obsXSSData + obsOutbound
+	if total == 0 {
+		return nil, probClaims, probObs
+	}
+	pct := func(n int) string { return fmt.Sprintf("%.1f%%", float64(n)*100/float64(total)) }
+	var rows []htmlReviewRow
+	add := func(cat, kind string, obs bool, reason string, n int) {
+		if n > 0 {
+			rows = append(rows, htmlReviewRow{Category: cat, Kind: kind, Observation: obs, Reason: reason, Count: n, Share: pct(n)})
+		}
+	}
+	add("Judged — inconclusive or below protection threshold", "Security claim", false,
+		"Model assessment completed, but evidence or confidence did not settle the claim as Vulnerable or Protected.", judgedPlain)
+	add("Judged — unread helper, callback or control flow", "Security claim", false,
+		"Protection would rest on code the scanner did not follow itself (judged_limits).", judgedLimits)
+	add("Scanner coverage blocker", "Security claim", false,
+		"Not sent to the decision model because an unresolvable scanner blocker or incomplete assessment fixes the outcome.", blocked)
+	add("Ingress reads without validation or declared policy", "Observation", true,
+		"Request field read without a recognized validator or declared field policy (validation_evidence_missing).", obsValidation)
+	add("Unlinked API data responses", "Observation", true,
+		"API data producer recorded for cross-tier linking with no linked HTML rendering sink (observation_only).", obsXSSData)
+	add("Outbound call observations", "Observation", true,
+		"Outbound HTTP call recorded as an observation without model questions (observation_only).", obsOutbound)
+	claims := judgedPlain + judgedLimits + blocked
+	obs := obsValidation + obsXSSData + obsOutbound
+	return &htmlReviewSummary{
+		Total:           total,
+		Claims:          claims,
+		ClaimsPct:       pct(claims),
+		Observations:    obs,
+		ObservationsPct: pct(obs),
+		Rows:            rows,
+	}, probClaims, probObs
 }
 
 // figuresOf reads the figures from the totals of a home index.
@@ -265,6 +382,7 @@ type htmlView struct {
 	EntryCount          int
 	RecordCount         int
 	Figures             htmlFigures
+	ReviewSummary       *htmlReviewSummary
 	// Start is the Start here panel: the first repairs in rank order
 	// (analysis.Homes.Repair) and the findings of every other item.
 	Start *htmlStart
@@ -443,6 +561,7 @@ func HTMLPreparedWith(w io.Writer, p *Prepared, run *analysis.RunManifest, opts 
 	}
 	_, v.ServerUnit = review.words.unit(ids)
 	v.Figures = figuresOf(t)
+	v.ReviewSummary, v.Figures.ReviewClaims, v.Figures.ReviewObservations = buildReviewSummary(r, h)
 	v.Figures.Entries, v.Figures.Server, v.Figures.Browser = v.EntryCount, len(serverRows), len(v.ClientRows)
 	v.Start = review.Start
 	return htmlReport.Execute(w, v)

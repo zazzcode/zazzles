@@ -25,7 +25,18 @@ Before drafting or updating PR content:
 5. Determine whether this is a single PR or a GH-stack PR, and capture stack position, parent branch, and dependent PRs when relevant.
 6. Separate confirmed facts from assumptions or missing validation.
 7. If a critical governing detail is still missing or ambiguous, follow [Missing Context](#missing-context).
-8. Then draft concise PR content that is accurate, evidence-backed, and suitable for opening a draft PR by default.
+8. Run [Pre-Draft Mechanical Checks](#pre-draft-mechanical-checks) against the pinned base so preventable process defects never reach Pass 1.
+9. Then draft concise PR content that is accurate, evidence-backed, and suitable for opening a draft PR by default.
+
+## Pre-Draft Mechanical Checks
+
+Before opening or refreshing a draft against its pinned base commit, run the repository's mechanical checks:
+
+1. **Title & scope labels:** Verify any required title prefixes or scope labels against the repository's canonical PR standard (never invent a label).
+2. **PR size count:** Run the project's size counter (or raw changed-file count when none exists) against the pinned base and include the summary line beside the planned estimate.
+3. **Existing test changes:** Diff test files, fixtures, test helpers and CI test selection against the pinned base (for example `git diff <base>...HEAD -- '*test*' '*testdata*'`). If existing coverage changed, put the repository's required test-change alert on **line 1** of the PR body.
+4. **Commit trailers:** Inspect commit trailers (for example `git show -s --format=%B HEAD | git interpret-trailers --parse`) when the project requires co-author or attribution trailers.
+5. **Docs & published commands:** Run the repo's documentation/markdown checks on changed docs, insert shell blocks literally so special characters (`$`) are not interpolated, read back any published verification commands, check shell syntax (`bash -n`), and confirm selected tests or benchmarks ran with nonempty output.
 
 ## Mission
 

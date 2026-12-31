@@ -25,19 +25,36 @@ Lead with actionable findings, not a summary. Tag **every** finding with the tea
 encodes the finding's **severity, importance, impact, and blast radius**, and draws a sharp line: a finding either
 **must be fixed** (blocks approval) or it is the **author's discretion** (does not block). For a disputed finding, preserve the block until the owner accepts an evidence-backed rejection.
 
-- **`[boulder]`** — critical: data loss, security vulnerability, production outage, or a broken core flow; large blast
-  radius. **Must be fixed to gain approval.**
-- **`[rock]`** — significant defect or standards violation: acceptance criterion not met, clear regression, unsafe
-  migration, broken contract, missing required auth/authz, or a serious test gap. **Must be fixed to gain approval.**
-  (Size by impact, not by whether a fix is expected: a pebble is also fixed.)
-- **`[pebble]`** — a small real cost the reviewer can name: a later reader or maintainer is misled or slowed, an edge case
-  is unhandled, the change holds something outside its scope, or a documented rule is not followed. **Must be fixed to gain
-  approval.** It is small to fix, so it is fixed now rather than left as debt.
+- **`[boulder]`** — critical: data loss, security vulnerability, production outage, a broken core flow, or a severe
+  unbounded performance/latency regression; large blast radius. **Must be fixed to gain approval.**
+- **`[rock]`** — significant defect or standards violation: acceptance criterion not met, clear regression, measurable
+  performance/scan-time regression, unsafe migration, broken contract, missing required auth/authz, broken or
+  misleading executable verification command, wrong operational/authority guidance in docs, missing required test-change
+  alert, or a serious test gap (such as a test that stays green with the tested path disabled). **Must be fixed to gain
+  approval.** (Size by observable effect, not by how small the edit is.)
+- **`[pebble]`** — a small real cost the reviewer can name: a later reader or maintainer is misled or slowed, a minor
+  edge case is unhandled, derived metadata/counts or commit trailers are stale, the change holds something outside its
+  scope, or a documented rule is not followed. **Must be fixed to gain approval.** Distinguish **text/metadata-only**
+  pebbles (eligible for batched line-by-line verification) from behavior, test or executable-command pebbles.
 - **`[sand]`** — a preference: style, formatting, or another way to write or approach the same thing that works equally
-  well. The reviewer can name no defect, no cost to a later reader and no broken rule. **Author's discretion.** Does not
-  block approval; the fix comment says which sand stayed and why.
+  well. The reviewer can name no defect, no concrete effect, no cost to a later reader and no broken rule. **Author's
+  discretion.** Does not block approval; the fix comment says which sand stayed and why.
 
-When in doubt between pebble and sand, name the cost; if there is none, it is sand.
+### Effect-Based Grading & Closed-List Discipline
+
+Every finding MUST state its **observable Effect** in one of three categories:
+
+- **`product/runtime`** — changes a user-visible result, status, record, contract, security property or runtime/latency.
+- **`verification/reproducibility`** — affects test validity, acceptance proof, executable commands/reproducers,
+  test-change notices or operational/authorization instructions in documentation.
+- **`text/metadata-only`** — prose/comment wording, link formatting, commit trailers or derived metadata counts/hashes
+  that change no runtime behavior, test assertion or executable command.
+
+When in doubt between `[pebble]` and `[sand]`, name the concrete effect; if there is none, grade it `[sand]`.
+Compare against the pinned base so pre-existing defects are distinguished from regressions introduced by the PR.
+On follow-up passes after Pass 1, **do not reopen settled items or raise new `text/metadata-only` pebbles on untouched
+lines** — new findings after Pass 1 must be an incomplete repair, a defect caused by a repair, or a missed substantive
+defect (`product/runtime` or `verification/reproducibility`).
 
 **Approval rule:** any open `[boulder]`, `[rock]` or `[pebble]` ⇒ the PR is **not approvable** until resolved. Only
 `[sand]` never blocks approval. "Blocking finding" in the review guides means boulder, rock or pebble.
@@ -90,12 +107,13 @@ For an advisory review use a distinct review label in place of the pass.
 
 ```text
 [rock] P1-Spec-1 exports.go:42 — a comma in a name splits a column
+Effect: product/runtime — corrupts exported rows containing commas.
 Why: the two-column contract breaks for "Lee, Pat".
 Check: read it back and expect two fields with the name intact.
 Suggestion: quote every field.
 ```
 
-Name the evidence, impact, location when available and applicable rule.
+Name the observable effect, evidence, impact, location when available and applicable rule.
 Describe a failing example or missing proof and how to check the result.
 The suggestion is optional. Separate preferences as `[sand]` and proposed
 extensions as unsized ideas. An alternative that meets the requirement

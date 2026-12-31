@@ -57,9 +57,18 @@ Instead:
 - Do not imply that agent-generated PR content replaces Deliverable Owner approval or human merge authority.
 - For draft PRs, include a compact author-side review checklist before the formal reviewer notes.
 - For stacked PRs, include a compact stack map and clarify whether the PR is lower, middle, or upper in the stack.
-- Before opening or updating the draft, apply the project's size rules against
-  its pinned base. Show the summary alongside the estimate, declare any
-  exclusions or exceptions as required and stop at an unapproved limit.
+- Before opening or updating the draft, run the [pre-draft mechanical checks](../SKILL.md#pre-draft-mechanical-checks)
+  against the pinned base: validate canonical title/scope labels, show the size summary alongside the estimate
+  (declaring any exclusions or exceptions as required and stopping at an unapproved limit), check whether existing
+  tests or fixtures changed so any mandatory first-line test alert is present, and check required commit trailers.
+- For any executable shell or CLI verification block included in the PR body, insert it literally (avoiding `$`
+  pattern truncation), verify shell syntax after reading back the published body, and confirm the command selects and
+  runs the intended tests or benchmarks with nonempty output.
+- When reporting timing or benchmark comparisons, use a separate table per unit, state what one operation includes,
+  show absolute and percentage change together, label the median of paired differences, and include a repeated-build
+  control for small deltas.
+- State any known pre-existing limits or unfixed wrong results relative to the pinned base, each with its linked tracker
+  issue.
 - Link each posted review and separate response. Keep the original comments
   intact. Show open challenges and the verified head without replacing either post.
 

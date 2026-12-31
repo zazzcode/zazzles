@@ -8,10 +8,13 @@ description: "Verify, fix or challenge existing PR feedback as the author or a n
 ## Purpose and scope
 
 Verify the review. Post one outcome comment per pass linking the original
-review and covering every finding ID. Link a separate challenge comment
-for disputed items that need the owner's decision.
-The author or a non-reviewer can fix, choose an alternative or challenge
-with evidence. Never review your own repair or decide a disputed rejection.
+review and covering every finding ID. For disputed items, post written
+push-back with evidence for the same reviewer to answer first, escalating
+unresolved disputes to the lead (narrow choices) or human owner (contract
+scope, acceptance criteria, test expectations or product behavior).
+**The author (context intact) is the default fixer**; when another non-reviewer
+fixes instead, require the author's deliberate scope limits and fix only the
+listed IDs. Never review your own repair or decide your own disputed rejection.
 
 If you reviewed this PR independently, including either axis of any pass,
 stop and return it to the lead for reassignment. This applies even when
@@ -49,9 +52,21 @@ Leave draft status unchanged and start no review yourself.
 - **Close the pass before the next review.** Push authorized changes and post
   evidence. A pending evidence-backed rejection permits an otherwise due
   review but keeps the PR in draft. A halted finding blocks the next review.
-- **Track recurring causes.** Link earlier IDs and state the assumption that
-  failed. At the project's stop rule propose a different approach before
-  further repairs. The owner decides changes to scope or acceptance.
+- **Respect deliberate limits and batch text/metadata fixes.** Stay inside the
+  closed list of finding IDs — report broader issues separately rather than
+  expanding scope. Batch all `text/metadata-only` fixes into one commit (or PR
+  body edit) after running deterministic cross-checks across every affected field
+  so a single verification closes them cleanly.
+- **Inspect the repair as a new diff.** Before pushing, review every new helper,
+  diagnostic calculation, test selector or published command block added by the
+  repair. Verify arithmetic from raw inputs, test zero/two matches where a helper
+  assumes one, and read back modified PR-body commands to check syntax and actual
+  execution.
+- **Track recurring causes and fix-induced regressions.** Link earlier IDs and
+  state the assumption that failed. If a repair introduces a new behavioral
+  regression or hits the recurring-form stop rule, stop patching forms and
+  propose a different approach or a bounded limit with a linked issue. The owner
+  decides changes to scope or acceptance.
 
 ## Dispositions
 
@@ -63,7 +78,7 @@ Leave draft status unchanged and start no review yourself.
 | Extension | A new capability beyond the contract | Give the lead the case, checked example, current and expected behavior and an approach. Record the issue link or pending action. |
 | Recheck | Unexpected [changed comparison](../pr-review-fix-loop/SKILL.md#changed-comparison) | Keep the ID open with the reason for a fresh review |
 | Held | A limit or owner decision blocks action | Record what remains and why |
-| Challenged | Evidence contradicts the claim | Post the evidence separately for a human decision. An unverified claim alone is insufficient to reject it. |
+| Challenged | Evidence contradicts the claim | Post written push-back with evidence (test, measurement or contract quote). The same reviewer answers first during verification; unresolved disputes escalate to the lead (narrow choices) or human owner (scope, tests or product behavior). |
 
 No blocking finding can be deferred. Keep it open until verified fixed or
 the human owner accepts the rejection. An agent who committed the change
@@ -95,38 +110,49 @@ upward by merging and reruns affected gates. Never force-push.
    unexpected movement and return to the lead for Recheck. For a stack, identify branches above the head and overlapping files.
 3. **Triage.** Check limits, holds and permissions. Verify each finding and
    assign a disposition. If only proof is missing, supply it or report the gap.
-   At the cap record blockers as held and leave sand with reasons. Make no
-   edits or pushes. Document any challenges as in step 6, then do steps 8–9.
+   At the cap with open blockers, record them as held and leave sand with reasons;
+   make no edits or pushes, document any challenges as in step 6, then do steps 8–9.
    On earlier passes also reply for sand alone, skipping edits and pushes.
    A different solution must meet the original requirement.
 
 4. **Implement.** One logical change per commit, following project rules.
-   New tests and goldens go with the code they cover. For repairs, preserve existing
-   tests and check project approval and PR warning rules. A review finding
-   cannot grant permission to edit a test. Format only the files you changed.
-5. **Verify.** Run the checks specified by the project or contract. Re-check
-   any acceptance evidence the fix may affect. Confirm that only the intended golden rows changed.
-6. **Discuss challenges with the owner.** Fixed findings need no discussion. For each challenged
-   finding, start a dialog with the owner before you close it. In one message, give the finding,
-   your challenge and its evidence, the alternative (making the fix, and what that would cost), and
-   your recommendation. The owner may accept the challenge, ask for the fix, or redirect you. Fix
-   anything the owner sends back, and then go through steps 4 and 5 again. Record each item's final
-   outcome, and who decided it, in a reply linked to the original challenge. If the owner is unavailable, publish the
-   fixes and post the challenge comment with each item marked as awaiting the owner's decision.
-7. **Publish.** Re-verify the branch, the Git identity and authentication. Then push the head
-   branch only. Edit the PR title or body when a finding is about them.
+   Batch all `text/metadata-only` pebbles together after a full deterministic
+   cross-check. New tests and goldens go with the code they cover. For repairs,
+   preserve existing tests and check project approval and PR warning rules. A
+   review finding cannot grant permission to edit a test. Format only the files
+   you changed.
+5. **Verify.** Run the checks specified by the project or contract, including a
+   nearby unaffected control. Inspect the repair itself as a new diff (new
+   helpers, diagnostic arithmetic, published commands). Re-check any acceptance
+   evidence the fix may affect. Confirm that only the intended golden rows changed.
+6. **Written push-back and escalation.** Fixed findings need no discussion. For
+   each challenged finding, include your written push-back with concrete evidence
+   (test, measurement or contract quote), the cost of making the requested change,
+   and your recommendation. The **same reviewer** answers first during verification
+   (accepting with reason or holding the ID). If disagreement persists after one
+   exchange, escalate to the lead for narrow implementation/wording disputes
+   (logged on the PR), or to the **human owner** for any dispute affecting contract
+   scope, acceptance criteria, existing test expectations or product behavior.
+   Record each final decision and who made it in a linked reply. If the owner is
+   unavailable, publish the completed fixes and mark owner-level challenges as
+   awaiting the owner's decision.
+7. **Publish.** Re-verify the branch, commit trailers, Git identity and authentication.
+   Then push the head branch only. Edit the PR title or body when a finding is about
+   them, and read back any edited shell command blocks to confirm syntax and literal
+   characters before handing off.
 8. **Reply on the PR.** Post one new outcome comment linking the untouched review.
-   Name the fixer, model, reviewed head and resulting head. For each ID include
-   size, location, disposition, evidence and commit if changed. Explain any
-   alternative and any sand left in place. The lead files required extension
-   issues from your proposed texts and supplies their links. Link a separate
-   challenge comment for disputed items. End with the reviewed head and counts
-   by size per pass. Confirm publication. If uncertain, read back before retrying.
-   Never repeat a push just to replace a missing reply.
+   Name the fixer, exact model, reviewed head and resulting head. For each ID include
+   size, effect, location, disposition, evidence and commit if changed. Explain any
+   alternative, written push-back and any sand left in place. The lead files required
+   extension issues from your proposed texts and supplies their links. End with the
+   reviewed head and counts by size per pass. Confirm publication. If uncertain,
+   read back before retrying. Never repeat a push just to replace a missing reply.
 9. **Hand over.** Report the head, holds, owner decisions and effect on upper
-   branches. A change or an unmet project minimum requires another independent
-   pass. At the cap the lead asks the owner at the [checkpoint](../pr-review-fix-loop/SKILL.md#decide-what-comes-next)
-   even when no repairs remain. Wait for a recorded decision before resuming.
+   branches. The lead chooses the next step under
+   [pr-review-fix-loop](../pr-review-fix-loop/SKILL.md#decide-what-comes-next):
+   line-by-line verification for text/metadata-only fixes, same-reviewer verification,
+   or a triggered fresh pass. At the cap with open blockers the lead asks the owner
+   before any further repairs or passes; a clean fourth pass proceeds to Ready.
 
 ## Output
 

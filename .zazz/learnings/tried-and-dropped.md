@@ -112,6 +112,13 @@ start again. What would be one is on [the page about the tradeoffs](report-share
 |---|---|---|
 | In both saved readers, prove from the excerpts of a Java finding that the call, its receiver, the field declaration and a helper's signature agree: a Java tokenizer and a declaration matcher for report text | Eleven review passes on [#722](https://github.com/zazzcode/zazzles/pull/722), 13 of 18 findings of one kind: a report that someone edited in several places at once was accepted. The check grew from 75 to 781 lines and repeated what the scanner had read from the syntax tree. A similar check in the next analyzer refused real scanner output. Kept instead: a structural check of roles, files, digests, ranges and order, tested with one changed field at a time ([what the readers check](../architecture/saved-results.md#what-the-readers-check)) | Reports go between parties that do not trust each other. Then compare each excerpt with the source file at the recorded digest: one rule, no parser, every language |
 
+## Pull request reviews and fixes
+
+| Tried | Why we dropped it | Look again when |
+|---|---|---|
+| Run a fresh independent reviewer pass for every wording-only or derived metadata pebble, and hold even a clean Pass 4 in Draft | On [#901](https://github.com/zazzcode/zazzles/pull/901) (6 passes), [#932](https://github.com/zazzcode/zazzles/pull/932) (3 wording passes) and [#1052](https://github.com/zazzcode/zazzles/pull/1052) (Passes 2–3 on `metadata.json`), fresh passes kept finding text/metadata nits and stalled a clean Pass 4 in Draft ([PR review learnings](pr-review-fix-loop/README.md)). Kept instead: Pass 1 closed list, batched line-by-line verification for text/metadata-only pebbles (excluding executable commands), 1-pass doc/prose review, and auto-Ready on a clean Pass 4. | Post-merge review shows escaped defects attributable to skipping a fresh pass on text/metadata-only edits. |
+| Default to a separate fixer without the author's design-limit context | Separate fixers over-reached beyond their finding on [#918](https://github.com/zazzcode/zazzles/pull/918) (causing Pass 4's rock) and dropped deliberate scope narrowings on [#927](https://github.com/zazzcode/zazzles/pull/927) ([PR review learnings](pr-review-fix-loop/README.md)). Kept instead: author-as-fixer by default with written push-back answered first by the same reviewer, or an explicit scope-limit fence when another non-reviewer fixes. | Author-as-fixer waves away verified defects that later passes confirm. |
+
 ## Tested, not built
 
 These did not fail as a whole. They wait for a need or for a better result.

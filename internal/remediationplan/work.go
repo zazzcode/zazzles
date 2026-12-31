@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
 	"regexp"
 	"slices"
 	"strconv"
@@ -25,6 +24,13 @@ const (
 	WorkLimit = 1 << 20
 	NoteLimit = 500
 )
+
+// NumberLimit is the largest number of a pull request, so that Go and a script read it alike.
+const NumberLimit = 999_999_999
+
+// AddressForm is the one form of the address of a pull request: plain HTTPS in the characters of RFC 3986, without a user,
+// a query or a fragment, which could hold a token. The script of the page and the schema have it from here.
+const AddressForm = `^https://[A-Za-z0-9._-]+(:[0-9]{1,5})?(/([A-Za-z0-9._~!$&'()*+,;=:@/-]|%[0-9A-Fa-f]{2})*)?$`
 
 // NoAddress stands in the place of the address while no pull request exists.
 const NoAddress = "not created yet"
@@ -50,6 +56,7 @@ var (
 	workStates  = []string{WorkPlanned, WorkOpen, WorkReady, WorkMerged, WorkClosed, WorkNotMade}
 	testResults = []string{TestsPassed, TestsFailed, TestsNotRun}
 	sha256Form  = regexp.MustCompile(`^[0-9a-f]{64}$`)
+	addressForm = regexp.MustCompile(AddressForm)
 	numberForm  = regexp.MustCompile(`/([0-9]{1,9})/?$`)
 )
 
@@ -109,7 +116,9 @@ func (r Request) PR() int {
 // Gone says whether nothing of a pull request can be merged.
 func (r Request) Gone() bool { return r.State == WorkClosed || r.State == WorkNotMade }
 
-// DecodeWork reads a saved record of the work. Its keys are read as those of a plan. What they say is asked by Check.
+// DecodeWork reads a saved record of the work. Its keys are read as those of a plan. What they say is asked by Check. A
+// message names a key by its place, such as projects/0/requests/3/note: with a slash before it, it would read as a path of
+// the machine, which Audit does not print.
 func DecodeWork(data []byte) (Work, error) {
 	if len(data) > WorkLimit {
 		return Work{}, fmt.Errorf("it exceeds its %d-byte limit", WorkLimit)
@@ -122,7 +131,7 @@ func DecodeWork(data []byte) (Work, error) {
 	if err := keys.value(); err != nil {
 		var twice *DoubledKeyError
 		if errors.As(err, &twice) {
-			return Work{}, fmt.Errorf("%q is given twice", twice.Place)
+			return Work{}, fmt.Errorf("%q is given twice", strings.TrimPrefix(twice.Place, "/"))
 		}
 		return Work{}, err
 	}
@@ -132,14 +141,14 @@ func DecodeWork(data []byte) (Work, error) {
 		return Work{}, errors.New("it has another schema than " + WorkSchema)
 	}
 	if keys.foreign != "" {
-		return Work{}, fmt.Errorf("%q is no field of %s", keys.foreign, WorkSchema)
+		return Work{}, fmt.Errorf("%q is no field of %s", strings.TrimPrefix(keys.foreign, "/"), WorkSchema)
 	}
 	var w Work
 	if err := readWhole(data, &w); err != nil {
 		return Work{}, fmt.Errorf("it is no record of %s: %w", WorkSchema, err)
 	}
 	if at := missingList(w); at != "" {
-		return Work{}, fmt.Errorf("%s has no value", at)
+		return Work{}, fmt.Errorf("%s has no value", strings.TrimPrefix(at, "/"))
 	}
 	return w, nil
 }
@@ -232,7 +241,7 @@ func (r Request) names() []string {
 	}
 	out := []string{fmt.Sprintf("number %d", r.PR())}
 	if r.URL != "" {
-		out = append(out, "address "+r.URL)
+		out = append(out, "address "+strings.ToLower(strings.TrimSuffix(r.URL, "/")))
 	}
 	return out
 }
@@ -248,22 +257,23 @@ func (r Request) problem() string {
 		return "its note has a control character"
 	case !r.Made() && (r.Number != 0 || r.URL != NoAddress || r.Tests != TestsNotRun):
 		return "it has no pull request, so it has no number, its url is \"" + NoAddress + "\" and its tests are not_run"
-	case r.State == WorkNotMade && strings.TrimSpace(r.Note) == "":
+	case r.State == WorkNotMade && !strings.ContainsFunc(r.Note, seen):
 		return "it was not made, and its note does not say why"
 	case !r.Made():
 		return ""
-	case r.URL != "" && !plainAddress(r.URL):
+	case r.URL != "" && !addressForm.MatchString(r.URL):
 		return "its address is not plain HTTPS without a user, a query or a fragment"
 	case r.PR() < 1:
 		return "it has no number, and its address does not end with one"
+	case r.Number > NumberLimit:
+		return fmt.Sprintf("its number is over %d", NumberLimit)
 	case r.State == WorkReady && r.Tests != TestsPassed:
 		return "it is ready, and its tests did not pass"
 	}
 	return ""
 }
 
-// plainAddress refuses an address that could hold a token.
-func plainAddress(address string) bool {
-	u, err := url.Parse(address)
-	return err == nil && u.Scheme == "https" && u.Hostname() != "" && u.User == nil && u.RawQuery == "" && !u.ForceQuery && !strings.Contains(address, "#")
+// seen says whether a reader sees a character. The page leaves out the ones that do not print.
+func seen(r rune) bool {
+	return r != ' ' && unicode.IsPrint(r) && !unicode.In(r, unicode.Other_Default_Ignorable_Code_Point, unicode.Variation_Selector)
 }

@@ -208,8 +208,8 @@ Nothing in Zazzles writes it yet.
 | `projects[]` | `dir` and `ecosystem` as in the plan. Leave a project out while nothing of it was begun |
 | `requests[].unit` | The `id` of the planned pull request in the plan's `units`. Leave it out while it was not begun, or write it as `planned` |
 | `requests[].state` | `planned`, `open`, `ready`, `merged`, `closed` or `not_made` |
-| `requests[].url` | The address of the real pull request: plain HTTPS without a user, query or fragment. Empty when it has a `number` and you do not want a link. `not created yet` with `planned` and `not_made` |
-| `requests[].number` | Optional. The number of the real pull request. Without it, Audit takes the number at the end of `url` |
+| `requests[].url` | The address of the real pull request: plain HTTPS with ASCII characters, without a user, query or fragment. Empty when it has a `number` and you do not want a link. `not created yet` with `planned` and `not_made` |
+| `requests[].number` | Optional. The number of the real pull request, from 1 to 999999999. It wins over the address. Without it, Audit takes the number at the end of `url` |
 | `requests[].tests` | `passed`, `failed` or `not_run`. With `ready` only `passed`, with `planned` and `not_made` only `not_run` |
 | `requests[].note` | One line of at most 500 characters, or empty. With `not_made` it says why |
 | `about`, `requests[].name`, `title` | Optional, for who reads the file. Audit writes them into the page and decides nothing from them |
@@ -218,7 +218,8 @@ Nothing in Zazzles writes it yet.
 `remediation-work.json` when that file is there.
 
 Audit refuses a file over 1 MiB, an unknown or repeated key, a project or unit that the plan does not have, two entries for
-one unit, and one number or address for two units.
+one unit, and one number or address for two units. Two addresses are the same when only capitals or a slash at the end differ.
+The message names a wrong key by its place: `projects/0/requests/3/note` is the note of the fourth entry of the first project.
 
 #### Write it by hand
 

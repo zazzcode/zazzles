@@ -2,6 +2,7 @@ package planpage
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"html/template"
 	"strconv"
@@ -19,6 +20,7 @@ type listView struct {
 	JSON     template.JS
 	States   []listState
 	Results  []listState
+	Plan     string // the digest of the plan that the page is drawn from
 	Merged   string // how many are merged, with a place for the number
 	Boxes    []listBox
 	projects []plan.WorkProject
@@ -32,6 +34,8 @@ func (v listView) Any() bool { return len(v.projects) > 0 }
 func (v listView) NoAddress() string { return plan.NoAddress }
 
 func (v listView) Number() string { return requestReal }
+
+func (v listView) AddressForm() string { return plan.AddressForm }
 
 // listState is a state that the list can give, with its words on the page and the class of its label.
 type listState struct{ Status, Class, Text string }
@@ -113,14 +117,18 @@ func (v *listView) fill(r plan.Record, work, old *plan.Work) error {
 	if err != nil {
 		return err
 	}
-	v.JSON, v.States, v.Results, v.Merged = template.JS(data), listStates(), listResults(), fmt.Sprintf(listMerged, len(v.Boxes))
+	v.JSON, v.Plan, v.States, v.Results, v.Merged = template.JS(data), l.PlanSHA256, listStates(), listResults(), fmt.Sprintf(listMerged, len(v.Boxes))
 	return nil
 }
 
 // ReadList reads the list of a page, nil when the page has none, or has that of an earlier build which nobody changed.
-// Whoever changed it can have made a mistake, which is the error.
+// Whoever changed it can have made a mistake, which is the error. Rule: a page with a script has a list. When it does not
+// stand where Audit writes it, another tool changed the page, and what somebody wrote would be lost without an error.
 func ReadList(page []byte) (*plan.Work, error) {
 	_, rest, found := bytes.Cut(page, []byte(`<script type="application/json" id="pull-requests">`))
+	if !found && bytes.Contains(bytes.ToLower(page), []byte("<script")) {
+		return nil, errors.New(listNotFound)
+	}
 	if !found {
 		return nil, nil
 	}

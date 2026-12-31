@@ -237,7 +237,7 @@ The page is a view of two JSON files. Each has one job:
 
 | File | Who writes it | What it says | When it changes |
 |---|---|---|---|
-| `remediation-plan.json` | Audit | **What to do:** the steps, the commands, their order, and which option each belongs to | Never. A new audit makes a new plan |
+| `remediation-plan.json` | Audit | **What to do:** the steps, the commands, their order, and which option each belongs to | While nobody has begun, `enrich` and `report` can write it again. [After that](#when-the-plan-file-stays) it stays. A new audit makes a new plan |
 | `remediation-work.json` | Whoever makes the pull requests | **What became of it:** for each planned pull request its state, number, address, tests and a note | After each pull request |
 
 ```text
@@ -248,10 +248,14 @@ remediation-work.json  ─┘
 
 1. Audit writes the plan and draws the page. Every box says "planned".
 2. Somebody makes a pull request from the plan and writes its state into `remediation-work.json`.
-3. `audit report` draws the page again from both files. It never changes the plan or the work file.
+3. `audit report` draws the page again from both files. It then leaves the plan as it is, and never changes the work file.
 
 The work file names the plan by its SHA-256, a fingerprint of the file. So Audit notices when the two do not belong together.
 That is also why the states are not in the plan: each change there would give it another fingerprint.
+
+<a id="when-the-plan-file-stays"></a>**When the plan file stays.** `audit report` leaves the plan alone as soon as `remediation-work.json` is there or the list in the page
+has a change. Before that it writes the plan again, and another build of Audit can give the file another fingerprint. So take the
+SHA-256 when you write the work file for the first time, and not earlier.
 
 **Today you or your own tool write the work file.** The remediation Agent does not read the plan and does not write the work file yet.
 [The record of the work](../reference/records.md#the-record-of-the-work) has each field and an example.

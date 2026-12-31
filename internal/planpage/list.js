@@ -18,12 +18,10 @@
   const problems = [];
   const report = (name, ...values) => problems.push([...values.map(value => text(value).slice(0, 120)), word(name)].join(': '));
 
-  const address = value => {
-    if (typeof value !== 'string' || !/^https:\/\/[^\s\/?#@\\]+(\/[^\s?#\\]*)?$/.test(value)) return '';
-    try { return new URL(value).href.replace(/\/$/, ''); } catch { return ''; }
-  };
+  const form = new RegExp(word('address-form'));
+  const address = value => value.toLowerCase().replace(/\/$/, '');
   const noRequest = state => state === 'planned' || state === 'not_made';
-  const numberOf = ({ number, url }) => number ?? Number(/\/(\d{1,9})\/?$/.exec(url)?.[1] ?? 0);
+  const numberOf = ({ number, url }) => number !== undefined ? number : Number(/\/(\d{1,9})\/?$/.exec(url)?.[1] ?? 0);
   const entries = new Map(), addresses = new Set(), numbers = new Set();
   const check = (project, entry) => {
     const { state, number, url, tests, note } = entry, key = [project.dir, project.ecosystem, entry.unit].join('\n'), box = boxes.get(key);
@@ -40,22 +38,24 @@
     if (noRequest(state)) {
       if (number !== undefined || url !== word('no-address') || tests !== 'not_run') return report('no-pull-request', id, state);
     } else {
-      if (url !== '' && !address(url)) return report('address', id, url);
-      if (!Number.isInteger(numberOf(entry)) || 1 > numberOf(entry)) return report('no-number', id, url);
-      if (address(url) && addresses.has(address(url))) return report('address-twice', id, url);
+      if (url !== '' && !(typeof url === 'string' && form.test(url))) return report('address', id, url);
+      if (!Number.isInteger(numberOf(entry)) || 1 > numberOf(entry) || numberOf(entry) > 999999999) return report('no-number', id, url);
+      if (url && addresses.has(address(url))) return report('address-twice', id, url);
       if (numbers.has(numberOf(entry))) return report('number-twice', id, numberOf(entry));
       addresses.add(address(url));
       numbers.add(numberOf(entry));
       if (state === 'ready' && tests !== 'passed') return report('ready', id);
     }
-    if (typeof note !== 'string' || [...note].length > 500 || /\p{Cc}/u.test(note) || state === 'not_made' && !note.trim()) report('note', id);
+    if (typeof note !== 'string' || [...note].length > 500 || /\p{Cc}/u.test(note) || state === 'not_made' && !/[^\p{C}\p{Z}\p{Default_Ignorable_Code_Point}]/u.test(note)) report('note', id);
   };
   try {
-    const list = JSON.parse(document.getElementById('pull-requests').textContent)?.projects;
-    if (Array.isArray(list) && list.every(project => Array.isArray(project?.requests))) {
+    const work = JSON.parse(document.getElementById('pull-requests').textContent), list = work?.projects;
+    if (!Array.isArray(list) || !list.every(project => Array.isArray(project?.requests))) report('form');
+    else if (work.plan_sha256 !== word('plan-sha256')) report('other-plan');
+    else {
       for (const project of list) project.requests.forEach(entry => check(project, Object(entry)));
       for (const [key, box] of boxes) if (!entries.has(key)) report('missing', box.querySelector('.order').id);
-    } else report('form');
+    }
   } catch (error) {
     report('broken', error.message);
   }

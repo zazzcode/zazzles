@@ -106,9 +106,13 @@ func TestReportDrawsTheWork(t *testing.T) {
 		plan, work []byte
 		says       string
 	}{
-		"another plan":           {plan, encodedWork(t, foreign), "it is about plan 1a1a1a1a1a1a, and remediation-plan.json is " + sound.PlanSHA256[:12]},
-		"no JSON":                {plan, []byte("{"), "it is not one JSON document"},
-		"a value that is wrong":  {plan, encodedWork(t, unread), "read_at"},
+		"another plan":          {plan, encodedWork(t, foreign), "it is about plan 1a1a1a1a1a1a, and remediation-plan.json is " + sound.PlanSHA256[:12]},
+		"no JSON":               {plan, []byte("{"), "it is not one JSON document"},
+		"a value that is wrong": {plan, encodedWork(t, unread), "read_at"},
+		// The line names the key and its entry: a person looks for it in a long list.
+		"a key left out":         {plan, bytes.Replace(encodedWork(t, sound), []byte(`,"note":""`), nil, 1), ": projects/0/requests/0/note has no value"},
+		"a key twice":            {plan, bytes.Replace(encodedWork(t, sound), []byte(`"note":""`), []byte(`"note":"","note":""`), 1), `"projects/0/requests/0/note" is given twice`},
+		"a key in capitals":      {plan, bytes.Replace(encodedWork(t, sound), []byte(`"note":""`), []byte(`"Note":""`), 1), `"projects/0/requests/0/Note" is no field of`},
 		"a plan of other rules":  {old, encodedWork(t, oldWork), "was made by algorithm"},
 		"no plan":                {nil, encodedWork(t, sound), planName},
 		"a record over its size": {plan, bytes.Repeat([]byte(" "), remediationplan.WorkLimit+1), "size limit"},

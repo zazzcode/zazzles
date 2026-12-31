@@ -14,7 +14,7 @@ whether the scan established a vulnerability or found a weak practice.
 Michael asked for a concise verdict, as much detail as the records
 support and access to the rest on demand. Michael owns this standalone
 Code Scan presentation change on `scan-report-poor-practice-clarity`
-from `stage` at `fb9db22e3`. No issue or milestone. It is independent of
+from `stage` at `e32476ee1`. No issue or milestone. It is independent of
 Declared Facts. Follow [orientation](../../docs/zazzles-agent-orientation.md#working-protocol),
 [design principles](../../standards/design-principles.md),
 [Scan guidance](../../../scan/AGENTS.md),
@@ -45,7 +45,8 @@ still follow the records, evidence and distinct outcomes offline.
 Apply the same distinction in entry and settings detail. Keep other
 outcomes intact. No new verdict, safety claim, implied runtime test,
 new analysis, change to counts, rank, filters, links, saved data, CLI
-text, SARIF, routing, policy, goldens or standards.
+text, SARIF, routing, policy or standards. The only changes to expected
+output are the 15 HTML digests Michael authorized for this PR.
 
 ## Checks
 
@@ -69,11 +70,13 @@ text, SARIF, routing, policy, goldens or standards.
    and `TestHTMLSixColumns`, the affected race checks and full
    [offline checks](../../../docs/contributing.md#verification).
    Include build, pure Go Audit build, formatting, vet, docs,
-   selection, both size checks, unchanged HTML goldens and hosted CI.
+   selection, both size checks, the HTML comparisons and hosted CI.
    Compare the complete pages in `TestOperationFunctionParity` and
    `TestRegistrationsOutputsUnchanged`. Preserve pages with no Poor
-   practice. Separate HTML changes from all other fields and hold any
-   conflicting expectation for Michael. Inspect a rendered
+   practice. Check that only the PHP operation and the 14 saved pages
+   [listed in the review outcome](https://github.com/zazzcode/zazzles/pull/1056#issuecomment-8262873619)
+   have new HTML digests. Preserve all 17 other pages, all non-HTML
+   fields, inputs and test selection. Inspect a rendered
    example for readable narrow and zoomed text, keyboard operation,
    print, offline and script-free reading. Keep the chosen disclosure state in print. Preserve
    the existing six outcomes and export boundaries.
@@ -89,10 +92,12 @@ text, SARIF, routing, policy, goldens or standards.
 | `scan/internal/report/practice.go` | Add | Read the facts shared by the displayed records |
 | `scan/internal/report/report.html` | Modify | Present the short explanation and full details |
 | `scan/internal/report/practice_test.go` | Add | Check rendered results and retained evidence |
+| `scan/cli/testdata/operation-function/parity-php.json` | Modify | Update one PHP HTML digest |
+| `scan/cli/testdata/registrations/parity/outputs.json` | Modify | Update 14 saved HTML digests |
 
 ## Delivery
 
-Seven counted files. Standard review of the evidence used for each
+Seven counted files and two fixtures. Standard review of the evidence used for each
 sentence, labels, saved data, mixed groups and offline presentation.
 Revert together. Stop and ask Michael before changing any status or
 scope. Resolve failed checks and repeat them.
@@ -106,4 +111,7 @@ scope. Resolve failed checks and repeat them.
   identified a mixed result that needs a scoped explanation and
   missing checks on the visible heading and caller destinations.
   Keep general pages byte-identical. Fifteen pinned HTML results
-  contain Poor practice and need a separate owner decision.
+  contain Poor practice and required a separate owner decision.
+- 2026-12-31 · [Michael authorized the 15 HTML digests for #1056 only](https://github.com/zazzcode/zazzles/pull/1056#issuecomment-8266571053).
+  Check them against the report header merged in #1052. Keep the
+  expectations in a dedicated commit and repeat the independent review.

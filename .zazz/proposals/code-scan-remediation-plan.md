@@ -19,6 +19,7 @@ several routes share and an [order of repair](../../docs/scan/interpreting-resul
 - "the pan should look simialr tothe audit exceprt I suspect it will be more individual PRs instaed of a stack"
 - "styling and format should follow what we chreated for audit"
 - "I suspect we will want to approve the plan since code scan fixes are not expected to run every night.. I think it will be more interactive by clicking in the scan remediation plan html.. example do this one and do this one. and then the PR would generated with the code fixes... a codes scan remediaiton will probably require a spec"
+- "we would have an agent generate the spec and then we could view the spec md (a link in the plan) and then when PR is up we link to that... there should be one PR for the spec and one pr for the fix... stacked?"
 - "in some cases we will wan tot fix input validatin and other vulns associated with a route... I would expects the PR would want to fix all findings and poor practice and look more closely are review item is in the route.. does this make sence to make the slaices (each pr) for a given ingress (route orr graphql reslover, etc)"
 
 ## The idea, in one run
@@ -29,7 +30,7 @@ This is an example with a real sample, nodejs-goof, and an invented choice.
 2. The owner opens the page and clicks two of them. One is `POST /login`.
 3. The page shows a line to copy: "Repair pull requests 1 and 4 of the Code Scan plan 9f2c…". The owner gives it to the Agent.
 4. For `POST /login` the scan has a NoSQL injection, an open redirect and sensitive data in a log. It also has one Review item: the request fields are perhaps not validated.
-5. The Agent writes one short specification for the route. It looks into the Review item and finds out whether it is real. Then it repairs, tests the route as a whole, and opens one draft.
+5. The Agent looks into the Review item and writes one short specification for the route. The page links to it. Then it repairs, tests the route as a whole, opens a draft, and the page links to that too.
 6. The owner reviews and merges. The other routes stay as they are.
 
 ## 1. What one pull request is
@@ -96,15 +97,31 @@ This is a difference on purpose: for dependencies the [work does not wait for a 
 
 ## 4. A specification for each route
 
-At most one page, as the first commit of the draft. It says: who may call the route and what it takes in; each finding, and how input gets there; what became of each Review item; the repairs; what users will notice; the tests.
+The Agent writes it before any code, as a Markdown file of at most one page. It says: who may call the route and what it takes in; each finding, and how input gets there; what became of each Review item; the repairs;
+what users will notice; the tests.
+
+### One pull request or two
 
 | Option | For | Against |
 |---|---|---|
-| The owner approves each one before the code | Full control | Each route waits, also the obvious ones |
-| **The Agent goes on, and asks only when there is a real choice or users will notice the change** | Only real questions reach the owner | The owner sees the others first in the draft |
-| No specification | Fast | Callers and side effects are missed, and the reviewer has nothing to compare with |
+| **A. Two for each route:** the specification, and the fix stacked on it | The owner can correct the approach before there is code. The specification has a place for comments | Two merges for each route: 408 instead of 204 in the samples. When the specification changes, the fix on it changes too |
+| **B. One:** the specification is the first commit, the fix follows | One merge. Specification and code are reviewed together | When the approach is wrong, the code was written for nothing |
+| **C. One as a rule, two when there is something to decide** | A second merge only where it is worth it | Two forms to know |
 
-**Recommended: the middle one.** Stricter validation is the usual example of something that users notice: a value that worked yesterday is refused today.
+The owner suggested A (2026-12-31). **Recommended: C.** The specification gets its own pull request, with the fix stacked on it, when there is a real choice between repairs, or when users will notice the change.
+Stricter validation is the usual example: a value that worked yesterday is refused today. For all others the first commit is enough. A project can set "always two".
+
+**Does the fix wait?** Where the specification has its own pull request, yes: the Agent asks its question there, and works on the other chosen routes until the owner answers. Everywhere else it goes on to the code.
+
+### Links on the page
+
+| When | What the box of the route shows |
+|---|---|
+| Not chosen | The findings and Review items |
+| The specification is written | A link to the Markdown file, on the pushed branch |
+| A pull request is open | A link to it, its state and the result of the tests. With two, both links |
+
+The Agent writes these links into its work file, and the page is drawn again from it, as the [dependency page after the work](../standards/remediation-plan-page.md#after-the-work). The plan itself never changes.
 
 ## 5. The page and its files
 
@@ -129,7 +146,7 @@ Open. In this order:
 |---:|---|---|
 | 1 | What is one pull request? | One route with all its findings and its Review items. Shared code has its own |
 | 2 | How does the owner approve? | Click on the page, copy the text to the Agent |
-| 3 | Does the owner read each specification before the code? | Only when there is a real choice or users will notice the change |
+| 3 | One pull request for specification and fix, or two stacked ones? | One as a rule. Two, with the owner's answer before the code, when there is a real choice or users will notice the change |
 
 ## What follows
 

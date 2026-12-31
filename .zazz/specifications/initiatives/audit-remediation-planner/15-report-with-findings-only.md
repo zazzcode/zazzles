@@ -50,8 +50,8 @@ The first line that holds is used. Each is one sentence.
 | It has steps for some | "What to do for `a` (npm), and why there are no steps for the rest: [remediation plan]." |
 | It has steps for none | "Why there are no steps: [remediation plan]." |
 | No page, and only ecosystems whose packages come from an inventory | "There is no remediation plan: Audit does not build one for Maven yet." |
-| No page, and the saved options say that candidate evaluation was off | "There is no remediation plan: this audit ran without `--remediation-facts`." |
-| No page otherwise | "There is no link to a remediation plan: the folder of this report has no plan page of this audit." |
+| No page, and the saved options say that neither the audit nor a later step evaluated candidates | "There is no remediation plan: this audit ran without `--remediation-facts`." |
+| No page otherwise | "There is no link to a remediation plan: Audit found no plan page of this audit in the folder of this report." |
 
 With a selection of workspace members the first three end with ", for the whole project and not only for the selected copies".
 **Why the last wording:** it is true for a page that was never written, one that was not copied along (DVWA in the samples) and one
@@ -67,6 +67,8 @@ The list holds the packages for which the findings record no single fix. In the 
   names a fixed release". A stated fixed version, a patched range and an affected range that ends before a release (`<5.14.2`) count.
   `<=2.13.0` does not. A row that already has a reason of its own (Maven) keeps that reason instead.
 - "No exact upgrade target" in the **Lowest fix** column becomes "No single fix recorded".
+- A range of the audit tool is no longer cut at 200 characters: a cut range says something false. The fixed versions that the tool
+  names stand beside it.
 
 ### D-4 — An advisory keeps its versions and loses the plan
 
@@ -83,7 +85,7 @@ scope, the places in the code and the release notes. It keeps the id `uses` and 
 
 State, source and end of support stay, in **Runtime lifecycle**, for all projects together. These leave: the recommended or target line, "Line
 with enough support", blockers, packages that exclude the proposed line, Phase 0, and the two hints to upgrade a runtime or a declared
-minimum. The clause in the run conditions loses the same parts, while `digest.md` keeps them. So the digest gives the clause
+minimum. The locked packages that do not accept **today's** release stay, beside **Current release**. The clause in the run conditions loses the same parts, while `digest.md` keeps them. So the digest gives the clause
 in two parts, and the report takes the first. No text is cut out of a finished sentence.
 
 ### D-7 — Words of the digest that speak of the plan
@@ -141,18 +143,22 @@ No assertion about a fact becomes weaker. When a test holds both, the part about
 
 ## Slices
 
-| Slice | Branch | Base | Estimate | Boundary check |
+| Slice | Branch | Base | Counted files | Boundary check |
 | --- | --- | --- | --- | --- |
-| 15a: the page, its tests, the guides, the samples | `audit-report-findings-only` | `stage` | 45 counted, 13 generated | P1 to P7 |
-| 15b: the code that nothing uses any more | `audit-report-unused-code` | 15a | 20 counted | No published page and no golden changes by a byte |
+| 15a: the digest gives fact and plan as separate parts, the contract, two older samples | `audit-report-findings-only` | `stage` | 18, and 2 generated | No golden page and no other sample changes |
+| 15b: the page, its tests, the samples, the standard | `audit-report-page` | 15a | 66, and 13 generated | P1 to P7 |
+| 15c: the guides | `audit-report-guides` | 15b | 11 | The guides name only parts that the page has |
+| 15d: the code that nothing uses any more | `audit-report-unused-code` | 15c | 37 | No published page and no golden changes by a byte |
 
-`stage` is correct with 15a alone: the page is final, and some Go code is unused. 15b takes it away: `package_plan.go`, the plan parts of
-`results.go`, `decisions.go`, `recommendations.go`, `patch.go`, `runtime_checks.go` and `needs.go`, styles, and most of
-`model.PlanPageView`, which needs only the file and the projects with steps.
+The estimate was one pull request of 45 files for 15a to 15c. The build had 97, most of them tests that asked for a part that leaves. 15b
+stays above the warning limit because a section and the tests that ask for it have to leave together.
 
-**Guides in 15a:** `docs/audit/guides/` `results.md`, `recommendations.md`, `remediation-plan.md`, `ci.md`, `sbom.md`, `troubleshooting.md`;
-`docs/audit/how-it-works.md`, `query.md`, `reference/records.md`; `docs/samples/dependency-audit/README.md`; the standard
-[HTML reports](../../../standards/html-reports.md).
+`stage` is correct after each slice, with one gap: between 15b and 15c the guides still describe the old page. So 15c is merged right after 15b.
+After 15b some Go code is unused. 15d takes it away.
+
+**Guides in 15c:** `docs/audit/guides/` `results.md`, `recommendations.md`, `remediation-plan.md`, `ci.md`, `sbom.md`, `troubleshooting.md`;
+`docs/audit/how-it-works.md`, `query.md`, `reference/records.md`, `reference/rules/candidates.md`;
+`docs/samples/dependency-audit/README.md`. The standard [HTML reports](../../../standards/html-reports.md) is in 15b.
 
 ## The five questions
 

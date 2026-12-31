@@ -169,3 +169,9 @@ None proposed. Revalidate the actual parent and integration trials.
 - 2026-12-31 · Planned twelve DBAL names and three startup memberships.
 - 2026-12-31 · Independent review added recorded parameter sources,
   fixed argument controls, an unrelated binding and real row projection.
+
+The [#1048](https://github.com/zazzcode/zazzles/pull/1048) change
+counts as twelve files and one fixture. The original
+and submitted readers gave the same 424 named results twice,
+including the 331 new cases. Nine isolated changes broke the
+same examples on each side, including the two bind positions and projected column.

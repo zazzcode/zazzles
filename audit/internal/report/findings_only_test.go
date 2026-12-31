@@ -88,7 +88,7 @@ func TestRequiredRangesSayWhatTheyLack(t *testing.T) {
 	saved := func(from, text string, moved bool) model.CandidateRequirement {
 		return model.CandidateRequirement{Project: "one", Ecosystem: "python", Package: "lib-one", Version: "1.0.0", From: from, Range: text, Kind: "prod", Moved: moved}
 	}
-	const none, more = "Audit recorded no range that another package requires.", " This list can be incomplete."
+	const none, more = "This page has none. Another package can still require it.", " This list can be incomplete."
 	for name, tc := range map[string]struct {
 		copies   []digest.CopyState
 		saved    []model.CandidateRequirement

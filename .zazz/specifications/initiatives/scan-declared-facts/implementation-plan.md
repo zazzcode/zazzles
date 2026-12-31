@@ -403,7 +403,9 @@ that catalog keep their existing behavior and owner.
 Michael chose `control_flow` for names a reader uses to decide whether
 execution can continue. [Contract 54](54-control-flow.md) applies the
 pattern to Python first. It leaves all existing tables in place.
-The other readers get their own inventories and tests before any moves.
+[Contract 55](55-js-exits.md) separates the two exit decisions in the
+JavaScript and TypeScript reader from the narrower destination check.
+Each reader gets its own inventory and tests before any moves.
 
 | Reader | Next application | What stays in the reader |
 | --- | --- | --- |
@@ -1095,6 +1097,7 @@ the chosen base contains all separately delivered prerequisites.
 | 52 | T1-5 · Python final names for function selection | [52](52-python-final-names.md) | `scan-declared-facts-52-python-final-names` | `scan-declared-facts-51-symfony-inputs` | 19 | Reviewed inventory and scoped fixture in #1009 | Same 104 final names, original consumer subsets, equal output and allocation checks |
 | 53 | T1-10 · Qualified Python framework calls | [53](53-python-framework-calls.md) | `scan-declared-facts-53-python-framework-calls` | `stage` | 18 | Merged Python inventory in #1010 | Same compiled comparisons, early returns, narrower uses and project reports |
 | 54 | T1-9 · Control flow and Python exit calls | [54](54-control-flow.md) | `scan-declared-facts-54-control-flow` | `scan-declared-facts-53-python-framework-calls` | 18 | Contract 53 reviewed, shared category chosen | Both readers agree on the four names and preserve every decision and declaration |
+| 55 | T1-9 · JavaScript and TypeScript exit calls | [55](55-js-exits.md) | `scan-declared-facts-55-js-exits` | `scan-declared-facts-54-control-flow` | 15 | Reviewed control flow role in #1017 | Separate Node and Next exits, two destinations, all earlier results and scope checks |
 | — | T2-6, the PHP rows, remaining T1-4 and T1-5, remaining T1-7, T1-8 to T1-11, T2-2, T2-4, T2-7, T2-8, T2-11, T2-14 | Outlines | | | | The count at its base, and for T2-6 the Feature issue | |
 
 ### What a change needs from contract 09

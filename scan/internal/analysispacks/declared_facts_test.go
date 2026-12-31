@@ -30,6 +30,10 @@ func expectedDeclaredCounts() map[string]int {
 
 		"javascript/sql/JSSQLMethod": 7,
 
+		"javascript/control_flow/NodeProcessExit":      1,
+		"javascript/control_flow/JSNextNavigationExit": 5,
+		"javascript/redirect/JSNextNavigationRedirect": 2,
+
 		"javascript/authorization/JSModelWrite": 6,
 		"javascript/nosql/JSDocumentUpdate":     4,
 

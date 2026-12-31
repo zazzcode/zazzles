@@ -533,3 +533,19 @@ var PHPExitCalls = declare(lang.PHP, tagControlFlow, map[string]PHPExitCall{
 	PHPDie: {},
 	"exit": {},
 })
+
+// PHPDoctrineFluentSetter marks a method that returns the builder or
+// query without contributing text or a parameter.
+type PHPDoctrineFluentSetter struct{}
+
+// PHPDoctrineFluentSetters lists the names shared by both receiver paths.
+// The PHP reader folds case before choosing a path.
+var PHPDoctrineFluentSetters = declare(lang.PHP, tagSQL, map[string]PHPDoctrineFluentSetter{
+	"setmaxresults": {}, "setfirstresult": {}, "distinct": {},
+	"resetdqlpart": {}, "resetdqlparts": {}, "sethint": {},
+	"sethydrationmode": {}, "setlockmode": {}, "setfetchmode": {},
+	"setcacheable": {}, "setcacheregion": {}, "setcachemode": {}, "setlifetime": {},
+	"usequerycache": {}, "setquerycachelifetime": {},
+	"enableresultcache": {}, "disableresultcache": {},
+	"setresultcachelifetime": {}, "setresultcacheid": {},
+})

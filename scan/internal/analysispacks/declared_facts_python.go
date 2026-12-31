@@ -514,3 +514,14 @@ var pythonFrameworkOutputs = declare(lang.Python, TagXSS, map[string]PythonFrame
 	PythonFastAPIJSONResponse:   {},
 	PythonStarletteJSONResponse: {},
 })
+
+// PythonExitCall names a qualified call the Python reader treats as ending a path.
+type PythonExitCall struct{}
+
+// PythonExitCalls supplies the same membership to statement and import checks.
+var PythonExitCalls = declare(lang.Python, tagControlFlow, map[string]PythonExitCall{
+	"flask.abort":               {},
+	"werkzeug.exceptions.abort": {},
+	"sys.exit":                  {},
+	"fastapi.HTTPException":     {},
+})

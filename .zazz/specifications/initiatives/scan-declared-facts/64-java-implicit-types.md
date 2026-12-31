@@ -138,3 +138,9 @@ answer. Two constants alone would leave the association in the reader.
 Membership of both names could not supply the result. A qualified input
 can be shadowed by a declaration named java. The review proposed the
 fixed-parameter pair and the independent branch and ownership checks.
+
+The [#1044](https://github.com/zazzcode/zazzles/pull/1044) change
+counts as fifteen files with no fixture change. The original
+and submitted readers gave the same 402 named results twice,
+including the 81 new cases. Eight isolated changes broke the
+same examples on each side, including casts and declarations.

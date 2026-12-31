@@ -136,3 +136,9 @@ separate check exchanges getLogger and a same-length miss so the
 factory test has to distinguish its own name from the owner and the
 argument shape. Check elapsed and CPU time at each caller as well
 as the selectors. Use the same work in both builds.
+
+The [#1042](https://github.com/zazzcode/zazzles/pull/1042) change
+counts as thirteen files with no fixtures. The original
+and submitted readers gave the same 136 named results twice,
+including the 33 new cases. Five isolated changes broke the
+same examples on each side, including the factory and suffix checks.

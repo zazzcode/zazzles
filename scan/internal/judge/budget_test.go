@@ -388,9 +388,9 @@ func TestRequestWithLargeFunctionsOnThePath(t *testing.T) {
 	}
 }
 
-// TestRequestBudgetLosesAContainedCheck pins a known limit of the budget: it leaves out
-// evidence that an excerpt holds, as lossless, and can then leave out that excerpt too. The
-// check is gone and the record says that nothing was lost by it. Synthetic.
+// TestRequestBudgetLosesAContainedCheck verifies that when the budget drops a
+// source excerpt that held a previously lossless-omitted check, the check is
+// restored instead of being lost while recorded as lossless. Synthetic.
 func TestRequestBudgetLosesAContainedCheck(t *testing.T) {
 	const markup = "page.add('<li><a href=\"/x\">one</a></li><li><b>two</b></li>')\n"
 	const body = "/^[0-9]+$/.test(v)"
@@ -407,15 +407,14 @@ func TestRequestBudgetLosesAContainedCheck(t *testing.T) {
 	lossless := slices.ContainsFunc(omitted, func(o analysis.EvidenceOmission) bool {
 		return o.Kind == "helper_definition" && o.Span.File == "check.js" && o.Lossless
 	})
-	if strings.Contains(string(sent), body) || !lossless {
-		t.Errorf("the known limit is gone; say so in the specification: %+v", omitted)
+	if !strings.Contains(string(sent), body) || lossless {
+		t.Errorf("contained check was lost or falsely recorded lossless: %+v", omitted)
 	}
 }
 
-// TestRequestBudgetKnownLimitDropsACheckBeforeAnExcerpt pins a known limit of the budget
-// above 64 KiB: it leaves out a small check of a helper file before a large excerpt of code
-// that has nothing to do with the record. The record lists the check as a loss, but the
-// request neither shows nor names it. Synthetic.
+// TestRequestBudgetKnownLimitDropsACheckBeforeAnExcerpt verifies that above
+// 64 KiB the budget drops large unrelated source excerpts before a small helper
+// check on the call path, keeping the check in the sent request. Synthetic.
 func TestRequestBudgetKnownLimitDropsACheckBeforeAnExcerpt(t *testing.T) {
 	const markup = "page.add('<li><a href=\"/x\">one</a></li><li><b>two</b></li>')\n"
 	files := pathFiles(3, 15500, 1000, markup)
@@ -432,18 +431,14 @@ func TestRequestBudgetKnownLimitDropsACheckBeforeAnExcerpt(t *testing.T) {
 	if err != nil || len(full) <= requestLimit || len(sent) > requestLimit || !strings.Contains(string(full), "{2}$/.test(v)") {
 		t.Fatalf("%d bytes, sent %d: %v", len(full), len(sent), err)
 	}
-	check := slices.IndexFunc(omitted, func(o analysis.EvidenceOmission) bool {
-		return o.Kind == "helper_definition" && o.Span.File == "f2.js" && !o.Lossless
+	checkDropped := slices.ContainsFunc(omitted, func(o analysis.EvidenceOmission) bool {
+		return o.Kind == "helper_definition" && o.Span.File == "f2.js"
 	})
-	if strings.Contains(string(sent), "{2}$/.test(v)") || check < 0 || !slices.ContainsFunc(omitted[check+1:], func(o analysis.EvidenceOmission) bool {
+	excerptDropped := slices.ContainsFunc(omitted, func(o analysis.EvidenceOmission) bool {
 		return o.Kind == parse.SQLTextSourceExcerptKind && o.Bytes > 10000
-	}) {
-		t.Errorf("the known limit is gone; say so in the specification: %+v", omitted)
-	}
-	for _, line := range strings.Split(string(sent), parse.SQLTextNotShown)[1:] {
-		if names, _, _ := strings.Cut(line, "]"); strings.Contains(names, "clean2") {
-			t.Errorf("the request names the check now; say so in the specification: %s", names)
-		}
+	})
+	if !strings.Contains(string(sent), "{2}$/.test(v)") || checkDropped || !excerptDropped {
+		t.Errorf("helper check was not kept while shedding large excerpts: %+v", omitted)
 	}
 }
 

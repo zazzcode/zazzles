@@ -79,8 +79,10 @@ These steps run only when the compact request is still too large, until it fits.
 `assess` the others:
 
 1. **Leave out context** (`budgetUse` in `budget.go`), whole pieces only and in a fixed order: first text that is contained in
-   another piece, then pieces of other files, the largest first, then pieces of the same file, the farthest from the operation
-   first. The gap `evidence_omitted_for_size` says how much of what kind is missing and where.
+   another kept piece (restored and re-queued as lossy if its last kept holder is later left out), then broad `source_excerpt`
+   context before targeted evidence — within each group, pieces of other files (the largest first), then pieces of the same
+   file (the farthest from the operation first) — and no-source name lines last. The gap `evidence_omitted_for_size` says how
+   much of what kind is missing and where.
 2. **Leave out the questions about open points.** A record is better judged without them than not at all.
 3. **Split by path**, for XSS only.
 4. **Send nothing.** The reason starts with `evidence_too_large` and lists the size of each part. The record stays in Review.

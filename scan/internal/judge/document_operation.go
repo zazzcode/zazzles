@@ -71,6 +71,13 @@ func documentRef(e analysis.Evidence) documentSpan {
 	return documentSpan{e.Span.File, e.Span.StartLine, documentText(e)}
 }
 
+// documentSourceKinds are the context evidence kinds included in a MongoDB
+// document-operation request's source list.
+var documentSourceKinds = map[string]bool{
+	"handler": true, "helper_definition": true, "validation_schema": true,
+	"validation_control": true, "condition_helper": true, "referenced_definition": true,
+}
+
 // documentPayload builds the request of a database package operation.
 func (c *Client) documentPayload(use analysis.CandidateUse) ([]byte, error) {
 	binding := use.Completeness.Evidence["sink_binding"]
@@ -93,12 +100,9 @@ func (c *Client) documentPayload(use analysis.CandidateUse) ([]byte, error) {
 	var source []analysis.Evidence
 	seen := map[analysis.Span]bool{}
 	for _, e := range use.Context {
-		switch e.Kind {
-		case "handler", "helper_definition", "validation_schema", "validation_control", "condition_helper", "referenced_definition":
-			if !seen[e.Span] {
-				seen[e.Span] = true
-				source = append(source, e)
-			}
+		if documentSourceKinds[e.Kind] && !seen[e.Span] {
+			seen[e.Span] = true
+			source = append(source, e)
 		}
 	}
 	// An excerpt inside a larger one adds nothing.

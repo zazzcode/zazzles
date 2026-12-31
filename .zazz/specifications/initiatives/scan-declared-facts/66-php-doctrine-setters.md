@@ -151,3 +151,9 @@ before implementation and after each merge.
 - 2026-12-31 · Planned the 19 exact names shared by both receiver paths.
 - 2026-12-31 · Independent design review added the asymmetric branch,
   case boundary and shared state checks. Verified the pinned inventory.
+
+The [#1046](https://github.com/zazzcode/zazzles/pull/1046) change
+counts as eleven files with no fixture change. The original
+and submitted readers gave the same 97 named results twice,
+including the 67 new cases. Seven isolated changes broke the
+same examples on each side, including branch selection and the flag.

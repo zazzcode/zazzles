@@ -127,7 +127,7 @@
 {{define "opening"}}{{with .Opening}}<p class="lead">{{template "lead" .Lead}}</p>
 {{with .Bars}}<div class="scroll" role="region" aria-label="{{$.Opening.BarsName}}{{$.In}}" tabindex="0">{{range .}}<svg class="bar" viewBox="0 0 1000 34" role="img" aria-label="{{.Name}}">{{range .Pieces}}<rect class="fill-{{.Class}}" x="{{.X}}" y="0" width="{{.Width}}" height="34"/>{{if .Text}}<text class="on-{{.Class}}" x="{{.Middle}}" y="22" text-anchor="middle">{{.Text}}</text>{{end}}{{end}}</svg>{{end}}</div>
 {{end}}<div class="cards{{if .One}} one{{end}}">{{range .Cards}}<section class="card {{.Class}}"><h3>{{.Title}}</h3>
-<p class="big">{{.Fixes}}</p>
+<p class="big">{{.Fixes}}</p>{{with .Under}}<p class="under">{{.}}</p>{{end}}
 <dl>{{range .Rows}}<dt>{{if .URL}}<a href="{{.URL}}">{{.Label}}</a>{{else}}{{.Label}}{{end}}</dt><dd>{{template "lead" .}}</dd>{{end}}</dl></section>
 {{end}}</div>
 {{with .Recommend}}{{if .Strong}}<div class="note"><p>{{template "lead" .}}{{with .Trade}} <strong>The trade:</strong> {{.}}{{end}}</p>{{with .Rule}}<p class="sub">{{.}}</p>{{end}}</div>{{end}}{{end}}{{end}}{{end -}}

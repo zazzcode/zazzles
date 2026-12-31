@@ -160,9 +160,9 @@ A major upgrade needs no separate answer. You decide by merging or closing it. L
 - "6 of the plan's 10 fixes" is the share of a phase or a step. With two options it reads "3 of Option A's 9 fixes".
   Audit counts it with the whole plan merged. Merged alone, a step can fix fewer, so run Audit again after a part to get
   the exact number.
-- "1 planned version not decided" stands beside a count when an advisory does not say clearly whether it names a version of
+- "1 planned version not decided" stands beside a count, or below the number of a card, when an advisory does not say clearly whether it names a version of
   the plan. The count takes that version for fixed. "What stays open" names it with the advisory. Read the advisory.
-- "But the package manager can refuse the plan" stands beside a count when Audit found no set of versions that all go together. The sentence below
+- "But the package manager can refuse the plan" stands in the same places when Audit found no set of versions that all go together. The sentence below
   names each pair, such as "a 1.4.0 refuses b 1.4.0", and so does the step. Look at that pair: try its steps with the package manager, or look
   for another release of one of the two. A step that needs neither of them can go ahead. The count holds only when the whole plan can be installed.
 - "1 step not confirmed" stands there when Audit cannot tell what a new package brings with it. The step names the package to look up in the lockfile.
@@ -393,7 +393,7 @@ that takes the fixes and fits together. A found set is the plan, as one planned 
 | "As far as Audit could read, these versions fit together on Python `3.10`, but the package manager can refuse them because of `promise 2.3`, which Audit could not check." | Audit does not know what this package needs. Try the install first. If pip refuses the set, its message names the package |
 | "Audit read what `sqlalchemy 1.4.44` needs, but the package manager has to build it on Python `3.13`, which can fail." | The versions fit, but this release has no wheel for your Python. Try the install first |
 | "As far as Audit could read, these versions fit together on Python `3.10`." | A release has no wheel at all. Audit read its needs in its source archive, and a build can need something else. Try the install first |
-| "Fixes all 13, if the package manager accepts the set" | The set has one of these two kinds of parts. "What can stop the install" in the details lists each of them with its reason |
+| "Fixes all 13", and below it "If the package manager accepts the set" | The set has one of these two kinds of parts. "What can stop the install" in the details lists each of them with its reason |
 | "Each new version of a listed package was at least 1440 minutes (24 hours) old when Audit looked." | The minimum age of `--min-release-age` |
 | "The package manager chooses the packages that no file lists on the day of the install. Audit did not check them for advisories." | Run Audit again on what was installed |
 | "`requirements.txt` has the hashes of today's version. Write those of the new one." | The install refuses the new version without its hashes |

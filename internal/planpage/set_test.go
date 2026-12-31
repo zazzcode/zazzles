@@ -124,7 +124,7 @@ func TestWhatThePageSaysOfASet(t *testing.T) {
 		"Where a part of a set can stop the install, they also assume that the package manager accepts the set.": unread,
 		"2 fixed if accepted": unread,
 		"2 fixed 2 open":      read,
-		"Fixes 2 of 4, if the package manager accepts the set":                                                                            unread,
+		"Fixes 2 of 4 If the package manager accepts the set":                                                                             unread,
 		"The package manager chooses the packages that no file lists on the day of the install. Audit did not check them for advisories.": sets,
 		"It moves because brick 3 needs tile >=2.":                                                                                        {"a move"},
 		"Audit names an earlier release as the fix. The set has a later one, because line 4 of pins.txt needs brick >2.":                  {"a later fix"},

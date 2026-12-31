@@ -560,7 +560,10 @@ func fixesText(p plan.Project, card int) string {
 		beside, _ = doubtAtEnd(p, plan.PlaceOptionA)
 	}
 	text := countText(p, card, open, none, beside != "")
-	return text + when(text != open && text != none, beside)
+	if text == open || text == none || beside == "" {
+		return text
+	}
+	return text + " {under} " + upper(strings.TrimPrefix(beside, ", "))
 }
 
 func countText(p plan.Project, card int, open, none string, unsure bool) string {

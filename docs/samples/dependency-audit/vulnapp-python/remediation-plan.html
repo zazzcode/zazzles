@@ -132,6 +132,7 @@ summary{font-weight:650}
 .card.b h3{color:var(--b)}
 .card.plain h3{color:var(--muted)}
 .big{font-size:25px;font-weight:750;line-height:1.2;margin:4px 0 12px}
+.under{color:var(--muted);margin:-8px 0 12px}
 dl{display:grid;grid-template-columns:104px minmax(0,1fr);gap:9px 12px;margin:0}
 dt{font-weight:700;font-size:13px;color:var(--muted);padding-top:2px}
 dd{margin:0}
@@ -284,7 +285,7 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
 <p class="lead"><strong>One plan.</strong> There is nothing to choose between.</p>
 <div class="scroll" role="region" aria-label="The plan as a bar, portal (python)" tabindex="0"><svg class="bar" viewBox="0 0 1000 34" role="img" aria-label="Vulnerable packages: 5 fixed"><rect class="fill-a" x="0" y="0" width="1000" height="34"/><text class="on-a" x="500" y="22" text-anchor="middle">5 fixed</text></svg></div>
 <div class="cards one"><section class="card a"><h3>The plan</h3>
-<p class="big">Fixes 5 of 5, 1 planned version not decided</p>
+<p class="big">Fixes 5 of 5</p><p class="under">1 planned version not decided</p>
 <dl><dt>Rework</dt><dd><strong>Not known.</strong> The versions do not say whether 5 steps are a major upgrade.</dd><dt>Runtime</dt><dd>Stays on Python <code>3.11</code>.</dd><dt>To review</dt><dd>2 pull requests, the first one for tests.</dd><dt>Still open</dt><dd>For 1 planned version Audit could not decide about an advisory: <code>pydantic 2.14.2</code> (<code>GHSA-5jqp-qgf6-3pvh</code>).</dd></dl></section>
 </div>
 <div class="note"><p><strong>Recommended:</strong> merge the plan in the order below, as far as its tests pass.</p></div>

@@ -66,6 +66,8 @@ The owner, 2026-12-29: "tthis can't ahve staatments and word scatter throughh ou
   of the plan's fixes, such as "4 of the plan's 51 fixes". It is shown only when the shares add up to the count at the
   end of the plan. "At least 4" MUST NOT stand there: Audit counts with the whole plan merged, so a step
   that is merged alone can fix fewer. The page says so once, and that a new audit gives the exact number.
+- **The large number of a card stands alone** (owner, 2026-12-30: "this lay out is a little ugly"). What the number takes for
+  granted, such as "1 planned version not decided" or "If the package manager accepts the set", MUST stand in a small line below it.
 - **Two options are shown like one plan** (owner, 2026-12-29: "allpy all those learnings and tweaks"). Each has its bar, card,
   numbered steps, boxes and decisions. A step has a share of its own option, such as "3 of Option A's 9 fixes", and a step that both
   have says "5 fixes in both options". Before the options stands: "Choose one option. Merge its pull requests, and close those

@@ -97,6 +97,8 @@ func TestWorkRecord(t *testing.T) {
 		"no projects":               {strings.Replace(whole, `"projects"`, `"project"`, 1), "project"},
 		"projects without a value":  {record()[:strings.Index(record(), "[")] + "null}", "projects has no value"},
 		"no time":                   {strings.Replace(whole, "2026-12-29T10:59:00Z", "today", 1), "read_at"},
+		"an hour of one digit":      {strings.Replace(whole, "T10:59:00Z", "T9:59:00Z", 1), "read_at"},
+		"no real date":              {strings.Replace(whole, "2026-12-29T", "2026-13-29T", 1), "read_at"},
 		"a time that is not UTC":    {strings.Replace(whole, "10:59:00Z", "10:59:00+02:00", 1), "read_at"},
 		"an unknown project":        {record(project("glass", merged)), "is not in the plan"},
 		"an unknown unit":           {strings.Replace(whole, `"unit":"`+units[1].ID, `"unit":"nobody`, 1), "it is not in the plan"},

@@ -331,9 +331,28 @@ func TestListIsKept(t *testing.T) {
 	const tag = `<script type="application/json" id="pull-requests">`
 	for _, other := range []string{`<script type="application/json" id="pull-requests" >`, `<script id="pull-requests" type="application/json">`, `<SCRIPT type='application/json' id='pull-requests'>`,
 		"<script\n type=application/json id=pull-requests>", ""} {
-		if l, err := ReadList([]byte(strings.Replace(after, tag, other, 1))); l != nil || err == nil || !strings.Contains(err.Error(), "its list is not found. Write") {
+		if l, err := ReadList([]byte(strings.Replace(after, tag, other, 1))); l != nil || err == nil || !strings.Contains(err.Error(), "its list cannot be read. Write") {
 			t.Errorf("a page with the tag %q gives %v, %v", other, l, err)
 		}
+	}
+	// So it is with a page that is no longer UTF-8. In UTF-16 no tag is found, and the list would be lost.
+	utf16 := func(first, second int) string {
+		var b strings.Builder
+		for _, r := range after {
+			pair := [2]byte{byte(r), byte(r >> 8)}
+			b.WriteByte(pair[first])
+			b.WriteByte(pair[second])
+		}
+		return b.String()
+	}
+	for name, page := range map[string]string{"UTF-16 with a mark": "\xff\xfe" + utf16(0, 1), "UTF-16": utf16(0, 1), "UTF-16, large end first": utf16(1, 0), "another byte": after + "\xe4",
+		"every tag in capitals": strings.ReplaceAll(after, "<script", "<SCRIPT")} {
+		if l, err := ReadList([]byte(page)); l != nil || err == nil || !strings.Contains(err.Error(), "its list cannot be read. Write") {
+			t.Errorf("a page as %s gives %v, %v", name, l, err)
+		}
+	}
+	if l, err := ReadList([]byte("\ufeff" + after)); l == nil || err != nil {
+		t.Errorf("a page in UTF-8 with a mark gives %v, %v", l, err)
 	}
 }
 
@@ -444,7 +463,7 @@ func TestListScript(t *testing.T) {
 		}
 		return withList(t, doc, string(data))
 	}
-	const address, broken, form, none = "The url has to be a plain https address", "The list is not valid JSON.", "The list needs the key projects, and each project the key requests with its planned pull requests.", "In this state there is no pull request"
+	const address, broken, form, none = "The url has to be a plain https address: only ASCII characters without a space (write %20), and no user, query or fragment.", "The list is not valid JSON.", "The list needs the key projects, and each project the key requests with its planned pull requests.", "In this state there is no pull request"
 	for name, c := range map[string]struct{ doc, says string }{
 		"a comma too many":         {withList(t, doc, strings.Replace(block, "},", "},,", 1)), broken},
 		"the list of another plan": {withList(t, doc, strings.Replace(block, `"plan_sha256": "`, `"plan_sha256": "1a`, 1)), "The list is about another plan."},
@@ -582,10 +601,22 @@ func TestListHasOneRule(t *testing.T) {
 		}
 	}
 	for name, change := range map[string][2]string{
-		"another schema":           {plan.WorkSchema, "zazzles.remediation.plan-work/v1"},
+		"another schema":          {plan.WorkSchema, "zazzles.remediation.plan-work/v1"},
+		"no read_at":              {`"read_at": "",`, ""},
+		"read_at as a number":     {`"read_at": ""`, `"read_at": 7`},
+		"a title that is no text": {`"title": "Tests"`, `"title": 7`},
+		"a project in two parts": {`]
+    }
+  ]`, `]
+    },
+    {"dir": ".", "ecosystem": "pnpm", "requests": []}
+  ]`},
 		"a project without a plan": {`"projects": [`, `"projects": [{"dir": "nowhere", "ecosystem": "npm", "requests": []},`},
 	} {
 		cases[name], texts[name] = list{onlyScript: true}, strings.Replace(block, change[0], change[1], 1)
+		if texts[name] == block {
+			t.Fatalf("%s changes nothing", name)
+		}
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {

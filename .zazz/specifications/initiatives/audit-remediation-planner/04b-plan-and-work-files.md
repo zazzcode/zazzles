@@ -59,11 +59,13 @@ refuses a list with a mistake: page and plan stay, one line says why, exit 3. Be
 - The form of an address has one owner, `AddressForm`. The page hands it to its script, so there is no second one. It is a closed
   form: known characters are taken, and all others are refused.
 - The page also hands its script the fingerprint of its own plan. So a list from an older page is refused, although its IDs can fit.
-- **The script leaves these to `audit report`,** because the JSON reader of a browser does not show them or they change no box: a key given twice,
-  an unknown key, an empty key that can be left out, a number written as `7.0` or `1e2`, another `schema`, and a project without entries. `TestListHasOneRule` gives one table to both.
+- **The script checks only what a box shows:** which box an entry is about, `state`, `number`, `url`, `tests` and `note`, and that the list is about its plan.
+  Everything else is left to `audit report`, because it changes no box or the JSON reader of a browser does not show it. Examples are a key given twice, an
+  unknown or empty key, a number written as `7.0`, another `schema`, a missing `read_at`, a `title` that is no text, and a project that stands there twice or without a plan.
+  `TestListHasOneRule` gives one table to both.
 - A message names a key by its place without a slash before it. With one, Audit takes it for a path of the machine and does not print it.
-- **A list that is not found is not "no list".** A page with a script has one. When it does not stand where Audit writes it, another tool
-  changed the page, and `audit report` leaves the page as it is.
+- **A list that is not found is not "no list".** A page with a script has one. When it does not stand where Audit writes it, or the page is no longer
+  UTF-8, another tool changed the page, and `audit report` leaves the page as it is.
 
 ### D-4 — Pages and files of before
 

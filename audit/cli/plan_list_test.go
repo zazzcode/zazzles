@@ -115,7 +115,7 @@ func TestReportKeepsTheList(t *testing.T) {
 		"another pull request": {plan, bytes.Replace(edited, []byte(`"unit": "`), []byte(`"unit": "no-`), 1), `it is not in the plan`},
 		"a page over its size": {plan, append(bytes.Clone(edited), bytes.Repeat([]byte(" "), remediationplan.FileLimit)...), "size limit"},
 		"a state with a slip":  {plan, bytes.Replace(edited, []byte(`"state": "merged"`), []byte(`"state": "Merged"`), 1), `state is "Merged"`},
-		"another tag":          {plan, bytes.Replace(edited, []byte(`id="pull-requests">`), []byte(`id="pull-requests" >`), 1), "its list is not found. Write what became of the pull requests into remediation-work.json"},
+		"another tag":          {plan, bytes.Replace(edited, []byte(`id="pull-requests">`), []byte(`id="pull-requests" >`), 1), "its list cannot be read. Write what became of the pull requests into remediation-work.json"},
 		"a key in capitals":    {plan, bytes.Replace(edited, []byte(`"note": "Merged on Friday."`), []byte(`"Note": "Merged on Friday."`), 1), `"projects/0/requests/0/Note" is no field of`},
 		"an unknown key":       {plan, bytes.Replace(edited, []byte(`"note": "Merged on Friday."`), []byte(`"who": "nobody"`), 1), "unknown field"},
 	} {

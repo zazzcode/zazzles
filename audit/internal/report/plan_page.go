@@ -12,39 +12,61 @@ import (
 	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
-// planLink is the one sentence of the report about the plan page, before and after the link in it.
+// planLink is the one sentence of the report about the remediation plan, before and after the link in it.
+// Without a File it has no link and says why.
 type planLink struct {
 	File   string
 	Before template.HTML
 	After  string
 }
 
-// newPlanLink is nil when no page of a plan stands beside the report.
-func newPlanLink(f model.Findings, d *Digest) *planLink {
+// newPlanLink words the sentence for the page that stands beside the report, or for its absence. Rule: it
+// says that there is no plan only where the run cannot have one. Otherwise a page can exist that Audit did
+// not find, or that is of another audit.
+func newPlanLink(f model.Findings, d *Digest, built notBuilt) planLink {
 	if f.PlanPage == nil {
-		return nil
+		switch {
+		case built.Only:
+			return planLink{Before: inline("There is no remediation plan: Audit does not build one for " + built.Names + " yet.")}
+		case neverEvaluated(f.Run):
+			return planLink{Before: inline("There is no remediation plan: this audit ran without `--remediation-facts`.")}
+		}
+		return planLink{Before: "There is no link to a remediation plan: Audit found no plan page of this audit in the folder of this report."}
 	}
-	l := planLink{File: f.PlanPage.File}
+	l := planLink{File: f.PlanPage.File, After: "."}
 	var on []digest.ProjectHeader
-	selected := false
 	for _, p := range f.Projects {
 		if f.PlanPage.Has(p.Dir, p.Ecosystem) {
 			on = append(on, digest.ProjectHeader{Dir: p.Dir, Ecosystem: p.Ecosystem})
-			selected = selected || d != nil && d.Header.Selection != nil && d.Header.Selection.For(p.Dir, p.Ecosystem) != nil
 		}
 	}
-	switch len(on) {
-	case 0:
-		l.Before, l.After = "The ", " has no steps, and says why."
-	case len(f.Projects):
-		l.Before, l.After = "What to do, and in which order: ", "."
+	switch {
+	case len(f.Projects) == 0:
+		l.Before = "There are no steps, because this audit has no project: "
+	case len(on) == 0:
+		l.Before = "Why there are no steps: "
+	case len(on) == len(f.Projects):
+		l.Before = "What to do, and in which order: "
 	default:
-		l.Before, l.After = inline("What to do, and in which order, for "+digest.ProjectNames(on)+": "), ". It also says why there are no steps for the rest."
+		l.Before = inline("What to do for " + digest.ProjectNames(on) + ", and why there are no steps for the rest: ")
 	}
-	if selected {
-		l.After += " It is for the whole project, not only for the selected copies."
+	if d != nil && d.Header.Selection != nil {
+		l.After = ", for the whole project and not only for the selected copies."
 	}
-	return &l
+	return l
+}
+
+// neverEvaluated reports whether the saved options say that neither the audit nor a later step on its files
+// evaluated candidates. Without a saved option it is not known.
+func neverEvaluated(r *model.RunRecord) bool {
+	if r == nil || r.Options == nil {
+		return false
+	}
+	all := []model.AdvisoryOptions{r.Options.AdvisoryOptions}
+	for _, step := range r.Steps {
+		all = append(all, step.Options)
+	}
+	return !slices.ContainsFunc(all, func(o model.AdvisoryOptions) bool { return o.RemediationFacts == nil || *o.RemediationFacts })
 }
 
 // openOnPage lists what needs a decision in the projects whose steps are on the plan page. Rule: what stays
@@ -130,20 +152,14 @@ func nextSteps(c *model.CandidateOverview, key projectKey) map[string][]string {
 	return out
 }
 
-// withoutPlanned takes out of f what says how to repair a project whose steps are on the plan page: the
-// saved recommendations, the target of the consolidated plan, the releases that a support date is given for
-// because they were proposed, and the moves of pins that the steps make.
-// Everything about what is wrong stays.
-func withoutPlanned(f model.Findings) model.Findings {
-	if f.PlanPage == nil || len(f.PlanPage.Steps) == 0 {
-		return f
-	}
+// findingsOnly takes out of f what says how to repair a project: the saved recommendations, the target of the
+// consolidated plan, the releases that have a support date because they were proposed, the moves of pins and
+// the drivers that were proposed. Everything about what is wrong stays.
+func findingsOnly(f model.Findings) model.Findings {
 	f.Projects = slices.Clone(f.Projects)
 	for i := range f.Projects {
 		p := &f.Projects[i]
-		if !f.PlanPage.Has(p.Dir, p.Ecosystem) {
-			continue
-		}
+		p.RequiresMoves = nil
 		p.Libraries = slices.Clone(p.Libraries)
 		for j := range p.Libraries {
 			p.Libraries[j].PlanTarget = ""
@@ -157,17 +173,15 @@ func withoutPlanned(f model.Findings) model.Findings {
 			}
 			p.Support = &support
 		}
-		if f.PlanPage.MovesPins(p.Dir, p.Ecosystem) {
-			p.RequiresMoves = nil
-		}
+	}
+	if f.Platform != nil {
+		platform := *f.Platform
+		platform.Compatibility = slices.DeleteFunc(slices.Clone(platform.Compatibility), func(c model.PlatformCompatibility) bool { return c.Candidate })
+		f.Platform = &platform
 	}
 	if f.CandidateReport != nil {
 		c := *f.CandidateReport
-		c.Plans = slices.DeleteFunc(slices.Clone(c.Plans), func(p model.CandidatePlanSummary) bool { return f.PlanPage.Has(p.Project, p.Ecosystem) })
-		c.Groups = slices.DeleteFunc(slices.Clone(c.Groups), func(g model.CandidateGroupSummary) bool { return f.PlanPage.Has(g.Project, g.Ecosystem) })
-		c.Recommendations = slices.DeleteFunc(slices.Clone(c.Recommendations), func(r model.CandidateRecommendationSummary) bool {
-			return f.PlanPage.Has(r.Project, r.Ecosystem)
-		})
+		c.Plans, c.Groups, c.Recommendations = nil, nil, nil
 		f.CandidateReport = &c
 	}
 	return f

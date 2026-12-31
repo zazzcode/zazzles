@@ -9,9 +9,9 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
-// TestReportsSayWhatWasFound checks that report.html and summary.md say the same of a project
-// without counted copies, of a clean one and of one that was not audited, and that the page
-// shows no zero for what was not checked.
+// TestReportsSayWhatWasFound checks what report.html and summary.md say of a project without
+// counted copies, of a clean one and of one that was not audited, and that the page shows no zero
+// for what was not checked. The page says nothing of a plan.
 func TestReportsSayWhatWasFound(t *testing.T) {
 	library := model.Library{Name: "zz-a", Version: "1.0.0", Scope: "prod", Advisories: []model.Advisory{{IDs: []string{"GHSA-zz"}, Severity: "high", Source: "test"}}}
 	const found, open = "1 advisory found in 1 package version: 1 high.", "It is still open."
@@ -25,11 +25,10 @@ func TestReportsSayWhatWasFound(t *testing.T) {
 		limits        []string
 	}{
 		{name: "found", project: model.Project{Status: "audited", Libraries: []model.Library{library}},
-			page: found + " This report has no step-by-step plan for Python. " + open, summary: found + " This report has no step-by-step plan for Python. " + open},
-		{name: "found, with recommendations on the page", project: model.Project{Status: "audited", Libraries: []model.Library{library}},
+			page: found + " " + open + " Audit counted no installed copies for Python.", summary: found + " This report has no step-by-step plan for Python. " + open},
+		{name: "found, with assessments", project: model.Project{Status: "audited", Libraries: []model.Library{library}},
 			candidates: &model.CandidateOverview{Unresolved: []model.CandidateAssessmentSummary{{Project: ".", Ecosystem: "python", Package: "zz-a", Version: "1.0.0", Status: "unknown"}}},
-			page:       found + " This page lists Audit's assessment of each package, without a count of installed copies. " + open,
-			summary:    found + " This report has no step-by-step plan for Python. " + open},
+			page:       found + " " + open + " Audit counted no installed copies for Python.", summary: found + " This report has no step-by-step plan for Python. " + open},
 		{name: "clean", project: model.Project{Status: "audited"}, page: "No known advisories found.", summary: "No known advisories found."},
 		{name: "clean, with two limits", project: model.Project{Status: "audited"},
 			limits: []string{". (python): " + model.LimitUnlisted, ". (python): osv-scanner.toml beside uv.lock" + model.LimitSuppressed},
@@ -58,9 +57,9 @@ func TestReportsSayWhatWasFound(t *testing.T) {
 				t.Fatal(err)
 			}
 			doc := html.UnescapeString(page.String())
-			// The overview, the saved verdict and Left open.
-			if n := strings.Count(doc, tc.page); n != 3 {
-				t.Errorf("report.html says it %d times, want 3: %s", n, tc.page)
+			// The overview and the saved verdict.
+			if n := strings.Count(doc, tc.page); n != 2 {
+				t.Errorf("report.html says it %d times, want 2: %s", n, tc.page)
 			}
 			if n := strings.Count(summary.String(), tc.summary); n != 2 {
 				t.Errorf("summary.md says it %d times, want 2:\n%s", n, summary.String())
@@ -84,73 +83,11 @@ func TestReportsSayWhatWasFound(t *testing.T) {
 	}
 }
 
-// TestPageNamesProjectsWithAssessments checks that the page claims package assessments only for
-// the projects it lists them for.
-func TestPageNamesProjectsWithAssessments(t *testing.T) {
-	library := func(name string) model.Library {
-		return model.Library{Name: name, Version: "1.0.0", Scope: "prod", Advisories: []model.Advisory{{IDs: []string{"GHSA-" + name}, Severity: "high", Source: "test"}}}
-	}
-	f := model.Findings{Projects: []model.Project{
-		{Dir: "api", Ecosystem: "python", Status: "audited", Libraries: []model.Library{library("zz-a")}},
-		{Dir: "web", Ecosystem: "php", Status: "audited", Libraries: []model.Library{library("zz-b")}}},
-		CandidateReport: &model.CandidateOverview{Unresolved: []model.CandidateAssessmentSummary{{Project: "api", Ecosystem: "python", Package: "zz-a", Version: "1.0.0", Status: "unknown"}}}}
-	res := digest.Build(digest.Input{Findings: f})
-	var page strings.Builder
-	if err := WriteHTMLEvidence(&page, f, "", &Digest{Header: res.Header, Records: res.Records, Copies: res.Copies}, nil); err != nil {
-		t.Fatal(err)
-	}
-	const want = "This page lists Audit's assessment of each package of <code>api</code> (python), without a count of installed copies. It has no plan for <code>web</code> (php)."
-	if n := strings.Count(html.UnescapeString(page.String()), want); n != 3 {
-		t.Errorf("the page says it %d times, want 3", n)
-	}
-}
-
-// TestPlanFiguresLeaveOutUncountedProjects checks that a computed npm project without affected
-// copies brings no plan zeros to a page whose other project has open or unknown findings.
-func TestPlanFiguresLeaveOutUncountedProjects(t *testing.T) {
+// TestCountsNameTheProjectsTheyLeaveOut checks that the page says for which projects the counted
+// instances do not speak.
+func TestCountsNameTheProjectsTheyLeaveOut(t *testing.T) {
 	open := model.Library{Name: "zz-a", Version: "1.0.0", Scope: "prod", Advisories: []model.Advisory{{IDs: []string{"GHSA-zz"}, Severity: "high", Source: "test"}}}
-	python := model.Project{Dir: "ml", Ecosystem: "python", Status: "audited", Libraries: []model.Library{open}}
-	unread := model.Project{Dir: "ml", Ecosystem: "python", Status: "failed", Reason: "bad line 47"}
-	clean := model.Project{Dir: "web", Ecosystem: "npm", Status: "audited"}
-	failed := model.Project{Dir: "web", Ecosystem: "npm", Status: "failed", Reason: "exit 1"}
-	for _, tc := range []struct {
-		name     string
-		projects []model.Project
-		planned  bool
-	}{
-		{"open findings beside a clean project", []model.Project{python, clean}, false},
-		{"unread project beside a clean project", []model.Project{unread, clean}, false},
-		{"failed project with a lockfile", []model.Project{failed}, false},
-		{"clean project", []model.Project{clean}, true},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			f := model.Findings{Projects: tc.projects}
-			if len(tc.projects[0].Libraries) > 0 {
-				f.CandidateReport = &model.CandidateOverview{Unresolved: []model.CandidateAssessmentSummary{{Project: "ml", Ecosystem: "python", Package: "zz-a", Version: "1.0.0", Status: "unknown"}}}
-			}
-			res := digest.Build(digest.Input{Findings: f})
-			for i := range res.Header.Projects {
-				if p := &res.Header.Projects[i]; p.Ecosystem == "npm" {
-					p.State, p.CopiesComputed, p.Candidates = 1, true, "on"
-				}
-			}
-			var page strings.Builder
-			if err := WriteHTMLEvidence(&page, f, "", &Digest{Header: res.Header}, nil); err != nil {
-				t.Fatal(err)
-			}
-			for _, text := range []string{"Covered by proposed plan", "Remaining after proposed changes", "projected clear"} {
-				if strings.Contains(page.String(), text) != tc.planned {
-					t.Errorf("%q shown: %v", text, !tc.planned)
-				}
-			}
-		})
-	}
-
-	// With counted copies beside it, a project without them still has its own plan. The refactor and
-	// package figures include that plan, so only the instance counts leave the project out.
-	f := model.Findings{Projects: []model.Project{python, clean}, CandidateReport: &model.CandidateOverview{Plans: []model.CandidatePlanSummary{
-		{Project: "ml", Ecosystem: "python", Actions: []model.CandidatePlanAction{{CandidateActionSummary: model.CandidateActionSummary{
-			Action: "upgrade", Package: "zz-a", Current: "1.0.0", Target: "2.0.0", RefactorRequired: true}}}}}}}
+	f := model.Findings{Projects: []model.Project{{Dir: "ml", Ecosystem: "python", Status: "audited", Libraries: []model.Library{open}}, {Dir: "web", Ecosystem: "npm", Status: "audited"}}}
 	res := digest.Build(digest.Input{Findings: f})
 	for i := range res.Header.Projects {
 		if p := &res.Header.Projects[i]; p.Ecosystem == "npm" {
@@ -162,11 +99,8 @@ func TestPlanFiguresLeaveOutUncountedProjects(t *testing.T) {
 	if err := WriteHTMLEvidence(&page, f, "", d, nil); err != nil {
 		t.Fatal(err)
 	}
-	for _, text := range []string{"Refactor likely<b>1</b>", "Package changes<b>1</b>",
-		"<p>The counts of affected, covered and remaining instances do not include <code>ml</code> (python).</p>"} {
-		if !strings.Contains(page.String(), text) {
-			t.Errorf("the page lacks %q", text)
-		}
+	if want := "<p>The counts of affected instances do not include <code>ml</code> (python).</p>"; !strings.Contains(page.String(), want) {
+		t.Errorf("the page lacks %q", want)
 	}
 }
 

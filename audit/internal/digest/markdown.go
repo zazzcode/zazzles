@@ -337,11 +337,11 @@ func quantity(n int, noun string) string {
 	return strconv.Itoa(n) + " " + noun + "s"
 }
 
-// Condition is one run condition as digest.md writes it: "- " + Term + Sep + Text. Plain is the
-// text without the project's release-age sentence, for a reader that states release age apart.
-// Fact is Plain without what speaks of the plan. A condition of the plan alone has none.
+// Condition is one run condition as digest.md writes it: "- " + Term + Sep + Text. Fact is
+// for report.html, which states release age apart: the text without the project's release-age
+// sentence and without what speaks of the plan. A condition of the plan alone has none.
 type Condition struct {
-	Term, Sep, Text, Plain, Fact string
+	Term, Sep, Text, Fact string
 	// Project is the index of the project line's header in Header.Projects, else -1.
 	Project int
 }
@@ -352,7 +352,7 @@ func conditions(h Header, views []view) []Condition {
 	if h.TargetRevision != "" {
 		scope += " Target revision " + span(shortRevision(h.TargetRevision)) + "."
 	}
-	out := []Condition{{Term: "Scope", Sep: " ", Text: scope, Plain: scope, Fact: scope, Project: -1}}
+	out := []Condition{{Term: "Scope", Sep: " ", Text: scope, Fact: scope, Project: -1}}
 	for i := range h.Projects {
 		out = append(out, conditionOf(h.Projects[i], i))
 	}
@@ -360,7 +360,6 @@ func conditions(h Header, views []view) []Condition {
 		c := Condition{Term: n.Term, Sep: ", ", Project: -1}
 		project := span(n.Dir) + " (" + codeText(n.Ecosystem) + "): "
 		c.Text = project + n.Text
-		c.Plain = c.Text
 		if n.Fact != "" {
 			c.Fact = project + n.Fact
 		}
@@ -405,7 +404,7 @@ func conditions(h Header, views []view) []Condition {
 		if c.Text == "" {
 			continue
 		}
-		c.Sep, c.Plain, c.Fact, c.Project = ": ", c.Text, c.Text, -1
+		c.Sep, c.Fact, c.Project = ": ", c.Text, -1
 		out = append(out, c)
 	}
 	return out
@@ -448,11 +447,9 @@ func conditionOf(p ProjectHeader, i int) Condition {
 			fact.WriteString(" Yarn line: " + p.YarnLine + ".")
 		}
 	}
-	beforeAge := text.Len()
 	if p.ReleaseAge != "" {
 		text.WriteString(" " + p.ReleaseAge)
 	}
-	afterAge := text.Len()
 	text.WriteString(p.Runtime.text())
 	fact.WriteString(p.Runtime.fact())
 	if p.State != stateNoCopies && p.Dropped > 0 {
@@ -472,7 +469,7 @@ func conditionOf(p ProjectHeader, i int) Condition {
 		both(" A package from a repository that Audit does not read can be missing. " + p.Way)
 	}
 	return Condition{Term: "Project " + span(p.Dir) + " (" + codeText(p.Ecosystem) + ")", Sep: ": ",
-		Text: text.String(), Plain: text.String()[:beforeAge] + text.String()[afterAge:], Fact: fact.String(), Project: i}
+		Text: text.String(), Fact: fact.String(), Project: i}
 }
 
 // limitNames says where the reader finds the packages and files that the limits of projects with an inventory

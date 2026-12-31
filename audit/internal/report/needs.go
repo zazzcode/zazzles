@@ -18,7 +18,7 @@ func summaryNeeds(f model.Findings, collapsed bool) string {
 		return ""
 	}
 	if collapsed {
-		return "Python pins that have to move, collapsed to fit 60,000 bytes: " + model.NeedsCollapsed(texts) + " See `report.html`.\n\n"
+		return "Python pins that have to move, collapsed to fit 60,000 bytes: " + model.NeedsCollapsed(texts) + " See `findings.json`.\n\n"
 	}
 	return "## Python pins that have to move with a recommended release\n\n" + model.NeedsIntro + "\n\n" + digest.NeedsMarkdown(texts, needsRowsShown) + "\n"
 }

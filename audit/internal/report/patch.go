@@ -1,6 +1,7 @@
 package report
 
 import (
+	"fmt"
 	"html/template"
 	"regexp"
 	"slices"
@@ -13,9 +14,8 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 )
 
-// patchView is an advisory block's "Version to patch": one line per source that states a range
-// or fixed version, warnings that are never collapsed, and one confirmation line per affected
-// copy, or the records' capped lists when the placement disagrees with them.
+// patchView is an advisory block's "Affected and fixed versions": one line per source that states a range
+// or fixed version, and warnings that are never collapsed.
 type patchView struct {
 	Sources  []template.HTML
 	Warnings []template.HTML
@@ -118,6 +118,49 @@ func segments(r model.OSVRange) []affectedRange {
 	return out
 }
 
+// endsBefore finds the release before which a range ends: 5.14.2 in <5.14.2, and none in <=5.14.2.
+var endsBefore = regexp.MustCompile(`<\s*v?([0-9][0-9A-Za-z.+\-]*)`)
+
+// namesFixed reports whether a source names a release with the fix: as such, or as the end of a range. The
+// end of one range that is the start of the next is no fix.
+func (v fixedVersions) namesFixed(ecosystem, name string) bool {
+	if len(v.forPackage(name)) > 0 {
+		return true
+	}
+	for _, r := range v.ranges[name] {
+		for _, end := range endsBefore.FindAllStringSubmatch(r.tool, -1) {
+			if !slices.ContainsFunc(v.ranges[name], func(r affectedRange) bool {
+				inside, known := r.contains(ecosystem, end[1])
+				return known && inside
+			}) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// fixedReleases says how many advisories of a library name a fixed release, from the statements that each
+// advisory shows.
+func fixedReleases(ecosystem string, l model.Library) string {
+	named := 0
+	for _, a := range l.Advisories {
+		if _, v := patchSources([]occurrence{{ecosystem: ecosystem, library: l, advisory: a}}); v.namesFixed(ecosystem, l.Name) {
+			named++
+		}
+	}
+	all := len(l.Advisories)
+	switch {
+	case named == 0:
+		return "No advisory names a fixed release"
+	case all == 1:
+		return "1 of 1 advisory names a fixed release"
+	case named == 1:
+		return fmt.Sprintf("1 of %d advisories names a fixed release", all)
+	}
+	return fmt.Sprintf("%d of %d advisories name a fixed release", named, all)
+}
+
 func (v fixedVersions) forPackage(name string) []string {
 	out := slices.Clone(v.database[name])
 	if len(out) == 0 {
@@ -158,7 +201,7 @@ func rangeText(r model.OSVRange) []string {
 
 // patchSources collects each source's statement over every occurrence of the advisory: the
 // advisory database's ranges per package, the audit tool's range where the advisory database
-// states none, and NVD's fixed release per CVE.
+// states none or no fixed version, and NVD's fixed release per CVE.
 func patchSources(occurrences []occurrence) ([]template.HTML, fixedVersions) {
 	v := fixedVersions{database: map[string][]string{}, tool: map[string][]string{}, ranges: map[string][]affectedRange{}}
 	var lines []template.HTML
@@ -217,15 +260,16 @@ func patchSources(occurrences []occurrence) ([]template.HTML, fixedVersions) {
 		}
 		lines = append(lines, m.html())
 	}
-	// The audit tool's statement, where the advisory database states none, is one line per
-	// package. When a package's locked versions carry different statements for the advisory, as
+	// The audit tool's statement, where the advisory database states none or names no fixed version
+	// that the tool names, is one line per package. When a package's locked versions carry different statements for the advisory, as
 	// one npm, pnpm or Yarn lock's versions can (OSV-Scanner's patched range is per locked version),
 	// each statement gets its line naming the versions it is for.
 	statements := map[string][]*toolStatement{}
 	var toolPackages []string
 	for _, o := range occurrences {
 		a, name := o.advisory, o.library.Name
-		if len(v.database[name]) > 0 || len(ranges[name]) > 0 || a.Affected == "" && a.Patched == "" {
+		names := a.Patched != "" || len(a.FixVersions) > 0
+		if len(v.database[name]) > 0 || len(ranges[name]) > 0 && !names || a.Affected == "" && !names {
 			continue
 		}
 		if _, seen := statements[name]; !seen {
@@ -253,7 +297,7 @@ func patchSources(occurrences []occurrence) ([]template.HTML, fixedVersions) {
 				}
 			}
 			if s.affected != "" && !slices.ContainsFunc(v.ranges[name], func(r affectedRange) bool { return r.tool == s.affected }) {
-				v.ranges[name] = append(v.ranges[name], affectedRange{text: model.CleanText(s.affected), tool: s.affected})
+				v.ranges[name] = append(v.ranges[name], affectedRange{text: model.CleanTextUnbounded(s.affected), tool: s.affected})
 			}
 			var m markup
 			if s.publisher {
@@ -271,11 +315,16 @@ func patchSources(occurrences []occurrence) ([]template.HTML, fixedVersions) {
 				m.code(name)
 			}
 			m.text(")")
+			// A range without its end says something else, so neither text is cut.
 			if s.affected != "" {
-				m.text(": affected ").code(model.CleanText(s.affected))
+				m.text(": affected ").code(model.CleanTextUnbounded(s.affected))
 			}
 			if s.patched != "" {
-				m.text("; patched ").code(model.CleanText(s.patched))
+				m.text("; patched ").code(model.CleanTextUnbounded(s.patched))
+			}
+			if len(s.fixVersions) > 0 {
+				m.text("; fixed in ")
+				codes(&m, s.fixVersions)
 			}
 			lines = append(lines, m.html())
 		}

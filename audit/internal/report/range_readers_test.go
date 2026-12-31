@@ -61,7 +61,7 @@ func TestDisagreementIsPerVersionScheme(t *testing.T) {
 	left, right := shared("npm", "1.0.0", "1.1.0"), shared("maven", "2.0", "2.0-final")
 	want := `[Sources disagree: NVD fixes in <code>1.1.0</code>, the advisory database in <code>1.0.0</code>.]`
 	for _, occurrences := range [][]occurrence{{left, right}, {right, left}} {
-		if got := fmt.Sprint(newAdvisoryBlock("GHSA-test", occurrences, nil).Patch.Warnings); got != want {
+		if got := fmt.Sprint(newAdvisoryBlock("GHSA-test", occurrences).Patch.Warnings); got != want {
 			t.Errorf("%s first: %s", occurrences[0].ecosystem, got)
 		}
 	}

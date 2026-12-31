@@ -8,5 +8,11 @@
   "scanner_revision": "stage 986f079b0",
   "provider": "gemini",
   "model": "gemini-decision-1",
-  "evaluation_mode": "full gemini-decision-1 scan: all analyzers, every record that can be judged"
+  "evaluation_mode": "full gemini-decision-1 scan: all analyzers, every record that can be judged",
+  "scanner_binary_sha256": "e7038fb90831dc8282414d7e52753fe10fc7a4be80d40540b9e32e5892a29b7f",
+  "entries": 0,
+  "published_records": 0,
+  "report_statuses": {},
+  "requests": 0,
+  "input_tokens": 0
 }

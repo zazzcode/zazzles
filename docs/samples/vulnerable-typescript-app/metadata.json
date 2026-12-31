@@ -5,7 +5,7 @@
   "source_json_sha256": "ce6dd0e5127fe94274b9e8658c28ef5ab331008ce40770b0b4e7e8bba540bae6",
   "published_json_sha256": "5fb0207be02179c464052510a6a09c399a0a1593cc676e6311a6b9b334189beb",
   "scanner_revision": "stage 986f079b0",
-  "scanner_binary_sha256": "0a55dfb24f10fa3c8dc2c161eef23fc5674ca2904fcdfb1cfe952f0042c552cd",
+  "scanner_binary_sha256": "e7038fb90831dc8282414d7e52753fe10fc7a4be80d40540b9e32e5892a29b7f",
   "evaluation_mode": "full gemini-decision-1 scan: all analyzers, every record that can be judged",
   "provider": "gemini",
   "model": "gemini-decision-1",

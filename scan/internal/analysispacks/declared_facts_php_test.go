@@ -294,3 +294,39 @@ func TestPHPDoctrineFluentSetters(t *testing.T) {
 		t.Fatalf("got %d hits and %v allocations", hits, allocations)
 	}
 }
+
+// TestPHPDoctrineBuilderTexts checks the range, root flag and startup
+// membership independently of the reader.
+func TestPHPDoctrineBuilderTexts(t *testing.T) {
+	groups := []struct {
+		keys []string
+		want PHPDoctrineBuilderText
+	}{
+		{[]string{"select", "addselect", "set", "indexby"}, PHPDoctrineBuilderText{Range: PHPDoctrineAllArgs}},
+		{[]string{"from", "update", "delete"}, PHPDoctrineBuilderText{Root: true}},
+		{[]string{"where", "andwhere", "orwhere", "having", "andhaving", "orhaving", "orderby", "addorderby", "groupby", "addgroupby"}, PHPDoctrineBuilderText{SelectFunction: true}},
+		{[]string{"add"}, PHPDoctrineBuilderText{Range: PHPDoctrinePart}},
+		{[]string{"join", "innerjoin", "leftjoin"}, PHPDoctrineBuilderText{Range: PHPDoctrineCondition}},
+	}
+	n := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		n = 0
+		for _, g := range groups {
+			for _, key := range g.keys {
+				row, ok := PHPDoctrineBuilderTexts.Get(key)
+				if !ok || row != g.want {
+					t.Fatalf("unexpected answer for %q", key)
+				}
+				n++
+			}
+		}
+		for _, miss := range []string{"", "where_", "leftJoin", "getquery", "setparameter"} {
+			if _, ok := PHPDoctrineBuilderTexts.Get(miss); ok {
+				t.Fatalf("unexpected method %q", miss)
+			}
+		}
+	})
+	if n != 21 || allocations != 0 {
+		t.Errorf("got %d keys and %v allocations", n, allocations)
+	}
+}

@@ -212,10 +212,18 @@ langjs	xss_tokens.go	flow.noteTokenSigning	sign	a signing operation on a token l
 langjs	xss_versions.go	sanitizerAdvisories	raw	a word in the message about raw text
 langphp	account_enumeration.go	phpFlow.lookupCriteria	count	a Doctrine repository method taking a criteria array
 langphp	account_plain.go	plainSQLCall	exec	a database method on a receiver
+langphp	account_plain.go	sqlWriteWhere	delete	the delete operation returned after parsing SQL text
+langphp	account_plain.go	sqlWriteWhere	update	the update operation returned after parsing SQL text
+langphp	authorization.go	phpFlow.noteAuthzDelete	delete	the operation label of a recorded state change
+langphp	authorization.go	phpFlow.noteAuthzProperty	update	the operation label of a property change
 langphp	authorization_guards.go	phpFlow.storedGetter	get	prefix of a possible stored getter
 langphp	authorization_guards.go	phpFlow.unclassified	has	word in the description of an unclassified check
 langphp	authorization_guards.go	phpFlow.writesComparedField	get	prefix stripped from a getter to find the field
+langphp	authorization_guards.go	phpFlow.writesComparedField	set	the prefix of a setter formed from the field name
+langphp	authorization_plain.go	phpFlow.notePlainSQL	delete	the operation label of a plain SQL deletion
+langphp	authorization_plain.go	phpFlow.notePlainSQL	update	the operation label of a plain SQL update
 langphp	call_methods.go	phpFlow.methodCall	exec	a method of a database connection
+langphp	calls.go	phpFlow.callValues	join	the PHP function that combines strings like implode
 langphp	class_index.go	phpFlow.propertyRead	all	word in a property resolution message
 langphp	code_redirect.go	phpFlow.codeUse	file	a word in the scope description contrasting source text with a file destination
 langphp	configuration.go	phpSet.emitConfig	has	word in a configuration message
@@ -223,23 +231,39 @@ langphp	configuration.go	phpSet.finishConfiguration	file	a word in the messages 
 langphp	configuration_deploy.go	phpSet.emitIni	file	a word in the deployment file scope label
 langphp	configuration_schedule.go	phpSet.emitSchedules	file	a word in the explanation of where a schedule was declared
 langphp	configuration_schedule.go	phpSet.scheduledJobs	file	a word in the cron file scope label
+langphp	configuration_schedule.go	phpSet.scheduledJobs	from	a word in the source image description
+langphp	control.go	phpFlow.stmts	set	a word in the message about possible include paths
 langphp	doctrine_sql.go	doctrineFinderName	count	a Doctrine repository finder method
 langphp	doctrine_sql.go	phpFlow.doctrineSQLCall	has	word in a receiver resolution message
 langphp	doctrine_storage.go	phpFlow.doctrineFinder	count	the Doctrine method returning a row count
+langphp	doctrine_storage_link.go	phpSet.doctrineWriterCensus	set	a prefix used to recognize entity setters
 langphp	entries.go	phpSet.phpRoutes	file	the symbol kind of a route handler and its server mapping step
 langphp	flow.go	phpFlow.render	file	the evidence kind for a full PHP source file containing inline markup
 langphp	function_danger.go	phpDangerousNames	exec	the database method in the list of method names used to select functions
+langphp	function_danger.go	phpStatementWord	delete	a substring looked up in SQL statement text
 langphp	function_danger.go	phpStatementWord	exec	a word of SQL statement text
+langphp	function_danger.go	phpStatementWord	select	a substring looked up in SQL statement text
+langphp	function_danger.go	phpStatementWord	update	a substring looked up in SQL statement text
+langphp	function_danger.go	phpStatementWord	where	a substring looked up in SQL statement text
 langphp	function_records.go	recordPicker.commit	has	word in a limit message
 langphp	function_roots.go	phpSet.functionRoots	file	a word in the explanation of reading one entry file
+langphp	function_roots.go	phpSet.functionRoots	from	a word in the message about calls from entries
+langphp	function_roots.go	phpSet.functionRoots	where	a word in the message about calls from entries
+langphp	log_writes.go	phpLogSyntax.Runs	update	the grammar field for the update part of a loop
 langphp	logging.go	phpLogOrigin	get	lowercase name of the GET container
+langphp	mass_assignment.go	phpFlow.recordMassAssignment	set	a word in the message about mapped fields
 langphp	modules.go	phpModule.evidence	file	the evidence kind for an entire file
 langphp	modules.go	phpSet.report	file	the evidence kind for source and Twig files and a word in the entry error and report limitations
+langphp	named_operations.go	phpFlow.namedFile	delete	a word in names of file operations
 langphp	named_operations.go	phpFlow.namedFile	file	a word in the operation or receiver name, including the final class word
 langphp	named_operations.go	phpFlow.namedFile	get	verb in a possible file operation
+langphp	named_operations.go	phpFlow.namedHTTPRequest	delete	an HTTP verb in a request name
 langphp	named_operations.go	phpFlow.namedHTTPRequest	get	verb in a possible outbound request
+langphp	named_operations.go	phpFlow.namedRedirect	add	a word that excludes a redirect name
 langphp	named_operations.go	phpFlow.namedRedirect	get	word that excludes a possible redirect
 langphp	named_operations.go	phpFlow.namedRedirect	has	word that excludes a possible redirect
+langphp	named_operations.go	phpFlow.namedRedirect	set	a word in a name that assigns a location header
+langphp	named_operations.go	phpNamedWords	delete	a word in names of HTTP and file operations
 langphp	named_operations.go	phpNamedWords	file	a word in the operation or receiver name used to classify a named operation
 langphp	named_operations.go	phpNamedWords	get	word in a function or method name
 langphp	outside_entry.go	phpInputName	get	prefix stripped from a possible input name
@@ -247,18 +271,48 @@ langphp	outside_entry.go	phpRequestName	get	prefix stripped from a possible requ
 langphp	page_calls.go	phpFlow.recordValues	has	word in a page limit message
 langphp	password_hash.go	emitPasswordHash	password_hash	the saved kind of a claim
 langphp	password_hash.go	phpSet.finishPasswordHashers	hash	a method on a password hasher
+langphp	path.go	phpPathRole	delete	the file operation label returned for unlink
 langphp	php_url_open.go	phpFlow.symfonyOperationMethod	file	a method on a Symfony controller receiver
 langphp	recovery_delivery.go	hashOutputBits	md5	the name of an algorithm
 langphp	recovery_delivery.go	hashOutputBits	sha1	the name of an algorithm
 langphp	security_fields.go	phpSet.passwordHashCall	hash	a method on a password hasher
+langphp	sql.go	selectColumns	from	the SQL keyword after a list of columns
+langphp	sql.go	selectColumns	select	the SQL keyword before a list of columns
 langphp	sql_facts.go	phpFlow.operandValue	hash	the kind of an operand
+langphp	sql_facts.go	phpFlow.sqlOperandFacts	from	a word in the description of the source of an operand
 langphp	sql_facts.go	phpFlow.sqlOperandFacts	hash	the kind of an operand
+langphp	sql_fragment.go	phpSQLFragmentWords	having	a clause word in a split call name for any SQL builder
+langphp	sql_fragment.go	phpSQLFragmentWords	join	a clause word in a split call name for any SQL builder
+langphp	sql_fragment.go	phpSQLFragmentWords	select	a clause word in a split call name for any SQL builder
+langphp	sql_fragment.go	phpSQLFragmentWords	where	a clause word in a split call name for any SQL builder
 langphp	sql_fragment.go	phpSQLRawWord	get	word that excludes a possible raw operation
+langphp	sql_fragment.go	phpSQLRawWord	set	a word that excludes a raw SQL name
+langphp	sql_operand_text.go	phpOperandFollowers	where	an SQL keyword allowed after an operand
+langphp	sql_operand_text.go	phpParenthesis	where	an SQL keyword before a parenthesized expression
+langphp	sql_operand_text.go	phpQuotedOperands	delete	an SQL statement keyword in a token sequence
+langphp	sql_operand_text.go	phpQuotedOperands	select	an SQL statement keyword in a token sequence
+langphp	sql_operand_text.go	phpQuotedOperands	update	an SQL statement keyword in a token sequence
+langphp	sql_text_follow.go	phpFlow.sqlTextList	set	the list event that replaces the previous array
+langphp	sql_text_follow.go	phpFlow.sqlTextListEvents	set	the event label for assigning an array
+langphp	sql_text_pieces.go	phpFlow.sqlTextSyntax	join	the PHP function that joins array elements into a string
+langphp	sql_text_record.go	phpFlow.sqlTextCall	join	the PHP function that joins text like implode
+langphp	symfony_controller.go	phpFlow.symfonyResponseHeader	set	the method that writes a Symfony response header
+langphp	twig.go	twigScope.scan	from	a word in the message about an absent template
+langphp	twig.go	twigUnplaced	where	a word in the message about markup placement
+langphp	twig_functions.go	twigScope.apply	join	the Twig filter that joins values
 langphp	twig_functions.go	twigScope.apply	nl2br	the name of a Twig filter applied to a template value
 langphp	twig_functions.go	twigScope.apply	number_format	the name of a Twig filter applied to a template value
 langphp	twig_functions.go	twigScope.apply	trim	the name of a Twig filter applied to a template value
 langphp	twig_functions.go	twigScope.property	get	prefix for building the name of a property getter
 langphp	twig_functions.go	twigScope.property	has	prefix for building the name of a property getter
+langphp	twig_template.go	twigReader.define	set	the Twig tag that assigns a captured value
+langphp	twig_template.go	twigReader.place	set	the Twig tag that affects placement of a reused value
+langphp	twig_template.go	twigReader.set	set	the Twig block name for capturing a value
+langphp	twig_template.go	twigReader.tag	from	the Twig tag for importing named macros
+langphp	twig_template.go	twigReader.tag	set	the Twig assignment tag
+langphp	twig_template.go	twigRegion.changes	set	the Twig tag that changes an existing binding
+langphp	twig_template.go	twigRegion.targets	set	the Twig tag whose assignment targets are collected
+langphp	twig_write.go	twigScope.callWrite	join	the name in the Twig filter label
 langphp	twig_write.go	twigScope.callWrite	nl2br	the name in a Twig filter label used to check template writes
 langphp	twig_write.go	twigScope.callWrite	number_format	the name in a Twig filter label used to check template writes
 langphp	twig_write.go	twigScope.callWrite	trim	the name in a Twig filter label used to check template writes
@@ -274,14 +328,18 @@ langpy	path.go	pythonFlow.sendRoot	send_from_directory	The text of a gap
 langpy	path_guards.go	pyMutatingCollectionMethods	remove	Removal from a collection
 langpy	wsgi_walk.go	wsgiCallback.call	copy	A copy of an environment mapping
 parse	command_completeness.go	FinishOperandPaths	raw	a protection label
+parse	html_placement.go	HTMLPlacement.closeTag	select	the HTML element name in a closing tag
 parse	log_data_class.go	LogDataClass	query	the name of the query part of a request
 parse	log_writes.go	logParts	get	a name for request data mapped to the query label
 parse	log_writes.go	logParts	query	a request part name and the label for several request parts
 parse	page_templates.go	PageTemplates.list	file	the file kind recorded by the directory walk
+parse	path_claims.go	FinishPathFlows	from	a word in the explanation of a selection from a collection
 parse	path_claims.go	FinishPathFlows	raw	a protection label and a word in the explanation of a selected value
 parse	path_claims.go	guardDescription	release	a software version in the text of a claim
 parse	path_claims.go	guardDescription	send_from_directory	A phrase in a guard description
+parse	path_claims.go	pathOperationNames	join	a common path operation subject to the receiver check
 parse	path_claims.go	pathReceivers	fs	the name of a variable that holds a path or file module, matched by its spelling in every language
+parse	path_claims.go	pathTransformKinds	join	the path operation mapped to the join transform
 parse	path_claims.go	pathTransformKinds	trim	the last part of a callee name in the shared path transformation table
 parse	regex_capture.go	ApplyCaptureRule	raw	a protection label
 parse	sql_text_source.go	AttachSQLTextSource	all	a word in the explanation of source excerpt limits

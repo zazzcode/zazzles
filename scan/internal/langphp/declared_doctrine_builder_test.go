@@ -25,12 +25,6 @@ var builderExamples = []struct {
 	{"join innerjoin leftjoin", false, false, [6]builderSpan{{3, 0}, {3, 1}, {3, 2}, {3, 3}, {3, 4}, {3, 4}}},
 }
 
-// builderAnswers keeps the original reader checks independent of the examples.
-func builderAnswers(method string, n int) (int, int, bool, bool) {
-	first, end, ok := doctrineBuilderText(method, n)
-	return first, end, doctrineBuilderRoot(method), ok
-}
-
 // TestDoctrineBuilderRanges checks both endpoints even when the loop is empty.
 func TestDoctrineBuilderRanges(t *testing.T) {
 	for _, ex := range builderExamples {
@@ -41,14 +35,14 @@ func TestDoctrineBuilderRanges(t *testing.T) {
 				}
 				for n, expect := range ex.bounds {
 					t.Run(fmt.Sprint(n), func(t *testing.T) {
-						first, end, root, ok := builderAnswers(method, n)
+						first, end, root, ok := doctrineBuilderText(method, n)
 						if !ok || root != ex.root || (builderSpan{first, end}) != expect {
 							t.Fatalf("got %d %d root %t hit %t, want %v root %t", first, end, root, ok, expect, ex.root)
 						}
 					})
 				}
 				for _, other := range []string{"", method + "_", "qb." + method, strings.ToUpper(method[:1]) + method[1:]} {
-					if first, end, root, ok := builderAnswers(other, 5); first != 0 || end != 0 || root || ok {
+					if first, end, root, ok := doctrineBuilderText(other, 5); first != 0 || end != 0 || root || ok {
 						t.Errorf("unexpected answer for %q", other)
 					}
 				}

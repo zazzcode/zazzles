@@ -24,7 +24,7 @@ func BenchmarkDoctrineBuilderRange(b *testing.B) {
 			var hit bool
 			b.ReportAllocs()
 			for b.Loop() {
-				first, end, hit = doctrineBuilderText(key, 5)
+				first, end, _, hit = doctrineBuilderText(key, 5)
 			}
 			if first != tc.first || end != tc.end || hit != tc.hit {
 				b.Fatal(first, end, hit)

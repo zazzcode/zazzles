@@ -79,6 +79,8 @@ type CandidateRecommendationSummary struct {
 	Project, Ecosystem, ID, Controller, Location, Manifest, Declaration, Scope string
 	Actions                                                                    []CandidateActionSummary
 	Covered, Remaining                                                         []CandidateLocationSummary
+	// Requires lists what installed packages require of the affected copies, as "from → name range (kind)".
+	Requires []string
 	// InstalledDeprecated is set when the registry flags the controller's installed release.
 	InstalledDeprecated bool
 }

@@ -59,7 +59,7 @@ recommendations were evaluated, also for one without steps on that page:
 | Coverage and minimum | Complete coverage refers to the known graph under the listed actions. An earlier inconclusive release can leave the minimum unknown. |
 | Edge gaps and sources | A missing selector, unresolved dependency, ambiguous provider or unbound runtime can hold coverage. `remediation.json` identifies the missing evidence, and the report names the advisory and registry sources. |
 
-When coverage is partial, expand **Lock edge detail** in the report to find the missing
+When coverage is partial, expand **lock edge details** in the report, in the section **Coverage and limits**, to find the missing
 constraint or dependency. A published fix for a Python pin can be known even
 when its parent is unknown. Check [input and source requirements](../reference/rules/candidates.md#candidate-recommendations).
 

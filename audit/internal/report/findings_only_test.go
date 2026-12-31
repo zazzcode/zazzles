@@ -60,6 +60,21 @@ func TestReportStatesOnlyFacts(t *testing.T) {
 	}
 }
 
+// The packages of an image that an advisory affects are findings, with the revision that has the fix.
+func TestImagePackagesStayInTheReport(t *testing.T) {
+	f, d := twoProjects()
+	one := 1
+	f.Platform = &model.Platform{ImageOS: &model.ImageOSReport{Subjects: []model.ImageOSAssessment{{Status: model.ImageOSAssessed, FindingCount: &one,
+		Findings: []model.ImageOSFinding{{Package: model.ImageOSPackage{Name: "openssl-in-image", Revision: "3.0.1-r2"}, AdvisoryID: "CVE-2026-0001",
+			FixedRevision: "3.0.1-r9", Severity: "high", Source: "vendor"}}}}}}
+	doc := rendered(t, f, d)
+	for _, fact := range []string{"openssl-in-image", "3.0.1-r2", "CVE-2026-0001", "3.0.1-r9"} {
+		if !strings.Contains(doc, fact) {
+			t.Errorf("the report lost %q of the image", fact)
+		}
+	}
+}
+
 // The release of a deprecated package is named.
 func TestDeprecatedReleaseIsNamed(t *testing.T) {
 	f, d := twoProjects()

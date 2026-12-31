@@ -49,12 +49,22 @@ The page has a document of `zazzles.remediation.plan-work/v2`, with an entry for
 ### D-2 — The number can come from the address
 
 A person who writes an address into the page gives no number. So `number` can be left out when the address ends with it, such as
-`/pull/123`. An address without a number at its end needs the key. An empty address with a number stays allowed, as in 09a.
+`/pull/123`. An address without a number at its end needs the key. When both are there, the key wins: on some hosts the address ends with
+something else. An empty address with a number stays allowed, as in 09a.
 
 ### D-3 — One set of rules
 
 `Work.fits` in Go checks both. The script of the page asks for the same rules, because it runs without Audit. `audit report` therefore
 refuses a list with a mistake: page and plan stay, one line says why, exit 3. Before, it carried the mistake over.
+
+- The form of an address has one owner, `AddressForm`. The page hands it to its script, so there is no second one. It is a closed
+  form: known characters are taken, and all others are refused.
+- The page also hands its script the fingerprint of its own plan. So a list from an older page is refused, although its IDs can fit.
+- **The script leaves these to `audit report`,** because the JSON reader of a browser does not show them or they change no box: a key given twice,
+  an unknown key, an empty key that can be left out, a number written as `7.0` or `1e2`, another `schema`, and a project without entries. `TestListHasOneRule` gives one table to both.
+- A message names a key by its place without a slash before it. With one, Audit takes it for a path of the machine and does not print it.
+- **A list that is not found is not "no list".** A page with a script has one. When it does not stand where Audit writes it, another tool
+  changed the page, and `audit report` leaves the page as it is.
 
 ### D-4 — Pages and files of before
 
@@ -73,6 +83,8 @@ refuses a list with a mistake: page and plan stay, one line says why, exit 3. Be
 | `internal/planpage/list_test.go`, `audit/cli/plan_list_test.go` | The new form; more cases for tests, numbers and notes | D-1 to D-3 |
 | `internal/remediationplan/work_test.go` | `reason` is `note`, each entry has all keys. "Merged with a reason" was refused and is now allowed | D-1 |
 | `internal/planpage/work_test.go`, `work_styles_test.go` | One that was not made has the keys of D-1 | D-1 |
+| `TestWorkHostileText` in `work_styles_test.go` | An address with markup is now refused. The one that is drawn has other marks of HTML | D-3 |
+| `TestWordsStandInTheCatalog` | One more text that a machine reads, `<script` | D-3 |
 | `TestWorkOfAnotherLabel` in `sentences_test.go` | Compares what a reader sees, without the list, because the list now names the ecosystem | D-1 |
 | Three `*.work.json` under `internal/planpage/testdata/work/` | The new form with the same values | D-1 |
 | `TestSchemaKeywordSubset` | One more schema in the list | 04b-1b |
@@ -96,8 +108,8 @@ The approved pages after the work do not change.
 | 1 | The list of a page after the work can be saved as the record, and gives the same page | `TestListHasEveryPullRequest` |
 | 2 | Each entry names its project and unit as the plan does, and leads to its box | The same |
 | 3 | An entry with `planned` changes nothing but its note | `TestPlannedInTheWork` |
-| 4 | Go and the script refuse the same mistakes: state, tests, address, number, a doubled one, note | `TestWorkRecord`, `TestListScript` |
-| 5 | A page that is drawn again keeps every value | `TestListIsKept`, `TestReportKeepsTheList` |
+| 4 | Go and the script refuse the same mistakes: state, tests, address, number, a doubled one, note | `TestWorkRecord`, `TestListScript`, `TestListHasOneRule` |
+| 5 | A page that is drawn again keeps every value, also when only a note or `read_at` was written | `TestListIsKept`, `TestReportKeepsTheList`, `TestBegun` |
 | 6 | A page of before is drawn again, or refused with the name of the file | `TestListIsKept` |
 | 7 | The guides say who writes which file, and what the Agent does not do yet | Read by the reviewer |
 | 8 | The published schema has the states and results of the reader, and the list in every published page fits it | `TestSchemaOfTheWork` |

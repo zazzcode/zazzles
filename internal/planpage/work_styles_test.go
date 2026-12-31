@@ -162,12 +162,16 @@ func TestWorkHostileText(t *testing.T) {
 	lacks(t, "a hostile reason", shown(doc), "<script")
 
 	w := workOf(r, but(plan.WorkReady, nil))
-	w.Projects[0].Requests[0].URL = `https://git.example/"><script>alert(1)</script>`
+	w.Projects[0].Requests[0].URL = "https://git.example/'onfocus='alert(1)&quot;/1"
 	doc = drawnWork(t, r, w)
 	inert(t, "a hostile address", doc)
+	has(t, "a hostile address", doc, `href="https://git.example/%27onfocus=%27alert%281%29&amp;quot;/1"`)
 	lacks(t, "a hostile address", doc, "ZgotmplZ")
 	lacks(t, "a hostile address", shown(doc), "<script")
 	for name, spoil := range map[string]func(*plan.Work){
+		"an address with markup": func(w *plan.Work) {
+			w.Projects[0].Requests[0].URL = `https://git.example/"><script>alert(1)</script>`
+		},
 		"a script": func(w *plan.Work) { w.Projects[0].Requests[0].URL = "javascript:alert(1)" },
 		"a mark": func(w *plan.Work) {
 			w.Projects[0].Requests[0] = plan.Request{Unit: "tests", State: plan.WorkNotMade, URL: plan.NoAddress, Tests: plan.TestsNotRun, Note: "a\x01b"}

@@ -893,6 +893,7 @@ const (
 // What Write says when it refuses a record.
 const (
 	recordDoesNotHold = "the record does not hold: %w"
+	listNotFound      = "another tool changed the page, and its list is not found. Write what became of the pull requests into remediation-work.json"
 	listNotKept       = "the list of pull requests was not kept: %w"
 	workDoesNotFit    = "the record of the work does not fit the plan: %w"
 	noWordsFor        = "the page has no words for the %s %q"

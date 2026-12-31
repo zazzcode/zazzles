@@ -36,10 +36,12 @@ func newPlanLink(f model.Findings, d *Digest, built notBuilt) planLink {
 			on = append(on, digest.ProjectHeader{Dir: p.Dir, Ecosystem: p.Ecosystem})
 		}
 	}
-	switch len(on) {
-	case 0:
+	switch {
+	case len(f.Projects) == 0:
+		l.Before = "There are no steps, because this audit has no project: "
+	case len(on) == 0:
 		l.Before = "Why there are no steps: "
-	case len(f.Projects):
+	case len(on) == len(f.Projects):
 		l.Before = "What to do, and in which order: "
 	default:
 		l.Before = inline("What to do for " + digest.ProjectNames(on) + ", and why there are no steps for the rest: ")

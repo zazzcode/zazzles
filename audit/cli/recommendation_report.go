@@ -127,6 +127,7 @@ func projectCandidateView(overview *model.CandidateOverview, entry facts.Project
 			Project: entry.Dir, Ecosystem: entry.Ecosystem, ID: recommendation.ID,
 			Controller: root.Name, Location: root.To, Manifest: root.Manifest, Declaration: root.Range, Scope: recommendation.Scope,
 			Covered: locationView(recommendation.Covered), Remaining: locationView(recommendation.Remaining),
+			Requires: requiredToday(recommendation),
 		}
 		out.InstalledDeprecated = recommendation.InstalledDeprecated != nil && *recommendation.InstalledDeprecated
 		for _, action := range recommendation.Actions {
@@ -134,6 +135,30 @@ func projectCandidateView(overview *model.CandidateOverview, entry facts.Project
 		}
 		overview.Recommendations = append(overview.Recommendations, out)
 	}
+}
+
+// requiredToday lists what installed packages require of a recommendation's affected copies. Rule: a range is of
+// today only when the recommendation keeps the release of the package that requires it. The range of another
+// release is a proposal. What the project itself declares is not listed.
+func requiredToday(r facts.Recommendation) []string {
+	moved := map[string]bool{"": true}
+	for _, a := range r.Actions {
+		moved[a.Location] = moved[a.Location] || a.Target != ""
+	}
+	var today []string
+	for _, copy := range slices.Concat(r.Covered, r.Remaining) {
+		for _, edge := range copy.Selectors {
+			if moved[edge.From] {
+				continue
+			}
+			text := strings.TrimSpace(edge.From + " → " + edge.Name + " " + edge.Range)
+			if edge.Kind != "" {
+				text += " (" + edge.Kind + ")"
+			}
+			today = append(today, text)
+		}
+	}
+	return today
 }
 
 func locationView(copies []facts.RecommendationCopy) []model.CandidateLocationSummary {

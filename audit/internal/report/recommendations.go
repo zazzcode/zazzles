@@ -46,3 +46,25 @@ func runtimeLines(rt model.CandidateRuntimeSummary) []string {
 	}
 	return lines
 }
+
+// shortLocation drops a trailing pnpm peer suffix: next@15.0.4(react@19) shows as next@15.0.4.
+func shortLocation(location string) string {
+	open := strings.Index(location, "(")
+	if open <= 0 {
+		return location
+	}
+	head := location[:open]
+	if strings.ContainsAny(head, " /") && !strings.HasPrefix(head, "@") || strings.LastIndex(head, "@") <= 0 || strings.HasSuffix(head, "@") {
+		return location
+	}
+	return head
+}
+
+// shortSelector shortens the location before the arrow of "from → name range".
+func shortSelector(selector string) string {
+	from, rest, ok := strings.Cut(selector, " → ")
+	if !ok {
+		return selector
+	}
+	return shortLocation(from) + " → " + rest
+}

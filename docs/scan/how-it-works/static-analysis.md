@@ -45,6 +45,20 @@ by its text, whatever the driver. A page that a call shows is found [by the page
 **What still comes from a list.** Each language needs a reader of its own. Most other dangerous operations and many request inputs and
 protections are recognized by a known library, framework or name, so code that uses another one can give no record.
 
+**What does a recognized name tell me?** Code Scan keeps a
+[built-in list of names and their roles](../../../.zazz/architecture/analysis-packs.md#declared-facts)
+for each language reader. For example, in Python, after
+`from flask import abort as stop`, the reader can recognize `stop(400)`
+as a call that ends that path. If the program defines its own `stop`,
+the same spelling alone tells you nothing about where execution continues.
+
+These are assumptions the reader uses to follow the code. For example,
+it currently treats a bare call to `fastapi.HTTPException` as ending
+a path, even without `raise`. When checking a result, look at the
+import and the statement in the source. A recognized name alone
+cannot establish what happened at runtime. The lists are built into
+Code Scan and require no settings.
+
 **Why the name is not the starting point.** A reader for one framework has to follow its methods, options and versions, and the next framework
 is missing again. Readers for some frameworks exist, for example Express, Next.js, Flask and Symfony. They add what the form cannot show, such
 as a login before the route.

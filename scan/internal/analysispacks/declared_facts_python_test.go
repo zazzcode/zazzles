@@ -1,6 +1,10 @@
 package analysispacks
 
-import "testing"
+import (
+	"slices"
+	"strings"
+	"testing"
+)
 
 func TestPythonPathCallLookup(t *testing.T) {
 	for _, c := range []struct {
@@ -74,6 +78,85 @@ func TestPythonPathTableLookups(t *testing.T) {
 		}
 		if transform != tc.transform || row.Constructor != tc.constructor || method != tc.method || file != tc.file {
 			t.Errorf("%q: transform %t, constructor %t, method %t, file %t, want %+v", tc.name, transform, row.Constructor, method, file, tc)
+		}
+	}
+}
+
+// Check the family boundaries separately from the combined index in the reader.
+func TestPythonFinalNameLookups(t *testing.T) {
+	checkPythonFinalNames(t, PythonCodeRoots, "eval exec compile Template from_string render_template_string")
+	checkPythonFinalNames(t, PythonPathRoots,
+		"remove copy copy2 copyfile move extractall save send_file send_from_directory FileResponse")
+	checkPythonFinalNames(t, PythonDeserializationRoots,
+		"load loads decode load_all unsafe_load unsafe_load_all full_load full_load_all")
+	checkPythonFinalNames(t, PythonSQLRoots, "execute executemany executescript sql")
+	checkPythonFinalNames(t, PythonPageRoots, "render render_template HTMLResponse HttpResponse Response")
+	checkPythonFinalNames(t, PythonNetworkRoots, "urlopen")
+}
+
+func checkPythonFinalNames[T any](t *testing.T, table *Table[T], expected string) {
+	t.Helper()
+	want := strings.Fields(expected)
+	slices.Sort(want)
+	if got := table.Names(); !slices.Equal(got, want) {
+		t.Errorf("names %v, want %v", got, want)
+	}
+	for _, name := range append(want, "NotAName", "") {
+		var found bool
+		allocs := testing.AllocsPerRun(1000, func() { _, found = table.Get(name) })
+		if found != slices.Contains(want, name) || allocs != 0 {
+			t.Errorf("%q found %t, allocations %v", name, found, allocs)
+		}
+	}
+}
+
+func TestPythonFrameworkLookups(t *testing.T) {
+	checkPythonFinalNames(t, pythonFrameworkInputs, `
+    flask.request.get_json
+`)
+	checkPythonFinalNames(t, pythonConnectionCalls, `
+    sqlite3.connect
+    psycopg.connect
+    psycopg2.connect
+    pymysql.connect
+    mysql.connector.connect
+`)
+	checkPythonFinalNames(t, pythonFileResponses, `
+    flask.send_file
+    flask.send_from_directory
+    starlette.responses.FileResponse
+    fastapi.responses.FileResponse
+`)
+	checkPythonFinalNames(t, pythonTemplateSources, `
+    jinja2.Environment
+    jinja2.environment.Environment
+    jinja2.sandbox.SandboxedEnvironment
+    jinja2.Template
+`)
+	checkPythonFinalNames(t, pythonFrameworkOutputs, `
+    flask.jsonify
+    flask.render_template
+    markupsafe.escape
+    html.escape
+    markupsafe.Markup
+    django.utils.safestring.mark_safe
+    django.utils.safestring.SafeString
+    django.template.defaultfilters.safe
+    fastapi.responses.HTMLResponse
+    starlette.responses.HTMLResponse
+    django.http.HttpResponse
+    pyramid.response.Response
+    aiohttp.web.Response
+    fastapi.responses.JSONResponse
+    starlette.responses.JSONResponse
+`)
+}
+
+func TestDeclaredPythonExitLookup(t *testing.T) {
+	checkPythonFinalNames(t, PythonExitCalls, "flask.abort werkzeug.exceptions.abort sys.exit fastapi.HTTPException")
+	for _, name := range []string{"abort", "other.abort", "sys.Exit", "sys.exit_more", "fastapi.httpexception"} {
+		if _, ok := PythonExitCalls.Get(name); ok {
+			t.Errorf("unexpected exit call %q", name)
 		}
 	}
 }

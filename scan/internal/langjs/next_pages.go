@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -62,14 +63,11 @@ func nextNavigationExit(m *sourceModule, n *sitter.Node) bool {
 		return false
 	}
 	imp, ok := m.imports[fn.Utf8Text(m.src)]
-	if !ok || imp.module != "next/navigation" || shadowed(n, fn.Utf8Text(m.src), m.src) {
+	if !ok || imp.module != analysispacks.NextNavigation || shadowed(n, fn.Utf8Text(m.src), m.src) {
 		return false
 	}
-	switch imp.name {
-	case "redirect", "permanentRedirect", "notFound", "forbidden", "unauthorized":
-		return true
-	}
-	return false
+	_, exits := analysispacks.JSNextNavigationExits.Get(imp.name)
+	return exits
 }
 
 // serverJSX records server-rendered sinks in a Server Component: raw HTML

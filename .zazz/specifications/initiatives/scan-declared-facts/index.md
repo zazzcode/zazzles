@@ -78,6 +78,11 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 | 2026-12-30 | [49 — PHP MySQLi function names](49-php-mysqli-calls.md) |
 | 2026-12-30 | [50 — PHP callback names](50-php-callbacks.md) |
 | 2026-12-30 | [51 — Symfony request, bag and upload method names](51-symfony-inputs.md) |
+| 2026-12-30 | [52 — Python final names for function selection](52-python-final-names.md) |
+| 2026-12-30 | [53 — Qualified Python framework calls](53-python-framework-calls.md) |
+| 2026-12-30 | [54 — Control flow and Python exit calls](54-control-flow.md) |
+| 2026-12-30 | [55 — JavaScript and TypeScript exit calls](55-js-exits.md) |
+| 2026-12-30 | [56 — PHP named exits](56-php-exits.md) |
 | 2026-12-29 | [26 — The output libraries and template engines of the JavaScript reader, as rows](26-js-output-libraries.md) |
 | 2026-12-29 | [28 — PHP process calls, output transforms and validators](28-php-builtins.md) |
 | 2026-12-29 | [29 — Python directory and archive calls](29-python-path-calls.md) |

@@ -607,7 +607,7 @@ func (f *phpFlow) authzExits(body *sitter.Node) bool {
 		c := last.NamedChild(0)
 		if c != nil && c.Kind() == "function_call_expression" {
 			name := strings.ToLower(strings.TrimPrefix(f.callName(c), "\\"))
-			return name == "exit" || name == "die"
+			return phpExitName(name)
 		}
 	}
 	return false

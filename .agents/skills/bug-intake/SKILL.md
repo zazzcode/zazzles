@@ -70,9 +70,11 @@ when running from `<repo-container>`, which is not itself a Git checkout.
 1. Fetch the issue body, state, labels, and **all comments**
    (`gh issue view <num> --comments`).
 2. Check whether the issue is already closed, already labeled as active work,
-   already linked to an open or merged PR (`gh pr list --state all --search "<num>"`;
-   filter incidental matches against `git log` in Step 3), or already has an
-   active sibling worktree (`git --git-dir=.bare worktree list`, or `wt -C .bare list`).
+   already linked to an open or merged PR (checking both closing links and
+   body/branch references such as `Refs #<num>` so paused drafts without a
+   closing keyword are not missed; see `references/workspace-and-comments.md#checking-existing-prs-and-worktrees`),
+   or already has an active sibling worktree (`git --git-dir=.bare worktree list`,
+   or `wt -C .bare list`).
 3. Stop and report before taking action when:
    - the issue is already closed (unless explicitly asked to verify a regression or reopen)
    - the issue is already labeled as active work (unless explicitly resuming existing work)
@@ -85,8 +87,10 @@ updated integration checkout (read-only). Check any linked specifications,
 evaluations, or sample fixtures referenced by the issue.
 
 Reproduce or verify directly against the integration head whenever feasible,
-writing temporary artifacts outside every worktree (for example under `/tmp/`)
-and removing them once verification finishes. Before classifying an issue as
+writing temporary artifacts outside every worktree (for example under
+`/tmp/triage-issue-<num>/` so parallel triage runs never collide) and removing
+them once verification finishes. When triaging multiple issues in one batch,
+follow `references/workspace-and-comments.md#multi-issue-batch-intake`. Before classifying an issue as
 **Already resolved**, verify every contract requirement in the issue (expected
 behavior, regression test coverage, and any linked cleanup or spec notes—not
 only whether the runtime symptom disappeared). If only part of the issue is
@@ -132,6 +136,12 @@ Classify the issue into one of three outcomes:
    - If scope outgrows an issue: pause before creating a worktree and recommend
      escalating to a standalone specification or proposal (`spec-builder` or
      `proposal-builder` per the repository's contract rules).
+   - If fixing the bug requires modifying or inverting an existing test—even when
+     the issue body names existing known-limit pin tests that a repair would
+     turn around—confirm explicit owner authorization for those exact test
+     changes before editing them (or before creating a worktree when the whole
+     repair depends on them), and include the repository's PR test-change alert
+     once authorized.
    - If the bug is actionable, but the user asked only to triage/discuss or has
      not yet authorized creating a worktree and starting work: pause, report the
      assessment and proposed plan, and wait for go-ahead.
@@ -146,13 +156,18 @@ Classify the issue into one of three outcomes:
    spelling, e.g., `in work` vs. `in-progress`). Running bare `git config` from
    `<repo-container>` skips `.bare/config`. If the repo defines no active-work
    label, skip labeling and note the gap rather than creating a new label
-   unasked.
+   unasked. If the owner also uses a GitHub Project board for issue status
+   (`In Progress` / `In Review`), check `gh auth status` for the `project`
+   token scope before attempting board updates (see
+   `references/workspace-and-comments.md#tracker-labels-and-project-board-status`).
 3. **Create the isolated worktree and branch** from `origin/<integration>` using
    the flat naming convention:
 
    `Issue-<issue-number>-<three-to-four-word-description>`
 
-   Load `references/workspace-and-comments.md` now for the exact local Worktrunk
+   In a multi-issue batch, serialize worktree creation through the lead so
+   Worktrunk hooks and `.bare/` metadata never race. Load
+   `references/workspace-and-comments.md` now for the exact local Worktrunk
    commands (`wt switch --create` + `direnv allow`), native Git fallback, and
    cloud-session workflow.
 4. **Verify checkout state** inside the new worktree before any edits: run
@@ -177,13 +192,17 @@ are absent) using the bug issue and its decision comments as the contract:
   request owner approval before changing it.
 - **Execution log:** record investigation, commands, decisions, and review
   passes in the repo's ignored run log (e.g., `.zazz/ephemeral/issue-<num>-run-log.md`).
-- **PR and review loop:** open a draft PR with `pr-builder`, keep the branch
-  current with `origin/<integration>` (merge, never force-push), and run
-  independent review passes with `pr-review-fix-loop`. Post the pre-Ready
-  summary on the issue. Promote the draft to Ready **only** when delegated by
-  the repository's PR rules / `pr-review-fix-loop` and all gates pass; otherwise
-  (or if required review roles/skills are unavailable) leave the PR in draft and
-  report its verified state.
+- **PR and review loop:** run the short pre-draft self-check in
+  `references/workspace-and-comments.md#pre-draft-pr-self-check`, open a draft
+  PR with `pr-builder`, keep the branch current with `origin/<integration>`
+  (merge, never force-push), and run independent review passes with
+  `pr-review-fix-loop`. Post the pre-Ready summary on the issue. Promote the
+  draft to Ready **only** when delegated by the repository's PR rules /
+  `pr-review-fix-loop` and all gates pass; otherwise (or if required review
+  roles/skills are unavailable) leave the PR in draft and report its verified
+  state. When a GitHub Project board is used and `project` scope is available,
+  update the issue's board status on start and Ready; otherwise report the
+  missing scope without creating unrequested labels.
 
 ## Stop conditions
 

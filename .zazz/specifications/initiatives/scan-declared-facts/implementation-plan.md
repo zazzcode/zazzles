@@ -404,6 +404,8 @@ decisions from the special manager property and exact storage methods.
 [Contract 72](72-php-mail-arguments.md) uses one T1-9 answer for the
 argument list of each PHP mail method. The reader keeps the spelling
 and evidence for every value.
+[Contract 73](73-php-invocation-order.md) keeps the T1-9 order for
+selecting a method when an object stands for a function.
 [Contract 52](52-python-final-names.md) covers the remaining Python names for function selection in T1-5.
 [Contract 53](53-python-framework-calls.md) covers qualified Python framework calls in T1-10.
 Each remaining outline gets a fresh count at its base when its
@@ -1155,6 +1157,7 @@ the chosen base contains all separately delivered prerequisites.
 | 70 | T1-9 · PHP Doctrine finders | [70](70-php-doctrine-finders.md) | `scan-declared-facts-70-php-doctrine-finders` | `stage` | 14 | Merged PHP reader in [#1049](https://github.com/zazzcode/zazzles/pull/1049) | Preserve exact and prefix choices, cardinality, criteria and one scoped fixture |
 | 71 | T1-9 · PHP Doctrine receivers and storage | [71](71-php-doctrine-receivers.md) | `scan-declared-facts-71-php-doctrine-receivers` | `scan-declared-facts-70-php-doctrine-finders` | 15 | Reviewed PHP reader in [#1054](https://github.com/zazzcode/zazzles/pull/1054) | Preserve class and binding priority, property evidence, object effects and one scoped fixture |
 | 72 | T1-9 · PHP mail arguments | [72](72-php-mail-arguments.md) | `scan-declared-facts-72-php-mail-arguments` | `scan-declared-facts-71-php-doctrine-receivers` | 11 | Reviewed PHP reader in [#1055](https://github.com/zazzcode/zazzles/pull/1055) | Keep operand lists, spelling, order, evidence and one scoped fixture |
+| 73 | T1-9 · PHP invocation order | [73](73-php-invocation-order.md) | `scan-declared-facts-73-php-invocation-order` | `scan-declared-facts-72-php-mail-arguments` | 11 | Reviewed PHP reader in [#1057](https://github.com/zazzcode/zazzles/pull/1057) | Keep method priority, receiver, source, routes and one scoped fixture |
 | 52 | T1-5 · Python final names for function selection | [52](52-python-final-names.md) | `scan-declared-facts-52-python-final-names` | `scan-declared-facts-51-symfony-inputs` | 19 | Reviewed inventory and scoped fixture in #1009 | Same 104 final names, original consumer subsets, equal output and allocation checks |
 | 53 | T1-10 · Qualified Python framework calls | [53](53-python-framework-calls.md) | `scan-declared-facts-53-python-framework-calls` | `stage` | 18 | Merged Python inventory in #1010 | Same compiled comparisons, early returns, narrower uses and project reports |
 | 54 | T1-9 · Control flow and Python exit calls | [54](54-control-flow.md) | `scan-declared-facts-54-control-flow` | `scan-declared-facts-53-python-framework-calls` | 18 | Contract 53 reviewed, shared category chosen | Both readers agree on the four names and preserve every decision and declaration |

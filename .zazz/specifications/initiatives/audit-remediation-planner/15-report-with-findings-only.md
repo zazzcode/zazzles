@@ -1,7 +1,7 @@
 # Audit remediation planner 15 — The audit report shows only findings
 
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
-**Drafted:** 2026-12-30 (model: Claude Opus 5.6) · **State:** being built
+**Drafted:** 2026-12-30 (model: Claude Opus 5.6) · **State:** 15a is merged. 15b to 15e are built, reviewed and repaired
 **Follows:** [05, two documents](05-two-documents.md), [03, the page](03-page-stage-1.md)
 
 [Capability](#capability) · [Fact or advice](#fact-or-advice) · [Decisions](#decisions) · [What leaves](#what-leaves) ·

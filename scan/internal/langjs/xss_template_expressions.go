@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -114,7 +115,7 @@ func (f *flow) templateExpression(m *sourceModule, locals *sitter.Node, expressi
 			continue
 		}
 		obj, prop := callee.ChildByFieldName("object"), callee.ChildByFieldName("property")
-		if obj != nil && prop != nil && (prop.Utf8Text(m.src) == "forEach" || prop.Utf8Text(m.src) == "map") {
+		if obj != nil && prop != nil && (prop.Utf8Text(m.src) == analysispacks.JSForEach || prop.Utf8Text(m.src) == analysispacks.JSMap) {
 			child.env[params[0].name] = child.eval(obj)
 		}
 	}

@@ -325,7 +325,7 @@ var JSIndependentResults = declare(lang.JavaScript, tagIndependentResult, map[st
 // These finder spellings recur in readers that make different decisions
 // about the model, arguments and result.
 const (
-	// JSFind is shared by collection and account lookups.
+	// JSFind is shared by account lookups, collection reads and callbacks.
 	JSFind = "find"
 	// JSFindOne is shared by both model readers and the Sequelize suffix check.
 	JSFindOne = "findOne"
@@ -560,4 +560,47 @@ type JSNextNavigationRedirect struct{}
 var JSNextNavigationRedirects = declare(lang.JavaScript, tagRedirect, map[string]JSNextNavigationRedirect{
 	nextRedirect:          {},
 	nextPermanentRedirect: {},
+})
+
+// These methods appear in other decisions with narrower requirements.
+// JSFind above is also a receiver read.
+const (
+	JSConcat   = "concat"
+	JSEvery    = "every"
+	JSFilter   = "filter"
+	JSFlatMap  = "flatMap"
+	JSForEach  = "forEach"
+	JSIncludes = "includes"
+	JSIndexOf  = "indexOf"
+	JSJoin     = "join"
+	JSMap      = "map"
+	JSReduce   = "reduce"
+	JSSlice    = "slice"
+	JSSome     = "some"
+)
+
+// JSReceiverRead is a method the route reader treats as leaving its receiver unchanged.
+type JSReceiverRead struct{}
+
+// JSReceiverReads uses the property name alone. The reader counts assignments
+// separately, even when the same object also has a call on this list.
+var JSReceiverReads = declare(lang.JavaScript, tagReceiverRead, map[string]JSReceiverRead{
+	"at":       {},
+	JSConcat:   {},
+	"entries":  {},
+	JSEvery:    {},
+	JSFilter:   {},
+	JSFind:     {},
+	"flat":     {},
+	JSFlatMap:  {},
+	JSForEach:  {},
+	JSIncludes: {},
+	JSIndexOf:  {},
+	JSJoin:     {},
+	"keys":     {},
+	JSMap:      {},
+	JSReduce:   {},
+	JSSlice:    {},
+	JSSome:     {},
+	"values":   {},
 })

@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -35,7 +36,7 @@ func loopAt(m *sourceModule, p *sitter.Node) (pattern, list *sitter.Node, ok boo
 	}
 	fn, name := memberCall(p.Parent().Parent())
 	patterns := parameterPatterns(p)
-	if name == nil || len(patterns) == 0 || name.Utf8Text(m.src) != "forEach" && name.Utf8Text(m.src) != "map" {
+	if name == nil || len(patterns) == 0 || name.Utf8Text(m.src) != analysispacks.JSForEach && name.Utf8Text(m.src) != analysispacks.JSMap {
 		return nil, nil, false
 	}
 	return patterns[0], fn.ChildByFieldName("object"), true
@@ -113,7 +114,7 @@ func (s *moduleSet) elementsOf(v routeValue, depth int) (out []routeValue, whole
 					out = append(out, list.at(e))
 				}
 			}
-		case name != nil && name.Utf8Text(list.m.src) == "concat":
+		case name != nil && name.Utf8Text(list.m.src) == analysispacks.JSConcat:
 			add(list.at(fn.ChildByFieldName("object")))
 			for _, e := range namedArgs(list.n.ChildByFieldName("arguments")) {
 				if values, read := s.unchangedValues(list.at(e), depth+1); read && len(values) == 1 && values[0].n.Kind() == "object" {

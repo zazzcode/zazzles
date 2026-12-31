@@ -7,6 +7,7 @@ import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -532,7 +533,7 @@ func inLoop(n *sitter.Node, src []byte) bool {
 		}
 		if isFunction(p) {
 			_, name := memberCall(p.Parent().Parent())
-			return name != nil && (name.Utf8Text(src) == "forEach" || name.Utf8Text(src) == "map")
+			return name != nil && (name.Utf8Text(src) == analysispacks.JSForEach || name.Utf8Text(src) == analysispacks.JSMap)
 		}
 	}
 	return false

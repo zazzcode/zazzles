@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // The parts of a route are values: its path, verb and handler can stand in a constant,
@@ -234,10 +235,6 @@ func exportedText(text string) string {
 	return strings.TrimPrefix(strings.TrimPrefix(text, "module."), "exports.")
 }
 
-// readingMethods are the methods that leave a list or an object as it is.
-var readingMethods = map[string]bool{"forEach": true, "map": true, "filter": true, "concat": true, "slice": true, "find": true, "some": true, "every": true,
-	"includes": true, "indexOf": true, "join": true, "keys": true, "values": true, "entries": true, "flat": true, "flatMap": true, "reduce": true, "at": true}
-
 // writesTo reports an assignment to the name or member, to a part of it or to what it
 // is a part of, without the one assignment to by. For a list or an object also a method
 // that can change it: rows.push(row).
@@ -248,7 +245,11 @@ func (m *sourceModule) writesTo(text, by string, methods bool) bool {
 			m.written[exportedText(target.Utf8Text(m.src))]++
 		}
 		walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-			if fn, name := memberCall(call); name != nil && !readingMethods[name.Utf8Text(m.src)] {
+			fn, name := memberCall(call)
+			if name == nil {
+				return
+			}
+			if _, read := analysispacks.JSReceiverReads.Get(name.Utf8Text(m.src)); !read {
 				m.written[exportedText(fn.ChildByFieldName("object").Utf8Text(m.src))+"()"]++
 			}
 		})
@@ -438,7 +439,7 @@ func (s *moduleSet) handlersOf(v routeValue) []routeValue {
 			for _, e := range namedArgs(list.n) {
 				open(list.at(e), depth+1, named)
 			}
-		case name != nil && name.Utf8Text(list.m.src) == "concat":
+		case name != nil && name.Utf8Text(list.m.src) == analysispacks.JSConcat:
 			for _, e := range append([]*sitter.Node{fn.ChildByFieldName("object")}, namedArgs(list.n.ChildByFieldName("arguments"))...) {
 				open(list.at(e), depth+1, named)
 			}

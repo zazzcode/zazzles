@@ -166,7 +166,7 @@ func (f *flow) modelCallback(fn *sitter.Node, v value, method string) value {
 	child.depth++
 	child.context = append(append([]analysis.Evidence{}, f.context...), f.module.evidence("storage_callback", fn))
 	index := 1
-	if strings.HasSuffix(method, ".then") || strings.HasSuffix(method, ".forEach") || strings.HasSuffix(method, ".map") {
+	if strings.HasSuffix(method, ".then") || strings.HasSuffix(method, "."+analysispacks.JSForEach) || strings.HasSuffix(method, "."+analysispacks.JSMap) {
 		index = 0
 	}
 	for i, p := range params {

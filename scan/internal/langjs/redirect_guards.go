@@ -3,6 +3,7 @@ package langjs
 import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 	"net/url"
 	"strconv"
@@ -44,7 +45,7 @@ func (s *moduleSet) redirectRestrictionEvidence(u *analysis.CandidateUse, c *ana
 					return
 				}
 				method := prop.Utf8Text(m.src)
-				if method == "includes" || method == "indexOf" {
+				if method == analysispacks.JSIncludes || method == analysispacks.JSIndexOf {
 					c.Evidence["redirect_raw_substring"] = append(c.Evidence["redirect_raw_substring"], m.evidence("redirect_raw_substring", call))
 					role := "redirect_raw_substring_path_" + strconv.Itoa(p.Dependency)
 					c.Evidence[role] = append(c.Evidence[role], m.evidence(role, call))
@@ -113,7 +114,7 @@ func (s *moduleSet) interpreterGuards(u *analysis.CandidateUse) ([]analysis.Evid
 		if init.Kind() == "call_expression" {
 			if fn := init.ChildByFieldName("function"); fn != nil && fn.Kind() == "member_expression" {
 				if method := fn.ChildByFieldName("property"); method != nil {
-					boolean = containsString([]string{"test", "includes", "startsWith", "endsWith", "has"}, method.Utf8Text(m.src))
+					boolean = containsString([]string{"test", analysispacks.JSIncludes, "startsWith", "endsWith", "has"}, method.Utf8Text(m.src))
 				}
 			}
 		}
@@ -173,7 +174,7 @@ func (s *moduleSet) redirectHelperRestrictions(u *analysis.CandidateUse, c *anal
 							return
 						}
 						method := prop.Utf8Text(hm.src)
-						if method != "includes" && method != "indexOf" {
+						if method != analysispacks.JSIncludes && method != analysispacks.JSIndexOf {
 							return
 						}
 						if writesName(helper.ChildByFieldName("body"), param.name, hm.src) {

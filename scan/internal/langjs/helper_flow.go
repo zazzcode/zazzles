@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -351,7 +352,7 @@ func contentNeutral(n, scope *sitter.Node, src []byte, depth int) bool {
 			return false
 		}
 		switch fn.ChildByFieldName("property").Utf8Text(src) {
-		case "indexOf", "lastIndexOf", "includes", "startsWith", "endsWith":
+		case analysispacks.JSIndexOf, "lastIndexOf", analysispacks.JSIncludes, "startsWith", "endsWith":
 		default:
 			return false
 		}

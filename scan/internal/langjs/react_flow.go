@@ -299,14 +299,15 @@ func (f *flow) reactCall(n, fn, args *sitter.Node) (value, bool) {
 	}
 	method := prop.Utf8Text(src)
 	switch method {
-	case "forEach", "map", "filter", "find", "some", "every", "flatMap":
+	case analysispacks.JSForEach, analysispacks.JSMap, analysispacks.JSFilter,
+		analysispacks.JSFind, analysispacks.JSSome, analysispacks.JSEvery, analysispacks.JSFlatMap:
 		if args.NamedChildCount() > 0 && isFunction(args.NamedChild(0)) {
 			receiver := f.eval(obj)
 			r := f.reactCallback(args.NamedChild(0), &receiver)
-			if method == "map" || method == "flatMap" {
+			if method == analysispacks.JSMap || method == analysispacks.JSFlatMap {
 				return f.transfer(r, "collection_map", n), true
 			}
-			if method == "filter" || method == "find" {
+			if method == analysispacks.JSFilter || method == analysispacks.JSFind {
 				return f.transfer(receiver, "collection_filter", n), true
 			}
 			return value{}, true

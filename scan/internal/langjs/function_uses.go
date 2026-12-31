@@ -8,6 +8,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -61,9 +62,15 @@ type functionUse struct {
 // languageCallbacks call a function with data that the project gives them. The list says
 // what may be left out, with the one-shot callbacks of fs, zlib, crypto and timers
 // (nodeCompletion); a function that is handed to anything else can be a root.
-var languageCallbacks = map[string]bool{"map": true, "forEach": true, "filter": true, "some": true, "every": true, "reduce": true, "reduceRight": true, "find": true,
-	"findIndex": true, "findLast": true, "findLastIndex": true, "flatMap": true, "sort": true, "toSorted": true, "from": true, "replace": true, "replaceAll": true, "then": true, "catch": true, "finally": true,
-	"setTimeout": true, "setInterval": true, "setImmediate": true, "queueMicrotask": true, "nextTick": true, "Promise": true}
+var languageCallbacks = map[string]bool{
+	analysispacks.JSMap: true, analysispacks.JSForEach: true, analysispacks.JSFilter: true,
+	analysispacks.JSSome: true, analysispacks.JSEvery: true,
+	analysispacks.JSReduce: true, "reduceRight": true, analysispacks.JSFind: true,
+	"findIndex": true, "findLast": true, "findLastIndex": true,
+	analysispacks.JSFlatMap: true, "sort": true, "toSorted": true, "from": true, "replace": true, "replaceAll": true,
+	"then": true, "catch": true, "finally": true,
+	"setTimeout": true, "setInterval": true, "setImmediate": true, "queueMicrotask": true, "nextTick": true, "Promise": true,
+}
 
 // languageCallback reports a call whose callbacks only the language calls, or the browser
 // for window.addEventListener(f). A function of the project with such a name is none. arg,

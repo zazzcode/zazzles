@@ -31,6 +31,8 @@ func expectedDeclaredCounts() map[string]int {
 
 		"javascript/sql/JSSQLMethod": 7,
 
+		"javascript/receiver_read/JSReceiverRead": 18,
+
 		"javascript/control_flow/NodeProcessExit":      1,
 		"javascript/control_flow/JSNextNavigationExit": 5,
 		"javascript/redirect/JSNextNavigationRedirect": 2,
@@ -101,6 +103,7 @@ var sharedCategories = map[Tag]bool{
 	tagIndependentResult: true,
 	tagInput:             true,
 	TagNumericResult:     true,
+	tagReceiverRead:      true,
 }
 
 var sharedCategoryName = regexp.MustCompile("^[a-z]+(_[a-z]+)*$")
@@ -129,6 +132,8 @@ func TestDeclaredCategories(t *testing.T) {
 		shared, valid bool
 	}{
 		{lang.Python, tagControlFlow, true, true},
+		{lang.JavaScript, tagReceiverRead, true, true},
+		{lang.JavaScript, tagReceiverRead, false, false},
 		{lang.Python, TagCommand, false, true},
 		{lang.Python, TagCommand, true, false},
 		{lang.Python, "unknown_category", false, false},

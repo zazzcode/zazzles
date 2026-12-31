@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -90,11 +91,8 @@ func hasModifier(node *sitter.Node, kind string) bool {
 // Even without an extends clause, the target type of a method reference
 // can select an overload inherited from java.lang.Object.
 func inheritedObjectMethod(name string) bool {
-	switch name {
-	case "clone", "equals", "finalize", "getClass", "hashCode", "notify", "notifyAll", "toString", "wait":
-		return true
-	}
-	return false
+	_, inherited := analysispacks.JavaObjectMethods.Get(name)
+	return inherited
 }
 
 func privateTarget(node *sitter.Node) bool {

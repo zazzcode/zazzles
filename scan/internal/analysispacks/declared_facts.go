@@ -69,6 +69,9 @@ const tagControlFlow Tag = "control_flow"
 // tagInput marks how a framework exposes request data to an application.
 const tagInput Tag = "input"
 
+// tagNameResolution marks names that affect which definition a reference can select.
+const tagNameResolution Tag = "name_resolution"
+
 // tagOutbound marks calls in the outbound observation family.
 const tagOutbound Tag = "outbound"
 

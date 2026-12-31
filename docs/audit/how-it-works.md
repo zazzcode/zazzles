@@ -244,7 +244,8 @@ The pull requests in the example of the work are made up. The one of [juice-shop
 shows a large plan in two phases.
 
 **1. Steps.** For npm, pnpm and Yarn the steps are the rows of the plan; for Composer they are its actions.
-Flat Python requirements have fixed releases but no known order, so such a project gets a list and no ordered plan.
+For pinned Python packages Audit looks for [one set of versions](guides/remediation-plan.md#pinned-python-packages) that takes the fixes and fits
+together. The set is one planned pull request. Only a project without such a set gets a list and no ordered plan.
 
 **2. Planned pull requests.** The planner groups the steps and puts them in this order:
 

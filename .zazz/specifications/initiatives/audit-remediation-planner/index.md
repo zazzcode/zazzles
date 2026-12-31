@@ -113,13 +113,13 @@ proposal. A Python version states no line, so a Python project gets one stack.
 | 03d | [The facts that the page is missing](03d-audit-data.md) | Built: 03d-2 on `planner-audit-data-evaluator`, 03d-1 on `planner-audit-data-record`. Both are reviewed |
 | 03e | [Which audit run a plan belongs to](03e-audit-run-identity.md) | Built on `planner-audit-run-identity`, not reviewed. The owner gave the go for the improvements of Audit's data and allowed Git, read-only, on 2026-12-29 |
 | 03f | [Where Audit looks for the runtime version](03f-runtime-sources.md) | 03f-0 is built on `planner-release-requirements`, and 03f-1 on `planner-runtime-sources`, repaired after its reviews. 03f-4 is built on `planner-runtime-eol` and repaired after its first review, and 03f-6 on the same branch, not reviewed. The rest is a draft, tried on nine saved runs. The owner decided the order of the places, one plan, and the limit of 6 months for every language on 2026-12-29. The tests and saved outputs that change wait for the owner |
-| 04b | [The plan file and the work file](04b-plan-and-work-files.md) | 04b-1 is built on `planner-one-work-format`, reviewed once and repaired. 04b-2, the Agent, is not started. The owner asked for it on 2026-12-30 |
+| 04b | [The plan file and the work file](04b-plan-and-work-files.md) | 04b-1 is built on `planner-one-work-format` and 04b-1b on `planner-work-sample`, both reviewed and repaired. 04b-2, the Agent, is not started. The owner asked for it on 2026-12-30 |
 | 05 | [Two documents, one plan](05-two-documents.md) | 05a, the report, is built on `planner-report-one-plan` and reviewed four times. 05b and 05c are not written |
 | 09a | [The page after the work](09a-page-after-the-work.md) | Built and reviewed once on `planner-page-after-work`; draft [#953](https://github.com/zazzcode/zazzles/pull/953). The owner approved the pages of the product on 2026-12-29 |
 | 09b | [The list of pull requests in the page](09b-pull-request-list.md) | Built, reviewed twice and merged with [#1013](https://github.com/zazzcode/zazzles/pull/1013) on 2026-12-30. The owner asked for it on 2026-12-30 |
 | 13 | [Python: one set of versions that fit together](13-python-version-set.md) | 13-1 and 13-2 built, 13-3 not started |
 | 14 | [Fixed releases that do not fit today](14-fixed-releases-that-do-not-fit.md) | Built, reviewed and merged with [#1011](https://github.com/zazzcode/zazzles/pull/1011) on 2026-12-30 |
-| 15 | [The audit report shows only findings](15-report-with-findings-only.md) | Being built on `audit-report-findings-only`. The owner asked for it on 2026-12-30 |
+| 15 | [The audit report shows only findings](15-report-with-findings-only.md) | 15a is merged with [#1018](https://github.com/zazzcode/zazzles/pull/1018). 15b to 15e are built, reviewed and repaired. The owner asked for it on 2026-12-30 |
 
 The [implementation plan](implementation-plan.md#the-specifications) lists them in the order to write
 them, with seven checkpoints. It replaces the order and the numbers of the [earlier outline](series-outline.md). The
@@ -134,8 +134,8 @@ replace the mockup of 2026-12-28 with two places to stop.
 
 | First recorded | Document |
 | --- | --- |
-| 2026-12-30 | [04b — The plan file and the work file](04b-plan-and-work-files.md) (04b-1 built, reviewed once and repaired) |
-| 2026-12-30 | [15 — The audit report shows only findings](15-report-with-findings-only.md) (being built) |
+| 2026-12-30 | [04b — The plan file and the work file](04b-plan-and-work-files.md) (04b-1 and 04b-1b built, reviewed and repaired) |
+| 2026-12-30 | [15 — The audit report shows only findings](15-report-with-findings-only.md) (built, reviewed and repaired) |
 | 2026-12-30 | [14 — Fixed releases that do not fit today](14-fixed-releases-that-do-not-fit.md) (merged with [#1011](https://github.com/zazzcode/zazzles/pull/1011) on 2026-12-30) |
 | 2026-12-30 | [09b — The list of pull requests in the page](09b-pull-request-list.md) (merged with [#1013](https://github.com/zazzcode/zazzles/pull/1013) on 2026-12-30) |
 | 2026-12-30 | [05 — Two documents, one plan](05-two-documents.md) (05a built and reviewed four times) |

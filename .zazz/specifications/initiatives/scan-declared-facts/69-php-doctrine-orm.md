@@ -162,3 +162,9 @@ None proposed. Revalidate the full stack against actual stage.
 - 2026-12-31 · Planned 21 ORM keys and four startup memberships.
 - 2026-12-31 · Independent review separated the manager operations
   and identified the scalar and cardinality controls.
+
+The [#1049](https://github.com/zazzcode/zazzles/pull/1049) change
+counts as twelve files and one fixture. The original
+and submitted readers gave the same 697 named results twice,
+including the 588 new cases. Nine isolated changes broke the
+same examples on each side, including parameter positions and recorded query work.

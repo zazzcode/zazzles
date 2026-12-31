@@ -203,7 +203,7 @@ func descriptors() ([]Component, error) {
 	out = append(out, applicationDescriptors(accountFamilyName)...)
 	out = append(out, applicationDescriptors("configuration")...)
 	out = append(out, outboundDescriptors()...)
-	out = append(out, nodeInputComponent(), pythonInputComponent(), phpInputComponent(), symfonyInputComponent())
+	out = append(out, nodeInputComponent(), pythonInputComponent(), phpInputComponent(), phpLoggingInputComponent(), symfonyInputComponent())
 	return out, nil
 }
 

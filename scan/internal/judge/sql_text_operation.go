@@ -1,7 +1,6 @@
 package judge
 
 import (
-	"encoding/json"
 	"errors"
 	"regexp"
 	"slices"
@@ -248,7 +247,7 @@ func (c *Client) sqlTextPayload(use analysis.CandidateUse) ([]byte, error) {
 	if use.InputFacts != nil {
 		entry = documentEntryNotes[use.InputFacts.Framework]
 	}
-	evidence, err := json.Marshal(struct {
+	evidence, err := c.marshalRequest(struct {
 		Task     string           `json:"task"`
 		Language string           `json:"query_language"`
 		Entry    string           `json:"entry,omitempty"`
@@ -267,7 +266,7 @@ func (c *Client) sqlTextPayload(use analysis.CandidateUse) ([]byte, error) {
 		for _, q := range questions {
 			qs = append(qs, map[string]any{"type": "choice", "name": q.name, "instructions": q.instructions, "choices": q.choices})
 		}
-		return json.Marshal(map[string]any{"model": c.model, "input": string(evidence), "questions": qs})
+		return c.marshalRequest(map[string]any{"model": c.model, "input": string(evidence), "questions": qs})
 	}
 	qs := map[string]any{}
 	for _, q := range questions {
@@ -281,7 +280,7 @@ func (c *Client) sqlTextPayload(use analysis.CandidateUse) ([]byte, error) {
 	if c.provider == "gemini" {
 		field = "input"
 	}
-	return json.Marshal(map[string]any{"model": c.model, field: string(evidence), "questions": qs})
+	return c.marshalRequest(map[string]any{"model": c.model, field: string(evidence), "questions": qs})
 }
 
 // applySQLTextPolicy turns the two answers into an outcome. A limit of the

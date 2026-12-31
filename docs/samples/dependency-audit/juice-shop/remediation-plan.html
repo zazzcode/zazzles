@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-sAKcsEuqutwmowIwq8Ip1xsnK6hKT&#43;NvgaactshHL5M='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-O7nFYjtaLMgd8tBBIl5SMZYdgOAAIaW2ciRvjGDA/xA='; base-uri 'none'; form-action 'none'">
 <title>juice-shop · Dependency Remediation Plan</title>
 <script type="application/json" id="pull-requests">
 {
@@ -1133,6 +1133,8 @@ forced:option_b:pkg:frontend:override:minimatch</i>
 npm
 forced:option_b:pkg:frontend:override:xmlhttprequest-ssl</i>
 <p data-word="no-address">not created yet</p>
+<p data-word="address-form">^https://[A-Za-z0-9._-]&#43;(:[0-9]{1,5})?(/([A-Za-z0-9._~!$&amp;&#39;()*&#43;,;=:@/-]|%[0-9A-Fa-f]{2})*)?$</p>
+<p data-word="plan-sha256">096eb271f45f65e793554475aa5e4058fa214cd896d5cc2504359a3454f1811d</p>
 <p data-word="number">PR #%d</p>
 <p data-word="merged">N of 37 merged</p>
 <p data-word="read">The states are from the list at the beginning of this file, and this page does not follow the pull requests by itself. All counts below are planned. Run Audit again to see what is fixed.</p>
@@ -1140,6 +1142,7 @@ forced:option_b:pkg:frontend:override:xmlhttprequest-ssl</i>
 <p data-word="fewer">At least one pull request was closed or not made, so fewer packages can be fixed than this page says below.</p>
 <p data-word="broken">The list is not valid JSON.</p>
 <p data-word="form">The list needs the key projects, and each project the key requests with its planned pull requests.</p>
+<p data-word="other-plan">The list is about another plan. Each page has the list of its own plan, so do not copy one from an older page.</p>
 <p data-word="unknown">This page has no pull request with this dir, ecosystem and unit.</p>
 <p data-word="twice">This pull request stands in the list twice.</p>
 <p data-word="missing">This pull request is missing in the list.</p>
@@ -1147,7 +1150,7 @@ forced:option_b:pkg:frontend:override:xmlhttprequest-ssl</i>
 <p data-word="tests">This result is not known. Use passed, failed or not_run.</p>
 <p data-word="no-pull-request">In this state there is no pull request, so it has no number, the url has to stay “not created yet” and tests has to stay not_run.</p>
 <p data-word="ready">It can only be ready when its tests passed. Write passed into tests, or use the state open.</p>
-<p data-word="no-number">The url does not end with the number of the pull request, so the entry needs the key number.</p>
+<p data-word="no-number">The url does not end with the number of the pull request, so the entry needs the key number, a whole number from 1 to 999999999.</p>
 <p data-word="number-twice">Two pull requests have this number.</p>
 <p data-word="address">The url has to be a plain https address, without a user, a query or a fragment.</p>
 <p data-word="address-twice">Two pull requests have this address.</p>
@@ -1174,12 +1177,10 @@ forced:option_b:pkg:frontend:override:xmlhttprequest-ssl</i>
   const problems = [];
   const report = (name, ...values) => problems.push([...values.map(value => text(value).slice(0, 120)), word(name)].join(': '));
 
-  const address = value => {
-    if (typeof value !== 'string' || !/^https:\/\/[^\s\/?#@\\]+(\/[^\s?#\\]*)?$/.test(value)) return '';
-    try { return new URL(value).href.replace(/\/$/, ''); } catch { return ''; }
-  };
+  const form = new RegExp(word('address-form'));
+  const address = value => value.toLowerCase().replace(/\/$/, '');
   const noRequest = state => state === 'planned' || state === 'not_made';
-  const numberOf = ({ number, url }) => number ?? Number(/\/(\d{1,9})\/?$/.exec(url)?.[1] ?? 0);
+  const numberOf = ({ number, url }) => number !== undefined ? number : Number(/\/(\d{1,9})\/?$/.exec(url)?.[1] ?? 0);
   const entries = new Map(), addresses = new Set(), numbers = new Set();
   const check = (project, entry) => {
     const { state, number, url, tests, note } = entry, key = [project.dir, project.ecosystem, entry.unit].join('\n'), box = boxes.get(key);
@@ -1196,22 +1197,24 @@ forced:option_b:pkg:frontend:override:xmlhttprequest-ssl</i>
     if (noRequest(state)) {
       if (number !== undefined || url !== word('no-address') || tests !== 'not_run') return report('no-pull-request', id, state);
     } else {
-      if (url !== '' && !address(url)) return report('address', id, url);
-      if (!Number.isInteger(numberOf(entry)) || 1 > numberOf(entry)) return report('no-number', id, url);
-      if (address(url) && addresses.has(address(url))) return report('address-twice', id, url);
+      if (url !== '' && !(typeof url === 'string' && form.test(url))) return report('address', id, url);
+      if (!Number.isInteger(numberOf(entry)) || 1 > numberOf(entry) || numberOf(entry) > 999999999) return report('no-number', id, url);
+      if (url && addresses.has(address(url))) return report('address-twice', id, url);
       if (numbers.has(numberOf(entry))) return report('number-twice', id, numberOf(entry));
       addresses.add(address(url));
       numbers.add(numberOf(entry));
       if (state === 'ready' && tests !== 'passed') return report('ready', id);
     }
-    if (typeof note !== 'string' || [...note].length > 500 || /\p{Cc}/u.test(note) || state === 'not_made' && !note.trim()) report('note', id);
+    if (typeof note !== 'string' || [...note].length > 500 || /\p{Cc}/u.test(note) || state === 'not_made' && !/[^\p{C}\p{Z}\p{Default_Ignorable_Code_Point}]/u.test(note)) report('note', id);
   };
   try {
-    const list = JSON.parse(document.getElementById('pull-requests').textContent)?.projects;
-    if (Array.isArray(list) && list.every(project => Array.isArray(project?.requests))) {
+    const work = JSON.parse(document.getElementById('pull-requests').textContent), list = work?.projects;
+    if (!Array.isArray(list) || !list.every(project => Array.isArray(project?.requests))) report('form');
+    else if (work.plan_sha256 !== word('plan-sha256')) report('other-plan');
+    else {
       for (const project of list) project.requests.forEach(entry => check(project, Object(entry)));
       for (const [key, box] of boxes) if (!entries.has(key)) report('missing', box.querySelector('.order').id);
-    } else report('form');
+    }
   } catch (error) {
     report('broken', error.message);
   }

@@ -90,7 +90,7 @@ func TestWorkRecord(t *testing.T) {
 	for name, c := range map[string]struct{ text, says string }{
 		"too large":                 {whole + strings.Repeat(" ", WorkLimit), "byte limit"},
 		"two documents":             {whole + whole, "not one JSON document"},
-		"a key twice":               {strings.Replace(whole, `"number":123`, `"number":1,"number":123`, 1), `"/projects/0/requests/0/number" is given twice`},
+		"a key twice":               {strings.Replace(whole, `"number":123`, `"number":1,"number":123`, 1), `"projects/0/requests/0/number" is given twice`},
 		"an unknown key":            {strings.Replace(whole, `"number"`, `"merged_by":"a person","number"`, 1), "merged_by"},
 		"a key in another case":     {strings.Replace(whole, `"number"`, `"Number"`, 1), "is no field of"},
 		"another schema":            {strings.Replace(whole, "work/v2", "work/v1", 1), "another schema"},
@@ -112,7 +112,7 @@ func TestWorkRecord(t *testing.T) {
 		"not made with an address":  {first(`"state":"not_made","note":"It broke.","url":"https://git.example/1"`), "it has no pull request, so"},
 		"not made with tests":       {first(`"state":"not_made","note":"It broke.","tests":"failed"`), "it has no pull request, so"},
 		"planned with an address":   {first(`"state":"planned","url":"https://git.example/1"`), "it has no pull request, so"},
-		"no note":                   {strings.Replace(whole, `,"note":""`, "", 1), "/projects/0/requests/0/note has no value"},
+		"no note":                   {strings.Replace(whole, `,"note":""`, "", 1), ": projects/0/requests/0/note has no value"},
 		"a number of the address":   {strings.Replace(whole, `"number":7,"tests":"not_run","url":""`, `"tests":"not_run","url":"https://git.example/cafe/pull/123"`, 1), "another unit has its number 123"},
 		"an address without one":    {first(`"state":"open","url":"https://git.example/changes/new"`), "it has no number, and its address"},
 		"open without a number":     {first(`"state":"open","tests":"not_run"`), "it has no number"},
@@ -137,6 +137,21 @@ func TestWorkRecord(t *testing.T) {
 	empty := Record{Projects: []Project{{Dir: dir, Ecosystem: ecosystem}}}
 	if err := read(record(), empty); err == nil || !strings.Contains(err.Error(), "the plan has no pull request") {
 		t.Errorf("a plan without a pull request: %v", err)
+	}
+}
+
+// TestBegun: each value that a person can write counts alone, so report keeps a list in which nothing else was written.
+func TestBegun(t *testing.T) {
+	for name, change := range map[string]func(*Work, *Request){
+		"nothing": func(*Work, *Request) {}, "the reader's words": func(w *Work, r *Request) { w.About, r.Name, r.Title = "a", "b", "c" },
+		"read_at": func(w *Work, _ *Request) { w.ReadAt = "2026-12-29T10:59:00Z" }, "state": func(_ *Work, r *Request) { r.State = WorkNotMade }, "number": func(_ *Work, r *Request) { r.Number = 7 },
+		"url": func(_ *Work, r *Request) { r.URL = "" }, "tests": func(_ *Work, r *Request) { r.Tests = TestsPassed }, "note": func(_ *Work, r *Request) { r.Note = "Next week." },
+	} {
+		w := Work{Projects: []WorkProject{{Requests: []Request{Untouched("a")}}, {Requests: []Request{Untouched("a"), Untouched("b")}}}}
+		change(&w, &w.Projects[1].Requests[1])
+		if want := name != "nothing" && name != "the reader's words"; w.Begun() != want {
+			t.Errorf("%s: begun is %t", name, w.Begun())
+		}
 	}
 }
 

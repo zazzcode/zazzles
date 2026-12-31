@@ -250,6 +250,9 @@ func budgetUse(use analysis.CandidateUse, fit func(analysis.CandidateUse) bool) 
 // holderItems returns the evidence items that the request builder for use
 // actually sends, so an item only counts as contained in text the request holds.
 func holderItems(use analysis.CandidateUse) []analysis.Evidence {
+	// Dropping context cannot hide another holder: the operation and
+	// blocker spans stay pinned. Track later drops by span key.
+	use = familyRequestUse(use)
 	if sqlTextOperation(use) {
 		out := []analysis.Evidence{use.Sink}
 		for _, e := range use.Context {

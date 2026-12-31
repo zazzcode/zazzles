@@ -212,10 +212,16 @@ func (c *Client) payloadForm(use analysis.CandidateUse, compact bool) ([]byte, e
 	return c.payloadWith(use, compact, true)
 }
 
+// familyRequestUse selects the record seen by the family request. Both the
+// builder and the budget need the same view of the evidence.
+func familyRequestUse(use analysis.CandidateUse) analysis.CandidateUse {
+	return withoutPageValueFacts(withoutStartFacts(renderJudgedApart(judgedApart(use))))
+}
+
 // payloadWith builds the request; resolve false leaves out the resolution
 // questions, the last reduction for a request that does not otherwise fit.
 func (c *Client) payloadWith(use analysis.CandidateUse, compact, resolve bool) ([]byte, error) {
-	payload, err := c.familyPayload(withoutPageValueFacts(withoutStartFacts(renderJudgedApart(judgedApart(use)))), compact, resolve)
+	payload, err := c.familyPayload(familyRequestUse(use), compact, resolve)
 	if err != nil {
 		return nil, err
 	}

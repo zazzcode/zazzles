@@ -52,11 +52,15 @@ const (
 	TestsNotRun = "not_run"
 )
 
+// TimeForm is the form of read_at: RFC 3339 in UTC. That it is a real date is asked beside it.
+const TimeForm = `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.,][0-9]+)?(Z|[+-]00:00)$`
+
 var (
 	workStates  = []string{WorkPlanned, WorkOpen, WorkReady, WorkMerged, WorkClosed, WorkNotMade}
 	testResults = []string{TestsPassed, TestsFailed, TestsNotRun}
 	sha256Form  = regexp.MustCompile(`^[0-9a-f]{64}$`)
 	addressForm = regexp.MustCompile(AddressForm)
+	timeForm    = regexp.MustCompile(TimeForm)
 	numberForm  = regexp.MustCompile(`/([0-9]{1,9})/?$`)
 )
 
@@ -177,7 +181,7 @@ func (w Work) Check(r Record) error {
 	if w.Schema != WorkSchema {
 		return errors.New("it has another schema than " + WorkSchema)
 	}
-	if at, err := time.Parse(time.RFC3339, w.ReadAt); err != nil || at.Format("Z07:00") != "Z" {
+	if _, err := time.Parse(time.RFC3339, w.ReadAt); err != nil || !timeForm.MatchString(w.ReadAt) {
 		return errors.New("its read_at is no time of RFC 3339 in UTC")
 	}
 	if !slices.ContainsFunc(r.Projects, func(p Project) bool { return len(p.Units) > 0 }) {
@@ -262,7 +266,7 @@ func (r Request) problem() string {
 	case !r.Made():
 		return ""
 	case r.URL != "" && !addressForm.MatchString(r.URL):
-		return "its address is not plain HTTPS without a user, a query or a fragment"
+		return "its address is not plain HTTPS: only ASCII characters without a space (write %20), and no user, query or fragment"
 	case r.PR() < 1:
 		return "it has no number, and its address does not end with one"
 	case r.Number > NumberLimit:

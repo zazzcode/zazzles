@@ -237,7 +237,7 @@ The page is a view of two JSON files. Each has one job:
 
 | File | Who writes it | What it says | When it changes |
 |---|---|---|---|
-| `remediation-plan.json` | Audit | **What to do:** the steps, the commands, their order, and which option each belongs to | While nobody has begun, `enrich` and `report` can write it again. [After that](#when-the-plan-file-stays) it stays. A new audit makes a new plan |
+| `remediation-plan.json` | Audit | **What to do:** the steps, the commands, their order, and which option each belongs to | `enrich` and a new audit always make a new plan. `report` can write it again [until the work began](#when-the-plan-file-stays) |
 | `remediation-work.json` | Whoever makes the pull requests | **What became of it:** for each planned pull request its state, number, address, tests and a note | After each pull request |
 
 ```text
@@ -255,7 +255,8 @@ That is also why the states are not in the plan: each change there would give it
 
 <a id="when-the-plan-file-stays"></a>**When the plan file stays.** `audit report` leaves the plan alone as soon as `remediation-work.json` is there or the list in the page
 has a change. Before that it writes the plan again, and another build of Audit can give the file another fingerprint. So take the
-SHA-256 when you write the work file for the first time, and not earlier.
+SHA-256 when you write the work file for the first time, and not earlier. `enrich` and `--replace` make a new plan at any time, also after the work
+began. The work file then belongs to the old plan, and `report` refuses it: put a new audit into a new folder.
 
 **Today you or your own tool write the work file.** The remediation Agent does not read the plan and does not write the work file yet.
 [The record of the work](../reference/records.md#the-record-of-the-work) has each field and an example.
@@ -303,7 +304,7 @@ The box then has the link "PR #123", "ready for your decision", "tests passed" a
 
 - **Change only `state`, `url`, `tests` and `note`.** `name` is the name of the box on the page, and `unit` its ID in the plan.
 - **`state`** is `planned`, `open`, `ready`, `merged`, `closed` or `not_made`. The [table below](#after-the-work) says what they mean.
-- **`url`** is a plain `https` address without a user, a query or a fragment. With `planned` and `not_made` it stays `not created yet`.
+- **`url`** is a plain `https` address: only ASCII characters without a space (write `%20`), and no user, query or fragment. With `planned` and `not_made` it stays `not created yet`.
 - **The number** comes from the end of the address. When the address does not end with it, add a key such as `"number": 123`.
 - **`tests`** is `passed`, `failed` or `not_run`. A pull request can only be `ready` when its tests passed.
 - **`note`** is one line of your own, of at most 500 characters. With `not_made` it has to say why.

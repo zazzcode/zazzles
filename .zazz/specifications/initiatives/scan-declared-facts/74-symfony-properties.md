@@ -123,20 +123,20 @@ and compare the complete case list with the rows.
 
 ## Files
 
-| Repository path | Purpose |
-| --- | --- |
-| `.zazz/specifications/index.md` | Link the change |
-| `.zazz/specifications/initiatives/scan-declared-facts/index.md` | List this contract |
-| `.zazz/specifications/initiatives/scan-declared-facts/implementation-plan.md` | Record parent and scope |
-| `.zazz/specifications/initiatives/scan-declared-facts/74-symfony-properties.md` | Define this change |
-| `scan/internal/analysispacks/declared_facts_php.go` | Own the seven property names |
-| `scan/internal/analysispacks/declared_facts_php_test.go` | Check the keys and allocations |
-| `scan/internal/analysispacks/declared_facts_test.go` | Count the new table |
-| `scan/internal/langphp/symfony_request.go` | Use the declared membership |
-| `scan/internal/langphp/declared_request_properties_test.go` | Pin the original reader and both callers |
-| `scan/internal/langphp/declared_request_coverage_test.go` | Compare examples and registered keys |
-| `scan/internal/langphp/declared_request_bench_test.go` | Measure hits and misses |
-| `scan/cli/testdata/reader-names-other-meanings.txt` | Explain 85 other uses |
+| Repository path | Change | Purpose |
+| --- | --- | --- |
+| `.zazz/specifications/index.md` | Modified | Link the change |
+| `.zazz/specifications/initiatives/scan-declared-facts/index.md` | Modified | List this contract |
+| `.zazz/specifications/initiatives/scan-declared-facts/implementation-plan.md` | Modified | Record parent and scope |
+| `.zazz/specifications/initiatives/scan-declared-facts/74-symfony-properties.md` | New | Define this change |
+| `scan/internal/analysispacks/declared_facts_php.go` | Modified | Own the seven property names |
+| `scan/internal/analysispacks/declared_facts_php_test.go` | Modified | Check the keys and allocations |
+| `scan/internal/analysispacks/declared_facts_test.go` | Modified | Count the new table |
+| `scan/internal/langphp/symfony_request.go` | Modified | Use the declared membership |
+| `scan/internal/langphp/declared_request_properties_test.go` | New | Pin the original reader and both callers |
+| `scan/internal/langphp/declared_request_coverage_test.go` | New | Compare examples and registered keys |
+| `scan/internal/langphp/declared_request_bench_test.go` | New | Measure hits and misses |
+| `scan/cli/testdata/reader-names-other-meanings.txt` | Modified | Explain 85 other uses |
 
 ## Delivery
 

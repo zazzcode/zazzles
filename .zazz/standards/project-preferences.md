@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-27
+last_updated_at: 2026-12-31
 ---
 
 # Project preferences
@@ -89,6 +89,32 @@ Rules and briefs MUST name the family only, never a version number. A report of 
   improvement loop MAY do so when the scope that the owner confirmed includes it. Any other agent that is stuck tells its lead.
 - This table is no permission for paid calls. The models that judge findings in Code Scan are a separate choice
   ([live model calls](agent-execution.md#credentials-and-live-model-calls)).
+
+#### Optional cross-model review rotation
+
+Owner, 2026-12-31. Not every committer or coding host has access to multiple model vendors.
+**Default behavior** stays on the active single-vendor stack: fresh independent subagents on
+the committer's available review model, varying the discriminating controls across passes and
+always recording the exact model that ran.
+
+When **requested by the owner** (for example to reduce correlated blind spots on high-risk
+changes or to balance subscription quotas and reset windows across vendors), reviews MAY rotate
+model families across author, Pass 1 reviewer and triggered Pass 2 reviewer:
+
+| Lead & Author/Fixer | Pass 1 Reviewer (Fresh, Full) | Pass 1 Verification | Triggered Pass 2 Reviewer (Fresh) | Stuck / Redesign Escalation |
+|---|---|---|---|---|
+| **Neon** (Antigravity) | **Opus** (design principles & contract) | Same (**Opus**) | **Astra** (adversarial controls & repair audit) | **Carbon** / **Fable** / **Astra** |
+| **Opus** (Claude Code) | **Astra** (adversarial controls & commands) | Same (**Astra**) | **Neon** (broad-context & artifact audit) | **Fable** / **Carbon** / **Astra** |
+| **Astra** (Codex) | **Opus** (design principles & contract) | Same (**Opus**) | **Neon** (broad-context & artifact audit) | **Fable** / **Carbon** / **Astra** |
+
+- Where a host can dispatch two model families side by side in Pass 1, Standards MAY run on
+  **Astra** (commands, tests, counts, mechanical controls) and Spec on **Opus** (contract,
+  design principles, scope) — substituting **Neon** when the author is Opus or Astra.
+- On a single-vendor host, do not block delivery waiting for another vendor. When the owner
+  requests cross-model review, the lead MAY hand off a pass to another configured client
+  session or invoke an explicitly authorized read-only peer CLI (such as `codex`, `claude`, or
+  `agy` where installed and permitted). Always record each agent's role, exact model and
+  whether cross-model rotation was used.
 
 ## Remediation
 

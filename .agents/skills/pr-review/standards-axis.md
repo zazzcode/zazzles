@@ -23,11 +23,26 @@ Zazz methodology repos are expected to store durable review guidance in `<DOCS_R
 If the standards index is missing, stale, or does not cover a changed area, state that as residual review risk instead
 of inventing a policy. General review judgment still applies, but repo standards win when they are explicit.
 
-Apply project-specific checks for design decisions, bugs, test changes
-and required notices when present. Compare existing coverage against the
-pinned base, including helpers, fixtures, renames and CI selection.
-Distinguish additions, proposed changes and actual edits. Check authorization
-and evidence against the diff.
+Apply project-specific checks for design decisions, bugs, test changes,
+commit attribution trailers, size declarations and required notices when present.
+Compare existing coverage against the pinned base, including helpers, fixtures,
+renames and CI selection. Distinguish additions, proposed changes and actual
+edits. Check authorization and evidence against the diff.
+
+### Maintainer Replay And Operational Doc Checks
+
+- **Try published instructions as a maintainer would.** For each claimed result
+  or verification block in the PR body or docs, verify the exact command, the
+  input/binary it actually runs, and the output that proves the intended work
+  executed. Watch for green-exit commands that silently ran zero tests or
+  benchmarks (an empty selection).
+- **Inspect repairs as new code.** Any helper, diagnostic calculation or command
+  block added during a repair is a new claim — check for duplicated helpers,
+  untested assumptions (e.g., assuming a walk always finds one match instead of
+  checking zero and two), or stale counts carried over from an earlier head.
+- **For documentation and process PRs,** start from older entry points a
+  returning contributor might follow, trace whether they conflict with the new
+  text, and verify that any implied permission matches the latest owner decision.
 
 ## Test Quality Review
 

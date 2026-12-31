@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-28
+last_updated_at: 2026-12-31
 ---
 
 # PR process
@@ -246,29 +246,42 @@ of blocking feedback and rollback or monitoring plans where relevant.
 
 ## Who reviews and who fixes
 
-The [December review sample](../learnings/pr-review-fix-loop/README.md) shows why
-the fixer needs the original claim and room to choose a solution (owner, 2026-12-28).
+The [review-fix loop learnings](../learnings/pr-review-fix-loop/README.md) show why
+the fixer needs the original claim, deliberate author scope limits and room to choose a
+solution (owner, 2026-12-28 and 2026-12-31).
 
-- The lead MUST assign a **fresh independent subagent** to each counted pass, even
-  on an unchanged head or after a restart. This excludes the lead, authors,
-  fixers and all earlier reviewers of this PR. The same exclusions apply to
-  delegates on either axis. Reviewers MAY reproduce failures and run checks.
-  They MUST NOT edit the change, title or body or become its fixer. Without an eligible reviewer,
-  keep the draft. An author self-check or a patch confirmation cannot count.
-- The reviewer MUST assess the approach, standards and contract. Give each finding
-  a stable ID, impact and evidence. For a blocker, state the expected result and
-  how to check it. A suggested solution is optional. Keep preferences and
-  extensions separate from defects.
-- Before any repair the reviewer or lead MUST post the review unchanged as its
-  own PR comment. Confirm it is visible on the intended comparison. The author
-  or another agent outside the review team MUST independently check the claims
-  and MAY choose a different in-scope fix even when the suggestion works.
-- The fixer or lead MUST post a separate outcome linked to the review. Account for each ID with the
-  decision, reason, commit when changed and evidence. Explain alternatives.
-  A rejection needs a separate challenge with evidence and the human owner's
-  decision before Ready. A pending rejection permits an otherwise due pass.
-  A scope conflict or an unresolved question blocking a fix holds the next pass.
-  Continue independent work. No agent can waive a blocker.
+- The lead MUST assign a **fresh independent subagent** to Pass 1 and to every triggered
+  fresh pass, even after a restart. This excludes the lead, authors, fixers and earlier
+  reviewers of this PR (including axis delegates). Reviewers MAY reproduce failures and run
+  checks. They MUST NOT edit the change, title or body or become its fixer. Without an
+  eligible reviewer, keep the draft. An author self-check cannot count as Pass 1.
+- **Same-reviewer verification** MAY verify Pass 1 fixes and answer written push-back:
+  resuming the Pass 1 reviewer (still read-only) keeps context intact and prevents reopening
+  settled items. A fresh Pass 2 reviewer is still required whenever a trigger in
+  [Review passes run in series](#review-passes-run-in-series) applies.
+- The reviewer MUST assess the approach, standards and contract, and **run a concrete check**
+  where applicable (tests, generated inputs, timing checks, command replay or a trial merge
+  with `stage`). Give each finding a stable ID, **observable effect** (product/runtime,
+  verification/reproducibility, or text/metadata-only), impact and evidence. For a blocker,
+  state the expected result and how to check it. A suggested solution is optional. Keep
+  preferences (`[sand]`) and extensions separate from defects.
+- Before any repair the reviewer or lead MUST post the review unchanged as its own PR comment.
+  Confirm it is visible on the intended comparison.
+- **Author-as-fixer is the default** for ordinary and narrow findings so deliberate scope
+  limits stay intact. When a separate non-reviewer fixes instead (author session unavailable,
+  or structural rebuild), its brief MUST name the author's deliberate limits and why they
+  exist, with a fence to fix only the listed IDs and report broader issues.
+- The fixer or lead MUST post a separate outcome linked to the review. Account for each ID
+  with the decision, reason, commit when changed and evidence. Explain alternatives.
+- **Written push-back:** for a disputed finding, the author posts evidence (test, measurement
+  or contract quote). The **same reviewer** answers first during verification (accepting with
+  reason or holding the ID). If disagreement persists after one exchange, an **uninvolved
+  lead** decides narrow implementation or wording disputes (logged on the PR); if the lead
+  acted as author or fixer for the disputed item, it MUST NOT decide its own challenge and
+  MUST escalate to the **human owner**. The **human owner** MUST also decide any dispute
+  affecting contract scope, acceptance criteria, existing test expectations or decided
+  product behavior before Ready. A scope conflict or unresolved halt blocks the next pass. No
+  agent can waive a behavioral blocker.
 
 ### Desired ✅
 
@@ -286,8 +299,9 @@ the reviewer verified a simpler alternative.
 
 ## Review passes run in series
 
-A pull request gets one review pass at a time (owner direction, 2026-12-15). A pass is one complete review of one head commit; the
-Standards and Spec axes of one pass may run side by side. Different pull requests may be reviewed at the same time.
+A pull request gets one review pass at a time (owner direction, 2026-12-15; updated 2026-12-31).
+A pass is one complete review of one head commit; the Standards and Spec axes of one pass may
+run side by side. Different pull requests may be reviewed at the same time.
 
 - **Finish the [handoff](#who-reviews-and-who-fixes) before the next pass.**
   Resolve findings, push any fixes and post the outcome, even for a clean pass.
@@ -296,47 +310,84 @@ Standards and Spec axes of one pass may run side by side. Different pull request
   each unresolved defect for [recheck](../../.agents/skills/pr-review-fix-loop/SKILL.md#changed-comparison).
   Count this pass once. Preserve holds and IDs. Recheck the changed comparison
   in the next permitted pass before edits. All blockers stay on this PR.
-- **Review the current head.** Check earlier outcomes against the requirements and
-  evidence, then the delta and the full PR. Distinguish a failed repair from a
-  new defect or changed requirement. Link recurring cases by the assumption
-  they break, even if the files or examples differ.
-- **Every finding but sand MUST be fixed in the same pull request** (owner, 2026-12-17: the project is too young to carry
-  review debt). A blocking finding is a `[boulder]`, `[rock]` or `[pebble]` of the
-  [`pr-review` sizes](../../.agents/skills/pr-review/shared-rules.md#review-priorities--finding-sizing); only `[sand]` may stay, with one line of
-  why in the fix comment. A finding is fixed or rejected with evidence, never deferred. An extension beyond the pull request's
-  scope is not a finding: the author's lead creates a Feature issue for it (type set through the API, labels `enhancement`
-  and the area) before the pull request is called ready, and links it.
-- **At least two passes, at most four** (owner, 2026-12-23). The last pass finds nothing that needs a change, and nothing
-  is changed after it. So a pass that led to a change is followed by another one, also when it found only a `[pebble]`,
-  and pass 2 runs even when pass 1 found nothing. A `[sand]` that stays needs no change; if it is fixed after all, another
-  pass follows. Merging `stage` or the parent branch is no such change, and neither is a conflict that is resolved by
-  keeping both sides, such as two new rows of an index. Any other resolved conflict is a change, and another pass follows.
-  The fix comment of each pass ends with one line per pass so far: its head commit and its counts per size.
-- **Stop after the fourth pass.** The lead MUST keep the draft and ask the
-  owner even on a clean fourth pass (owner, 2026-12-28). Post the outcome and
-  what the passes reveal about the requirements or design. Recommend checking
-  readiness if clean. Otherwise explain what remains, impact, evidence and
-  whether to simplify, split, redesign or authorize a specific fix and further
-  review. No repairs, additional passes or promotion until the owner decides.
-  Record the decision and any new cap on the PR. A restart or push never
-  resets the count. No decision waives unresolved blockers or required gates.
-
-- [Models for each role](project-preferences.md#models-for-each-role) governs review, building
-  and fixes and takes precedence over older specifications.
-- **When a third pass finds one more form of the same problem, do not fix that form: change the approach.** Use a
-  simpler rule that accepts only known safe forms, record less, or split that part off, and post the decision. A fix that had to prove
-  what a function's result contains lost one more form in each of three passes; the version that stopped proving it lost none in the
-  forms and applications that were compared, after one fix in its implementation ([following more code](../learnings/detection-generalization/following-calls.md);
-  [working with agents](../learnings/remediation-framework/working-with-agents.md#reviews)).
+- **Closed finding list from Pass 1.** Pass 1 is a full, fresh review of the whole PR and
+  establishes the closed working list. Later verification and triggered fresh passes MUST check
+  earlier outcomes by ID and the repair delta first, and MUST NOT reopen settled items or raise
+  new text-only pebbles on untouched lines. New findings after Pass 1 MUST be either an
+  incomplete fix, a new defect caused by a repair, or a missed substantive defect (product,
+  performance, contract or reproducibility effect). Link recurring cases by the assumption they
+  break.
+- **Grade by effect; every finding but sand MUST be resolved in the same PR** (owner, 2026-12-17
+  and 2026-12-31). Blocking findings are `[boulder]`, `[rock]` or `[pebble]`
+  ([`pr-review` sizes](../../.agents/skills/pr-review/shared-rules.md#review-priorities--finding-sizing));
+  only `[sand]` may stay, with one line of why in the outcome comment. Severe scan-time or
+  latency regressions are `[rock]` or `[boulder]`, never `[pebble]`. Broken executable commands
+  or operational instructions in PR bodies or docs are verification/reproducibility defects,
+  never text-only. An out-of-scope extension is not a finding: the lead files a Feature issue
+  (type via API, labels `enhancement` and area) before Ready and links it.
+- **Line-by-line fast path for text/metadata-only pebbles.** When the only open items are
+  wording-only or derived metadata-only pebbles (comment phrasing, prose polish, stale
+  `metadata.json` counts/hashes, README counts, commit trailers — never code, test assertions,
+  executable commands or contract scope), batch all fixes into one edit/commit, run
+  deterministic cross-checks before pushing, and have the **same reviewer or lead** verify
+  line by line and post a linked outcome. This does **not** consume a fresh counted pass (any
+  pushed commit still requires green CI before Ready).
+- **Target convergence: 1 pass for doc/prose-only PRs; 2–3 passes for code/behavior PRs; cap at 4**
+  (owner, 2026-12-31).
+  - **Doc/prose-only PRs** (no code, test or executable-command changes): one clean full Pass 1
+    (or Pass 1 + same-reviewer/lead line-by-line verification of fixes) is sufficient unless
+    Pass 1 uncovered structural, operational or policy defects.
+  - **Code/behavior PRs** require a **fresh Pass 2** (once, when only one fresh pass has
+    completed) if: (1) it is a code/behavior PR (ensuring at least two independent
+    perspectives, including when Pass 1 was clean or found only text/metadata-only pebbles),
+    (2) Pass 1 found a structural, operational or approach defect, or (3) the PR is
+    large/high-risk (~800+ changed code lines, new status-deciding rule or shared walk,
+    Critical/Large-exception tier, or security/data/saved-format contract). On any pass
+    under the cap, another fresh pass is also required when: (4) a fix since the last fresh
+    pass changed production code, test assertions, executable commands/evidence or approach,
+    or (5) the base/parent changed since the last fresh pass outside trivial integration merges.
+  - Merging `stage` or the parent branch with no semantic conflict (or keeping both sides of an
+    index) does not trigger another pass; any other conflict resolution does. A `[sand]` left in
+    place needs no pass; fixing it after all triggers verification. End every outcome comment
+    with one line per pass so far: head commit and counts per size.
+- **Fourth-pass cap and hard stop.** Pass 4 is allowed as a final cleanup or verification pass:
+  - If **Pass 4 is clean** (`0` boulders/rocks/pebbles, green CI, no pending owner challenges
+    or holds), the lead MUST mark the draft **Ready automatically** (unless the owner asks to
+    wait) and include the pass summary.
+  - If **Pass 4 still has any open blocker**, **hard stop in Draft** and ask the owner. Never
+    start Pass 5+ automatically. Post the outcome, explain what failed to converge (approach
+    flaw, scope mismatch or missing requirement), and recommend simplifying, splitting,
+    redesigning or authorizing one bounded step. A restart or push never resets the count.
+- **Stop rule on fix-induced regressions and recurring forms.**
+  - When verification finds that a **repair itself** introduced a wrong decided result or
+    behavioral regression, **stop patching forms immediately**. Compare simpler/general
+    approaches or declare a bounded limit with a linked GitHub issue.
+  - When a later review finds another form of the same broken assumption, flag and compare
+    alternatives on the second occurrence and hard-stop patching forms by the third (or after
+    two author repair rounds with an effect finding still open). Change the approach or split
+    ([following more code](../learnings/detection-generalization/following-calls.md)).
+- **Base-relative exit rule (`stage`).** Ready requires **no regression worse than the pinned
+  base (`stage` or parent)**. Do not hold a PR indefinitely for pre-existing defects that are
+  equally wrong on `stage`; state every known wrong result or limit in the PR description with
+  base-vs-head comparison and a linked GitHub issue
+  ([project preferences](project-preferences.md#specifications-and-review)).
+- [Models for each role](project-preferences.md#models-for-each-role) governs model choice and
+  optional cross-model review rotation.
 
 ### Desired ✅
 
 ```text
-Pass 1 at commit A: one [rock] and one [pebble], posted. Fixes pushed as commit B, outcome posted.
-Pass 2 at commit B: checks both fixes, then reviews A..B and what pass 1 may have missed.
-  It finds one [pebble], one [sand] and one proposed extension. Pebble fixed as commit C. Sand left, with the reason
-  in the fix comment. Extension filed as a Feature issue and linked.
-Pass 3 at commit C: checks the fix and finds nothing that needs a change. Nothing is changed. The review has ended.
+Code PR:
+Pass 1 at commit A (fresh reviewer): one [rock] and two text [pebble]s, posted.
+Author fixes all three in commit B, posts linked outcome.
+Pass 2 at commit B (fresh reviewer, triggered by code fix): checks all Pass 1 IDs, reviews A..B
+  and full PR with a different control; finds nothing blocking (0/0/0/1 sand left with reason).
+  CI green. Marked Ready after 2 passes.
+
+Doc-only PR:
+Pass 1 at commit A (fresh reviewer): two wording [pebble]s, posted.
+Author fixes both in commit B, runs mdlint/docguard, same reviewer verifies line by line
+  and posts linked outcome. CI green. Marked Ready after 1 counted pass.
 ```
 
 ## Review before stacking
@@ -351,14 +402,36 @@ Pass 3 at commit C: checks the fix and finds nothing that needs a change. Nothin
 - Agents MUST NOT force-push, with or without an open pull request. Carry a lower fix upward by merging the lower branch into
   the one above it. Rebase only branches that were never pushed. This rule takes precedence over the stack guides.
 - A pull request is ready for the owner when its review passes ended as [Review passes run in series](#review-passes-run-in-series)
-  says, every `[boulder]`, `[rock]` and `[pebble]` is fixed and checked or its rejection is accepted by the owner, each proposed
-  extension has a linked issue, its gates passed and it has no conflict. Say which is missing.
+  says, every `[boulder]`, `[rock]` and `[pebble]` is fixed and verified (or resolved via
+  same-reviewer push-back acceptance, uninvolved-lead decision on a narrow dispute, or owner
+  acceptance on an owner-level challenge), each proposed extension has a linked issue, its
+  gates passed and it has no conflict. Say which is missing.
 
 ## Zazzles checks for the PR skills
 
-- Before opening or updating a draft, the author MUST give the [size summary](pr-slices.md#count-each-draft-against-its-pinned-base)
-  beside the planned estimate. Follow the [declaration rules](pr-slices.md#declare-generated-output-and-exceptions).
-  Reviewers MUST check [both counts](pr-slices.md#review-of-a-draft-pull-request).
+- **Pre-draft mechanical checks (`pr-builder`).** Before opening or refreshing a draft against
+  its pinned base (`BASE=$(git merge-base origin/stage HEAD)` or parent tip), the author MUST:
+  - Validate every bracketed scope label in the title against
+    [PR titles](#pr-titles--bracketed-scope-labels) (no invented labels such as `[SCAN+DOC]`).
+  - Run `go run ./tools/prsize -base "$BASE"` and include the summary line beside the planned
+    estimate; follow the [declaration rules](pr-slices.md#declare-generated-output-and-exceptions).
+    Reviewers MUST check [both counts](pr-slices.md#review-of-a-draft-pull-request).
+  - Run `git diff "$BASE"...HEAD -- '*_test.go' '*testdata*'` (plus test helpers and CI test
+    selection); if existing coverage changed, put the mandatory
+    [test change alert](#test-change-alert) on **line 1** of the PR body.
+  - Check commit trailers across the full PR range
+    (`git log "$BASE"..HEAD --format='%h %s%n%(trailers:only)'`)
+    when [Codex contribution credit](#codex-contribution-credit) or another trailer applies.
+  - Run `go run ./tools/mdlint -base "$BASE"` and `go test ./tools/docguard -count=1` for doc
+    or skill changes, and verify any fenced shell verification blocks published in the PR body
+    (extract each shell block from the read-back PR body and run `bash -n`, use literal
+    insertion for `$`-anchored Go test patterns, and confirm selected tests/benchmarks produced
+    nonempty output).
+- **Read-only sandbox loopback note (`pr-review`).** Go tests that bind `127.0.0.1` via
+  `httptest.NewServer` (for example `scan/cli` parity tests such as
+  `TestOperationFunctionParity`) fail inside read-only reviewer sandboxes that block loopback
+  sockets. Reviewers MUST NOT spend retries on sandbox socket permission errors; record the
+  skipped loopback tests in `Residual risk` and rely on CI or author-run evidence for them.
 - For a language choice in shared code, trace flags and helpers. Check the
   [rationale](spec-hygiene.md#justifying-a-language-specific-conditional-in-zazzles),
   [reader selection](code-structure.md#shared-decisions-and-readers) and

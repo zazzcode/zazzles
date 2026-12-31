@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-27
+last_updated_at: 2026-12-31
 ---
 
 # Design principles
@@ -99,8 +99,10 @@ You MUST NOT ship a fragile algorithm or a fragile architecture. It is fragile w
 | A change in one place breaks another place without a failing test | Make the connection visible in one type or one table, and test it |
 | Its time grows with the number of paths or copies | Change the walk so that it does not, set a limit, and say what happens there |
 
-**Stop rule.** When a third review finds one more form of the same problem, do not repair that form. Change the approach
-([review passes](pr-process.md#review-passes-run-in-series)).
+**Stop rule.** When a repair introduces a new wrong result or behavioral regression, or when a
+third review finds one more form of the same problem (flag and compare alternatives on the
+second), do not repair that form. Change the approach or declare a bounded limit with a linked
+issue ([review passes](pr-process.md#review-passes-run-in-series)).
 
 ## Before you build: five questions
 

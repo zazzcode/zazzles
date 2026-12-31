@@ -176,7 +176,7 @@ for its review. The bug standard distinguishes implementation attempts from revi
 | Lead Agent | Coordinates the change, integrates work and evidence, and reports to the owner |
 | Contributor Agent | Performs the assigned implementation, testing, investigation or documentation |
 | Verifier or QA Agent | Checks the result independently |
-| PR reviewer | A fresh independent subagent for each pass. Reports what fails and how to check it. Stays read-only for the PR. |
+| PR reviewer | A fresh independent subagent for Pass 1 and each triggered fresh pass (Pass 1's reviewer may also verify fixes and answer push-back). Reports observable effects and how to check them. Stays read-only for the PR. |
 | Fixer | The author or another agent outside the review team. Verifies the claim, chooses a solution or brings contrary evidence to the owner. |
 
 The [execution standard](../standards/agent-execution.md#delegated-agents) covers delegated
@@ -258,9 +258,10 @@ The host needs independent subagents for counted passes and access to the
 PR for publication. Without either, record the missing step and keep the draft.
 Check the copy by following the relative links and running a read-only review
 against a local change. Confirm both axes use that project's requirements.
-The loop defaults to four passes. Reaching the cap prompts an owner decision
-even when clean. Keep local earlier stops. Resolve any existing reviewer-as-fixer
-rule before activating the group.
+The loop targets 1 pass for doc/prose-only PRs and 2–3 passes for code/behavior PRs,
+with a four-pass cap: a clean fourth pass proceeds to Ready automatically, while any
+open blocker after the fourth pass hard-stops in Draft for an owner decision. Keep
+local earlier stops. Resolve any existing reviewer-as-fixer rule before activating the group.
 
 ### Choose skills by task
 

@@ -166,7 +166,8 @@ decided on [two files, each with one job](../specifications/initiatives/audit-re
   It MUST NOT get a form or rules of its own.
 - The page MUST have one list of all planned pull requests, before its styles. What changes over time MUST be written only there.
 - Only `state`, `url`, `tests` and `note` may be changed, and `number` added. A planned pull request has "not created yet" in place of an address, as plain text.
-- The script MUST check the whole list before it shows a value. With a mistake it uses none, and one message at the top names each wrong entry.
+- The script MUST check everything that a box shows before it shows a value. With a mistake it uses none, and one message at the top names each wrong
+  entry by words that stand in the list. What changes no box is left to `audit report`, which checks the whole list.
 - When an entry is `closed` or `not_made`, the script MUST say at the top that fewer packages can be fixed than the page says below.
 - A value of the list MUST become text or a checked address, never markup.
 - Without a script the page MUST show the whole plan, and say that the states need a script.

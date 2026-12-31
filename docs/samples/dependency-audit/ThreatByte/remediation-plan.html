@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-Y52IZck8MbFq7tB4JFIH2Db8uY&#43;tJSeZ3y65oInU4CM='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-sAKcsEuqutwmowIwq8Ip1xsnK6hKT&#43;NvgaactshHL5M='; base-uri 'none'; form-action 'none'">
 <title>ThreatByte · Dependency Remediation Plan</title>
 <script type="application/json" id="pull-requests">
 {
@@ -353,7 +353,7 @@ common</i>
       if (number !== undefined || url !== word('no-address') || tests !== 'not_run') return report('no-pull-request', id, state);
     } else {
       if (url !== '' && !address(url)) return report('address', id, url);
-      if (!Number.isInteger(numberOf(entry)) || numberOf(entry) < 1) return report('no-number', id, url);
+      if (!Number.isInteger(numberOf(entry)) || 1 > numberOf(entry)) return report('no-number', id, url);
       if (address(url) && addresses.has(address(url))) return report('address-twice', id, url);
       if (numbers.has(numberOf(entry))) return report('number-twice', id, numberOf(entry));
       addresses.add(address(url));

@@ -41,7 +41,7 @@
       if (number !== undefined || url !== word('no-address') || tests !== 'not_run') return report('no-pull-request', id, state);
     } else {
       if (url !== '' && !address(url)) return report('address', id, url);
-      if (!Number.isInteger(numberOf(entry)) || numberOf(entry) < 1) return report('no-number', id, url);
+      if (!Number.isInteger(numberOf(entry)) || 1 > numberOf(entry)) return report('no-number', id, url);
       if (address(url) && addresses.has(address(url))) return report('address-twice', id, url);
       if (numbers.has(numberOf(entry))) return report('number-twice', id, numberOf(entry));
       addresses.add(address(url));

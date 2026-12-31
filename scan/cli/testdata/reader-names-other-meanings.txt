@@ -342,7 +342,7 @@ parse	command_completeness.go	commandScope	path	a path in the description of the
 parse	command_completeness.go	operandPathFacts	path	the heading for operand paths
 parse	configured_logging.go	ConfiguredLogging.Uses	value	a configured value in the log use explanations
 parse	log_data_class.go	LogDataClass	query	the name of the query part of a request
-parse	log_write_list.go	logWriteCollector.given	name	a grammar field for the assigned variable
+parse	log_write_list.go	logWriteCollector.given	name	the grammar field for the function's own name or, if absent, the enclosing binding's name
 parse	log_writes.go	logParts	get	a name for request data mapped to the query label
 parse	log_writes.go	logParts	query	a request part name and the label for several request parts
 parse	log_writes.go	logWritten	name	a word in the explanation of a write to a logged value

@@ -171,3 +171,10 @@ counts as thirteen files plus one scoped fixture. The original
 and submitted readers gave the same 340 named results twice,
 including the 144 new cases. Seven isolated changes broke the
 same examples on each side, including both qualification fragments.
+
+[Review 1](https://github.com/zazzcode/zazzles/pull/1043#issuecomment-8248177745)
+found that the new reason for logWriteCollector.given described only
+the fallback binding. The parser reads the function's own name first.
+The reason now covers both accesses. The file, declaration, word and
+package stayed the same. All 79 additions and every earlier reason
+remain in place.

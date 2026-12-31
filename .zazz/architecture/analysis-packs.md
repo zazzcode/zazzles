@@ -106,6 +106,10 @@ covers the selected text.
 
 ### Declared Facts
 
+See the [table definitions](declared-facts.md) for the schema, examples by language and
+[one lookup with two uses](declared-facts.md#one-lookup-two-uses). The [extension guide](declared-facts.md#adding-a-role)
+explains when to share a lookup and when to keep roles separate.
+
 **The tables tell Code Scan what a known call means so it can follow the right value through
 the program.** Each language has one file with several small tables. JavaScript and TypeScript
 share a file. Each table answers a specific question.

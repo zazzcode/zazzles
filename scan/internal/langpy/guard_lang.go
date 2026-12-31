@@ -3,11 +3,12 @@ package langpy
 import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // guardLang returns the guard engine adapter for the flow's Python module; call
-// terminators are verified against the flow's imports and shadowing.
+// names are resolved against the flow's imports and local bindings.
 func (f *pythonFlow) guardLang() parse.GuardLang {
 	m := f.module
 	return parse.GuardLang{
@@ -46,11 +47,13 @@ func (f *pythonFlow) guardLang() parse.GuardLang {
 	}
 }
 
-// pythonExitCalls are the verified calls that end the request: they never fall through.
-var pythonExitCalls = map[string]bool{"flask.abort": true, "werkzeug.exceptions.abort": true, "sys.exit": true, "fastapi.HTTPException": true}
+// exitCall checks the resolved name. The import collector also needs the original callee.
+func (f *pythonFlow) exitCall(callee string) bool {
+	_, ok := analysispacks.PythonExitCalls.Get(f.qualified(callee))
+	return ok
+}
 
-// pyAlwaysExits reports a block that cannot fall through: a return, a raise, an
-// abort call or an if/else whose every branch exits.
+// pyAlwaysExits reports statements the reader treats as ending a path.
 func (f *pythonFlow) pyAlwaysExits(n *sitter.Node) bool {
 	if n == nil {
 		return false
@@ -60,7 +63,7 @@ func (f *pythonFlow) pyAlwaysExits(n *sitter.Node) bool {
 		return true
 	case "expression_statement":
 		for i := uint(0); i < n.NamedChildCount(); i++ {
-			if c := n.NamedChild(i); c.Kind() == "call" && pythonExitCalls[f.qualified(pyText(f.module, c.ChildByFieldName("function")))] {
+			if c := n.NamedChild(i); c.Kind() == "call" && f.exitCall(pyText(f.module, c.ChildByFieldName("function"))) {
 				return true
 			}
 		}

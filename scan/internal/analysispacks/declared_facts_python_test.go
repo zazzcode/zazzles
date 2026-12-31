@@ -151,3 +151,12 @@ func TestPythonFrameworkLookups(t *testing.T) {
     starlette.responses.JSONResponse
 `)
 }
+
+func TestDeclaredPythonExitLookup(t *testing.T) {
+	checkPythonFinalNames(t, PythonExitCalls, "flask.abort werkzeug.exceptions.abort sys.exit fastapi.HTTPException")
+	for _, name := range []string{"abort", "other.abort", "sys.Exit", "sys.exit_more", "fastapi.httpexception"} {
+		if _, ok := PythonExitCalls.Get(name); ok {
+			t.Errorf("unexpected exit call %q", name)
+		}
+	}
+}

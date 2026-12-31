@@ -353,9 +353,9 @@ func TestHTMLAuditStyleHeader(t *testing.T) {
 	}
 	html := out.String()
 	for _, want := range []string{
-		`<title>juice-shop · Code Scan</title>`,
+		`<title>juice-shop · Code Scan Results</title>`,
 		`<link rel="icon" href="data:image/svg+xml,`,
-		`<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Code Scan</span></div><h1>juice-shop</h1>`,
+		`<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Code Scan Results</span></div><h1>juice-shop</h1>`,
 		`Revision <code>f189f521266f42c6bd05884468292000cee852ed</code>`,
 		`data-review-presentation="saved"`,
 		`<nav><a href="#server-entries">Server / API</a> <a href="#browser-entries">Browser</a> <a href="#evidence">Evidence</a></nav></header>`,

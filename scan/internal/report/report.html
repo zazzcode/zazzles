@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-{{.ScriptHash}}'; base-uri 'none'; form-action 'none'">
-<title>{{.Target}} · Code Scan</title>
+<title>{{.Target}} · Code Scan Results</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23165f52'/%3E%3Cpath d='M6 7H19L7 19H20' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
 <style>
 :root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--line-soft:#eef2f2;--paper:#fff;--bg:#f1f5f4;--green:#165f52;--brand-sub:#6b8185;--note-bg:#fffaf0;--note-line:#bc8b3b;--note-ink:#604d31;--facet-bg:#f5f8f7;--button-bg:#f3f7f6;--code-bg:#142d35;--code-ink:#e6f0ee;--print-code-bg:#f1f3f3;--print-ink:#000;--chip-confirmed-bg:#fff0f0;--chip-confirmed-line:#eab8b8;--chip-confirmed-ink:#9a3434;--chip-exposed-bg:#fff0f7;--chip-exposed-line:#e6afce;--chip-exposed-ink:#922060;--chip-poor-bg:#fff5e5;--chip-poor-line:#e6c797;--chip-poor-ink:#805314;--chip-review-bg:#eff6ff;--chip-review-line:#bfd2e9;--chip-review-ink:#315d88;--chip-protected-bg:#edf7f0;--chip-protected-line:#b7d7c1;--chip-protected-ink:#2d6544;--chip-na-bg:#f0f2f2;--chip-na-line:#cfd8d9;--chip-na-ink:#536971;--chip-model-bg:#f3efff;--chip-model-line:#cfc3ee;--chip-model-ink:#4b3a85;--row-hover:#f7faf9;--mint:#e1f2eb;--filter-line:#93bfb2;--filter-ink:#104e43;--target:#268476;--pill-hover:#33867828;--panel-shadow:#17343c24;--backdrop:#162b3420;--grid:92px minmax(110px,1.6fr) minmax(90px,1fr) 74px 62px 62px 60px 70px 76px 84px minmax(120px,1.4fr)}
@@ -56,7 +56,7 @@ a[data-review-link]{color:var(--green)}a[data-review-link],.evgroup>summary{over
 @media print{.table-top,.route-filter{position:static}}
 @media print{#coverage::details-content,#coverage details::details-content,#run-settings::details-content,#run-settings details::details-content,#registered-functions[open] details::details-content{content-visibility:visible;block-size:auto}}
 </style></head><body>
-<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Code Scan</span></div><h1>{{.Target}}</h1>
+<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Code Scan Results</span></div><h1>{{.Target}}</h1>
 <p class="sub">{{if .TargetRevision}}Revision <code>{{.TargetRevision}}</code> · {{end}}<span data-review-presentation="saved">Saved presentation v{{.PresentationVersion}}</span>{{if and .Root (ne .Root .Target)}} · <span class="root">{{.Root}}</span>{{end}}{{with .Previous}} · <a class="previous-report" target="_blank" rel="noopener" href="{{.Href}}"{{with .Title}} title="{{.}}"{{end}}>Previous report ↗<span class="vh"> (opens in a new tab)</span></a>{{end}}</p>
 <nav><a href="#server-entries">Server / API</a> <a href="#browser-entries">Browser</a> <a href="#evidence">Evidence</a></nav></header><main>
 <p class="sub">Expand a source entry to review observations, analysis gaps, and recommended changes. Input validation and protection at a sensitive operation are reported separately.</p>

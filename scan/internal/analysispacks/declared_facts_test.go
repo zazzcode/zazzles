@@ -33,6 +33,7 @@ func expectedDeclaredCounts() map[string]int {
 		"java/entry/JavaServletHandler":                  2,
 		"java/input/JavaInputAnnotation":                 4,
 		"java/name_resolution/JavaObjectMethod":          9,
+		"java/name_resolution/JavaImplicitType":          1,
 		"java/logging/JavaLogMethod":                     8,
 		"java/logging/JavaLoggerFactory":                 1,
 		"java/setting/JavaAnnotationElement":             4,

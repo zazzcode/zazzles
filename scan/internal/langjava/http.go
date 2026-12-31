@@ -152,7 +152,7 @@ func httpInputs(m *method, namespace string) (handler, bool) {
 		}
 		seen[name] = true
 		if p.Kind() == "formal_parameter" && p.ChildByFieldName("dimensions") == nil {
-			if m.resolve(s.text(typ)) == "java.lang.String" {
+			if m.resolve(s.text(typ)) == analysispacks.JavaQualifiedString {
 				if part, key := requestField(m, p, namespace, name); key != "" {
 					input := parse.HTTPInput(part, name, s.evidence("input_source", p))
 					input.Projection = []string{key}

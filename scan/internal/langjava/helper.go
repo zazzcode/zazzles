@@ -3,6 +3,7 @@ package langjava
 import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -101,7 +102,7 @@ func (m *method) bind(args []argument) map[string]argument {
 				return nil
 			}
 			a.response.actual, a.response.formal = a.node, p
-		} else if m.resolve(src.text(p.ChildByFieldName("type"))) != "java.lang.String" {
+		} else if m.resolve(src.text(p.ChildByFieldName("type"))) != analysispacks.JavaQualifiedString {
 			return nil
 		}
 		if a.key != "" {

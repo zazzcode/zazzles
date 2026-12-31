@@ -74,7 +74,7 @@ func (f *invocation) recordCommand(m *method, call *sitter.Node) bool {
 	if len(items) > maxArguments {
 		return f.commandGap(call, "work_limit")
 	}
-	if typ == nil || m.resolve(s.text(typ)) != "java.lang.String" {
+	if typ == nil || m.resolve(s.text(typ)) != analysispacks.JavaQualifiedString {
 		return f.commandGap(call, "java_command_unresolved")
 	}
 	binding, ok := f.commandBinding(m, call)

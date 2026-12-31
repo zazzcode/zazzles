@@ -34,9 +34,9 @@ func readServlet(c *class) *servletInfo {
 				continue
 			}
 			info = &servletInfo{mapping: annotation}
-			if namespace, ok := strings.CutSuffix(pkg, ".annotation"); ok {
+			if namespace, ok := strings.CutSuffix(pkg, analysispacks.JavaServletAnnotationSuffix); ok {
 				info.namespace = namespace
-				if path, _ := mappingPath(c.src, annotation, "urlPatterns"); path != "/" {
+				if path, _ := mappingPath(c.src, annotation, analysispacks.JavaServletElement); path != "/" {
 					info.path = path // The path "/" serves everything that no other servlet does.
 				}
 			}
@@ -68,7 +68,7 @@ func servletHandler(m *method) (handler, bool) {
 
 func (m *method) servletParameter(p *sitter.Node, name string) bool {
 	return p.Kind() == "formal_parameter" && p.ChildByFieldName("dimensions") == nil &&
-		m.resolve(m.class.src.text(p.ChildByFieldName("type"))) == m.class.servlet.namespace+".http."+name
+		m.resolve(m.class.src.text(p.ChildByFieldName("type"))) == m.class.servlet.namespace+analysispacks.JavaServletHTTPSegment+name
 }
 
 // servletEntries registers each handler of a servlet class. A class without one

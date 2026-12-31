@@ -75,6 +75,9 @@ const tagEntry Tag = "entry"
 // tagNameResolution marks names that affect which definition a reference can select.
 const tagNameResolution Tag = "name_resolution"
 
+// tagSetting marks a name that identifies a configuration option.
+const tagSetting Tag = "setting"
+
 // tagOutbound marks calls in the outbound observation family.
 const tagOutbound Tag = "outbound"
 

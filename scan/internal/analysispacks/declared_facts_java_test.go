@@ -274,3 +274,35 @@ func TestJavaLogLookupAllocatesNothing(t *testing.T) {
 		}
 	}
 }
+
+// TestJavaAnnotationElements checks distinct meanings independently of
+// the reader. Two aliases must never collapse into the same value.
+func TestJavaAnnotationElements(t *testing.T) {
+	if JavaServletAnnotationSuffix != ".annotation" || JavaServletHTTPSegment != ".http." {
+		t.Fatalf("unexpected servlet fragments %q and %q", JavaServletAnnotationSuffix, JavaServletHTTPSegment)
+	}
+	distinct := map[JavaAnnotationElement]bool{0: true}
+	for _, tc := range []struct {
+		key  string
+		want JavaAnnotationElement
+	}{
+		{"value", JavaDefaultElement}, {"name", JavaNameElement}, {"path", JavaPathElement}, {"urlPatterns", JavaServletElement},
+		{"Value", 0}, {"Name", 0}, {"paths", 0}, {"urlPattern", 0}, {"", 0},
+	} {
+		var got JavaAnnotationElement
+		var found bool
+		n := testing.AllocsPerRun(1000, func() { got, found = JavaAnnotationElements.Get(tc.key) })
+		if n != 0 || got != tc.want || found != (tc.want != 0) {
+			t.Errorf("%q got %v %t allocations %g, want %v", tc.key, got, found, n, tc.want)
+		}
+		if found {
+			if distinct[got] {
+				t.Errorf("repeated or zero element for %q", tc.key)
+			}
+			distinct[got] = true
+		}
+	}
+	if len(distinct) != 5 {
+		t.Errorf("want four distinct nonzero elements, got %v", distinct)
+	}
+}

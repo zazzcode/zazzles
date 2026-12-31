@@ -1,14 +1,10 @@
 package cli
 
 import (
-	"errors"
-	"fmt"
 	"html"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 
@@ -18,58 +14,45 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/testgraph"
 )
 
-// firstScreen holds the byte offsets of the first screen's sections in report.html.
+// firstScreen holds the byte offsets of the first screen's sections in report.html, and where it ends.
 type firstScreen struct {
-	verdict, conditions, actions, left, leftEnd, detail int
-	rows, lines, projects                               int
+	verdict, conditions, end, detail int
+	projects                         int
 }
 
 var (
-	sectionStart = regexp.MustCompile(`<section [^>]*data-section="([a-z-]+)"`)
-	tagPattern   = regexp.MustCompile(`(?s)<[^>]+>`)
-	scriptBlock  = regexp.MustCompile(`(?s)<script>.*?</script>`)
-	actionRow    = regexp.MustCompile(`(?s)<tbody class="action[^"]*" data-id="([^"]*)" data-scope="([^"]*)" data-class="([^"]*)"[^>]*>\s*<tr class="action-row">(.*?)</tr>`)
-	leftRow      = regexp.MustCompile(`(?s)<tbody class="left[^"]*" data-line="([^"]*)" data-kind="([^"]*)"[^>]*>\s*<tr class="left-row">(.*?)</tr>(.*?)</tbody>`)
-	cellPattern  = regexp.MustCompile(`(?s)<td[^>]*>(.*?)</td>`)
-	copyItem     = regexp.MustCompile(`data-copy="([^"]+)"`)
+	tagPattern  = regexp.MustCompile(`(?s)<[^>]+>`)
+	scriptBlock = regexp.MustCompile(`(?s)<script>.*?</script>`)
+	instanceRow = regexp.MustCompile(`(?s)<details data-record="instance" id="instance-([^"]+)">.*?<h4>Installed location.*?</h4><pre>(.*?)</pre>`)
+	usesList    = regexp.MustCompile(`(?s)<section class="scope" id="uses">.*?</section>`)
 )
 
-// screenOffsets finds the first screen's sections and the first advisory or library section.
+// screenOffsets finds the first screen's sections, and the first list of findings below them.
 func screenOffsets(t *testing.T, doc string) firstScreen {
 	t.Helper()
-	s := firstScreen{verdict: -1, conditions: -1, actions: -1, left: -1, detail: len(doc)}
-	for _, m := range sectionStart.FindAllStringSubmatchIndex(doc, -1) {
-		name := doc[m[2]:m[3]]
-		switch name {
-		case "verdict":
-			s.verdict = m[0]
-		case "run-conditions":
-			s.conditions = m[0]
-		case "actions":
-			s.actions = m[0]
-		case "left-open":
-			s.left = m[0]
-		}
+	s := firstScreen{verdict: strings.Index(doc, `data-section="verdict"`), conditions: strings.Index(doc, `data-section="run-conditions"`), detail: len(doc)}
+	if s.verdict < 0 || s.conditions < 0 {
+		t.Fatalf("report has no verdict or no run conditions: %+v", s)
 	}
-	for _, marker := range []string{`data-section="advisories"`, `class="dependency-table"`, `class="advisory"`} {
+	for _, marker := range []string{`id="ledger"`, `<h2 id="findings">`, `data-section="advisories"`, `class="dependency-table"`, `class="advisory"`} {
 		if i := strings.Index(doc, marker); i >= 0 && i < s.detail {
 			s.detail = i
 		}
 	}
-	if s.left < 0 {
-		t.Fatalf("report has no Left open section")
+	for _, next := range []string{`<details class="ledger`, "\n<style>"} {
+		if i := strings.Index(doc[s.conditions:], next); i >= 0 && (s.end == 0 || s.conditions+i < s.end) {
+			s.end = s.conditions + i
+		}
 	}
-	s.leftEnd = s.left + strings.Index(doc[s.left:], "</section>") + len("</section>")
-	if s.conditions >= 0 && s.actions > s.conditions {
-		s.projects = strings.Count(doc[s.conditions:s.actions], `<dt>Project `)
+	if s.end == 0 {
+		t.Fatal("nothing follows the run conditions")
 	}
-	s.rows = strings.Count(doc[s.actions:s.left], `<tr class="action-row">`)
-	s.lines = strings.Count(doc[s.left:s.leftEnd], `<tr class="left-row">`)
+	s.projects = strings.Count(doc[s.conditions:s.end], `<dt>Project `)
 	return s
 }
 
-// budgetFor is the first-screen budget for the rows and lines the report shows.
-func (s firstScreen) budgetFor() int { return report.FirstScreenBudget(s.rows, s.lines, s.projects) }
+// budgetFor is the first-screen budget for the projects the report shows.
+func (s firstScreen) budgetFor() int { return report.FirstScreenBudget(s.projects) }
 
 var inlineTag = regexp.MustCompile(`</?(?:code|strong|a|span|small)\b[^>]*>`)
 
@@ -78,25 +61,10 @@ func text(fragment string) string {
 	return strings.Join(strings.Fields(html.UnescapeString(tagPattern.ReplaceAllString(fragment, " "))), " ")
 }
 
-// reportDoc is the report of a bundle. Where the plan page has the steps, it is the report that the same
-// bundle gets without that page: it keeps the tables and cards that these tests read, and
-// report_one_plan_test.go reads the written one.
+// reportDoc is the report of a bundle.
 func reportDoc(t *testing.T, out string) string {
 	t.Helper()
-	if doc := string(get(t, filepath.Join(out, "report.html"))); !strings.Contains(doc, "What to do, and in which order") {
-		return doc
-	}
-	alone := filepath.Join(t.TempDir(), filepath.Base(out))
-	if err := os.CopyFS(alone, os.DirFS(out)); err != nil {
-		t.Fatal(err)
-	}
-	// A record of the work that nobody can read leaves the files of the plan as they are: no page here.
-	if err := os.Remove(filepath.Join(alone, planPageName)); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		t.Fatal(err)
-	}
-	put(t, filepath.Join(alone, planWorkName), []byte("{"))
-	expect(t, exitNotClean, testEnv(), "report", "--out", alone)
-	return string(get(t, filepath.Join(alone, "report.html")))
+	return string(get(t, filepath.Join(out, "report.html")))
 }
 
 func storedDependencyRecords(t *testing.T, out string) []depdigest.Record {
@@ -132,96 +100,55 @@ func TestReportFirstScreenOrderAndBudget(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			doc := reportDoc(t, tc.out)
 			s := screenOffsets(t, doc)
-			if s.verdict < 0 || s.conditions < s.verdict || s.actions < s.conditions || s.left < s.actions || s.leftEnd > s.detail {
+			if s.conditions < s.verdict || s.end > s.detail {
 				t.Fatalf("first screen out of order: %+v", s)
 			}
-			if s.leftEnd > s.budgetFor() {
-				t.Fatalf("Left open ends at byte %d, over the budget %d for %d action rows and %d left-open lines", s.leftEnd, s.budgetFor(), s.rows, s.lines)
+			if s.end > s.budgetFor() {
+				t.Fatalf("the run conditions end at byte %d, over the budget %d for %d projects", s.end, s.budgetFor(), s.projects)
 			}
-			t.Logf("%s: Left open ends at byte %d of %d (budget %d for %d rows, %d lines)", tc.name, s.leftEnd, len(doc), s.budgetFor(), s.rows, s.lines)
+			t.Logf("%s: the run conditions end at byte %d of %d (budget %d for %d projects)", tc.name, s.end, len(doc), s.budgetFor(), s.projects)
 		})
 	}
 }
 
-// TestFirstScreenBudgetRejectsRowDetail is 09 AC1's other half: the budget scales with the rows
-// and lines shown, so a first screen whose rows carry detail that belongs below it (an advisory
-// list or every location, written here as twice the per-row allowance) is over the budget.
-func TestFirstScreenBudgetRejectsRowDetail(t *testing.T) {
+// TestFirstScreenBudgetRejectsDetail is 09 AC1's other half: a first screen that carries detail that
+// belongs below it is over the budget, here the IDs of the advisories of a large graph.
+func TestFirstScreenBudgetRejectsDetail(t *testing.T) {
 	skipUnderRace(t)
 	doc := reportDoc(t, largeGraphBundle(t))
-	s := screenOffsets(t, doc)
-	if s.rows < 10 {
-		t.Fatalf("the large graph shows %d action rows; the check needs a populated first screen", s.rows)
+	if s := screenOffsets(t, doc); s.end > s.budgetFor() {
+		t.Fatalf("the large graph is over the budget: %d of %d", s.end, s.budgetFor())
 	}
-	if got, want := report.FirstScreenBudget(s.rows+1, s.lines, s.projects)-report.FirstScreenBudget(s.rows, s.lines, s.projects), report.FirstScreenPerRow; got != want {
-		t.Fatalf("one more row adds %d to the budget, want %d", got, want)
-	}
-	if got, want := report.FirstScreenBudget(s.rows, s.lines+1, s.projects)-report.FirstScreenBudget(s.rows, s.lines, s.projects), report.FirstScreenPerLine; got != want {
-		t.Fatalf("one more line adds %d to the budget, want %d", got, want)
-	}
-	if grown := growFirstScreen(doc, `<tr class="action-row">`, 2*report.FirstScreenPerRow); !overBudget(t, grown, s) {
-		t.Fatalf("action rows that inline an advisory list stay within the budget")
-	}
-	if overBudget(t, doc, s) {
-		t.Fatalf("the ungrown large graph is over the budget")
+	grown := strings.Replace(doc, `<dl class="conditions">`, "<p>"+strings.Repeat("GHSA-xxxx-xxxx-xxxx ", 220)+`</p><dl class="conditions">`, 1)
+	if s := screenOffsets(t, grown); s.end <= s.budgetFor() {
+		t.Fatalf("a first screen with 220 advisory IDs stays within the budget: %d of %d", s.end, s.budgetFor())
 	}
 }
 
-// growFirstScreen puts extra bytes of detail in front of every row that starts with anchor.
-func growFirstScreen(doc, anchor string, extra int) string {
-	return strings.ReplaceAll(doc, anchor, "<tr><td>"+strings.Repeat("GHSA-xxxx-xxxx-xxxx ", extra/20)+"</td></tr>"+anchor)
-}
-
-// overBudget reports whether doc's first screen, which shows as many rows and lines as base, ends over the budget.
-func overBudget(t *testing.T, doc string, base firstScreen) bool {
-	t.Helper()
-	g := screenOffsets(t, doc)
-	if g.rows != base.rows || g.lines != base.lines {
-		t.Fatalf("the report shows %d rows and %d lines, want %d and %d", g.rows, g.lines, base.rows, base.lines)
-	}
-	return g.leftEnd > g.budgetFor()
-}
-
-// TestReportTableMatchesRecords is 09 AC2.
-func TestReportTableMatchesRecords(t *testing.T) {
+// TestReportUsesMatchRecords is 09 AC2: the list of direct dependencies has the facts of the stored records, and the
+// verdict one unit.
+func TestReportUsesMatchRecords(t *testing.T) {
 	parallel(t)
 	out := queryTwoControllers(t)
 	doc := reportDoc(t, out)
 	s := screenOffsets(t, doc)
-	var rows []depdigest.Record
+	list := text(usesList.FindString(doc))
+	rows := 0
 	for _, r := range storedDependencyRecords(t, out) {
-		if r.Order != nil {
-			rows = append(rows, r)
+		if r.Order == nil || r.Kind != depdigest.KindDependency {
+			continue
+		}
+		rows++
+		want := r.Name
+		if r.Installed != "" {
+			want += " " + r.Installed
+		}
+		if r.Name == "" || !strings.Contains(list, want) || !strings.Contains(list, r.Declared) {
+			t.Errorf("the list lacks %q declared as %q: %s", want, r.Declared, list)
 		}
 	}
-	shown := actionRow.FindAllStringSubmatch(doc[s.actions:s.left], -1)
-	if len(shown) != len(rows) || len(rows) == 0 {
-		t.Fatalf("%d action rows for %d records", len(shown), len(rows))
-	}
-	order := map[string]int{}
-	for _, r := range rows {
-		order[r.ID] = *r.Order
-	}
-	for i, m := range shown {
-		r := rows[i]
-		cells := cellPattern.FindAllStringSubmatch(m[4], -1)
-		if len(cells) != 16 {
-			t.Fatalf("row %s has %d cells", m[1], len(cells))
-		}
-		cell := func(n int) string { return text(cells[n][1]) }
-		target := "-"
-		if r.Action != nil && r.Action.Target != "" {
-			target = r.Action.Target
-		}
-		clears := fmt.Sprint(r.Clears.Copies)
-		if r.Clears.Copies == 0 && r.Clears.Via != "" {
-			clears = fmt.Sprintf("in #%d", order[r.Clears.Via])
-		}
-		want := []string{fmt.Sprint(*r.Order), r.ID, r.Action.Class, target, clears, fmt.Sprint(r.Leaves.Copies), fmt.Sprint(*r.OpenAfter)}
-		got := []string{cell(0), cell(1), cell(8), cell(9), cell(11), cell(12), cell(13)}
-		if html.UnescapeString(m[1]) != r.ID || m[3] != r.Action.Class || m[2] != r.Scope || !slices.Equal(got, want) {
-			t.Errorf("row %d: got %v (%s %s %s), want %v", i, got, m[1], m[2], m[3], want)
-		}
+	if rows == 0 {
+		t.Fatal("the fixture has no direct dependency that brings in an affected package")
 	}
 	verdict := text(doc[s.verdict:s.conditions])
 	// The line on the publishers' own advisories names its unit; the rest counts affected copies.
@@ -235,11 +162,8 @@ func TestReportTableMatchesRecords(t *testing.T) {
 			t.Errorf("verdict uses another unit %q: %s", unit, verdict)
 		}
 	}
-	digestText := string(get(t, filepath.Join(out, digestName)))
-	_, decision, _ := strings.Cut(digestText, "\nDecision set: ")
-	decision, _, _ = strings.Cut(decision, "\n")
-	if !strings.Contains(verdict, "affected copies") || !strings.Contains(verdict, "Decision set: "+strings.ReplaceAll(decision, "`", "")) {
-		t.Fatalf("verdict lacks the affected-copy total or the decision-set line: %s", verdict)
+	if !strings.Contains(verdict, "affected copies") {
+		t.Fatalf("verdict lacks the affected-copy total: %s", verdict)
 	}
 }
 
@@ -248,13 +172,13 @@ func TestReportFirstScreenWithoutScript(t *testing.T) {
 	parallel(t)
 	out := queryTwoControllers(t)
 	doc := reportDoc(t, out)
-	if !regexp.MustCompile(`<noscript><style>[^<]*\.action-filter\{display:none\}`).MatchString(doc) {
-		t.Fatal("no noscript style rule hides the filter controls")
+	if !regexp.MustCompile(`<noscript><style>[^<]*tbody\.more\{display:table-row-group!important\}`).MatchString(doc) {
+		t.Fatal("no noscript style rule shows the further rows")
 	}
 	s := screenOffsets(t, doc)
 	stripped := scriptBlock.ReplaceAllString(doc, "")
 	t2 := screenOffsets(t, stripped)
-	if text(doc[:s.leftEnd]) != text(stripped[:t2.leftEnd]) {
+	if text(doc[:s.end]) != text(stripped[:t2.end]) {
 		t.Fatal("the first screen's text changes when the script is removed")
 	}
 	script := scriptBlock.FindString(doc)
@@ -307,39 +231,30 @@ func TestReportRendersOnce(t *testing.T) {
 			t.Errorf("link to missing anchor #%s", m[1])
 		}
 	}
-	s := screenOffsets(t, doc)
-	lines := leftRow.FindAllStringSubmatch(doc[s.left:s.leftEnd], -1)
-	digestLines := leftOpenIDs(t, out)
-	if len(lines) != len(digestLines) || len(lines) == 0 {
-		t.Fatalf("%d Left open rows for %d digest lines", len(lines), len(digestLines))
-	}
+	// Every affected copy of the placement is an instance, once, with its location.
 	seen := map[string]string{}
-	for i, m := range lines {
-		if html.UnescapeString(m[1]) != digestLines[i] || m[2] == "" {
-			t.Errorf("line %d: %s (%q), want %s", i, m[1], m[2], digestLines[i])
+	for _, m := range instanceRow.FindAllStringSubmatch(doc, -1) {
+		if _, twice := seen[m[1]]; twice {
+			t.Errorf("copy %s is listed twice", m[1])
 		}
-		for _, c := range copyItem.FindAllStringSubmatch(m[4], -1) {
-			if prior, ok := seen[c[1]]; ok {
-				t.Errorf("copy %s listed in %s and %s", c[1], prior, m[1])
-			}
-			seen[c[1]] = html.UnescapeString(m[1])
-		}
+		seen[m[1]] = html.UnescapeString(m[2])
 	}
-	for _, c := range placementCopies(t, out) {
-		if c.ClearedBy == "" && seen[c.ID] != c.Line {
-			t.Errorf("left copy %s is in line %q, want %q", c.ID, seen[c.ID], c.Line)
+	copies := placementCopies(t, out)
+	if len(copies) == 0 || len(seen) != len(copies) {
+		t.Errorf("%d instances for %d affected copies", len(seen), len(copies))
+	}
+	for _, c := range copies {
+		if seen[c.ID] != c.Location {
+			t.Errorf("copy %s is at %q, want %q", c.ID, seen[c.ID], c.Location)
 		}
 	}
 
-	// The stored records disagree with the in-memory placement: per-copy lines give way to the
-	// record's capped list and the query.
+	// The stored records disagree with the in-memory placement: the page lists no copies and says why.
 	altered := copyBundle(t, out)
 	records := storedDependencyRecords(t, altered)
-	changed := ""
 	for i := range records {
 		if records[i].Order != nil && records[i].Clears != nil && records[i].Clears.Copies > 0 {
 			records[i].Clears.Copies++
-			changed = records[i].ID
 			break
 		}
 	}
@@ -354,33 +269,18 @@ func TestReportRendersOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	expect(t, 0, testEnv(), "report", "--out", altered)
-	doc = reportDoc(t, altered)
-	s = screenOffsets(t, doc)
-	if copyItem.MatchString(doc) {
-		t.Fatal("per-copy lines rendered although the placement disagrees with the stored records")
-	}
-	if !strings.Contains(doc[s.actions:s.leftEnd], "<code>audit query dep "+changed+"</code>") {
-		t.Fatalf("the first screen does not name audit query dep %s", changed)
-	}
-	advisories := doc[strings.Index(doc, `data-section="advisories"`):]
-	if !strings.Contains(advisories, "audit query dep ") || strings.Contains(advisories, "plan installs") {
-		t.Fatal("advisory confirmation lines were not replaced by the record's list")
-	}
+	expectNoCopies(t, reportDoc(t, altered))
 }
 
-// leftOpenIDs lists the IDs of digest.md's Left open lines in order.
-func leftOpenIDs(t *testing.T, out string) []string {
+// expectNoCopies requires that a report whose stored records disagree with the placement lists no copies, and says so.
+func expectNoCopies(t *testing.T, doc string) {
 	t.Helper()
-	_, section, _ := strings.Cut(string(get(t, filepath.Join(out, digestName))), "\n## Left open\n")
-	section, _, _ = strings.Cut(section, "\n## ")
-	var ids []string
-	for _, line := range strings.Split(section, "\n") {
-		if strings.HasPrefix(line, "| `") {
-			id, _, _ := strings.Cut(strings.TrimPrefix(line, "| `"), "`")
-			ids = append(ids, id)
-		}
+	if instanceRow.MatchString(doc) {
+		t.Error("copies are listed although the placement disagrees with the stored records")
 	}
-	return ids
+	if !strings.Contains(doc, "Saved evidence unavailable or inconsistent. Installed copies are not listed.") {
+		t.Error("the report does not say why it lists no copies")
+	}
 }
 
 // TestReleaseAgeInsideRunConditions is 09 AC5: the release-age block sits in the run-conditions
@@ -393,7 +293,7 @@ func TestReleaseAgeInsideRunConditions(t *testing.T) {
 	if s.conditions < s.verdict {
 		t.Fatal("the run-conditions section does not follow the verdict")
 	}
-	conditions := doc[s.conditions:s.actions]
+	conditions := doc[s.conditions:s.end]
 	if strings.Count(doc, "Release age: ") != strings.Count(conditions, "Release age: ") || !strings.Contains(conditions, "Release age: declared ") {
 		t.Fatalf("release-age block outside the run-conditions section:\n%s", conditions)
 	}
@@ -580,10 +480,9 @@ func TestSavedBundleReports(t *testing.T) {
 	for _, tc := range []struct {
 		name            string
 		report, summary int
-		firstScreen     bool
 	}{
-		{name: "nodegoat", report: 1_200_000, summary: 60_000, firstScreen: true},
-		{name: "vuln-nextjs", summary: 12_000, firstScreen: true},
+		{name: "nodegoat", report: 1_200_000, summary: 60_000},
+		{name: "vuln-nextjs", summary: 12_000},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			out := filepath.Join(t.TempDir(), "out")
@@ -594,16 +493,9 @@ func TestSavedBundleReports(t *testing.T) {
 			doc := reportDoc(t, out)
 			summary := get(t, filepath.Join(out, "summary.md"))
 			s := screenOffsets(t, doc)
-			t.Logf("%s: report.html %d bytes, Left open ends at %d (budget %d for %d rows, %d lines), summary.md %d bytes", tc.name, len(doc), s.leftEnd, s.budgetFor(), s.rows, s.lines, len(summary))
-			if tc.name == "nodegoat" {
-				// Detail on each row or line, at twice its allowance, must break the budget.
-				if !overBudget(t, growFirstScreen(doc, `<tr class="action-row">`, 2*report.FirstScreenPerRow), s) ||
-					!overBudget(t, growFirstScreen(doc, `<tr class="left-row">`, 4*report.FirstScreenPerLine), s) {
-					t.Fatalf("a first screen grown by row or line detail is within the budget")
-				}
-			}
-			if tc.report > 0 && len(doc) > tc.report || tc.summary > 0 && len(summary) > tc.summary || tc.firstScreen && s.leftEnd > s.budgetFor() {
-				t.Fatalf("over budget: report %d (%d), summary %d (%d), Left open end %d (%d)", len(doc), tc.report, len(summary), tc.summary, s.leftEnd, s.budgetFor())
+			t.Logf("%s: report.html %d bytes, the run conditions end at %d (budget %d for %d projects), summary.md %d bytes", tc.name, len(doc), s.end, s.budgetFor(), s.projects, len(summary))
+			if tc.report > 0 && len(doc) > tc.report || len(summary) > tc.summary || s.end > s.budgetFor() {
+				t.Fatalf("over budget: report %d (%d), summary %d (%d), run conditions end %d (%d)", len(doc), tc.report, len(summary), tc.summary, s.end, s.budgetFor())
 			}
 		})
 	}

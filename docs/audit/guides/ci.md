@@ -59,7 +59,7 @@ Exit 3 also covers a run that published everything except
 [`remediation-plan.json`](../reference/records.md#remediation-plan) and its page
 [`remediation-plan.html`](remediation-plan.md). Standard error then has
 `plan: not written: <reason>`. When only the page could not be drawn, the line is
-`plan page: not written: <reason>`. In both cases `report.html` shows Audit's recommendations itself, without a link.
+`plan page: not written: <reason>`. In both cases `report.html` says that it has no link to a plan. The recommendations are in `remediation.json`.
 
 Exit 3 takes precedence over a threshold hit. To distinguish incomplete coverage from
 a failed operation, check stderr and whether the current run produced a report.
@@ -93,8 +93,8 @@ comment limit. Development rows collapse first, and the list of publisher adviso
 shrinks to its counts. The run evidence, support date and runtime
 blocks then shrink to one line each. Audit cuts rows from the end of the action
 order, keeping production rows longest. Member rows may also be omitted.
-The closing line gives omitted counts by kind. Read `digest.md` for omitted rows or
-`report.html` if [the digest is absent](../reference/manifest.md#digest-availability).
+The closing line gives omitted counts by kind. Read `digest.md` for omitted rows, or `remediation-plan.html`
+and `remediation.json` if [the digest is absent](../reference/manifest.md#digest-availability).
 
 If a job previously searched the summary for advisories, EPSS, known exploitation
 or controller details, switch to `findings.json`, [`audit query advisories`](../query.md#advisories)

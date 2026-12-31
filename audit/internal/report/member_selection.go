@@ -33,12 +33,6 @@ func selectedFindings(f model.Findings, d *Digest) model.Findings {
 	}
 	if f.CandidateReport != nil {
 		c := *f.CandidateReport
-		c.Plans = slices.DeleteFunc(slices.Clone(c.Plans), func(p model.CandidatePlanSummary) bool {
-			return d.Header.Selection.For(p.Project, p.Ecosystem) != nil
-		})
-		c.Groups = slices.DeleteFunc(slices.Clone(c.Groups), func(g model.CandidateGroupSummary) bool {
-			return d.Header.Selection.For(g.Project, g.Ecosystem) != nil
-		})
 		c.Recommendations = slices.DeleteFunc(slices.Clone(c.Recommendations), func(r model.CandidateRecommendationSummary) bool {
 			if d.Header.Selection.For(r.Project, r.Ecosystem) == nil {
 				return false

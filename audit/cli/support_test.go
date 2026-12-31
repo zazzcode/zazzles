@@ -693,11 +693,7 @@ func TestSupportReport(t *testing.T) {
 		"That does not mean supported."}
 	section := func(out, name, start, end string) string {
 		t.Helper()
-		doc := string(get(t, filepath.Join(out, name)))
-		if name == "report.html" {
-			doc = reportDoc(t, out)
-		}
-		_, text, found := strings.Cut(doc, start)
+		_, text, found := strings.Cut(string(get(t, filepath.Join(out, name))), start)
 		text, _, closed := strings.Cut(text, end)
 		if !found || !closed {
 			t.Fatalf("%s has no support section", name)
@@ -712,10 +708,14 @@ func TestSupportReport(t *testing.T) {
 		}
 	}
 	for name, text := range sections(out) {
-		for _, want := range append(both, "Proposed `15.5.31`: ", "Newest release, on another line: `16.") {
+		for _, want := range append(both, "Newest release, on another line: `16.") {
 			if !strings.Contains(text, want) {
 				t.Errorf("%s does not say %q:\n%s", name, want, text)
 			}
+		}
+		// The proposed release is not the lowest one with a fix, so only the files with the recommendations name it.
+		if proposed := strings.Contains(text, "Proposed `15.5.31`: "); proposed != (name != "report.html") {
+			t.Errorf("%s has the support of the proposed release: %t", name, proposed)
 		}
 	}
 	if text := sections(out)["digest.md"]; !strings.Contains(text, "is unknown, which does not mean supported: `mongodb`") {

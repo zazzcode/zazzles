@@ -26,8 +26,7 @@ func TestReportMarksSourcesNotFetched(t *testing.T) {
 	}
 }
 
-// P5: stored records whose Left open line IDs differ from the placement fall back to the
-// records' lists; a line never shows a count over an empty list.
+// P5: stored records whose residual line IDs differ from the placement show no copies; the page says so.
 func TestReportResidualIDMismatch(t *testing.T) {
 	parallel(t)
 	out := copyBundle(t, queryTwoControllers(t))
@@ -54,12 +53,7 @@ func TestReportResidualIDMismatch(t *testing.T) {
 		t.Fatal(err)
 	}
 	expect(t, 0, testEnv(), "report", "--out", out)
-	doc := reportDoc(t, out)
-	s := screenOffsets(t, doc)
-	left := doc[s.left:s.leftEnd]
-	if !strings.Contains(left, "per-copy-fallback") || strings.Contains(left, "<ul></ul>") || copyItem.MatchString(doc) {
-		t.Fatalf("no fallback for a renamed residual line:\n%s", left)
-	}
+	expectNoCopies(t, reportDoc(t, out))
 }
 
 // S5: the first screen's text is in the static markup and in no script element; a mutation that
@@ -70,18 +64,14 @@ func TestFirstScreenTextIsStatic(t *testing.T) {
 	doc := reportDoc(t, out)
 	s := screenOffsets(t, doc)
 	scripts := strings.Join(scriptBlock.FindAllString(doc, -1), "")
-	static := scriptBlock.ReplaceAllString(doc[:s.leftEnd], "")
-	for _, r := range storedDependencyRecords(t, out) {
-		if r.Order == nil {
-			continue
-		}
-		if strings.Contains(scripts, r.ID) || !strings.Contains(static, r.ID) {
-			t.Fatalf("row %s is in a script or missing from the static first screen", r.ID)
-		}
+	static := scriptBlock.ReplaceAllString(doc[s.verdict:s.end], "")
+	const verdict = "5 affected copies in 1 project: 4 production, 1 development."
+	if !strings.Contains(string(get(t, filepath.Join(out, digestName))), verdict) || !strings.Contains(static, verdict) || strings.Contains(scripts, verdict) {
+		t.Fatalf("the verdict %q is in a script or missing from the static first screen", verdict)
 	}
-	for _, line := range leftOpenIDs(t, out) {
-		if strings.Contains(scripts, line) || !strings.Contains(static, line) {
-			t.Fatalf("line %s is in a script or missing from the static first screen", line)
+	for _, r := range storedDependencyRecords(t, out) {
+		if strings.Contains(scripts, r.ID) {
+			t.Fatalf("row %s is in a script", r.ID)
 		}
 	}
 }

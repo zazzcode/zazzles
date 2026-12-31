@@ -47,10 +47,9 @@ The same run writes [`remediation-plan.html`](remediation-plan.md), which puts t
 requests. When the plan has two phases, it says where you can stop.
 
 For the example above, open `audit-candidates/remediation-plan.html`, and compare a step with the
-[advisory fix](results.md#follow-one-finding) in `report.html`. For a project without steps on that
-page, `report.html` has what Audit recommends: follow an action's subject and expand a controller.
-With `--remediation-facts`, `remediation.json` has the same evidence for every project whose
-recommendations were evaluated.
+[advisory fix](results.md#follow-one-finding) in `report.html`. The report has only the findings.
+With `--remediation-facts`, `remediation.json` has what Audit recommends for every project whose
+recommendations were evaluated, also for one without steps on that page:
 
 | Evidence | How to read it |
 |---|---|
@@ -58,9 +57,9 @@ recommendations were evaluated.
 | Child and intermediate targets | Exact versions and selecting constraints to check in a package-manager preview. A declared range can still admit an affected release. |
 | Covered, conditional and remaining copies | Counts refer to locked locations. A conditional copy requires a named resolution. Remaining rows name the affected location and its reason. |
 | Coverage and minimum | Complete coverage refers to the known graph under the listed actions. An earlier inconclusive release can leave the minimum unknown. |
-| Edge gaps and sources | A missing selector, unresolved dependency, ambiguous provider or unbound runtime can hold coverage. The report identifies the missing evidence and the available advisory and registry sources. |
+| Edge gaps and sources | A missing selector, unresolved dependency, ambiguous provider or unbound runtime can hold coverage. `remediation.json` identifies the missing evidence, and the report names the advisory and registry sources. |
 
-When coverage is partial, expand the lock-edge details to find the missing
+When coverage is partial, expand **lock edge details** in the report, in the section **Coverage and limits**, to find the missing
 constraint or dependency. A published fix for a Python pin can be known even
 when its parent is unknown. Check [input and source requirements](../reference/rules/candidates.md#candidate-recommendations).
 

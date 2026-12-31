@@ -74,33 +74,6 @@ func TestAdvisorySourcesLimitTrust(t *testing.T) {
 	}
 }
 
-// P2: a target inside a later affected range is never called fixed.
-func TestTargetInsideAffectedRange(t *testing.T) {
-	f := fixture()
-	l := &f.Projects[0].Libraries[0]
-	a := &l.Advisories[0]
-	a.Enrichment = &model.Enrichment{OSV: &model.OSVDetail{ID: "X", Affected: []model.OSVAffected{{Package: l.Name, Ranges: []model.OSVRange{{Events: []model.OSVRangeEvent{
-		{Introduced: "0"}, {Fixed: "1.0.1"}, {Introduced: "2.0.0"}, {Fixed: "2.0.5"}}}}}}}}
-	state := func(id, version, target string) digest.CopyState {
-		return digest.CopyState{Dir: ".", ID: id, Location: "node_modules/" + id, Name: l.Name, Version: version, Scope: "prod", Band: "high",
-			Advisories: []string{a.ID()}, ClearedBy: "dep:package.json:library", Target: target}
-	}
-	d := digestFixture([]string{l.Name}, "z", []digest.CopyState{state("c-1", "1.0.0", "2.0.1"), state("c-2", "1.0.0", "2.0.6"), state("c-3", "1.0.0", "1.0.2")})
-	doc := pageOf(t, f, d)
-	for _, want := range []string{
-		`<p class="warning"><code>library 1.0.0</code> at <code>node_modules/c-1</code>: plan installs <code>2.0.1</code>, inside the affected range <code>&gt;=2.0.0 &lt;2.0.5</code></p>`,
-		"plan installs <code>2.0.6</code>, outside every affected range; at or above the fixed version <code>2.0.5</code>",
-		"plan installs <code>1.0.2</code>, outside every affected range; at or above the fixed version <code>1.0.1</code>",
-	} {
-		if !strings.Contains(doc, want) {
-			t.Errorf("missing %q", want)
-		}
-	}
-	if strings.Contains(doc, "<code>2.0.1</code>, at or above") {
-		t.Error("an affected target is called fixed")
-	}
-}
-
 // P3: summary.md never exceeds its cap; production rows go last, in the digest's order, and the
 // closing line states what was omitted and where it is.
 func TestSummaryProductionOverCap(t *testing.T) {
@@ -125,17 +98,17 @@ func TestSummaryProductionOverCap(t *testing.T) {
 	}
 }
 
-// P4: a record ID with a backtick or an invisible character keeps its detail, left copies and
+// P4: a record ID with a backtick or an invisible character keeps its detail, its copy and the
 // anchors.
 func TestFirstScreenKeepsAwkwardIDs(t *testing.T) {
 	for _, name := range []string{"a`b", "a​b"} {
 		id := "dep:package.json:" + name
-		d := digestFixture([]string{name}, "r", []digest.CopyState{{Dir: ".", ID: "c-9", Location: "node_modules/r", Name: "r", Version: "1.0.0",
+		d := digestFixture([]string{name}, "r", []digest.CopyState{{Dir: "client", Ecosystem: "npm", ID: "c-9", Location: "node_modules/r", Name: "r", Version: "1.0.0",
 			Scope: "prod", Band: "high", Advisories: []string{"example-1"}, Reason: "no_clearing_release", Line: id + "#no_clearing_release"}})
 		d.Records[0].Usage = &digest.Usage{Mentions: []string{"src/app.js:3"}}
 		doc := pageOf(t, fixture(), d)
-		if !strings.Contains(doc, "Used at src/app.js:3") || !strings.Contains(doc, `data-copy="c-9"`) {
-			t.Errorf("%q: detail or left copy lost", name)
+		if !strings.Contains(doc, "Used at src/app.js:3") || !strings.Contains(doc, `id="instance-c-9"`) {
+			t.Errorf("%q: detail or copy lost", name)
 		}
 		for _, m := range regexp.MustCompile(`href="#([^"]*)"`).FindAllStringSubmatch(doc, -1) {
 			if !strings.Contains(doc, `id="`+m[1]+`"`) {

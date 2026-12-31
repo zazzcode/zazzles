@@ -149,15 +149,15 @@ A library or framework often maintains several version lines at once, such as 15
 line gets security fixes until some day. After that day a new vulnerability in it is not fixed.
 
 **What Audit shows.** For each direct dependency, Audit shows until when the line of the installed
-version gets security fixes. When Audit proposes a version or an alternative, it shows the same for
-that version. A "Fix target" is the version that an advisory's record names as the fix; Audit recommends
-it only when the report says "Proposed". When the newest release is on another line than the proposed version, or than the
+version gets security fixes. When Audit proposes a version or an alternative, `summary.md` shows the same for
+that version. `report.html` shows no proposal. A "Fix target" is the version that an advisory's record names as the fix; Audit recommends
+it only when `summary.md` says "Proposed". When the newest release is on another line than the proposed version, or than the
 installed one if nothing is proposed, Audit names it with its date. For npm packages this release
 must be old enough for your [release age](candidates.md#release-age) setting. Audit knows it only
 when the run used `--remediation-facts` and read the package's list of releases. Otherwise the report
 says "Newest release: not known".
 
-Audit warns when the fixes end within twelve months or have ended. An example:
+Audit warns when the fixes end within twelve months or have ended. An example from `summary.md`:
 
 > `next` `13.4.19`: warning, security fixes ended on 2024-12-21. Proposed `15.5.31`: warning,
 > security fixes end on 2027-01-31, within twelve months. Newest release, on another line:

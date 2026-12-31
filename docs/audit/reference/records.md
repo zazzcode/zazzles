@@ -146,7 +146,7 @@ planned pull request, and into which you can [write states](../guides/remediatio
 
 | File | What it says about the plan |
 |---|---|
-| `report.html` | It links the page. A project with steps on the page has no plan in the report. Every other project keeps Audit's single recommendations there, when there are any. The record says in `no_plan` why it has no steps. Beside a page the report numbers single recommendations ("recommendation 1") without a sequence, because Audit saved no order for them. What it lists as open for a project with steps comes from `stays_open` in the record. Without a page, or when the saved page is not known to be of these findings, the report has no link and keeps the recommendations of every project |
+| `report.html` | One sentence links the page, and names the projects that have steps there when others have none. It has no plan and no recommendation itself, for no project. The record says in `no_plan` why a project has no steps. Without a page, or when the saved page is not known to be of these findings, the sentence says why there is no link |
 | `digest.md`, `summary.md` | A plan only for projects whose installed copies Audit counts: npm, pnpm and Yarn. For a Composer or Python project they say that there is no step-by-step plan. For pinned Python packages with a set of versions they name `remediation-plan.html` |
 
 So the record can hold steps for a Composer or Python project while `digest.md` says that it has

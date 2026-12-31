@@ -107,11 +107,14 @@ func TestRequiresMoves(t *testing.T) {
 	if !slices.Equal(p.asked, []string{"flask@3.1.3", "asgiref@3.0"}) {
 		t.Errorf("requests for a release: %v", p.asked)
 	}
-	for name, limit := range map[string]string{"digest.md": model.NeedsIntro, "summary.md": model.NeedsIntro, "report.html": "An installed package whose own requirements exclude"} {
+	for name, limit := range map[string]string{"digest.md": model.NeedsIntro, "summary.md": model.NeedsIntro} {
 		text := string(get(t, filepath.Join(out, name)))
 		if !strings.Contains(text, limit) || !strings.Contains(text, "blinker") || !strings.Contains(text, "1.9.0") {
 			t.Errorf("%s does not name the pin to move", name)
 		}
+	}
+	if strings.Contains(reportDoc(t, out), "An installed package whose own requirements exclude") {
+		t.Error("report.html names the pins that have to move with a recommended release")
 	}
 	if text := string(get(t, filepath.Join(out, "digest.md"))); !strings.Contains(text, "(`requirements.txt`, Python `3.9.18`)") {
 		t.Error("digest.md does not name the Python that decided the conditions")

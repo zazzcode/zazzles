@@ -16,12 +16,13 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/parse/maveninv"
 )
 
-// TestRecommendationAdvice checks that the page names the flag only where the flag does something.
-func TestRecommendationAdvice(t *testing.T) {
-	const flag, notBuilt = "Request candidate evaluation with <code>--remediation-facts</code>.", "Audit does not build recommendations for "
+// TestNoPlanNamesEcosystems checks that the page names the ecosystems without a plan only where no
+// project can have one.
+func TestNoPlanNamesEcosystems(t *testing.T) {
+	const notBuilt = "There is no remediation plan: Audit does not build one for "
 	for _, c := range []struct {
 		ecosystems []string
-		flag       bool
+		others     bool // a project of an ecosystem that can have a plan
 		want       string
 	}{
 		{[]string{"python"}, true, ""}, {[]string{"ruby"}, true, ""}, {[]string{"jvm"}, false, "Gradle yet."}, {[]string{"jvm", "ruby"}, false, "Gradle yet."}, {[]string{"npm", "jvm"}, true, "Gradle yet."},
@@ -43,8 +44,8 @@ func TestRecommendationAdvice(t *testing.T) {
 			t.Fatal(err)
 		}
 		text := b.String()
-		if strings.Contains(text, flag) != c.flag || strings.Contains(text, notBuilt) != (c.want != "") || !strings.Contains(text, notBuilt+c.want) && c.want != "" {
-			t.Errorf("%v: flag %v, want %q", c.ecosystems, strings.Contains(text, flag), c.want)
+		if only := !c.others && c.want != ""; strings.Contains(text, notBuilt) != only || only && !strings.Contains(text, notBuilt+c.want) {
+			t.Errorf("%v: want %q: %t", c.ecosystems, c.want, only)
 		}
 	}
 }

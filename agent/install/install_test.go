@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/internal/testprogram"
 )
 
 func TestInstallRepeatVerifyAndRemove(t *testing.T) {
@@ -329,7 +331,7 @@ func TestPortableSetupGuide(t *testing.T) {
 					t.Fatal("unterminated refresh command")
 				}
 				const script = "trusted tool's installer"
-				writeFixture(t, source, script, "#!/bin/sh\nprintf '%s\\n' \"$@\"\n", 0o700)
+				testprogram.Write(t, filepath.Join(source, script), []byte("#!/bin/sh\nprintf '%s\\n' \"$@\"\n"))
 				unset := exec.Command("/bin/sh", "-c", command)
 				unset.Dir, unset.Env = target, []string{}
 				if out, err := unset.CombinedOutput(); err == nil || !bytes.Contains(out, []byte("ZAZZLES_INSTALLER")) {

@@ -14,6 +14,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/sysenv"
+	"github.com/zazzcode/zazzles/internal/testprogram"
 )
 
 // checkoutVars is the environment that Worktree gets in these tests.
@@ -339,17 +340,13 @@ func TestWorktreeState(t *testing.T) {
 
 	// slow is a folder with a git that does not end in time.
 	slow := scratchDir(t)
-	if err := os.WriteFile(filepath.Join(slow, "git"), []byte("#!/bin/sh\nexec sleep 60\n"), 0o755); err != nil {
-		t.Fatal(err)
-	}
+	testprogram.Write(t, filepath.Join(slow, "git"), []byte("#!/bin/sh\nexec sleep 60\n"))
 	dir := checkout(t, scratchDir(t))
 	inside := filepath.Join(dir, "ignored")
 	if err := os.MkdirAll(inside, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(inside, "git"), []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
-		t.Fatal(err)
-	}
+	testprogram.Write(t, filepath.Join(inside, "git"), []byte("#!/bin/sh\nexit 0\n"))
 	for _, tc := range []struct{ name, path string }{
 		{"no Git program", scratchDir(t)}, {"Git program only inside the target", inside}, {"time is over", slow + ":/bin"},
 	} {
@@ -383,9 +380,7 @@ func TestWorktreeRunsNothingOfTheTarget(t *testing.T) {
 	dir, marks := checkout(t, scratchDir(t)), scratchDir(t)
 	program := func(name, body string) string {
 		path := filepath.Join(marks, name+".sh")
-		if err := os.WriteFile(path, []byte("#!/bin/sh\necho ran >> '"+filepath.Join(marks, name)+"'\n"+body+"\n"), 0o755); err != nil {
-			t.Fatal(err)
-		}
+		testprogram.Write(t, path, []byte("#!/bin/sh\necho ran >> '"+filepath.Join(marks, name)+"'\n"+body+"\n"))
 		return path
 	}
 	hooks := filepath.Join(marks, "hooks")

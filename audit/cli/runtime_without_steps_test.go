@@ -73,7 +73,8 @@ func TestRuntimeUpgradeWithoutAVulnerablePackage(t *testing.T) {
 			if p.NoPlan != nil || len(p.Steps) != 0 || len(p.Units) != 2 || p.Units[1].Runtime != tc.runtime || len(p.Runtimes) != 1 || p.Runtimes[0].Line != tc.line || p.Runtimes[0].TargetLine != tc.target {
 				t.Errorf("no plan %+v, %d steps, pull requests %+v, runtimes %+v", p.NoPlan, len(p.Steps), p.Units, p.Runtimes)
 			}
-			for _, name := range []string{"digest.md", "summary.md", "report.html"} {
+			expectNoRuntimeAdvice(t, out)
+			for _, name := range []string{"digest.md", "summary.md"} {
 				if text := string(get(t, filepath.Join(out, name))); !strings.Contains(text, "The plan has the upgrade to "+tc.target+".") {
 					t.Errorf("%s does not name the upgrade to %s", name, tc.target)
 				}
@@ -225,14 +226,14 @@ func TestEndedRuntimeWithoutAReadLockfile(t *testing.T) {
 	if p := onlyProject(t, out); p.NoPlan != nil || len(p.Runtimes) != 1 || p.Runtimes[0].TargetLine != "24.x" {
 		t.Errorf("no plan %+v, runtimes %+v", p.NoPlan, p.Runtimes)
 	}
-	for _, name := range []string{"digest.md", "summary.md", "report.html"} {
+	expectNoRuntimeAdvice(t, out)
+	for _, name := range []string{"digest.md", "summary.md"} {
 		if !bytes.Contains(get(t, filepath.Join(out, name)), []byte("The plan has the upgrade to 24.x.")) {
 			t.Errorf("%s does not name the upgrade", name)
 		}
 	}
 	// Such a file states no engines, so nothing is said about what its packages accept.
-	page := string(get(t, filepath.Join(out, "report.html")))
-	if !baselineOf(t, out).ImpactUnavailable || !strings.Contains(page, "Runtime impact could not be read from the lockfile") || strings.Contains(page, "No locked package excludes") {
+	if !baselineOf(t, out).ImpactUnavailable || strings.Contains(reportDoc(t, out), "No locked package excludes") {
 		t.Error("the report speaks of locked packages that Audit did not read")
 	}
 	again := filepath.Join(t.TempDir(), "again")

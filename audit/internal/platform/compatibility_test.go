@@ -64,9 +64,9 @@ func TestDriverCompatibility(t *testing.T) {
 		}},
 	}
 	groups := []model.CandidateGroupSummary{
-		{Project: ".", Ecosystem: "npm", Package: "mongodb", Current: "2.2.36", Target: "7.10.0", Declared: true},
-		{Project: ".", Ecosystem: "pnpm", Package: "mongodb", Current: "2.2.36", Target: "9.9.9", Declared: true},
-		{Project: ".", Ecosystem: "npm", Package: "mongodb", Current: "2.2.37", Target: "9.9.9", Declared: true},
+		{Project: ".", Ecosystem: "npm", Package: "mongodb", Current: "2.2.36", Target: "7.10.0"},
+		{Project: ".", Ecosystem: "pnpm", Package: "mongodb", Current: "2.2.36", Target: "9.9.9"},
+		{Project: ".", Ecosystem: "npm", Package: "mongodb", Current: "2.2.37", Target: "9.9.9"},
 	}
 	_, checks := Evaluate(images, []model.PlatformDriver{driver}, nil, nil, projects, compatibilityDate, groups...)
 	if len(checks) != 4 {

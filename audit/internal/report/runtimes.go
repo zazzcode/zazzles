@@ -368,8 +368,8 @@ type runtimeSection struct {
 
 // runtimeRowView is one summary row as the section shows it: the key, the status with its
 // reasons, the governing lines' ends, the
-// declarations collapsed to the first, the project's evaluation runtime with the baseline's
-// target, its blockers, and the row's limits. A Java row also has its vendor and
+// declarations collapsed to the first, the project's current release with its basis, and the
+// row's limits. A Java row also has its vendor and
 // the pages that its status rests on.
 type runtimeRowView struct {
 	Project, Runtime, Environment, Context, Status string
@@ -378,11 +378,12 @@ type runtimeRowView struct {
 	Vendor                                         string
 	Pages                                          []model.RuntimeSource
 	Sources                                        capped[string]
-	Evaluation                                     string
-	Blockers                                       capped[string]
+	Current                                        string
+	// Refused are the locked packages whose declared range does not hold the current release.
+	Refused capped[string]
 }
 
-// blockersShown is how many blockers a row names before collapsing the rest.
+// blockersShown is how many packages a row names before collapsing the rest.
 const blockersShown = 3
 
 func newRuntimeSection(f model.Findings) runtimeSection {
@@ -408,14 +409,22 @@ func newRuntimeSection(f model.Findings) runtimeSection {
 			}
 		}
 		view.Sources = capFirst(sources)
-		view.Evaluation = "not evaluated"
 		if baseline := f.CandidateReport.RuntimeBaseline(row.Project, row.Runtime); baseline != nil {
-			view.Evaluation = evaluationRuntime(baseline) + "; " + targetText(baseline)
-			var blockers []string
-			for _, b := range baseline.Blockers {
-				blockers = append(blockers, blockerText(b))
+			view.Current = "not known"
+			if baseline.Current != "" {
+				view.Current = currentRuntime(baseline)
 			}
-			view.Blockers = capShown(blockers, blockersShown)
+			// Where the recommendations were evaluated on another release, the ranges say nothing about this one.
+			// A requirement without a reason is of an older record, and can be about the proposed line.
+			if baseline.Current != "" && baseline.Evaluated == baseline.Current {
+				var refused []string
+				for _, b := range baseline.Blockers {
+					if b.ProjectionLine == "" && b.Reason != "" {
+						refused = append(refused, blockerText(b))
+					}
+				}
+				view.Refused = capShown(refused, blockersShown)
+			}
 		}
 		rows = append(rows, view)
 	}
@@ -478,31 +487,19 @@ func evaluationRuntime(b *model.CandidateRuntimeSummary) string {
 	if evaluated == "" {
 		evaluated = "none"
 	}
+	return b.Runtime + " " + evaluated + " (current " + currentRuntime(b) + ")"
+}
+
+// currentRuntime is the current release of a project's runtime with its basis.
+func currentRuntime(b *model.CandidateRuntimeSummary) string {
 	current := b.Current
 	if current == "" {
 		current = "unbound"
 	}
-	out := b.Runtime + " " + evaluated + " (current " + current
 	if b.CurrentBasis != "" {
-		out += ", " + b.CurrentBasis
+		current += ", " + b.CurrentBasis
 	}
-	return out + ")"
-}
-
-// targetText is a baseline's target line with its reason, in the
-// companion's terms. A runtime that stays has none.
-func targetText(b *model.CandidateRuntimeSummary) string {
-	if b.Stays {
-		return b.NoTarget()
-	}
-	out := "no target"
-	if b.Recommended != "" {
-		out = "target " + b.Recommended
-		if b.RecommendedReason != "" {
-			out += " (" + b.RecommendedReason + ")"
-		}
-	}
-	return out
+	return current
 }
 
 func blockerText(b model.CandidateRuntimeImpact) string {

@@ -51,11 +51,10 @@ func TestUnsupportedProjectsUnchanged(t *testing.T) {
 		},
 		"report.html": {
 			`<title>ECO · Dependency Audit</title>`,
-			`<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles</div><h1>ECO <small>Dependency Audit</small></h1>`,
+			`<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Dependency Audit</span></div><h1>ECO</h1>`,
 			`<p>Not audited: <code>unsupported ecosystem: ECO</code>. This is not a clean result.</p>`,
 			`<p>Not audited: <code>unsupported ecosystem: ECO</code>. This is not a clean result.</p><p>Publishers&#39; own advisories: not checked. An advisory that only a package&#39;s publisher lists would be missing here.</p>`,
 			`<dl class="conditions"><dt>Scope</dt><dd><code>all</code>.</dd><dt>Project root (ECO)</dt><dd><span class="flag">Coverage gap</span> tool <code></code>; copies not computed (no companion).</dd><dt>Advisory sources</dt><dd><span class="flag">Coverage gap</span> <code>osv</code> not fetched, <code>nvd</code> not fetched, <code>kev</code> not fetched, <code>epss</code> not fetched.</dd><dt>Publisher advisories</dt><dd><span class="flag">Coverage gap</span> not checked (<code>--publisher-advisories</code> was not used).</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd><span class="flag">Coverage gap</span> not inspected (<code>--inspect-artifacts</code> off).</dd><dt>Limits</dt><dd>none.</dd><dt>Other units, not used below</dt><dd>none counted; not every project was audited.</dd><dt>Advisory detail</dt><dd><span class="flag">Coverage gap</span> not fetched (offline).</dd></dl>`,
-			`<p>Not audited: <code>unsupported ecosystem: ECO</code>. This is not a clean result.</p>`,
 			`<h3>Repository overview</h3><p>Layout: single · Ecosystems: ECO · Scope: all</p>`,
 			`<tbody><tr><td><a href="#project-0-ECO">.</a></td><td>.</td><td>LANG</td><td> </td><td>unsupported</td><td>—</td><td>—</td></tr></tbody></table></div>`,
 			`<section class="dependency-group" id="project-0-ECO">`,

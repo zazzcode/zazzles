@@ -78,7 +78,8 @@ bring this sentence.
 
 **"Not checked" is not "none".** A package without a check can have an advisory that nobody showed you.
 *Coverage and limits* in `report.html` names every such package with its reason, and what a complete
-check can still miss. *Undecided* means that the publisher's text does not settle whether your
+check can still miss. A package that an upgrade newly brings in was not checked either, so run Audit again
+after the upgrade. *Undecided* means that the publisher's text does not settle whether your
 version is affected.
 
 Audit does not recommend a release that a publisher's advisory covers. One case stays: when the audit

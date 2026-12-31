@@ -152,13 +152,13 @@ func TestEvidenceParityAndDisclosure(t *testing.T) {
 		"enriched golden": string(get(t, "../testdata/enrich/vuln-nextjs.enriched.report.html"))} {
 		screen := screenOffsets(t, doc)
 		at := evidenceBlockRe.FindStringIndex(doc)
-		if at == nil || at[0] < screen.conditions || at[0] > screen.actions {
+		if at == nil || at[0] < screen.conditions || at[0] > screen.end {
 			t.Errorf("%s: the evidence block is not inside the run conditions: %v", name, at)
 		}
-		if screen.leftEnd > screen.budgetFor() || screen.leftEnd > 60_000 {
-			t.Errorf("%s: Left open ends at %d, budget %d", name, screen.leftEnd, screen.budgetFor())
+		if screen.end > screen.budgetFor() {
+			t.Errorf("%s: the run conditions end at %d, budget %d", name, screen.end, screen.budgetFor())
 		}
-		t.Logf("%s: Left open ends at byte %d (budget %d)", name, screen.leftEnd, screen.budgetFor())
+		t.Logf("%s: the run conditions end at byte %d (budget %d)", name, screen.end, screen.budgetFor())
 	}
 }
 

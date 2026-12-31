@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"path/filepath"
 	"reflect"
-	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -138,9 +137,9 @@ func (p madeProject) audit(t *testing.T, python bool) (page, report string) {
 	expect(t, 0, env, args...)
 	plain := func(doc string) string {
 		_, doc, _ = strings.Cut(doc, "<main")
-		return strings.ReplaceAll(plainName(html.UnescapeString(regexp.MustCompile(`<[^>]*>`).ReplaceAllString(doc, ""))), "made/", "")
+		return strings.ReplaceAll(strings.Join(strings.Fields(html.UnescapeString(htmlTag.ReplaceAllString(doc, ""))), " "), "made/", "")
 	}
-	return plain(string(get(t, filepath.Join(out, planPageName)))), plain(writtenReport(t, out))
+	return plain(string(get(t, filepath.Join(out, planPageName)))), plain(reportDoc(t, out))
 }
 
 func vendored(claims map[string]string) map[string]string {
@@ -151,8 +150,8 @@ func vendored(claims map[string]string) map[string]string {
 	return out
 }
 
-// What the run does not know about a fix goes the whole way from the evidence to the page and the report: it stands at
-// the step, beside the count at the top, and where the report says what the plan leaves open.
+// What the run does not know about a fix goes the whole way from the evidence to the page: it stands at the step and
+// beside the count at the top. The report says nothing of the plan.
 func TestDoubtOfAPlanReachesThePage(t *testing.T) {
 	parallel(t)
 	type claims = map[string]string
@@ -168,21 +167,21 @@ func TestDoubtOfAPlanReachesThePage(t *testing.T) {
 	needs := func(name, claim string) madeRelease { return madeRelease{Needs: claims{name: claim}} }
 	three := []string{"a", "b", "c"}
 	const can, found = "but the package manager can refuse the plan", ", and Audit found no version of %s to go with the plan"
-	// Each case that is refused names its pairs, and says so at the top, at the step and in the report.
-	refused := func(top string, pairs ...string) (page, report, lacks []string) {
+	// Each case that is refused names its pairs, and says so at the top and at the step.
+	refused := func(top string, pairs ...string) (page, lacks []string) {
 		said := "The package manager can refuse the plan: " + strings.Join(pairs, "; ") + "."
 		page = append(slices.Clone(pairs), "Fixes "+top+"B"+can[1:], "End of the plan: "+top+" fixed, "+can, said, "The package manager can refuse this step, because two packages do not go together.")
-		return page, []string{said}, []string{"Fixes all", nothing, "not confirmed"}
+		return page, []string{"Fixes all", nothing, "not confirmed"}
 	}
 	for _, ecosystem := range []string{"composer", "python"} {
 		python := ecosystem == "python"
 		type expected struct {
 			madeProject
-			page, report, lacks []string
+			page, lacks []string
 		}
 		refusal := func(p madeProject, top string, pairs ...string) expected {
-			page, report, lacks := refused(top, pairs...)
-			return expected{p, page, report, lacks}
+			page, lacks := refused(top, pairs...)
+			return expected{p, page, lacks}
 		}
 		with := func(e expected, page, lack string) expected {
 			e.page, e.lacks = append(e.page, page), append(e.lacks, lack)
@@ -231,19 +230,19 @@ func TestDoubtOfAPlanReachesThePage(t *testing.T) {
 			"what follows fits with a lower release than the highest": {
 				madeProject{[]string{"a", "c"}, claims{"a": "1.4.0"}, map[string]releases{"a": {"1.0.0": needs("f", ">=1.0"), "1.4.0": needs("f", ">=1.2")},
 					"c": {"1.0.0": {}}, "f": {"1.0.0": {}, "1.2.0": {}, "1.4.0": needs("c", ">=2.0")}}},
-				[]string{"Fixes the one", nothing}, []string{"nothing open of what Audit found"}, []string{"can refuse", "ot confirmed"}},
+				[]string{"Fixes the one", nothing}, []string{"can refuse", "ot confirmed"}},
 			// No recommendation leaves open what moves alone here. Its action still has a list, so the plan is written.
 			"what follows moves alone, and no recommendation is about it": {
 				madeProject{[]string{"b"}, claims{"a": "1.2.0", "b": "1.2.0"}, map[string]releases{"a": {"1.0.0": {}, "1.2.0": {}, "1.4.0": alone},
 					"b": {"1.0.0": needs("a", "<1.4"), "1.2.0": {}, "1.4.0": needs("a", ">=1.4.0")}}},
-				[]string{"Fixes all 2", nothing}, []string{"nothing open of what Audit found"}, []string{"can refuse", "ot confirmed"}},
+				[]string{"Fixes all 2", nothing}, []string{"can refuse", "ot confirmed"}},
 			"a declared package moves alone, and no recommendation is about it": {
 				madeProject{[]string{"a", "f"}, claims{"a": "1.2.0", "e": "1.1.0"}, map[string]releases{"a": {"1.0.0": {}, "1.4.0": {}, "2.0.0": needs("e", ">=2.0")},
 					"b": {"1.0.0": {}}, "e": {"1.0.0": {}, "1.2.0": {}}, "f": {"1.0.0": {Needs: claims{"a": ">=1.0", "e": ">=1.0"}}, "1.2.0": needs("b", ">=1.0")}}},
-				[]string{"Fixes all 2", nothing}, []string{"nothing open of what Audit found"}, []string{"can refuse", "ot confirmed"}},
+				[]string{"Fixes all 2", nothing}, []string{"can refuse", "ot confirmed"}},
 			"a new package that was not read and nothing that it could bring back": {
 				madeProject{[]string{"a"}, claims{"a": "1.4.0"}, map[string]releases{"a": {"1.0.0": {}, "1.4.0": {Needs: claims{"new": ">=1.0"}}}}},
-				[]string{"Fixes the one", nothing}, []string{"nothing open of what Audit found"}, []string{"can refuse", "ot confirmed"}},
+				[]string{"Fixes the one", nothing}, []string{"can refuse", "ot confirmed"}},
 		} {
 			if python && strings.HasPrefix(name, "another package keeps back") {
 				continue // uv.lock has no ranges, and the plan did not read the release of c.
@@ -255,9 +254,9 @@ func TestDoubtOfAPlanReachesThePage(t *testing.T) {
 						t.Errorf("the page lacks %q", want)
 					}
 				}
-				for _, want := range tc.report {
-					if strings.Count(report, want) != 2 {
-						t.Errorf("the report has %d times %q", strings.Count(report, want), want)
+				for _, not := range []string{"can refuse", "nothing open of what Audit found"} {
+					if strings.Contains(report, not) {
+						t.Errorf("the report has %q", not)
 					}
 				}
 				for _, not := range tc.lacks {
@@ -282,21 +281,6 @@ func TestMergedPlanKeepsEveryPart(t *testing.T) {
 	}
 	if mergePlan(&dst, &src); !reflect.DeepEqual(dst, src) {
 		t.Errorf("got %+v, want %+v", dst, src)
-	}
-}
-
-// A release that fixes the copy and has an advisory of its own does not "clear it".
-func TestStepTextFixedReleaseWithAnAdvisory(t *testing.T) {
-	for reason, want := range map[string]string{
-		"affected_release:GHSA-1, GHSA-2": "zz-a → 2.0.0 fixes it but has an advisory of its own: GHSA-1, GHSA-2",
-		"advisory_range_unknown:GHSA-1":   "zz-a → 2.0.0 may clear it: the text does not settle whether it is affected by GHSA-1",
-		"release_not_listed:2026-01-02":   "zz-a → 2.0.0 clears it, as its advisory says, but Audit's list of releases does not have it (list read 2026-01-02); run Audit again",
-		"set_ends_worse:zz-b 1.0.0":       "zz-a → 2.0.0 clears it, but the versions that fit it would bring back a conflict with or an affected version of zz-b 1.0.0",
-		"runtime_unbound:ext-xml":         "zz-a → 2.0.0 clears it but is blocked: runtime unbound:ext-xml",
-	} {
-		if got := stepText(facts.RecommendationStep{Action: "upgrade-blocked", Package: "zz-a", Target: "2.0.0", Reason: reason}, nil); got != want {
-			t.Errorf("%s: %q, want %q", reason, got, want)
-		}
 	}
 }
 

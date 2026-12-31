@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-29
+last_updated_at: 2026-12-30
 ---
 
 # HTML report styling and interaction
@@ -147,6 +147,21 @@ defines context limits, controls and behavior when no result remains.
 `remediation-plan.html` helps an owner decide what to merge. It is not a full report
 (owner decision, 2026-12-28). Its form and its differences from this page are in
 [the page of a remediation plan](remediation-plan-page.md).
+
+## Audit's report has only findings
+
+`report.html` of Dependency Audit MUST say what is wrong and never what to do about it, for every project
+and every ecosystem, with or without a plan page (owner decision, 2026-12-30). For each line, ask:
+**would it still be true, and complete, if nobody ever repaired anything?** A line that fails the question
+belongs to the plan page, `digest.md` or `remediation.json`.
+
+- What an advisory states is a fact, also a fixed version. So are the recorded **Lowest fix**, the end of support of a
+  runtime and what Audit could not check.
+- The version that Audit proposes, an order, a command, a decision and what stays open after a plan are advice.
+- One sentence in **Overview** MUST link the plan page, or say why there is no link.
+- A fact about a finding MUST NOT leave the page together with the advice beside it.
+
+[`TestReportShowsOnlyFindings` and `TestReportShowsEveryFinding`](../../audit/cli/report_findings_test.go) check both sides.
 
 ## Navigation, filtering and offline use
 

@@ -58,14 +58,14 @@ func TestNPMReleaseAgeRawReplay(t *testing.T) {
 	if !bytes.Contains(companion, []byte(`"release_too_new"`)) || !bytes.Contains(companion, []byte(`"upgrade-blocked"`)) {
 		t.Fatal("a too-new clearing release was not held as upgrade-blocked with release_too_new")
 	}
-	// The run conditions and the report say when the wait ends.
+	// The run conditions of the digest say when the wait ends. The report does not: the plan would take the release.
 	from, until := young.UTC().Format(time.RFC3339), young.Add(24*time.Hour).UTC().Format(time.RFC3339)
 	note := "- Fixes too new to install, `.` (npm): each of these releases clears advisories that stay open, but it, or a new package that it needs, is younger than the minimum release age. "
 	if text := string(get(t, filepath.Join(out, "digest.md"))); !strings.Contains(text, note) || !strings.Contains(text, " was published `"+from+"` and can be installed from `"+until+"`") {
 		t.Errorf("digest.md does not say when the wait ends:\n%s", text)
 	}
-	if page := string(get(t, filepath.Join(out, "report.html"))); !strings.Contains(page, "(published "+from+"; can be installed from "+until+")") {
-		t.Error("report.html does not say when the wait ends")
+	if strings.Contains(reportDoc(t, out), until) {
+		t.Error("report.html says from when a release of the plan can be installed")
 	}
 	policy := findings(t, out).Projects[0].ReleaseAgePolicy
 	age := companionCandidates(t, out)[0].ReleaseAge

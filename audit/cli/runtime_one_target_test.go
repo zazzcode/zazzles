@@ -65,12 +65,13 @@ func TestOneRuntimeTargetInEveryView(t *testing.T) {
 				t.Errorf("rows %s", rows)
 			}
 			views := map[string]string{"query": queryOK(t, "runtime", "--runtime", tc.runtime, "--bundle", out)}
-			for _, name := range []string{"digest.md", "summary.md", "report.html", planPageName} {
+			for _, name := range []string{"digest.md", "summary.md", planPageName} {
 				views[name] = string(get(t, filepath.Join(out, name)))
 				if strings.HasSuffix(name, ".html") {
 					views[name] = htmlText(views[name])
 				}
 			}
+			expectNoRuntimeAdvice(t, out)
 			for name, text := range views {
 				var named []string
 				for _, m := range calledTarget.FindAllStringSubmatch(text, -1) {

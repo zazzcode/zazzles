@@ -4,7 +4,7 @@
 ([03d-2](03d-audit-data.md#03d-2--what-audit-knew-and-did-not-save), unmerged, which changes no page and no saved record)
 **Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
 **Drafted:** 2026-12-29 (model: Claude Opus 5.6) · **State:** built, not reviewed. The mockups wait for the owner ([step 6](#order-of-work)). The owner gave the go on 2026-12-29
-**Belongs to:** [slice 09](implementation-plan.md#the-page-after-the-work). 09a is its page. The Agent's part stays in 09
+**Belongs to:** [slice 09](implementation-plan.md#the-page-after-the-work). 09a is its page. The Agent writes the record in [04b](implementation-plan.md#two-files-each-with-one-job)
 
 [Capability](#capability) · [Scope](#scope) · [Decisions](#decisions) · [Sentences](#the-sentences-that-change) ·
 [Bundle](#what-the-audit-bundle-needs) · [Mockups](#the-check-against-the-mockups) · [Five questions](#the-five-questions) ·

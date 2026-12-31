@@ -648,7 +648,7 @@ func (f *pythonFlow) madeObject(n *sitter.Node, name string) (pythonValue, bool)
 			switch f.qualified(pyText(m, first.ChildByFieldName("function"))) {
 			case "logging.getLogger":
 				v = pythonValue{binding: "logger", evidence: []analysis.Evidence{m.evidence("logger_binding", first)}}
-			case "jinja2.Environment", "jinja2.environment.Environment", "jinja2.sandbox.SandboxedEnvironment":
+			case analysispacks.PythonJinjaEnvironment, analysispacks.PythonJinjaModuleEnvironment, analysispacks.PythonJinjaSandboxedEnvironment:
 				v = pythonValue{binding: "jinja_environment", evidence: []analysis.Evidence{m.evidence("sink_binding", first)}}
 			}
 			if v.binding != "" {

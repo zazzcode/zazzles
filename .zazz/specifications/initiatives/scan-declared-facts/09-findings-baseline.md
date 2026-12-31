@@ -1,13 +1,13 @@
 # Declared facts 09 — The findings baseline, the census and the sample fixtures
 
-**Worktree / branch:** `scan-app-iteration` · `scan-declared-facts-09-findings-baseline`
+**Worktree / branch:** [Session B’s assigned worktree](implementation-plan.md#two-sessions-after-track-1) · `scan-declared-facts-09-findings-baseline`
 **Initiative:** [Declared facts](index.md), contract 09 of the
 [implementation plan](implementation-plan.md#findings-metrics)
 **Deliverable:** the measurement of the initiative: the one pass rule, the frozen protocol, the baseline of eight
 samples without a model and with one, the decided share, the names page from the output of `TestReaderNames`, the gap
 census script, the checkpoint procedure, and the test `TestDeclaredFactSamples` with its first cases
 **Project Owner / Deliverable Owner:** the project owner
-**Delivery topology:** one branch and one pull request on `scan-declared-facts-plan`. Which change waits for it: [the plan's rule](implementation-plan.md#what-a-change-needs-from-contract-09)
+**Delivery topology:** one branch and one pull request to `stage`. Which change waits for it: [the plan's rule](implementation-plan.md#what-a-change-needs-from-contract-09)
 **Integration branch:** `stage` · **Merge policy:** human review; agents push the feature branch only
 **Drafted:** 2026-12-28 (model: Fable)
 **Run log:** `.zazz/ephemeral/scan-declared-facts-run-log.md`, section "09" · **Tracking:** the run log only
@@ -176,7 +176,7 @@ again.
 
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary check | `stage` after its merge |
 | --- | --- | --- | ---: | --- | --- | --- |
-| 09 | `scan-declared-facts-09-findings-baseline` | `scan-declared-facts-plan` | 11, and the fixtures | The plan and this contract are approved. For the names page: `TestReaderNames` is in the base ([D-12](#d-12--the-centralization-metric)) | The script gives the same bytes twice, and `TestDeclaredFactSamples` passes on the base | The baseline, the census and the first cases exist. No scan output changes |
+| 09 | `scan-declared-facts-09-findings-baseline` | [`stage`](implementation-plan.md#the-contracts-and-their-slices) | 11, and the fixtures | The plan and this contract are approved. For the names page: `TestReaderNames` is in the base ([D-12](#d-12--the-centralization-metric)) | The script gives the same bytes twice, and `TestDeclaredFactSamples` passes on the base | The baseline, the census and the first cases exist. No scan output changes |
 
 | Path | | Reason |
 | --- | --- | --- |
@@ -1043,7 +1043,11 @@ that has both.
 
 ## 5. Agent implementation rules
 
-- Work only in the assigned checkout and branch. Verify both before the first edit. Commit and push the feature
+Check the owner’s permissions for this session before starting. These instructions
+grant no access to additional checkouts, downloads, samples or model calls.
+
+- Follow [the session and base rules](implementation-plan.md#the-contracts-and-their-slices).
+  Verify the assigned checkout, branch and pinned `stage` commit before the first edit. Commit and push the feature
   branch; never merge. Open a draft and run `pr-review-fix-loop`.
 - **Judged scans:** only the scans of the list of [D-3](#d-3--offline-and-judged), which the owner approved, only on
   the lead's word for each, only through `checkpoint --judged`. Never print or save the key. Never start a
@@ -1313,9 +1317,9 @@ findings. Never a key or a secret.
 You implement contract 09 of the initiative "Declared facts" in Zazzles (Code Scan): the findings baseline.
 You are an Opus agent. You build a measurement. You change no product code and you write no row.
 
-Checkout: the worktree scan-app-iteration. Branch: scan-declared-facts-09-findings-baseline, created by the lead
-from scan-declared-facts-plan. Verify with pwd, git branch --show-current and git status before any edit. Use no
-other worktree.
+Use only the assigned worktree for session B. The lead creates scan-declared-facts-09-findings-baseline
+from the stage commit pinned for this slice under “The contracts and their slices” in the implementation plan.
+Verify the path, branch, status and commit before editing. Follow the plan’s rechecks after a merge.
 
 Read first, in this order:
 1. AGENTS.md, .zazz/standards/design-principles.md (required: its four principles and five questions bind this
@@ -1351,7 +1355,7 @@ every subagent with its model in your report. Do not use Fable for a subagent.
 Do not open the detail of a held-out sample: its reports, its callee list, its moved records. The script writes them
 under held-out/, and the evaluator reads them.
 
-Deliver: commits on the branch, a draft pull request against scan-declared-facts-plan with the counts of the
+Deliver: commits on the branch, a draft pull request against stage with the counts of the
 baseline, the decided share, the names table, the lines of the pass rule, the requests of each judged scan, the number of class entries, the recorded search for the callee gaps,
 the mutation lists, your statement that you opened no key, and the commands with their results. Do not merge.
 ```
@@ -1369,3 +1373,18 @@ the folder of the reports. It is an Opus agent, and its description starts with 
 | 2026-12-28 | Review pass 3 of pull request #894, findings P3-Spec-1, P3-Spec-2 and P3-Std-1 | Whether a change waits for this contract is stated once, in the plan, and the header, the reason, invariant 1, section 3 and D-10 link to it: the rules bind every change of track 2, and the build comes before the first verdict for a language group. No acceptance criterion changes. Restatements of other documents are replaced by links: what the two tests do (contract 20), the totals of the fresh run and the trial (the plan), the plan's count of changes, and the question on the gate of the names test (contract 20). |
 | 2026-12-29 | Review pass 4 of pull request #894, the last, finding P4-Spec-5, and the owner's answers to the questions of contract 20 | D-6, D-9 and D-12 state their own rules without citing plan text that does not exist: the five gap kinds, at most three cases, what is cut, and the three numbers of the names page. The gate of the names test is named as decided after the launch. No criterion changes. |
 | 2026-12-29 | Review pass 2 of pull request #904, finding P2-Spec-1 | D-12 and section 10 no longer say that a gate on the count of the names test is still to be decided. They link to [the plan](implementation-plan.md#enforcement-by-an-analyzer), which is the place of record. No criterion changes. |
+
+### 2026-12-30 23:24 UTC — Start independent work from stage
+
+**Source.** The owner’s [two-session decision](implementation-plan.md#two-sessions-after-track-1)
+and [review of #1015](https://github.com/zazzcode/zazzles/pull/1015#issuecomment-8237905599).
+
+**Changed sections.** Updated the header and sections 3, 5 and 12.
+
+**Rationale.** The original planning branch predates the reader changes already on stage.
+
+**Summary.** Use the checkout assigned to session B and the stage commit recorded for this slice.
+Target `stage` with the independent PR. The prerequisites and expected results stay the same.
+
+**Verification impact.** Check the checkout, base and PR target together. Repeat affected
+comparisons after either session merges a change.

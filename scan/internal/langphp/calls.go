@@ -387,12 +387,14 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 			f.headerUse(n, nodes[0], values[0])
 			return phpValue{}
 		}
-	case "die", "exit":
-		return phpValue{}
 	case "print":
 		if len(values) >= 1 {
 			f.diagnosticOutput(n, values[0])
 			f.render(n, values[0])
+			return phpValue{}
+		}
+	default:
+		if phpExitName(qname) {
 			return phpValue{}
 		}
 	}

@@ -521,3 +521,15 @@ var phpSymfonyInputMethods = declare(lang.PHP, tagInput, map[string]PHPSymfonyIn
 	PHPSymfonyGetPathname:                {},
 	PHPSymfonyGetRealPath:                {},
 })
+
+// PHPDie is also the only bare name checked by the PHP path reader.
+const PHPDie = "die"
+
+// PHPExitCall marks a function name the PHP reader treats as ending a path.
+type PHPExitCall struct{}
+
+// PHPExitCalls uses the name prepared by each caller.
+var PHPExitCalls = declare(lang.PHP, tagControlFlow, map[string]PHPExitCall{
+	PHPDie: {},
+	"exit": {},
+})

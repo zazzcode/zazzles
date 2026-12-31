@@ -65,6 +65,7 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 | First recorded | Document |
 | --- | --- |
 | 2026-12-31 | [66 — PHP Doctrine fluent setters](66-php-doctrine-setters.md) |
+| 2026-12-31 | [67 — PHP Doctrine builder text and roots](67-php-doctrine-builder.md) |
 | 2026-12-30 | [38 — JavaScript database package names](38-js-store-packages.md) |
 | 2026-12-30 | [39 — JavaScript Prisma method names](39-js-prisma-methods.md) |
 | 2026-12-30 | [40 — JavaScript model write names](40-js-model-writes.md) |

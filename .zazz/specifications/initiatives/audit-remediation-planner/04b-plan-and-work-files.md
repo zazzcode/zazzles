@@ -20,6 +20,7 @@ first before we build more on the remediation. process", "and make sure document
 | Slice | What it does | Needs |
 |---|---|---|
 | 04b-1 | One form for the work file and the list, one reader, and the guides | 09a, 09b |
+| 04b-1b | The published schema of the work file, a sample after the work, and the whole flow in "How it works" (owner, 2026-12-30: "all this needs to be documented and reference sample json and html") | 04b-1 |
 | 04b-2 | The Agent writes the work file after each pull request, and runs `audit report` | [04](implementation-plan.md#the-specifications); the owner's word on the card texts |
 
 04b-1 changes nothing under `agent/`, and neither the plan record nor its schema or `algorithm`.
@@ -74,6 +75,7 @@ refuses a list with a mistake: page and plan stay, one line says why, exit 3. Be
 | `internal/planpage/work_test.go`, `work_styles_test.go` | One that was not made has the keys of D-1 | D-1 |
 | `TestWorkOfAnotherLabel` in `sentences_test.go` | Compares what a reader sees, without the list, because the list now names the ecosystem | D-1 |
 | Three `*.work.json` under `internal/planpage/testdata/work/` | The new form with the same values | D-1 |
+| `TestSchemaKeywordSubset` | One more schema in the list | 04b-1b |
 | Ten `remediation-plan.html` of the samples | Only the list, the words of the script, the script and its hash | D-1 |
 
 The approved pages after the work do not change.
@@ -98,6 +100,8 @@ The approved pages after the work do not change.
 | 5 | A page that is drawn again keeps every value | `TestListIsKept`, `TestReportKeepsTheList` |
 | 6 | A page of before is drawn again, or refused with the name of the file | `TestListIsKept` |
 | 7 | The guides say who writes which file, and what the Agent does not do yet | Read by the reviewer |
+| 8 | The published schema has the states and results of the reader, and the list in every published page fits it | `TestSchemaOfTheWork` |
+| 9 | The published sample after the work is what Audit draws from its two files | `TestAuditPlanningGalleryAfterTheWork` |
 
 ## Open
 

@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/zazzcode/zazzles/audit/internal/schema"
 	"github.com/zazzcode/zazzles/internal/planpage"
 	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
@@ -177,4 +178,78 @@ func TestReportDrawsTheWork(t *testing.T) {
 			t.Errorf("stderr %q", got.stderr)
 		}
 	})
+}
+
+// The published sample shows the page after the work, and the record that it is drawn from.
+func TestAuditPlanningGalleryAfterTheWork(t *testing.T) {
+	sample := filepath.Join("..", "..", "docs", "samples", "dependency-audit", "vuln-yarn-classic")
+	work := get(t, filepath.Join(sample, "after-the-work", planWorkName))
+	if err := schema.Validate(schema.RemediationWork, work, schema.Current); err != nil {
+		t.Fatal(err)
+	}
+	out := t.TempDir()
+	for name, data := range map[string][]byte{planName: get(t, filepath.Join(sample, planName)), planWorkName: work} {
+		if err := os.WriteFile(filepath.Join(out, name), data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var page bytes.Buffer
+	if err := drawPlanWork(out, &page); err != nil {
+		t.Fatal(err)
+	}
+	sampleFile(t, filepath.Join(sample, "after-the-work", planPageName), page.Bytes())
+}
+
+// The schema has the fields, states and results that the reader has, and the list in every published page fits it.
+func TestSchemaOfTheWork(t *testing.T) {
+	if name, ok := schema.ForIdentifier(remediationplan.WorkSchema); !ok || name != schema.RemediationWork {
+		t.Errorf("%s has the schema %q", remediationplan.WorkSchema, name)
+	}
+	request := func(change func(*remediationplan.Request)) error {
+		r := remediationplan.Request{Unit: "tests", Name: "Pull request 1 of 1", Title: "Working tests", State: remediationplan.WorkOpen, Number: 7,
+			URL: "https://git.example/app/pull/7", Tests: remediationplan.TestsNotRun, Note: "Begun."}
+		change(&r)
+		data, err := json.Marshal(remediationplan.Work{About: "For who reads it.", Schema: remediationplan.WorkSchema, PlanSHA256: strings.Repeat("a", 64), ReadAt: "2026-12-30T12:00:00Z",
+			Projects: []remediationplan.WorkProject{{Dir: ".", Ecosystem: "npm", Requests: []remediationplan.Request{r}}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return schema.Validate(schema.RemediationWork, data, schema.Current)
+	}
+	for _, state := range []string{remediationplan.WorkPlanned, remediationplan.WorkOpen, remediationplan.WorkReady, remediationplan.WorkMerged, remediationplan.WorkClosed, remediationplan.WorkNotMade} {
+		if err := request(func(r *remediationplan.Request) { r.State = state }); err != nil {
+			t.Errorf("state %s: %v", state, err)
+		}
+	}
+	for _, result := range []string{remediationplan.TestsPassed, remediationplan.TestsFailed, remediationplan.TestsNotRun} {
+		if err := request(func(r *remediationplan.Request) { r.Tests = result }); err != nil {
+			t.Errorf("tests %s: %v", result, err)
+		}
+	}
+	for name, change := range map[string]func(*remediationplan.Request){
+		"state":   func(r *remediationplan.Request) { r.State = "Merged" },
+		"tests":   func(r *remediationplan.Request) { r.Tests = "green" },
+		"address": func(r *remediationplan.Request) { r.URL = "https://git.example/app/pull/7?token=1" },
+	} {
+		if request(change) == nil {
+			t.Errorf("the schema takes a wrong %s", name)
+		}
+	}
+	pages, err := filepath.Glob(filepath.Join("..", "..", "docs", "samples", "dependency-audit", "*", planPageName))
+	if err != nil || len(pages) == 0 {
+		t.Fatal("no published page", err)
+	}
+	for _, page := range pages {
+		list, err := planpage.ReadList(get(t, page))
+		if err != nil || list == nil {
+			t.Fatal(page, err)
+		}
+		data, err := json.Marshal(list)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := schema.Validate(schema.RemediationWork, data, schema.Current); err != nil {
+			t.Errorf("the list in %s: %v", page, err)
+		}
+	}
 }

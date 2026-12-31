@@ -160,7 +160,7 @@ No assertion about a fact becomes weaker. When a test holds both, the part about
 | Slice | Branch | Base | Counted files | Boundary check |
 | --- | --- | --- | --- | --- |
 | 15a: the digest gives fact and plan as separate parts, the contract, two older samples | `audit-report-findings-only` | `stage` | 18, and 2 generated | No golden page and no other sample changes |
-| 15b: the page, its tests, the samples, the standard | `audit-report-page` | 15a | 70, and 13 generated | P1 to P7 |
+| 15b: the page, its tests, the samples, the standard | `audit-report-page` | 15a | 73, and 13 generated | P1 to P7 |
 | 15c: the guides | `audit-report-guides` | 15b | 11 | The guides name only parts that the page has |
 | 15d: the code that nothing uses any more | `audit-report-unused-code` | 15c | 37 | No published page and no golden changes by a byte |
 | 15e: the header of the plan page, `Zazzles \| Dependency Audit`, asked for by the owner on 2026-12-30 | `audit-report-header` | 15d | 4, and 13 generated | Only the header changes on a page |

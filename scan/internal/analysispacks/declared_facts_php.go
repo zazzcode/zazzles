@@ -830,3 +830,13 @@ var PHPMailMethods = declare(lang.PHP, accountFamilyName, map[string]PHPMailMeth
 	"subject": PHPMailContent,
 	"context": PHPMailContent,
 })
+
+// PHPInvocationMethod is the zero-based position of a method in a callable object search.
+type PHPInvocationMethod uint8
+
+// PHPInvocationMethods gives the order in which an object can supply a function.
+var PHPInvocationMethods = declare(lang.PHP, tagNameResolution, map[string]PHPInvocationMethod{
+	"__invoke": 0,
+	"handle":   1,
+	"process":  2,
+})

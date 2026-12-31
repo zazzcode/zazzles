@@ -39,10 +39,14 @@ give each `PHPInvocationMethod` a zero-based position.
 | `process` | 2 |
 
 In [function_refs.go](../../../../scan/internal/langphp/function_refs.go)
-build the existing ordered list at startup. Get each key's position
-once and put the name there. The startup call to `Names` sorts a fresh slice.
+build the existing ordered list at startup. The call to `Names`
+returns a fresh slice sorted by spelling. Sort that slice by
+position, reading two ranks per comparison. Avoid indexing a slice
+with a declared value. A broken rank must fail the table test
+without preventing the test binary from starting.
 Keep a single list of keys. There is no per-call sort, table lookup
-or registry walk. Check that the positions cover the list exactly. The current names happen to sort into priority order.
+or registry walk. Check that the positions cover the list exactly.
+The current names happen to sort into priority order.
 Changing the priorities must change the order even when all keys stay.
 
 Keep the existing loop in `invoked`. Finish the full search for one
@@ -181,3 +185,6 @@ Leave Track 2, #921, the report, CI, standards, skills and goldens alone.
 - 2026-12-31 · The independent design review confirmed the role and
   separated method attempts from class lookups, raw words from the
   filtered list and startup sorting from work on each call.
+- 2026-12-31 · The out-of-range control stopped the first design
+  during package initialization. Reuse the fresh slice and sort by
+  priority at startup so the tests can identify the bad declaration.

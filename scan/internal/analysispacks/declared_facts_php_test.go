@@ -532,3 +532,40 @@ func TestPHPMailMethods(t *testing.T) {
 		t.Errorf("%d hits, %g allocations", hits, allocs)
 	}
 }
+
+func TestPHPInvocationMethods(t *testing.T) {
+	want := []string{"__invoke", "handle", "process"}
+	keys := PHPInvocationMethods.Names()
+	if len(keys) != len(want) {
+		t.Fatalf("got %v, want %v", keys, want)
+	}
+	seen := make([]bool, len(want))
+	for _, key := range keys {
+		pos, ok := PHPInvocationMethods.Get(key)
+		if !ok || int(pos) >= len(want) || seen[pos] {
+			t.Fatalf("invalid position %d for %q, present %t", pos, key, ok)
+		}
+		seen[pos] = true
+		if key != want[pos] {
+			t.Errorf("position %d has %q, want %q", pos, key, want[pos])
+		}
+	}
+	for _, key := range []string{"", "invoke", "__INVOKE", "Handle", "handle ", "handler", "Process", "processes"} {
+		if _, ok := PHPInvocationMethods.Get(key); ok {
+			t.Errorf("unexpected match for %q", key)
+		}
+	}
+	probes := append(keys, "other")
+	hits := 0
+	allocs := testing.AllocsPerRun(1000, func() {
+		hits = 0
+		for _, key := range probes {
+			if _, ok := PHPInvocationMethods.Get(key); ok {
+				hits++
+			}
+		}
+	})
+	if hits != len(want) || allocs != 0 {
+		t.Errorf("%d hits, %g allocations", hits, allocs)
+	}
+}

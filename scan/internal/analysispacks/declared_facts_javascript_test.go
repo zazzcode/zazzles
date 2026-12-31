@@ -277,3 +277,30 @@ func TestJSCallbackLookup(t *testing.T) {
 		t.Errorf("lookups allocated %g times, want zero", allocs)
 	}
 }
+
+// TestJSLogMethodRows checks all three memberships independently of
+// the reader. Swapping two constants must fail even if the names agree.
+func TestJSLogMethodRows(t *testing.T) {
+	shared := []string{JSLogDebug, JSLogError, JSLogInfo, JSLogSilly, JSLogVerbose, JSLogWarn}
+	if !slices.Equal(shared, []string{"debug", "error", "info", "silly", "verbose", "warn"}) {
+		t.Errorf("middleware constants = %q", shared)
+	}
+	keys := []string{"debug", "error", "fatal", "http", "info", "log", "silly", "trace", "verbose", "warn"}
+	if got := JSLogMethods.Names(); !slices.Equal(got, keys) {
+		t.Errorf("logger methods = %q, want %q", got, keys)
+	}
+	for _, name := range append(keys, "", "Info", "console.log", "createLogger", "trace ", "other") {
+		want := JSLogMethod{
+			Console: slices.Contains([]string{"log", "info", "warn", "error", "debug", "trace"}, name),
+			Winston: slices.Contains([]string{"log", "info", "warn", "error", "debug", "verbose", "silly", "http"}, name),
+			Pino:    slices.Contains([]string{"trace", "debug", "info", "warn", "error", "fatal"}, name),
+		}
+		present := slices.Contains(keys, name)
+		if got, ok := JSLogMethods.Get(name); got != want || ok != present {
+			t.Errorf("%q = %+v, %t, want %+v, %t", name, got, ok, want, present)
+		}
+		if n := testing.AllocsPerRun(100, func() { JSLogMethods.Get(name) }); n != 0 {
+			t.Errorf("%q lookup made %v allocations", name, n)
+		}
+	}
+}

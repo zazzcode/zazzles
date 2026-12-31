@@ -65,9 +65,11 @@ langjava	values.go	valueWalk.step	value	a value in the explanation of the step l
 langjava	values.go	valueWalk.union	value	a value in the explanation of an unread call
 langjs	account.go	digestChain	update	the update method in a digest chain
 langjs	account.go	moduleSet.recordPasswordHash	has	a verb in the text of a report
+langjs	account.go	moduleSet.recordPasswordHash	http	the HTTP entry kind
 langjs	analysis.go	moduleSet.handler	has	a verb in the text of a report
 langjs	analysis.go	moduleSet.javascriptReport	has	a verb in the text of a report
 langjs	analysis.go	moduleSet.javascriptReport	query	a word in the text about query documents
+langjs	authorization.go	moduleSet.authorizationCandidates	http	the HTTP entry kind
 langjs	authorization.go	moduleSet.authzSelectorOf	update	an operation label for a write after the method has been matched
 langjs	authorization.go	moduleSet.recordAuthorization	keys	record selector keys in scope description
 langjs	authorization.go	moduleSet.recordAuthorization	update	the operation label of a recorded write
@@ -79,6 +81,7 @@ langjs	binding_index.go	buildBindingIndex	delete	the JavaScript delete operator
 langjs	callable_summary_scan.go	readOnlyUse	delete	the JavaScript delete operator
 langjs	callable_summary_scan.go	summaryWalker.walk	delete	the JavaScript delete operator
 langjs	checks.go	missingSQLSink	slice	extent of helper analysis
+langjs	checks.go	moduleSet.buildChecks	http	the HTTP entry kind
 langjs	claim_assembly.go	moduleSet.assembleClaims	at	source location in formatted evidence
 langjs	code_libraries.go	flow.metaNavigation	redirect	the family recorded for meta refresh
 langjs	code_libraries.go	sandboxInstanceBinding	run	a method for running code in a sandbox
@@ -100,6 +103,7 @@ langjs	configuration.go	moduleSet.directoryContents	from	missing directory expla
 langjs	configuration.go	moduleSet.directoryListing	every	request scope quantifier
 langjs	configuration.go	moduleSet.directoryReferences	at	directory reference count
 langjs	configured_logging.go	flow.configurationProjection	hostname	a URL field
+langjs	configured_logging.go	flow.configurationRead	http	the HTTP entry kind
 langjs	configured_logging.go	flow.configuredSigning	sign	a signing operation on a token library
 langjs	control_context_loops.go	loopIsInert	delete	the JavaScript delete operator
 langjs	crypto_transfer.go	nativeHashHex	update	the update method of a native hash
@@ -109,6 +113,7 @@ langjs	directory_artifacts.go	moduleSet.directoryArtifacts	entries	directory inv
 langjs	directory_artifacts.go	moduleSet.directoryWriteEvidence	at	runtime log description
 langjs	directory_artifacts.go	moduleSet.directoryWriteEvidence	log	a word in the description of the output file
 langjs	discovery_verify.go	DiscoveryVerifier.Verify	from	proposal rejection message
+langjs	discovery_verify.go	DiscoveryVerifier.Verify	http	the HTTP entry kind
 langjs	document_operand_checks.go	operandProof.catchFacts	at	line number in operand evidence
 langjs	document_operand_checks.go	operandProof.catchFacts	catch	exception block description
 langjs	document_operand_checks.go	operandProof.checkFacts	at	line number in operand evidence
@@ -144,6 +149,7 @@ langjs	document_operand_types.go	moduleSet.documentOperandTypes	update	a word in
 langjs	document_operand_types.go	moduleSet.documentOperandTypes	values	equality and validation explanation
 langjs	enumeration.go	branchResponses	redirect	a response method
 langjs	exposure.go	expressEnvSetting	get	a setting read from an Express application
+langjs	exposure.go	moduleSet.entriesFor	http	the HTTP entry kind
 langjs	express_access.go	libraryCallEvidence	every	request rejection count
 langjs	express_access.go	libraryCallEvidence	random	an adjective in the explanation of a fresh value
 langjs	express_access.go	responseEnders	redirect	a method that ends a response
@@ -170,6 +176,7 @@ langjs	graphql_entries.go	moduleSet.graphqlFieldEntry	map	resolver dictionary no
 langjs	graphql_entries.go	moduleSet.graphqlFieldEntry	query	a GraphQL operation kind
 langjs	graphql_entries.go	moduleSet.graphqlServer	map	resolver dictionary noun
 langjs	graphql_inputs.go	graphqlInputs	at	maximum parameter count
+langjs	graphql_inputs.go	graphqlInputs	info	the fourth resolver parameter role
 langjs	graphql_schema.go	graphqlSDL.lex	at	lexical error offset
 langjs	graphql_schema.go	graphqlSDL.read	type	the GraphQL schema keyword and related messages
 langjs	grpc_entries.go	moduleSet.grpcService	from	missing service or handler description
@@ -190,10 +197,9 @@ langjs	log_access.go	requestContainers	query	the name of the query part of a req
 langjs	log_classes.go	contentPreservingCall	toString	a method that retains content by last name
 langjs	log_classes.go	flow.classifyLogDeps	has	a verb in the text of a report
 langjs	log_classes.go	flow.classifyLogDeps	log	a word in the description of a logging destination
-langjs	log_sinks.go	consoleMethods	log	a logging method of console
-langjs	log_sinks.go	winstonMethods	log	a logging method of Winston
 langjs	log_writes.go	logSyntax.Runs	increment	the name of the increment field of a loop in the syntax tree
 langjs	log_writes.go	logSyntax.Writes	delete	the JavaScript delete operator
+langjs	mass_assignment.go	moduleSet.massAssignmentCandidates	http	the HTTP entry kind
 langjs	mass_assignment.go	moduleSet.wholeBag	query	the name of the query part of a request
 langjs	module_members.go	objectMember	get	a JavaScript getter token
 langjs	modules.go	objectMethod	get	a JavaScript getter token
@@ -207,6 +213,7 @@ langjs	next_gssp.go	moduleSet.pagesPageEntries	at	build time description
 langjs	next_gssp.go	moduleSet.pagesPageEntries	has	a verb in the text of a report
 langjs	next_gssp.go	moduleSet.pagesPageEntries	query	the name of the query part of a request
 langjs	next_handlers.go	moduleSet.analyzeNextHandler	has	a verb in the text of a report
+langjs	next_handlers.go	moduleSet.analyzeNextHandler	http	the HTTP entry kind
 langjs	next_handlers.go	moduleSet.nextClaimFacts	at	source location in formatted evidence
 langjs	next_handlers.go	moduleSet.nextHandler	has	a verb in the text of a report
 langjs	next_practice.go	moduleSet.practiceClientRequest	query	a word in a message about the query string of a URL
@@ -217,11 +224,14 @@ langjs	next_practice.go	moduleSet.practiceUse	redirect	a word in the practice ti
 langjs	next_practice_cache.go	practiceCacheSources	get	a read from the Next.js request context
 langjs	next_practice_config.go	practiceImageConfig	has	a verb in the text of a report
 langjs	next_practice_config.go	practiceImageConfig	hostname	a Next.js image pattern field and related messages
+langjs	next_practice_controls.go	practiceMessageUnenforced	http	a URL scheme
 langjs	next_practice_extended.go	moduleSet.practiceSensitiveResponses	every	validation scope quantifier
 langjs	next_practice_values.go	practiceObjectUnescaped	delete	the JavaScript delete operator
+langjs	next_routes.go	nextRouteInventory	error	prose about a syntax error
 langjs	node_discovery.go	moduleSet.nodeDiscoveryAlternatives	has	a verb in the text of a report
 langjs	node_http_controls.go	moduleSet.nodeHTTPControls	from	hook origin message
 langjs	node_http_controls.go	moduleSet.nodeHTTPControls	has	a verb in the text of a report
+langjs	node_input_facts.go	moduleSet.nodeInputFacts	http	the acquisition label in HTTP input facts
 langjs	node_input_facts.go	moduleSet.nodeInputFacts	query	the name of the query part of a request
 langjs	node_input_facts.go	moduleSet.nodeInputFacts	replace	parameter replacement wording
 langjs	node_input_facts.go	moduleSet.nodeInputFacts	values	parameter replacement wording
@@ -232,12 +242,15 @@ langjs	outbound_ssrf.go	axiosURLMethods	delete	an HTTP method on an Axios client
 langjs	outbound_ssrf.go	axiosURLMethods	get	an HTTP client method
 langjs	outbound_ssrf.go	flow.httpOptionsDestination	hostname	a field in HTTP options
 langjs	outbound_ssrf.go	flow.nodeHTTPOperation	get	an HTTP client method
+langjs	outbound_ssrf.go	flow.nodeHTTPOperation	http	the module prefix of a recorded Node operation
+langjs	outbound_ssrf.go	nodeHTTPModule	http	the name of a built-in Node module
 langjs	owner_reference.go	moduleSet.ownerReferenceGaps	has	a verb in the text of a report
 langjs	owner_reference.go	overwriteNote	some	middleware overwrite quantifier
 langjs	package_origin_records.go	flow.recordStore	type	a type constraint in a message
 langjs	page_calls.go	flow.recordValues	has	a verb in the text of a report
 langjs	page_calls.go	nodeStandard	child_process	a module of Node itself, in a list with another meaning: a module that renders no page
 langjs	page_calls.go	nodeStandard	fs	a module of Node itself, in a list with another meaning: a module that renders no page
+langjs	page_calls.go	nodeStandard	http	a built-in Node module name
 langjs	path_component.go	moduleSet.pathComponentProof	join	path module composition, separate from array joining
 langjs	path_component_reducer.go	componentPureExpression	delete	the JavaScript delete operator
 langjs	path_modeled.go	jsMutatingCollectionMethods	delete	the delete method on a mutable JavaScript collection
@@ -245,6 +258,7 @@ langjs	path_modeled.go	pathModuleOps	join	path module composition, separate from
 langjs	path_modeled.go	responseMethods	redirect	a response method
 langjs	path_node.go	jsPathBuilder.operand	raw	a protection label
 langjs	path_render.go	flow.pathRenderCall	hbs	the view engine of Express whose layout option names a file: the setting, the extension and the package, of a path record
+langjs	pollution.go	flow.pollutionKeyCapacity	http	the HTTP entry kind
 langjs	pollution.go	flow.recordPollution	raw	a protection label
 langjs	pollution_lodash.go	lodashMergeVersion	lodash	the same package, read for the family pollution: its names have not moved to a table yet
 langjs	pollution_lodash.go	lodashPollutionVersion	lodash	the same package, read for the family pollution: its names have not moved to a table yet
@@ -276,17 +290,22 @@ langjs	query_shape.go	flow.validationGap	query	a word in the message about query
 langjs	query_shape.go	requestFieldNode	query	the name of the query part of a request
 langjs	react_flow.go	flow.reactCall	replace	Next router navigation
 langjs	redirect_guards.go	moduleSet.interpreterGuards	has	a boolean method on a collection
+langjs	redirect_guards.go	moduleSet.redirectRestrictionEvidence	http	a parsed URL scheme
 langjs	redirect_normalization.go	fixedOriginOperand	hostname	a URL property
+langjs	redirect_normalization.go	redirectAtoms.callAtom	http	a parsed URL scheme
 langjs	redirect_normalization.go	redirectAtoms.originAtom	hostname	a URL property
 langjs	rendered_document.go	moduleSet.fileDocumentation	from	rendering source wording
+langjs	rendered_document.go	moduleSet.fileDocumentation	info	a field in a resolved OpenAPI or Swagger file and the text describing it
 langjs	rendered_document.go	moduleSet.renderedDocumentation	from	rendering source wording
 langjs	rendered_document_content.go	documentProfile.scalar	includes	document contents summary
 langjs	rendered_document_content.go	documentProfile.summary	values	document contents summary
+langjs	rendered_document_content.go	moduleSet.inlineDocumentation	info	a field in an inline OpenAPI or Swagger declaration and the text describing it
 langjs	resources.go	moduleSet.generatedResource	delete	an action on a generated HTTP resource
 langjs	resources.go	moduleSet.generatedResource	update	an action on a generated HTTP resource
 langjs	resources.go	moduleSet.recordGeneratedAuthorization	delete	an action on a generated HTTP resource
 langjs	resources.go	moduleSet.recordGeneratedAuthorization	keys	record selector keys in scope description
 langjs	resources.go	moduleSet.recordGeneratedAuthorization	update	an action on a generated HTTP resource
+langjs	response_disclosure.go	flow.useDisclosure	http	the HTTP entry kind
 langjs	response_disclosure.go	moduleSet.finishResponseDisclosures	from	response scope wording
 langjs	response_disclosure_models.go	moduleSet.sequelizeDisclosureModel	toJSON	a serializer on a model or model value
 langjs	response_disclosure_mongoose.go	mongooseSerializer	toJSON	a serializer on a model or model value
@@ -300,10 +319,12 @@ langjs	router_mounts.go	moduleSet.holdsRouters	all	the routing method for all HT
 langjs	router_mounts.go	moduleSet.readMount	all	the routing method for all HTTP verbs
 langjs	router_objects.go	moduleSet.routeReceiver	all	the routing method for all HTTP verbs
 langjs	router_places.go	mountPlace.noteOpen	at	router mount location text
+langjs	routes.go	extractFile	error	prose about a syntax error
 langjs	routes.go	methods	all	a route verb label for any HTTP method
 langjs	routes.go	methods	delete	the HTTP delete route method
 langjs	routes.go	methods	get	the HTTP GET route verb
 langjs	sql_text_record.go	flow.sqlTextBuild	query	a word in the message about executable query text
+langjs	ssrf_scheme_tests.go	moduleSet.urlSchemeOnlyTests	http	a scheme prefix and the corresponding bare scheme spelling
 langjs	template_tags.go	readTemplate	ejs	the extension of a page file, which selects the reader of its tags
 langjs	template_tags.go	readTemplate	handlebars	the extension of a page file, which selects the reader of its tags
 langjs	template_tags.go	readTemplate	hbs	the extension of a page file, which selects the reader of its tags
@@ -312,6 +333,7 @@ langjs	unread_calls.go	ownMethod	get	a JavaScript getter token
 langjs	upload_multer.go	moduleSet.recordUpload	raw	a protection label
 langjs	upload_served_directories.go	resolveDirectory	abs	the internal label of an absolute directory
 langjs	upload_served_directories.go	resolveDirectory	join	path module composition, separate from array joining
+langjs	web_request.go	flow.webMember	error	a field of a validation result
 langjs	web_request.go	flow.webMember	hostname	a URL property
 langjs	web_request.go	flow.webMember	type	the media type of an uploaded file
 langjs	web_request.go	flow.webValue	entries	request collection iterable source by web receiver kind
@@ -630,6 +652,7 @@ parse	command_completeness.go	commandScope	path	a path in the description of the
 parse	command_completeness.go	commandScope	process	the description of a verified process API contract
 parse	command_completeness.go	operandPathFacts	path	the heading for operand paths
 parse	configured_logging.go	ConfiguredLogging.Uses	value	a configured value in the log use explanations
+parse	entry_context.go	HTTPEntry	http	the entry kind assigned to an HTTP handler
 parse	entry_context.go	register	callable	the snapshot label for a lexical handler body
 parse	html_placement.go	HTMLPlacement.closeTag	select	the HTML element name in a closing tag
 parse	log_data_class.go	LogDataClass	cookies	a container used when classifying a logged value

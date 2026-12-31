@@ -21,7 +21,8 @@ var sensitiveMiddlewareCallees = func() map[string]bool {
 		"send": true, "json": true,
 		analysispacks.JSFind: true, analysispacks.JSFindOne: true, analysispacks.JSFindAll: true,
 		analysispacks.JSFindByID: true, analysispacks.JSFindByPK: true,
-		"info": true, "error": true, "warn": true, "debug": true, "verbose": true, "silly": true,
+		analysispacks.JSLogInfo: true, analysispacks.JSLogError: true, analysispacks.JSLogWarn: true,
+		analysispacks.JSLogDebug: true, analysispacks.JSLogVerbose: true, analysispacks.JSLogSilly: true,
 		"createLogger": true,
 		// Outbound clients (not Express router verbs).
 		"fetch": true, "axios": true,

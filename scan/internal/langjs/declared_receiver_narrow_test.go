@@ -6,7 +6,8 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
-// Keep callback and receiver inputs distinguishable even when both are present.
+// TestJSReceiverReact gives the receiver and callback different inputs so a handled
+// call cannot hide the wrong source.
 func TestJSReceiverReact(t *testing.T) {
 	for _, tc := range []struct {
 		method, source string
@@ -45,6 +46,8 @@ func checkReceiverInput(t *testing.T, v value, want string) {
 	}
 }
 
+// TestJSReceiverClientSelection distinguishes a selector on a jQuery node from the
+// same method on an ordinary value.
 func TestJSReceiverClientSelection(t *testing.T) {
 	for _, method := range []string{"find", "closest", "map"} {
 		for _, jquery := range []bool{true, false} {
@@ -66,6 +69,8 @@ func TestJSReceiverClientSelection(t *testing.T) {
 	}
 }
 
+// TestJSReceiverStorageArgument checks both parameter positions because the suffix
+// decides which one receives the input.
 func TestJSReceiverStorageArgument(t *testing.T) {
 	for _, tc := range []struct {
 		method string
@@ -86,6 +91,8 @@ func TestJSReceiverStorageArgument(t *testing.T) {
 	}
 }
 
+// TestJSReceiverKeyLoop keeps key iteration narrower than callback membership and
+// checks which value a reduction returns.
 func TestJSReceiverKeyLoop(t *testing.T) {
 	for _, tc := range []struct {
 		call       string
@@ -112,6 +119,8 @@ func TestJSReceiverKeyLoop(t *testing.T) {
 	}
 }
 
+// TestJSReceiverJoinText requires the literal dot and complete expression because a
+// partial match would accept unrelated text.
 func TestJSReceiverJoinText(t *testing.T) {
 	if catchAllJoinText.NumSubexp() != 0 {
 		t.Fatal("unexpected capture")

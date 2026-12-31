@@ -6,7 +6,8 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
-// The same spelling serves different questions about a string.
+// TestJSReceiverStringUses keeps three string decisions independent even when they
+// share a method name.
 func TestJSReceiverStringUses(t *testing.T) {
 	for _, tc := range []struct {
 		method                     string
@@ -29,7 +30,8 @@ func TestJSReceiverStringUses(t *testing.T) {
 	}
 }
 
-// An index can be checked inside a helper but is not itself a boolean.
+// TestJSReceiverPredicates distinguishes an index checked in a helper from a boolean
+// used directly.
 func TestJSReceiverPredicates(t *testing.T) {
 	for _, tc := range []struct {
 		method          string

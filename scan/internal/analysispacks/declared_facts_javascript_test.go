@@ -221,6 +221,8 @@ func checkJSExitLookup[T any](t *testing.T, table *Table[T], want []string) {
 	}
 }
 
+// TestJSReceiverReadLookup checks exact names and misses together because both paths
+// run as the reader builds its write cache.
 func TestJSReceiverReadLookup(t *testing.T) {
 	want := []string{
 		"at", "concat", "entries", "every", "filter", "find", "flat", "flatMap", "forEach",

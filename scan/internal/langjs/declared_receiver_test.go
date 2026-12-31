@@ -20,6 +20,8 @@ var receiverExamples = []struct {
 	{"push indexof FlatMap maps unknown", false, false},
 }
 
+// TestJSReceiverRoles keeps read and callback membership independent because some
+// names serve both roles.
 func TestJSReceiverRoles(t *testing.T) {
 	for _, group := range receiverExamples {
 		for _, name := range strings.Fields(group.names) {
@@ -51,6 +53,8 @@ func parsedReceiverCall(t testing.TB, file, text string) (*flow, *sitter.Node) {
 	return f, calls[0]
 }
 
+// TestJSReceiverBindings varies the binding because resolution can bypass callback
+// lookup while the property still decides writes.
 func TestJSReceiverBindings(t *testing.T) {
 	for _, tc := range []struct {
 		source          string
@@ -86,6 +90,8 @@ func checkReceiverWrites(t *testing.T, m *sourceModule, name, by string, methods
 	}
 }
 
+// TestJSReceiverCache queries both ways first because the cached counts must answer
+// either question.
 func TestJSReceiverCache(t *testing.T) {
 	for _, first := range []bool{false, true} {
 		for _, tc := range []struct {
@@ -118,6 +124,8 @@ func TestJSReceiverCache(t *testing.T) {
 	}
 }
 
+// TestJSReceiverTargets separates writes to a parent or child from method calls on
+// the exact target.
 func TestJSReceiverTargets(t *testing.T) {
 	for _, tc := range []struct {
 		source, target    string
@@ -143,6 +151,8 @@ func TestJSReceiverTargets(t *testing.T) {
 	}
 }
 
+// TestJSReceiverChangedLater keeps the alias distinct from its initializer because
+// only the name used for a call gets its marker.
 func TestJSReceiverChangedLater(t *testing.T) {
 	for _, tc := range []struct {
 		value   string
@@ -163,6 +173,8 @@ func TestJSReceiverChangedLater(t *testing.T) {
 	}
 }
 
+// TestJSReceiverSeeds isolates changes to a loop variable from changes to the handler
+// it names.
 func TestJSReceiverSeeds(t *testing.T) {
 	for _, statement := range []string{"", "item.sort()", "handler.sort()", "item.map(fn)", "handler.map(fn)"} {
 		t.Run(statement, func(t *testing.T) {
@@ -192,6 +204,8 @@ func TestJSReceiverSeeds(t *testing.T) {
 	}
 }
 
+// BenchmarkJSReceiverWrites reuses the parsed module and bindings to separate the
+// cost of filling the cache from reading it.
 func BenchmarkJSReceiverWrites(b *testing.B) {
 	for _, reset := range []bool{false, true} {
 		label := "cached"

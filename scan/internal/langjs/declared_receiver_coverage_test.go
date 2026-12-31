@@ -9,7 +9,8 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/lang"
 )
 
-// Keep this check separate so the parsed examples run on the original reader too.
+// TestJSReceiverCoverage keeps registration checks separate so the parsed examples
+// also run on the original reader.
 func TestJSReceiverCoverage(t *testing.T) {
 	var examples []string
 	for _, group := range receiverExamples {

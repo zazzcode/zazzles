@@ -185,3 +185,9 @@ found that a group comment left the twelve shared names unexplained
 when read individually. Each name now explains its other use. The draft
 also names the standards checked and explains the human review level.
 No criteria or reader decisions changed.
+
+[Review two](https://github.com/zazzcode/zazzles/pull/1037#issuecomment-8244272026)
+extended the documentation check to the tests and benchmark. Each
+now explains why the distinction matters. The benchmark reuses the
+parsed module and its bindings. Only the write cache is rebuilt.
+Test selection, assertions, benchmark work and criteria stay the same.

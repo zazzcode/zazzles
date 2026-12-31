@@ -17,7 +17,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 | First recorded | Area | Initiative or individual document | Recorded state |
 | --- | --- | --- | --- |
-| 2026-12-31 | Code Scan | [Poor practice in Code Scan HTML](standalone/scan-poor-practice-clarity.md) | In review |
+| 2026-12-31 | Code Scan | [Poor practice in Code Scan HTML](standalone/scan-poor-practice-clarity.md) | In review ([#1056](https://github.com/zazzcode/zazzles/pull/1056)) |
 | 2026-12-30 | Audit | [Dependency Audit 39: a default folder for reports](audit/39-default-report-folder.md) | In review |
 | 2026-12-29 | Code Scan | [Look up a variable without copying the file's mentions](standalone/scan-page-mention-lookup.md) | Merged ([#955](https://github.com/zazzcode/zazzles/pull/955)) |
 | 2026-12-28 | Code Scan | **[Declared facts](initiatives/scan-declared-facts/index.md)** · [Documents](#declared-facts) | The second plan of 2026-12-28: centralize first, tighten second. Pull request [#894](https://github.com/zazzcode/zazzles/pull/894). The state of each document is in [its list](#declared-facts) |

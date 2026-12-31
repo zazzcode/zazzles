@@ -35,24 +35,32 @@
 <footer>One file, one script of its own, no network.</footer>
 </main>
 <template id="list-words">
-{{range .List.States}}<span class="tag{{with .Class}} {{.}}{{end}}" data-status="{{.Status}}">{{.Text}}</span>
+{{range .List.States}}<span class="tag{{with .Class}} {{.}}{{end}}" data-state="{{.Status}}">{{.Text}}</span>
+{{end}}{{range .List.Results}}<span class="tag tests{{with .Class}} {{.}}{{end}}" data-tests="{{.Status}}">{{.Text}}</span>
+{{end}}{{range .List.Boxes}}<i data-box="{{.ID}}">{{.Key}}</i>
 {{end}}<p data-word="no-address">{{.List.NoAddress}}</p>
+<p data-word="address-form">{{.List.AddressForm}}</p>
+<p data-word="plan-sha256">{{.List.Plan}}</p>
 <p data-word="number">{{.List.Number}}</p>
-<p data-word="link">Open the pull request</p>
 <p data-word="merged">{{.List.Merged}}</p>
 <p data-word="read">The states are from the list at the beginning of this file, and this page does not follow the pull requests by itself. All counts below are planned. Run Audit again to see what is fixed.</p>
 <div class="alarm" role="alert"><p><strong>The list of pull requests at the beginning of this file is not used.</strong> It has a mistake, so the boxes show what they had before somebody changed it. Correct the list and load the page again.</p></div>
 <p data-word="fewer">At least one pull request was closed or not made, so fewer packages can be fixed than this page says below.</p>
 <p data-word="broken">The list is not valid JSON.</p>
-<p data-word="form">The list needs the key pull_requests, with an entry for each planned pull request.</p>
-<p data-word="unknown-id">No box of this page has this ID.</p>
-<p data-word="twice">This ID stands in the list twice.</p>
+<p data-word="form">The list needs the key projects, and each project the key requests with its planned pull requests.</p>
+<p data-word="other-plan">The list is about another plan. Each page has the list of its own plan, so do not copy one from an older page.</p>
+<p data-word="unknown">This page has no pull request with this dir, ecosystem and unit.</p>
+<p data-word="twice">This pull request stands in the list twice.</p>
 <p data-word="missing">This pull request is missing in the list.</p>
-<p data-word="status">This status is not known. Use planned, open, ready, merged, closed or not_made.</p>
-<p data-word="no-pull-request">With this status there is no pull request, so the url has to stay “not created yet”.</p>
-<p data-word="address">The url has to be a plain https address, without a user, a query or a fragment.</p>
+<p data-word="state">This state is not known. Use planned, open, ready, merged, closed or not_made.</p>
+<p data-word="tests">This result is not known. Use passed, failed or not_run.</p>
+<p data-word="no-pull-request">In this state there is no pull request, so it has no number, the url has to stay “not created yet” and tests has to stay not_run.</p>
+<p data-word="ready">It can only be ready when its tests passed. Write passed into tests, or use the state open.</p>
+<p data-word="no-number">The url does not end with the number of the pull request, so the entry needs the key number, a whole number from 1 to 999999999.</p>
+<p data-word="number-twice">Two pull requests have this number.</p>
+<p data-word="address">The url has to be a plain https address: only ASCII characters without a space (write %20), and no user, query or fragment.</p>
 <p data-word="address-twice">Two pull requests have this address.</p>
-<p data-word="note">The note has to be a text. With the status not_made it has to say why.</p>
+<p data-word="note">The note has to be one line of at most 500 characters. In the state not_made it has to say why.</p>
 <p data-word="record">This page is drawn from remediation-work.json. Change that file and run audit report again, not this list.</p>
 </template>
 <script>{{script}}</script>

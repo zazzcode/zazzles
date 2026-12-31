@@ -7,9 +7,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -17,16 +17,27 @@ import (
 )
 
 // WorkSchema is the schema identifier of the record of the work.
-const WorkSchema = "zazzles.remediation.plan-work/v1"
+const WorkSchema = "zazzles.remediation.plan-work/v2"
 
-// WorkLimit bounds the bytes of the record of the work, and ReasonLimit the characters of a reason in it.
+// WorkLimit bounds the bytes of the record of the work, and NoteLimit the characters of a note in it.
 const (
-	WorkLimit   = 1 << 20
-	ReasonLimit = 500
+	WorkLimit = 1 << 20
+	NoteLimit = 500
 )
 
-// What became of a planned pull request.
+// NumberLimit is the largest number of a pull request, so that Go and a script read it alike.
+const NumberLimit = 999_999_999
+
+// AddressForm is the one form of the address of a pull request: plain HTTPS in the characters of RFC 3986, without a user,
+// a query or a fragment, which could hold a token. The script of the page and the schema have it from here.
+const AddressForm = `^https://[A-Za-z0-9._-]+(:[0-9]{1,5})?(/([A-Za-z0-9._~!$&'()*+,;=:@/-]|%[0-9A-Fa-f]{2})*)?$`
+
+// NoAddress stands in the place of the address while no pull request exists.
+const NoAddress = "not created yet"
+
+// What became of a planned pull request. Planned is one that nobody began.
 const (
+	WorkPlanned = "planned"
 	WorkOpen    = "open"
 	WorkReady   = "ready"
 	WorkMerged  = "merged"
@@ -41,18 +52,26 @@ const (
 	TestsNotRun = "not_run"
 )
 
+// TimeForm is the form of read_at: RFC 3339 in UTC. That it is a real date is asked beside it.
+const TimeForm = `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.,][0-9]+)?(Z|[+-]00:00)$`
+
 var (
-	workStates  = []string{WorkOpen, WorkReady, WorkMerged, WorkClosed, WorkNotMade}
+	workStates  = []string{WorkPlanned, WorkOpen, WorkReady, WorkMerged, WorkClosed, WorkNotMade}
 	testResults = []string{TestsPassed, TestsFailed, TestsNotRun}
 	sha256Form  = regexp.MustCompile(`^[0-9a-f]{64}$`)
+	addressForm = regexp.MustCompile(AddressForm)
+	timeForm    = regexp.MustCompile(TimeForm)
+	numberForm  = regexp.MustCompile(`/([0-9]{1,9})/?$`)
 )
 
 // Work says which planned pull request became which real one, and what became of it. The remediation writes it, and
-// Audit only reads it. It follows one plan, by the digest of that plan's file.
+// Audit only reads it. It follows one plan, by the digest of that plan's file. The page of the plan begins with a copy
+// of it that has every planned pull request.
 type Work struct {
+	About      string        `json:"about,omitempty"` // for who changes the copy in the page
 	Schema     string        `json:"schema"`
 	PlanSHA256 string        `json:"plan_sha256"`
-	ReadAt     string        `json:"read_at"` // when the states were read, RFC 3339 in UTC
+	ReadAt     string        `json:"read_at"` // when the states were read, RFC 3339 in UTC. Empty only in the page of a plan
 	Projects   []WorkProject `json:"projects"`
 }
 
@@ -63,20 +82,47 @@ type WorkProject struct {
 	Requests  []Request `json:"requests"`
 }
 
-// Request is what became of the planned pull request with the ID Unit. A unit without an entry was not begun.
+// Request is what became of the planned pull request with the ID Unit. A unit without an entry was not begun. Name and
+// Title are for who reads the file, and nothing is decided from them.
 type Request struct {
 	Unit   string `json:"unit"`
+	Name   string `json:"name,omitempty"` // as the page names it, such as "Pull request 3 of 16"
+	Title  string `json:"title,omitempty"`
 	State  string `json:"state"`
-	Number int    `json:"number,omitempty"`
-	URL    string `json:"url,omitempty"`
-	Tests  string `json:"tests,omitempty"`
-	Reason string `json:"reason,omitempty"` // why it was not made
+	Number int    `json:"number,omitempty"` // left out when the address ends with it
+	URL    string `json:"url"`
+	Tests  string `json:"tests"`
+	Note   string `json:"note"` // of one that was not made, it says why
+}
+
+// Untouched is the entry of a planned pull request that nobody began.
+func Untouched(unit string) Request {
+	return Request{Unit: unit, State: WorkPlanned, URL: NoAddress, Tests: TestsNotRun}
+}
+
+// Begun says whether somebody wrote what became of a pull request.
+func (r Request) Begun() bool {
+	return r.State != WorkPlanned || r.Number != 0 || r.URL != NoAddress || r.Tests != TestsNotRun || r.Note != ""
+}
+
+// Made says whether a real pull request exists or existed.
+func (r Request) Made() bool { return r.State != WorkPlanned && r.State != WorkNotMade }
+
+// PR is the number of the real pull request, 0 when neither the entry nor its address has one.
+func (r Request) PR() int {
+	if at := numberForm.FindStringSubmatch(r.URL); r.Number == 0 && at != nil {
+		number, _ := strconv.Atoi(at[1])
+		return number
+	}
+	return r.Number
 }
 
 // Gone says whether nothing of a pull request can be merged.
 func (r Request) Gone() bool { return r.State == WorkClosed || r.State == WorkNotMade }
 
-// DecodeWork reads a saved record of the work. Its keys are read as those of a plan. What they say is asked by Check.
+// DecodeWork reads a saved record of the work. Its keys are read as those of a plan. What they say is asked by Check. A
+// message names a key by its place, such as projects/0/requests/3/note: with a slash before it, it would read as a path of
+// the machine, which Audit does not print.
 func DecodeWork(data []byte) (Work, error) {
 	if len(data) > WorkLimit {
 		return Work{}, fmt.Errorf("it exceeds its %d-byte limit", WorkLimit)
@@ -89,7 +135,7 @@ func DecodeWork(data []byte) (Work, error) {
 	if err := keys.value(); err != nil {
 		var twice *DoubledKeyError
 		if errors.As(err, &twice) {
-			return Work{}, fmt.Errorf("%q is given twice", twice.Place)
+			return Work{}, fmt.Errorf("%q is given twice", strings.TrimPrefix(twice.Place, "/"))
 		}
 		return Work{}, err
 	}
@@ -99,23 +145,20 @@ func DecodeWork(data []byte) (Work, error) {
 		return Work{}, errors.New("it has another schema than " + WorkSchema)
 	}
 	if keys.foreign != "" {
-		return Work{}, fmt.Errorf("%q is no field of %s", keys.foreign, WorkSchema)
+		return Work{}, fmt.Errorf("%q is no field of %s", strings.TrimPrefix(keys.foreign, "/"), WorkSchema)
 	}
 	var w Work
 	if err := readWhole(data, &w); err != nil {
 		return Work{}, fmt.Errorf("it is no record of %s: %w", WorkSchema, err)
 	}
 	if at := missingList(w); at != "" {
-		return Work{}, fmt.Errorf("%s has no value", at)
+		return Work{}, fmt.Errorf("%s has no value", strings.TrimPrefix(at, "/"))
 	}
 	return w, nil
 }
 
 // Follows refuses the work of another plan than the one with these bytes.
 func (w Work) Follows(plan []byte) error { return follows(w.PlanSHA256, plan) }
-
-// Follows refuses the list of another plan than the one with these bytes.
-func (l List) Follows(plan []byte) error { return follows(l.PlanSHA256, plan) }
 
 func follows(digest string, plan []byte) error {
 	if !sha256Form.MatchString(digest) {
@@ -138,17 +181,30 @@ func (w Work) Check(r Record) error {
 	if w.Schema != WorkSchema {
 		return errors.New("it has another schema than " + WorkSchema)
 	}
-	if at, err := time.Parse(time.RFC3339, w.ReadAt); err != nil || at.Format("Z07:00") != "Z" {
+	if _, err := time.Parse(time.RFC3339, w.ReadAt); err != nil || !timeForm.MatchString(w.ReadAt) {
 		return errors.New("its read_at is no time of RFC 3339 in UTC")
 	}
 	if !slices.ContainsFunc(r.Projects, func(p Project) bool { return len(p.Units) > 0 }) {
 		return errors.New("the plan has no pull request")
 	}
+	var planned Work
+	for _, p := range r.Projects {
+		of := WorkProject{Dir: p.Dir, Ecosystem: p.Ecosystem}
+		for _, u := range p.Units {
+			of.Requests = append(of.Requests, Request{Unit: u.ID})
+		}
+		planned.Projects = append(planned.Projects, of)
+	}
+	return w.fits(planned)
+}
+
+// fits refuses an entry that is wrong in itself, or for which the plan has no pull request.
+func (w Work) fits(planned Work) error {
 	type name struct{ dir, ecosystem string }
 	seen := map[name]bool{}
 	taken := map[string]bool{}
 	for _, p := range w.Projects {
-		i := slices.IndexFunc(r.Projects, func(of Project) bool { return of.Dir == p.Dir && of.Ecosystem == p.Ecosystem })
+		i := slices.IndexFunc(planned.Projects, func(of WorkProject) bool { return of.Dir == p.Dir && of.Ecosystem == p.Ecosystem })
 		where := fmt.Sprintf("project %q (%s)", p.Dir, p.Ecosystem)
 		switch at := (name{p.Dir, p.Ecosystem}); {
 		case i < 0:
@@ -162,7 +218,7 @@ func (w Work) Check(r Record) error {
 		for _, request := range p.Requests {
 			problem := request.problem()
 			switch {
-			case !slices.ContainsFunc(r.Projects[i].Units, func(u Unit) bool { return u.ID == request.Unit }):
+			case !slices.ContainsFunc(planned.Projects[i].Requests, func(of Request) bool { return of.Unit == request.Unit }):
 				problem = "it is not in the plan"
 			case units[request.Unit]:
 				problem = "it is given twice"
@@ -184,51 +240,44 @@ func (w Work) Check(r Record) error {
 
 // names are what tells one real pull request from another one.
 func (r Request) names() []string {
-	var out []string
-	if r.Number != 0 {
-		out = append(out, fmt.Sprintf("number %d", r.Number))
+	if !r.Made() {
+		return nil
 	}
+	out := []string{fmt.Sprintf("number %d", r.PR())}
 	if r.URL != "" {
-		out = append(out, "address "+r.URL)
+		out = append(out, "address "+strings.ToLower(strings.TrimSuffix(r.URL, "/")))
 	}
 	return out
 }
 
 func (r Request) problem() string {
-	if problem := outside(word{"state", r.State, workStates}); problem != "" {
-		return problem
-	}
-	if r.State == WorkNotMade {
-		switch {
-		case r.Number != 0 || r.URL != "" || r.Tests != "":
-			return "it was not made, and it has a number, an address or tests"
-		case strings.TrimSpace(r.Reason) == "":
-			return "it was not made, and no reason says why"
-		case utf8.RuneCountInString(r.Reason) > ReasonLimit:
-			return fmt.Sprintf("its reason has more than %d characters", ReasonLimit)
-		case strings.ContainsFunc(r.Reason, unicode.IsControl):
-			return "its reason has a control character"
-		}
-		return ""
-	}
-	if problem := outside(word{"tests", r.Tests, testResults}); problem != "" {
+	if problem := outside(word{"state", r.State, workStates}, word{"tests", r.Tests, testResults}); problem != "" {
 		return problem
 	}
 	switch {
-	case r.Reason != "":
-		return "it has a reason, which only a pull request that was not made has"
-	case r.Number < 1:
-		return "it has no number"
+	case utf8.RuneCountInString(r.Note) > NoteLimit:
+		return fmt.Sprintf("its note has more than %d characters", NoteLimit)
+	case strings.ContainsFunc(r.Note, unicode.IsControl):
+		return "its note has a control character"
+	case !r.Made() && (r.Number != 0 || r.URL != NoAddress || r.Tests != TestsNotRun):
+		return "it has no pull request, so it has no number, its url is \"" + NoAddress + "\" and its tests are not_run"
+	case r.State == WorkNotMade && !strings.ContainsFunc(r.Note, seen):
+		return "it was not made, and its note does not say why"
+	case !r.Made():
+		return ""
+	case r.URL != "" && !addressForm.MatchString(r.URL):
+		return "its address is not plain HTTPS: only ASCII characters without a space (write %20), and no user, query or fragment"
+	case r.PR() < 1:
+		return "it has no number, and its address does not end with one"
+	case r.Number > NumberLimit:
+		return fmt.Sprintf("its number is over %d", NumberLimit)
 	case r.State == WorkReady && r.Tests != TestsPassed:
 		return "it is ready, and its tests did not pass"
-	case r.URL != "" && !plainAddress(r.URL):
-		return "its address is not plain HTTPS without a user, a query or a fragment"
 	}
 	return ""
 }
 
-// plainAddress refuses an address that could hold a token.
-func plainAddress(address string) bool {
-	u, err := url.Parse(address)
-	return err == nil && u.Scheme == "https" && u.Hostname() != "" && u.User == nil && u.RawQuery == "" && !u.ForceQuery && !strings.Contains(address, "#")
+// seen says whether a reader sees a character. The page leaves out the ones that do not print.
+func seen(r rune) bool {
+	return r != ' ' && unicode.IsPrint(r) && !unicode.In(r, unicode.Other_Default_Ignorable_Code_Point, unicode.Variation_Selector)
 }

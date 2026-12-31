@@ -175,7 +175,7 @@ func TestNothingIsFixedAfterTheWork(t *testing.T) {
 	}
 }
 
-// TestWorkOfAnotherLabel: the ecosystem of a project only finds its entries.
+// TestWorkOfAnotherLabel: the ecosystem of a project only finds its entries. The list and its index name it, as TestListHasEveryPullRequest asks.
 func TestWorkOfAnotherLabel(t *testing.T) {
 	for _, name := range workedNames {
 		r, w := worked(t, name)
@@ -186,7 +186,7 @@ func TestWorkOfAnotherLabel(t *testing.T) {
 			want = strings.NewReplacer("<small>"+p.Ecosystem+" · ", "<small>"+label+" · ", "("+p.Ecosystem+")", "("+label+")").Replace(want)
 			r.Projects[i].Ecosystem, w.Projects[i].Ecosystem = label, label
 		}
-		if got := drawnWork(t, r, w); !sameLabels(got, want) {
+		if got := shown(drawnWork(t, r, w)); !sameLabels(got, shown(want)) {
 			t.Errorf("%s: another label changes more than the label", name)
 		}
 	}

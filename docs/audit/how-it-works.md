@@ -277,13 +277,14 @@ up to the plan's total. What Audit does not know, the page says in words.
 **5. Your decision.** Each pull request is meant to be prepared and tested before you decide. You then merge it or close it
 without merging. "Decision required" marks forced versions and new runtime versions, and says what follows from each answer.
 
-**6. After the work.** The page begins with [one list of its pull requests](guides/remediation-plan.md#write-the-links-and-states-into-the-page).
-Write a link and a state there, and the page shows them. For test results and the choice between two options, a second file beside the plan, `remediation-work.json`, says which planned pull request became which real
-one, its state and whether its tests passed. `audit report` then draws the page again with links and states, and leaves the
-plan as it was. With two options you can choose one on the page: it lists what to merge, in order, and what to close. The page
+**6. After the work.** [Two JSON files stand behind the page](guides/remediation-plan.md#two-files-behind-the-page). `remediation-plan.json`
+says what to do, and never changes. `remediation-work.json` says what became of each planned pull request: its state, its address and
+whether its tests passed. `audit report` draws the page from both, and leaves the plan as it was. For a quick link or state you can also
+[write it into the page](guides/remediation-plan.md#write-the-states-into-the-page), whose list has the same form. With two options and the
+second file you can choose one on the page: it lists what to merge, in order, and what to close. The page
 asks no server, so it is as old as the time that it names.
 
-**Limits today.** Nothing in Zazzles writes the list or `remediation-work.json` yet: you or your own tool do it. The remediation Agent does
+**Limits today.** Nothing in Zazzles writes `remediation-work.json` yet: you or your own tool do it. The remediation Agent does
 not follow the page yet, so its pull requests can be grouped and ordered in another way. No page shows what is really fixed: run
 Audit again for that.
 

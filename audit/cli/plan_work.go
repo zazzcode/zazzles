@@ -7,7 +7,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"slices"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/internal/planpage"
@@ -38,7 +37,7 @@ func readPlanWork(out string) *planWork {
 	draw, notUsed := drawPlanWork, workNotUsed
 	if _, err := os.Lstat(filepath.Join(out, planWorkName)); errors.Is(err, fs.ErrNotExist) {
 		list, err := savedList(out)
-		if err == nil && (list == nil || !slices.ContainsFunc(list.PullRequests, remediationplan.Listed.Begun)) {
+		if err == nil && (list == nil || !list.Begun()) {
 			return nil
 		}
 		draw, notUsed = func(out string, page io.Writer) error { return drawPlanAgain(out, list, err, page) }, listNotUsed
@@ -52,7 +51,7 @@ func readPlanWork(out string) *planWork {
 
 // savedList reads the list of pull requests in the page that stands in the folder, nil without a page or a list. What is
 // no regular file is left to publish, which refuses to replace it.
-func savedList(out string) (*remediationplan.List, error) {
+func savedList(out string) (*remediationplan.Work, error) {
 	if info, err := os.Lstat(filepath.Join(out, planPageName)); err != nil || !info.Mode().IsRegular() {
 		return nil, nil
 	}
@@ -64,7 +63,7 @@ func savedList(out string) (*remediationplan.List, error) {
 }
 
 // drawPlanAgain draws the page of the saved plan with what its older list says. problem is why that list was not read.
-func drawPlanAgain(out string, list *remediationplan.List, problem error, page io.Writer) error {
+func drawPlanAgain(out string, list *remediationplan.Work, problem error, page io.Writer) error {
 	if problem != nil {
 		return problem
 	}

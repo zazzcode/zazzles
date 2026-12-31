@@ -1,0 +1,119 @@
+# Audit remediation planner 04b — The plan file and the work file
+
+**Feature:** [Audit remediation planner](index.md) · **Integration branch:** `stage`, merged by a person
+**Drafted:** 2026-12-30 (model: Claude Opus 5.6) · **State:** 04b-1 is built, reviewed once and repaired. 04b-2 is not started
+**Follows:** [the owner's decision O8](implementation-plan.md#two-files-each-with-one-job), [09a](09a-page-after-the-work.md) and [09b](09b-pull-request-list.md)
+
+[Capability](#capability) · [Slices](#slices) · [Decisions](#decisions) · [Tests that change](#existing-tests-and-saved-outputs-that-change) ·
+[Five questions](#the-five-questions) · [Acceptance](#acceptance) · [Open](#open)
+
+## Capability
+
+`remediation-plan.json` says what to do, and `remediation-work.json` what became of it. The page is a view of both, and the list at
+its beginning is a copy of the work file. So a person, a tool and the Agent write one form.
+
+The owner, 2026-12-30: "so the html can be driven form the json and and the agent instructure be the same json", "lets implllement this
+first before we build more on the remediation. process", "and make sure documented in our reproting documention doe how it works".
+
+## Slices
+
+| Slice | What it does | Needs |
+|---|---|---|
+| 04b-1 | One form for the work file and the list, one reader, and the guides | 09a, 09b |
+| 04b-2 | The Agent writes the work file after each pull request, and runs `audit report` | [04](implementation-plan.md#the-specifications); the owner's word on the card texts |
+
+04b-1 changes nothing under `agent/`, and neither the plan record nor its schema or `algorithm`.
+
+## Decisions
+
+### D-1 — The list is the record
+
+The page has a document of `zazzles.remediation.plan-work/v2`, with an entry for each planned pull request. The type is `Work` in
+`internal/remediationplan`, and the types `List` and `Listed` are gone. The [reference](../../../../docs/audit/reference/records.md#the-record-of-the-work) has each field.
+
+| Was in only one of the two | Now |
+|---|---|
+| `planned` (list) | A state of the record. Such an entry is the same as none, but for its note |
+| `status` (list), `state` (record) | `state` |
+| `note` (list), `reason` (record, only for `not_made`) | `note`, for each state. With `not_made` it says why |
+| `tests`, `read_at`, `ecosystem`, `unit` (record) | In both |
+| `name`, `title`, `about` (list) | Optional in both, for the reader. Nothing is decided from them |
+| `id`, `directory` (list) | Gone. `dir`, `ecosystem` and `unit` name the entry, as in the plan. The `template` of the page has the box of each |
+
+**Each entry has the same keys**, but for the optional ones. So one that is copied and changed is complete.
+
+*Rejected:* two forms with a converter, because each new field is then added three times; and one flat list, because each entry then repeats
+`dir` and `ecosystem`.
+
+### D-2 — The number can come from the address
+
+A person who writes an address into the page gives no number. So `number` can be left out when the address ends with it, such as
+`/pull/123`. An address without a number at its end needs the key. When both are there, the key wins: on some hosts the address ends with
+something else. An empty address with a number stays allowed, as in 09a.
+
+### D-3 — One set of rules
+
+`Work.fits` in Go checks both. The script of the page asks for the same rules, because it runs without Audit. `audit report` therefore
+refuses a list with a mistake: page and plan stay, one line says why, exit 3. Before, it carried the mistake over.
+
+- The form of an address has one owner, `AddressForm`. The page hands it to its script, so there is no second one. It is a closed
+  form: known characters are taken, and all others are refused.
+- The page also hands its script the fingerprint of its own plan. So a list from an older page is refused, although its IDs can fit.
+- **The script checks only what a box shows:** which box an entry is about, `state`, `number`, `url`, `tests` and `note`, and that the list is about its plan.
+  Everything else is left to `audit report`, because it changes no box or the JSON reader of a browser does not show it. Examples are a key given twice, an
+  unknown or empty key, a number written as `7.0`, another `schema`, a missing `read_at`, a `title` that is no text, and a project that stands there twice or without a plan.
+  `TestListHasOneRule` gives one table to both.
+- A message names a key by its place without a slash before it. With one, Audit takes it for a path of the machine and does not print it.
+- **A list that is not found is not "no list".** A page with a script has one. When it does not stand where Audit writes it, or the page is no longer
+  UTF-8, another tool changed the page, and `audit report` leaves the page as it is.
+
+### D-4 — Pages and files of before
+
+| What stands in the folder | What `audit report` does |
+|---|---|
+| A page with the list of 09b that nobody changed | Draws the page again |
+| Such a page with changes | Leaves it, prints one line that begins with `list:` and names `remediation-work.json`, exits 3 |
+| A `remediation-work.json` of `v1` | Refuses it as another schema. Nothing in Zazzles ever wrote one |
+
+*Rejected:* taking the changes over. A note of 09b does not say whether the tests passed, so the result would be invented.
+
+## Existing tests and saved outputs that change
+
+| What | How | Why |
+|---|---|---|
+| `internal/planpage/list_test.go`, `audit/cli/plan_list_test.go` | The new form; more cases for tests, numbers and notes | D-1 to D-3 |
+| `internal/remediationplan/work_test.go` | `reason` is `note`, each entry has all keys. "Merged with a reason" was refused and is now allowed | D-1 |
+| `internal/planpage/work_test.go`, `work_styles_test.go` | One that was not made has the keys of D-1 | D-1 |
+| `TestWorkHostileText` in `work_styles_test.go` | An address with markup is now refused. The one that is drawn has other marks of HTML | D-3 |
+| `TestWordsStandInTheCatalog` | One more text that a machine reads, `<script` | D-3 |
+| `TestWorkOfAnotherLabel` in `sentences_test.go` | Compares what a reader sees, without the list, because the list now names the ecosystem | D-1 |
+| Three `*.work.json` under `internal/planpage/testdata/work/` | The new form with the same values | D-1 |
+| Ten `remediation-plan.html` of the samples | Only the list, the words of the script, the script and its hash | D-1 |
+
+The approved pages after the work do not change.
+
+## The five questions
+
+1. **Pattern:** the same facts saved in two forms.
+2. **Rule:** one type and one reader; the page has a copy. Cases: a plan nobody began, a plan with some entries, a plan with two options.
+3. **Every language:** yes. `internal/remediationplan` and `internal/planpage` own it. Nothing asks for a language or package manager, so there is
+   no language-specific conditional.
+4. **Simplest version:** this one. Leaving two forms would have cost no code now, and the Agent would have to know both.
+5. **How it fails:** the page shows one message with each wrong entry, or `audit report` prints one line and exits 3.
+
+## Acceptance
+
+| # | What holds | Test |
+|---:|---|---|
+| 1 | The list of a page after the work can be saved as the record, and gives the same page | `TestListHasEveryPullRequest` |
+| 2 | Each entry names its project and unit as the plan does, and leads to its box | The same |
+| 3 | An entry with `planned` changes nothing but its note | `TestPlannedInTheWork` |
+| 4 | Go and the script refuse the same mistakes: state, tests, address, number, a doubled one, note | `TestWorkRecord`, `TestListScript`, `TestListHasOneRule` |
+| 5 | A page that is drawn again keeps every value, also when only a note or `read_at` was written | `TestListIsKept`, `TestReportKeepsTheList`, `TestBegun` |
+| 6 | A page of before is drawn again, or refused with the name of the file | `TestListIsKept` |
+| 7 | The guides say who writes which file, and what the Agent does not do yet | Read by the reviewer |
+
+## Open
+
+- The Agent does not read the plan (04) and does not write the work file (04b-2).
+- A refresh that reads the states from the host is slice 09.

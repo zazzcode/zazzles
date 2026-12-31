@@ -157,11 +157,15 @@ A major upgrade has no such mark. Its phase or option already states the trade.
 ## The list of pull requests
 
 The owner decided on 2026-12-30 that the links and states stand in "a Json object in the beginnig of the HTML", "all in one place".
-[09b](../specifications/initiatives/audit-remediation-planner/09b-pull-request-list.md) has its form.
+[09b](../specifications/initiatives/audit-remediation-planner/09b-pull-request-list.md) has how it is read and kept. On the same day the owner
+decided on [two files, each with one job](../specifications/initiatives/audit-remediation-planner/implementation-plan.md#two-files-each-with-one-job).
 
+- The list MUST be a [record of the work](../../docs/audit/reference/records.md#the-record-of-the-work) with an entry for each planned pull request.
+  It MUST NOT get a form or rules of its own.
 - The page MUST have one list of all planned pull requests, before its styles. What changes over time MUST be written only there.
-- Only `status`, `url` and `note` may be changed. A planned pull request has "not created yet" in place of an address, as plain text.
-- The script MUST check the whole list before it shows a value. With a mistake it uses none, and one message at the top names each wrong entry.
+- Only `state`, `url`, `tests` and `note` may be changed, and `number` added. A planned pull request has "not created yet" in place of an address, as plain text.
+- The script MUST check everything that a box shows before it shows a value. With a mistake it uses none, and one message at the top names each wrong
+  entry by words that stand in the list. What changes no box is left to `audit report`, which checks the whole list.
 - When an entry is `closed` or `not_made`, the script MUST say at the top that fewer packages can be fixed than the page says below.
 - A value of the list MUST become text or a checked address, never markup.
 - Without a script the page MUST show the whole plan, and say that the states need a script.
@@ -173,7 +177,7 @@ The owner decided on 2026-12-30 that the links and states stand in "a Json objec
 These rules hold when a [record of the work](../../docs/audit/reference/records.md#the-record-of-the-work) stands beside the
 plan. The page is built ([09a](../specifications/initiatives/audit-remediation-planner/09a-page-after-the-work.md)). That the
 remediation writes the record is planned as
-[slice 09](../specifications/initiatives/audit-remediation-planner/implementation-plan.md#the-specifications) and not built.
+[slice 04b-2](../specifications/initiatives/audit-remediation-planner/04b-plan-and-work-files.md) and not built.
 
 - The remediation writes which planned pull request became which real one, in a record of its own. The
   page is then drawn again from both records.

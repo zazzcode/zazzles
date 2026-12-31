@@ -1,5 +1,5 @@
 {
- "schema": "zazzles.remediation.plan-work/v1",
+ "schema": "zazzles.remediation.plan-work/v2",
  "plan_sha256": "97230f3d941d71c8576083cd7bcde088fcc1f2d9d39c034c90147826a2224cce",
  "read_at": "2026-12-29T10:59:00Z",
  "projects": [
@@ -12,91 +12,104 @@
      "state": "merged",
      "number": 123,
      "url": "https://git.example/verademo/pull/123",
-     "tests": "passed"
+     "tests": "passed",
+     "note": ""
     },
     {
      "unit": "common",
      "state": "merged",
      "number": 124,
      "url": "https://git.example/verademo/pull/124",
-     "tests": "passed"
+     "tests": "passed",
+     "note": ""
     },
     {
      "unit": "forced:common:org.apache.sling.api",
      "state": "ready",
      "number": 125,
      "url": "https://git.example/verademo/pull/125",
-     "tests": "passed"
+     "tests": "passed",
+     "note": ""
     },
     {
      "unit": "forced:common:org.apache.sling.commons.json",
      "state": "ready",
      "number": 126,
      "url": "https://git.example/verademo/pull/126",
-     "tests": "passed"
+     "tests": "passed",
+     "note": ""
     },
     {
      "unit": "option_a",
      "state": "ready",
      "number": 127,
      "url": "https://git.example/verademo/pull/127",
-     "tests": "passed"
+     "tests": "passed",
+     "note": ""
     },
     {
      "unit": "forced:option_a:logback-core",
      "state": "ready",
      "number": 128,
      "url": "https://git.example/verademo/pull/128",
-     "tests": "passed"
+     "tests": "passed",
+     "note": ""
     },
     {
      "unit": "forced:option_a:log4j-api",
      "state": "ready",
      "number": 129,
      "url": "https://git.example/verademo/pull/129",
-     "tests": "passed"
+     "tests": "passed",
+     "note": ""
     },
     {
      "unit": "forced:option_b:plexus-archiver",
      "state": "ready",
      "number": 130,
      "url": "https://git.example/verademo/pull/130",
-     "tests": "passed"
+     "tests": "passed",
+     "note": ""
     },
     {
      "unit": "forced:option_b:plexus-utils",
      "state": "ready",
      "number": 131,
      "url": "https://git.example/verademo/pull/131",
-     "tests": "passed"
+     "tests": "passed",
+     "note": ""
     },
     {
      "unit": "runtime:java",
      "state": "ready",
      "number": 132,
      "url": "https://git.example/verademo/pull/132",
-     "tests": "passed"
+     "tests": "passed",
+     "note": ""
     },
     {
      "unit": "forced:option_b:xmlsec",
      "state": "ready",
      "number": 133,
      "url": "https://git.example/verademo/pull/133",
-     "tests": "passed"
+     "tests": "passed",
+     "note": ""
     },
     {
      "unit": "forced:option_b:keycloak-saml-core",
      "state": "ready",
      "number": 134,
      "url": "https://git.example/verademo/pull/134",
-     "tests": "passed"
+     "tests": "passed",
+     "note": ""
     },
     {
      "unit": "option_b-on-runtime",
      "state": "ready",
      "number": 135,
      "url": "https://git.example/verademo/pull/135",
-     "tests": "passed"
+     "tests": "passed",
+     "note": ""
     }
    ]
   }

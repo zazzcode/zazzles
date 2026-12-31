@@ -28,6 +28,7 @@ before parsing stdout. Table output is intended for people.
 | [`deps`](#deps), [`why`](#why-name-or-why-nameversion), [`residual`](#residual), [`advisories`](#advisories) | JSON Lines. An empty selection can succeed. |
 | [`dep`](#dep-id-or-name) and [`copy`](#copy-copy-id-or-locator) | `dep` returns a record followed by copy lines. `copy` describes one instance. |
 | [`release`](#release-name-version) and [`runtime`](#runtime) | A header followed by detail lines. |
+| [`plan`](#plan) | JSON Lines, each with its `kind` and its project. Nothing when the plan is not proven. |
 | [`evidence`](#evidence) and [`schema`](#schema-kind) | A single JSON document. Only `schema` works without a bundle. |
 | [`validate`](#validate) | Per-file results. If any file is invalid, read the report from stderr. |
 
@@ -47,7 +48,7 @@ Every subcommand except `schema` needs it. Arguments and flags may come in any o
 | Flag | Applies to | Meaning |
 | --- | --- | --- |
 | `--bundle <dir>` | all but `schema` | The run folder. Required |
-| `--format jsonl\|table` | Queries with [line output](#reading-machine-output) | JSON Lines by default, or a plain table. `evidence` and `schema` always print one JSON document. |
+| `--format jsonl\|table` | Queries with [line output](#reading-machine-output) | JSON Lines by default, or a plain table. `runtime` and `plan` have no table. `evidence` and `schema` always print one JSON document. |
 | `--project <dir>` | Project queries | Select one project by its target-relative directory, such as `.` or `targets/react2shell`. Use `validate` for the whole bundle and `schema` for a format definition. |
 | `--member <dir>` | `summary`, `deps`, `dep`, `why`, `residual`, `advisories` | A target-relative workspace member |
 | `--scope prod\|dev` | `deps`, `residual`, `advisories` | Only one scope |
@@ -65,6 +66,7 @@ Every subcommand except `schema` needs it. Arguments and flags may come in any o
 | `--runtime node\|python\|php\|java` | `runtime` | Only one runtime |
 | `--environment <name>` | `runtime` | Only one environment, such as `ci` or `observed:production` |
 | `--declarations` | `runtime` | Expand each row's declaration IDs into the declarations |
+| `--unit <ID>` | `plan` | One planned pull request with its steps |
 
 A flag that does not apply to the subcommand is a usage error. Filters combine: a record or line
 is printed only when it matches every filter given.
@@ -84,7 +86,7 @@ that also reaches a critical copy. On `residual` it matches the group's worst ba
 
 ## Subcommands
 
-[Summary](#summary) · [Decision set](#deps) · [Dependency](#dep-id-or-name) · [Copy](#copy-copy-id-or-locator) · [Paths](#why-name-or-why-nameversion) · [Residuals](#residual) · [Advisories](#advisories) · [Release](#release-name-version) · [Evidence](#evidence) · [Runtime](#runtime) · [Schema](#schema-kind) · [Validation](#validate)
+[Summary](#summary) · [Decision set](#deps) · [Dependency](#dep-id-or-name) · [Copy](#copy-copy-id-or-locator) · [Paths](#why-name-or-why-nameversion) · [Residuals](#residual) · [Advisories](#advisories) · [Release](#release-name-version) · [Evidence](#evidence) · [Runtime](#runtime) · [Plan](#plan) · [Schema](#schema-kind) · [Validation](#validate)
 
 ### `summary`
 
@@ -230,6 +232,46 @@ not depend on scope, and the header names the bundle's scope instead. An unknown
 with `unknown_project`. The rows are derived again from `raw/run.json` before they are printed,
 and a bundle whose saved lifecycle does not reproduce `findings.json` exits 3.
 
+### `plan`
+
+The planned pull requests of [`remediation-plan.json`](reference/records.md#remediation-plan), the file from which the
+[plan page](guides/remediation-plan.md) is drawn. A program that prepares them reads one at a time, and needs neither the whole file nor the page.
+
+```bash
+./bin/audit query plan --bundle ./audit-results
+./bin/audit query plan --bundle ./audit-results --project frontend --unit common
+```
+
+The first call lists each project with its planned pull requests in their order, and what stays open. The second gives one planned pull
+request with its steps, in the order in which to apply them. Every line has `kind`, and `dir` and `ecosystem` of its project:
+
+| `kind` | Printed | Value |
+|---|---|---|
+| `project` | In the list | `plan_sha256`, the SHA-256 of the file, which a [record of the work](reference/records.md#the-record-of-the-work) names. `shape`, `open`, and `no_plan` when the project has no order |
+| `unit` | In both | One planned pull request. `parent` is the one that it is stacked on, and `steps` has the IDs of its steps |
+| `stays_open` | In the list | Affected packages that no step repairs, with the reason and the way on |
+| `runtime` | With `--unit` | The runtime that the unit changes, if it changes one |
+| `step` | With `--unit` | One change, with its edits and commands |
+
+The values stand as they are in the file. `audit query schema remediation-plan` prints the schema with every field. This is a unit of juice-shop:
+
+```json
+{"kind":"unit","dir":"frontend","ecosystem":"npm","unit":{"id":"forced:common:pkg:frontend:override:ws","kind":"forced","place":"common","parent":"common","steps":["pkg:frontend:override:ws"],"marks":["forced_version"]}}
+```
+
+An ID is unique only in its project. If several projects have the unit, each is printed, so use `--project` to get one. When one
+folder holds two projects, such as npm and Composer, `ecosystem` tells them apart. An unknown ID exits 2 with `unknown_unit`.
+
+**Each call first proves the plan** as [`validate`](#remediation-plan-record) does. If it is not proven, nothing of it is printed, and the call exits 3:
+
+| `error` | What to do |
+|---|---|
+| `plan_absent` | Run `audit report --out <run folder>`, which writes the plan |
+| `plan_not_proven` | `plan` holds the line of `validate`, also for a `notice`. Run `audit report --out <run folder>`. If the query still refuses, make a new audit in a new folder. That is so when a [record of the work](reference/records.md#the-record-of-the-work) names a plan of older rules, because `report` then leaves the plan alone |
+| `missing`, with `raw/run.json` | The folder has no evidence to prove the plan from. Make a new audit |
+
+The query says nothing about the state of the work, and other files of the folder can be damaged although it answers. Run `validate` to check them all.
+
 ### `schema <kind>`
 
 The embedded JSON Schema, byte for byte: `findings`, `remediation`, `run`, `candidate-inputs`,
@@ -341,7 +383,7 @@ before they are held, so a stream that expands past 256 MiB is refused without b
 | ---: | --- |
 | 0 | Answered, including an empty result |
 | 2 | Usage error, unknown subcommand, unknown ID, name or project, or an ambiguous name |
-| 3 | Unreadable run folder, digest mismatch, a file invalid in its validation mode, missing candidate inputs for `release`, an evaluator mismatch for `release`, an `evidence --link` folder that fails `validate`, or `evidence_limit` |
+| 3 | Unreadable run folder, digest mismatch, a file invalid in its validation mode, missing candidate inputs for `release`, an evaluator mismatch for `release`, an `evidence --link` folder that fails `validate`, `evidence_limit`, or a [plan](#plan) that is absent or not proven |
 
 Except for the per-file [validation report](#validate), errors are one JSON object on standard error, such as `{"error":"unknown_id","id":"c-0000000000"}`,
 and nothing is printed on standard output with exit 2 or 3. Table output removes control

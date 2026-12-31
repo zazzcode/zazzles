@@ -3,7 +3,7 @@
 **Status** Draft · **Decision owner** the project owner · **Written** 2026-12-31, revised the same day (model: Claude Opus 5.6)
 **Origin** the owner, 2026-12-31, in [their own words](#what-the-owner-said)
 
-[Why now](#why-decide-now) · [The idea](#the-idea-in-one-run) · [One pull request](#1-what-one-pull-request-is) · [Stacked](#2-independent-or-stacked) · [Approval](#3-how-the-owner-approves) ·
+[Why now](#why-decide-now) · [The idea](#the-idea-in-one-run) · [One piece of work](#1-what-one-piece-of-work-is) · [Stacked](#2-independent-or-stacked) · [Approval](#3-how-the-owner-approves) ·
 [Specification](#4-a-specification-for-each-route) · [Page and files](#5-the-page-and-its-files) · [Objections](#the-strongest-objections) · [Decisions](#owner-decision) · [What follows](#what-follows)
 
 ## Why decide now?
@@ -26,29 +26,29 @@ several routes share and an [order of repair](../../docs/scan/interpreting-resul
 
 This is an example with a real sample, nodejs-goof, and an invented choice.
 
-1. The scan writes its findings, and beside them a plan with 8 pull requests and a page. Each is one route.
+1. The scan writes its findings, and beside them a plan with 8 routes to repair and a page.
 2. The owner opens the page and clicks two of them. One is `POST /login`.
 3. The page shows a line to copy: "Repair pull requests 1 and 4 of the Code Scan plan 9f2c…". The owner gives it to the Agent.
 4. For `POST /login` the scan has a NoSQL injection, an open redirect and sensitive data in a log. It also has one Review item: the request fields are perhaps not validated.
 5. The Agent looks into the Review item and writes one short specification for the route. It opens a pull request with it, and the page links to it. After the owner's yes it repairs, tests the route as a whole, and opens the fix on top. The page links to that too.
 6. The owner reviews and merges. The other routes stay as they are.
 
-## 1. What one pull request is
+## 1. What one piece of work is
 
 Counted on 2026-12-31 in the 11 published scans (`docs/samples/*/findings.json`): 291 findings to repair, which are Vulnerable, Exposed and Poor practice.
 
-| Option | Pull requests | For | Against |
+| Option | Pieces of work | For | Against |
 |---|---:|---|---|
 | **A. As today,** the Agent decides in each run | Not known before | Nothing to build | The owner sees and chooses nothing. Two runs can differ |
 | **B. One for each finding** | 291 | Each can be closed alone | Line 529 of `server.ts` in juice-shop has 11 findings. That is 11 pull requests for one line |
 | **C. One for each place, with the same repair in one file together** | 198 | Small, one kind of repair | A route with three problems is tested and reviewed three times. Review items belong to nobody |
 | **D. One for each route** | 204 | One specification, one test and one review for the whole route, with its Review items | Closing it for one reason holds back the other repairs |
 
-**Recommended: D,** after the owner's idea. The first version of this proposal recommended C. D gives about as many pull requests, and each is a piece that a person knows: "the login is repaired".
+**Recommended: D,** after the owner's idea. The first version of this proposal recommended C. D gives about as many, and each is a piece that a person knows: "the login is repaired".
 
-"Route" stands for every way into the application that the scan knows: an HTTP route, a GraphQL resolver, a gRPC method, a page in the browser.
+Each piece has [two pull requests](#two-pull-requests-stacked), the specification and the fix. "Route" stands for every way into the application that the scan knows: an HTTP route, a GraphQL resolver, a gRPC method, a page in the browser.
 
-### What a route's pull request does
+### What happens to each result
 
 | Result of the scan | What the Agent does |
 |---|---|
@@ -115,8 +115,7 @@ what users will notice; the tests.
 - **When the specification changes after the fix exists,** the Agent carries the change into the fix and tests it again.
 - **When nothing has to be repaired,** the specification says why, and there is no second pull request.
 
-**Still open: does the code wait for the owner's yes?** Recommended: yes, for each route alone. The Agent writes the specifications of all chosen routes first, so the owner can read them in one go, and no route waits for another.
-Otherwise each change of a specification also changes code that is already written.
+**The code waits for the owner's yes** (owner, 2026-12-31: "Yes, wait"), for each route alone. The Agent writes the specifications of all chosen routes first, so the owner can read them in one go, and no route waits for another.
 
 ### Links on the page
 
@@ -145,14 +144,15 @@ The page follows the [standard of the dependency plan](../standards/remediation-
 
 ## Owner decision
 
-Number 3 is decided (owner, 2026-12-31). The others are open:
+Numbers 3 and 4 are decided (owner, 2026-12-31). The others are open:
 
 | # | Question | Recommended |
 |---:|---|---|
-| 1 | What is one pull request? | One route with all its findings and its Review items. Shared code has its own |
+| 1 | What is one piece of work, with its two pull requests? | One route with all its findings and its Review items. Shared code has its own |
 | 2 | How does the owner approve? | Click on the page, copy the text to the Agent |
 | 3 | One pull request for specification and fix, or two stacked ones? | **Decided: two,** the fix stacked on the specification |
-| 4 | Does the code wait for the owner's yes to the specification? | Yes, for each route alone |
+| 4 | Does the code wait for the owner's yes to the specification? | **Decided: yes,** for each route alone |
+| 5 | Can the owner choose a route that has only Review items? | Yes, under "Look closer" |
 
 ## What follows
 

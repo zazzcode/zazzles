@@ -99,14 +99,6 @@ func between(t *testing.T, doc, start string, ends ...string) string {
 // A Yarn project's sections carry the scope note once each; the other projects in the same
 // report never do, and the header and verdict hold no note.
 func TestYarnScopeNoteInYarnProjectSectionsOnly(t *testing.T) {
-	packagePlan := scopeNoteFindings()
-	packagePlan.CandidateReport = &model.CandidateOverview{}
-	for _, sp := range scopeNoteProjects {
-		if sp.audited {
-			packagePlan.CandidateReport.Groups = append(packagePlan.CandidateReport.Groups, model.CandidateGroupSummary{Project: sp.dir,
-				Ecosystem: sp.eco, Action: "upgrade", Package: "left-pad", Current: "1.0.0", Target: "1.0.1", ChangeSize: "patch", Scope: "prod"})
-		}
-	}
 	// packages is the one section every project has, audited or not.
 	const packages = "packages"
 	for _, tc := range []struct {
@@ -115,16 +107,13 @@ func TestYarnScopeNoteInYarnProjectSectionsOnly(t *testing.T) {
 		d      *Digest
 		places map[string][]string
 	}{
-		{"planned", scopeNoteFindings(), scopeNoteDigest(), map[string][]string{
-			"plan line":         {`<p class="project-effect"><strong>{dir}</strong>`, `<p class="project-effect">`, `</section>`},
+		{"with a digest", scopeNoteFindings(), scopeNoteDigest(), map[string][]string{
 			"workspace members": {`Workspace members of <code>{dir}</code> ({eco})</h2>`, `<table>`},
 			"selected copies":   {`Selected copies of <code>{dir}</code> ({eco})</h2>`, `<table>`},
-			"saved actions":     {`Actions in order: <code>{dir}</code> ({eco}, `, `<table`},
 			packages:            {`id="project-{i}-{eco}">`, `<section class="dependency-group`},
 		}},
-		{"package plan", packagePlan, nil, map[string][]string{
-			"plan line": {`<p class="project-effect"><strong>{dir}</strong>`, `<p class="project-effect">`, `</section>`},
-			packages:    {`id="project-{i}-{eco}">`, `<section class="dependency-group`},
+		{"without", scopeNoteFindings(), nil, map[string][]string{
+			packages: {`id="project-{i}-{eco}">`, `<section class="dependency-group`},
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

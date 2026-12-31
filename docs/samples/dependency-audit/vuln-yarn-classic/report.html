@@ -3,25 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-1ViiHTpgitVmlyXXLtf6mGpx6QqrmbXe7KHUemsPnGk='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-X1Ez1qzMAOy8N2rPWaY7GHm3sHr9te0H&#43;2bP4Uj759A='; base-uri 'none'; form-action 'none'">
 <title>vuln-yarn-classic · Dependency Audit</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23165f52'/%3E%3Cpath d='M6 7H19L7 19H20' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
-<noscript><style>.more-toggle,.more-label,.action-filter{display:none}.scroll tbody.more{display:table-row-group!important}</style></noscript>
+<noscript><style>.more-toggle,.more-label{display:none}.scroll tbody.more{display:table-row-group!important}</style></noscript>
 </head>
 <body data-default-view="rows">
-<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles</div><h1>vuln-yarn-classic <small>Dependency Audit</small></h1>
-<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub">Revision <code>8430e794839efe2c513f3afd4e3910d8989a9d53</code> · <time>2026-12-30T22:13:36.723838Z</time> · all scope<br>
+<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Dependency Audit</span></div><h1>vuln-yarn-classic</h1>
+<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub">Revision <code>8430e794839efe2c513f3afd4e3910d8989a9d53</code> · <time>2026-12-30T22:13:36.723838Z</time> · scope all<br>
 Audit run <code>01a2c890-8edf-7f33-9aaa-9825d784b59d</code> · made 2026-12-30 20:07 UTC · no uncommitted changes</p>
 <nav><a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
 <section class="scope" id="verdict">
 
-<h2>Remediation overview</h2>
-<p>What to do, and in which order: <a href="remediation-plan.html">remediation plan</a>. The plan leaves nothing open of what Audit found, when every planned pull request is merged and holds.</p>
-
-
+<h2>Overview</h2>
+<p>What to do, and in which order: <a href="remediation-plan.html">remediation plan</a>.</p>
 <div class="metrics">
 <a href="#instances">Affected dependency instances<b>6</b></a>
-
 <a href="#advisories">Security advisories<b>13</b><small>Distinct advisory IDs</small></a></div>
 <p>Publishers&#39; own advisories: 4 high advisories listed by the publisher only, not by OSV. The check is not complete: 4 public packages not checked, 1 project not audited or not fully read. <a href="#publisher-check">Details</a></p>
 <div class="severity"><b>Instance severity</b><b>Critical</b><b>High</b><b>Moderate</b><b>Low</b><b>Unknown</b><b>Total</b>
@@ -33,24 +30,16 @@ Audit run <code>01a2c890-8edf-7f33-9aaa-9825d784b59d</code> · made 2026-12-30 2
 </section></details></section>
 <section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Usage and test coverage require verification. </small></summary>
 <a href="#run-settings">Run settings</a> · <a href="#limits">Project status and limits</a><h3>Run conditions</h3>
-<dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>8430e794</code>.</dd><dt>Project root (yarn)</dt><dd>tool <code>osv-scanner 2.7.1</code>, lockfile <code>yarn.lock</code> <code>sha256:1fba9425</code>. Candidate evaluation: on. Runtime: <code>node</code> <code>24</code> (supported), from <code>.nvmrc</code>. Next line with enough support: <code>26.x</code> (until 2029-04-30). No change is planned.</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched, unavailable (not_found)</code>, <code>CISA KEV</code> <code>fetched</code>, <code>NVD</code> <code>fetched, unavailable (not_found)</code>, <code>OSV</code> <code>fetched, unavailable (not_found)</code>.</dd><dt>Publisher advisories</dt><dd><span class="flag">Coverage gap</span> not complete; 14 of 14 repositories answered; 10 of 14 public packages checked; 4 public packages not checked, 1 project not audited or not fully read; answers from 2026-12-29 22:11 UTC to 2026-12-30 12:27 UTC.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd>inspected, 0 archives (<code>--inspect-artifacts</code>).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 4 build, cache, metadata or output directories</code>.</dd><dt>Other units</dt><dd>6 affected package versions; 13 advisories; 13 advisory ID sets; 13 occurrences.</dd></dl>
-<ul class="release-age"><li><code>.</code> (yarn): Release age: declared none; effective 1440 minutes (<code>zazzles-floor</code>). Age of new packages: not checked, because the project sets overrides or they could not be read; look up when each was published.</li></ul>
+<dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>8430e794</code>.</dd><dt>Project root (yarn)</dt><dd>tool <code>osv-scanner 2.7.1</code>, lockfile <code>yarn.lock</code> <code>sha256:1fba9425</code>. Candidate evaluation: on. Runtime: <code>node</code> <code>24</code> (supported), from <code>.nvmrc</code>.</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched, unavailable (not_found)</code>, <code>CISA KEV</code> <code>fetched</code>, <code>NVD</code> <code>fetched, unavailable (not_found)</code>, <code>OSV</code> <code>fetched, unavailable (not_found)</code>.</dd><dt>Publisher advisories</dt><dd><span class="flag">Coverage gap</span> not complete; 14 of 14 repositories answered; 10 of 14 public packages checked; 4 public packages not checked, 1 project not audited or not fully read; answers from 2026-12-29 22:11 UTC to 2026-12-30 12:27 UTC.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd>inspected, 0 archives (<code>--inspect-artifacts</code>).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 4 build, cache, metadata or output directories</code>.</dd><dt>Other units</dt><dd>6 affected package versions; 13 advisories; 13 advisory ID sets; 13 occurrences.</dd></dl>
+<ul class="release-age"><li><code>.</code> (yarn): Release age: declared none; effective 1440 minutes (<code>zazzles-floor</code>).</li></ul>
 <div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Runtime status: <code>node</code> <code>supported</code> (2 <code>supported</code> of 2 rows).</li><li>Lifecycle assessed <code>2026-12-30T20:07:26.68795Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-26</code> <code>sha256:a70ac548</code>, 18 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-26</code> <code>sha256:a70ac548</code>.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
 <details class="ledger no-print" id="ledger"><summary>Saved dependency records</summary>
 <section class="scope"><h2>Workspace members of <code>.</code> (yarn)</h2><p class="note-callout"><span class="flag">Note</span> Yarn’s lockfile does not mark development packages. Audit works out production and development from each <code>package.json</code> and the lockfile; a locked package that no <code>dependencies</code>, <code>optionalDependencies</code> or <code>devDependencies</code> entry reaches counts as production.</p>
 <div class="scroll"><table><thead><tr><th>Member</th><th>Prod C/H/M/L/U</th><th>Dev C/H/M/L/U</th><th>Exclusive</th></tr></thead><tbody>
 <tr><td><code>.</code></td><td>0/0/0/0/0</td><td>0/0/0/0/0</td><td>0</td></tr><tr><td><code>packages/api</code></td><td>0/3/1/0/0</td><td>0/0/0/0/0</td><td>2</td></tr><tr><td><code>packages/shared</code></td><td>0/0/1/0/0</td><td>0/0/0/0/0</td><td>0</td></tr><tr><td><code>packages/web</code></td><td>1/1/1/0/0</td><td>1/0/0/0/0</td><td>2</td></tr></tbody></table></div></section>
 
-<section class="scope" id="left-open" data-section="left-open"><h2>Left open</h2>
-<p>The plan leaves nothing open of what Audit found, when every planned pull request is merged and holds.</p>
-<div class="scroll"><table class="left-table"><thead><tr><th>ID</th><th>Kind</th><th>Left copies</th><th>Controllers</th><th>Copies</th><th>Worst band</th><th>Scope</th><th>Route</th></tr></thead>
-<tbody class="left" data-line="dep:packages/web/package.json:node-serialize#no_clearing_release" data-kind="dependency residual" id="l-d75bba9327">
-<tr class="left-row"><td>dep:packages/web/package.json:node-serialize#no_clearing_release</td><td>dependency residual</td><td>node-serialize 0.0.4</td><td>node-serialize</td><td>1</td><td>critical</td><td>prod</td><td>replace node-serialize</td></tr>
-<tr class="left-detail"><td colspan="8"><details><summary>1 left copy</summary><ul><li data-copy="c-1fecde897d">node-serialize 0.0.4 · node-serialize@0.0.4</li></ul>
-</details></td></tr></tbody>
-</table></div>
-
-</section></details>
+<section class="scope" id="uses"><h2>Direct dependencies that bring in an affected package</h2><p class="sub">What the project declares and what is installed. A place in the code is a hint, and does not say that the weak code runs.</p>
+<ul><li><code>.</code> · <strong>minimist 1.2.5</strong> · dev · declared <code>1.2.5</code> in devDependencies · 1 affected copy · Use not assessed · <code>dep:packages/web/package.json:minimist</code></li><li><code>.</code> · <strong>json5 2.2.1</strong> · prod · declared <code>2.2.1</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:packages/web/package.json:json5</code></li><li><code>.</code> · <strong>ws 8.17.0</strong> · prod · declared <code>8.17.0</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:packages/api/package.json:ws</code></li><li><code>.</code> · <strong>cookie-parser 1.4.6</strong> · prod · declared <code>1.4.6</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:packages/shared/package.json:cookie-parser</code></li><li><code>.</code> · <strong>page 1.11.6</strong> · prod · declared <code>1.11.6</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:packages/api/package.json:page</code></li><li><code>.</code> · <strong>node-serialize 0.0.4</strong> · prod · declared <code>0.0.4</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:packages/web/package.json:node-serialize</code></li><li><code>.</code> · <strong>json5 2.2.1</strong> · prod · declared <code>2.2.1</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:packages/api/package.json:json5</code></li><li><code>.</code> · <strong>@tidepool/shared</strong> · prod · declared <code>1.0.0</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:packages/api/package.json:@tidepool/shared</code></li><li><code>.</code> · <strong>@tidepool/shared</strong> · prod · declared <code>1.0.0</code> in dependencies · 1 affected copy · Use not assessed · <code>dep:packages/web/package.json:@tidepool/shared</code></li></ul></section></details>
 <style>:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
@@ -121,10 +110,6 @@ th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;o
 .dependency-group.dev .dependency-heading{border-left-color:#546798;background:#edf0f7}
 .dependency-table{min-width:56rem}
 .dependency-scroll{container-type:inline-size}
-.dependency-table.row-toggle .library-row{cursor:pointer}
-@media(hover:hover){.dependency-table.row-toggle .library-row:hover{background:#f3f8f6}}
-.row-toggle .detail-row:has(>td>.library-details:not([open])){display:none}
-.row-toggle .library-details>summary{display:none}
 .detail-row>td{padding:0;background:#f5f9f8}
 .library-details{position:sticky;left:0;max-width:100cqw;padding:14px 22px 20px}
 .library-details h5{margin:0 0 8px;font-size:15px}
@@ -149,9 +134,6 @@ th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;o
 .flag{display:inline-block;color:#8c401d;background:#fff1e8;border-radius:4px;padding:0 6px;font-size:12px;font-weight:650}
 .note-callout{margin:8px 0 6px;padding:7px 12px;border-left:3px solid #d9a47e;background:#fffaf5;border-radius:0 6px 6px 0;line-height:1.5}
 .conditions{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:8px 0}.conditions dt{font-weight:600}.conditions dd{margin:0}
-.actions-table,.left-table{font-size:13px;line-height:1.4}.actions-table .action-row,.left-row{font:12px/1.4 ui-monospace,monospace}.actions-table :is(th,td),.left-table :is(th,td){padding:5px 6px}
-.action-detail>td,.left-detail>td{padding:0 6px 6px;border-bottom:1px solid var(--line)}.action-detail details,.left-detail details{font-size:13px}
-.action-filter{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}
 .more-toggle{position:absolute;opacity:0;pointer-events:none}.more-toggle:not(:checked)+.scroll tbody.more{display:none}
 .more-label{display:inline-block;color:var(--green);font-weight:600;cursor:pointer;margin-top:4px}
 .index ul{columns:2}.advisory{margin:14px 0;padding-top:12px;border-top:1px solid var(--line)}.advisory h4{margin:0}
@@ -160,19 +142,19 @@ body{--mint:#e5f3ed}
 header{display:grid;grid-template-columns:1fr auto;gap:7px 20px;align-items:center}
 header nav{grid-area:1/2;justify-content:end}
 header .view{grid-area:2/2;justify-self:end;background:#e8efed;border-radius:8px;padding:4px;gap:3px}
-header p,header h1{margin:0}
-header small{font-size:.62em;color:var(--muted)}
-nav,.links{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+header p,header h1{margin:0}header .sub{grid-column:1/-1}
+.logo{font-size:18px}
+.logo span{border-left:2px solid var(--line);padding-left:10px;font-weight:650}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
 a{font-weight:580;text-underline-offset:3px}
 nav a{text-decoration:none}a:hover{text-decoration:underline}
-.indexes a,.links a{padding:8px 12px;border-radius:6px;background:var(--mint)}
+.indexes a{padding:8px 12px;border-radius:6px;background:var(--mint)}
 .indexes a[aria-current]{background:var(--green);color:white}
 #verdict{background:none;border:0;padding:0}
 .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px;margin:16px 0}
 .metrics a{display:flex;flex-direction:column;padding:14px 16px;color:var(--ink);background:white;border-radius:8px;border:1px solid var(--line);border-top:3px solid var(--green);text-decoration:none}
-.metrics a:hover,.sequence a:hover{border-color:var(--green);background:#f8fffc}
+.metrics a:hover{border-color:var(--green);background:#f8fffc}
 .metrics b{order:-1;font-size:30px;line-height:1.25;letter-spacing:-1px;color:var(--green)}
-.metrics a.warn{border-top-color:#993235}.metrics a.warn b{color:#993235}
 small,.status{font-size:13px;color:var(--muted);font-weight:450}
 .severity{display:grid;grid-template-columns:1.6fr repeat(6,1fr);background:white;padding:10px 15px;border-radius:8px;gap:6px;margin:10px 0;text-align:center}
 .severity>*:nth-child(7n+1){text-align:left}
@@ -181,24 +163,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 .ledger[open],#verdict details[open]{display:block}
 .ledger{max-width:100%;margin-top:10px}
 #run-conditions{margin-top:8px;background:#e6efed;padding:6px 12px}
-.phase-zero{background:#f1f8f4;border-radius:8px;margin:16px 0}
-.phase-zero>summary{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 18px;border-radius:8px;background:var(--green);color:white}
-.phase-zero>summary:hover{background:#114b41;color:white}
-.phase-zero>summary strong:last-child{margin-left:auto}
-.phase-zero>summary:after{content:"⌄";font-size:20px}.phase-zero[open]>summary:after{content:"⌃"}
-.phase-zero>p,.phase-zero>a{display:block;padding:6px 16px;margin:0}
-.phase-zero strong b,.sequence li b{display:inline-block;text-align:center;width:26px;line-height:26px;border-radius:50%;background:white;color:var(--green)}
-.sequence,.sequence ol{display:grid;gap:28px;align-items:stretch}
-.sequence{grid-template-columns:3fr 1fr;gap:36px}
-.sequence ol{grid-template-columns:repeat(3,1fr);padding:0;margin:0;list-style:none}
-.sequence li{position:relative}
-.sequence li+li:before{content:"→";position:absolute;top:40%;left:-24px;color:#477869;font-size:20px}
-.sequence a{display:block;height:100%;padding:16px;border-radius:9px;background:#f4faf7;border:1px solid #b9d5cb;text-decoration:none}
-.sequence strong{display:block;font-size:20px;margin:8px 0}
-.sequence li b{background:var(--green);color:white;margin-right:6px}
-.sequence .decision{position:relative;background:#fff7e6;border-color:#e6c797;color:#774910}
-.decision:before{content:"";position:absolute;top:0;height:100%;border-left:1px solid var(--line);left:-19px}
-.badge,em,:where(.bands b){display:inline-block;border-radius:6px;padding:3px 8px;font:650 12px/1.5 system-ui;background:#edf0f2;color:#455865;text-transform:capitalize}
+.badge,em{display:inline-block;border-radius:6px;padding:3px 8px;font:650 12px/1.5 system-ui;background:#edf0f2;color:#455865;text-transform:capitalize}
 .critical,.eol{color:#993235;background:#fff0f0}.high{color:#963e14;background:#fff2e8}
 .moderate,.ending,em{color:#805314;background:#fff5e5}.low{color:#315d88;background:#eff6ff}.supported{color:#265f45;background:#e2f5ec}
 .dataset,.layout,.pane,[data-record],.tools>*{min-width:0}
@@ -212,10 +177,6 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 [data-record] h4{margin:15px 0 4px}
 [data-record] details{margin-top:10px}
 [data-record] details>summary{padding:5px 0}
-.bands{display:flex;flex-wrap:wrap;gap:5px}
-.bands span{display:none}
-[data-view=split] .bands span{display:block;width:100%}
-[data-view=split] .bands{order:5;width:100%}
 [data-view=split] .expand{display:none}
 [data-view=split] [data-record]>summary{pointer-events:none}
 [data-view=split] [data-record]>summary:after{display:none}
@@ -231,9 +192,6 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 .table-wrap{overflow:auto}
 @media(max-width:1000px){
  header{display:flex;flex-direction:column;align-items:start}
- .sequence,.sequence ol{grid-template-columns:1fr}
- .sequence li+li:before{content:"↓";top:-30px;left:50%}
- .decision:before{top:-19px;width:100%;border-top:1px solid var(--line);border-left:none;left:0;height:0}
  .conditions{grid-template-columns:1fr}
 }
 @media(max-width:720px){
@@ -246,7 +204,6 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
  .severity b:nth-child(7n+6):before{content:"Unknown "}.severity b:nth-child(7n):before{content:"Total "}
  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
  .metrics a{padding:10px}
- .phase-zero>summary span{width:100%}
  [data-record]>summary strong{flex-basis:100%}
  .index ul{columns:1}
 }
@@ -255,28 +212,18 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
  .scroll,.table-wrap{overflow:visible}
  .more-toggle:not(:checked)+.scroll tbody.more{display:table-row-group}
  .scope{padding:6px;margin-top:10px}
- .phase-zero>summary{color:var(--ink);background:white}
- [data-record]>summary,.phase-zero>summary{break-after:avoid}
- .badge,.bands b{border:1px solid}
+ [data-record]>summary{break-after:avoid}
+ .badge{border:1px solid}
  .layout{display:block!important}
- .sequence,.sequence ol{display:block}
- .sequence li+li:before,.decision:before{content:none}
- .sequence a{height:auto;padding:6px}
 }
-.phase-zero .badge,em{text-transform:none}
-#actions>p a{margin-inline-start:8px}
-[data-record=decision] summary strong,[data-record=instance] summary strong,[data-record=package] summary strong{font-family:ui-monospace,monospace}
+em{text-transform:none}
+[data-record=instance] summary strong,[data-record=package] summary strong{font-family:ui-monospace,monospace}
 [data-record=advisory] .advisory{padding-top:0;border:0}
 #findings{margin-top:28px}
-.project-effect{border-bottom:1px solid var(--line);padding:9px 0}
-.project-effect strong{display:inline-block;min-width:6em}
-.phase-zero>summary strong:first-child{font-weight:700}
 .tools button{overflow-wrap:anywhere}
-.settings,details{max-width:100%}
+details{max-width:100%}
 @media print{.no-print{display:none!important}.severity{break-inside:avoid}pre{color:var(--ink);background:white;border:1px solid var(--line)}}
 </style>
-
-
 
 
 
@@ -286,27 +233,21 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
 <details data-record="instance" id="instance-c-0151cabdd2"><summary><strong>path-to-regexp 1.2.1</strong> <span>Root · yarn</span> <small>prod</small> <b class="badge high">high</b></summary>
 <h4>Installed location · <a href="#lib-0-path-to-regexp_401.2.1_40prod">Package</a></h4><pre>path-to-regexp@1.2.1</pre>
-
 <details class="linked"><summary>Security advisories (1)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-37ch-88jc-xwx2">path-to-regexp outputs backtracking regular expressions · GHSA-9wv6-86v2-598j</a> CVE-2024-45296, CVE-2026-4867, GHSA-37ch-88jc-xwx2</p></details>
 </details><details data-record="instance" id="instance-c-08b4d3a265"><summary><strong>minimist 1.2.5</strong> <span>Root · yarn</span> <small>dev</small> <b class="badge critical">critical</b></summary>
 <h4>Installed location · <a href="#lib-0-minimist_401.2.5_40dev">Package</a></h4><pre>minimist@1.2.5</pre>
-
 <details class="linked"><summary>Security advisories (1)</summary><p><b class="badge critical">critical</b> <a href="#adv-GHSA-xvch-5gv4-984h">Prototype Pollution in minimist · GHSA-xvch-5gv4-984h</a> CVE-2021-44906</p></details>
 </details><details data-record="instance" id="instance-c-19358ecfdf"><summary><strong>cookie 0.4.1</strong> <span>Root · yarn</span> <small>prod</small> <b class="badge moderate">moderate</b></summary>
 <h4>Installed location · <a href="#lib-0-cookie_400.4.1_40prod">Package</a></h4><pre>cookie@0.4.1</pre>
-
 <details class="linked"><summary>Security advisories (1)</summary><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-pxg6-pf52-xh8x">cookie accepts cookie name, path, and domain with out of bounds characters · GHSA-pxg6-pf52-xh8x</a> CVE-2024-47764</p></details>
 </details><details data-record="instance" id="instance-c-1fecde897d"><summary><strong>node-serialize 0.0.4</strong> <span>Root · yarn</span> <small>prod</small> <b class="badge critical">critical</b></summary>
 <h4>Installed location · <a href="#lib-0-node-serialize_400.0.4_40prod">Package</a></h4><pre>node-serialize@0.0.4</pre>
-
 <details class="linked"><summary>Security advisories (1)</summary><p><b class="badge critical">critical</b> <a href="#adv-GHSA-q4v7-4rhw-9hqm">Code Execution through IIFE in node-serialize · GHSA-q4v7-4rhw-9hqm</a> CVE-2017-5941</p></details>
 </details><details data-record="instance" id="instance-c-4869a0d49d"><summary><strong>json5 2.2.1</strong> <span>Root · yarn</span> <small>prod</small> <b class="badge high">high</b></summary>
 <h4>Installed location · <a href="#lib-0-json5_402.2.1_40prod">Package</a></h4><pre>json5@2.2.1</pre>
-
 <details class="linked"><summary>Security advisories (1)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-9c47-m6qq-7p4h">Prototype Pollution in JSON5 via Parse Method · GHSA-9c47-m6qq-7p4h</a> CVE-2022-46175</p></details>
 </details><details data-record="instance" id="instance-c-4b67f4ff0a"><summary><strong>ws 8.17.0</strong> <span>Root · yarn</span> <small>prod</small> <b class="badge high">high</b></summary>
 <h4>Installed location · <a href="#lib-0-ws_408.17.0_40prod">Package</a></h4><pre>ws@8.17.0</pre>
-
 <details class="linked"><summary>Security advisories (8)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-3h5v-q93c-6h6q">ws affected by a DoS when handling a request with many HTTP headers · GHSA-3h5v-q93c-6h6q</a> CVE-2024-37890</p><p><b class="badge high">high</b> <a href="#adv-GHSA-37g9-w4hg-h9qr">ws: Memory exhaustion DoS via unbounded automatic pong responses · GHSA-37g9-w4hg-h9qr</a> CVE-2026-140009</p><p><b class="badge high">high</b> <a href="#adv-GHSA-58qx-3vcg-4xpx">ws: Uninitialized memory disclosure · GHSA-58qx-3vcg-4xpx</a> CVE-2026-45736</p><p><b class="badge high">high</b> <a href="#adv-GHSA-96hv-2xvq-fx4p">ws: Memory exhaustion DoS from tiny fragments and data chunks · GHSA-96hv-2xvq-fx4p</a> CVE-2026-48779</p><p><b class="badge high">high</b> <a href="#adv-GHSA-25qv-j4h4-x525">DoS via event loop blocking when parsing WebSocket frames · GHSA-25qv-j4h4-x525</a> CVE-2026-162251 · <a href="https://github.com/websockets/ws/security/advisories/GHSA-25qv-j4h4-x525">publisher only</a></p><p><b class="badge high">high</b> <a href="#adv-GHSA-8862-65x6-997w">DoS via unaborted decompression after payload limit exceeded · GHSA-8862-65x6-997w</a> CVE-2026-162250 · <a href="https://github.com/websockets/ws/security/advisories/GHSA-8862-65x6-997w">publisher only</a></p><p><b class="badge high">high</b> <a href="#adv-GHSA-rx28-c24h-x234">Memory exhaustion DoS via retained backing buffers · GHSA-rx28-c24h-x234</a> CVE-2026-162253 · <a href="https://github.com/websockets/ws/security/advisories/GHSA-rx28-c24h-x234">publisher only</a></p><p><b class="badge high">high</b> <a href="#adv-GHSA-w7p6-25gg-jppr">DoS via uncaught TypeError when parsing WebSocket frames · GHSA-w7p6-25gg-jppr</a> CVE-2026-162252 · <a href="https://github.com/websockets/ws/security/advisories/GHSA-w7p6-25gg-jppr">publisher only</a></p></details>
 </details></section>
 
@@ -348,7 +289,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <td class="scope-column">prod</td><td class="severity-column">critical</td>
 <td class="fix-column">
 
-<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">No single fix recorded</span>
 <span class="fix-note">1 unresolved</span>
 
 </td>
@@ -360,6 +301,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 1 path: <code>packages/web · node-serialize</code></p>
 <details><summary>All paths</summary><ul><li><code>packages/web · node-serialize</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 <p>Unresolved: CVE-2017-5941</p>
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-json5_402.2.1_40prod" data-name="json5" data-severity="-3" data-rank="3">
@@ -382,6 +324,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 2 paths: <code>packages/api · json5</code></p>
 <details><summary>All paths</summary><ul><li><code>packages/api · json5</code></li><li><code>packages/web · json5</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-ws_408.17.0_40prod" data-name="ws" data-severity="-4" data-rank="4">
@@ -404,6 +347,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 1 path: <code>packages/api · ws</code></p>
 <details><summary>All paths</summary><ul><li><code>packages/api · ws</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-path-to-regexp_401.2.1_40prod" data-name="path-to-regexp" data-severity="-5" data-rank="5">
@@ -426,6 +370,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 1 path: <code>packages/api · page &gt; path-to-regexp</code></p>
 <details><summary>All paths</summary><ul><li><code>packages/api · page &gt; path-to-regexp</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><details><summary>Packages that require it</summary><ul><li><code>page@1.11.6</code> requires <code>~1.2.1</code> (prod)</li></ul></details><p>This list can be incomplete.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-cookie_400.4.1_40prod" data-name="cookie" data-severity="-6" data-rank="6">
@@ -448,6 +393,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 3 paths: <code>packages/shared · cookie-parser &gt; cookie</code></p>
 <details><summary>All paths</summary><ul><li><code>packages/shared · cookie-parser &gt; cookie</code></li><li><code>packages/api · @tidepool/shared &gt; cookie-parser &gt; cookie</code></li><li><code>packages/web · @tidepool/shared &gt; cookie-parser &gt; cookie</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><details><summary>Packages that require it</summary><ul><li><code>cookie-parser@1.4.6</code> requires <code>0.4.1</code> (prod)</li></ul></details><p>This list can be incomplete.</p></section>
 
 </details></td></tr></tbody></table></div>
 
@@ -489,6 +435,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 1 path: <code>packages/web · minimist</code></p>
 <details><summary>All paths</summary><ul><li><code>packages/web · minimist</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 
 </details></td></tr></tbody></table></div>
 
@@ -496,17 +443,18 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 </section>
 </section>
-<h3>No fix available</h3>
+<h3>No single fix recorded</h3>
+<p class="sub">Audit recorded no single release as the fix of these packages.</p>
 
 <section class="dependency-group prod" aria-labelledby="no-fix-prod">
 <h4 class="dependency-heading" id="no-fix-prod">Production dependencies</h4>
-<ul><li><strong>critical</strong> · . · <code>node-serialize</code> 0.0.4</li></ul>
+<ul><li><strong>critical</strong> · . · <code>node-serialize</code> 0.0.4 · No advisory names a fixed release</li></ul>
 
 
 </section>
 <section class="dependency-group dev" aria-labelledby="no-fix-dev">
 <h4 class="dependency-heading" id="no-fix-dev">Development and test dependencies</h4>
-<p class="sub">No entries without a fix in this scope.</p>
+<p class="sub">No such package in this scope.</p>
 </section>
 </div></section>
 <section class="scope dataset" id="advisories" data-list="advisory" data-section="advisories" data-category="advisory"><h2>Security advisories</h2><div class="tools" hidden></div><div class="status" role="status"></div>
@@ -517,9 +465,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">critical</strong> · Code Execution through IIFE in node-serialize · CVSS 9.8 (nvd cvss 3.1) · EPSS 61.29%</p>
 <p class="advisory-description">Affected versions of node-serialize can be abused to execute arbitrary code via an immediately invoked function expression (IIFE) if untrusted user input is passed into unserialize().</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/502.html">CWE-502</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;=0.0.4</code></p>
-<ul><li><code>node-serialize 0.0.4</code> at <code>node-serialize@0.0.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;=0.0.4</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-node-serialize_400.0.4_40prod"><code>node-serialize 0.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-q4v7-4rhw-9hqm">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2017-5941">NVD CVE-2017-5941</a></p>
 
@@ -531,9 +477,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">critical</strong> · Prototype Pollution in minimist · CVSS 9.8 (nvd cvss 3.1) · EPSS 4.58%</p>
 <p class="advisory-description">Minimist prior to 1.2.6 and 0.2.4 is vulnerable to Prototype Pollution via file index.js, function setKey() (lines 69-95).</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1321.html">CWE-1321</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.0.0 &lt;1.2.6</code>, <code>&lt;0.2.4</code>; first fixed <code>1.2.6</code>, <code>0.2.4</code></p>
-<ul><li><code>minimist 1.2.5</code> at <code>minimist@1.2.5</code>: plan installs <code>1.2.8</code>, outside every affected range; at or above the fixed version <code>1.2.6</code></li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=1.0.0 &lt;1.2.6</code>, <code>&lt;0.2.4</code>; first fixed <code>1.2.6</code>, <code>0.2.4</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-minimist_401.2.5_40dev"><code>minimist 1.2.5</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-xvch-5gv4-984h">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2021-44906">NVD CVE-2021-44906</a> · <a href="https://github.com/minimistjs/minimist/commit/34e20b8461118608703d6485326abbb8e35e1703">Commit</a> · <a href="https://github.com/minimistjs/minimist/commit/bc8ecee43875261f4f17eb20b1243d3ed15e70eb">Commit</a> · <a href="https://github.com/minimistjs/minimist/commit/c2b981977fa834b223b408cfb860f933c9811e4d">Commit</a></p>
 
@@ -545,9 +489,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · Prototype Pollution in JSON5 via Parse Method · CVSS 8.8 (nvd cvss 3.1) · EPSS 12.12%</p>
 <p class="advisory-description">The parse method of the JSON5 library before and including version 2.2.1 does not restrict parsing of keys named proto, allowing specially crafted strings to pollute the prototype of the resulting object. This vulnerability pollutes the prototype of the object returned by JSON5.parse and not the global Object prototype, which is the commonly understood definition of Prototype Pollution.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1321.html">CWE-1321</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=2.0.0 &lt;2.2.2</code>, <code>&lt;1.0.2</code>; first fixed <code>2.2.2</code>, <code>1.0.2</code></p>
-<ul><li><code>json5 2.2.1</code> at <code>json5@2.2.1</code>: plan installs <code>2.2.3</code>, outside every affected range; at or above the fixed version <code>2.2.2</code></li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=2.0.0 &lt;2.2.2</code>, <code>&lt;1.0.2</code>; first fixed <code>2.2.2</code>, <code>1.0.2</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-json5_402.2.1_40prod"><code>json5 2.2.1</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-9c47-m6qq-7p4h">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2022-46175">NVD CVE-2022-46175</a> · <a href="https://github.com/json5/json5/commit/62a65408408d40aeea14c7869ed327acead12972">Commit</a> · <a href="https://github.com/json5/json5/commit/7774c1097993bc3ce9f0ac4b722a32bf7d6871c8">Commit</a> · <a href="https://github.com/json5/json5/pull/298">Pull request</a></p>
 
@@ -559,9 +501,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · ws: Memory exhaustion DoS from tiny fragments and data chunks · CVSS 7.5 (nvd cvss 3.1) · EPSS 1.43%</p>
 <p class="advisory-description">A high volume of exceptionally small fragments and data chunks can be sent by a peer, with modest network traffic, to force the remote peer into allocating and holding structural wrappers that consume far more memory than the default documented message-size limit, leading to process termination due to OOM.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1050.html">CWE-1050</a> <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.1.0 &lt;5.2.5</code>, <code>&gt;=6.0.0 &lt;6.2.4</code>, <code>&gt;=7.0.0 &lt;7.5.11</code>, <code>&gt;=8.0.0 &lt;8.21.0</code>; first fixed <code>5.2.5</code>, <code>6.2.4</code>, <code>7.5.11</code>, <code>8.21.0</code></p>
-<ul><li><code>ws 8.17.0</code> at <code>ws@8.17.0</code>: plan installs <code>8.23.4</code>, outside every affected range; at or above the fixed version <code>8.21.0</code></li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=1.1.0 &lt;5.2.5</code>, <code>&gt;=6.0.0 &lt;6.2.4</code>, <code>&gt;=7.0.0 &lt;7.5.11</code>, <code>&gt;=8.0.0 &lt;8.21.0</code>; first fixed <code>5.2.5</code>, <code>6.2.4</code>, <code>7.5.11</code>, <code>8.21.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-ws_408.17.0_40prod"><code>ws 8.17.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-96hv-2xvq-fx4p">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48779">NVD CVE-2026-48779</a> · <a href="https://github.com/websockets/ws/commit/fd36cd864fcdf62a08273a99e19a7d975401fee8">Commit</a> · <a href="https://github.com/websockets/ws/commit/bca91adf15677e47dbe4f959653452727be28b94">Commit</a> · <a href="https://github.com/websockets/ws/commit/b5372ac67bb97a773727b8e9f5035a8123556d53">Commit</a></p>
 
@@ -573,9 +513,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · ws affected by a DoS when handling a request with many HTTP headers · CVSS 7.5 (nvd cvss 3.1) · EPSS 1.36%</p>
 <p class="advisory-description">A request with a number of headers exceeding the server.maxHeadersCount threshold could be used to crash a ws server.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/476.html">CWE-476</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=2.1.0 &lt;5.2.4</code>, <code>&gt;=6.0.0 &lt;6.2.3</code>, <code>&gt;=7.0.0 &lt;7.5.10</code>, <code>&gt;=8.0.0 &lt;8.17.1</code>; first fixed <code>5.2.4</code>, <code>6.2.3</code>, <code>7.5.10</code>, <code>8.17.1</code></p>
-<ul><li><code>ws 8.17.0</code> at <code>ws@8.17.0</code>: plan installs <code>8.23.4</code>, outside every affected range; at or above the fixed version <code>8.17.1</code></li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=2.1.0 &lt;5.2.4</code>, <code>&gt;=6.0.0 &lt;6.2.3</code>, <code>&gt;=7.0.0 &lt;7.5.10</code>, <code>&gt;=8.0.0 &lt;8.17.1</code>; first fixed <code>5.2.4</code>, <code>6.2.3</code>, <code>7.5.10</code>, <code>8.17.1</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-ws_408.17.0_40prod"><code>ws 8.17.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-3h5v-q93c-6h6q">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-37890">NVD CVE-2024-37890</a> · <a href="https://github.com/websockets/ws/commit/22c28763234aa75a7e1b76f5c01c181260d7917f">Commit</a> · <a href="https://github.com/websockets/ws/commit/4abd8f6de4b0b65ef80b3ff081989479ed93377e">Commit</a> · <a href="https://github.com/websockets/ws/commit/e55e5106f10fcbaac37cfa89759e4cc0d073a52c">Commit</a></p>
 
@@ -587,9 +525,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · ws: Memory exhaustion DoS via unbounded automatic pong responses · CVSS 7.5 (nvd cvss 3.1) · EPSS 0.99%</p>
 <p class="advisory-description">A malicious peer can flood the other peer with Ping frames while stopping reads, forcing it to buffer Pong frames that are automatically sent in response until memory is exhausted, leading to process termination due to OOM.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;5.2.8</code>, <code>&gt;=6.0.0 &lt;6.2.7</code>, <code>&gt;=7.0.0 &lt;7.5.14</code>, <code>&gt;=8.0.0 &lt;8.23.0</code>; first fixed <code>5.2.8</code>, <code>6.2.7</code>, <code>7.5.14</code>, <code>8.23.0</code></p>
-<ul><li><code>ws 8.17.0</code> at <code>ws@8.17.0</code>: plan installs <code>8.23.4</code>, outside every affected range; at or above the fixed version <code>8.23.0</code></li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;5.2.8</code>, <code>&gt;=6.0.0 &lt;6.2.7</code>, <code>&gt;=7.0.0 &lt;7.5.14</code>, <code>&gt;=8.0.0 &lt;8.23.0</code>; first fixed <code>5.2.8</code>, <code>6.2.7</code>, <code>7.5.14</code>, <code>8.23.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-ws_408.17.0_40prod"><code>ws 8.17.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-37g9-w4hg-h9qr">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-140009">NVD CVE-2026-140009</a> · <a href="https://github.com/websockets/ws/commit/560e071478550f1227271b09993caff97753f1a1">Commit</a> · <a href="https://github.com/websockets/ws/commit/718c33c8e1ca09a01403eaddea9119b02a63ccfe">Commit</a> · <a href="https://github.com/websockets/ws/commit/8a10a6ad25b04b6a02c56d7237792b7e4ade12b7">Commit</a></p>
 
@@ -601,9 +537,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · ws: Uninitialized memory disclosure · CVSS 7.5 (nvd cvss 3.1) · EPSS 0.73%</p>
 <p class="advisory-description">The websocket.close() implementation is vulnerable to uninitialized memory disclosure when a TypedArray is passed as the reason argument.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/908.html">CWE-908</a> <a href="https://cwe.mitre.org/data/definitions/824.html">CWE-824</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=8.0.0 &lt;8.20.1</code>; first fixed <code>8.20.1</code></p>
-<ul><li><code>ws 8.17.0</code> at <code>ws@8.17.0</code>: plan installs <code>8.23.4</code>, outside every affected range; at or above the fixed version <code>8.20.1</code></li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=8.0.0 &lt;8.20.1</code>; first fixed <code>8.20.1</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-ws_408.17.0_40prod"><code>ws 8.17.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-58qx-3vcg-4xpx">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-45736">NVD CVE-2026-45736</a> · <a href="https://github.com/websockets/ws/commit/c0327ec15a54d701eb6ccefaa8bef328cfc03086">Commit</a> · <a href="https://github.com/websockets/ws/security/advisories/GHSA-58qx-3vcg-4xpx">Fix reference</a></p>
 
@@ -616,9 +550,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-publisher"><span class="flag">publisher only</span> · <a href="https://github.com/websockets/ws/security/advisories/GHSA-25qv-j4h4-x525">websockets/ws</a> · published 2026-12-18 · range as written <code>&gt;= 2.0.0 &lt; 5.2.10, &gt;= 6.0.0 &lt; 6.2.9, &gt;= 7.0.0 &lt; 7.5.16, &gt;= 8.0.0 &lt; 8.23.4</code>, fix <code>5.2.10, 6.2.9, 7.5.16, 8.23.4</code></p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> <a href="https://cwe.mitre.org/data/definitions/407.html">CWE-407</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Publisher (<code>ws</code>): affected <code>&gt;=2.0.0 &lt;5.2.10 || &gt;=6.0.0 &lt;6.2.9 || &gt;=7.0.0 &lt;7.5.16 || &gt;=8.0.0 &lt;8.23.4</code>; patched <code>&gt;=8.23.4</code></p>
-<ul><li><code>ws 8.17.0</code> at <code>ws@8.17.0</code>: plan installs <code>8.23.4</code>, outside every affected range; at or above the fixed version <code>8.23.4</code></li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Publisher (<code>ws</code>): affected <code>&gt;=2.0.0 &lt;5.2.10 || &gt;=6.0.0 &lt;6.2.9 || &gt;=7.0.0 &lt;7.5.16 || &gt;=8.0.0 &lt;8.23.4</code>; patched <code>&gt;=8.23.4</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-ws_408.17.0_40prod"><code>ws 8.17.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/websockets/ws/security/advisories/GHSA-25qv-j4h4-x525">Publisher&#39;s advisory</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-162251">NVD CVE-2026-162251</a></p>
 
@@ -631,9 +563,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-publisher"><span class="flag">publisher only</span> · <a href="https://github.com/websockets/ws/security/advisories/GHSA-8862-65x6-997w">websockets/ws</a> · published 2026-12-18 · range as written <code>&gt;= 2.0.0 &lt; 5.2.10, &gt;= 6.0.0 &lt; 6.2.9, &gt;= 7.0.0 &lt; 7.5.16, &gt;= 8.0.0 &lt; 8.23.4</code>, fix <code>5.2.10, 6.2.9, 7.5.16, 8.23.4</code></p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/409.html">CWE-409</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Publisher (<code>ws</code>): affected <code>&gt;=2.0.0 &lt;5.2.10 || &gt;=6.0.0 &lt;6.2.9 || &gt;=7.0.0 &lt;7.5.16 || &gt;=8.0.0 &lt;8.23.4</code>; patched <code>&gt;=8.23.4</code></p>
-<ul><li><code>ws 8.17.0</code> at <code>ws@8.17.0</code>: plan installs <code>8.23.4</code>, outside every affected range; at or above the fixed version <code>8.23.4</code></li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Publisher (<code>ws</code>): affected <code>&gt;=2.0.0 &lt;5.2.10 || &gt;=6.0.0 &lt;6.2.9 || &gt;=7.0.0 &lt;7.5.16 || &gt;=8.0.0 &lt;8.23.4</code>; patched <code>&gt;=8.23.4</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-ws_408.17.0_40prod"><code>ws 8.17.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/websockets/ws/security/advisories/GHSA-8862-65x6-997w">Publisher&#39;s advisory</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-162250">NVD CVE-2026-162250</a></p>
 
@@ -646,9 +576,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-publisher"><span class="flag">publisher only</span> · <a href="https://github.com/websockets/ws/security/advisories/GHSA-rx28-c24h-x234">websockets/ws</a> · published 2026-12-09 · range as written <code>&lt; 5.2.9, &gt;= 6.0.0 &lt; 6.2.8, &gt;= 7.0.0 &lt; 7.5.15, &gt;= 8.0.0 &lt; 8.23.2</code>, fix <code>5.2.9, 6.2.8, 7.5.15, 8.23.2</code></p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Publisher (<code>ws</code>): affected <code>&lt;5.2.9 || &gt;=6.0.0 &lt;6.2.8 || &gt;=7.0.0 &lt;7.5.15 || &gt;=8.0.0 &lt;8.23.2</code>; patched <code>&gt;=8.23.2</code></p>
-<ul><li><code>ws 8.17.0</code> at <code>ws@8.17.0</code>: plan installs <code>8.23.4</code>, outside every affected range; at or above the fixed version <code>8.23.2</code></li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Publisher (<code>ws</code>): affected <code>&lt;5.2.9 || &gt;=6.0.0 &lt;6.2.8 || &gt;=7.0.0 &lt;7.5.15 || &gt;=8.0.0 &lt;8.23.2</code>; patched <code>&gt;=8.23.2</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-ws_408.17.0_40prod"><code>ws 8.17.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/websockets/ws/security/advisories/GHSA-rx28-c24h-x234">Publisher&#39;s advisory</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-162253">NVD CVE-2026-162253</a></p>
 
@@ -661,9 +589,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-publisher"><span class="flag">publisher only</span> · <a href="https://github.com/websockets/ws/security/advisories/GHSA-w7p6-25gg-jppr">websockets/ws</a> · published 2026-12-09 · range as written <code>&gt;= 5.0.0 &lt; 5.2.9, &gt;= 6.0.0 &lt; 6.2.8, &gt;= 7.0.0 &lt; 7.5.15, &gt;= 8.0.0 &lt; 8.23.2</code>, fix <code>5.2.9, 6.2.8, 7.5.15, 8.23.2</code></p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/476.html">CWE-476</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Publisher (<code>ws</code>): affected <code>&gt;=5.0.0 &lt;5.2.9 || &gt;=6.0.0 &lt;6.2.8 || &gt;=7.0.0 &lt;7.5.15 || &gt;=8.0.0 &lt;8.23.2</code>; patched <code>&gt;=8.23.2</code></p>
-<ul><li><code>ws 8.17.0</code> at <code>ws@8.17.0</code>: plan installs <code>8.23.4</code>, outside every affected range; at or above the fixed version <code>8.23.2</code></li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Publisher (<code>ws</code>): affected <code>&gt;=5.0.0 &lt;5.2.9 || &gt;=6.0.0 &lt;6.2.8 || &gt;=7.0.0 &lt;7.5.15 || &gt;=8.0.0 &lt;8.23.2</code>; patched <code>&gt;=8.23.2</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-ws_408.17.0_40prod"><code>ws 8.17.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/websockets/ws/security/advisories/GHSA-w7p6-25gg-jppr">Publisher&#39;s advisory</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-162252">NVD CVE-2026-162252</a></p>
 
@@ -675,9 +601,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · path-to-regexp outputs backtracking regular expressions · CVSS 7.5 (nvd cvss 3.1) · EPSS 0.93%</p>
 <p class="advisory-description">A bad regular expression is generated any time you have two parameters within a single segment, separated by something that is not a period (.). For example, [local path]</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=0.2.0 &lt;1.9.0</code>, <code>&lt;0.1.10</code>, <code>&gt;=7.0.0 &lt;8.0.0</code>, <code>&gt;=2.0.0 &lt;3.3.0</code>, <code>&gt;=4.0.0 &lt;6.3.0</code>; first fixed <code>1.9.0</code>, <code>0.1.10</code>, <code>8.0.0</code>, <code>3.3.0</code>, <code>6.3.0</code></p>
-<ul><li><code>path-to-regexp 1.2.1</code> at <code>path-to-regexp@1.2.1</code>: plan installs <code>1.9.0</code>, outside every affected range; at or above the fixed version <code>1.9.0</code></li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=0.2.0 &lt;1.9.0</code>, <code>&lt;0.1.10</code>, <code>&gt;=7.0.0 &lt;8.0.0</code>, <code>&gt;=2.0.0 &lt;3.3.0</code>, <code>&gt;=4.0.0 &lt;6.3.0</code>; first fixed <code>1.9.0</code>, <code>0.1.10</code>, <code>8.0.0</code>, <code>3.3.0</code>, <code>6.3.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-path-to-regexp_401.2.1_40prod"><code>path-to-regexp 1.2.1</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-9wv6-86v2-598j">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-45296">NVD CVE-2024-45296</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-4867">NVD CVE-2026-4867</a> · <a href="https://github.com/pillarjs/path-to-regexp/commit/29b96b4a1de52824e1ca0f49a701183cc4ed476f">Commit</a> · <a href="https://github.com/pillarjs/path-to-regexp/commit/60f2121e9b66b7b622cc01080df0aabda9eedee6">Commit</a></p>
 
@@ -689,9 +613,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · cookie accepts cookie name, path, and domain with out of bounds characters · CVSS 6.9 (nvd cvss 4.0) · EPSS 0.74%</p>
 <p class="advisory-description">The cookie name could be used to set other fields of the cookie, resulting in an unexpected cookie value. For example, serialize(&#34;userName=alert(&#39;XSS3&#39;); Max-Age=2592000; a&#34;, value) would result in &#34;userName=alert(&#39;XSS3&#39;); Max-Age=2592000; a=test&#34;, setting userName cookie to and ignoring value.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/74.html">CWE-74</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;0.7.0</code>; first fixed <code>0.7.0</code></p>
-<ul><li><code>cookie 0.4.1</code> at <code>cookie@0.4.1</code>: cleared by <code>dep:packages/shared/package.json:cookie-parser</code>; version not predicted</li></ul>
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;0.7.0</code>; first fixed <code>0.7.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-cookie_400.4.1_40prod"><code>cookie 0.4.1</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-pxg6-pf52-xh8x">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-47764">NVD CVE-2024-47764</a> · <a href="https://github.com/jshttp/cookie/commit/e10042845354fea83bd8f34af72475eed1dadf5c">Commit</a> · <a href="https://github.com/jshttp/cookie/pull/167">Pull request</a></p>
 
@@ -702,14 +624,14 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="scope" id="runtime" data-section="runtime" data-category="runtime-maintenance"><h2>Runtime lifecycle</h2>
 <p class="sub">Runtime maintenance: the support status of each runtime the projects declare, kept apart from package deprecation, abandoned packages and advisories. It is never a finding and never changes a count or the exit code.</p>
 <p>Lifecycle assessed <code>2026-12-30T20:07:26.68795Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-26</code> <code>sha256:a70ac548f057429fbe78e153ab112b0e681e449c08465b766406824dcefd6cae</code>, 18 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-26</code> <code>sha256:a70ac548f057429fbe78e153ab112b0e681e449c08465b766406824dcefd6cae</code>.</p>
-<div class="scroll"><table class="runtime-lifecycle"><thead><tr><th>Affected root</th><th>Runtime</th><th>Environment</th><th>Declaration source</th><th>Status</th><th>End</th><th>Evaluation runtime</th><th><abbr title="Blockers: what stops a move to the target. Gaps: evidence Audit could not verify for this row.">Blockers /<br>gaps</abbr></th></tr></thead><tbody>
+<div class="scroll"><table class="runtime-lifecycle"><thead><tr><th>Affected root</th><th>Runtime</th><th>Environment</th><th>Declaration source</th><th>Status</th><th>End</th><th>Current release</th><th><abbr title="Evidence that Audit could not verify for this row.">Gaps</abbr></th></tr></thead><tbody>
 <tr data-runtime-row data-project="." data-runtime="node" data-environment="project" data-context="" data-status="supported"><td><code>.</code></td><td>node</td><td>project</td>
 <td><code>package.json:9 engines.node 24 (engines, direct)</code></td>
-<td><code>supported</code></td><td>24: 2028-04-30</td><td>node 24 (current 24, line); no change planned</td>
-<td>Gaps: <code>deployment_unobserved</code></td></tr>
+<td><code>supported</code></td><td>24: 2028-04-30</td><td>24, line</td>
+<td><code>deployment_unobserved</code></td></tr>
 <tr data-runtime-row data-project="." data-runtime="node" data-environment="local" data-context="" data-status="supported"><td><code>.</code></td><td>node</td><td>local</td>
 <td><code>.nvmrc:1 24 (nvmrc, direct)</code></td>
-<td><code>supported</code></td><td>24: 2028-04-30</td><td>node 24 (current 24, line); no change planned</td>
+<td><code>supported</code></td><td>24: 2028-04-30</td><td>24, line</td>
 <td>none</td></tr>
 </tbody></table></div>
 
@@ -718,10 +640,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p id="baseline-932b278634"><b>Root</b> · Node.js 24 · .nvmrc · support ends 2028-04-30 · <a href="#maintenance"><code>Runtime baseline</code></a></p>
 
 <p>2 places checked are supported.</p>
-
 </section>
 <section class="scope" id="support" data-section="support"><h2>Support dates</h2>
-<p class="sub">Until when each version line gets security fixes. This is information: it changes no recommended version. The source page of each date is in <code>findings.json</code>.</p>
+<p class="sub">Until when each version line gets security fixes. This is information. The source page of each date is in <code>findings.json</code>.</p>
 <h3><code>.</code> <small>yarn</small></h3><p class="sub">Status on 2026-12-30, from dates read on or after 2026-12-23.</p><ul><li><code>json5</code> <code>2.2.1</code>: end unknown (no source has a date for this package). Fix target <code>2.2.2</code>: end unknown (no source has a date for this package).</li><li><code>minimist</code> <code>1.2.5</code>: end unknown (no source has a date for this package). Fix target <code>1.2.6</code>: end unknown (no source has a date for this package).</li><li><code>ws</code> <code>8.17.0</code>: end unknown (no source has a date for this package). Fix target <code>8.23.4</code>: end unknown (no source has a date for this package).</li></ul><p>7 other direct dependencies: the end is unknown. That does not mean supported.</p>
 </section>
 <section class="scope" id="maintenance" data-section="maintenance"><h2>Package and runtime maintenance</h2>
@@ -837,7 +758,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 </table></div></details>
 </section>
 
-<h3>Runtime baseline · . (yarn)</h3><ul><li>Current runtime: node 24 · source .nvmrc · supported · support ends 2028-04-30</li><li>Next line with enough support: 26.x (until 2029-04-30). No change is planned.</li><li>Recommendations evaluated on node 24</li><li>Release schedule: https://github.com/nodejs/Release/blob/c3e8696312969c95643cb52f05f124c161db87b2/schedule.json</li></ul>
+<h3>Runtime baseline · . (yarn)</h3><ul><li>Current runtime: node 24 · source .nvmrc · supported · support ends 2028-04-30</li><li>Release schedule: https://github.com/nodejs/Release/blob/c3e8696312969c95643cb52f05f124c161db87b2/schedule.json</li></ul>
 
 </section>
 <section class="scope" id="services" data-section="services"><h2>Services and images</h2>
@@ -849,17 +770,11 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h3 id="publisher-check">Publisher advisories</h3><p>Publishers&#39; own advisories: 4 high advisories listed by the publisher only, not by OSV. The check is not complete: 4 public packages not checked, 1 project not audited or not fully read.</p><p>not complete; 14 of 14 repositories answered; 10 of 14 public packages checked; 4 public packages not checked, 1 project not audited or not fully read; answers from 2026-12-29 22:11 UTC to 2026-12-30 12:27 UTC.</p>
 <h4>Not checked</h4><ul><li>Its known advisories are published in another place (4): <code>ansi-regex</code>, <code>cookie-signature</code>, <code>minimist</code>, <code>node-serialize</code></li><li>The lockfile or the requirements hold entries that were not checked (1): <code>. (yarn)</code></li></ul>
 
-<h4>What this check can miss</h4><ul><li>A part of a larger project can be announced in the main project&#39;s repository. Audit finds that place when the vendor is known to it, or when GitHub&#39;s database already has an advisory for the package. The first advisory can be missed.</li><li>A publisher can announce some advisories in one repository and others in a second place.</li><li>A Python name that mixes <code>-</code>, <code>_</code> and <code>.</code> may not be found in GitHub&#39;s database.</li><li>A package that an upgrade newly brings in was not checked. Run Audit again after the upgrade.</li><li>An advisory whose text settles no version at all is listed as undecided and does not hold back a target.</li></ul>
-<details><summary>Assessment details</summary>
-
-
-<ul><li>all actions exhausted · 2</li></ul>
-</details>
+<h4>What this check can miss</h4><ul><li>A part of a larger project can be announced in the main project&#39;s repository. Audit finds that place when the vendor is known to it, or when GitHub&#39;s database already has an advisory for the package. The first advisory can be missed.</li><li>A publisher can announce some advisories in one repository and others in a second place.</li><li>A Python name that mixes <code>-</code>, <code>_</code> and <code>.</code> may not be found in GitHub&#39;s database.</li><li>An advisory whose text settles no version at all is listed as undecided.</li></ul>
 
 <p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md">Dependency Audit rules</a></p>
 </section>
 <section class="scope" id="units" data-section="units"><h2>Other counting units</h2>
-<p>These units are not used for clears or leaves, which count affected copies.</p>
 <ul>
 <li><strong>13 distinct advisory IDs</strong> (advisory ID sets as the tools report them, by ordering band) · 2 critical · 10 high · 1 moderate · 0 low · 0 info · 0 unknown</li>
 <li>By tool severity · 2 critical · 9 high · 1 moderate · 0 low · 0 info · 1 unknown</li>
@@ -879,8 +794,8 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 </details>
 <h3>Run evidence</h3>
 <p>No run evidence was built for this bundle.</p></section>
-<details class="no-print"><summary>Supporting records and recommendations</summary><nav class="scope index" id="index" data-section="index" aria-label="Sections"><h2>Sections</h2><ul>
-<li><a href="#ledger">Saved rows</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#support">Support dates</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
+<details class="no-print"><summary>Supporting records</summary><nav class="scope index" id="index" data-section="index" aria-label="Sections"><h2>Sections</h2><ul>
+<li><a href="#ledger">Saved dependency records</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#support">Support dates</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
 <li><a href="#services">Services and images</a></li><li><a href="#coverage">Coverage and limits</a></li><li><a href="#units">Other counting units</a></li><li><a href="#evidence">Run evidence</a></li><li><a href="#provenance">Run provenance</a></li></ul></nav>
 </details><section class="scope" id="provenance" data-section="provenance"><h2>Run provenance</h2>
 <p><strong>vuln-yarn-classic</strong> · <a href="https://github.com/zazzcode/vuln-yarn-classic">Source repository</a> · <code>8430e794839efe2c513f3afd4e3910d8989a9d53</code> · <time>2026-12-30T22:13:36.723838Z</time> · Scope: all</p>
@@ -1137,13 +1052,12 @@ function reportViews() {
   const groups = sections.map(prepare);
   function facets(item) {
     const s = item.firstElementChild;
-    const project = one('span',s).textContent.replace(/ step \d+$/,'').split(' · ')[0];
+    const project = one('span',s).textContent.split(' · ')[0];
     return {project,scope:one('small',s).textContent,band:one('.badge',s)?.textContent};
   }
   function facts(item) {
     let refs = [];
     if (item.dataset.record === 'advisory') refs = all('.advisory-libraries a',item);
-    if (item.dataset.record === 'change') refs = all('[id^="copies-"] a',item);
     const linked = refs.map(a=>records.get(a.hash.slice(1))).filter(Boolean);
     return (linked.length ? linked : [item]).map(r=>({...facets(r),text:identity(r).toLowerCase()}));
   }
@@ -1154,13 +1068,13 @@ function reportViews() {
     for (const r of rows) counts.set(identity(r),(counts.get(identity(r)) || 0) + 1);
     function describe(item) {
       const label = identity(item);
-      if ((type === 'instance' || type === 'decision') && counts.get(label) > 1) {
+      if (type === 'instance' && counts.get(label) > 1) {
         return label + ' · ' + one('pre',item).textContent;
       }
       return label;
     }
     const ui = createList(section,rows,describe,draw);
-    let page=0, group, returnTo, matching;
+    let page=0, returnTo, matching;
     const size=25;
     tools.hidden=false;
     const search=element('input');
@@ -1180,18 +1094,9 @@ function reportViews() {
     const projects = [...new Set([...info.values()].flat().map(f=>f.project))];
     const project=menu('All projects',projects.map(p=>[p,p]));
     const scope=menu('All scopes',[['prod','Production'],['dev','Development'],['unknown','Unknown']]);
-    const category=type==='change' ? menu('All phases',[['1','Lockfile refresh'],['2','Dependency upgrades'],['3','Grouped overrides'],['refactor','Refactor likely']])
-      : type==='decision' ? menu('All reasons',[...new Set(rows.map(r=>r.dataset.reason))].map(s=>[s,s]))
-      : menu('All severities',severityOrder.map(s=>[s,s]));
-    if (type==='change' && rows.some(r=>r.dataset.phase==='0')) category.add(new Option('Runtime prerequisites','0'),1);
-    if (type==='change') {
-      all('[data-filter-plan]',byID('actions')).forEach(a=>{
-        const option=[...category.options].find(o=>o.value===a.dataset.filterPlan);
-        if(option) option.text=a.querySelector('b').nextSibling.textContent.trim();
-      });
-    }
+    const severity=menu('All severities',severityOrder.map(s=>[s,s]));
     const order=[['name','Name A–Z'],['reverse','Name Z–A']];
-    if (type!=='change' && rows.some(r=>facets(r).band)) order.push(['severity','Severity ↓'],['least','Severity ↑']);
+    if (rows.some(r=>facets(r).band)) order.push(['severity','Severity ↓'],['least','Severity ↑']);
     const sort=menu('Saved order',order);
     const clear=button('Clear filters',()=>{reset();sort.value='';redrawFilters()});
     const back=button('Return',()=>navigate(returnTo));
@@ -1211,19 +1116,14 @@ function reportViews() {
       draw(undefined, document.body.dataset.view==='split' ? rows.find(row=>!row.hidden) : null);
     }
     function reset() {
-      search.value=project.value=scope.value=category.value='';
-      group=null;
+      search.value=project.value=scope.value=severity.value='';
       page=0;
     }
     function matches(item) {
-      if (group && !group.ids.has(item.id)) return false;
-      const filter=category.value;
-      if (filter && type==='change' && !(filter==='refactor' ? item.dataset.refactor : item.dataset.phase===filter)) return false;
-      if (filter && type==='decision' && item.dataset.reason!==filter) return false;
-      if (filter && !['change','decision'].includes(type) && facets(item).band!==filter) return false;
+      if (severity.value && facets(item).band!==severity.value) return false;
       const query=search.value.trim().toLowerCase();
       const own=type==='advisory' ? item.firstElementChild.textContent+' '+(one('.sub',item)?.textContent||'')
-        : identity(item)+' '+item.id+' '+(one('pre',item)?.textContent||'')+' '+(item.dataset.reason||'');
+        : identity(item)+' '+item.id+' '+(one('pre',item)?.textContent||'');
       return info.get(item).some(f=>(!project.value||project.value===f.project) &&
         (!scope.value||f.scope.split(' ').includes(scope.value)) &&
         (!query||own.toLowerCase().includes(query)||f.text.includes(query)));
@@ -1236,17 +1136,14 @@ function reportViews() {
           if (['name','reverse'].includes(sort.value)) {
             return identity(a).localeCompare(identity(b))*(sort.value==='name'?1:-1);
           }
-          const left=rank(a), right=rank(b);
-          // A package review can lack a severity. Keep it after ranked decisions.
-          if (left<0 || right<0) return Number(left<0)-Number(right<0);
-          return (left-right)*(sort.value==='least'?-1:1);
+          return (rank(a)-rank(b))*(sort.value==='least'?-1:1);
         });
       }
       const index=matching.indexOf(reveal || keep);
       if (index>=0) page=Math.floor(index/size);
       const total=matching.length;
       const active=matching.slice(page*size,(page+1)*size);
-      const criteria=[group?.label,search.value,...[project,scope,category,sort].map(s=>s.value && s.selectedOptions[0].text)].filter(Boolean);
+      const criteria=[search.value,...[project,scope,severity,sort].map(s=>s.value && s.selectedOptions[0].text)].filter(Boolean);
       status.textContent=(total?'':'No matches · ')+total+' of '+rows.length+(criteria.length?' · '+criteria.join(' · '):'');
       back.hidden=!returnTo;
       if (returnTo) back.textContent='Return to '+identity(returnTo);
@@ -1264,14 +1161,7 @@ function reportViews() {
       if (origin && origin.closest('.dataset')!==section) returnTo=origin;
       ui.select(item,true);
     }
-    function filter(value, origin, ids) {
-      reset();
-      returnTo=origin;
-      if (ids) group={ids,label:identity(origin)};
-      else category.value=value;
-      draw();
-    }
-    lists.set(section,{open,filter});
+    lists.set(section,{open});
     draw();
   }
   sections.forEach((s,i)=>init(s,groups[i]));
@@ -1308,49 +1198,18 @@ function reportViews() {
   document.addEventListener('click',e=>{
     const a=e.target.closest('a[href^="#"]');
     if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
-    let target=byID(a.hash.slice(1));
+    const target=byID(a.hash.slice(1));
     if (!target) return;
     e.preventDefault();
     const origin=a.closest('[data-record]');
-    if(a.dataset.group) {
-      const ids=new Set(all('a',target).map(link=>link.hash.slice(1)));
-      target=one('[data-list="'+a.dataset.group+'"]');
-      lists.get(target).filter(null,origin || byID(a.hash.slice('#packages-'.length)),ids);
-    } else if(a.dataset.filterPlan) {
-      target=byID('changes');
-      lists.get(target).filter(a.dataset.filterPlan);
-    }
     if(location.hash!=='#'+target.id)history.pushState(null,'','#'+target.id);
     navigate(target,origin);
   });
   function follow(){
-    const id=location.hash.slice(1);
-    const decision=id.startsWith('l-') && all('#decisions [data-record]').find(r=>all('a',r).some(a=>a.hash==='#'+id));
-    navigate(decision||byID(id));
+    navigate(byID(location.hash.slice(1)));
   }
   addEventListener('hashchange',follow);
   follow();
-  // Filters for the action tables: scope, action class and text, read from the rows' data- attributes.
-  const filters = document.querySelector('[data-filters]');
-  if (filters) {
-    const scope = filters.querySelector('[data-filter="scope"]');
-    const action = filters.querySelector('[data-filter="class"]');
-    const words = filters.querySelector('[data-filter="text"]');
-    const apply = () => {
-      const needle = words.value.trim().toLowerCase();
-      // A filter shows its matches among the collapsed rows too.
-      if (scope.value || action.value || needle) {
-        for (const toggle of document.querySelectorAll('[id^="actions-"].more-toggle')) toggle.checked = true;
-      }
-      for (const row of document.querySelectorAll('[data-actions] tbody[data-id]')) {
-        const shown = (!scope.value || row.dataset.scope === scope.value) &&
-          (!action.value || row.dataset.class === action.value) &&
-          (!needle || (row.dataset.id + ' ' + (row.dataset.flags || '')).toLowerCase().includes(needle));
-        row.hidden = !shown;
-      }
-    };
-    for (const control of [scope, action, words]) control.addEventListener('input', apply);
-  }
   for (const table of document.querySelectorAll('[data-maintenance]')) {
     const button = table.querySelector('[data-release-age]');
     const body = table.tBodies[0];

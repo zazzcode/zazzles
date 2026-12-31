@@ -177,7 +177,7 @@ dates and is the same for Node.js, PHP and Python.
 
 **The target** (`recommended`) is the smallest supported line above today's whose EOL is after the limit and that the locked packages
 accept. `recommended_reason` is then `enough_support`. A supported line is released and has not ended, and for Node.js it has reached
-long-term support. `recommended` is also given when no upgrade is planned. The reports and the plan's page then call it no target. They say
+long-term support. `recommended` is also given when no upgrade is planned. `digest.md`, `summary.md` and the plan's page then call it no target. `report.html` names no line to move to. The others say
 "Next line with enough support: 26.x (until 2029-04-30)" and why there is no upgrade:
 
 | Today's line | What they say |
@@ -191,9 +191,9 @@ long-term support. `recommended` is also given when no upgrade is planned. The r
 **The upgrade does not need a vulnerable package.** A project in which nothing is affected gets a plan with the upgrade alone, also when
 Audit does not read the packages of its lockfile. An affected package that gets no update stands in the plan as open, beside the upgrade.
 When the plan cannot name each of them, as for pinned Python packages, or Audit could not audit the project, there is no plan, so the
-upgrade has no step either. Then `upgrade` is absent, the limit `upgrade_without_order` stands beside the target, and the reports name the EOL and this reason.
+upgrade has no step either. Then `upgrade` is absent, the limit `upgrade_without_order` stands beside the target, and `digest.md` and `summary.md` name the EOL and this reason. `report.html` names the EOL.
 One [set of versions for the pins](ecosystems.md#one-set-of-versions-for-a-requirements-file) gives such a project an order. The
-remediation plan then has the upgrade, and the reports say so.
+remediation plan then has the upgrade, and `digest.md` and `summary.md` say so.
 
 - **A fix can need a larger line.** While a copy stays open only because its fixed release needs a newer line, Audit evaluates the plan
   on the next one. It evaluates at most three lines and keeps the smallest one that clears the most copies. The limit
@@ -215,8 +215,8 @@ package.
 With an upgrade of Node.js or PHP, Audit evaluates the plan on the target and puts the action of the runtime first. Every other version
 stays, so Audit never plans an older line. Python keeps its current assessment and evaluates other lines through projections.
 
-The digest, the summary and the report name the EOL of a line that has ended or ends within a year, and whether the plan has the upgrade.
-**Between a year and the limit** they say: "Python 3.11 gets security fixes until 2027-10. The plan has no upgrade
+The digest, the summary and the report name the EOL of a line that has ended or ends within a year. The digest and the summary also say whether
+the plan has the upgrade. **Between a year and the limit** they say: "Python 3.11 gets security fixes until 2027-10. The plan has no upgrade
 yet. Audit adds it 6 months before that month."
 
 ## Baseline evidence
@@ -302,8 +302,8 @@ recommended runtime in the digest (`needs_recommended`). Nothing is resolved: a 
 A wheel is a ready-built package file. A package with native code has one per Python version. Without one, pip
 builds the package from source, which needs a compiler and can fail.
 
-When Audit proposes a newer Python, `digest.md` and the report name each affected package that has no wheel for
-that Python, at the version that the plan or a next step moves it to. They also name the first later stable
+When Audit proposes a newer Python, `digest.md` names each affected package that has no wheel for
+that Python, at the version that the plan or a next step moves it to. It also names the first later stable
 release that has one. Example: "no wheel for Python 3.14: `gevent 22.10.2` (first stable release with one:
 `26.9.0`)".
 

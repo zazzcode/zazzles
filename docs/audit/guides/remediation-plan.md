@@ -434,10 +434,10 @@ The last part needs `--remediation-facts` and an answer from PyPI. Without it th
 known." A record of an earlier build has no names for the packages without a fix. The page then says how many are missing, and
 `findings.json` names them in each project's `libraries`.
 
-`report.html` links this page and has [no plan of its own](results.md#read-the-first-screen) for a project that has steps here.
-For every other project it keeps Audit's single recommendations, when there are any.
+`report.html` links this page and has [only the findings](results.md#read-the-first-screen), also for a project that has no
+steps here. What Audit recommends for such a project is in `remediation.json`.
 
 If Audit cannot draw the page, only the page is missing. Standard error has
 `plan page: not written: <reason>`, the other files are published and the command exits 3.
-`report.html` then has no link and shows Audit's recommendations itself.
+`report.html` then has no link and says so. The recommendations are in `remediation.json`.
 [Troubleshoot it](troubleshooting.md).

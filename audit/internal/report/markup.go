@@ -57,11 +57,6 @@ func outcome(s string) template.HTML {
 		packages, `<a href="#packages">`+packages+`</a>`).Replace(string(inline(s))))
 }
 
-// plain is a line of digest Markdown without its marks, for data attributes.
-func plain(s string) string {
-	return strings.NewReplacer("`", "", "**", "", `\|`, "|").Replace(s)
-}
-
 // tableCells splits a Markdown table row at its unescaped pipes.
 func tableCells(line string) []string {
 	line = strings.TrimSpace(line)
@@ -81,26 +76,6 @@ func tableCells(line string) []string {
 		}
 	}
 	return append(cells, strings.TrimSpace(cell.String()))
-}
-
-// tableRows returns the body rows of the first Markdown table in a section.
-func tableRows(section string) [][]string {
-	var rows [][]string
-	header := 0
-	for _, line := range strings.Split(section, "\n") {
-		if !strings.HasPrefix(line, "| ") {
-			if header > 0 {
-				break
-			}
-			continue
-		}
-		header++
-		if header <= 2 {
-			continue
-		}
-		rows = append(rows, tableCells(line))
-	}
-	return rows
 }
 
 // anchor makes an element ID from an arbitrary key: letters, digits, '.' and '-' are kept and

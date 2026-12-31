@@ -3,46 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-1ViiHTpgitVmlyXXLtf6mGpx6QqrmbXe7KHUemsPnGk='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-X1Ez1qzMAOy8N2rPWaY7GHm3sHr9te0H&#43;2bP4Uj759A='; base-uri 'none'; form-action 'none'">
 <title>Damn-Vulnerable-GraphQL-Application · Dependency Audit</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23165f52'/%3E%3Cpath d='M6 7H19L7 19H20' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
-<noscript><style>.more-toggle,.more-label,.action-filter{display:none}.scroll tbody.more{display:table-row-group!important}</style></noscript>
+<noscript><style>.more-toggle,.more-label{display:none}.scroll tbody.more{display:table-row-group!important}</style></noscript>
 </head>
 <body data-default-view="rows">
-<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles</div><h1>Damn-Vulnerable-GraphQL-Application <small>Dependency Audit</small></h1>
-<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub">Revision <code>a961308c02d1fb462b192681c336b0739e432da7</code> · <time>2026-12-30T22:13:36.867759Z</time> · all scope<br>
+<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Dependency Audit</span></div><h1>Damn-Vulnerable-GraphQL-Application</h1>
+<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub">Revision <code>a961308c02d1fb462b192681c336b0739e432da7</code> · <time>2026-12-30T22:13:36.867759Z</time> · scope all<br>
 Audit run <code>01a2c890-91ab-7da1-b060-e5d879b93d49</code> · made 2026-12-30 20:07 UTC · no uncommitted changes</p>
-<nav><a href="#decisions">Needs a decision (2)</a> <a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
+<nav><a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
 <section class="scope" id="verdict">
 
-<h2>Remediation overview</h2>
-<p>60 advisories found in 14 package versions: 6 critical, 29 high, 23 moderate, 2 low. All 60 are still open.</p>
+<h2>Overview</h2>
+<p>60 advisories found in 14 package versions: 6 critical, 29 high, 23 moderate, 2 low. All 60 are still open. Audit counted no installed copies for Python.</p>
 <p>Not fully audited: <code>requirements.txt: 1 requirements line not audited: requirements.txt line 47 (flask-sockets, installed from a source repository on github.com)</code>. This is not a clean result.</p>
-<p>What to do, and in which order: <a href="remediation-plan.html">remediation plan</a>. The plan leaves <a href="#decisions">2 packages</a> open, when every planned pull request is merged and holds, and if the package manager accepts the set.</p>
-Some upgrade options could not be verified.
-
+<p>What to do, and in which order: <a href="remediation-plan.html">remediation plan</a>.</p>
 <div class="metrics">
 <a href="#packages">Affected packages<b>14</b><small>Package versions by project</small></a>
 
-<a class="warn" href="#decisions">Needs a decision<b>2</b></a>
 <a href="#advisories">Security advisories<b>60</b><small>Distinct advisory IDs</small></a></div>
 <p>Publishers&#39; own advisories: 3 high advisories listed by the publisher only, not by OSV. The check is not complete: 9 public packages not checked, 1 project not audited or not fully read. <a href="#publisher-check">Details</a></p>
 
 <details><summary>How instances are counted</summary>Each affected installation at a location in a project counts once, at its highest recorded severity. A package version can have multiple installations. Advisory IDs can affect multiple projects.</details>
 <details class="no-print"><summary>Saved verdict</summary><section data-section="verdict">
-<p>60 advisories found in 14 package versions: 6 critical, 29 high, 23 moderate, 2 low. All 60 are still open.</p><p>Not fully audited: <code>requirements.txt: 1 requirements line not audited: requirements.txt line 47 (flask-sockets, installed from a source repository on github.com)</code>. This is not a clean result.</p><p>Publishers&#39; own advisories: 3 high advisories listed by the publisher only, not by OSV. The check is not complete: 9 public packages not checked, 1 project not audited or not fully read.</p>
+<p>60 advisories found in 14 package versions: 6 critical, 29 high, 23 moderate, 2 low. All 60 are still open. Audit counted no installed copies for Python.</p><p>Not fully audited: <code>requirements.txt: 1 requirements line not audited: requirements.txt line 47 (flask-sockets, installed from a source repository on github.com)</code>. This is not a clean result.</p><p>Publishers&#39; own advisories: 3 high advisories listed by the publisher only, not by OSV. The check is not complete: 9 public packages not checked, 1 project not audited or not fully read.</p>
 
 </section></details></section>
-<section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Some upgrade options could not be verified · Usage and test coverage require verification. </small></summary>
+<section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Usage and test coverage require verification. </small></summary>
 <a href="#run-settings">Run settings</a> · <a href="#limits">Project status and limits</a><h3>Run conditions</h3>
-<dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>a961308c</code>.</dd><dt>Project root (python)</dt><dd><span class="flag">Coverage gap</span> tool <code>pip-audit 2.10.1</code>. Audit can report package versions for this ecosystem, but cannot count individual installations or predict how many a change would clear. Runtime: <code>python</code> <code>3.10</code> (eol), from <code>Dockerfile</code>; images declare <code>python:3.10</code>; target <code>3.11.x</code> (<code>enough_support</code>).</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched, not_applicable, unavailable (not_found)</code>, <code>CISA KEV</code> <code>fetched, not_applicable</code>, <code>NVD</code> <code>fetched, not_applicable, unavailable (not_found)</code>, <code>OSV</code> <code>fetched, unavailable (not_found)</code>.</dd><dt>Publisher advisories</dt><dd><span class="flag">Coverage gap</span> not complete; 39 of 39 repositories answered; 37 of 46 public packages checked; 9 public packages not checked, 1 project not audited or not fully read; answers from 2026-12-29 22:10 UTC to 2026-12-29 22:14 UTC.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd>inspected, 0 archives (<code>--inspect-artifacts</code>).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 1 build, cache, metadata or output directories</code>; <code>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</code>; <code>. (python): directness is unknown from flattened requirements pins</code>; <code>. (python): 1 requirements line not audited: requirements.txt line 47 (flask-sockets, installed from a source repository on github.com)</code>.</dd><dt>Other units</dt><dd>14 affected package versions; 60 advisories; 60 advisory ID sets; 60 occurrences. Not every project was audited.</dd></dl>
+<dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>a961308c</code>.</dd><dt>Project root (python)</dt><dd><span class="flag">Coverage gap</span> tool <code>pip-audit 2.10.1</code>. Audit can report package versions for this ecosystem, but cannot count individual installations. Runtime: <code>python</code> <code>3.10</code> (eol), from <code>Dockerfile</code>; images declare <code>python:3.10</code>.</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched, not_applicable, unavailable (not_found)</code>, <code>CISA KEV</code> <code>fetched, not_applicable</code>, <code>NVD</code> <code>fetched, not_applicable, unavailable (not_found)</code>, <code>OSV</code> <code>fetched, unavailable (not_found)</code>.</dd><dt>Publisher advisories</dt><dd><span class="flag">Coverage gap</span> not complete; 39 of 39 repositories answered; 37 of 46 public packages checked; 9 public packages not checked, 1 project not audited or not fully read; answers from 2026-12-29 22:10 UTC to 2026-12-29 22:14 UTC.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd>inspected, 0 archives (<code>--inspect-artifacts</code>).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 1 build, cache, metadata or output directories</code>; <code>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</code>; <code>. (python): directness is unknown from flattened requirements pins</code>; <code>. (python): 1 requirements line not audited: requirements.txt line 47 (flask-sockets, installed from a source repository on github.com)</code>.</dd><dt>Other units</dt><dd>14 affected package versions; 60 advisories; 60 advisory ID sets; 60 occurrences. Not every project was audited.</dd></dl>
 
 <div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Runtime status: <code>python</code> <code>eol</code> (2 <code>eol</code>, 2 <code>unknown</code> of 4 rows).</li><li>Lifecycle assessed <code>2026-12-30T20:07:27.403851Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-26</code> <code>sha256:a70ac548</code>, 18 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-26</code> <code>sha256:a70ac548</code>.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
-<details class="ledger no-print" id="ledger"><summary>Saved dependency records</summary>
 
-<section class="scope" id="left-open" data-section="left-open"><h2>Left open</h2>
-<p>The plan leaves <a href="#decisions">2 packages</a> open, when every planned pull request is merged and holds, and if the package manager accepts the set.</p><p>Not fully audited: <code>requirements.txt: 1 requirements line not audited: requirements.txt line 47 (flask-sockets, installed from a source repository on github.com)</code>. This is not a clean result.</p>
-</section></details>
 <style>:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
@@ -113,10 +106,6 @@ th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;o
 .dependency-group.dev .dependency-heading{border-left-color:#546798;background:#edf0f7}
 .dependency-table{min-width:56rem}
 .dependency-scroll{container-type:inline-size}
-.dependency-table.row-toggle .library-row{cursor:pointer}
-@media(hover:hover){.dependency-table.row-toggle .library-row:hover{background:#f3f8f6}}
-.row-toggle .detail-row:has(>td>.library-details:not([open])){display:none}
-.row-toggle .library-details>summary{display:none}
 .detail-row>td{padding:0;background:#f5f9f8}
 .library-details{position:sticky;left:0;max-width:100cqw;padding:14px 22px 20px}
 .library-details h5{margin:0 0 8px;font-size:15px}
@@ -141,9 +130,6 @@ th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;o
 .flag{display:inline-block;color:#8c401d;background:#fff1e8;border-radius:4px;padding:0 6px;font-size:12px;font-weight:650}
 .note-callout{margin:8px 0 6px;padding:7px 12px;border-left:3px solid #d9a47e;background:#fffaf5;border-radius:0 6px 6px 0;line-height:1.5}
 .conditions{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:8px 0}.conditions dt{font-weight:600}.conditions dd{margin:0}
-.actions-table,.left-table{font-size:13px;line-height:1.4}.actions-table .action-row,.left-row{font:12px/1.4 ui-monospace,monospace}.actions-table :is(th,td),.left-table :is(th,td){padding:5px 6px}
-.action-detail>td,.left-detail>td{padding:0 6px 6px;border-bottom:1px solid var(--line)}.action-detail details,.left-detail details{font-size:13px}
-.action-filter{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}
 .more-toggle{position:absolute;opacity:0;pointer-events:none}.more-toggle:not(:checked)+.scroll tbody.more{display:none}
 .more-label{display:inline-block;color:var(--green);font-weight:600;cursor:pointer;margin-top:4px}
 .index ul{columns:2}.advisory{margin:14px 0;padding-top:12px;border-top:1px solid var(--line)}.advisory h4{margin:0}
@@ -152,19 +138,19 @@ body{--mint:#e5f3ed}
 header{display:grid;grid-template-columns:1fr auto;gap:7px 20px;align-items:center}
 header nav{grid-area:1/2;justify-content:end}
 header .view{grid-area:2/2;justify-self:end;background:#e8efed;border-radius:8px;padding:4px;gap:3px}
-header p,header h1{margin:0}
-header small{font-size:.62em;color:var(--muted)}
-nav,.links{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+header p,header h1{margin:0}header .sub{grid-column:1/-1}
+.logo{font-size:18px}
+.logo span{border-left:2px solid var(--line);padding-left:10px;font-weight:650}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
 a{font-weight:580;text-underline-offset:3px}
 nav a{text-decoration:none}a:hover{text-decoration:underline}
-.indexes a,.links a{padding:8px 12px;border-radius:6px;background:var(--mint)}
+.indexes a{padding:8px 12px;border-radius:6px;background:var(--mint)}
 .indexes a[aria-current]{background:var(--green);color:white}
 #verdict{background:none;border:0;padding:0}
 .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px;margin:16px 0}
 .metrics a{display:flex;flex-direction:column;padding:14px 16px;color:var(--ink);background:white;border-radius:8px;border:1px solid var(--line);border-top:3px solid var(--green);text-decoration:none}
-.metrics a:hover,.sequence a:hover{border-color:var(--green);background:#f8fffc}
+.metrics a:hover{border-color:var(--green);background:#f8fffc}
 .metrics b{order:-1;font-size:30px;line-height:1.25;letter-spacing:-1px;color:var(--green)}
-.metrics a.warn{border-top-color:#993235}.metrics a.warn b{color:#993235}
 small,.status{font-size:13px;color:var(--muted);font-weight:450}
 .severity{display:grid;grid-template-columns:1.6fr repeat(6,1fr);background:white;padding:10px 15px;border-radius:8px;gap:6px;margin:10px 0;text-align:center}
 .severity>*:nth-child(7n+1){text-align:left}
@@ -173,24 +159,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 .ledger[open],#verdict details[open]{display:block}
 .ledger{max-width:100%;margin-top:10px}
 #run-conditions{margin-top:8px;background:#e6efed;padding:6px 12px}
-.phase-zero{background:#f1f8f4;border-radius:8px;margin:16px 0}
-.phase-zero>summary{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 18px;border-radius:8px;background:var(--green);color:white}
-.phase-zero>summary:hover{background:#114b41;color:white}
-.phase-zero>summary strong:last-child{margin-left:auto}
-.phase-zero>summary:after{content:"⌄";font-size:20px}.phase-zero[open]>summary:after{content:"⌃"}
-.phase-zero>p,.phase-zero>a{display:block;padding:6px 16px;margin:0}
-.phase-zero strong b,.sequence li b{display:inline-block;text-align:center;width:26px;line-height:26px;border-radius:50%;background:white;color:var(--green)}
-.sequence,.sequence ol{display:grid;gap:28px;align-items:stretch}
-.sequence{grid-template-columns:3fr 1fr;gap:36px}
-.sequence ol{grid-template-columns:repeat(3,1fr);padding:0;margin:0;list-style:none}
-.sequence li{position:relative}
-.sequence li+li:before{content:"→";position:absolute;top:40%;left:-24px;color:#477869;font-size:20px}
-.sequence a{display:block;height:100%;padding:16px;border-radius:9px;background:#f4faf7;border:1px solid #b9d5cb;text-decoration:none}
-.sequence strong{display:block;font-size:20px;margin:8px 0}
-.sequence li b{background:var(--green);color:white;margin-right:6px}
-.sequence .decision{position:relative;background:#fff7e6;border-color:#e6c797;color:#774910}
-.decision:before{content:"";position:absolute;top:0;height:100%;border-left:1px solid var(--line);left:-19px}
-.badge,em,:where(.bands b){display:inline-block;border-radius:6px;padding:3px 8px;font:650 12px/1.5 system-ui;background:#edf0f2;color:#455865;text-transform:capitalize}
+.badge,em{display:inline-block;border-radius:6px;padding:3px 8px;font:650 12px/1.5 system-ui;background:#edf0f2;color:#455865;text-transform:capitalize}
 .critical,.eol{color:#993235;background:#fff0f0}.high{color:#963e14;background:#fff2e8}
 .moderate,.ending,em{color:#805314;background:#fff5e5}.low{color:#315d88;background:#eff6ff}.supported{color:#265f45;background:#e2f5ec}
 .dataset,.layout,.pane,[data-record],.tools>*{min-width:0}
@@ -204,10 +173,6 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 [data-record] h4{margin:15px 0 4px}
 [data-record] details{margin-top:10px}
 [data-record] details>summary{padding:5px 0}
-.bands{display:flex;flex-wrap:wrap;gap:5px}
-.bands span{display:none}
-[data-view=split] .bands span{display:block;width:100%}
-[data-view=split] .bands{order:5;width:100%}
 [data-view=split] .expand{display:none}
 [data-view=split] [data-record]>summary{pointer-events:none}
 [data-view=split] [data-record]>summary:after{display:none}
@@ -223,9 +188,6 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 .table-wrap{overflow:auto}
 @media(max-width:1000px){
  header{display:flex;flex-direction:column;align-items:start}
- .sequence,.sequence ol{grid-template-columns:1fr}
- .sequence li+li:before{content:"↓";top:-30px;left:50%}
- .decision:before{top:-19px;width:100%;border-top:1px solid var(--line);border-left:none;left:0;height:0}
  .conditions{grid-template-columns:1fr}
 }
 @media(max-width:720px){
@@ -238,7 +200,6 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
  .severity b:nth-child(7n+6):before{content:"Unknown "}.severity b:nth-child(7n):before{content:"Total "}
  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
  .metrics a{padding:10px}
- .phase-zero>summary span{width:100%}
  [data-record]>summary strong{flex-basis:100%}
  .index ul{columns:1}
 }
@@ -247,44 +208,21 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
  .scroll,.table-wrap{overflow:visible}
  .more-toggle:not(:checked)+.scroll tbody.more{display:table-row-group}
  .scope{padding:6px;margin-top:10px}
- .phase-zero>summary{color:var(--ink);background:white}
- [data-record]>summary,.phase-zero>summary{break-after:avoid}
- .badge,.bands b{border:1px solid}
+ [data-record]>summary{break-after:avoid}
+ .badge{border:1px solid}
  .layout{display:block!important}
- .sequence,.sequence ol{display:block}
- .sequence li+li:before,.decision:before{content:none}
- .sequence a{height:auto;padding:6px}
 }
-.phase-zero .badge,em{text-transform:none}
-#actions>p a{margin-inline-start:8px}
-[data-record=decision] summary strong,[data-record=instance] summary strong,[data-record=package] summary strong{font-family:ui-monospace,monospace}
+em{text-transform:none}
+[data-record=instance] summary strong,[data-record=package] summary strong{font-family:ui-monospace,monospace}
 [data-record=advisory] .advisory{padding-top:0;border:0}
 #findings{margin-top:28px}
-.project-effect{border-bottom:1px solid var(--line);padding:9px 0}
-.project-effect strong{display:inline-block;min-width:6em}
-.phase-zero>summary strong:first-child{font-weight:700}
 .tools button{overflow-wrap:anywhere}
-.settings,details{max-width:100%}
+details{max-width:100%}
 @media print{.no-print{display:none!important}.severity{break-inside:avoid}pre{color:var(--ink);background:white;border:1px solid var(--line)}}
 </style>
 
 
 
-
-<section class="scope dataset" id="decisions" data-list="decision"><h2>Needs a decision · 2</h2>
-<div class="tools" hidden></div><div class="status" role="status"></div>
-<div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
-<details data-record="review" id="open-0-1" data-reason="Review needed">
-<summary><strong>pyjwt 2.0.1</strong> <span>Root</span> <small>prod</small> <b>Review needed</b></summary>
-<h4>Why it remains</h4><p>the release with the fix does not fit the other versions · The remediation plan leaves this package open.</p>
-<h4>Next decision</h4><p>Audit names no step for it.</p>
-
-<p>From the publisher: <a href="#adv-GHSA-jq35-7prp-9v3f">GHSA-jq35-7prp-9v3f</a> · <a href="https://github.com/jpadilla/pyjwt/security/advisories/GHSA-jq35-7prp-9v3f">from the publisher</a></p><p><a href="#lib-0-pyjwt_402.0.1_40prod">Affected package and advisories</a> · <a href="#coverage">Coverage &amp; limitations</a></p></details><details data-record="review" id="open-0-2" data-reason="Review needed">
-<summary><strong>sqlalchemy 1.4.44</strong> <span>Root</span> <small>prod</small> <b>Review needed</b></summary>
-<h4>Why it remains</h4><p>the release with the fix does not fit the other versions · The remediation plan leaves this package open.</p>
-<h4>Next decision</h4><p>Audit names no step for it.</p>
-
-<p>From the publisher: <a href="#adv-GHSA-r8f3-r58r-x62g">GHSA-r8f3-r58r-x62g</a> · <a href="https://github.com/sqlalchemy/sqlalchemy/security/advisories/GHSA-r8f3-r58r-x62g">publisher only</a></p><p><a href="#lib-0-sqlalchemy_401.4.44_40prod">Affected package and advisories</a> · <a href="#coverage">Coverage &amp; limitations</a></p></details></section>
 <h2 id="findings">All findings</h2>
 <nav class="indexes"><a href="#instances">Dependency instances (unavailable)</a> <a href="#packages">Affected packages (14)</a> <a href="#advisories">Security advisories (60)</a></nav>
 <section class="scope dataset" id="instances" data-list="instance"><h2>Dependency instances</h2><div class="tools" hidden></div><div class="status" role="status"></div>
@@ -341,6 +279,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-x7m3-jprg-wc5g">GHSA-x7m3-jprg-wc5g</a> · <span class="advisory-severity">critical</span></li></ul>
 
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-certifi_402022.12.7_40prod" data-name="certifi" data-severity="-2" data-rank="2">
@@ -361,6 +300,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-xqr8-7jwr-rhp7">GHSA-xqr8-7jwr-rhp7</a> · <span class="advisory-severity">critical</span></li><li><a href="#adv-GHSA-6q48-6c7w-9gw2">GHSA-6q48-6c7w-9gw2</a> · <span class="advisory-severity">critical</span></li><li><a href="#adv-GHSA-248v-346w-9cwc">GHSA-248v-346w-9cwc</a> · <span class="advisory-severity">high</span></li></ul>
 
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-h11_400.14.0_40prod" data-name="h11" data-severity="-3" data-rank="3">
@@ -381,6 +321,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-vqfr-h8mv-ghfj">GHSA-vqfr-h8mv-ghfj</a> · <span class="advisory-severity">critical</span></li></ul>
 
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-pyjwt_402.0.1_40prod" data-name="pyjwt" data-severity="-4" data-rank="4">
@@ -401,6 +342,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-ffc3-869f-jxw9">GHSA-ffc3-869f-jxw9</a> · <span class="advisory-severity">critical</span></li><li><a href="#adv-GHSA-9v7f-9g4p-ffgj">GHSA-9v7f-9g4p-ffgj</a> · <span class="advisory-severity">critical</span></li><li><a href="#adv-GHSA-ffqj-6fqr-9h24">GHSA-ffqj-6fqr-9h24</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-2gx3-rcp4-g85q">GHSA-2gx3-rcp4-g85q</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-42vr-xj54-vc7v">GHSA-42vr-xj54-vc7v</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-752w-5fwx-jx9f">GHSA-752w-5fwx-jx9f</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-xgmm-8j9v-c9wx">GHSA-xgmm-8j9v-c9wx</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-pxh4-856f-4h89">GHSA-pxh4-856f-4h89</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-CVE-2025-45768">CVE-2025-45768</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-hxm8-2xgr-2p9m">GHSA-hxm8-2xgr-2p9m</a> · <span class="advisory-severity">moderate</span></li><li><a href="#adv-GHSA-jq35-7prp-9v3f">GHSA-jq35-7prp-9v3f</a> · <span class="advisory-severity">moderate</span> · Algorithm allow-list bypass when decoding with `PyJWK` / `PyJWKClient` keys · <a href="https://github.com/jpadilla/pyjwt/security/advisories/GHSA-jq35-7prp-9v3f">from the publisher</a></li><li><a href="#adv-GHSA-jwrc-g2q2-pq5p">GHSA-jwrc-g2q2-pq5p</a> · <span class="advisory-severity">moderate</span></li><li><a href="#adv-GHSA-993g-76c3-p5m4">GHSA-993g-76c3-p5m4</a> · <span class="advisory-severity">moderate</span></li><li><a href="#adv-GHSA-fhv5-28vv-h8m8">GHSA-fhv5-28vv-h8m8</a> · <span class="advisory-severity">low</span></li></ul>
 
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 <p>CVE-2025-45768: 2.15.0 is above the last affected version 2.10.1.</p>
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-jinja2_403.1.2_40prod" data-name="jinja2" data-severity="-5" data-rank="5">
@@ -421,6 +363,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-cpwx-vrp4-4pq7">GHSA-cpwx-vrp4-4pq7</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-gmj6-6f8f-6699">GHSA-gmj6-6f8f-6699</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-q2x7-8rv6-6q7h">GHSA-q2x7-8rv6-6q7h</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-h5c8-rqwp-cp95">GHSA-h5c8-rqwp-cp95</a> · <span class="advisory-severity">moderate</span></li><li><a href="#adv-GHSA-h75v-3vvj-5mfj">GHSA-h75v-3vvj-5mfj</a> · <span class="advisory-severity">moderate</span></li></ul>
 
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-urllib3_401.26.13_40prod" data-name="urllib3" data-severity="-6" data-rank="6">
@@ -441,6 +384,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-3964-798m-7ccq">GHSA-3964-798m-7ccq</a> · <span class="advisory-severity">high</span> · Denial of service when reading chunked responses with negative chunk sizes · <a href="https://github.com/urllib3/urllib3/security/advisories/GHSA-3964-798m-7ccq">publisher only</a></li><li><a href="#adv-GHSA-rhw4-jf8v-p749">GHSA-rhw4-jf8v-p749</a> · <span class="advisory-severity">high</span> · Sensitive proxy headers disclosed through tunnels in low-level redirects · <a href="https://github.com/urllib3/urllib3/security/advisories/GHSA-rhw4-jf8v-p749">publisher only</a></li><li><a href="#adv-GHSA-v845-jxx5-vc9f">GHSA-v845-jxx5-vc9f</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-8988-9cw3-xx77">GHSA-8988-9cw3-xx77</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-38jv-5279-wg99">GHSA-38jv-5279-wg99</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-gm62-xv2j-4w53">GHSA-gm62-xv2j-4w53</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-2xpw-w6gg-jr37">GHSA-2xpw-w6gg-jr37</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-vxq7-64xx-v4gw">GHSA-vxq7-64xx-v4gw</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-34jh-p97f-mpxf">GHSA-34jh-p97f-mpxf</a> · <span class="advisory-severity">moderate</span></li><li><a href="#adv-GHSA-pq67-6m6q-mj2v">GHSA-pq67-6m6q-mj2v</a> · <span class="advisory-severity">moderate</span></li><li><a href="#adv-GHSA-qccp-gfcp-xxvc">GHSA-qccp-gfcp-xxvc</a> · <span class="advisory-severity">moderate</span></li><li><a href="#adv-GHSA-g4mx-q9vg-27p4">GHSA-g4mx-q9vg-27p4</a> · <span class="advisory-severity">moderate</span></li></ul>
 
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-sqlalchemy_401.4.44_40prod" data-name="sqlalchemy" data-severity="-7" data-rank="7">
@@ -461,6 +405,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-r8f3-r58r-x62g">GHSA-r8f3-r58r-x62g</a> · <span class="advisory-severity">high</span> · SQL injection: compiler placeholder tokens are replaced inside quoted identifiers · <a href="https://github.com/sqlalchemy/sqlalchemy/security/advisories/GHSA-r8f3-r58r-x62g">publisher only</a></li></ul>
 
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-werkzeug_402.2.2_40prod" data-name="werkzeug" data-severity="-8" data-rank="8">
@@ -481,6 +426,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-2g68-c3qc-8985">GHSA-2g68-c3qc-8985</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-xg9f-g7g7-2323">GHSA-xg9f-g7g7-2323</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-hrfv-mqp8-q5rw">GHSA-hrfv-mqp8-q5rw</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-q34m-jh98-gwm2">GHSA-q34m-jh98-gwm2</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-g6x2-hccm-hh4m">GHSA-g6x2-hccm-hh4m</a> · <span class="advisory-severity">moderate</span></li><li><a href="#adv-GHSA-f9vj-2wh5-fj8j">GHSA-f9vj-2wh5-fj8j</a> · <span class="advisory-severity">moderate</span></li><li><a href="#adv-GHSA-29vq-49wr-vm6x">GHSA-29vq-49wr-vm6x</a> · <span class="advisory-severity">moderate</span></li><li><a href="#adv-GHSA-hgf8-39gv-g3f2">GHSA-hgf8-39gv-g3f2</a> · <span class="advisory-severity">moderate</span></li><li><a href="#adv-GHSA-87hc-h4r5-73f7">GHSA-87hc-h4r5-73f7</a> · <span class="advisory-severity">moderate</span></li><li><a href="#adv-GHSA-px8h-6qxv-m22q">GHSA-px8h-6qxv-m22q</a> · <span class="advisory-severity">low</span></li></ul>
 
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-idna_403.4_40prod" data-name="idna" data-severity="-9" data-rank="9">
@@ -501,6 +447,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-jjg7-2v4v-x38h">GHSA-jjg7-2v4v-x38h</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-65pc-fj4g-8rjx">GHSA-65pc-fj4g-8rjx</a> · <span class="advisory-severity">moderate</span></li></ul>
 
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-flask_402.2.2_40prod" data-name="flask" data-severity="-10" data-rank="10">
@@ -521,6 +468,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-m2qf-hxjv-5gpq">GHSA-m2qf-hxjv-5gpq</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-68rp-wp8r-4726">GHSA-68rp-wp8r-4726</a> · <span class="advisory-severity">moderate</span></li></ul>
 
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-python-engineio_404.3.4_40prod" data-name="python-engineio" data-severity="-11" data-rank="11">
@@ -541,6 +489,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-cgwc-pv48-fhj5">GHSA-cgwc-pv48-fhj5</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-m9gh-vj53-gvh9">GHSA-m9gh-vj53-gvh9</a> · <span class="advisory-severity">high</span></li></ul>
 
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-python-socketio_405.7.2_40prod" data-name="python-socketio" data-severity="-12" data-rank="12">
@@ -561,6 +510,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-5w7q-77mv-v69f">GHSA-5w7q-77mv-v69f</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-g8c6-8fjj-2r4m">GHSA-g8c6-8fjj-2r4m</a> · <span class="advisory-severity">moderate</span></li></ul>
 
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-pytest_407.2.0_40prod" data-name="pytest" data-severity="-13" data-rank="13">
@@ -581,6 +531,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-6w46-j5rx-g56g">GHSA-6w46-j5rx-g56g</a> · <span class="advisory-severity">moderate</span></li></ul>
 
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-requests_402.28.1_40prod" data-name="requests" data-severity="-14" data-rank="14">
@@ -601,6 +552,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-j8r2-6x86-q33q">GHSA-j8r2-6x86-q33q</a> · <span class="advisory-severity">moderate</span></li><li><a href="#adv-GHSA-9wx4-h78v-vm56">GHSA-9wx4-h78v-vm56</a> · <span class="advisory-severity">moderate</span></li><li><a href="#adv-GHSA-gc5v-m9x4-r6x2">GHSA-gc5v-m9x4-r6x2</a> · <span class="advisory-severity">moderate</span></li><li><a href="#adv-GHSA-9hjg-9r4m-mvj7">GHSA-9hjg-9r4m-mvj7</a> · <span class="advisory-severity">moderate</span></li></ul>
 
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 
 </details></td></tr></tbody></table></div>
 
@@ -612,15 +564,16 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="sub">No findings from completed inputs in this scope.</p>
 </section>
 </section>
-<h3>No fix available</h3>
+<h3>No single fix recorded</h3>
+<p class="sub">Audit recorded no single release as the fix of these packages.</p>
 
 <section class="dependency-group prod" aria-labelledby="no-fix-prod">
 <h4 class="dependency-heading" id="no-fix-prod">Production dependencies</h4>
-<p class="sub">No entries without a fix in this scope.</p>
+<p class="sub">No such package in this scope.</p>
 </section>
 <section class="dependency-group dev" aria-labelledby="no-fix-dev">
 <h4 class="dependency-heading" id="no-fix-dev">Development and test dependencies</h4>
-<p class="sub">No entries without a fix in this scope.</p>
+<p class="sub">No such package in this scope.</p>
 </section>
 </div></section>
 <section class="scope dataset" id="advisories" data-list="advisory" data-section="advisories" data-category="advisory"><h2>Security advisories</h2><div class="tools" hidden></div><div class="status" role="status"></div>
@@ -631,9 +584,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">critical</strong> · GHSA-x7m3-jprg-wc5g · CVSS 9.8 (nvd cvss 3.1) · EPSS 1.79%</p>
 <p class="advisory-description">An issue in Gevent before version 23.9.0 allows a remote attacker to escalate privileges via a crafted script to the WSGIServer component.</p>
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;23.9.0</code>; first fixed <code>23.9.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;23.9.0</code>; first fixed <code>23.9.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-gevent_4022.10.2_40prod"><code>gevent 22.10.2</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-x7m3-jprg-wc5g">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-41419">NVD CVE-2023-41419</a> · <a href="https://github.com/gevent/gevent/commit/2f53c851eaf926767fbac62385615efd4886221c">Commit</a></p>
 
@@ -645,9 +596,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">critical</strong> · GHSA-xqr8-7jwr-rhp7 · CVSS 9.8 (nvd cvss 3.1) · EPSS 0.57%</p>
 <p class="advisory-description">Certifi 2023.07.22 removes root certificates from &#34;e-Tugra&#34; from the root store. These are in the process of being removed from Mozilla&#39;s trust store. e-Tugra&#39;s root certificates are being removed pursuant to an investigation prompted by reporting of security issues in their systems. Conclusions of Mozilla&#39;s investigation can be found here.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/345.html">CWE-345</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=2015.4.28 &lt;2023.7.22</code>; first fixed <code>2023.7.22</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=2015.4.28 &lt;2023.7.22</code>; first fixed <code>2023.7.22</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-certifi_402022.12.7_40prod"><code>certifi 2022.12.7</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-xqr8-7jwr-rhp7">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-37920">NVD CVE-2023-37920</a> · <a href="https://github.com/certifi/python-certifi/commit/8fb96ed81f71e7097ed11bc4d9b19afd7ea5c909">Commit</a></p>
 
@@ -659,9 +608,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">critical</strong> · GHSA-6q48-6c7w-9gw2 · CVSS 9.1 (nvd cvss 4.0) · EPSS 0.46%</p>
 <p class="advisory-description">Certifi versions before 2026.10.18 include the emSign ECC Root CA - G3 root certificate in their bundled CA store. Eight eMudhra intermediate CA certificates that chain to this root have compromised private keys and the CA has revoked them. An attacker with one of the compromised keys can issue valid-looking certificates for any hostname.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/295.html">CWE-295</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=2019.03.09 &lt;2026.10.18</code>; first fixed <code>2026.10.18</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=2019.03.09 &lt;2026.10.18</code>; first fixed <code>2026.10.18</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-certifi_402022.12.7_40prod"><code>certifi 2022.12.7</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-6q48-6c7w-9gw2">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-144304">NVD CVE-2026-144304</a> · <a href="https://github.com/certifi/python-certifi/commit/5cb238caeeb6c30ec1a7309ad3e16a5aa7b10ce8">Commit</a> · <a href="https://github.com/certifi/python-certifi/pull/437">Pull request</a> · <a href="https://github.com/certifi/python-certifi/releases/tag/2026.10.18">Release</a></p>
 
@@ -673,9 +620,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · GHSA-248v-346w-9cwc · CVSS 7.5 (nvd cvss 3.1) · EPSS 1.05%</p>
 <p class="advisory-description">Certifi 2024.07.04 removes root certificates from &#34;GLOBALTRUST&#34; from the root store. These are in the process of being removed from Mozilla&#39;s trust store. GLOBALTRUST&#39;s root certificates are being removed pursuant to an investigation which identified &#34;long-running and unresolved compliance issues&#34;. Conclusions of Mozilla&#39;s investigation can be found here.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/345.html">CWE-345</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=2021.5.30 &lt;2024.7.4</code>; first fixed <code>2024.7.4</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=2021.5.30 &lt;2024.7.4</code>; first fixed <code>2024.7.4</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-certifi_402022.12.7_40prod"><code>certifi 2022.12.7</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-248v-346w-9cwc">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-39689">NVD CVE-2024-39689</a> · <a href="https://github.com/certifi/python-certifi/commit/bd8153872e9c6fc98f4023df9c2deaffea2fa463">Commit</a></p>
 
@@ -687,9 +632,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">critical</strong> · GHSA-vqfr-h8mv-ghfj · CVSS 9.1 (nvd cvss 3.1) · EPSS 0.60%</p>
 <p class="advisory-description">A leniency in h11&#39;s parsing of line terminators in chunked-coding message bodies can lead to request smuggling vulnerabilities under certain conditions.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/444.html">CWE-444</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;0.16.0</code>; first fixed <code>0.16.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;0.16.0</code>; first fixed <code>0.16.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-h11_400.14.0_40prod"><code>h11 0.14.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-vqfr-h8mv-ghfj">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-43859">NVD CVE-2025-43859</a> · <a href="https://github.com/python-hyper/h11/commit/114803a29ce50116dc47951c690ad4892b1a36ed">Commit</a></p>
 
@@ -701,9 +644,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">critical</strong> · GHSA-ffc3-869f-jxw9 · CVSS 9.1 (nvd cvss 3.1) · EPSS 0.27%</p>
 <p class="advisory-description">Prerequisites (both conditions must hold; both are deployment properties, not attacker-controlled at request time): - The jwt.decode allow-list mixes an HMAC algorithm with an asymmetric one, e.g. algorithms=[&#34;ES256&#34;, &#34;HS256&#34;] (the RFC 8725 footgun the guard exists to backstop). - The verification key is passed as raw PEM text/bytes on the non-PyJWK path, in a byte-form that cryptography&#39;s loader…</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/347.html">CWE-347</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;2.14.0</code>; first fixed <code>2.14.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;2.14.0</code>; first fixed <code>2.14.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.0.1_40prod"><code>pyjwt 2.0.1</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-ffc3-869f-jxw9">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-102268">NVD CVE-2026-102268</a> · <a href="https://github.com/jpadilla/pyjwt/commit/8b4e233a22206b34ec1186e912e75c0b2396ac07">Commit</a> · <a href="https://github.com/jpadilla/pyjwt/releases/tag/2.14.0">Release</a></p>
 
@@ -715,9 +656,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">critical</strong> · GHSA-9v7f-9g4p-ffgj · CVSS 9.1 (nvd cvss 3.1) · EPSS 0.16%</p>
 <p class="advisory-description">PyJWT 2.13.0 PyJWKClient followed HTTP redirects while fetching a JWKS, without validating the redirect destination. A configured trusted endpoint could therefore redirect the client to a different host.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/200.html">CWE-200</a> <a href="https://cwe.mitre.org/data/definitions/345.html">CWE-345</a> <a href="https://cwe.mitre.org/data/definitions/918.html">CWE-918</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;2.14.0</code>; first fixed <code>2.14.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;2.14.0</code>; first fixed <code>2.14.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.0.1_40prod"><code>pyjwt 2.0.1</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-9v7f-9g4p-ffgj">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-102267">NVD CVE-2026-102267</a> · <a href="https://github.com/jpadilla/pyjwt/commit/0a795b8e1f6ef08f634aa7086fc41cc6d5ce3e56">Commit</a> · <a href="https://github.com/jpadilla/pyjwt/releases/tag/2.14.0">Release</a> · <a href="https://github.com/jpadilla/pyjwt/security/advisories/GHSA-9v7f-9g4p-ffgj">Fix reference</a></p>
 
@@ -729,9 +668,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · GHSA-ffqj-6fqr-9h24 · CVSS 7.5 (nvd cvss 3.1) · EPSS 1.35%</p>
 <p class="advisory-description">Disclosed by Aapo Oksman (Senior Security Specialist, Nixu Corporation). &gt; PyJWT supports multiple different JWT signing algorithms. With JWT, an &gt; attacker submitting the JWT token can choose the used signing algorithm. &gt; &gt; The PyJWT library requires that the application chooses what algorithms &gt; are supported.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/327.html">CWE-327</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.5.0 &lt;2.4.0</code>; first fixed <code>2.4.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=1.5.0 &lt;2.4.0</code>; first fixed <code>2.4.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.0.1_40prod"><code>pyjwt 2.0.1</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-ffqj-6fqr-9h24">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2022-29217">NVD CVE-2022-29217</a> · <a href="https://github.com/jpadilla/pyjwt/commit/9c528670c455b8d948aff95ed50e22940d1ad3fc">Commit</a> · <a href="https://github.com/jpadilla/pyjwt/releases/tag/2.4.0">Release</a></p>
 
@@ -743,9 +680,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · GHSA-2gx3-rcp4-g85q · CVSS 7.5 (nvd cvss 3.1) · EPSS 0.43%</p>
 <p class="advisory-description">CVE-2026-48524 (GHSA-fhv5-28vv-h8m8, &#34;PyJWKClient unbounded JWKS endpoint requests via attacker-controlled kid values (DoS)&#34;) was fixed in 2.13.0 by stopping fetch_data() from clearing the cache on a fetch error. That closed one amplification path but did not add the mitigation the advisory&#39;s title implies: there is still no rate-limit, negative-cache, or minimum-refresh-interval for unknown kids.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;2.14.0</code>; first fixed <code>2.14.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;2.14.0</code>; first fixed <code>2.14.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.0.1_40prod"><code>pyjwt 2.0.1</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-2gx3-rcp4-g85q">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-101917">NVD CVE-2026-101917</a> · <a href="https://github.com/jpadilla/pyjwt/commit/ba4853a75fb9676362da17f67d0f64bd18afd4e1">Commit</a> · <a href="https://github.com/jpadilla/pyjwt/releases/tag/2.14.0">Release</a></p>
 
@@ -757,9 +692,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · GHSA-42vr-xj54-vc7v · CVSS 7.5 (nvd cvss 3.1) · EPSS 0.35%</p>
 <p class="advisory-description">PyJWKClient.get_signing_key_from_jwt(token) — the first step of the JWKS verification flow documented in docs/usage.rst — must decode a token&#39;s payload before its signature can be checked, via jwt.api_jwt.decode_complete(token, options={&#34;verify_signature&#34;: False}).</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/248.html">CWE-248</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=2.0.0a1 &lt;2.15.0</code>; first fixed <code>2.15.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=2.0.0a1 &lt;2.15.0</code>; first fixed <code>2.15.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.0.1_40prod"><code>pyjwt 2.0.1</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-42vr-xj54-vc7v">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-101918">NVD CVE-2026-101918</a> · <a href="https://github.com/jpadilla/pyjwt/commit/5fde08a6cf906aa7698de2d6391d88b73006b17b">Commit</a> · <a href="https://github.com/jpadilla/pyjwt/releases/tag/2.15.0">Release</a></p>
 
@@ -771,9 +704,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · GHSA-752w-5fwx-jx9f · CVSS 7.5 (nvd cvss 3.1) · EPSS 0.29%</p>
 <p class="advisory-description">PyJWT does not validate the crit (Critical) Header Parameter defined in RFC 7515 §4.1.11. When a JWS token contains a crit array listing extensions that PyJWT does not understand, the library accepts the token instead of rejecting it. This violates the MUST requirement in the RFC. This is the same class of vulnerability as CVE-2025-59420 (Authlib), which received CVSS 7.5 (HIGH). ---</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/345.html">CWE-345</a> <a href="https://cwe.mitre.org/data/definitions/863.html">CWE-863</a> <a href="https://cwe.mitre.org/data/definitions/347.html">CWE-347</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;2.12.0</code>; first fixed <code>2.12.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;2.12.0</code>; first fixed <code>2.12.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.0.1_40prod"><code>pyjwt 2.0.1</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-752w-5fwx-jx9f">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-32597">NVD CVE-2026-32597</a></p>
 
@@ -785,9 +716,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · GHSA-xgmm-8j9v-c9wx · CVSS 7.4 (nvd cvss 3.1) · EPSS 0.43%</p>
 <p class="advisory-description">&gt; [!NOTE] &gt; Exploitation requires a verifier configured with both symmetric and asymmetric algorithms in algorithms=[…] and a raw-JSON JWK as the key= argument, both contrary to documented usage, hence the High attack-complexity rating.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/287.html">CWE-287</a> <a href="https://cwe.mitre.org/data/definitions/347.html">CWE-347</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;2.13.0</code>; first fixed <code>2.13.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;2.13.0</code>; first fixed <code>2.13.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.0.1_40prod"><code>pyjwt 2.0.1</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-xgmm-8j9v-c9wx">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48526">NVD CVE-2026-48526</a></p>
 
@@ -799,9 +728,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · GHSA-pxh4-856f-4h89 · CVSS 7.4 (osv cvss 3.1)</p>
 <p class="advisory-description">HMACAlgorithm.from_jwk accepts a symmetric (kty=oct) JWK whose k value is the empty string and returns a zero-length key without raising. When a token is then verified with that key object (a PyJWK, or a PyJWK resolved by PyJWKSet / PyJWKClient), the HMAC verifier computes HMAC(key=b&#34;&#34;, signing_input) and accepts any token an attacker forged with the same empty key.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/347.html">CWE-347</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;2.14.0</code>; first fixed <code>2.14.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;2.14.0</code>; first fixed <code>2.14.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.0.1_40prod"><code>pyjwt 2.0.1</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-pxh4-856f-4h89">Advisory database record</a> · <a href="https://github.com/jpadilla/pyjwt/commit/af8181ca0bec5e6b372fbba9afbe23702b787ceb">Commit</a> · <a href="https://github.com/jpadilla/pyjwt/releases/tag/2.14.0">Release</a></p>
 
@@ -813,9 +740,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · CVE-2025-45768 · CVSS 7 (nvd cvss 3.1) · EPSS 0.20%</p>
 <p class="advisory-description">pyjwt v2.10.1 was discovered to contain weak encryption. NOTE: this is disputed by the Supplier because the key length is chosen by the application that uses the library (admittedly, library users may benefit from a minimum value and a mechanism for opting in to strict enforcement).</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/311.html">CWE-311</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;=2.10.1</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;=2.10.1</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.0.1_40prod"><code>pyjwt 2.0.1</code></a></p>
 <p class="advisory-links"><a href="https://osv.dev/vulnerability/CVE-2025-45768">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-45768">NVD CVE-2025-45768</a></p>
 
@@ -827,9 +752,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · GHSA-hxm8-2xgr-2p9m · CVSS 5.4 (nvd cvss 3.1) · EPSS 0.22%</p>
 <p class="advisory-description">PyJWT 2.13.0 accepts compact JWS signature segments containing characters that are not in the Base64URL alphabet. Appending !!!! to a valid signature does not change the decoded signature bytes or authenticated claims, but it changes the serialized token and its SHA-256 hash.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/180.html">CWE-180</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;2.14.0</code>; first fixed <code>2.14.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;2.14.0</code>; first fixed <code>2.14.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.0.1_40prod"><code>pyjwt 2.0.1</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-hxm8-2xgr-2p9m">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-102269">NVD CVE-2026-102269</a> · <a href="https://github.com/jpadilla/pyjwt/commit/e6f48401001609a8f99e71fcaf355fb895d508a8">Commit</a> · <a href="https://github.com/jpadilla/pyjwt/releases/tag/2.14.0">Release</a></p>
 
@@ -842,9 +765,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-publisher"><span class="flag">from the publisher</span> · <a href="https://github.com/jpadilla/pyjwt/security/advisories/GHSA-jq35-7prp-9v3f">jpadilla/pyjwt</a> · published 2026-05-21 · range as written <code>&lt;= 2.12.1</code>, fix <code>2.13.0</code></p>
 <p class="advisory-description">&gt; [!NOTE] &gt; Scored assuming a deployment where algorithm policy functions as an authentication/authorization boundary. In deployments where the algorithm policy enforces crypto agility only, the practical confidentiality impact is lower and the issue is closer to an integrity-of-policy-enforcement bug.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/347.html">CWE-347</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=2.9.0 &lt;2.13.0</code>, <code>&gt;=2.9.0 &lt;2.12.1</code>; first fixed <code>2.13.0</code>, <code>2.12.1</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=2.9.0 &lt;2.13.0</code>, <code>&gt;=2.9.0 &lt;2.12.1</code>; first fixed <code>2.13.0</code>, <code>2.12.1</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.0.1_40prod"><code>pyjwt 2.0.1</code></a></p>
 <p class="advisory-links"><a href="https://github.com/jpadilla/pyjwt/security/advisories/GHSA-jq35-7prp-9v3f">Publisher&#39;s advisory</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48523">NVD CVE-2026-48523</a></p>
 
@@ -856,9 +777,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · GHSA-jwrc-g2q2-pq5p · CVSS 4.9 (nvd cvss 3.1) · EPSS 0.21%</p>
 <p class="advisory-description">There is a Re-DoS vulnerability in the is_pem_format function which results in a intesive CPU usage if an attacker is been able to provide a custom certificate.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;2.14.0</code>; first fixed <code>2.14.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;2.14.0</code>; first fixed <code>2.14.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.0.1_40prod"><code>pyjwt 2.0.1</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-jwrc-g2q2-pq5p">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-102270">NVD CVE-2026-102270</a> · <a href="https://github.com/jpadilla/pyjwt/commit/8b4e233a22206b34ec1186e912e75c0b2396ac07">Commit</a> · <a href="https://github.com/jpadilla/pyjwt/releases/tag/2.14.0">Release</a> · <a href="https://github.com/jpadilla/pyjwt/security/advisories/GHSA-jwrc-g2q2-pq5p">Fix reference</a></p>
 
@@ -870,9 +789,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · GHSA-993g-76c3-p5m4 · CVSS 4.2 (nvd cvss 3.1) · EPSS 0.22%</p>
 <p class="advisory-description">&gt; [!NOTE] &gt; The library does not directly return non-HTTP(S) URI contents to the attacker; the chained &#34;plant a JWKS to forge tokens&#34; scenario described in the original report requires additional application-layer flaws (attacker write access to a filesystem path, untrusted jku derivation) that this fix does not address. Severity is scored for the scheme-acceptance bug in isolation.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/441.html">CWE-441</a> <a href="https://cwe.mitre.org/data/definitions/918.html">CWE-918</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=2.0.0 &lt;2.13.0</code>; first fixed <code>2.13.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=2.0.0 &lt;2.13.0</code>; first fixed <code>2.13.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.0.1_40prod"><code>pyjwt 2.0.1</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-993g-76c3-p5m4">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48522">NVD CVE-2026-48522</a> · <a href="https://github.com/github/advisory-database/pull/8521">Pull request</a></p>
 
@@ -884,9 +801,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">low</strong> · GHSA-fhv5-28vv-h8m8 · CVSS 3.7 (nvd cvss 3.1) · EPSS 0.41%</p>
 <p class="advisory-description">&gt; [!NOTE] &gt; The vulnerability surfaces only when a JWKS fetch fails; an attacker can attempt to provoke that with sustained unknown-kid traffic, but the outcome depends on upstream JWKS-endpoint behavior (rate limiting, transient errors) which is beyond the attacker&#39;s control. Impact is reduced auth availability until the next successful fetch, not complete denial of service.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/460.html">CWE-460</a> <a href="https://cwe.mitre.org/data/definitions/755.html">CWE-755</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=2.0.0 &lt;2.13.0</code>; first fixed <code>2.13.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=2.0.0 &lt;2.13.0</code>; first fixed <code>2.13.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.0.1_40prod"><code>pyjwt 2.0.1</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-fhv5-28vv-h8m8">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48524">NVD CVE-2026-48524</a> · <a href="https://github.com/github/advisory-database/pull/8522">Pull request</a></p>
 
@@ -898,9 +813,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · GHSA-cpwx-vrp4-4pq7 · CVSS 8.8 (nvd cvss 3.1) · EPSS 0.51%</p>
 <p class="advisory-description">An oversight in how the Jinja sandboxed environment interacts with the |attr filter allows an attacker that controls the content of a template to execute arbitrary Python code. To exploit the vulnerability, an attacker needs to control the content of a template. Whether that is the case depends on the type of application using Jinja.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1336.html">CWE-1336</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;3.1.6</code>; first fixed <code>3.1.6</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;3.1.6</code>; first fixed <code>3.1.6</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-jinja2_403.1.2_40prod"><code>jinja2 3.1.2</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-cpwx-vrp4-4pq7">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-27516">NVD CVE-2025-27516</a> · <a href="https://github.com/pallets/jinja/commit/90457bbf33b8662926ae65cdde4c4c32e756e403">Commit</a> · <a href="https://github.com/pallets/jinja/releases/tag/3.1.6">Release</a></p>
 
@@ -912,9 +825,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · GHSA-gmj6-6f8f-6699 · CVSS 8.8 (nvd cvss 3.1) · EPSS 0.31%</p>
 <p class="advisory-description">A bug in the Jinja compiler allows an attacker that controls both the content and filename of a template to execute arbitrary Python code, regardless of if Jinja&#39;s sandbox is used. To exploit the vulnerability, an attacker needs to control both the filename and the contents of a template. Whether that is the case depends on the type of application using Jinja.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/150.html">CWE-150</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=3.0.0 &lt;3.1.5</code>; first fixed <code>3.1.5</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=3.0.0 &lt;3.1.5</code>; first fixed <code>3.1.5</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-jinja2_403.1.2_40prod"><code>jinja2 3.1.2</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-gmj6-6f8f-6699">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-56201">NVD CVE-2024-56201</a> · <a href="https://github.com/pallets/jinja/commit/767b23617628419ae3709ccfb02f9602ae9fe51f">Commit</a> · <a href="https://github.com/pallets/jinja/releases/tag/3.1.5">Release</a></p>
 
@@ -926,9 +837,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · GHSA-q2x7-8rv6-6q7h · CVSS 7.8 (nvd cvss 3.1) · EPSS 0.52%</p>
 <p class="advisory-description">An oversight in how the Jinja sandboxed environment detects calls to str.format allows an attacker that controls the content of a template to execute arbitrary Python code. To exploit the vulnerability, an attacker needs to control the content of a template. Whether that is the case depends on the type of application using Jinja.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/693.html">CWE-693</a> <a href="https://cwe.mitre.org/data/definitions/1336.html">CWE-1336</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;3.1.5</code>; first fixed <code>3.1.5</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;3.1.5</code>; first fixed <code>3.1.5</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-jinja2_403.1.2_40prod"><code>jinja2 3.1.2</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-q2x7-8rv6-6q7h">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-56326">NVD CVE-2024-56326</a> · <a href="https://github.com/pallets/jinja/commit/48b0687e05a5466a91cd5812d604fa37ad0943b4">Commit</a> · <a href="https://github.com/pallets/jinja/releases/tag/3.1.5">Release</a></p>
 
@@ -940,9 +849,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · GHSA-h5c8-rqwp-cp95 · CVSS 6.1 (nvd cvss 3.1) · EPSS 0.89%</p>
 <p class="advisory-description">The xmlattr filter in affected versions of Jinja accepts keys containing spaces. XML/HTML attributes cannot contain spaces, as each would then be interpreted as a separate attribute. If an application accepts keys (as opposed to only values) as user input, and renders these in pages that other users see as well, an attacker could use this to inject other attributes and perform XSS.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/79.html">CWE-79</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;3.1.3</code>; first fixed <code>3.1.3</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;3.1.3</code>; first fixed <code>3.1.3</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-jinja2_403.1.2_40prod"><code>jinja2 3.1.2</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-h5c8-rqwp-cp95">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-22195">NVD CVE-2024-22195</a> · <a href="https://github.com/pallets/jinja/commit/716795349a41d4983a9a4771f7d883c96ea17be7">Commit</a> · <a href="https://github.com/pallets/jinja/releases/tag/3.1.3">Release</a></p>
 
@@ -954,9 +861,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · GHSA-h75v-3vvj-5mfj · CVSS 5.4 (nvd cvss 3.1) · EPSS 0.98%</p>
 <p class="advisory-description">The xmlattr filter in affected versions of Jinja accepts keys containing non-attribute characters. XML/HTML attributes cannot contain spaces, /, &gt;, or =, as each would then be interpreted as starting a separate attribute.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/79.html">CWE-79</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;3.1.4</code>; first fixed <code>3.1.4</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;3.1.4</code>; first fixed <code>3.1.4</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-jinja2_403.1.2_40prod"><code>jinja2 3.1.2</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-h75v-3vvj-5mfj">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-34064">NVD CVE-2024-34064</a> · <a href="https://github.com/pallets/jinja/commit/0668239dc6b44ef38e7a6c9f91f312fd4ca581cb">Commit</a></p>
 
@@ -969,9 +874,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-publisher"><span class="flag">publisher only</span> · <a href="https://github.com/urllib3/urllib3/security/advisories/GHSA-3964-798m-7ccq">urllib3/urllib3</a> · published 2026-12-15 · range as written <code>&gt;=1.10.3,&lt;2.8.1</code>, fix <code>2.8.1</code></p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> <a href="https://cwe.mitre.org/data/definitions/1284.html">CWE-1284</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Publisher (<code>urllib3</code>): affected <code>&gt;=1.10.3,&lt;2.8.1</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Publisher (<code>urllib3</code>): affected <code>&gt;=1.10.3,&lt;2.8.1</code>; fixed in <code>2.8.1</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-urllib3_401.26.13_40prod"><code>urllib3 1.26.13</code></a></p>
 <p class="advisory-links"><a href="https://github.com/urllib3/urllib3/security/advisories/GHSA-3964-798m-7ccq">Publisher&#39;s advisory</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-141414">NVD CVE-2026-141414</a></p>
 
@@ -984,9 +887,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-publisher"><span class="flag">publisher only</span> · <a href="https://github.com/urllib3/urllib3/security/advisories/GHSA-rhw4-jf8v-p749">urllib3/urllib3</a> · published 2026-12-15 · range as written <code>&gt;=1.26.0, &lt;2.8.1</code>, fix <code>2.8.1</code></p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/200.html">CWE-200</a> <a href="https://cwe.mitre.org/data/definitions/522.html">CWE-522</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Publisher (<code>urllib3</code>): affected <code>&gt;=1.26.0,&lt;2.8.1</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Publisher (<code>urllib3</code>): affected <code>&gt;=1.26.0,&lt;2.8.1</code>; fixed in <code>2.8.1</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-urllib3_401.26.13_40prod"><code>urllib3 1.26.13</code></a></p>
 <p class="advisory-links"><a href="https://github.com/urllib3/urllib3/security/advisories/GHSA-rhw4-jf8v-p749">Publisher&#39;s advisory</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-141412">NVD CVE-2026-141412</a></p>
 
@@ -998,9 +899,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · GHSA-v845-jxx5-vc9f · CVSS 8.1 (nvd cvss 3.1) · EPSS 1.36%</p>
 <p class="advisory-description">urllib3 doesn&#39;t treat the Cookie HTTP header special or provide any helpers for managing cookies over HTTP, that is the responsibility of the user. However, it is possible for a user to specify a Cookie header and unknowingly leak information via HTTP redirects to a different origin if that user doesn&#39;t disable redirects explicitly.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/200.html">CWE-200</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=2.0.0 &lt;2.0.6</code>, <code>&lt;1.26.17</code>; first fixed <code>2.0.6</code>, <code>1.26.17</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=2.0.0 &lt;2.0.6</code>, <code>&lt;1.26.17</code>; first fixed <code>2.0.6</code>, <code>1.26.17</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-urllib3_401.26.13_40prod"><code>urllib3 1.26.13</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-v845-jxx5-vc9f">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-43804">NVD CVE-2023-43804</a> · <a href="https://github.com/urllib3/urllib3/commit/01220354d389cd05474713f8c982d05c9b17aafb">Commit</a> · <a href="https://github.com/urllib3/urllib3/commit/644124ecd0b6e417c527191f866daa05a5a2056d">Commit</a> · <a href="https://github.com/urllib3/urllib3/security/advisories/GHSA-v845-jxx5-vc9f">Fix reference</a></p>
 
@@ -1012,9 +911,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · GHSA-8988-9cw3-xx77 · CVSS 8.1 (nvd cvss 3.1) · EPSS 0.24%</p>
 <p class="advisory-description">urllib3 supports configuring TLS independently for an HTTPS proxy and the target server. proxy_ssl_context, proxy_assert_hostname, and proxy_assert_fingerprint configure the TLS connection to the proxy. ssl_context and the other target-specific TLS parameters configure the connection to the target server.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/295.html">CWE-295</a> <a href="https://cwe.mitre.org/data/definitions/440.html">CWE-440</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.26.0 &lt;2.8.0</code>; first fixed <code>2.8.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=1.26.0 &lt;2.8.0</code>; first fixed <code>2.8.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-urllib3_401.26.13_40prod"><code>urllib3 1.26.13</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-8988-9cw3-xx77">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-97687">NVD CVE-2026-97687</a> · <a href="https://github.com/urllib3/urllib3/commit/07408cec79d1856d81bb42c74a904a24fdb9e465">Commit</a> · <a href="https://github.com/urllib3/urllib3/commit/b6447295fff7b38fdffc67e0df9712d60cef3cc3">Commit</a> · <a href="https://github.com/urllib3/urllib3/pull/5093">Pull request</a></p>
 
@@ -1026,9 +923,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · GHSA-38jv-5279-wg99 · CVSS 7.5 (nvd cvss 3.1) · EPSS 3.13%</p>
 <p class="advisory-description">urllib3&#39;s streaming API is designed for the efficient handling of large HTTP responses by reading the content in chunks, rather than loading the entire response body into memory at once. urllib3 can perform decoding or decompression based on the HTTP Content-Encoding header (e.g., gzip, deflate, br, or zstd).</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/409.html">CWE-409</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.22 &lt;2.6.3</code>; first fixed <code>2.6.3</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=1.22 &lt;2.6.3</code>; first fixed <code>2.6.3</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-urllib3_401.26.13_40prod"><code>urllib3 1.26.13</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-38jv-5279-wg99">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-21441">NVD CVE-2026-21441</a> · <a href="https://github.com/urllib3/urllib3/commit/8864ac407bba8607950025e0979c4c69bc7abc7b">Commit</a></p>
 
@@ -1040,9 +935,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · GHSA-gm62-xv2j-4w53 · CVSS 7.5 (nvd cvss 3.1) · EPSS 0.73%</p>
 <p class="advisory-description">urllib3 supports chained HTTP encoding algorithms for response content according to RFC 9110 (e.g., Content-Encoding: gzip, zstd). However, the number of links in the decompression chain was unbounded allowing a malicious server to insert a virtually unlimited number of compression steps leading to high CPU usage and massive memory allocation for the decompressed data.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.24 &lt;2.6.0</code>; first fixed <code>2.6.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=1.24 &lt;2.6.0</code>; first fixed <code>2.6.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-urllib3_401.26.13_40prod"><code>urllib3 1.26.13</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-gm62-xv2j-4w53">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-66418">NVD CVE-2025-66418</a> · <a href="https://github.com/urllib3/urllib3/commit/24d7b67eac89f94e11003424bcf0d8f7b72222a8">Commit</a></p>
 
@@ -1054,9 +947,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · GHSA-2xpw-w6gg-jr37 · CVSS 7.5 (nvd cvss 3.1) · EPSS 0.73%</p>
 <p class="advisory-description">urllib3&#39;s streaming API is designed for the efficient handling of large HTTP responses by reading the content in chunks, rather than loading the entire response body into memory at once. When streaming a compressed response, urllib3 can perform decoding or decompression based on the HTTP Content-Encoding header (e.g., gzip, deflate, br, or zstd).</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/409.html">CWE-409</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.0 &lt;2.6.0</code>; first fixed <code>2.6.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=1.0 &lt;2.6.0</code>; first fixed <code>2.6.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-urllib3_401.26.13_40prod"><code>urllib3 1.26.13</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-2xpw-w6gg-jr37">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-66471">NVD CVE-2025-66471</a> · <a href="https://github.com/urllib3/urllib3/commit/c19571de34c47de3a766541b041637ba5f716ed7">Commit</a> · <a href="https://github.com/urllib3/urllib3/commit/d0fde3672e4a4093f7587858dccfc298eb66e46c">Commit</a></p>
 
@@ -1068,9 +959,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · GHSA-vxq7-64xx-v4gw · CVSS 7.5 (nvd cvss 3.1) · EPSS 0.44%</p>
 <p class="advisory-description">urllib3&#39;s streaming API is designed for efficiently handling large HTTP responses by reading the content in chunks, rather than loading the entire response body into memory at once. When decoding a chunked-transfer-encoded response, this API reads each chunk&#39;s size field by buffering until it sees [local path] or EOF.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.10.3 &lt;2.8.0</code>; first fixed <code>2.8.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=1.10.3 &lt;2.8.0</code>; first fixed <code>2.8.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-urllib3_401.26.13_40prod"><code>urllib3 1.26.13</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-vxq7-64xx-v4gw">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-97689">NVD CVE-2026-97689</a> · <a href="https://github.com/urllib3/urllib3/commit/cd770b059b543be29298ea5c52afb0b1b090f5ed">Commit</a> · <a href="https://github.com/urllib3/urllib3/releases/tag/2.8.0">Release</a></p>
 
@@ -1082,9 +971,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · GHSA-34jh-p97f-mpxf · CVSS 6.5 (nvd cvss 3.1) · EPSS 1.14%</p>
 <p class="advisory-description">When using urllib3&#39;s proxy support with ProxyManager, the Proxy-Authorization header is only sent to the configured proxy, as expected. However, when sending HTTP requests without using urllib3&#39;s proxy support, it&#39;s possible to accidentally configure the Proxy-Authorization header even though it won&#39;t have any effect as the request is not using a forwarding proxy or a tunneling proxy.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/669.html">CWE-669</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;1.26.19</code>, <code>&gt;=2.0.0 &lt;2.2.2</code>; first fixed <code>1.26.19</code>, <code>2.2.2</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;1.26.19</code>, <code>&gt;=2.0.0 &lt;2.2.2</code>; first fixed <code>1.26.19</code>, <code>2.2.2</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-urllib3_401.26.13_40prod"><code>urllib3 1.26.13</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-34jh-p97f-mpxf">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-37891">NVD CVE-2024-37891</a> · <a href="https://github.com/urllib3/urllib3/commit/40b6d1605814dd1db0a46e202d6e56f2e4c9a468">Commit</a> · <a href="https://github.com/urllib3/urllib3/commit/accff72ecc2f6cf5a76d9570198a93ac7c90270e">Commit</a></p>
 
@@ -1096,9 +983,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · GHSA-pq67-6m6q-mj2v · CVSS 6.1 (nvd cvss 3.1) · EPSS 0.50%</p>
 <p class="advisory-description">urllib3 handles redirects and retries using the same mechanism, which is controlled by the Retry object.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/601.html">CWE-601</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;2.5.0</code>; first fixed <code>2.5.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;2.5.0</code>; first fixed <code>2.5.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-urllib3_401.26.13_40prod"><code>urllib3 1.26.13</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-pq67-6m6q-mj2v">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-50181">NVD CVE-2025-50181</a> · <a href="https://github.com/urllib3/urllib3/commit/f05b1329126d5be6de501f9d1e3e36738bc08857">Commit</a> · <a href="https://github.com/urllib3/urllib3/releases/tag/2.5.0">Release</a></p>
 
@@ -1110,9 +995,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · GHSA-qccp-gfcp-xxvc · CVSS 5.3 (nvd cvss 3.1) · EPSS 0.41%</p>
 <p class="advisory-description">When following cross-origin redirects for requests made using urllib3’s high-level APIs, such as urllib3.request(), PoolManager.request(), and ProxyManager.request(), sensitive headers — Authorization, Cookie, and Proxy-Authorization (defined in Retry.DEFAULT_REMOVE_HEADERS_ON_REDIRECT) — are stripped by default, as expected.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/200.html">CWE-200</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.23 &lt;2.7.0</code>; first fixed <code>2.7.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=1.23 &lt;2.7.0</code>; first fixed <code>2.7.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-urllib3_401.26.13_40prod"><code>urllib3 1.26.13</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-qccp-gfcp-xxvc">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-44431">NVD CVE-2026-44431</a></p>
 
@@ -1124,9 +1007,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · GHSA-g4mx-q9vg-27p4 · CVSS 4.2 (nvd cvss 3.1) · EPSS 0.59%</p>
 <p class="advisory-description">urllib3 previously wouldn&#39;t remove the HTTP request body when an HTTP redirect response using status 303 &#34;See Other&#34; after the request had its method changed from one that could accept a request body (like POST) to GET as is required by HTTP RFCs.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/200.html">CWE-200</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=2.0.0 &lt;2.0.7</code>, <code>&lt;1.26.18</code>; first fixed <code>2.0.7</code>, <code>1.26.18</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=2.0.0 &lt;2.0.7</code>, <code>&lt;1.26.18</code>; first fixed <code>2.0.7</code>, <code>1.26.18</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-urllib3_401.26.13_40prod"><code>urllib3 1.26.13</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-g4mx-q9vg-27p4">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-45803">NVD CVE-2023-45803</a> · <a href="https://github.com/urllib3/urllib3/commit/4e50fbc5db74e32cabd5ccc1ab81fc103adfe0b3">Commit</a> · <a href="https://github.com/urllib3/urllib3/commit/4e98d57809dacab1cbe625fddeec1a290c478ea9">Commit</a> · <a href="https://github.com/urllib3/urllib3/commit/b594c5ceaca38e1ac215f916538fb128e3526a36">Commit</a></p>
 
@@ -1139,9 +1020,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-publisher"><span class="flag">publisher only</span> · <a href="https://github.com/sqlalchemy/sqlalchemy/security/advisories/GHSA-r8f3-r58r-x62g">sqlalchemy/sqlalchemy</a> · published 2026-12-04 · range as written <code>&lt; 2.0.59</code>, fix <code>2.0.59</code> · range as written <code>&gt;= 2.1.0b1, &lt; 2.1.10</code>, fix <code>2.1.10</code></p>
 
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/89.html">CWE-89</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Publisher (<code>sqlalchemy</code>): affected <code>&lt;2.0.59 || &gt;=2.1.0b1,&lt;2.1.10</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Publisher (<code>sqlalchemy</code>): affected <code>&lt;2.0.59 || &gt;=2.1.0b1,&lt;2.1.10</code>; fixed in <code>2.0.59</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-sqlalchemy_401.4.44_40prod"><code>sqlalchemy 1.4.44</code></a></p>
 <p class="advisory-links"><a href="https://github.com/sqlalchemy/sqlalchemy/security/advisories/GHSA-r8f3-r58r-x62g">Publisher&#39;s advisory</a></p>
 
@@ -1153,9 +1032,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · GHSA-2g68-c3qc-8985 · CVSS 7.5 (nvd cvss 3.1) · EPSS 3.40%</p>
 <p class="advisory-description">The debugger in affected versions of Werkzeug can allow an attacker to execute code on a developer&#39;s machine under some circumstances. This requires the attacker to get the developer to interact with a domain and subdomain they control, and enter the debugger PIN, but if they are successful it allows access to the debugger even if it is only running on localhost.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/352.html">CWE-352</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;3.0.3</code>; first fixed <code>3.0.3</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;3.0.3</code>; first fixed <code>3.0.3</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-werkzeug_402.2.2_40prod"><code>werkzeug 2.2.2</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-2g68-c3qc-8985">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-34069">NVD CVE-2024-34069</a> · <a href="https://github.com/pallets/werkzeug/commit/3386395b24c7371db11a5b8eaac0c91da5362692">Commit</a> · <a href="https://github.com/pallets/werkzeug/releases/tag/3.0.3">Release</a></p>
 
@@ -1167,9 +1044,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · GHSA-xg9f-g7g7-2323 · CVSS 7.5 (nvd cvss 3.1) · EPSS 1.49%</p>
 <p class="advisory-description">Werkzeug&#39;s multipart form data parser will parse an unlimited number of parts, including file parts. Parts can be a small amount of bytes, but each requires CPU time to parse and may use more memory as Python data.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;2.2.3</code>; first fixed <code>2.2.3</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;2.2.3</code>; first fixed <code>2.2.3</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-werkzeug_402.2.2_40prod"><code>werkzeug 2.2.2</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-xg9f-g7g7-2323">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-25577">NVD CVE-2023-25577</a> · <a href="https://github.com/pallets/werkzeug/commit/517cac5a804e8c4dc4ed038bb20dacd038e7a9f1">Commit</a> · <a href="https://github.com/pallets/werkzeug/releases/tag/2.2.3">Release</a></p>
 
@@ -1181,9 +1056,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · GHSA-hrfv-mqp8-q5rw · CVSS 7.5 (nvd cvss 3.1) · EPSS 1.29%</p>
 <p class="advisory-description">Werkzeug multipart data parser needs to find a boundary that may be between consecutive chunks. That&#39;s why parsing is based on looking for newline characters.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> <a href="https://cwe.mitre.org/data/definitions/787.html">CWE-787</a> <a href="https://cwe.mitre.org/data/definitions/407.html">CWE-407</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=3.0.0 &lt;3.0.1</code>, <code>&gt;=2.0.0rc1 &lt;2.3.8</code>; first fixed <code>3.0.1</code>, <code>2.3.8</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=3.0.0 &lt;3.0.1</code>, <code>&gt;=2.0.0rc1 &lt;2.3.8</code>; first fixed <code>3.0.1</code>, <code>2.3.8</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-werkzeug_402.2.2_40prod"><code>werkzeug 2.2.2</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-hrfv-mqp8-q5rw">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-46136">NVD CVE-2023-46136</a> · <a href="https://github.com/pallets/werkzeug/commit/b1916c0c083e0be1c9d887ee2f3d696922bfc5c1">Commit</a> · <a href="https://github.com/pallets/werkzeug/commit/cbb446fdcada7685fce936ded01b76c08dbd6eb5">Commit</a> · <a href="https://github.com/pallets/werkzeug/commit/f2300208d5e2a5076cbbb4c2aad71096fd040ef9">Commit</a></p>
 
@@ -1195,9 +1068,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · GHSA-q34m-jh98-gwm2 · CVSS 7.5 (nvd cvss 3.1) · EPSS 1.09%</p>
 <p class="advisory-description">Applications using Werkzeug to parse multipart/form-data requests are vulnerable to resource exhaustion. A specially crafted form body can bypass the Request.max_form_memory_size setting. The Request.max_content_length setting, as well as resource limits provided by deployment software and platforms, are also available to limit the resources used during a request.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=2.0.0rc1 &lt;3.0.6</code>; first fixed <code>3.0.6</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=2.0.0rc1 &lt;3.0.6</code>; first fixed <code>3.0.6</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-werkzeug_402.2.2_40prod"><code>werkzeug 2.2.2</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-q34m-jh98-gwm2">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-49767">NVD CVE-2024-49767</a> · <a href="https://github.com/pallets/quart/commit/5e78c4169b8eb66b91ead3e62d44721b9e1644ee">Commit</a> · <a href="https://github.com/pallets/quart/commit/abb04a512496206de279225340ed022852fbf51f">Commit</a> · <a href="https://github.com/pallets/werkzeug/commit/50cfeebcb0727e18cc52ffbeb125f4a66551179b">Commit</a></p>
 
@@ -1209,9 +1080,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · GHSA-g6x2-hccm-hh4m · CVSS 6.3 (nvd cvss 4.0) · EPSS 0.37%</p>
 <p class="advisory-description">Werkzeug&#39;s safe_join function allows Windows device names as filenames when they have an empty ADS marker on NTFS.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/67.html">CWE-67</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;3.1.9</code>; first fixed <code>3.1.9</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;3.1.9</code>; first fixed <code>3.1.9</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-werkzeug_402.2.2_40prod"><code>werkzeug 2.2.2</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-g6x2-hccm-hh4m">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-102598">NVD CVE-2026-102598</a> · <a href="https://github.com/pallets/werkzeug/commit/8d77320bcdf3a34941ec06dcf16b03c065cd21b6">Commit</a> · <a href="https://github.com/pallets/werkzeug/pull/3309">Pull request</a> · <a href="https://github.com/pallets/werkzeug/releases/tag/3.1.9">Release</a></p>
 
@@ -1223,9 +1092,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · GHSA-f9vj-2wh5-fj8j · CVSS 5.3 (nvd cvss 3.1) · EPSS 0.78%</p>
 <p class="advisory-description">On Python &lt; 3.11 on Windows, os.path.isabs() does not catch UNC paths like //server/share. Werkzeug&#39;s safe_join() relies on this check, and so can produce a path that is not safe, potentially allowing unintended access to data. Applications using Python &gt;= 3.11, or not using Windows, are not vulnerable.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/22.html">CWE-22</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;3.0.6</code>; first fixed <code>3.0.6</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;3.0.6</code>; first fixed <code>3.0.6</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-werkzeug_402.2.2_40prod"><code>werkzeug 2.2.2</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-f9vj-2wh5-fj8j">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-49766">NVD CVE-2024-49766</a> · <a href="https://github.com/pallets/werkzeug/commit/2767bcb10a7dd1c297d812cc5e6d11a474c1f092">Commit</a> · <a href="https://github.com/pallets/werkzeug/releases/tag/3.0.6">Release</a></p>
 
@@ -1237,9 +1104,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · GHSA-29vq-49wr-vm6x · CVSS 5.3 (nvd cvss 3.1) · EPSS 0.62%</p>
 <p class="advisory-description">Werkzeug&#39;s safe_join function allows Windows device names as filenames if when preceded by other path segments.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/67.html">CWE-67</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;3.1.6</code>; first fixed <code>3.1.6</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;3.1.6</code>; first fixed <code>3.1.6</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-werkzeug_402.2.2_40prod"><code>werkzeug 2.2.2</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-29vq-49wr-vm6x">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-27199">NVD CVE-2026-27199</a> · <a href="https://github.com/pallets/werkzeug/commit/f407712fdc60a09c2b3f4fe7db557703e5d9338d">Commit</a> · <a href="https://github.com/pallets/werkzeug/releases/tag/3.1.6">Release</a></p>
 
@@ -1251,9 +1116,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · GHSA-hgf8-39gv-g3f2 · CVSS 5.3 (nvd cvss 3.1) · EPSS 0.55%</p>
 <p class="advisory-description">Werkzeug&#39;s safe_join function allows path segments with Windows device names. On Windows, there are special device names such as CON, AUX, etc that are implicitly present and readable in every directory. send_from_directory uses safe_join to safely serve files at user-specified paths under a directory.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/67.html">CWE-67</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;3.1.4</code>; first fixed <code>3.1.4</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;3.1.4</code>; first fixed <code>3.1.4</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-werkzeug_402.2.2_40prod"><code>werkzeug 2.2.2</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-hgf8-39gv-g3f2">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-66221">NVD CVE-2025-66221</a> · <a href="https://github.com/pallets/werkzeug/commit/4b833376a45c323a189cd11d2362bcffdb1c0c13">Commit</a> · <a href="https://github.com/pallets/werkzeug/releases/tag/3.1.4">Release</a></p>
 
@@ -1265,9 +1128,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · GHSA-87hc-h4r5-73f7 · CVSS 5.3 (nvd cvss 3.1) · EPSS 0.51%</p>
 <p class="advisory-description">Werkzeug&#39;s safe_join function allows path segments with Windows device names that have file extensions or trailing spaces. On Windows, there are special device names such as CON, AUX, etc that are implicitly present and readable in every directory. Windows still accepts them with any file extension, such as CON.txt, or trailing spaces such as CON .</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/67.html">CWE-67</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;3.1.5</code>; first fixed <code>3.1.5</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;3.1.5</code>; first fixed <code>3.1.5</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-werkzeug_402.2.2_40prod"><code>werkzeug 2.2.2</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-87hc-h4r5-73f7">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-21860">NVD CVE-2026-21860</a> · <a href="https://github.com/pallets/werkzeug/commit/7ae1d254e04a0c33e241ac1cca4783ce6c875ca3">Commit</a></p>
 
@@ -1279,9 +1140,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">low</strong> · GHSA-px8h-6qxv-m22q · CVSS 3.5 (nvd cvss 3.1) · EPSS 0.52%</p>
 <p class="advisory-description">Browsers may allow &#34;nameless&#34; cookies that look like =value instead of key=value. A vulnerable browser may allow a compromised application on an adjacent subdomain to exploit this to set a cookie like =Host-test=bad for another subdomain. Werkzeug &lt;= 2.2.2 will parse the cookie =Host-test=bad as Host-test=bad.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/20.html">CWE-20</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;2.2.3</code>; first fixed <code>2.2.3</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;2.2.3</code>; first fixed <code>2.2.3</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-werkzeug_402.2.2_40prod"><code>werkzeug 2.2.2</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-px8h-6qxv-m22q">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-23934">NVD CVE-2023-23934</a> · <a href="https://github.com/pallets/werkzeug/commit/cf275f42acad1b5950c50ffe8ef58fe62cdce028">Commit</a> · <a href="https://github.com/pallets/werkzeug/releases/tag/2.2.3">Release</a></p>
 
@@ -1293,9 +1152,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · GHSA-jjg7-2v4v-x38h · CVSS 7.5 (nvd cvss 3.1) · EPSS 1.39%</p>
 <p class="advisory-description">A specially crafted argument to the idna.encode() function could consume significant resources. This may lead to a denial-of-service.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;3.7</code>; first fixed <code>3.7</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;3.7</code>; first fixed <code>3.7</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-idna_403.4_40prod"><code>idna 3.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-jjg7-2v4v-x38h">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-3651">NVD CVE-2024-3651</a> · <a href="https://github.com/kjd/idna/commit/1d365e17e10d72d0b7876316fc7b9ca0eebdd38d">Commit</a> · <a href="https://huntr.com/bounties/93d78d07-d791-4b39-a845-cbfabc44aadb">Fix reference</a></p>
 
@@ -1307,9 +1164,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · GHSA-65pc-fj4g-8rjx · CVSS 5.3 (nvd cvss 3.1) · EPSS 0.44%</p>
 <p class="advisory-description">This is the same issue as CVE-2024-3651, however the original remediation in 2024 was not a complete fix. Payloads such as &#34;[local path]&#34; * N or &#34;[local path]&#34; * N &#43; &#34;[local path]&#34; utilize the valid_contexto function prior to length rejection, and for high values of N will take a long time to process.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;3.15</code>; first fixed <code>3.15</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;3.15</code>; first fixed <code>3.15</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-idna_403.4_40prod"><code>idna 3.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-65pc-fj4g-8rjx">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-45409">NVD CVE-2026-45409</a></p>
 
@@ -1321,9 +1176,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · GHSA-m2qf-hxjv-5gpq · CVSS 7.5 (nvd cvss 3.1) · EPSS 1.26%</p>
 <p class="advisory-description">When all of the following conditions are met, a response containing data intended for one client may be cached and subsequently sent by a proxy to other clients. If the proxy also caches Set-Cookie headers, it may send one client&#39;s session cookie to other clients. The severity depends on the application&#39;s use of the session, and the proxy&#39;s behavior regarding cookies.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/539.html">CWE-539</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=2.3.0 &lt;2.3.2</code>, <code>&lt;2.2.5</code>; first fixed <code>2.3.2</code>, <code>2.2.5</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=2.3.0 &lt;2.3.2</code>, <code>&lt;2.2.5</code>; first fixed <code>2.3.2</code>, <code>2.2.5</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-flask_402.2.2_40prod"><code>flask 2.2.2</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-m2qf-hxjv-5gpq">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-30861">NVD CVE-2023-30861</a> · <a href="https://github.com/pallets/flask/commit/70f906c51ce49c485f1d355703e9cc3386b1cc2b">Commit</a> · <a href="https://github.com/pallets/flask/commit/afd63b16170b7c047f5758eb910c416511e9c965">Commit</a> · <a href="https://github.com/pallets/flask/releases/tag/2.2.5">Release</a></p>
 
@@ -1335,9 +1188,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · GHSA-68rp-wp8r-4726 · CVSS 4.3 (nvd cvss 3.1) · EPSS 0.40%</p>
 <p class="advisory-description">When the session object is accessed, Flask should set the Vary: Cookie header. This instructs caches not to cache the response, as it may contain information specific to a logged in user. This is handled in most cases, but some forms of access such as the Python in operator were overlooked. The severity depends on the application&#39;s use of the session, and the cache&#39;s behavior regarding cookies.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/524.html">CWE-524</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;3.1.3</code>; first fixed <code>3.1.3</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;3.1.3</code>; first fixed <code>3.1.3</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-flask_402.2.2_40prod"><code>flask 2.2.2</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-68rp-wp8r-4726">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-27205">NVD CVE-2026-27205</a> · <a href="https://github.com/pallets/flask/commit/089cb86dd22bff589a4eafb7ab8e42dc357623b4">Commit</a> · <a href="https://github.com/pallets/flask/releases/tag/3.1.3">Release</a></p>
 
@@ -1349,9 +1200,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · GHSA-cgwc-pv48-fhj5 · CVSS 7.5 (nvd cvss 3.1) · EPSS 0.32%</p>
 <p class="advisory-description">An attacker can cause the creation of unnecessary background threads in the python-engineio server by exploiting the heartbeat mechanism, which launches a thread when a new connection is received, and when the client sends a PONG packet. Note: this issue primarily affects synchronous servers.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;4.13.2</code>; first fixed <code>4.13.2</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;4.13.2</code>; first fixed <code>4.13.2</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-python-engineio_404.3.4_40prod"><code>python-engineio 4.3.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-cgwc-pv48-fhj5">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48802">NVD CVE-2026-48802</a></p>
 
@@ -1363,9 +1212,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · GHSA-m9gh-vj53-gvh9 · CVSS 7.5 (nvd cvss 3.1) · EPSS 0.28%</p>
 <p class="advisory-description">There are two specific configurations of the python-engineio server in which the size of incoming messages is not checked before the messages are loaded into memory. An attacker can take advantage of these to cause unnecessary memory allocations in the python-engineio server.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;4.13.2</code>; first fixed <code>4.13.2</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;4.13.2</code>; first fixed <code>4.13.2</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-python-engineio_404.3.4_40prod"><code>python-engineio 4.3.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-m9gh-vj53-gvh9">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48809">NVD CVE-2026-48809</a></p>
 
@@ -1377,9 +1224,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · GHSA-5w7q-77mv-v69f · CVSS 7.5 (nvd cvss 3.1) · EPSS 0.28%</p>
 <p class="advisory-description">The python-socketio server stores binary EVENT and ACK messages in memory while it waits to receive their binary attachments. Once all the attachments are received, these messages are then processed.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;5.16.2</code>; first fixed <code>5.16.2</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;5.16.2</code>; first fixed <code>5.16.2</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-python-socketio_405.7.2_40prod"><code>python-socketio 5.7.2</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-5w7q-77mv-v69f">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48804">NVD CVE-2026-48804</a> · <a href="https://github.com/miguelgrinberg/python-socketio/commit/4bec3ef87bcfd6ab5b94cd3ac09d873283a6960e">Commit</a></p>
 
@@ -1391,9 +1236,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · GHSA-g8c6-8fjj-2r4m · CVSS 6.4 (nvd cvss 3.1) · EPSS 0.52%</p>
 <p class="advisory-description">A remote code execution vulnerability in python-socketio versions prior to 5.14.0 allows attackers to execute arbitrary Python code through malicious pickle deserialization in multi-server deployments on which the attacker previously gained access to the message queue that the servers use for internal communications.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/502.html">CWE-502</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=0.8.0 &lt;5.14.0</code>; first fixed <code>5.14.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=0.8.0 &lt;5.14.0</code>; first fixed <code>5.14.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-python-socketio_405.7.2_40prod"><code>python-socketio 5.7.2</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-g8c6-8fjj-2r4m">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-61765">NVD CVE-2025-61765</a> · <a href="https://github.com/miguelgrinberg/python-socketio/commit/53f6be094257ed81476b0e212c8cddd6d06ca39a">Commit</a></p>
 
@@ -1405,9 +1248,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · GHSA-6w46-j5rx-g56g · CVSS 6.8 (nvd cvss 3.1) · EPSS 0.17%</p>
 <p class="advisory-description">pytest through 9.0.2 on UNIX relies on directories with the [local path] name pattern, which allows local users to cause a denial of service or possibly gain privileges.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/379.html">CWE-379</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;9.0.3</code>; first fixed <code>9.0.3</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;9.0.3</code>; first fixed <code>9.0.3</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-pytest_407.2.0_40prod"><code>pytest 7.2.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-6w46-j5rx-g56g">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-71176">NVD CVE-2025-71176</a> · <a href="https://github.com/pytest-dev/pytest/commit/95d8423bd24992deea5b9df32555fa1741679e2c">Commit</a> · <a href="https://github.com/pytest-dev/pytest/pull/14343">Pull request</a> · <a href="https://github.com/pytest-dev/pytest/releases/tag/9.0.3">Release</a></p>
 
@@ -1419,9 +1260,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · GHSA-j8r2-6x86-q33q · CVSS 6.1 (nvd cvss 3.1) · EPSS 2.97%</p>
 <p class="advisory-description">Since Requests v2.3.0, Requests has been vulnerable to potentially leaking Proxy-Authorization headers to destination servers, specifically during redirects to an HTTPS origin. This is a product of how rebuild_proxies is used to recompute and reattach the Proxy-Authorization header to requests when redirected.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/200.html">CWE-200</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=2.3.0 &lt;2.31.0</code>; first fixed <code>2.31.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&gt;=2.3.0 &lt;2.31.0</code>; first fixed <code>2.31.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-requests_402.28.1_40prod"><code>requests 2.28.1</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-j8r2-6x86-q33q">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-32681">NVD CVE-2023-32681</a> · <a href="https://github.com/psf/requests/commit/74ea7cf7a6a27a4eeb2ae24e162bcc942a6706d5">Commit</a> · <a href="https://github.com/psf/requests/releases/tag/v2.31.0">Release</a></p>
 
@@ -1433,9 +1272,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · GHSA-9wx4-h78v-vm56 · CVSS 5.6 (nvd cvss 3.1) · EPSS 0.34%</p>
 <p class="advisory-description">When using a requests.Session, if the first request to a given origin is made with verify=False, TLS certificate verification may remain disabled for all subsequent requests to that origin, even if verify=True is explicitly specified later.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/670.html">CWE-670</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;2.32.0</code>; first fixed <code>2.32.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;2.32.0</code>; first fixed <code>2.32.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-requests_402.28.1_40prod"><code>requests 2.28.1</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-9wx4-h78v-vm56">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-35195">NVD CVE-2024-35195</a> · <a href="https://github.com/psf/requests/commit/a58d7f2ffb4d00b46dca2d70a3932a0b37e22fac">Commit</a> · <a href="https://github.com/psf/requests/pull/6655">Pull request</a></p>
 
@@ -1447,9 +1284,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · GHSA-gc5v-m9x4-r6x2 · CVSS 5.5 (nvd cvss 3.1) · EPSS 0.30%</p>
 <p class="advisory-description">The requests.utils.extract_zipped_paths() utility function uses a predictable filename when extracting files from zip archives into the system temporary directory. If the target file already exists, it is reused without validation. A local attacker with write access to the temp directory could pre-create a malicious file that would be loaded in place of the legitimate one.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/377.html">CWE-377</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;2.33.0</code>; first fixed <code>2.33.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;2.33.0</code>; first fixed <code>2.33.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-requests_402.28.1_40prod"><code>requests 2.28.1</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-gc5v-m9x4-r6x2">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-25645">NVD CVE-2026-25645</a> · <a href="https://github.com/psf/requests/commit/66d21cb07bd6255b1280291c4fafb71803cdb3b7">Commit</a> · <a href="https://github.com/psf/requests/releases/tag/v2.33.0">Release</a></p>
 
@@ -1461,9 +1296,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · GHSA-9hjg-9r4m-mvj7 · CVSS 5.3 (nvd cvss 3.1) · EPSS 1.04%</p>
 <p class="advisory-description">Due to a URL parsing issue, Requests releases prior to 2.32.4 may leak .netrc credentials to third parties for specific maliciously-crafted URLs.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/522.html">CWE-522</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;2.32.4</code>; first fixed <code>2.32.4</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Advisory database: affected <code>&lt;2.32.4</code>; first fixed <code>2.32.4</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-requests_402.28.1_40prod"><code>requests 2.28.1</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-9hjg-9r4m-mvj7">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-47081">NVD CVE-2024-47081</a> · <a href="https://github.com/psf/requests/commit/96ba401c1296ab1dda74a2365ef36d88f7d144ef">Commit</a> · <a href="https://github.com/psf/requests/pull/6965">Pull request</a> · <a href="https://github.com/psf/requests/releases/tag/v2.32.4">Release</a></p>
 
@@ -1474,22 +1307,22 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="scope" id="runtime" data-section="runtime" data-category="runtime-maintenance"><h2>Runtime lifecycle</h2>
 <p class="sub">Runtime maintenance: the support status of each runtime the projects declare, kept apart from package deprecation, abandoned packages and advisories. It is never a finding and never changes a count or the exit code.</p>
 <p>Lifecycle assessed <code>2026-12-30T20:07:27.403851Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-26</code> <code>sha256:a70ac548f057429fbe78e153ab112b0e681e449c08465b766406824dcefd6cae</code>, 18 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-26</code> <code>sha256:a70ac548f057429fbe78e153ab112b0e681e449c08465b766406824dcefd6cae</code>.</p>
-<div class="scroll"><table class="runtime-lifecycle"><thead><tr><th>Affected root</th><th>Runtime</th><th>Environment</th><th>Declaration source</th><th>Status</th><th>End</th><th>Evaluation runtime</th><th><abbr title="Blockers: what stops a move to the target. Gaps: evidence Audit could not verify for this row.">Blockers /<br>gaps</abbr></th></tr></thead><tbody>
+<div class="scroll"><table class="runtime-lifecycle"><thead><tr><th>Affected root</th><th>Runtime</th><th>Environment</th><th>Declaration source</th><th>Status</th><th>End</th><th>Current release</th><th><abbr title="Evidence that Audit could not verify for this row.">Gaps</abbr></th></tr></thead><tbody>
 <tr data-runtime-row data-project="." data-runtime="python" data-environment="project" data-context="" data-status="unknown"><td><code>.</code></td><td>python</td><td>project</td>
 <td>none</td>
-<td><code>unknown</code> · <code>no_declaration</code></td><td>—</td><td>python 3.10 (current 3.10, line); target 3.11.x (enough_support)</td>
+<td><code>unknown</code> · <code>no_declaration</code></td><td>—</td><td>3.10, line</td>
 <td>none</td></tr>
 <tr data-runtime-row data-project="." data-runtime="python" data-environment="ci" data-context=".github/workflows/test.yaml#test" data-status="eol"><td><code>.</code></td><td>python</td><td>ci <code>.github/workflows/test.yaml#test</code></td>
 <td><code>.github/workflows/test.yaml:36 with.python-version ${{ matrix.pyver }} (setup_python, indirect)</code></td>
-<td><code>eol</code></td><td>3.6: 2021-12-23; 3.7: 2023-06-27; 3.8: 2024-10-07; 3.9: 2025-10-31; 3.10: 2026-10-01</td><td>python 3.10 (current 3.10, line); target 3.11.x (enough_support)</td>
+<td><code>eol</code></td><td>3.6: 2021-12-23; 3.7: 2023-06-27; 3.8: 2024-10-07; 3.9: 2025-10-31; 3.10: 2026-10-01</td><td>3.10, line</td>
 <td>none</td></tr>
 <tr data-runtime-row data-project="." data-runtime="python" data-environment="runtime" data-context="Dockerfile" data-status="eol"><td><code>.</code></td><td>python</td><td>runtime <code>Dockerfile</code></td>
 <td><code>Dockerfile:1 FROM python:3.10 (container_stage, direct)</code></td>
-<td><code>eol</code></td><td>3.10: 2026-10-01</td><td>python 3.10 (current 3.10, line); target 3.11.x (enough_support)</td>
+<td><code>eol</code></td><td>3.10: 2026-10-01</td><td>3.10, line</td>
 <td>none</td></tr>
 <tr data-runtime-row data-project="." data-runtime="python" data-environment="audit_tool" data-context="" data-status="unknown"><td><code>.</code></td><td>python</td><td>audit_tool</td>
 <td><code>detector_interpreter 3.15.2 (detector)</code></td>
-<td><code>unknown</code> · <code>detector_interpreter</code></td><td>—</td><td>python 3.10 (current 3.10, line); target 3.11.x (enough_support)</td>
+<td><code>unknown</code> · <code>detector_interpreter</code></td><td>—</td><td>3.10, line</td>
 <td>none</td></tr>
 </tbody></table></div>
 
@@ -1498,10 +1331,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p id="baseline-04bd866347"><b>Root</b> · Python 3.10 · Dockerfile · support ends 2026-10-01 · <a href="#maintenance"><code>Runtime baseline</code></a></p>
 <ul class="runtime-attention"><li><b>Root</b> · Python project declaration <b class="badge unknown">● Verification required</b> · no version declared (<code>no_declaration</code>)</li><li><b>Root</b> · Python CI .github/workflows/test.yaml#test · 3.6, 3.7, 3.8, 3.9, 3.10 <b class="badge eol">● End of life</b></li><li><b>Root</b> · Python runtime image Dockerfile · 3.10 <b class="badge eol">● End of life</b></li><li><b>Root</b> · Python audit tool <b class="badge unknown">● Verification required</b> · the audit tool&#39;s own interpreter, not the application&#39;s (<code>detector_interpreter</code>)</li></ul>
 
-
 </section>
 <section class="scope" id="support" data-section="support"><h2>Support dates</h2>
-<p class="sub">Until when each version line gets security fixes. This is information: it changes no recommended version. The source page of each date is in <code>findings.json</code>.</p>
+<p class="sub">Until when each version line gets security fixes. This is information. The source page of each date is in <code>findings.json</code>.</p>
 <h3><code>.</code> <small>python</small></h3><p class="sub">Status on 2026-12-30, from dates read on or after 2026-12-23.</p><ul><li><code>certifi</code> <code>2022.12.7</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>2026.10.18</code>: end unknown (no source has a date for this package).</li><li><code>flask</code> <code>2.2.2</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>3.1.3</code>: end unknown (no source has a date for this package).</li><li><code>gevent</code> <code>22.10.2</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>23.9.0</code>: end unknown (no source has a date for this package). Newest release, on another line: <code>26.9.0</code>: end unknown (no source has a date for this package); release age not checked; advisories not checked.</li><li><code>h11</code> <code>0.14.0</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>0.16.0</code>: end unknown (no source has a date for this package).</li><li><code>idna</code> <code>3.4</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>3.15</code>: end unknown (no source has a date for this package).</li><li><code>jinja2</code> <code>3.1.2</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>3.1.6</code>: end unknown (no source has a date for this package).</li><li><code>pyjwt</code> <code>2.0.1</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>2.15.0</code>: end unknown (no source has a date for this package).</li><li><code>pytest</code> <code>7.2.0</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>9.0.3</code>: end unknown (no source has a date for this package).</li><li><code>python-engineio</code> <code>4.3.4</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>4.13.2</code>: end unknown (no source has a date for this package).</li><li><code>python-socketio</code> <code>5.7.2</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>5.16.2</code>: end unknown (no source has a date for this package).</li><li><code>requests</code> <code>2.28.1</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>2.33.0</code>: end unknown (no source has a date for this package).</li><li><code>sqlalchemy</code> <code>1.4.44</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>2.0.59</code>: end unknown (no source has a date for this package).</li><li><code>urllib3</code> <code>1.26.13</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>2.8.1</code>: end unknown (no source has a date for this package).</li><li><code>werkzeug</code> <code>2.2.2</code> (perhaps not a direct dependency): end unknown (no source has a date for this package). Fix target <code>3.1.9</code>: end unknown (no source has a date for this package).</li></ul><p>32 other installed packages: the end is unknown. That does not mean supported. 1 requirements line was not audited. The end of any package that it installs is unknown. That does not mean supported.</p>
 </section>
 <section class="scope" id="maintenance" data-section="maintenance"><h2>Package and runtime maintenance</h2>
@@ -1532,7 +1364,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 </section>
 
-<h3>Runtime baseline · . (python)</h3><ul><li>Current runtime: python 3.10 · source Dockerfile · eol · support ends 2026-10-01</li><li>Recommended runtime: python 3.11.x · support ends 2027-10</li><li>Recommendations evaluated on python 3.10</li><li>Release schedule: https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml</li></ul>
+<h3>Runtime baseline · . (python)</h3><ul><li>Current runtime: python 3.10 · source Dockerfile · eol · support ends 2026-10-01</li><li>Release schedule: https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml</li></ul>
 
 </section>
 <section class="scope" id="services" data-section="services"><h2>Services and images</h2>
@@ -1568,12 +1400,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h3 id="publisher-check">Publisher advisories</h3><p>Publishers&#39; own advisories: 3 high advisories listed by the publisher only, not by OSV. The check is not complete: 9 public packages not checked, 1 project not audited or not fully read.</p><p>not complete; 39 of 39 repositories answered; 37 of 46 public packages checked; 9 public packages not checked, 1 project not audited or not fully read; answers from 2026-12-29 22:10 UTC to 2026-12-29 22:14 UTC.</p>
 <h4>Not checked</h4><ul><li>Its known advisories are published in another place (2): <code>gevent</code>, <code>pytest</code></li><li>The package names no repository (1): <code>rx</code></li><li>The repository is not on GitHub (6): <code>aniso8601</code>, <code>flask-socketio</code>, <code>gevent-websocket</code>, <code>python-engineio</code>, <code>python-socketio</code>, <code>simple-websocket</code></li><li>The lockfile or the requirements hold entries that were not checked (1): <code>. (python)</code></li></ul>
 
-<h4>What this check can miss</h4><ul><li>A part of a larger project can be announced in the main project&#39;s repository. Audit finds that place when the vendor is known to it, or when GitHub&#39;s database already has an advisory for the package. The first advisory can be missed.</li><li>A publisher can announce some advisories in one repository and others in a second place.</li><li>A Python name that mixes <code>-</code>, <code>_</code> and <code>.</code> may not be found in GitHub&#39;s database.</li><li>A package that an upgrade newly brings in was not checked. Run Audit again after the upgrade.</li><li>An advisory whose text settles no version at all is listed as undecided and does not hold back a target.</li></ul>
-<details><summary>Assessment details</summary>
-<p>. (python) · Candidate coverage partial · audit incomplete, flat directness unknown, minimum unknown</p>
-
-
-</details>
+<h4>What this check can miss</h4><ul><li>A part of a larger project can be announced in the main project&#39;s repository. Audit finds that place when the vendor is known to it, or when GitHub&#39;s database already has an advisory for the package. The first advisory can be missed.</li><li>A publisher can announce some advisories in one repository and others in a second place.</li><li>A Python name that mixes <code>-</code>, <code>_</code> and <code>.</code> may not be found in GitHub&#39;s database.</li><li>An advisory whose text settles no version at all is listed as undecided.</li></ul>
 <details id="candidate-edge-details"><summary>2 lock edge details</summary>
 <p>Use these diagnostics to trace missing selectors and other evidence gaps in an affected path.</p>
 <ul><li>flat directness unknown · 2</li></ul>
@@ -1581,7 +1408,6 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md">Dependency Audit rules</a></p>
 </section>
 <section class="scope" id="units" data-section="units"><h2>Other counting units</h2>
-<p>These units are not used for clears or leaves, which count affected copies.</p>
 <ul>
 <li><strong>60 distinct advisory IDs</strong> (advisory ID sets as the tools report them, by ordering band) · 6 critical · 29 high · 23 moderate · 2 low · 0 info · 0 unknown</li>
 <li>By tool severity · 0 critical · 3 high · 1 moderate · 0 low · 0 info · 56 unknown</li>
@@ -1601,8 +1427,8 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 </details>
 <h3>Run evidence</h3>
 <p>No run evidence was built for this bundle.</p></section>
-<details class="no-print"><summary>Supporting records and recommendations</summary><nav class="scope index" id="index" data-section="index" aria-label="Sections"><h2>Sections</h2><ul>
-<li><a href="#ledger">Saved rows</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#support">Support dates</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
+<details class="no-print"><summary>Supporting records</summary><nav class="scope index" id="index" data-section="index" aria-label="Sections"><h2>Sections</h2><ul>
+<li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#support">Support dates</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
 <li><a href="#services">Services and images</a></li><li><a href="#coverage">Coverage and limits</a></li><li><a href="#units">Other counting units</a></li><li><a href="#evidence">Run evidence</a></li><li><a href="#provenance">Run provenance</a></li></ul></nav>
 </details><section class="scope" id="provenance" data-section="provenance"><h2>Run provenance</h2>
 <p><strong>Damn-Vulnerable-GraphQL-Application</strong> · <a href="https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application">Source repository</a> · <code>a961308c02d1fb462b192681c336b0739e432da7</code> · <time>2026-12-30T22:13:36.867759Z</time> · Scope: all</p>
@@ -1859,13 +1685,12 @@ function reportViews() {
   const groups = sections.map(prepare);
   function facets(item) {
     const s = item.firstElementChild;
-    const project = one('span',s).textContent.replace(/ step \d+$/,'').split(' · ')[0];
+    const project = one('span',s).textContent.split(' · ')[0];
     return {project,scope:one('small',s).textContent,band:one('.badge',s)?.textContent};
   }
   function facts(item) {
     let refs = [];
     if (item.dataset.record === 'advisory') refs = all('.advisory-libraries a',item);
-    if (item.dataset.record === 'change') refs = all('[id^="copies-"] a',item);
     const linked = refs.map(a=>records.get(a.hash.slice(1))).filter(Boolean);
     return (linked.length ? linked : [item]).map(r=>({...facets(r),text:identity(r).toLowerCase()}));
   }
@@ -1876,13 +1701,13 @@ function reportViews() {
     for (const r of rows) counts.set(identity(r),(counts.get(identity(r)) || 0) + 1);
     function describe(item) {
       const label = identity(item);
-      if ((type === 'instance' || type === 'decision') && counts.get(label) > 1) {
+      if (type === 'instance' && counts.get(label) > 1) {
         return label + ' · ' + one('pre',item).textContent;
       }
       return label;
     }
     const ui = createList(section,rows,describe,draw);
-    let page=0, group, returnTo, matching;
+    let page=0, returnTo, matching;
     const size=25;
     tools.hidden=false;
     const search=element('input');
@@ -1902,18 +1727,9 @@ function reportViews() {
     const projects = [...new Set([...info.values()].flat().map(f=>f.project))];
     const project=menu('All projects',projects.map(p=>[p,p]));
     const scope=menu('All scopes',[['prod','Production'],['dev','Development'],['unknown','Unknown']]);
-    const category=type==='change' ? menu('All phases',[['1','Lockfile refresh'],['2','Dependency upgrades'],['3','Grouped overrides'],['refactor','Refactor likely']])
-      : type==='decision' ? menu('All reasons',[...new Set(rows.map(r=>r.dataset.reason))].map(s=>[s,s]))
-      : menu('All severities',severityOrder.map(s=>[s,s]));
-    if (type==='change' && rows.some(r=>r.dataset.phase==='0')) category.add(new Option('Runtime prerequisites','0'),1);
-    if (type==='change') {
-      all('[data-filter-plan]',byID('actions')).forEach(a=>{
-        const option=[...category.options].find(o=>o.value===a.dataset.filterPlan);
-        if(option) option.text=a.querySelector('b').nextSibling.textContent.trim();
-      });
-    }
+    const severity=menu('All severities',severityOrder.map(s=>[s,s]));
     const order=[['name','Name A–Z'],['reverse','Name Z–A']];
-    if (type!=='change' && rows.some(r=>facets(r).band)) order.push(['severity','Severity ↓'],['least','Severity ↑']);
+    if (rows.some(r=>facets(r).band)) order.push(['severity','Severity ↓'],['least','Severity ↑']);
     const sort=menu('Saved order',order);
     const clear=button('Clear filters',()=>{reset();sort.value='';redrawFilters()});
     const back=button('Return',()=>navigate(returnTo));
@@ -1933,19 +1749,14 @@ function reportViews() {
       draw(undefined, document.body.dataset.view==='split' ? rows.find(row=>!row.hidden) : null);
     }
     function reset() {
-      search.value=project.value=scope.value=category.value='';
-      group=null;
+      search.value=project.value=scope.value=severity.value='';
       page=0;
     }
     function matches(item) {
-      if (group && !group.ids.has(item.id)) return false;
-      const filter=category.value;
-      if (filter && type==='change' && !(filter==='refactor' ? item.dataset.refactor : item.dataset.phase===filter)) return false;
-      if (filter && type==='decision' && item.dataset.reason!==filter) return false;
-      if (filter && !['change','decision'].includes(type) && facets(item).band!==filter) return false;
+      if (severity.value && facets(item).band!==severity.value) return false;
       const query=search.value.trim().toLowerCase();
       const own=type==='advisory' ? item.firstElementChild.textContent+' '+(one('.sub',item)?.textContent||'')
-        : identity(item)+' '+item.id+' '+(one('pre',item)?.textContent||'')+' '+(item.dataset.reason||'');
+        : identity(item)+' '+item.id+' '+(one('pre',item)?.textContent||'');
       return info.get(item).some(f=>(!project.value||project.value===f.project) &&
         (!scope.value||f.scope.split(' ').includes(scope.value)) &&
         (!query||own.toLowerCase().includes(query)||f.text.includes(query)));
@@ -1958,17 +1769,14 @@ function reportViews() {
           if (['name','reverse'].includes(sort.value)) {
             return identity(a).localeCompare(identity(b))*(sort.value==='name'?1:-1);
           }
-          const left=rank(a), right=rank(b);
-          // A package review can lack a severity. Keep it after ranked decisions.
-          if (left<0 || right<0) return Number(left<0)-Number(right<0);
-          return (left-right)*(sort.value==='least'?-1:1);
+          return (rank(a)-rank(b))*(sort.value==='least'?-1:1);
         });
       }
       const index=matching.indexOf(reveal || keep);
       if (index>=0) page=Math.floor(index/size);
       const total=matching.length;
       const active=matching.slice(page*size,(page+1)*size);
-      const criteria=[group?.label,search.value,...[project,scope,category,sort].map(s=>s.value && s.selectedOptions[0].text)].filter(Boolean);
+      const criteria=[search.value,...[project,scope,severity,sort].map(s=>s.value && s.selectedOptions[0].text)].filter(Boolean);
       status.textContent=(total?'':'No matches · ')+total+' of '+rows.length+(criteria.length?' · '+criteria.join(' · '):'');
       back.hidden=!returnTo;
       if (returnTo) back.textContent='Return to '+identity(returnTo);
@@ -1986,14 +1794,7 @@ function reportViews() {
       if (origin && origin.closest('.dataset')!==section) returnTo=origin;
       ui.select(item,true);
     }
-    function filter(value, origin, ids) {
-      reset();
-      returnTo=origin;
-      if (ids) group={ids,label:identity(origin)};
-      else category.value=value;
-      draw();
-    }
-    lists.set(section,{open,filter});
+    lists.set(section,{open});
     draw();
   }
   sections.forEach((s,i)=>init(s,groups[i]));
@@ -2030,49 +1831,18 @@ function reportViews() {
   document.addEventListener('click',e=>{
     const a=e.target.closest('a[href^="#"]');
     if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
-    let target=byID(a.hash.slice(1));
+    const target=byID(a.hash.slice(1));
     if (!target) return;
     e.preventDefault();
     const origin=a.closest('[data-record]');
-    if(a.dataset.group) {
-      const ids=new Set(all('a',target).map(link=>link.hash.slice(1)));
-      target=one('[data-list="'+a.dataset.group+'"]');
-      lists.get(target).filter(null,origin || byID(a.hash.slice('#packages-'.length)),ids);
-    } else if(a.dataset.filterPlan) {
-      target=byID('changes');
-      lists.get(target).filter(a.dataset.filterPlan);
-    }
     if(location.hash!=='#'+target.id)history.pushState(null,'','#'+target.id);
     navigate(target,origin);
   });
   function follow(){
-    const id=location.hash.slice(1);
-    const decision=id.startsWith('l-') && all('#decisions [data-record]').find(r=>all('a',r).some(a=>a.hash==='#'+id));
-    navigate(decision||byID(id));
+    navigate(byID(location.hash.slice(1)));
   }
   addEventListener('hashchange',follow);
   follow();
-  // Filters for the action tables: scope, action class and text, read from the rows' data- attributes.
-  const filters = document.querySelector('[data-filters]');
-  if (filters) {
-    const scope = filters.querySelector('[data-filter="scope"]');
-    const action = filters.querySelector('[data-filter="class"]');
-    const words = filters.querySelector('[data-filter="text"]');
-    const apply = () => {
-      const needle = words.value.trim().toLowerCase();
-      // A filter shows its matches among the collapsed rows too.
-      if (scope.value || action.value || needle) {
-        for (const toggle of document.querySelectorAll('[id^="actions-"].more-toggle')) toggle.checked = true;
-      }
-      for (const row of document.querySelectorAll('[data-actions] tbody[data-id]')) {
-        const shown = (!scope.value || row.dataset.scope === scope.value) &&
-          (!action.value || row.dataset.class === action.value) &&
-          (!needle || (row.dataset.id + ' ' + (row.dataset.flags || '')).toLowerCase().includes(needle));
-        row.hidden = !shown;
-      }
-    };
-    for (const control of [scope, action, words]) control.addEventListener('input', apply);
-  }
   for (const table of document.querySelectorAll('[data-maintenance]')) {
     const button = table.querySelector('[data-release-age]');
     const body = table.tBodies[0];

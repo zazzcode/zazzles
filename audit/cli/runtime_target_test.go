@@ -230,9 +230,8 @@ func TestRuntimeTargetPythonStepDown(t *testing.T) {
 	}
 }
 
-// TestRuntimeTargetViews: the report, summary.md, the digest, audit query runtime and
-// findings.runtimes state the target and its reason. The lifecycle row has the end of today's line and
-// names no line to move to.
+// TestRuntimeTargetViews: summary.md, the digest, audit query runtime and findings.runtimes state the
+// target and its reason. The report and the lifecycle row have the end of today's line and name no line to move to.
 func TestRuntimeTargetViews(t *testing.T) {
 	parallel(t)
 	out := nodeFixtureRun(t, "node-ordering", nil)
@@ -250,11 +249,9 @@ func TestRuntimeTargetViews(t *testing.T) {
 			t.Errorf("summary.md lacks %q", want)
 		}
 	}
-	html := string(get(t, filepath.Join(out, "report.html")))
-	for _, want := range []string{"target 24.x (enough_support)"} {
-		if !strings.Contains(html, want) {
-			t.Errorf("report.html lacks %q", want)
-		}
+	expectNoRuntimeAdvice(t, out)
+	if rows := reportRuntimeRows(t, reportDoc(t, out)); len(rows) == 0 || !slices.Contains(rows[0].Cells, "18: 2025-04-30") {
+		t.Errorf("report.html lacks the end of the line: %v", rows)
 	}
 	digest := string(get(t, filepath.Join(out, "digest.md")))
 	if !strings.Contains(digest, "evaluated on `24.x`; target `24.x` (`enough_support`)") {

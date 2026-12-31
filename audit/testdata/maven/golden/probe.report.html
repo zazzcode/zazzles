@@ -3,32 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-1ViiHTpgitVmlyXXLtf6mGpx6QqrmbXe7KHUemsPnGk='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-X1Ez1qzMAOy8N2rPWaY7GHm3sHr9te0H&#43;2bP4Uj759A='; base-uri 'none'; form-action 'none'">
 <title>probe · Dependency Audit</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23165f52'/%3E%3Cpath d='M6 7H19L7 19H20' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
-<noscript><style>.more-toggle,.more-label,.action-filter{display:none}.scroll tbody.more{display:table-row-group!important}</style></noscript>
+<noscript><style>.more-toggle,.more-label{display:none}.scroll tbody.more{display:table-row-group!important}</style></noscript>
 </head>
 <body data-default-view="rows">
-<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles</div><h1>probe <small>Dependency Audit</small></h1>
-<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub"><time>2026-11-29T12:00:00Z</time> · all scope</p>
+<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Dependency Audit</span></div><h1>probe</h1>
+<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub"><time>2026-11-29T12:00:00Z</time> · scope all</p>
 <nav><a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
 <section class="scope" id="verdict">
 
-<h2>Remediation overview</h2>
-<p>27 advisories found in 10 package versions: 14 high, 12 moderate, 1 low. This report has no step-by-step plan for Maven. All 27 are still open. Audit does not build recommendations for Maven yet. 10 packages have a fix target, which clears the known advisories of the installed version. The advisories and the fix targets are in <a href="#packages">Affected packages</a> and <code>findings.json</code>.</p>
-<p>The <a href="remediation-plan.html">remediation plan</a> has no steps, and says why.</p>
-
-
+<h2>Overview</h2>
+<p>27 advisories found in 10 package versions: 14 high, 12 moderate, 1 low. All 27 are still open. Audit does not count installed copies for Maven yet. 10 packages have a fix target, which clears the known advisories of the installed version. The advisories and the fix targets are in <a href="#packages">Affected packages</a> and <code>findings.json</code>.</p>
+<p>Why there are no steps: <a href="remediation-plan.html">remediation plan</a>.</p>
 <div class="metrics">
 <a href="#packages">Affected packages<b>10</b><small>Package versions by project</small></a>
-
 
 <a href="#advisories">Security advisories<b>27</b><small>Distinct advisory IDs</small></a></div>
 <p>Publishers&#39; own advisories: not checked. Audit does not ask the publishers of Maven packages yet. An advisory that only a package&#39;s publisher lists would be missing here. <a href="#publisher-check">Details</a></p>
 
 <details><summary>How instances are counted</summary>Each affected installation at a location in a project counts once, at its highest recorded severity. A package version can have multiple installations. Advisory IDs can affect multiple projects.</details>
 <details class="no-print"><summary>Saved verdict</summary><section data-section="verdict">
-<p>27 advisories found in 10 package versions: 14 high, 12 moderate, 1 low. This report has no step-by-step plan for Maven. All 27 are still open. Audit does not build recommendations for Maven yet. 10 packages have a fix target, which clears the known advisories of the installed version. The advisories and the fix targets are in <a href="#packages">Affected packages</a> and <code>findings.json</code>.</p><p>Publishers&#39; own advisories: not checked. Audit does not ask the publishers of Maven packages yet. An advisory that only a package&#39;s publisher lists would be missing here.</p>
+<p>27 advisories found in 10 package versions: 14 high, 12 moderate, 1 low. All 27 are still open. Audit does not count installed copies for Maven yet. 10 packages have a fix target, which clears the known advisories of the installed version. The advisories and the fix targets are in <a href="#packages">Affected packages</a> and <code>findings.json</code>.</p><p>Publishers&#39; own advisories: not checked. Audit does not ask the publishers of Maven packages yet. An advisory that only a package&#39;s publisher lists would be missing here.</p>
 
 </section></details></section>
 <section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Usage and test coverage require verification. Deployment unverified.</small></summary>
@@ -36,11 +33,7 @@
 <dl class="conditions"><dt>Scope</dt><dd><code>all</code>.</dd><dt>Project root (maven)</dt><dd><span class="flag">Coverage gap</span> tool <code>osv-scanner 2.7.1</code>, Maven packages resolved by Audit from <code>pom.xml</code> and 2 modules, inventory <code>sha256:8886dd33</code>; copies not computed (not built yet for Maven).</dd><dt>Advisory sources</dt><dd><span class="flag">Coverage gap</span> <code>osv</code> not fetched, <code>nvd</code> not fetched, <code>kev</code> not fetched, <code>epss</code> not fetched.</dd><dt>Publisher advisories</dt><dd><span class="flag">Coverage gap</span> not checked; Audit does not ask the publishers of Maven packages yet.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd><span class="flag">Coverage gap</span> not inspected; Audit does not inspect the archives of Maven packages yet.</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>. (maven): 1 package has the scope &#39;provided&#39; or &#39;system&#39;: the build expects the server to supply it. It is reported as production</code>; <code>. (maven): 1 package was moved by its publisher; the inventory names the new coordinates</code>; <code>. (maven): 1 profile of the project&#39;s &#39;pom.xml&#39; files was not active; a build that activates it can install other packages</code>; <code>. (maven): 10 fix targets were checked only against the advisories of the installed versions; a target can have advisories of its own</code>; <code>. (maven): 3 profiles in the POMs of dependencies depend on the build: its computer, its Java version or a property; a build can install other packages</code>; <code>. (maven): profiles that a JDK activates were evaluated for Java 17</code>.</dd><dt>Names behind the limits</dt><dd><code>raw/projects/1/inventory.json</code>, in <code>limits[].subjects</code>. The packages behind the counts of fix targets are in <code>findings.json</code>.</dd><dt>Other units</dt><dd>10 affected package versions; 27 advisories; 27 advisory ID sets; 27 occurrences.</dd><dt>Advisory detail</dt><dd><span class="flag">Coverage gap</span> not fetched (offline).</dd></dl>
 
 <div class="evidence-block" data-block="evidence"><h3>Run evidence</h3><ul><li>Affected copies by scope: all null <code>copies_not_computed</code> (0/1 projects) · prod null <code>copies_not_computed</code> (0/1 projects) · dev null <code>copies_not_computed</code> (0/1 projects) · unknown null <code>copies_not_computed</code> (0/1 projects).</li><li>Excluded member locks: none.</li><li>Sources not final: 8: <code>.</code> epss, all pass: <code>missing_input</code> (<code>skipped_offline</code>); <code>.</code> kev, all pass: <code>missing_input</code> (<code>skipped_offline</code>); <code>.</code> nvd, all pass: <code>missing_input</code> (<code>skipped_offline</code>); and 5 more.</li><li>Open disagreements: 0.</li><li>Inconsistent lock edges: 0.</li><li>Evidence complete: no, 7 limits.</li><li>Full evidence: <a href="#evidence">Run evidence</a>, <code>evidence.json</code> and <code>audit query evidence</code>.</li></ul></div></details></section>
-<details class="ledger no-print" id="ledger"><summary>Saved dependency records · 0 rows</summary>
 
-<section class="scope" id="left-open" data-section="left-open"><h2>Left open</h2>
-<p>27 advisories found in 10 package versions: 14 high, 12 moderate, 1 low. This report has no step-by-step plan for Maven. All 27 are still open. Audit does not build recommendations for Maven yet. 10 packages have a fix target, which clears the known advisories of the installed version. The advisories and the fix targets are in <a href="#packages">Affected packages</a> and <code>findings.json</code>.</p>
-</section></details>
 <style>:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
@@ -111,10 +104,6 @@ th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;o
 .dependency-group.dev .dependency-heading{border-left-color:#546798;background:#edf0f7}
 .dependency-table{min-width:56rem}
 .dependency-scroll{container-type:inline-size}
-.dependency-table.row-toggle .library-row{cursor:pointer}
-@media(hover:hover){.dependency-table.row-toggle .library-row:hover{background:#f3f8f6}}
-.row-toggle .detail-row:has(>td>.library-details:not([open])){display:none}
-.row-toggle .library-details>summary{display:none}
 .detail-row>td{padding:0;background:#f5f9f8}
 .library-details{position:sticky;left:0;max-width:100cqw;padding:14px 22px 20px}
 .library-details h5{margin:0 0 8px;font-size:15px}
@@ -139,9 +128,6 @@ th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;o
 .flag{display:inline-block;color:#8c401d;background:#fff1e8;border-radius:4px;padding:0 6px;font-size:12px;font-weight:650}
 .note-callout{margin:8px 0 6px;padding:7px 12px;border-left:3px solid #d9a47e;background:#fffaf5;border-radius:0 6px 6px 0;line-height:1.5}
 .conditions{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:8px 0}.conditions dt{font-weight:600}.conditions dd{margin:0}
-.actions-table,.left-table{font-size:13px;line-height:1.4}.actions-table .action-row,.left-row{font:12px/1.4 ui-monospace,monospace}.actions-table :is(th,td),.left-table :is(th,td){padding:5px 6px}
-.action-detail>td,.left-detail>td{padding:0 6px 6px;border-bottom:1px solid var(--line)}.action-detail details,.left-detail details{font-size:13px}
-.action-filter{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}
 .more-toggle{position:absolute;opacity:0;pointer-events:none}.more-toggle:not(:checked)+.scroll tbody.more{display:none}
 .more-label{display:inline-block;color:var(--green);font-weight:600;cursor:pointer;margin-top:4px}
 .index ul{columns:2}.advisory{margin:14px 0;padding-top:12px;border-top:1px solid var(--line)}.advisory h4{margin:0}
@@ -150,19 +136,19 @@ body{--mint:#e5f3ed}
 header{display:grid;grid-template-columns:1fr auto;gap:7px 20px;align-items:center}
 header nav{grid-area:1/2;justify-content:end}
 header .view{grid-area:2/2;justify-self:end;background:#e8efed;border-radius:8px;padding:4px;gap:3px}
-header p,header h1{margin:0}
-header small{font-size:.62em;color:var(--muted)}
-nav,.links{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+header p,header h1{margin:0}header .sub{grid-column:1/-1}
+.logo{font-size:18px}
+.logo span{border-left:2px solid var(--line);padding-left:10px;font-weight:650}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
 a{font-weight:580;text-underline-offset:3px}
 nav a{text-decoration:none}a:hover{text-decoration:underline}
-.indexes a,.links a{padding:8px 12px;border-radius:6px;background:var(--mint)}
+.indexes a{padding:8px 12px;border-radius:6px;background:var(--mint)}
 .indexes a[aria-current]{background:var(--green);color:white}
 #verdict{background:none;border:0;padding:0}
 .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px;margin:16px 0}
 .metrics a{display:flex;flex-direction:column;padding:14px 16px;color:var(--ink);background:white;border-radius:8px;border:1px solid var(--line);border-top:3px solid var(--green);text-decoration:none}
-.metrics a:hover,.sequence a:hover{border-color:var(--green);background:#f8fffc}
+.metrics a:hover{border-color:var(--green);background:#f8fffc}
 .metrics b{order:-1;font-size:30px;line-height:1.25;letter-spacing:-1px;color:var(--green)}
-.metrics a.warn{border-top-color:#993235}.metrics a.warn b{color:#993235}
 small,.status{font-size:13px;color:var(--muted);font-weight:450}
 .severity{display:grid;grid-template-columns:1.6fr repeat(6,1fr);background:white;padding:10px 15px;border-radius:8px;gap:6px;margin:10px 0;text-align:center}
 .severity>*:nth-child(7n+1){text-align:left}
@@ -171,24 +157,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 .ledger[open],#verdict details[open]{display:block}
 .ledger{max-width:100%;margin-top:10px}
 #run-conditions{margin-top:8px;background:#e6efed;padding:6px 12px}
-.phase-zero{background:#f1f8f4;border-radius:8px;margin:16px 0}
-.phase-zero>summary{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 18px;border-radius:8px;background:var(--green);color:white}
-.phase-zero>summary:hover{background:#114b41;color:white}
-.phase-zero>summary strong:last-child{margin-left:auto}
-.phase-zero>summary:after{content:"⌄";font-size:20px}.phase-zero[open]>summary:after{content:"⌃"}
-.phase-zero>p,.phase-zero>a{display:block;padding:6px 16px;margin:0}
-.phase-zero strong b,.sequence li b{display:inline-block;text-align:center;width:26px;line-height:26px;border-radius:50%;background:white;color:var(--green)}
-.sequence,.sequence ol{display:grid;gap:28px;align-items:stretch}
-.sequence{grid-template-columns:3fr 1fr;gap:36px}
-.sequence ol{grid-template-columns:repeat(3,1fr);padding:0;margin:0;list-style:none}
-.sequence li{position:relative}
-.sequence li+li:before{content:"→";position:absolute;top:40%;left:-24px;color:#477869;font-size:20px}
-.sequence a{display:block;height:100%;padding:16px;border-radius:9px;background:#f4faf7;border:1px solid #b9d5cb;text-decoration:none}
-.sequence strong{display:block;font-size:20px;margin:8px 0}
-.sequence li b{background:var(--green);color:white;margin-right:6px}
-.sequence .decision{position:relative;background:#fff7e6;border-color:#e6c797;color:#774910}
-.decision:before{content:"";position:absolute;top:0;height:100%;border-left:1px solid var(--line);left:-19px}
-.badge,em,:where(.bands b){display:inline-block;border-radius:6px;padding:3px 8px;font:650 12px/1.5 system-ui;background:#edf0f2;color:#455865;text-transform:capitalize}
+.badge,em{display:inline-block;border-radius:6px;padding:3px 8px;font:650 12px/1.5 system-ui;background:#edf0f2;color:#455865;text-transform:capitalize}
 .critical,.eol{color:#993235;background:#fff0f0}.high{color:#963e14;background:#fff2e8}
 .moderate,.ending,em{color:#805314;background:#fff5e5}.low{color:#315d88;background:#eff6ff}.supported{color:#265f45;background:#e2f5ec}
 .dataset,.layout,.pane,[data-record],.tools>*{min-width:0}
@@ -202,10 +171,6 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 [data-record] h4{margin:15px 0 4px}
 [data-record] details{margin-top:10px}
 [data-record] details>summary{padding:5px 0}
-.bands{display:flex;flex-wrap:wrap;gap:5px}
-.bands span{display:none}
-[data-view=split] .bands span{display:block;width:100%}
-[data-view=split] .bands{order:5;width:100%}
 [data-view=split] .expand{display:none}
 [data-view=split] [data-record]>summary{pointer-events:none}
 [data-view=split] [data-record]>summary:after{display:none}
@@ -221,9 +186,6 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 .table-wrap{overflow:auto}
 @media(max-width:1000px){
  header{display:flex;flex-direction:column;align-items:start}
- .sequence,.sequence ol{grid-template-columns:1fr}
- .sequence li+li:before{content:"↓";top:-30px;left:50%}
- .decision:before{top:-19px;width:100%;border-top:1px solid var(--line);border-left:none;left:0;height:0}
  .conditions{grid-template-columns:1fr}
 }
 @media(max-width:720px){
@@ -236,7 +198,6 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
  .severity b:nth-child(7n+6):before{content:"Unknown "}.severity b:nth-child(7n):before{content:"Total "}
  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
  .metrics a{padding:10px}
- .phase-zero>summary span{width:100%}
  [data-record]>summary strong{flex-basis:100%}
  .index ul{columns:1}
 }
@@ -245,28 +206,18 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
  .scroll,.table-wrap{overflow:visible}
  .more-toggle:not(:checked)+.scroll tbody.more{display:table-row-group}
  .scope{padding:6px;margin-top:10px}
- .phase-zero>summary{color:var(--ink);background:white}
- [data-record]>summary,.phase-zero>summary{break-after:avoid}
- .badge,.bands b{border:1px solid}
+ [data-record]>summary{break-after:avoid}
+ .badge{border:1px solid}
  .layout{display:block!important}
- .sequence,.sequence ol{display:block}
- .sequence li+li:before,.decision:before{content:none}
- .sequence a{height:auto;padding:6px}
 }
-.phase-zero .badge,em{text-transform:none}
-#actions>p a{margin-inline-start:8px}
-[data-record=decision] summary strong,[data-record=instance] summary strong,[data-record=package] summary strong{font-family:ui-monospace,monospace}
+em{text-transform:none}
+[data-record=instance] summary strong,[data-record=package] summary strong{font-family:ui-monospace,monospace}
 [data-record=advisory] .advisory{padding-top:0;border:0}
 #findings{margin-top:28px}
-.project-effect{border-bottom:1px solid var(--line);padding:9px 0}
-.project-effect strong{display:inline-block;min-width:6em}
-.phase-zero>summary strong:first-child{font-weight:700}
 .tools button{overflow-wrap:anywhere}
-.settings,details{max-width:100%}
+details{max-width:100%}
 @media print{.no-print{display:none!important}.severity{break-inside:avoid}pre{color:var(--ink);background:white;border:1px solid var(--line)}}
 </style>
-
-
 
 
 
@@ -327,6 +278,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 2 paths: <code>lib · com.fasterxml.jackson.core:jackson-databind &gt; com.fasterxml.jackson.core:jackson-core</code></p>
 <details><summary>All paths</summary><ul><li><code>lib · com.fasterxml.jackson.core:jackson-databind &gt; com.fasterxml.jackson.core:jackson-core</code></li><li><code>app · com.example.probe:probe-lib &gt; com.fasterxml.jackson.core:jackson-databind &gt; com.fasterxml.jackson.core:jackson-core</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-com.fasterxml.jackson.core_3ajackson-databind_402.15.0_40prod" data-name="com.fasterxml.jackson.core:jackson-databind" data-severity="4">
@@ -349,6 +301,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 2 paths: <code>lib · com.fasterxml.jackson.core:jackson-databind</code></p>
 <details><summary>All paths</summary><ul><li><code>lib · com.fasterxml.jackson.core:jackson-databind</code></li><li><code>app · com.example.probe:probe-lib &gt; com.fasterxml.jackson.core:jackson-databind</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-com.google.guava_3aguava_4031.0-jre_40prod" data-name="com.google.guava:guava" data-severity="4">
@@ -371,6 +324,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 2 paths: <code>lib · com.google.guava:guava</code></p>
 <details><summary>All paths</summary><ul><li><code>lib · com.google.guava:guava</code></li><li><code>app · com.example.probe:probe-lib &gt; com.google.guava:guava</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-com.google.protobuf_3aprotobuf-java_403.21.9_40prod" data-name="com.google.protobuf:protobuf-java" data-severity="4">
@@ -393,6 +347,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 1 path: <code>app · com.mysql:mysql-connector-j &gt; com.google.protobuf:protobuf-java</code></p>
 <details><summary>All paths</summary><ul><li><code>app · com.mysql:mysql-connector-j &gt; com.google.protobuf:protobuf-java</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-com.mysql_3amysql-connector-j_408.0.33_40prod" data-name="com.mysql:mysql-connector-j" data-severity="4">
@@ -415,6 +370,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 1 path: <code>app · com.mysql:mysql-connector-j</code></p>
 <details><summary>All paths</summary><ul><li><code>app · com.mysql:mysql-connector-j</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-commons-fileupload_3acommons-fileupload_401.4_40prod" data-name="commons-fileupload:commons-fileupload" data-severity="4">
@@ -437,6 +393,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 1 path: <code>app · commons-fileupload:commons-fileupload</code></p>
 <details><summary>All paths</summary><ul><li><code>app · commons-fileupload:commons-fileupload</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-commons-io_3acommons-io_402.11.0_40prod" data-name="commons-io:commons-io" data-severity="4">
@@ -459,6 +416,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 3 paths: <code>lib · commons-io:commons-io</code></p>
 <details><summary>All paths</summary><ul><li><code>lib · commons-io:commons-io</code></li><li><code>app · com.example.probe:probe-lib &gt; commons-io:commons-io</code></li><li><code>app · commons-fileupload:commons-fileupload &gt; commons-io:commons-io</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-org.yaml_3asnakeyaml_401.33_40prod" data-name="org.yaml:snakeyaml" data-severity="4">
@@ -481,6 +439,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 1 path: <code>lib · org.yaml:snakeyaml</code></p>
 <details><summary>All paths</summary><ul><li><code>lib · org.yaml:snakeyaml</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-io.netty_3anetty-common_404.1.100.Final_40prod" data-name="io.netty:netty-common" data-severity="3">
@@ -503,6 +462,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 1 path: <code>app · io.netty:netty-transport-native-epoll &gt; io.netty:netty-common</code></p>
 <details><summary>All paths</summary><ul><li><code>app · io.netty:netty-transport-native-epoll &gt; io.netty:netty-common</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-io.netty_3anetty-transport-native-epoll_404.1.100.Final_40prod" data-name="io.netty:netty-transport-native-epoll" data-severity="3">
@@ -525,6 +485,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 1 path: <code>app · io.netty:netty-transport-native-epoll</code></p>
 <details><summary>All paths</summary><ul><li><code>app · io.netty:netty-transport-native-epoll</code></li></ul></details></section>
+<section class="dependency-paths"><h5>Required ranges</h5><p>Audit recorded no other package that requires it.</p></section>
 
 </details></td></tr></tbody></table></div>
 
@@ -536,15 +497,16 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="sub">No vulnerable dependencies found in this scope. Audit does not ask the publishers of Maven packages yet. See <a href="#publisher-check">Publisher advisories</a>.</p>
 </section>
 </section>
-<h3>No fix available</h3>
+<h3>No single fix recorded</h3>
+<p class="sub">Audit recorded no single release as the fix of these packages.</p>
 
 <section class="dependency-group prod" aria-labelledby="no-fix-prod">
 <h4 class="dependency-heading" id="no-fix-prod">Production dependencies</h4>
-<p class="sub">No entries without a fix in this scope.</p>
+<p class="sub">No such package in this scope.</p>
 </section>
 <section class="dependency-group dev" aria-labelledby="no-fix-dev">
 <h4 class="dependency-heading" id="no-fix-dev">Development and test dependencies</h4>
-<p class="sub">No entries without a fix in this scope.</p>
+<p class="sub">No such package in this scope.</p>
 </section>
 </div></section>
 <section class="scope dataset" id="advisories" data-list="advisory" data-section="advisories" data-category="advisory"><h2>Security advisories</h2><div class="tools" hidden></div><div class="status" role="status"></div>
@@ -555,9 +517,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · jackson-core: Number Length Constraint Bypass in Async Parser Leads to Potential DoS Condition · CVSS 6.9 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-core</code>): affected <code>&gt;=2.15.0 &lt;2.18.6 || &gt;=2.19.0 &lt;2.21.1</code>; patched <code>&gt;=2.18.6</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-core</code>): affected <code>&gt;=2.15.0 &lt;2.18.6 || &gt;=2.19.0 &lt;2.21.1</code>; patched <code>&gt;=2.18.6</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-com.fasterxml.jackson.core_3ajackson-core_402.15.0_40prod"><code>com.fasterxml.jackson.core:jackson-core 2.15.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-72hv-8253-57qq">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-18401">NVD CVE-2026-18401</a></p>
 
@@ -569,9 +529,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · jackson-core: Async parser maxNumberLength bypass via chunked digit accumulation (incomplete fix for GHSA-72hv-8253-57qq) · CVSS 8.7 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-core</code>): affected <code>&lt;2.18.8 || &gt;=2.19.0 &lt;2.21.4</code>; patched <code>&gt;=2.18.8</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-core</code>): affected <code>&lt;2.18.8 || &gt;=2.19.0 &lt;2.21.4</code>; patched <code>&gt;=2.18.8</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-com.fasterxml.jackson.core_3ajackson-core_402.15.0_40prod"><code>com.fasterxml.jackson.core:jackson-core 2.15.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-r7wm-3cxj-wff9">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-68494">NVD CVE-2026-68494</a></p>
 
@@ -583,9 +541,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · jackson-core: UTF8DataInputJsonParser._reportInvalidToken() missing maxErrorTokenLength limit -&gt; unbounded StringBuilder growth (DoS) · CVSS 7.5 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-core</code>): affected <code>&gt;=2.8.0 &lt;2.18.11 || &gt;=2.19.0 &lt;2.21.7 || &gt;=2.22.0 &lt;2.22.3</code>; patched <code>&gt;=2.18.11</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-core</code>): affected <code>&gt;=2.8.0 &lt;2.18.11 || &gt;=2.19.0 &lt;2.21.7 || &gt;=2.22.0 &lt;2.22.3</code>; patched <code>&gt;=2.18.11</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-com.fasterxml.jackson.core_3ajackson-core_402.15.0_40prod"><code>com.fasterxml.jackson.core:jackson-core 2.15.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-7hhh-6rmp-j9qf">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-89425">NVD CVE-2026-89425</a></p>
 
@@ -597,9 +553,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · jackson-databind: Path Deserialization Missing Scheme Allowlist for FileSystemProvider Resolution · CVSS 5.3 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-databind</code>): affected <code>&gt;=2.8.0 &lt;2.18.10 || &gt;=2.19.0 &lt;2.21.6 || &gt;=2.22.0 &lt;2.22.2</code>; patched <code>&gt;=2.18.10</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-databind</code>): affected <code>&gt;=2.8.0 &lt;2.18.10 || &gt;=2.19.0 &lt;2.21.6 || &gt;=2.22.0 &lt;2.22.2</code>; patched <code>&gt;=2.18.10</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-com.fasterxml.jackson.core_3ajackson-databind_402.15.0_40prod"><code>com.fasterxml.jackson.core:jackson-databind 2.15.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-wjgm-6hv5-3cvf">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-19032">NVD CVE-2026-19032</a></p>
 
@@ -611,9 +565,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · jackson-databind has a PolymorphicTypeValidator bypass via generic type parameters that allows arbitrary class instantiation · CVSS 8.1 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-databind</code>): affected <code>&gt;=2.10.0 &lt;2.18.8 || &gt;=2.19.0 &lt;2.21.4 || &gt;=3.0.0 &lt;3.1.4</code>; patched <code>&gt;=2.18.8</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-databind</code>): affected <code>&gt;=2.10.0 &lt;2.18.8 || &gt;=2.19.0 &lt;2.21.4 || &gt;=3.0.0 &lt;3.1.4</code>; patched <code>&gt;=2.18.8</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-com.fasterxml.jackson.core_3ajackson-databind_402.15.0_40prod"><code>com.fasterxml.jackson.core:jackson-databind 2.15.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-j3rv-43j4-c7qm">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-54512">NVD CVE-2026-54512</a></p>
 
@@ -625,9 +577,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · jackson-databind has an array subtype allowlist bypass in BasicPolymorphicTypeValidator (allowIfSubTypeIsArray) · CVSS 8.1 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-databind</code>): affected <code>&gt;=2.10.0 &lt;2.18.8 || &gt;=2.19.0 &lt;2.21.4 || &gt;=3.0.0 &lt;3.1.4</code>; patched <code>&gt;=2.18.8</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-databind</code>): affected <code>&gt;=2.10.0 &lt;2.18.8 || &gt;=2.19.0 &lt;2.21.4 || &gt;=3.0.0 &lt;3.1.4</code>; patched <code>&gt;=2.18.8</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-com.fasterxml.jackson.core_3ajackson-databind_402.15.0_40prod"><code>com.fasterxml.jackson.core:jackson-databind 2.15.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-rmj7-2vxq-3g9f">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-54513">NVD CVE-2026-54513</a></p>
 
@@ -639,9 +589,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · jackson-databind: InetSocketAddress deserialization triggers eager DNS resolution (SSRF) · CVSS 5.3 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-databind</code>): affected <code>&gt;=2.0.0 &lt;2.18.8 || &gt;=2.19.0 &lt;2.21.4</code>; patched <code>&gt;=2.18.8</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-databind</code>): affected <code>&gt;=2.0.0 &lt;2.18.8 || &gt;=2.19.0 &lt;2.21.4</code>; patched <code>&gt;=2.18.8</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-com.fasterxml.jackson.core_3ajackson-databind_402.15.0_40prod"><code>com.fasterxml.jackson.core:jackson-databind 2.15.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-hgj6-7826-r7m5">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-54514">NVD CVE-2026-54514</a></p>
 
@@ -653,9 +601,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · jackson-databind has case-insensitive deserialization bypasses per-property @JsonIgnoreProperties · CVSS 5.3 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-databind</code>): affected <code>&gt;=2.8.0 &lt;2.18.9 || &gt;=2.19.0 &lt;2.21.5 || &gt;=2.22.0 &lt;2.22.1 || &gt;=3.1.0 &lt;3.1.4</code>; patched <code>&gt;=2.18.9</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-databind</code>): affected <code>&gt;=2.8.0 &lt;2.18.9 || &gt;=2.19.0 &lt;2.21.5 || &gt;=2.22.0 &lt;2.22.1 || &gt;=3.1.0 &lt;3.1.4</code>; patched <code>&gt;=2.18.9</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-com.fasterxml.jackson.core_3ajackson-databind_402.15.0_40prod"><code>com.fasterxml.jackson.core:jackson-databind 2.15.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-5jmj-h7xm-6q6v">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-54515">NVD CVE-2026-54515</a></p>
 
@@ -667,9 +613,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · jackson-databind: @JsonIgnore on a Record property is bypassed with a PropertyNamingStrategy · CVSS 6.5 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-databind</code>): affected <code>&gt;=2.15.0 &lt;2.18.8 || &gt;=2.19.0 &lt;2.21.4</code>; patched <code>&gt;=2.18.8</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-databind</code>): affected <code>&gt;=2.15.0 &lt;2.18.8 || &gt;=2.19.0 &lt;2.21.4</code>; patched <code>&gt;=2.18.8</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-com.fasterxml.jackson.core_3ajackson-databind_402.15.0_40prod"><code>com.fasterxml.jackson.core:jackson-databind 2.15.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-3pjw-73gf-8qr5">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-59888">NVD CVE-2026-59888</a></p>
 
@@ -681,9 +625,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · jackson-databind: @JsonView bypassed for @JsonUnwrapped container properties on deserialization · CVSS 6.5 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-databind</code>): affected <code>&gt;=2.0.0-RC1 &lt;2.18.9 || &gt;=2.19.0 &lt;2.21.5 || &gt;=2.22.0 &lt;2.22.1</code>; patched <code>&gt;=2.18.9</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-databind</code>): affected <code>&gt;=2.0.0-RC1 &lt;2.18.9 || &gt;=2.19.0 &lt;2.21.5 || &gt;=2.22.0 &lt;2.22.1</code>; patched <code>&gt;=2.18.9</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-com.fasterxml.jackson.core_3ajackson-databind_402.15.0_40prod"><code>com.fasterxml.jackson.core:jackson-databind 2.15.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-5gvw-p9qm-jgwh">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-59889">NVD CVE-2026-59889</a></p>
 
@@ -695,9 +637,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · jackson-databind: Duration XMLGregorianCalendar Unbounded Number Parse DoS · CVSS 7.5 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-databind</code>): affected <code>&gt;=2.14.0 &lt;2.18.10 || &gt;=2.19.0 &lt;2.21.6 || &gt;=2.22.0 &lt;2.22.2</code>; patched <code>&gt;=2.18.10</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-databind</code>): affected <code>&gt;=2.14.0 &lt;2.18.10 || &gt;=2.19.0 &lt;2.21.6 || &gt;=2.22.0 &lt;2.22.2</code>; patched <code>&gt;=2.18.10</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-com.fasterxml.jackson.core_3ajackson-databind_402.15.0_40prod"><code>com.fasterxml.jackson.core:jackson-databind 2.15.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-q4xh-88c3-wmh7">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-68497">NVD CVE-2026-68497</a></p>
 
@@ -709,9 +649,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · jackson-databind: Incomplete fix for CVE-2026-54514: eager DNS resolution (SSRF) still present in InetAddress deserialization · CVSS 5.3 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-databind</code>): affected <code>&gt;=2.0.0 &lt;2.18.9 || &gt;=2.19.0 &lt;2.21.5 || &gt;=2.22.0 &lt;2.22.1</code>; patched <code>&gt;=2.18.9</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-databind</code>): affected <code>&gt;=2.0.0 &lt;2.18.9 || &gt;=2.19.0 &lt;2.21.5 || &gt;=2.22.0 &lt;2.22.1</code>; patched <code>&gt;=2.18.9</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-com.fasterxml.jackson.core_3ajackson-databind_402.15.0_40prod"><code>com.fasterxml.jackson.core:jackson-databind 2.15.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-vvgp-rfg2-7rr6">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-77310">NVD CVE-2026-77310</a></p>
 
@@ -723,9 +661,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · jackson-databind: Comparable missing from DefaultBaseTypeLimitingValidator&#39;s unsafe base types (incomplete PolymorphicTypeValidator denylist) · CVSS 5.6 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-databind</code>): affected <code>&gt;=2.11.0 &lt;2.18.10 || &gt;=2.19.0 &lt;2.21.6 || &gt;=2.22.0 &lt;2.22.2</code>; patched <code>&gt;=2.18.10</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-databind</code>): affected <code>&gt;=2.11.0 &lt;2.18.10 || &gt;=2.19.0 &lt;2.21.6 || &gt;=2.22.0 &lt;2.22.2</code>; patched <code>&gt;=2.18.10</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-com.fasterxml.jackson.core_3ajackson-databind_402.15.0_40prod"><code>com.fasterxml.jackson.core:jackson-databind 2.15.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-gx83-3vf8-gh7j">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-83557">NVD CVE-2026-83557</a></p>
 
@@ -737,9 +673,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · jackson-databind retains every unknown raw type ID  · CVSS 7.5 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-databind</code>): affected <code>&gt;=2.0.0 &lt;2.18.11 || &gt;=2.19.0 &lt;2.21.7 || &gt;=2.22.0 &lt;2.22.3</code>; patched <code>&gt;=2.18.11</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-databind</code>): affected <code>&gt;=2.0.0 &lt;2.18.11 || &gt;=2.19.0 &lt;2.21.7 || &gt;=2.22.0 &lt;2.22.3</code>; patched <code>&gt;=2.18.11</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-com.fasterxml.jackson.core_3ajackson-databind_402.15.0_40prod"><code>com.fasterxml.jackson.core:jackson-databind 2.15.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-wv8q-qhhj-9h54">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-91776">NVD CVE-2026-91776</a></p>
 
@@ -751,9 +685,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · jackson-databind quadratic forward-reference completion  · CVSS 7.5 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-databind</code>): affected <code>&gt;=2.5.0 &lt;2.18.11 || &gt;=2.19.0 &lt;2.21.7 || &gt;=2.22.0 &lt;2.22.3</code>; patched <code>&gt;=2.18.11</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>com.fasterxml.jackson.core:jackson-databind</code>): affected <code>&gt;=2.5.0 &lt;2.18.11 || &gt;=2.19.0 &lt;2.21.7 || &gt;=2.22.0 &lt;2.22.3</code>; patched <code>&gt;=2.18.11</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-com.fasterxml.jackson.core_3ajackson-databind_402.15.0_40prod"><code>com.fasterxml.jackson.core:jackson-databind 2.15.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-cxp5-3px4-pw24">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-91777">NVD CVE-2026-91777</a></p>
 
@@ -765,9 +697,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">low</strong> · Information Disclosure in Guava · CVSS 3.3 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>com.google.guava:guava</code>): affected <code>&lt;32.0.0-android</code>; patched <code>&gt;=32.0.0-android</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>com.google.guava:guava</code>): affected <code>&lt;32.0.0-android</code>; patched <code>&gt;=32.0.0-android</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-com.google.guava_3aguava_4031.0-jre_40prod"><code>com.google.guava:guava 31.0-jre</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-5mg8-w23w-74h3">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2020-8908">NVD CVE-2020-8908</a></p>
 
@@ -779,9 +709,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · Guava vulnerable to insecure use of temporary directory · CVSS 5.5 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>com.google.guava:guava</code>): affected <code>&gt;=1.0 &lt;32.0.0-android</code>; patched <code>&gt;=32.0.0-android</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>com.google.guava:guava</code>): affected <code>&gt;=1.0 &lt;32.0.0-android</code>; patched <code>&gt;=32.0.0-android</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-com.google.guava_3aguava_4031.0-jre_40prod"><code>com.google.guava:guava 31.0-jre</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-7g45-4rm6-3mm3">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-2976">NVD CVE-2023-2976</a></p>
 
@@ -793,9 +721,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · Google Guava: CompactHashMap/CompactHashSet/MapMakerInternalMap deserialization triggers uncontrolled memory allocation · CVSS 8.2 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>com.google.guava:guava</code>): affected <code>&gt;=4.0 &lt;33.7.2-android</code>; patched <code>&gt;=33.7.2-android</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>com.google.guava:guava</code>): affected <code>&gt;=4.0 &lt;33.7.2-android</code>; patched <code>&gt;=33.7.2-android</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-com.google.guava_3aguava_4031.0-jre_40prod"><code>com.google.guava:guava 31.0-jre</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-xxph-c9ww-hj94">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-102554">NVD CVE-2026-102554</a></p>
 
@@ -807,9 +733,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · protobuf-java has potential Denial of Service issue · CVSS 8.7 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>com.google.protobuf:protobuf-java</code>): affected <code>&lt;3.25.5 || &gt;=4.0.0-RC1 &lt;4.27.5 || &gt;=4.28.0-RC1 &lt;4.28.2</code>; patched <code>&gt;=3.25.5</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>com.google.protobuf:protobuf-java</code>): affected <code>&lt;3.25.5 || &gt;=4.0.0-RC1 &lt;4.27.5 || &gt;=4.28.0-RC1 &lt;4.28.2</code>; patched <code>&gt;=3.25.5</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-com.google.protobuf_3aprotobuf-java_403.21.9_40prod"><code>com.google.protobuf:protobuf-java 3.21.9</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-735f-pc8j-v9w8">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-7254">NVD CVE-2024-7254</a></p>
 
@@ -821,9 +745,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · MySQL Connectors takeover vulnerability · CVSS 8.9 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>com.mysql:mysql-connector-j</code>): affected <code>&lt;8.2.0</code>; patched <code>&gt;=8.2.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>com.mysql:mysql-connector-j</code>): affected <code>&lt;8.2.0</code>; patched <code>&gt;=8.2.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-com.mysql_3amysql-connector-j_408.0.33_40prod"><code>com.mysql:mysql-connector-j 8.0.33</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-m6vm-37g8-gqvh">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-22102">NVD CVE-2023-22102</a></p>
 
@@ -835,9 +757,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · Apache Commons FileUpload denial of service vulnerability · CVSS 7.5 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>commons-fileupload:commons-fileupload</code>): affected <code>&lt;1.5</code>; patched <code>&gt;=1.5</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>commons-fileupload:commons-fileupload</code>): affected <code>&lt;1.5</code>; patched <code>&gt;=1.5</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-commons-fileupload_3acommons-fileupload_401.4_40prod"><code>commons-fileupload:commons-fileupload 1.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-hfrx-6qgj-fp6c">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-24998">NVD CVE-2023-24998</a></p>
 
@@ -849,9 +769,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · Apache Commons FileUpload, Apache Commons FileUpload: FileUpload DoS via part headers · CVSS 8.7 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>commons-fileupload:commons-fileupload</code>): affected <code>&gt;=1.0 &lt;1.6.0</code>; patched <code>&gt;=1.6.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>commons-fileupload:commons-fileupload</code>): affected <code>&gt;=1.0 &lt;1.6.0</code>; patched <code>&gt;=1.6.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-commons-fileupload_3acommons-fileupload_401.4_40prod"><code>commons-fileupload:commons-fileupload 1.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-vv7r-c36w-3prj">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-48976">NVD CVE-2025-48976</a></p>
 
@@ -863,9 +781,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · Apache Commons IO: Possible denial of service attack on untrusted input to XmlStreamReader · CVSS 8.7 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>commons-io:commons-io</code>): affected <code>&gt;=2.0 &lt;2.14.0</code>; patched <code>&gt;=2.14.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>commons-io:commons-io</code>): affected <code>&gt;=2.0 &lt;2.14.0</code>; patched <code>&gt;=2.14.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-commons-io_3acommons-io_402.11.0_40prod"><code>commons-io:commons-io 2.11.0</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-78wr-2p64-hpwj">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-47554">NVD CVE-2024-47554</a></p>
 
@@ -877,9 +793,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · Denial of Service attack on windows app using netty · CVSS 5.5 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>io.netty:netty-common</code>): affected <code>&lt;4.1.115.Final</code>; patched <code>&gt;=4.1.115.Final</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>io.netty:netty-common</code>): affected <code>&lt;4.1.115.Final</code>; patched <code>&gt;=4.1.115.Final</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-io.netty_3anetty-common_404.1.100.Final_40prod"><code>io.netty:netty-common 4.1.100.Final</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-xq3w-v528-46rv">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-47535">NVD CVE-2024-47535</a></p>
 
@@ -891,9 +805,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · Denial of Service attack on windows app using Netty · CVSS 5.5 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>io.netty:netty-common</code>): affected <code>&lt;4.1.118.Final</code>; patched <code>&gt;=4.1.118.Final</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>io.netty:netty-common</code>): affected <code>&lt;4.1.118.Final</code>; patched <code>&gt;=4.1.118.Final</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-io.netty_3anetty-common_404.1.100.Final_40prod"><code>io.netty:netty-common 4.1.100.Final</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-389x-839f-4rhx">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-25193">NVD CVE-2025-25193</a></p>
 
@@ -905,9 +817,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">moderate</strong> · Netty: Unix-socket fd receive leaks descriptors when peer sends two at once · CVSS 4 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>io.netty:netty-transport-native-epoll</code>): affected <code>&lt;4.1.135.Final || &gt;=4.2.0.Final &lt;4.2.15.Final</code>; patched <code>&gt;=4.1.135.Final</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>io.netty:netty-transport-native-epoll</code>): affected <code>&lt;4.1.135.Final || &gt;=4.2.0.Final &lt;4.2.15.Final</code>; patched <code>&gt;=4.1.135.Final</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-io.netty_3anetty-transport-native-epoll_404.1.100.Final_40prod"><code>io.netty:netty-transport-native-epoll 4.1.100.Final</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-w573-9ffj-6ff9">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-45536">NVD CVE-2026-45536</a></p>
 
@@ -919,9 +829,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong class="advisory-severity">high</strong> · SnakeYaml Constructor Deserialization Remote Code Execution · CVSS 8.3 (tool)</p>
 
 
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>org.yaml:snakeyaml</code>): affected <code>&lt;2.0</code>; patched <code>&gt;=2.0</code></p>
-
-</div>
+<div class="advisory-patch"><p><strong>Affected and fixed versions</strong></p><p>Audit tool (<code>org.yaml:snakeyaml</code>): affected <code>&lt;2.0</code>; patched <code>&gt;=2.0</code></p></div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-org.yaml_3asnakeyaml_401.33_40prod"><code>org.yaml:snakeyaml 1.33</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-mjmj-j48q-9wg2">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2022-1471">NVD CVE-2022-1471</a></p>
 
@@ -935,7 +843,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="sub">No runtime lifecycle was recorded for this bundle.</p>
 </section>
 <section class="scope" id="support" data-section="support"><h2>Support dates</h2>
-<p class="sub">Until when each version line gets security fixes. This is information: it changes no recommended version. The source page of each date is in <code>findings.json</code>.</p>
+<p class="sub">Until when each version line gets security fixes. This is information. The source page of each date is in <code>findings.json</code>.</p>
 <h3><code>.</code> <small>maven</small></h3><p class="sub">Audit does not look up support dates for Maven packages yet. Unknown does not mean supported.</p>
 </section>
 <section class="scope" id="maintenance" data-section="maintenance"><h2>Package and runtime maintenance</h2>
@@ -954,7 +862,6 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md">Dependency Audit rules</a></p>
 </section>
 <section class="scope" id="units" data-section="units"><h2>Other counting units</h2>
-<p>These units are not used for clears or leaves, which count affected copies.</p>
 <ul>
 <li><strong>27 distinct advisory IDs</strong> (advisory ID sets as the tools report them, by ordering band) · 0 critical · 14 high · 12 moderate · 1 low · 0 info · 0 unknown</li>
 <li>By tool severity · 0 critical · 14 high · 12 moderate · 1 low · 0 info · 0 unknown</li>
@@ -990,15 +897,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p>Graph gaps:</p><p class="sub">None.</p>
 <h3>Evidence needs</h3><p>Evidence Audit does not observe; the Framework owns it.</p><ul><li><code>graph_validation</code> · not_observed_by_audit · owner framework · <code>lock_only_partial:graph.inconsistent_edges,graph.unchecked_edges</code></li><li><code>hosted_checks</code> · not_observed_by_audit · owner framework · <code>audit_runs_no_hosted_checks</code></li><li><code>installation</code> · not_observed_by_audit · owner framework · <code>audit_installs_nothing</code></li><li><code>installed_inventory</code> · not_observed_by_audit · owner framework · <code>installed_inventory_not_captured</code></li><li><code>tests</code> · not_observed_by_audit · owner framework · <code>audit_runs_no_tests</code></li></ul>
 </section>
-<details class="no-print"><summary>Supporting records and recommendations</summary><nav class="scope index" id="index" data-section="index" aria-label="Sections"><h2>Sections</h2><ul>
-<li><a href="#ledger">Saved rows</a></li><li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#support">Support dates</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
+<details class="no-print"><summary>Supporting records</summary><nav class="scope index" id="index" data-section="index" aria-label="Sections"><h2>Sections</h2><ul>
+<li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#support">Support dates</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
 <li><a href="#services">Services and images</a></li><li><a href="#coverage">Coverage and limits</a></li><li><a href="#units">Other counting units</a></li><li><a href="#evidence">Run evidence</a></li><li><a href="#provenance">Run provenance</a></li></ul></nav>
-<section class="scope" id="dependency-detail" data-section="dependency-detail"><h2>Per-dependency detail</h2>
-
-
-
-
-</section>
 </details><section class="scope" id="provenance" data-section="provenance"><h2>Run provenance</h2>
 <p><strong>probe</strong> · <time>2026-11-29T12:00:00Z</time> · Scope: all</p>
 <p>Audit dev · osv-scanner 2.7.1</p>
@@ -1253,13 +1154,12 @@ function reportViews() {
   const groups = sections.map(prepare);
   function facets(item) {
     const s = item.firstElementChild;
-    const project = one('span',s).textContent.replace(/ step \d+$/,'').split(' · ')[0];
+    const project = one('span',s).textContent.split(' · ')[0];
     return {project,scope:one('small',s).textContent,band:one('.badge',s)?.textContent};
   }
   function facts(item) {
     let refs = [];
     if (item.dataset.record === 'advisory') refs = all('.advisory-libraries a',item);
-    if (item.dataset.record === 'change') refs = all('[id^="copies-"] a',item);
     const linked = refs.map(a=>records.get(a.hash.slice(1))).filter(Boolean);
     return (linked.length ? linked : [item]).map(r=>({...facets(r),text:identity(r).toLowerCase()}));
   }
@@ -1270,13 +1170,13 @@ function reportViews() {
     for (const r of rows) counts.set(identity(r),(counts.get(identity(r)) || 0) + 1);
     function describe(item) {
       const label = identity(item);
-      if ((type === 'instance' || type === 'decision') && counts.get(label) > 1) {
+      if (type === 'instance' && counts.get(label) > 1) {
         return label + ' · ' + one('pre',item).textContent;
       }
       return label;
     }
     const ui = createList(section,rows,describe,draw);
-    let page=0, group, returnTo, matching;
+    let page=0, returnTo, matching;
     const size=25;
     tools.hidden=false;
     const search=element('input');
@@ -1296,18 +1196,9 @@ function reportViews() {
     const projects = [...new Set([...info.values()].flat().map(f=>f.project))];
     const project=menu('All projects',projects.map(p=>[p,p]));
     const scope=menu('All scopes',[['prod','Production'],['dev','Development'],['unknown','Unknown']]);
-    const category=type==='change' ? menu('All phases',[['1','Lockfile refresh'],['2','Dependency upgrades'],['3','Grouped overrides'],['refactor','Refactor likely']])
-      : type==='decision' ? menu('All reasons',[...new Set(rows.map(r=>r.dataset.reason))].map(s=>[s,s]))
-      : menu('All severities',severityOrder.map(s=>[s,s]));
-    if (type==='change' && rows.some(r=>r.dataset.phase==='0')) category.add(new Option('Runtime prerequisites','0'),1);
-    if (type==='change') {
-      all('[data-filter-plan]',byID('actions')).forEach(a=>{
-        const option=[...category.options].find(o=>o.value===a.dataset.filterPlan);
-        if(option) option.text=a.querySelector('b').nextSibling.textContent.trim();
-      });
-    }
+    const severity=menu('All severities',severityOrder.map(s=>[s,s]));
     const order=[['name','Name A–Z'],['reverse','Name Z–A']];
-    if (type!=='change' && rows.some(r=>facets(r).band)) order.push(['severity','Severity ↓'],['least','Severity ↑']);
+    if (rows.some(r=>facets(r).band)) order.push(['severity','Severity ↓'],['least','Severity ↑']);
     const sort=menu('Saved order',order);
     const clear=button('Clear filters',()=>{reset();sort.value='';redrawFilters()});
     const back=button('Return',()=>navigate(returnTo));
@@ -1327,19 +1218,14 @@ function reportViews() {
       draw(undefined, document.body.dataset.view==='split' ? rows.find(row=>!row.hidden) : null);
     }
     function reset() {
-      search.value=project.value=scope.value=category.value='';
-      group=null;
+      search.value=project.value=scope.value=severity.value='';
       page=0;
     }
     function matches(item) {
-      if (group && !group.ids.has(item.id)) return false;
-      const filter=category.value;
-      if (filter && type==='change' && !(filter==='refactor' ? item.dataset.refactor : item.dataset.phase===filter)) return false;
-      if (filter && type==='decision' && item.dataset.reason!==filter) return false;
-      if (filter && !['change','decision'].includes(type) && facets(item).band!==filter) return false;
+      if (severity.value && facets(item).band!==severity.value) return false;
       const query=search.value.trim().toLowerCase();
       const own=type==='advisory' ? item.firstElementChild.textContent+' '+(one('.sub',item)?.textContent||'')
-        : identity(item)+' '+item.id+' '+(one('pre',item)?.textContent||'')+' '+(item.dataset.reason||'');
+        : identity(item)+' '+item.id+' '+(one('pre',item)?.textContent||'');
       return info.get(item).some(f=>(!project.value||project.value===f.project) &&
         (!scope.value||f.scope.split(' ').includes(scope.value)) &&
         (!query||own.toLowerCase().includes(query)||f.text.includes(query)));
@@ -1352,17 +1238,14 @@ function reportViews() {
           if (['name','reverse'].includes(sort.value)) {
             return identity(a).localeCompare(identity(b))*(sort.value==='name'?1:-1);
           }
-          const left=rank(a), right=rank(b);
-          // A package review can lack a severity. Keep it after ranked decisions.
-          if (left<0 || right<0) return Number(left<0)-Number(right<0);
-          return (left-right)*(sort.value==='least'?-1:1);
+          return (rank(a)-rank(b))*(sort.value==='least'?-1:1);
         });
       }
       const index=matching.indexOf(reveal || keep);
       if (index>=0) page=Math.floor(index/size);
       const total=matching.length;
       const active=matching.slice(page*size,(page+1)*size);
-      const criteria=[group?.label,search.value,...[project,scope,category,sort].map(s=>s.value && s.selectedOptions[0].text)].filter(Boolean);
+      const criteria=[search.value,...[project,scope,severity,sort].map(s=>s.value && s.selectedOptions[0].text)].filter(Boolean);
       status.textContent=(total?'':'No matches · ')+total+' of '+rows.length+(criteria.length?' · '+criteria.join(' · '):'');
       back.hidden=!returnTo;
       if (returnTo) back.textContent='Return to '+identity(returnTo);
@@ -1380,14 +1263,7 @@ function reportViews() {
       if (origin && origin.closest('.dataset')!==section) returnTo=origin;
       ui.select(item,true);
     }
-    function filter(value, origin, ids) {
-      reset();
-      returnTo=origin;
-      if (ids) group={ids,label:identity(origin)};
-      else category.value=value;
-      draw();
-    }
-    lists.set(section,{open,filter});
+    lists.set(section,{open});
     draw();
   }
   sections.forEach((s,i)=>init(s,groups[i]));
@@ -1424,49 +1300,18 @@ function reportViews() {
   document.addEventListener('click',e=>{
     const a=e.target.closest('a[href^="#"]');
     if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
-    let target=byID(a.hash.slice(1));
+    const target=byID(a.hash.slice(1));
     if (!target) return;
     e.preventDefault();
     const origin=a.closest('[data-record]');
-    if(a.dataset.group) {
-      const ids=new Set(all('a',target).map(link=>link.hash.slice(1)));
-      target=one('[data-list="'+a.dataset.group+'"]');
-      lists.get(target).filter(null,origin || byID(a.hash.slice('#packages-'.length)),ids);
-    } else if(a.dataset.filterPlan) {
-      target=byID('changes');
-      lists.get(target).filter(a.dataset.filterPlan);
-    }
     if(location.hash!=='#'+target.id)history.pushState(null,'','#'+target.id);
     navigate(target,origin);
   });
   function follow(){
-    const id=location.hash.slice(1);
-    const decision=id.startsWith('l-') && all('#decisions [data-record]').find(r=>all('a',r).some(a=>a.hash==='#'+id));
-    navigate(decision||byID(id));
+    navigate(byID(location.hash.slice(1)));
   }
   addEventListener('hashchange',follow);
   follow();
-  // Filters for the action tables: scope, action class and text, read from the rows' data- attributes.
-  const filters = document.querySelector('[data-filters]');
-  if (filters) {
-    const scope = filters.querySelector('[data-filter="scope"]');
-    const action = filters.querySelector('[data-filter="class"]');
-    const words = filters.querySelector('[data-filter="text"]');
-    const apply = () => {
-      const needle = words.value.trim().toLowerCase();
-      // A filter shows its matches among the collapsed rows too.
-      if (scope.value || action.value || needle) {
-        for (const toggle of document.querySelectorAll('[id^="actions-"].more-toggle')) toggle.checked = true;
-      }
-      for (const row of document.querySelectorAll('[data-actions] tbody[data-id]')) {
-        const shown = (!scope.value || row.dataset.scope === scope.value) &&
-          (!action.value || row.dataset.class === action.value) &&
-          (!needle || (row.dataset.id + ' ' + (row.dataset.flags || '')).toLowerCase().includes(needle));
-        row.hidden = !shown;
-      }
-    };
-    for (const control of [scope, action, words]) control.addEventListener('input', apply);
-  }
   for (const table of document.querySelectorAll('[data-maintenance]')) {
     const button = table.querySelector('[data-release-age]');
     const body = table.tBodies[0];

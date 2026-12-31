@@ -94,7 +94,7 @@ func TestAPeerRangeThatNpmWritesOverAnother(t *testing.T) {
 	}
 }
 
-// Without its check, a forced version can fail unseen. So the entry of the set, which report.html shows too, names every
+// Without its check, a forced version can fail unseen. So the entry of the set names every
 // check, also where the digest is shortened and the set's own record names only a part of its packages.
 func TestAShortenedDigestKeepsEveryCheck(t *testing.T) {
 	res := built(t, longSetFixture(t).input())
@@ -102,17 +102,10 @@ func TestAShortenedDigestKeepsEveryCheck(t *testing.T) {
 	if !strings.Contains(string(text), "beyond the first 20 of each set collapsed") || byID(res.Records)["set:.:override"].Set.MembersMore == 0 {
 		t.Fatal("the digest or the set is not shortened")
 	}
-	entries := map[string]string{"digest.md": entryLine(string(text), "set:.:override")}
-	for _, r := range RenderSections(res.Header, res.Records, CollapseDigest).Projects[0].Rows {
-		if r.ID == "set:.:override" {
-			entries["report.html"] = r.Entry
-		}
-	}
-	for _, name := range []string{"digest.md", "report.html"} {
-		for i := range 120 {
-			if check := fmt.Sprintf(`npm query '[name="@zz-scope-name/zz-forced-name-%03d"]`, i); !strings.Contains(entries[name], check) {
-				t.Fatalf("%s lacks %s", name, check)
-			}
+	entry := entryLine(string(text), "set:.:override")
+	for i := range 120 {
+		if check := fmt.Sprintf(`npm query '[name="@zz-scope-name/zz-forced-name-%03d"]`, i); !strings.Contains(entry, check) {
+			t.Fatalf("the digest lacks %s", check)
 		}
 	}
 }

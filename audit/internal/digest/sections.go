@@ -21,8 +21,6 @@ type Sections struct {
 	Left []SectionLine
 	// Outcomes are the paragraphs that open Left open.
 	Outcomes []Outcome
-	// NotShown are digest.md's Not shown lines: the overflow rules it applied.
-	NotShown []string
 	// DigestHidden counts the rows and Left open lines digest.md's own overflow rules hid.
 	DigestHidden int
 	// OmittedDev, OmittedProd, OmittedUnknown and OmittedLines count what the summary's collapse
@@ -41,12 +39,11 @@ type ProjectSection struct {
 	Rows           []SectionRow
 }
 
-// SectionRow is one shown action-table row: the record's own ID, the sixteen cells as digest.md
-// writes them and its Commands and notes entry.
+// SectionRow is one shown action-table row: the record's own ID and the sixteen cells as digest.md
+// writes them.
 type SectionRow struct {
 	ID    string
 	Cells []string
-	Entry string
 }
 
 // SectionLine is one shown Left open line: its own ID, its project and its seven cells.
@@ -133,8 +130,7 @@ func RenderSectionsCut(h Header, records []Record, cut Cut) Sections {
 			default:
 				kept++
 				rows = append(rows, r)
-				section.Rows = append(section.Rows, SectionRow{ID: r.ID, Cells: rowCells(r, v, order),
-					Entry: entryText(r, v, order, s.c.devNotes && r.Scope != "prod")})
+				section.Rows = append(section.Rows, SectionRow{ID: r.ID, Cells: rowCells(r, v, order)})
 			}
 		}
 		b.Reset()
@@ -163,7 +159,6 @@ func RenderSectionsCut(h Header, records []Record, cut Cut) Sections {
 	out.PublisherCollapsed = h.Publisher.Asked && (c.publisher || cut.Level >= CollapseDevelopment)
 	h.Publisher.write(&b, out.PublisherCollapsed)
 	out.Publisher = b.String()
-	out.NotShown = s.applied
 	out.OverCap = len(s.data) > DigestLimit
 	return out
 }
@@ -177,22 +172,3 @@ func CodeText(s string) string { return codeText(s) }
 
 // Quantity words a count with its noun, as digest.md does.
 func Quantity(n int, noun string) string { return quantity(n, noun) }
-
-// LeftKind names the kind of a Left open line: a dependency's residual entry, or a residual
-// group by shared package, vendored owner or unattributed.
-func LeftKind(r Record) string {
-	if r.Kind == KindResidual && r.Group != nil {
-		switch r.Group.By {
-		case groupSelection:
-			return "selected package with no kept action"
-		case groupShared:
-			return "shared package"
-		case groupVendored:
-			return "vendored owner"
-		case groupUnattributed:
-			return "unattributed"
-		}
-		return r.Group.By
-	}
-	return "dependency residual"
-}

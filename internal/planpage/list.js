@@ -3,8 +3,10 @@
 (() => {
   const words = document.getElementById('list-words').content;
   const word = name => words.querySelector(`[data-word="${name}"]`).textContent;
-  const states = new Map([...words.querySelectorAll('[data-status]')].map(label => [label.dataset.status, label]));
-  const boxes = new Map([...document.querySelectorAll('.request')].map(box => [box.querySelector('.order').id, box]));
+  const states = new Map([...words.querySelectorAll('[data-state]')].map(label => [label.dataset.state, label]));
+  const results = new Map([...words.querySelectorAll('[data-tests]')].map(label => [label.dataset.tests, label]));
+  const places = new Map([...document.querySelectorAll('.request')].map(box => [box.querySelector('.order').id, box]));
+  const boxes = new Map([...words.querySelectorAll('[data-box]')].map(of => [of.textContent, places.get(of.dataset.box)]));
   const text = value => String(value).replace(/[\p{C}\p{Z}]+/gu, ' ');
   const add = (parent, name, value) => {
     const element = document.createElement(name);
@@ -20,31 +22,39 @@
     if (typeof value !== 'string' || !/^https:\/\/[^\s\/?#@\\]+(\/[^\s?#\\]*)?$/.test(value)) return '';
     try { return new URL(value).href.replace(/\/$/, ''); } catch { return ''; }
   };
-  const entries = new Map(), addresses = new Set();
-  const check = entry => {
-    const { id, status, url, note } = entry, box = boxes.get(id);
-    if (!box) return report('unknown-id', id);
-    if (entries.has(id)) return report('twice', id);
-    entries.set(id, entry);
+  const noRequest = state => state === 'planned' || state === 'not_made';
+  const numberOf = ({ number, url }) => number ?? Number(/\/(\d{1,9})\/?$/.exec(url)?.[1] ?? 0);
+  const entries = new Map(), addresses = new Set(), numbers = new Set();
+  const check = (project, entry) => {
+    const { state, number, url, tests, note } = entry, key = [project.dir, project.ecosystem, entry.unit].join('\n'), box = boxes.get(key);
+    if (!box) return report('unknown', key);
+    const id = box.querySelector('.order').id;
+    if (entries.has(key)) return report('twice', id);
+    entries.set(key, entry);
     if (box.dataset.drawn !== undefined) {
-      if (box.dataset.drawn !== [status, url, note].join('\n')) report('record', id);
+      if (box.dataset.drawn !== [state, number, url, tests, note].join('\n')) report('record', id);
       return;
     }
-    if (!states.has(status)) return report('status', id, status);
-    if (['planned', 'not_made'].includes(status)) {
-      if (url !== word('no-address')) return report('no-pull-request', id, status);
+    if (!states.has(state)) return report('state', id, state);
+    if (!results.has(tests)) return report('tests', id, tests);
+    if (noRequest(state)) {
+      if (number !== undefined || url !== word('no-address') || tests !== 'not_run') return report('no-pull-request', id, state);
     } else {
-      if (!address(url)) return report('address', id, url);
-      if (addresses.has(address(url))) return report('address-twice', id, url);
+      if (url !== '' && !address(url)) return report('address', id, url);
+      if (!Number.isInteger(numberOf(entry)) || numberOf(entry) < 1) return report('no-number', id, url);
+      if (address(url) && addresses.has(address(url))) return report('address-twice', id, url);
+      if (numbers.has(numberOf(entry))) return report('number-twice', id, numberOf(entry));
       addresses.add(address(url));
+      numbers.add(numberOf(entry));
+      if (state === 'ready' && tests !== 'passed') return report('ready', id);
     }
-    if (typeof note !== 'string' || status === 'not_made' && !note.trim()) report('note', id);
+    if (typeof note !== 'string' || [...note].length > 500 || /\p{Cc}/u.test(note) || state === 'not_made' && !note.trim()) report('note', id);
   };
   try {
-    const list = JSON.parse(document.getElementById('pull-requests').textContent)?.pull_requests;
-    if (Array.isArray(list)) {
-      list.forEach(entry => check(Object(entry)));
-      for (const id of boxes.keys()) if (!entries.has(id)) report('missing', id);
+    const list = JSON.parse(document.getElementById('pull-requests').textContent)?.projects;
+    if (Array.isArray(list) && list.every(project => Array.isArray(project?.requests))) {
+      for (const project of list) project.requests.forEach(entry => check(project, Object(entry)));
+      for (const [key, box] of boxes) if (!entries.has(key)) report('missing', box.querySelector('.order').id);
     } else report('form');
   } catch (error) {
     report('broken', error.message);
@@ -62,26 +72,27 @@
   }
   if (!now) return; // The page after the work shows the same as its list already.
 
-  const count = new Map([...states.keys()].map(status => [status, 0]));
-  for (const [id, box] of boxes) {
-    const { status, url, note } = entries.get(id), label = box.querySelector('.tag.planned');
-    count.set(status, count.get(status) + 1);
-    if (address(url)) {
-      const number = /\/(\d+)\/?$/.exec(url), link = document.createElement('a');
-      link.href = url;
-      link.textContent = number ? word('number').replace('%d', number[1]) : word('link');
+  const count = new Map([...states.keys()].map(state => [state, 0]));
+  for (const [key, box] of boxes) {
+    const entry = entries.get(key), { state, url, tests, note } = entry, label = box.querySelector('.tag.planned'), kind = box.querySelector('.tag.tests');
+    count.set(state, count.get(state) + 1);
+    if (!noRequest(state)) {
+      const link = document.createElement(url ? 'a' : 'span');
+      if (url) link.href = url;
+      link.textContent = word('number').replace('%d', numberOf(entry));
       label.before(link, ' ');
-    } else if (status === 'planned') {
+      kind.replaceWith(results.get(tests).cloneNode(true));
+    } else if (state === 'planned') {
       const none = document.createElement('span');
       none.className = 'sub';
       none.textContent = url;
       label.before(none, ' ');
-    }
-    label.replaceWith(states.get(status).cloneNode(true));
+    } else kind.remove();
+    label.replaceWith(states.get(state).cloneNode(true));
     if (note.trim()) add(box, 'p', text(note));
   }
   if (count.get('planned') === boxes.size) return;
-  const others = [...count].filter(([status, n]) => n && status !== 'planned' && status !== 'merged');
-  now.textContent = [word('merged').replace('N', count.get('merged')), ...others.map(([status, n]) => `${n} ${states.get(status).textContent}`)].join(', ') + '. ' + word('read');
+  const others = [...count].filter(([state, n]) => n && state !== 'planned' && state !== 'merged');
+  now.textContent = [word('merged').replace('N', count.get('merged')), ...others.map(([state, n]) => `${n} ${states.get(state).textContent}`)].join(', ') + '. ' + word('read');
   if (count.get('closed') || count.get('not_made')) add(now, 'strong', ' ' + word('fewer'));
 })();

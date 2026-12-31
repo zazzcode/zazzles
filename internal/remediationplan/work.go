@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -17,16 +18,20 @@ import (
 )
 
 // WorkSchema is the schema identifier of the record of the work.
-const WorkSchema = "zazzles.remediation.plan-work/v1"
+const WorkSchema = "zazzles.remediation.plan-work/v2"
 
-// WorkLimit bounds the bytes of the record of the work, and ReasonLimit the characters of a reason in it.
+// WorkLimit bounds the bytes of the record of the work, and NoteLimit the characters of a note in it.
 const (
-	WorkLimit   = 1 << 20
-	ReasonLimit = 500
+	WorkLimit = 1 << 20
+	NoteLimit = 500
 )
 
-// What became of a planned pull request.
+// NoAddress stands in the place of the address while no pull request exists.
+const NoAddress = "not created yet"
+
+// What became of a planned pull request. Planned is one that nobody began.
 const (
+	WorkPlanned = "planned"
 	WorkOpen    = "open"
 	WorkReady   = "ready"
 	WorkMerged  = "merged"
@@ -42,17 +47,20 @@ const (
 )
 
 var (
-	workStates  = []string{WorkOpen, WorkReady, WorkMerged, WorkClosed, WorkNotMade}
+	workStates  = []string{WorkPlanned, WorkOpen, WorkReady, WorkMerged, WorkClosed, WorkNotMade}
 	testResults = []string{TestsPassed, TestsFailed, TestsNotRun}
 	sha256Form  = regexp.MustCompile(`^[0-9a-f]{64}$`)
+	numberForm  = regexp.MustCompile(`/([0-9]{1,9})/?$`)
 )
 
 // Work says which planned pull request became which real one, and what became of it. The remediation writes it, and
-// Audit only reads it. It follows one plan, by the digest of that plan's file.
+// Audit only reads it. It follows one plan, by the digest of that plan's file. The page of the plan begins with a copy
+// of it that has every planned pull request.
 type Work struct {
+	About      string        `json:"about,omitempty"` // for who changes the copy in the page
 	Schema     string        `json:"schema"`
 	PlanSHA256 string        `json:"plan_sha256"`
-	ReadAt     string        `json:"read_at"` // when the states were read, RFC 3339 in UTC
+	ReadAt     string        `json:"read_at"` // when the states were read, RFC 3339 in UTC. Empty only in the page of a plan
 	Projects   []WorkProject `json:"projects"`
 }
 
@@ -63,14 +71,39 @@ type WorkProject struct {
 	Requests  []Request `json:"requests"`
 }
 
-// Request is what became of the planned pull request with the ID Unit. A unit without an entry was not begun.
+// Request is what became of the planned pull request with the ID Unit. A unit without an entry was not begun. Name and
+// Title are for who reads the file, and nothing is decided from them.
 type Request struct {
 	Unit   string `json:"unit"`
+	Name   string `json:"name,omitempty"` // as the page names it, such as "Pull request 3 of 16"
+	Title  string `json:"title,omitempty"`
 	State  string `json:"state"`
-	Number int    `json:"number,omitempty"`
-	URL    string `json:"url,omitempty"`
-	Tests  string `json:"tests,omitempty"`
-	Reason string `json:"reason,omitempty"` // why it was not made
+	Number int    `json:"number,omitempty"` // left out when the address ends with it
+	URL    string `json:"url"`
+	Tests  string `json:"tests"`
+	Note   string `json:"note"` // of one that was not made, it says why
+}
+
+// Untouched is the entry of a planned pull request that nobody began.
+func Untouched(unit string) Request {
+	return Request{Unit: unit, State: WorkPlanned, URL: NoAddress, Tests: TestsNotRun}
+}
+
+// Begun says whether somebody wrote what became of a pull request.
+func (r Request) Begun() bool {
+	return r.State != WorkPlanned || r.Number != 0 || r.URL != NoAddress || r.Tests != TestsNotRun || r.Note != ""
+}
+
+// Made says whether a real pull request exists or existed.
+func (r Request) Made() bool { return r.State != WorkPlanned && r.State != WorkNotMade }
+
+// PR is the number of the real pull request, 0 when neither the entry nor its address has one.
+func (r Request) PR() int {
+	if at := numberForm.FindStringSubmatch(r.URL); r.Number == 0 && at != nil {
+		number, _ := strconv.Atoi(at[1])
+		return number
+	}
+	return r.Number
 }
 
 // Gone says whether nothing of a pull request can be merged.
@@ -114,9 +147,6 @@ func DecodeWork(data []byte) (Work, error) {
 // Follows refuses the work of another plan than the one with these bytes.
 func (w Work) Follows(plan []byte) error { return follows(w.PlanSHA256, plan) }
 
-// Follows refuses the list of another plan than the one with these bytes.
-func (l List) Follows(plan []byte) error { return follows(l.PlanSHA256, plan) }
-
 func follows(digest string, plan []byte) error {
 	if !sha256Form.MatchString(digest) {
 		return errors.New("its plan_sha256 is no SHA-256 in small letters")
@@ -144,11 +174,24 @@ func (w Work) Check(r Record) error {
 	if !slices.ContainsFunc(r.Projects, func(p Project) bool { return len(p.Units) > 0 }) {
 		return errors.New("the plan has no pull request")
 	}
+	var planned Work
+	for _, p := range r.Projects {
+		of := WorkProject{Dir: p.Dir, Ecosystem: p.Ecosystem}
+		for _, u := range p.Units {
+			of.Requests = append(of.Requests, Request{Unit: u.ID})
+		}
+		planned.Projects = append(planned.Projects, of)
+	}
+	return w.fits(planned)
+}
+
+// fits refuses an entry that is wrong in itself, or for which the plan has no pull request.
+func (w Work) fits(planned Work) error {
 	type name struct{ dir, ecosystem string }
 	seen := map[name]bool{}
 	taken := map[string]bool{}
 	for _, p := range w.Projects {
-		i := slices.IndexFunc(r.Projects, func(of Project) bool { return of.Dir == p.Dir && of.Ecosystem == p.Ecosystem })
+		i := slices.IndexFunc(planned.Projects, func(of WorkProject) bool { return of.Dir == p.Dir && of.Ecosystem == p.Ecosystem })
 		where := fmt.Sprintf("project %q (%s)", p.Dir, p.Ecosystem)
 		switch at := (name{p.Dir, p.Ecosystem}); {
 		case i < 0:
@@ -162,7 +205,7 @@ func (w Work) Check(r Record) error {
 		for _, request := range p.Requests {
 			problem := request.problem()
 			switch {
-			case !slices.ContainsFunc(r.Projects[i].Units, func(u Unit) bool { return u.ID == request.Unit }):
+			case !slices.ContainsFunc(planned.Projects[i].Requests, func(of Request) bool { return of.Unit == request.Unit }):
 				problem = "it is not in the plan"
 			case units[request.Unit]:
 				problem = "it is given twice"
@@ -184,10 +227,10 @@ func (w Work) Check(r Record) error {
 
 // names are what tells one real pull request from another one.
 func (r Request) names() []string {
-	var out []string
-	if r.Number != 0 {
-		out = append(out, fmt.Sprintf("number %d", r.Number))
+	if !r.Made() {
+		return nil
 	}
+	out := []string{fmt.Sprintf("number %d", r.PR())}
 	if r.URL != "" {
 		out = append(out, "address "+r.URL)
 	}
@@ -195,34 +238,26 @@ func (r Request) names() []string {
 }
 
 func (r Request) problem() string {
-	if problem := outside(word{"state", r.State, workStates}); problem != "" {
-		return problem
-	}
-	if r.State == WorkNotMade {
-		switch {
-		case r.Number != 0 || r.URL != "" || r.Tests != "":
-			return "it was not made, and it has a number, an address or tests"
-		case strings.TrimSpace(r.Reason) == "":
-			return "it was not made, and no reason says why"
-		case utf8.RuneCountInString(r.Reason) > ReasonLimit:
-			return fmt.Sprintf("its reason has more than %d characters", ReasonLimit)
-		case strings.ContainsFunc(r.Reason, unicode.IsControl):
-			return "its reason has a control character"
-		}
-		return ""
-	}
-	if problem := outside(word{"tests", r.Tests, testResults}); problem != "" {
+	if problem := outside(word{"state", r.State, workStates}, word{"tests", r.Tests, testResults}); problem != "" {
 		return problem
 	}
 	switch {
-	case r.Reason != "":
-		return "it has a reason, which only a pull request that was not made has"
-	case r.Number < 1:
-		return "it has no number"
-	case r.State == WorkReady && r.Tests != TestsPassed:
-		return "it is ready, and its tests did not pass"
+	case utf8.RuneCountInString(r.Note) > NoteLimit:
+		return fmt.Sprintf("its note has more than %d characters", NoteLimit)
+	case strings.ContainsFunc(r.Note, unicode.IsControl):
+		return "its note has a control character"
+	case !r.Made() && (r.Number != 0 || r.URL != NoAddress || r.Tests != TestsNotRun):
+		return "it has no pull request, so it has no number, its url is \"" + NoAddress + "\" and its tests are not_run"
+	case r.State == WorkNotMade && strings.TrimSpace(r.Note) == "":
+		return "it was not made, and its note does not say why"
+	case !r.Made():
+		return ""
 	case r.URL != "" && !plainAddress(r.URL):
 		return "its address is not plain HTTPS without a user, a query or a fragment"
+	case r.PR() < 1:
+		return "it has no number, and its address does not end with one"
+	case r.State == WorkReady && r.Tests != TestsPassed:
+		return "it is ready, and its tests did not pass"
 	}
 	return ""
 }

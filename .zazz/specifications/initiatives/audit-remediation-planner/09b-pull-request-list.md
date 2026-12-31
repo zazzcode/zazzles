@@ -102,5 +102,5 @@ print, and scripts blocked.
 ## Open
 
 - **Answered by the owner on 2026-12-30:** the list does not replace `remediation-work.json`. The Agent writes that file and never
-  the list. The list becomes a copy of it in the same format, in slice 04b
-  ([two files, each with one job](implementation-plan.md#two-files-each-with-one-job)). Until 04b is built, the list is as written here.
+  the list. The list is a copy of it in the same format since [04b-1](04b-plan-and-work-files.md), which replaces the keys in D-1 above and the
+  second row of D-4 for a list with a mistake.

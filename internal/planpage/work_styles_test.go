@@ -154,7 +154,7 @@ func TestWorkHostileText(t *testing.T) {
 	r := noLines(t)
 	const attack = "\"'><script>alert(1)</script><img src=x onerror=alert(1)>{{.}}\u202e\u3164"
 	doc := drawnWork(t, r, workOf(r, func(_ plan.Project, u plan.Unit) *plan.Request {
-		return &plan.Request{State: plan.WorkNotMade, Reason: attack}
+		return &plan.Request{State: plan.WorkNotMade, URL: plan.NoAddress, Tests: plan.TestsNotRun, Note: attack}
 	}))
 	inert(t, "a hostile reason", doc)
 	has(t, "a hostile reason", doc, "Not made: &#34;&#39;&gt;&lt;script&gt;alert(1)&lt;/script&gt;")
@@ -170,7 +170,7 @@ func TestWorkHostileText(t *testing.T) {
 	for name, spoil := range map[string]func(*plan.Work){
 		"a script": func(w *plan.Work) { w.Projects[0].Requests[0].URL = "javascript:alert(1)" },
 		"a mark": func(w *plan.Work) {
-			w.Projects[0].Requests[0] = plan.Request{Unit: "tests", State: plan.WorkNotMade, Reason: "a\x01b"}
+			w.Projects[0].Requests[0] = plan.Request{Unit: "tests", State: plan.WorkNotMade, URL: plan.NoAddress, Tests: plan.TestsNotRun, Note: "a\x01b"}
 		},
 		"a time":           func(w *plan.Work) { w.ReadAt = "<b>today</b>" },
 		"an unknown unit":  func(w *plan.Work) { w.Projects[0].Requests[0].Unit = "nobody" },

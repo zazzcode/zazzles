@@ -317,6 +317,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 ### Audit remediation planner
 
+- 2026-12-30 · [Audit remediation planner 04b — The plan file and the work file](initiatives/audit-remediation-planner/04b-plan-and-work-files.md) · 04b-1 built, not reviewed
 - 2026-12-30 · [Audit remediation planner 09b — The list of pull requests in the page](initiatives/audit-remediation-planner/09b-pull-request-list.md) · Built, not reviewed
 - 2026-12-30 · [Audit remediation planner 05 — Two documents, one plan](initiatives/audit-remediation-planner/05-two-documents.md) · 05a built and reviewed four times
 - 2026-12-29 · [Audit remediation planner 13 — Python: one set of versions that fit together](initiatives/audit-remediation-planner/13-python-version-set.md) · Draft, not reviewed

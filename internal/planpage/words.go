@@ -934,14 +934,14 @@ var (
 
 // How to change the list. Its text is JSON, so the last sign of the first one is printed as the list needs it.
 const (
-	listAbout = "Change only status, url and note. The statuses are planned, open, ready, merged, closed and not_made. A planned or not_made pull request keeps the url 'not created yet', and any other one has its plain https address. " +
+	listAbout = "This list has the form of remediation-work.json. Without that file, change only state, url, tests and note here. The states are planned, open, ready, merged, closed and not_made. " +
+		"A planned or not_made pull request keeps the url 'not created yet' and the tests not_run. Any other one has its plain https address, and its tests are passed, failed or not_run. If the address does not end with the number, add the key number. " +
 		"A not_made one says why in its note. In this file, write the less-than sign as a backslash and u003c."
 	listAboutWork = "This list is filled from remediation-work.json. Change that file and run audit report again, not this list."
 )
 
 const (
-	listMerged   = "N of %d merged" // the script puts the number of the merged ones in the place of N
-	listNumbered = "%s, %s"
+	listMerged = "N of %d merged" // the script puts the number of the merged ones in the place of N
 )
 
 // Sentences of the plan that are no longer true after the work.

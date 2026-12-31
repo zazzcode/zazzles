@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"html/template"
+	"strconv"
 	"strings"
 
 	plan "github.com/zazzcode/zazzles/internal/remediationplan"
@@ -12,15 +13,21 @@ import (
 // This file has the rules of the list of pull requests at the beginning of the page: what stands in it, and how it is
 // read again from a page.
 
-// listView is the list, and what its script needs to show it.
+// listView is the list, and what its script needs to show it. The list is a copy of the record of the work with an entry
+// for each planned pull request.
 type listView struct {
 	JSON     template.JS
 	States   []listState
+	Results  []listState
 	Merged   string // how many are merged, with a place for the number
-	requests []plan.Listed
+	Boxes    []listBox
+	projects []plan.WorkProject
 }
 
-func (v listView) Any() bool { return len(v.requests) > 0 }
+// listBox says which box of the page is about an entry of the list: Key is the project and the ID in the plan.
+type listBox struct{ ID, Key string }
+
+func (v listView) Any() bool { return len(v.projects) > 0 }
 
 func (v listView) NoAddress() string { return plan.NoAddress }
 
@@ -30,61 +37,65 @@ func (v listView) Number() string { return requestReal }
 type listState struct{ Status, Class, Text string }
 
 func listStates() []listState {
-	out := []listState{{plan.ListPlanned, plan.ListPlanned, statePlanned}}
+	out := []listState{{plan.WorkPlanned, plan.WorkPlanned, statePlanned}}
 	for _, status := range []string{plan.WorkOpen, plan.WorkReady, plan.WorkMerged, plan.WorkClosed, plan.WorkNotMade} {
 		out = append(out, listState{status, map[string]string{plan.WorkReady: "a", plan.WorkMerged: "b"}[status], stateWords[status]})
 	}
 	return out
 }
 
+// listResults are the results of tests that the list can give, with the class that the page after the work has.
+func listResults() []listState {
+	return []listState{{plan.TestsPassed, "", testWords[plan.TestsPassed]}, {plan.TestsFailed, plan.TestsFailed, testWords[plan.TestsFailed]},
+		{plan.TestsNotRun, plan.TestsNotRun, testWords[plan.TestsNotRun]}}
+}
+
 // add puts the planned pull requests of a project into the list, in the order of the page.
 func (v *listView) add(p *project) {
+	of := plan.WorkProject{Dir: clean(p.Dir), Ecosystem: clean(p.Ecosystem)}
 	for _, g := range p.groups {
 		for _, u := range g.units {
-			v.requests = append(v.requests, p.listed(g, u))
+			entry := p.entry(u)
+			entry.Name, entry.Title = clean(p.names[u.ID]), clean(p.titleOfRequest(g, u))
+			of.Requests = append(of.Requests, entry)
+			v.Boxes = append(v.Boxes, listBox{p.labels[u.ID], strings.Join([]string{p.Dir, p.Ecosystem, u.ID}, "\n")})
 		}
 	}
+	if len(of.Requests) > 0 {
+		v.projects = append(v.projects, of)
+	}
 }
 
-// listed is what the list says of a pull request: of a plan that it is planned, and after the work what became of it.
-func (p *project) listed(g *group, u plan.Unit) plan.Listed {
-	l := p.became(u)
-	l.ID, l.Directory, l.Name, l.Title = p.labels[u.ID], clean(p.Dir), clean(p.names[u.ID]), clean(p.titleOfRequest(g, u))
-	return l
-}
-
-func (p *project) became(u plan.Unit) plan.Listed {
-	request, begun := p.requests[u.ID]
-	switch {
-	case !begun:
-		return plan.Listed{Status: plan.ListPlanned, URL: plan.NoAddress}
-	case request.State == plan.WorkNotMade:
-		return plan.Listed{Status: request.State, URL: plan.NoAddress, Note: clean(request.Reason)}
+// entry is what the list says of a pull request: of a plan that nobody began it, and after the work what became of it.
+func (p *project) entry(u plan.Unit) plan.Request {
+	entry, written := p.entries[u.ID]
+	if !written {
+		return plan.Untouched(clean(u.ID))
 	}
-	l := plan.Listed{Status: request.State, URL: clean(request.URL), Note: say(p.words, setTests, testWords, request.Tests)}
-	if l.URL == "" {
-		l.Note = fmt.Sprintf(listNumbered, fmt.Sprintf(requestReal, request.Number), l.Note)
-	}
-	return l
+	entry.Unit, entry.URL, entry.Note = clean(entry.Unit), clean(entry.URL), clean(entry.Note)
+	return entry
 }
 
 // drawn is what the script compares with the list on a page after the work, where the record of the work decides.
 func (p *project) drawn(u plan.Unit) string {
-	if p.requests == nil {
+	if p.entries == nil {
 		return ""
 	}
-	l := p.became(u)
-	return strings.Join([]string{l.Status, l.URL, l.Note}, "\n")
+	entry, number := p.entry(u), ""
+	if entry.Number != 0 {
+		number = strconv.Itoa(entry.Number)
+	}
+	return strings.Join([]string{entry.State, number, entry.URL, entry.Tests, entry.Note}, "\n")
 }
 
 // clean drops from a value of the list what write drops from the page, so that both have the same text.
 func clean(text string) string { return strings.Map(printable, text) }
 
 // fill writes the list for the page: that of the plan, of its work, or with what an older page of the same plan has.
-func (v *listView) fill(r plan.Record, work *plan.Work, old *plan.List) error {
-	l := plan.List{About: listAbout, Schema: plan.ListSchema, PullRequests: append([]plan.Listed{}, v.requests...)}
+func (v *listView) fill(r plan.Record, work, old *plan.Work) error {
+	l := plan.Work{About: listAbout, Schema: plan.WorkSchema, Projects: append([]plan.WorkProject{}, v.projects...)}
 	if work != nil {
-		l.About, l.PlanSHA256 = listAboutWork, work.PlanSHA256
+		l.About, l.PlanSHA256, l.ReadAt = listAboutWork, work.PlanSHA256, work.ReadAt
 	} else {
 		file, err := plan.Encode(r) // Audit writes these bytes as remediation-plan.json.
 		if err != nil {
@@ -102,21 +113,17 @@ func (v *listView) fill(r plan.Record, work *plan.Work, old *plan.List) error {
 	if err != nil {
 		return err
 	}
-	v.JSON, v.States, v.Merged = template.JS(data), listStates(), fmt.Sprintf(listMerged, len(v.requests))
+	v.JSON, v.States, v.Results, v.Merged = template.JS(data), listStates(), listResults(), fmt.Sprintf(listMerged, len(v.Boxes))
 	return nil
 }
 
-// ReadList reads the list of a page, nil when the page has none. Whoever changed it can have made a mistake, which is
-// the error.
-func ReadList(page []byte) (*plan.List, error) {
+// ReadList reads the list of a page, nil when the page has none, or has that of an earlier build which nobody changed.
+// Whoever changed it can have made a mistake, which is the error.
+func ReadList(page []byte) (*plan.Work, error) {
 	_, rest, found := bytes.Cut(page, []byte(`<script type="application/json" id="pull-requests">`))
 	if !found {
 		return nil, nil
 	}
 	data, _, _ := bytes.Cut(rest, []byte("</script"))
-	l, err := plan.DecodeList(data)
-	if err != nil {
-		return nil, err
-	}
-	return &l, nil
+	return plan.DecodeList(data)
 }

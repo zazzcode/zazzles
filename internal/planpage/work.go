@@ -58,8 +58,9 @@ type leftOutView struct {
 	List []ref
 }
 
-// requestsOf gives what became of each planned pull request of a project, by its ID. It is nil only without the work.
-func requestsOf(work *plan.Work, p plan.Project) map[string]plan.Request {
+// writtenOf gives what the record of the work says of each planned pull request of a project, by its ID. It is nil only
+// without the work.
+func writtenOf(work *plan.Work, p plan.Project) map[string]plan.Request {
 	if work == nil {
 		return nil
 	}
@@ -81,7 +82,7 @@ func top(r plan.Record, work *plan.Work) *topView {
 	}
 	all, finished, made, tested, ready := 0, 0, 0, 0, 0
 	for _, p := range r.Projects {
-		requests := requestsOf(work, p)
+		requests := begun(writtenOf(work, p))
 		for _, u := range p.Units {
 			all++
 			request, begun := requests[u.ID]
@@ -205,21 +206,38 @@ func (p *project) goneBelow(u plan.Unit) bool {
 	return false
 }
 
+// begun leaves out the entries of pull requests that are still only planned.
+func begun(entries map[string]plan.Request) map[string]plan.Request {
+	if entries == nil {
+		return nil
+	}
+	out := map[string]plan.Request{}
+	for unit, r := range entries {
+		if r.State != plan.WorkPlanned {
+			out[unit] = r
+		}
+	}
+	return out
+}
+
 // link gives a real pull request in one of its two forms.
 func (p *project) link(u plan.Unit, form string) ref {
 	request := p.requests[u.ID]
-	return linked(fmt.Sprintf(form, request.Number), &request.URL)
+	return linked(fmt.Sprintf(form, request.PR()), &request.URL)
 }
 
 // made adds to a box what became of its pull request.
 func (p *project) made(b *box, u plan.Unit) {
+	if note := p.entries[u.ID].Note; note != "" && p.stateOf(u) != plan.WorkNotMade {
+		b.Lines = append(b.Lines, note)
+	}
 	request, begun := p.requests[u.ID]
 	if !begun {
 		return
 	}
 	b.Made = &madeView{State: request.State, Says: say(p.words, setWork, stateWords, request.State)}
 	if request.State == plan.WorkNotMade {
-		b.Lines = append(b.Lines, fmt.Sprintf(boxNotMade, request.Reason))
+		b.Lines = append(b.Lines, fmt.Sprintf(boxNotMade, request.Note))
 		return
 	}
 	b.Made.Request, b.Made.Tests = p.link(u, requestReal), say(p.words, setTests, testWords, request.Tests)

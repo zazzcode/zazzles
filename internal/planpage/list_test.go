@@ -10,7 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -21,6 +21,7 @@ var (
 	listForm   = regexp.MustCompile(`<script type="application/json" id="pull-requests">([^<]*)</script>\n`)
 	wordsForm  = regexp.MustCompile(`(?s)<template id="list-words">.*?</template>\n`)
 	scriptForm = regexp.MustCompile(`(?s)<script>(.*?)</script>\n`)
+	placeForm  = regexp.MustCompile(`<i data-box="([^"]*)">([^<]*)</i>`)
 	boxForm    = regexp.MustCompile(`(?s)<div class="request"(?: data-drawn="([^"]*)")?><p><strong>([^<]*)</strong>.*?<p class="order" id="([^"]*)">`)
 )
 
@@ -35,7 +36,7 @@ func shown(doc string) string {
 	return doc
 }
 
-func listOf(t *testing.T, doc string) plan.List {
+func listOf(t *testing.T, doc string) plan.Work {
 	t.Helper()
 	l, err := ReadList([]byte(doc))
 	if err != nil || l == nil {
@@ -54,11 +55,20 @@ func withList(t *testing.T, doc, list string) string {
 	return doc[:at[2]] + list + doc[at[3]:]
 }
 
-// changedList gives a page whose list somebody changed.
-func changedList(t *testing.T, doc string, change func([]plan.Listed)) string {
+// requests are the entries of a list, in the order of the page.
+func requests(l plan.Work) []plan.Request {
+	var out []plan.Request
+	for _, p := range l.Projects {
+		out = append(out, p.Requests...)
+	}
+	return out
+}
+
+// changedList gives a page whose list somebody changed, in its first project.
+func changedList(t *testing.T, doc string, change func([]plan.Request)) string {
 	t.Helper()
 	l := listOf(t, doc)
-	change(l.PullRequests)
+	change(l.Projects[0].Requests)
 	data, err := l.Encode()
 	if err != nil {
 		t.Fatal(err)
@@ -69,25 +79,32 @@ func changedList(t *testing.T, doc string, change func([]plan.Listed)) string {
 // TestListHasEveryPullRequest: the list stands before the styles and has each planned pull request once, in the order
 // of the boxes, and each names its box.
 func TestListHasEveryPullRequest(t *testing.T) {
-	check := func(t *testing.T, name, doc string, r plan.Record) plan.List {
+	check := func(t *testing.T, name, doc string, r plan.Record) plan.Work {
 		l := listOf(t, doc)
 		if strings.Index(doc, `id="pull-requests"`) > strings.Index(doc, "<style>") || strings.Index(doc, `id="pull-requests"`) < strings.Index(doc, "</title>") {
 			t.Errorf("%s: the list does not stand between the title and the styles", name)
 		}
-		var planned []string // the directory of each
+		planned := map[string]bool{} // each project and ID of the plan
 		for _, p := range r.Projects {
-			for range p.Units {
-				planned = append(planned, p.Dir)
+			for _, u := range p.Units {
+				planned[clean(p.Dir+"\n"+p.Ecosystem+"\n"+u.ID)] = true
 			}
 		}
-		boxes := boxForm.FindAllStringSubmatch(doc, -1)
-		if len(l.PullRequests) != len(planned) || len(boxes) != len(planned) {
-			t.Fatalf("%s: %d entries and %d boxes for %d pull requests", name, len(l.PullRequests), len(boxes), len(planned))
-		}
-		for i, e := range l.PullRequests {
-			if e.ID != boxes[i][3] || e.Name != html.UnescapeString(boxes[i][2]) || e.Directory != planned[i] || e.Title == "" || strings.Contains(e.Title, identifierMark) {
-				t.Errorf("%s: entry %d is %+v, and its box is %q", name, i, e, boxes[i][2:])
+		var keys []string
+		for _, p := range l.Projects {
+			for _, e := range p.Requests {
+				keys = append(keys, p.Dir+"\n"+p.Ecosystem+"\n"+e.Unit)
 			}
+		}
+		boxes, places := boxForm.FindAllStringSubmatch(doc, -1), placeForm.FindAllStringSubmatch(doc, -1)
+		if len(keys) != len(planned) || len(boxes) != len(planned) || len(places) != len(planned) {
+			t.Fatalf("%s: %d entries and %d boxes for %d pull requests", name, len(keys), len(boxes), len(planned))
+		}
+		for i, e := range requests(l) {
+			if keys[i] != html.UnescapeString(places[i][2]) || places[i][1] != boxes[i][3] || !planned[keys[i]] || e.Name != html.UnescapeString(boxes[i][2]) || e.Title == "" || strings.Contains(e.Title, identifierMark) {
+				t.Errorf("%s: entry %d is %+v of %q, and its box is %q", name, i, e, keys[i], boxes[i][1:])
+			}
+			delete(planned, keys[i])
 		}
 		return l
 	}
@@ -100,49 +117,77 @@ func TestListHasEveryPullRequest(t *testing.T) {
 		if err := l.Follows(file); err != nil {
 			t.Errorf("%s: %v", at.name, err)
 		}
-		if slices.ContainsFunc(l.PullRequests, plan.Listed.Begun) || strings.Contains(at.doc, "data-drawn") {
+		if l.Begun() || strings.Contains(at.doc, "data-drawn") {
 			t.Errorf("%s: a plan has a pull request that was begun", at.name)
 		}
 	}
-	titles := listOf(t, drawn(t, saved(t, "vuln-nextjs"))).PullRequests
+	titles := requests(listOf(t, drawn(t, saved(t, "vuln-nextjs"))))
 	if titles[0].Title != "Tests" || titles[4].Title != "Major upgrade of mongodb-memory-server" {
 		t.Errorf("the titles are %q and %q", titles[0].Title, titles[4].Title)
 	}
 
-	// After the work the list has what the record of the work says, and each box what the script compares with it.
+	// After the work the list is a copy of the record of the work, and each box has what the script compares with it.
 	for _, name := range workedNames {
 		r, w := worked(t, name)
 		doc := drawnWork(t, r, w)
 		l := check(t, name, doc, r)
-		if l.PlanSHA256 != w.PlanSHA256 || !strings.Contains(l.About, "remediation-work.json") {
+		if l.PlanSHA256 != w.PlanSHA256 || l.ReadAt != w.ReadAt || !strings.Contains(l.About, "remediation-work.json") {
 			t.Errorf("%s: the list is about %q: %s", name, l.PlanSHA256, l.About)
 		}
 		for i, box := range boxForm.FindAllStringSubmatch(doc, -1) {
-			e := l.PullRequests[i]
-			if want := e.Status + "\n" + e.URL + "\n" + e.Note; html.UnescapeString(box[1]) != want {
-				t.Errorf("%s: %s was drawn with %q, and the list has %q", name, e.ID, box[1], want)
+			e, number := requests(l)[i], ""
+			if e.Number != 0 {
+				number = strconv.Itoa(e.Number)
+			}
+			if want := strings.Join([]string{e.State, number, e.URL, e.Tests, e.Note}, "\n"); html.UnescapeString(box[1]) != want {
+				t.Errorf("%s: %s was drawn with %q, and the list has %q", name, e.Unit, box[1], want)
 			}
 			if e.URL != plan.NoAddress && !strings.Contains(doc, `href="`+e.URL+`"`) {
 				t.Errorf("%s: no box links %s", name, e.URL)
 			}
 		}
+		// Somebody can save the list as the record itself, and gets the same page.
+		if err := l.Check(r); err != nil {
+			t.Errorf("%s: the list is no record of the work: %v", name, err)
+		} else if drawnWork(t, r, l) != doc {
+			t.Errorf("%s: the page of the list is another one than that of the record", name)
+		}
 	}
 	r := saved(t, "vuln-nextjs")
 	w := workOf(r, but(plan.WorkMerged, map[string]string{"tests": "", "common": plan.WorkNotMade}))
 	w.Projects[0].Requests[1].URL = ""
-	for i, want := range []plan.Listed{{Status: "planned", URL: "not created yet"}, {Status: "not_made", URL: "not created yet", Note: "The oven does not start."},
-		{Status: "merged", Note: "PR #302, tests passed"}, {Status: "merged", URL: "https://git.example/bakery/pull/303", Note: "tests passed"}} {
-		if got := listOf(t, drawnWork(t, r, w)).PullRequests[i]; got.Status != want.Status || got.URL != want.URL || got.Note != want.Note {
+	w.Projects[0].Requests[2].Number, w.Projects[0].Requests[2].Note = 0, "Waits for a review."
+	page := drawnWork(t, r, w)
+	for i, want := range []plan.Request{plan.Untouched(""), {State: "not_made", URL: plan.NoAddress, Tests: "not_run", Note: "The oven does not start."},
+		{State: "merged", Number: 302, Tests: "passed"}, {State: "merged", URL: "https://git.example/bakery/pull/303", Tests: "passed", Note: "Waits for a review."}} {
+		got := requests(listOf(t, page))[i]
+		if got.Unit, got.Name, got.Title = "", "", ""; got != want {
 			t.Errorf("entry %d is %+v, want %+v", i, got, want)
 		}
 	}
+	has(t, "a number from the address, and a note", page, `href="https://git.example/bakery/pull/303">PR #303</a>`, "<p>Waits for a review.</p>")
+}
+
+// TestPlannedInTheWork: an entry that says "planned" is as one that is left out, but for its note.
+func TestPlannedInTheWork(t *testing.T) {
+	r := saved(t, "vuln-nextjs")
+	without := workOf(r, but(plan.WorkMerged, map[string]string{"tests": ""}))
+	with := workOf(r, but(plan.WorkMerged, map[string]string{"tests": ""}))
+	entry := plan.Untouched("tests")
+	with.Projects[0].Requests = append(with.Projects[0].Requests, entry)
+	if drawnWork(t, r, with) != drawnWork(t, r, without) {
+		t.Error("a planned entry changes the page")
+	}
+	entry.Note = "Begins on Monday."
+	with.Projects[0].Requests[len(with.Projects[0].Requests)-1] = entry
+	has(t, "a planned one with a note", shown(drawnWork(t, r, with)), "<p>Begins on Monday.</p>")
 }
 
 // TestListScriptIsFixed: the policy names the hash of the embedded script, and a change of the list does not change it.
 func TestListScriptIsFixed(t *testing.T) {
 	doc := drawn(t, saved(t, "vuln-nextjs"))
-	after := changedList(t, doc, func(l []plan.Listed) {
-		l[0].Status, l[0].URL = plan.WorkMerged, "https://git.example/app/pull/1"
+	after := changedList(t, doc, func(l []plan.Request) {
+		l[0].State, l[0].URL = plan.WorkMerged, "https://git.example/app/pull/1"
 	})
 	r, w := worked(t, "juice-shop")
 	for name, page := range map[string]string{"a plan": doc, "a changed list": after, "after the work": drawnWork(t, r, w)} {
@@ -170,8 +215,13 @@ func TestListScriptIsFixed(t *testing.T) {
 		t.Errorf("the page has %d words and lacks %v", len(words), asked)
 	}
 	for _, s := range listStates() {
-		if s.Text == "" || !strings.Contains(listAbout, s.Status) || !strings.Contains(wordsForm.FindString(doc), `data-status="`+s.Status+`">`+s.Text+`<`) {
+		if s.Text == "" || !strings.Contains(listAbout, s.Status) || !strings.Contains(wordsForm.FindString(doc), `data-state="`+s.Status+`">`+s.Text+`<`) {
 			t.Errorf("the page does not explain the state %+v", s)
+		}
+	}
+	for _, s := range listResults() {
+		if s.Text == "" || !strings.Contains(listAbout, s.Status) || !strings.Contains(wordsForm.FindString(doc), `data-tests="`+s.Status+`">`+s.Text+`<`) {
+			t.Errorf("the page does not explain the result %+v", s)
 		}
 	}
 	has(t, "the words", wordsForm.FindString(doc), "“"+plan.NoAddress+"”")
@@ -181,23 +231,33 @@ func TestListScriptIsFixed(t *testing.T) {
 func TestListHostileText(t *testing.T) {
 	r, _ := hostile(t)
 	doc := drawn(t, r)
-	if l := listOf(t, doc); !strings.HasPrefix(l.PullRequests[0].Directory, `"'><script>alert(1)</script><img`) || !strings.Contains(listForm.FindString(doc), `\u003cscript\u003e`) {
-		t.Errorf("the list has the directory %.80q", l.PullRequests[0].Directory)
+	if l := listOf(t, doc); !strings.HasPrefix(l.Projects[0].Dir, `"'><script>alert(1)</script><img`) || !strings.Contains(listForm.FindString(doc), `\u003cscript\u003e`) {
+		t.Errorf("the list has the directory %.80q", l.Projects[0].Dir)
 	}
 	const attack = "</script><script>alert(1)</script><img src=x onerror=alert(1)><!--{{.}}"
 	r = saved(t, "vuln-nextjs")
 	old := listOf(t, drawn(t, r))
-	old.About, old.PullRequests[0].Title = attack, attack
-	old.PullRequests[0].Status, old.PullRequests[0].URL, old.PullRequests[0].Note = attack, attack, attack
+	old.About, old.Projects[0].Requests[0].Title, old.Projects[0].Requests[0].Note = attack, attack, attack
 	var b bytes.Buffer
 	if err := WriteAgain(&b, r, old); err != nil {
 		t.Fatal(err)
 	}
 	inert(t, "a hostile list", b.String())
-	if e := listOf(t, b.String()).PullRequests[0]; e.Note != attack || e.URL != attack || e.Status != attack || e.Title != "Tests" {
+	if e := requests(listOf(t, b.String()))[0]; e.Note != attack || e.Title != "Tests" {
 		t.Errorf("the first entry is %+v", e)
 	}
-	if seen := readByScript(t, b.String()); !strings.Contains(seen.Alarm, "This status is not known") || strings.Contains(seen.Boxes[0].Elements, "img") {
+	if seen := readByScript(t, b.String()); seen.Alarm != "" || seen.Boxes[0].Last != attack || strings.Contains(seen.Boxes[0].Elements, "img") {
+		t.Errorf("the page shows %+v", seen)
+	}
+	entry := &old.Projects[0].Requests[0]
+	entry.State, entry.URL, entry.Tests = attack, attack, attack
+	data, err := old.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	spoiled := withList(t, drawn(t, r), string(data))
+	inert(t, "a hostile state", spoiled)
+	if seen := readByScript(t, spoiled); !strings.Contains(seen.Alarm, "This state is not known") || strings.Contains(seen.Boxes[0].Elements, "img") {
 		t.Errorf("the page shows %+v", seen)
 	}
 }
@@ -206,9 +266,9 @@ func TestListHostileText(t *testing.T) {
 func TestListIsKept(t *testing.T) {
 	r := saved(t, "juice-shop")
 	doc := drawn(t, r)
-	after := changedList(t, doc, func(l []plan.Listed) {
-		l[1].Status, l[1].URL, l[1].Note = plan.WorkMerged, "https://git.example/shop/pull/7", "Merged on Friday."
-		l[2].Status = "done" // the page says that this is wrong; it is not lost
+	after := changedList(t, doc, func(l []plan.Request) {
+		l[1].State, l[1].URL, l[1].Tests, l[1].Note = plan.WorkMerged, "https://git.example/shop/pull/7", plan.TestsPassed, "Merged on Friday."
+		l[2].State, l[2].Number, l[2].URL = plan.WorkOpen, 8, "https://git.example/shop/changes/new"
 	})
 	page := after
 	for range 2 {
@@ -225,13 +285,15 @@ func TestListIsKept(t *testing.T) {
 	}
 
 	for name, spoil := range map[string]struct {
-		change func(*plan.List)
+		change func(*plan.Work)
 		says   string
 	}{
-		"another plan":  {func(l *plan.List) { l.PlanSHA256 = strings.Repeat("1a", 32) }, "it is about another plan"},
-		"an unknown ID": {func(l *plan.List) { l.PullRequests[0].ID = "p9-1" }, `the plan has no pull request "p9-1"`},
-		"an ID twice":   {func(l *plan.List) { l.PullRequests[1].ID = "p1-1" }, `pull request "p1-1" is given twice`},
-		"one missing":   {func(l *plan.List) { l.PullRequests = l.PullRequests[1:] }, `pull request "p1-1" is missing`},
+		"another plan":     {func(l *plan.Work) { l.PlanSHA256 = strings.Repeat("1a", 32) }, "it is about another plan"},
+		"an unknown ID":    {func(l *plan.Work) { l.Projects[0].Requests[0].Unit = "nobody" }, `project "." (npm), unit "nobody": it is not in the plan`},
+		"an ID twice":      {func(l *plan.Work) { l.Projects[0].Requests[1].Unit = "tests" }, `project "." (npm), unit "tests": it is given twice`},
+		"one missing":      {func(l *plan.Work) { l.Projects[0].Requests = l.Projects[0].Requests[1:] }, `project "." (npm), unit "tests" is missing`},
+		"no project":       {func(l *plan.Work) { l.Projects = l.Projects[1:] }, `project "." (npm), unit "tests" is missing`},
+		"an unknown state": {func(l *plan.Work) { l.Projects[0].Requests[0].State = "done" }, `project "." (npm), unit "tests": state is "done"`},
 	} {
 		old := listOf(t, after)
 		spoil.change(&old)
@@ -243,11 +305,21 @@ func TestListIsKept(t *testing.T) {
 	for name, data := range map[string]string{
 		"no JSON": `{"about": `, "a key twice": strings.Replace(listForm.FindStringSubmatch(doc)[1], `"note": ""`, `"note": "", "note": "x"`, 1),
 		"an unknown key": strings.Replace(listForm.FindStringSubmatch(doc)[1], `"note": ""`, `"note": "", "who": "x"`, 1),
-		"a missing key":  strings.Replace(listForm.FindStringSubmatch(doc)[1], `"status": "planned",`, ``, 1),
-		"another schema": strings.Replace(listForm.FindStringSubmatch(doc)[1], plan.ListSchema, "zazzles.remediation.pull-requests/v2", 1),
+		"a missing key":  strings.Replace(listForm.FindStringSubmatch(doc)[1], `"state": "planned",`, ``, 1),
+		"another schema": strings.Replace(listForm.FindStringSubmatch(doc)[1], plan.WorkSchema, "zazzles.remediation.plan-work/v1", 1),
 	} {
 		if l, err := ReadList([]byte(withList(t, doc, data))); err == nil {
 			t.Errorf("%s is read as %+v", name, l)
+		}
+	}
+	// The list of an earlier build is passed over while nobody changed it. With a change it is refused, and names the file.
+	const earlier = `{"about": "x", "schema": "zazzles.remediation.pull-requests/v1", "plan_sha256": "ab", "pull_requests": [{"id": "p1-1", "directory": ".", "name": "x", "title": "x", "status": "planned", "url": "not created yet", "note": ""}]}`
+	if l, err := ReadList([]byte(withList(t, doc, earlier))); l != nil || err != nil {
+		t.Errorf("an untouched list of an earlier build gives %v, %v", l, err)
+	}
+	for _, change := range [][2]string{{`"planned"`, `"merged"`}, {"not created yet", "https://git.example/1"}, {`"note": ""`, `"note": "x"`}} {
+		if l, err := ReadList([]byte(withList(t, doc, strings.Replace(earlier, change[0], change[1], 1)))); l != nil || err == nil || !strings.Contains(err.Error(), "into remediation-work.json") {
+			t.Errorf("a list of an earlier build with %s gives %v, %v", change[1], l, err)
 		}
 	}
 	if l, err := ReadList([]byte("<!doctype html>")); l != nil || err != nil {
@@ -302,35 +374,35 @@ func TestListScript(t *testing.T) {
 		t.Errorf("a plan shows %+v", seen)
 	}
 
-	seen = readByScript(t, changedList(t, doc, func(l []plan.Listed) {
-		l[0].Status, l[0].URL, l[0].Note = plan.WorkMerged, mergedOne, "Merged \u202eon <b>Friday</b>."
-		l[1].Status, l[1].URL = plan.WorkOpen, "https://git.example/app/changes/new"
-		l[2].Status, l[2].Note = plan.WorkNotMade, "Its tests failed."
-		l[3].Status, l[3].URL = plan.WorkReady, "https://git.example/app/pull/125/"
-		l[4].Status, l[4].URL = plan.WorkClosed, "https://git.example/app/pull/126"
+	seen = readByScript(t, changedList(t, doc, func(l []plan.Request) {
+		l[0].State, l[0].URL, l[0].Tests, l[0].Note = plan.WorkMerged, mergedOne, plan.TestsPassed, "Merged \u202eon <b>Friday</b>."
+		l[1].State, l[1].Number, l[1].URL = plan.WorkOpen, 124, "https://git.example/app/changes/new"
+		l[2].State, l[2].Note = plan.WorkNotMade, "Its tests failed."
+		l[3].State, l[3].URL, l[3].Tests = plan.WorkReady, "https://git.example/app/pull/125/", plan.TestsPassed
+		l[4].State, l[4].Number, l[4].URL, l[4].Tests = plan.WorkClosed, 126, "", plan.TestsFailed
 	}))
 	if want := "1 of 6 merged, 1 open, 1 ready for your decision, 1 closed, 1 not made. The states are from the list at the beginning of this file"; !strings.HasPrefix(seen.Now, want) || !strings.HasSuffix(seen.Now, fewer) || seen.Needs || seen.Alarm != "" {
 		t.Errorf("a mix shows %+v", seen)
 	}
-	for i, want := range []struct{ head, last, link, tag string }{
-		{"Pull request 1 of 6 PR #123 merged tests of the application", "Merged on <b>Friday</b>.", mergedOne, "tag b"},
-		{"Pull request 2 of 6 Open the pull request open existing tests", "", "https://git.example/app/changes/new", "tag"},
-		{"Pull request 3 of 6 not made new tests", "Its tests failed.", "", "tag"},
-		{"Pull request 4 of 6 PR #125 ready for your decision new tests if code changes", "", "https://git.example/app/pull/125/", "tag a"},
-		{"Pull request 5 of 6 PR #126 closed new tests if code changes", "", "https://git.example/app/pull/126", "tag"},
-		{"Pull request 6 of 6 not created yet planned new tests", "", "", "tag planned"},
+	for i, want := range []struct{ head, last, link, tags string }{
+		{"Pull request 1 of 6 PR #123 merged tests passed", "Merged on <b>Friday</b>.", mergedOne, "tag b,tag tests"},
+		{"Pull request 2 of 6 PR #124 open tests not run", "", "https://git.example/app/changes/new", "tag,tag tests not_run"},
+		{"Pull request 3 of 6 not made", "Its tests failed.", "", "tag"},
+		{"Pull request 4 of 6 PR #125 ready for your decision tests passed", "", "https://git.example/app/pull/125/", "tag a,tag tests"},
+		{"Pull request 5 of 6 PR #126 closed tests failed", "", "", "tag,tag tests failed"},
+		{"Pull request 6 of 6 not created yet planned new tests", "", "", "tag planned,tag tests"},
 	} {
-		if box := seen.Boxes[i]; box.Head != want.head || want.last != "" && box.Last != want.last || box.Link != want.link || box.Tags != want.tag+",tag tests" {
+		if box := seen.Boxes[i]; box.Head != want.head || want.last != "" && box.Last != want.last || box.Link != want.link || box.Tags != want.tags {
 			t.Errorf("box %d is %+v, want %+v", i, box, want)
 		}
 	}
 
 	// The parts below the top count every planned fix, so one that is lost has to be said, and only then.
 	for status, lost := range map[string]bool{plan.WorkOpen: false, plan.WorkReady: false, plan.WorkMerged: false, plan.WorkClosed: true, plan.WorkNotMade: true} {
-		seen := readByScript(t, changedList(t, doc, func(l []plan.Listed) {
-			l[3].Status, l[3].URL, l[3].Note = status, mergedOne, "Why."
+		seen := readByScript(t, changedList(t, doc, func(l []plan.Request) {
+			l[3].State, l[3].URL, l[3].Tests, l[3].Note = status, mergedOne, plan.TestsPassed, "Why."
 			if status == plan.WorkNotMade {
-				l[3].URL = plan.NoAddress
+				l[3].URL, l[3].Tests = plan.NoAddress, plan.TestsNotRun
 			}
 		}))
 		if seen.Alarm != "" || strings.Contains(seen.Now, fewer) != lost {
@@ -339,49 +411,62 @@ func TestListScript(t *testing.T) {
 	}
 
 	// One mistake and no value is used: the boxes stay as they were drawn, and the page names the entry.
-	first := func(change func(*plan.Listed)) string {
-		return changedList(t, doc, func(l []plan.Listed) {
+	first := func(change func(*plan.Request)) string {
+		return changedList(t, doc, func(l []plan.Request) {
 			for i := range l[:2] {
-				l[i].Status, l[i].URL = plan.WorkMerged, mergedOne+string(rune('0'+i))
+				l[i].State, l[i].URL = plan.WorkMerged, mergedOne+string(rune('0'+i))
 			}
 			change(&l[0])
 		})
 	}
-	at := func(url string) string { return first(func(l *plan.Listed) { l.URL = url }) }
-	block := listForm.FindStringSubmatch(first(func(*plan.Listed) {}))[1]
+	at := func(url string) string { return first(func(l *plan.Request) { l.URL = url }) }
+	block := listForm.FindStringSubmatch(first(func(*plan.Request) {}))[1]
 	entries := func(change func([]any) []any) string {
 		var list map[string]any
 		if err := json.Unmarshal([]byte(block), &list); err != nil {
 			t.Fatal(err)
 		}
-		list["pull_requests"] = change(list["pull_requests"].([]any))
+		project := list["projects"].([]any)[0].(map[string]any)
+		project["requests"] = change(project["requests"].([]any))
 		data, err := json.Marshal(list)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return withList(t, doc, string(data))
 	}
-	const address, broken, form, none = "The url has to be a plain https address", "The list is not valid JSON.", "The list needs the key pull_requests, with an entry for each planned pull request.", "With this status there is no pull request"
+	const address, broken, form, none = "The url has to be a plain https address", "The list is not valid JSON.", "The list needs the key projects, and each project the key requests with its planned pull requests.", "In this state there is no pull request"
 	for name, c := range map[string]struct{ doc, says string }{
 		"a comma too many":       {withList(t, doc, strings.Replace(block, "},", "},,", 1)), broken},
 		"the end of a script":    {withList(t, doc, strings.Replace(block, `"note": ""`, `"note": "</script>"`, 1)), broken},
 		"nothing":                {withList(t, doc, "null"), form},
-		"no list":                {withList(t, doc, `{"pull_requests": {}}`), form},
+		"no list":                {withList(t, doc, `{"projects": {}}`), form},
+		"no entries":             {withList(t, doc, `{"projects": [{"dir": "."}]}`), form},
 		"only the entries":       {withList(t, doc, "[]"), form},
-		"an unknown status":      {first(func(l *plan.Listed) { l.Status = "Merged" }), "p1-1: Merged: This status is not known."},
-		"a name of the language": {first(func(l *plan.Listed) { l.Status = "constructor" }), "p1-1: constructor: This status is not known."},
-		"an unknown ID":          {first(func(l *plan.Listed) { l.ID = "p1-path" }), "p1-path: No box of this page has this ID.p1-1: This pull request is missing in the list."},
-		"no entry":               {entries(func(l []any) []any { return append(l, nil) }), "undefined: No box of this page has this ID."},
-		"an entry twice":         {entries(func(l []any) []any { return append(l, l[1]) }), "p1-2: This ID stands in the list twice."},
+		"an unknown state":       {first(func(l *plan.Request) { l.State = "Merged" }), "p1-1: Merged: This state is not known."},
+		"a name of the language": {first(func(l *plan.Request) { l.State = "constructor" }), "p1-1: constructor: This state is not known."},
+		"an unknown result":      {first(func(l *plan.Request) { l.Tests = "green" }), "p1-1: green: This result is not known."},
+		"an unknown ID":          {first(func(l *plan.Request) { l.Unit = "nobody" }), ". pnpm nobody: This page has no pull request with this dir, ecosystem and unit.p1-1: This pull request is missing in the list."},
+		"no entry":               {entries(func(l []any) []any { return append(l, nil) }), "This page has no pull request with this dir, ecosystem and unit."},
+		"an entry twice":         {entries(func(l []any) []any { return append(l, l[1]) }), "p1-2: This pull request stands in the list twice."},
 		"an entry missing":       {entries(func(l []any) []any { return l[:5] }), "p1-6: This pull request is missing in the list."},
+		"ready and not tested":   {first(func(l *plan.Request) { l.State = plan.WorkReady }), "p1-1: It can only be ready when its tests passed."},
+		"ready and failed":       {first(func(l *plan.Request) { l.State, l.Tests = plan.WorkReady, plan.TestsFailed }), "p1-1: It can only be ready when its tests passed."},
+		"an address alone":       {at("https://git.example/app/changes/new"), "The url does not end with the number of the pull request, so the entry needs the key number."},
+		"no number at all":       {at(""), "so the entry needs the key number."},
+		"a number below one":     {first(func(l *plan.Request) { l.Number = -4 }), "so the entry needs the key number."},
+		"one number twice":       {first(func(l *plan.Request) { l.Number = 1231 }), "p1-2: 1231: Two pull requests have this number."},
+		"a number of a plan":     {first(func(l *plan.Request) { l.State, l.URL, l.Number = plan.WorkPlanned, plan.NoAddress, 5 }), none},
+		"tests of a plan":        {first(func(l *plan.Request) { l.State, l.URL, l.Tests = plan.WorkPlanned, plan.NoAddress, plan.TestsPassed }), none},
+		"a note of two lines":    {first(func(l *plan.Request) { l.Note = "One.\nTwo." }), "p1-1: The note has to be one line"},
+		"a note that is long":    {first(func(l *plan.Request) { l.Note = strings.Repeat("ö", plan.NoteLimit+1) }), "p1-1: The note has to be one line"},
 		"one address twice":      {at(mergedOne + "1/"), "Two pull requests have this address."},
 		"no address":             {at(plan.NoAddress), address},
-		"an address of a plan":   {first(func(l *plan.Listed) { l.Status = plan.ListPlanned }), none},
-		"an address of nothing":  {first(func(l *plan.Listed) { l.Status, l.Note = plan.WorkNotMade, "Why." }), none},
-		"not made without why": {first(func(l *plan.Listed) {
-			l.Status, l.URL = plan.WorkNotMade, plan.NoAddress
-		}), "p1-1: The note has to be a text. With the status not_made it has to say why."},
-		"a note that is no text": {withList(t, doc, strings.Replace(block, `"note": ""`, `"note": 7`, 1)), "p1-1: The note has to be a text."},
+		"an address of a plan":   {first(func(l *plan.Request) { l.State = plan.WorkPlanned }), none},
+		"an address of nothing":  {first(func(l *plan.Request) { l.State, l.Note = plan.WorkNotMade, "Why." }), none},
+		"not made without why": {first(func(l *plan.Request) {
+			l.State, l.URL = plan.WorkNotMade, plan.NoAddress
+		}), "p1-1: The note has to be one line of at most 500 characters. In the state not_made it has to say why."},
+		"a note that is no text": {withList(t, doc, strings.Replace(block, `"note": ""`, `"note": 7`, 1)), "p1-1: The note has to be one line"},
 		"plain http":             {at("http://git.example/1"), address},
 		"a script":               {at("javascript:alert(1)//https://git.example/1"), address},
 		"a user":                 {at("https://name:word@git.example/1"), address},
@@ -411,7 +496,7 @@ func TestListScript(t *testing.T) {
 	if seen := readByScript(t, after); seen.Alarm != "" || seen.Boxes[0].Link == "" {
 		t.Errorf("after the work the page shows %+v", seen)
 	}
-	spoiled := changedList(t, after, func(l []plan.Listed) { l[0].Note += "!" })
+	spoiled := changedList(t, after, func(l []plan.Request) { l[0].Note += "!" })
 	if seen := readByScript(t, spoiled); !strings.Contains(seen.Alarm, "p1-1: This page is drawn from remediation-work.json.") {
 		t.Errorf("a changed list after the work shows %q", seen.Alarm)
 	}

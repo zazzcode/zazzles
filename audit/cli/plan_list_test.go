@@ -14,11 +14,13 @@ import (
 // inList gives a page whose list says that its first pull request was merged.
 func inList(t *testing.T, page []byte) []byte {
 	t.Helper()
-	out := bytes.Replace(page, []byte(`"status": "planned",
-      "url": "not created yet",
-      "note": ""`), []byte(`"status": "merged",
-      "url": "https://git.example/app/pull/41",
-      "note": "Merged on Friday."`), 1)
+	out := bytes.Replace(page, []byte(`"state": "planned",
+          "url": "not created yet",
+          "tests": "not_run",
+          "note": ""`), []byte(`"state": "merged",
+          "url": "https://git.example/app/pull/41",
+          "tests": "passed",
+          "note": "Merged on Friday."`), 1)
 	if bytes.Equal(out, page) {
 		t.Fatal("the page has no list with a planned pull request")
 	}
@@ -36,7 +38,7 @@ func TestReportKeepsTheList(t *testing.T) {
 	plan, page := get(t, filepath.Join(source, planName)), get(t, filepath.Join(source, planPageName))
 
 	list, err := planpage.ReadList(page)
-	if err != nil || list == nil || len(list.PullRequests) == 0 {
+	if err != nil || list == nil || len(list.Projects) == 0 {
 		t.Fatalf("the page of a run has no list: %v", err)
 	}
 	if err := list.Follows(plan); err != nil {
@@ -85,7 +87,7 @@ func TestReportKeepsTheList(t *testing.T) {
 		put(t, filepath.Join(out, planWorkName), encodedWork(t, work))
 		expect(t, 0, env, "report", "--out", out)
 		list, err := planpage.ReadList(get(t, filepath.Join(out, planPageName)))
-		if err != nil || list.PullRequests[0].Status != remediationplan.WorkReady || list.PullRequests[0].Note != "PR #41, tests passed" {
+		if err != nil || list.Projects[0].Requests[0].State != remediationplan.WorkReady || list.Projects[0].Requests[0].PR() != 41 {
 			t.Errorf("the list is %+v, error %v", list, err)
 		}
 	})
@@ -97,10 +99,11 @@ func TestReportKeepsTheList(t *testing.T) {
 	}{
 		"another plan":         {other, edited, "it is about plan " + list.PlanSHA256[:12] + ", and remediation-plan.json is "},
 		"no plan":              {nil, edited, planName},
-		"no JSON":              {plan, bytes.Replace(edited, []byte(`"status": "merged",`), []byte(`"status": "merged"`), 1), "it is not one JSON document"},
+		"no JSON":              {plan, bytes.Replace(edited, []byte(`"state": "merged",`), []byte(`"state": "merged"`), 1), "it is not one JSON document"},
 		"a mistake alone":      {plan, bytes.Replace(page, []byte(`"note": ""`), []byte(`"note": `), 1), "it is not one JSON document"},
-		"another pull request": {plan, bytes.Replace(edited, []byte(`"id": "p1-1"`), []byte(`"id": "p1-99"`), 1), `the plan has no pull request "p1-99"`},
+		"another pull request": {plan, bytes.Replace(edited, []byte(`"unit": "`), []byte(`"unit": "no-`), 1), `it is not in the plan`},
 		"a page over its size": {plan, append(bytes.Clone(edited), bytes.Repeat([]byte(" "), remediationplan.FileLimit)...), "size limit"},
+		"a state with a slip":  {plan, bytes.Replace(edited, []byte(`"state": "merged"`), []byte(`"state": "Merged"`), 1), `state is "Merged"`},
 		"an unknown key":       {plan, bytes.Replace(edited, []byte(`"note": "Merged on Friday."`), []byte(`"who": "nobody"`), 1), "unknown field"},
 	} {
 		t.Run(name, func(t *testing.T) {

@@ -122,8 +122,9 @@ type project struct {
 	labels  map[string]string // the place on the page where its label stands
 	raising map[string]int    // how many projects have a planned raise of a runtime, by its name
 	id      string            // its place on the page
-	// requests has what became of each planned pull request that was begun, by its ID. It is nil before the work.
-	requests map[string]plan.Request
+	// entries has what the record of the work says of each planned pull request, by its ID, and requests has those that
+	// were begun. Both are nil before the work.
+	entries, requests map[string]plan.Request
 }
 
 type stepKey struct{ place, id string }
@@ -150,7 +151,8 @@ func view(r plan.Record, work *plan.Work) (pageView, error) {
 	shares := map[bool]bool{} // by whether an option has them
 	for i, p := range r.Projects {
 		in := project{words: w, Project: p, noun: say(w, setUnit, countWords, p.Affected.Of), steps: map[stepKey]plan.Step{}, counts: map[stepsLike]int{}, raising: raising,
-			id: fmt.Sprintf("p%d", i+1), requests: requestsOf(work, p)}
+			id: fmt.Sprintf("p%d", i+1), entries: writtenOf(work, p)}
+		in.requests = begun(in.entries)
 		if len(r.Projects) > 1 {
 			in.in = fmt.Sprintf(", %s (%s)", p.Dir, p.Ecosystem)
 		}

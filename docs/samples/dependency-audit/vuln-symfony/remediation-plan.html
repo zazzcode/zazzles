@@ -3,40 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-ZP13vCErDI7HUK59aSoq09VO/FckFbS1xQvwkagK0vI='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-Y52IZck8MbFq7tB4JFIH2Db8uY&#43;tJSeZ3y65oInU4CM='; base-uri 'none'; form-action 'none'">
 <title>vuln-symfony · Dependency Remediation Plan</title>
 <script type="application/json" id="pull-requests">
 {
-  "about": "Change only status, url and note. The statuses are planned, open, ready, merged, closed and not_made. A planned or not_made pull request keeps the url 'not created yet', and any other one has its plain https address. A not_made one says why in its note. In this file, write the less-than sign as a backslash and u003c.",
-  "schema": "zazzles.remediation.pull-requests/v1",
+  "about": "This list has the form of remediation-work.json. Without that file, change only state, url, tests and note here. The states are planned, open, ready, merged, closed and not_made. A planned or not_made pull request keeps the url 'not created yet' and the tests not_run. Any other one has its plain https address, and its tests are passed, failed or not_run. If the address does not end with the number, add the key number. A not_made one says why in its note. In this file, write the less-than sign as a backslash and u003c.",
+  "schema": "zazzles.remediation.plan-work/v2",
   "plan_sha256": "670677ca54e02732ad4015aa90736066248f5d90d64bd815e8d2d9f665a21e86",
-  "pull_requests": [
+  "read_at": "",
+  "projects": [
     {
-      "id": "p1-1",
-      "directory": ".",
-      "name": "Pull request 1 of 3",
-      "title": "Tests",
-      "status": "planned",
-      "url": "not created yet",
-      "note": ""
-    },
-    {
-      "id": "p1-2",
-      "directory": ".",
-      "name": "Pull request 2 of 3",
-      "title": "31 updates",
-      "status": "planned",
-      "url": "not created yet",
-      "note": ""
-    },
-    {
-      "id": "p1-3",
-      "directory": ".",
-      "name": "Pull request 3 of 3",
-      "title": "PHP 8.1.x → 8.3.x",
-      "status": "planned",
-      "url": "not created yet",
-      "note": ""
+      "dir": ".",
+      "ecosystem": "php",
+      "requests": [
+        {
+          "unit": "tests",
+          "name": "Pull request 1 of 3",
+          "title": "Tests",
+          "state": "planned",
+          "url": "not created yet",
+          "tests": "not_run",
+          "note": ""
+        },
+        {
+          "unit": "common",
+          "name": "Pull request 2 of 3",
+          "title": "31 updates",
+          "state": "planned",
+          "url": "not created yet",
+          "tests": "not_run",
+          "note": ""
+        },
+        {
+          "unit": "runtime:php",
+          "name": "Pull request 3 of 3",
+          "title": "PHP 8.1.x → 8.3.x",
+          "state": "planned",
+          "url": "not created yet",
+          "tests": "not_run",
+          "note": ""
+        }
+      ]
     }
   ]
 }
@@ -368,29 +375,44 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
 <footer>One file, one script of its own, no network.</footer>
 </main>
 <template id="list-words">
-<span class="tag planned" data-status="planned">planned</span>
-<span class="tag" data-status="open">open</span>
-<span class="tag a" data-status="ready">ready for your decision</span>
-<span class="tag b" data-status="merged">merged</span>
-<span class="tag" data-status="closed">closed</span>
-<span class="tag" data-status="not_made">not made</span>
+<span class="tag planned" data-state="planned">planned</span>
+<span class="tag" data-state="open">open</span>
+<span class="tag a" data-state="ready">ready for your decision</span>
+<span class="tag b" data-state="merged">merged</span>
+<span class="tag" data-state="closed">closed</span>
+<span class="tag" data-state="not_made">not made</span>
+<span class="tag tests" data-tests="passed">tests passed</span>
+<span class="tag tests failed" data-tests="failed">tests failed</span>
+<span class="tag tests not_run" data-tests="not_run">tests not run</span>
+<i data-box="p1-1">.
+php
+tests</i>
+<i data-box="p1-2">.
+php
+common</i>
+<i data-box="p1-3">.
+php
+runtime:php</i>
 <p data-word="no-address">not created yet</p>
 <p data-word="number">PR #%d</p>
-<p data-word="link">Open the pull request</p>
 <p data-word="merged">N of 3 merged</p>
 <p data-word="read">The states are from the list at the beginning of this file, and this page does not follow the pull requests by itself. All counts below are planned. Run Audit again to see what is fixed.</p>
 <div class="alarm" role="alert"><p><strong>The list of pull requests at the beginning of this file is not used.</strong> It has a mistake, so the boxes show what they had before somebody changed it. Correct the list and load the page again.</p></div>
 <p data-word="fewer">At least one pull request was closed or not made, so fewer packages can be fixed than this page says below.</p>
 <p data-word="broken">The list is not valid JSON.</p>
-<p data-word="form">The list needs the key pull_requests, with an entry for each planned pull request.</p>
-<p data-word="unknown-id">No box of this page has this ID.</p>
-<p data-word="twice">This ID stands in the list twice.</p>
+<p data-word="form">The list needs the key projects, and each project the key requests with its planned pull requests.</p>
+<p data-word="unknown">This page has no pull request with this dir, ecosystem and unit.</p>
+<p data-word="twice">This pull request stands in the list twice.</p>
 <p data-word="missing">This pull request is missing in the list.</p>
-<p data-word="status">This status is not known. Use planned, open, ready, merged, closed or not_made.</p>
-<p data-word="no-pull-request">With this status there is no pull request, so the url has to stay “not created yet”.</p>
+<p data-word="state">This state is not known. Use planned, open, ready, merged, closed or not_made.</p>
+<p data-word="tests">This result is not known. Use passed, failed or not_run.</p>
+<p data-word="no-pull-request">In this state there is no pull request, so it has no number, the url has to stay “not created yet” and tests has to stay not_run.</p>
+<p data-word="ready">It can only be ready when its tests passed. Write passed into tests, or use the state open.</p>
+<p data-word="no-number">The url does not end with the number of the pull request, so the entry needs the key number.</p>
+<p data-word="number-twice">Two pull requests have this number.</p>
 <p data-word="address">The url has to be a plain https address, without a user, a query or a fragment.</p>
 <p data-word="address-twice">Two pull requests have this address.</p>
-<p data-word="note">The note has to be a text. With the status not_made it has to say why.</p>
+<p data-word="note">The note has to be one line of at most 500 characters. In the state not_made it has to say why.</p>
 <p data-word="record">This page is drawn from remediation-work.json. Change that file and run audit report again, not this list.</p>
 </template>
 <script>// Shows what the list at the beginning of this file says of each pull request. It loads, stores and sends nothing.
@@ -398,8 +420,10 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
 (() => {
   const words = document.getElementById('list-words').content;
   const word = name => words.querySelector(`[data-word="${name}"]`).textContent;
-  const states = new Map([...words.querySelectorAll('[data-status]')].map(label => [label.dataset.status, label]));
-  const boxes = new Map([...document.querySelectorAll('.request')].map(box => [box.querySelector('.order').id, box]));
+  const states = new Map([...words.querySelectorAll('[data-state]')].map(label => [label.dataset.state, label]));
+  const results = new Map([...words.querySelectorAll('[data-tests]')].map(label => [label.dataset.tests, label]));
+  const places = new Map([...document.querySelectorAll('.request')].map(box => [box.querySelector('.order').id, box]));
+  const boxes = new Map([...words.querySelectorAll('[data-box]')].map(of => [of.textContent, places.get(of.dataset.box)]));
   const text = value => String(value).replace(/[\p{C}\p{Z}]+/gu, ' ');
   const add = (parent, name, value) => {
     const element = document.createElement(name);
@@ -415,31 +439,39 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
     if (typeof value !== 'string' || !/^https:\/\/[^\s\/?#@\\]+(\/[^\s?#\\]*)?$/.test(value)) return '';
     try { return new URL(value).href.replace(/\/$/, ''); } catch { return ''; }
   };
-  const entries = new Map(), addresses = new Set();
-  const check = entry => {
-    const { id, status, url, note } = entry, box = boxes.get(id);
-    if (!box) return report('unknown-id', id);
-    if (entries.has(id)) return report('twice', id);
-    entries.set(id, entry);
+  const noRequest = state => state === 'planned' || state === 'not_made';
+  const numberOf = ({ number, url }) => number ?? Number(/\/(\d{1,9})\/?$/.exec(url)?.[1] ?? 0);
+  const entries = new Map(), addresses = new Set(), numbers = new Set();
+  const check = (project, entry) => {
+    const { state, number, url, tests, note } = entry, key = [project.dir, project.ecosystem, entry.unit].join('\n'), box = boxes.get(key);
+    if (!box) return report('unknown', key);
+    const id = box.querySelector('.order').id;
+    if (entries.has(key)) return report('twice', id);
+    entries.set(key, entry);
     if (box.dataset.drawn !== undefined) {
-      if (box.dataset.drawn !== [status, url, note].join('\n')) report('record', id);
+      if (box.dataset.drawn !== [state, number, url, tests, note].join('\n')) report('record', id);
       return;
     }
-    if (!states.has(status)) return report('status', id, status);
-    if (['planned', 'not_made'].includes(status)) {
-      if (url !== word('no-address')) return report('no-pull-request', id, status);
+    if (!states.has(state)) return report('state', id, state);
+    if (!results.has(tests)) return report('tests', id, tests);
+    if (noRequest(state)) {
+      if (number !== undefined || url !== word('no-address') || tests !== 'not_run') return report('no-pull-request', id, state);
     } else {
-      if (!address(url)) return report('address', id, url);
-      if (addresses.has(address(url))) return report('address-twice', id, url);
+      if (url !== '' && !address(url)) return report('address', id, url);
+      if (!Number.isInteger(numberOf(entry)) || numberOf(entry) < 1) return report('no-number', id, url);
+      if (address(url) && addresses.has(address(url))) return report('address-twice', id, url);
+      if (numbers.has(numberOf(entry))) return report('number-twice', id, numberOf(entry));
       addresses.add(address(url));
+      numbers.add(numberOf(entry));
+      if (state === 'ready' && tests !== 'passed') return report('ready', id);
     }
-    if (typeof note !== 'string' || status === 'not_made' && !note.trim()) report('note', id);
+    if (typeof note !== 'string' || [...note].length > 500 || /\p{Cc}/u.test(note) || state === 'not_made' && !note.trim()) report('note', id);
   };
   try {
-    const list = JSON.parse(document.getElementById('pull-requests').textContent)?.pull_requests;
-    if (Array.isArray(list)) {
-      list.forEach(entry => check(Object(entry)));
-      for (const id of boxes.keys()) if (!entries.has(id)) report('missing', id);
+    const list = JSON.parse(document.getElementById('pull-requests').textContent)?.projects;
+    if (Array.isArray(list) && list.every(project => Array.isArray(project?.requests))) {
+      for (const project of list) project.requests.forEach(entry => check(project, Object(entry)));
+      for (const [key, box] of boxes) if (!entries.has(key)) report('missing', box.querySelector('.order').id);
     } else report('form');
   } catch (error) {
     report('broken', error.message);
@@ -457,27 +489,28 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
   }
   if (!now) return; // The page after the work shows the same as its list already.
 
-  const count = new Map([...states.keys()].map(status => [status, 0]));
-  for (const [id, box] of boxes) {
-    const { status, url, note } = entries.get(id), label = box.querySelector('.tag.planned');
-    count.set(status, count.get(status) + 1);
-    if (address(url)) {
-      const number = /\/(\d+)\/?$/.exec(url), link = document.createElement('a');
-      link.href = url;
-      link.textContent = number ? word('number').replace('%d', number[1]) : word('link');
+  const count = new Map([...states.keys()].map(state => [state, 0]));
+  for (const [key, box] of boxes) {
+    const entry = entries.get(key), { state, url, tests, note } = entry, label = box.querySelector('.tag.planned'), kind = box.querySelector('.tag.tests');
+    count.set(state, count.get(state) + 1);
+    if (!noRequest(state)) {
+      const link = document.createElement(url ? 'a' : 'span');
+      if (url) link.href = url;
+      link.textContent = word('number').replace('%d', numberOf(entry));
       label.before(link, ' ');
-    } else if (status === 'planned') {
+      kind.replaceWith(results.get(tests).cloneNode(true));
+    } else if (state === 'planned') {
       const none = document.createElement('span');
       none.className = 'sub';
       none.textContent = url;
       label.before(none, ' ');
-    }
-    label.replaceWith(states.get(status).cloneNode(true));
+    } else kind.remove();
+    label.replaceWith(states.get(state).cloneNode(true));
     if (note.trim()) add(box, 'p', text(note));
   }
   if (count.get('planned') === boxes.size) return;
-  const others = [...count].filter(([status, n]) => n && status !== 'planned' && status !== 'merged');
-  now.textContent = [word('merged').replace('N', count.get('merged')), ...others.map(([status, n]) => `${n} ${states.get(status).textContent}`)].join(', ') + '. ' + word('read');
+  const others = [...count].filter(([state, n]) => n && state !== 'planned' && state !== 'merged');
+  now.textContent = [word('merged').replace('N', count.get('merged')), ...others.map(([state, n]) => `${n} ${states.get(state).textContent}`)].join(', ') + '. ' + word('read');
   if (count.get('closed') || count.get('not_made')) add(now, 'strong', ' ' + word('fewer'));
 })();
 </script>

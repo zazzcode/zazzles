@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -282,13 +283,13 @@ func pollutionKeyLoop(m *sourceModule, n *sitter.Node) pollutionLoop {
 	}
 	keys, list := unwrapTS(fn.ChildByFieldName("object")), pollutionCallbackParameters(callback)
 	switch prop.Utf8Text(src) {
-	case "forEach", "map":
+	case analysispacks.JSForEach, analysispacks.JSMap:
 		// The callback receives each key; a map used for its effects is a forEach.
 		if args.NamedChildCount() != 1 || len(list) != 1 {
 			return pollutionLoop{}
 		}
 		return pollutionObjectKeyLoop(m, keys, list[0], callback.ChildByFieldName("body"))
-	case "reduce":
+	case analysispacks.JSReduce:
 		// reduce((accumulator, key) => { …; return accumulator }, start)
 		start := pollutionIdentifier(pollutionArg(args, 1), src)
 		if args.NamedChildCount() != 2 || len(list) != 2 || start == "" {

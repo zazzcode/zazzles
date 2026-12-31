@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -623,7 +624,7 @@ func (c *sqlTextCollector) call2(n *sitter.Node, depth int, seen map[string]bool
 		obj, prop := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
 		if obj != nil && prop != nil {
 			switch prop.Utf8Text(c.src) {
-			case "join":
+			case analysispacks.JSJoin:
 				if elems, ok := c.list(obj, depth, seen); ok && args.NamedChildCount() <= 1 {
 					sep := parse.SQLTextLiteral(",")
 					if args.NamedChildCount() == 1 {
@@ -639,7 +640,7 @@ func (c *sqlTextCollector) call2(n *sitter.Node, depth int, seen map[string]bool
 					return out
 				}
 				return []parse.SQLTextPiece{sqlTextHole}
-			case "concat":
+			case analysispacks.JSConcat:
 				if stringShaped(obj) {
 					out := c.pieces(obj, depth, seen)
 					for i := uint(0); i < args.NamedChildCount(); i++ {

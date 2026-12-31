@@ -35,7 +35,7 @@ func (s *moduleSet) participationEvidence(m *sourceModule, p handlerParams, sel 
 			return
 		}
 		fn := call.ChildByFieldName("function")
-		if fn == nil || fn.Kind() != "member_expression" || memberName(m, fn) != "includes" {
+		if fn == nil || fn.Kind() != "member_expression" || memberName(m, fn) != analysispacks.JSIncludes {
 			return
 		}
 		check := call.Parent()

@@ -159,7 +159,7 @@ func (f *flow) templateCall(call, fn, args *sitter.Node) (value, bool) {
 		v.outputContext = "template_code"
 		return f.transfer(v, "template_compilation", call), true
 	}
-	if method != "replace" && method != "toString" {
+	if method != analysispacks.JSReplace && method != "toString" {
 		return value{}, false
 	}
 	// Only inspect known locals or stored fields here. Evaluating arbitrary call
@@ -173,7 +173,7 @@ func (f *flow) templateCall(call, fn, args *sitter.Node) (value, bool) {
 	if method == "toString" && (receiver.templateFile != "" || len(receiver.deps) > 0) {
 		return f.transfer(receiver, "string_conversion", call), true
 	}
-	if method == "replace" && (receiver.templateFile != "" || receiver.outputHTML) && args.NamedChildCount() >= 2 {
+	if method == analysispacks.JSReplace && (receiver.templateFile != "" || receiver.outputHTML) && args.NamedChildCount() >= 2 {
 		replacement := f.eval(args.NamedChild(1))
 		v := combine(receiver, replacement)
 		if receiver.templateFile != "" && !receiver.outputHTML {

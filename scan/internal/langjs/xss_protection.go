@@ -218,7 +218,7 @@ func neutralStringCall(m *sourceModule, call *sitter.Node) bool {
 		return false
 	}
 	switch prop.Utf8Text(m.src) {
-	case "join", "toString", "trim":
+	case analysispacks.JSJoin, "toString", "trim":
 		return true
 	}
 	return false
@@ -269,7 +269,7 @@ func replacementMode(m *sourceModule, call *sitter.Node) string {
 	if prop := fn.ChildByFieldName("property"); prop != nil {
 		method = prop.Utf8Text(m.src)
 	}
-	if method != "replace" && method != "replaceAll" {
+	if method != analysispacks.JSReplace && method != analysispacks.JSReplaceAll {
 		return ""
 	}
 	target, repl := args.NamedChild(0), args.NamedChild(1)
@@ -290,7 +290,7 @@ func replacementMode(m *sourceModule, call *sitter.Node) string {
 		}
 		return ""
 	}
-	global := method == "replaceAll"
+	global := method == analysispacks.JSReplaceAll
 	var removed charSet
 	tagFragment := false
 	if literal, ok := stringLiteral(target, m.src); ok {

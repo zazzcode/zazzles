@@ -3,6 +3,7 @@ package langjs
 import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 	"strings"
 )
@@ -160,7 +161,7 @@ func nativeStringOperation(m *sourceModule, n *sitter.Node) bool {
 		return false
 	}
 	switch prop.Utf8Text(m.src) {
-	case "substring", "substr", "slice", "replace", "trim":
+	case "substring", "substr", analysispacks.JSSlice, analysispacks.JSReplace, "trim":
 		return true
 	}
 	return false

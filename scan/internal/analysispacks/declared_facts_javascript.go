@@ -325,7 +325,7 @@ var JSIndependentResults = declare(lang.JavaScript, tagIndependentResult, map[st
 // These finder spellings recur in readers that make different decisions
 // about the model, arguments and result.
 const (
-	// JSFind is shared by collection and account lookups.
+	// JSFind is shared by account lookups, collection reads and callbacks.
 	JSFind = "find"
 	// JSFindOne is shared by both model readers and the Sequelize suffix check.
 	JSFindOne = "findOne"
@@ -560,4 +560,114 @@ type JSNextNavigationRedirect struct{}
 var JSNextNavigationRedirects = declare(lang.JavaScript, tagRedirect, map[string]JSNextNavigationRedirect{
 	nextRedirect:          {},
 	nextPermanentRedirect: {},
+})
+
+// These methods appear in other decisions with narrower requirements.
+// JSFind above is also a receiver read.
+const (
+	// JSConcat links receiver reads to the way the reader combines route lists.
+	JSConcat = "concat"
+	// JSEvery also tells the reader to look for a callback that tests every element.
+	JSEvery = "every"
+	// JSFilter also tells the React reader to keep the receiver as the source of selected elements.
+	JSFilter = "filter"
+	// JSFlatMap also tells the React reader to follow the callback result.
+	JSFlatMap = "flatMap"
+	// JSForEach also marks a loop that can register routes from a list.
+	JSForEach = "forEach"
+	// JSIncludes also identifies the Boolean membership test in a condition.
+	JSIncludes = "includes"
+	// JSIndexOf also identifies a membership test that returns a position.
+	JSIndexOf = "indexOf"
+	// JSJoin also tells the text reader to combine the pieces of a list.
+	JSJoin = "join"
+	// JSMap also tells the React reader to use the callback result for the new collection.
+	JSMap = "map"
+	// JSReduce also marks a call whose callback takes an accumulator.
+	JSReduce = "reduce"
+	// JSSlice also identifies a call that selects part of a string.
+	JSSlice = "slice"
+	// JSSome also tells the reader to look for a callback that tests for a match.
+	JSSome = "some"
+)
+
+// JSReceiverRead is a method the route reader treats as leaving its receiver unchanged.
+type JSReceiverRead struct{}
+
+// JSReceiverReads uses the property name alone. The reader counts assignments
+// separately, even when the same object also has a call on this list.
+var JSReceiverReads = declare(lang.JavaScript, tagReceiverRead, map[string]JSReceiverRead{
+	"at":       {},
+	JSConcat:   {},
+	"entries":  {},
+	JSEvery:    {},
+	JSFilter:   {},
+	JSFind:     {},
+	"flat":     {},
+	JSFlatMap:  {},
+	JSForEach:  {},
+	JSIncludes: {},
+	JSIndexOf:  {},
+	JSJoin:     {},
+	"keys":     {},
+	JSMap:      {},
+	JSReduce:   {},
+	JSSlice:    {},
+	JSSome:     {},
+	"values":   {},
+})
+
+const (
+	// JSPromise also identifies the global constructor in a forwarding wrapper.
+	JSPromise = "Promise"
+	// JSCatch also marks the error handler of a forwarded promise.
+	JSCatch = "catch"
+	// JSFinally also tells the reader to follow a promise back to its receiver.
+	JSFinally = "finally"
+	// JSReplace also marks a single replacement in a known template.
+	JSReplace = "replace"
+	// JSReplaceAll also distinguishes a global replacement from a single literal change.
+	JSReplaceAll = "replaceAll"
+	// JSSetImmediate also selects the first argument of the corresponding Node timer.
+	JSSetImmediate = "setImmediate"
+	// JSSetInterval also marks a repeating timer in the browser reader.
+	JSSetInterval = "setInterval"
+	// JSSetTimeout also tells the reader to check a module for browser calls.
+	JSSetTimeout = "setTimeout"
+	// JSThen also identifies continuations that take their input in the first parameter.
+	JSThen = "then"
+)
+
+// JSCallback marks names the reader treats as able to invoke a supplied function.
+type JSCallback struct{}
+
+// JSCallbacks lists candidates for the language callback check. The reader
+// still resolves project bindings and counts receiver writes independently.
+var JSCallbacks = declare(lang.JavaScript, tagCallback, map[string]JSCallback{
+	JSPromise:        {},
+	JSCatch:          {},
+	JSEvery:          {},
+	JSFilter:         {},
+	JSFinally:        {},
+	JSFind:           {},
+	"findIndex":      {},
+	"findLast":       {},
+	"findLastIndex":  {},
+	JSFlatMap:        {},
+	JSForEach:        {},
+	"from":           {},
+	JSMap:            {},
+	"nextTick":       {},
+	"queueMicrotask": {},
+	JSReduce:         {},
+	"reduceRight":    {},
+	JSReplace:        {},
+	JSReplaceAll:     {},
+	JSSetImmediate:   {},
+	JSSetInterval:    {},
+	JSSetTimeout:     {},
+	JSSome:           {},
+	"sort":           {},
+	JSThen:           {},
+	"toSorted":       {},
 })

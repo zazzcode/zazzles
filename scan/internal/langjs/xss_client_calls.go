@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 func (f *flow) clientCall(n, fn, args *sitter.Node) (value, bool) {
@@ -22,7 +23,7 @@ func (f *flow) clientCall(n, fn, args *sitter.Node) (value, bool) {
 			f.context = append(f.context, f.module.evidence("render_binding", imp.declaration))
 			return value{domNode: true, jqueryNode: true}, true
 		}
-		if (name == "setTimeout" || name == "setInterval" || name == "eval") && browserGlobal(f.module, n, name) && args.NamedChildCount() > 0 && !isFunction(args.NamedChild(0)) {
+		if (name == analysispacks.JSSetTimeout || name == analysispacks.JSSetInterval || name == "eval") && browserGlobal(f.module, n, name) && args.NamedChildCount() > 0 && !isFunction(args.NamedChild(0)) {
 			v := f.eval(args.NamedChild(0))
 			f.clientRecord(n, v, "script", false, f.clientClassEvidence(fn))
 			return value{}, true
@@ -119,7 +120,7 @@ func (f *flow) clientCall(n, fn, args *sitter.Node) (value, bool) {
 			}
 		}
 	}
-	if method == "subscribe" || method == "then" || method == "pipe" || method == "get" || method == "trim" || method == "json" || method == "addEventListener" || method == "insertAdjacentHTML" || method == "createContextualFragment" || method == "html" || method == "append" {
+	if method == "subscribe" || method == analysispacks.JSThen || method == "pipe" || method == "get" || method == "trim" || method == "json" || method == "addEventListener" || method == "insertAdjacentHTML" || method == "createContextualFragment" || method == "html" || method == "append" {
 		receiver := f.eval(obj)
 		switch method {
 		case "get":
@@ -134,7 +135,7 @@ func (f *flow) clientCall(n, fn, args *sitter.Node) (value, bool) {
 			if receiver.apiPath != "" {
 				return receiver, true
 			}
-		case "subscribe", "then":
+		case "subscribe", analysispacks.JSThen:
 			if args.NamedChildCount() > 0 {
 				callback := args.NamedChild(0)
 				if callback.Kind() == "object" {

@@ -113,7 +113,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 				values = append(values, value{})
 			} else if isFunction(arg) && modelCall {
 				result := f.modelCallback(arg, modelValue, name)
-				if strings.HasSuffix(name, ".map") {
+				if strings.HasSuffix(name, "."+analysispacks.JSMap) {
 					mapped = &result
 				}
 				values = append(values, value{})
@@ -418,7 +418,7 @@ func continuationCall(fn *sitter.Node, src []byte) bool {
 		return false
 	}
 	switch prop.Utf8Text(src) {
-	case "then", "catch", "finally":
+	case analysispacks.JSThen, analysispacks.JSCatch, analysispacks.JSFinally:
 		return true
 	}
 	return false

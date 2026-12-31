@@ -3,6 +3,7 @@ package langjs
 import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 	"net/url"
 	"regexp"
@@ -272,7 +273,7 @@ func (a *redirectAtoms) callAtom(m *sourceModule, call, control, fn, sink *sitte
 				a.excluded["slash_backslash"] = true
 			}
 		}
-	case "includes", "indexOf":
+	case analysispacks.JSIncludes, analysispacks.JSIndexOf:
 		if lit == `\` && a.bindOperand(m, receiver, nil, control, fn, sink, sinkText, names) {
 			a.recognized = true
 			a.excluded["slash_backslash"], a.excluded["backslash_prefix"] = true, true

@@ -3,6 +3,7 @@ package langjs
 import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"strings"
 )
 
@@ -136,8 +137,8 @@ func (s *moduleSet) transparentWrapper(m *sourceModule, call *sitter.Node) (anal
 		}
 		switch prop.Utf8Text(target.src) {
 		case "resolve":
-			return obj.Kind() == "identifier" && obj.Utf8Text(target.src) == "Promise" && !shadowed(n, "Promise", target.src) && contractBindingStable(target, "Promise") && topVariable(target, "Promise") == nil && target.funcs["Promise"] == nil && target.imports["Promise"].module == "" && forward(a.NamedChild(0))
-		case "catch":
+			return obj.Kind() == "identifier" && obj.Utf8Text(target.src) == analysispacks.JSPromise && !shadowed(n, analysispacks.JSPromise, target.src) && contractBindingStable(target, analysispacks.JSPromise) && topVariable(target, analysispacks.JSPromise) == nil && target.funcs[analysispacks.JSPromise] == nil && target.imports[analysispacks.JSPromise].module == "" && forward(a.NamedChild(0))
+		case analysispacks.JSCatch:
 			v := a.NamedChild(0)
 			return v.Kind() == "identifier" && v.Utf8Text(target.src) == params[2] && expression(obj)
 		}

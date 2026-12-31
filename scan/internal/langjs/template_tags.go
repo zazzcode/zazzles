@@ -5,6 +5,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -266,7 +267,7 @@ func iteratorStart(m *sourceModule, tag templateTag) bool {
 		return false
 	}
 	obj, prop := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
-	if obj == nil || obj.Kind() != "identifier" || prop == nil || (prop.Utf8Text(m.src) != "forEach" && prop.Utf8Text(m.src) != "map") {
+	if obj == nil || obj.Kind() != "identifier" || prop == nil || (prop.Utf8Text(m.src) != analysispacks.JSForEach && prop.Utf8Text(m.src) != analysispacks.JSMap) {
 		return false
 	}
 	callback := args.NamedChild(0)

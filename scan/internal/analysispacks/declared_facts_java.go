@@ -374,3 +374,16 @@ type JavaImplicitType struct {
 var JavaImplicitTypes = declare(lang.Java, tagNameResolution, map[string]JavaImplicitType{
 	JavaSimpleString: {Qualified: JavaQualifiedString},
 })
+
+// JavaInterpreterFlag is the option shared by the comparison and the saved label.
+const JavaInterpreterFlag = "-c"
+
+// JavaInterpreter marks an exact first operand of the Java reader.
+type JavaInterpreter struct{}
+
+// JavaInterpreters lists the spellings the reader compares before looking at the option.
+var JavaInterpreters = declare(lang.Java, TagCommand, map[string]JavaInterpreter{
+	"sh": {}, "bash": {},
+	"/bin/sh": {}, "/bin/bash": {},
+	"/usr/bin/sh": {}, "/usr/bin/bash": {},
+})

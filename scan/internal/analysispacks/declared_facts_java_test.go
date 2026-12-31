@@ -329,3 +329,25 @@ func TestJavaImplicitTypes(t *testing.T) {
 		}
 	}
 }
+
+// TestJavaInterpreters checks the six independent spellings, the option
+// and the spelling changes that keep a lookup from matching.
+func TestJavaInterpreters(t *testing.T) {
+	if JavaInterpreterFlag != "-c" {
+		t.Fatal(JavaInterpreterFlag)
+	}
+	for _, tc := range []struct {
+		name string
+		hit  bool
+	}{
+		{"sh", true}, {"bash", true}, {"/bin/sh", true}, {"/bin/bash", true}, {"/usr/bin/sh", true}, {"/usr/bin/bash", true},
+		{"", false}, {"-c", false}, {"Sh", false}, {"base", false}, {"bin/sh", false}, {"/bin/basH", false}, {"/usr/bin/sh ", false}, {"/usr/bin/baSh", false},
+	} {
+		var row JavaInterpreter
+		var ok bool
+		allocs := testing.AllocsPerRun(1000, func() { row, ok = JavaInterpreters.Get(tc.name) })
+		if allocs != 0 || ok != tc.hit || row != (JavaInterpreter{}) {
+			t.Errorf("lookup %q returned %+v, %t, %g allocations, want hit %t", tc.name, row, ok, allocs, tc.hit)
+		}
+	}
+}

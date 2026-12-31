@@ -270,10 +270,20 @@ langpy	dynamic_mutations.go	pythonSet.indexStaticMutations	remove	Removal from a
 langpy	http_clients.go	clientMethods	open	the method of an HTTP client that takes a URL in its first argument
 langpy	http_clients.go	standardModules	copy	The standard library module
 langpy	named_templates.go	pyWholeTags	load	A template tag
+langpy	path.go	pythonFlow.recordTarFilter	filter	the keyword argument of a tar extraction call
 langpy	path.go	pythonFlow.sendRoot	send_from_directory	The text of a gap
 langpy	path_guards.go	pyMutatingCollectionMethods	remove	Removal from a collection
+langpy	validation.go	pythonFlow.validationClaim	max	a form validation bound
+langpy	validation.go	pythonFlow.validationClaim	min	a form validation bound
+langpy	validation.go	pythonSet.formPolicies	max	a form validation bound
+langpy	validation.go	pythonSet.formPolicies	min	a form validation bound
+langpy	wsgi_tables.go	wsgiCallback.bindItems	map	the WSGI table reference for the mapping itself
+langpy	wsgi_tables.go	wsgiCallback.compare	map	the WSGI table reference for the mapping itself
+langpy	wsgi_tables.go	wsgiCallback.item	map	the WSGI table reference for the mapping itself
+langpy	wsgi_tables.go	wsgiCallback.variable	map	the WSGI table reference for the mapping itself
 langpy	wsgi_walk.go	wsgiCallback.call	copy	A copy of an environment mapping
 parse	command_completeness.go	FinishOperandPaths	raw	a protection label
+parse	entry_context.go	register	callable	the snapshot label for a lexical handler body
 parse	log_data_class.go	LogDataClass	query	the name of the query part of a request
 parse	log_writes.go	logParts	get	a name for request data mapped to the query label
 parse	log_writes.go	logParts	query	a request part name and the label for several request parts

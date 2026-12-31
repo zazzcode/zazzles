@@ -178,7 +178,7 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 	if v, ok := f.generalRequestCall(n, receiver, object, method, nodes, values); ok {
 		return v
 	}
-	if q == "threading.Thread" {
+	if q == analysispacks.PythonThread {
 		return f.threadValue(n)
 	}
 	if method == "start" && receiver.thread != nil {

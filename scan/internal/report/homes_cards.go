@@ -105,7 +105,10 @@ func (b *reviewBuilder) cards() []*htmlCard {
 				}
 				hp := b.problem(pr, p, x, own)
 				if len(pr.Callers) < len(c.Entries) {
-					hp.Affects += fmt.Sprintf(" · reached by %d of the %d", len(pr.Callers), len(c.Entries))
+					if hp.Affects != "" {
+						hp.Affects += " · "
+					}
+					hp.Affects += fmt.Sprintf("reached by %d of the %d", len(pr.Callers), len(c.Entries))
 				}
 				hop.Problems = append(hop.Problems, hp)
 				o, seen := worst[pr.Type]
@@ -245,6 +248,12 @@ func (b *reviewBuilder) problem(p *analysis.Problem, n int, x *excerptIndex, own
 	}
 	hp := &htmlProblem{Anchor: problemAnchor(p, n), Key: p.Key, Type: p.Type, TypeLabel: typeLabel(p.Type), Worst: outcomeStatus(p.Worst),
 		WorstWords: p.Worst.Words(), Affects: "affects " + w.entriesWords(ids), Line: p.StartLine}
+	// The chips already count each result separately. Some callers
+	// need review or have protection, even when one needs a repair.
+	if p.Worst == analysis.OutcomePoorPractice {
+		hp.TypeLabel += " check"
+		hp.Affects = ""
+	}
 	for _, o := range p.Also {
 		hp.Also = append(hp.Also, o.Column())
 	}

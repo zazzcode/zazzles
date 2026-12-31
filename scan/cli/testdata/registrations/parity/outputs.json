@@ -10,7 +10,7 @@
     "sarif_sha256": "87b8842298f5a4fb435c4255e9ac24c68ddb371ad995cb3aa3b99113ac88be18"
   },
   "testdata/data-exposure/free/findings.json": {
-    "html_sha256": "9e177470cae204a57cae48f086e5d0e755eaea7a9bfb3f9e90869d8ce89ed29f",
+    "html_sha256": "56813c13c6469b5addf1d3e50693ac389e8b829b4c0fb597f9a280d2b06f4b0d",
     "text_sha256": "2487facc32872e08f7eb5ba23d5ed51b8c754a6936e8f4bb416130a62504b5b4",
     "sarif_sha256": "12c3ab3f540a3ffb242214ed997b47a4fb3e3934c280a312e9530aa4641505c5"
   },
@@ -40,57 +40,57 @@
     "sarif_sha256": "078925d55f5f04b292c14afe9b34624c736d744fca82f1c5d383b8929297b1da"
   },
   "testdata/setting-scope/capture-php-carrier-only.json": {
-    "html_sha256": "bfb7cf406e6838667b45a2ab0c3814270eb2bd6ddec3f785832e1e63f89bea93",
+    "html_sha256": "7990f17abb6bfb21d65ead8ee4bd68af031591679eb99febdd9e79525b4e17b9",
     "text_sha256": "8880decf02002b8248631aafcf07bc22e9c401e8c4f33fbb1a70b88e653ee7bd",
     "sarif_sha256": "92b022c41a49ced75f9e3ea7cfea0b1ff9f16668fbd7c9a74b07e3f93877f21f"
   },
   "testdata/setting-scope/capture-php-other-only.json": {
-    "html_sha256": "821cef3ad9a7f28f8d14eaec0216c440fb16cb2ad875b273af52a448e678ed5d",
+    "html_sha256": "289873bb2b410d3abb25623929b6b42070d5d75391ae5f0e2e1cebf232624636",
     "text_sha256": "290b7bb3a0dff682ab8fc57a9b76e30a9922296b16c0ea6adbba8409bc6b239d",
     "sarif_sha256": "e8ebdd8cac59cbcbcc5ec7258f4c70d110dcfc4787a17c5919baa78df127244b"
   },
   "testdata/setting-scope/capture-php-rangeless.json": {
-    "html_sha256": "943fecd8b54e86d2b981469295cb9c62e14d05ef181993d2c63ffec9f2243559",
+    "html_sha256": "61ef1f39d855ffbbf03b0c7202e4ad64cacc66b78c5027a26def81c42a7566a4",
     "text_sha256": "bcf40e3e3a9c086e25530e427206c6f0f9da22a1e719a06c819ee12a5a2361ae",
     "sarif_sha256": "e907a4aeb5e0706347c65ee80697a5ced169fb8b99cc3ec912f1f3ac905d3b08"
   },
   "testdata/setting-scope/capture-php-repair.json": {
-    "html_sha256": "ea4a7dec422715ce63874a21b6409fdb6b06605f3579024fdd9750be221f47b9",
+    "html_sha256": "40fc932a1d89072849afe4fc49191bdbb5fc7d46b5d5e760e7be8be3ce12dd8e",
     "text_sha256": "1075614f75acd2581529647fff5f7174590d2c8d8625670aa2f74a37acbddba9",
     "sarif_sha256": "8eb07b629df411c4fe95b1d9004d7b0961dd6039ed913ec6014d867f21506e62"
   },
   "testdata/setting-scope/capture-php-unknown.json": {
-    "html_sha256": "6e8d0c33d429fca22606e0abae79c7d66834549a4408f97639d8ddbe2e97b6a6",
+    "html_sha256": "11607ec1aa3418a9f563dfaf28a64c371e70e008d0259fb4f024a41f66439ccc",
     "text_sha256": "291c5fcc0681603ee91e34e8105e2ef0fca5f86b5687110e642216500aa49cb1",
     "sarif_sha256": "fc94c631defec0666d0e7068ca6203b4eb5a69d2071e5f693d45d7e79d6d9f42"
   },
   "testdata/setting-scope/capture-php.json": {
-    "html_sha256": "e674eb4cc75f6d2103d86d1f7650c7bb4a6728b78d8f205aab1c2b3c539830b9",
+    "html_sha256": "ad20aa16f11935a19a9a2e125d4b70c063d0685d22215d1864e5a9fcddb120d7",
     "text_sha256": "2395bf37f805e309ed1b4860c3eda8e869ffebbcfbb005355f96d4a48d0a1eed",
     "sarif_sha256": "0b3ba949d782057e3a0ee7cd73ec8e0864e29fa0d40b3aeeced42c46b91c6599"
   },
   "testdata/shared-code-capture/rule3/cards/findings.json": {
-    "html_sha256": "de14de1099cc28a3959f8a98819c746524d2b7aa961ddf6f37cb0e26def1fe5c",
+    "html_sha256": "b4b2da2f03a39ff3ea8ed60d5208873ddb4816df51d6b65fe7df1a63c492ec70",
     "text_sha256": "4c6f69089c40bd7621cd5ead6355172c94f16384894c3e8f5f8ea8cba9f3e165",
     "sarif_sha256": "133c2a83a1dd733214ea354b7c3bd2b1e38873237ea6c163f4927a8c0fd2a5a8"
   },
   "testdata/shared-code-capture/rule3/hostile/findings.json.gz": {
-    "html_sha256": "e5739c528c8ab35fc89dccac0815c8a182707659eae177f3c6fcbaef2e28f378",
+    "html_sha256": "b6309829152a0e136b19c9266fc4c1d451327214b95af4589c26f30a6df93684",
     "text_sha256": "d0829254e1af45aa7157f5cb822cf9584161f1051204fd50375e8c16938b156d",
     "sarif_sha256": "2f084ebf23ea11a0dd7e6b0237bdb89bb011708db97baf2e711c2d55cca0aa3d"
   },
   "testdata/shared-code-capture/rule3/js-kind/findings.json": {
-    "html_sha256": "03e01e032d7b184454da9bf0a604be744ecc4979a97e40d16f0139bccf4b4e76",
+    "html_sha256": "b26f25d3dc27cfb26791ccbd90145f5379d8748c386277eddee5d2d9bfdad8fc",
     "text_sha256": "f343e4c8705abe2490461b4645775bc446c2c155634ee43174a0b9ce18cf55b9",
     "sarif_sha256": "3f1340fa7c2a0bbcf47344c301935da6e29c487e9a3d068ea106bc7191e797c1"
   },
   "testdata/shared-code-capture/rule3/js-route/findings.json": {
-    "html_sha256": "928001a2caae82681b3e3347d79650ee29735f0cd15a96615cf36f48ffad8172",
+    "html_sha256": "1552d715e2f5927424d822b66a5617ef8951b055d74887a2427bf1533f2577d4",
     "text_sha256": "cf26fd8c2d67f1b055309221aeaa17b50c58209ee1c572ae18d983d67ce3346b",
     "sarif_sha256": "e9c045ca14c363a8e01ec5c5f2c89f9272f0e64f3ebaf583aa289c62cdf52c33"
   },
   "testdata/shared-code-capture/rule3/js/findings.json": {
-    "html_sha256": "00241c078ff9161793c0f89f86d6aaba1c6c9bf829f843e54acdfada119618d1",
+    "html_sha256": "7471554887c70a780b1afd3ceac18b07e78e24a331fb5619497547f5a81947a5",
     "text_sha256": "271bf50aaee48cd3007c6a3a9c59c53988856f7ae2b37ddb2b78ea0e838c6b79",
     "sarif_sha256": "3797f39f6a6fd99d4ecc630fb5b76342f3057e4ea2b7c2c2824605afdfa626c3"
   },
@@ -100,12 +100,12 @@
     "sarif_sha256": "f59ab208e18ebc7b354be52888d7a7a9bd0b109567080f0d071551226c633202"
   },
   "testdata/shared-code-capture/rule3/php/findings.json": {
-    "html_sha256": "7834122fe2ec8ae6a9dca44465adab1037ccb166a67eff88d27877fe6fc1973d",
+    "html_sha256": "243e81ca0842fbdb61531f38253f5ee786534b49176bc2a6c0bb1e385deba5eb",
     "text_sha256": "10d175dea25713039f7f9f26bef2cb0736dce00a5e0c39c55917d589f36c25bf",
     "sarif_sha256": "4dc466e0495dffa70a5d4ebca04b248fd534dafd209b6a217a86ad82166372d7"
   },
   "testdata/shared-code-capture/rule3/py/findings.json": {
-    "html_sha256": "4ba59f0cd0d17ce69a0f2d4ebe6374e0fe8b0e9c80e476a43698f6d5596ea282",
+    "html_sha256": "bf03488b032b756d89953e356544914cd83f5f2c5352bc045b67897c927d2fa5",
     "text_sha256": "8c981f43988f13080872b7d76761d8ae7cd3a10c1e4a2d8a06fdb2068ed2c06a",
     "sarif_sha256": "81e6fde5cbf02ba164d35aac48bcb3319f15add855a6858c659d780b414cd58f"
   },

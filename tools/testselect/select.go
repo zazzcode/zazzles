@@ -386,6 +386,26 @@ type narrowing struct {
 var reviewedNarrowing = []narrowing{
 	{"github.com/zazzcode/zazzles/audit/cli", []string{"README.md", "docs"},
 		"its tests open README.md, docs/README.md, docs/automation.md and the files under docs/audit by literal alone, read their text and never open a file a page links to; no non-test file, init or TestMain reads documentation. The whole package takes 3 to 4 minutes under the race detector on a CI runner"},
+	{"github.com/zazzcode/zazzles/agent/install", []string{"docs", ".zazz/docs/scan-remediation-iterative-improvement-guide.md"},
+		"its documentation tests open guides under docs/ and .zazz/docs/ by literal alone, read their text and never open a file a page links to; no non-test file, init or TestMain reads repository documentation"},
+	{"github.com/zazzcode/zazzles/agent/internal/codescan", []string{"docs/agent/code-scan-evidence.md", "docs/scan/findings-schema.md"},
+		"only TestHoldTextsMatchDocs opens those two pages by literal alone and checks their tables; no non-test file, init or TestMain reads documentation"},
+	{"github.com/zazzcode/zazzles/audit/internal/lifecycle", []string{"docs/audit/reference/rules/runtime.md"},
+		"only stated_test opens runtime.md by literal alone and checks its table rows; no non-test file, init or TestMain reads documentation"},
+	{"github.com/zazzcode/zazzles/audit/internal/report", []string{".zazz/specifications/audit/13-agent-ready-output/09-decision-first-report.md"},
+		"only specFlawWords opens that specification by literal alone and extracts its flaw word block; no non-test file, init or TestMain reads documentation"},
+	{"github.com/zazzcode/zazzles/internal/scanmeaning", []string{".zazz/architecture/decisions.md", "agent", "scan"},
+		"only TestMeaningOwners opens decisions.md and walks agent/ and scan/ by literal alone; Go file changes still run the whole package via addRead, and no non-test file, init or TestMain reads documentation"},
+	{"github.com/zazzcode/zazzles/internal/sensitivefields", []string{"agent", "scan"},
+		"only TestNoNameListsInCode walks agent/ and scan/ by literal alone and inspects .go files; Go file changes still run the whole package via addRead"},
+	{"github.com/zazzcode/zazzles/scan/cli", []string{"docs/automation.md", "docs/scan"},
+		"its documentation tests open docs/automation.md and pages under docs/scan by literal alone and never follow links to other repository pages; no non-test file, init or TestMain reads documentation"},
+	{"github.com/zazzcode/zazzles/scan/internal/analysispacks", []string{"docs/scan/detection-capabilities.md", "docs/scan/protection-forms.md"},
+		"only protection_forms_test and registered_kinds_file_test open those two pages by literal alone; no non-test file, init or TestMain reads documentation"},
+	{"github.com/zazzcode/zazzles/scan/internal/judge", []string{"README.md", "docs"},
+		"only decided_docs_test opens README.md and the listed docs/ pages via complete literals in decidedDocs; no non-test file, init or TestMain reads documentation. The whole package takes 3 to 4 minutes under the race detector on a CI runner"},
+	{"github.com/zazzcode/zazzles/scan/internal/report", []string{"docs/scan/detection-capabilities.md", "docs/scan/interpreting-results.md", "docs/scan/running-scans.md"},
+		"only docs_lists_test opens those three pages by literal alone; no non-test file, init or TestMain reads documentation"},
 }
 
 // narrowingReviewed reports whether pkg may be narrowed for a change under read.

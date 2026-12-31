@@ -32,7 +32,10 @@ type readOverride struct {
 
 var readOverrides = []readOverride{
 	{"audit/cli", "../..", []string{"audit"}, "TestNoForbiddenImports runs go list -deps ./audit/... from the module root; go.mod and go.sum already select everything", false},
-	{"agent/install", "../..", []string{"agent/assets/remediate", "docs/agent/running-a-remediation.md"}, "installer guidance tests read the shipped remediation assets and walkthrough from the module root", true},
+	{"agent/install", "../..", []string{"agent/assets/remediate"}, "installer guidance tests read the shipped remediation assets from the module root; documentation reads use direct paths", true},
+	{"agent/install", "..", nil, `install_test and preferences_test use ".." only as a temp-dir flag or path-prefix check`, false},
+	{"agent/install", "../", nil, `skill_index_guidance_test uses "../" only as a relative Markdown link prefix`, false},
+	{"agent/cli", "..", nil, `scan_packet_test uses ".." only to reject parent segments in path checks`, false},
 	{"scan/cli", "../..", nil, "predecessorRepositoryRoot only labels report roots; nothing is read from it", false},
 	{"agent", "..", nil, `assets_test uses ".." only to reject parent segments in asset paths`, false},
 	{"scan/internal/langphp", "..", nil, `configuration_test uses ".." only in strings.Contains checks`, false},
@@ -50,6 +53,7 @@ func scanTests(root string, p *pkg, files []string) error {
 	mentions := map[string]map[string]bool{} // top-level name -> names its declarations mention
 	assigns := map[string][]string{}         // top-level name -> names its declarations assign to
 	receivers := map[string][]string{}       // method name -> the types that declare it
+	vars := map[string]bool{}                // top-level package variables declared in test files
 	tests := map[string]bool{}
 	fset := token.NewFileSet()
 	for _, name := range files {
@@ -70,6 +74,11 @@ func scanTests(root string, p *pkg, files []string) error {
 					return true
 				})
 				assigns[n] = append(assigns[n], assigned(decl)...)
+			}
+			if gen, ok := decl.(*ast.GenDecl); ok && gen.Tok == token.VAR {
+				for _, n := range names {
+					vars[n] = true
+				}
 			}
 			if fn, ok := decl.(*ast.FuncDecl); ok {
 				if typ := receiverType(fn); typ != "" {
@@ -97,7 +106,7 @@ func scanTests(root string, p *pkg, files []string) error {
 		}
 		raceSkips(file, p)
 	}
-	p.ReadTests = traceReads(found, mentions, assigns, receivers, tests)
+	p.ReadTests = traceReads(found, mentions, assigns, receivers, vars, tests)
 	for r := range p.ReadTests {
 		p.Reads = append(p.Reads, r)
 	}
@@ -239,7 +248,7 @@ func assigned(decl ast.Decl) []string {
 // path a test takes from a file's content, a read made by code outside these files
 // or a path built from runtime.Caller or os.Getwd. So choose narrows a package
 // only for the reads reviewedNarrowing lists.
-func traceReads(found []literalRead, mentions map[string]map[string]bool, assigns, receivers map[string][]string, tests map[string]bool) map[string][]string {
+func traceReads(found []literalRead, mentions map[string]map[string]bool, assigns, receivers map[string][]string, vars, tests map[string]bool) map[string][]string {
 	mentionedBy := map[string][]string{}
 	for n, ms := range mentions {
 		for m := range ms {
@@ -268,7 +277,12 @@ func traceReads(found []literalRead, mentions map[string]map[string]bool, assign
 				readers[f.read][n] = true
 				some = true
 			}
-			users := append(slices.Clone(mentionedBy[n]), assigns[n]...)
+			users := slices.Clone(mentionedBy[n])
+			for _, v := range assigns[n] {
+				if vars[v] {
+					users = append(users, v)
+				}
+			}
 			for _, typ := range receivers[n] {
 				users = append(users, mentionedBy[typ]...)
 			}

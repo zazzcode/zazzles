@@ -2,66 +2,169 @@ package main
 
 import (
 	"errors"
-	"go/parser"
-	"go/token"
 	"io/fs"
+	"os"
 	"path"
 	"path/filepath"
 	"slices"
+	"sort"
+	"strconv"
 	"strings"
 )
 
-// docLaneTest is a test file that holds documentation pages to a tool. The
-// documentation-only lane loads no package graph, so it parses this one file
-// for the pages it reads, as scanTests does for every test file, and runs the
-// file's tests when one of those pages changes. Pages no such file reads stay
-// in the fast lane.
-type docLaneTest struct {
-	file string // module-relative test file
-	run  string // go test -run pattern that selects exactly the file's tests
+// docLaneSelection scans the repository's *_test.go files without loading the
+// Go package graph and returns the packages and -run pattern of the reading
+// tests that cover changed files.
+//
+// It returns ok == true when every non-docguard/non-testselect package whose
+// tests read a changed file is on reviewedNarrowing for that read and traces
+// the read to particular tests. Otherwise it returns ok == false so the caller
+// exits the documentation-only lane and falls back to the normal Go lane.
+func docLaneSelection(root string, changed []string) (packages, run string, ok bool) {
+	scanned, err := scanDocLanePackages(root)
+	if err != nil {
+		return "", "", false
+	}
+	return selectDocLane(scanned, changed)
 }
 
-var docLaneTests = []docLaneTest{
-	{"scan/cli/automation_docs_test.go", "^TestAutomation"},
-	{"audit/cli/automation_docs_test.go", "^TestAutomation"},
-	{"audit/cli/docs_test.go", "^Test(Schema|Rules|Flags)Documented$"},
-	{"scan/internal/report/docs_lists_test.go", "^TestGeneratedLists"},
-	{"scan/cli/flags_docs_test.go", "^TestGeneratedFlags"},
-	{"scan/cli/how_it_works_doc_test.go", "^TestHowItWorks"},
-	// The owner table of .zazz/architecture/decisions.md, held to the code.
-	{"internal/scanmeaning/owners_test.go", "^TestMeaningOwners$"},
+func scanDocLanePackages(root string) ([]*pkg, error) {
+	modPath, err := readModulePath(root)
+	if err != nil {
+		return nil, err
+	}
+	testFilesByDir, err := collectTestFiles(root)
+	if err != nil {
+		return nil, err
+	}
+	dirs := make([]string, 0, len(testFilesByDir))
+	for dir := range testFilesByDir {
+		dirs = append(dirs, dir)
+	}
+	sort.Strings(dirs)
+
+	scanned := make([]*pkg, 0, len(dirs))
+	for _, dir := range dirs {
+		if dir == "tools/docguard" || dir == "tools/testselect" {
+			continue // docguard always runs via doc_guard; testselect holds fixture literals
+		}
+		p := &pkg{
+			Path:     importPath(modPath, dir),
+			Dir:      dir,
+			HasTests: true,
+		}
+		if err := scanTests(root, p, testFilesByDir[dir]); err != nil {
+			return nil, err
+		}
+		scanned = append(scanned, p)
+	}
+	return scanned, nil
 }
 
-// docLaneSelection returns the packages and the -run pattern of the
-// documentation tests that read a changed file. A test file that does not
-// exist reads nothing; one that cannot be parsed is selected.
-func docLaneSelection(root string, changed []string) (packages, run string) {
-	var pkgs, runs []string
-	for _, test := range docLaneTests {
-		dir := path.Dir(test.file)
-		file, err := parser.ParseFile(token.NewFileSet(), filepath.Join(root, filepath.FromSlash(test.file)), nil, parser.SkipObjectResolution)
-		selected := false
-		switch {
-		case errors.Is(err, fs.ErrNotExist):
-		case err != nil:
-			selected = true
-		default:
-			for _, lit := range pathLiterals(file) {
-				r, ok := resolveRead(root, dir, lit)
-				for _, f := range changed {
-					selected = selected || ok && within(f, r)
+func selectDocLane(scanned []*pkg, changed []string) (packages, run string, ok bool) {
+	var pkgs, tests []string
+	for _, p := range scanned {
+		var pkgTests []string
+		for _, r := range p.Reads {
+			matched := false
+			for _, f := range changed {
+				if within(f, r) {
+					matched = true
+					break
 				}
 			}
+			if !matched {
+				continue
+			}
+			traced := p.ReadTests[r]
+			if !narrowingReviewed(p.Path, r) || len(traced) == 0 {
+				return "", "", false
+			}
+			pkgTests = append(pkgTests, traced...)
 		}
-		if !selected {
+		if len(pkgTests) == 0 {
 			continue
 		}
-		if !slices.Contains(pkgs, "./"+dir) {
-			pkgs = append(pkgs, "./"+dir)
+		pkgArg := "."
+		if p.Dir != "." {
+			pkgArg = "./" + p.Dir
 		}
-		if !slices.Contains(runs, test.run) {
-			runs = append(runs, test.run)
+		pkgs = append(pkgs, pkgArg)
+		tests = append(tests, pkgTests...)
+	}
+	if len(pkgs) == 0 {
+		return "", "", true
+	}
+	return strings.Join(pkgs, " "), runPattern(tests), true
+}
+
+func readModulePath(root string) (string, error) {
+	data, err := os.ReadFile(filepath.Join(root, "go.mod"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	for line := range strings.SplitSeq(string(data), "\n") {
+		line, _, _ = strings.Cut(line, "//")
+		fields := strings.Fields(line)
+		if len(fields) >= 2 && fields[0] == "module" {
+			if unquoted, err := strconv.Unquote(fields[1]); err == nil {
+				return unquoted, nil
+			}
+			return fields[1], nil
 		}
 	}
-	return strings.Join(pkgs, " "), strings.Join(runs, "|")
+	return "", nil
+}
+
+func importPath(modPath, dir string) string {
+	if modPath == "" {
+		return dir
+	}
+	if dir == "." {
+		return modPath
+	}
+	return modPath + "/" + dir
+}
+
+func collectTestFiles(root string) (map[string][]string, error) {
+	byDir := map[string][]string{}
+	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			if p == root {
+				return nil
+			}
+			name := d.Name()
+			if strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") ||
+				name == "testdata" || name == "vendor" || name == "node_modules" {
+				return filepath.SkipDir
+			}
+			if _, err := os.Stat(filepath.Join(p, "go.mod")); err == nil {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !strings.HasSuffix(d.Name(), "_test.go") {
+			return nil
+		}
+		rel, err := filepath.Rel(root, filepath.Dir(p))
+		if err != nil {
+			return err
+		}
+		dir := path.Clean(filepath.ToSlash(rel))
+		byDir[dir] = append(byDir[dir], d.Name())
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, files := range byDir {
+		slices.Sort(files)
+	}
+	return byDir, nil
 }

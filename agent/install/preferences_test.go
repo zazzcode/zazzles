@@ -359,7 +359,7 @@ func TestPreferencesAlwaysReadAndReadmeUnrouted(t *testing.T) {
 	index := readFixture(t, filepath.Join("..", ".."), "agent/install/standards/index.yaml")
 	_, entry, _ := strings.Cut(index, "standards:\n")
 	entry, _, _ = strings.Cut(entry, "\n  - file: sensitive-data-logging.md")
-	install := readFixture(t, filepath.Join("..", ".."), "docs/agent/installing.md")
+	install := readFixture(t, filepath.Join("..", "..", "docs", "agent"), "installing.md")
 	if !strings.Contains(entry, "file: project-preferences.md") || !strings.Contains(install, "```yaml\n"+entry+"\n```") {
 		t.Errorf("installing.md does not show the starter route %q", entry)
 	}

@@ -1,13 +1,9 @@
 package main
 
 import (
-	"go/ast"
-	"go/parser"
-	"go/token"
 	"os"
 	"path"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -115,12 +111,6 @@ func TestUnreadDataIsNotRead(t *testing.T) {
 			continue // fixtures that are never opened; the guard, which this lane runs
 		}
 		for read := range p.ReadTests {
-			if proseMarkdown(read) {
-				// The older rule for prose. docLaneTests runs the tests of some pages;
-				// others are read by tests that the lane does not run:
-				// https://github.com/zazzcode/zazzles/issues/504
-				continue
-			}
 			if unreadData(read) {
 				t.Errorf("a test of %s reads %s, which takes the documentation-only lane", p.Path, read)
 			}
@@ -280,22 +270,41 @@ func TestDocumentationLaneRunsGuard(t *testing.T) {
 }
 
 // TestRunDocumentationLaneRunsToolTests: a documentation-only change to a page
-// that a documentation test reads runs that test in the fast lane; a change to
-// any other page runs none.
+// that a reviewed package's documentation test reads runs that test in the fast
+// lane without loading the Go package graph; a change to any other page runs none.
 func TestRunDocumentationLaneRunsToolTests(t *testing.T) {
 	dir := t.TempDir() // No Go module: this lane must not load the package graph.
 	gitIn(t, dir, "init", "-q")
-	writeFile(t, dir, "scan/cli/automation_docs_test.go", "package cli\n\nconst guide = \"../../docs/automation.md\"\nconst ci = \"../../docs/scan/ci.md\"\n")
-	writeFile(t, dir, "audit/cli/automation_docs_test.go", "package cli\n\nvar pages = []string{\"../../docs/automation.md\", \"../../README.md\"}\n")
+	writeFile(t, dir, "scan/cli/automation_docs_test.go", `package cli
+
+import "testing"
+
+const guide = "../../docs/automation.md"
+const ci = "../../docs/scan/ci.md"
+
+func TestAutomationGuide(t *testing.T) { _ = guide; _ = ci }
+`)
+	writeFile(t, dir, "audit/cli/automation_docs_test.go", `package cli
+
+import "testing"
+
+var pages = []string{"../../docs/automation.md", "../../README.md"}
+
+func TestAutomationAudit(t *testing.T) { _ = pages }
+`)
 	for _, page := range []string{"docs/automation.md", "docs/scan/ci.md", "README.md", "docs/other.md"} {
 		writeFile(t, dir, page, "# Page\n")
 	}
 	gitIn(t, dir, "add", ".")
 	gitIn(t, dir, "commit", "-q", "-m", "base")
+	reviewNarrowing(t,
+		narrowing{"audit/cli", []string{"README.md", "docs"}, "test"},
+		narrowing{"scan/cli", []string{"docs"}, "test"},
+	)
 	for _, tc := range []struct{ page, tests, run string }{
-		{"docs/automation.md", "./scan/cli ./audit/cli", "^TestAutomation"},
-		{"docs/scan/ci.md", "./scan/cli", "^TestAutomation"},
-		{"README.md", "./audit/cli", "^TestAutomation"},
+		{"docs/automation.md", "./audit/cli ./scan/cli", "^(TestAutomationAudit|TestAutomationGuide)$"},
+		{"docs/scan/ci.md", "./scan/cli", "^(TestAutomationGuide)$"},
+		{"README.md", "./audit/cli", "^(TestAutomationAudit)$"},
 		{"docs/other.md", "", ""},
 	} {
 		t.Run(tc.page, func(t *testing.T) {
@@ -313,81 +322,180 @@ func TestRunDocumentationLaneRunsToolTests(t *testing.T) {
 	}
 }
 
-// TestDocLaneTestsMatchTheirFiles holds the table to the repository: each file
-// exists, its -run pattern selects exactly that file's tests, and the guide
-// its tests read is found by the same parse the lane uses.
-func TestDocLaneTestsMatchTheirFiles(t *testing.T) {
+// TestDocLaneCoversRepositoryReads holds AST discovery in docLaneSelection to
+// the real repository: every prose Markdown page read by any Go test either
+// runs its narrowed reading tests in the fast lane or exits the fast lane so
+// the Go lane runs the reading package.
+func TestDocLaneCoversRepositoryReads(t *testing.T) {
 	root := "../.." // the module; TestRepositoryReads reviews this literal
-	for _, test := range docLaneTests {
-		pattern := regexp.MustCompile(test.run)
-		dir := filepath.Join(root, filepath.FromSlash(path.Dir(test.file)))
-		files, err := filepath.Glob(filepath.Join(dir, "*_test.go"))
-		if err != nil {
-			t.Fatal(err)
+	m, err := loadModule(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	scanned, err := scanDocLanePackages(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range m.Pkgs {
+		if p.Dir == "tools/docguard" || p.Dir == "tools/testselect" {
+			continue
 		}
-		own := 0
-		for _, name := range files {
-			file, err := parser.ParseFile(token.NewFileSet(), name, nil, parser.SkipObjectResolution)
-			if err != nil {
-				t.Fatal(err)
+		for _, read := range p.Reads {
+			if !proseMarkdown(read) {
+				continue
 			}
-			for _, decl := range file.Decls {
-				fn, ok := decl.(*ast.FuncDecl)
-				if !ok || fn.Recv != nil || !isTestName(fn.Name.Name) {
-					continue
-				}
-				mine := filepath.ToSlash(name) == path.Join(root, test.file)
-				if pattern.MatchString(fn.Name.Name) != mine {
-					t.Errorf("%s: -run %s and %s in %s disagree", test.file, test.run, fn.Name.Name, name)
-				}
-				if mine {
-					own++
-				}
+			pkgs, run, ok := selectDocLane(scanned, []string{read})
+			if !ok {
+				continue // exits docs-only lane to Go lane: never skipped
 			}
-		}
-		if own == 0 {
-			t.Errorf("%s has no tests", test.file)
+			wantPkg := "./" + p.Dir
+			if p.Dir == "." {
+				wantPkg = "."
+			}
+			if !slices.Contains(strings.Fields(pkgs), wantPkg) || run == "" {
+				t.Errorf("prose page %s read by %s is skipped by docLaneSelection (pkgs=%q, run=%q)", read, p.Path, pkgs, run)
+			}
 		}
 	}
-	if tests, _ := docLaneSelection(root, []string{"docs/automation.md"}); tests != "./scan/cli ./audit/cli" {
-		t.Errorf("a change to docs/automation.md runs %q", tests)
-	}
-	for page, want := range map[string]string{
-		"docs/scan/detection-capabilities.md": "./scan/internal/report",
-		"docs/scan/interpreting-results.md":   "./scan/internal/report",
-		"docs/scan/running-scans.md":          "./scan/internal/report ./scan/cli",
+
+	for page, wantPkgs := range map[string]string{
+		"docs/automation.md":                     "./audit/cli ./scan/cli",
+		"docs/scan/detection-capabilities.md":    "./scan/internal/analysispacks ./scan/internal/report",
+		"docs/scan/interpreting-results.md":      "./scan/internal/judge ./scan/internal/report",
+		"docs/scan/running-scans.md":             "./scan/cli ./scan/internal/report",
+		"docs/audit/rules.md":                    "./audit/cli",
+		"docs/audit/reference/rules/findings.md": "./audit/cli",
+		"docs/audit/guides/recommendations.md":   "./audit/cli",
+		"docs/audit/reference/rules/runtime.md":  "./audit/cli ./audit/internal/lifecycle",
+		"docs/scan/decision-models.md":           "./scan/internal/judge",
+		"docs/scan/protection-forms.md":          "./scan/internal/analysispacks",
+		"docs/scan/findings-schema.md":           "./agent/internal/codescan",
+		"docs/agent/running-a-remediation.md":    "./agent/install",
+		"docs/agent/installing.md":               "./agent/install",
+		".zazz/specifications/audit/13-agent-ready-output/09-decision-first-report.md": "./audit/internal/report",
+		".zazz/architecture/decisions.md":                                              "./internal/scanmeaning",
+		"agent/README.md":                                                              "./internal/scanmeaning ./internal/sensitivefields",
 	} {
-		if tests, run := docLaneSelection(root, []string{page}); tests != want || !strings.Contains(run, "^TestGenerated") {
-			t.Errorf("a change to %s runs %q with -run %q, want %q", page, tests, run, want)
+		pkgs, run, ok := selectDocLane(scanned, []string{page})
+		if !ok || pkgs != wantPkgs || run == "" {
+			for _, p := range scanned {
+				for _, r := range p.Reads {
+					if within(page, r) {
+						t.Logf("  reader for %s: %s reads %s (reviewed=%v, traced=%q)", page, p.Path, r, narrowingReviewed(p.Path, r), p.ReadTests[r])
+					}
+				}
+			}
+			t.Errorf("docLaneSelection(%q) = (%q, %q, %v), want (%q, non-empty, true)", page, pkgs, run, ok, wantPkgs)
 		}
 	}
-	// Every page under docs/audit, at any depth, is read by the Audit documentation tests.
-	for _, page := range []string{"docs/audit/rules.md", "docs/audit/reference/rules/findings.md", "docs/audit/guides/recommendations.md"} {
-		if tests, run := docLaneSelection(root, []string{page}); tests != "./audit/cli" || run != "^Test(Schema|Rules|Flags)Documented$" {
-			t.Errorf("a change to %s runs %q with -run %q", page, tests, run)
+
+	// Verify the full entry point end-to-end once.
+	if pkgs, run, ok := docLaneSelection(root, []string{"docs/automation.md", "docs/audit/rules.md"}); !ok || pkgs != "./audit/cli ./scan/cli" || run == "" {
+		t.Errorf("combined pages = (%q, %q, %v), want ./audit/cli ./scan/cli", pkgs, run, ok)
+	}
+
+	// An unreviewed package reading a prose page exits the fast lane to the Go lane.
+	if pkgs, run, ok := selectDocLane(scanned, []string{".zazz/evaluation/vuln-symfony-detection-guide.md"}); ok {
+		t.Errorf("unreviewed reader must exit docs-only lane, got (%q, %q, true)", pkgs, run)
+	}
+
+	// Pages no Go test reads stay in the fast lane with no doc tests.
+	for _, page := range []string{".zazz/architecture/saved-results.md", "docs/scan/getting-started.md"} {
+		if pkgs, run, ok := selectDocLane(scanned, []string{page}); !ok || pkgs != "" || run != "" {
+			t.Errorf("unread page %s = (%q, %q, %v), want (\"\", \"\", true)", page, pkgs, run, ok)
 		}
 	}
-	// Two files of one package each name the package once.
-	if tests, run := docLaneSelection(root, []string{"docs/automation.md", "docs/audit/rules.md"}); tests != "./scan/cli ./audit/cli" ||
-		run != "^TestAutomation|^Test(Schema|Rules|Flags)Documented$" {
-		t.Errorf("a change to docs/automation.md and docs/audit/rules.md runs %q with -run %q", tests, run)
+}
+
+// TestRunDocumentationLaneDiscoversReaders verifies issue #504: a docs-only
+// change to a prose page read by any Go test never skips that test. Reviewed
+// packages with traced reads run their reading tests in the fast lane; an
+// unreviewed package or an untraced read exits the docs-only lane so the Go
+// lane runs the package.
+func TestRunDocumentationLaneDiscoversReaders(t *testing.T) {
+	isolateGo(t)
+	dir := t.TempDir()
+	writeFile(t, dir, "go.mod", "module example.com/m\n\ngo 1.22\n")
+	writeFile(t, dir, "reviewed/reviewed.go", "package reviewed\n")
+	writeFile(t, dir, "reviewed/doc_test.go", `package reviewed
+
+import (
+	"os"
+	"testing"
+)
+
+func init() { _, _ = os.ReadFile("../docs/init.md") }
+
+func TestReviewedDoc(t *testing.T) { _, _ = os.ReadFile("../docs/reviewed.md") }
+
+func TestOther(t *testing.T) {}
+`)
+	writeFile(t, dir, "unreviewed/unreviewed.go", "package unreviewed\n")
+	writeFile(t, dir, "unreviewed/doc_test.go", `package unreviewed
+
+import (
+	"os"
+	"testing"
+)
+
+func TestUnreviewedDoc(t *testing.T) { _, _ = os.ReadFile("../docs/unreviewed.md") }
+`)
+	for _, page := range []string{"docs/reviewed.md", "docs/init.md", "docs/unreviewed.md", "docs/unread.md"} {
+		writeFile(t, dir, page, "# Page\n")
 	}
-	// The architecture page that names the owner of each meaning is held to the code by one test.
-	if tests, run := docLaneSelection(root, []string{".zazz/architecture/decisions.md"}); tests != "./internal/scanmeaning" || run != "^TestMeaningOwners$" {
-		t.Errorf("a change to .zazz/architecture/decisions.md runs %q with -run %q", tests, run)
-	}
-	// That test reads the Agent's and the scanner's tree whole, so prose below agent/ or scan/ runs it too. It takes about a second.
-	for _, page := range []string{"scan/README.md", "agent/README.md"} {
-		if tests, run := docLaneSelection(root, []string{page}); tests != "./internal/scanmeaning" || run != "^TestMeaningOwners$" {
-			t.Errorf("a change to %s runs %q with -run %q", page, tests, run)
+	gitIn(t, dir, "init", "-q")
+	gitIn(t, dir, "add", ".")
+	gitIn(t, dir, "commit", "-q", "-m", "base")
+
+	reviewNarrowing(t, narrowing{"example.com/m/reviewed", []string{"docs"}, "test"})
+
+	t.Run("reviewed traced reader stays in fast lane", func(t *testing.T) {
+		writeFile(t, dir, "docs/reviewed.md", "# Changed\n")
+		gitIn(t, dir, "add", ".")
+		gitIn(t, dir, "commit", "-q", "-m", "reviewed")
+		got := selectionOutput(t, dir, "-base", "HEAD^")
+		for _, line := range []string{"docs_only=true", "doc_guard=true", "doc_tests=./reviewed", "doc_tests_run=^(TestReviewedDoc)$", `matrix={"include":[]}`} {
+			if !strings.Contains("\n"+got, "\n"+line+"\n") {
+				t.Errorf("selection must include %q, got:\n%s", line, got)
+			}
 		}
-	}
-	if tests, _ := docLaneSelection(root, []string{".zazz/architecture/saved-results.md"}); tests != "" {
-		t.Errorf("a change to .zazz/architecture/saved-results.md runs %q", tests)
-	}
-	if tests, _ := docLaneSelection(root, []string{"docs/scan/getting-started.md"}); tests != "" {
-		t.Errorf("a change to a page no documentation test reads runs %q", tests)
-	}
+	})
+
+	t.Run("unreviewed reader falls back to Go lane", func(t *testing.T) {
+		writeFile(t, dir, "docs/unreviewed.md", "# Changed\n")
+		gitIn(t, dir, "add", ".")
+		gitIn(t, dir, "commit", "-q", "-m", "unreviewed")
+		got := selectionOutput(t, dir, "-base", "HEAD^")
+		for _, line := range []string{"docs_only=false", "areas=unreviewed"} {
+			if !strings.Contains("\n"+got, "\n"+line+"\n") {
+				t.Errorf("selection must include %q, got:\n%s", line, got)
+			}
+		}
+	})
+
+	t.Run("untraced read in reviewed package falls back to Go lane", func(t *testing.T) {
+		writeFile(t, dir, "docs/init.md", "# Changed\n")
+		gitIn(t, dir, "add", ".")
+		gitIn(t, dir, "commit", "-q", "-m", "init")
+		got := selectionOutput(t, dir, "-base", "HEAD^")
+		for _, line := range []string{"docs_only=false", "areas=reviewed"} {
+			if !strings.Contains("\n"+got, "\n"+line+"\n") {
+				t.Errorf("selection must include %q, got:\n%s", line, got)
+			}
+		}
+	})
+
+	t.Run("unread prose stays in fast lane with no doc tests", func(t *testing.T) {
+		writeFile(t, dir, "docs/unread.md", "# Changed\n")
+		gitIn(t, dir, "add", ".")
+		gitIn(t, dir, "commit", "-q", "-m", "unread")
+		got := selectionOutput(t, dir, "-base", "HEAD^")
+		for _, line := range []string{"docs_only=true", "doc_guard=true", "doc_tests=", "doc_tests_run="} {
+			if !strings.Contains("\n"+got, "\n"+line+"\n") {
+				t.Errorf("selection must include %q, got:\n%s", line, got)
+			}
+		}
+	})
 }
 
 // TestDocumentationLaneRunsToolTests: the check job, which the

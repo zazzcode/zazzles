@@ -209,3 +209,38 @@ func TestNothing(t *testing.T) {}
 		}
 	}
 }
+
+// TestScanTestsIgnoresLocalAssignMatchingHelperFunc: assigning to a local
+// variable whose name matches a package-level helper function cannot mutate
+// that function, so it must not taint unrelated tests or TestMain/init.
+func TestScanTestsIgnoresLocalAssignMatchingHelperFunc(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, dir, "docs/guide.md", "# Guide\n")
+	writeFile(t, dir, "pkg/a_test.go", `package pkg
+
+import (
+	"os"
+	"testing"
+)
+
+func text(s string) string { return s }
+
+func init() { _ = text("init") }
+
+func TestReadsGuide(t *testing.T) {
+	_, _ = os.ReadFile("../docs/guide.md")
+	text := "local"
+	text = text + "!"
+	_ = text
+}
+
+func TestUnrelated(t *testing.T) { _ = text("other") }
+`)
+	p := &pkg{Dir: "pkg"}
+	if err := scanTests(dir, p, []string{"a_test.go"}); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"TestReadsGuide"}; !slices.Equal(p.ReadTests["docs/guide.md"], want) {
+		t.Errorf("tests reading docs/guide.md: %q, want %q", p.ReadTests["docs/guide.md"], want)
+	}
+}

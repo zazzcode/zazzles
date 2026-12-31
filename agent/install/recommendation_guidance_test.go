@@ -85,7 +85,7 @@ func TestInstallRecommendationEvidenceGuidance(t *testing.T) {
 }
 
 func TestRecommendationWalkthroughOrdersStrictChecks(t *testing.T) {
-	body := readFixture(t, filepath.Join("..", ".."), "docs/agent/running-a-remediation.md")
+	body := readFixture(t, filepath.Join("..", "..", "docs", "agent"), "running-a-remediation.md")
 	for _, step := range []string{
 		`-c core.quotePath=false ls-tree -r --name-only "$base"`,
 		"`inspect` does not check this",

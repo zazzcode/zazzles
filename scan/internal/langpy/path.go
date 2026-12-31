@@ -122,11 +122,11 @@ func (f *pythonFlow) pathOperation(call, fn *sitter.Node, receiver pythonValue, 
 			return
 		}
 		return q, analysispacks.PythonOSFileContract, "delete", path, nil, nil, f.rootImportEvidence(name, fn), true
-	case q == "flask.send_file" || q == "flask.send_from_directory":
+	case q == analysispacks.PythonFlaskSendFile || q == analysispacks.PythonFlaskSendFromDirectory:
 		if f.set.commandTampered(m, "flask") {
 			return
 		}
-		if q == "flask.send_file" {
+		if q == analysispacks.PythonFlaskSendFile {
 			path = argument(0, "path_or_file")
 		} else if path = argument(1, "path"); path == nil {
 			path = pyKeywordIn(m, call, "filename")
@@ -135,7 +135,7 @@ func (f *pythonFlow) pathOperation(call, fn *sitter.Node, receiver pythonValue, 
 			return
 		}
 		return q, analysispacks.FlaskSendContract, "read", path, nil, nil, f.rootImportEvidence(name, fn), true
-	case q == "starlette.responses.FileResponse" || q == "fastapi.responses.FileResponse":
+	case q == analysispacks.PythonStarletteFileResponse || q == analysispacks.PythonFastAPIFileResponse:
 		if path = argument(0, "path"); path == nil || path.Kind() == "list_splat" || f.set.commandTampered(m, strings.Split(q, ".")[0]) {
 			return
 		}
@@ -269,7 +269,7 @@ func (f *pythonFlow) pathCall(call, fn *sitter.Node, receiver pythonValue, objec
 	}
 	id := fmt.Sprintf("use:%s:%s:%d:%s", f.invocation.ID, m.file, call.StartByte(), "path_traversal_candidate")
 	var root *sitter.Node
-	if op == "flask.send_from_directory" {
+	if op == analysispacks.PythonFlaskSendFromDirectory {
 		if root = f.sendRoot(call, b, open); root == nil && !open {
 			f.set.opensRoot(id)
 		}

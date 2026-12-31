@@ -63,6 +63,9 @@ const tagNoSQL Tag = "nosql"
 // tagCallback marks operations the reader treats as able to invoke a supplied callable.
 const tagCallback Tag = "callback"
 
+// tagControlFlow marks names a reader uses to decide whether execution can continue.
+const tagControlFlow Tag = "control_flow"
+
 // tagInput marks how a framework exposes request data to an application.
 const tagInput Tag = "input"
 

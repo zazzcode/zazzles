@@ -317,8 +317,10 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 ### Audit remediation planner
 
-- 2026-12-30 · [Audit remediation planner 04b — The plan file and the work file](initiatives/audit-remediation-planner/04b-plan-and-work-files.md) · 04b-1 built, not reviewed
-- 2026-12-30 · [Audit remediation planner 09b — The list of pull requests in the page](initiatives/audit-remediation-planner/09b-pull-request-list.md) · Built, not reviewed
+- 2026-12-30 · [Audit remediation planner 04b — The plan file and the work file](initiatives/audit-remediation-planner/04b-plan-and-work-files.md) · 04b-1 built, reviewed once and repaired
+- 2026-12-30 · [Audit remediation planner 15 — The audit report shows only findings](initiatives/audit-remediation-planner/15-report-with-findings-only.md) · Being built on `audit-report-findings-only`
+- 2026-12-30 · [Audit remediation planner 14 — Fixed releases that do not fit today](initiatives/audit-remediation-planner/14-fixed-releases-that-do-not-fit.md) · Merged, [#1011](https://github.com/zazzcode/zazzles/pull/1011)
+- 2026-12-30 · [Audit remediation planner 09b — The list of pull requests in the page](initiatives/audit-remediation-planner/09b-pull-request-list.md) · Merged, [#1013](https://github.com/zazzcode/zazzles/pull/1013)
 - 2026-12-30 · [Audit remediation planner 05 — Two documents, one plan](initiatives/audit-remediation-planner/05-two-documents.md) · 05a built and reviewed four times
 - 2026-12-29 · [Audit remediation planner 13 — Python: one set of versions that fit together](initiatives/audit-remediation-planner/13-python-version-set.md) · Draft, not reviewed
 - 2026-12-29 · [Audit remediation planner 03f — Where Audit looks for the runtime version](initiatives/audit-remediation-planner/03f-runtime-sources.md) · Draft, not reviewed
@@ -386,7 +388,11 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-12-30 · [Declared facts 49 — PHP MySQLi function names](initiatives/scan-declared-facts/49-php-mysqli-calls.md) · In review ([#989](https://github.com/zazzcode/zazzles/pull/989))
 - 2026-12-30 · [Declared facts 50 — PHP callback names](initiatives/scan-declared-facts/50-php-callbacks.md) · In review ([#1007](https://github.com/zazzcode/zazzles/pull/1007))
 - 2026-12-30 · [Declared facts 51 — Symfony request, bag and upload method names](initiatives/scan-declared-facts/51-symfony-inputs.md) · In review ([#1009](https://github.com/zazzcode/zazzles/pull/1009))
-- 2026-12-30 · [Declared facts 52 — Python final names for function selection](initiatives/scan-declared-facts/52-python-final-names.md) · In review ([#1010](https://github.com/zazzcode/zazzles/pull/1010))
+- 2026-12-30 · [Declared facts 52 — Python final names for function selection](initiatives/scan-declared-facts/52-python-final-names.md) · Merged on 2026-12-30 ([#1010](https://github.com/zazzcode/zazzles/pull/1010))
+- 2026-12-30 · [Declared facts 53 — Qualified Python framework calls](initiatives/scan-declared-facts/53-python-framework-calls.md) · In review ([#1016](https://github.com/zazzcode/zazzles/pull/1016))
+- 2026-12-30 · [Declared facts 54 — Control flow and Python exit calls](initiatives/scan-declared-facts/54-control-flow.md) · In review ([#1017](https://github.com/zazzcode/zazzles/pull/1017))
+- 2026-12-30 · [Declared facts 55 — JavaScript and TypeScript exit calls](initiatives/scan-declared-facts/55-js-exits.md) · In review ([#1028](https://github.com/zazzcode/zazzles/pull/1028))
+- 2026-12-30 · [Declared facts 56 — PHP named exits](initiatives/scan-declared-facts/56-php-exits.md) · In review ([#1031](https://github.com/zazzcode/zazzles/pull/1031))
 - 2026-12-29 · [Declared facts 26 — The output libraries and template engines of the JavaScript reader, as rows](initiatives/scan-declared-facts/26-js-output-libraries.md) · Merged on 2026-12-29 ([#931](https://github.com/zazzcode/zazzles/pull/931))
 - 2026-12-29 · [Declared facts 28 — PHP process calls, output transforms and validators](initiatives/scan-declared-facts/28-php-builtins.md) · Merged on 2026-12-29 ([#956](https://github.com/zazzcode/zazzles/pull/956))
 - 2026-12-29 · [Declared facts 29 — Python directory and archive calls](initiatives/scan-declared-facts/29-python-path-calls.md) · Merged on 2026-12-29 ([#961](https://github.com/zazzcode/zazzles/pull/961))

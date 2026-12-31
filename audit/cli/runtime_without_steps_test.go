@@ -138,8 +138,8 @@ func TestEndingRuntimeWithoutAnOrderedPlan(t *testing.T) {
 			slices.Contains(got.Limits, limitUpgradeWithoutOrder) != strings.HasSuffix(tc.note, reason) {
 			t.Errorf("%s: plan %+v, upgrade %q, limits %v", tc.name, candidates.Plan, got.Upgrade, got.Limits)
 		}
-		if note := endOfLifeNote(got, 6); note != tc.note {
-			t.Errorf("%s: %q, want %q", tc.name, note, tc.note)
+		if ends, planned := endOfLifeNote(got, 6); ends+planned != tc.note {
+			t.Errorf("%s: %q, want %q", tc.name, ends+planned, tc.note)
 		}
 		if base.Upgrade != tc.upgrade || len(base.Limits) != 0 {
 			t.Errorf("%s: the shared baseline changed", tc.name)

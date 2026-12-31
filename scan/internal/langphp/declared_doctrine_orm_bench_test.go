@@ -20,7 +20,7 @@ func BenchmarkDoctrineORMParameters(b *testing.B) {
 			var ok bool
 			b.ReportAllocs()
 			for b.Loop() {
-				got, ok = f.doctrineORMParameters(nil, v, method, nil)
+				got, ok = f.doctrineORMParameters(nil, v, doctrineORMOperation(method), nil)
 			}
 			if ok != tc.ok || (got.objectID == 1) != tc.ok {
 				b.Fatal("unexpected parameter answer")

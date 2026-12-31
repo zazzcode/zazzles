@@ -623,3 +623,69 @@ var PHPDoctrineDBALMethods = declare(lang.PHP, tagSQL, map[string]PHPDoctrineDBA
 	"fetchfirstcolumn":    {Operation: PHPDBALFetch},
 	"iterateassociative":  {Operation: PHPDBALFetch},
 })
+
+// PHPDoctrineORMOperation distinguishes actions on Doctrine ORM
+// receivers. Zero means there is no action in this table.
+type PHPDoctrineORMOperation uint8
+
+const (
+	// PHPORMRegistryManager returns the registry's manager.
+	PHPORMRegistryManager PHPDoctrineORMOperation = iota + 1
+	// PHPORMRepositoryManager returns the repository's manager.
+	PHPORMRepositoryManager
+	// PHPORMConnection returns the manager's connection.
+	PHPORMConnection
+	// PHPORMRepository returns a repository for a class.
+	PHPORMRepository
+	// PHPORMBuilder starts a builder on a manager or a repository.
+	PHPORMBuilder
+	// PHPORMNewQuery starts a query with the first operand.
+	PHPORMNewQuery
+	// PHPORMBuilderQuery turns a builder into a distinct query.
+	PHPORMBuilderQuery
+	// PHPORMMany runs a query and can request multiple entities.
+	PHPORMMany
+	// PHPORMOne runs a query and can request one entity.
+	PHPORMOne
+	// PHPORMScalar runs a query without requesting an entity.
+	PHPORMScalar
+	// PHPORMText adds the first argument as query text.
+	PHPORMText
+	// PHPORMParameter binds the second argument.
+	PHPORMParameter
+	// PHPORMParameters binds the first argument.
+	PHPORMParameters
+)
+
+// PHPDoctrineORMMethod keeps the startup selection separate from
+// the operation. The reader checks which receivers admit the operation.
+type PHPDoctrineORMMethod struct {
+	Operation      PHPDoctrineORMOperation
+	SelectFunction bool
+}
+
+// PHPDoctrineORMMethods holds ORM methods after the reader folds case.
+// Finders and builder text keep their own dispatch rules.
+var PHPDoctrineORMMethods = declare(lang.PHP, tagSQL, map[string]PHPDoctrineORMMethod{
+	"getmanager":            {Operation: PHPORMRegistryManager},
+	"getentitymanager":      {Operation: PHPORMRepositoryManager},
+	"getconnection":         {Operation: PHPORMConnection},
+	"getrepository":         {Operation: PHPORMRepository},
+	"createquerybuilder":    {Operation: PHPORMBuilder},
+	"createquery":           {Operation: PHPORMNewQuery, SelectFunction: true},
+	"createnativequery":     {Operation: PHPORMNewQuery, SelectFunction: true},
+	"getquery":              {Operation: PHPORMBuilderQuery},
+	"getresult":             {Operation: PHPORMMany},
+	"getarrayresult":        {Operation: PHPORMMany},
+	"toiterable":            {Operation: PHPORMMany},
+	"execute":               {Operation: PHPORMMany},
+	"getoneornullresult":    {Operation: PHPORMOne},
+	"getsingleresult":       {Operation: PHPORMOne},
+	"getsinglescalarresult": {Operation: PHPORMScalar},
+	"getscalarresult":       {Operation: PHPORMScalar},
+	"getsinglecolumnresult": {Operation: PHPORMScalar},
+	"setdql":                {Operation: PHPORMText, SelectFunction: true},
+	"setsql":                {Operation: PHPORMText, SelectFunction: true},
+	"setparameter":          {Operation: PHPORMParameter},
+	"setparameters":         {Operation: PHPORMParameters},
+})

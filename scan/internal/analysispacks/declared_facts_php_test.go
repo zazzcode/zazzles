@@ -367,3 +367,47 @@ func TestPHPDoctrineDBALMethods(t *testing.T) {
 		t.Fatalf("got %d names, %g allocations", n, allocs)
 	}
 }
+
+// TestPHPDoctrineORMMethods distinguishes equal return types reached
+// through different receivers and checks exact startup membership.
+func TestPHPDoctrineORMMethods(t *testing.T) {
+	groups := []struct {
+		keys []string
+		want PHPDoctrineORMMethod
+	}{
+		{[]string{"getmanager"}, PHPDoctrineORMMethod{Operation: PHPORMRegistryManager}},
+		{[]string{"getentitymanager"}, PHPDoctrineORMMethod{Operation: PHPORMRepositoryManager}},
+		{[]string{"getrepository"}, PHPDoctrineORMMethod{Operation: PHPORMRepository}},
+		{[]string{"getconnection"}, PHPDoctrineORMMethod{Operation: PHPORMConnection}},
+		{[]string{"createquerybuilder"}, PHPDoctrineORMMethod{Operation: PHPORMBuilder}},
+		{[]string{"getquery"}, PHPDoctrineORMMethod{Operation: PHPORMBuilderQuery}},
+		{[]string{"createnativequery", "createquery"}, PHPDoctrineORMMethod{Operation: PHPORMNewQuery, SelectFunction: true}},
+		{[]string{"setsql", "setdql"}, PHPDoctrineORMMethod{Operation: PHPORMText, SelectFunction: true}},
+		{[]string{"getresult", "getarrayresult", "execute", "toiterable"}, PHPDoctrineORMMethod{Operation: PHPORMMany}},
+		{[]string{"getsingleresult", "getoneornullresult"}, PHPDoctrineORMMethod{Operation: PHPORMOne}},
+		{[]string{"getsinglescalarresult", "getscalarresult", "getsinglecolumnresult"}, PHPDoctrineORMMethod{Operation: PHPORMScalar}},
+		{[]string{"setparameters"}, PHPDoctrineORMMethod{Operation: PHPORMParameters}},
+		{[]string{"setparameter"}, PHPDoctrineORMMethod{Operation: PHPORMParameter}},
+	}
+	n := 0
+	allocations := testing.AllocsPerRun(1000, func() {
+		n = 0
+		for _, g := range groups {
+			for _, key := range g.keys {
+				row, ok := PHPDoctrineORMMethods.Get(key)
+				if !ok || row != g.want {
+					t.Fatalf("unexpected answer for %q", key)
+				}
+				n++
+			}
+		}
+		for _, key := range []string{"", "find", "getQuery", "getquery_", "setparam", "executequery", "setmaxresults", "where"} {
+			if row, ok := PHPDoctrineORMMethods.Get(key); ok || row != (PHPDoctrineORMMethod{}) {
+				t.Fatalf("unexpected answer for %q", key)
+			}
+		}
+	})
+	if n != 21 || allocations != 0 {
+		t.Errorf("got %d keys and %v allocations", n, allocations)
+	}
+}

@@ -21,6 +21,7 @@ func expectedDeclaredCounts() map[string]int {
 		"php/sql/PHPDoctrineBuilderText":                 21,
 		"php/sql/PHPDoctrineDBALMethod":                  12,
 		"php/sql/PHPDoctrineFluentSetter":                19,
+		"php/sql/PHPDoctrineORMMethod":                   21,
 		"php/path/PHPFileCall":                           6,
 		"php/content_effect/PHPUnknownStringEffect":      6,
 		"php/content_effect/PHPStringTransform":          12,

@@ -175,17 +175,25 @@ func (f *phpFlow) doctrineDBALResult(n *sitter.Node, value phpValue, op analysis
 	return value
 }
 
+// doctrineORMOperation returns zero for a miss. Finders, builder
+// text and fluent methods can still handle the call.
+func doctrineORMOperation(method string) analysispacks.PHPDoctrineORMOperation {
+	row, _ := analysispacks.PHPDoctrineORMMethods.Get(method)
+	return row.Operation
+}
+
 func (f *phpFlow) doctrineORMCall(n *sitter.Node, receiver phpValue, kind, method string, nodes []*sitter.Node, values []phpValue) (phpValue, bool) {
+	op := doctrineORMOperation(method)
 	switch kind {
 	case "doctrine_registry":
-		if method == "getmanager" {
+		if op == analysispacks.PHPORMRegistryManager {
 			return f.doctrineReceiver(n, doctrineManager), true
 		}
 	case "doctrine_repository":
-		switch method {
-		case "getentitymanager":
+		switch op {
+		case analysispacks.PHPORMRepositoryManager:
 			return f.doctrineReceiver(n, doctrineManager), true
-		case "createquerybuilder":
+		case analysispacks.PHPORMBuilder:
 			if receiver.classDecl != nil {
 				receiver.class = f.doctrineRepositoryEntity(receiver.classDecl)
 			}
@@ -195,24 +203,24 @@ func (f *phpFlow) doctrineORMCall(n *sitter.Node, receiver phpValue, kind, metho
 			return f.doctrineFinder(n, receiver, method, values)
 		}
 	case "doctrine_manager":
-		switch method {
-		case "getconnection":
+		switch {
+		case op == analysispacks.PHPORMConnection:
 			return f.doctrineReceiver(n, doctrineConnection), true
-		case "find":
+		case method == "find":
 			return f.doctrineFinder(n, receiver, method, values)
-		case "getrepository":
+		case op == analysispacks.PHPORMRepository:
 			if len(nodes) > 0 {
 				return phpValue{binding: "doctrine_repository", class: f.doctrineClassArgument(nodes[0])}, true
 			}
-		case "createquerybuilder":
+		case op == analysispacks.PHPORMBuilder:
 			return f.newDoctrineQuery(n, nil, phpValue{}, receiver, "doctrine_builder"), true
-		case "createquery", "createnativequery":
+		case op == analysispacks.PHPORMNewQuery:
 			if len(values) > 0 {
 				return f.newDoctrineQuery(n, nodes[0], values[0], receiver, "doctrine_query"), true
 			}
 		}
 	case "doctrine_builder":
-		if method == "getquery" {
+		if op == analysispacks.PHPORMBuilderQuery {
 			receiver.binding = "doctrine_query"
 			f.set.objects++
 			receiver.objectID = f.set.objects
@@ -234,32 +242,28 @@ func (f *phpFlow) doctrineORMCall(n *sitter.Node, receiver phpValue, kind, metho
 			f.writeObject(receiver)
 			return receiver, true
 		}
-		if q, ok := f.doctrineORMParameters(n, receiver, method, values); ok {
+		if q, ok := f.doctrineORMParameters(n, receiver, op, values); ok {
 			return q, true
 		}
 		// A fluent setter that adds no query text returns the same builder.
 		// Dropping it would lose the text the chain already carries.
 		return receiver, doctrineFluent(method)
 	case "doctrine_query":
-		switch method {
-		case "getresult", "getoneornullresult", "getsingleresult", "getsinglescalarresult", "getarrayresult",
-			"getscalarresult", "getsinglecolumnresult", "toiterable", "execute":
+		switch op {
+		case analysispacks.PHPORMMany, analysispacks.PHPORMOne, analysispacks.PHPORMScalar:
 			f.runDoctrineQuery(n, receiver, doctrineORMDriver)
-			switch method {
-			case "getresult", "getarrayresult", "toiterable", "execute", "getoneornullresult", "getsingleresult":
-				if receiver.class != "" {
-					return f.doctrineResultEntity(n, receiver.class, method != "getoneornullresult" && method != "getsingleresult"), true
-				}
+			if op != analysispacks.PHPORMScalar && receiver.class != "" {
+				return f.doctrineResultEntity(n, receiver.class, op == analysispacks.PHPORMMany), true
 			}
 			return phpValue{}, true
-		case "setdql", "setsql":
+		case analysispacks.PHPORMText:
 			if len(values) > 0 {
 				receiver = f.doctrineQueryText(receiver, nodes[0], values[0])
 				f.writeObject(receiver)
 			}
 			return receiver, true
 		}
-		if q, ok := f.doctrineORMParameters(n, receiver, method, values); ok {
+		if q, ok := f.doctrineORMParameters(n, receiver, op, values); ok {
 			return q, true
 		}
 		return receiver, doctrineFluent(method)
@@ -308,12 +312,12 @@ func doctrineFluent(method string) bool {
 	return ok
 }
 
-func (f *phpFlow) doctrineORMParameters(n *sitter.Node, q phpValue, method string, values []phpValue) (phpValue, bool) {
+func (f *phpFlow) doctrineORMParameters(n *sitter.Node, q phpValue, op analysispacks.PHPDoctrineORMOperation, values []phpValue) (phpValue, bool) {
 	index := 0
-	switch method {
-	case "setparameter":
+	switch op {
+	case analysispacks.PHPORMParameter:
 		index = 1
-	case "setparameters":
+	case analysispacks.PHPORMParameters:
 	default:
 		return phpValue{}, false
 	}

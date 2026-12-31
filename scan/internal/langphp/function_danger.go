@@ -43,12 +43,17 @@ var phpDangerousNames = func() map[string]bool {
 			names[op] = true
 		}
 	}
+	for _, op := range analysispacks.PHPDoctrineORMMethods.Names() {
+		row, _ := analysispacks.PHPDoctrineORMMethods.Get(op)
+		if row.SelectFunction {
+			names[op] = true
+		}
+	}
 	for _, name := range strings.Fields("pcntl_exec " +
 		"copy move_uploaded_file move " +
 		"eval assert create_function template_from_string twig_template_from_string createtemplate " +
 		"print header redirect unserialize curl_init curl_setopt curl_setopt_array " +
 		"query real_query multi_query exec " +
-		"createquery createnativequery setdql setsql " +
 		"fromshellcommandline render renderview") {
 		names[name] = true
 	}

@@ -213,14 +213,14 @@ func (f *phpFlow) doctrineORMCall(n *sitter.Node, receiver phpValue, kind, metho
 			receiver.objectID = f.set.objects
 			return receiver, true
 		}
-		if first, end, ok := doctrineBuilderText(method, len(values)); ok {
-			if doctrineBuilderRoot(method) && len(nodes) > 0 {
+		if first, end, root, ok := doctrineBuilderText(method, len(values)); ok {
+			if root && len(nodes) > 0 {
 				if class := f.doctrineClassArgument(nodes[0]); class != "" {
 					receiver.class = class
 				}
 			}
 			for i := first; i < end; i++ {
-				if doctrineBuilderRoot(method) && len(values[i].deps) == 0 {
+				if root && len(values[i].deps) == 0 {
 					// An entity class constant or alias is not constructed text.
 					continue
 				}
@@ -279,24 +279,20 @@ func (f *phpFlow) doctrineClassArgument(node *sitter.Node) string {
 	return f.set.classIndex().qualify(f.module, phpText(f.module, name), name.StartByte())
 }
 
-func doctrineBuilderText(operation string, args int) (first, end int, ok bool) {
-	switch operation {
-	case "where", "andwhere", "orwhere", "having", "andhaving", "orhaving", "select", "addselect",
-		"orderby", "addorderby", "groupby", "addgroupby", "set", "from", "update", "delete", "indexby":
-		return 0, args, true
-	case "add":
-		// add(dqlPartName, dqlPart): the part is query text.
-		return min(1, args), min(2, args), true
-	case "join", "innerjoin", "leftjoin":
-		return 3, min(4, args), true
+// doctrineBuilderText gives the half-open interval and whether the
+// first node can name a root. A short join keeps its start at three.
+func doctrineBuilderText(operation string, args int) (first, end int, root, ok bool) {
+	row, ok := analysispacks.PHPDoctrineBuilderTexts.Get(operation)
+	if !ok {
+		return 0, 0, false, false
 	}
-	return 0, 0, false
-}
-
-// doctrineBuilderRoot reports the operations whose first argument names the
-// root entity of the query.
-func doctrineBuilderRoot(operation string) bool {
-	return operation == "from" || operation == "update" || operation == "delete"
+	switch row.Range {
+	case analysispacks.PHPDoctrinePart:
+		return min(1, args), min(2, args), row.Root, true
+	case analysispacks.PHPDoctrineCondition:
+		return 3, min(4, args), row.Root, true
+	}
+	return 0, args, row.Root, true
 }
 
 // doctrineFluent lists QueryBuilder and Query setters that return the receiver

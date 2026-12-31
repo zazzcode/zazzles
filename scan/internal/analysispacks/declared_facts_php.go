@@ -549,3 +549,35 @@ var PHPDoctrineFluentSetters = declare(lang.PHP, tagSQL, map[string]PHPDoctrineF
 	"enableresultcache": {}, "disableresultcache": {},
 	"setresultcachelifetime": {}, "setresultcacheid": {},
 })
+
+// PHPDoctrineTextRange describes which builder arguments can supply text.
+type PHPDoctrineTextRange uint8
+
+const (
+	// PHPDoctrineAllArgs considers the entire argument list.
+	PHPDoctrineAllArgs PHPDoctrineTextRange = iota
+	// PHPDoctrinePart selects the second argument after the part name.
+	PHPDoctrinePart
+	// PHPDoctrineCondition selects the fourth argument of a join.
+	PHPDoctrineCondition
+)
+
+// PHPDoctrineBuilderText marks a builder operation with a text range.
+// Root marks the methods that name an entity. SelectFunction is the
+// separate startup choice for reading functions by the operation name.
+type PHPDoctrineBuilderText struct {
+	Range                PHPDoctrineTextRange
+	Root, SelectFunction bool
+}
+
+// PHPDoctrineBuilderTexts describes the existing builder text methods.
+var PHPDoctrineBuilderTexts = declare(lang.PHP, tagSQL, map[string]PHPDoctrineBuilderText{
+	"where": {SelectFunction: true}, "andwhere": {SelectFunction: true}, "orwhere": {SelectFunction: true},
+	"having": {SelectFunction: true}, "andhaving": {SelectFunction: true}, "orhaving": {SelectFunction: true},
+	"orderby": {SelectFunction: true}, "addorderby": {SelectFunction: true},
+	"groupby": {SelectFunction: true}, "addgroupby": {SelectFunction: true},
+	"select": {}, "addselect": {}, "set": {}, "indexby": {},
+	"from": {Root: true}, "update": {Root: true}, "delete": {Root: true},
+	"add":  {Range: PHPDoctrinePart},
+	"join": {Range: PHPDoctrineCondition}, "innerjoin": {Range: PHPDoctrineCondition}, "leftjoin": {Range: PHPDoctrineCondition},
+})

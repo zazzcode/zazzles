@@ -381,6 +381,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-12-31 · [Declared facts 64 — Java implicit type names](initiatives/scan-declared-facts/64-java-implicit-types.md) · In review ([#1044](https://github.com/zazzcode/zazzles/pull/1044))
 - 2026-12-31 · [Declared facts 65 — Java interpreter names](initiatives/scan-declared-facts/65-java-interpreter-names.md) · In review ([#1045](https://github.com/zazzcode/zazzles/pull/1045))
 - 2026-12-31 · [Declared facts 66 — PHP Doctrine fluent setters](initiatives/scan-declared-facts/66-php-doctrine-setters.md) · In review ([#1046](https://github.com/zazzcode/zazzles/pull/1046))
+- 2026-12-31 · [Declared facts 67 — PHP Doctrine builder text and roots](initiatives/scan-declared-facts/67-php-doctrine-builder.md) · In review ([#1047](https://github.com/zazzcode/zazzles/pull/1047))
 - 2026-12-30 · [Declared facts 38 — JavaScript database package names](initiatives/scan-declared-facts/38-js-store-packages.md) · In review ([#977](https://github.com/zazzcode/zazzles/pull/977))
 - 2026-12-30 · [Declared facts 39 — JavaScript Prisma method names](initiatives/scan-declared-facts/39-js-prisma-methods.md) · In review ([#978](https://github.com/zazzcode/zazzles/pull/978))
 - 2026-12-30 · [Declared facts 40 — JavaScript model write names](initiatives/scan-declared-facts/40-js-model-writes.md) · In review ([#979](https://github.com/zazzcode/zazzles/pull/979))

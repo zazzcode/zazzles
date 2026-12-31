@@ -18,6 +18,7 @@ func expectedDeclaredCounts() map[string]int {
 		"php/callback/PHPCallback":                       37,
 		"php/input/PHPSymfonyInputMethod":                30,
 		"php/sql/PHPMySQLiCall":                          10,
+		"php/sql/PHPDoctrineBuilderText":                 21,
 		"php/sql/PHPDoctrineFluentSetter":                19,
 		"php/path/PHPFileCall":                           6,
 		"php/content_effect/PHPUnknownStringEffect":      6,

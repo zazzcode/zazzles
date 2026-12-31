@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/zazzcode/zazzles/audit/internal/schema"
 	"github.com/zazzcode/zazzles/internal/planpage"
 	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
@@ -181,4 +182,120 @@ func TestReportDrawsTheWork(t *testing.T) {
 			t.Errorf("stderr %q", got.stderr)
 		}
 	})
+}
+
+// The published sample shows the page after the work, and the record that it is drawn from.
+func TestAuditPlanningGalleryAfterTheWork(t *testing.T) {
+	sample := filepath.Join("..", "..", "docs", "samples", "dependency-audit", "vuln-yarn-classic")
+	work := get(t, filepath.Join(sample, "after-the-work", planWorkName))
+	if err := schema.Validate(schema.RemediationWork, work, schema.Current); err != nil {
+		t.Fatal(err)
+	}
+	out := t.TempDir()
+	for name, data := range map[string][]byte{planName: get(t, filepath.Join(sample, planName)), planWorkName: work} {
+		if err := os.WriteFile(filepath.Join(out, name), data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var page bytes.Buffer
+	if err := drawPlanWork(out, &page); err != nil {
+		t.Fatal(err)
+	}
+	sampleFile(t, filepath.Join(sample, "after-the-work", planPageName), page.Bytes())
+}
+
+// The schema has the fields, states and results that the reader has, and the list in every published page fits it.
+func TestSchemaOfTheWork(t *testing.T) {
+	if name, ok := schema.ForIdentifier(remediationplan.WorkSchema); !ok || name != schema.RemediationWork {
+		t.Errorf("%s has the schema %q", remediationplan.WorkSchema, name)
+	}
+	request := func(change func(*remediationplan.Request)) error {
+		r := remediationplan.Request{Unit: "tests", Name: "Pull request 1 of 1", Title: "Working tests", State: remediationplan.WorkOpen, Number: 7,
+			URL: "https://git.example/app/pull/7", Tests: remediationplan.TestsNotRun, Note: "Begun."}
+		change(&r)
+		data, err := json.Marshal(remediationplan.Work{About: "For who reads it.", Schema: remediationplan.WorkSchema, PlanSHA256: strings.Repeat("a", 64), ReadAt: "2026-12-30T12:00:00Z",
+			Projects: []remediationplan.WorkProject{{Dir: ".", Ecosystem: "npm", Requests: []remediationplan.Request{r}}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return schema.Validate(schema.RemediationWork, data, schema.Current)
+	}
+	for _, state := range []string{remediationplan.WorkPlanned, remediationplan.WorkOpen, remediationplan.WorkReady, remediationplan.WorkMerged, remediationplan.WorkClosed, remediationplan.WorkNotMade} {
+		if err := request(func(r *remediationplan.Request) { r.State = state }); err != nil {
+			t.Errorf("state %s: %v", state, err)
+		}
+	}
+	for _, result := range []string{remediationplan.TestsPassed, remediationplan.TestsFailed, remediationplan.TestsNotRun} {
+		if err := request(func(r *remediationplan.Request) { r.Tests = result }); err != nil {
+			t.Errorf("tests %s: %v", result, err)
+		}
+	}
+	for name, change := range map[string]func(*remediationplan.Request){
+		"state":   func(r *remediationplan.Request) { r.State = "Merged" },
+		"tests":   func(r *remediationplan.Request) { r.Tests = "green" },
+		"address": func(r *remediationplan.Request) { r.URL = "https://git.example/app/pull/7?token=1" },
+	} {
+		if request(change) == nil {
+			t.Errorf("the schema takes a wrong %s", name)
+		}
+	}
+	// The schema writes out the two forms that the reader has. "" stands for a link or a time that is not there yet.
+	var document struct {
+		Properties map[string]struct{ Pattern string }
+		Defs       map[string]struct {
+			Properties map[string]struct{ Pattern string }
+		} `json:"$defs"`
+	}
+	if err := json.Unmarshal(get(t, filepath.Join("..", "schema", schema.RemediationWork)), &document); err != nil {
+		t.Fatal(err)
+	}
+	inside := func(form string) string { return strings.TrimSuffix(strings.TrimPrefix(form, "^"), "$") }
+	if got, want := document.Defs["Request"].Properties["url"].Pattern, "^("+remediationplan.NoAddress+"|"+inside(remediationplan.AddressForm)+")?$"; got != want {
+		t.Errorf("the schema has the address form %s, want %s", got, want)
+	}
+	if got, want := document.Properties["read_at"].Pattern, "^("+inside(remediationplan.TimeForm)+")?$"; got != want {
+		t.Errorf("the schema has the time form %s, want %s", got, want)
+	}
+	// An address and a time that the reader takes fit the schema, and one that it refuses does not.
+	plan := get(t, filepath.Join("..", "..", "docs", "samples", "dependency-audit", "vuln-yarn-classic", planName))
+	agrees := func(name, address, at string, taken bool) {
+		record, work := workOn(t, plan)
+		work.ReadAt, work.Projects[0].Requests[0].URL = at, address
+		data := encodedWork(t, work)
+		read, err := remediationplan.DecodeWork(data)
+		if err == nil {
+			err = read.Check(record)
+		}
+		if fits := schema.Validate(schema.RemediationWork, data, schema.Current); (err == nil) != taken || (fits == nil) != taken {
+			t.Errorf("%s: the reader says %v and the schema %v, want taken %t", name, err, fits, taken)
+		}
+	}
+	const noon = "2026-12-30T12:00:00Z"
+	for _, address := range []string{"", "https://git.example/@team/app/pull/7", "https://git.example:8443/my%20app/pull/7/"} {
+		agrees(address, address, noon, true)
+	}
+	for _, address := range []string{"HTTPS://git.example/pull/7", "http://git.example/pull/7", "https://a@git.example/pull/7", "https://git.example/my app/pull/7", "https://git.example/%zz/pull/7",
+		"https://git.example/pull/7#a", "https://git.example/\\pull/7", "https://"} {
+		agrees(address, address, noon, false)
+	}
+	for at, taken := range map[string]bool{"2026-12-30T12:00:00+00:00": true, "2026-12-30T12:00:00.25Z": true, "2026-12-30T12:00:00+01:00": false, "2026-12-30T9:00:00Z": false, "2026-12-30": false, "today": false} {
+		agrees(at, "", at, taken)
+	}
+	pages, err := filepath.Glob(filepath.Join("..", "..", "docs", "samples", "dependency-audit", "*", planPageName))
+	if err != nil || len(pages) == 0 {
+		t.Fatal("no published page", err)
+	}
+	for _, page := range pages {
+		list, err := planpage.ReadList(get(t, page))
+		if err != nil || list == nil {
+			t.Fatal(page, err)
+		}
+		data, err := json.Marshal(list)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := schema.Validate(schema.RemediationWork, data, schema.Current); err != nil {
+			t.Errorf("the list in %s: %v", page, err)
+		}
+	}
 }

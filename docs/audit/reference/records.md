@@ -186,7 +186,8 @@ jq -c '.projects[] | {dir, source, no_plan: .no_plan.reason}' <run folder>/remed
 
 ### The record of the work
 
-`remediation-work.json` (schema `zazzles.remediation.plan-work/v2`) says what became of each planned pull request. It
+`remediation-work.json` (schema `zazzles.remediation.plan-work/v2`, [file](../schema/zazzles.remediation.plan-work.v2.schema.json),
+[example](../../samples/dependency-audit/vuln-yarn-classic/after-the-work/remediation-work.json)) says what became of each planned pull request. It
 stands beside `remediation-plan.json`. Audit reads it and never writes, changes or checks it against the pull
 requests. Only `audit report` reads it, to draw [the page after the work](../guides/remediation-plan.md#after-the-work).
 Nothing in Zazzles writes it yet.

@@ -138,10 +138,36 @@ func expectOnlyFindings(t *testing.T, doc string) {
 
 func TestReportShowsOnlyFindings(t *testing.T) {
 	parallel(t)
-	commands := 0
+	commands, drivers, ranges := 0, 0, 0
 	savedReports(t, func(t *testing.T, r drawnReport) {
 		expectOnlyFindings(t, r.doc)
 		text := html.UnescapeString(r.doc)
+		if r.findings.Platform != nil {
+			// A proposed driver can have the version of an installed one, so the rows are counted.
+			installed := map[string]int{}
+			for _, row := range r.findings.Platform.Compatibility {
+				installed[compatibilityRow(row)] += 0
+				if row.Candidate {
+					drivers++
+				} else {
+					installed[compatibilityRow(row)]++
+				}
+			}
+			for row, n := range installed {
+				if got := strings.Count(text, row); got != n {
+					t.Errorf("the report has %d rows %q for %d installed drivers", got, row, n)
+				}
+			}
+		}
+		today, proposed := requiredRanges(r)
+		for _, line := range proposed {
+			if slices.ContainsFunc(today, func(have requiredRange) bool { return have.text == line.text }) {
+				continue
+			}
+			if ranges++; strings.Contains(text, line.text) {
+				t.Errorf("the report has the range of a proposed release %q", line.text)
+			}
+		}
 		for _, record := range r.records {
 			for _, action := range []*depdigest.Action{record.Action, record.Fallback} {
 				if action == nil {
@@ -156,9 +182,48 @@ func TestReportShowsOnlyFindings(t *testing.T) {
 			}
 		}
 	})
-	if commands == 0 {
-		t.Error("no saved audit records a command, so the check of the commands shows nothing")
+	if commands == 0 || drivers == 0 || ranges == 0 {
+		t.Errorf("the saved audits have %d commands, %d proposed drivers and %d ranges of proposed releases, so a check shows nothing", commands, drivers, ranges)
 	}
+}
+
+// compatibilityRow is the start of a driver's row in the compatibility table.
+func compatibilityRow(c model.PlatformCompatibility) string {
+	return "<td>" + c.Project + " · <code>" + c.Package + " " + c.DriverVersion + "</code>"
+}
+
+// requiredRange is what a package on the way requires of an affected package below a direct dependency.
+type requiredRange struct{ dir, dependency, text string }
+
+// requiredRanges gives the ranges of the saved recommendations: those of installed releases, and those of
+// releases that a recommendation proposes.
+func requiredRanges(r drawnReport) (today, proposed []requiredRange) {
+	for _, p := range r.projects {
+		if p.Recommendations == nil {
+			continue
+		}
+		for _, saved := range *p.Recommendations {
+			for _, copy := range slices.Concat(saved.Covered, saved.Remaining) {
+				for _, edge := range copy.Selectors {
+					if edge.From == "" || edge.Range == "" {
+						continue
+					}
+					line := requiredRange{p.Dir, saved.Controller.Name, " → " + edge.Name + " " + edge.Range + " ("}
+					if from, _, peers := strings.Cut(edge.From, "("); peers {
+						line.text = from + line.text
+					} else {
+						line.text = edge.From + line.text
+					}
+					if slices.ContainsFunc(saved.Actions, func(a facts.RecommendationAction) bool { return a.Location == edge.From && a.Target != "" }) {
+						proposed = append(proposed, line)
+					} else {
+						today = append(today, line)
+					}
+				}
+			}
+		}
+	}
+	return today, proposed
 }
 
 // block gives the part of a page from the first place of start to the next place of end.
@@ -197,6 +262,7 @@ func TestReportShowsEveryFinding(t *testing.T) {
 		c.instances(r)
 		c.directDependencies(r)
 		c.runtimes(r)
+		c.servicesAndUpdates(r)
 		// That the optional check of maintenance did not run is a limit of the audit, so the page says it.
 		if !slices.ContainsFunc(r.findings.Projects, func(p model.Project) bool { return p.Maintenance != nil }) {
 			c.has("missing check", "package maintenance", reportSection(t, r.doc, "maintenance"), " was collected.")
@@ -204,7 +270,7 @@ func TestReportShowsEveryFinding(t *testing.T) {
 	})
 	for _, kind := range []string{"version", "scope", "severity", "recorded fix", "path", "advisory", "advisory ID", "advisory title", "score",
 		"affected range", "patched range", "fixed version", "instance location", "deprecated release", "abandoned package", "replacement",
-		"declared range", "installed version", "runtime status", "runtime end", "missing check"} {
+		"declared range", "installed version", "required range", "runtime status", "runtime end", "service end", "driver compatibility", "available update", "missing check"} {
 		if count[kind] == 0 {
 			t.Errorf("no saved audit has a fact of the kind %q, so nothing shows that the report keeps it", kind)
 		}
@@ -335,9 +401,14 @@ func (c factCheck) directDependencies(r drawnReport) {
 	list := usesList.FindString(r.doc)
 	// Several manifests of a project can declare a package. Each has its own entry.
 	entries := func(dir, name string) (found string) {
+		on := false
 		for _, item := range strings.Split(list, "<li>")[min(1, strings.Count(list, "<li>")):] {
 			start := "<code>" + html.EscapeString(dir) + "</code> · <strong>" + html.EscapeString(name)
-			if strings.HasPrefix(item, start+" ") || strings.HasPrefix(item, start+"</strong>") {
+			// An item without a name belongs to the entry before it.
+			if strings.Contains(item, "</code> · <strong>") {
+				on = strings.HasPrefix(item, start+" ") || strings.HasPrefix(item, start+"</strong>")
+			}
+			if on {
 				found += item
 			}
 		}
@@ -356,6 +427,10 @@ func (c factCheck) directDependencies(r drawnReport) {
 			c.has("deprecated release", record.ID, block(r.doc, "<p data-deprecated>"+html.EscapeString(record.Project.Dir)+" · "+html.EscapeString(record.Name)+" ", "</p>"), "Installed release deprecated")
 		}
 	}
+	today, _ := requiredRanges(r)
+	for _, line := range today {
+		c.has("required range", line.dir+" "+line.dependency, entries(line.dir, line.dependency), line.text)
+	}
 	for _, p := range r.projects {
 		if p.Recommendations == nil {
 			continue
@@ -364,6 +439,37 @@ func (c factCheck) directDependencies(r drawnReport) {
 			if saved.Controller.Manifest != "" && saved.Controller.Range != "" {
 				c.has("declared range", p.Dir+" "+saved.Controller.Name, entries(p.Dir, saved.Controller.Name), "declared <code>"+saved.Controller.Range+"</code>")
 			}
+		}
+	}
+}
+
+// servicesAndUpdates checks the database servers, the installed drivers and the newer releases of packages.
+func (c factCheck) servicesAndUpdates(r drawnReport) {
+	c.t.Helper()
+	if platform := r.findings.Platform; platform != nil {
+		part := reportSection(c.t, r.doc, "services")
+		for _, s := range platform.Services {
+			row := block(part, "<tr><td>"+s.Product+"</td><td>"+html.EscapeString(s.Environment)+"</td>", "</tr>")
+			c.has("service end", s.Product, row, s.EndOfLife)
+		}
+		for _, row := range platform.Compatibility {
+			if !row.Candidate {
+				c.has("driver compatibility", row.Package, part, compatibilityRow(row))
+			}
+		}
+	}
+	for _, p := range r.findings.Projects {
+		if p.Maintenance == nil {
+			continue
+		}
+		for _, pack := range p.Maintenance.Packages {
+			found := ""
+			for _, row := range strings.Split(r.doc, `<td><code class="package-name">`+html.EscapeString(pack.Name)+`</code>`)[1:] {
+				if row, _, _ = strings.Cut(row, "</tr>"); strings.Contains(row, "<code>"+html.EscapeString(pack.Version)+"</code>") {
+					found += row
+				}
+			}
+			c.has("available update", pack.Name+" "+pack.Version, found, pack.Latest)
 		}
 	}
 }

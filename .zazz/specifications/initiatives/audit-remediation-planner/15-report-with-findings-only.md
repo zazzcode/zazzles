@@ -49,6 +49,7 @@ The first line that holds is used. Each is one sentence.
 | The page has steps for every project | "What to do, and in which order: [remediation plan]." |
 | It has steps for some | "What to do for `a` (npm), and why there are no steps for the rest: [remediation plan]." |
 | It has steps for none | "Why there are no steps: [remediation plan]." |
+| The audit has no project | "There are no steps, because this audit has no project: [remediation plan]." |
 | No page, and only ecosystems whose packages come from an inventory | "There is no remediation plan: Audit does not build one for Maven yet." |
 | No page, and the saved options say that neither the audit nor a later step evaluated candidates | "There is no remediation plan: this audit ran without `--remediation-facts`." |
 | No page otherwise | "There is no link to a remediation plan: Audit found no plan page of this audit in the folder of this report." |
@@ -80,6 +81,10 @@ disagree. The lines for each copy ("plan installs …", "left open", "cleared by
 The action table was the only place with the declared range of a direct dependency and, without a plan page, the places in the code. One list
 for all projects takes both: **Direct dependencies that bring in an affected package**, with the installed version, the declared range, the
 scope, the places in the code and the release notes. It keeps the id `uses` and the sentence that a place is a hint.
+
+**Per-dependency detail** had one more fact: the range that a package on the way requires of the affected package. The list now has it, for
+every project. Rule: a range is a fact when the package that requires it keeps its release in that recommendation. The range of a proposed
+release is advice, so it leaves with the proposal.
 
 ### D-6 — Runtime
 
@@ -130,8 +135,8 @@ workspace members and selected copies, coverage, run conditions, evidence, count
 
 | | Criterion | Check |
 | --- | --- | --- |
-| P1 | No report has a part from [What leaves](#what-leaves): none of the ids, `data-record` values and headings, no recorded command, no link to an id that is not on the page | New `TestReportShowsOnlyFindings`, over the 13 samples and the saved bundles in `audit/testdata`, with and without a plan page, for npm, pnpm, Yarn, Python, Composer and Maven |
-| P2 | Every fact of `findings.json` about a vulnerable package is on the page: name, version, scope, severity, recorded fix, paths, each advisory with its IDs, title, score, ranges and fixed versions; each affected copy with its location; deprecated and abandoned packages; each runtime row with its end | New `TestReportShowsEveryFinding`, which reads the data and not a saved page, over the same inputs |
+| P1 | No report has a part from [What leaves](#what-leaves): none of the ids, `data-record` values and headings, no recorded command, no link to an id that is not on the page, no proposed database driver, no range of a proposed release | New `TestReportShowsOnlyFindings`, over the 13 samples and the saved bundles in `audit/testdata`, with and without a plan page, for npm, pnpm, Yarn, Python, Composer and Maven |
+| P2 | Every fact of `findings.json` about a vulnerable package is on the page: name, version, scope, severity, recorded fix, paths, each advisory with its IDs, title, score, ranges and fixed versions; each affected copy with its location; deprecated and abandoned packages; the ranges of [D-5](#d-5--direct-dependencies-keep-what-only-the-action-table-showed); each runtime row and database service with its end; the installed drivers; the available update of a package | New `TestReportShowsEveryFinding`, which reads the data and not a saved page, over the same inputs. No saved audit has an affected package of an image, so `TestImagePackagesStayInTheReport` makes one |
 | P3 | The sentence at the top is the one of [D-2](#d-2--the-sentence-at-the-top) | A table with a case for each row |
 | P4 | [D-3](#d-3--no-fix-available-was-not-true): capital, vuln-symfony and Maven | A table; a control where one advisory of two names a fix |
 | P5 | The data files do not change | Replay of the saved bundles: the four files are byte for byte those of `stage`, except the pointer of [D-9](#d-9--one-pointer-in-summarymd), which has its own test. The existing goldens of `digest.md` and `summary.md` pass unchanged |

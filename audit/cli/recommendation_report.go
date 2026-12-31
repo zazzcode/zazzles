@@ -170,6 +170,7 @@ func projectCandidateView(overview *model.CandidateOverview, entry facts.Project
 		}
 		out.Covered = locationView(recommendation.Covered, entry.ReleaseAge)
 		out.Remaining = locationView(recommendation.Remaining, entry.ReleaseAge)
+		out.Requires = requiredToday(recommendation)
 		overview.Recommendations = append(overview.Recommendations, out)
 	}
 }
@@ -289,6 +290,25 @@ func heldBy(recommendation facts.Recommendation) []string {
 		}
 	}
 	return out
+}
+
+// requiredToday lists what installed packages require of a recommendation's affected copies. Rule: a range is of
+// today only when the recommendation keeps the release of the package that requires it. The range of another
+// release is a proposal. What the project itself declares is not listed.
+func requiredToday(r facts.Recommendation) []string {
+	moved := map[string]bool{"": true}
+	for _, a := range r.Actions {
+		moved[a.Location] = moved[a.Location] || a.Target != ""
+	}
+	var today []facts.Edge
+	for _, copy := range slices.Concat(r.Covered, r.Remaining) {
+		for _, edge := range copy.Selectors {
+			if !moved[edge.From] {
+				today = append(today, edge)
+			}
+		}
+	}
+	return selectorView(today)
 }
 
 func selectorView(edges []facts.Edge) []string {

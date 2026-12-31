@@ -173,6 +173,7 @@ No assertion about a fact becomes weaker. When a test holds both, the part about
 | 15b: the page, its tests, the samples, the standard | `audit-report-page` | 15a | 73, and 13 generated | P1 to P7 |
 | 15c: the guides | `audit-report-guides` | 15b | 11 | The guides name only parts that the page has |
 | 15d: the code that nothing uses any more | `audit-report-unused-code` | 15c | 37 | No published page and no golden changes by a byte |
+| 15e: the header of the plan page, `Zazzles \| Dependency Audit`, asked for by the owner on 2026-12-30 | `audit-report-header` | 15d | 4, and 13 generated | Only the header changes on a page |
 
 The estimate was one pull request of 45 files for 15a to 15c. The build had 97, most of them tests that asked for a part that leaves. 15b
 stays above the warning limit because a section and the tests that ask for it have to leave together.

@@ -708,8 +708,8 @@ The [Agent packet v2](../agent/code-scan-evidence.md#registered-functions) has t
   **Exposed** only), each once, and splits them into entry-specific, shared and in settings.
   **Poor practice** stands in its own separate category tile for weak constructions and hardening
   items (never added to **Findings**). **Review** is visually de-emphasized and leads with
-  unresolved security claims, noting any non-claim observations underneath; a **Why items are in
-  Review** table directly below categorizes every Review record by reason (unresolved security claims
+  unresolved security claims, noting any non-claim observations underneath; a **Code that should be
+  reviewed** table directly below categorizes every Review item by reason (unresolved security claims
   vs observations). **Protected** and **Not applicable** count the other problems, and **Entry
   points** the server and browser entries, with links to their tables. The chips below split
   confirmed findings by result and show **Poor practice** apart, zero included: "Findings 2

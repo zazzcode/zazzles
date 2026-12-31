@@ -306,7 +306,7 @@ func (c factCheck) requiredRanges(r drawnReport) (left int) {
 				c.t.Errorf("%s %s of %s: the page has the required ranges %q, want %q", l.Name, l.Version, p.Dir, got, want)
 			}
 			c.count["required range"] += len(got)
-			for text, on := range map[string]bool{"This list can be incomplete.": len(want) > 0, "Audit recorded no other package that requires it.": len(want) == 0} {
+			for text, on := range map[string]bool{"This list can be incomplete.": len(want) > 0, "Audit recorded no range that another package requires.": len(want) == 0} {
 				if strings.Contains(row, text) != on {
 					c.t.Errorf("%s %s of %s: the page has %q: %t, want %t", l.Name, l.Version, p.Dir, text, !on, on)
 				}
@@ -364,7 +364,7 @@ func TestReportShowsEveryFinding(t *testing.T) {
 	})
 	for _, kind := range []string{"version", "scope", "severity", "recorded fix", "path", "advisory", "advisory ID", "advisory title", "score",
 		"affected range", "patched range", "fixed version", "instance location", "deprecated release", "abandoned package", "replacement",
-		"declared range", "installed version", "required range", "This list can be incomplete.", "Audit recorded no other package that requires it.", "runtime status", "runtime end", "service end", "driver compatibility", "available update", "missing check"} {
+		"declared range", "installed version", "required range", "This list can be incomplete.", "Audit recorded no range that another package requires.", "runtime status", "runtime end", "service end", "driver compatibility", "available update", "missing check"} {
 		if count[kind] == 0 {
 			t.Errorf("no saved audit has a fact of the kind %q, so nothing shows that the report keeps it", kind)
 		}
@@ -388,7 +388,7 @@ func TestAPeerOfTheLockfileIsNotDenied(t *testing.T) {
 	rows := libraryRows(doc, 0, findings(t, out).Projects[0])
 	for _, version := range []string{"0.0.8", "1.2.5"} {
 		row := html.UnescapeString(libraryRow(rows, model.Library{Name: "minimist", Version: version, Scope: "prod"}))
-		if row == "" || strings.Contains(row, "This list can be incomplete.") == strings.Contains(row, "Audit recorded no other package that requires it.") {
+		if row == "" || strings.Contains(row, "This list can be incomplete.") == strings.Contains(row, "Audit recorded no range that another package requires.") {
 			t.Errorf("minimist %s says nothing about what can be missing: %.300q", version, row)
 		}
 	}

@@ -6,6 +6,7 @@ import (
 
 	java "github.com/tree-sitter/tree-sitter-java/bindings/go"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -258,4 +259,16 @@ func TestJavaElementValue(t *testing.T) {
 	}
 }
 
-func elementAlias(key string) string { return key }
+// The caller determines the admissible alias. Keep this test mapping
+// independent of the lookup so a misplaced key is observable.
+func elementAlias(key string) analysispacks.JavaAnnotationElement {
+	switch key {
+	case "name":
+		return analysispacks.JavaNameElement
+	case "path":
+		return analysispacks.JavaPathElement
+	case "urlPatterns":
+		return analysispacks.JavaServletElement
+	}
+	panic("unexpected test alias " + key)
+}

@@ -35,6 +35,7 @@ func expectedDeclaredCounts() map[string]int {
 		"java/name_resolution/JavaObjectMethod":          9,
 		"java/logging/JavaLogMethod":                     8,
 		"java/logging/JavaLoggerFactory":                 1,
+		"java/setting/JavaAnnotationElement":             4,
 
 		"javascript/sql/JSSQLMethod": 7,
 
@@ -106,6 +107,7 @@ var sharedCategories = map[Tag]bool{
 	tagInput:             true,
 	tagEntry:             true,
 	tagNameResolution:    true,
+	tagSetting:           true,
 	TagNumericResult:     true,
 }
 
@@ -141,6 +143,8 @@ func TestDeclaredCategories(t *testing.T) {
 		{lang.Python, tagControlFlow, false, false},
 		{lang.Java, tagNameResolution, true, true},
 		{lang.Java, tagNameResolution, false, false},
+		{lang.Java, tagSetting, true, true},
+		{lang.Java, tagSetting, false, false},
 		{lang.Java, tagEntry, true, true},
 		{lang.Java, tagEntry, false, false},
 		{lang.Java, tagLogging, false, true},

@@ -328,3 +328,31 @@ type JavaLoggerFactory struct{}
 var JavaLoggerFactories = declare(lang.Java, tagLogging, map[string]JavaLoggerFactory{
 	"getLogger": {},
 })
+
+// JavaAnnotationElement identifies which caller can use a named argument.
+// A key unknown to the reader has the zero value.
+type JavaAnnotationElement uint8
+
+const (
+	// JavaDefaultElement supplies a value in all four annotation contexts.
+	JavaDefaultElement JavaAnnotationElement = iota + 1
+	// JavaPathElement supplies a method path or a class prefix.
+	JavaPathElement
+	// JavaNameElement supplies a request parameter or header key.
+	JavaNameElement
+	// JavaServletElement supplies the servlet path.
+	JavaServletElement
+)
+
+// JavaAnnotationElements lets each caller accept its own alias alongside value.
+var JavaAnnotationElements = declare(lang.Java, tagSetting, map[string]JavaAnnotationElement{
+	"value": JavaDefaultElement, "path": JavaPathElement,
+	"name": JavaNameElement, "urlPatterns": JavaServletElement,
+})
+
+const (
+	// JavaServletAnnotationSuffix is removed from the resolved annotation package.
+	JavaServletAnnotationSuffix = ".annotation"
+	// JavaServletHTTPSegment joins the servlet namespace to a parameter type.
+	JavaServletHTTPSegment = ".http."
+)

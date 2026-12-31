@@ -1,11 +1,14 @@
 package langphp
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -46,7 +49,15 @@ func phpIsClosure(n *sitter.Node) bool {
 
 // phpInvokeMethods are the methods that run when an object stands where a function is
 // expected: the one of the language, and the two of the PSR-15 standard.
-var phpInvokeMethods = []string{"__invoke", "handle", "process"}
+var phpInvokeMethods = func() []string {
+	names := analysispacks.PHPInvocationMethods.Names()
+	slices.SortFunc(names, func(a, b string) int {
+		first, _ := analysispacks.PHPInvocationMethods.Get(a)
+		second, _ := analysispacks.PHPInvocationMethods.Get(b)
+		return cmp.Compare(first, second)
+	})
+	return names
+}()
 
 // classAt returns the class around a node.
 func (s *phpSet) classAt(m *phpModule, n *sitter.Node) *phpClassDecl {

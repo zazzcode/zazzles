@@ -382,6 +382,7 @@ langphp	authorization_guards.go	phpFlow.writesComparedField	get	prefix stripped 
 langphp	authorization_guards.go	phpFlow.writesComparedField	set	the prefix of a setter formed from the field name
 langphp	authorization_plain.go	phpFlow.notePlainSQL	delete	the operation label of a plain SQL deletion
 langphp	authorization_plain.go	phpFlow.notePlainSQL	update	the operation label of a plain SQL update
+langphp	call_index.go	phpSet.computeReference	__invoke	the default method for a class or service reference without an explicit method
 langphp	call_methods.go	phpFlow.methodCall	exec	a method of a database connection
 langphp	call_methods.go	phpFlow.methodCall	execute	the exact method on an ordinary prepared database statement
 langphp	call_methods.go	phpFlow.methodCall	prepare	the empty argument check and three driver branches for ordinary database connections
@@ -403,11 +404,13 @@ langphp	configuration_schedule.go	phpSet.scheduledJobs	from	a word in the source
 langphp	control.go	phpFlow.stmts	execute	the file role of an include statement
 langphp	control.go	phpFlow.stmts	set	a word in the message about possible include paths
 langphp	control.go	phpFlow.stmts	to	the description of an unresolved include path
+langphp	deserialization.go	phpHasDeserializationHook	__invoke	an own method counted among class hooks
 langphp	doctrine_sql.go	phpFlow.doctrineSQLCall	has	word in a receiver resolution message
 langphp	doctrine_sql.go	phpFlow.runDoctrineQuery	execute	the common recorded operation for every Doctrine query terminal
 langphp	doctrine_storage_link.go	phpSet.doctrineWriterCensus	set	a prefix used to recognize entity setters
 langphp	entries.go	phpSet.phpRoutes	file	the symbol kind of a route handler and its server mapping step
 langphp	flow.go	phpFlow.render	file	the evidence kind for a full PHP source file containing inline markup
+langphp	function_danger.go	phpDangerousClasses	process	the name of a class whose construction is itself an operation
 langphp	function_danger.go	phpDangerousNames	exec	the database method in the list of method names used to select functions
 langphp	function_danger.go	phpStatementWord	delete	a substring looked up in SQL statement text
 langphp	function_danger.go	phpStatementWord	exec	a word of SQL statement text
@@ -493,6 +496,8 @@ langphp	symfony_controller.go	phpFlow.symfonyObjectCreation	html	the initial med
 langphp	symfony_controller.go	phpFlow.symfonyResponseContent	html	the media type of a response when its content is set
 langphp	symfony_controller.go	phpFlow.symfonyResponseHeader	set	the method that writes a Symfony response header
 langphp	symfony_controller.go	phpFlow.symfonyResponseMedia	html	the media type returned for an HTML response
+langphp	symfony_route_source.go	symfonyClassRoutes	__invoke	the exact public method for a class route without method routes
+langphp	symfony_routes.go	symfonyProject.routes	__invoke	the default controller method for a configured route with an empty method
 langphp	symfony_routes.go	symfonyProject.routes	to	the explanation of an unresolved route controller
 langphp	twig.go	phpFlow.twigAutoescape	html	a Twig autoescape option
 langphp	twig.go	twigAutoescapeTag	html	the Twig automatic escaping mode selected for a tag
@@ -552,6 +557,7 @@ langpy	wsgi_walk.go	wsgiCallback.call	copy	A copy of an environment mapping
 parse	command_completeness.go	FinishOperandPaths	path	a path in the explanation of unresolved transfers
 parse	command_completeness.go	FinishOperandPaths	raw	a protection label
 parse	command_completeness.go	commandScope	path	a path in the description of the command check
+parse	command_completeness.go	commandScope	process	the description of a verified process API contract
 parse	command_completeness.go	operandPathFacts	path	the heading for operand paths
 parse	configured_logging.go	ConfiguredLogging.Uses	value	a configured value in the log use explanations
 parse	entry_context.go	register	callable	the snapshot label for a lexical handler body

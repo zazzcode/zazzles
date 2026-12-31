@@ -275,11 +275,13 @@ solution (owner, 2026-12-28 and 2026-12-31).
   with the decision, reason, commit when changed and evidence. Explain alternatives.
 - **Written push-back:** for a disputed finding, the author posts evidence (test, measurement
   or contract quote). The **same reviewer** answers first during verification (accepting with
-  reason or holding the ID). If disagreement persists after one exchange, the lead decides
-  narrow implementation or wording disputes (logged on the PR); the **human owner** MUST
-  decide any dispute affecting contract scope, acceptance criteria, existing test expectations
-  or decided product behavior before Ready. A scope conflict or unresolved halt blocks the
-  next pass. No agent can waive a behavioral blocker.
+  reason or holding the ID). If disagreement persists after one exchange, an **uninvolved
+  lead** decides narrow implementation or wording disputes (logged on the PR); if the lead
+  acted as author or fixer for the disputed item, it MUST NOT decide its own challenge and
+  MUST escalate to the human owner or an uninvolved lead. The **human owner** MUST decide any
+  dispute affecting contract scope, acceptance criteria, existing test expectations or decided
+  product behavior before Ready. A scope conflict or unresolved halt blocks the next pass. No
+  agent can waive a behavioral blocker.
 
 ### Desired ✅
 
@@ -335,19 +337,22 @@ run side by side. Different pull requests may be reviewed at the same time.
   - **Doc/prose-only PRs** (no code, test or executable-command changes): one clean full Pass 1
     (or Pass 1 + same-reviewer/lead line-by-line verification of fixes) is sufficient unless
     Pass 1 uncovered structural, operational or policy defects.
-  - **Code/behavior PRs** require a **triggered fresh Pass 2** whenever: (1) Pass 1 was clean
-    (ensuring two independent perspectives on code), (2) a fix changed production code, test
-    assertions or executable evidence/timing calculations, (3) Pass 1 found a structural/approach
-    defect, (4) the PR is large/high-risk (~800+ changed code lines, new status-deciding rule or
-    shared walk, Critical/Large-exception tier, or security/data/saved-format contract), or
-    (5) the base/parent changed outside trivial integration merges.
+  - **Code/behavior PRs** require a **triggered fresh Pass 2** whenever: (1) only one fresh
+    pass has completed on a code/behavior PR (ensuring at least two independent perspectives,
+    including when Pass 1 was clean or found only text/metadata-only pebbles), (2) a fix
+    changed production code, test assertions or executable evidence/timing calculations,
+    (3) Pass 1 found a structural/approach defect, (4) the PR is large/high-risk (~800+ changed
+    code lines, new status-deciding rule or shared walk, Critical/Large-exception tier, or
+    security/data/saved-format contract), or (5) the base/parent changed outside trivial
+    integration merges.
   - Merging `stage` or the parent branch with no semantic conflict (or keeping both sides of an
     index) does not trigger another pass; any other conflict resolution does. A `[sand]` left in
     place needs no pass; fixing it after all triggers verification. End every outcome comment
     with one line per pass so far: head commit and counts per size.
 - **Fourth-pass cap and hard stop.** Pass 4 is allowed as a final cleanup or verification pass:
   - If **Pass 4 is clean** (`0` boulders/rocks/pebbles, green CI, no pending owner challenges
-    or holds), the lead MAY mark the draft **Ready automatically** and include the pass summary.
+    or holds), the lead MUST mark the draft **Ready automatically** (unless the owner asks to
+    wait) and include the pass summary.
   - If **Pass 4 still has any open blocker**, **hard stop in Draft** and ask the owner. Never
     start Pass 5+ automatically. Post the outcome, explain what failed to converge (approach
     flaw, scope mismatch or missing requirement), and recommend simplifying, splitting,
@@ -411,12 +416,14 @@ Author fixes both in commit B, runs mdlint/docguard, same reviewer verifies line
   - Run `git diff "$BASE"...HEAD -- '*_test.go' '*testdata*'` (plus test helpers and CI test
     selection); if existing coverage changed, put the mandatory
     [test change alert](#test-change-alert) on **line 1** of the PR body.
-  - Check commit trailers (`git show -s --format=%B HEAD | git interpret-trailers --parse`)
+  - Check commit trailers across the full PR range
+    (`git log "$BASE"..HEAD --format='%h %s%n%(trailers:only)'`)
     when [Codex contribution credit](#codex-contribution-credit) or another trailer applies.
   - Run `go run ./tools/mdlint -base "$BASE"` and `go test ./tools/docguard -count=1` for doc
-    or skill changes, and verify any shell verification blocks published in the PR body
-    (`bash -n` on the live body, literal insertion for `$`-anchored Go test patterns, and confirm
-    selected tests/benchmarks produced nonempty output).
+    or skill changes, and verify any fenced shell verification blocks published in the PR body
+    (extract each shell block from the read-back PR body and run `bash -n`, use literal
+    insertion for `$`-anchored Go test patterns, and confirm selected tests/benchmarks produced
+    nonempty output).
 - **Read-only sandbox loopback note (`pr-review`).** Go tests that bind `127.0.0.1` via
   `httptest.NewServer` (for example `scan/cli` parity tests such as
   `TestOperationFunctionParity`) fail inside read-only reviewer sandboxes that block loopback

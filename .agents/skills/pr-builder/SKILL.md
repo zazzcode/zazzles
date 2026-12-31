@@ -35,7 +35,7 @@ Before opening or refreshing a draft against its pinned base commit, run the rep
 1. **Title & scope labels:** Verify any required title prefixes or scope labels against the repository's canonical PR standard (never invent a label).
 2. **PR size count:** Run the project's size counter (or raw changed-file count when none exists) against the pinned base and include the summary line beside the planned estimate.
 3. **Existing test changes:** Diff test files, fixtures, test helpers and CI test selection against the pinned base (for example `git diff <base>...HEAD -- '*test*' '*testdata*'`). If existing coverage changed, put the repository's required test-change alert on **line 1** of the PR body.
-4. **Commit trailers:** Inspect commit trailers (for example `git show -s --format=%B HEAD | git interpret-trailers --parse`) when the project requires co-author or attribution trailers.
+4. **Commit trailers:** Inspect commit trailers across all commits in the PR range (for example `git log <base>..HEAD --format='%h %s%n%(trailers:only)'`) when the project requires co-author or attribution trailers.
 5. **Docs & published commands:** Run the repo's documentation/markdown checks on changed docs, insert shell blocks literally so special characters (`$`) are not interpolated, read back any published verification commands, check shell syntax (`bash -n`), and confirm selected tests or benchmarks ran with nonempty output.
 
 ## Mission

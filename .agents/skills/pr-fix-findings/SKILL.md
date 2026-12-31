@@ -10,8 +10,8 @@ description: "Verify, fix or challenge existing PR feedback as the author or a n
 Verify the review. Post one outcome comment per pass linking the original
 review and covering every finding ID. For disputed items, post written
 push-back with evidence for the same reviewer to answer first, escalating
-unresolved disputes to the lead (narrow choices) or human owner (contract
-scope, acceptance criteria, test expectations or product behavior).
+unresolved disputes to an uninvolved lead (narrow choices) or human owner (contract
+scope, acceptance criteria, test expectations, product behavior or lead-authored challenges).
 **The author (context intact) is the default fixer**; when another non-reviewer
 fixes instead, require the author's deliberate scope limits and fix only the
 listed IDs. Never review your own repair or decide your own disputed rejection.
@@ -78,11 +78,14 @@ Leave draft status unchanged and start no review yourself.
 | Extension | A new capability beyond the contract | Give the lead the case, checked example, current and expected behavior and an approach. Record the issue link or pending action. |
 | Recheck | Unexpected [changed comparison](../pr-review-fix-loop/SKILL.md#changed-comparison) | Keep the ID open with the reason for a fresh review |
 | Held | A limit or owner decision blocks action | Record what remains and why |
-| Challenged | Evidence contradicts the claim | Post written push-back with evidence (test, measurement or contract quote). The same reviewer answers first during verification; unresolved disputes escalate to the lead (narrow choices) or human owner (scope, tests or product behavior). |
+| Challenged | Evidence contradicts the claim | Post written push-back with evidence (test, measurement or contract quote). The same reviewer answers first during verification; unresolved disputes escalate to an uninvolved lead (narrow choices) or human owner (scope, tests, product behavior or lead-authored challenges). |
 
-No blocking finding can be deferred. Keep it open until verified fixed or
-the human owner accepts the rejection. An agent who committed the change
-cannot decide its own challenge.
+No blocking finding can be deferred. Keep it open until verified fixed,
+accepted by the same reviewer on written push-back, decided by an uninvolved
+lead (narrow implementation/wording disputes only), or accepted by the human
+owner (required for contract scope, acceptance criteria, test expectations,
+product behavior, or any challenge where the lead acted as author or fixer).
+An agent who authored or committed the change cannot decide its own challenge.
 
 ## Where to work
 
@@ -130,9 +133,10 @@ upward by merging and reruns affected gates. Never force-push.
    (test, measurement or contract quote), the cost of making the requested change,
    and your recommendation. The **same reviewer** answers first during verification
    (accepting with reason or holding the ID). If disagreement persists after one
-   exchange, escalate to the lead for narrow implementation/wording disputes
-   (logged on the PR), or to the **human owner** for any dispute affecting contract
-   scope, acceptance criteria, existing test expectations or product behavior.
+   exchange, escalate to an **uninvolved lead** for narrow implementation/wording
+   disputes (logged on the PR), or to the **human owner** for any dispute affecting
+   contract scope, acceptance criteria, existing test expectations, product
+   behavior, or where the lead acted as author or fixer.
    Record each final decision and who made it in a linked reply. If the owner is
    unavailable, publish the completed fixes and mark owner-level challenges as
    awaiting the owner's decision.

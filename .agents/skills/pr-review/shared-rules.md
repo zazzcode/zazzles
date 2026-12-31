@@ -23,7 +23,10 @@ dependencies even if the failing file is untouched. Report any baseline failure.
 
 Lead with actionable findings, not a summary. Tag **every** finding with the team's geological sizing analogy. The tag
 encodes the finding's **severity, importance, impact, and blast radius**, and draws a sharp line: a finding either
-**must be fixed** (blocks approval) or it is the **author's discretion** (does not block). For a disputed finding, preserve the block until the owner accepts an evidence-backed rejection.
+**must be fixed** (blocks approval) or it is the **author's discretion** (does not block). For a disputed finding, preserve the block until the same reviewer accepts
+written push-back, an uninvolved lead decides a narrow implementation/wording dispute, or the human owner accepts an
+evidence-backed rejection (required for scope, acceptance criteria, test expectations, product behavior or lead-authored
+challenges).
 
 - **`[boulder]`** — critical: data loss, security vulnerability, production outage, a broken core flow, or a severe
   unbounded performance/latency regression; large blast radius. **Must be fixed to gain approval.**

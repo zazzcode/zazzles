@@ -24,7 +24,7 @@ Stop and wait at these points. Everything between them goes on without asking.
 |---|---|
 | Start | The scope below, confirmed once |
 | Each recommendation | One decision, before the next one is shown |
-| A decision is missing, agreed wording turns out wrong, an accepted item is too large, a review finding is rejected, or a PR reaches the review cap | A decision for that item; other items go on |
+| A decision is missing, agreed wording turns out wrong, an accepted item is too large, a review finding is rejected, or a PR reaches the review cap with open blockers | A decision for that item; other items go on |
 | A paid model call, such as a judged scan | Their word for that scope, as [AGENTS.md](../../../AGENTS.md#credentials-and-live-model-calls) says |
 | Merge | The owner merges. Agents never do |
 | Next run | Their word, after the merges |
@@ -59,7 +59,7 @@ Read it before phase 1, 3 or 6. Files without a folder are in the [loop folder](
 | 4 Order | The list | Lead | `decisions.md`, all rows `open` | - |
 | 5 Discuss | One recommendation, its evidence, current `stage` | Lead and owner | Decision and record in `decisions.md` | Every recommendation |
 | 6 Build | Accepted records, builder brief | Builders | Draft pull requests in zazzles, or issues | Missing decisions; issue or not |
-| 7 Review and fix | Each draft | Its builder, independent reviewers | Review and fix comments on the pull request | Rejected findings and the review limit |
+| 7 Review and fix | Each draft | Its builder, independent reviewers | Review and fix comments on the pull request | Rejected findings and open blockers at the review limit |
 | 8 Finish | Reviewed drafts | Lead and builders | Verified PR states, `final-report.md` with merge order, `handover.md` | Merges |
 | 9 Run again | `handover.md`, `test-bench.md`, new zazzles commit | Lead of a new session, new agents | `comparison.md`, then a new list | Go for the next run |
 
@@ -173,7 +173,8 @@ Read [how to discuss a recommendation](references/discussion.md) before the firs
 
 The builder leads [pr-review-fix-loop](../pr-review-fix-loop/SKILL.md) for each draft. Finish the passes before
 stacking the next PR. Pause at Ready for phase 8. You create issues for extensions and take
-rejected findings and every review-limit checkpoint to the owner, even on a clean pass.
+unresolved challenges and any open blockers at the review limit to the owner (a clean fourth
+pass still proceeds to phase 8 and Ready).
 
 ### 8. Finish
 

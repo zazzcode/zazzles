@@ -13,9 +13,9 @@ three existing pull request skills no longer contradict the repository's rules.
 2. The [PR process](../../standards/pr-process.md) sets local limits, pass triggers and Ready
    conditions. Target convergence is 1 pass for doc/prose-only PRs and 2–3 passes for
    code/behavior PRs, with a four-pass cap (portable default when absent). A clean fourth pass
-   with green checks and no open holds MAY proceed to Ready automatically; any open blocker
-   after the fourth pass hard-stops in Draft for an owner decision. The models and optional
-   cross-model rotation stand only in
+   with green checks and no open holds MUST proceed to Ready automatically (unless the owner
+   asks to wait); any open blocker after the fourth pass hard-stops in Draft for an owner
+   decision. The models and optional cross-model rotation stand only in
    [models for each role](../../standards/project-preferences.md#models-for-each-role).
    [Startup](../../../AGENTS.md#load-context-by-task) supplies both to the portable skills.
 3. Pass 1 and every triggered fresh pass get a fresh independent reviewer subagent, including
@@ -63,7 +63,7 @@ Estimate 13 files plus three bundled references added in review. No product mile
 | Pass 1 and every triggered fresh pass use a fresh reviewer. Same-reviewer verification keeps Pass 1 context intact for verifying fixes and answering push-back without reopening settled prose. Completing a missing axis uses the same pass number | 1, 3 |
 | Refuse the author, a fixer, the lead or a previous reviewer for a new pass. Refuse any reviewer as fixer, even when invoked directly. No eligible reviewer leaves a draft | 3 |
 | Confirm the independent report before edits. Recover a failed post or a push without a reply. Match each outcome to the original ID and review link, including both axes at one location | 1, 3 |
-| Accept an alternative that proves the same result and preserves a control. A challenge with evidence awaits the owner. A scope conflict stops affected work. Neither permits Ready | 3, 4 |
+| Accept an alternative that proves the same result and preserves a control. Written push-back goes to the same reviewer first; unresolved narrow choices go to an uninvolved lead, while scope, test-expectation, product-behavior or lead-authored challenges await the owner. A scope conflict stops affected work. Unresolved challenges never permit Ready | 3, 4 |
 | Distinguish a repeated assumption from new findings and owner steering. Keep sand optional and extensions separate. Show the two posts on this PR | 3, 8 |
 | Copy only the four folders. Check every link, header, template and brief in isolation. Walk through a draft with no local policy and one with Zazzles rules. Verify fallbacks and retained local gates | 8, 10 |
 | After a fix, the next reviewer verifies it and the full change. A clean series needs no artificial fix | 2, 3 |

@@ -105,7 +105,7 @@ Setup: fresh Astra reviewers, author/lead fixed with context intact.
   [#1005](https://github.com/zazzcode/zazzles/pull/1005#issuecomment-8232269057) caught a
   missing `Co-authored-by: Codex` commit trailer on a documentation PR.
 
-### 4. December 30: Reviewer-prompt trial (#1007, #1009, #1010, #1015 + C50–C53)
+### 4. December 30: Reviewer-prompt trial (#1007, #1009, #1010, #1015 and pre-draft contract reviews)
 
 All three code PRs converged in **2–3 passes** ([#1007](https://github.com/zazzcode/zazzles/pull/1007): 3,
 [#1009](https://github.com/zazzcode/zazzles/pull/1009): 2,

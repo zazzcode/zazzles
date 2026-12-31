@@ -339,6 +339,9 @@ func TestListIsKept(t *testing.T) {
 	utf16 := func(first, second int) string {
 		var b strings.Builder
 		for _, r := range after {
+			if r > 127 {
+				continue // Its bytes alone could give the page away.
+			}
 			pair := [2]byte{byte(r), byte(r >> 8)}
 			b.WriteByte(pair[first])
 			b.WriteByte(pair[second])

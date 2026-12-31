@@ -8,6 +8,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -422,7 +423,7 @@ func (s *pythonSet) routeFromRegistration(reg pythonRegistration, handler *sitte
 	r.Steps = []analysis.Step{{Kind: "registration", Symbol: analysis.Symbol{Name: pyText(m, fn), Kind: "decorator", Span: parse.Span(m.file, d)}}, {Kind: "handler", Symbol: r.Handler}}
 	pr := pythonRoute{route: r, module: m, fn: handler, decorator: call, receiver: recv, html: recv.kind == "flask"}
 	if v := pyKeywordIn(m, call, "response_class"); v != nil {
-		pr.html = s.qualified(m, pyText(m, v)) == "fastapi.responses.HTMLResponse"
+		pr.html = s.qualified(m, pyText(m, v)) == analysispacks.PythonFastAPIHTMLResponse
 	}
 	if recv.uncertain {
 		pr.gaps = append(pr.gaps, analysis.Gap{Kind: "render_configuration_unresolved", Detail: "dynamic receiver/template settings", At: r.Registration})

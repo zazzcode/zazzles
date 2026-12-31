@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -24,7 +25,7 @@ func (s *pythonSet) formPolicies(r pythonRoute) []analysis.Evidence {
 	var result []analysis.Evidence
 	seen := map[string]bool{}
 	pyWalk(r.fn.ChildByFieldName("body"), func(n *sitter.Node) {
-		if n.Kind() != "call" || s.qualified(r.module, pyText(r.module, n.ChildByFieldName("function"))) != "flask.render_template" {
+		if n.Kind() != "call" || s.qualified(r.module, pyText(r.module, n.ChildByFieldName("function"))) != analysispacks.PythonFlaskRenderTemplate {
 			return
 		}
 		args := pyArgs(n)

@@ -382,3 +382,135 @@ type PythonNetworkRoot struct{}
 var PythonNetworkRoots = declare(lang.Python, tagSSRF, map[string]PythonNetworkRoot{
 	PythonURLOpen: {},
 })
+
+// PythonFrameworkInput identifies a framework call that reads request data.
+type PythonFrameworkInput struct{}
+
+const (
+	// PythonFlaskRequestJSON reads the JSON request body.
+	PythonFlaskRequestJSON = "flask.request.get_json"
+)
+
+var pythonFrameworkInputs = declare(lang.Python, tagInput, map[string]PythonFrameworkInput{
+	PythonFlaskRequestJSON: {},
+})
+
+// PythonConnectionCall identifies a constructor that supplies a database driver.
+type PythonConnectionCall struct{}
+
+const (
+	// PythonSQLiteConnect binds a connection to the sqlite3 driver.
+	PythonSQLiteConnect = "sqlite3.connect"
+	// PythonPsycopgConnect binds the psycopg driver separately from psycopg2.
+	PythonPsycopgConnect = "psycopg.connect"
+	// PythonPsycopg2Connect retains the psycopg2 driver name for later calls.
+	PythonPsycopg2Connect = "psycopg2.connect"
+	// PythonPyMySQLConnect binds a connection to the pymysql driver.
+	PythonPyMySQLConnect = "pymysql.connect"
+	// PythonMySQLConnectorConnect keeps both parts of the mysql.connector driver name.
+	PythonMySQLConnectorConnect = "mysql.connector.connect"
+)
+
+var pythonConnectionCalls = declare(lang.Python, tagSQL, map[string]PythonConnectionCall{
+	PythonSQLiteConnect:         {},
+	PythonPsycopgConnect:        {},
+	PythonPsycopg2Connect:       {},
+	PythonPyMySQLConnect:        {},
+	PythonMySQLConnectorConnect: {},
+})
+
+// PythonFileResponse identifies a call that serves a file.
+type PythonFileResponse struct{}
+
+const (
+	// PythonFlaskSendFile takes the file as the first argument.
+	PythonFlaskSendFile = "flask.send_file"
+	// PythonFlaskSendFromDirectory takes a directory before the file name.
+	PythonFlaskSendFromDirectory = "flask.send_from_directory"
+	// PythonStarletteFileResponse serves a file without rendering HTML.
+	PythonStarletteFileResponse = "starlette.responses.FileResponse"
+	// PythonFastAPIFileResponse shares the file operand rule with Starlette.
+	PythonFastAPIFileResponse = "fastapi.responses.FileResponse"
+)
+
+var pythonFileResponses = declare(lang.Python, TagPath, map[string]PythonFileResponse{
+	PythonFlaskSendFile:          {},
+	PythonFlaskSendFromDirectory: {},
+	PythonStarletteFileResponse:  {},
+	PythonFastAPIFileResponse:    {},
+})
+
+// PythonTemplateSource identifies a template or environment constructor.
+type PythonTemplateSource struct{}
+
+const (
+	// PythonJinjaEnvironment is also the constructor recognized for file loaders.
+	PythonJinjaEnvironment = "jinja2.Environment"
+	// PythonJinjaModuleEnvironment binds an environment through the environment module.
+	PythonJinjaModuleEnvironment = "jinja2.environment.Environment"
+	// PythonJinjaSandboxedEnvironment binds an environment without assuming escaping.
+	PythonJinjaSandboxedEnvironment = "jinja2.sandbox.SandboxedEnvironment"
+	// PythonJinjaTemplate uses the autoescape option of the template itself.
+	PythonJinjaTemplate = "jinja2.Template"
+)
+
+var pythonTemplateSources = declare(lang.Python, TagCode, map[string]PythonTemplateSource{
+	PythonJinjaEnvironment:          {},
+	PythonJinjaModuleEnvironment:    {},
+	PythonJinjaSandboxedEnvironment: {},
+	PythonJinjaTemplate:             {},
+})
+
+// PythonFrameworkOutput identifies a response, render, encoder or trusted wrapper.
+type PythonFrameworkOutput struct{}
+
+const (
+	// PythonFlaskJSONify marks a JSON response even for a value containing markup.
+	PythonFlaskJSONify = "flask.jsonify"
+	// PythonFlaskRenderTemplate also selects the early return for named templates.
+	PythonFlaskRenderTemplate = "flask.render_template"
+	// PythonMarkupSafeEscape leaves values already marked as markup alone.
+	PythonMarkupSafeEscape = "markupsafe.escape"
+	// PythonHTMLEscape uses the quote option to distinguish text encoding.
+	PythonHTMLEscape = "html.escape"
+	// PythonMarkupSafeMarkup marks a value as trusted without escaping it.
+	PythonMarkupSafeMarkup = "markupsafe.Markup"
+	// PythonDjangoMarkSafe marks trusted content without encoding it.
+	PythonDjangoMarkSafe = "django.utils.safestring.mark_safe"
+	// PythonDjangoSafeString wraps text that the template treats as trusted.
+	PythonDjangoSafeString = "django.utils.safestring.SafeString"
+	// PythonDjangoSafeFilter selects the template filter that trusts its argument.
+	PythonDjangoSafeFilter = "django.template.defaultfilters.safe"
+	// PythonFastAPIHTMLResponse is also recognized in the route option.
+	PythonFastAPIHTMLResponse = "fastapi.responses.HTMLResponse"
+	// PythonStarletteHTMLResponse selects HTML at a call site only.
+	PythonStarletteHTMLResponse = "starlette.responses.HTMLResponse"
+	// PythonDjangoHTTPResponse defaults to HTML unless the content type says otherwise.
+	PythonDjangoHTTPResponse = "django.http.HttpResponse"
+	// PythonPyramidResponse uses the HTML default for an omitted content type.
+	PythonPyramidResponse = "pyramid.response.Response"
+	// PythonAioHTTPResponse requires an explicit HTML content type.
+	PythonAioHTTPResponse = "aiohttp.web.Response"
+	// PythonFastAPIJSONResponse keeps JSON distinct from the HTML response class.
+	PythonFastAPIJSONResponse = "fastapi.responses.JSONResponse"
+	// PythonStarletteJSONResponse returns JSON even when passed markup.
+	PythonStarletteJSONResponse = "starlette.responses.JSONResponse"
+)
+
+var pythonFrameworkOutputs = declare(lang.Python, TagXSS, map[string]PythonFrameworkOutput{
+	PythonFlaskJSONify:          {},
+	PythonFlaskRenderTemplate:   {},
+	PythonMarkupSafeEscape:      {},
+	PythonHTMLEscape:            {},
+	PythonMarkupSafeMarkup:      {},
+	PythonDjangoMarkSafe:        {},
+	PythonDjangoSafeString:      {},
+	PythonDjangoSafeFilter:      {},
+	PythonFastAPIHTMLResponse:   {},
+	PythonStarletteHTMLResponse: {},
+	PythonDjangoHTTPResponse:    {},
+	PythonPyramidResponse:       {},
+	PythonAioHTTPResponse:       {},
+	PythonFastAPIJSONResponse:   {},
+	PythonStarletteJSONResponse: {},
+})

@@ -19,7 +19,7 @@ The owner set its form on 2026-12-29 from a draft for juice-shop. The general ru
 
 ## The words of the page
 
-The owner, 2026-12-29: "tthis can't ahve staatments and word scatter throughh out code".
+The owner, 2026-12-29: "this can't have statements and words scattered throughout the code".
 
 | File in `internal/planpage` | What it has |
 |---|---|
@@ -62,13 +62,13 @@ The owner, 2026-12-29: "tthis can't ahve staatments and word scatter throughh ou
   is a major upgrade, it is "Not known".
 - **Runtime** says for how many steps it is not known whether the runtime of today is enough. "No change needed" stands
   only when it is known for every step.
-- **Counts are exact** (owner, 2026-12-29: "we need to be more defintive"). No "about". A phase or a step has a share
+- **Counts are exact** (owner, 2026-12-29: "we need to be more definitive"). No "about". A phase or a step has a share
   of the plan's fixes, such as "4 of the plan's 51 fixes". It is shown only when the shares add up to the count at the
   end of the plan. "At least 4" MUST NOT stand there: Audit counts with the whole plan merged, so a step
   that is merged alone can fix fewer. The page says so once, and that a new audit gives the exact number.
 - **The large number of a card stands alone** (owner, 2026-12-30: "this lay out is a little ugly"). What the number takes for
   granted, such as "1 planned version not decided" or "If the package manager accepts the set", MUST stand in a small line below it.
-- **Two options are shown like one plan** (owner, 2026-12-29: "allpy all those learnings and tweaks"). Each has its bar, card,
+- **Two options are shown like one plan** (owner, 2026-12-29: "apply all those learnings and tweaks"). Each has its bar, card,
   numbered steps, boxes and decisions. A step has a share of its own option, such as "3 of Option A's 9 fixes", and a step that both
   have says "5 fixes in both options". Before the options stands: "Choose one option. Merge its pull requests, and close those
   of the other."
@@ -158,7 +158,7 @@ A major upgrade has no such mark. Its phase or option already states the trade.
 
 ## The list of pull requests
 
-The owner decided on 2026-12-30 that the links and states stand in "a Json object in the beginnig of the HTML", "all in one place".
+The owner decided on 2026-12-30 that the links and states stand in "a JSON object in the beginning of the HTML", "all in one place".
 [09b](../specifications/initiatives/audit-remediation-planner/09b-pull-request-list.md) has how it is read and kept. On the same day the owner
 decided on [two files, each with one job](../specifications/initiatives/audit-remediation-planner/implementation-plan.md#two-files-each-with-one-job).
 

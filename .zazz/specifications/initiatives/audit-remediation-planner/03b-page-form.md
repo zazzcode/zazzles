@@ -10,7 +10,7 @@
 
 `remediation-plan.html` opens with what the owner decides: one plan in at most two phases, or two options; what each fixes and
 costs; and a path with one box for each planned pull request. The owner approved the form from drafts of all samples on
-2026-12-29 ("I aprove the mockup", "build this form into the real Go page").
+2026-12-29 ("I approve the mockup", "build this form into the real Go page").
 
 The [standard of the page](../../../standards/remediation-plan-page.md) is the binding form. This contract says how the page
 follows from the record, and which parts of [contract 03](03-page-stage-1.md) end.

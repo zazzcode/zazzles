@@ -11,9 +11,9 @@
 `remediation-plan.html` begins with one JSON list of all planned pull requests. A person or an agent writes a status, an address
 and a note there, saves the file and loads the page. Each box then shows its link, its state and the note.
 
-The owner, 2026-12-30: the pull requests "that need a link and a status" over time should be "a Json object in the beginnig of the
-HTML", "all in one place and easy for the remediation agent ot update without digging through htmls". And: "when the PR is planned it
-would not have a linkurl but a place holder".
+The owner, 2026-12-30: the pull requests "that need a link and a status" over time should be "a JSON object in the beginning
+of the HTML", "all in one place and easy for the remediation agent to update without digging through HTML". And: "when the PR is planned,
+it would not have a link URL but a placeholder".
 
 ## Scope
 

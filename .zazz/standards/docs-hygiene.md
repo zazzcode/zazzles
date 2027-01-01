@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-27
+last_updated_at: 2026-12-31
 ---
 
 # Docs hygiene
@@ -38,6 +38,9 @@ sentence. `MUST` and `MUST NOT` mark obligations and prohibitions. `SHOULD` and
 `SHOULD NOT` give the expected practice. `MAY` grants a choice. State the condition for
 an exception. Use `ONLY USE` for an exclusive choice. Avoid hedges such as “we try to”
 or “usually” in a requirement (review precedent).
+
+A quote of the owner stands in correct spelling and grammar, with the same meaning (owner, 2026-12-31). Typing mistakes
+from a chat MUST NOT be copied into a tracked file, a pull request or a comment.
 
 ### Desired ✅
 

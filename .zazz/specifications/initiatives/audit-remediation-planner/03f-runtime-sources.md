@@ -23,8 +23,8 @@ reviewed, and waits for the same word. The rest is a draft. 03f-3 and
 Audit finds the Node, PHP or Python version of a project in a fixed order of places. The first place that states a usable version
 wins. The result names the file. Every other place that names another version is listed beside it and changes nothing.
 
-The owner, 2026-12-29: "we can look at docker file or image..."; "there should be a hierachy of where to look to determin runtime
-version and document the search hierachy"; "and for each language it might be differner".
+The owner, 2026-12-29: "we can look at the Dockerfile or image"; "there should be a hierarchy of where to look to determine
+the runtime version, and we document the search hierarchy"; "and for each language it might be different".
 
 | In | Not in |
 |---|---|
@@ -204,8 +204,8 @@ existing test changes.
 
 ## What is saved
 
-**An old run does not have to replay.** The owner, 2026-12-29: "we can completly replace old audit runs and do not need to maintain any
-backward compatabillity.. do what is best for optomizations and functionality moving forward".
+**An old run does not have to replay.** The owner, 2026-12-29: "we can completely replace old audit runs and do not need to maintain
+any backward compatibility. Do what is best for optimizations and functionality moving forward".
 
 **So the choice has no field of its own in `raw/run.json`.** A replay asks the order again. It reads the rows and limits of
 `runtime_lifecycle` in the run, and never the target. For that, every fact that the order needs MUST be in the run. Four were
@@ -420,8 +420,8 @@ the registry of the project. "Read, and it asks for nothing" and "not read" are 
 **Measured** with both repairs: vuln-symfony 2 → 0 steps not known, all 23 enough. DVWA, capital, juice-shop, vuln-nextjs and
 ThreatByte stay the same.
 
-**An old run does not have to replay.** The owner, 2026-12-29: "we can completly replace old audit runs and do not need to maintain
-any backward compatabillity". So the saved inputs are always asked, and `raw/run.json` gets no field for it. A new run replays to its
+**An old run does not have to replay.** The owner, 2026-12-29: "we can completely replace old audit runs and do not need to maintain
+any backward compatibility". So the saved inputs are always asked, and `raw/run.json` gets no field for it. A new run replays to its
 own bytes. Repair 1 changes `prerequisite` in `remediation.json`, which a replay compares. When the plan of an older build differs, the
 replay stops with exit 3: "remediation evidence does not match the audit inputs. … Run the audit again with this build." An old run
 whose plan is the same still replays.
@@ -582,7 +582,7 @@ still counts as another value.
 
 **EOL, end of life:** the day after which the runtime gets no security fixes.
 
-The owner, 2026-12-29: "if EOL in 3 month is the setting... we do not force in the plan till then"; "remember we run this every night so
+The owner, 2026-12-29: "if EOL in 3 months is the setting, we do not force it in the plan till then"; "remember we run this every night so
 once upgraded we are good"; "maybe that is the one best plan"; "that is why we need the setting and maybe defautl is 6".
 
 ### The rule
@@ -980,5 +980,5 @@ sample moves in a way that [the table](#what-changes-measured) does not have.
 | 3 | Does Python go on to the next place when `.python-version` and `Pipfile.lock` disagree, as Node does (03f-3)? It changes one test row | Yes, one rule for all. Else Python keeps its exception, and the contract must say so |
 | 4 | May Audit ask the registry which PHP is in `php:8-apache`? | No. It gives the version of today's image, not of the one that runs, and needs the network |
 | 5 | May repair 2 (03f-0) change one word in [seven saved files](#existing-tests-and-saved-outputs) of made-up projects? | **Yes,** the owner on 2026-12-29: "Yes, update them" |
-| 6 | Is [the rule for the EOL](#the-rule) right, with 6 months and one number? | **Decided** by the owner on 2026-12-29: "the setting defualt should bbe 6 months... that works for all languages" |
+| 6 | Is [the rule for the EOL](#the-rule) right, with 6 months and one number? | **Decided** by the owner on 2026-12-29: "the setting's default should be 6 months. That works for all languages" |
 | 7 | May 03f-4 change [22 tests, four saved runs](#existing-tests-and-saved-outputs) and the text of the Agent's card on the target? | **Yes for the tests and the runs,** the owner on 2026-12-29: "Yes, update them". Another test needs a new word: [the list grew](#existing-tests-and-saved-outputs). The text of the card is not decided |

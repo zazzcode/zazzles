@@ -82,6 +82,7 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 | 2026-12-31 | [74 — Symfony request properties](74-symfony-properties.md) |
 | 2026-12-31 | [75 — JavaScript and TypeScript logger methods](75-js-logger-methods.md) |
 | 2026-12-31 | [76 — Python logger methods](76-python-logger-methods.md) |
+| 2026-12-31 | [77 — Express registration verbs](77-express-verbs.md) |
 | 2026-12-30 | [38 — JavaScript database package names](38-js-store-packages.md) |
 | 2026-12-30 | [39 — JavaScript Prisma method names](39-js-prisma-methods.md) |
 | 2026-12-30 | [40 — JavaScript model write names](40-js-model-writes.md) |

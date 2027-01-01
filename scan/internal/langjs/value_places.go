@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -146,7 +147,7 @@ func importedHere(m *sourceModule, e *sitter.Node) bool {
 	if object.Kind() != "call_expression" {
 		return false
 	}
-	if callee := calleeOf(object); callee == nil || callee.Kind() != "identifier" || textNode(callee, m.src) != "require" {
+	if callee := calleeOf(object); callee == nil || callee.Kind() != "identifier" || textNode(callee, m.src) != analysispacks.JSRequire {
 		return false
 	}
 	p := e.Parent()

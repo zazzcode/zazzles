@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // nextProject is one Next.js application root found in the scan: the nearest
@@ -61,7 +62,7 @@ func wireInputType(t string) string {
 		return "string"
 	case "string[]", "string[] | undefined":
 		return "array"
-	case "object", "URLSearchParams", "FormData", "URL", "iterable":
+	case "object", analysispacks.JSURLSearchParams, "FormData", analysispacks.JSURL, "iterable":
 		return "object"
 	}
 	return "unknown"

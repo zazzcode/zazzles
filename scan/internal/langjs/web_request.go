@@ -88,7 +88,7 @@ func (f *flow) webRecv(n *sitter.Node) (kind string, recv value, bound bool) {
 		}
 	case "new_expression":
 		ctor, args := n.ChildByFieldName("constructor"), n.ChildByFieldName("arguments")
-		if ctor != nil && ctor.Kind() == "identifier" && ctor.Utf8Text(src) == "URL" && !moduleBinds(f.module, "URL") && args != nil && args.NamedChildCount() >= 1 {
+		if ctor != nil && ctor.Kind() == "identifier" && ctor.Utf8Text(src) == analysispacks.JSURL && !moduleBinds(f.module, analysispacks.JSURL) && args != nil && args.NamedChildCount() >= 1 {
 			a := unwrapTS(args.NamedChild(0))
 			if a.Kind() == "member_expression" {
 				if b, _, _ := f.webRecv(a.ChildByFieldName("object")); b == "request" || b == "nexturl" {
@@ -212,7 +212,7 @@ func (f *flow) webMember(kind string, recv value, bound bool, prop string, n, ke
 	case "nexturl", "url":
 		switch prop {
 		case "searchParams":
-			return f.webSource(n, "http.query", "URLSearchParams", "", nil, recv, bound, "searchParams"), true
+			return f.webSource(n, "http.query", analysispacks.JSURLSearchParams, "", nil, recv, bound, "searchParams"), true
 		case "pathname", "href", "search", "hash", "host", "hostname", "origin", "port", "protocol":
 			return f.webSource(n, "http.url", "string", "", nil, recv, bound, ""), true
 		}
@@ -313,7 +313,7 @@ func (f *flow) webValue(n *sitter.Node) (value, bool) {
 		return f.webMember(kind, recv, bound, prop.Utf8Text(src), n, prop)
 	case "new_expression":
 		if kind, _, _ := f.webRecv(n); kind == "url" {
-			return f.webSource(n, "http.url", "URL", "", nil, value{}, false, "url"), true
+			return f.webSource(n, "http.url", analysispacks.JSURL, "", nil, value{}, false, "url"), true
 		}
 	case "call_expression":
 		return f.webCall(n)

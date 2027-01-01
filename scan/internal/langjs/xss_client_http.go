@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 func (f *flow) clientHTTPValue(m *sourceModule, call, endpoint *sitter.Node, method string, fields map[string]*sitter.Node) value {
@@ -226,7 +227,7 @@ func (f *flow) ownAPIHelperCall(n *sitter.Node, values []value, ret value, preci
 	}
 	var fetches []*sitter.Node
 	walkCalls(body, func(c *sitter.Node) {
-		if fn := c.ChildByFieldName("function"); fn != nil && fn.Kind() == "identifier" && fn.Utf8Text(hm.src) == "fetch" && !shadowed(c, "fetch", hm.src) {
+		if fn := c.ChildByFieldName("function"); fn != nil && fn.Kind() == "identifier" && fn.Utf8Text(hm.src) == analysispacks.JSFetch && !shadowed(c, analysispacks.JSFetch, hm.src) {
 			fetches = append(fetches, c)
 		}
 	})

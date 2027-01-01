@@ -314,7 +314,7 @@ func (t *originTrace) call(m *sourceModule, n *sitter.Node, fields []string) boo
 // moduleLoad is require('path') or import('path') with a literal path.
 func moduleLoad(m *sourceModule, call *sitter.Node) (string, bool) {
 	loader, path, ok := loadCall(call, m.src)
-	if !ok || loader == "require" && topLevelBinding(m, "require") {
+	if !ok || loader == analysispacks.JSRequire && topLevelBinding(m, analysispacks.JSRequire) {
 		return "", false
 	}
 	return path, true

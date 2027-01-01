@@ -12,6 +12,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // Configuration for Express (lane decision D-9). Existing check identifiers
@@ -495,7 +496,7 @@ func pathPosition(n *sitter.Node, src []byte) bool {
 	case "arguments":
 		if c := p.Parent(); c != nil && c.Kind() == "call_expression" {
 			if fn := c.ChildByFieldName("function"); fn != nil && fn.Kind() == "identifier" {
-				return fn.Utf8Text(src) == "require" || fn.Kind() == "import"
+				return fn.Utf8Text(src) == analysispacks.JSRequire || fn.Kind() == "import"
 			}
 		}
 	}
@@ -589,7 +590,7 @@ func moduleSpecifiers(m *sourceModule, dynamic bool) []string {
 				specs = append(specs, spec)
 			}
 		case "call_expression":
-			if loader, spec, ok := loadCall(n, m.src); ok && (loader == "require" || dynamic) {
+			if loader, spec, ok := loadCall(n, m.src); ok && (loader == analysispacks.JSRequire || dynamic) {
 				specs = append(specs, spec)
 			}
 		}

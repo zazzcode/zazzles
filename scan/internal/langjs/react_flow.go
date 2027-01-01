@@ -245,7 +245,7 @@ func (f *flow) reactCall(n, fn, args *sitter.Node) (value, bool) {
 	if v, ok := f.reactSetter(n, fn, args); ok {
 		return v, true
 	}
-	if fn.Kind() == "identifier" && fn.Utf8Text(src) == "fetch" && browserGlobal(f.module, n, "fetch") && args.NamedChildCount() > 0 && f.set.next != nil && f.set.nextProjectFor(f.module.file) != nil {
+	if fn.Kind() == "identifier" && fn.Utf8Text(src) == analysispacks.JSFetch && browserGlobal(f.module, n, analysispacks.JSFetch) && args.NamedChildCount() > 0 && f.set.next != nil && f.set.nextProjectFor(f.module.file) != nil {
 		f.set.next.clientRequests = append(f.set.next.clientRequests, clientRequest{module: f.module, call: n, url: args.NamedChild(0), method: f.browserFetchMethod(args), entry: f.entry})
 	}
 	if fn.Kind() == "identifier" && !shadowed(n, fn.Utf8Text(src), src) {
@@ -403,7 +403,7 @@ func (s *moduleSet) clientAPIHelper(m *sourceModule, name, member string) (strin
 		return "", false
 	}
 	text := request.ChildByFieldName("body").Utf8Text(target.src)
-	if !strings.Contains(text, "fetch(") || !strings.Contains(text, ".json()") || !strings.Contains(text, rp[0].name) {
+	if !strings.Contains(text, analysispacks.JSFetch+"(") || !strings.Contains(text, ".json()") || !strings.Contains(text, rp[0].name) {
 		return "", false
 	}
 	return strings.ToUpper(method), true

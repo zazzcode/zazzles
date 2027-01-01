@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -116,7 +117,7 @@ func (m *sourceModule) runs(n *sitter.Node) bool {
 	case kind == "decorator" || kind == "class_static_block" || kind == "new_expression":
 		return true
 	case kind == "call_expression":
-		return n.ChildByFieldName("function").Utf8Text(m.src) != "require"
+		return n.ChildByFieldName("function").Utf8Text(m.src) != analysispacks.JSRequire
 	case kind == "assignment_expression":
 		left := n.ChildByFieldName("left")
 		if left.Kind() != "identifier" && !strings.HasPrefix(strings.TrimPrefix(left.Utf8Text(m.src), "module.")+".", "exports.") {

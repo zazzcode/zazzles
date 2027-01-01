@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -77,7 +78,7 @@ func jsPath(n *sitter.Node, src []byte) []string {
 // nameCode says what a text and a call look like, for the rule in parse/page_names.go.
 func (f *flow) nameCode() parse.NameCode {
 	module := func(callee *sitter.Node) bool { // the name of a module is no page
-		return callee != nil && (callee.Kind() == "import" || callee.Utf8Text(f.module.src) == "require")
+		return callee != nil && (callee.Kind() == "import" || callee.Utf8Text(f.module.src) == analysispacks.JSRequire)
 	}
 	return parse.NameCode{
 		MapCode: f.mapCode(),

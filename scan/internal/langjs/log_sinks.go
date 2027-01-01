@@ -25,7 +25,7 @@ func (f *flow) logSink(call, fn *sitter.Node) (analysis.Evidence, bool) {
 	if shadowed(call, name, m.src) {
 		return analysis.Evidence{}, false
 	}
-	console := name == "console"
+	console := name == analysispacks.JSConsole
 	if !console && f.set == nil {
 		return analysis.Evidence{}, false
 	}

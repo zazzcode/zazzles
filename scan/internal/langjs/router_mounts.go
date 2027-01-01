@@ -9,6 +9,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // A router that is handed to a call beside a path carries that path. What is handed
@@ -460,7 +461,7 @@ func (s *moduleSet) loadsOf(m *sourceModule) []string {
 	if bytes.Contains(m.src, []byte("import(")) {
 		walkCalls(m.tree.RootNode(), load)
 	} else {
-		for _, call := range m.originIndex().calls["require"] {
+		for _, call := range m.originIndex().calls[analysispacks.JSRequire] {
 			load(call)
 		}
 	}

@@ -8,6 +8,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -485,7 +486,7 @@ func (s *moduleSet) passServer(found *nodeServers, server *nodeServer, m *source
 	if callee == nil {
 		callee = call.ChildByFieldName("constructor")
 	}
-	if found.read[m][call.Id()] || callee == nil || strings.HasPrefix(textNode(callee, m.src), "console.") {
+	if found.read[m][call.Id()] || callee == nil || strings.HasPrefix(textNode(callee, m.src), analysispacks.JSConsole+".") {
 		return
 	}
 	functions := distinct(s.functionsOf(m, callee))

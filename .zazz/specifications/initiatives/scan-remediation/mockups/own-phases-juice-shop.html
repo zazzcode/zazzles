@@ -345,10 +345,10 @@ const store=(k,v)=>{try{localStorage.setItem(k,v);return true}catch{return false
 // The chosen file is kept in the browser. After a reload the browser may ask once whether the page may write to it again.
 function shelf(mode,run){return new Promise((ok,no)=>{const q=indexedDB.open(KIND,1);q.onupgradeneeded=()=>q.result.createObjectStore('files');q.onerror=()=>no(q.error);
 q.onsuccess=()=>{const x=q.result.transaction('files',mode),a=run(x.objectStore('files'));x.oncomplete=()=>{q.result.close();ok(a.result)};x.onerror=()=>no(x.error)}})}
-const label=()=>$('save').textContent=!canWrite?'Download the phases file':asleep?'Save to '+asleep.name+' again':handle?'Choose another file':'Choose the phases file';
-function keep(){if(!ready)return;const ok=store(memory,json());if(asking)return;if(handle){write();return}
+const label=()=>{const now=!handle&&!asking&&wave.size>0;$('save').className=now?'main':'';$('make').className=now?'':'main';$('save').textContent=!canWrite?'Download the phases file':asleep?'Save to '+asleep.name+' again':handle?'Choose another file':'Choose the phases file'};
+function keep(){if(!ready)return;label();const ok=store(memory,json());if(asking)return;if(handle){write();return}
 if(asleep){note('NOT in the file yet: '+asleep.name+'. Click "Save to '+asleep.name+' again".');if(!asked&&navigator.userActivation?.isActive)wake();return}
-note((ok?'Not in a file yet. This browser remembers your phases.':'Not in a file yet, and this browser cannot remember your phases.')+(canWrite?' Choose the phases file once, and every change is saved to it.':' Download the phases file for the Agent.'))}
+note((ok?'NOT in a file yet: no JSON file is written. This browser remembers your phases.':'Not in a file yet, and this browser cannot remember your phases.')+(canWrite?' Click "Choose the phases file" once. A browser lets no page write a file before that. Then every change is saved to it.':' Download the phases file for the Agent.'))}
 async function wake(){asked=true;const h=asleep;try{if(await h.requestPermission({mode:'readwrite'})==='granted')await use(h)}catch{}}
 // All or nothing: a file that does not fit this plan changes no phase
 function parse(s){let f;try{f=JSON.parse(s)}catch{return {bad:'This is not a JSON file.'}}
@@ -383,6 +383,7 @@ label();
 $('path').onclick=async()=>{try{await navigator.clipboard.writeText($('folder').textContent);$('done').textContent='Copied. In the file dialog of a Mac, press Shift, Command and G, and paste it.'}catch{getSelection().selectAllChildren($('folder'))}};
 $('save').onclick=async()=>{if(!canWrite){const a=el('a',{href:URL.createObjectURL(new Blob([json()],{type:'application/json'})),download:fileName});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);note('Downloaded '+fileName+'. Download it again after a change.');return}
 if(asleep){await wake();return}
+try{navigator.clipboard.writeText($('folder').textContent).catch(()=>{})}catch{}
 try{await use(await showSaveFilePicker({suggestedName:fileName,types}))}catch(e){if(e.name!=='AbortError')note('The file could not be chosen.')}};
 $('load').onclick=async()=>{if(!canWrite){$('file').click();return}
 try{const [h]=await showOpenFilePicker({types}),old=await read(h),f=parse(old.text);if(f.bad){$('done').textContent=f.bad+' Your phases did not change.';return}

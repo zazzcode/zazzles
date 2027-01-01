@@ -42,7 +42,7 @@ On 2026-12-31, with the spelling corrected:
 | 7 | Owner | Merges the specification, then the fix. The phase goes to production |
 | 8 | Scan | Runs again. What it no longer finds is checked off. Back to 4 with the next phase, until nothing is left |
 
-"Route" stands for every way into the application that the scan knows: an HTTP route, a GraphQL resolver, a gRPC method, a page in the browser.
+**Entry point** is the word on the page for every way into the application that the scan knows: an HTTP route, a GraphQL resolver, a gRPC method, a page in the browser. This text says "route" for short.
 
 ## 1. What one item is
 
@@ -150,25 +150,28 @@ The page uses the words of the dependency page: "None expected", "Likely", "Not 
 
 ## 5. Counts and checking off
 
-The head of the page counts routes. A route counts once, by its worst result, also through shared code.
+The head of the page counts entry points, says what an entry point is, and names the kinds that the application has (owner, 2026-12-31: with "routes" alone it is not clear that a GraphQL resolver or a gRPC function counts too). Each one counts once, by its worst result, also through shared code.
 
 | | juice-shop | All 11 samples |
 |---|---:|---:|
-| Routes with something Vulnerable or Exposed | 41 | 205 |
-| Routes with only Poor practice | 1 | 15 |
-| Routes with only Review items | 83 | 312 |
-| Routes without an open result | 72 | 205 |
-| **Routes** | **197** | **737** |
+| Entry points with something Vulnerable or Exposed | 41 | 205 |
+| Entry points with only Poor practice | 1 | 15 |
+| Entry points with only Review items | 83 | 312 |
+| Entry points with nothing open in this scan | 72 | 205 |
+| **Entry points** | **197** | **737** |
+| of them HTTP routes | 183 | 694 |
+| of them places in browser pages | 14 | 43 |
 | Review items to investigate | 309 | 1,033 |
 
+- The 11 samples have no GraphQL resolver and no gRPC method that the scan found. The boxes are the same for them, and only the sentence above the boxes changes.
 - **An item is checked off** when its fix is merged and the next scan no longer finds its problems.
 - **A route is checked off** when all items that it runs through are checked off, also the shared ones, and its Review items have an answer.
 - Until the next scan the page says "merged, not scanned again". So nothing looks repaired only because somebody merged something.
-- "Without an open result" does not say that a route is safe.
+- "Nothing open in this scan" does not say that a route is safe.
 
 **No repair:** the owner can mark an item so, with a reason, such as example code. It counts as answered, and the page lists it apart.
 
-Progress reads like this: "Shared code 2 of 5, routes 9 of 41, Review items 30 of 309".
+Progress reads like this: "Shared code 2 of 5, entry points 9 of 41, Review items 30 of 309".
 
 ## 6. Independent or stacked
 

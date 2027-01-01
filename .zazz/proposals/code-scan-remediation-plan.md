@@ -239,8 +239,8 @@ Progress stands in the container of each part, such as "Backend: shared code 2 o
 
 **Recommended: choose on the page, and let it save.** The owner, 2027-01-01: no web server, and no save button either, because each change should save by itself.
 
-- **One click makes the file,** `remediation-phases.json`. A browser does not let a page write a file before that. After it, each change in every phase is written at once. A green line says "Saved to … at …", and a yellow one says that a change is not in the file.
-- **A file that is already there is opened,** with "Open a phases file", because a browser empties a file that is chosen for saving.
+- **One button makes the file,** `remediation-phases.json`: "Initialize plan" (owner, 2027-01-01). A browser does not let a page write a file before that. The button stands near the top and pulses until the first save, with the steps beside it. Then it is grey. After it, each change in every phase is written at once. A green line says "Saved to … at …", and a yellow one says that a change is not in the file.
+- **A file that is already there is opened,** with "Open a saved file", because a browser empties a file that is chosen for saving.
 - **A newer file is never overwritten.** Before each write the page compares the file with what it wrote last. When somebody else changed it, for example through Git, the page stops and asks: the file, or this page?
 - **The browser remembers the phases and the chosen file,** so closing or reloading the page loses nothing. After a reload Chrome may ask once whether the page may write to the file again. Two tabs with the same plan follow each other.
 - **The place is `.zazzles/plans/scan/` in the target application** (owner, 2027-01-01), because a plan goes on through several runs. See [where the files lie](#where-the-files-lie).

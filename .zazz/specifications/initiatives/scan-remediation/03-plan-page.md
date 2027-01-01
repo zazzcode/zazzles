@@ -1,6 +1,6 @@
 # Code Scan remediation 03: the page
 
-[Initiative](index.md) · [Shared rules](implementation-plan.md#shared-rules) · [Mockups](mockups/README.md) · **Needs:** [01](01-plan-record.md), for 03b also [02](02-work-file-and-commands.md)
+[Initiative](index.md) · [Shared rules](implementation-plan.md#shared-rules) · [Mockups](mockups/README.md) · **Needs:** [02](02-work-file-and-commands.md)
 
 [Capability](#capability) · [Decisions](#decisions) · [Scope](#scope) · [Acceptance](#acceptance) · [Stop and ask](#stop-and-ask)
 
@@ -41,9 +41,11 @@ The owner opens one file in a browser, makes phases, and later sees on the same 
 
 - **A protection** stands in the list as an offer, with the routes that it covers. Taking it into a phase is the yes, and taking it out is the no. An offer that nobody took is not counted as open.
 - Each part shows how much is done: shared code, entry points, Review items.
-- Each box shows both pull requests with link and state, the answer for each finding, and the decisions in the amber boxes of the standard. Open decisions also stand in a list at the top.
+- **A second fix that is not merged** has a box of its own in the phase after its first one, and after the last phase in a list "Still to release".
+- Each box shows its [state](02-work-file-and-commands.md#d-2-done-is-worked-out-and-never-written) and its pull requests with link and state, the answer for each finding, and the decisions in the amber boxes of the standard. Open decisions also stand in a list at the top.
 - The list of pull requests is a copy to read. Nothing is read back from it.
 - "Merged, not scanned again" stands until a later scan shows the result.
+- A finding in shared code stands once, with the entry points that reach it.
 
 ### D-5: Safe to open
 

@@ -21,7 +21,7 @@ The owner, 2027-01-01: "The audit remediation agent skills should read the plan 
 
 - They stand beside `reports.audit_folder` and `reports.scan_folder`, and the same reader checks them by the same rules for a folder.
 - **A folder inside the application is used as it is.** One outside, such as `~/plans`, gets a folder with the name of the application below it, so that two applications never share a plan.
-- An option of a command wins over the setting, as for reports.
+- An option of a command wins over the setting, as for reports. For both tools it is `--plans DIR`, and `DIR` is used as it is.
 - The installer writes both lines into a new settings file, and does not ignore the folder in Git.
 
 *Rejected:* one setting for both. A team may keep the Code Scan plan in a private place and the dependency plan in the repository.
@@ -34,7 +34,7 @@ The owner, 2027-01-01: "The audit remediation agent skills should read the plan 
 | `audit plan draw --target DIR` | Draws the page again from the plan and the work file. It runs after each change of the work file, and 04b-2 uses it |
 
 - **`audit run` stays as it is** and writes nothing into the application. An audit that only checks something, such as `audit-after-1` or one on the branch of a repair, must never replace the plan of the work. Only the Agent or the person who starts a remediation knows which run is meant, so they say it.
-- **`save` refuses** a run with another scope than `all`, a run whose plan is not proven, and one in which no project has an order. It then changes nothing and exits 3. A run in which only some projects failed is saved, and the plan names those.
+- **`save` refuses** a run with another scope than `all`, a run whose plan is not proven, and one in which no project has an order or is clean. It then changes nothing and exits 3. **A clean project did not fail:** its plan says `nothing_affected`. So the last audit, which finds nothing more, is saved, and the page shows that the work is done. A run in which only some projects failed is saved, and the plan names those.
 - **The folder of a run keeps its own plan,** so that the run can still be proven as a whole.
 - **The work file lies in the plans folder.** `save` writes one without entries when there is none. So the SHA-256 of the plan always stands beside it. `audit report` still reads a work file that lies in a run folder.
 - **When the work file of an older plan has an entry that is begun,** 00a leaves both files, writes the new plan as `remediation-plan.next.json`, says so in one line and exits 0. 00b replaces this.
@@ -44,7 +44,7 @@ The owner, 2027-01-01: "The audit remediation agent skills should read the plan 
 
 ### D-3: The Agent reads the plan from there
 
-`audit query plan` without `--bundle` reads the plans folder.
+`audit query plan` without `--bundle` reads the plans folder: `audit query plan [--target DIR] [--plans DIR] [--project DIR] [--unit ID]`. `--target` is the application, and without it the current folder. Each other query still asks for `--bundle`.
 
 | | With `--bundle RUN`, as today | From the plans folder |
 |---|---|---|
@@ -58,7 +58,7 @@ The owner, 2027-01-01: "The audit remediation agent skills should read the plan 
 
 ### D-4: Audit carries the work over (00b)
 
-Audit runs often and waits for nobody. So `save` carries the work file over to the new plan. "The same" means the same unit id, and steps with the same package, change and target version.
+Audit runs often and waits for nobody. So `save` carries the work file over to the new plan. "The same" means the same unit id, and steps with the same package, change and target version. A unit for a runtime has no steps, so its target version (`target_line`) counts.
 
 | State of the entry | The new plan has the same one | It has that id with other steps, or not at all |
 |---|---|---|
@@ -68,7 +68,8 @@ Audit runs often and waits for nobody. So `save` carries the work file over to t
 | `closed`, `not_made` | Stays | Into `earlier`, as `not_needed`, with its note |
 
 - **`earlier` is a new list of each project** in the work file, so the schema becomes `zazzles.remediation.plan-work/v3`. An entry there has the fields of today, the reason, and the digest of its steps. The reader takes v2 too, as a file without that list.
-- **A project without an order in the new plan,** because its audit failed, has all its begun entries in `earlier` with the reason `no_order`.
+- **A project that is clean now** (`nothing_affected`) is the second column: what was merged is `done`, and what is open is `not_needed`.
+- **A project without an order for any other reason** has all its begun entries in `earlier` with the reason `no_order`, because nobody knows yet.
 - An entry goes back from `earlier` when a later plan has the same one again.
 - The Agent never copies a state by hand.
 
@@ -87,13 +88,13 @@ All tests are new, unless the table names an existing one.
 | 1 | Default, a folder in the application, one outside, an option that wins, and a path that is refused | `TestPlansFolder` |
 | 2 | `audit run` writes nothing into the application, also after exit 0 | `TestRunLeavesTargetUnchanged`, as it is, and a case with exit 0 |
 | 3 | `save` writes the bytes of the run's plan, a page and a work file. The run folder keeps its bytes | `TestSavePlan` |
-| 4 | `save` refuses a run with `--scope prod`, a changed plan and a run without any order, and leaves the folder as it was | The same |
+| 4 | `save` refuses a run with `--scope prod`, a changed plan and a run in which every project failed, and leaves the folder as it was. It saves one whose only project became clean | The same |
 | 5 | With a begun entry of an older plan, 00a writes `remediation-plan.next.json` and changes no other file | The same |
 | 6 | `query plan` answers in a clone without `runs/`, and says that it did not prove the plan. It refuses a plan that was edited | `TestQueryFromThePlansFolder` |
 | 7 | `draw` shows a state that was just written | `TestDrawAfterTheWork` |
 | 8 | After `save` the next audit still says that the checkout is unchanged | `TestPlansFolderIsNoChange` |
 | 9 | A new installation has both settings, and Git does not ignore `.zazzles/plans/` | `TestInstalledPlansFolder` |
-| 10 | One case for each cell of D-4, a project that failed, a second `save` that changes nothing, and an entry that comes back. The page shows `earlier` also when it is drawn again | `TestWorkIsCarriedOver` |
+| 10 | One case for each cell of D-4, a project that failed, one that became clean, a runtime with another target version, a second `save` that changes nothing, and an entry that comes back. The page shows `earlier` also when it is drawn again | `TestWorkIsCarriedOver` |
 
 ## Stop and ask
 

@@ -18,7 +18,7 @@ This stands once in `sources.md`, and not in each card. **Why:** it holds for ev
 ### D-2: Real or not
 
 Each card under `agent/assets/remediate/references/strategies/` already has a pattern to check. Where it does not say it, it gets two short lines: what in the code shows that the problem is real, and what shows that it is not.
-"Not real" needs the file and line of the protection, and a test that fails without it.
+"Not real" needs the file and line of the protection, and a test that fails without it. [04](04-specification-and-two-pull-requests.md#d-2-the-way-of-one-item) says in which pull request the test stands.
 
 ### D-3: One protection for many routes
 

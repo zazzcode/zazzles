@@ -7,7 +7,7 @@
 ## Why
 
 Code Scan says what is wrong, and nothing says what to do first, how much is left, or what the owner decided. In the 11 published
-scans 290 findings are to be repaired. One sample, vuln-nextjs, needs 67 items. Nobody can review that at once.
+scans 290 findings are to be repaired, at 251 places. One sample, vuln-nextjs, needs 67 items. Nobody can review that at once.
 
 **Example.** In nodejs-goof the route `POST /login` has a NoSQL injection, an open redirect, sensitive data in a log and one Review item.
 The owner puts it into phase 1. The Agent writes one page about it, the owner says yes, and one pull request repairs the three and answers
@@ -22,7 +22,7 @@ They come from the [owner's decisions](../../../proposals/code-scan-remediation-
 | R1 | **Each finding belongs to exactly one item,** the [home that the scan index already gives it](01-plan-record.md#d-2-items-are-the-homes-that-exist-already). Shared code comes before routes |
 | R2 | **The owner makes the phases.** Go only suggests. No kind of weakness is ranked above another |
 | R3 | **The plan never changes.** A new scan does not replace it. The progress goes into the work file, until the last phase is done |
-| R4 | **Two pull requests for each item:** the specification, and the fix on top of it. No code before the owner's yes |
+| R4 | **Two pull requests for each item:** the specification, and the fix on top of it. Where nothing is repaired, the first one alone. No code before the owner's yes |
 | R5 | **Every Review item gets an answer:** real and repaired, not real and why, or a question to the owner |
 | R6 | **Decisions stand on the page,** open and answered |
 | R7 | **One writer.** Only the Agent that leads the work writes the work file, only through a command. Nobody edits the page or the JSON by hand |
@@ -102,7 +102,7 @@ After 04 one phase works from start to end. 05 makes it go on.
 2. **Rule and cases:** each finding has one home, and homes are put into phases. juice-shop (shared code, two parts), vulnapp-python (two services), vuln-nextjs (67 items).
 3. **Every language:** yes. The reading stays in the scan. `agent/internal/scanplan` sees only typed records.
 4. **Simplest version:** phases in the chat and no page. Lost: what is left, what was decided, and a choice that the Agent can check.
-5. **How it fails:** a command refuses with one line and leaves all files. What cannot be connected stands on the page.
+5. **How it fails:** a command refuses with one line and leaves all files. What a new scan leaves unclear stands on the page, and somebody looks at it.
 
 ## Proof of the whole
 

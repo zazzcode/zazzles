@@ -304,3 +304,27 @@ func TestJSLogMethodRows(t *testing.T) {
 		}
 	}
 }
+
+func TestJSExpressVerbs(t *testing.T) {
+	want := map[string]string{
+		"get": "GET", "post": "POST", "put": "PUT", "patch": "PATCH",
+		"delete": "DELETE", "del": "DELETE", "head": "HEAD", "options": "OPTIONS",
+		"all": "ALL", "use": "USE",
+	}
+	keys := []string{"all", "del", "delete", "get", "head", "options", "patch", "post", "put", "use"}
+	if JSExpressUse != "use" {
+		t.Errorf("path exception = %q, want use", JSExpressUse)
+	}
+	if got := JSExpressVerbs.Names(); !slices.Equal(got, keys) {
+		t.Errorf("verbs %q, want %q", got, keys)
+	}
+	for _, key := range append(keys, "", "GET", "Post", "trace", "use ", "'get'", "route", "*") {
+		method, present := want[key]
+		if v, ok := JSExpressVerbs.Get(key); v.Method != method || ok != present {
+			t.Errorf("%q = %q, %t, want %q, %t", key, v.Method, ok, method, present)
+		}
+		if n := testing.AllocsPerRun(100, func() { JSExpressVerbs.Get(key) }); n != 0 {
+			t.Errorf("%q lookup made %v allocations", key, n)
+		}
+	}
+}

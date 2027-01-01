@@ -520,7 +520,7 @@ The owner asked for this piece on 2026-12-29, to be built after the page. What P
 **Which run it is.** The owner added on 2026-12-29 that a plan must be tied to one audit run: a UUIDv7, the time, the target
 repository and a hash. That is [03e](03e-audit-run-identity.md). It does not depend on the facts above.
 
-**The order of building** (owner, 2026-12-29: "prioritized the audit data bundle since the rememdation plan builds on that"). First what
+**The order of building** (owner, 2026-12-29: "prioritize the audit data bundle, since the remediation plan builds on that"). First what
 the bundle saves: 03e, 03d-1, 03f-0, 03f-1 (built, [waits for the owner](03f-runtime-sources.md#existing-tests-and-saved-outputs)), 03f-4 and 03f-6 (built, wait for the same). Then [13](13-python-version-set.md) (owner, 2026-12-29: "do spec 13 right after the
 two runtime slices"). Then the plan and its page: 03c-1 (built, waits for the same), 03f-2, 03f-5, 03c-3. Last 03f-3.
 
@@ -582,7 +582,7 @@ correct each fact that they change. This task writes what goes across them: the 
 | [Running a remediation](../../../../docs/agent/running-a-remediation.md) | Does not say how to work through the pull requests of a plan | How to review them in order, and which later ones to close with a closed one |
 | The indexes of `docs/`, Audit and the Agent, and the README | No link to the workflow with a plan | One link each |
 
-- **Independent or stacked** (owner, 2026-12-29: "make sure gets documented in "how it works" and user facing docs"). The pull
+- **Independent or stacked** (owner, 2026-12-29: "make sure it gets documented in 'How it works' and the user-facing docs"). The pull
   request of 03c MUST bring [How Audit works](../../../../docs/audit/how-it-works.md#the-dependency-remediation-plan) and the owner's
   guide up to date: the two labels, why some must be stacked, how to merge a stack on GitHub with `gh-stack` and by hand on a host
   without stacks, such as Azure DevOps, and what to do when one in the middle is closed.

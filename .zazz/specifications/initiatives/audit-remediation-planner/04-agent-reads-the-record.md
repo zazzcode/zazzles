@@ -17,8 +17,8 @@ Today it does not. Its cards send it to the rows of `digest.md` for npm, pnpm an
 `coverage` give a third list. **One real example:** the plan of juice-shop's `frontend` has 9 planned pull requests, and each of its 5 forced versions is one of them.
 An Agent that follows `digest.md` applies the 5 as one set, in one pull request. The page then has four boxes that nobody makes.
 
-The owner, 2026-12-30: "so the html can be driven form the json and and the agent instructure be the same json". On 2026-12-31: "also we will need to provide the
-remediation agent the schema and how to read the json."
+The owner, 2026-12-30: "so the HTML can be driven from the JSON, and the agent instructions use the same JSON". On 2026-12-31: "Also, we will need to provide
+the remediation agent the schema and how to read the JSON."
 
 | In | Not in |
 |---|---|
@@ -77,8 +77,8 @@ tests fail is never offered (owner, 2026-12-29).
 
 ### D-5 — New tests only where the risk is
 
-The owner decided it on 2026-12-29: "for rework refactor or not recomended by author we need to add tests... but if follow the recomended and support version upgrade then I don;t think we need to add
-tests". The page says it on each pull request since 03b. The card still asks for tests for each package that changes. `tests.md` 3 brings both together. **The lead's addition:** a project
+The owner decided it on 2026-12-29: "For rework, a refactor, or something not recommended by the author, we need to add tests. But if we follow the recommended and supported version upgrade, then
+I don't think we need to add tests." The page says it on each pull request since 03b. The card still asks for tests for each package that changes. `tests.md` 3 brings both together. **The lead's addition:** a project
 without any test gets two for its start and its main pages in every case, because otherwise nothing shows that an update works.
 
 **Where they go:** into the pull request of that change, as its first commit. The page marks "new tests" on that box. The first pull request has what makes the tests work, and the first tests of a project without any.

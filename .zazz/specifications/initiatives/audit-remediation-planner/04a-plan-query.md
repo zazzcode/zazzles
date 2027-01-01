@@ -12,9 +12,9 @@
 `audit query plan` proves the saved `remediation-plan.json` and prints its planned pull requests, or one of them with its steps. So the
 remediation Agent reads one pull request at a time. It never needs the whole file or the HTML page.
 
-The owner, 2026-12-31: "also we will need to provide the remediation agent the schema and how to read the json. should this juist be the agent
-reading the file or do we need a query tool for. the agent to use in its skill?" On Go inside the installed `audit` program: "ok. sould good --go
-and in the audit bin". And: "make sure the query tool is added to the initative implementation plan".
+The owner, 2026-12-31: "Also, we will need to provide the remediation agent the schema and how to read the JSON. Should this just be the
+agent reading the file, or do we need a query tool for the agent to use in its skill?" On Go inside the installed `audit` program: "OK, sounds good.
+Go, and in the audit binary." And: "Make sure the query tool is added to the initiative's implementation plan."
 
 **One real example,** juice-shop. Its plan file has 121 KB, with 37 planned pull requests in two projects. The list of them has 17 KB, and
 one major upgrade 1.3 KB.

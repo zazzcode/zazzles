@@ -14,7 +14,7 @@ import (
 // the match object holds substrings of the subject, so it keeps the
 // subject's paths with a regex_match transfer.
 func (f *pythonFlow) regexMatch(n *sitter.Node, q string, nodes []*sitter.Node, values []pythonValue) (pythonValue, bool) {
-	if q != "re.match" && q != "re.fullmatch" && q != "re.search" {
+	if q != analysispacks.PythonRE+".match" && q != analysispacks.PythonRE+".fullmatch" && q != analysispacks.PythonRE+".search" {
 		return pythonValue{}, false
 	}
 	if len(nodes) < 2 || len(nodes) > 3 || nodes[0].Kind() != "string" || nodes[1].Kind() == "keyword_argument" {

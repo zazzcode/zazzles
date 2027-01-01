@@ -322,3 +322,12 @@ func TestPythonStoredArguments(t *testing.T) {
 		}
 	}
 }
+
+func TestPythonLanguageRoots(t *testing.T) {
+	checkPythonFinalNames(t, PythonLanguageRoots, "os io shutil pathlib posixpath glob subprocess re functools threading logging tempfile open print")
+	for _, name := range strings.Fields("requests httpx urllib urllib3 sys os.path IO Open printout") {
+		if _, ok := PythonLanguageRoots.Get(name); ok {
+			t.Errorf("unexpected language root %q", name)
+		}
+	}
+}

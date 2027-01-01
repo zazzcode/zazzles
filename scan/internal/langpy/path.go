@@ -12,7 +12,7 @@ import (
 )
 
 func pyPathModule(q string) bool {
-	return strings.HasPrefix(q, "pathlib.") || strings.HasPrefix(q, "os.path.") || strings.HasPrefix(q, "posixpath.") || q == "io.open"
+	return strings.HasPrefix(q, analysispacks.PythonPathlib+".") || strings.HasPrefix(q, analysispacks.PythonOS+".path.") || strings.HasPrefix(q, analysispacks.PythonPosixpath+".") || q == analysispacks.PythonIO+".open"
 }
 
 type pyPathBuilder struct {
@@ -112,13 +112,13 @@ func (f *pythonFlow) pathOperation(call, fn *sitter.Node, receiver pythonValue, 
 			return
 		}
 		return analysispacks.PythonOpen, analysispacks.PythonOpenContract, f.openRole(call, argument(1, "mode")), path, nil, nil, []analysis.Evidence{m.evidence("sink_binding", fn)}, true
-	case q == "io.open":
-		if path = argument(0, "file"); path == nil || path.Kind() == "list_splat" || f.set.commandTampered(m, "io") {
+	case q == analysispacks.PythonIO+".open":
+		if path = argument(0, "file"); path == nil || path.Kind() == "list_splat" || f.set.commandTampered(m, analysispacks.PythonIO) {
 			return
 		}
-		return "io.open", analysispacks.PythonOpenContract, f.openRole(call, argument(1, "mode")), path, nil, nil, f.rootImportEvidence(name, fn), true
-	case q == "os.remove" || q == "os.unlink":
-		if path = argument(0, "path"); path == nil || path.Kind() == "list_splat" || f.set.commandTampered(m, "os") {
+		return analysispacks.PythonIO + ".open", analysispacks.PythonOpenContract, f.openRole(call, argument(1, "mode")), path, nil, nil, f.rootImportEvidence(name, fn), true
+	case q == analysispacks.PythonOS+".remove" || q == analysispacks.PythonOS+".unlink":
+		if path = argument(0, "path"); path == nil || path.Kind() == "list_splat" || f.set.commandTampered(m, analysispacks.PythonOS) {
 			return
 		}
 		return q, analysispacks.PythonOSFileContract, "delete", path, nil, nil, f.rootImportEvidence(name, fn), true
@@ -140,8 +140,8 @@ func (f *pythonFlow) pathOperation(call, fn *sitter.Node, receiver pythonValue, 
 			return
 		}
 		return q, analysispacks.StarletteFileContract, "read", path, nil, nil, f.rootImportEvidence(name, fn), true
-	case q == "shutil.copy" || q == "shutil.copy2" || q == "shutil.copyfile" || q == "shutil.move":
-		if f.set.commandTampered(m, "shutil") {
+	case q == analysispacks.PythonShutil+".copy" || q == analysispacks.PythonShutil+".copy2" || q == analysispacks.PythonShutil+".copyfile" || q == analysispacks.PythonShutil+".move":
+		if f.set.commandTampered(m, analysispacks.PythonShutil) {
 			return
 		}
 		path = argument(0, "src")
@@ -178,7 +178,7 @@ func (f *pythonFlow) pathOperation(call, fn *sitter.Node, receiver pythonValue, 
 		return "werkzeug.FileStorage.save", analysispacks.PythonSaveContract, "write", path, nil, nil, []analysis.Evidence{m.evidence("sink_binding", object), m.evidence("sink_binding", fn)}, true
 	case receiver.binding == "pathlib_path" && object != nil:
 		spec, known := analysispacks.PythonFileMethods.Get(method)
-		if !known || f.set.commandTampered(m, "pathlib") {
+		if !known || f.set.commandTampered(m, analysispacks.PythonPathlib) {
 			return
 		}
 		role = spec.Role

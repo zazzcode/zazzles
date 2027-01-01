@@ -86,7 +86,7 @@ func (s *pythonSet) indexStaticMutations() {
 			if callee != nil && callee.Kind() == "identifier" {
 				name := pyText(m, callee)
 				target, key := s.resolve(m, name, 0)
-				if (target == nil || target.funcs[key] == nil) && name != "print" && name != "len" && name != "str" {
+				if (target == nil || target.funcs[key] == nil) && name != analysispacks.PythonPrint && name != "len" && name != "str" {
 					for _, arg := range pyArgs(n) {
 						if arg.Kind() == "identifier" && m.vars[pyText(m, arg)] != nil {
 							mark(pyText(m, arg))

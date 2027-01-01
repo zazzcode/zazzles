@@ -490,10 +490,10 @@ func (f *pythonStatic) libraryCall(n *sitter.Node, q string, args []*pythonStati
 			parts = append(parts, v)
 		}
 		return staticText(filepath.ToSlash(filepath.Join(parts...))), true
-	case "os.path.isfile":
+	case analysispacks.PythonOS + ".path.isfile":
 		a, ok := arg(0)
 		return staticBool(ok && f.set.modules[a] != nil), true
-	case "glob.glob":
+	case analysispacks.PythonGlob + ".glob":
 		pattern, ok := arg(0)
 		if !ok || strings.Contains(pattern, "..") || filepath.IsAbs(pattern) {
 			return staticUnknown(), true

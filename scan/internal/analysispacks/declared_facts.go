@@ -78,6 +78,9 @@ const tagInput Tag = "input"
 // tagClientModule marks module roots treated as HTTP client libraries.
 const tagClientModule Tag = "client_module"
 
+// tagLanguageRoot marks builtin and standard library roots that rule out a framework interpretation.
+const tagLanguageRoot Tag = "language_root"
+
 // tagEntry marks names a framework uses to register or expose a handler.
 const tagEntry Tag = "entry"
 

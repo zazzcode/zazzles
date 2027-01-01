@@ -359,7 +359,7 @@ func (c *wsgiCallback) call(f *wsgiFrame, n *sitter.Node) wsgiMark {
 		c.standard = c.standard || len(args) > 1 && (args[1].headers || status)
 		return wsgiMark{}
 	}
-	if name == "print" {
+	if name == analysispacks.PythonPrint {
 		handed = wsgiMark{} // it answers no request
 	}
 	c.gives(handed)

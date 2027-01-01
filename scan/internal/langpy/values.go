@@ -544,7 +544,7 @@ func (f *pythonFlow) project(n *sitter.Node) pythonValue {
 	obj := n.ChildByFieldName("value")
 	index := n.ChildByFieldName("subscript")
 	key, _ := pyLiteral(m, index)
-	if key != "" && f.qualified(pyText(m, obj)) == "os.environ" {
+	if key != "" && f.qualified(pyText(m, obj)) == analysispacks.PythonOS+".environ" {
 		return f.pythonConfigurationRead(n)
 	}
 	if v, ok := f.constantLookup(n); ok {
@@ -646,7 +646,7 @@ func (f *pythonFlow) madeObject(n *sitter.Node, name string) (pythonValue, bool)
 		if first := pyFirstLogger(m, made); first != nil && first.Kind() == "call" {
 			v := pythonValue{}
 			switch f.qualified(pyText(m, first.ChildByFieldName("function"))) {
-			case "logging.getLogger":
+			case analysispacks.PythonLogging + ".getLogger":
 				v = pythonValue{binding: "logger", evidence: []analysis.Evidence{m.evidence("logger_binding", first)}}
 			case analysispacks.PythonJinjaEnvironment, analysispacks.PythonJinjaModuleEnvironment, analysispacks.PythonJinjaSandboxedEnvironment:
 				v = pythonValue{binding: "jinja_environment", evidence: []analysis.Evidence{m.evidence("sink_binding", first)}}

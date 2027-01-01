@@ -771,6 +771,32 @@ var PythonClientModules = declare(lang.Python, tagClientModule, map[string]Pytho
 	"requests": {}, "httpx": {}, "urllib": {}, "urllib3": {},
 })
 
+// These roots also occur in qualified names and narrower checks in the Python reader.
+const (
+	PythonOS         = "os"
+	PythonIO         = "io"
+	PythonShutil     = "shutil"
+	PythonPathlib    = "pathlib"
+	PythonPosixpath  = "posixpath"
+	PythonGlob       = "glob"
+	PythonSubprocess = "subprocess"
+	PythonRE         = "re"
+	PythonFunctools  = "functools"
+	PythonLogging    = "logging"
+	PythonPrint      = "print"
+)
+
+// PythonLanguageRoot names a builtin or standard library root excluded from framework matching.
+type PythonLanguageRoot struct{}
+
+// PythonLanguageRoots lists the first components used by the general route and request readers.
+var PythonLanguageRoots = declare(lang.Python, tagLanguageRoot, map[string]PythonLanguageRoot{
+	PythonOS: {}, PythonIO: {}, PythonShutil: {}, PythonPathlib: {},
+	PythonPosixpath: {}, PythonGlob: {}, PythonSubprocess: {}, PythonRE: {},
+	PythonFunctools: {}, "threading": {}, PythonLogging: {}, "tempfile": {},
+	PythonOpen: {}, PythonPrint: {},
+})
+
 const (
 	// PythonAppend adds one element to a list.
 	PythonAppend = "append"

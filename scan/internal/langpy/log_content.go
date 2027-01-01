@@ -53,7 +53,7 @@ func (l pyLine) visiblyHarmless(call *sitter.Node, levelArgument bool) bool {
 		}
 	}
 	if fn.Kind() == "identifier" { // print, or a function of the module logging
-		if name := pyText(m, fn); name == "print" {
+		if name := pyText(m, fn); name == analysispacks.PythonPrint {
 			return l.builtin(name, fn)
 		}
 		return l.imported(fn)
@@ -149,7 +149,7 @@ func (l pyLine) harmlessLogger(n *sitter.Node, names int) bool {
 	m := l.f.module
 	switch n.Kind() {
 	case "identifier":
-		if l.f.qualified(pyText(m, n)) == "logging" {
+		if l.f.qualified(pyText(m, n)) == analysispacks.PythonLogging {
 			return l.imported(n)
 		}
 		b := l.once(n)
@@ -168,7 +168,7 @@ func (l pyLine) harmlessLogger(n *sitter.Node, names int) bool {
 				return false
 			}
 		}
-		return l.f.installed(fn) == "logging.getLogger" && l.imported(fn) || l.harmlessLogger(pyField(fn, "object"), names+1)
+		return l.f.installed(fn) == analysispacks.PythonLogging+".getLogger" && l.imported(fn) || l.harmlessLogger(pyField(fn, "object"), names+1)
 	}
 	return false
 }

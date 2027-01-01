@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -241,7 +242,7 @@ func (s *pythonSet) runsAsWritten(d pythonDefinition) bool {
 			mark = mark.ChildByFieldName("function")
 		}
 		q := s.qualified(d.module, pyText(d.module, mark))
-		if pyText(d.module, mark) == "property" || strings.HasPrefix(q, "functools.singledispatch") || !s.languageDecorator(d.module, mark) && !strings.HasPrefix(q, "dataclasses.") {
+		if pyText(d.module, mark) == "property" || strings.HasPrefix(q, analysispacks.PythonFunctools+".singledispatch") || !s.languageDecorator(d.module, mark) && !strings.HasPrefix(q, "dataclasses.") {
 			return false
 		}
 	}

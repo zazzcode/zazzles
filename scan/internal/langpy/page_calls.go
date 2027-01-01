@@ -731,7 +731,7 @@ var pyBuiltinNames = func() map[string]bool {
 		analysispacks.PythonMin: true, analysispacks.PythonMax: true, analysispacks.PythonIter: true,
 		analysispacks.PythonIsInstance: true, analysispacks.PythonCallable: true,
 	}
-	for _, name := range strings.Fields("abs all any ascii bin bool bytearray bytes chr dict dir divmod enumerate float format frozenset getattr hasattr hash hex id int issubclass len list next oct ord pow print range repr reversed round set setattr slice str sum super tuple type vars zip") {
+	for _, name := range strings.Fields("abs all any ascii bin bool bytearray bytes chr dict dir divmod enumerate float format frozenset getattr hasattr hash hex id int issubclass len list next oct ord pow " + analysispacks.PythonPrint + " range repr reversed round set setattr slice str sum super tuple type vars zip") {
 		out[name] = true
 	}
 	return out

@@ -123,7 +123,7 @@ func (f *pythonFlow) modeledPathGap(g analysis.Gap) (analysis.Evidence, bool) {
 		// A reference to the os/io/pathlib module itself is not a value dependency.
 		q := f.set.qualified(m, pyText(m, node))
 		switch q {
-		case "os", "os.path", "posixpath", "pathlib", "io", "urllib.parse":
+		case analysispacks.PythonOS, analysispacks.PythonOS + ".path", analysispacks.PythonPosixpath, analysispacks.PythonPathlib, analysispacks.PythonIO, "urllib.parse":
 			root := strings.Split(pyText(m, node), ".")[0]
 			if imp, ok := m.imports[root]; ok && imp.node != nil {
 				return m.evidence("module_import", imp.node), true

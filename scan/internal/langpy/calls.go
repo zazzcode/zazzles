@@ -61,7 +61,7 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 	given, own = slices.Concat(values, kwValues), len(f.report.Uses)
 	defer f.sqlTextRecord(n, fn, nodes, values, kwNodes, kwValues, uses)
 	defer f.pageCall(n, fn, nodes, values, kwNodes, kwValues, uses)
-	if len(nodes) > 0 && (q == "os.getenv" || q == "os.environ.get") {
+	if len(nodes) > 0 && (q == analysispacks.PythonOS+".getenv" || q == analysispacks.PythonOS+".environ.get") {
 		if key, literal := pyLiteral(m, nodes[0]); literal && key != "" {
 			return f.pythonConfigurationRead(n)
 		}
@@ -250,7 +250,7 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 	if method == "strip" || method == "lower" || method == "upper" || method == "split" {
 		return pyTransfer(pyCombine(receiver, all), m.evidence("string_transform", n))
 	}
-	if q == "logging.getLogger" {
+	if q == analysispacks.PythonLogging+".getLogger" {
 		return pythonValue{binding: "logger", evidence: []analysis.Evidence{m.evidence("logger_binding", n)}}
 	}
 	called := f.env[name]

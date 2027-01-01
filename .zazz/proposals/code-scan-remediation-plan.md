@@ -163,7 +163,8 @@ The head of the page counts entry points, says what an entry point is, and names
 | of them places in browser pages | 14 | 43 |
 | Review items to investigate | 309 | 1,033 |
 
-- The 11 samples have no GraphQL resolver and no gRPC method that the scan found. The boxes are the same for them, and only the sentence above the boxes changes.
+- The 11 samples have no GraphQL resolver and no gRPC method that the scan found. The boxes stay the same for an application that has them. Only the heading changes.
+- **One colored container** holds the four boxes (owner, 2026-12-31). Its heading names only the kinds that the application has, such as "197 entry points: 183 HTTP routes and 14 places in browser pages". The Review items stand outside it, because they are findings.
 - **An item is checked off** when its fix is merged and the next scan no longer finds its problems.
 - **A route is checked off** when all items that it runs through are checked off, also the shared ones, and its Review items have an answer.
 - Until the next scan the page says "merged, not scanned again". So nothing looks repaired only because somebody merged something.

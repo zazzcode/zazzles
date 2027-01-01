@@ -150,7 +150,8 @@ footer{color:var(--muted);font-size:13px;margin-top:40px}
 
 /* Only on this page */
 .counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:14px 0}
-.ways h2{margin:18px 0 4px}
+.ways{background:var(--a-bg);border:2px solid var(--a);border-radius:12px;padding:14px 18px 6px;margin:16px 0 10px}
+.ways h2{margin:0 0 4px;padding:0;border:0;font-size:21px}
 .count{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 14px}
 .count b{display:block;font-size:25px;line-height:1.2}
 .tools{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:16px 0}
@@ -192,16 +193,16 @@ main{padding-bottom:230px}
 <main>
 <p class="sub">This is a plan: nothing has been repaired or tested, and no pull request exists yet.</p>
 <section class="ways" aria-labelledby="ways">
-<h2 id="ways">197 entry points</h2>
-<p class="sub">An entry point is a place where a request or user input gets into the application: an HTTP route, a GraphQL resolver, a gRPC method or a page in the browser. Here: 183 HTTP routes and 14 places in browser pages. Each one is counted once, by its worst result.</p>
+<h2 id="ways">197 entry points: 183 HTTP routes and 14 places in browser pages</h2>
+<p class="sub">An entry point is a place where a request or user input gets into the application: an HTTP route, a GraphQL resolver, a gRPC method or a page in the browser. Each one is counted once, by its worst result.</p>
 <div class="counts">
 <div class="count"><b>41</b>entry points with something vulnerable or exposed</div>
 <div class="count"><b>1</b>entry point with only poor practice</div>
 <div class="count"><b>83</b>entry points with only Review items</div>
 <div class="count"><b>72</b>entry points with nothing open in this scan</div>
 </div>
-<p class="sub">To investigate in the whole application: <strong>309 Review items</strong>. One entry point can have several.</p>
 </section>
+<p>To investigate in the whole application: <strong>309 Review items</strong>. These are findings, not entry points. One entry point can have several.</p>
 <div class="note"><p><strong>Everything on this page should be repaired or investigated.</strong> You decide what comes next. Put items into a wave. Each wave is built, merged and released before the next one.</p>
 <p class="sub">The phases are only a suggestion: shared code first, because one repair there helps many entry points. This page does not rank one kind of weakness above another. That is your choice.</p></div>
 <section class="tools" aria-label="Find items">

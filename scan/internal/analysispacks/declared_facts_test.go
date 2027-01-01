@@ -108,6 +108,8 @@ func expectedDeclaredCounts() map[string]int {
 
 		"python/logging/PythonLogMethod": 12,
 
+		"python/entry/PythonHTTPVerb": 7,
+
 		"python/callback/PythonCallback":       23,
 		"python/callback/PythonCallbackMethod": 1,
 

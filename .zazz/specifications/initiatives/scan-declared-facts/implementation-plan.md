@@ -474,6 +474,10 @@ and the separate interpretation of a computed index.
 exports under `entry`. Analysis uses method priority and the inventory
 keeps source order.
 
+[Contract 79](79-python-http-verbs.md) uses `entry` for seven T1-10
+Python HTTP verbs. Only the general reader uses their priority.
+Flask-RESTX resource methods keep their declaration order.
+
 Each reader gets its own inventory and tests before any moves.
 
 | Reader | Next application | What stays in the reader |
@@ -1182,6 +1186,7 @@ the chosen base contains all separately delivered prerequisites.
 | 76 | T1-5 · Python logger methods | [76](76-python-logger-methods.md) | `scan-declared-facts-76-python-logger-methods` | `scan-declared-facts-75-js-logger-methods` | 14 | Shared counts and scoped fixture in [#1063](https://github.com/zazzcode/zazzles/pull/1063) | Preserve the package and standard sets, narrower fallback and both qualified comparisons |
 | 77 | T1-10 · Express registration verbs | [77](77-express-verbs.md) | `scan-declared-facts-77-express-verbs` | `scan-declared-facts-76-python-logger-methods` | 14 | Shared counts and scoped fixture in [#1064](https://github.com/zazzcode/zazzles/pull/1064) | Preserve exact labels, computed expansion, handler order and report bytes |
 | 78 | T1-10 · Next.js method order | [78](78-next-methods.md) | `scan-declared-facts-78-next-methods` | `scan-declared-facts-77-express-verbs` | 10 | Shared counts and scoped fixture in [#1065](https://github.com/zazzcode/zazzles/pull/1065) | Keep stable method priority and source order in the inventory |
+| 79 | T1-10 · Python HTTP verbs | [79](79-python-http-verbs.md) | `scan-declared-facts-79-python-http-verbs` | `scan-declared-facts-78-next-methods` | 11 | Shared counts and scoped fixture in [#1066](https://github.com/zazzcode/zazzles/pull/1066) | Preserve handler priority, mappings and resource declaration order |
 | 52 | T1-5 · Python final names for function selection | [52](52-python-final-names.md) | `scan-declared-facts-52-python-final-names` | `scan-declared-facts-51-symfony-inputs` | 19 | Reviewed inventory and scoped fixture in #1009 | Same 104 final names, original consumer subsets, equal output and allocation checks |
 | 53 | T1-10 · Qualified Python framework calls | [53](53-python-framework-calls.md) | `scan-declared-facts-53-python-framework-calls` | `stage` | 18 | Merged Python inventory in #1010 | Same compiled comparisons, early returns, narrower uses and project reports |
 | 54 | T1-9 · Control flow and Python exit calls | [54](54-control-flow.md) | `scan-declared-facts-54-control-flow` | `scan-declared-facts-53-python-framework-calls` | 18 | Contract 53 reviewed, shared category chosen | Both readers agree on the four names and preserve every decision and declaration |

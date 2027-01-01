@@ -395,6 +395,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-12-31 · [Declared facts 76 — Python logger methods](initiatives/scan-declared-facts/76-python-logger-methods.md) · In review ([#1064](https://github.com/zazzcode/zazzles/pull/1064))
 - 2026-12-31 · [Declared facts 77 — Express registration verbs](initiatives/scan-declared-facts/77-express-verbs.md) · In review ([#1065](https://github.com/zazzcode/zazzles/pull/1065))
 - 2026-12-31 · [Declared facts 78 — Next.js method order](initiatives/scan-declared-facts/78-next-methods.md) · In review ([#1066](https://github.com/zazzcode/zazzles/pull/1066))
+- 2026-12-31 · [Declared facts 79 — Python HTTP verbs](initiatives/scan-declared-facts/79-python-http-verbs.md) · In review ([#1067](https://github.com/zazzcode/zazzles/pull/1067))
 - 2026-12-30 · [Declared facts 38 — JavaScript database package names](initiatives/scan-declared-facts/38-js-store-packages.md) · In review ([#977](https://github.com/zazzcode/zazzles/pull/977))
 - 2026-12-30 · [Declared facts 39 — JavaScript Prisma method names](initiatives/scan-declared-facts/39-js-prisma-methods.md) · In review ([#978](https://github.com/zazzcode/zazzles/pull/978))
 - 2026-12-30 · [Declared facts 40 — JavaScript model write names](initiatives/scan-declared-facts/40-js-model-writes.md) · In review ([#979](https://github.com/zazzcode/zazzles/pull/979))

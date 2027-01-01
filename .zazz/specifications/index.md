@@ -392,7 +392,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-12-31 · [Declared facts 73 — PHP invocation order](initiatives/scan-declared-facts/73-php-invocation-order.md) · In review ([#1058](https://github.com/zazzcode/zazzles/pull/1058))
 - 2026-12-31 · [Declared facts 74 — Symfony request properties](initiatives/scan-declared-facts/74-symfony-properties.md) · In review ([#1062](https://github.com/zazzcode/zazzles/pull/1062))
 - 2026-12-31 · [Declared facts 75 — JavaScript and TypeScript logger methods](initiatives/scan-declared-facts/75-js-logger-methods.md) · In review ([#1063](https://github.com/zazzcode/zazzles/pull/1063))
-- 2026-12-31 · [Declared facts 76 — Python logger methods](initiatives/scan-declared-facts/76-python-logger-methods.md) · In progress
+- 2026-12-31 · [Declared facts 76 — Python logger methods](initiatives/scan-declared-facts/76-python-logger-methods.md) · In review ([#1064](https://github.com/zazzcode/zazzles/pull/1064))
 - 2026-12-30 · [Declared facts 38 — JavaScript database package names](initiatives/scan-declared-facts/38-js-store-packages.md) · In review ([#977](https://github.com/zazzcode/zazzles/pull/977))
 - 2026-12-30 · [Declared facts 39 — JavaScript Prisma method names](initiatives/scan-declared-facts/39-js-prisma-methods.md) · In review ([#978](https://github.com/zazzcode/zazzles/pull/978))
 - 2026-12-30 · [Declared facts 40 — JavaScript model write names](initiatives/scan-declared-facts/40-js-model-writes.md) · In review ([#979](https://github.com/zazzcode/zazzles/pull/979))

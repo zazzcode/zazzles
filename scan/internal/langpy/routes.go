@@ -236,8 +236,7 @@ func (s *pythonSet) routeEntries() []pythonRoute {
 						}
 						if h != nil && h.Kind() == "function_definition" {
 							verb := strings.ToUpper(pyText(m, h.ChildByFieldName("name")))
-							switch verb {
-							case "GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS":
+							if slices.Contains(httpVerbs, verb) {
 								add(h, verb)
 							}
 						}

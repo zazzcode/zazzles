@@ -607,3 +607,18 @@ var PythonLogMethods = declare(lang.Python, tagLogging, map[string]PythonLogMeth
 	PythonLogWarn:      {Standard: true},
 	PythonLogWarning:   {Standard: true},
 })
+
+// PythonHTTPVerb is a verb's zero-based position in the search for class handlers.
+type PythonHTTPVerb uint8
+
+// PythonHTTPVerbs lists the recognized uppercase verbs. Flask-RESTX resource
+// methods use the same names in declaration order.
+var PythonHTTPVerbs = declare(lang.Python, tagEntry, map[string]PythonHTTPVerb{
+	"GET":     0,
+	"POST":    1,
+	"PUT":     2,
+	"PATCH":   3,
+	"DELETE":  4,
+	"HEAD":    5,
+	"OPTIONS": 6,
+})

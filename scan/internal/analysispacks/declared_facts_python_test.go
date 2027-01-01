@@ -206,3 +206,20 @@ func TestPythonLogMethodRows(t *testing.T) {
 		}
 	}
 }
+
+func TestPythonHTTPVerbs(t *testing.T) {
+	want := map[string]PythonHTTPVerb{"GET": 0, "POST": 1, "PUT": 2, "PATCH": 3, "DELETE": 4, "HEAD": 5, "OPTIONS": 6}
+	keys := []string{"DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"}
+	if got := PythonHTTPVerbs.Names(); !slices.Equal(got, keys) {
+		t.Errorf("verbs %q, want %q", got, keys)
+	}
+	for _, name := range append(keys, "", "get", "HeAd", "GET ", "DEL", "TRACE", "ALL", "on_get") {
+		pos, present := want[name]
+		if got, ok := PythonHTTPVerbs.Get(name); got != pos || ok != present {
+			t.Errorf("%q = %d, %t, want %d, %t", name, got, ok, pos, present)
+		}
+		if n := testing.AllocsPerRun(100, func() { PythonHTTPVerbs.Get(name) }); n != 0 {
+			t.Errorf("%q lookup made %v allocations", name, n)
+		}
+	}
+}

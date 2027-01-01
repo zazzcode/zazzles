@@ -54,8 +54,9 @@ func expectedDeclaredCounts() map[string]int {
 		"javascript/entry/JSExpressVerb": 10,
 		"javascript/entry/JSNextMethod":  7,
 
-		"javascript/logging/JSLogMethod": 10,
-		"javascript/logging/JSLogOption": 11,
+		"javascript/logging/JSLogMethod":    10,
+		"javascript/logging/JSLogOption":    11,
+		"javascript/logging/JSMorganFormat": 5,
 
 		"javascript/sql/JSSQLMethod": 7,
 

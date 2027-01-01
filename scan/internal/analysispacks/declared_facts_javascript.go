@@ -762,3 +762,15 @@ var JSLogOptions = declare(lang.JavaScript, tagLogging, map[string]JSLogOption{
 	JSLogTransport:      {},
 	"transports":        {},
 })
+
+// JSMorganFormat names a predefined request log format that includes the URL.
+type JSMorganFormat struct{}
+
+// JSMorganFormats lists the exact names checked before custom format text.
+var JSMorganFormats = declare(lang.JavaScript, tagLogging, map[string]JSMorganFormat{
+	"combined": {},
+	"common":   {},
+	"dev":      {},
+	"short":    {},
+	"tiny":     {},
+})

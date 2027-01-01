@@ -807,6 +807,7 @@ parse	path_claims.go	FinishPathFlows	raw	a protection label and a word in the ex
 parse	path_claims.go	FinishPathFlows	request	word in the description of an item selected by comparison
 parse	path_claims.go	FinishPathFlows	text	the text before decoding in a path check explanation
 parse	path_claims.go	FinishPathFlows	value	a word in the explanation of a file operand or its dependencies
+parse	path_claims.go	guardDescription	combined	a verb describing how a filename is joined to a fixed base
 parse	path_claims.go	guardDescription	path	a file path in the explanation of a check
 parse	path_claims.go	guardDescription	release	a software version in the text of a claim
 parse	path_claims.go	guardDescription	send_from_directory	A phrase in a guard description

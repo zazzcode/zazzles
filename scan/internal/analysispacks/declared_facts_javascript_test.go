@@ -362,3 +362,17 @@ func TestJSLogOptions(t *testing.T) {
 		}
 	}
 }
+
+func TestJSMorganFormats(t *testing.T) {
+	keys := []string{"combined", "common", "dev", "short", "tiny"}
+	if got := JSMorganFormats.Names(); !slices.Equal(got, keys) {
+		t.Errorf("Morgan formats = %q, want %q", got, keys)
+	}
+	for _, name := range append(keys, "", "Dev", "tinylog", ":url", "morgan.common") {
+		var found bool
+		allocs := testing.AllocsPerRun(100, func() { _, found = JSMorganFormats.Get(name) })
+		if found != slices.Contains(keys, name) || allocs != 0 {
+			t.Errorf("format %q found %t, allocations %v", name, found, allocs)
+		}
+	}
+}

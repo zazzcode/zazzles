@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -174,7 +175,7 @@ func (f *pythonFlow) ownArguments(self pythonValue, callable *pythonBoundCallabl
 	if self.binding != ownerBinding {
 		return append([]pythonValue{{}}, values...)
 	}
-	if slices.Contains(decoratorNames(callable.module, callable.fn), "staticmethod") {
+	if slices.Contains(decoratorNames(callable.module, callable.fn), analysispacks.PythonStaticMethod) {
 		return values
 	}
 	return append([]pythonValue{self}, values...)
@@ -202,8 +203,11 @@ func (d pythonDefinition) key() string {
 	return d.module.file + ":" + parse.Itoa(int(d.node.StartByte()))
 }
 
-// plainBases add no value to a class.
-var plainBases = map[string]bool{"abc": true, "typing": true, "enum": true, "dataclasses": true}
+// A plain base class adds no value to the owner.
+func plainBaseModule(key string) bool {
+	_, ok := analysispacks.PythonPlainBaseModules.Get(key)
+	return ok
+}
 
 // owner reads a class with its base classes in the project, the class itself first.
 func (s *pythonSet) owner(class pythonDefinition) *pythonOwner {
@@ -249,7 +253,7 @@ func (s *pythonSet) owner(class pythonDefinition) *pythonOwner {
 					o.doubt = &gap
 				}
 				read(d)
-			} else if !plainBases[strings.Split(s.qualified(c.module, pyText(c.module, b)), ".")[0]] {
+			} else if !plainBaseModule(strings.Split(s.qualified(c.module, pyText(c.module, b)), ".")[0]) {
 				o.outside = true
 			}
 		}

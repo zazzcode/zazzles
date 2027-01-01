@@ -740,8 +740,13 @@ langpy	http_clients.go	pythonFlow.outbound	head	Outgoing method on requests or h
 langpy	http_clients.go	pythonFlow.outbound	patch	Outgoing method on requests or httpx
 langpy	http_clients.go	pythonFlow.outbound	post	Outgoing method on requests or httpx
 langpy	http_clients.go	pythonFlow.outbound	put	Outgoing method on requests or httpx
+langpy	http_clients.go	standardModules	abc	the Python standard library module used to distinguish HTTP clients
+langpy	http_clients.go	standardModules	contextlib	the Python standard library module used to distinguish HTTP clients
 langpy	http_clients.go	standardModules	copy	The standard library module
+langpy	http_clients.go	standardModules	dataclasses	the Python standard library module used to distinguish HTTP clients
+langpy	http_clients.go	standardModules	enum	the Python standard library module used to distinguish HTTP clients
 langpy	http_clients.go	standardModules	trace	the Python standard library module
+langpy	http_clients.go	standardModules	typing	the Python standard library module used to distinguish HTTP clients
 langpy	input_facts.go	pythonInputOrigin	GET	Request query collection
 langpy	input_facts.go	pythonInputOrigin	POST	Request form collection
 langpy	logging.go	pyWholeRequestPart	get	Request query collection

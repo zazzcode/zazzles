@@ -694,3 +694,54 @@ var PythonLogOptions = declare(lang.Python, tagLogging, map[string]PythonLogOpti
 	"stack_info":     {},
 	"stacklevel":     {},
 })
+
+// PythonStaticMethod names the decorator that suppresses automatic receiver binding.
+const PythonStaticMethod = "staticmethod"
+
+// PythonClassMethod names the decorator that binds the class as the receiver.
+const PythonClassMethod = "classmethod"
+
+// PythonABC names the module checked for decorators and plain bases.
+const PythonABC = "abc"
+
+// PythonTyping names the module checked for decorators and plain bases.
+const PythonTyping = "typing"
+
+// PythonContextlib names a module checked for decorators alone.
+const PythonContextlib = "contextlib"
+
+const pythonDataclasses = "dataclasses"
+
+// PythonKeepingMark names a decorator under which the reader can follow the original code.
+type PythonKeepingMark struct{}
+
+// PythonKeepingMarks lists the exact decorator names checked both before and after qualification.
+var PythonKeepingMarks = declare(lang.Python, tagNameResolution, map[string]PythonKeepingMark{
+	PythonStaticMethod:         {},
+	PythonClassMethod:          {},
+	"functools.cache":          {},
+	"functools.lru_cache":      {},
+	"functools.total_ordering": {},
+})
+
+// PythonKeepingModule names a top-level module whose decorators let the reader follow the original code.
+type PythonKeepingModule struct{}
+
+// PythonKeepingModules lists the exact module names checked for decorators.
+var PythonKeepingModules = declare(lang.Python, tagNameResolution, map[string]PythonKeepingModule{
+	PythonABC:         {},
+	PythonTyping:      {},
+	PythonContextlib:  {},
+	pythonDataclasses: {},
+})
+
+// PythonPlainBaseModule names a top-level module whose ordinary bases supply no methods to follow.
+type PythonPlainBaseModule struct{}
+
+// PythonPlainBaseModules lists the exact module names checked for base classes.
+var PythonPlainBaseModules = declare(lang.Python, tagNameResolution, map[string]PythonPlainBaseModule{
+	PythonABC:         {},
+	PythonTyping:      {},
+	"enum":            {},
+	pythonDataclasses: {},
+})

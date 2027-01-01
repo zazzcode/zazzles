@@ -17,8 +17,8 @@
 A reader who has a plan, a report or a folder of saved data can say which audit run it is from, and can check that the
 plan was made from exactly that data.
 
-The owner, 2026-12-29: "we also need a way to explicitel tie the plan to a give audit run"; "I like UUIDv7 since it can be
-sorted by most recent"; "need the hash for confirmation data didn;t change and the corredct one".
+The owner, 2026-12-29: "we also need a way to explicitly tie the plan to a given audit run"; "I like UUIDv7 since it can be
+sorted by most recent"; "we need the hash to confirm that the data didn't change and is the correct one".
 
 ## The key data of a run
 

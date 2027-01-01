@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>juice-shop · Code Scan Remediation Plan (draft of the page)</title>
+<title>juice-shop · Code Remediation Plan (draft of the page)</title>
 <style>
 
 :root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
@@ -185,7 +185,7 @@ main{padding-bottom:230px}
 </head>
 <body>
 <header>
-<div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Code Scan Remediation Plan</span></div>
+<div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Code Remediation Plan</span></div>
 <h1>juice-shop</h1>
 <p class="sub">Draft of the page for the proposal. The findings are from the published scan of this sample. Nothing here starts any work.</p>
 </header>
@@ -263,7 +263,7 @@ const plus=el('button',{type:'button',textContent:'+ Next phase'});plus.disabled
 const mine=items.filter(i=>wave.get(i.n)===active),routes=new Set(mine.flatMap(i=>i.kind==='route'?[i.name]:i.routes));
 $('sum').textContent=mine.length?'Phase '+active+': '+many(mine.length*2,'pull request','pull requests')+', a specification and a fix for each item. They touch '+many(routes.size,'route','routes')+'. Rework is likely or not known for '+mine.filter(i=>i.rw!=='None expected').length+'.':'Phase '+active+' is empty. Click items above, or a whole group.';
 const lines=[];for(let n=1;n<=count;n++){const v=items.filter(i=>wave.get(i.n)===n).map(i=>i.n);if(v.length)lines.push('Phase '+n+': '+v.join(', '))}
-$('text').value=lines.length?'Repair these items of the Code Scan plan of juice-shop (plan 9f2c…).\n'+lines.join('\n'):'';$('text').rows=Math.min(6,Math.max(2,lines.length+1));$('text').hidden=!lines.length;$('copy').disabled=$('make').disabled=!lines.length;$('clear').disabled=!mine.length;$('done').textContent=''}
+$('text').value=lines.length?'Repair these items of the code remediation plan of juice-shop (plan 9f2c…).\n'+lines.join('\n'):'';$('text').rows=Math.min(6,Math.max(2,lines.length+1));$('text').hidden=!lines.length;$('copy').disabled=$('make').disabled=!lines.length;$('clear').disabled=!mine.length;$('done').textContent=''}
 const para=(...k)=>el('p',{},...k);
 function card(i,order,extra){const b=el('div',{className:'request'},para(el('strong',{textContent:i.n+'. '+i.name}),' ',el('span',{className:'tag planned',textContent:'planned'})),el('p',{className:'order'},order));b.append(para(...i.kinds.flatMap(k=>[el('span',{className:'tag b',textContent:k}),' '])));b.append(el('p',{className:'sub',textContent:'Rework: '+i.rw.toLowerCase()+(i.review&&i.p<4?'. '+many(i.review,'Review item','Review items')+' to look into':'')}));if(extra)b.append(el('div',{className:'hint',textContent:extra}));return b}
 const ind=()=>el('b',{className:'ind',textContent:'Independent'});

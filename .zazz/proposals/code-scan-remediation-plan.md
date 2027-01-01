@@ -229,7 +229,7 @@ The Agent writes these links into its work file, and the page is drawn again fro
 
 ## 9. The page and its files
 
-The page follows the [standard of the dependency plan](../standards/remediation-plan-page.md): the same header with "Code Scan Remediation Plan", the same boxes, labels and colors. Both pages share one style sheet and template parts.
+The page follows the [standard of the dependency plan](../standards/remediation-plan-page.md): the same header, with "Code Remediation Plan" (owner, 2026-12-31), the same boxes, labels and colors. Both pages share one style sheet and template parts.
 
 - **A box** has: checkbox, number, the route or function, phase, "independent" or "stacked", what is wrong, rework, files and lines, the Review items, and a link to each finding.
 - **Files:** the items of the scan and the page to choose from; the plan as JSON, made by Go from the phases, and its page; and a work file of the Agent with what became of each item. The Agent reads the plan through a query and never the HTML.

@@ -569,3 +569,41 @@ func TestPHPInvocationMethods(t *testing.T) {
 		t.Errorf("%d hits, %g allocations", hits, allocs)
 	}
 }
+
+func TestPHPSymfonyRequestProperties(t *testing.T) {
+	// Swapping two constants preserves membership. Check each meaning separately.
+	for _, tc := range []struct{ key, spelling string }{
+		{PHPSymfonyPropertyQuery, "query"},
+		{PHPSymfonyPropertyRequest, "request"},
+		{PHPSymfonyPropertyAttributes, "attributes"},
+		{PHPSymfonyPropertyCookies, "cookies"},
+		{PHPSymfonyPropertyHeaders, "headers"},
+		{PHPSymfonyPropertyFiles, "files"},
+		{PHPSymfonyPropertyServer, "server"},
+	} {
+		if tc.key != tc.spelling {
+			t.Errorf("property %q, want %q", tc.key, tc.spelling)
+		}
+	}
+	want := []string{"attributes", "cookies", "files", "headers", "query", "request", "server"}
+	if got := phpSymfonyRequestProperties.Names(); !slices.Equal(got, want) {
+		t.Fatalf("request properties %q, want %q", got, want)
+	}
+	for _, tc := range []struct {
+		names []string
+		hit   bool
+	}{
+		{want, true},
+		{[]string{"", "body", "Query", "request ", "getPayload", "headersOnly"}, false},
+	} {
+		for _, name := range tc.names {
+			var ok bool
+			allocs := testing.AllocsPerRun(1000, func() {
+				_, ok = phpSymfonyRequestProperties.Get(name)
+			})
+			if ok != tc.hit || allocs != 0 {
+				t.Errorf("%q found %v, want %v, allocations %g", name, ok, tc.hit, allocs)
+			}
+		}
+	}
+}

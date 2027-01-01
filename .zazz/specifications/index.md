@@ -390,6 +390,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-12-31 · [Declared facts 71 — PHP Doctrine receivers and storage](initiatives/scan-declared-facts/71-php-doctrine-receivers.md) · In review ([#1055](https://github.com/zazzcode/zazzles/pull/1055))
 - 2026-12-31 · [Declared facts 72 — PHP mail arguments](initiatives/scan-declared-facts/72-php-mail-arguments.md) · In review ([#1057](https://github.com/zazzcode/zazzles/pull/1057))
 - 2026-12-31 · [Declared facts 73 — PHP invocation order](initiatives/scan-declared-facts/73-php-invocation-order.md) · In review ([#1058](https://github.com/zazzcode/zazzles/pull/1058))
+- 2026-12-31 · [Declared facts 74 — Symfony request properties](initiatives/scan-declared-facts/74-symfony-properties.md) · In review ([#1062](https://github.com/zazzcode/zazzles/pull/1062))
 - 2026-12-30 · [Declared facts 38 — JavaScript database package names](initiatives/scan-declared-facts/38-js-store-packages.md) · In review ([#977](https://github.com/zazzcode/zazzles/pull/977))
 - 2026-12-30 · [Declared facts 39 — JavaScript Prisma method names](initiatives/scan-declared-facts/39-js-prisma-methods.md) · In review ([#978](https://github.com/zazzcode/zazzles/pull/978))
 - 2026-12-30 · [Declared facts 40 — JavaScript model write names](initiatives/scan-declared-facts/40-js-model-writes.md) · In review ([#979](https://github.com/zazzcode/zazzles/pull/979))

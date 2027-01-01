@@ -114,7 +114,7 @@ After 04 one phase works from start to end. 05 makes it go on.
 2. **Rule and cases:** each finding has one home, and homes are put into phases. juice-shop (shared code, two parts), vulnapp-python (two services), vuln-nextjs (67 items).
 3. **Every language:** yes. The reading stays in the scan. `agent/internal/scanplan` sees only typed records.
 4. **Simplest version:** phases in the chat and no page. Lost: what is left, what was decided, and a choice that the Agent can check.
-5. **How it fails:** a command refuses with one line and leaves all files. What a new scan cannot settle stands on the page as a question.
+5. **How it fails:** a command refuses with one line and leaves all files. What a new scan misses stands on the page until the Agent looked.
 
 ## Proof of the whole
 

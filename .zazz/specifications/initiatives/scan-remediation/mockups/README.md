@@ -21,6 +21,8 @@ The page cannot write a file before you chose it once. This is a rule of the bro
 
 The button turns grey, and a green line says "Saved to remediation-phases.json". From then on every change is saved by itself. After a reload Chrome may ask once more. This works in Chrome. Firefox and Safari download the file instead.
 
+"Open a saved file" and "Start from the suggestion" replace all phases. **Bring back the phases from before** undoes that.
+
 ## What does not hold in the two maple-shop pages
 
 They are from the first draft of 2026-12-31, and the [proposal](../../../../proposals/code-scan-remediation-plan.md#two-drafts-joined) says why it changed:

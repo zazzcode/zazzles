@@ -24,12 +24,14 @@ The owner opens one file in a browser, makes phases, and later sees on the same 
 
 - **One button, "Initialize plan", makes `remediation-phases.json`** (owner, 2027-01-01: it was not obvious that a place has to be chosen). It stands near the top, above the filters and checkboxes. From the first item in a phase until the file is saved it pulses, its box is yellow and stays in view while the page scrolls, and it stands still for a person who asked their system for less motion. Beside it stand the reason, and three steps: click, go to the folder, save. The click also copies the folder, because a Mac hides one that starts with a dot.
   ![Before the first save: a pulsing button in a yellow box, with three steps](mockups/initialize-plan-before.png)
-- **After that it is grey and says "Plan initialized"** (owner, 2027-01-01). Each change is written at once, and a green line says "Saved to … at …". A yellow one says that a change is not in the file. The bar at the bottom repeats it, and "Save to another file" is a button of its own.
+- **After that it is grey and says "Plan initialized"** (owner, 2027-01-01). That needs a write that worked: when the first one fails, the button stays as it was. Each change is written at once, and a green line says "Saved to … at …". A yellow one says that a change is not in the file. The bar at the bottom repeats it, and "Save to another file" is a button of its own.
   ![After the first save: a grey button in a green box](mockups/initialize-plan-after.png)
-- **A file that is there already is opened** with its own button, "Open a saved file". A browser empties a file that is chosen for saving, so the page says this beside the button.
+- **A file that is there already is opened** with its own button, "Open a saved file". When the browser does not allow writing to it, nothing is opened, and the phases and the file chosen before stay as they are. A browser empties a file that is chosen for saving, so the page says this beside the button.
+- **Replaced phases come back with one click.** "Open a saved file", the suggestion, and "the file" as the answer below replace all phases. The page keeps the old ones in the browser and shows "Bring back the phases from before" with their number. A second click changes back.
 - **Nothing is written when the page is opened.** The browser remembers the phases, the chosen file, and the text that it wrote last.
 - **Before each write the page reads the file.** When it is neither empty nor what this browser wrote last, and has other phases, the page stops and asks which ones count: the file, or this page. Until then it writes nothing.
-- A browser that cannot write to a chosen file gets a download button.
+- A browser that cannot write to a chosen file gets a download button. After a download the line is green, and it turns yellow with the next change.
+- When the browser refuses a file that was chosen before, "Save to another file" stays possible.
 - The file is refused as a whole when it is of another plan, has an unknown item or an item in two phases. It is not changed then.
 - The page shows the folder for the file, with a button that copies it.
 - The form of the file is [02 D-1](02-work-file-and-commands.md#d-1-the-two-files). The page writes no finding and no address into it.
@@ -48,7 +50,7 @@ The owner opens one file in a browser, makes phases, and later sees on the same 
 - Each box shows its [state](02-work-file-and-commands.md#d-2-done-is-worked-out-and-never-written) and its pull requests with link and state, the answer for each finding, and the decisions in the amber boxes of the standard. Open decisions also stand in a list at the top.
 - The list of pull requests is a copy to read. Nothing is read back from it.
 - "Merged, not scanned again" stands until a later scan shows the result.
-- **The [questions of the last scan](05-phases-scans-and-decisions.md#d-2-what-a-new-scan-says-about-a-finding)** stand in a list at the top, each once, with its place and the items that it concerns.
+- **"To look at"** is a list at the top: each item in which [the last whole scan misses something](05-phases-scans-and-decisions.md#d-2-what-a-new-scan-says-about-a-finding) that the Agent did not look at yet.
 - A finding in shared code stands once, with the entry points that reach it.
 
 ### D-5: Safe to open
@@ -77,7 +79,9 @@ All tests are new, and the page tests of Audit pass unchanged.
 | 4 | A name with HTML, a script or a wrong address is shown as text or refused | `TestScanPlanPageHostileText` |
 | 5 | The page allows no address of a network, and the checksum of its script is right | `TestScanPlanPageLoadsNothing` |
 | 6 | In a browser: three phases, a reload, a file that is newer, a deleted file and a file of another plan behave as in D-2 | A test in a headless browser, and by hand in Chrome from the disk |
-| 6a | The button pulses only while there is a choice and no file, it is grey and the steps are gone after the first save, and both come back when the file is gone | The same |
+| 6a | The button pulses only while there is a choice and no file, it is grey and the steps are gone after the first save, and both come back when the file is gone. A first write that fails leaves the button as it was | The same |
+| 6b | A file that the browser does not allow to write is not opened, and the file chosen before keeps its phases. The phases before "Open a saved file" and before the suggestion come back with one click, in the page and in the file | The same |
+| 6c | Without the function for saving: after a download nothing is called open until the next change | The same |
 | 7 | An item with a merged fix cannot be moved. One with an open specification can, and keeps its pull request | `TestMergedItemStays` |
 | 8 | After some work the page shows each state of both pull requests, each answer and each decision | `TestScanPlanPageAfterTheWork` |
 

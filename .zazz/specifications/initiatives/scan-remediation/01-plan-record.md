@@ -113,15 +113,13 @@ Schema `zazzles.scan.remediation-plan/v1`. A shortened example with made-up valu
     "stands_on": ["function:.:lib/hash.ts:hash"], "same_function": [],
     "suggested_phase": 2, "rework": "likely"
   }],
-  "files": [{"path": "routes/login.ts", "sha256": "7c54…"}],
-  "gaps": [{"kind": "parse_error", "file": "lib/old.ts", "entry_point": ""}]
+  "files": [{"path": "routes/login.ts", "sha256": "7c54…"}]
 }
 ```
 
 - **`entry_points` has every one,** also those without a finding. So the page counts each part, and knows which routes a shared repair finishes. `worst` is `confirmed`, `poor_practice`, `review` or `none`, and counts each finding that names this entry point, with its status there, also in shared code. `items` has the items of those findings, and so also the one that took its Poor practice. A setting of the whole application and an offered protection stand in no entry point: they have boxes of their own.
 - **`code_sha256`** is the digest of the weak operation as the scan saved it, with each run of white space as one space. [05](05-phases-scans-and-decisions.md#d-2-what-a-new-scan-says-about-a-finding) finds the place again by it, also when its line moved.
 - **`files`** has each file with a finding, with the digest from the scan. `check --source` compares with it. The scan saves none for some settings files, such as `framework.yaml` and `Dockerfile` of vuln-symfony, with 5 findings. Their `sha256` is empty, and `check` says so.
-- **`gaps`** has each gap that the scan names, of the whole result and of each entry point. 05 compares a later scan with it.
 - **The commit** comes from the run manifest beside `findings.json`. Without one it is empty, and the page says "not recorded". A scan saves no time today, so the page shows none. `application` is the name of the target folder, or `--name`.
 - The same scan and the same name give the same bytes. `algorithm` goes up when the same scan gives other bytes.
 - The plan can be read without the scan, which Git does not have. Words, explanations and source lines stay in the scan.

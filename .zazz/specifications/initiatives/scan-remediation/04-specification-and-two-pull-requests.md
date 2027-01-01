@@ -39,7 +39,7 @@ Rework: none expected. Users notice: an email that is no text gets status 400.
 ```
 
 - **Every finding and Review item of the item has a row.** One place that many routes reach is one row. For shared code the second part lists each route and job that runs through it, also those that the scan did not find.
-- **A team can [keep its designs in a private place](../../../../docs/remediation/shared/before-a-change.md#write-a-design-for-a-large-change).** Then there is no pull request for it, and its entry stays `planned` with that note. The owner's yes is still needed.
+- **A team can [keep its designs in a private place](../../../../docs/remediation/shared/before-a-change.md#write-a-design-for-a-large-change).** Then there is no pull request for it, and its entry is `not_made` with that note. The owner's yes is still needed.
 
 ### D-2: The way of one item
 
@@ -57,6 +57,7 @@ Rework: none expected. Users notice: an email that is no text gets status 400.
 - **A comment of somebody else is no yes.** Neither is silence.
 - **When the specification changes after the yes,** the Agent asks again, because the yes counts for one text only. Then it merges the change into the fix, tests again, and sets `approve` again.
 - **Nothing to repair:** there is no fix. A Review item that is not real needs a test that holds its protection, unless the specification names one that is there already. After the yes the Agent adds that test to the pull request of the specification, as a commit of its own, runs the tests, and sets `specification` to `ready` with the result. The item is done when that one is merged. When the specification lies in a private place, the test alone is the fix, and it is set as `planned` before the yes.
+- **A repair that did not work:** the item is `look`, and the page shows what is still there. The Agent opens another pull request, and `fix` gets its address and is `open` again. The yes still counts while the specification is the same.
 - **Two releases:** the specification says so, and `second_fix` is set at once as `planned`, so that nobody forgets it.
 - **An item on shared code:** the owner merges its specification first, because it changes no code. Then its fix stands on one branch alone, the fix of the shared code.
 - No force-push. The Agent merges nothing.

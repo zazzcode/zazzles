@@ -519,3 +519,17 @@ func TestJSPageGlobalLookup(t *testing.T) {
 		}
 	}
 }
+
+func TestNodePathOperationLookup(t *testing.T) {
+	want := []string{"basename", "dirname", "extname", "isAbsolute", "join", "normalize", "relative", "resolve"}
+	if got := NodePathOperations.Names(); !slices.Equal(got, want) {
+		t.Fatalf("path operations %q, want %q", got, want)
+	}
+	for _, name := range append(want, "", "path", "node:path", "path.join", "Join", "isabsolute", "format", "posix") {
+		var found bool
+		allocs := testing.AllocsPerRun(100, func() { _, found = NodePathOperations.Get(name) })
+		if found != slices.Contains(want, name) || allocs != 0 {
+			t.Errorf("%q found %t, allocations %g", name, found, allocs)
+		}
+	}
+}

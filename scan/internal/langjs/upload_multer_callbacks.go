@@ -217,7 +217,7 @@ func (cb *uploadCallback) storedName(m *sourceModule, name *sitter.Node) (stored
 		stored = "server_generated"
 	case cb.clientName(m, name):
 		stored = "client"
-	case pathCall(m, name, "basename") && name.ChildByFieldName("arguments").NamedChildCount() == 1 && cb.clientName(m, name.ChildByFieldName("arguments").NamedChild(0)):
+	case pathCall(m, name, analysispacks.NodePathBasename) && name.ChildByFieldName("arguments").NamedChildCount() == 1 && cb.clientName(m, name.ChildByFieldName("arguments").NamedChild(0)):
 		// path.basename keeps the last component, extension included.
 		stored = "client_basename"
 	default:

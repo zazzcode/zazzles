@@ -7,9 +7,6 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-// pathModuleOps are the Node path operations modeled as transformations.
-var pathModuleOps = map[string]bool{"join": true, "resolve": true, "normalize": true, "basename": true, "dirname": true, "extname": true, "relative": true, "isAbsolute": true}
-
 func pathCoreModule(module string) bool {
 	switch module {
 	case "path", "node:path", "path/posix", "node:path/posix":
@@ -31,13 +28,19 @@ func nodePathModuleOp(m *sourceModule, call *sitter.Node) (string, bool) {
 	case "identifier":
 		name := fn.Utf8Text(m.src)
 		imp, ok := m.imports[name]
-		if !ok || !pathCoreModule(imp.module) || !pathModuleOps[imp.name] || shadowed(call, name, m.src) || bindingReassigned(m, name) {
+		if !ok || !pathCoreModule(imp.module) {
+			return "", false
+		}
+		if _, known := analysispacks.NodePathOperations.Get(imp.name); !known || shadowed(call, name, m.src) || bindingReassigned(m, name) {
 			return "", false
 		}
 		return imp.name, true
 	case "member_expression":
 		obj, prop := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
-		if obj == nil || prop == nil || !pathModuleOps[prop.Utf8Text(m.src)] {
+		if obj == nil || prop == nil {
+			return "", false
+		}
+		if _, known := analysispacks.NodePathOperations.Get(prop.Utf8Text(m.src)); !known {
 			return "", false
 		}
 		op := prop.Utf8Text(m.src)

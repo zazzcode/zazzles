@@ -128,7 +128,7 @@ func staticPath(m *sourceModule, n *sitter.Node) (string, bool) {
 		return "", false
 	}
 	obj, prop := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
-	if obj == nil || prop == nil || prop.Utf8Text(m.src) != "join" {
+	if obj == nil || prop == nil || prop.Utf8Text(m.src) != analysispacks.JSJoin {
 		return "", false
 	}
 	imp, ok := m.imports[obj.Utf8Text(m.src)]

@@ -389,7 +389,7 @@ func pathPresenceOnly(n *sitter.Node, names []string, defs map[string]string, sr
 	case "identifier":
 		def := defs[text]
 		if regexp.MustCompile(`\.(?:has|` + analysispacks.JSIncludes + `|` + analysispacks.JSIndexOf +
-			`|startsWith|endsWith|isAbsolute)\s*\(|[=!<>]=|&&|\|\|`).MatchString(def) {
+			`|startsWith|endsWith|` + analysispacks.NodePathIsAbsolute + `)\s*\(|[=!<>]=|&&|\|\|`).MatchString(def) {
 			return false
 		}
 		return true
@@ -515,7 +515,7 @@ func zodFieldTypeOnly(schema, field string) bool {
 	return zodTypeOnlyRule.MatchString(rule)
 }
 
-var extnameCall = regexp.MustCompile(`^(?:path\.)?extname\(`)
+var extnameCall = regexp.MustCompile(`^(?:path\.)?` + analysispacks.NodePathExtname + `\(`)
 var siblingField = regexp.MustCompile(`^[A-Za-z_$][\w$]*\.data\.([A-Za-z_$][\w$]*)(?:\s*\?\?.*)?$`)
 
 // trackedFields lists the validated fields a use's dependencies project.

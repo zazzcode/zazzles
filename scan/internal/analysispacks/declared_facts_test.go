@@ -97,6 +97,7 @@ func expectedDeclaredCounts() map[string]int {
 		"javascript/command/NodeCommandModule": 2,
 		"javascript/path/NodeFSCall":           24,
 		"javascript/path/NodeFSModule":         4,
+		"javascript/path/NodePathOperation":    8,
 		"javascript/xss/NodeOutputLibrary":     7,
 		"javascript/xss/NodePageCompiler":      3,
 		"javascript/xss/NodeUnescapedMarkup":   2,

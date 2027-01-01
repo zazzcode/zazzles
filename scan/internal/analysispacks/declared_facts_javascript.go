@@ -41,6 +41,30 @@ var NodeCommandCalls = declare(lang.JavaScript, TagCommand, map[string]NodeComma
 	"spawnSync":    {Contract: NodeArgvContract},
 })
 
+const (
+	// NodePathBasename also selects the filename extraction in upload callbacks.
+	NodePathBasename = "basename"
+	// NodePathExtname also occurs in the extension call pattern.
+	NodePathExtname = "extname"
+	// NodePathIsAbsolute also occurs in the condition pattern.
+	NodePathIsAbsolute = "isAbsolute"
+)
+
+// NodePathOperation marks a member the reader treats as a path transformation.
+type NodePathOperation struct{}
+
+// NodePathOperations lists member names. The reader verifies the module and binding.
+var NodePathOperations = declare(lang.JavaScript, TagPath, map[string]NodePathOperation{
+	JSJoin:             {},
+	PathResolveName:    {},
+	"normalize":        {},
+	NodePathBasename:   {},
+	"dirname":          {},
+	NodePathExtname:    {},
+	"relative":         {},
+	NodePathIsAbsolute: {},
+})
+
 // NodeFSModule is a spelling under which a file loads the module fs or its promises object.
 type NodeFSModule struct {
 	// Promises: the module is the promises object of fs, as "fs/promises".

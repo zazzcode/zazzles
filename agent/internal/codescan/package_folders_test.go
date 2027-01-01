@@ -20,6 +20,7 @@ func TestSavedPackageFolders(t *testing.T) {
 		{"empty list", set([]any{}), true, []string{}},
 		{"root and subdirs sorted", set([]any{".", "api", "frontend", "packages/shared"}), true, []string{".", "api", "frontend", "packages/shared"}},
 		{"null", set(nil), false, nil},
+		{"null element", set([]any{nil}), false, nil},
 		{"unsorted", set([]any{"frontend", "."}), false, nil},
 		{"duplicate", set([]any{".", "."}), false, nil},
 		{"empty string", set([]any{""}), false, nil},
@@ -28,6 +29,7 @@ func TestSavedPackageFolders(t *testing.T) {
 		{"parent traversal", set([]any{"../outside"}), false, nil},
 		{"dot segment", set([]any{"./frontend"}), false, nil},
 		{"backslash", set([]any{`a\b`}), false, nil},
+		{"colon", set([]any{"a:b"}), false, nil},
 		{"control char", set([]any{"a\nb"}), false, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

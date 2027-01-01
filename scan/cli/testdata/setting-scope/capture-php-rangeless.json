@@ -1993,6 +1993,10 @@
   "only_families": [
     "configuration"
   ],
+  "package_folders": [
+    ".",
+    "blog"
+  ],
   "presentation_version": 7,
   "registrations": [
     {

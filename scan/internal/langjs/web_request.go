@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // webState is the web-request-v1 acquisition context of one Next.js entry: the
@@ -315,82 +316,90 @@ func (f *flow) webValue(n *sitter.Node) (value, bool) {
 			return f.webSource(n, "http.url", "URL", "", nil, value{}, false, "url"), true
 		}
 	case "call_expression":
-		fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
-		if fn == nil {
-			return value{}, false
+		return f.webCall(n)
+	}
+	return value{}, false
+}
+
+// webCall reads a call on a request object or a value derived from it.
+func (f *flow) webCall(n *sitter.Node) (value, bool) {
+	src := f.module.src
+	fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
+	if fn == nil {
+		return value{}, false
+	}
+	if fn.Kind() == "identifier" {
+		if kind, _, _ := f.webRecv(n); kind == "headers" || kind == "cookies" {
+			return value{web: kind}, true
 		}
-		if fn.Kind() == "identifier" {
-			if kind, _, _ := f.webRecv(n); kind == "headers" || kind == "cookies" {
-				return value{web: kind}, true
-			}
-			return value{}, false
-		}
-		if fn.Kind() != "member_expression" {
-			return value{}, false
-		}
-		prop := fn.ChildByFieldName("property")
-		kind, recv, bound := f.webRecv(fn.ChildByFieldName("object"))
-		if kind == "" || prop == nil {
-			return value{}, false
-		}
-		method := prop.Utf8Text(src)
-		keyNode, key, literal := keyFragment(args, src)
-		switch kind {
-		case "searchParams", "headers", "cookies", "formData":
-			origin := webKindOrigin[kind]
-			switch method {
-			case "get", "getAll":
-				typ := "string | null"
-				next := ""
-				switch kind {
-				case "cookies":
-					typ, next = "RequestCookie | undefined", "cookie"
-				case "formData":
-					typ, next = "string | File | null", "formEntry"
-				}
-				if method == "getAll" {
-					typ = "string[]"
-				}
-				if kind == "headers" {
-					key = strings.ToLower(key)
-				}
-				if !literal {
-					v := f.webSource(n, origin, "unknown", "", nil, recv, bound, "")
-					v.gaps = append(v.gaps, f.gap("input_key_unresolved", "request read key is not a literal", n))
-					return v, true
-				}
-				return f.webSource(n, origin, typ, key, keyNode, recv, bound, next), true
-			case "has":
-				return value{}, true
-			case "keys", "values", "entries", "toString", "forEach", "getSetCookie":
-				return f.webSource(n, origin, "iterable", "", nil, recv, bound, ""), true
-			}
-		case "request":
-			switch method {
-			case "json":
-				return f.webSource(n, "http.body", "unknown", "", nil, recv, bound, ""), true
-			case "text":
-				return f.webSource(n, "http.body", "string", "", nil, recv, bound, ""), true
-			case "arrayBuffer", "blob", "bytes":
-				return f.webSource(n, "http.body", "binary", "", nil, recv, bound, ""), true
+		return value{}, false
+	}
+	if fn.Kind() != "member_expression" {
+		return value{}, false
+	}
+	prop := fn.ChildByFieldName("property")
+	kind, recv, bound := f.webRecv(fn.ChildByFieldName("object"))
+	if kind == "" || prop == nil {
+		return value{}, false
+	}
+	method := prop.Utf8Text(src)
+	keyNode, key, literal := keyFragment(args, src)
+	switch kind {
+	case "searchParams", "headers", "cookies", "formData":
+		origin := webKindOrigin[kind]
+		switch method {
+		case analysispacks.JSWebGet, analysispacks.JSWebGetAll:
+			typ := "string | null"
+			next := ""
+			switch kind {
+			case "cookies":
+				typ, next = "RequestCookie | undefined", "cookie"
 			case "formData":
-				return value{web: "formDataPromise"}, true
-			case "clone":
-				return value{web: "request"}, true
+				typ, next = "string | File | null", "formEntry"
 			}
-		case "fetchedResponse":
-			// Reading the body of a fetched response keeps its content.
-			switch method {
-			case "text", "json", "arrayBuffer", "blob", "bytes":
-				v := f.transfer(recv, "response_body", n)
-				v.web = ""
+			if method == analysispacks.JSWebGetAll {
+				typ = "string[]"
+			}
+			if kind == "headers" {
+				key = strings.ToLower(key)
+			}
+			if !literal {
+				v := f.webSource(n, origin, "unknown", "", nil, recv, bound, "")
+				v.gaps = append(v.gaps, f.gap("input_key_unresolved", "request read key is not a literal", n))
 				return v, true
 			}
-		case "formEntry":
-			switch method {
-			case "arrayBuffer", "text", "stream", "bytes", "slice":
-				return f.webSource(n, "http.upload_content", "binary", "", nil, value{}, false, ""), true
-			}
+			return f.webSource(n, origin, typ, key, keyNode, recv, bound, next), true
+		case analysispacks.JSWebHas:
+			return value{}, true
+		case analysispacks.JSWebKeys, analysispacks.JSWebValues, analysispacks.JSWebEntries,
+			analysispacks.JSWebToString, analysispacks.JSForEach, analysispacks.JSWebGetSetCookie:
+			return f.webSource(n, origin, "iterable", "", nil, recv, bound, ""), true
+		}
+	case "request":
+		switch method {
+		case "json":
+			return f.webSource(n, "http.body", "unknown", "", nil, recv, bound, ""), true
+		case "text":
+			return f.webSource(n, "http.body", "string", "", nil, recv, bound, ""), true
+		case "arrayBuffer", "blob", "bytes":
+			return f.webSource(n, "http.body", "binary", "", nil, recv, bound, ""), true
+		case "formData":
+			return value{web: "formDataPromise"}, true
+		case "clone":
+			return value{web: "request"}, true
+		}
+	case "fetchedResponse":
+		// Reading the body of a fetched response keeps its content.
+		switch method {
+		case "text", "json", "arrayBuffer", "blob", "bytes":
+			v := f.transfer(recv, "response_body", n)
+			v.web = ""
+			return v, true
+		}
+	case "formEntry":
+		switch method {
+		case "arrayBuffer", "text", "stream", "bytes", "slice":
+			return f.webSource(n, "http.upload_content", "binary", "", nil, value{}, false, ""), true
 		}
 	}
 	return value{}, false

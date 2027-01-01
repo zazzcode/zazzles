@@ -774,3 +774,38 @@ var JSMorganFormats = declare(lang.JavaScript, tagLogging, map[string]JSMorganFo
 	"short":    {},
 	"tiny":     {},
 })
+
+// JSWebCollectionMethod names a method on a request collection.
+type JSWebCollectionMethod struct{}
+
+const (
+	// JSWebGet reads one value for a key.
+	JSWebGet = "get"
+	// JSWebGetAll selects a list while preserving the element kind.
+	JSWebGetAll = "getAll"
+	// JSWebHas checks membership without creating an input source.
+	JSWebHas = "has"
+	// JSWebKeys iterates the collection keys.
+	JSWebKeys = "keys"
+	// JSWebValues iterates the collection values.
+	JSWebValues = "values"
+	// JSWebEntries iterates the key and value pairs.
+	JSWebEntries = "entries"
+	// JSWebToString reads the whole collection as an iterable.
+	JSWebToString = "toString"
+	// JSWebGetSetCookie reads the collection without projecting a field.
+	JSWebGetSetCookie = "getSetCookie"
+)
+
+// The reader shares these keys with its switch after checking the receiver.
+var jsWebCollectionMethods = declare(lang.JavaScript, tagInput, map[string]JSWebCollectionMethod{
+	JSWebGet:          {},
+	JSWebGetAll:       {},
+	JSWebHas:          {},
+	JSWebKeys:         {},
+	JSWebValues:       {},
+	JSWebEntries:      {},
+	JSWebToString:     {},
+	JSForEach:         {},
+	JSWebGetSetCookie: {},
+})

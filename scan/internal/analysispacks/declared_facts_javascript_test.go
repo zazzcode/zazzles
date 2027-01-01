@@ -376,3 +376,22 @@ func TestJSMorganFormats(t *testing.T) {
 		}
 	}
 }
+
+func TestJSWebCollectionMethods(t *testing.T) {
+	keys := []string{"entries", "forEach", "get", "getAll", "getSetCookie", "has", "keys", "toString", "values"}
+	shared := []string{JSWebEntries, JSForEach, JSWebGet, JSWebGetAll, JSWebGetSetCookie, JSWebHas, JSWebKeys, JSWebToString, JSWebValues}
+	if !slices.Equal(shared, keys) {
+		t.Errorf("shared spellings = %q, want %q", shared, keys)
+	}
+
+	if got := jsWebCollectionMethods.Names(); !slices.Equal(got, keys) {
+		t.Errorf("request collection methods = %q, want %q", got, keys)
+	}
+	for _, name := range append(keys, "", "GET", "getAllKeys", "get ", "headers.get", "getSetCookies", "slice") {
+		var found bool
+		allocs := testing.AllocsPerRun(100, func() { _, found = jsWebCollectionMethods.Get(name) })
+		if found != slices.Contains(keys, name) || allocs != 0 {
+			t.Errorf("%q found %t, allocations %v", name, found, allocs)
+		}
+	}
+}

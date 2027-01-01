@@ -395,17 +395,10 @@ langjs	unread_calls.go	ownMethod	get	a JavaScript getter token
 langjs	upload_multer.go	moduleSet.recordUpload	raw	a protection label
 langjs	upload_served_directories.go	resolveDirectory	abs	the internal label of an absolute directory
 langjs	upload_served_directories.go	resolveDirectory	join	path module composition, separate from array joining
+langjs	web_request.go	flow.webCall	slice	form file binary content
 langjs	web_request.go	flow.webMember	error	a field of a validation result
 langjs	web_request.go	flow.webMember	hostname	a URL property
 langjs	web_request.go	flow.webMember	type	the media type of an uploaded file
-langjs	web_request.go	flow.webValue	entries	request collection iterable source by web receiver kind
-langjs	web_request.go	flow.webValue	forEach	request collection iterable source by web receiver kind
-langjs	web_request.go	flow.webValue	get	a method on request data such as headers or search parameters
-langjs	web_request.go	flow.webValue	has	a method on request data such as headers or search parameters
-langjs	web_request.go	flow.webValue	keys	request collection iterable source by web receiver kind
-langjs	web_request.go	flow.webValue	slice	form file binary content
-langjs	web_request.go	flow.webValue	toString	a method on request data such as headers or search parameters
-langjs	web_request.go	flow.webValue	values	request collection iterable source by web receiver kind
 langjs	xss_angular.go	flow.angularPathProtection	raw	a protection label
 langjs	xss_angular.go	moduleSet.clientClass	type	the syntax field containing a type annotation
 langjs	xss_angular_links.go	dialogOpener	open	the method open of an Angular Material dialog

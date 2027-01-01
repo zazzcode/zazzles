@@ -77,20 +77,32 @@ func TestJSSummaryGlobalBindings(t *testing.T) {
 	}
 }
 
-// The conversion reader tests a call prefix and a native binding.
-// Sharing the spelling with the summary must preserve both tests.
+// The list of conversion names is independent of local bindings.
+// The witness and conversion readers also ask different binding questions.
 func TestJSSummaryGlobalBoolean(t *testing.T) {
-	for _, tc := range []struct{ name, source, want string }{
-		{"native", "Boolean(x)", "boolean"},
-		{"longer", "BooleanValue(x)", ""},
-		{"local", "function f(){ const Boolean = other; Boolean(x) }", ""},
+	for _, tc := range []struct {
+		name, source, want string
+		listed, native     bool
+	}{
+		{"native", "Boolean(x)", "boolean", true, true},
+		{"longer", "BooleanValue(x)", "", false, false},
+		{"local", "function f(){ const Boolean = other; Boolean(x) }", "", true, false},
 		// The conversion reader treats a parameter differently from a local declaration.
-		{"parameter", "function f(Boolean){ Boolean(x) }", "boolean"},
-		{"import", "import Boolean from 'other'; Boolean(x)", ""},
-		{"declaration", "const Boolean = other; Boolean(x)", ""},
+		{"parameter", "function f(Boolean){ Boolean(x) }", "boolean", true, false},
+		{"import", "import Boolean from 'other'; Boolean(x)", "", true, false},
+		{"declaration", "const Boolean = other; Boolean(x)", "", true, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f, calls := independentCalls(t, tc.source)
+			fn := calls[0].ChildByFieldName("function")
+			name := fn.Utf8Text(f.module.src)
+			if got := conversionCallees[name]; got != tc.listed {
+				t.Errorf("%q listed %t, want %t", name, got, tc.listed)
+			}
+			c := jsWitnessCompiler{set: f.set, plan: &jsWitnessPlan{module: f.module}}
+			if got := c.nativeCall(calls[0], fn); got != tc.native {
+				t.Errorf("%q native %t, want %t", name, got, tc.native)
+			}
 			ev := f.module.evidence("call", calls[0])
 			if got := f.set.convertedTo([]analysis.Evidence{ev}); got != tc.want {
 				t.Errorf("got %q, want %q for %q", got, tc.want, ev.Text)

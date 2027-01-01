@@ -184,8 +184,10 @@ func buildEntryPoints(entries []codescan.PlanEntry, entryPart map[string]string,
 				if !isOpenOutcome(c.Outcome) {
 					continue
 				}
-				if prev, ok := worstByEntry[c.EntryID]; !ok || c.Outcome.Priority() < prev.Priority() {
+				if prev, ok := worstByEntry[c.EntryID]; !ok {
 					worstByEntry[c.EntryID] = c.Outcome
+				} else {
+					worstByEntry[c.EntryID] = scanmeaning.Worst(prev, c.Outcome)
 				}
 				if itemsByEntry[c.EntryID] == nil {
 					itemsByEntry[c.EntryID] = map[string]bool{}

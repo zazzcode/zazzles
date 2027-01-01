@@ -272,12 +272,14 @@ func buildPlanProblem(c capture, p *homeProblem, functions map[string]savedEnclo
 		SinkText:  p.at.Text,
 	}
 	var worstStatus string
-	worstPrio := -1
+	var worstOutcome scanmeaning.Outcome
+	hasWorst := false
 	callerStatus := map[string]string{}
-	callerPrio := map[string]int{}
+	callerOutcome := map[string]scanmeaning.Outcome{}
 	scanIDs := make([]string, 0, len(p.records))
 	var strategy string
-	strategyPrio := -1
+	var strategyOutcome scanmeaning.Outcome
+	hasStrategy := false
 	for _, recIdx := range p.records {
 		item := c.items[recIdx]
 		f := c.index.findings[item.FindingID]
@@ -290,18 +292,19 @@ func buildPlanProblem(c capture, p *homeProblem, functions map[string]savedEnclo
 			continue
 		}
 		scanIDs = append(scanIDs, f.ID)
-		prio := o.Priority()
-		if worstPrio < 0 || prio < worstPrio {
-			worstPrio = prio
+		if !hasWorst || isWorseOutcome(o, worstOutcome) {
+			hasWorst = true
+			worstOutcome = o
 			worstStatus = f.Status
 		}
-		if prev, ok := callerPrio[item.EntryID]; !ok || prio < prev {
-			callerPrio[item.EntryID] = prio
+		if prev, ok := callerOutcome[item.EntryID]; !ok || isWorseOutcome(o, prev) {
+			callerOutcome[item.EntryID] = o
 			callerStatus[item.EntryID] = f.Status
 		}
 		if f.Strategy != nil && f.Strategy.Primary != nil && *f.Strategy.Primary != "" {
-			if strategyPrio < 0 || prio < strategyPrio {
-				strategyPrio = prio
+			if !hasStrategy || isWorseOutcome(o, strategyOutcome) {
+				hasStrategy = true
+				strategyOutcome = o
 				strategy = *f.Strategy.Primary
 			}
 		}
@@ -335,6 +338,10 @@ func buildPlanProblem(c capture, p *homeProblem, functions map[string]savedEnclo
 		})
 	}
 	return pp
+}
+
+func isWorseOutcome(candidate, current scanmeaning.Outcome) bool {
+	return candidate != current && scanmeaning.Worst(current, candidate) == candidate
 }
 
 func stableEnclosingFunctionName(name string) string {

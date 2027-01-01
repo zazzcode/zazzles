@@ -12,6 +12,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
+	"github.com/zazzcode/zazzles/internal/projectsettings"
 	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
@@ -58,10 +59,13 @@ func plansCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	if save {
 		var notice string
 		if written, notice, err = savePlan(*run, folder, env); err == nil {
-			for _, notice := range []string{notice, countedNotice(*target, folder, env.vars)} {
-				if notice != "" {
-					fmt.Fprintln(stderr, "audit: "+notice)
-				}
+			if notice != "" {
+				fmt.Fprintln(stderr, "audit: "+notice)
+			}
+			// Only the settings tell the next audit where the plan lies.
+			if *plans != "" {
+				fmt.Fprintln(stderr, "audit: if this folder lies in the application, name it in plans.audit_folder of "+projectsettings.File+
+					". Otherwise the next audit counts the plan as a change, and the packages in it as used")
 			}
 		}
 	} else {
@@ -89,9 +93,12 @@ func drawPlansFolder(folder string) (string, error) {
 
 // savePlan puts the plan of a run into the plans folder and gives the name of the file to look at. Everything is made,
 // and every refusal is done, before the first file is written. Rule: what somebody wrote about the work on another plan is
-// never replaced. The new plan then waits beside it, and notice says so. The same plan again only puts the plan and the
-// page back: the work file is not even moved, and a plan that waits still waits.
+// never replaced, and its file not even moved. The new plan then waits beside it, and notice says so. A plan that waits
+// stays until it is the one that is saved.
 func savePlan(run, folder string, env Env) (written, notice string, err error) {
+	if !absent(folder, stageName) {
+		return "", "", errInterrupted
+	}
 	proven, err := planToSave(run, folder, runBuild(env))
 	if err != nil {
 		return "", "", err
@@ -101,7 +108,7 @@ func savePlan(run, folder string, env Env) (written, notice string, err error) {
 		return "", "", err
 	}
 	plan := followedPlan{provenRecord: *proven}
-	files, names := map[string][]byte{planName: proven.data}, plansFolderNames
+	files, names := map[string][]byte{planName: proven.data}, []string{planPageName, planWorkName, planName}
 	switch {
 	case old != nil && old.PlanSHA256 != proven.sha256 && old.BegunRequest():
 		return nextPlanName, "work on the plan that is there has begun, so it stays, and the new plan is " + nextPlanName,
@@ -123,6 +130,9 @@ func savePlan(run, folder string, env Env) (written, notice string, err error) {
 		return "", "", err
 	}
 	files[planPageName] = page.Bytes()
+	if waiting, err := savedPlanFile(folder, nextPlanName, remediationplan.FileLimit); err == nil && bytes.Equal(waiting, proven.data) {
+		names = append([]string{nextPlanName}, names...)
+	}
 	return planPageName, "", publishPlans(folder, files, names)
 }
 

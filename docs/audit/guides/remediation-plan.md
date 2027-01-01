@@ -73,12 +73,13 @@ fix, save that last audit too: the page then says so.
 
 **When work on an older plan has begun,** `save` changes none of the three files. It writes the new plan beside them as `remediation-plan.next.json`, says so
 in one line and exits 0. Finish the work on the old plan. Then move `remediation-work.json` away and run `save` again.
+The waiting file goes when `save` takes that plan. Until then it stays, so delete it if you do not want it any more.
 
 **Do not edit `remediation-plan.json`.** The work file has the SHA-256 of the plan, so Audit refuses a plan that was changed since. To get the
-right file back, take it from Git, or save the same run again. That keeps the work file and a plan that waits.
+right file back, take it from Git, or save the same run again. That keeps the work file.
 
-**When a command was stopped while it wrote,** the folder `.audit-publish` stays there, and it can hold your files. `save`, `draw` and
-`audit query plan` then change nothing and say how to put the files back.
+**When a command was stopped while it wrote,** the folder `.audit-publish` stays there. `save`, `draw` and `audit query plan` then
+change nothing and say so. Delete that folder and run the stopped command again. It makes its files again and keeps what you wrote.
 
 ### Choose another folder
 
@@ -95,7 +96,7 @@ plans:
   name would share it, so give each its own setting.
 - **`--plans DIR` wins** over the setting for `plan save`, `plan draw` and `query plan`. It names the exact folder.
   The next audit knows only the settings. So with `--plans` and another folder in your project, it counts the saved files as a change, and can
-  take a package that they name for a used one. `save` says so in one line. To avoid it, name the folder in the settings.
+  take a package that they name for a used one. `save` reminds you of it each time. To avoid it, name the folder in the settings.
 - **Refused:** in the settings, a folder that is the project itself or holds it. Everywhere, a path with a symbolic link, and for `save` the folder of an audit run.
 - **Older tools** stop at a setting that they do not know. Update all installed Zazzles tools first.
 

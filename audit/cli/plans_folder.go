@@ -16,11 +16,17 @@ import (
 // nextPlanName is the plan of a later run that waits in the plans folder, because somebody works on the one that is there.
 const nextPlanName = "remediation-plan.next.json"
 
-// plansFolderNames are all files that Audit writes into the plans folder. The plan comes last, as publish wants it.
+// stageName is the folder in which publish works. It stays when a command was stopped.
+const stageName = ".audit-publish"
+
+// plansFolderNames are all files that Audit writes into the plans folder.
 var plansFolderNames = []string{nextPlanName, planPageName, planWorkName, planName}
 
 var (
 	errNoSavedPlan = errors.New("the plans folder has no " + planName)
+	// What publish moved away is never needed again: save and draw make it again, and begun work is not moved.
+	errInterrupted = errors.New(stageName + " is there: another command is writing into the plans folder, or one was stopped. If none is running, delete " +
+		stageName + " and run that command again")
 	errNoSavedWork = errors.New(planWorkName + " is missing. It names the plan that was saved, so without it nobody can say whether the plan was changed since")
 )
 
@@ -80,22 +86,6 @@ func savedPlanFiles(target, setting string, vars sysenv.Vars) []string {
 		out = append(out, filepath.ToSlash(filepath.Join(relative, name)))
 	}
 	return out
-}
-
-// countedNotice says that the next audit does not leave out the plan that was saved into folder, because only the settings
-// can tell it where the plan lies. It is empty when the folder is that of the settings, or outside of the application.
-func countedNotice(target, folder string, vars sysenv.Vars) string {
-	target, err := absDir(target)
-	if err != nil || !within(target, folder) {
-		return ""
-	}
-	if settings, err := projectsettings.Load(target); err == nil {
-		if named, err := plansFolder(target, settings.Plans.AuditFolder, vars); err == nil && named == folder {
-			return ""
-		}
-	}
-	return "the next audit counts these files as a change of the application, and can take the packages that they name for used ones, " +
-		"because plans.audit_folder in " + projectsettings.File + " does not name this folder"
 }
 
 // followedPlan is a saved plan with the work on it. work is nil for a plan without a pull request, which has none.

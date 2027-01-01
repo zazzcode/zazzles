@@ -50,6 +50,8 @@ func TestJSPageGlobalBindings(t *testing.T) {
 		{"call", "const path=URL.make(); path.join()", "path.join", true},
 		{"loaded", "const path=require('node:path'); path.join()", "path.join", true},
 		{"package", "const path=require('other'); path.join()", "path.join", false},
+		{"localLoad", "function view(){ const path=require('node:path'); path.join() }", "path.join", true},
+		{"localPackage", "function view(){ const path=require('other'); path.join() }", "path.join", false},
 		{"direct", "require('path').join()", "require('path').join", true},
 		{"external", "require('other').join()", "require('other').join", false},
 		{"chain", "URL.make().join()", "URL.make().join", true},

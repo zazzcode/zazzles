@@ -657,11 +657,13 @@ var pythonRouteSelectors = declare(lang.Python, tagEntry, map[string]PythonRoute
 // PythonURLPattern names a call whose first argument is a URL pattern.
 type PythonURLPattern struct{}
 
-// The generated reader also matches these constructors in its route switch.
 const (
-	PythonDjangoPath   = "django.urls.path"
+	// PythonDjangoPath identifies a route built from a path expression.
+	PythonDjangoPath = "django.urls.path"
+	// PythonDjangoRePath identifies a route built from a regular expression.
 	PythonDjangoRePath = "django.urls.re_path"
-	PythonDjangoURL    = "django.conf.urls.url"
+	// PythonDjangoURL identifies the older regular expression constructor.
+	PythonDjangoURL = "django.conf.urls.url"
 )
 
 // PythonURLPatterns identifies calls that can take a relative path.

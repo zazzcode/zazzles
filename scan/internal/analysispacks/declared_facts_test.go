@@ -87,6 +87,8 @@ func expectedDeclaredCounts() map[string]int {
 
 		"javascript/name_resolution/JSBuiltinObject": 7,
 
+		"javascript/language_global/JSSummaryGlobal": 10,
+
 		"javascript/independent_result/JSIndependentResult": 53,
 
 		"javascript/code/NodeTemplateEngine":   7,
@@ -162,6 +164,7 @@ var sharedCategories = map[Tag]bool{
 	tagIndependentResult: true,
 	tagInput:             true,
 	tagEntry:             true,
+	tagLanguageGlobal:    true,
 	tagNameResolution:    true,
 	tagSetting:           true,
 	TagNumericResult:     true,

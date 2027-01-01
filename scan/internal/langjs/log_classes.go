@@ -166,7 +166,7 @@ func nonContentNode(n *sitter.Node, src []byte) bool {
 		return op != nil && (op.Utf8Text(src) == "!" || op.Utf8Text(src) == "typeof")
 	case "call_expression":
 		fn := n.ChildByFieldName("function")
-		return fn != nil && fn.Kind() == "identifier" && fn.Utf8Text(src) == "Boolean" && !shadowed(n, "Boolean", src)
+		return fn != nil && fn.Kind() == "identifier" && fn.Utf8Text(src) == analysispacks.JSBoolean && !shadowed(n, analysispacks.JSBoolean, src)
 	}
 	return false
 }

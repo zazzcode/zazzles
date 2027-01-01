@@ -19,7 +19,7 @@ func (m *sourceModule) visiblyHarmless(n *sitter.Node, paths parse.Configuration
 	if n == nil || names > 4 {
 		return false
 	}
-	if nonContentNode(n, m.src) && (n.Kind() != "call_expression" || len(m.nameBindings().All("Boolean")) == 0) || paths.FactAt(parse.Span(m.file, n)) {
+	if nonContentNode(n, m.src) && (n.Kind() != "call_expression" || len(m.nameBindings().All(analysispacks.JSBoolean)) == 0) || paths.FactAt(parse.Span(m.file, n)) {
 		return true
 	}
 	all := func(nodes ...*sitter.Node) bool {

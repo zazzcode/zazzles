@@ -345,3 +345,20 @@ func TestJSNextMethods(t *testing.T) {
 		}
 	}
 }
+
+func TestJSLogOptions(t *testing.T) {
+	if JSLogTransport != "transport" {
+		t.Errorf("Pino member = %q, want transport", JSLogTransport)
+	}
+	keys := []string{"enabled", "exceptionHandlers", "exitOnError", "format", "level", "levels", "rejectionHandlers", "silent", "timestamp", "transport", "transports"}
+	if got := JSLogOptions.Names(); !slices.Equal(got, keys) {
+		t.Errorf("logger options = %q, want %q", got, keys)
+	}
+	for _, name := range append(keys, "", "Level", "levelName", "destination", "pino.transport", "transport ", "base") {
+		var found bool
+		allocs := testing.AllocsPerRun(100, func() { _, found = JSLogOptions.Get(name) })
+		if found != slices.Contains(keys, name) || allocs != 0 {
+			t.Errorf("option %q found %t, allocations %v", name, found, allocs)
+		}
+	}
+}

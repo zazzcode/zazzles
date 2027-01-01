@@ -741,3 +741,24 @@ var JSNextMethods = declare(lang.JavaScript, tagEntry, map[string]JSNextMethod{
 	"DELETE":  5,
 	"OPTIONS": 6,
 })
+
+// JSLogOption names a logger option whose value the reader skips in a log line.
+type JSLogOption struct{}
+
+// JSLogTransport is also a Pino member name. The reader checks the import separately.
+const JSLogTransport = "transport"
+
+// JSLogOptions lists the exact object keys skipped for Pino and Winston.
+var JSLogOptions = declare(lang.JavaScript, tagLogging, map[string]JSLogOption{
+	"enabled":           {},
+	"exceptionHandlers": {},
+	"exitOnError":       {},
+	"format":            {},
+	"level":             {},
+	"levels":            {},
+	"rejectionHandlers": {},
+	"silent":            {},
+	"timestamp":         {},
+	JSLogTransport:      {},
+	"transports":        {},
+})

@@ -486,6 +486,10 @@ rules for decorators, generated routes and `add_url_rule`.
 URL pattern calls from includes under `entry` in T1-10. The reader
 keeps the rules for paths, prefixes and registration.
 
+[Contract 82](82-python-log-options.md) groups the three keyword
+options under `logging` in T1-5 and T1-9. The reader keeps the
+separate rules for traceback, identifiers and package fields.
+
 Each reader gets its own inventory and tests before any moves.
 
 | Reader | Next application | What stays in the reader |
@@ -1197,6 +1201,7 @@ the chosen base contains all separately delivered prerequisites.
 | 79 | T1-10 · Python HTTP verbs | [79](79-python-http-verbs.md) | `scan-declared-facts-79-python-http-verbs` | `scan-declared-facts-78-next-methods` | 11 | Shared counts and scoped fixture in [#1066](https://github.com/zazzcode/zazzles/pull/1066) | Preserve handler priority, mappings and resource declaration order |
 | 80 | T1-10 · Python route selectors | [80](80-python-route-selectors.md) | `scan-declared-facts-80-python-route-selectors` | `scan-declared-facts-79-python-http-verbs` | 12 | Shared counts and scoped fixture in [#1067](https://github.com/zazzcode/zazzles/pull/1067) | Preserve static and generated registration choices and their joined order |
 | 81 | T1-10 · Python URL patterns and includes | [81](81-python-url-patterns.md) | `scan-declared-facts-81-python-url-patterns` | `stage` | 11 | Python registry and reader tests in [#1068](https://github.com/zazzcode/zazzles/pull/1068) | Keep path and include roles, mount order and adapter choices |
+| 82 | T1-5 and T1-9 · Python logging options | [82](82-python-log-options.md) | `scan-declared-facts-82-python-log-options` | `scan-declared-facts-81-python-url-patterns` | 11 | Python registry and count in [#1070](https://github.com/zazzcode/zazzles/pull/1070) | Keep field positions, keyword selection and traceback order |
 | 52 | T1-5 · Python final names for function selection | [52](52-python-final-names.md) | `scan-declared-facts-52-python-final-names` | `scan-declared-facts-51-symfony-inputs` | 19 | Reviewed inventory and scoped fixture in #1009 | Same 104 final names, original consumer subsets, equal output and allocation checks |
 | 53 | T1-10 · Qualified Python framework calls | [53](53-python-framework-calls.md) | `scan-declared-facts-53-python-framework-calls` | `stage` | 18 | Merged Python inventory in #1010 | Same compiled comparisons, early returns, narrower uses and project reports |
 | 54 | T1-9 · Control flow and Python exit calls | [54](54-control-flow.md) | `scan-declared-facts-54-control-flow` | `scan-declared-facts-53-python-framework-calls` | 18 | Contract 53 reviewed, shared category chosen | Both readers agree on the four names and preserve every decision and declaration |

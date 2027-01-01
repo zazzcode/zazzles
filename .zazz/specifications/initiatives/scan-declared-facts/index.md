@@ -87,6 +87,7 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 | 2026-12-31 | [79 — Python HTTP verbs](79-python-http-verbs.md) |
 | 2026-12-31 | [80 — Python route selectors](80-python-route-selectors.md) |
 | 2026-12-31 | [81 — Python URL patterns and includes](81-python-url-patterns.md) |
+| 2026-12-31 | [82 — Python logging options](82-python-log-options.md) |
 | 2026-12-30 | [38 — JavaScript database package names](38-js-store-packages.md) |
 | 2026-12-30 | [39 — JavaScript Prisma method names](39-js-prisma-methods.md) |
 | 2026-12-30 | [40 — JavaScript model write names](40-js-model-writes.md) |

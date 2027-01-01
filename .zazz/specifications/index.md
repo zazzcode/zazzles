@@ -398,6 +398,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-12-31 · [Declared facts 79 — Python HTTP verbs](initiatives/scan-declared-facts/79-python-http-verbs.md) · Merged ([#1067](https://github.com/zazzcode/zazzles/pull/1067))
 - 2026-12-31 · [Declared facts 80 — Python route selectors](initiatives/scan-declared-facts/80-python-route-selectors.md) · Merged ([#1068](https://github.com/zazzcode/zazzles/pull/1068))
 - 2026-12-31 · [Declared facts 81 — Python URL patterns and includes](initiatives/scan-declared-facts/81-python-url-patterns.md) · In review ([#1070](https://github.com/zazzcode/zazzles/pull/1070))
+- 2026-12-31 · [Declared facts 82 — Python logging options](initiatives/scan-declared-facts/82-python-log-options.md) · In progress
 - 2026-12-30 · [Declared facts 38 — JavaScript database package names](initiatives/scan-declared-facts/38-js-store-packages.md) · In review ([#977](https://github.com/zazzcode/zazzles/pull/977))
 - 2026-12-30 · [Declared facts 39 — JavaScript Prisma method names](initiatives/scan-declared-facts/39-js-prisma-methods.md) · In review ([#978](https://github.com/zazzcode/zazzles/pull/978))
 - 2026-12-30 · [Declared facts 40 — JavaScript model write names](initiatives/scan-declared-facts/40-js-model-writes.md) · In review ([#979](https://github.com/zazzcode/zazzles/pull/979))

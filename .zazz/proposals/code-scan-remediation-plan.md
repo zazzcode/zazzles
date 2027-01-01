@@ -296,7 +296,7 @@ The owner, 2027-01-01: plan data and progress should work in a similar way for b
 
 | File in the folder of the plan | Who writes it | Audit | Code Scan |
 |---|---|---|---|
-| `remediation-phases.json`: what the owner chose | The page | Not needed: the plan has its order, and a choice between two options is made by merging | The phases |
+| `remediation-phases.json`: what the owner chose | The page | None: the owner does not work on the plan | The phases |
 | `remediation-plan.json`: what to do | Go | Exists | New, with the same frame |
 | `remediation-work.json`: what became of it | The Agent that leads the work | Format exists. The Agent does not write it yet | The same format |
 | `remediation-plan.html`: the view | Go, from the files above | Exists | New, from the same page parts |
@@ -308,6 +308,11 @@ The owner, 2027-01-01: plan data and progress should work in a similar way for b
 3. **One reader in Go** checks the work file for both, and one set of words and colors shows the states.
 4. **One way to ask.** The Agent gets the plan through a query with the same form of answer, and not from the file or the page.
 5. **One way to go on after a new run.** Today a work file belongs to exactly one plan file, by its SHA-256, and a new audit leaves it behind. A plan that spans several runs needs more: Go makes the new plan, names the plan before it, and carries over what is done. What it cannot connect is shown. The Agent never copies states by hand.
+
+**Audit runs without the owner in the plan** (owner, 2027-01-01), because it should be much more automated and run often. Audit makes the plan, and the Agent opens the pull requests. The owner only merges or closes them, and that also decides between two options. So:
+
+- A new audit never waits for a person. Go carries the work over by itself, and what it cannot connect is a note on the page and not a question.
+- The page of Audit is only for reading. The page of Code Scan is also for choosing, because its repairs change the application's own code and need a specification.
 
 **Different, because the facts are different:** what an item is (a package change, or a route with its findings), how the order comes about (from the lockfile, or from the owner), and how a result is proven (a new audit, or a new scan).
 

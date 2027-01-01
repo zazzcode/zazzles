@@ -38,11 +38,23 @@ type routeRegistration struct {
 // readRegistration reads a call of a known Express verb. It looks at the syntax
 // only: the caller checks that the receiver is an Express application or router.
 func readRegistration(src []byte, call *sitter.Node) (routeRegistration, bool) {
+	reg, method := registrationMethod(src, call)
+	return reg, method != ""
+}
+
+// registrationMethod returns the label with the registration so its caller
+// can use both before any links in the chain change. A miss has no label.
+func registrationMethod(src []byte, call *sitter.Node) (routeRegistration, string) {
 	fn, verb := memberCall(call)
-	if verb == nil || methods[verb.Utf8Text(src)] == "" {
-		return routeRegistration{}, false
+	if verb == nil {
+		return routeRegistration{}, ""
 	}
-	if verb.Utf8Text(src) != "use" && !startsWithPath(src, call) {
+	key := verb.Utf8Text(src)
+	row, ok := analysispacks.JSExpressVerbs.Get(key)
+	if !ok {
+		return routeRegistration{}, ""
+	}
+	if key != analysispacks.JSExpressUse && !startsWithPath(src, call) {
 		for link := fn.ChildByFieldName("object"); ; {
 			member, name := memberCall(link)
 			if name == nil {
@@ -53,7 +65,7 @@ func readRegistration(src []byte, call *sitter.Node) (routeRegistration, bool) {
 				if args := namedArgs(link.ChildByFieldName("arguments")); len(args) > 0 {
 					r.path = args[0]
 				}
-				return r, true
+				return r, row.Method
 			}
 			link = member.ChildByFieldName("object")
 		}
@@ -64,7 +76,7 @@ func readRegistration(src []byte, call *sitter.Node) (routeRegistration, bool) {
 	if args := r.arguments(); len(args) > 0 {
 		r.path = args[0]
 	}
-	return r, true
+	return r, row.Method
 }
 
 // registrationReceiver returns the object behind the direct registrations that
@@ -74,10 +86,14 @@ func registrationReceiver(src []byte, n *sitter.Node) *sitter.Node {
 	for {
 		n = unwrapTS(n)
 		fn, name := memberCall(n)
-		if name == nil || methods[name.Utf8Text(src)] == "" {
+		if name == nil {
 			return n
 		}
-		if name.Utf8Text(src) != "use" && len(namedArgs(n.ChildByFieldName("arguments"))) < 2 {
+		key := name.Utf8Text(src)
+		if _, ok := analysispacks.JSExpressVerbs.Get(key); !ok {
+			return n
+		}
+		if key != analysispacks.JSExpressUse && len(namedArgs(n.ChildByFieldName("arguments"))) < 2 {
 			return n
 		}
 		n = fn.ChildByFieldName("object")
@@ -354,7 +370,7 @@ func (s *moduleSet) routeObjectGaps(out *analysis.AnalysisReport, m *sourceModul
 // is no registration. A call is reported once, also when its file is selected and
 // mounted.
 func (s *moduleSet) registrationGap(out *analysis.AnalysisReport, m *sourceModule, reg routeRegistration) {
-	use := reg.verb.Utf8Text(m.src) == "use"
+	use := reg.verb.Utf8Text(m.src) == analysispacks.JSExpressUse
 	spread := callHasSpread(reg.call)
 	if reg.route != nil || !use && len(reg.arguments()) < 2 && !spread {
 		return

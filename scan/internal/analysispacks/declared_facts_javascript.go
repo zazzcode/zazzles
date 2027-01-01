@@ -703,3 +703,26 @@ var JSLogMethods = declare(lang.JavaScript, tagLogging, map[string]JSLogMethod{
 	JSLogVerbose: {Winston: true},
 	JSLogWarn:    {Console: true, Winston: true, Pino: true},
 })
+
+// JSExpressUse is the Express registration that can omit the path.
+const JSExpressUse = "use"
+
+// JSExpressVerb gives the method reported for an exact registration name.
+type JSExpressVerb struct {
+	Method string
+}
+
+// JSExpressVerbs maps member names and raw computed keys to method labels.
+// The reader checks the receiver and interprets other computed keys.
+var JSExpressVerbs = declare(lang.JavaScript, tagEntry, map[string]JSExpressVerb{
+	"get":        {Method: "GET"},
+	"post":       {Method: "POST"},
+	"put":        {Method: "PUT"},
+	"patch":      {Method: "PATCH"},
+	"delete":     {Method: "DELETE"},
+	"del":        {Method: "DELETE"},
+	"head":       {Method: "HEAD"},
+	"options":    {Method: "OPTIONS"},
+	"all":        {Method: "ALL"},
+	JSExpressUse: {Method: "USE"},
+})

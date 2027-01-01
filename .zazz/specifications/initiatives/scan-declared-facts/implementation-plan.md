@@ -466,6 +466,10 @@ Python logger lists with their T1-9 comparisons under `logging`.
 The qualified fallback excludes `warn`. Package chaining still
 uses the full set after the factory check.
 
+[Contract 77](77-express-verbs.md) puts the ten exact T1-10
+Express verbs under `entry`. Keep the raw spelling for chains
+and the separate interpretation of a computed index.
+
 Each reader gets its own inventory and tests before any moves.
 
 | Reader | Next application | What stays in the reader |
@@ -1172,6 +1176,7 @@ the chosen base contains all separately delivered prerequisites.
 | 74 | T1-10 · Symfony request properties | [74](74-symfony-properties.md) | `scan-declared-facts-74-symfony-properties` | `stage` | 11 | [Symfony methods](51-symfony-inputs.md) | Keep exact bag selection in PHP and Twig and one scoped fixture |
 | 75 | T1-7 · JavaScript and TypeScript logger methods | [75](75-js-logger-methods.md) | `scan-declared-facts-75-js-logger-methods` | `scan-declared-facts-74-symfony-properties` | 12 | Shared counts and scoped fixture in [#1062](https://github.com/zazzcode/zazzles/pull/1062) | Preserve the three method sets, separate middleware subset and output bytes |
 | 76 | T1-5 · Python logger methods | [76](76-python-logger-methods.md) | `scan-declared-facts-76-python-logger-methods` | `scan-declared-facts-75-js-logger-methods` | 14 | Shared counts and scoped fixture in [#1063](https://github.com/zazzcode/zazzles/pull/1063) | Preserve the package and standard sets, narrower fallback and both qualified comparisons |
+| 77 | T1-10 · Express registration verbs | [77](77-express-verbs.md) | `scan-declared-facts-77-express-verbs` | `scan-declared-facts-76-python-logger-methods` | 14 | Shared counts and scoped fixture in [#1064](https://github.com/zazzcode/zazzles/pull/1064) | Preserve exact labels, computed expansion, handler order and report bytes |
 | 52 | T1-5 · Python final names for function selection | [52](52-python-final-names.md) | `scan-declared-facts-52-python-final-names` | `scan-declared-facts-51-symfony-inputs` | 19 | Reviewed inventory and scoped fixture in #1009 | Same 104 final names, original consumer subsets, equal output and allocation checks |
 | 53 | T1-10 · Qualified Python framework calls | [53](53-python-framework-calls.md) | `scan-declared-facts-53-python-framework-calls` | `stage` | 18 | Merged Python inventory in #1010 | Same compiled comparisons, early returns, narrower uses and project reports |
 | 54 | T1-9 · Control flow and Python exit calls | [54](54-control-flow.md) | `scan-declared-facts-54-control-flow` | `scan-declared-facts-53-python-framework-calls` | 18 | Contract 53 reviewed, shared category chosen | Both readers agree on the four names and preserve every decision and declaration |

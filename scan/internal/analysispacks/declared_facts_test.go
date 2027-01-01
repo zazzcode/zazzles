@@ -51,6 +51,8 @@ func expectedDeclaredCounts() map[string]int {
 		"java/logging/JavaLoggerFactory":                 1,
 		"java/setting/JavaAnnotationElement":             4,
 
+		"javascript/entry/JSExpressVerb": 10,
+
 		"javascript/logging/JSLogMethod": 10,
 
 		"javascript/sql/JSSQLMethod": 7,

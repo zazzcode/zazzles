@@ -84,6 +84,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	if err != nil {
 		return operational(stderr, err)
 	}
+	rc.planFiles = savedPlanFiles(target, settings.Plans.AuditFolder, env.vars)
 	if options.out == "" {
 		if options.out, err = configuredOutput(target, settings.Reports.AuditFolder, rc.started, env.vars); err != nil {
 			return usage(stderr, err.Error())
@@ -127,6 +128,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	}
 	if *usageScan == "auto" {
 		b.enableUsageScan(target, out)
+		b.usageExclude = append(b.usageExclude, rc.planFiles...)
 	}
 	var inventory map[string][]captureRole
 	var preInputs map[string][]compare.ObservedInput

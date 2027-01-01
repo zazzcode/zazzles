@@ -2,7 +2,7 @@
 
 [Specification history](../../index.md#code-scan-remediation) · Code Scan and Remediation · Started 2026-12-31
 
-**State:** specifications written, nothing built.
+**State:** specifications written. 00a, the folder of the plans, is built for Audit. Nothing of Code Scan is built but its setting.
 **Owner:** the project owner.
 
 ## What it is

@@ -172,6 +172,7 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 	if err != nil {
 		return operational(stderr, err)
 	}
+	rc.planFiles = savedPlanFiles(target, settings.Plans.AuditFolder, env.vars)
 	d := run.Detect(target, out)
 	// The single clock read of this assessment: generated_at, the candidate fetch time and the
 	// runtime lifecycle's assessed_at.

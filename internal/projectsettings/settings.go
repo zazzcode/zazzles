@@ -35,6 +35,12 @@ type Settings struct {
 		AuditFolder string `yaml:"audit_folder"`
 		ScanFolder  string `yaml:"scan_folder"`
 	}
+	// Plans are the folders in which each tool keeps the plan of a remediation and its progress, written as the folders
+	// of Reports. Each has a default, so an empty value is refused.
+	Plans struct {
+		AuditFolder string `yaml:"audit_folder"`
+		ScanFolder  string `yaml:"scan_folder"`
+	}
 	Runtime struct {
 		// UpgradeMonths is how many months before the end of life of a runtime's line the plan of
 		// Audit has its upgrade.
@@ -49,30 +55,45 @@ const (
 	DefaultUpgradeMonths = 6
 )
 
-const file = ".zazzles/settings.yaml"
+// The folders of Plans when the file says nothing.
+const (
+	DefaultAuditPlans = ".zazzles/plans/audit"
+	DefaultScanPlans  = ".zazzles/plans/scan"
+)
+
+// File is the settings file of a project, as a path from it.
+const File = ".zazzles/settings.yaml"
 
 // defaults are the settings of a project without the file.
 func defaults() (s Settings) {
 	s.Reports.DefaultView, s.Runtime.UpgradeMonths = Rows, DefaultUpgradeMonths
+	s.Plans.AuditFolder, s.Plans.ScanFolder = DefaultAuditPlans, DefaultScanPlans
 	return s
 }
 
 // Read accepts an absent file but never treats an invalid one as missing.
 func Read(root *os.Root) (Settings, error) {
 	s := defaults()
-	err := sensitivefields.Decode(root, file, &s, "version", "upgrade_months_before_eol")
+	err := sensitivefields.Decode(root, File, &s, "version", "upgrade_months_before_eol")
 	if errors.Is(err, fs.ErrNotExist) {
 		return s, nil
 	}
 	switch s.Reports.DefaultView {
 	case Cards, Rows, Split:
-		if months := s.Runtime.UpgradeMonths; err == nil && s.Version == 1 && months >= MinUpgradeMonths && months <= MaxUpgradeMonths && folderPath(s.Reports.AuditFolder) && folderPath(s.Reports.ScanFolder) {
+		if months := s.Runtime.UpgradeMonths; err == nil && s.Version == 1 && months >= MinUpgradeMonths && months <= MaxUpgradeMonths && s.folders() {
 			return s, nil
 		}
 	}
 	return Settings{}, fmt.Errorf("invalid %s (version 1 required, reports.default_view must be cards, rows or split, "+
 		"reports.audit_folder and reports.scan_folder must each be a folder such as .zazzles/runs, ~/audits or a full path, "+
-		"runtime.upgrade_months_before_eol must be a whole number from %d to %d)", file, MinUpgradeMonths, MaxUpgradeMonths)
+		"plans.audit_folder and plans.scan_folder must each be a folder in the same form and not empty, "+
+		"runtime.upgrade_months_before_eol must be a whole number from %d to %d)", File, MinUpgradeMonths, MaxUpgradeMonths)
+}
+
+// folders says whether each folder that the file names is a path.
+func (s Settings) folders() bool {
+	return folderPath(s.Reports.AuditFolder) && folderPath(s.Reports.ScanFolder) &&
+		s.Plans.AuditFolder != "" && folderPath(s.Plans.AuditFolder) && s.Plans.ScanFolder != "" && folderPath(s.Plans.ScanFolder)
 }
 
 // folderPath says whether folder is unset or a path. Only the home directory of the caller has a short form.
@@ -90,7 +111,7 @@ func Load(dir string) (Settings, error) {
 	}
 	root, err := os.OpenRoot(dir)
 	if err != nil {
-		return Settings{}, errors.New("cannot open project directory for " + file)
+		return Settings{}, errors.New("cannot open project directory for " + File)
 	}
 	defer root.Close()
 	return Read(root)

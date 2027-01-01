@@ -93,7 +93,7 @@ func (b bundle) nameRun(f model.Findings, target, out string, env Env, rc *runCo
 		}
 	}
 	b.Manifest.Run.ID, b.Manifest.Run.GeneratedAt = rc.id, b.Manifest.GeneratedAt
-	b.Manifest.Run.Worktree = run.Worktree(env.Context, env.vars, target, out, f.TargetRevision, versionFiles)
+	b.Manifest.Run.Worktree = run.Worktree(env.Context, env.vars, target, out, f.TargetRevision, versionFiles, rc.planFiles...)
 }
 
 // dataSHA256 is the hash of findings.json without its top generated_at, which a replay changes: the
@@ -203,6 +203,8 @@ type runContext struct {
 	fetchedAt  time.Time
 	// id names the run that collects data, "" without Env.NewID and for every other command.
 	id string
+	// planFiles are the files of the saved plan in the target, which are no change of the checkout.
+	planFiles []string
 	// recordCache is false for a raw replay, which consults no source.
 	recordCache bool
 	// digest is what finish prints about the digest and the plan the publish wrote.

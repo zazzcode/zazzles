@@ -95,7 +95,7 @@ func Run(args []string, env Env, stdout, stderr io.Writer) int {
 		env.buildInfo = debug.ReadBuildInfo
 	}
 	if len(args) == 0 {
-		return usage(stderr, "usage: audit <run|ingest|enrich|report|query|compare|tools|version>; audit --help explains them")
+		return usage(stderr, "usage: audit <run|ingest|enrich|report|plan|query|compare|tools|version>; audit --help explains them")
 	}
 	if helpFlag(args[0]) || args[0] == "help" {
 		fmt.Fprint(stdout, helpText)
@@ -105,6 +105,9 @@ func Run(args []string, env Env, stdout, stderr io.Writer) int {
 		switch args[0] {
 		case "query":
 			fmt.Fprintln(stdout, strings.ReplaceAll(queryUsage, "; audit query", "\n       audit query"))
+			return exitOK
+		case "plan":
+			fmt.Fprint(stdout, planUsage)
 			return exitOK
 		case "version":
 			fmt.Fprintln(stdout, "usage: audit version")
@@ -128,6 +131,8 @@ func runCommandLine(args []string, env Env, stdout, stderr io.Writer) int {
 		return enrichCommand(args[1:], env, stdout, stderr)
 	case "report":
 		return reportWith(args[1:], env, stdout, stderr)
+	case "plan":
+		return plansCommand(args[1:], env, stdout, stderr)
 	case "query":
 		return queryCommand(args[1:], env, stdout, stderr)
 	case "compare":
@@ -152,6 +157,7 @@ const helpText = `usage: audit <command> [options]
   ingest   build a report folder from saved tool output, or replay one
   enrich   refresh the advisory data of a report folder
   report   write the HTML and Markdown of a report folder again
+  plan     keep the plan of a run in the application, and draw its page again
   query    read one answer from a report folder
   compare  compare two report folders, before and after a change
   tools    check the audit tools on PATH

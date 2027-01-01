@@ -188,9 +188,10 @@ jq -c '.projects[] | {dir, source, no_plan: .no_plan.reason}' <run folder>/remed
 
 `remediation-work.json` (schema `zazzles.remediation.plan-work/v2`, [file](../schema/zazzles.remediation.plan-work.v2.schema.json),
 [example](../../samples/dependency-audit/vuln-yarn-classic/after-the-work/remediation-work.json)) says what became of each planned pull request. It
-stands beside `remediation-plan.json`. Audit reads it and never writes, changes or checks it against the pull
-requests. Only `audit report` reads it, to draw [the page after the work](../guides/remediation-plan.md#after-the-work).
-Nothing in Zazzles writes it yet.
+stands beside `remediation-plan.json`. [`audit plan save`](../guides/remediation-plan.md#keep-the-plan-in-your-project) begins one without entries in the project.
+Nothing in Zazzles writes the entries yet, and Audit never checks them against the pull requests. `audit plan draw`, and `audit report`
+in a run folder, draw [the page after the work](../guides/remediation-plan.md#after-the-work) from it. `audit query plan` uses it to see that the
+saved plan was not changed.
 
 ```json
 {"schema": "zazzles.remediation.plan-work/v2",

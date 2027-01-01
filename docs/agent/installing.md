@@ -77,7 +77,8 @@ Refresh the installation before sharing those guides.
 | Under `.zazzles/` | Purpose | Git policy |
 |---|---|---|
 | `.gitignore` and `specs/` | Project rules, design decisions and review history | Track with the target |
-| `settings.yaml`, `policies/` and `standards/` | Editable logging policy, [report folders](../audit/guides/running.md#set-a-default-folder-for-reports) and implementation rules. An older Zazzles tool stops at a setting that it does not know | Track with the target |
+| `settings.yaml`, `policies/` and `standards/` | Editable logging policy, [report folders](../audit/guides/running.md#set-a-default-folder-for-reports), [plan folders](../audit/guides/remediation-plan.md#choose-another-folder) and implementation rules. An older Zazzles tool stops at a setting that it does not know | Track with the target |
+| `plans/` | The plan of a remediation and its progress. [`audit plan save`](../audit/guides/remediation-plan.md#keep-the-plan-in-your-project) writes `plans/audit/`. The installer does not create the folder | Track with the target, so that others can go on with the plan. Ignore it yourself if the plan is private |
 | Setup guide and `docs/remediation/` | Generated operating instructions | Review before sharing |
 | `runs/` | Per-run inputs, evidence and resumable state, and the review log the lead creates with `remediate review init`. Its [README](../../agent/install/runs/README.md) explains the folder | Ignore |
 | `ephemeral/` | Temporary experiments, scratch notes and local handoffs | Ignore |
@@ -426,7 +427,7 @@ the active bundle and one previous bundle for rollback. Rolling back to an
 older guide can restore local paths.
 
 **A rollback keeps `.zazzles/settings.yaml`.** An older tool stops with `invalid .zazzles/settings.yaml` at a setting that it
-does not know. Take that setting out, such as `audit_folder` and `scan_folder`. Take out the line `reports:` too when no
+does not know. Take that setting out, such as `audit_folder` and `scan_folder`. Take out the line `reports:` or `plans:` too when no
 setting is left under it. The same can happen to a teammate who pulls a newer settings file: `.zazzles/bin` is not in Git,
 so each of you updates the installation.
 

@@ -18,7 +18,12 @@ func (w Work) Encode() ([]byte, error) { return json.MarshalIndent(w, "", "  ") 
 
 // Begun says whether somebody wrote what became of any pull request, or when the states were read.
 func (w Work) Begun() bool {
-	return w.ReadAt != "" || slices.ContainsFunc(w.Projects, func(p WorkProject) bool { return slices.ContainsFunc(p.Requests, Request.Begun) })
+	return w.ReadAt != "" || w.BegunRequest()
+}
+
+// BegunRequest says whether somebody wrote what became of any pull request.
+func (w Work) BegunRequest() bool {
+	return slices.ContainsFunc(w.Projects, func(p WorkProject) bool { return slices.ContainsFunc(p.Requests, Request.Begun) })
 }
 
 // DecodeList reads the copy in a page. It gives nil for the list of an earlier build that nobody changed, and refuses one

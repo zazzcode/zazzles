@@ -1,6 +1,7 @@
 package scanplan
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -25,15 +26,15 @@ func MakeReplace(opts MakeOptions, now time.Time) (MakeResult, error) {
 	if target == "" {
 		target = "."
 	}
-	absTarget, err := canonicalDir(target)
-	if err != nil {
-		return MakeResult{}, fmt.Errorf("cannot resolve target directory: %w", err)
-	}
 	appName := opts.Name
 	if appName == "" {
+		absTarget, err := filepath.Abs(filepath.Clean(target))
+		if err != nil {
+			return MakeResult{}, fmt.Errorf("cannot resolve target directory: %w", err)
+		}
 		appName = filepath.Base(absTarget)
 	}
-	loaded, err := loadValidatedPlanSet(absTarget, opts.PlansDir)
+	loaded, err := loadValidatedPlanSet(target, opts.PlansDir)
 	if err != nil {
 		return MakeResult{}, err
 	}
@@ -175,7 +176,122 @@ func carryMissingFindings(oldPlan Plan, phases *Phases, oldWork Work, newPlan Pl
 	}
 
 	newPlan.Files = sortedPlanFiles(newFiles)
+	syncCarriedPartsAndEntries(oldPlan, &newPlan)
 	return newPlan
+}
+
+func syncCarriedPartsAndEntries(oldPlan Plan, newPlan *Plan) {
+	// Ensure every part referenced by carried items exists in newPlan.Parts.
+	oldPartByID := map[string]PlanPart{}
+	for _, p := range oldPlan.Parts {
+		oldPartByID[p.ID] = p
+	}
+	partPresent := map[string]bool{}
+	for _, p := range newPlan.Parts {
+		partPresent[p.ID] = true
+	}
+	for _, it := range newPlan.Items {
+		if !partPresent[it.Part] {
+			if p, ok := oldPartByID[it.Part]; ok {
+				newPlan.Parts = append(newPlan.Parts, p)
+				partPresent[it.Part] = true
+			}
+		}
+	}
+	slices.SortFunc(newPlan.Parts, func(a, b PlanPart) int {
+		sideOrder := func(s string) int {
+			if s == SideServer {
+				return 0
+			}
+			return 1
+		}
+		return cmp.Or(cmp.Compare(sideOrder(a.Side), sideOrder(b.Side)), strings.Compare(a.Folder, b.Folder), strings.Compare(a.ID, b.ID))
+	})
+
+	// Update or add entry_points for every carried finding so entry_points matches items.
+	type epKey struct{ part, name string }
+	oldEPByKey := map[epKey]PlanEntryPoint{}
+	for _, ep := range oldPlan.EntryPoints {
+		oldEPByKey[epKey{part: ep.Part, name: ep.Name}] = ep
+	}
+	newEPIdx := map[epKey][]int{}
+	for i, ep := range newPlan.EntryPoints {
+		k := epKey{part: ep.Part, name: ep.Name}
+		newEPIdx[k] = append(newEPIdx[k], i)
+	}
+	for _, it := range newPlan.Items {
+		if it.Kind == KindProtection {
+			continue
+		}
+		for _, f := range it.Findings {
+			if !f.Carried {
+				continue
+			}
+			for _, fep := range f.EntryPoints {
+				k := epKey{part: it.Part, name: fep.Name}
+				worst := worstFromStatus(fep.Status)
+				indices := newEPIdx[k]
+				if len(indices) == 0 {
+					kind := "http"
+					if oldEP, ok := oldEPByKey[k]; ok {
+						kind = oldEP.Kind
+					}
+					newPlan.EntryPoints = append(newPlan.EntryPoints, PlanEntryPoint{
+						Name:  fep.Name,
+						Kind:  kind,
+						Part:  it.Part,
+						Worst: worst,
+						Items: []string{it.ID},
+					})
+					newEPIdx[k] = []int{len(newPlan.EntryPoints) - 1}
+					continue
+				}
+				for _, idx := range indices {
+					ep := &newPlan.EntryPoints[idx]
+					ep.Worst = worseLabel(ep.Worst, worst)
+					if !slices.Contains(ep.Items, it.ID) {
+						ep.Items = append(ep.Items, it.ID)
+						slices.Sort(ep.Items)
+					}
+				}
+			}
+		}
+	}
+	slices.SortFunc(newPlan.EntryPoints, func(a, b PlanEntryPoint) int {
+		return cmp.Or(strings.Compare(a.Part, b.Part), strings.Compare(a.Name, b.Name), strings.Compare(a.Kind, b.Kind))
+	})
+}
+
+func worstFromStatus(status string) string {
+	switch status {
+	case "confirmed_vulnerability", "confirmed_data_exposure":
+		return WorstConfirmed
+	case "poor_practice":
+		return WorstPoorPractice
+	case "needs_evidence", "needs_review":
+		return WorstReview
+	default:
+		return WorstNone
+	}
+}
+
+func worseLabel(a, b string) string {
+	rank := func(s string) int {
+		switch s {
+		case WorstConfirmed:
+			return 0
+		case WorstPoorPractice:
+			return 1
+		case WorstReview:
+			return 2
+		default:
+			return 3
+		}
+	}
+	if rank(b) < rank(a) {
+		return b
+	}
+	return a
 }
 
 func indexNewPlan(p Plan) (map[findingPlace]int, map[string]int, int, int) {

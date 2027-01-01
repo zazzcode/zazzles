@@ -276,9 +276,17 @@ func TestScanPlanWorkCommandsCLI(t *testing.T) {
 		t.Fatalf("check: code=%d stderr=%q stdout=%q", code, stderr, stdout)
 	}
 
-	// 7. make --replace
-	code, _, stderr = runScanPlanCLI(t, "make", "--findings", sample, "--plans", plansDir, "--name", "python-insecure-app", "--replace")
+	// 7. make --replace (including schema check on the replaced plan)
+	otherSample := filepath.Join("..", "..", "docs", "samples", "vulnerable-typescript-app", "findings.json")
+	code, _, stderr = runScanPlanCLI(t, "make", "--findings", otherSample, "--plans", plansDir, "--name", "python-insecure-app", "--replace")
 	if code != 0 || stderr != "" {
 		t.Fatalf("make --replace: code=%d stderr=%q", code, stderr)
+	}
+	replacedRaw, err := os.ReadFile(filepath.Join(plansDir, "remediation-plan.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !schemas.valid("zazzles.scan.remediation-plan.v1.schema.json", schemas.file("zazzles.scan.remediation-plan.v1.schema.json"), decodeSaved(t, replacedRaw)) {
+		t.Fatal("replaced remediation-plan.json does not fit schema")
 	}
 }

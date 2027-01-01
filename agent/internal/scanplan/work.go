@@ -155,6 +155,26 @@ func DecodeWork(data []byte) (Work, error) {
 	if w.Items == nil || w.Scans == nil {
 		return Work{}, errors.New("work items or scans list is missing")
 	}
+	for i, it := range w.Items {
+		if it.Fixes == nil || it.Answers == nil || it.Decisions == nil {
+			return Work{}, fmt.Errorf("work items[%d] is missing fixes, answers, or decisions list", i)
+		}
+	}
+	for i, s := range w.Scans {
+		if s.Files == nil || s.Merged == nil || s.Found == nil || s.Missing == nil || s.Fewer == nil || s.Looked == nil || s.New == nil {
+			return Work{}, fmt.Errorf("work scans[%d] is missing a required list field", i)
+		}
+		for j, fg := range s.Fewer {
+			if fg.Findings == nil {
+				return Work{}, fmt.Errorf("work scans[%d].fewer[%d] is missing findings list", i, j)
+			}
+		}
+		for j, lr := range s.Looked {
+			if lr.StillThere == nil {
+				return Work{}, fmt.Errorf("work scans[%d].looked[%d] is missing still_there list", i, j)
+			}
+		}
+	}
 	return w, nil
 }
 
@@ -249,9 +269,6 @@ func validateWorkItem(it PlanItem, wi WorkItem, itemFindings map[string]bool, co
 			errs = append(errs, fmt.Sprintf("%s: approved spec_sha256 is not a lowercase 64-hex SHA-256", prefix))
 		}
 	}
-	if wi.Spec.State == remediationplan.WorkReady && !wi.Approved.IsValid() {
-		errs = append(errs, fmt.Sprintf("%s: specification cannot be ready without owner approval", prefix))
-	}
 
 	errs = append(errs, validateFixes(prefix, wi, takenPRs)...)
 	errs = append(errs, validateAnswers(prefix, it, wi.Answers, itemFindings, coveringProtections)...)
@@ -276,9 +293,6 @@ func validateFixes(prefix string, wi WorkItem, takenPRs map[string]string) []str
 			errs = append(errs, fmt.Sprintf("%s, unit %q: %s", prefix, fx.Unit, p))
 		}
 		errs = append(errs, checkUniquePR(prefix, fx.Unit, fx, takenPRs)...)
-		if (fx.State == remediationplan.WorkOpen || fx.State == remediationplan.WorkReady || fx.State == remediationplan.WorkMerged) && !wi.Approved.IsValid() {
-			errs = append(errs, fmt.Sprintf("%s, unit %q: fix cannot be %s without owner approval", prefix, fx.Unit, fx.State))
-		}
 		if fx.State == remediationplan.WorkMerged && openBefore {
 			errs = append(errs, fmt.Sprintf("%s, unit %q: cannot be merged while an earlier fix is planned, open or ready", prefix, fx.Unit))
 		}
@@ -355,34 +369,62 @@ func validateScanRecord(idx int, s ScanRecord, itemsByID map[string]PlanItem, al
 	if !s.Whole && len(s.Missing) > 0 {
 		errs = append(errs, fmt.Sprintf("%s: limited scan cannot have missing findings", prefix))
 	}
+	for _, m := range s.Merged {
+		if _, ok := itemsByID[m.Item]; !ok {
+			errs = append(errs, fmt.Sprintf("%s: merged names unknown item %q", prefix, m.Item))
+		}
+	}
+	seenFound := map[string]bool{}
 	for _, fid := range s.Found {
 		if _, ok := allFindings[fid]; !ok {
 			errs = append(errs, fmt.Sprintf("%s: found names unknown finding %q", prefix, fid))
+		} else if seenFound[fid] {
+			errs = append(errs, fmt.Sprintf("%s: found names finding %q twice", prefix, fid))
 		}
+		seenFound[fid] = true
 	}
+	seenMissing := map[string]bool{}
 	for _, fid := range s.Missing {
 		if _, ok := allFindings[fid]; !ok {
 			errs = append(errs, fmt.Sprintf("%s: missing names unknown finding %q", prefix, fid))
+		} else if seenMissing[fid] {
+			errs = append(errs, fmt.Sprintf("%s: missing names finding %q twice", prefix, fid))
 		}
+		seenMissing[fid] = true
 	}
 	for _, fg := range s.Fewer {
+		if len(fg.Findings) < 2 {
+			errs = append(errs, fmt.Sprintf("%s: fewer group must have at least 2 findings, got %d", prefix, len(fg.Findings)))
+		}
 		if fg.Found < 0 || fg.Found >= len(fg.Findings) {
 			errs = append(errs, fmt.Sprintf("%s: fewer group has invalid found count %d for %d findings", prefix, fg.Found, len(fg.Findings)))
 		}
+		seenFG := map[string]bool{}
 		for _, fid := range fg.Findings {
 			if _, ok := allFindings[fid]; !ok {
 				errs = append(errs, fmt.Sprintf("%s: fewer names unknown finding %q", prefix, fid))
+			} else if seenFG[fid] {
+				errs = append(errs, fmt.Sprintf("%s: fewer group names finding %q twice", prefix, fid))
 			}
+			seenFG[fid] = true
 		}
 	}
+	seenLookedItems := map[string]bool{}
 	for _, lr := range s.Looked {
 		if _, ok := itemsByID[lr.Item]; !ok {
 			errs = append(errs, fmt.Sprintf("%s: looked names unknown item %q", prefix, lr.Item))
+		} else if seenLookedItems[lr.Item] {
+			errs = append(errs, fmt.Sprintf("%s: looked names item %q twice", prefix, lr.Item))
 		}
+		seenLookedItems[lr.Item] = true
+		seenStill := map[string]bool{}
 		for _, fid := range lr.StillThere {
 			if allFindings[fid] != lr.Item {
 				errs = append(errs, fmt.Sprintf("%s: looked for %q names finding %q that does not belong to it", prefix, lr.Item, fid))
+			} else if seenStill[fid] {
+				errs = append(errs, fmt.Sprintf("%s: looked for %q names finding %q twice", prefix, lr.Item, fid))
 			}
+			seenStill[fid] = true
 		}
 	}
 	return errs

@@ -77,11 +77,26 @@ func TestHowAFindingIsSettled(t *testing.T) {
 			t.Errorf("r2F settled as %q, want no_repair", st.FindingSettlement[r2F])
 		}
 
-		// Merge spec -> loginR becomes not_real, while loginF (same weakness type!) stays unsettled.
+		// Spec is merged WITHOUT approval -> not_real must NOT count yet!
+		w.Items[0].Approved = scanplan.Approval{}
 		w.Items[0].Spec.State = remediationplan.WorkMerged
 		st = scanplan.ComputeState(plan, phases, w)
+		if st.FindingSettlement[loginR] != "" {
+			t.Errorf("loginR settled as %q without approval, want empty", st.FindingSettlement[loginR])
+		}
+		// Private spec (not_made) WITHOUT approval -> not_real must NOT count yet!
+		w.Items[0].Spec = remediationplan.Request{Unit: "spec", State: remediationplan.WorkNotMade, URL: remediationplan.NoAddress, Tests: remediationplan.TestsNotRun, Note: "private"}
+		st = scanplan.ComputeState(plan, phases, w)
+		if st.FindingSettlement[loginR] != "" {
+			t.Errorf("loginR settled as %q on unapproved private spec, want empty", st.FindingSettlement[loginR])
+		}
+
+		// With approval + merged spec -> loginR becomes not_real, while loginF (same weakness type!) stays unsettled.
+		w.Items[0].Approved = scanplan.Approval{Date: "2027-01-04", SpecSHA256: strings.Repeat("a", 64)}
+		w.Items[0].Spec = remediationplan.Request{Unit: "spec", State: remediationplan.WorkMerged, URL: "https://git.example/s/pull/1", Tests: remediationplan.TestsNotRun}
+		st = scanplan.ComputeState(plan, phases, w)
 		if st.FindingSettlement[loginR] != scanplan.SettledNotReal {
-			t.Errorf("loginR settled as %q after spec merged, want not_real", st.FindingSettlement[loginR])
+			t.Errorf("loginR settled as %q after spec approved+merged, want not_real", st.FindingSettlement[loginR])
 		}
 		if st.FindingSettlement[loginF] != "" {
 			t.Errorf("answered review item settled repair finding loginF as %q", st.FindingSettlement[loginF])
@@ -179,6 +194,30 @@ func TestHowAFindingIsSettled(t *testing.T) {
 		}
 		if st2.ItemState[otherID] != scanplan.StateDone {
 			t.Errorf("route cleared by shared code did not stay done during second try: %q", st2.ItemState[otherID])
+		}
+	})
+
+	t.Run("fewer group with found == notGone needs no look", func(t *testing.T) {
+		w := scanplan.EmptyWork(planBytes, fixedNow)
+		w.Scans = []scanplan.ScanRecord{
+			{
+				ReadAt: "2027-01-05T09:00:00Z", Commit: "c1", FindingsSHA256: strings.Repeat("1", 64), Whole: true,
+				Files: []scanplan.PlanFile{}, Merged: []scanplan.MergedFix{},
+				Found: []string{}, Missing: []string{r1F}, Fewer: []scanplan.FewerGroup{},
+				Looked: []scanplan.LookRecord{{Item: r1ID, StillThere: []string{}, Note: "r1 gone"}},
+				New:    []scanplan.NewFinding{},
+			},
+			{
+				ReadAt: "2027-01-06T09:00:00Z", Commit: "c2", FindingsSHA256: strings.Repeat("2", 64), Whole: true,
+				Files: []scanplan.PlanFile{}, Merged: []scanplan.MergedFix{},
+				Found: []string{}, Missing: []string{},
+				Fewer:  []scanplan.FewerGroup{{Findings: []string{r1F, r2F}, Found: 1}},
+				Looked: []scanplan.LookRecord{}, New: []scanplan.NewFinding{},
+			},
+		}
+		st := scanplan.ComputeState(plan, phases, w)
+		if len(st.NeedsLook) != 0 {
+			t.Errorf("fewer with found==notGone should need no look, got %v", st.NeedsLook)
 		}
 	})
 }

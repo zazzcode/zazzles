@@ -123,24 +123,7 @@ func replayScans(scans []ScanRecord, findingOwner map[string]string) (map[string
 	needsLook := map[string][]string{}
 
 	for i, s := range scans {
-		for _, fid := range s.Found {
-			gone[fid] = false
-		}
-		// If any scan (even limited) sees more occurrences of equal-line findings
-		// than were previously not gone, reopen all findings in that group.
-		for _, fg := range s.Fewer {
-			notGone := 0
-			for _, fid := range fg.Findings {
-				if !gone[fid] {
-					notGone++
-				}
-			}
-			if fg.Found > notGone {
-				for _, fid := range fg.Findings {
-					gone[fid] = false
-				}
-			}
-		}
+		advanceScanReopen(s, gone)
 		if !s.Whole {
 			continue
 		}
@@ -151,7 +134,31 @@ func replayScans(scans []ScanRecord, findingOwner map[string]string) (map[string
 	return gone, needsLook
 }
 
-func applyWholeScanLooks(s ScanRecord, findingOwner map[string]string, gone map[string]bool, needsLook map[string][]string, isLastWhole bool) {
+// advanceScanReopen updates gone for findings explicitly found again or equal-line
+// fewer groups where the scan observed more occurrences than were previously not gone.
+func advanceScanReopen(s ScanRecord, gone map[string]bool) {
+	for _, fid := range s.Found {
+		gone[fid] = false
+	}
+	for _, fg := range s.Fewer {
+		notGone := 0
+		for _, fid := range fg.Findings {
+			if !gone[fid] {
+				notGone++
+			}
+		}
+		if fg.Found > notGone {
+			for _, fid := range fg.Findings {
+				gone[fid] = false
+			}
+		}
+	}
+}
+
+// pendingFindingsForWholeScan returns the findings that need a look in whole
+// scan s, grouped by owning item ID. A fewer group needs a look only when the
+// scan saw strictly fewer occurrences than were not already gone.
+func pendingFindingsForWholeScan(s ScanRecord, gone map[string]bool, findingOwner map[string]string) map[string][]string {
 	pendingByItem := map[string][]string{}
 	pendingSet := map[string]bool{}
 	addPending := func(fid string) {
@@ -165,10 +172,24 @@ func applyWholeScanLooks(s ScanRecord, findingOwner map[string]string, gone map[
 		addPending(fid)
 	}
 	for _, fg := range s.Fewer {
+		notGone := 0
+		for _, fid := range fg.Findings {
+			if !gone[fid] {
+				notGone++
+			}
+		}
+		if fg.Found >= notGone {
+			continue
+		}
 		for _, fid := range fg.Findings {
 			addPending(fid)
 		}
 	}
+	return pendingByItem
+}
+
+func applyWholeScanLooks(s ScanRecord, findingOwner map[string]string, gone map[string]bool, needsLook map[string][]string, isLastWhole bool) {
+	pendingByItem := pendingFindingsForWholeScan(s, gone, findingOwner)
 
 	lookedByItem := map[string]LookRecord{}
 	for _, lr := range s.Looked {

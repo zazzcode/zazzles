@@ -230,6 +230,13 @@ func applyAnswers(w *Work, req StepRequest) []string {
 	if len(req.Answers) == 0 {
 		return []string{fmt.Sprintf("item %q: answers step requires at least one answer", req.Item)}
 	}
+	seenReq := map[string]bool{}
+	for _, incoming := range req.Answers {
+		if seenReq[incoming.Finding] {
+			return []string{fmt.Sprintf("item %q: finding %q is given twice in answers", req.Item, incoming.Finding)}
+		}
+		seenReq[incoming.Finding] = true
+	}
 	wi := getOrCreateWorkItem(w, req.Item)
 	changed := false
 	for _, incoming := range req.Answers {
@@ -330,10 +337,12 @@ func applyFix(w *Work, req StepRequest) []string {
 		Tests:  req.Tests,
 		Note:   req.Note,
 	}
-	if nextReq.State == remediationplan.WorkOpen || nextReq.State == remediationplan.WorkReady {
+	if nextReq.State == remediationplan.WorkOpen || nextReq.State == remediationplan.WorkReady || nextReq.State == remediationplan.WorkMerged {
 		if !wi.Approved.IsValid() {
 			return []string{fmt.Sprintf("item %q, unit %q: fix cannot be %s without owner approval", req.Item, unit, nextReq.State)}
 		}
+	}
+	if nextReq.State == remediationplan.WorkOpen || nextReq.State == remediationplan.WorkReady {
 		if req.SpecPath == "" {
 			return []string{fmt.Sprintf("item %q, unit %q: spec_path is required when fix state is %s", req.Item, unit, nextReq.State)}
 		}
@@ -375,26 +384,20 @@ func applyLooked(plan Plan, w *Work, planItem PlanItem, req StepRequest) []strin
 		}
 	}
 
-	// Compute gone state right before the last whole scan.
+	// Compute gone state through the last whole scan's Found/Fewer reopening
+	// (using the exact same transition helper as ComputeState).
 	goneBefore, _ := replayScans(w.Scans[:lastWholeIdx], findingOwner)
 	s := &w.Scans[lastWholeIdx]
+	advanceScanReopen(*s, goneBefore)
 
-	// Collect findings of this item that were missing or in a fewer group (and not already gone).
-	missingForItem := map[string]bool{}
-	for _, fid := range s.Missing {
-		if findingOwner[fid] == req.Item && !goneBefore[fid] {
-			missingForItem[fid] = true
-		}
-	}
-	for _, fg := range s.Fewer {
-		for _, fid := range fg.Findings {
-			if findingOwner[fid] == req.Item && !goneBefore[fid] {
-				missingForItem[fid] = true
-			}
-		}
-	}
-	if len(missingForItem) == 0 {
+	pendingByItem := pendingFindingsForWholeScan(*s, goneBefore, findingOwner)
+	missingList := pendingByItem[req.Item]
+	if len(missingList) == 0 {
 		return []string{fmt.Sprintf("item %q: nothing is missing in the last whole scan", req.Item)}
+	}
+	missingForItem := make(map[string]bool, len(missingList))
+	for _, fid := range missingList {
+		missingForItem[fid] = true
 	}
 
 	// Check if a later scan (after lastWholeIdx) found any finding of this item again.
@@ -407,20 +410,30 @@ func applyLooked(plan Plan, w *Work, planItem PlanItem, req StepRequest) []strin
 		}
 	}
 
+	var errs []string
 	stillSet := map[string]bool{}
 	for _, fid := range req.StillThere {
+		if stillSet[fid] {
+			errs = append(errs, fmt.Sprintf("item %q: finding %q is given twice in still_there", req.Item, fid))
+			continue
+		}
 		if findingOwner[fid] != req.Item {
-			return []string{fmt.Sprintf("item %q: still_there names finding %q that does not belong to it", req.Item, fid)}
+			errs = append(errs, fmt.Sprintf("item %q: still_there names finding %q that does not belong to it", req.Item, fid))
+			continue
 		}
 		if !missingForItem[fid] {
-			return []string{fmt.Sprintf("item %q: still_there names finding %q that is not missing in the last whole scan", req.Item, fid)}
+			errs = append(errs, fmt.Sprintf("item %q: still_there names finding %q that is not missing in the last whole scan", req.Item, fid))
+			continue
 		}
 		stillSet[fid] = true
 	}
-	for fid := range missingForItem {
+	for _, fid := range sortedKeys(missingForItem) {
 		if foundSince[fid] && !stillSet[fid] {
-			return []string{fmt.Sprintf("item %q: finding %q was found by a later scan and cannot be marked gone", req.Item, fid)}
+			errs = append(errs, fmt.Sprintf("item %q: finding %q was found by a later scan and cannot be marked gone", req.Item, fid))
 		}
+	}
+	if len(errs) > 0 {
+		return errs
 	}
 
 	// Update/replace this item's LookRecord on the last whole scan, then verify every fewer group.

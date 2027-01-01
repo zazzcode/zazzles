@@ -128,6 +128,12 @@ func Show(opts ShowOptions) (ShowResult, error) {
 		return ShowResult{}, err
 	}
 
+	if opts.Item != "" {
+		if _, ok := findPlanItem(loaded.plan, opts.Item); !ok {
+			return ShowResult{}, &RefusalError{Lines: []string{fmt.Sprintf("unknown item %q", opts.Item)}}
+		}
+	}
+
 	var rows []ShowItem
 	for _, it := range orderItemsByPhase(loaded.plan.Items, phaseByItem) {
 		ph := phaseByItem[it.ID]
@@ -138,9 +144,6 @@ func Show(opts ShowOptions) (ShowResult, error) {
 			continue
 		}
 		rows = append(rows, buildShowItem(it, ph, activeProtections[it.ID], st, workByItem[it.ID], opts.Item != ""))
-	}
-	if opts.Item != "" && len(rows) == 0 {
-		return ShowResult{}, &RefusalError{Lines: []string{fmt.Sprintf("unknown item %q", opts.Item)}}
 	}
 	return ShowResult{
 		Header: ShowHeader{
@@ -381,7 +384,12 @@ func checkApprovedSpecs(root *os.Root, items []WorkItem, res *CheckResult) {
 		if !wi.Approved.IsValid() || wi.SpecFile == "" {
 			continue
 		}
-		data, err := readRootRegular(root, filepath.FromSlash(wi.SpecFile))
+		rel := filepath.FromSlash(wi.SpecFile)
+		if !filepath.IsLocal(rel) {
+			notHereSet[wi.Item] = true
+			continue
+		}
+		data, err := readRootRegular(root, rel)
 		if errors.Is(err, fs.ErrNotExist) || errors.Is(err, os.ErrNotExist) {
 			notHereSet[wi.Item] = true
 			continue

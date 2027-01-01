@@ -375,7 +375,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 ### Declared facts
 
-- 2027-01-01 · [Declared facts 84 — Morgan format names in JavaScript and TypeScript](initiatives/scan-declared-facts/84-morgan-formats.md) · In progress
+- 2027-01-01 · [Declared facts 84 — Morgan format names in JavaScript and TypeScript](initiatives/scan-declared-facts/84-morgan-formats.md) · In review ([#1073](https://github.com/zazzcode/zazzles/pull/1073))
 - 2027-01-01 · [Declared facts 83 — JavaScript and TypeScript logger options](initiatives/scan-declared-facts/83-js-log-options.md) · In review ([#1072](https://github.com/zazzcode/zazzles/pull/1072))
 - 2026-12-31 · [Declared facts 59 — JavaScript and TypeScript callbacks](initiatives/scan-declared-facts/59-js-callbacks.md) · In review ([#1053](https://github.com/zazzcode/zazzles/pull/1053))
 - 2026-12-31 · [Declared facts 60 — Java inherited method names](initiatives/scan-declared-facts/60-java-object-methods.md) · In review ([#1040](https://github.com/zazzcode/zazzles/pull/1040))

@@ -31,6 +31,7 @@ const usage = `remediate commands
   scan-locate REQUEST.json
   scan-compare REQUEST.json
   scan-verify REQUEST.json
+  scan-plan make --findings FILE [--target DIR] [--plans DIR] [--name APP]
   retain DIR FILE
   inventory REPOSITORY REVISION BUNDLE
   coverage [--require-recommendations] REPOSITORY REVISION BUNDLE
@@ -80,6 +81,8 @@ func Run(args []string, in io.Reader, out, diag io.Writer) int {
 			return runScanEvidence(args, out, diag, codescan.RunComparison)
 		case "scan-verify":
 			return runScanEvidence(args, out, diag, codescan.RunVerification)
+		case "scan-plan":
+			return runScanPlan(args[1:], out, diag)
 		case "review":
 			return review.Run(args[1:], out, diag, time.Now)
 		}

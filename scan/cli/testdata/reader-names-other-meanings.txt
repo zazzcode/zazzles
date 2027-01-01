@@ -629,10 +629,15 @@ langphp	xss.go	phpFlow.recordXSS	context	the output context in an explanation of
 langphp	xss.go	phpFlow.recordXSS	server	the entry kind recorded for server rendering
 langphp	xss.go	phpFlow.recordXSS	text	the description of HTML text as a rendering position
 langpy	command.go	pythonFlow.supportedCommandGap	decode	Conversion of subprocess output
+langpy	configured_logging.go	pythonFlow.configuredLimit	log	the record described in the work limit message
+langpy	configured_logging.go	pythonFlow.configuredRole	log	the record described in the message about the number of uses
+langpy	configured_logging.go	pythonFlow.configuredUnfollowed	log	the record described in the message about an unfollowed function
 langpy	deserialization.go	pythonFlow.isDeserializationTransfer	decode	A transfer of content from a stream or a buffer
 langpy	dynamic_mutations.go	pythonSet.indexStaticMutations	remove	Removal from a collection
 langpy	http_clients.go	clientMethods	open	the method of an HTTP client that takes a URL in its first argument
 langpy	http_clients.go	standardModules	copy	The standard library module
+langpy	http_clients.go	standardModules	trace	the Python standard library module
+langpy	logging.go	pythonFlow.log	log	the record described in the dependency limit message
 langpy	named_templates.go	pyWholeTags	load	A template tag
 langpy	path.go	pythonFlow.recordTarFilter	filter	the keyword argument of a tar extraction call
 langpy	path.go	pythonFlow.sendRoot	send_from_directory	The text of a gap

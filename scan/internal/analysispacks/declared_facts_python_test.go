@@ -181,3 +181,28 @@ func TestDeclaredPythonCallbackLookup(t *testing.T) {
 		}
 	}
 }
+
+func TestPythonLogMethodRows(t *testing.T) {
+	standard := []string{"critical", "debug", "error", "exception", "info", "log", "warn", "warning"}
+	keys := []string{"critical", "debug", "error", "exception", "fatal", "info", "log", "notice", "success", "trace", "warn", "warning"}
+	shared := []string{PythonLogCritical, PythonLogDebug, PythonLogError, PythonLogException, PythonLogInfo, PythonLogAtLevel, PythonLogWarn, PythonLogWarning}
+	if !slices.Equal(shared, standard) {
+		t.Errorf("standard constants %q, want %q", shared, standard)
+	}
+	if PythonLoggingLog != "logging.log" || PythonLoggingException != "logging.exception" {
+		t.Errorf("qualified comparisons %q and %q", PythonLoggingLog, PythonLoggingException)
+	}
+	if got := PythonLogMethods.Names(); !slices.Equal(got, keys) {
+		t.Errorf("package methods %q, want %q", got, keys)
+	}
+	for _, name := range append(keys, "", "Info", "warn ", "bind", "logging.log", "logging.exception") {
+		want := PythonLogMethod{Standard: slices.Contains(standard, name)}
+		present := slices.Contains(keys, name)
+		if got, ok := PythonLogMethods.Get(name); got != want || ok != present {
+			t.Errorf("%q = %+v, %t, want %+v, %t", name, got, ok, want, present)
+		}
+		if n := testing.AllocsPerRun(100, func() { PythonLogMethods.Get(name) }); n != 0 {
+			t.Errorf("%q lookup made %v allocations", name, n)
+		}
+	}
+}

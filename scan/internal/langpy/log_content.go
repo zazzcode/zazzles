@@ -297,7 +297,7 @@ func pyFirstLogger(m *pythonModule, n *sitter.Node) *sitter.Node {
 func (l pyLine) writesTraceback(call *sitter.Node) bool {
 	m := l.f.module
 	fn := call.ChildByFieldName("function")
-	if pyText(m, pyField(fn, "attribute")) == "exception" || l.f.qualified(pyText(m, fn)) == "logging.exception" {
+	if pyText(m, pyField(fn, "attribute")) == analysispacks.PythonLogException || l.f.qualified(pyText(m, fn)) == analysispacks.PythonLoggingException {
 		return true
 	}
 	option := pyKeywordIn(m, call, "exc_info")

@@ -46,19 +46,19 @@ Rework: none expected. Users notice: an email that is no text gets status 400.
 | Step | The Agent does | And then `set` |
 |---:|---|---|
 | 1 | Asks `check --source`. When the code of the item changed, it stops and asks the owner for a scan of that route alone, which costs a little. The result goes into the same work file ([05](05-phases-scans-and-decisions.md)) | |
-| 2 | Reads the code of each finding and Review item, writes the specification, opens its pull request with the Markdown file alone | `specification`, `answers`, `decision`, and `fix` as `planned` when there will be one |
+| 2 | Reads the code of each finding and Review item, writes the specification, opens its pull request with the Markdown file alone | `specification`, `answers`, `decision`, and `fix` with `fix-1` as `planned` when there will be one |
 | 3 | Changes it after each comment, with new commits | The same |
 | 4 | Waits. The yes is the owner's comment or approval on that pull request, or their words in the conversation | `decision` with the answer, then `approve` |
 | 5 | Writes a failing test, then the repair, one commit for each. Opens the fix on the branch of the specification | `fix` is `open` |
 | 6 | Runs the tests and has an independent review, as the [handoff](../../../../agent/assets/remediate/references/sources.md) asks | `fix` is `ready`, with the tests |
-| 7 | After the owner's merge: reads the state of each open pull request at the start of a session and before a scan | `specification`, `fix` or `second_fix` is `merged` or `closed` |
+| 7 | After the owner's merge: reads the state of each open pull request at the start of a session and before a scan | `specification` or `fix` is `merged` or `closed` |
 
 - **The specifications of a phase are written at the same time.** An item that stands on another waits only with its fix.
 - **A comment of somebody else is no yes.** Neither is silence.
 - **When the specification changes after the yes,** the Agent asks again, because the yes counts for one text only. Then it merges the change into the fix, tests again, and sets `approve` again.
 - **Nothing to repair:** there is no fix. A Review item that is not real needs a test that holds its protection, unless the specification names one that is there already. After the yes the Agent adds that test to the pull request of the specification, as a commit of its own, runs the tests, and sets `specification` to `ready` with the result. The item is done when that one is merged. When the specification lies in a private place, the test alone is the fix, and it is set as `planned` before the yes.
-- **A repair that did not work:** the item is `look`, and the page shows what is still there. The Agent opens another pull request, and `fix` gets its address and is `open` again. The yes still counts while the specification is the same.
-- **Two releases:** the specification says so, and `second_fix` is set at once as `planned`, so that nobody forgets it.
+- **A repair that did not work:** the item is `look`, and the page shows what is still there. The Agent opens another pull request, as the next entry of `fixes`. The yes still counts while the specification is the same.
+- **Two releases:** the specification says so, and `fix-2` is set at once as `planned`, so that nobody forgets it.
 - **An item on shared code:** the owner merges its specification first, because it changes no code. Then its fix stands on one branch alone, the fix of the shared code.
 - No force-push. The Agent merges nothing.
 
@@ -66,7 +66,7 @@ Rework: none expected. Users notice: an email that is no text gets status 400.
 
 1. **Before the work** the leading Agent opens one small pull request with the plan and the phases. The owner merges it, so every checkout has them.
 2. **When a phase starts** it opens the pull request of that phase. It carries the work file, the page, changed phases and, for each specification, its row in `specs-index.md`. Each `set` is a commit there.
-3. **The owner merges it last,** after the release and the scan, so the result of the scan is in it.
+3. **The owner merges it last,** after the release, the scan and the [look at what it misses](05-phases-scans-and-decisions.md#d-1-the-end-of-a-phase), so the results are in it.
 
 **Agents in other worktrees** get their item from the leading one, as the answer of `show --item`, and report back to it. They never write the plan files. The commands take `--plans DIR` for a checkout where the progress is not merged yet.
 **Why:** ten specifications that each change the index would conflict ten times.

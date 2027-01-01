@@ -14,8 +14,10 @@ After a phase the application is scanned again, and the same plan shows what is 
 
 1. The owner merges the specifications and fixes that are ready. What is not ready the owner moves to the next phase on the page, with its pull requests and answers.
 2. The merged commit is scanned once as a whole. The owner starts it, or allows it, because it costs model requests. During a phase only a route whose code changed is [scanned alone](../../../../docs/scan/running-scans.md#rescan-one-caller-during-a-repair).
-3. The Agent runs `remediate scan-plan scanned --findings FILE --commit SHA`. The page is drawn again, and the pull request of the phase is merged.
-4. The next phase begins.
+3. The Agent runs `remediate scan-plan scanned --findings FILE --commit SHA`. The page is drawn again.
+4. The Agent looks once at each item in "To look at" and says with `looked` what is still there (D-2).
+5. The owner merges the pull request of the phase. The results and the looks are in it, also for the last phase.
+6. The next phase begins.
 
 ### D-2: What a new scan says about a finding
 
@@ -32,8 +34,8 @@ After a phase the application is scanned again, and the same plan shows what is 
 - **`gone`** means that a whole scan misses the finding and that the Agent looked and did not name it as still there.
 - **Gone holds** until a scan finds it again. No later scan asks about it, whatever else changed in the application.
 - **Still there** holds until the next whole scan. When that one misses it too, the Agent looks again.
-- **Several equal lines** are looked at together. When a later scan has more of them than were left, all of them are looked at again.
-- **Only a whole scan can miss something.** A limited one, such as that of one route, can only show that a finding is still there.
+- **Several equal lines** are looked at together. When a later scan has more of them than were left, also a limited one, all of them are looked at again.
+- **Only a whole scan can miss something.** A limited one, such as that of one route, can only show that a finding is still there, or a new one.
 - **What helps to look:** `show --item` gives the old place, and each finding in `new` with the same code, or with the same kind in the same file or at the same entry point. These are hints, and decide nothing.
 
 *Tried on 2027-01-01 with the 11 published scans, as a simulation:*
@@ -52,8 +54,8 @@ After a phase the application is scanned again, and the same plan shows what is 
 - **An item that nobody worked on can be done,** because shared code was repaired. Its findings are settled as `cleared`, and the page names the item that cleared them.
 - **Gone, and no merged fix explains it:** the page says so, and a person looks.
 - **A new finding** stands in the list "New since the plan", with the item of the plan that has the same home, when there is one. It comes into the next plan and holds nothing back. When that item is not merged yet, the Agent names the new finding in its pull request, so the reviewer and the owner see whether the fix made it.
-- **A second fix after the last phase** gets a small pull request for the progress of its own, merged after its scan.
-- **A new plan is made** when the last phase is done and no second fix is open, or when the owner asks for it: [`make --replace`](02-work-file-and-commands.md#d-3-the-commands). What was left open is found again by the scan. Decisions for the whole project stand in the preferences (D-5).
+- **A later fix after the last phase** gets a small pull request for the progress of its own, merged after its scan and the look.
+- **A new plan is made** when the last phase is done and no fix is open, or when the owner asks for it: [`make --replace`](02-work-file-and-commands.md#d-3-the-commands). What was left open is found again by the scan, or carried over when the scan misses it. Decisions for the whole project stand in the preferences (D-5).
 
 ### D-3: What waits for what
 
@@ -84,7 +86,7 @@ All tests are new. The second scans are small fixtures, so no model is asked.
 
 | # | What holds | Test |
 |---:|---|---|
-| 1 | One case for each row and each rule of D-2, with several scans in a row: a limited scan before and after a whole one, "still there" twice and then a repair, two equal lines of which one comes back, and a done item that no later scan asks about | `TestWhatANewScanSays` |
+| 1 | One case for each row and each rule of D-2, with several scans in a row: a limited scan before and after a whole one, "still there" twice and then a repair, two equal lines of which one comes back, also in a limited scan, a new finding in a limited scan, and a done item that no later scan asks about | `TestWhatANewScanSays` |
 | 2 | Each of the 11 published scans against its own plan: everything is `found` | `TestSameScanFindsEverything` |
 | 2a | Each finding to repair of the 11 scans, taken out alone: it is `missing`, and no finding is gone before a look. All taken out: one look for each item, and none after a second scan | `TestNothingWeakIsGone` |
 | 2b | Five entry points with one name, one of them weak. A sixth is added above them: the weak one is `found` | `TestSameNameStaysFound` |
@@ -92,7 +94,7 @@ All tests are new. The second scans are small fixtures, so no model is asked.
 | 4 | A new finding stands in the list with its item, and the item can still go to its end | `TestNewFinding` |
 | 5 | The plan has the same bytes after two more scans | `TestPlanStaysThroughTheScans` |
 | 6 | The offer of D-4 taken, taken out again, and not taken. A covered route with a further finding goes to its end. No finding is in two items | `TestOneProtectionForManyRoutes` |
-| 7 | The commands of the card for two phases, run as they stand there | `TestScanPlanTwoPhases` |
+| 7 | The commands of the card for two phases, with `looked`, run as they stand there | `TestScanPlanTwoPhases` |
 
 ## Stop and ask
 

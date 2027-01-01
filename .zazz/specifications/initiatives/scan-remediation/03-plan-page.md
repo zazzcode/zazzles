@@ -46,7 +46,7 @@ The owner opens one file in a browser, makes phases, and later sees on the same 
 
 - **A protection** stands in the list as an offer, with the routes that it covers. Taking it into a phase is the yes, and taking it out is the no. An offer that nobody took is not counted as open.
 - Each part shows how much is done: shared code, entry points, Review items.
-- **A second fix that is not merged** has a box of its own in the phase after its first one, and after the last phase in a list "Still to release".
+- **A later fix that is not merged** has a box of its own in the phase after the one before it, and after the last phase in a list "Still to release".
 - Each box shows its [state](02-work-file-and-commands.md#d-2-done-is-worked-out-and-never-written) and its pull requests with link and state, the answer for each finding, and the decisions in the amber boxes of the standard. Open decisions also stand in a list at the top.
 - The list of pull requests is a copy to read. Nothing is read back from it.
 - "Merged, not scanned again" stands until a later scan shows the result.
@@ -80,7 +80,7 @@ All tests are new, and the page tests of Audit pass unchanged.
 | 5 | The page allows no address of a network, and the checksum of its script is right | `TestScanPlanPageLoadsNothing` |
 | 6 | In a browser: three phases, a reload, a file that is newer, a deleted file and a file of another plan behave as in D-2 | A test in a headless browser, and by hand in Chrome from the disk |
 | 6a | The button pulses only while there is a choice and no file, it is grey and the steps are gone after the first save, and both come back when the file is gone. A first write that fails leaves the button as it was | The same |
-| 6b | A file that the browser does not allow to write is not opened, and the file chosen before keeps its phases. The phases before "Open a saved file" and before the suggestion come back with one click, in the page and in the file | The same |
+| 6b | A file that the browser does not allow to write is not opened, and the file chosen before keeps its phases. The phases before "Open a saved file" and before the suggestion come back with one click, in the page and in the file, also after the same click twice. "Show the plan" and "Back to the phases" go there and back | The same |
 | 6c | Without the function for saving: after a download nothing is called open until the next change | The same |
 | 7 | An item with a merged fix cannot be moved. One with an open specification can, and keeps its pull request | `TestMergedItemStays` |
 | 8 | After some work the page shows each state of both pull requests, each answer and each decision | `TestScanPlanPageAfterTheWork` |

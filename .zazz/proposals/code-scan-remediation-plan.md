@@ -62,11 +62,11 @@ An item is one box on the page, with a specification and a fix. **Each finding b
 
 **One exception:** a route has only Poor practice to repair, and another route repairs something confirmed in the same file. Then the Poor practice goes to the first such route, in the order of file and line, and it tests both. Review items never move. So the first route still has an item for its own Review items, if it has any.
 
-**One line that many routes reach is one finding.** In juice-shop one shared function has 116 records in the scan, one for each route, but only 3 places in the code. So the owner reads three rows and not 116.
+**One line that many routes reach is one finding.** In juice-shop 43 HTTP routes run through the shared function `notify`. The scan has 116 records for it, and they are 3 findings on two lines. So the owner reads three rows and not 116.
 
 The items come from the scan alone. So moving a route to another phase never changes what is in an item.
 
-- **Every Review item gets an answer.** The Agent looks into the code. When the problem is real, it repairs it. When it is not, the specification says why with file and line, and a test holds that protection. When nothing else of the item is repaired, that test comes into the pull request of the specification, after the owner's yes. When only the owner can know, it asks.
+- **Every Review item gets an answer.** The Agent looks into the code. When the problem is real, it repairs it. When it is not, the specification says why with file and line, and a test holds that protection. When nothing else of the item is repaired, that test comes into the pull request of the specification, after the owner's yes, and its result stands on the page. When only the owner can know, it asks.
 - **The same protection is missing in many routes:** the plan can offer one protection for all of them, such as one check in front of `/admin`. It is an item without findings of its own, and the routes stand on it. The owner takes it by putting it into a phase. After the next scan, each route that it protects is checked off, and the others stay open in their own items. So no finding ever changes its item. The protection itself is checked off when its fix is merged and that scan has run. One that the owner does not take is an offer, and no open work. In the samples this comes up twice: 4 routes of juice-shop and 5 of vuln-symfony.
 - **One commit for each repair,** so the owner can ask to drop one. 25 of the 195 items in the samples need several kinds of repair.
 - **Nothing else changes.** No cleaning up beside the repairs.
@@ -317,17 +317,17 @@ The owner, 2027-01-01: the plan spans several runs, so it gets a folder of its o
 | Folder in the target application | What is in it | How long |
 |---|---|---|
 | `.zazzles/runs/scan/` | Findings and report of one scan | Until nobody needs that scan |
-| `.zazzles/plans/scan/` | Phases, plan as JSON and as a page, work file | Until the last phase is done |
+| `.zazzles/plans/scan/` | Phases, plan as JSON and as a page, work file | Until the last phase is done and no second fix is open |
 | `.zazzles/plans/audit/` | The same for the dependency plan | Until its last pull request is done |
 | `.zazzles/specs/` | The specification of each item, and the index | It stays, as a record of its day |
 
 - **Git keeps `.zazzles/plans/`** (owner, 2027-01-01). So the team and the Agents in other worktrees see the same plan, and its history stays. The setup of the Agent ignores `runs/` and not `plans/`, so nothing has to change there.
 - **Warning for a public repository:** the plan names weaknesses that are not repaired yet. So do the specifications. The Agent says so before the first commit of a plan, and waits for a yes. Who does not want the plan in Git adds the line `.zazzles/plans/` to the `.gitignore` of the application. A team can also [keep its designs in a private place](../../docs/remediation/shared/before-a-change.md#write-a-design-for-a-large-change).
 - **Saving is not committing.** The page writes the file, and the Agent commits it when the owner gives the phases to it. Only the Agent that leads the work writes the work file, never the pull request of an item. Otherwise each of them changes the same file, and they conflict.
-- **One plan for several scans.** The saved id of a route changes when its file is edited, so ids alone are not enough. Go looks for each finding of the plan in the new scan by its kind, its file, the weak code itself and the name of the route, and never by the line. What is missing counts as gone only when no new finding could be the same one. Everything else is called unclear and looked at. Tried with the 251 places of the samples: whatever was still weak was never called gone. A finding that is new since the plan stands in a list of its own, and comes into the next plan.
+- **One plan for several scans.** The saved id of a route changes when its file is edited, so ids alone are not enough. Go looks for each finding of the plan in the new scan by its kind, its file, the weak code itself and the name of the route, and never by the line. What is missing counts as gone only when no new finding could be the same one, and when the scan names nothing new that it could not read. Everything else is called unclear and looked at. Tried with the 251 places of the samples: whatever was still weak was never called gone. A finding that is new since the plan stands in a list of its own, and comes into the next plan.
 - **The plan is merged before the work begins.** One small pull request has the plan and the phases. From then on every checkout has them.
 - **One pull request for each phase carries the progress.** The Agent that leads the work opens it when the phase starts, and writes each step there. So the pull requests of the items never change the same file. The index of the specifications goes the same way. During the phase the team reads the progress there, and an Agent in another worktree gets its item from the leading one.
-- **It is merged last,** after the release and the scan. So the result of the scan is in it, also for the last phase.
+- **It is merged last,** after the release and the scan. So the result of the scan is in it, also for the last phase. A second fix that comes after the last phase gets one more of these pull requests, for its own state and scan.
 - **Another folder can be set** (owner, 2027-01-01) in `.zazzles/settings.yaml` of the application: `plans.audit_folder` and `plans.scan_folder`, beside the folders for reports that are there today. Without them the folders above hold. The commands find the folder by themselves, so an Agent never guesses it.
 - **This changes a rule for the plan, and not for the scan.** Our guide says ["Do not store scan results in a repository"](../../docs/scan/running-scans.md#run). The result of the scan still stays out. The plan may go in, because a team must see one plan and its history, and its readers can already read the code. The guide has to say so.
 - **For Audit the folder is a change of its own.** Its plan lies beside its report today, and that is merged.
@@ -347,12 +347,12 @@ The owner, 2027-01-01: plan data and progress should work in a similar way for b
 **The same for both:**
 
 1. **One direction.** Choice, then plan, then work, then page. Nobody edits the page, and nothing is read back from it, except the phases that it saves as their own file.
-2. **One form for a pull request.** Each planned one is one entry with the same states (planned, open, ready, merged, closed, not made), address, tests and note. An item of Code Scan has two entries, its specification and its fix, and a third one for a second release. Beside them stand the owner's yes, the answers and the decisions, which Audit does not need. So the file around the entries is one of its own. A specification has no tests, so it is never "ready": the yes stands in its place.
+2. **One form for a pull request.** Each planned one is one entry with the same states (planned, open, ready, merged, closed, not made), address, tests and note. An item of Code Scan has two entries, its specification and its fix, and a third one for a second release. Beside them stand the owner's yes, the answers and the decisions, which Audit does not need. So the file around the entries is one of its own. A page of Markdown has no tests, so the yes stands in the place of "ready". Only a specification that carries a test becomes "ready", when that test passed.
 3. **One reader in Go** checks these entries for both, and one set of words and colors shows the states.
 4. **One way to ask.** The Agent gets the plan through a query with the same form of answer, and not from the file or the page.
 5. **One way to connect a new run with the work so far.** Go connects by what an item or a finding is, and the Agent never copies states by hand. What stays unclear is shown. What happens next differs:
    - **Audit makes a new plan with each run,** because versions and advisories change every day. Today the work file belongs to one plan file, by its SHA-256, and a new audit leaves it behind. Go must carry over what is done.
-   - **Code Scan keeps its plan** until the last phase is done, and the new scan only adds to the work file. So the owner sees the progress on the page that they know.
+   - **Code Scan keeps its plan** until the last phase is done and no second fix is open, and the new scan only adds to the work file. So the owner sees the progress on the page that they know.
 
 **Audit runs without the owner in the plan** (owner, 2027-01-01), because it should be much more automated and run often. Audit makes the plan, and the Agent opens the pull requests. The owner only merges or closes them, and that also decides between two options. So:
 

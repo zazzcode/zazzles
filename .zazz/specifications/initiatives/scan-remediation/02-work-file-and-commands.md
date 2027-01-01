@@ -10,9 +10,22 @@ The Agent asks for the plan and saves each step with one command. It never reads
 
 ## Decisions
 
-### D-1: The file
+### D-1: The two files
 
-Schema `zazzles.scan.plan-work/v1`. An item that nobody began has no entry. An example with made-up values:
+**The phases,** `remediation-phases.json`. The [page](03-plan-page.md) writes them, and Go reads them:
+
+```json
+{
+  "schema": "zazzles.scan.plan-phases/v1",
+  "application": "shop",
+  "plan_sha256": "9f2c…",
+  "phases": [{"phase": 1, "items": ["function:.:lib/hash.ts:hash"]}, {"phase": 2, "items": ["entry:.:POST /login"]}]
+}
+```
+
+`application` is only for the reader. An item in no phase is listed by `check`.
+
+**The work file,** `remediation-work.json`. An item that nobody began has no entry. An example with made-up values:
 
 ```json
 {
@@ -23,11 +36,10 @@ Schema `zazzles.scan.plan-work/v1`. An item that nobody began has no entry. An e
     "item": "entry:.:POST /login",
     "spec_file": ".zazzles/specs/post-login.md",
     "spec": {"unit": "spec", "state": "open", "url": "https://git.example/app/pull/41", "tests": "not_run", "note": ""},
-    "approved": "",
+    "approved": {"date": "", "spec_sha256": ""},
     "fix": {"unit": "fix", "state": "planned", "url": "not created yet", "tests": "not_run", "note": ""},
-    "answers": [{"finding": "F-02", "answer": "left_open", "note": "Waits for the new sign-in."}],
-    "decisions": [{"question": "May a redirect leave this site?", "answer": "", "date": "", "for": "item"}],
-    "closed": {"how": "", "why": ""}
+    "answers": [{"finding": "F-7", "answer": "repair", "note": ""}, {"finding": "F-8", "answer": "left_open", "note": "Waits for the new sign-in."}],
+    "decisions": [{"question": "May a redirect leave this site?", "answer": "", "date": "", "for": "item"}]
   }],
   "scans": []
 }
@@ -35,42 +47,93 @@ Schema `zazzles.scan.plan-work/v1`. An item that nobody began has no entry. An e
 
 - **`spec` and `fix` are the entry of Audit:** the type `Request` of `internal/remediationplan`, with its states, its form of an address and its check. `unit` is `spec` or `fix`. **Why:** one reader and one set of words for both tools.
 - **A specification is never `ready`,** because Audit's check asks for passed tests there, and a page of Markdown has none. `approved` stands in its place.
-- **`approved`** is the day of the owner's yes. It is no state of a pull request, because a host has no such state.
-- **`answers`:** `repair`, `no_change` or `left_open`, one for each finding and Review item of the item. The proof stays in the [review log](../../../../agent/assets/remediate/references/review-log.md), which is private and not in Git.
+- **`approved`** has the day of the owner's yes, and the SHA-256 of the specification that the owner read. So a yes counts only for that text. When the text changes, `check` says that the yes is missing.
+- **`second_fix`** is one more entry of the same form, for a [repair that needs two releases](../../../proposals/code-scan-remediation-plan.md#each-phase-goes-to-production-alone). Its note says what it does. Most items have none.
+- **`answers`** has one for each finding and Review item, by its short id:
+
+| Answer | Meaning | Who says it |
+|---|---|---|
+| `repair` | It is real, and the fix repairs it | The Agent, in the specification |
+| `no_change` | It is not real. The note says why | The Agent, in the specification |
+| `no_repair` | It is real or not known, and stays as it is for good. The note has the reason | Only the owner |
+| `left_open` | Later. The note says what it waits for | Only the owner |
+
+- The proof stays in the [review log](../../../../agent/assets/remediate/references/review-log.md), which is private and not in Git.
 - **`decisions`:** `for` is `item` or `project`. An empty answer is an open question.
-- **`closed`** says how an item was [checked off](../../../proposals/code-scan-remediation-plan.md#checking-off): `repaired`, `cleared`, `answered` or `no_repair`. The last three need a reason, and `no_repair` is the owner's word alone. `not_made` keeps its meaning from Audit: the work failed.
-- `scans` is filled by [05](05-phases-scans-and-decisions.md).
+- **`scans`** has one entry for each later scan, in their order. [05](05-phases-scans-and-decisions.md#d-2-what-a-new-scan-says-about-an-item) fills it, and the form is part of this schema from the start:
 
-### D-2: What is refused
+```json
+{"read_at": "2027-01-11T09:00:00Z", "commit": "c41e…", "findings_sha256": "a90b…",
+ "files": [{"path": "routes/login.ts", "sha256": "55d1…"}],
+ "items": [{"item": "entry:.:POST /login", "result": "fewer", "left": [{"type": "open-redirect", "count": 1}]}],
+ "new": [{"type": "sql-injection", "status": "confirmed_vulnerability", "item": "", "name": "GET /search", "file": "routes/search.ts", "line": 12}]}
+```
 
-| Refused | Why |
+### D-2: Done is worked out, and never written
+
+Go works out how each finding is settled, and nobody can write it:
+
+| Settled as | When |
 |---|---|
-| Another plan, an unknown or doubled item or finding | The file would show the state of something else |
-| A fix that is open, ready or merged without `approved` | No code before the owner's yes |
-| `approved` while a decision of the item is open | The yes would cover a question that nobody answered |
-| `ready` or `merged` for a fix while a finding has no answer | A Review item would be forgotten |
-| `repaired` without a merged fix, or `answered` while a finding has no answer or the answer `repair` | It would look done and is not |
-| What Audit's check refuses for an entry, such as a form of address or `not_made` without a note | One rule for both |
+| `repaired` | The answer is `repair`, the fix is merged, and so is a second one if there is one. The last scan that read the place no longer finds it |
+| `cleared` | It has no answer, an item that this one stands on is merged, and the last scan that read the place no longer finds it |
+| `not_real` | The answer is `no_change` |
+| `no_repair` | The answer is `no_repair` |
 
-A refusal prints one line for each mistake, changes nothing and exits 3.
+"No longer finds it" is asked for each kind of weakness in the item, because a repair moves lines: the last scan has no more of that kind there than were answered with one of the other three answers.
+
+An item is checked off when each finding is settled, and a route when all its items are. `left_open` settles nothing. Before 05 there are no scans, so nothing is `repaired` or `cleared`, and the page says "merged, not scanned again".
+
+*Rejected:* a field "closed" that the Agent writes. It could say "repaired" without a scan.
 
 ### D-3: The commands
 
-| Command, after `remediate scan-plan` | What it does |
-|---|---|
-| `show` | The plan with phases and progress, as text or JSON. `--phase N` and `--item ID` make it smaller. The answer has the form of `audit query plan` |
-| `check` | Checks plan, phases and work file against each other. With `--source DIR` it names the items whose files changed since the scan |
-| `set` | Writes one step of one item: specification, yes, answer, decision, fix, no repair. Then it draws the page again |
+All stand after `remediate scan-plan`, and take the files from the [plans folder](00-plans-folder.md) or from `--plans DIR`. Like the other scan commands of `remediate`, they answer in JSON, one line for each thing, with its `kind`. People read the page.
 
-- **No lock.** Only the leading Agent writes (R7). `set` writes a new file beside the old one and renames it. When the file changed since it was read, it refuses.
-- Plan, phases and work file are taken from the [plans folder](00-plans-folder.md). An option can name another one.
-- Phases that the plan does not fit are refused as a whole. An item without a phase is listed.
+| Command | What it does |
+|---|---|
+| `show` | First a line `plan` with the checksums of plan, phases and work file. Then one line `item` for each item in the order of the phases, with its phase, entry and state. `--phase N` and `--item ID` make it smaller. `--item` also gives its findings |
+| `check` | Checks the three files against each other. With `--source DIR` it names the items whose files changed since the last scan that read them, and a specification that changed after the yes |
+| `set REQUEST.json` | Writes one step of one item, and then draws the page again |
+| `make --findings FILE --replace` | Makes the next plan. The old plan, phases and work file go together into a folder `done/` with the day. It refuses while a fix is open |
+
+An answer of `show --item`, shortened:
+
+```json
+{"kind":"plan","plan_sha256":"9f2c…","phases_sha256":"77ab…","work_sha256":"c01d…"}
+{"kind":"item","id":"entry:.:POST /login","number":4,"phase":2,"stands_on":["function:.:lib/hash.ts:hash"],"state":"specification_open","findings":[{"id":"F-7","type":"nosql-injection","file":"routes/login.ts","line":28}]}
+```
+
+**One request for each step.** Each has `"schema": "zazzles.scan.plan-step/v1"`, `item`, and `work_sha256` from `show`, which is empty before the first step:
+
+| `step` | Other fields |
+|---|---|
+| `specification` | `spec_file`, `state`, `url`, `note` |
+| `answers` | `answers`, as in the file. It replaces those of the findings that it names |
+| `decision` | `question`, `answer`, `date`, `for`. The same question again replaces its answer |
+| `approve` | `date`. Go reads the specification and writes its SHA-256 |
+| `fix`, `second_fix` | `state`, `url`, `tests`, `note` |
+
+- **No lock.** Only the leading Agent writes (R7). When `work_sha256` is not that of the file, `set` refuses, and the Agent asks `show` again. It writes a new file beside the old one and renames it.
 
 *Rejected:* several Agents that write with a lock. It needs a lock file, a counter and a rule for a lock that stays behind, and the files would still conflict in Git.
 
+### D-4: What is refused
+
+| Refused | Why |
+|---|---|
+| Another plan, an unknown or doubled item or finding, an item in two phases | The file would show the state of something else |
+| A fix that is open, ready or merged without `approved`, or whose specification changed after the yes | No code before the owner's yes to this text. `set` refuses the step. When the text changes later, `check` names the item |
+| `approve` while a decision of the item is open, or a finding has no answer | The yes would cover a question that nobody answered |
+| `second_fix` that is merged before `fix` | The first release must come first |
+| `no_change`, `no_repair` or `left_open` without a note | Nobody could read why |
+| What Audit's check refuses for an entry, such as a form of address or `not_made` without a note | One rule for both |
+
+A protection has no finding, so its specification needs no answers. A refusal prints one line for each mistake, changes nothing and exits 3.
+
 ## Scope
 
-**In:** the work file and the phases in `internal/scanplan/`, the three commands, both schemas. In `internal/remediationplan/` only what makes the entry usable from outside. Audit's files and their bytes do not change.
+**In:** the phases and the work file in `agent/internal/scanplan/`, both schemas and that of a step, the commands of D-3. In `internal/remediationplan/` only what makes the entry usable from outside. Audit's files and their bytes do not change.
 **Out:** the page (03; until then `set` draws nothing), a new scan (05), texts of the Agent (04).
 
 ## Acceptance
@@ -79,12 +142,16 @@ All tests are new, and Audit's tests pass unchanged.
 
 | # | What holds | Test |
 |---:|---|---|
-| 1 | One case for each row of D-2, and one whole item that is accepted at each step | `TestWorkOfAScanPlan` |
+| 1 | One case for each row of D-4, and one whole item that is accepted at each step of D-3 | `TestWorkOfAScanPlan` |
 | 2 | An entry that Audit refuses is refused here with the same words | `TestEntryHasOneRule` |
 | 3 | After a whole item the plan has the same bytes | `TestPlanStaysThroughTheWork` |
 | 4 | A `set` that is refused or interrupted leaves the old file whole | `TestSetIsWholeOrNothing` |
 | 5 | Phases of another plan, an unknown item and an item in two phases are refused as a whole | `TestPhasesAreChecked` |
 | 6 | `check --source` names the item whose file changed, and no other | `TestChangedSourceIsNamed` |
+| 7 | One case for each row of D-2, with a scan as a small fixture. Without one a merged fix is not `repaired` | `TestHowAFindingIsSettled` |
+| 8 | A specification that changes after the yes is named, and its fix cannot become `ready` | `TestYesCountsForOneText` |
+| 9 | A request with an old `work_sha256` is refused | `TestSetNeedsTheLastState` |
+| 10 | `make --replace` keeps the three old files together, and refuses while a fix is open | `TestTheNextPlan` |
 
 ## Stop and ask
 

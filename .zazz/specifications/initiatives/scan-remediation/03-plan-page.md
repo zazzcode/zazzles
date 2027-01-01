@@ -29,16 +29,17 @@ The owner opens one file in a browser, makes phases, and later sees on the same 
 - A browser that cannot write to a chosen file gets a download button.
 - The file is refused as a whole when it is of another plan, has an unknown item or an item in two phases. It is not changed then.
 - The page shows the folder for the file, with a button that copies it.
-- Schema `zazzles.scan.plan-phases/v1`: the SHA-256 of the plan, and for each phase its item ids. No finding, no name, no address.
+- The form of the file is [02 D-1](02-work-file-and-commands.md#d-1-the-two-files). The page writes no finding and no address into it.
 
 ### D-3: Once work began
 
-- An item whose specification exists stays in its phase. Its checkbox is gone, and its box says why.
-- All other items can still be moved.
+- **Only an item whose fix is merged stays in its phase.** Its checkbox is gone, and its box says why.
+- Every other item can be moved, also one that is begun. Its pull requests and answers go with it, and its box says "begun in phase 1". So a phase can end without an item that is late.
 - What changed in the phases counts for the Agent at its next `show`. The page says so.
 
 ### D-4: The progress (03b)
 
+- **A protection** stands in the list as an offer, with the routes that it covers. Taking it into a phase is the yes, and taking it out is the no. An offer that nobody took is not counted as open.
 - Each part shows how much is done: shared code, entry points, Review items.
 - Each box shows both pull requests with link and state, the answer for each finding, and the decisions in the amber boxes of the standard. Open decisions also stand in a list at the top.
 - The list of pull requests is a copy to read. Nothing is read back from it.
@@ -55,7 +56,7 @@ Style sheet, header and boxes that both use have one owner, `internal/planpage/`
 
 ## Scope
 
-**In:** `internal/scanplanpage/`, the shared parts of `internal/planpage/`, drawing in `make` and `set`, a page for each published sample, the guide of the page.
+**In:** `agent/internal/scanplanpage/`, the shared parts of `internal/planpage/`, drawing in `make` and `set`, a page for each published sample, the guide of the page.
 **Out:** a server, a button that starts the Agent, a change of Audit's page.
 
 ## Acceptance
@@ -70,7 +71,7 @@ All tests are new, and the page tests of Audit pass unchanged.
 | 4 | A name with HTML, a script or a wrong address is shown as text or refused | `TestScanPlanPageHostileText` |
 | 5 | The page allows no address of a network, and the checksum of its script is right | `TestScanPlanPageLoadsNothing` |
 | 6 | In a browser: three phases, a reload, a file that is newer, a deleted file and a file of another plan behave as in D-2 | A test in a headless browser, and by hand in Chrome from the disk |
-| 7 | An item with a specification cannot be moved | `TestBegunItemStays` |
+| 7 | An item with a merged fix cannot be moved. One with an open specification can, and keeps its pull request | `TestMergedItemStays` |
 | 8 | After some work the page shows each state of both pull requests, each answer and each decision | `TestScanPlanPageAfterTheWork` |
 
 ## Stop and ask

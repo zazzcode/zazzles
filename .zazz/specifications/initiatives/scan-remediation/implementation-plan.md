@@ -19,16 +19,17 @@ They come from the [owner's decisions](../../../proposals/code-scan-remediation-
 
 | # | Rule |
 |---:|---|
-| R1 | **Each finding belongs to exactly one item,** by the [four rules of the proposal](../../../proposals/code-scan-remediation-plan.md#1-what-one-item-is). Shared code comes before routes |
+| R1 | **Each finding belongs to exactly one item,** the [home that the scan index already gives it](01-plan-record.md#d-2-items-are-the-homes-that-exist-already). Shared code comes before routes |
 | R2 | **The owner makes the phases.** Go only suggests. No kind of weakness is ranked above another |
 | R3 | **The plan never changes.** A new scan does not replace it. The progress goes into the work file, until the last phase is done |
 | R4 | **Two pull requests for each item:** the specification, and the fix on top of it. No code before the owner's yes |
 | R5 | **Every Review item gets an answer:** real and repaired, not real and why, or a question to the owner |
 | R6 | **Decisions stand on the page,** open and answered |
 | R7 | **One writer.** Only the Agent that leads the work writes the work file, only through a command. Nobody edits the page or the JSON by hand |
-| R8 | **The plan files travel on one pull request for each phase,** never on the pull request of an item |
+| R8 | **Plan and phases are merged before the work. The progress travels on one pull request for each phase,** never on the pull request of an item |
 | R9 | **Backend, frontend and each service are counted and released apart** |
 | R10 | **Audit and Code Scan share one design:** the entry for a pull request, its reader, the words, the colors and the page parts |
+| R11 | **Done is worked out** from answers, merged fixes and scans. Nobody writes it |
 
 ## The files
 
@@ -52,14 +53,16 @@ click would change that checksum, and nobody could show that the plan is still t
 
 | Place | What | New |
 |---|---|---|
-| `internal/scanplan/` | The plan, the phases, the work file, and how a new scan is connected with them | Yes |
+| `agent/internal/scanplan/` | The plan, the phases, the work file, and how a new scan is connected with them | Yes |
 | `internal/remediationplan/` | The entry for a pull request and its check. Code Scan uses them from here | Changed: what both need can be called from outside |
 | `internal/planpage/` | Style sheet, header and boxes that both pages use | Changed: what both need can be called from outside |
-| `internal/scanplanpage/` | The page of Code Scan | Yes |
+| `agent/internal/scanplanpage/` | The page of Code Scan | Yes |
+| `agent/internal/codescan/` | The reader of a saved scan and the home of each finding. They stay there | One function that the plan can call |
 | `agent/cli/` | `remediate scan-plan`, one family of commands. `remediate` already reads saved scans and is installed with the Agent | New commands |
-| `scan/` | One more saved field: the folder of the part that an entry point belongs to | Changed |
+| `scan/` | One more saved list: the folders with a package file | Changed |
 | `agent/assets/`, `agent/install/` | The texts for the Agent and the starter files. **Each changed text needs the owner's approval** | Changed |
 
+**Why below `agent/`:** the home of a finding is worked out there today, and Go lets no package outside use it. A second copy could put a finding into another item than the work packet of the Agent.
 No part asks for a language, a library or a sample. Everything works from the typed records of the scan.
 
 ## The slices
@@ -68,8 +71,8 @@ No part asks for a language, a library or a sample. Everything works from the ty
 
 | Line | Slices | Changes files in |
 |---|---|---|
-| **Audit** | 00, then the Agent reads the dependency plan (slice 04 there, [#933](https://github.com/zazzcode/zazzles/pull/933)) and writes its work file ([04b-2](../audit-remediation-planner/04b-plan-and-work-files.md#slices)) | `internal/projectsettings/`, `audit/`, `agent/` |
-| **Code Scan, Go code** | 01a to 03b | `scan/`, `internal/scanplan/`, `internal/scanplanpage/`, new commands in `agent/cli/` |
+| **Audit** | 00, then the Agent reads the dependency plan (slice 04 there, [#933](https://github.com/zazzcode/zazzles/pull/933)) and writes its work file ([04b-2](../audit-remediation-planner/04b-plan-and-work-files.md#slices)) | `internal/projectsettings/`, `audit/`, `agent/assets/`, `agent/install/` |
+| **Code Scan, Go code** | 01a to 03b | `scan/`, `agent/internal/scanplan/`, `agent/internal/scanplanpage/`, one function in `agent/internal/codescan/`, new commands in `agent/cli/` |
 
 `internal/remediationplan/` and `internal/planpage/` belong to both. Whoever changes one of them says so first, and the other line waits for that merge.
 **Slice 04 waits for both lines,** because the first trial of Audit shows whether this form is right for an Agent.
@@ -78,13 +81,13 @@ Each slice has one branch and one draft pull request on `stage`. The numbers are
 
 | Slice | Branch | Needs | Est. | What a reviewer can check alone |
 |---|---|---|---:|---|
-| 00a The folder and its setting | `plans-00a-folder` | Nothing | 20 | Both tools find the folder, and a run of Audit puts its plan there |
+| 00a The folder and its setting | `plans-00a-folder` | Nothing | 20 | Both tools find the folder, and `audit plan save` puts the plan of a run there |
 | 00b Audit carries the work over | `plans-00b-carry` | 00a, Audit's 04b-2 | 15 | A second audit keeps what is done |
-| 01a The folder of the part | `scan-plan-01a-part` | Nothing | 15 | The saved field on a repository with two services |
+| 01a The folders with a package file | `scan-plan-01a-part` | Nothing | 12 | The saved list on a repository with two services in two languages |
 | 01b The plan | `scan-plan-01b-record` | 00a, 01a | 20 | Each finding of the 11 samples is in exactly one item |
-| 02 The work file and its commands | `scan-plan-02-work` | 01b | 20 | A whole item from specification to fix, by commands alone |
-| 03a The page for choosing | `scan-plan-03a-choose` | 01b | 25 | Phases are made and saved in a browser, without a network |
-| 03b The page for the work | `scan-plan-03b-progress` | 02, 03a | 20 | The page after some work, compared with the mockup |
+| 02 Phases, work file and commands | `scan-plan-02-work` | 01b | 25 | A whole item from specification to fix, by commands alone |
+| 03a The page for choosing | `scan-plan-03a-choose` | 02 | 25 | Phases are made and saved in a browser, without a network |
+| 03b The page for the work | `scan-plan-03b-progress` | 03a | 20 | The page after some work, compared with the mockup |
 | 04 The texts for the Agent | `scan-plan-04-agent` | 03b, the trial of Audit's Agent, approved texts | 25 | The installed texts, and the documented commands run as written |
 | 05 Phases, new scans and decisions | `scan-plan-05-scans` | 04, approved texts | 25 | A second scan checks items off on the same plan |
 | 06 Strategy cards and starter files | `scan-plan-06-cards` | 04, approved texts | 20 | The cards, and an update that keeps a team's own text |
@@ -97,7 +100,7 @@ After 04 one phase works from start to end. 05 makes it go on.
 
 1. **Pattern:** many findings at many places need an order that a person decides and that several workers follow.
 2. **Rule and cases:** each finding has one home, and homes are put into phases. juice-shop (shared code, two parts), vulnapp-python (two services), vuln-nextjs (67 items).
-3. **Every language:** yes. The reading stays in the scan. `internal/scanplan` sees only typed records.
+3. **Every language:** yes. The reading stays in the scan. `agent/internal/scanplan` sees only typed records.
 4. **Simplest version:** phases in the chat and no page. Lost: what is left, what was decided, and a choice that the Agent can check.
 5. **How it fails:** a command refuses with one line and leaves all files. What cannot be connected stands on the page.
 
@@ -112,6 +115,6 @@ After 04 one phase works from start to end. 05 makes it go on.
 
 | # | Question | Recommended | Decided before |
 |---:|---|---|---|
-| 1 | Does Audit's work file get the same kind of command, so that no Agent writes JSON by hand? | Yes, in 04b-2 | 02 |
-| 2 | When does "the same protection is missing" become an offer? | From three routes in one part with the same kind of weakness and repair. Counted on the samples first | 05 |
+| 1 | Does Audit's work file get the same kind of command, so that no Agent writes JSON by hand? | Yes, in 04b-2, as `audit plan set` beside `save` and `draw` | 04b-2 |
+| 2 | Is three the right number of routes for [one protection](01-plan-record.md#d-5-one-protection-for-many-routes-is-an-item-without-findings)? | Yes: it gives two offers in the 11 samples. The trials show whether the owner takes them | 07 |
 | 3 | How many specifications at the same time? | As many as the owner can read in a day. The trials give a number | 07 |

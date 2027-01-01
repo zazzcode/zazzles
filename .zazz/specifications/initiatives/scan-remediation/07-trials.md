@@ -29,7 +29,8 @@ In `.zazz/evaluation/`, one page for each trial:
 2. Review items: real, not real, asked.
 3. What the second scan checked off, and what it could not connect.
 4. Rounds until a specification had its yes, and the owner's time for reading.
-5. Each place where the Agent or the owner did not know what to do. This decides what is changed.
+5. Whether the three files ever stopped fitting each other, and whether the split confused anybody (owner, 2027-01-01).
+6. Each place where the Agent or the owner did not know what to do. This decides what is changed.
 
 ## Acceptance
 
@@ -45,4 +46,4 @@ In `.zazz/evaluation/`, one page for each trial:
 ## Stop and ask
 
 - An Agent writes code before the yes.
-- A trial needs a change of a shared rule (R1 to R10).
+- A trial needs a change of a shared rule (R1 to R11).

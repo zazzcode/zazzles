@@ -8,7 +8,7 @@
 
 The plan of each tool and its progress lie in one known folder of the application. Every command and every Agent finds it without asking, and a setting can name another one.
 
-The owner, 2027-01-01: "The audit remediation agent skills should read the plan JSON from the appropriate directory. The one under .zazzles is the default, and we should be able to override the location in settings.yaml."
+The owner, 2027-01-01: "The audit remediation agent skills should read the plan JSON from the appropriate directory. The one under .zazzles is the default, and we should be able to override the location in settings.yaml." And: "The plan, its updates and the JSON should be written and updated in the new folder of the target app, `.zazzles/plans/audit`."
 
 ## Decisions
 
@@ -26,37 +26,57 @@ The owner, 2027-01-01: "The audit remediation agent skills should read the plan 
 
 *Rejected:* one setting for both. A team may keep the Code Scan plan in a private place and the dependency plan in the repository.
 
-### D-2: Audit puts its current plan there (00a)
+### D-2: A command of its own puts Audit's plan there (00a)
 
-- **The folder of a run stays as it is,** with its own plan, so that the run can still be proven as a whole.
-- After a complete run, Audit writes the same bytes of `remediation-plan.json` into the plans folder, and draws the page there from the plan and the work file. The plan names its run.
-- **The work file lies only in the plans folder.** A run folder with a work file from before is still read there.
-- When a work file follows another plan, 00a leaves both files, writes the new plan as `remediation-plan.next.json`, and says so in one line. 00b replaces this.
-- An audit that did not finish writes nothing there.
+| Command | What it does |
+|---|---|
+| `audit plan save --bundle RUN --target DIR` | Proves the plan of the run as `audit query plan` does, writes the same bytes into the plans folder, and draws the page there |
+| `audit plan draw --target DIR` | Draws the page again from the plan and the work file. It runs after each change of the work file, and 04b-2 uses it |
 
-### D-3: The Agent asks a command
+- **`audit run` stays as it is** and writes nothing into the application. An audit that only checks something, such as `audit-after-1` or one on the branch of a repair, must never replace the plan of the work. Only the Agent or the person who starts a remediation knows which run is meant, so they say it.
+- **`save` refuses** a run with another scope than `all`, a run whose plan is not proven, and one in which no project has an order. It then changes nothing and exits 3. A run in which only some projects failed is saved, and the plan names those.
+- **The folder of a run keeps its own plan,** so that the run can still be proven as a whole.
+- **The work file lies in the plans folder.** `save` writes one without entries when there is none. So the SHA-256 of the plan always stands beside it. `audit report` still reads a work file that lies in a run folder.
+- **When the work file of an older plan has an entry that is begun,** 00a leaves both files, writes the new plan as `remediation-plan.next.json`, says so in one line and exits 0. 00b replaces this.
+- **A change in the plans folder is no change of the checkout.** Audit's look at the checkout leaves that folder out, as it does for its own output. Otherwise each audit after a `save` would say "changed".
 
-`audit query plan` and `remediate scan-plan` take the plan from the plans folder when no option names another. The text for the Agent names the command, and not a path. That one changed passage in the
-card of the dependency plan (`04-card-texts.md`, "dependencies.md 7: Where the plan is", in [#933](https://github.com/zazzcode/zazzles/pull/933)) needs the owner's approval.
+*Rejected:* `audit run` decides by scope, branch and exit code whether its plan counts. Each of these is a guess, and the next case needs one more.
+
+### D-3: The Agent reads the plan from there
+
+`audit query plan` without `--bundle` reads the plans folder.
+
+| | With `--bundle RUN`, as today | From the plans folder |
+|---|---|---|
+| What is proven | The plan is what Audit makes from the evidence of this run | Form and references are right, and the plan has the SHA-256 that the work file names |
+| The first line says | Nothing new | `{"kind":"source","proven":false,"run":"…"}` with the id of the run |
+| In a fresh clone | Refused, because the run is not in Git | Works |
+
+- **Why that is enough:** `save` proved the plan before it wrote it, and Git shows each later change. A plan that somebody edited no longer fits the work file and is refused.
+- The rows of a step (`audit query dep ID`) still need the run. Who does not have it runs the audit again.
+- **Two passages of the approved card change** (`04-card-texts.md` in [#933](https://github.com/zazzcode/zazzles/pull/933)): where the plan is, and `audit plan save` after the first audit. The owner approves both before the build.
 
 ### D-4: Audit carries the work over (00b)
 
-Audit runs often and waits for nobody. So a new run makes a new plan, and Go carries the work file over:
+Audit runs often and waits for nobody. So `save` carries the work file over to the new plan. "The same" means the same unit id, and steps with the same package, change and target version.
 
-| A planned pull request of the old plan | In the new work file |
-|---|---|
-| The new plan has the same one: same id, same steps | The entry stays |
-| The same id with other steps, such as a newer version | "Planned" again. The page names the old pull request, so that the Agent updates or closes it |
-| Not in the new plan, and it was merged | Listed as done, with its link |
-| Not in the new plan, and it is open | Listed as "no longer needed". The Agent closes nothing by itself |
+| State of the entry | The new plan has the same one | It has that id with other steps, or not at all |
+|---|---|---|
+| `planned`, not begun | Stays | Gone. Nothing was done |
+| `open`, `ready` | Stays | Into `earlier`, as `replaced` or `not_needed`. The page names the pull request. The Agent updates or closes nothing by itself |
+| `merged` | Stays | Into `earlier`, as `done` |
+| `closed`, `not_made` | Stays | Into `earlier`, as `not_needed`, with its note |
 
-The Agent never copies a state by hand.
+- **`earlier` is a new list of each project** in the work file, so the schema becomes `zazzles.remediation.plan-work/v3`. An entry there has the fields of today, the reason, and the digest of its steps. The reader takes v2 too, as a file without that list.
+- **A project without an order in the new plan,** because its audit failed, has all its begun entries in `earlier` with the reason `no_order`.
+- An entry goes back from `earlier` when a later plan has the same one again.
+- The Agent never copies a state by hand.
 
 ## Scope
 
-**In (00a):** `internal/projectsettings/`, where Audit writes and reads the current plan, `audit query plan` without an option, the starter settings, the guides of [Audit](../../../../docs/audit/guides/remediation-plan.md) and [the installation](../../../../docs/agent/installing.md).
-**In (00b):** the carrying over in `internal/remediationplan/`, and two lists on the page.
-**Out:** the form of the plan and of the work file, what Audit plans, and everything of Code Scan but its setting.
+**In (00a):** `internal/projectsettings/`, `audit plan save` and `draw`, `audit query plan` without a run, the look at the checkout, the starter settings, the guides of [Audit](../../../../docs/audit/guides/remediation-plan.md) and [the installation](../../../../docs/agent/installing.md).
+**In (00b):** the carrying over and the list `earlier` in `internal/remediationplan/`, its schema, and the list on the page.
+**Out:** what Audit plans, the form of the plan, and everything of Code Scan but its setting.
 
 ## Acceptance
 
@@ -65,13 +85,17 @@ All tests are new, unless the table names an existing one.
 | # | What holds | Test |
 |---:|---|---|
 | 1 | Default, a folder in the application, one outside, an option that wins, and a path that is refused | `TestPlansFolder` |
-| 2 | After a run the plan in the plans folder has the bytes of the plan in the run. The run folder has the same files as before | `TestCurrentPlanOfAnAudit`, and the existing tests of the bundle unchanged |
-| 3 | An audit that stopped early leaves the folder as it was | The same |
-| 4 | With a work file of another plan nothing is lost in 00a | The same |
-| 5 | `audit query plan` without an option gives the plan of the folder, and says which command makes one when there is none | `TestQueryFindsThePlan` |
-| 6 | A new installation has both settings, and Git does not ignore `.zazzles/plans/` | `TestInstalledPlansFolder` |
-| 7 | One case for each row of D-4, and a second run that changes nothing | `TestWorkIsCarriedOver` |
+| 2 | `audit run` writes nothing into the application, also after exit 0 | `TestRunLeavesTargetUnchanged`, as it is, and a case with exit 0 |
+| 3 | `save` writes the bytes of the run's plan, a page and a work file. The run folder keeps its bytes | `TestSavePlan` |
+| 4 | `save` refuses a run with `--scope prod`, a changed plan and a run without any order, and leaves the folder as it was | The same |
+| 5 | With a begun entry of an older plan, 00a writes `remediation-plan.next.json` and changes no other file | The same |
+| 6 | `query plan` answers in a clone without `runs/`, and says that it did not prove the plan. It refuses a plan that was edited | `TestQueryFromThePlansFolder` |
+| 7 | `draw` shows a state that was just written | `TestDrawAfterTheWork` |
+| 8 | After `save` the next audit still says that the checkout is unchanged | `TestPlansFolderIsNoChange` |
+| 9 | A new installation has both settings, and Git does not ignore `.zazzles/plans/` | `TestInstalledPlansFolder` |
+| 10 | One case for each cell of D-4, a project that failed, a second `save` that changes nothing, and an entry that comes back. The page shows `earlier` also when it is drawn again | `TestWorkIsCarriedOver` |
 
 ## Stop and ask
 
 - An existing test of the bundle or the installer would have to change. An older installation stops at a setting that it does not know, as [the guide](../../../../docs/agent/installing.md) says today.
+- Two audits of the same lockfile give the same pull request another unit id. Then D-4 cannot compare by it.

@@ -28,10 +28,10 @@ Anyone, before sign-in. `email` and `password` as text, `next` as a path.
 ## Findings and Review items
 | ID | What | Where | Answer |
 |---|---|---|---|
-| F-01 | NoSQL injection, Vulnerable | `login.ts:28` | Repair: take only text, and compare with equality |
-| F-02 | Open redirect, Vulnerable | `login.ts:41` | Left open: waits for the new sign-in |
-| F-03 | Password in a log, Exposed | `login.ts:19` | Repair: remove the field from the log line |
-| R-14 | Input validation, Review | `login.ts:22` | Real. Repaired with F-01 |
+| F-7 | NoSQL injection, Vulnerable | `login.ts:28` | Repair: take only text, and compare with equality |
+| F-8 | Open redirect, Vulnerable | `login.ts:41` | Left open: waits for the new sign-in |
+| F-9 | Password in a log, Exposed | `login.ts:19` | Repair: remove the field from the log line |
+| R-14 | Input validation, Review | `login.ts:22` | Real. Repaired with F-7 |
 | R-15 | No limit of tries, Review | `login.ts:12` | No change: `rateLimiter` in `server.ts:44` runs first. A test holds it |
 
 ## Repairs, rework and tests
@@ -45,23 +45,28 @@ Rework: none expected. Users notice: an email that is no text gets status 400.
 
 | Step | The Agent does | And then `set` |
 |---:|---|---|
-| 1 | Asks `check --source`. When the code of the item changed, it stops and asks for a new scan of that route | |
-| 2 | Reads the code of each finding and Review item, writes the specification, opens its pull request with the Markdown file alone | `spec`, `answers`, `decisions` |
+| 1 | Asks `check --source`. When the code of the item changed, it stops and asks the owner for a scan of that route alone, which costs a little. The result goes into the same work file ([05](05-phases-scans-and-decisions.md)) | |
+| 2 | Reads the code of each finding and Review item, writes the specification, opens its pull request with the Markdown file alone | `specification`, `answers`, `decision` |
 | 3 | Changes it after each comment, with new commits | The same |
-| 4 | Waits. The yes is the owner's comment or approval on that pull request, or their words in the conversation | `approved`, the answered decisions |
+| 4 | Waits. The yes is the owner's comment or approval on that pull request, or their words in the conversation | `decision` with the answer, then `approve` |
 | 5 | Writes a failing test, then the repair, one commit for each. Opens the fix on the branch of the specification | `fix` is `open` |
 | 6 | Runs the tests and has an independent review, as the [handoff](../../../../agent/assets/remediate/references/sources.md) asks | `fix` is `ready`, with the tests |
 
 - **The specifications of a phase are written at the same time.** An item that stands on another waits only with its fix.
 - **A comment of somebody else is no yes.** Neither is silence.
-- **When the specification changes after the yes,** the Agent asks again, merges it into the fix and tests again.
-- **Nothing to repair:** the item is closed as `answered`, and there is no fix.
+- **When the specification changes after the yes,** the Agent asks again, because the yes counts for one text only. Then it merges the change into the fix, tests again, and sets `approve` again.
+- **Nothing to repair:** each finding has the answer `no_change`, so the item is done, and there is no fix.
+- **Two releases:** the specification says so, and `second_fix` is set at once as `planned`, so that nobody forgets it.
 - **An item on shared code:** the owner merges its specification first, because it changes no code. Then its fix stands on one branch alone, the fix of the shared code.
 - No force-push. The Agent merges nothing.
 
 ### D-3: The pull request of a phase
 
-The leading Agent opens it first. It has the plan files and, for each specification, its row in `specs-index.md`. Each `set` is a commit there. The owner merges it when the phase ends.
+1. **Before the work** the leading Agent opens one small pull request with the plan and the phases. The owner merges it, so every checkout has them.
+2. **When a phase starts** it opens the pull request of that phase. It carries the work file, the page, changed phases and, for each specification, its row in `specs-index.md`. Each `set` is a commit there.
+3. **The owner merges it last,** after the release and the scan, so the result of the scan is in it.
+
+**Agents in other worktrees** get their item from the leading one, as the answer of `show --item`, and report back to it. They never write the plan files. The commands take `--plans DIR` for a checkout where the progress is not merged yet.
 **Why:** ten specifications that each change the index would conflict ten times.
 **Before the first commit** the Agent says that plan and specifications name weaknesses that are not repaired, and whether the repository is public. It waits for a yes.
 

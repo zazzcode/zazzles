@@ -61,7 +61,8 @@ Within the active phase, items are grouped into **independent cards** and **stac
 - Sharing one worktree avoids duplicate checkouts, dependency installs, and build caches.
 - If an earlier Fix PR in the stack receives review revisions, updating the upper branches happens in one place.
 - **Fan-out nuance:** if two independent cards `A` and `B` both stand on the same shared function `X`, once `X`'s Fix PR is merged, `A` and `B` become independent and can either run in parallel in their own worktrees or finish sequentially in the same worktree.
-- **Worktree cleanup after merge:** once a card's Fix PR (or a stack's final Fix PR) is merged and recorded on the Phase branch, remove its temporary worktree (`git worktree remove`) so the repository does not accumulate stale worktrees across phases.
+- **Worktree tooling (optional):** [Worktrunk](https://worktrunk.dev) is recommended for creating, switching, and cleaning up per-card and per-stack worktrees, though it is optional — plain `git worktree` commands work equally well.
+- **Worktree cleanup after merge:** once a card's Fix PR (or a stack's final Fix PR) is merged and recorded on the Phase branch, remove its temporary worktree (with Worktrunk or `git worktree remove`) so the repository does not accumulate stale worktrees across phases.
 
 ## 4. Two pull requests per card
 

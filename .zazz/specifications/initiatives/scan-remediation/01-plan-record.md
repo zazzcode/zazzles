@@ -1,6 +1,6 @@
 # Code Scan remediation 01: the plan
 
-[Initiative](index.md) · [Shared rules](implementation-plan.md#shared-rules) · **Needs:** nothing for 01a. 01b needs [00a](00-plans-folder.md)
+[Initiative](index.md) · [Shared rules](implementation-plan.md#shared-rules) · **Needs:** nothing for 01a. 01b needs the setting `plans.scan_folder` of [00a](00-plans-folder.md), and adds it when it is not there yet
 
 [Capability](#capability) · [Decisions](#decisions) · [Scope](#scope) · [Acceptance](#acceptance) · [Stop and ask](#stop-and-ask)
 

@@ -6,7 +6,7 @@
 
 ## Capability
 
-An Agent takes one phase, writes the specifications, waits for the owner's yes to each, and opens the fix on top of it. The page follows.
+An Agent in the target application takes one phase: the one that the owner names, or else the first that is not completed (`show --phase next`). It writes the specifications, waits for the owner's yes to each, and opens the fix on top of it. The page follows.
 
 ## Decisions
 

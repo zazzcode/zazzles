@@ -110,7 +110,7 @@ All stand after `remediate scan-plan`, and take the files from the [plans folder
 
 | Command | What it does |
 |---|---|
-| `show` | First a line `plan` with the checksums of plan, phases and work file. Then one line `item` for each item in the order of the phases, with its phase, entry and state. `--phase N` and `--item ID` make it smaller. `--item` also gives its findings |
+| `show` | First a line `plan` with the checksums of plan, phases and work file. Then one line `item` for each item in the order of the phases, with its phase, entry and state. `--phase N` and `--item ID` make it smaller. `--phase next` is the first phase with an item that is not done and not `left_open`. `--item` also gives its findings |
 | `check` | Checks the three files against each other. With `--source DIR` it names the items whose files changed since the last scan that read them, the items with a file whose digest no scan has (`no_digest`), and each specification there that changed after the yes. One that is not in that checkout is named as `not_here`, and never as changed |
 | `set REQUEST.json` | Writes one step of one item, and then draws the page again |
 | `make --findings FILE --replace` | Makes the next plan. The old plan, phases and work file go together into a folder `done/` with the day. It refuses while a fix is `planned`, `open` or `ready`. **A finding that the new scan misses, and that is neither gone nor settled, goes into the next plan too,** with its place from the old one and the mark `carried`. So nothing leaves the page because a scan missed it |

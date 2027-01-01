@@ -84,10 +84,12 @@ No part asks for a language, a library or a sample. Everything works from the ty
 | Line | Slices | Changes files in |
 |---|---|---|
 | **Audit** | 00, then the Agent reads the dependency plan (slice 04 there, [#933](https://github.com/zazzcode/zazzles/pull/933)) and writes its work file ([04b-2](../audit-remediation-planner/04b-plan-and-work-files.md#slices)) | `internal/projectsettings/`, `audit/`, `agent/assets/`, `agent/install/` |
-| **Code Scan, Go code** | 01a to 03b | `scan/`, `agent/internal/scanplan/`, `agent/internal/scanplanpage/`, one function in `agent/internal/codescan/`, new commands in `agent/cli/` |
+| **Code Scan** | 01a to 03b, then 04 to 06 | `scan/`, `agent/internal/scanplan/`, `agent/internal/scanplanpage/`, one function in `agent/internal/codescan/`, new commands in `agent/cli/`. From 04 on `agent/assets/` and `agent/install/` |
 
 `internal/remediationplan/` and `internal/planpage/` belong to both. Whoever changes one of them says so first, and the other line waits for that merge.
-**Slice 04 waits for both lines,** because the first trial of Audit shows whether this form is right for an Agent.
+**The Code Scan line goes on to 04, 05 and 06 without waiting for Audit** (owner, 2027-01-01). The rule for shared packages holds for `agent/assets/` and `agent/install/` as well.
+
+**Two things keep the lines apart:** when `plans.scan_folder` is not on `stage` yet, 01b adds that one setting, and 00a adds the other. And each plan and page comes from a real scan. The mockup shows how the page looks and gives no data.
 
 Each slice has one branch and one draft pull request on `stage`. The numbers are estimates of the counted files.
 
@@ -96,11 +98,11 @@ Each slice has one branch and one draft pull request on `stage`. The numbers are
 | 00a The folder and its setting | `plans-00a-folder` | Nothing | 20 | Both tools find the folder, and `audit plan save` puts the plan of a run there |
 | 00b Audit carries the work over | `plans-00b-carry` | 00a, Audit's 04b-2 | 15 | A second audit keeps what is done |
 | 01a The folders with a package file | `scan-plan-01a-part` | Nothing | 12 | The saved list on a repository with two services in two languages |
-| 01b The plan | `scan-plan-01b-record` | 00a, 01a | 20 | Each finding of the 11 samples is in exactly one item |
+| 01b The plan | `scan-plan-01b-record` | 01a, and `plans.scan_folder` from 00a or built here | 20 | Each finding of the 11 samples is in exactly one item |
 | 02 Phases, work file and commands | `scan-plan-02-work` | 01b | 25 | A whole item from specification to fix, by commands alone |
 | 03a The page for choosing | `scan-plan-03a-choose` | 02 | 25 | Phases are made and saved in a browser, without a network |
 | 03b The page for the work | `scan-plan-03b-progress` | 03a | 20 | The page after some work, compared with the mockup |
-| 04 The texts for the Agent | `scan-plan-04-agent` | 03b, the trial of Audit's Agent, approved texts | 25 | The installed texts, and the documented commands run as written |
+| 04 The texts for the Agent | `scan-plan-04-agent` | 03b, approved texts | 25 | The installed texts, and the documented commands run as written |
 | 05 Phases, new scans and decisions | `scan-plan-05-scans` | 04, approved texts | 25 | A second scan checks items off on the same plan |
 | 06 Strategy cards and starter files | `scan-plan-06-cards` | 04, approved texts | 20 | The cards, and an update that keeps a team's own text |
 | 07 Trials | `scan-plan-07-trials` | 05, 06 | 10 | The record of each trial |

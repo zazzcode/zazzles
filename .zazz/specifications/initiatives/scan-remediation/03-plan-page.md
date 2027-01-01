@@ -74,6 +74,7 @@ All tests are new, and the page tests of Audit pass unchanged.
 | # | What holds | Test |
 |---:|---|---|
 | 1 | The same three files give the same bytes | `TestScanPlanPageIsTheSame` |
+| 1a | The commands make plan and page from the saved scan of a real application, such as juice-shop. Nothing comes from the mockup | `TestScanPlanFromARealScan` |
 | 2 | The counts of each part are those of the plan, in all 11 samples | `TestScanPlanPageCounts` |
 | 3 | Headings name the entry points that exist, for an application with HTTP routes alone, and for one with two kinds | `TestHeadingsNameWhatIsThere` |
 | 4 | A name with HTML, a script or a wrong address is shown as text or refused | `TestScanPlanPageHostileText` |

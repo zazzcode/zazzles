@@ -64,7 +64,8 @@ without the run folder. After each change of `remediation-work.json`, draw the p
 ```
 
 **`audit run` never changes these files.** Only you know which audit is the one to work from, so `save` is a step of its own. The saved
-files do not count as a change of your checkout in the next audit.
+files do not count as a change of your checkout in the next audit, when they lie in the default folder or in the one that
+[your settings name](#choose-another-folder).
 
 **`save` refuses** a run with a `--scope` other than `all`, a plan that is not proven, and a run in which no project has an order of pull
 requests or is clean. It then changes nothing and exits 3. A run in which only some projects failed is saved. When nothing is left to
@@ -74,7 +75,10 @@ fix, save that last audit too: the page then says so.
 in one line and exits 0. Finish the work on the old plan. Then move `remediation-work.json` away and run `save` again.
 
 **Do not edit `remediation-plan.json`.** The work file has the SHA-256 of the plan, so Audit refuses a plan that was changed since. To get the
-right file back, take it from Git, or save the same run again. That keeps the work file.
+right file back, take it from Git, or save the same run again. That keeps the work file and a plan that waits.
+
+**When a command was stopped while it wrote,** the folder `.audit-publish` stays there, and it can hold your files. `save`, `draw` and
+`audit query plan` then change nothing and say how to put the files back.
 
 ### Choose another folder
 
@@ -90,7 +94,9 @@ plans:
 - **A folder outside,** such as `~/plans` or `../plans`, gets a folder with the name of the project below it. Two projects whose folders have the same
   name would share it, so give each its own setting.
 - **`--plans DIR` wins** over the setting for `plan save`, `plan draw` and `query plan`. It names the exact folder.
-- **A folder that is the project itself or holds it,** or a path with a symbolic link, is refused.
+  The next audit knows only the settings. So with `--plans` and another folder in your project, it counts the saved files as a change, and can
+  take a package that they name for a used one. `save` says so in one line. To avoid it, name the folder in the settings.
+- **Refused:** in the settings, a folder that is the project itself or holds it. Everywhere, a path with a symbolic link, and for `save` the folder of an audit run.
 - **Older tools** stop at a setting that they do not know. Update all installed Zazzles tools first.
 
 `scan_folder` beside it is kept for the plan of Code Scan, which does not read it yet.

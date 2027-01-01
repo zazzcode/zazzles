@@ -182,6 +182,13 @@ func TestSavePlan(t *testing.T) {
 		if got := expect(t, exitNotClean, env, "plan", "save", "--bundle", run, "--plans", filepath.Join(run, "raw")); !strings.Contains(got.stderr, "keeps its own plan") {
 			t.Error(got.stderr)
 		}
+		// Another run keeps its own plan too, and its raw folder belongs to it.
+		for _, folder := range []string{other, filepath.Join(other, "raw")} {
+			was := treeDigest(t, other)
+			if got := expect(t, exitNotClean, env, "plan", "save", "--bundle", run, "--plans", folder); !strings.Contains(got.stderr, "keeps its own plan") || treeDigest(t, other) != was {
+				t.Errorf("into another run: %s", got.stderr)
+			}
+		}
 		// What cannot be read can be the work of somebody.
 		broken := filepath.Join(t.TempDir(), "plans")
 		put(t, filepath.Join(broken, planWorkName), []byte(`{"schema":"zazzles.remediation.plan-work/v9"}`))
@@ -231,6 +238,14 @@ func TestSavePlan(t *testing.T) {
 		if len(now) != len(was) {
 			t.Errorf("the folder has %v", filesIn(t, mine))
 		}
+		// The plan that is followed was edited. Saving its run again puts it back, and the other one still waits.
+		put(t, filepath.Join(mine, planName), swapped(t, plan, `"target":"1.1.0"`, `"target":"9.9.9"`))
+		was = treeDigests(t, mine)
+		into(run)
+		now = treeDigests(t, mine)
+		if !bytes.Equal(get(t, filepath.Join(mine, planName)), plan) || now[nextPlanName] != was[nextPlanName] || now[planWorkName] != was[planWorkName] {
+			t.Errorf("after the same run again the folder has %v", filesIn(t, mine))
+		}
 		// The work was given up: the plan that waited is taken, and waits no more.
 		remove(t, mine, planWorkName)
 		into(other)
@@ -250,6 +265,61 @@ func TestSavePlan(t *testing.T) {
 			t.Errorf("the page is not that of the clean project: %v", err)
 		}
 	})
+}
+
+// What a person writes is not moved away and back: a save that is stopped in between would hide it.
+func TestSaveLeavesTheWorkInPlace(t *testing.T) {
+	parallel(t)
+	target, run, env := plannedRun(t)
+	folder := filepath.Join(target, defaultPlans)
+	save := []string{"plan", "save", "--bundle", run, "--target", target}
+	expect(t, 0, env, save...)
+	done, gone := make(chan struct{}), make(chan bool)
+	go func() {
+		missed := false
+		for {
+			select {
+			case <-done:
+				gone <- missed
+				return
+			default:
+				missed = missed || absent(folder, planWorkName)
+			}
+		}
+	}()
+	for range 20 {
+		expect(t, 0, env, save...)
+	}
+	close(done)
+	if <-gone {
+		t.Error("the work file was away for a moment")
+	}
+}
+
+// A save that was stopped leaves a folder that can hold the files. Each command says so, and none writes over it.
+func TestInterruptedSave(t *testing.T) {
+	parallel(t)
+	target, run, env := plannedRun(t)
+	folder := filepath.Join(target, defaultPlans)
+	expect(t, 0, env, "plan", "save", "--bundle", run, "--target", target)
+	previous := filepath.Join(folder, stageName, "previous")
+	if err := os.MkdirAll(previous, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{planWorkName, planName} {
+		if err := os.Rename(filepath.Join(folder, name), filepath.Join(previous, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	was := treeDigest(t, folder)
+	for _, args := range [][]string{{"plan", "save", "--bundle", run}, {"plan", "draw"}, {"query", "plan"}} {
+		if got := expect(t, exitNotClean, env, append(args, "--target", target)...); got.stdout != "" || !strings.Contains(got.stderr, stageName+"/previous back into the folder") {
+			t.Errorf("%v: %s%s", args, got.stdout, got.stderr)
+		}
+	}
+	if treeDigest(t, folder) != was {
+		t.Error("a command changed the folder of a save that was stopped")
+	}
 }
 
 // The Agent reads the plan where the run is not, such as in a fresh clone.
@@ -305,6 +375,7 @@ func TestQueryFromThePlansFolder(t *testing.T) {
 		{"no work file", planWorkName + " is missing", plan, nil},
 		{"work that the plan does not have", "is not in the plan", plan,
 			swapped(t, work, `"projects": []`, `"projects": [{"dir":"elsewhere","ecosystem":"npm","requests":[]}]`)},
+		{"a unit on one that the plan does not have", "are not those that its steps give", swapped(t, plan, `"parent":"tests"`, `"parent":"nowhere"`), nil},
 		{"a plan of other rules", "algorithm", swapped(t, plan, algorithmIs(remediationplan.Algorithm), algorithmIs(remediationplan.Algorithm+1)), nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -388,11 +459,44 @@ func TestPlansFolderIsNoChange(t *testing.T) {
 			if state, now := audited("second"); state != model.WorktreeClean || !bytes.Equal(now, used) {
 				t.Errorf("after save the checkout is %s, and the use of the packages is the same: %t", state, bytes.Equal(now, used))
 			}
+			ingested := func(name string) string {
+				out := filepath.Join(dir, name)
+				expect(t, 0, numbered(env), "ingest", "--target", target, "--out", out, "--sources", "osv", "--min-release-age=0",
+					"--npm-all", filepath.Join(dir, "reports/all.json"), "--npm-prod", filepath.Join(dir, "reports/prod.json"))
+				return findings(t, out).Run.Worktree
+			}
+			if state := ingested("saved reports"); state != model.WorktreeClean {
+				t.Errorf("for audit ingest the checkout is %s", state)
+			}
+			put(t, filepath.Join(target, folder, nextPlanName), []byte("{}\n"))
+			if state := ingested("with a plan that waits"); state != model.WorktreeClean {
+				t.Errorf("with a plan that waits the checkout is %s", state)
+			}
 			put(t, filepath.Join(target, folder, "notes.txt"), []byte("mine\n"))
 			if state, _ := audited("third"); state != model.WorktreeDirty {
 				t.Errorf("with another file in the folder the checkout is %s", state)
 			}
 		})
+	}
+}
+
+// Only the settings tell the next audit where the plan lies. So save says what a folder of --plans costs.
+func TestSaveSaysWhatTheNextAuditCounts(t *testing.T) {
+	parallel(t)
+	target, run, env := plannedRun(t)
+	const counted = "the next audit counts these files as a change of the application"
+	for _, tc := range []struct {
+		folder string
+		says   bool
+	}{{"docs/plans", true}, {defaultPlans, false}, {"../plans", false}} {
+		got := expect(t, 0, env, "plan", "save", "--bundle", run, "--target", target, "--plans", filepath.Join(target, tc.folder))
+		if strings.Contains(got.stderr, counted) != tc.says || strings.Count(got.stderr, "\n") > 1 {
+			t.Errorf("%s: %q", tc.folder, got.stderr)
+		}
+	}
+	put(t, filepath.Join(target, ".zazzles/settings.yaml"), []byte("version: 1\nplans:\n  audit_folder: docs/plans\n"))
+	if got := expect(t, 0, env, "plan", "save", "--bundle", run, "--target", target, "--plans", filepath.Join(target, "docs/plans")); got.stderr != "" {
+		t.Error(got.stderr)
 	}
 }
 

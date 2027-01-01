@@ -57,8 +57,12 @@ func plansCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	var written string
 	if save {
 		var notice string
-		if written, notice, err = savePlan(*run, folder, env); notice != "" {
-			fmt.Fprintln(stderr, "audit: "+notice)
+		if written, notice, err = savePlan(*run, folder, env); err == nil {
+			for _, notice := range []string{notice, countedNotice(*target, folder, env.vars)} {
+				if notice != "" {
+					fmt.Fprintln(stderr, "audit: "+notice)
+				}
+			}
 		}
 	} else {
 		written, err = drawPlansFolder(folder)
@@ -85,25 +89,26 @@ func drawPlansFolder(folder string) (string, error) {
 
 // savePlan puts the plan of a run into the plans folder and gives the name of the file to look at. Everything is made,
 // and every refusal is done, before the first file is written. Rule: what somebody wrote about the work on another plan is
-// never replaced. The new plan then waits beside it, and notice says so.
+// never replaced. The new plan then waits beside it, and notice says so. The same plan again only puts the plan and the
+// page back: the work file is not even moved, and a plan that waits still waits.
 func savePlan(run, folder string, env Env) (written, notice string, err error) {
 	proven, err := planToSave(run, folder, runBuild(env))
 	if err != nil {
 		return "", "", err
 	}
-	old, kept, err := savedWork(folder)
+	old, err := savedWork(folder)
 	if err != nil {
 		return "", "", err
 	}
 	plan := followedPlan{provenRecord: *proven}
-	files := map[string][]byte{planName: proven.data}
+	files, names := map[string][]byte{planName: proven.data}, plansFolderNames
 	switch {
 	case old != nil && old.PlanSHA256 != proven.sha256 && old.BegunRequest():
 		return nextPlanName, "work on the plan that is there has begun, so it stays, and the new plan is " + nextPlanName,
 			publishPlans(folder, map[string][]byte{nextPlanName: proven.data}, []string{nextPlanName})
 	case !hasRequests(proven.record):
 	case old != nil && old.PlanSHA256 == proven.sha256:
-		plan.work, files[planWorkName] = old, kept
+		plan.work, names = old, []string{planPageName, planName}
 	default:
 		plan.work = &remediationplan.Work{Schema: remediationplan.WorkSchema, PlanSHA256: proven.sha256,
 			ReadAt: env.Now().UTC().Format(time.RFC3339), Projects: []remediationplan.WorkProject{}}
@@ -118,7 +123,7 @@ func savePlan(run, folder string, env Env) (written, notice string, err error) {
 		return "", "", err
 	}
 	files[planPageName] = page.Bytes()
-	return planPageName, "", publishPlans(folder, files, plansFolderNames)
+	return planPageName, "", publishPlans(folder, files, names)
 }
 
 // planToSave gives the plan of a run that a remediation can follow, or says why there is none.
@@ -127,8 +132,9 @@ func planToSave(run, folder string, running model.RunBuild) (*provenRecord, erro
 	if err != nil {
 		return nil, errors.New("the audit run cannot be opened")
 	}
-	if base, _ := schema.BundleBase(dir); within(base, folder) {
-		return nil, errors.New("the plans folder lies in the audit run, which keeps its own plan. Name another one with --plans")
+	base, _ := schema.BundleBase(dir)
+	if _, isRun := schema.BundleBase(folder); isRun || within(base, folder) {
+		return nil, errors.New("the plans folder is an audit run or lies in this one, and a run keeps its own plan. Choose another folder")
 	}
 	q, err := openQuery(dir)
 	if err != nil {
@@ -163,20 +169,20 @@ func planToSave(run, folder string, running model.RunBuild) (*provenRecord, erro
 	return nil, fmt.Errorf("no project of the audit run has an order of pull requests, and none is clean (%s)", strings.Join(slices.Compact(why), ", "))
 }
 
-// savedWork is the progress that lies in the plans folder with its bytes, nil when there is none. What cannot be read can
+// savedWork is the progress that lies in the plans folder, nil when there is none. What cannot be read can
 // be the work of somebody, so it is refused and not replaced.
-func savedWork(folder string) (*remediationplan.Work, []byte, error) {
+func savedWork(folder string) (*remediationplan.Work, error) {
 	if absent(folder, planWorkName) {
-		return nil, nil, nil
+		return nil, nil
 	}
 	data, err := savedPlanFile(folder, planWorkName, remediationplan.WorkLimit)
 	if err == nil {
 		var work remediationplan.Work
 		if work, err = remediationplan.DecodeWork(data); err == nil {
-			return &work, data, nil
+			return &work, nil
 		}
 	}
-	return nil, nil, fmt.Errorf("%s in the plans folder cannot be read, and it can hold what somebody wrote: %w. Correct it, or take it away", planWorkName, err)
+	return nil, fmt.Errorf("%s in the plans folder cannot be read, and it can hold what somebody wrote: %w. Correct it, or take it away", planWorkName, err)
 }
 
 // publishPlans replaces the files with these names in one step. One that files does not have is gone then.

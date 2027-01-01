@@ -82,6 +82,22 @@ func savedPlanFiles(target, setting string, vars sysenv.Vars) []string {
 	return out
 }
 
+// countedNotice says that the next audit does not leave out the plan that was saved into folder, because only the settings
+// can tell it where the plan lies. It is empty when the folder is that of the settings, or outside of the application.
+func countedNotice(target, folder string, vars sysenv.Vars) string {
+	target, err := absDir(target)
+	if err != nil || !within(target, folder) {
+		return ""
+	}
+	if settings, err := projectsettings.Load(target); err == nil {
+		if named, err := plansFolder(target, settings.Plans.AuditFolder, vars); err == nil && named == folder {
+			return ""
+		}
+	}
+	return "the next audit counts these files as a change of the application, and can take the packages that they name for used ones, " +
+		"because plans.audit_folder in " + projectsettings.File + " does not name this folder"
+}
+
 // followedPlan is a saved plan with the work on it. work is nil for a plan without a pull request, which has none.
 type followedPlan struct {
 	provenRecord
@@ -91,6 +107,9 @@ type followedPlan struct {
 // readPlansFolder reads the plan of the remediation and its progress. The run that the plan came from is not needed:
 // audit plan save proved the plan, and the work names the plan that it is about, so a plan that was changed since is refused.
 func readPlansFolder(folder string) (*followedPlan, error) {
+	if !absent(folder, stageName) {
+		return nil, errInterrupted
+	}
 	if absent(folder, planName) {
 		return nil, errNoSavedPlan
 	}

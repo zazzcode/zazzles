@@ -193,6 +193,13 @@ func loadFindings(out string) (model.Findings, error) {
 	return f, describeRun(&f, data)
 }
 
+// stageName is the folder in which publish makes the new files and keeps the old ones until it is done.
+const stageName = ".audit-publish"
+
+// errInterrupted is for a folder in which publish was stopped, so that it can have a part of the files.
+var errInterrupted = errors.New(stageName + " is there: another command is writing into this folder, or one was stopped. If none is running, move everything in " +
+	stageName + "/previous back into the folder, over what is there, then delete " + stageName + " and try again")
+
 func publish(out string, names []string, replacing bool, prepare func(string) error) error {
 	if err := os.MkdirAll(out, 0755); err != nil {
 		return err
@@ -200,8 +207,10 @@ func publish(out string, names []string, replacing bool, prepare func(string) er
 	if err := checkManaged(out, names); err != nil {
 		return err
 	}
-	stage := filepath.Join(out, ".audit-publish")
-	if err := os.Mkdir(stage, 0700); err != nil {
+	stage := filepath.Join(out, stageName)
+	if err := os.Mkdir(stage, 0700); errors.Is(err, fs.ErrExist) {
+		return errInterrupted
+	} else if err != nil {
 		return err
 	}
 	removeStage := true

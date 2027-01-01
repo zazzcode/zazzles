@@ -395,3 +395,45 @@ func TestJSWebCollectionMethods(t *testing.T) {
 		}
 	}
 }
+
+// The reader recognizes a form promise before it reaches the method check.
+// Keep request.formData in the inventory even when the earlier check wins.
+func TestJSWebAwaitables(t *testing.T) {
+	keys := []string{
+		"formEntry.arrayBuffer",
+		"formEntry.bytes",
+		"formEntry.text",
+		"request.arrayBuffer",
+		"request.blob",
+		"request.bytes",
+		"request.formData",
+		"request.json",
+		"request.text",
+	}
+	shared := []string{
+		JSWebAwaitFormEntryArrayBuffer,
+		JSWebAwaitFormEntryBytes,
+		JSWebAwaitFormEntryText,
+		JSWebAwaitRequestArrayBuffer,
+		JSWebAwaitRequestBlob,
+		JSWebAwaitRequestBytes,
+		JSWebAwaitRequestFormData,
+		JSWebAwaitRequestJSON,
+		JSWebAwaitRequestText,
+	}
+	if !slices.Equal(shared, keys) {
+		t.Errorf("shared spellings = %q, want %q", shared, keys)
+	}
+
+	if got := jsWebAwaitables.Names(); !slices.Equal(got, keys) {
+		t.Errorf("awaited methods = %q, want %q", got, keys)
+	}
+	for _, name := range append(keys, "", "text", "request.Text", "request.text ", "request.clone",
+		"formEntry.json", "formEntry.stream", "formEntry.slice", "fetchedResponse.text") {
+		var found bool
+		allocs := testing.AllocsPerRun(100, func() { _, found = jsWebAwaitables.Get(name) })
+		if found != slices.Contains(keys, name) || allocs != 0 {
+			t.Errorf("%q found %t, allocations %v", name, found, allocs)
+		}
+	}
+}

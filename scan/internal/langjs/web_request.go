@@ -431,8 +431,15 @@ func (f *flow) webAwaitable(n *sitter.Node) bool {
 		return false
 	}
 	switch kind + "." + prop.Utf8Text(f.module.src) {
-	case "request.json", "request.text", "request.arrayBuffer", "request.blob", "request.bytes", "request.formData",
-		"formEntry.arrayBuffer", "formEntry.text", "formEntry.bytes":
+	case analysispacks.JSWebAwaitRequestJSON,
+		analysispacks.JSWebAwaitRequestText,
+		analysispacks.JSWebAwaitRequestArrayBuffer,
+		analysispacks.JSWebAwaitRequestBlob,
+		analysispacks.JSWebAwaitRequestBytes,
+		analysispacks.JSWebAwaitRequestFormData,
+		analysispacks.JSWebAwaitFormEntryArrayBuffer,
+		analysispacks.JSWebAwaitFormEntryText,
+		analysispacks.JSWebAwaitFormEntryBytes:
 		return true
 	}
 	return false

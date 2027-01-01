@@ -2,6 +2,7 @@ package langjs
 
 import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"strings"
 )
 
@@ -33,10 +34,10 @@ func codeOperandConstraint(m *sourceModule, n *sitter.Node, depth int) string {
 		if shadowed(n, root, m.src) || topLevelBinding(m, root) || bindingReassigned(m, root) {
 			return ""
 		}
-		if name == "Number" || name == "parseInt" || name == "parseFloat" {
+		if name == analysispacks.JSNumber || name == "parseInt" || name == "parseFloat" {
 			return "numeric"
 		}
-		if name == "JSON.stringify" {
+		if name == analysispacks.JSJSON+".stringify" {
 			return "json_literal"
 		}
 	case "binary_expression":

@@ -243,9 +243,9 @@ func (s *moduleSet) nativeSinkInputType(u analysis.CandidateUse) string {
 		return ""
 	}
 	switch fn.Utf8Text(m.src) {
-	case "Number":
+	case analysispacks.JSNumber:
 		return "number"
-	case "String":
+	case analysispacks.JSString:
 		return "string"
 	}
 	return ""

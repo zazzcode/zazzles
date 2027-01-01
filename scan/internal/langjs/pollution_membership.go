@@ -46,7 +46,7 @@ func pollutionMembershipGuard(m *sourceModule, call *sitter.Node, key string, pa
 		}
 		list = pollutionUnwrap(args.NamedChild(0))
 	case analysispacks.JSIncludes:
-		if !pollutionBuiltin(m, call, "Array", "prototype."+analysispacks.JSIncludes) {
+		if !pollutionBuiltin(m, call, analysispacks.JSArray, "prototype."+analysispacks.JSIncludes) {
 			return nil, false
 		}
 	default:

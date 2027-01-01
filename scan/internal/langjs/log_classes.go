@@ -183,9 +183,9 @@ func contentPreservingCall(n *sitter.Node, src []byte) bool {
 	}
 	switch fn.Kind() {
 	case "identifier":
-		return fn.Utf8Text(src) == "String" && !shadowed(n, "String", src)
+		return fn.Utf8Text(src) == analysispacks.JSString && !shadowed(n, analysispacks.JSString, src)
 	case "member_expression":
-		if fn.Utf8Text(src) == "JSON.stringify" && !shadowed(n, "JSON", src) {
+		if fn.Utf8Text(src) == analysispacks.JSJSON+".stringify" && !shadowed(n, analysispacks.JSJSON, src) {
 			return true
 		}
 		p := fn.ChildByFieldName("property")

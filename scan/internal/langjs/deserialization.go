@@ -331,7 +331,7 @@ func jsDeserializationTransfer(m *sourceModule, n *sitter.Node) bool {
 	}
 	name := fn.Utf8Text(m.src)
 	root, _, _ := strings.Cut(name, ".")
-	if containsString([]string{"Buffer.from", "String", "atob", "decodeURIComponent", "decodeURI", "unescape"}, name) &&
+	if containsString([]string{"Buffer.from", analysispacks.JSString, "atob", "decodeURIComponent", "decodeURI", "unescape"}, name) &&
 		!shadowed(n, root, m.src) && !topLevelBinding(m, root) && !m.bindingWrites().written[root] {
 		return true
 	}

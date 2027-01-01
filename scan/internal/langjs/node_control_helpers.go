@@ -39,7 +39,7 @@ func (s *moduleSet) nodeControlHelperGaps(m *sourceModule, body *sitter.Node, na
 		if nativeStringOperation(m, call) || nativeHashChainCall(m, call) || len(inputPredicateEvidence(m, call)) > 0 {
 			return
 		}
-		if fn.Utf8Text(m.src) == "JSON.parse" && !shadowed(call, "JSON", m.src) && contractBindingStable(m, "JSON") {
+		if fn.Utf8Text(m.src) == analysispacks.JSJSON+".parse" && !shadowed(call, analysispacks.JSJSON, m.src) && contractBindingStable(m, analysispacks.JSJSON) {
 			return
 		}
 		hm, helper := s.resolveCall(m, call)

@@ -36,9 +36,6 @@ type callResolution struct {
 	Reason           string
 }
 
-// jsBuiltinObjects are global objects whose methods the effect table may name.
-var jsBuiltinObjects = map[string]bool{"JSON": true, "Math": true, "Date": true, "Number": true, "String": true, "Object": true, "Array": true}
-
 func (s *moduleSet) callResolution(m *sourceModule, call *sitter.Node) callResolution {
 	if m.calls == nil {
 		m.calls = map[uintptr]callResolution{}
@@ -111,7 +108,7 @@ func (s *moduleSet) resolveCallSite(m *sourceModule, call *sitter.Node) callReso
 // unboundBuiltin reports whether name refers to the global builtin object: it is
 // listed, has no module binding, is never written and is not shadowed here.
 func (s *moduleSet) unboundBuiltin(m *sourceModule, call *sitter.Node, name string) bool {
-	if !jsBuiltinObjects[name] || m.cachedShadowed(call, name) {
+	if _, listed := analysispacks.JSBuiltinObjects.Get(name); !listed || m.cachedShadowed(call, name) {
 		return false
 	}
 	if _, ok := m.imports[name]; ok || m.funcs[name] != nil || topVariable(m, name) != nil {

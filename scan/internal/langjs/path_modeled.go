@@ -180,7 +180,7 @@ func jsCollectionMutated(m *sourceModule, name string) bool {
 					_, mutated = analysispacks.JSReceiverWrites.Get(prop.Utf8Text(m.src))
 				}
 			}
-			if fn != nil && fn.Utf8Text(m.src) == "Object.assign" {
+			if fn != nil && fn.Utf8Text(m.src) == analysispacks.JSObject+".assign" {
 				if args := n.ChildByFieldName("arguments"); args != nil && args.NamedChildCount() > 0 {
 					if first := args.NamedChild(0); first != nil && first.Kind() == "identifier" && first.Utf8Text(m.src) == name {
 						mutated = true

@@ -681,3 +681,16 @@ var PythonURLIncludes = declare(lang.Python, tagEntry, map[string]PythonURLInclu
 	"django.urls.include":      {},
 	"django.conf.urls.include": {},
 })
+
+// PythonLogOption names a keyword that controls the call and is omitted from logged fields.
+type PythonLogOption struct{}
+
+// PythonLogExcInfo also selects the exception argument for the traceback check.
+const PythonLogExcInfo = "exc_info"
+
+// PythonLogOptions lists the exact option names for Python logging calls.
+var PythonLogOptions = declare(lang.Python, tagLogging, map[string]PythonLogOption{
+	PythonLogExcInfo: {},
+	"stack_info":     {},
+	"stacklevel":     {},
+})

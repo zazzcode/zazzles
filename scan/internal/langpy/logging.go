@@ -172,8 +172,8 @@ func (f *pythonFlow) givenLogger(n *sitter.Node, logger pythonValue, nodes []*si
 func pyLogFields(m *pythonModule, nodes []*sitter.Node, values []pythonValue) []pythonValue {
 	out := append([]pythonValue{}, values...)
 	for i, n := range nodes {
-		switch pyText(m, n.Parent().ChildByFieldName("name")) {
-		case "exc_info", "stack_info", "stacklevel":
+		name := pyText(m, n.Parent().ChildByFieldName("name"))
+		if _, ok := analysispacks.PythonLogOptions.Get(name); ok {
 			out[i] = pythonValue{}
 		}
 	}

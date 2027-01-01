@@ -107,6 +107,7 @@ func expectedDeclaredCounts() map[string]int {
 		"python/control_flow/PythonExitCall": 4,
 
 		"python/logging/PythonLogMethod": 12,
+		"python/logging/PythonLogOption": 3,
 
 		"python/entry/PythonHTTPVerb":      7,
 		"python/entry/PythonRouteSelector": 9,

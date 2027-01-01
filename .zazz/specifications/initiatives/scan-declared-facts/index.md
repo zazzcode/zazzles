@@ -77,6 +77,7 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 | 2027-01-01 | [93 — JavaScript and TypeScript builtin objects](93-js-builtin-objects.md) |
 | 2027-01-01 | [94 — JavaScript and TypeScript summary globals](94-js-summary-globals.md) |
 | 2027-01-01 | [95 — JavaScript and TypeScript page globals](95-js-page-globals.md) |
+| 2027-01-01 | [96 — Python language roots](96-python-language-roots.md) |
 | 2026-12-31 | [59 — JavaScript and TypeScript callbacks](59-js-callbacks.md) |
 | 2026-12-31 | [60 — Java inherited method names](60-java-object-methods.md) |
 | 2026-12-31 | [61 — Java HTTP entries and their parameters](61-java-http.md) |

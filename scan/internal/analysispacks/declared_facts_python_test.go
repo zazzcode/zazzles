@@ -245,3 +245,12 @@ func TestPythonURLCalls(t *testing.T) {
 		}
 	}
 }
+
+func TestPythonLogOptions(t *testing.T) {
+	checkPythonFinalNames(t, PythonLogOptions, "exc_info stack_info stacklevel")
+	for _, name := range []string{"EXC_INFO", "Stack_info", "stackLevel", "stacklevel2", "logging.exc_info", "file", "flush", "level", "extra"} {
+		if _, ok := PythonLogOptions.Get(name); ok {
+			t.Errorf("unexpected logging option %q", name)
+		}
+	}
+}

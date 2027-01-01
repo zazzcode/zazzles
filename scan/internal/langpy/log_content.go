@@ -16,19 +16,14 @@ type pyLine struct {
 	paths parse.ConfigurationPaths
 }
 
-// pyCallOptions are named arguments of a log call that it does not write.
-var pyCallOptions = map[string]bool{"exc_info": true, "stack_info": true, "stacklevel": true}
-
 func (l pyLine) visiblyHarmless(call *sitter.Node, levelArgument bool) bool {
 	m := l.f.module
 	fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
 	if args == nil || args.Kind() != "argument_list" || l.writesTraceback(call) {
 		return false
 	}
-	options := pyCallOptions
-	if fn.Kind() == "identifier" {
-		options = map[string]bool{"file": true, "flush": true} // print
-	}
+	// Bare names, including imported functions, use the print options.
+	identifier := fn.Kind() == "identifier"
 	position := 0
 	for i := uint(0); i < args.NamedChildCount(); i++ {
 		a := args.NamedChild(i)
@@ -37,7 +32,14 @@ func (l pyLine) visiblyHarmless(call *sitter.Node, levelArgument bool) bool {
 			continue
 		case "keyword_argument":
 			name := pyText(m, a.ChildByFieldName("name"))
-			if options[name] || name == "level" && levelArgument {
+			if identifier {
+				if name == "file" || name == "flush" {
+					continue
+				}
+			} else if _, ok := analysispacks.PythonLogOptions.Get(name); ok {
+				continue
+			}
+			if name == "level" && levelArgument {
 				continue
 			}
 			a = a.ChildByFieldName("value")
@@ -300,6 +302,6 @@ func (l pyLine) writesTraceback(call *sitter.Node) bool {
 	if pyText(m, pyField(fn, "attribute")) == analysispacks.PythonLogException || l.f.qualified(pyText(m, fn)) == analysispacks.PythonLoggingException {
 		return true
 	}
-	option := pyKeywordIn(m, call, "exc_info")
+	option := pyKeywordIn(m, call, analysispacks.PythonLogExcInfo)
 	return option != nil && pyText(m, option) != "False" && pyText(m, option) != "None"
 }

@@ -417,7 +417,7 @@ The owner, 2027-01-01: "I like what we have." So the last open points take the r
 
 The specifications stand in an initiative of their own, **Code Scan remediation**, with eight slices: the folder for both tools, the plan, the work file, the page, the texts for the Agent, the new scans and the decisions, the strategy cards, and the trials. It comes as the next pull request, on top of this one.
 
-The Go parts, which are the plan, the work file and the page, can be built at once (owner, 2027-01-01). The texts for the Agent wait until an Agent has read and written the dependency plan in the [Audit remediation planner](../specifications/initiatives/audit-remediation-planner/index.md), because that first trial shows whether this form is right.
+The Go parts, which are the plan, the work file and the page, can be built at once (owner, 2027-01-01). The texts for the Agent come right after them and do not wait for the [Audit remediation planner](../specifications/initiatives/audit-remediation-planner/index.md) (owner, later the same day). The trials show whether this form is right.
 The owner, 2027-01-01, expects to go through the whole way several times and to refine it. So the trials are a slice, and each of them can change this text.
 
 ### Texts that have to change

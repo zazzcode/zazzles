@@ -172,6 +172,8 @@ button:disabled{opacity:.45;cursor:default}
 .group h3{margin:0;font-size:19px}
 input[type=checkbox].pick{width:18px;height:18px;accent-color:var(--a);flex:none;margin:2px 0 0}
 .box{display:flex;gap:10px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:14px}
+.box.gone{background:#e9edec;border-style:dashed;color:#5b6967}
+.box.gone .tag:not(.wave),.box.gone .order b{background:#dbe1df;color:#4a5755;border-color:#b9c3c0}
 .box.in{border:2px solid var(--a);background:var(--a-bg);padding:8px 11px}
 .box>div{min-width:0;flex:1}
 .box p{margin:3px 0;overflow-wrap:anywhere}
@@ -222,7 +224,7 @@ h2.part{margin:34px 0 0;font-size:25px}
 <fieldset id="by"><legend>Group by</legend></fieldset>
 <fieldset id="kinds"><legend>Kind</legend></fieldset>
 <fieldset id="rework"><legend>Rework</legend></fieldset>
-<div class="row"><button type="button" id="all"></button> <button type="button" id="reset">Show everything</button> <span class="sub" id="shown" role="status"></span></div>
+<div class="row"><button type="button" id="all"></button> <button type="button" id="reset">Clear the filters</button> <span class="sub" id="shown" role="status"></span></div>
 </section>
 <div id="list"></div>
 </main>
@@ -256,18 +258,20 @@ return [what+' with only Review items','The Agent looks into each one and repair
 const rank=i=>i.p*10+(i.p===1?0:{shared:0,setting:0,route:1,function:2}[i.kind]);
 const $=id=>document.getElementById(id), el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const wave=new Map();let active=1,count=1,by='phase',part=-1;const kinds=new Set(),rework=new Set();
+// An item of another phase stays in the list, grey and without a checkbox
+const elsewhere=i=>wave.has(i.n)&&wave.get(i.n)!==active;
 const many=(n,a,b)=>n+' '+(n===1?a:b);
 function chip(box,type,name,label,on,change){const i=el('input',{type,name,checked:on});i.setAttribute('aria-label',label);i.onchange=()=>change(i.checked);box.append(el('label',{className:'chip'},i,el('span',{textContent:label})))}
 if(parts.length>1){$('parts').hidden=false;for(const [k,l] of [[-1,'All'],...parts.map((p,i)=>[i,p.name])])chip($('parts'),'radio','part',l,k===-1,()=>{part=k;draw()})}
 for(const [k,l] of [['phase','Where it is'],['kind','Kind of weakness'],['file','File']])chip($('by'),'radio','by',l,k==='phase',()=>{by=k;draw()});
-const tally=new Map();for(const i of items)if(i.p<4)for(const k of i.kinds)tally.set(k,(tally.get(k)||0)+1);
-for(const [k,n] of [...tally].sort((a,b)=>a[0].localeCompare(b[0])))chip($('kinds'),'checkbox',k,k+' ('+n+')',false,on=>{on?kinds.add(k):kinds.delete(k);draw()});
+const tally=()=>{const m=new Map();for(const i of items)if(i.p<4)for(const k of i.kinds)m.set(k,(m.get(k)||0)+!elsewhere(i));return m};
+for(const [k] of [...tally()].sort((a,b)=>a[0].localeCompare(b[0])))chip($('kinds'),'checkbox',k,k,false,on=>{on?kinds.add(k):kinds.delete(k);draw()});
 for(const k of ['None expected','Likely','Not known'])chip($('rework'),'checkbox',k,k,false,on=>{on?rework.add(k):rework.delete(k);draw()});
 const visible=()=>items.filter(i=>(part<0||i.part===part)&&(!kinds.size||i.p<4&&i.kinds.some(k=>kinds.has(k)))&&(!rework.size||rework.has(i.rw)));
 function put(list,on){for(const i of list){if(on){if(!wave.has(i.n))wave.set(i.n,active)}else if(wave.get(i.n)===active)wave.delete(i.n)}draw()}
-function master(list){const c=el('input',{type:'checkbox',className:'pick'});const mine=list.filter(i=>wave.get(i.n)===active).length,free=list.filter(i=>!wave.has(i.n)).length;c.checked=mine>0&&free===0;c.indeterminate=mine>0&&free>0;c.disabled=!mine&&!free;c.onchange=()=>put(list,c.checked);return c}
-function box(i){const w=wave.get(i.n),c=el('input',{type:'checkbox',className:'pick',checked:w===active,disabled:!!w&&w!==active});c.dataset.n=i.n;c.setAttribute('aria-label','Put '+i.name+' into phase '+active);c.onchange=()=>{put([i],c.checked);const again=document.querySelector('.box input[data-n="'+i.n+'"]');if(again)again.focus()};
-const b=el('div',{},el('p',{},el('strong',{textContent:i.n+'. '+i.name}),' ',w?el('span',{className:'tag wave',textContent:'Phase '+w}):''));
+function master(list){const c=el('input',{type:'checkbox',className:'pick'});const mine=list.filter(i=>wave.get(i.n)===active).length,free=list.filter(i=>!wave.has(i.n)).length;c.checked=mine>0&&free===0;c.indeterminate=mine>0&&free>0;c.onchange=()=>put(list,c.checked);return mine||free?c:null}
+function box(i){const w=wave.get(i.n),gone=elsewhere(i),c=gone?'':el('input',{type:'checkbox',className:'pick',checked:w===active});if(c){c.dataset.n=i.n;c.setAttribute('aria-label','Put '+i.name+' into phase '+active);c.onchange=()=>{put([i],c.checked);const again=document.querySelector('.box input[data-n="'+i.n+'"]');if(again)again.focus()}}
+const b=el('div',{},el('p',{},el('strong',{textContent:i.n+'. '+i.name}),' ',w?el('span',{className:'tag wave',textContent:(gone?'In phase ':'Phase ')+w}):''));
 b.append(el('p',{},...i.kinds.flatMap(k=>[el('span',{className:'tag b',textContent:k}),' '])));
 const lower=i.on.filter(n=>!wave.has(n)||wave.get(n)>w);
 b.append(el('p',{className:'order'},i.on.length?el('b',{className:'st',textContent:'Stacked on '+i.on.join(', ')}):el('b',{className:'ind',textContent:'Independent'}),' ',el('span',{className:'tag',textContent:'Rework: '+i.rw.toLowerCase()})));
@@ -276,7 +280,7 @@ if(i.kind!=='route'&&i.routes.length){const d=el('details',{},el('summary',{text
 if(i.kind==='function')b.append(el('p',{className:'sub',textContent:'The scan does not know how this code is reached.'}));
 if(i.review&&i.p<4)b.append(el('p',{className:'sub',textContent:'Also to look into: '+many(i.review,'Review item','Review items')}));
 if(w===active&&i.on.length&&lower.length){const go=el('button',{type:'button',textContent:'Take '+lower.join(', ')+' into this phase too'});go.onclick=()=>{for(const n of lower)wave.set(n,active);draw()};b.append(el('div',{className:'hint'},'This '+units([i.ek],1)+' runs through shared code that also needs a repair. ',go))}
-return el('div',{className:'box'+(w===active?' in':'')},c,b)}
+return el('div',{className:'box'+(w===active?' in':gone?' gone':'')},c,b)}
 function groups(list){const g=new Map(),add=(k,i)=>{g.has(k)||g.set(k,[]);g.get(k).push(i)};
 for(const i of list){if(by==='phase')add(rank(i),i);else if(i.p===4)add('Look closer: only Review items',i);else if(by==='kind')for(const k of i.kinds){if(!kinds.size||kinds.has(k))add(k,i)}else for(const f of new Set(i.files.map(f=>f.replace(/:\d+$/,''))))add(f,i)}
 const k=[...g];return by==='phase'?k.sort((a,b)=>a[0]-b[0]):k.sort((a,b)=>(a[0].startsWith('Look closer')-b[0].startsWith('Look closer'))||(by==='file'?b[1].length-a[1].length:0)||a[0].localeCompare(b[0]))}
@@ -284,11 +288,12 @@ const open=new Set();
 function draw(){const list=visible(),L=$('list');L.textContent='';
 for(const [pi,P] of parts.entries()){const own=list.filter(i=>i.part===pi);if(!own.length)continue;
 if(parts.length>1)L.append(el('h2',{className:'part',textContent:P.name}),el('p',{className:'sub',textContent:many(own.length,'item','items')+', in '+P.where}));
-for(const [k,v] of groups(own)){const [title,why]=by==='phase'?heading(v):[k,''],key=pi+' '+title,m=master(v);m.setAttribute('aria-label','Put all of '+title+', '+P.name+', into phase '+active);
-L.append(el('div',{className:'group'},m,el('div',{},el('h3',{textContent:title}),el('span',{className:'sub',textContent:many(v.length,'item','items')+(why?'. '+why.trim():'')}))));
+for(const [k,v] of groups(own)){const [title,why]=by==='phase'?heading(v):[k,''],key=pi+' '+title,m=master(v);if(m)m.setAttribute('aria-label','Put all of '+title+', '+P.name+', into phase '+active);
+L.append(el('div',{className:'group'},m||'',el('div',{},el('h3',{textContent:title}),el('span',{className:'sub',textContent:many(v.length,'item','items')+(v.some(elsewhere)?', '+v.filter(elsewhere).length+' already in another phase':'')+(why?'. '+why.trim():'')}))));
 const boxes=el('div',{className:'boxes'},...v.map(box));
 if(v[0].p===4){const d=el('details',{open:open.has(key)},el('summary',{textContent:'Show them'}),boxes);d.ontoggle=()=>d.open?open.add(key):open.delete(key);L.append(d)}else L.append(boxes)}}
 if(!list.length)L.append(el('p',{textContent:'Nothing matches. Choose fewer filters.'}));
+const now=tally();for(const c of $('kinds').querySelectorAll('input')){const s=c.name+' ('+now.get(c.name)+')';c.setAttribute('aria-label',s);c.nextSibling.textContent=s}
 const free=list.filter(i=>!wave.has(i.n));$('all').textContent='Put the '+free.length+' shown into phase '+active;$('all').disabled=!free.length;$('all').hidden=!kinds.size&&!rework.size&&part<0;$('reset').hidden=!kinds.size&&!rework.size&&part<0;
 $('shown').textContent=by==='kind'?'An item with several kinds stands under each of them. It is still one item.':by==='file'?'An item that changes several files stands under each of them. It is still one item.':'';
 const W=$('waves');W.textContent='';

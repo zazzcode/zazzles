@@ -73,7 +73,7 @@ An item is one box on the page, with a specification and a fix. **Each finding b
 
 | On the page | What it is for |
 |---|---|
-| **Phases 1, 2, 3 or more** | An item goes into the phase that is open. A route brings all its findings with it |
+| **Phases 1, 2, 3 or more** | An item goes into the phase that is open. A route brings all its findings with it. In the other phases it stays in the list, grey, with its phase and without a checkbox (owner, 2027-01-01) |
 | **Group by** place, kind of weakness or file | "All SQL injections", or "everything in this file", with one checkbox for each group |
 | **Filters** for kind and rework | "Everything without rework first" |
 | **Start from the suggestion** | Fills the phases as in the table below. The owner then moves what they want |

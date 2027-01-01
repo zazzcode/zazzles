@@ -3,6 +3,7 @@ package langjs
 import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -72,7 +73,7 @@ func (s *moduleSet) practiceCacheBoundaries(ps *practiceSet, m *sourceModule, ou
 				return
 			}
 			cache := false
-			if fn.Utf8Text(m.src) == "fetch" && !topLevelBinding(m, "fetch") && !shadowed(call, "fetch", m.src) && args.NamedChildCount() > 1 {
+			if fn.Utf8Text(m.src) == analysispacks.JSFetch && !topLevelBinding(m, analysispacks.JSFetch) && !shadowed(call, analysispacks.JSFetch, m.src) && args.NamedChildCount() > 1 {
 				mode, _ := stringLiteral(property(args.NamedChild(1), "cache", m.src), m.src)
 				cache = mode == "force-cache" && practicePersonal(m, args, 0)
 			}

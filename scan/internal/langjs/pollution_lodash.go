@@ -105,7 +105,7 @@ func lodashBinding(m *sourceModule, n *sitter.Node, depth int) (lodashWriteBindi
 			}
 		}
 	case "call_expression":
-		if pkg, member, ok := requireBinding(m, n); ok && pollutionGlobal(m, n, "require") {
+		if pkg, member, ok := requireBinding(m, n); ok && pollutionGlobal(m, n, analysispacks.JSRequire) {
 			return pollutionImport(importBinding{pkg, member, n})
 		}
 	}

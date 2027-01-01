@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // loadCall reads the two calls that load a module by name, require('path') and
@@ -13,7 +14,7 @@ import (
 // Whether the file binds require itself is a question of the caller.
 func loadCall(call *sitter.Node, src []byte) (loader, path string, ok bool) {
 	fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
-	if fn == nil || fn.Kind() != "import" && (fn.Kind() != "identifier" || fn.Utf8Text(src) != "require") {
+	if fn == nil || fn.Kind() != "import" && (fn.Kind() != "identifier" || fn.Utf8Text(src) != analysispacks.JSRequire) {
 		return "", "", false
 	}
 	loader = fn.Utf8Text(src)
@@ -51,11 +52,11 @@ func requireBinding(m *sourceModule, n *sitter.Node) (string, string, bool) {
 		member = p.Utf8Text(m.src)
 		n = n.ChildByFieldName("object")
 	}
-	if n == nil || n.Kind() != "call_expression" || topLevelBinding(m, "require") {
+	if n == nil || n.Kind() != "call_expression" || topLevelBinding(m, analysispacks.JSRequire) {
 		return "", "", false
 	}
 	loader, path, ok := loadCall(n, m.src)
-	if loader != "require" || !ok {
+	if loader != analysispacks.JSRequire || !ok {
 		return "", "", false
 	}
 	return path, member, true

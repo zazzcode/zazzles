@@ -723,7 +723,7 @@ func builtinCall(m *sourceModule, fn *sitter.Node) bool {
 		return true
 	}
 	switch obj.Utf8Text(m.src) {
-	case analysispacks.JSObject, analysispacks.JSArray, analysispacks.JSJSON, analysispacks.JSNumber, analysispacks.JSString, analysispacks.JSMath, "Reflect":
+	case analysispacks.JSObject, analysispacks.JSArray, analysispacks.JSJSON, analysispacks.JSNumber, analysispacks.JSString, analysispacks.JSMath, analysispacks.JSReflect:
 		_, imported := m.imports[obj.Utf8Text(m.src)]
 		return !imported && !declaredAtTop(m, obj.Utf8Text(m.src))
 	}

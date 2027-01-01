@@ -25,7 +25,7 @@ var sensitiveMiddlewareCallees = func() map[string]bool {
 		analysispacks.JSLogDebug: true, analysispacks.JSLogVerbose: true, analysispacks.JSLogSilly: true,
 		"createLogger": true,
 		// Outbound clients (not Express router verbs).
-		"fetch": true, "axios": true,
+		analysispacks.JSFetch: true, "axios": true,
 	}
 	// A call of a process function by its last name, whatever it is a member of.
 	for _, name := range analysispacks.NodeCommandCalls.Names() {

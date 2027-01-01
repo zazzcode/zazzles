@@ -113,6 +113,7 @@ with a repeated use ID gets no homes.
 | Function around an operation | `ValidateFunctions` in `analysis/functions.go` | `validateFunctions` in `wire_functions.go`; same rules, same corpus |
 | Check answer (`assessment.protection_answer`) | `validateProtectionAnswer` in `analysis/saved.go`: derives the answer again with `scanmeaning.ProtectionAnswer` and the record's outcome and compares; optional, never `null` or `""` (the empty word is refused with the message of a wrong answer, which asks for a new scan). Written once by `analysis.SetProtectionAnswers` in `report.Enrich`, after the last status change | The same check after `validSavedResult` in `wire_report.go`; packet rows derive their answer and never read the key alone |
 | Repair strategy | `ValidateStrategy` in `analysis/strategy.go`: selects again with `scanmeaning.SelectStrategy` and compares basis, `matched` and each ID that the table names | `validSavedStrategy` in `strategy.go`; same rules, same table of 17 verdicts |
+| Package folders | `validatePackageFolders` in `analysis/saved.go`: sorted, unique clean root-relative paths (`.` for root); non-null when present (`saved_wire.go`) | `validatePackageFolders` in `wire_report.go`; non-null when present (`wire_native.go`); same rules |
 
 <a id="what-the-readers-check"></a>
 
@@ -389,6 +390,15 @@ the names in use, the problem of a file that was not used, and the foundation en
 - Both readers check the summary with `internal/sensitivefields`, the package that also makes it. It imports neither tool.
 
 The members are in [list of sensitive field names](../../docs/scan/findings-schema.md#list-of-sensitive-field-names).
+
+## Package folders
+
+`package_folders` lists each relative folder of the scanned tree that holds a regular file from the closed set of package manifests (`package.json`, `pyproject.toml`, `setup.py`, `requirements.txt`, `Pipfile`, `composer.json`, `pom.xml`, `build.gradle`, `build.gradle.kts`, `go.mod`), with `"."` for the scan root. `scan/internal/walk` records the list during the repository walk so skipped directories are automatically excluded, `parse.Inventory` carries it to `pipeline.Analyze`, and `AnalysisReport.PackageFolders` serializes it with `omitzero`: absent (`nil`) in reports from builds before this field, and an array (empty `[]` when no package file exists) in fresh scans.
+
+- Both readers validate that every entry is a clean relative POSIX folder path (`"."` or no empty, `.` or `..` segments, no backslash, colon or control characters) and that the list is strictly sorted without duplicates, and refuse `null`.
+- It is not sent to the decision model and changes no status, count, ID or request.
+
+The members are in [package folders](../../docs/scan/findings-schema.md#package-folders).
 
 ## Finding types and groups
 

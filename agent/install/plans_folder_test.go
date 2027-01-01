@@ -18,7 +18,7 @@ func TestInstalledPlansFolder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.Plans.AuditFolder != projectsettings.DefaultAuditPlans || s.Plans.ScanFolder != projectsettings.DefaultScanPlans {
+	if s.Plans.AuditFolder != ".zazzles/plans/audit" || s.Plans.ScanFolder != ".zazzles/plans/scan" {
 		t.Errorf("%+v", s.Plans)
 	}
 	starter, err := os.ReadFile("settings.yaml")

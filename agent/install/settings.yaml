@@ -12,5 +12,5 @@ reports:
 plans:
   # audit plan save writes here. Keep the folder in Git, so that everybody can go on with the plan.
   audit_folder: .zazzles/plans/audit
-  # Kept for Code Scan, which does not read it yet.
+  # remediate scan-plan make writes here. Keep this one in Git too.
   scan_folder: .zazzles/plans/scan

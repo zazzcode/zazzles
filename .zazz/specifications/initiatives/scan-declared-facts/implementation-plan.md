@@ -44,6 +44,7 @@ Every existing file, function, table and test that this plan names was read in t
 - [S12 · Sample excerpts as regression fixtures](#s12--sample-excerpts-as-regression-fixtures)
 - [Decisions for the owner](#decisions-for-the-owner)
 - [Pull requests](#pull-requests)
+  - [Parallel preparation for Track 1](#parallel-preparation-for-track-1)
   - [Two sessions after Track 1](#two-sessions-after-track-1)
   - [The hold on contract 25](#the-hold-on-contract-25)
 - [User documentation](#user-documentation)
@@ -436,12 +437,26 @@ with the Java reader. This addition can land independently.
 the seven JS/TS objects that can identify a builtin receiver.
 `language_global` identifies a name that the language or its runtime
 supplies without an import. Michael approved two independent tables
-under this category. One lists ten globals that a callable summary
-may read as constants. The other lists the 32 language and Node
-globals that the page reader recognizes. `Boolean` belongs to
-both of those lists. `Infinity` and `NaN` belong only to the first.
+under this category. [Contract 94](94-js-summary-globals.md) lists
+ten globals that a callable summary may read as constants.
+[Contract 95](95-js-page-globals.md) lists the 32 language and
+Node globals that the page reader recognizes. `Boolean` belongs
+to both of those lists.
+`Infinity` and `NaN` belong only to the first.
 Both global checks keep their binding rules. Only the summary
 lookup also checks writes.
+
+Michael approved `language_root` for the first component of a name
+that a reader treats as a builtin or standard library name when
+ruling out a framework interpretation. Use one Python table for
+`os`, `io`, `shutil`, `pathlib`, `posixpath`, `glob`, `subprocess`,
+`re`, `functools`, `threading`, `logging`, `tempfile`, `open` and
+`print`. The [route reader](../../../../scan/internal/langpy/general_routes.go)
+checks the written or qualified root. The
+[request reader](../../../../scan/internal/langpy/general_entries.go)
+keeps names such as `os.request` intact. A match does not establish
+an import or binding. Only the four [client roots](90-python-client-modules.md)
+also identify modules for the assigned client object index.
 
 Michael approved `setting` for a name that identifies a configuration
 option. [Contract 63](63-java-annotation-elements.md) uses one Java
@@ -1014,6 +1029,7 @@ The quotes are the owner's words, with the spelling corrected.
 | Decision | Answer |
 | --- | --- |
 | The format | Typed rows in Go. 2026-12-27 |
+| Python language roots | Michael approved one `language_root` table with 14 names. Keep the four HTTP client roots [separate](#adding-roles-across-languages). 2027-01-01 |
 | Builtin objects and language globals | Michael chose `name_resolution` for the seven JS/TS builtin objects and `language_global` for the other two [roles](#adding-roles-across-languages). 2027-01-01 |
 | The layout | One rows file for each language. 2026-12-28 |
 | The purpose | No library or function name hard coded in a reader. 2026-12-28 |
@@ -1130,6 +1146,51 @@ names by meaning, account for exclusions and holds, and check the combined resul
 all Track 1 changes have merged. Report [item 27](#enforcement-by-an-analyzer)
 separately. The analyzer dependency, rollout and any remaining holds need
 an explicit disposition at closeout. Keep the scoped names checks in force.
+
+#### Parallel preparation for Track 1
+
+**Why we need this.** The Python reader checks `open` as a builtin
+and as a [method](../../../../scan/internal/langpy/http_clients.go) with an argument position.
+While one change moves the builtin name, a second reviewer can
+trace the method uses.
+Combining the two by spelling would give the wrong answer.
+
+Keep one writer in the assigned checkout. During implementation or
+hosted checks, reviewers can prepare these inventories in parallel.
+Give each reviewer a pinned commit and a separate place for local
+notes. Read the files at that commit.
+
+| Preparation | Why we need this | What to return |
+| --- | --- | --- |
+| Python | The [decoder names](../../../../scan/internal/langpy/decode.go) include qualified calls. Some readers use only a subset. | List each use and its key, including the separate WSGI boundary. |
+| JS/TS | The [path reader](../../../../scan/internal/langjs/path_modeled.go) checks both module names and operation names. | Trace the eight operations independently of the four module spellings. |
+| PHP | Two [account lists](../../../../scan/internal/langphp/recovery_delivery.go) select different results from one normalized name. | Check the nine names together, including selection order and misses. |
+| Across readers | A comparison in a switch can be absent from a list inventory. | Reconcile individual comparisons, shared parser uses and registered names by file, location, spelling and meaning. Record a reason for each exclusion or hold. |
+
+For each candidate record the commit, callers, expected test cases,
+shared files, cost checks and unresolved decisions. Select the next
+independent move by the [roadmap](#track-1--the-roadmap). Consider
+one move for two lists only when they answer the same question on the same key
+and fit one review. Keep different answers distinct. An open decision
+blocks only the dependent work.
+
+The writer owns contracts, tables, counts, scoped exceptions and
+indexes. Recheck each inventory on its actual parent before assigning
+a branch or number. Repeat the affected work if the parent changes.
+Preparation gives no credit for the independent scope check, original
+reader check or PR review. Run Standards and Spec in parallel within
+a pass. Finish each pass and its outcome before starting the next.
+Keep competing builds out of timing runs. Start a dependent change
+only after its parent is reviewed and Ready.
+
+At closeout, reconcile every language, including Java, and the
+shared parser on merged `stage`. Include uses outside the lists.
+Check each move against its parent and the combined result against
+the starting point. If an unrelated change alters a report, isolate
+that change and compare both sides with it applied. Keep the original
+comparison and explain the difference. Every Track 1 comparison
+still requires identical output. Follow the
+[order of work](#the-order-of-work) before starting Track 2.
 
 #### Two sessions after Track 1
 
@@ -1281,6 +1342,8 @@ the chosen base contains all separately delivered prerequisites.
 | 91 | T1-7 · JS/TS collection writes | [91](91-js-receiver-writes.md) | `scan-declared-facts-91-js-receiver-writes` | `scan-declared-facts-90-python-client-modules` | 15 and a scoped fixture | Category approved in [#1079](https://github.com/zazzcode/zazzles/pull/1079) | Keep both collection checks, seven narrower array spellings and all other roles separate |
 | 92 | T1-5 · Python collection writes | [92](92-python-receiver-writes.md) | `scan-declared-facts-92-python-receiver-writes` | `scan-declared-facts-91-js-receiver-writes` | 16 and a scoped fixture | Category approved in [#1079](https://github.com/zazzcode/zazzles/pull/1079) and added in [#1081](https://github.com/zazzcode/zazzles/pull/1081) | Keep the ten methods and three stored argument positions independent |
 | 93 | T1-9 · JS/TS builtin objects | [93](93-js-builtin-objects.md) | `scan-declared-facts-93-js-builtin-objects` | `stage` | 47 and a scoped fixture | Reviewed registry in [#1082](https://github.com/zazzcode/zazzles/pull/1082) | Keep direct and constructed receivers, the Date constructor check and the two other global lists distinct |
+| 94 | T1-9 · JS/TS summary globals | [94](94-js-summary-globals.md) | `scan-declared-facts-94-js-summary-globals` | `scan-declared-facts-93-js-builtin-objects` | 17 | Shared spellings in [#1086](https://github.com/zazzcode/zazzles/pull/1086) | Keep the summary, page and builtin receiver roles separate |
+| 95 | T1-9 · JS/TS page globals | [95](95-js-page-globals.md) | `scan-declared-facts-95-js-page-globals` | `scan-declared-facts-94-js-summary-globals` | 47 | Second global table after [#1087](https://github.com/zazzcode/zazzles/pull/1087) | Keep the summary, page and builtin receiver roles separate |
 | 52 | T1-5 · Python final names for function selection | [52](52-python-final-names.md) | `scan-declared-facts-52-python-final-names` | `scan-declared-facts-51-symfony-inputs` | 19 | Reviewed inventory and scoped fixture in #1009 | Same 104 final names, original consumer subsets, equal output and allocation checks |
 | 53 | T1-10 · Qualified Python framework calls | [53](53-python-framework-calls.md) | `scan-declared-facts-53-python-framework-calls` | `stage` | 18 | Merged Python inventory in #1010 | Same compiled comparisons, early returns, narrower uses and project reports |
 | 54 | T1-9 · Control flow and Python exit calls | [54](54-control-flow.md) | `scan-declared-facts-54-control-flow` | `scan-declared-facts-53-python-framework-calls` | 18 | Contract 53 reviewed, shared category chosen | Both readers agree on the four names and preserve every decision and declaration |

@@ -73,7 +73,7 @@ fix, save that last audit too: the page then says so.
 
 **When work on an older plan has begun,** `save` changes none of the three files. It writes the new plan beside them as `remediation-plan.next.json`, says so
 in one line and exits 0. Finish the work on the old plan. Then move `remediation-work.json` away and run `save` again.
-The waiting file goes when `save` takes that plan. Until then it stays, so delete it if you do not want it any more.
+The waiting file goes when `save` takes that plan. A newer plan can take its place while the work goes on. Otherwise it stays, so delete it if you do not want it any more.
 
 **Do not edit `remediation-plan.json`.** The work file has the SHA-256 of the plan, so Audit refuses a plan that was changed since. To get the
 right file back, take it from Git, or save the same run again. That keeps the work file.
@@ -100,7 +100,7 @@ plans:
 - **Refused:** in the settings, a folder that is the project itself or holds it. Everywhere, a path with a symbolic link, and for `save` the folder of an audit run.
 - **Older tools** stop at a setting that they do not know. Update all installed Zazzles tools first.
 
-`scan_folder` beside it is kept for the plan of Code Scan, which does not read it yet.
+`scan_folder` beside it is the folder for the plan of Code Scan. `remediate scan-plan make` writes there.
 
 ## What the page is and is not
 

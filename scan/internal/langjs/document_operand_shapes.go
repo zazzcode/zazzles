@@ -680,7 +680,7 @@ func comparedOperand(text string) string {
 // constructsRegExp reports a new RegExp(...) expression in n, as text.
 func constructsRegExp(m *sourceModule, n *sitter.Node) bool {
 	if n.Kind() == "new_expression" {
-		if c := n.ChildByFieldName("constructor"); c != nil && c.Utf8Text(m.src) == "RegExp" {
+		if c := n.ChildByFieldName("constructor"); c != nil && c.Utf8Text(m.src) == analysispacks.JSRegExp {
 			return true
 		}
 	}

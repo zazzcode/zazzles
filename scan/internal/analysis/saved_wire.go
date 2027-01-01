@@ -296,7 +296,7 @@ func savedFieldRequired(ty reflect.Type, key string) bool {
 	}
 	switch ty {
 	case savedReportType:
-		return key == "findings" || key == "shared_code" || key == "sensitive_fields" || key == "applications" || key == "functions"
+		return key == "findings" || key == "shared_code" || key == "sensitive_fields" || key == "applications" || key == "functions" || key == "package_folders"
 	case reflect.TypeFor[SharedCodeReport]():
 		return key == "cards" || key == "included_pages"
 	case reflect.TypeFor[CandidateUse]():

@@ -138,7 +138,7 @@ func constantPathValue(m *sourceModule, n *sitter.Node, depth int) bool {
 		return text == "path.sep" || text == "import.meta.dirname" || text == "import.meta.filename"
 	case "call_expression":
 		fn := n.ChildByFieldName("function")
-		if fn != nil && fn.Utf8Text(m.src) == "process.cwd" {
+		if fn != nil && fn.Utf8Text(m.src) == analysispacks.NodeProcess+".cwd" {
 			return true
 		}
 		if _, ok := nodePathModuleOp(m, n); !ok {
@@ -223,7 +223,7 @@ func constantCollection(m *sourceModule, name string) bool {
 	}
 	if v.Kind() == "new_expression" {
 		ctor, args := v.ChildByFieldName("constructor"), v.ChildByFieldName("arguments")
-		if ctor == nil || ctor.Utf8Text(m.src) != "Set" || args == nil || args.NamedChildCount() != 1 {
+		if ctor == nil || ctor.Utf8Text(m.src) != analysispacks.JSSetConstructor || args == nil || args.NamedChildCount() != 1 {
 			return false
 		}
 		v = args.NamedChild(0)
@@ -285,10 +285,10 @@ func coreModuleReference(m *sourceModule, n *sitter.Node) bool {
 	switch n.Kind() {
 	case "identifier":
 		name := n.Utf8Text(m.src)
-		if name == "process" && !topLevelBinding(m, name) && !shadowed(n, name, m.src) {
+		if name == analysispacks.NodeProcess && !topLevelBinding(m, name) && !shadowed(n, name, m.src) {
 			// The global process object of a process.cwd() trusted base.
 			parent := n.Parent()
-			return parent != nil && parent.Kind() == "member_expression" && parent.Utf8Text(m.src) == "process.cwd"
+			return parent != nil && parent.Kind() == "member_expression" && parent.Utf8Text(m.src) == analysispacks.NodeProcess+".cwd"
 		}
 		imp, ok := m.imports[name]
 		if !ok || shadowed(n, name, m.src) || bindingReassigned(m, name) {

@@ -19,7 +19,7 @@ The owner, 2027-01-01: "The audit remediation agent skills should read the plan 
 | `plans.audit_folder` | `.zazzles/plans/audit` |
 | `plans.scan_folder` | `.zazzles/plans/scan` |
 
-- They stand beside `reports.audit_folder` and `reports.scan_folder`, and the same reader checks them by the same rules for a folder.
+- They stand beside `reports.audit_folder` and `reports.scan_folder`, and the same reader checks them by the same rules for a folder. An empty one is the same as none: each tool then takes its default.
 - **A folder inside the application is used as it is.** One outside, such as `~/plans`, gets a folder with the name of the application below it, so that two applications with different names never share a plan. Two whose folders have the
   same name do. The plan cannot tell them apart: it has only the name of the folder, and a second worktree of one application has another name. So
   each of them needs its own setting, and the guide says so.
@@ -40,14 +40,14 @@ The owner, 2027-01-01: "The audit remediation agent skills should read the plan 
 - **`save` refuses** a run with another scope than `all`, a run whose plan is not proven, and one in which no project has an order or is clean. It then changes nothing and exits 3. **A clean project did not fail:** its plan says `nothing_affected`. So the last audit, which finds nothing more, is saved, and the page shows that the work is done. A run in which only some projects failed is saved, and the plan names those.
 - **The folder of a run keeps its own plan,** so that the run can still be proven as a whole. `save` refuses this run and every other one as the plans folder.
 - **The same plan again** puts only the plan and the page back. The work file is not even moved.
-- **A plan that waits** stays until it is the one that is saved, in every state of the work file.
+- **A plan that waits** stays until it is the one that is saved, in every state of the work file. While work goes on, a newer plan takes its place.
 - **When a command was stopped while it wrote,** `.audit-publish` stays. `save`, `draw` and `query plan` change nothing then, and say: delete it and run that command again. Nothing in it is needed, because `save` and `draw` make their files again and never move begun work.
 - **The work file lies in the plans folder.** `save` writes one without entries when there is none, or when nobody began an entry in the old one. So the SHA-256 of the plan stands beside it.
 - **A plan without a pull request has no work file,** because there is nothing to work on. `save` removes an old one in which nobody began an entry. `query plan` and `draw` need none for such a plan, and refuse every other plan without one. From 00b on, a work file with entries in `earlier` stays, with the SHA-256 of the new plan (D-4). Until then the next rule holds.
 - `audit report` still reads a work file that lies in a run folder.
 - **When the work file of an older plan has an entry that is begun,** 00a leaves both files, writes the new plan as `remediation-plan.next.json`, says so in one line and exits 0. 00b replaces this.
 - **A saved plan is no change of the checkout and no use of a package.** Audit's look at the checkout and its usage scan leave out the files that `save` writes, and only those. Otherwise each audit after a `save` would say "changed", and a plan in a folder such as `docs/plans` would count as a use of each package that it names. Another file in that folder still counts, because a setting can name a folder with other files (corrected at the build, 2027-01-01: the whole folder was left out here).
-- **Limit:** the next audit finds the folder only through the settings. With `--plans` and another folder in the application it counts the files as a change and as a use. `save` says so each time that `--plans` is given. It does not guess which application is meant, because the caller may stand in another folder.
+- **Limit:** the next audit finds the folder only through the settings. With `--plans` and another folder in the application it counts the files as a change and as a use. `save` says each time that `--plans` is given what the settings have to name. It does not guess which application is meant, because the caller may stand in another folder.
 - **A work file that cannot be read** can be somebody's work, so `save` refuses and changes nothing.
 - **The list in the page is not read here.** A page in the plans folder has a work file beside it, which decides.
 
@@ -98,7 +98,7 @@ All tests are new, unless the table names an existing one.
 
 | # | What holds | Test |
 |---:|---|---|
-| 1 | Default, a folder in the application, one outside, an option that wins, and a path that is refused | `TestPlansFolder` |
+| 1 | Default, a folder in the application, one outside, an option that wins, and a path that is refused | `TestPlansFolder`, `TestPlansAuditFolder` |
 | 2 | `audit run` writes nothing into the application, also after exit 0 | `TestRunLeavesTargetUnchanged`, as it is, and `TestRunWithAPlanLeavesTargetUnchanged` for exit 0 |
 | 3 | `save` writes the bytes of the run's plan, a page and a work file. The run folder keeps its bytes | `TestSavePlan` |
 | 4 | `save` refuses a run with `--scope prod`, a changed plan and a run in which every project failed, and leaves the folder as it was. It saves one whose only project became clean: an old work file that nobody began is gone, and the page is drawn | The same |

@@ -15,9 +15,6 @@ import (
 	"github.com/zazzcode/zazzles/internal/remediationplan"
 )
 
-// defaultPlans is where the plan lies in an application whose settings name no folder.
-const defaultPlans = ".zazzles/plans/audit"
-
 // plannedRun is an application and a run of it, whose plan has pull requests.
 func plannedRun(t *testing.T) (target, out string, env Env) {
 	t.Helper()
@@ -73,7 +70,7 @@ func TestPlansFolder(t *testing.T) {
 		want                  string // from the application, or a full path
 		refused               string
 	}{
-		{name: "without a setting", want: defaultPlans},
+		{name: "without a setting", want: ".zazzles/plans/audit"},
 		{name: "in the application", setting: "docs/plans", want: "docs/plans"},
 		{name: "beside it", setting: "../plans", want: "../plans/shop"},
 		{name: "in the home directory", setting: "~/plans", want: filepath.Join(home, "plans/shop")},

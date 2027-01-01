@@ -16,6 +16,9 @@ import (
 // nextPlanName is the plan of a later run that waits in the plans folder, because somebody works on the one that is there.
 const nextPlanName = "remediation-plan.next.json"
 
+// defaultPlans is the plans folder of an application whose settings name none.
+const defaultPlans = ".zazzles/plans/audit"
+
 // stageName is the folder in which publish works. It stays when a command was stopped.
 const stageName = ".audit-publish"
 
@@ -51,6 +54,9 @@ func plansFolderFor(target, option string, vars sysenv.Vars) (string, error) {
 func plansFolder(target, setting string, vars sysenv.Vars) (string, error) {
 	wrong := func(why string) error {
 		return errors.New("plans.audit_folder in " + projectsettings.File + ": " + why + "; choose another folder there, or use --plans")
+	}
+	if setting == "" {
+		setting = defaultPlans
 	}
 	root, err := settingsFolder(target, setting, vars)
 	if err != nil {

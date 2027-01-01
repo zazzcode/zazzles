@@ -34,7 +34,7 @@ func codeOperandConstraint(m *sourceModule, n *sitter.Node, depth int) string {
 		if shadowed(n, root, m.src) || topLevelBinding(m, root) || bindingReassigned(m, root) {
 			return ""
 		}
-		if name == analysispacks.JSNumber || name == "parseInt" || name == "parseFloat" {
+		if name == analysispacks.JSNumber || name == analysispacks.JSParseInt || name == analysispacks.JSParseFloat {
 			return "numeric"
 		}
 		if name == analysispacks.JSJSON+".stringify" {

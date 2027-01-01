@@ -293,7 +293,9 @@ type report struct {
 	Functions []savedEnclosingFunction `json:"functions"`
 	// SensitiveFields is absent in a report from a build before the project list.
 	SensitiveFields *sensitivefields.Summary `json:"sensitive_fields"`
-	Discovery       []struct {
+	// PackageFolders is absent in a report from a build before package folder recording.
+	PackageFolders []string `json:"package_folders"`
+	Discovery      []struct {
 		Provider      string `json:"provider"`
 		Protocol      string `json:"protocol"`
 		RequestDigest string `json:"request_digest"`

@@ -64,8 +64,8 @@ func plansCommand(args []string, env Env, stdout, stderr io.Writer) int {
 			}
 			// Only the settings tell the next audit where the plan lies.
 			if *plans != "" {
-				fmt.Fprintln(stderr, "audit: if this folder lies in the application, name it in plans.audit_folder of "+projectsettings.File+
-					". Otherwise the next audit counts the plan as a change, and the packages in it as used")
+				fmt.Fprintln(stderr, "audit: if this folder lies in the application, plans.audit_folder in "+projectsettings.File+
+					" has to name it. Without that setting it is "+defaultPlans+". Otherwise the next audit counts the plan as a change, and the packages in it as used")
 			}
 		}
 	} else {

@@ -32246,5 +32246,8 @@
         "ein"
       ]
     }
-  }
+  },
+  "package_folders": [
+    "shop"
+  ]
 }

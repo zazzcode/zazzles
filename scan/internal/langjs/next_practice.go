@@ -18,7 +18,7 @@ import (
 // a vulnerability finding; each states what the source establishes.
 
 var secretName = regexp.MustCompile(`(?i)(SECRET|PASSWORD|PASSWD|PRIVATE|TOKEN|API_?KEY|ACCESS_?KEY|SIGNING)`)
-var publicEnvRead = regexp.MustCompile(`process\.env\.(NEXT_PUBLIC_[A-Z0-9_]+)`)
+var publicEnvRead = regexp.MustCompile(analysispacks.NodeProcess + `\.env\.(NEXT_PUBLIC_[A-Z0-9_]+)`)
 
 type practiceSet struct {
 	out  *analysis.AnalysisReport
@@ -322,7 +322,7 @@ func serverOnlyReason(m *sourceModule) string {
 			return "constructs the Prisma client"
 		}
 	}
-	for _, match := range regexp.MustCompile(`process\.env\.([A-Z][A-Z0-9_]*)`).FindAllStringSubmatch(string(m.src), -1) {
+	for _, match := range regexp.MustCompile(analysispacks.NodeProcess+`\.env\.([A-Z][A-Z0-9_]*)`).FindAllStringSubmatch(string(m.src), -1) {
 		if !strings.HasPrefix(match[1], "NEXT_PUBLIC_") && match[1] != "NODE_ENV" && secretName.MatchString(match[1]) {
 			return "reads process.env." + match[1]
 		}
@@ -432,7 +432,7 @@ func (s *moduleSet) practiceClientRequest(ps *practiceSet, r clientRequest) {
 		}
 		encoded := false
 		if expr.Kind() == "call_expression" {
-			if fn := expr.ChildByFieldName("function"); fn != nil && (fn.Utf8Text(m.src) == "encodeURIComponent") {
+			if fn := expr.ChildByFieldName("function"); fn != nil && (fn.Utf8Text(m.src) == analysispacks.JSEncodeURIComponent) {
 				encoded = true
 			}
 		}

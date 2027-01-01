@@ -100,7 +100,7 @@ func deserializationJSImport(m *sourceModule, at, fn *sitter.Node) (module, name
 		return
 	}
 	if fn.Kind() == "member_expression" {
-		if mod, member, ok := requireBinding(m, fn); ok && !shadowed(at, "require", m.src) && !bindingReassigned(m, "require") {
+		if mod, member, ok := requireBinding(m, fn); ok && !shadowed(at, analysispacks.JSRequire, m.src) && !bindingReassigned(m, analysispacks.JSRequire) {
 			return mod, member, fn
 		}
 		obj, prop := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
@@ -331,7 +331,7 @@ func jsDeserializationTransfer(m *sourceModule, n *sitter.Node) bool {
 	}
 	name := fn.Utf8Text(m.src)
 	root, _, _ := strings.Cut(name, ".")
-	if containsString([]string{"Buffer.from", analysispacks.JSString, "atob", "decodeURIComponent", "decodeURI", "unescape"}, name) &&
+	if containsString([]string{analysispacks.JSBuffer + ".from", analysispacks.JSString, "atob", "decodeURIComponent", "decodeURI", "unescape"}, name) &&
 		!shadowed(n, root, m.src) && !topLevelBinding(m, root) && !m.bindingWrites().written[root] {
 		return true
 	}

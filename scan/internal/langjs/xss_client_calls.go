@@ -31,7 +31,7 @@ func (f *flow) clientCall(n, fn, args *sitter.Node) (value, bool) {
 		if v, ok := f.tokenClaimCall(n, fn); ok {
 			return v, true
 		}
-		if name == "fetch" && browserGlobal(f.module, n, name) {
+		if name == analysispacks.JSFetch && browserGlobal(f.module, n, name) {
 			return f.clientHTTPValue(f.module, n, args.NamedChild(0), f.browserFetchMethod(args), nil), true
 		}
 		return value{}, false

@@ -179,7 +179,7 @@ func hasFunction(n *sitter.Node) bool {
 	return false
 }
 
-var conversionCallees = map[string]bool{analysispacks.JSString: true, analysispacks.JSNumber: true, "Boolean": true, "parseInt": true, "parseFloat": true, analysispacks.JSJSON + ".stringify": true}
+var conversionCallees = map[string]bool{analysispacks.JSString: true, analysispacks.JSNumber: true, analysispacks.JSBoolean: true, analysispacks.JSParseInt: true, analysispacks.JSParseFloat: true, analysispacks.JSJSON + ".stringify": true}
 
 // onlyAnswerCalls reports a branch whose every call is a response method by
 // name (res.status(400).json(...)); selection only.

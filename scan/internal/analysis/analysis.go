@@ -255,6 +255,10 @@ type AnalysisReport struct {
 	Applications []Application `json:"applications,omitempty"`
 	// SensitiveFields says which list of sensitive field names was used.
 	SensitiveFields *sensitivefields.Summary `json:"sensitive_fields,omitempty"`
+	// PackageFolders lists each relative folder of the scanned tree that has a
+	// package file ("." for the top folder), sorted and unique. Nil is a report
+	// from a build before this field; a new report always has a non-nil slice.
+	PackageFolders []string `json:"package_folders,omitzero"`
 }
 
 // GuidelinesRef identifies the embedded language analysis guidelines used for a report.

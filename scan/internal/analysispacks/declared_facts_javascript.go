@@ -236,13 +236,14 @@ var NodeTemplateEngines = declare(lang.JavaScript, TagCode, map[string]NodeTempl
 // The call index, summary walker and page reader use the same spellings.
 // Each checks a different set of names.
 const (
-	JSJSON   = "JSON"
-	JSMath   = "Math"
-	JSDate   = "Date"
-	JSNumber = "Number"
-	JSString = "String"
-	JSObject = "Object"
-	JSArray  = "Array"
+	JSJSON    = "JSON"
+	JSMath    = "Math"
+	JSDate    = "Date"
+	JSNumber  = "Number"
+	JSString  = "String"
+	JSObject  = "Object"
+	JSArray   = "Array"
+	JSBoolean = "Boolean"
 )
 
 // JSBuiltinObject names a candidate global receiver for a method call.
@@ -253,6 +254,51 @@ type JSBuiltinObject struct{}
 var JSBuiltinObjects = declare(lang.JavaScript, tagNameResolution, map[string]JSBuiltinObject{
 	JSJSON: {}, JSMath: {}, JSDate: {}, JSNumber: {},
 	JSString: {}, JSObject: {}, JSArray: {},
+})
+
+// JSSummaryGlobal names a global a callable summary may read as a constant.
+type JSSummaryGlobal struct{}
+
+// JSSummaryGlobals supplies candidates. The reader checks bindings and
+// writes. A call on one of these objects still needs its own rule.
+var JSSummaryGlobals = declare(lang.JavaScript, tagLanguageGlobal, map[string]JSSummaryGlobal{
+	JSMath: {}, JSJSON: {}, JSNumber: {}, JSString: {}, JSBoolean: {},
+	JSArray: {}, JSObject: {}, JSDate: {}, "Infinity": {}, "NaN": {},
+})
+
+// These names also occur in other readers. In particular, the Map
+// constructor has a different name from the array method map.
+const (
+	JSBuffer             = "Buffer"
+	JSMapConstructor     = "Map"
+	JSReflect            = "Reflect"
+	JSRegExp             = "RegExp"
+	JSSetConstructor     = "Set"
+	JSURL                = "URL"
+	JSURLSearchParams    = "URLSearchParams"
+	JSConsole            = "console"
+	JSEncodeURI          = "encodeURI"
+	JSEncodeURIComponent = "encodeURIComponent"
+	JSFetch              = "fetch"
+	JSParseFloat         = "parseFloat"
+	JSParseInt           = "parseInt"
+	JSRequire            = "require"
+)
+
+// JSPageGlobal names a global that can supply a page name.
+type JSPageGlobal struct{}
+
+// JSPageGlobals lists candidates for the page reader. Imports and
+// local bindings still determine what a name means at a call.
+var JSPageGlobals = declare(lang.JavaScript, tagLanguageGlobal, map[string]JSPageGlobal{
+	JSJSON: {}, JSObject: {}, JSArray: {}, JSString: {},
+	JSNumber: {}, JSMath: {}, JSPromise: {}, JSConsole: {},
+	NodeProcess: {}, JSBuffer: {}, JSURL: {}, JSURLSearchParams: {},
+	JSDate: {}, JSRegExp: {}, JSMapConstructor: {}, JSSetConstructor: {},
+	"WeakMap": {}, JSReflect: {}, "Symbol": {}, "Error": {},
+	"Intl": {}, "BigInt": {}, JSEncodeURIComponent: {}, JSEncodeURI: {},
+	"escape": {}, JSRequire: {}, JSFetch: {}, JSSetTimeout: {},
+	JSParseInt: {}, JSParseFloat: {}, JSBoolean: {}, "structuredClone": {},
 })
 
 // These receiver labels must match the JavaScript call index exactly.

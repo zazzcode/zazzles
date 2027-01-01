@@ -120,9 +120,9 @@ func (s *moduleSet) convertedTo(ts []analysis.Evidence) string {
 		switch {
 		case strings.HasPrefix(text, analysispacks.JSJSON+".parse("):
 			typ = ""
-		case strings.HasPrefix(text, analysispacks.JSNumber+"(") && native(t, analysispacks.JSNumber), strings.HasPrefix(text, "parseInt(") && native(t, "parseInt"), strings.HasPrefix(text, "parseFloat(") && native(t, "parseFloat"):
+		case strings.HasPrefix(text, analysispacks.JSNumber+"(") && native(t, analysispacks.JSNumber), strings.HasPrefix(text, analysispacks.JSParseInt+"(") && native(t, analysispacks.JSParseInt), strings.HasPrefix(text, analysispacks.JSParseFloat+"(") && native(t, analysispacks.JSParseFloat):
 			typ = "number"
-		case strings.HasPrefix(text, "Boolean(") && native(t, "Boolean"):
+		case strings.HasPrefix(text, analysispacks.JSBoolean+"(") && native(t, analysispacks.JSBoolean):
 			typ = "boolean"
 		case t.Kind == "string_conversion", bareTemplate.MatchString(text), strings.HasPrefix(text, analysispacks.JSString+"(") && native(t, analysispacks.JSString):
 			typ = "string"

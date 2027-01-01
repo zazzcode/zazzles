@@ -136,52 +136,64 @@ func loadCapture(path string, b *budget) (capture, error) {
 // loadCaptureBytes also returns the validated findings bytes, so a reader
 // that needs more saved fields decodes the same bytes the capture came from.
 func loadCaptureBytes(path string, b *budget) (capture, []byte, error) {
-	var c capture
 	raw, err := readBundle(path, b)
 	if err != nil {
-		return c, nil, err
+		return capture{}, nil, err
 	}
+	c, err := decodeCaptureBytes(raw.findings, raw.manifest, false, b)
+	if err != nil {
+		return capture{}, nil, err
+	}
+	return c, raw.findings, nil
+}
+
+func decodeCaptureBytes(rawFindings, rawManifest []byte, requireCards bool, b *budget) (capture, error) {
+	var c capture
 	// The version of the findings comes first: a report of another version
 	// gets the one message, not a failure on a detail that hides the reason.
-	header := reportHeaderError(raw.findings)
+	header := reportHeaderError(rawFindings)
 	if reportversion.IsRescan(header) {
-		return c, nil, fmt.Errorf("invalid_schema: %w", header)
+		return c, fmt.Errorf("invalid_schema: %w", header)
 	}
-	if raw.manifest != nil {
-		m, err := decodeManifest(raw.manifest, b)
+	if rawManifest != nil {
+		m, err := decodeManifest(rawManifest, b)
 		if err != nil {
-			return c, nil, err
+			return c, err
 		}
-		if m.Artifact.Bytes != int64(len(raw.findings)) || m.Artifact.Digest != digest(raw.findings) {
-			return c, nil, errors.New("digest_mismatch: fixed artifact bytes differ")
+		if m.Artifact.Bytes != int64(len(rawFindings)) || m.Artifact.Digest != digest(rawFindings) {
+			return c, errors.New("digest_mismatch: fixed artifact bytes differ")
 		}
 		c.manifest = &m
-		c.manifestDigest = digest(raw.manifest)
+		c.manifestDigest = digest(rawManifest)
 		c.findingsDigest = m.Artifact.Digest
 	} else {
-		c.findingsDigest = digest(raw.findings)
+		c.findingsDigest = digest(rawFindings)
 	}
-	c.report, err = decodeCheckedReport(raw.findings, header, b)
+	var err error
+	c.report, err = decodeCheckedReport(rawFindings, header, b)
 	if err != nil {
-		return c, nil, err
+		return c, err
+	}
+	if requireCards && (c.report.SharedCode == nil || c.report.SharedCode.Cards == nil) {
+		return c, ErrScanNeedsCards
 	}
 	c.index, err = index(c.report)
 	if err != nil {
-		return c, nil, err
+		return c, err
 	}
 	if err := validateLoggingEvidence(c.manifest, c.report, c.index); err != nil {
-		return c, nil, err
+		return c, err
 	}
 	c.items, c.counts, err = project(c.report, c.index, c.manifest, c.findingsDigest, b)
 	if err != nil {
-		return c, nil, err
+		return c, err
 	}
 	if c.manifest != nil {
 		if err := validateManifest(*c.manifest, c.report, c.index, c.counts); err != nil {
-			return c, nil, err
+			return c, err
 		}
 	}
-	return c, raw.findings, nil
+	return c, nil
 }
 
 // Inspect projects saved records into an independent, read-only intake.

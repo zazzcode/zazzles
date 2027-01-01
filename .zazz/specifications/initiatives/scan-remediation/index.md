@@ -8,10 +8,12 @@
 ## What it is
 
 After a Code Scan, the owner sorts shared code and routes into phases on a page. Agents write a short specification for each,
-and the fix waits for the owner's yes. Each phase goes to production alone, and the next scan checks off what is gone.
+and the fix waits for the owner's yes. Phases are ordered batches of work to implement in sequence (release cadence is the
+owner's choice), and each later scan plus Agent verification checks off what is gone.
 
 The reasons and the owner's decisions stand in the [proposal](../../../proposals/code-scan-remediation-plan.md). The
-[implementation plan](implementation-plan.md) has the shared rules and the order of the work.
+[implementation plan](implementation-plan.md) has the shared rules and the order of the work, and the
+[workflow guide](workflow.md) outlines the phase, worktree, and two-PR flow.
 
 ## Scope
 
@@ -41,6 +43,7 @@ The reasons and the owner's decisions stand in the [proposal](../../../proposals
 | First recorded | Document |
 | --- | --- |
 | 2027-01-01 | [00 — One folder for the plans of both tools](00-plans-folder.md) |
+| 2027-01-01 | [Workflow guide](workflow.md) |
 | 2026-12-31 | [01 — The plan](01-plan-record.md) |
 | 2026-12-31 | [02 — The work file and its commands](02-work-file-and-commands.md) |
 | 2026-12-31 | [03 — The page](03-plan-page.md) |

@@ -15,25 +15,22 @@ The owner opens one file in a browser, makes phases, and later sees on the same 
 | View | What it is for | Mockup |
 |---|---|---|
 | **Choose** (03a) | The counts of each part, all items, phases, groups, filters, the suggestion | [Own phases](mockups/own-phases-juice-shop.html) |
-| **Plan** (03a without, 03b with progress) | For each phase: specifications, fixes that stand alone, fixes on shared code, release and scan | The same, "Show the plan", and [in progress](mockups/tiered-plan-maple-shop-in-progress.html) |
+| **Plan** (03a without, 03b with progress) | For each phase: specifications, fixes that stand alone, fixes on shared code, and scan again (release cadence is the owner's choice) | The same, "Show the plan", and [in progress](mockups/tiered-plan-maple-shop-in-progress.html) |
 
 `remediate scan-plan make` and each `set` draw it from plan, phases and work file. The [proposal](../../../proposals/code-scan-remediation-plan.md#choose-the-first-page) says what stands on it, and the [standard of the page](../../../standards/remediation-plan-page.md) how it looks.
 **Why one file:** the browser remembers the chosen JSON file for a page, and the owner has one link.
 
 ### D-2: Saving
 
-- **One button, "Initialize plan", makes `remediation-phases.json`** (owner, 2027-01-01: it was not obvious that a place has to be chosen). It stands near the top, above the filters and checkboxes. From the first item in a phase until the file is saved it pulses, its box is yellow and stays in view while the page scrolls, and it stands still for a person who asked their system for less motion. Beside it stand the reason, and three steps: click, go to the folder, save. The click also copies the folder, because a Mac hides one that starts with a dot.
-  ![Before the first save: a pulsing button in a yellow box, with three steps](mockups/initialize-plan-before.png)
-- **After that it is grey and says "Plan initialized"** (owner, 2027-01-01). That needs a write that worked: when the first one fails, the button stays as it was. Each change is written at once, and a green line says "Saved to … at …". A yellow one says that a change is not in the file. The bar at the bottom repeats it, and "Save to another file" is a button of its own.
-  ![After the first save: a grey button in a green box](mockups/initialize-plan-after.png)
-- **A file that is there already is opened** with its own button, "Open a saved file". When the browser does not allow writing to it, nothing is opened, and the phases and the file chosen before stay as they are. A browser empties a file that is chosen for saving, so the page says this beside the button.
-- **Replaced phases come back with one click.** "Open a saved file", the suggestion, and "the file" as the answer below replace all phases. The page keeps the old ones in the browser and shows "Bring back the phases from before" with their number. A second click changes back.
+- **One button, "Initialize plan", makes `remediation-phases.json`** (owner, 2027-01-01: it was not obvious that a place has to be chosen). It sits in a clean two-tier saving panel near the top, above the filters and checkboxes: a header row with a status dot, short bold status (`Not saved to a file yet`), calm one-line subtitle, and a compact top-right undo button; an uncluttered action row (`Initialize plan` + `Open existing file`); and a quiet setup footer with a copyable `.zazzles/plans/scan/` path pill, inline `Copy` button, and a concise OS-aware dialog hint (on Mac: `⇧⌘G` + paste). From the first item in a phase until the file is saved, `Initialize plan` pulses, the panel is yellow and stays in view while the page scrolls (below the fixed bottom bar's z-index), and it stands still for a person who asked their system for less motion. The click also copies the folder path (using the full local directory from `location.pathname` when opened over `file://`, without baking any local path into the HTML file).
+- **After the first save that worked, the yellow panel collapses to a calm green bar** showing `Auto-saving to remediation-phases.json · HH:MM:SS` with quiet `Open existing file` and `Change file` actions (the setup footer and pulsing `Initialize plan` button hide). If the first write fails, the yellow panel and `Initialize plan` button stay as they were. Any unsaved state shows `Your plan choices are NOT saved. See the yellow box above.` in the bottom bar.
+- **A file that is there already is opened** with its own button, `Open existing file`. When the browser does not allow writing to it, nothing is opened, and the phases and the file chosen before stay as they are.
+- **Replaced phases come back with one click.** `Open existing file`, the suggestion, and "the file" in a conflict prompt replace all phases. The page keeps the old ones in the browser and shows a compact, low-emphasis `↩ Undo (N)` button on the top-right of the saving bar. A second click changes back.
 - **Nothing is written when the page is opened.** The browser remembers the phases, the chosen file, and the text that it wrote last.
 - **Before each write the page reads the file.** When it is neither empty nor what this browser wrote last, and has other phases, the page stops and asks which ones count: the file, or this page. Until then it writes nothing.
-- A browser that cannot write to a chosen file gets a download button. After a download the line is green, and it turns yellow with the next change.
-- When the browser refuses a file that was chosen before, "Save to another file" stays possible.
+- A browser that cannot write to a chosen file gets a `Download phases JSON` button and download-and-move instructions in the footer. After a download the bar is green, and it turns yellow with the next change.
+- When the browser refuses a file that was chosen before, `Change file` stays possible.
 - The file is refused as a whole when it is of another plan, has an unknown item or an item in two phases. It is not changed then.
-- The page shows the folder for the file, with a button that copies it.
 - The form of the file is [02 D-1](02-work-file-and-commands.md#d-1-the-two-files). The page writes no finding and no address into it.
 
 ### D-3: Once work began
@@ -80,8 +77,8 @@ All tests are new, and the page tests of Audit pass unchanged.
 | 4 | A name with HTML, a script or a wrong address is shown as text or refused | `TestScanPlanPageHostileText` |
 | 5 | The page allows no address of a network, and the checksum of its script is right | `TestScanPlanPageLoadsNothing` |
 | 6 | In a browser: three phases, a reload, a file that is newer, a deleted file and a file of another plan behave as in D-2 | A test in a headless browser, and by hand in Chrome from the disk |
-| 6a | The button pulses only while there is a choice and no file, it is grey and the steps are gone after the first save, and both come back when the file is gone. A first write that fails leaves the button as it was | The same |
-| 6b | A file that the browser does not allow to write is not opened, and the file chosen before keeps its phases. The phases before "Open a saved file" and before the suggestion come back with one click, in the page and in the file, also after the same click twice. "Show the plan" and "Back to the phases" go there and back | The same |
+| 6a | `Initialize plan` pulses only while there is a choice and no file; after the first save it collapses to the green auto-saving bar without the setup footer, and both return when the file is gone. A first write that fails leaves the yellow panel and button as they were | The same |
+| 6b | A file that the browser does not allow to write is not opened, and the file chosen before keeps its phases. The phases before `Open existing file` and before the suggestion come back with one click on `↩ Undo (N)`, in the page and in the file, also after the same click twice. "Show the plan" and "Back to the phases" go there and back | The same |
 | 6c | Without the function for saving: after a download nothing is called open until the next change | The same |
 | 7 | An item with a merged fix cannot be moved. One with an open specification can, and keeps its pull request | `TestMergedItemStays` |
 | 8 | After some work the page shows each state of both pull requests, each answer and each decision | `TestScanPlanPageAfterTheWork` |

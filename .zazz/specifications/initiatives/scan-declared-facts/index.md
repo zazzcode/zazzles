@@ -67,6 +67,7 @@ The plan has [why](implementation-plan.md#why-we-need-this), with an example of 
 | 2027-01-01 | [83 — JavaScript and TypeScript logger options](83-js-log-options.md) |
 | 2027-01-01 | [84 — Morgan format names in JavaScript and TypeScript](84-morgan-formats.md) |
 | 2027-01-01 | [85 — Python decorators and base classes](85-python-class-names.md) |
+| 2027-01-01 | [86 — Python regular expression flags](86-python-regex-flags.md) |
 | 2026-12-31 | [59 — JavaScript and TypeScript callbacks](59-js-callbacks.md) |
 | 2026-12-31 | [60 — Java inherited method names](60-java-object-methods.md) |
 | 2026-12-31 | [61 — Java HTTP entries and their parameters](61-java-http.md) |

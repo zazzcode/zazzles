@@ -10,11 +10,6 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-var pyMutatingCollectionMethods = map[string]bool{
-	"add": true, "update": true, "append": true, "extend": true, "insert": true,
-	"pop": true, "remove": true, "discard": true, "clear": true, "setdefault": true,
-}
-
 func pythonCollectionMutated(m *pythonModule, name string) bool {
 	mutated := false
 	pyWalk(m.tree.RootNode(), func(n *sitter.Node) {
@@ -33,8 +28,8 @@ func pythonCollectionMutated(m *pythonModule, name string) bool {
 			fn := n.ChildByFieldName("function")
 			if fn != nil && fn.Kind() == "attribute" {
 				obj, attr := fn.ChildByFieldName("object"), fn.ChildByFieldName("attribute")
-				if obj != nil && attr != nil && obj.Kind() == "identifier" && pyText(m, obj) == name && pyMutatingCollectionMethods[pyText(m, attr)] {
-					mutated = true
+				if obj != nil && attr != nil && obj.Kind() == "identifier" && pyText(m, obj) == name {
+					_, mutated = analysispacks.PythonReceiverWrites.Get(pyText(m, attr))
 				}
 			}
 		}

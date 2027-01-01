@@ -221,6 +221,23 @@ func checkJSExitLookup[T any](t *testing.T, table *Table[T], want []string) {
 	}
 }
 
+// TestJSReceiverWriteLookup keeps the exact positive set independent of the
+// read list. A miss such as sort must stay a miss even if it can change an array.
+func TestJSReceiverWriteLookup(t *testing.T) {
+	want := []string{"add", "clear", "copyWithin", "delete", "fill", "pop", "push", "set", "shift", "splice", "unshift"}
+	if got := JSReceiverWrites.Names(); !slices.Equal(got, want) {
+		t.Errorf("receiver writes = %q, want %q", got, want)
+	}
+	for _, name := range append(want, "", "sort", "includes", "copywithin", "Push", "pushAll", "rows.push", "Object.assign") {
+		if _, ok := JSReceiverWrites.Get(name); ok != slices.Contains(want, name) {
+			t.Errorf("membership of %q = %t", name, ok)
+		}
+		if n := testing.AllocsPerRun(100, func() { JSReceiverWrites.Get(name) }); n != 0 {
+			t.Errorf("lookup of %q allocated %g times, want zero", name, n)
+		}
+	}
+}
+
 // TestJSReceiverReadLookup checks exact names and misses together because both paths
 // run as the reader builds its write cache.
 func TestJSReceiverReadLookup(t *testing.T) {

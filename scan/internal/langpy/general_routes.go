@@ -520,12 +520,13 @@ func verbTexts(m *pythonModule, items []*sitter.Node) []string {
 	return out
 }
 
-// languageModules and clientModules take a path and sometimes a function, and register
-// nothing: os.path.join('/a', f), session.post('/a', hook).
-var (
-	languageModules = map[string]bool{"os": true, "io": true, "shutil": true, "pathlib": true, "posixpath": true, "glob": true, "subprocess": true, "re": true, "functools": true, "threading": true, "logging": true, "tempfile": true, analysispacks.PythonOpen: true, "print": true}
-	clientModules   = map[string]bool{"requests": true, "httpx": true, "urllib": true, "urllib3": true}
-)
+// Calls on these modules can take a path and a function without registering a route.
+var languageModules = map[string]bool{"os": true, "io": true, "shutil": true, "pathlib": true, "posixpath": true, "glob": true, "subprocess": true, "re": true, "functools": true, "threading": true, "logging": true, "tempfile": true, analysispacks.PythonOpen: true, "print": true}
+
+func isClientModule(root string) bool {
+	_, ok := analysispacks.PythonClientModules.Get(root)
+	return ok
+}
 
 func (s *pythonSet) noRouteCall(m *pythonModule, call *sitter.Node) bool {
 	fn := call.ChildByFieldName("function")
@@ -539,7 +540,7 @@ func (s *pythonSet) noRouteCall(m *pythonModule, call *sitter.Node) bool {
 	} else if d, ok := s.definition(m, fn); ok && d.node.Kind() == "function_definition" && (call.Parent() == nil || call.Parent().Kind() != "decorator") {
 		return true // a function of the project: what it does with the path is in its code
 	}
-	if languageModules[root] || clientModules[root] {
+	if languageModules[root] || isClientModule(root) {
 		return true
 	}
 	if fn.Kind() != "attribute" {
@@ -557,7 +558,7 @@ func (m *pythonModule) clientObjects() map[string]bool {
 	m.clients = map[string]bool{}
 	var locals []string
 	for local, imp := range m.imports {
-		if clientModules[strings.Split(imp.module, ".")[0]] {
+		if isClientModule(strings.Split(imp.module, ".")[0]) {
 			locals = append(locals, local)
 		}
 	}

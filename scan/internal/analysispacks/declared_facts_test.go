@@ -64,6 +64,8 @@ func expectedDeclaredCounts() map[string]int {
 
 		"javascript/sql/JSSQLMethod": 7,
 
+		"javascript/receiver_write/JSReceiverWrite": 11,
+
 		"javascript/receiver_read/JSReceiverRead": 18,
 		"javascript/callback/JSCallback":          26,
 
@@ -112,6 +114,11 @@ func expectedDeclaredCounts() map[string]int {
 
 		"python/control_flow/PythonExitCall": 4,
 
+		"python/client_module/PythonClientModule": 4,
+
+		"python/receiver_write/PythonReceiverWrite":  10,
+		"python/receiver_write/PythonStoredArgument": 3,
+
 		"python/setting/PythonRegexFlag": 10,
 
 		"python/logging/PythonLogMethod": 12,
@@ -147,6 +154,7 @@ func expectedDeclaredCounts() map[string]int {
 // Only categories with a meaning across families belong here. The readers never consult this set.
 var sharedCategories = map[Tag]bool{
 	tagCallback:          true,
+	tagClientModule:      true,
 	tagContentEffect:     true,
 	tagControlFlow:       true,
 	tagIndependentResult: true,
@@ -156,6 +164,7 @@ var sharedCategories = map[Tag]bool{
 	tagSetting:           true,
 	TagNumericResult:     true,
 	tagReceiverRead:      true,
+	tagReceiverWrite:     true,
 }
 
 var sharedCategoryName = regexp.MustCompile("^[a-z]+(_[a-z]+)*$")
@@ -183,9 +192,13 @@ func TestDeclaredCategories(t *testing.T) {
 		tag           Tag
 		shared, valid bool
 	}{
+		{lang.Python, tagClientModule, true, true},
+		{lang.Python, tagClientModule, false, false},
 		{lang.Python, tagControlFlow, true, true},
 		{lang.JavaScript, tagReceiverRead, true, true},
 		{lang.JavaScript, tagReceiverRead, false, false},
+		{lang.JavaScript, tagReceiverWrite, true, true},
+		{lang.JavaScript, tagReceiverWrite, false, false},
 		{lang.Python, TagCommand, false, true},
 		{lang.Python, TagCommand, true, false},
 		{lang.Python, "unknown_category", false, false},

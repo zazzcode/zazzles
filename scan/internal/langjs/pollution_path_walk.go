@@ -298,8 +298,8 @@ func pollutionLastPart(m *sourceModule, index *sitter.Node, parts string, consum
 		index = unwrapTS(localInitializer(m, index, index.Utf8Text(m.src)))
 	}
 	text := compactPollutionText(index, m.src)
-	return text == parts+"["+parts+".length-1]" || text == parts+".pop()" ||
-		consumed && (text == parts+"[0]" || text == parts+".shift()")
+	return text == parts+"["+parts+".length-1]" || text == parts+"."+analysispacks.JSPop+"()" ||
+		consumed && (text == parts+"[0]" || text == parts+"."+analysispacks.JSShift+"()")
 }
 
 func pollutionPathFinal(m *sourceModule, body, loop *sitter.Node, cursor, key, parts string) *sitter.Node {

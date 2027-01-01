@@ -60,7 +60,7 @@ func (s *moduleSet) participationEvidence(m *sourceModule, p handlerParams, sel 
 				return
 			}
 			f := push.ChildByFieldName("function")
-			if f == nil || f.Kind() != "member_expression" || memberName(m, f) != "push" {
+			if f == nil || f.Kind() != "member_expression" || memberName(m, f) != analysispacks.JSPush {
 				return
 			}
 			args := push.ChildByFieldName("arguments")

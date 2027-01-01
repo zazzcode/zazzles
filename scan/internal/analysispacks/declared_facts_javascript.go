@@ -591,6 +591,25 @@ const (
 	JSSome = "some"
 )
 
+const (
+	// JSPush also identifies the arguments appended to a list.
+	JSPush = "push"
+	// JSPop also selects the last part of a list.
+	JSPop = "pop"
+	// JSShift also selects the first part of a list.
+	JSShift = "shift"
+)
+
+// JSReceiverWrite names a method that changes a collection in the constant collection check.
+type JSReceiverWrite struct{}
+
+// JSReceiverWrites tests the property name after the reader matches the receiver.
+// Assignments and Object.assign have separate syntax checks.
+var JSReceiverWrites = declare(lang.JavaScript, tagReceiverWrite, map[string]JSReceiverWrite{
+	JSPush: {}, "unshift": {}, "splice": {}, JSPop: {}, JSShift: {},
+	"fill": {}, "copyWithin": {}, "add": {}, "set": {}, "delete": {}, "clear": {},
+})
+
 // JSReceiverRead is a method the route reader treats as leaving its receiver unchanged.
 type JSReceiverRead struct{}
 

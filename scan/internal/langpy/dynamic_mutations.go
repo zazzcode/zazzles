@@ -111,7 +111,9 @@ func (s *pythonSet) indexStaticMutations() {
 				if root != nil && m.vars[pyText(m, root)] != nil {
 					method := pyText(m, fn.ChildByFieldName("attribute"))
 					switch method {
-					case "append", "extend", "insert", "pop", "clear", "update", "setdefault", "remove", analysispacks.PythonSort, "reverse":
+					case analysispacks.PythonAppend, analysispacks.PythonExtend, analysispacks.PythonInsert, analysispacks.PythonPop,
+						analysispacks.PythonClear, analysispacks.PythonUpdate, analysispacks.PythonSetDefault, analysispacks.PythonRemove,
+						analysispacks.PythonSort, "reverse":
 						mark(pyText(m, root))
 					}
 				}

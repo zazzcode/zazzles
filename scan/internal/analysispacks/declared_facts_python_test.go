@@ -271,3 +271,19 @@ func TestPythonClassNames(t *testing.T) {
 		t.Error("contextlib accepted for bases")
 	}
 }
+
+func TestPythonRegexFlagRows(t *testing.T) {
+	checkPythonFinalNames(t, PythonRegexFlags, "re.I re.X re.A re.S re.M re.IGNORECASE re.VERBOSE re.ASCII re.DOTALL re.MULTILINE")
+	for _, tc := range []struct {
+		name, want string
+	}{
+		{"re.I", "i"}, {"re.X", "x"}, {"re.A", "a"}, {"re.S", "s"}, {"re.M", "m"},
+		{"re.IGNORECASE", "i"}, {"re.VERBOSE", "x"}, {"re.ASCII", "a"}, {"re.DOTALL", "s"}, {"re.MULTILINE", "m"},
+		{"I", ""}, {"re.i", ""}, {"re.I2", ""}, {"rx.I", ""}, {" re.I", ""}, {"re.S|re.M", ""},
+	} {
+		got, ok := PythonRegexFlags.Get(tc.name)
+		if string(got) != tc.want || ok != (tc.want != "") {
+			t.Errorf("%q returned %q, %t, want %q, %t", tc.name, string(got), ok, tc.want, tc.want != "")
+		}
+	}
+}

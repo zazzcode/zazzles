@@ -10,10 +10,6 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-// pythonRegexFlags maps re flag names to the classifier's flag letters.
-var pythonRegexFlags = map[string]string{"re.I": "i", "re.IGNORECASE": "i", "re.X": "x", "re.VERBOSE": "x", "re.A": "a", "re.ASCII": "a",
-	"re.S": "s", "re.DOTALL": "s", "re.M": "m", "re.MULTILINE": "m"}
-
 // regexMatch models re.match/fullmatch/search(<literal>, subject[, flags]):
 // the match object holds substrings of the subject, so it keeps the
 // subject's paths with a regex_match transfer.
@@ -40,11 +36,11 @@ func (f *pythonFlow) regexMatch(n *sitter.Node, q string, nodes []*sitter.Node, 
 			text = pyText(m, nodes[2].ChildByFieldName("value"))
 		}
 		for _, part := range strings.Split(text, "|") {
-			letter, known := pythonRegexFlags[strings.TrimSpace(part)]
+			letter, known := analysispacks.PythonRegexFlags.Get(strings.TrimSpace(part))
 			if !known {
 				return pythonValue{}, false
 			}
-			flags += letter
+			flags += string(letter)
 		}
 	}
 	v := pyTransfer(values[1], m.evidence("regex_match", n))

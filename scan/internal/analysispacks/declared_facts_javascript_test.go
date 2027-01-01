@@ -328,3 +328,20 @@ func TestJSExpressVerbs(t *testing.T) {
 		}
 	}
 }
+
+func TestJSNextMethods(t *testing.T) {
+	want := map[string]JSNextMethod{"GET": 0, "HEAD": 1, "POST": 2, "PUT": 3, "PATCH": 4, "DELETE": 5, "OPTIONS": 6}
+	keys := []string{"DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"}
+	if got := JSNextMethods.Names(); !slices.Equal(got, keys) {
+		t.Errorf("method names %q, want %q", got, keys)
+	}
+	for _, name := range append(keys, "get", "GET ", "DEL", "ALL", "TRACE", "default", "") {
+		rank, present := want[name]
+		if pos, ok := JSNextMethods.Get(name); pos != rank || ok != present {
+			t.Errorf("%q = %d, %t, want %d, %t", name, pos, ok, rank, present)
+		}
+		if n := testing.AllocsPerRun(100, func() { JSNextMethods.Get(name) }); n != 0 {
+			t.Errorf("%q lookup made %v allocations", name, n)
+		}
+	}
+}

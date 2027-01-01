@@ -726,3 +726,18 @@ var JSExpressVerbs = declare(lang.JavaScript, tagEntry, map[string]JSExpressVerb
 	"all":        {Method: "ALL"},
 	JSExpressUse: {Method: "USE"},
 })
+
+// JSNextMethod is the zero-based position of a named App Router method.
+type JSNextMethod uint8
+
+// JSNextMethods gives analysis order for exact Next.js method exports.
+// The route inventory uses the same names in source order.
+var JSNextMethods = declare(lang.JavaScript, tagEntry, map[string]JSNextMethod{
+	"GET":     0,
+	"HEAD":    1,
+	"POST":    2,
+	"PUT":     3,
+	"PATCH":   4,
+	"DELETE":  5,
+	"OPTIONS": 6,
+})

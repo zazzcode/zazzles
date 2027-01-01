@@ -46,8 +46,8 @@ The Agent asks for the plan and saves each step with one command. It never reads
 ```
 
 - **`spec` and `fix` are the entry of Audit:** the type `Request` of `internal/remediationplan`, with its states, its form of an address and its check. `unit` is `spec` or `fix`. **Why:** one reader and one set of words for both tools.
-- **A specification is never `ready`,** because Audit's check asks for passed tests there, and a page of Markdown has none. `approved` stands in its place.
-- **`approved`** has the day of the owner's yes, and the SHA-256 of the specification that the owner read. So a yes counts only for that text. When the text changes, `check` says that the yes is missing.
+- **A specification without a test is never `ready`,** because Audit's check asks for passed tests there, and a page of Markdown has none. `approved` stands in its place. When [nothing is repaired and a test is added](04-specification-and-two-pull-requests.md#d-2-the-way-of-one-item), its `tests` say `not_run` until then, and with `passed` it becomes `ready`.
+- **`approved`** has the day of the owner's yes, and the SHA-256 of the specification that the owner read. So a yes counts only for that text. When the text changes, `check` says that the yes is missing. A step `answers` that changes an answer after the yes empties `approved`, so a repair never becomes "not real" without the owner.
 - **`second_fix`** is one more entry of the same form, for a [repair that needs two releases](../../../proposals/code-scan-remediation-plan.md#each-phase-goes-to-production-alone). Its note says what it does. Most items have none. The page shows an open one in the next phase, and after the last phase in a list of its own.
 - **`answers`** has one for each finding and Review item, by its short id:
 
@@ -60,13 +60,13 @@ The Agent asks for the plan and saves each step with one command. It never reads
 
 - The proof stays in the [review log](../../../../agent/assets/remediate/references/review-log.md), which is private and not in Git.
 - **`decisions`:** `for` is `item` or `project`. An empty answer is an open question.
-- **`scans`** has one entry for each later scan, in their order. [05](05-phases-scans-and-decisions.md#d-2-what-a-new-scan-says-about-a-finding) fills it, and the form is part of this schema from the start. `merged` has the items whose fixes were all merged at that time:
+- **`scans`** has one entry for each later scan, in their order. [05](05-phases-scans-and-decisions.md#d-2-what-a-new-scan-says-about-a-finding) fills it, and the form is part of this schema from the start. `merged` has the items whose fixes were all merged at that time. A second fix that is `closed` or `not_made` is not waited for. In `looked`, `file` is where the Agent looked:
 
 ```json
 {"read_at": "2027-01-11T09:00:00Z", "commit": "c41e…", "findings_sha256": "a90b…",
  "files": [{"path": "routes/login.ts", "sha256": "55d1…"}], "merged": ["entry:.:POST /login"],
  "found": ["F-8"], "gone": ["F-7"], "unclear": ["F-9"], "not_read": [],
- "looked": [{"finding": "F-9", "result": "gone", "note": "The line went into lib/log.ts:12, without the password."}],
+ "looked": [{"finding": "F-9", "result": "gone", "file": "lib/log.ts", "note": "The line went to lib/log.ts:12, without the password."}],
  "new": [{"type": "sql-injection", "status": "confirmed_vulnerability", "item": "", "name": "GET /search", "file": "routes/search.ts", "line": 12}]}
 ```
 
@@ -81,9 +81,11 @@ Go works out how each finding is settled, and nobody can write it:
 | `not_real` | The answer is `no_change`, and the specification has the owner's yes and is merged. One that lies in a private place needs only the yes |
 | `no_repair` | The answer is `no_repair`. The owner said so, so nothing more is needed |
 
-`gone` counts from the scan, or from `looked` where the scan says `unclear`. When a later scan finds it again, it is open again.
+`gone` counts from the scan, or from `looked` where the scan says `unclear`. When a later scan finds it again, it is open again. **`looked` still holds** when a later scan says `unclear` again, and the file of the finding and the one in `looked` have the same digest as then.
 
-**An item is done** when each finding is settled and no pull request of it is open. A protection has no finding: it is done when its fix is merged and a later scan names it in `merged`. What that scan still finds stays open in the items of the routes. A route is checked off when all its items are done. `left_open` settles nothing. Before 05 there are no scans, so nothing is `repaired` or `cleared`.
+**A scan counts for an item** when none of its findings is in `not_read`. For a protection these are the findings that it covers. So a scan of one route changes nothing for the others.
+
+**An item is done** when each finding is settled and no pull request of it is open. A protection has no finding: it is done when its fix is merged and a scan that counts for it names it in `merged`. What that scan still finds stays open in the items of the routes. A route is checked off when all its items are done. `left_open` settles nothing. Before 05 there are no scans, so nothing is `repaired` or `cleared`.
 
 **The state of an item,** for `show` and the page. The first that fits:
 
@@ -91,10 +93,11 @@ Go works out how each finding is settled, and nobody can write it:
 |---|---|
 | `done` | As above |
 | `left_open` | Only findings that the owner left open are not settled, and no pull request is open |
-| `look` | Its fixes are merged, a scan came after, and a finding is still found, or `unclear`, or gone without a reason |
-| `merged` | Its fixes are merged, and no scan came after |
-| `second_fix` | The first fix is merged, and the second one is not |
+| `look` | Its fixes are merged, a scan that counts came after, and a finding is still found, or `unclear`, or gone without a reason |
+| `merged` | Its fixes are merged, and no scan that counts came after |
+| `second_fix` | The first fix is merged, and the second one is planned, open or ready |
 | `fix_ready`, `fix_open` | The state of its fix |
+| `specification_ready` | The specification carries a test, and the test passed |
 | `approved` | The yes counts for the specification, and no fix is open |
 | `specification` | It has an entry, and no yes that counts |
 | `not_started` | It has no entry |
@@ -116,22 +119,21 @@ An answer of `show --item`, shortened:
 
 ```json
 {"kind":"plan","plan_sha256":"9f2c…","phases_sha256":"77ab…","work_sha256":"c01d…"}
-{"kind":"item","id":"entry:.:POST /login","number":4,"phase":2,"stands_on":["function:.:lib/hash.ts:hash"],"state":"specification_open","findings":[{"id":"F-7","type":"nosql-injection","file":"routes/login.ts","line":28}]}
+{"kind":"item","id":"entry:.:POST /login","number":4,"phase":2,"stands_on":["function:.:lib/hash.ts:hash"],"state":"specification","findings":[{"id":"F-7","type":"nosql-injection","file":"routes/login.ts","line":28}]}
 ```
 
 **One request for each step.** Each has `"schema": "zazzles.scan.plan-step/v1"`, `item`, and `work_sha256` from `show`, which is empty before the first step:
 
 | `step` | Other fields |
 |---|---|
-| `specification` | `spec_file`, `state`, `url`, `note` |
+| `specification` | `spec_file`, `state`, `url`, `tests`, `note` |
 | `answers` | `answers`, as in the file. It replaces those of the findings that it names |
 | `decision` | `question`, `answer`, `date`, `for`. The same question again replaces its answer |
 | `approve` | `date` and `spec_path`. Go reads that file and writes its SHA-256 |
 | `fix`, `second_fix` | `state`, `url`, `tests`, `note`, and for `open` and `ready` also `spec_path`. Go compares it with the yes |
-| `looked` | `finding`, `result` (`gone` or `found`) and `note`, for one that the last scan calls `unclear` |
+| `looked` | `finding`, `result` (`gone` or `found`), `file` and `note`, for one that the last scan calls `unclear` |
 
 - **`spec_path` is where the file lies now,** and is not saved. The specification stands on a branch of its own until its merge, so it is often in another checkout than the work file, or in a private place. Go asks Git nothing.
-
 - **No lock.** Only the leading Agent writes (R7). When `work_sha256` is not that of the file, `set` refuses, and the Agent asks `show` again. It writes a new file beside the old one and renames it.
 
 *Rejected:* several Agents that write with a lock. It needs a lock file, a counter and a rule for a lock that stays behind, and the files would still conflict in Git.
@@ -168,9 +170,9 @@ All tests are new, and Audit's tests pass unchanged.
 | 4 | A `set` that is refused or interrupted leaves the old file whole | `TestSetIsWholeOrNothing` |
 | 5 | Phases of another plan, an unknown item and an item in two phases are refused as a whole | `TestPhasesAreChecked` |
 | 6 | `check --source` names the item whose file changed, and no other | `TestChangedSourceIsNamed` |
-| 7 | One case for each row of D-2, with a scan as a small fixture. Without one a merged fix is not `repaired`. A covered route goes to its end with an answer (`by`) and without one. An answered Review item of the same kind never settles a repair. `not_real` counts only after the yes | `TestHowAFindingIsSettled` |
-| 7a | One case for each state of an item | `TestStateOfAnItem` |
-| 8 | A specification that changes after the yes is named, and its fix cannot become `ready`. One that lies in another checkout can get its yes there, and `check` calls it `not_here` | `TestYesCountsForOneText` |
+| 7 | One case for each row of D-2, with a scan as a small fixture. Without one a merged fix is not `repaired`. A covered route goes to its end with an answer (`by`) and without one. An answered Review item of the same kind never settles a repair. A second fix that the owner dropped holds nothing open. `not_real` counts only after the yes | `TestHowAFindingIsSettled` |
+| 7a | One case for each state of an item, also with a scan of another route alone | `TestStateOfAnItem` |
+| 8 | A specification that changes after the yes is named, and its fix cannot become `ready`. A changed answer needs a new yes. One that lies in another checkout can get its yes there, and `check` calls it `not_here` | `TestYesCountsForOneText` |
 | 9 | A request with an old `work_sha256` is refused | `TestSetNeedsTheLastState` |
 | 10 | `make --replace` keeps the three old files together, and refuses while a fix is open | `TestTheNextPlan` |
 

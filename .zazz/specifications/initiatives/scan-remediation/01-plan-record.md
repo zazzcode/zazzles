@@ -37,7 +37,7 @@ The result of a scan gets one new list, `package_folders`: each folder of the sc
 
 - **The kind says only what the place is,** and never what was found. An item with only Review items has the same kind as one with a repair.
 - **One exception:** an `entry` whose findings to repair are all Poor practice gives each of them to the first `entry`, in the order of file and line, that has a confirmed finding in the same file. Its Review items stay with it. When no such entry exists, nothing moves. The item that takes them names the other entry point in `also_for`.
-- **One finding of the plan is one place in the code at that home:** one operation and one kind of weakness, as the index already counts them (`homeProblem`). It names its entry points, each with the status there, and has the worst of them. So one line that 116 callers reach has one id, one answer and one row. When one of its records is to repair, it is a finding to repair.
+- **One finding of the plan is one place in the code at that home:** one operation and one kind of weakness, as the index already counts them (`homeProblem`). It names its entry points, each with the status there, and has the worst of them. So one line that 43 routes reach has one id, one answer and one row. When one of its records is to repair, it is a finding to repair.
 - The items depend on the scan alone, never on the phases.
 - A scan without cards gives no plan. The answer says that a new scan is needed.
 
@@ -52,7 +52,7 @@ The result of a scan gets one new list, `package_folders`: each folder of the sc
 | `setting` | part, and what makes the group in the index: the application, or the group of routes | `setting:.:application` |
 | `protection` | part, kind of weakness | `protection:.:missing-authorization` |
 
-- **It has no line, no id of the scan and no result,** because a repair changes all three. The name of a function without one is saved with its line, so the id leaves that name empty. The files of a setting are not in its id either, because they are only the ones with a finding. The name in the box shows them.
+- **It has no line, no id of the scan and no result,** because a repair changes all three. The name comes from `entries[].function.name` or from the function, and not from the name of the entry, which has the line in it. One without a name has an empty name here. The files of a setting are not in its id either, because they are only the ones with a finding. The name in the box shows them.
 - **Names repeat.** In juice-shop 18 names stand for 46 entry points, such as `POST /api/Users` five times. The second one gets ` #2` after its id, in the order of file and line. **The number only tells two boxes of this plan apart.** A later scan is connected by its findings and not by this id ([05](05-phases-scans-and-decisions.md#d-2-what-a-new-scan-says-about-a-finding)).
 - **Findings get a short id** in the plan, `F-1`, `F-2` for those to repair and `R-1`, `R-2` for Review items, in the order of the items. The plan has the long ids of the scan beside it. People and the work file use the short one.
 
@@ -113,13 +113,15 @@ Schema `zazzles.scan.remediation-plan/v1`. A shortened example with made-up valu
     "stands_on": ["function:.:lib/hash.ts:hash"], "same_function": [],
     "suggested_phase": 2, "rework": "likely"
   }],
-  "files": [{"path": "routes/login.ts", "sha256": "7c54…"}]
+  "files": [{"path": "routes/login.ts", "sha256": "7c54…"}],
+  "gaps": [{"kind": "parse_error", "file": "lib/old.ts", "entry_point": ""}]
 }
 ```
 
-- **`entry_points` has every one,** also those without a finding. So the page counts each part, and knows which routes a shared repair finishes. `worst` is `confirmed`, `poor_practice`, `review` or `none`, and counts each finding that names this entry point, also in shared code. `items` has the items of those findings, and so also the one that took its Poor practice. A setting of the whole application and an offered protection stand in no entry point: they have boxes of their own.
+- **`entry_points` has every one,** also those without a finding. So the page counts each part, and knows which routes a shared repair finishes. `worst` is `confirmed`, `poor_practice`, `review` or `none`, and counts each finding that names this entry point, with its status there, also in shared code. `items` has the items of those findings, and so also the one that took its Poor practice. A setting of the whole application and an offered protection stand in no entry point: they have boxes of their own.
 - **`code_sha256`** is the digest of the weak operation as the scan saved it, with each run of white space as one space. [05](05-phases-scans-and-decisions.md#d-2-what-a-new-scan-says-about-a-finding) finds the place again by it, also when its line moved.
 - **`files`** has each file with a finding, with the digest from the scan. `check --source` compares with it.
+- **`gaps`** has each gap that the scan names, of the whole result and of each entry point. 05 compares a later scan with it.
 - **The commit** comes from the run manifest beside `findings.json`. Without one it is empty, and the page says "not recorded". A scan saves no time today, so the page shows none. `application` is the name of the target folder, or `--name`.
 - The same scan and the same name give the same bytes. `algorithm` goes up when the same scan gives other bytes.
 - The plan can be read without the scan, which Git does not have. Words, explanations and source lines stay in the scan.
@@ -139,9 +141,9 @@ All tests are new.
 | 1 | Two services, one with `requirements.txt` and one with `package.json`, and a package that both use give three folders. A folder without a package file belongs to the nearest one above. A folder that the scan leaves out is not in the list | `TestPackageFoldersAreSaved` |
 | 2 | One folder with browser and server entry points gives two parts. Shared code that only the browser runs through is in the browser part | `TestPartsOfThePlan` |
 | 3 | In each of the 11 published scans each record to repair and each Review item is in exactly one item, and its item is the home of the index, but for the exception of D-2 | `TestEachFindingHasOneItem` |
-| 4 | 19, 167, 9 and 340 items in the four groups, rework 11, 32 and 152, 251 findings to repair (290 in the scan) and 860 Review items (1,037), `stands_on` in 25 items (6 and 19), `same_function` in 5, and two offers, at the scans of `cffd40a5f`. A difference is explained in the pull request, and the proposal corrected | `TestItemCountsOfTheSamples` |
+| 4 | 19, 167, 9 and 340 items in the four groups, rework 11, 32 and 152, 251 findings to repair (290 in the scan) and 860 Review items (1,037), `stands_on` in 25 items (6 and 19), `same_function` in 5, two offers, and for juice-shop `worst` 36, 1, 78, 68 in the backend and 5, 0, 5, 4 in the frontend, at the scans of `cffd40a5f`. A difference is explained in the pull request, and the proposal corrected | `TestItemCountsOfTheSamples` |
 | 5 | The exception of D-2: with Review items, with two routes that could take it, and with none | `TestPoorPracticeMoves` |
-| 6 | The same scan gives the same bytes. The same code with ten empty lines above it gives the same item ids. So does a route of which everything but a Review item was repaired, and a group of settings in two files of which one was repaired | `TestPlanIsTheSame`, `TestItemIDKeeps` |
+| 6 | The same scan gives the same bytes. The same code with ten empty lines above it gives the same item ids. So does a route of which everything but a Review item was repaired, and a group of settings in two files of which one was repaired, and a function with a name and without a route | `TestPlanIsTheSame`, `TestItemIDKeeps` |
 | 7 | The cases of D-4, also two routes with handlers of their own in one file | `TestWhatStandsOnWhat` |
 | 8 | Each strategy of `strategies.json` has a word for the rework. A new one without a word fails | `TestReworkOfEachStrategy` |
 | 9 | `make` leaves an existing plan, and refuses a scan without cards | `TestMakeKeepsThePlan` |

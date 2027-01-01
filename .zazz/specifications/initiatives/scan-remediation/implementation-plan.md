@@ -21,7 +21,7 @@ They come from the [owner's decisions](../../../proposals/code-scan-remediation-
 |---:|---|
 | R1 | **Each finding belongs to exactly one item,** the [home that the scan index already gives it](01-plan-record.md#d-2-items-are-the-homes-that-exist-already). Shared code comes before routes |
 | R2 | **The owner makes the phases.** Go only suggests. No kind of weakness is ranked above another |
-| R3 | **The plan never changes.** A new scan does not replace it. The progress goes into the work file, until the last phase is done |
+| R3 | **The plan never changes.** A new scan does not replace it. The progress goes into the work file, until the last phase is done and no second fix is open |
 | R4 | **Two pull requests for each item:** the specification, and the fix on top of it. Where nothing is repaired, the first one alone. No code before the owner's yes |
 | R5 | **Every Review item gets an answer:** real and repaired, not real and why, or a question to the owner |
 | R6 | **Decisions stand on the page,** open and answered |

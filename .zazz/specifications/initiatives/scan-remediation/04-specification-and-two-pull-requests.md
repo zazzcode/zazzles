@@ -56,7 +56,7 @@ Rework: none expected. Users notice: an email that is no text gets status 400.
 - **The specifications of a phase are written at the same time.** An item that stands on another waits only with its fix.
 - **A comment of somebody else is no yes.** Neither is silence.
 - **When the specification changes after the yes,** the Agent asks again, because the yes counts for one text only. Then it merges the change into the fix, tests again, and sets `approve` again.
-- **Nothing to repair:** there is no fix. A Review item that is not real needs a test that holds its protection, unless the specification names one that is there already. After the yes the Agent adds that test to the pull request of the specification, as a commit of its own. The item is done when that one is merged.
+- **Nothing to repair:** there is no fix. A Review item that is not real needs a test that holds its protection, unless the specification names one that is there already. After the yes the Agent adds that test to the pull request of the specification, as a commit of its own, runs the tests, and sets `specification` to `ready` with the result. The item is done when that one is merged. When the specification lies in a private place, the test alone is the fix.
 - **Two releases:** the specification says so, and `second_fix` is set at once as `planned`, so that nobody forgets it.
 - **An item on shared code:** the owner merges its specification first, because it changes no code. Then its fix stands on one branch alone, the fix of the shared code.
 - No force-push. The Agent merges nothing.

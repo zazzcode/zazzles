@@ -34,9 +34,11 @@ The owner, 2027-01-01: "The audit remediation agent skills should read the plan 
 | `audit plan draw --target DIR` | Draws the page again from the plan and the work file. It runs after each change of the work file, and 04b-2 uses it |
 
 - **`audit run` stays as it is** and writes nothing into the application. An audit that only checks something, such as `audit-after-1` or one on the branch of a repair, must never replace the plan of the work. Only the Agent or the person who starts a remediation knows which run is meant, so they say it.
-- **`save` refuses** a run with another scope than `all`, a run whose plan is not proven, and one in which no project has an order or is clean. It then changes nothing and exits 3. **A clean project did not fail:** its plan says `nothing_affected`. So the last audit, which finds nothing more, is saved, and the page shows that the work is done. Its plan has no pull request, so `save` writes no new work file for it, and the page is drawn without one. One with entries in `earlier` stays (D-4). A run in which only some projects failed is saved, and the plan names those.
+- **`save` refuses** a run with another scope than `all`, a run whose plan is not proven, and one in which no project has an order or is clean. It then changes nothing and exits 3. **A clean project did not fail:** its plan says `nothing_affected`. So the last audit, which finds nothing more, is saved, and the page shows that the work is done. A run in which only some projects failed is saved, and the plan names those.
 - **The folder of a run keeps its own plan,** so that the run can still be proven as a whole.
-- **The work file lies in the plans folder.** `save` writes one without entries when there is none. So the SHA-256 of the plan always stands beside it. `audit report` still reads a work file that lies in a run folder.
+- **The work file lies in the plans folder.** `save` writes one without entries when there is none, or when nobody began an entry in the old one. So the SHA-256 of the plan stands beside it.
+- **A plan without a pull request has no work file,** because there is nothing to work on. `save` removes an old one in which nobody began an entry. `query plan` and `draw` need none for such a plan, and refuse every other plan without one. From 00b on, a work file with entries in `earlier` stays, with the SHA-256 of the new plan (D-4). Until then the next rule holds.
+- `audit report` still reads a work file that lies in a run folder.
 - **When the work file of an older plan has an entry that is begun,** 00a leaves both files, writes the new plan as `remediation-plan.next.json`, says so in one line and exits 0. 00b replaces this.
 - **A change in the plans folder is no change of the checkout.** Audit's look at the checkout leaves that folder out, as it does for its own output. Otherwise each audit after a `save` would say "changed".
 
@@ -48,7 +50,7 @@ The owner, 2027-01-01: "The audit remediation agent skills should read the plan 
 
 | | With `--bundle RUN`, as today | From the plans folder |
 |---|---|---|
-| What is proven | The plan is what Audit makes from the evidence of this run | Form and references are right, and the plan has the SHA-256 that the work file names |
+| What is proven | The plan is what Audit makes from the evidence of this run | Form and references are right, and the plan has the SHA-256 that the work file names. A plan without a pull request needs no work file |
 | The first line says | Nothing new | `{"kind":"source","proven":false,"run":"…"}` with the id of the run |
 | In a fresh clone | Refused, because the run is not in Git | Works |
 
@@ -88,9 +90,9 @@ All tests are new, unless the table names an existing one.
 | 1 | Default, a folder in the application, one outside, an option that wins, and a path that is refused | `TestPlansFolder` |
 | 2 | `audit run` writes nothing into the application, also after exit 0 | `TestRunLeavesTargetUnchanged`, as it is, and a case with exit 0 |
 | 3 | `save` writes the bytes of the run's plan, a page and a work file. The run folder keeps its bytes | `TestSavePlan` |
-| 4 | `save` refuses a run with `--scope prod`, a changed plan and a run in which every project failed, and leaves the folder as it was. It saves one whose only project became clean | The same |
+| 4 | `save` refuses a run with `--scope prod`, a changed plan and a run in which every project failed, and leaves the folder as it was. It saves one whose only project became clean: an old work file that nobody began is gone, and the page is drawn | The same |
 | 5 | With a begun entry of an older plan, 00a writes `remediation-plan.next.json` and changes no other file | The same |
-| 6 | `query plan` answers in a clone without `runs/`, and says that it did not prove the plan. It refuses a plan that was edited | `TestQueryFromThePlansFolder` |
+| 6 | `query plan` answers in a clone without `runs/`, and says that it did not prove the plan. It refuses a plan that was edited, and one with pull requests and no work file. It answers for a clean project | `TestQueryFromThePlansFolder` |
 | 7 | `draw` shows a state that was just written | `TestDrawAfterTheWork` |
 | 8 | After `save` the next audit still says that the checkout is unchanged | `TestPlansFolderIsNoChange` |
 | 9 | A new installation has both settings, and Git does not ignore `.zazzles/plans/` | `TestInstalledPlansFolder` |

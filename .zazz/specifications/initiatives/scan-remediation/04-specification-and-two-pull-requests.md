@@ -46,7 +46,7 @@ Rework: none expected. Users notice: an email that is no text gets status 400.
 | Step | The Agent does | And then `set` |
 |---:|---|---|
 | 1 | Asks `check --source`. When the code of the item changed, it stops and asks the owner for a scan of that route alone, which costs a little. The result goes into the same work file ([05](05-phases-scans-and-decisions.md)) | |
-| 2 | Reads the code of each finding and Review item, writes the specification, opens its pull request with the Markdown file alone | `specification`, `answers`, `decision` |
+| 2 | Reads the code of each finding and Review item, writes the specification, opens its pull request with the Markdown file alone | `specification`, `answers`, `decision`, and `fix` as `planned` when there will be one |
 | 3 | Changes it after each comment, with new commits | The same |
 | 4 | Waits. The yes is the owner's comment or approval on that pull request, or their words in the conversation | `decision` with the answer, then `approve` |
 | 5 | Writes a failing test, then the repair, one commit for each. Opens the fix on the branch of the specification | `fix` is `open` |
@@ -56,7 +56,7 @@ Rework: none expected. Users notice: an email that is no text gets status 400.
 - **The specifications of a phase are written at the same time.** An item that stands on another waits only with its fix.
 - **A comment of somebody else is no yes.** Neither is silence.
 - **When the specification changes after the yes,** the Agent asks again, because the yes counts for one text only. Then it merges the change into the fix, tests again, and sets `approve` again.
-- **Nothing to repair:** there is no fix. A Review item that is not real needs a test that holds its protection, unless the specification names one that is there already. After the yes the Agent adds that test to the pull request of the specification, as a commit of its own, runs the tests, and sets `specification` to `ready` with the result. The item is done when that one is merged. When the specification lies in a private place, the test alone is the fix.
+- **Nothing to repair:** there is no fix. A Review item that is not real needs a test that holds its protection, unless the specification names one that is there already. After the yes the Agent adds that test to the pull request of the specification, as a commit of its own, runs the tests, and sets `specification` to `ready` with the result. The item is done when that one is merged. When the specification lies in a private place, the test alone is the fix, and it is set as `planned` before the yes.
 - **Two releases:** the specification says so, and `second_fix` is set at once as `planned`, so that nobody forgets it.
 - **An item on shared code:** the owner merges its specification first, because it changes no code. Then its fix stands on one branch alone, the fix of the shared code.
 - No force-push. The Agent merges nothing.

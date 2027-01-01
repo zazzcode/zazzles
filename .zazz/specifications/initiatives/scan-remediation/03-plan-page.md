@@ -48,6 +48,7 @@ The owner opens one file in a browser, makes phases, and later sees on the same 
 - Each box shows its [state](02-work-file-and-commands.md#d-2-done-is-worked-out-and-never-written) and its pull requests with link and state, the answer for each finding, and the decisions in the amber boxes of the standard. Open decisions also stand in a list at the top.
 - The list of pull requests is a copy to read. Nothing is read back from it.
 - "Merged, not scanned again" stands until a later scan shows the result.
+- **The [questions of the last scan](05-phases-scans-and-decisions.md#d-2-what-a-new-scan-says-about-a-finding)** stand in a list at the top, each once, with its place and the items that it concerns.
 - A finding in shared code stands once, with the entry points that reach it.
 
 ### D-5: Safe to open

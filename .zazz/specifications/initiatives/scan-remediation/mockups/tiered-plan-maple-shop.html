@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>maple-shop · Code Scan Remediation Plan</title>
+<script type="application/json" id="remediation-work">
+{
+  "schema_version": "code-scan-remediation-work/v1",
+  "plan_id": "9f2c8b1a-4d3e-7c10-a8b2-0194e1a2c3d4",
+  "plan_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "updated_at": "2026-12-31T18:00:00Z",
+  "rescans": [],
+  "units": [
+    { "unit": 1, "tier": "tier-0-settings", "name": "CORS & session cookie settings", "spec": { "path": "not created yet", "state": "planned", "pr_url": "not created yet" }, "fix": { "state": "planned", "pr_url": "not created yet", "tests": "not_run" }, "decisions": [ { "id": "dec-1", "state": "open", "question": "Which frontend origins may send credentialed requests?" } ] },
+    { "unit": 2, "tier": "tier-1-middleware", "name": "authMiddleware()", "spec": { "path": "not created yet", "state": "planned", "pr_url": "not created yet" }, "fix": { "state": "planned", "pr_url": "not created yet", "tests": "not_run" }, "decisions": [ { "id": "dec-2", "state": "open", "question": "Confirm routes covered by app.use(authMiddleware) and whether /health stays public." } ] },
+    { "unit": 3, "tier": "tier-1-shared", "name": "notify() helper", "spec": { "path": "not created yet", "state": "planned", "pr_url": "not created yet" }, "fix": { "state": "planned", "pr_url": "not created yet", "tests": "not_run" }, "decisions": [ { "id": "dec-3", "state": "open", "question": "Allowed webhook destination hosts for outbound notifications?" } ] },
+    { "unit": 4, "tier": "tier-1-promoted", "name": "Shared admin role middleware (9 /admin/* routes)", "spec": { "path": "not created yet", "state": "planned", "pr_url": "not created yet" }, "fix": { "state": "planned", "pr_url": "not created yet", "tests": "not_run" }, "decisions": [ { "id": "dec-4", "state": "open", "question": "Promote 9 repeated /admin/* access-control findings into one Tier 1 middleware unit?" } ] },
+    { "unit": 5, "tier": "tier-2-ingress", "name": "POST /login", "spec": { "path": "not created yet", "state": "planned", "pr_url": "not created yet" }, "fix": { "state": "planned", "pr_url": "not created yet", "tests": "not_run" }, "decisions": [ { "id": "dec-5", "state": "open", "question": "Redirect allowlist and request-field validation policy for /login." } ] },
+    { "unit": 6, "tier": "tier-2-ingress", "name": "GET /orders/:id", "spec": { "path": "not created yet", "state": "planned", "pr_url": "not created yet" }, "fix": { "state": "planned", "pr_url": "not created yet", "tests": "not_run" }, "decisions": [] },
+    { "unit": 7, "tier": "tier-2-ingress", "name": "GraphQL mutation updateProfile", "spec": { "path": "not created yet", "state": "planned", "pr_url": "not created yet" }, "fix": { "state": "planned", "pr_url": "not created yet", "tests": "not_run" }, "decisions": [] },
+    { "unit": 8, "tier": "tier-2-ingress", "name": "gRPC OrderService.Export", "spec": { "path": "not created yet", "state": "planned", "pr_url": "not created yet" }, "fix": { "state": "planned", "pr_url": "not created yet", "tests": "not_run" }, "decisions": [] },
+    { "unit": 9, "tier": "tier-2-browser", "name": "Browser · CheckoutPage.tsx", "spec": { "path": "not created yet", "state": "planned", "pr_url": "not created yet" }, "fix": { "state": "planned", "pr_url": "not created yet", "tests": "not_run" }, "decisions": [] },
+    { "unit": 10, "tier": "phase-2-practice", "name": "GET /health/metrics", "spec": { "path": "not created yet", "state": "planned", "pr_url": "not created yet" }, "fix": { "state": "planned", "pr_url": "not created yet", "tests": "not_run" }, "decisions": [] }
+  ]
+}
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23165f52'/%3E%3Cpath d='M6 7H19L7 19H20' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E"><style>
+:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52;
+ --warn-bg:#fff6dc;--warn-line:#e2b93b;--a:#165f52;--a-bg:#eaf4f1;--b:#5b3f8f;--b-bg:#f1edf8;--head-bg:#f7faf9;--plain-bg:#e8eef0;--alarm-bg:#fdecea;
+ --st-vuln-bg:#fdecea;--st-vuln:#9e2a2b;--st-exp-bg:#f9e8f4;--st-exp:#8b2671;--st-poor-bg:#fff3e0;--st-poor:#9c4a00;--st-rev-bg:#e8f2fc;--st-rev:#1b5583;--st-ok-bg:#eaf4f1;--st-ok:#165f52}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+header{background:white;border-bottom:1px solid var(--line);padding:18px max(4%,(100% - 1080px)/2)}
+main{width:92%;max-width:1080px;margin:auto;padding-bottom:60px}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.22;margin:12px 0}
+h1{font-size:clamp(24px,3vw,34px)}
+h2{font-size:23px;margin-top:36px;padding-top:14px;border-top:3px solid var(--ink)}
+h2 small{display:block;font-size:14px;font-weight:400;letter-spacing:0;color:var(--muted)}
+h3{font-size:18px;margin-top:26px}
+h4{font-size:16px;line-height:1.3;margin:12px 0 8px}
+:is(h2,h3,h4) code{font-size:.88em}
+:is(strong,th,h2,h3,h4) code{font-weight:inherit}
+p{margin:8px 0}
+ul,ol{margin:4px 0;padding-left:20px}
+details{margin:6px 0}
+summary{font-weight:650;cursor:pointer;color:var(--green)}
+summary:hover{background:#eaf4f1;color:#10473e}
+a{color:var(--green)}a:hover{color:#0d473d}
+code,pre{font:13px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+button{font:inherit;padding:6px 12px;border:1px solid #abc0c2;background:white;color:var(--green);border-radius:6px;cursor:pointer;font-weight:650}
+button:hover:enabled{background:#eaf4f1;color:#10473e}
+button:disabled{cursor:default;color:var(--muted);background:var(--bg)}
+:focus-visible{outline:3px solid #1570ad;outline-offset:2px}
+.logo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:18px;color:var(--green);font-weight:750}
+.logo b{background:var(--green);color:white;border-radius:6px;font:bold italic 20px/26px system-ui;width:26px;text-align:center}
+.logo span{border-left:2px solid var(--line);padding-left:10px;font-weight:650}
+.sub{color:var(--muted)}
+.lead{font-size:17px}
+.alarm{background:var(--alarm-bg);border:1px solid #d9685c;border-left-width:6px;border-radius:8px;padding:10px 16px}
+.note{background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--ink);border-radius:8px;padding:8px 16px;margin:16px 0}
+.cards,.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}
+.card{background:var(--paper);border:1px solid var(--line);border-top:6px solid var(--a);border-radius:10px;padding:10px 18px 14px;height:100%}
+.card.b{border-top-color:var(--b)}
+.card.plain{border-top-color:var(--muted)}
+.card h3{font-size:15px;letter-spacing:0;margin:0;color:var(--a)}
+.card.b h3{color:var(--b)}
+.card.plain h3{color:var(--muted)}
+.big{font-size:25px;font-weight:750;line-height:1.2;margin:4px 0 4px}
+.under{color:var(--muted);font-size:13px;margin:0 0 12px}
+dl{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px 12px;margin:0}
+dt{font-weight:700;font-size:13px;color:var(--muted);padding-top:2px}
+dd{margin:0}
+.bar{display:block;min-width:560px;width:100%;height:auto;border-radius:8px;font:600 14px system-ui,sans-serif}
+.fill-a{fill:var(--a)}
+.fill-b{fill:var(--b)}
+.fill-open{fill:var(--plain-bg)}
+.on-a,.on-b{fill:#fff}
+.on-open{fill:var(--ink)}
+.path{list-style:none;margin:0;padding:0}
+.path>li{position:relative;padding-bottom:20px}
+.path>li:not(:last-child)::after{content:"";position:absolute;left:30px;bottom:0;height:20px;border-left:2px solid var(--muted)}
+.path p,.path h4{margin:0}
+.dot{display:table;background:var(--ink);color:#fff;border-radius:18px;padding:5px 15px;font-weight:650}
+.dot.a{background:var(--a);color:#fff}
+.dot.b{background:var(--b);color:#fff}
+.dot.wave{background:var(--warn-bg);color:var(--ink);border:1.5px solid var(--warn-line)}
+.phase{font-size:17px;padding-left:44px}
+.phase.a{color:var(--a)}
+.phase.b{color:var(--b)}
+.phase.plain{color:var(--muted)}
+.step{background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;padding:10px 14px 12px}
+.step.a{border-color:var(--a);background:var(--a-bg)}
+.step.b{border-color:var(--b);background:var(--b-bg)}
+.step.plain{border-color:var(--muted);background:#f7f9fa}
+.no{display:inline-block;background:var(--ink);color:#fff;border-radius:4px;padding:1px 7px;font-size:12px;font-weight:700}
+.requests{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;margin-top:10px}
+.request{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px}
+.request.selected{border-color:var(--a);box-shadow:0 0 0 2px rgba(22,95,82,.18)}
+.req-head{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px}
+.req-head input[type=checkbox]{width:17px;height:17px;margin-top:2px;accent-color:var(--a);cursor:pointer;flex:0 0 auto}
+.req-title{flex:1 1 auto}
+.order{margin:6px 0}
+.order b{display:inline-block;border-radius:5px;padding:1px 9px;font-size:12px;white-space:nowrap}
+.order .ind{background:var(--a);color:#fff}
+.order .st{background:var(--paper);border:1.5px dashed var(--muted);color:var(--ink)}
+.order a{color:var(--ink)}
+.stack{background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--ink);border-radius:8px;padding:8px 16px;margin:12px 0}
+.ask{margin-top:8px}
+.ask summary{display:inline-block;background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn-line);border-radius:4px;padding:2px 8px;font-size:12px;font-weight:700}
+.ask summary::after{content:" ▸"}
+.ask [open]>summary::after{content:" ▾"}
+.ask details>div{background:var(--paper);border:1px solid var(--warn-line);border-radius:8px;padding:8px 14px;margin-top:6px}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:4px;padding:1px 7px;background:var(--plain-bg);color:var(--ink);white-space:nowrap}
+.tag.planned{background:var(--plain-bg);color:#475961}
+.tag.vuln{background:var(--st-vuln-bg);color:var(--st-vuln)}
+.tag.exp{background:var(--st-exp-bg);color:var(--st-exp)}
+.tag.poor{background:var(--st-poor-bg);color:var(--st-poor)}
+.tag.rev{background:var(--st-rev-bg);color:var(--st-rev)}
+.tag.a{background:var(--a-bg);color:var(--a)}
+.tag.b{background:var(--b-bg);color:var(--b)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.pr-pair{font-size:13px;color:var(--muted);border-top:1px solid var(--line);margin-top:8px;padding-top:6px}
+.prompt-bar{position:sticky;bottom:12px;z-index:5;background:var(--ink);color:#fff;border-radius:10px;padding:12px 16px;margin:20px 0;display:flex;flex-wrap:wrap;align-items:center;gap:12px;box-shadow:0 6px 20px rgba(24,45,56,.22)}
+.prompt-bar code{background:rgba(255,255,255,.12);color:#fff;padding:5px 10px;border-radius:6px;flex:1 1 320px}
+.prompt-bar button{background:var(--a);color:#fff;border-color:var(--a)}
+.prompt-bar button:hover:enabled{background:#1d7767;color:#fff}
+.scroll{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;background:var(--paper);border:1px solid var(--line)}
+table.wide{min-width:760px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+thead th{font-size:12px;background:var(--head-bg);color:var(--muted)}
+tbody th{font-weight:600}
+footer{color:var(--muted);font-size:13px;margin-top:40px}
+@media(max-width:820px){.cards,.options,dl{grid-template-columns:minmax(0,1fr)}}
+@media print{
+ body{background:#fff}
+ .prompt-bar{display:none}
+ .bar,table.wide{min-width:0}
+ .request,.card,.note,.dot{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Code Scan Remediation Plan</span></div>
+<h1>maple-shop</h1>
+<p class="sub">Revision <code>a4e91c0b2f7d812e9045a13c6b9204f1e88d310a</code> · scanned 2026-12-31 18:00 UTC · scope all</p>
+<p class="sub">Plan ID <code>9f2c8b1a</code> · scan run <code>scan-20261231-1800</code> · clean checkout</p>
+</header>
+<main>
+<p class="alarm"><strong>Mockup — before work starts (Stage 1).</strong> <code>maple-shop</code>, its routes, findings and links are synthetic examples showing the proposed Code Scan Remediation Plan layout and interactive selection.</p>
+<p class="sub">This is a plan: no specification or code pull request exists yet. Select the units you want to work on below and copy the generated prompt to the Agent. Each chosen unit opens a 1-page specification PR in <code>.zazzles/specs/</code> first and waits for your approval before code is written.</p>
+
+<h2 id="summary">Server &amp; client plan <small>26 findings to repair today (19 Vulnerable, 3 Exposed, 4 Poor practice) · 14 Review items to trace · 10 planned units</small></h2>
+<p class="lead"><strong>One plan, in four recommended phases.</strong> Work one phase at a time — fix findings and poor practice and <strong>confirm or disprove Review concerns</strong> — then merge PRs and re-run Code Scan after each phase to update progress on this page in place.</p>
+
+<div class="scroll" role="region" aria-label="Findings by phase" tabindex="0">
+<svg class="bar" viewBox="0 0 1000 34" role="img" aria-label="26 findings to repair: 15 in Phase 1 (Settings, Middleware & Shared Code), 10 in Phase 2 (Ingress & Browser), 1 in Phase 3 (Poor practice only)">
+  <rect class="fill-a" x="0" y="0" width="577" height="34"/>
+  <text class="on-a" x="288" y="22" text-anchor="middle">15 Phase 1 · Foundation (4 units)</text>
+  <rect class="fill-b" x="577" y="0" width="385" height="34"/>
+  <text class="on-b" x="769" y="22" text-anchor="middle">10 Phase 2 · Ingress &amp; Browser (5 units)</text>
+  <rect class="fill-open" x="962" y="0" width="38" height="34"/>
+  <text class="on-open" x="981" y="22" text-anchor="middle">1</text>
+</svg>
+</div>
+
+<div class="cards">
+<section class="card">
+  <h3>Phase 1 · Foundation (Settings, Middleware &amp; Shared Code)</h3>
+  <p class="big">15 of 26 findings (4 units)</p>
+  <p class="under">Affects 27 routes across the application · Merge &amp; re-run Code Scan after Phase 1 to update Phase 2 in place</p>
+  <dl>
+    <dt>Findings</dt><dd><span class="tag vuln">12 Vulnerable</span> <span class="tag exp">2 Exposed</span> <span class="tag poor">1 Poor practice</span></dd>
+    <dt>Review concerns</dt><dd><span class="tag rev">4 Review</span> confirmed or disproved by tracing code in the spec</dd>
+    <dt>Pull requests</dt><dd>8 total (4 spec PRs + 4 stacked fix PRs, gated on spec approval)</dd>
+    <dt><a href="#decisions-summary">Decision required</a></dt><dd><strong>4 open decisions:</strong> CORS origins, untraced <code>authMiddleware</code> reach, webhook allowlist, promote 9 <code>/admin/*</code> routes to shared middleware</dd>
+  </dl>
+</section>
+<section class="card b">
+  <h3>Phase 2 · High-Risk Ingress &amp; Browser</h3>
+  <p class="big">10 more findings (5 units)</p>
+  <p class="under">4 server ingress units (HTTP, GraphQL, gRPC) + 1 Browser component · Phase 3 holds 1 Poor-practice-only route; Phase 4 holds Review-only entries</p>
+  <dl>
+    <dt>Findings</dt><dd><span class="tag vuln">7 Vulnerable</span> <span class="tag exp">1 Exposed</span> <span class="tag poor">2 Poor practice</span></dd>
+    <dt>Review concerns</dt><dd><span class="tag rev">7 Review</span> confirmed or disproved in each route's spec (plus 3 in Phase 4 "Look closer")</dd>
+    <dt>Pull requests</dt><dd>10 total (5 spec PRs + 5 stacked fix PRs) — Unit 6 waits on Phase 1 merge &amp; rescan</dd>
+    <dt><a href="#decisions-summary">Decision required</a></dt><dd><strong>1 plan-time decision:</strong> <code>POST /login</code> redirect allowlist &amp; validation policy (more may surface during spec tracing)</dd>
+  </dl>
+</section>
+</div>
+
+<div class="note">
+  <p><strong>Recommended:</strong> start with <strong>Phase 1</strong> (Tier 0 Settings and Tier 1 Middleware &amp; Shared Code). After merging Phase 1 PRs, re-run Code Scan to update the live JSON backing this page in place — Phase 2 routes cleared by shared fixes will turn <strong>Cleared by rescan</strong> without opening extra PRs.</p>
+  <p class="sub">Independent Phase 2 routes (such as <code>POST /login</code>) can also be selected immediately if you want to start them in parallel.</p>
+</div>
+
+<h3 id="path">The path, tier by tier</h3>
+<div class="stack">
+  <p><strong>How each unit works (uniform 2 stacked PRs in v1):</strong> for every selected unit, the Agent opens a 1-page target-app spec in <code>.zazzles/specs/</code> (indexed in <code>.zazzles/specs/specs-index.md</code>) as PR 1, waits for your approval, then opens the stacked fix PR as PR 2.</p>
+  <details><summary>What Independent, Stacked, and Waves mean</summary>
+    <p><strong>Independent:</strong> touches its own files/functions and does not depend on any other unit.</p>
+    <p><strong>Stacked on Unit N:</strong> runs behind or shares code with Unit N. Land Unit N and run its targeted rescan before drafting this unit's spec.</p>
+    <p><strong>Doubtful repair inside a route:</strong> every spec contains a per-item Disposition table (<code>Repair</code> / <code>No change</code> / <code>Defer</code>) so you can defer a single item during spec review before any code is written.</p>
+  </details>
+</div>
+
+<ol class="path">
+<li><p class="dot">Today: 26 findings to repair · 14 Review items · 5 open decisions</p></li>
+
+<li><h4 class="phase a">Phase 1 · Foundation — Tier 0 (Settings) &amp; Tier 1 (Middleware and Shared Code)</h4></li>
+
+<li>
+<div class="step a">
+  <p><span class="no">Tier 0</span> <strong>App-wide &amp; scoped settings</strong> <span class="sub">1 unit · 2 findings · highest blast radius, smallest diff.</span></p>
+  <div class="requests">
+    <div class="request" data-unit="1">
+      <div class="req-head">
+        <input type="checkbox" id="pick-1" value="1" checked>
+        <div class="req-title">
+          <label for="pick-1"><strong>Unit 1 · CORS &amp; session cookie settings</strong></label>
+          <span class="tag planned">planned</span>
+        </div>
+      </div>
+      <p class="order" id="u1"><b class="ind">Independent</b> · App-wide (all 27 routes)</p>
+      <div class="chips">
+        <span class="tag vuln">1 Vulnerable</span>
+        <span class="tag poor">1 Poor practice</span>
+      </div>
+      <p><code>server/config/http.ts:14, 29</code> — wildcard CORS with credentials; session cookie missing <code>SameSite</code> and <code>Secure</code>. Strategy: <code>secure-the-setting</code>.</p>
+      <div class="ask"><details><summary>Decision required (1)</summary><div>
+        <p><strong>Allowed origins &amp; cookie policy:</strong> tightening CORS and cookie flags affects all browser clients.</p>
+        <ul>
+          <li><strong>Approve with explicit origins:</strong> fixes 2 app-wide findings; can be saved as a standing rule in <code>project-preferences.md</code>.</li>
+          <li><strong>Defer:</strong> both app-wide settings stay open across all 27 routes.</li>
+        </ul>
+      </div></details></div>
+      <p class="pr-pair">Spec PR: <code>not created yet</code> · Fix PR: <code>not created yet</code></p>
+    </div>
+  </div>
+</div>
+</li>
+
+<li>
+<div class="step a">
+  <p><span class="no">Tier 1</span> <strong>Middleware &amp; shared code/functions</strong> <span class="sub">3 units · 13 findings · includes registered <code>function</code> entries and promotable repeated controls.</span></p>
+  <div class="requests">
+    <div class="request" data-unit="2">
+      <div class="req-head">
+        <input type="checkbox" id="pick-2" value="2" checked>
+        <div class="req-title">
+          <label for="pick-2"><strong>Unit 2 · <code>authMiddleware()</code></strong></label>
+          <span class="tag planned">planned</span>
+        </div>
+      </div>
+      <p class="order" id="u2"><b class="ind">Independent</b> · Registered function (<code>app.use</code> at <code>server.ts:41</code> · reach not established)</p>
+      <div class="chips">
+        <span class="tag vuln">2 Vulnerable</span>
+        <span class="tag exp">1 Exposed</span>
+        <span class="tag rev">2 Review</span>
+      </div>
+      <p><code>middleware/auth.ts:18, 34, 52</code> — JWT signature bypass on <code>alg: none</code>, bearer token logged on error. Strategies: <code>limit-records-to-the-caller</code>, <code>keep-secrets-out-of-output</code>.</p>
+      <div class="ask"><details><summary>Decision required (1)</summary><div>
+        <p><strong>Untraced middleware reach:</strong> Code Scan saw <code>app.use(authMiddleware)</code> but did not statically prove every route it runs for.</p>
+        <ul>
+          <li><strong>In spec PR:</strong> Agent will list every mounted route and confirm which endpoints (e.g., <code>/health</code>, <code>/login</code>) stay public.</li>
+          <li><strong>After merge + rescan:</strong> may clear stacked findings on Unit 6 (<code>GET /orders/:id</code>).</li>
+        </ul>
+      </div></details></div>
+      <p class="pr-pair">Spec PR: <code>not created yet</code> · Fix PR: <code>not created yet</code></p>
+    </div>
+
+    <div class="request" data-unit="3">
+      <div class="req-head">
+        <input type="checkbox" id="pick-3" value="3">
+        <div class="req-title">
+          <label for="pick-3"><strong>Unit 3 · <code>notify()</code> shared helper</strong></label>
+          <span class="tag planned">planned</span>
+        </div>
+      </div>
+      <p class="order" id="u3"><b class="ind">Independent</b> · Shared code card (12 routes reach it)</p>
+      <div class="chips">
+        <span class="tag vuln">1 Vulnerable</span>
+        <span class="tag exp">1 Exposed</span>
+        <span class="tag rev">1 Review</span>
+      </div>
+      <p><code>lib/webhook.ts:18, 40</code> — SSRF on caller-supplied callback URL; logs full payload with customer email. Strategies: <code>restrict-destination</code>, <code>keep-secrets-out-of-output</code>.</p>
+      <div class="ask"><details><summary>Decision required (1)</summary><div>
+        <p><strong>Outbound allowlist:</strong> restricting <code>notify()</code> affects all 12 calling routes and background jobs.</p>
+        <ul>
+          <li><strong>Approve allowlist:</strong> closes SSRF and PII log exposure once for all 12 routes.</li>
+          <li><strong>Defer:</strong> 12 routes remain exposed through <code>lib/webhook.ts</code>.</li>
+        </ul>
+      </div></details></div>
+      <p class="pr-pair">Spec PR: <code>not created yet</code> · Fix PR: <code>not created yet</code></p>
+    </div>
+
+    <div class="request" data-unit="4">
+      <div class="req-head">
+        <input type="checkbox" id="pick-4" value="4">
+        <div class="req-title">
+          <label for="pick-4"><strong>Unit 4 · Shared admin role middleware</strong></label>
+          <span class="tag a">promoted candidate</span>
+          <span class="tag planned">planned</span>
+        </div>
+      </div>
+      <p class="order" id="u4"><b class="ind">Independent</b> · Replaces 9 identical <code>/admin/*</code> route findings</p>
+      <div class="chips">
+        <span class="tag vuln">9 Vulnerable</span>
+        <span class="tag rev">1 Review</span>
+      </div>
+      <p><code>routes/admin/*.ts</code> — 9 routes under <code>/admin/*</code> all lack an admin role guard. Strategy: <code>limit-records-to-the-caller</code>.</p>
+      <div class="ask"><details><summary>Decision required (1)</summary><div>
+        <p><strong>Promote to Tier 1 shared control?</strong> Fixing once as <code>requireAdmin</code> router middleware replaces 9 separate route PRs (18 PRs → 2 PRs).</p>
+        <ul>
+          <li><strong>Promote (recommended):</strong> add shared middleware on <code>adminRouter</code>, rescan, and mark all 9 routes cleared.</li>
+          <li><strong>Keep per-route:</strong> split back into 9 independent Tier 2 route units.</li>
+        </ul>
+      </div></details></div>
+      <p class="pr-pair">Spec PR: <code>not created yet</code> · Fix PR: <code>not created yet</code></p>
+    </div>
+  </div>
+</div>
+</li>
+
+<li><p class="dot wave">Phase 1 checkpoint · Merge Phase 1 PRs &amp; re-run Code Scan to update progress on this page in place before stacked Phase 2 specs</p></li>
+
+<li><h4 class="phase b">Phase 2 · High-Risk Ingress &amp; Browser — Tier 2 (Vulnerable &amp; Exposed)</h4></li>
+
+<li>
+<div class="step b">
+  <p><span class="no">Tier 2</span> <strong>Server ingress — HTTP, GraphQL, gRPC</strong> <span class="sub">4 units · 9 findings · fixes all findings, poor practice, and traced Review items per ingress.</span></p>
+  <div class="requests">
+    <div class="request" data-unit="5">
+      <div class="req-head">
+        <input type="checkbox" id="pick-5" value="5">
+        <div class="req-title">
+          <label for="pick-5"><strong>Unit 5 · <code>POST /login</code></strong></label>
+          <span class="tag planned">planned</span>
+        </div>
+      </div>
+      <p class="order" id="u5"><b class="ind">Independent</b> · HTTP route</p>
+      <div class="chips">
+        <span class="tag vuln">2 Vulnerable</span>
+        <span class="tag exp">1 Exposed</span>
+        <span class="tag rev">2 Review</span>
+      </div>
+      <p><code>routes/login.ts:19, 28, 41</code> — NoSQL injection on <code>email</code>, open redirect on <code>next</code>, password logged on failure, plus 2 Review items (input validation, rate limit).</p>
+      <div class="ask"><details><summary>Decision required (1)</summary><div>
+        <p><strong>Policy choices expected in spec:</strong> allowed redirect hosts for <code>next</code> and rejection status for malformed credentials.</p>
+        <ul>
+          <li><strong>In spec PR:</strong> Agent traces both Review items and puts each finding in the Disposition table so you can defer any doubtful item before code is written.</li>
+        </ul>
+      </div></details></div>
+      <p class="pr-pair">Spec PR: <code>not created yet</code> · Fix PR: <code>not created yet</code></p>
+    </div>
+
+    <div class="request" data-unit="6">
+      <div class="req-head">
+        <input type="checkbox" id="pick-6" value="6">
+        <div class="req-title">
+          <label for="pick-6"><strong>Unit 6 · <code>GET /orders/:id</code></strong></label>
+          <span class="tag planned">planned</span>
+        </div>
+      </div>
+      <p class="order" id="u6"><b class="st">Stacked on <a href="#u2">Unit 2 (authMiddleware)</a></b> · HTTP route</p>
+      <div class="chips">
+        <span class="tag vuln">2 Vulnerable</span>
+        <span class="tag rev">2 Review</span>
+      </div>
+      <p><code>routes/orders.ts:24, 31</code> — missing caller ownership check + SQL injection on <code>sort</code>. Wait for Unit 2 rescan before drafting this spec.</p>
+      <p class="pr-pair">Spec PR: <code>not created yet</code> · Fix PR: <code>not created yet</code></p>
+    </div>
+
+    <div class="request" data-unit="7">
+      <div class="req-head">
+        <input type="checkbox" id="pick-7" value="7">
+        <div class="req-title">
+          <label for="pick-7"><strong>Unit 7 · <code>GraphQL mutation updateProfile</code></strong></label>
+          <span class="tag planned">planned</span>
+        </div>
+      </div>
+      <p class="order" id="u7"><b class="ind">Independent</b> · GraphQL resolver</p>
+      <div class="chips">
+        <span class="tag vuln">1 Vulnerable</span>
+        <span class="tag poor">1 Poor practice</span>
+        <span class="tag rev">1 Review</span>
+      </div>
+      <p><code>graphql/resolvers/profile.ts:48, 62</code> — mass assignment copying arbitrary input fields; raw template SQL check. Strategies: <code>copy-named-fields</code>, <code>bind-values</code>.</p>
+      <p class="pr-pair">Spec PR: <code>not created yet</code> · Fix PR: <code>not created yet</code></p>
+    </div>
+
+    <div class="request" data-unit="8">
+      <div class="req-head">
+        <input type="checkbox" id="pick-8" value="8">
+        <div class="req-title">
+          <label for="pick-8"><strong>Unit 8 · <code>gRPC OrderService.Export</code></strong></label>
+          <span class="tag planned">planned</span>
+        </div>
+      </div>
+      <p class="order" id="u8"><b class="ind">Independent</b> · gRPC method</p>
+      <div class="chips">
+        <span class="tag vuln">1 Vulnerable</span>
+        <span class="tag poor">1 Poor practice</span>
+        <span class="tag rev">1 Review</span>
+      </div>
+      <p><code>grpc/orders.ts:74</code> — path traversal reading export template outside root. Strategy: <code>contain-file-paths</code>.</p>
+      <p class="pr-pair">Spec PR: <code>not created yet</code> · Fix PR: <code>not created yet</code></p>
+    </div>
+  </div>
+</div>
+</li>
+
+<li>
+<div class="step b">
+  <p><span class="no">Client</span> <strong>Browser entries</strong> <span class="sub">1 unit · 1 finding · can run in parallel with server phases unless a server fix changes the browser–server API contract.</span></p>
+  <div class="requests">
+    <div class="request" data-unit="9">
+      <div class="req-head">
+        <input type="checkbox" id="pick-9" value="9">
+        <div class="req-title">
+          <label for="pick-9"><strong>Unit 9 · <code>CheckoutPage.tsx</code></strong></label>
+          <span class="tag planned">planned</span>
+        </div>
+      </div>
+      <p class="order" id="u9"><b class="ind">Independent</b> · Browser entry</p>
+      <div class="chips">
+        <span class="tag vuln">1 Vulnerable</span>
+        <span class="tag rev">1 Review</span>
+      </div>
+      <p><code>web/src/pages/CheckoutPage.tsx:93</code> — unencoded promo note written to <code>dangerouslySetInnerHTML</code>. Strategy: <code>encode-for-the-output</code>.</p>
+      <p class="pr-pair">Spec PR: <code>not created yet</code> · Fix PR: <code>not created yet</code></p>
+    </div>
+  </div>
+</div>
+</li>
+
+<li><p class="dot a">Phase 2 checkpoint · You can stop here: 25 of 26 findings (all Vulnerable &amp; Exposed covered) — merge &amp; re-run Code Scan</p></li>
+
+<li><h4 class="phase plain">Phase 3 · Poor practice only</h4></li>
+
+<li>
+<div class="step plain">
+  <p><span class="no">Tier 2</span> <strong>Poor practice only</strong> <span class="sub">1 unit · 1 finding · no confirmed vulnerability or exposure.</span></p>
+  <div class="requests">
+    <div class="request" data-unit="10">
+      <div class="req-head">
+        <input type="checkbox" id="pick-10" value="10">
+        <div class="req-title">
+          <label for="pick-10"><strong>Unit 10 · <code>GET /health/metrics</code></strong></label>
+          <span class="tag planned">planned</span>
+        </div>
+      </div>
+      <p class="order" id="u10"><b class="ind">Independent</b> · HTTP route</p>
+      <div class="chips"><span class="tag poor">1 Poor practice</span></div>
+      <p><code>routes/health.ts:15</code> — SQL text assembled from an internal constant helper. Strategy: <code>bind-values</code>.</p>
+      <p class="pr-pair">Spec PR: <code>not created yet</code> · Fix PR: <code>not created yet</code></p>
+    </div>
+  </div>
+</div>
+</li>
+</ol>
+
+<div class="prompt-bar" role="region" aria-label="Selected units prompt">
+  <strong>Copy to Agent:</strong>
+  <code id="prompt-text">Create specifications for units 1 and 2 of Code Scan plan 9f2c8b1a.</code>
+  <button type="button" id="copy-btn">Copy prompt</button>
+</div>
+
+<h3 id="look-closer">Phase 4 · Look closer — Review-only concerns (confirm or disprove)</h3>
+<p class="sub">2 entries have Review concerns and no confirmed finding or poor practice. Select them to trace the code and confirm (repair) or disprove (pinning test, no fix PR) each concern.</p>
+<div class="scroll" role="region" aria-label="Review-only entries" tabindex="0">
+<table>
+<thead><tr><th scope="col">Select</th><th scope="col">Entry</th><th scope="col">Review items</th><th scope="col">Why it stayed in Review</th></tr></thead>
+<tbody>
+<tr><td><input type="checkbox" value="R1" class="review-pick"></td><th scope="row"><code>POST /webhooks/stripe</code></th><td><span class="tag rev">2 Review</span></td><td>Signature helper <code>verifyStripe()</code> was not read by the scanner (<code>unread_call_unresolved</code>).</td></tr>
+<tr><td><input type="checkbox" value="R2" class="review-pick"></td><th scope="row"><code>GET /reports/download</code></th><td><span class="tag rev">1 Review</span></td><td>Storage origin of filename comes from an external worker table (<code>storage_origin_unresolved</code>).</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="decisions-summary">Open decisions tracker</h3>
+<div class="scroll" role="region" aria-label="Open decisions" tabindex="0">
+<table class="wide">
+<thead><tr><th scope="col">Unit</th><th scope="col">Status</th><th scope="col">Decision needed</th><th scope="col">Scope</th></tr></thead>
+<tbody>
+<tr><th scope="row"><a href="#u1">Unit 1 · CORS &amp; cookies</a></th><td><span class="tag" style="background:var(--warn-bg);border:1px solid var(--warn-line)">Decision required</span></td><td>Which frontend origins may send credentialed requests?</td><td>Standing default (<code>project-preferences.md</code>) or unit</td></tr>
+<tr><th scope="row"><a href="#u2">Unit 2 · authMiddleware()</a></th><td><span class="tag" style="background:var(--warn-bg);border:1px solid var(--warn-line)">Decision required</span></td><td>Confirm mounted route coverage and public exclusions (<code>/health</code>, <code>/login</code>).</td><td>This unit</td></tr>
+<tr><th scope="row"><a href="#u3">Unit 3 · notify()</a></th><td><span class="tag" style="background:var(--warn-bg);border:1px solid var(--warn-line)">Decision required</span></td><td>Allowed webhook destination hosts for outbound requests.</td><td>Standing default or unit</td></tr>
+<tr><th scope="row"><a href="#u4">Unit 4 · /admin/* middleware</a></th><td><span class="tag" style="background:var(--warn-bg);border:1px solid var(--warn-line)">Decision required</span></td><td>Promote 9 repeated <code>/admin/*</code> findings into one Tier 1 middleware unit?</td><td>Plan structure</td></tr>
+<tr><th scope="row"><a href="#u5">Unit 5 · POST /login</a></th><td><span class="tag" style="background:var(--warn-bg);border:1px solid var(--warn-line)">Decision required</span></td><td>Allowed redirect hosts for <code>next</code> and malformed-input status code.</td><td>This unit</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="source">About this page</h2>
+<p>This plan is backed by an immutable baseline (<code>remediation-plan.json</code>) and a live progress record (<code>remediation-work.json</code>, mirrored in the embedded JSON at the top of this file). Targeted rescans update progress in place without generating a new plan.</p>
+<footer>Mockup · One file, offline, no network.</footer>
+</main>
+<script>
+(function(){
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('.request input[type=checkbox]'));
+  var revBoxes = Array.prototype.slice.call(document.querySelectorAll('.review-pick'));
+  var out = document.getElementById('prompt-text');
+  var btn = document.getElementById('copy-btn');
+  function formatList(ids){
+    if(ids.length === 1) return ids[0];
+    if(ids.length === 2) return ids[0] + ' and ' + ids[1];
+    return ids.slice(0, -1).join(', ') + ', and ' + ids[ids.length - 1];
+  }
+  function update(){
+    var picked = [];
+    boxes.forEach(function(b){
+      var card = b.closest('.request');
+      if(card) card.classList.toggle('selected', b.checked);
+      if(b.checked) picked.push(b.value);
+    });
+    var revs = revBoxes.filter(function(b){ return b.checked; }).map(function(b){ return b.value; });
+    if(!picked.length && !revs.length){
+      out.textContent = 'Select one or more units above to generate the Agent prompt.';
+      btn.disabled = true;
+      return;
+    }
+    btn.disabled = false;
+    var parts = [];
+    if(picked.length) parts.push('Create specifications for unit' + (picked.length > 1 ? 's ' : ' ') + formatList(picked));
+    if(revs.length) parts.push('investigate Review-only ' + formatList(revs));
+    out.textContent = parts.join(' and ') + ' of Code Scan plan 9f2c8b1a.';
+  }
+  boxes.concat(revBoxes).forEach(function(b){ b.addEventListener('change', update); });
+  btn.addEventListener('click', function(){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(out.textContent).then(function(){
+        btn.textContent = 'Copied';
+        setTimeout(function(){ btn.textContent = 'Copy prompt'; }, 1400);
+      });
+    }
+  });
+  update();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>maple-shop · Code Scan Remediation Plan (in progress)</title>
+<script type="application/json" id="remediation-work">
+{
+  "schema_version": "code-scan-remediation-work/v1",
+  "plan_id": "9f2c8b1a-4d3e-7c10-a8b2-0194e1a2c3d4",
+  "plan_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "updated_at": "2026-12-31T19:25:00Z",
+  "rescans": [
+    {
+      "id": "rescan-01",
+      "at": "2026-12-31T19:10:00Z",
+      "commit": "7b82d14e",
+      "triggered_by_units": [1, 2],
+      "entries_rescanned": ["GET /orders/:id", "POST /login", "GET /orders"],
+      "cleared_units": [6],
+      "cleared_findings": 2
+    }
+  ],
+  "units": [
+    {
+      "unit": 1, "tier": "tier-0-settings", "name": "CORS & session cookie settings",
+      "spec": { "path": ".zazzles/specs/01-cors-cookie-settings.md", "pr_number": 401, "pr_url": "https://git.example/maple-shop/pull/401", "state": "merged" },
+      "fix": { "pr_number": 402, "pr_url": "https://git.example/maple-shop/pull/402", "state": "merged", "tests": "passed" },
+      "decisions": [ { "id": "dec-1", "state": "decided", "answer": "Allow https://app.maple-shop.example only; Secure + SameSite=Lax cookies.", "scope": "project-preferences.md", "decided_at": "2026-12-31" } ],
+      "rescan": { "id": "rescan-01", "status": "verified_cleared" }
+    },
+    {
+      "unit": 2, "tier": "tier-1-middleware", "name": "authMiddleware()",
+      "spec": { "path": ".zazzles/specs/02-auth-middleware.md", "pr_number": 403, "pr_url": "https://git.example/maple-shop/pull/403", "state": "merged" },
+      "fix": { "pr_number": 404, "pr_url": "https://git.example/maple-shop/pull/404", "state": "merged", "tests": "passed" },
+      "decisions": [ { "id": "dec-2", "state": "decided", "answer": "Covers all /api/* routes except /health and /login; enforce HS256/RS256 allowlist.", "scope": "unit", "decided_at": "2026-12-31" } ],
+      "rescan": { "id": "rescan-01", "status": "verified_cleared" }
+    },
+    {
+      "unit": 3, "tier": "tier-1-shared", "name": "notify() helper",
+      "spec": { "path": "not created yet", "state": "planned", "pr_url": "not created yet" },
+      "fix": { "state": "planned", "pr_url": "not created yet", "tests": "not_run" },
+      "decisions": [ { "id": "dec-3", "state": "open", "question": "Allowed webhook destination hosts for outbound notifications?" } ]
+    },
+    {
+      "unit": 4, "tier": "tier-1-promoted", "name": "Shared admin role middleware (9 /admin/* routes)",
+      "spec": { "path": "not created yet", "state": "planned", "pr_url": "not created yet" },
+      "fix": { "state": "planned", "pr_url": "not created yet", "tests": "not_run" },
+      "decisions": [ { "id": "dec-4", "state": "open", "question": "Promote 9 repeated /admin/* access-control findings into one Tier 1 middleware unit?" } ]
+    },
+    {
+      "unit": 5, "tier": "tier-2-ingress", "name": "POST /login",
+      "spec": { "path": ".zazzles/specs/05-post-login.md", "pr_number": 405, "pr_url": "https://git.example/maple-shop/pull/405", "state": "awaiting_approval" },
+      "fix": { "state": "waiting_on_spec", "pr_url": "not created yet", "tests": "not_run" },
+      "decisions": [
+        { "id": "dec-5a", "state": "open", "source": "spec", "question": "Redirect allowlist: relative paths only, or also https://app.maple-shop.example?" },
+        { "id": "dec-5b", "state": "open", "source": "spec", "question": "Review item R-14 (req.body.email): confirm rejecting non-string payloads with 400." }
+      ],
+      "dispositions": [
+        { "id": "F-01", "kind": "Vulnerable (NoSQLi)", "disposition": "repair" },
+        { "id": "F-02", "kind": "Vulnerable (Open redirect)", "disposition": "defer", "note": "Deferred until SSO migration next sprint" },
+        { "id": "F-03", "kind": "Exposed (Secret in log)", "disposition": "repair" },
+        { "id": "R-14", "kind": "Review (Input validation)", "disposition": "repair" },
+        { "id": "R-15", "kind": "Review (Rate limit)", "disposition": "no_change", "note": "Covered by rateLimiter at server.ts:44; pinning test planned" }
+      ]
+    },
+    {
+      "unit": 6, "tier": "tier-2-ingress", "name": "GET /orders/:id",
+      "spec": { "path": "not needed", "state": "skipped_cleared", "pr_url": "not created yet" },
+      "fix": { "state": "cleared_by_rescan", "pr_url": "not created yet", "tests": "not_run" },
+      "rescan": { "id": "rescan-01", "status": "cleared_by_rescan", "cleared_by_pr": 404, "note": "Ownership check & query guard in authMiddleware + rescan confirmed 0 remaining findings." }
+    },
+    {
+      "unit": 7, "tier": "tier-2-ingress", "name": "GraphQL mutation updateProfile",
+      "spec": { "path": ".zazzles/specs/07-graphql-update-profile.md", "pr_number": 406, "pr_url": "https://git.example/maple-shop/pull/406", "state": "merged" },
+      "fix": { "pr_number": 407, "pr_url": "https://git.example/maple-shop/pull/407", "state": "ready", "tests": "passed" },
+      "decisions": [ { "id": "dec-7", "state": "decided", "answer": "Allowlist displayName and timezone only; reject unknown fields.", "scope": "unit", "decided_at": "2026-12-31" } ]
+    }
+  ]
+}
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23165f52'/%3E%3Cpath d='M6 7H19L7 19H20' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E"><style>
+:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52;
+ --warn-bg:#fff6dc;--warn-line:#e2b93b;--a:#165f52;--a-bg:#eaf4f1;--b:#5b3f8f;--b-bg:#f1edf8;--head-bg:#f7faf9;--plain-bg:#e8eef0;--alarm-bg:#fdecea;
+ --st-vuln-bg:#fdecea;--st-vuln:#9e2a2b;--st-exp-bg:#f9e8f4;--st-exp:#8b2671;--st-poor-bg:#fff3e0;--st-poor:#9c4a00;--st-rev-bg:#e8f2fc;--st-rev:#1b5583}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+header{background:white;border-bottom:1px solid var(--line);padding:18px max(4%,(100% - 1080px)/2)}
+main{width:92%;max-width:1080px;margin:auto;padding-bottom:60px}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.22;margin:12px 0}
+h1{font-size:clamp(24px,3vw,34px)}
+h2{font-size:23px;margin-top:36px;padding-top:14px;border-top:3px solid var(--ink)}
+h2 small{display:block;font-size:14px;font-weight:400;letter-spacing:0;color:var(--muted)}
+h3{font-size:18px;margin-top:26px}
+h4{font-size:16px;line-height:1.3;margin:12px 0 8px}
+:is(h2,h3,h4) code{font-size:.88em}
+:is(strong,th,h2,h3,h4) code{font-weight:inherit}
+p{margin:8px 0}
+ul,ol{margin:4px 0;padding-left:20px}
+details{margin:6px 0}
+summary{font-weight:650;cursor:pointer;color:var(--green)}
+summary:hover{background:#eaf4f1;color:#10473e}
+a{color:var(--green)}a:hover{color:#0d473d}
+code{font:13px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+.logo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:18px;color:var(--green);font-weight:750}
+.logo b{background:var(--green);color:white;border-radius:6px;font:bold italic 20px/26px system-ui;width:26px;text-align:center}
+.logo span{border-left:2px solid var(--line);padding-left:10px;font-weight:650}
+.sub{color:var(--muted)}
+.lead{font-size:17px}
+.alarm{background:var(--alarm-bg);border:1px solid #d9685c;border-left-width:6px;border-radius:8px;padding:10px 16px}
+.note{background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--a);border-radius:8px;padding:8px 16px;margin:16px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;align-items:start}
+.card{background:var(--paper);border:1px solid var(--line);border-top:6px solid var(--a);border-radius:10px;padding:10px 18px 14px;height:100%}
+.card.b{border-top-color:var(--b)}
+.card.warn-top{border-top-color:var(--warn-line)}
+.card h3{font-size:15px;letter-spacing:0;margin:0;color:var(--a)}
+.card.b h3{color:var(--b)}
+.card.warn-top h3{color:#7a5b00}
+.big{font-size:25px;font-weight:750;line-height:1.2;margin:4px 0 4px}
+.under{color:var(--muted);font-size:13px;margin:0 0 12px}
+dl{display:grid;grid-template-columns:108px minmax(0,1fr);gap:8px 12px;margin:0}
+dt{font-weight:700;font-size:13px;color:var(--muted);padding-top:2px}
+dd{margin:0}
+.bar{display:block;min-width:560px;width:100%;height:auto;border-radius:8px;font:600 13px system-ui,sans-serif}
+.fill-done{fill:var(--a)}
+.fill-cleared{fill:#2d8a78}
+.fill-active{fill:var(--b)}
+.fill-wait{fill:var(--warn-line)}
+.fill-open{fill:var(--plain-bg)}
+.on-dark{fill:#fff}
+.on-light{fill:var(--ink)}
+.path{list-style:none;margin:0;padding:0}
+.path>li{position:relative;padding-bottom:20px}
+.path>li:not(:last-child)::after{content:"";position:absolute;left:30px;bottom:0;height:20px;border-left:2px solid var(--muted)}
+.path p,.path h4{margin:0}
+.dot{display:table;background:var(--ink);color:#fff;border-radius:18px;padding:5px 15px;font-weight:650}
+.dot.a{background:var(--a);color:#fff}
+.dot.wave{background:var(--a-bg);color:var(--a);border:1.5px solid var(--a)}
+.phase{font-size:17px;padding-left:44px}
+.phase.a{color:var(--a)}
+.phase.b{color:var(--b)}
+.step{background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;padding:10px 14px 12px}
+.step.a{border-color:var(--a);background:var(--a-bg)}
+.step.b{border-color:var(--b);background:var(--b-bg)}
+.no{display:inline-block;background:var(--ink);color:#fff;border-radius:4px;padding:1px 7px;font-size:12px;font-weight:700}
+.requests{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px;margin-top:10px}
+.request{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px}
+.request.done{background:#f7fbfa;border-color:#b6d7cf}
+.request.cleared{background:#f3faf8;border:1.5px solid var(--a)}
+.order{margin:6px 0}
+.order b{display:inline-block;border-radius:5px;padding:1px 9px;font-size:12px;white-space:nowrap}
+.order .ind{background:var(--a);color:#fff}
+.order .st{background:var(--paper);border:1.5px dashed var(--muted);color:var(--ink)}
+.ask{margin-top:8px}
+.ask summary{display:inline-block;background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn-line);border-radius:4px;padding:2px 8px;font-size:12px;font-weight:700}
+.ask summary::after{content:" ▸"}
+.ask [open]>summary::after{content:" ▾"}
+.ask details>div{background:var(--paper);border:1px solid var(--warn-line);border-radius:8px;padding:8px 14px;margin-top:6px}
+.decided{margin-top:8px;background:#f7faf9;border:1px solid var(--line);border-left:4px solid var(--a);border-radius:6px;padding:6px 10px;font-size:13px}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:4px;padding:1px 7px;background:var(--plain-bg);color:var(--ink);white-space:nowrap}
+.tag.pr{background:none;padding:0;font-size:14px;color:var(--a);text-decoration:underline;text-underline-offset:3px}
+.tag.merged{background:var(--b-bg);color:var(--b)}
+.tag.ready{background:var(--a-bg);color:var(--a)}
+.tag.go{background:var(--a);color:#fff}
+.tag.wait{background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn-line)}
+.tag.tests{background:var(--paper);color:var(--a);border:1px solid var(--a)}
+.tag.planned{background:var(--plain-bg);color:#475961}
+.tag.defer{background:#f3eef8;color:var(--b)}
+.tag.vuln{background:var(--st-vuln-bg);color:var(--st-vuln)}
+.tag.exp{background:var(--st-exp-bg);color:var(--st-exp)}
+.tag.poor{background:var(--st-poor-bg);color:var(--st-poor)}
+.tag.rev{background:var(--st-rev-bg);color:var(--st-rev)}
+.pr-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;margin:6px 0}
+.pr-box{border-top:1px solid var(--line);margin-top:8px;padding-top:6px}
+.mini-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+.mini-table th,.mini-table td{padding:5px 7px;border-bottom:1px solid var(--line);text-align:left}
+.mini-table thead th{background:var(--head-bg);color:var(--muted);font-size:11px}
+.scroll{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;background:var(--paper);border:1px solid var(--line)}
+table.wide{min-width:760px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+thead th{font-size:12px;background:var(--head-bg);color:var(--muted)}
+tbody th{font-weight:600}
+footer{color:var(--muted);font-size:13px;margin-top:40px}
+@media(max-width:820px){.cards,dl{grid-template-columns:minmax(0,1fr)}}
+@media print{body{background:#fff}.bar,table.wide{min-width:0}.request,.card,.note,.dot{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+<div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Code Scan Remediation Plan</span></div>
+<h1>maple-shop</h1>
+<p class="sub">Baseline plan <code>9f2c8b1a</code> · revision <code>a4e91c0b</code> · live progress updated 2026-12-31 19:25 UTC</p>
+<p class="sub">Latest targeted rescan: <code>rescan-01</code> at commit <code>7b82d14e</code> (2026-12-31 19:10 UTC) · same plan updated in place</p>
+</header>
+<main>
+<p class="alarm"><strong>Mockup — in progress after Phase 1 merge &amp; Code Scan re-run (Stage 2).</strong> The PR numbers, spec paths, decisions and rescan outcomes are synthetic examples. Links lead nowhere.</p>
+<p class="sub">The baseline plan (<code>remediation-plan.json</code>) did not change. All states, PR links, decision answers, dispositions and rescan results below come from <code>remediation-work.json</code> (embedded at the top of this file).</p>
+
+<h2 id="progress">Live progress <small>9 of 26 findings cleared or ready (5 merged &amp; verified, 2 cleared by rescan, 2 ready to merge) · 1 deferred · 4 open decisions</small></h2>
+
+<div class="scroll" role="region" aria-label="Live progress bar" tabindex="0">
+<svg class="bar" viewBox="0 0 1000 34" role="img" aria-label="26 baseline findings: 5 merged and verified, 2 cleared by rescan, 2 fix PR ready, 2 awaiting spec approval, 1 deferred, 14 not started">
+  <rect class="fill-done" x="0" y="0" width="192" height="34"/><text class="on-dark" x="96" y="22" text-anchor="middle">5 merged</text>
+  <rect class="fill-cleared" x="192" y="0" width="115" height="34"/><text class="on-dark" x="249" y="22" text-anchor="middle">2 rescan</text>
+  <rect class="fill-active" x="307" y="0" width="115" height="34"/><text class="on-dark" x="364" y="22" text-anchor="middle">2 ready</text>
+  <rect class="fill-wait" x="422" y="0" width="115" height="34"/><text class="on-light" x="479" y="22" text-anchor="middle">2 spec PR</text>
+  <rect class="fill-open" x="537" y="0" width="463" height="34"/><text class="on-light" x="768" y="22" text-anchor="middle">1 deferred · 14 not started</text>
+</svg>
+</div>
+
+<div class="cards">
+<section class="card">
+  <h3>Completed &amp; verified</h3>
+  <p class="big">7 of 26 findings closed</p>
+  <p class="under">5 repaired in Phase 1 (Units 1 &amp; 2) · 2 cleared automatically by <code>rescan-01</code> (Unit 6)</p>
+  <dl>
+    <dt>Merged PRs</dt><dd>4 merged (2 spec PRs + 2 fix PRs)</dd>
+    <dt>Rescan</dt><dd><code>rescan-01</code> at <code>7b82d14e</code> cleared Unit 6 without a route PR</dd>
+  </dl>
+</section>
+<section class="card warn-top">
+  <h3>Ready for your review</h3>
+  <p class="big">1 spec PR · 1 fix PR</p>
+  <p class="under">Approve spec PR #405 (<code>POST /login</code>) and merge ready fix PR #407 (<code>updateProfile</code>)</p>
+  <dl>
+    <dt>Open decisions</dt><dd><strong>4 total</strong> (2 spec-time on Unit 5; 2 plan-time on unstarted Units 3 &amp; 4)</dd>
+    <dt>Deferred</dt><dd>1 finding (<code>F-02</code> Open redirect on <code>POST /login</code> — SSO next sprint)</dd>
+  </dl>
+</section>
+<section class="card b">
+  <h3>Remaining in plan</h3>
+  <p class="big">14 findings not started</p>
+  <p class="under">Units 3, 4 (Phase 1) · Units 8, 9 (Phase 2) · Unit 10 (Phase 3) · 2 Review-only (Phase 4)</p>
+  <dl>
+    <dt>Next suggested</dt><dd>Approve Unit 5 spec, then pick Unit 4 (shared <code>/admin/*</code> middleware clears 9 findings at once)</dd>
+  </dl>
+</section>
+</div>
+
+<div class="note">
+  <p><strong>Latest rescan update (<code>rescan-01</code>, 19:10 UTC):</strong> After merging Unit 1 (PR #402) and Unit 2 (PR #404), Code Scan rescanned 3 affected entries. <strong>Unit 6 (<code>GET /orders/:id</code>) dropped from 2 Vulnerable to 0</strong> and is now marked <strong>Cleared by rescan</strong> on this page.</p>
+</div>
+
+<h3 id="path">Plan progress, phase by phase</h3>
+<ol class="path">
+<li><h4 class="phase a">Phase 1 · Foundation — Tier 0 (Settings) &amp; Tier 1 (Middleware and Shared Code)</h4></li>
+
+<li>
+<div class="step a">
+  <p><span class="no">Tier 0 &amp; 1</span> <strong>Completed Phase 1 units</strong></p>
+  <div class="requests">
+    <div class="request done">
+      <p><strong>Unit 1 · CORS &amp; session cookie settings</strong> <span class="tag go">verified by rescan</span></p>
+      <p class="order"><b class="ind">Independent</b> · App-wide (2 findings cleared)</p>
+      <div class="pr-box">
+        <div class="pr-row"><strong>Spec:</strong> <a class="tag pr" href="https://git.example/maple-shop/pull/401">PR #401</a> <span class="tag merged">merged</span> <code>.zazzles/specs/01-cors-cookie-settings.md</code></div>
+        <div class="pr-row"><strong>Fix:</strong> <a class="tag pr" href="https://git.example/maple-shop/pull/402">PR #402</a> <span class="tag merged">merged</span> <span class="tag tests">tests passed</span></div>
+      </div>
+      <div class="decided"><strong>Decided (2026-12-31 · saved to <code>project-preferences.md</code>):</strong> Allow <code>https://app.maple-shop.example</code> only; <code>Secure</code> + <code>SameSite=Lax</code> cookies.</div>
+    </div>
+
+    <div class="request done">
+      <p><strong>Unit 2 · <code>authMiddleware()</code></strong> <span class="tag go">verified by rescan</span></p>
+      <p class="order"><b class="ind">Independent</b> · Registered function (3 findings + 2 Review items resolved)</p>
+      <div class="pr-box">
+        <div class="pr-row"><strong>Spec:</strong> <a class="tag pr" href="https://git.example/maple-shop/pull/403">PR #403</a> <span class="tag merged">merged</span> <code>.zazzles/specs/02-auth-middleware.md</code></div>
+        <div class="pr-row"><strong>Fix:</strong> <a class="tag pr" href="https://git.example/maple-shop/pull/404">PR #404</a> <span class="tag merged">merged</span> <span class="tag tests">tests passed</span></div>
+      </div>
+      <div class="decided"><strong>Decided (2026-12-31 · this unit):</strong> Traced to all <code>/api/*</code> routes except <code>/health</code> and <code>/login</code>; enforce JWT algorithm allowlist.</div>
+    </div>
+  </div>
+</div>
+</li>
+
+<li><p class="dot wave">Phase 1 checkpoint · rescan-01 completed at 7b82d14e · 2 Phase 2 findings cleared in place</p></li>
+
+<li><h4 class="phase b">Phase 2 · High-Risk Ingress &amp; Browser in progress</h4></li>
+
+<li>
+<div class="step b">
+  <p><span class="no">Tier 2</span> <strong>Active &amp; rescan-updated routes</strong></p>
+  <div class="requests">
+    <div class="request">
+      <p><strong>Unit 5 · <code>POST /login</code></strong> <span class="tag wait">spec awaiting approval</span></p>
+      <p class="order"><b class="ind">Independent</b> · HTTP route</p>
+      <div class="pr-box">
+        <div class="pr-row"><strong>Spec:</strong> <a class="tag pr" href="https://git.example/maple-shop/pull/405">PR #405</a> <span class="tag wait">awaiting approval</span> <code>.zazzles/specs/05-post-login.md</code></div>
+        <div class="pr-row"><strong>Fix:</strong> <span class="tag planned">waiting on spec approval</span></div>
+      </div>
+      <div class="ask"><details open><summary>Decision required (2 · synced from spec)</summary><div>
+        <ol>
+          <li><strong>Redirect allowlist:</strong> allow relative paths only, or also <code>https://app.maple-shop.example</code>?</li>
+          <li><strong>Review item R-14 (<code>req.body.email</code>):</strong> traced to <code>login.ts:22</code> — no type/length check. Confirm rejecting non-string payloads with <code>400</code>.</li>
+        </ol>
+      </div></details></div>
+      <details open><summary>Finding &amp; Review disposition (from spec PR #405)</summary>
+        <table class="mini-table">
+          <thead><tr><th>ID</th><th>Item</th><th>Disposition</th></tr></thead>
+          <tbody>
+            <tr><td><code>F-01</code></td><td>NoSQL injection</td><td><span class="tag ready">Repair</span></td></tr>
+            <tr><td><code>F-02</code></td><td>Open redirect</td><td><span class="tag defer">Defer</span> <span class="sub">SSO next sprint</span></td></tr>
+            <tr><td><code>F-03</code></td><td>Password in log</td><td><span class="tag ready">Repair</span></td></tr>
+            <tr><td><code>R-14</code></td><td>Review · input validation</td><td><span class="tag ready">Confirmed → Repair</span></td></tr>
+            <tr><td><code>R-15</code></td><td>Review · rate limit</td><td><span class="tag planned">Disproved → No change</span> <span class="sub">pinning test</span></td></tr>
+          </tbody>
+        </table>
+      </details>
+    </div>
+
+    <div class="request cleared">
+      <p><strong>Unit 6 · <code>GET /orders/:id</code></strong> <span class="tag go">Cleared by rescan</span></p>
+      <p class="order"><b class="ind">Was stacked on Unit 2</b> · HTTP route · 2 Vulnerable → 0 open</p>
+      <p>Cleared automatically after <a class="tag pr" href="https://git.example/maple-shop/pull/404">PR #404</a> (<code>authMiddleware</code>) merged and <code>rescan-01</code> verified <code>GET /orders/:id</code> at commit <code>7b82d14e</code>.</p>
+      <div class="pr-box">
+        <div class="pr-row"><strong>Spec:</strong> <span class="tag planned">not needed</span> · <strong>Fix:</strong> <span class="tag go">cleared by rescan</span></div>
+      </div>
+    </div>
+
+    <div class="request">
+      <p><strong>Unit 7 · <code>GraphQL mutation updateProfile</code></strong> <span class="tag ready">ready for your decision</span></p>
+      <p class="order"><b class="ind">Independent</b> · GraphQL resolver · 2 findings + 1 Review resolved</p>
+      <div class="pr-box">
+        <div class="pr-row"><strong>Spec:</strong> <a class="tag pr" href="https://git.example/maple-shop/pull/406">PR #406</a> <span class="tag merged">merged</span> <code>.zazzles/specs/07-graphql-update-profile.md</code></div>
+        <div class="pr-row"><strong>Fix:</strong> <a class="tag pr" href="https://git.example/maple-shop/pull/407">PR #407</a> <span class="tag ready">ready for your decision</span> <span class="tag tests">tests passed</span></div>
+      </div>
+      <div class="decided"><strong>Decided (2026-12-31 · this unit):</strong> Copy <code>displayName</code> and <code>timezone</code> only; reject unknown input keys.</div>
+    </div>
+  </div>
+</div>
+</li>
+</ol>
+
+<h3 id="decisions-log">Decisions log (open and decided)</h3>
+<div class="scroll" role="region" aria-label="Decisions log" tabindex="0">
+<table class="wide">
+<thead><tr><th scope="col">Unit</th><th scope="col">State</th><th scope="col">Question / Answer</th><th scope="col">Scope</th></tr></thead>
+<tbody>
+<tr><th scope="row">Unit 5 · <code>POST /login</code></th><td><span class="tag wait">Decision required</span></td><td>Redirect allowlist for <code>next</code> &amp; confirm <code>400</code> on non-string <code>email</code> (synced from PR #405).</td><td>This unit</td></tr>
+<tr><th scope="row">Unit 3 · <code>notify()</code></th><td><span class="tag wait">Decision required</span></td><td>Allowed webhook destination hosts for outbound requests (not started yet).</td><td>Standing default or unit</td></tr>
+<tr><th scope="row">Unit 4 · <code>/admin/*</code></th><td><span class="tag wait">Decision required</span></td><td>Promote 9 repeated <code>/admin/*</code> findings into one Tier 1 middleware unit?</td><td>Plan structure</td></tr>
+<tr><th scope="row">Unit 1 · CORS &amp; cookies</th><td><span class="tag ready">Decided</span></td><td>Allow <code>https://app.maple-shop.example</code> only; <code>Secure</code> + <code>SameSite=Lax</code> cookies.</td><td><code>project-preferences.md</code></td></tr>
+<tr><th scope="row">Unit 2 · <code>authMiddleware()</code></th><td><span class="tag ready">Decided</span></td><td>Covers all <code>/api/*</code> except <code>/health</code> and <code>/login</code>; enforce JWT algorithm allowlist.</td><td>This unit</td></tr>
+<tr><th scope="row">Unit 7 · <code>updateProfile</code></th><td><span class="tag ready">Decided</span></td><td>Allowlist <code>displayName</code> and <code>timezone</code> only; reject unknown keys.</td><td>This unit</td></tr>
+</tbody>
+</table>
+</div>
+
+<footer>Mockup · One file, updated in place from <code>remediation-work.json</code>, no network.</footer>
+</main>
+</body>
+</html>

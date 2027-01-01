@@ -1,5 +1,7 @@
 # Mockups of the Code Scan remediation plan
 
+[Initiative](../index.md) · [Workflow guide](../workflow.md) · [Implementation plan](../implementation-plan.md)
+
 Each page is one file without a network. Download it and open it in a browser. None was made by Zazzles itself.
 
 | Page | What it shows | Its data | Used by |

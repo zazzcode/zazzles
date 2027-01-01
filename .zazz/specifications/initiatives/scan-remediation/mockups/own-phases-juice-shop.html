@@ -172,16 +172,35 @@ button:disabled{opacity:.45;cursor:default}
 .group h3{margin:0;font-size:19px}
 input[type=checkbox].pick{width:18px;height:18px;accent-color:var(--a);flex:none;margin:2px 0 0}
 .box{display:flex;gap:10px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:14px}
-#saving{border-radius:8px;padding:8px 12px;margin:14px 0;background:var(--a-bg);border:1px solid var(--a)}
-#saving.unsaved{background:var(--warn-bg);border-color:var(--warn-line);position:sticky;top:0;z-index:2;box-shadow:0 6px 16px #0002}
-#saving .sub{margin:6px 0 0}
-#saving .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#saving{border-radius:10px;padding:12px 16px;margin:16px 0;background:var(--paper);border:1px solid var(--line);transition:background .15s,border-color .15s}
+#saving.saved{background:var(--a-bg);border-color:var(--a);padding:10px 16px}
+#saving.unsaved{background:var(--warn-bg);border-color:var(--warn-line);border-left:5px solid #c99212;position:sticky;top:8px;z-index:2;box-shadow:0 8px 20px rgba(24,45,56,.12)}
 @media(max-height:820px){#saving.unsaved{position:static}}
-#auto2{margin:6px 0 0;font-weight:600}
-#auto{margin:0;font-weight:600;flex:1 1 300px}
+.save-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px 16px}
+.save-status{display:flex;align-items:flex-start;gap:9px;min-width:0;flex:1 1 280px}
+.save-dot{width:10px;height:10px;border-radius:50%;flex:none;margin-top:6px;background:var(--muted)}
+#saving.unsaved .save-dot{background:#c99212;box-shadow:0 0 0 3px rgba(201,146,18,.22)}
+#saving.saved .save-dot{background:var(--a);box-shadow:0 0 0 3px rgba(22,95,82,.18)}
+#auto{margin:0;font-weight:700;font-size:15px;color:var(--ink)}
 #saving.saved #auto{color:var(--a)}
-#steps{margin:7px 0 0;padding-left:22px;font-size:14px}
-#steps li{margin:2px 0}
+#auto-sub{margin:2px 0 0;font-size:13px;color:var(--muted)}
+#saving.unsaved #auto-sub{color:#5e4914}
+.save-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+#saving.saved .save-actions{margin-top:0}
+#saving.saved .save-head{align-items:center}
+#undo{padding:4px 10px;font-size:12.5px;font-weight:600;border-color:transparent;background:rgba(24,45,56,.06);color:var(--ink);border-radius:6px;white-space:nowrap}
+#undo:hover:enabled{background:rgba(24,45,56,.12);color:var(--ink)}
+button.quiet{padding:5px 10px;font-size:13px;border-color:var(--line);background:var(--paper);color:var(--ink)}
+button.quiet:hover:enabled{background:var(--bg);color:var(--ink)}
+.save-foot{margin-top:10px;padding-top:9px;border-top:1px solid rgba(24,45,56,.1);display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;color:var(--muted)}
+#saving.unsaved .save-foot{border-top-color:rgba(201,146,18,.28);color:#5e4914}
+.path-pill{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.78);border:1px solid rgba(24,45,56,.16);border-radius:6px;padding:2px 4px 2px 8px}
+.path-pill code{font-size:12.5px;color:var(--ink);white-space:nowrap}
+.path-pill button{padding:2px 7px;font-size:12px;border-radius:4px;border:1px solid var(--line);background:var(--paper);color:var(--green)}
+.save-hint{margin:0;flex:1 1 320px}
+#ask{margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.85);border:1px solid var(--warn-line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#auto2{margin:6px 0 0;font-weight:600;color:#8a5d00}
+#auto2.ok{color:var(--a)}
 button.pulse{background:var(--a);color:#fff;animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 7px #0b6e6355;transform:scale(1.03)}}
 @media(prefers-reduced-motion:reduce){button.pulse{animation:none;outline:3px solid var(--a);outline-offset:2px}}
@@ -189,12 +208,12 @@ button.pulse{background:var(--a);color:#fff;animation:pulse 1.6s ease-in-out inf
 .box.gone .tag:not(.wave),.box.gone .order b{background:#dbe1df;color:#4a5755;border-color:#b9c3c0}
 .box.in{border:2px solid var(--a);background:var(--a-bg);padding:8px 11px}
 .box>div{min-width:0;flex:1}
-.box p{margin:3px 0;overflow-wrap:anywhere}
+.box p{margin:3px 0;overflow-wrap:break-word}.request strong,.box strong{overflow-wrap:break-word}
 .boxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:10px;align-items:start}
 .tag.wave{background:var(--ink);color:#fff}
 .hint{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:6px;padding:4px 9px;margin-top:6px}
 main{padding-bottom:250px}
-.bottom{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:3px solid var(--a);box-shadow:0 -6px 20px #0002;padding:10px max(4%,(100% - 1080px)/2) 12px;max-height:45vh;overflow:auto}
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--paper);border-top:3px solid var(--a);box-shadow:0 -6px 20px #0002;padding:10px max(4%,(100% - 1080px)/2) 12px;max-height:45vh;overflow:auto}
 .bottom .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .bottom textarea{width:100%;box-sizing:border-box;font:13px ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;padding:7px 10px;margin-top:8px;resize:vertical;background:var(--head-bg);color:var(--ink)}
 [hidden]{display:none!important}
@@ -230,12 +249,31 @@ h2.part{margin:34px 0 0;font-size:25px}
 <div class="count"><b>4</b>browser events with no open finding</div>
 </div>
 <p class="sub">To investigate here: <strong>14 Review items</strong>. These are findings, so one browser component or browser event can have several.</p></section>
-<div class="note"><p><strong>Everything on this page should be repaired or investigated.</strong> You decide the order. Put each shared function, HTTP route, browser component or browser event into a phase. Each phase is built, merged and released before the next one.</p>
+<div class="note"><p><strong>Everything on this page should be repaired or investigated.</strong> You decide the order. Put each shared function, HTTP route, browser component or browser event into a phase — phases are the ordered batches of work to implement in sequence.</p>
 <p class="sub">This page does not rank one kind of weakness above another. That is your choice. If you have no preference, start from the suggestion: shared code first, because one repair there helps many places.</p><p><button type="button" id="suggest">Start from the suggestion</button></p></div>
-<div id="saving"><div class="row"><button type="button" id="save">Initialize plan</button> <button type="button" id="other" hidden>Save to another file</button> <button type="button" id="load">Open a saved file</button><input type="file" id="file" accept=".json,application/json" hidden> <button type="button" id="undo" hidden></button> <p id="auto" role="status"></p></div>
-<div class="row" id="ask" hidden><strong id="which"></strong> <button type="button" id="take"></button> <button type="button" id="mine"></button></div>
-<ol id="steps" hidden><li>Click "Initialize plan", only this one time. It copies the folder and opens the file dialog of the browser.</li><li id="where"></li><li>Keep the name <code>remediation-phases.json</code> and save. From then on every change is saved by itself.</li></ol>
-<p class="sub">Folder for the file, in the application: <code id="folder">.zazzles/plans/scan/</code> <button type="button" id="path">Copy the folder</button> Is the file there already? Then click "Open a saved file": a browser empties a file that is chosen for saving.</p></div>
+<div id="saving">
+<div class="save-head">
+  <div class="save-status">
+    <span class="save-dot" aria-hidden="true"></span>
+    <div>
+      <p id="auto" role="status"></p>
+      <p id="auto-sub"></p>
+    </div>
+  </div>
+  <button type="button" id="undo" hidden></button>
+</div>
+<div class="save-actions">
+  <button type="button" id="save">Initialize plan</button>
+  <button type="button" id="load" class="quiet">Open existing file</button>
+  <button type="button" id="other" class="quiet" hidden>Change file</button>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+</div>
+<div id="ask" hidden><strong id="which"></strong> <button type="button" id="take"></button> <button type="button" id="mine"></button></div>
+<div class="save-foot" id="save-foot">
+  <span>Save to <span class="path-pill"><code id="folder">.zazzles/plans/scan/</code><button type="button" id="path" aria-label="Copy folder path">Copy</button></span></span>
+  <p class="save-hint" id="where"></p>
+</div>
+</div>
 <section class="tools" aria-label="Find items">
 <fieldset id="parts" hidden><legend>Part</legend></fieldset>
 <fieldset id="by"><legend>Group by</legend></fieldset>
@@ -328,7 +366,7 @@ function step(P,no,title,sub,cards){const s=el('div',{className:'step '+(P.side=
 function plan(){const D=$('drawn');D.textContent='';const path=el('ol',{className:'path'}),left=(P,n)=>P.need.filter(([,v])=>v.some(x=>!wave.has(x)||wave.get(x)>n)).length;
 path.append(el('li',{},el('p',{className:'dot',textContent:'Today: '+joined(parts.filter(P=>P.need.length).map(P=>counted(P.need.map(x=>x[0]))+(parts.length>1?' ('+P.name+')':'')),'and')+' with a confirmed finding'})));
 for(let n=1;n<=count;n++){const all=items.filter(i=>wave.get(i.n)===n);if(!all.length)continue;const used=parts.filter((P,pi)=>all.some(i=>i.part===pi));
-path.append(el('li',{},el('h4',{className:'phase a',textContent:'Phase '+n+' · '+many(all.length,'item','items')+', '+many(prs(all),'pull request','pull requests')}),used.length>1?el('p',{className:'sub',textContent:used.map(P=>P.name).join(' and ')+' run at the same time. Each is released alone.'}):''));
+path.append(el('li',{},el('h4',{className:'phase a',textContent:'Phase '+n+' · '+many(all.length,'item','items')+', '+many(prs(all),'pull request','pull requests')}),used.length>1?el('p',{className:'sub',textContent:used.map(P=>P.name).join(' and ')+' can run in parallel during this phase.'}):''));
 for(const [pi,P] of parts.entries()){const v=all.filter(i=>i.part===pi);if(!v.length)continue;
 if(parts.length>1)path.append(el('li',{},el('h5',{className:'partname',textContent:P.name+' · '+many(v.length,'item','items')})));
 const here=i=>{const s=i.same.filter(x=>wave.get(x)===n&&x<i.n);return s.length?[Math.max(...s)]:i.on.filter(x=>wave.get(x)===n)},late=i=>i.on.filter(x=>!wave.has(x)||wave.get(x)>n),warn=i=>late(i).length?'The shared code of '+late(i).join(', ')+' comes later. This '+units([i.ek],1)+' is not finished before that.':'';
@@ -337,7 +375,7 @@ path.append(step(P,1,many(v.length,'specification','specifications'),v.length>1?
 if(look)path.append(el('li',{},el('p',{className:'sub',textContent:many(look,'item has','items have')+' only Review items. Each gets an answer, and a fix only when the problem is real.'})));
 if(free.length)path.append(step(P,2,many(free.length,'fix','fixes'),free.length>1?'Built at the same time. Each one starts when its specification has your yes.':'Starts when its specification has your yes.',free.map(i=>card(i,ind(),warn(i)))));
 if(on.length)path.append(step(P,3,many(on.length,'fix','fixes')+' on top of another fix','Each one waits for the fix that it names.',on.map(i=>card(i,el('b',{className:'st',textContent:'Stacked on '+here(i).join(', ')}),warn(i)))));
-path.append(el('li',{},el('p',{className:'dot a',textContent:'Release'+(parts.length>1?' '+P.name.toLowerCase():'')+' and scan again'+(P.need.length?': '+left(P,n)+' of '+counted(P.need.map(x=>x[0]))+' left':'')})))}}
+path.append(el('li',{},el('p',{className:'dot a',textContent:'After Phase '+n+(parts.length>1?' ('+P.name+')':'')+': scan again'+(P.need.length?' — '+left(P,n)+' of '+counted(P.need.map(x=>x[0]))+' left':'')})))}}
 D.append(path);const rest=items.filter(i=>!wave.has(i.n)),r4=rest.filter(i=>i.p===4).length;
 if(rest.length)D.append(el('div',{className:'note'},para(el('strong',{textContent:many(rest.length,'item has','items have')+' no phase yet.'}),' '+(r4?r4+' of them have only Review items. ':'')+'They stay on the list until you place them.')))}
 const turn=on=>{$('plan').hidden=!on;$('build').hidden=on;document.querySelector('.bottom').hidden=on;if(on)plan();scrollTo(0,0)};
@@ -350,7 +388,7 @@ const KIND='zazzles.scan.plan-phases/draft-1';
 function saved(){const phases=[];for(let n=1;n<=count;n++){const v=items.filter(i=>wave.get(i.n)===n);if(v.length)phases.push({phase:n,items:v.map(i=>({id:i.id,number:i.n}))})}
 return {schema:KIND,application:app,plan_sha256:plan_sha,phases,items_without_phase:items.filter(i=>!wave.has(i.n)).length}}
 // The browser remembers every change. A file is written only after one click that chooses it.
-const fileName='remediation-phases.json',canWrite='showSaveFilePicker' in window,note=(m,ok)=>{$('auto').textContent=m;$('auto2').textContent=ok?m:wave.size?'Your phases are NOT in a file. See the yellow box above.':'';$('saving').className=ok?'saved':'unsaved'};
+const fileName='remediation-phases.json',canWrite='showSaveFilePicker' in window,note=(title,sub,ok)=>{$('auto').textContent=title;$('auto-sub').textContent=sub||'';$('auto-sub').hidden=!sub;$('auto2').textContent=ok?title:wave.size?'Your plan choices are NOT saved. See the yellow box above.':'';$('auto2').className=ok?'sub ok':'sub';$('saving').className=ok?'saved':wave.size?'unsaved':''};
 const memory=KIND+' '+app+' '+plan_sha,lastFile=memory+' file',replaced=memory+' replaced';let handle=null,written=null,downloaded='',asleep=null,asking=null,asked=false,waiting=false,writing=false,ready=false;
 const json=()=>JSON.stringify(saved(),null,2)+'\n',clock=()=>new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
 const store=(k,v)=>{try{localStorage.setItem(k,v);return true}catch{return false}},recall=k=>{try{return localStorage.getItem(k)}catch{return null}};
@@ -358,17 +396,18 @@ const store=(k,v)=>{try{localStorage.setItem(k,v);return true}catch{return false
 function shelf(mode,run){return new Promise((ok,no)=>{const q=indexedDB.open(KIND,1);q.onupgradeneeded=()=>q.result.createObjectStore('files');q.onerror=()=>no(q.error);
 q.onsuccess=()=>{const x=q.result.transaction('files',mode),a=run(x.objectStore('files'));x.oncomplete=()=>{q.result.close();ok(a.result)};x.onerror=()=>no(x.error)}})}
 // "Plan initialized" stands there only after a write that worked. After a download nothing is open until the next change.
-const initialized=()=>!!handle&&written===handle,label=()=>{const now=!initialized()&&!asking&&wave.size>0&&downloaded!==json();$('save').className=now?'pulse':'';$('steps').hidden=!now||!canWrite||!!asleep;$('save').textContent=!canWrite?'Download my phases as a file':asleep?'Save to '+asleep.name+' again':initialized()?'Plan initialized':'Initialize plan';$('save').disabled=initialized();$('other').hidden=!canWrite||!asleep&&!initialized();
-const f=parse(recall(replaced)||'');$('undo').hidden=!!f.bad||same(f);if(!f.bad)$('undo').textContent='Bring back the phases from before ('+many(f.next.size,'item','items')+')'};
+const initialized=()=>!!handle&&written===handle,label=()=>{const now=!initialized()&&!asking&&wave.size>0&&downloaded!==json();$('save').className=now?'pulse':'main';$('save').hidden=initialized();$('save-foot').hidden=initialized()||!!asleep;$('save').textContent=!canWrite?'Download phases JSON':asleep?'Reconnect '+asleep.name:'Initialize plan';$('save').disabled=initialized();$('other').hidden=!canWrite||(!asleep&&!initialized());
+const f=parse(recall(replaced)||'');$('undo').hidden=!!f.bad||same(f);if(!f.bad){$('undo').textContent='↩ Undo ('+f.next.size+')';$('undo').title='Restore previous phase choices ('+many(f.next.size,'item','items')+')'}};
 // Whatever replaces all phases keeps the old ones, so that one click brings them back. The same phases again keep nothing.
 function replacing(run){const old=wave.size?json():'',said=run();if(old&&old!==json()){store(replaced,old);label()}return said}
-$('where').textContent=/Mac/.test(navigator.platform)?'In the dialog press Shift, Command and G, paste the folder and press Return. The Mac does not show a folder that starts with a dot.':'In the dialog paste the folder into the line for the address or the name, and press Enter.';
+$('where').innerHTML=/Mac/.test(navigator.platform)?'Click <strong>Initialize plan</strong> (copies the folder), press <strong>⇧⌘G</strong> in the dialog, paste, and save as <code>remediation-phases.json</code>. Already have the file? Use <strong>Open existing file</strong>.':'Click <strong>Initialize plan</strong> (copies the folder), paste it into the dialog, and save as <code>remediation-phases.json</code>. Already have the file? Use <strong>Open existing file</strong>.';
 function keep(){if(!ready)return;label();const ok=store(memory,json());if(asking)return;if(handle){write();return}
-if(wave.size&&downloaded===json()){note('Downloaded '+fileName+'. Put it into the folder below. Download it again after a change.',true);return}
-if(asleep){note('NOT in the file yet: '+asleep.name+'. Click "Save to '+asleep.name+' again".');if(!asked&&navigator.userActivation?.isActive)wake();return}
-note(!wave.size?'Put items into a phase first. Then click "Initialize plan" once, and every later change is saved by itself.':'NOT saved to a file yet, so the Agent cannot read your phases.'+(ok?' This browser remembers them.':' This browser cannot remember them.')+(canWrite?' A browser lets a page write a file only after you chose it once.':' This browser cannot write to a chosen file. Download it again after each change.'));$('saving').className=wave.size?'unsaved':''}
+if(wave.size&&downloaded===json()){note('Downloaded '+fileName,'Move it into .zazzles/plans/scan/ so the Agent can read it. Download again after changes.',true);return}
+if(asleep){note('Reconnect '+asleep.name+' to resume auto-saving','Your browser paused file access after reload. Click Reconnect to save your latest choices.',false);if(!asked&&navigator.userActivation?.isActive)wake();return}
+if(!wave.size){note('Choose items for your phases below','Once you pick items, click Initialize plan once to enable auto-saving for the Agent.',false);return}
+note('Not saved to a file yet',ok?(canWrite?'Remembered in this browser, but the Agent needs it saved to a file once to auto-save.':'Remembered in this browser. Download the file so the Agent can read it.'):'Choose a file once so the Agent can read your phases.',false)}
 async function wake(){asked=true;const h=asleep;try{if(await h.requestPermission({mode:'readwrite'})==='granted'){await use(h);return}}catch{}
-if(asleep===h)note('NOT saved: the browser did not allow writing to '+h.name+'. Click "Save to '+h.name+' again" or "Save to another file".')}
+if(asleep===h)note('Not saved — file permission declined','Click Reconnect '+h.name+' or Change file to save your plan choices.',false)}
 // All or nothing: a file that does not fit this plan changes no phase
 function parse(s){let f;try{f=JSON.parse(s)}catch{return {bad:'This is not a JSON file.'}}
 if(!f||f.schema!==KIND||!Array.isArray(f.phases))return {bad:'This is not a file of saved phases.'};
@@ -382,35 +421,35 @@ wave.clear();for(const [n,p] of f.next)wave.set(n,p);count=f.top;active=1;draw()
 const same=f=>f.next.size===wave.size&&[...f.next].every(([n,p])=>wave.get(n)===p);
 const read=async h=>{try{const f=await h.getFile();return {text:await f.text(),when:f.lastModified}}catch(e){if(e.name==='NotFoundError')return {text:''};throw e}};
 // The file wins nothing and loses nothing by itself. When somebody else changed it, the owner says which one counts.
-function ask(h,old,f){asking=h;handle=null;note('NOT saved: '+h.name+' has other phases than this page.');
+function ask(h,old,f){asking=h;handle=null;note(h.name+' has different phases than this page','Choose which version to keep.',false);
 $('which').textContent='Which phases count?';$('take').textContent='The file: '+many(f.next.size,'item','items')+(old.when?', saved '+new Date(old.when).toLocaleString():'');$('mine').textContent='This page: '+many(wave.size,'item','items');
 $('take').onclick=()=>{done();store(lastFile,old.text);$('done').textContent=replacing(()=>restore(old.text));take(h);write()};$('mine').onclick=()=>{done();store(lastFile,old.text);take(h);write()};$('ask').hidden=false}
 function done(){asking=null;$('ask').hidden=true}
 function take(h){handle=h;asleep=null;label();shelf('readwrite',s=>s.put(h,memory)).catch(()=>{})}
 // Says whether this page may write: the file is empty, or still as this browser left it. A file that does not fit is never changed.
 async function mayWrite(h){const old=await read(h);if(!old.text.trim()||old.text===recall(lastFile))return true;const f=parse(old.text);
-if(f.bad){handle=null;asleep=null;label();note(f.bad+' The file was not changed. Choose another one.');return false}
+if(f.bad){handle=null;asleep=null;label();note('File not changed',f.bad+' Choose another file.',false);return false}
 if(same(f)){store(lastFile,old.text);return true}
 if(!wave.size){store(lastFile,old.text);$('done').textContent=restore(old.text);return true}
 ask(h,old,f);return false}
 async function use(h){done();if(await mayWrite(h)){take(h);await write()}}
 // One write at a time. A change during a write is written right after it. After an error the file stays chosen, and the next change tries again.
-async function write(){waiting=true;if(writing)return;writing=true;const h=handle;try{while(waiting&&handle===h){waiting=false;if(!await mayWrite(h))return;const s=json();if(s!==recall(lastFile)||s!==(await read(h)).text){const w=await h.createWritable();await w.write(s);await w.close();store(lastFile,s)}written=h;label();note('Saved to '+h.name+' at '+clock()+'. Every change in every phase is saved.',true)}}
-catch(e){if(e.name==='NotAllowedError'){handle=null;asleep=h;asked=false}if(e.name==='NotFoundError'){handle=null;shelf('readwrite',s=>s.delete(memory)).catch(()=>{});note('NOT saved: '+h.name+' is gone. Click "Initialize plan" again.')}else note('NOT saved to '+h.name+' ('+e.name+'). The next change tries again.');label()}finally{writing=false}}
+async function write(){waiting=true;if(writing)return;writing=true;const h=handle;try{while(waiting&&handle===h){waiting=false;if(!await mayWrite(h))return;const s=json();if(s!==recall(lastFile)||s!==(await read(h)).text){const w=await h.createWritable();await w.write(s);await w.close();store(lastFile,s)}written=h;label();note('Auto-saving to '+h.name+' · '+clock(),'Every change in every phase is saved automatically for the Agent.',true)}}
+catch(e){if(e.name==='NotAllowedError'){handle=null;asleep=h;asked=false}if(e.name==='NotFoundError'){handle=null;shelf('readwrite',s=>s.delete(memory)).catch(()=>{});note(h.name+' was moved or deleted','Click Initialize plan to choose a file again.',false)}else note('Could not save to '+h.name,'Error: '+e.name+'. Your next change will retry.',false);label()}finally{writing=false}}
 const types=[{description:'Phases',accept:{'application/json':['.json']}}];
 label();
-$('path').onclick=async()=>{try{await navigator.clipboard.writeText($('folder').textContent);$('done').textContent='Copied. In the file dialog of a Mac, press Shift, Command and G, and paste it.'}catch{getSelection().selectAllChildren($('folder'))}};
+$('path').onclick=async()=>{try{await navigator.clipboard.writeText($('folder').textContent);$('path').textContent='Copied ✓';setTimeout(()=>{$('path').textContent='Copy'},1800)}catch{getSelection().selectAllChildren($('folder'))}};
 $('save').onclick=async()=>{if(!canWrite){const a=el('a',{href:URL.createObjectURL(new Blob([json()],{type:'application/json'})),download:fileName});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);downloaded=json();keep();return}
 if(asleep){await wake();return}
 await choose()};
 async function choose(){try{navigator.clipboard.writeText($('folder').textContent).catch(()=>{})}catch{}
-try{await use(await showSaveFilePicker({suggestedName:fileName,types}))}catch(e){if(e.name!=='AbortError')note('The file could not be chosen.')}}
+try{await use(await showSaveFilePicker({suggestedName:fileName,types}))}catch(e){if(e.name!=='AbortError')note('Could not choose file','Try Initialize plan again.',false)}}
 $('other').onclick=choose;
 $('undo').onclick=()=>{const old=recall(replaced);$('done').textContent=replacing(()=>restore(old)).replace('Opened','Brought back')};
 $('load').onclick=async()=>{if(!canWrite){$('file').click();return}
 try{const [h]=await showOpenFilePicker({types}),old=await read(h),f=parse(old.text);if(f.bad){$('done').textContent=f.bad+' Your phases did not change.';return}
 if(await h.requestPermission({mode:'readwrite'})!=='granted'){$('done').textContent='NOT opened: the browser did not allow writing to '+h.name+'. Your phases did not change.';return}
-done();handle=null;store(lastFile,old.text);$('done').textContent=replacing(()=>restore(old.text));take(h);await write()}catch(e){if(e.name!=='AbortError')note('The file could not be opened.')}};
+done();handle=null;store(lastFile,old.text);$('done').textContent=replacing(()=>restore(old.text));take(h);await write()}catch(e){if(e.name!=='AbortError')note('Could not open file','Try Open existing file again.',false)}};
 $('file').onchange=async()=>{const f=$('file').files[0];if(f){const s=await f.text();$('done').textContent=replacing(()=>restore(s))}$('file').value=''};
 draw();
 const before=recall(memory);

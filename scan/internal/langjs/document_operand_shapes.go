@@ -387,7 +387,7 @@ func methodCall(m *sourceModule, n *sitter.Node, name string) (recv, arg *sitter
 // reports whether the filtered entries are mapped through self on the value.
 func prunedEntries(m *sourceModule, n *sitter.Node, param, self string) (ok, recursive bool) {
 	n = unwrapParens(n)
-	if n == nil || n.Kind() != "call_expression" || !nativeCall(m, n, "Object.fromEntries") {
+	if n == nil || n.Kind() != "call_expression" || !nativeCall(m, n, analysispacks.JSObject+".fromEntries") {
 		return false, false
 	}
 	a := namedArgs(n.ChildByFieldName("arguments"))
@@ -424,7 +424,7 @@ func prunedEntries(m *sourceModule, n *sitter.Node, param, self string) (ok, rec
 	if !ok || !keyTest(m, cb.ChildByFieldName("body"), k) {
 		return false, false
 	}
-	src, _ := methodCallStatic(m, recv, "Object.entries")
+	src, _ := methodCallStatic(m, recv, analysispacks.JSObject+".entries")
 	if src == nil {
 		return false, false
 	}
@@ -578,7 +578,7 @@ func notObjectTest(m *sourceModule, cond *sitter.Node, param string) bool {
 
 // isArrayTest reports a test that is exactly Array.isArray(param).
 func isArrayTest(m *sourceModule, cond *sitter.Node, param string) bool {
-	return strings.Join(strings.Fields(unwrapParens(cond).Utf8Text(m.src)), "") == "Array.isArray("+param+")"
+	return strings.Join(strings.Fields(unwrapParens(cond).Utf8Text(m.src)), "") == analysispacks.JSArray+".isArray("+param+")"
 }
 
 // helperKeyFacts reads the helpers and revivers a value passes through.
@@ -609,7 +609,7 @@ func (p *operandProof) helperKeyFacts(values []operandValue) []operandFact {
 				if fn == nil || args == nil {
 					continue
 				}
-				if fn.Utf8Text(m.src) == "JSON.parse" && nativeCall(m, n, "JSON.parse") {
+				if fn.Utf8Text(m.src) == analysispacks.JSJSON+".parse" && nativeCall(m, n, analysispacks.JSJSON+".parse") {
 					if a := namedArgs(args); len(a) == 2 {
 						fm, f = s.resolveFunction(m, a[1])
 						reviver, revArg = true, a[1]

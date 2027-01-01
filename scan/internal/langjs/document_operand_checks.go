@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 var answerMethods = map[string]bool{"status": true, "sendStatus": true, "json": true, "send": true, "end": true, "writeHead": true}
@@ -178,7 +179,7 @@ func hasFunction(n *sitter.Node) bool {
 	return false
 }
 
-var conversionCallees = map[string]bool{"String": true, "Number": true, "Boolean": true, "parseInt": true, "parseFloat": true, "JSON.stringify": true}
+var conversionCallees = map[string]bool{analysispacks.JSString: true, analysispacks.JSNumber: true, "Boolean": true, "parseInt": true, "parseFloat": true, analysispacks.JSJSON + ".stringify": true}
 
 // onlyAnswerCalls reports a branch whose every call is a response method by
 // name (res.status(400).json(...)); selection only.

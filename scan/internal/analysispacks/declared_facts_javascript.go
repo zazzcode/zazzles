@@ -233,14 +233,36 @@ var NodeTemplateEngines = declare(lang.JavaScript, TagCode, map[string]NodeTempl
 	"lodash.template": {Methods: []string{"default"}, Itself: true},
 })
 
+// The call index, summary walker and page reader use the same spellings.
+// Each checks a different set of names.
+const (
+	JSJSON   = "JSON"
+	JSMath   = "Math"
+	JSDate   = "Date"
+	JSNumber = "Number"
+	JSString = "String"
+	JSObject = "Object"
+	JSArray  = "Array"
+)
+
+// JSBuiltinObject names a candidate global receiver for a method call.
+type JSBuiltinObject struct{}
+
+// JSBuiltinObjects supplies the names. The reader still checks local
+// definitions, imports, shadowing and writes before resolving a call.
+var JSBuiltinObjects = declare(lang.JavaScript, tagNameResolution, map[string]JSBuiltinObject{
+	JSJSON: {}, JSMath: {}, JSDate: {}, JSNumber: {},
+	JSString: {}, JSObject: {}, JSArray: {},
+})
+
 // These receiver labels must match the JavaScript call index exactly.
 const (
 	jsOS           = "module:os"
 	jsConfig       = "module:config"
-	jsJSON         = "builtin:JSON"
-	jsMath         = "builtin:Math"
-	jsDate         = "builtin:Date"
-	jsDateInstance = "builtin:Date#instance"
+	jsJSON         = "builtin:" + JSJSON
+	jsMath         = "builtin:" + JSMath
+	jsDate         = "builtin:" + JSDate
+	jsDateInstance = "builtin:" + JSDate + "#instance"
 
 	// JSModelReceiver is the existing index label shared by Sequelize and Mongoose models.
 	JSModelReceiver = "sequelize_model"

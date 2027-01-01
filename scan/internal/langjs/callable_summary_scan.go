@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // Syntactic scan of one callable for its summary (callable_summary.go): the
@@ -90,7 +91,7 @@ func (w summaryWalker) walk(n *sitter.Node) {
 		w.call(n)
 	case "new_expression":
 		ctor := n.ChildByFieldName("constructor")
-		if ctor == nil || ctor.Kind() != "identifier" || w.text(ctor) != "Date" || !w.set.unboundBuiltin(w.c.module, n, "Date") {
+		if ctor == nil || ctor.Kind() != "identifier" || w.text(ctor) != analysispacks.JSDate || !w.set.unboundBuiltin(w.c.module, n, analysispacks.JSDate) {
 			w.c.reason("unmodeled_constructor", n)
 		}
 		w.walk(n.ChildByFieldName("arguments"))
@@ -268,7 +269,12 @@ func (w summaryWalker) call(n *sitter.Node) {
 // summaryBuiltinConstants are global values a closed body may read as members
 // (Math.PI) when no module binding shadows them. Calls on them still need the
 // 1D effect table.
-var summaryBuiltinConstants = map[string]bool{"Math": true, "JSON": true, "Number": true, "String": true, "Boolean": true, "Array": true, "Object": true, "Date": true, "Infinity": true, "NaN": true}
+var summaryBuiltinConstants = map[string]bool{
+	analysispacks.JSMath: true, analysispacks.JSJSON: true, analysispacks.JSNumber: true,
+	analysispacks.JSString: true, "Boolean": true, analysispacks.JSArray: true,
+	analysispacks.JSObject: true, analysispacks.JSDate: true, "Infinity": true,
+	"NaN": true,
+}
 
 // moduleBindingClass classifies a name that is not a callable local:
 // "constant" (a load-time value no request can reach), "imported" (an import

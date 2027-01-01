@@ -8,6 +8,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 var plainName = regexp.MustCompile(`^[A-Za-z_$][A-Za-z0-9_$]*$`)
@@ -117,13 +118,13 @@ func (s *moduleSet) convertedTo(ts []analysis.Evidence) string {
 	for _, t := range ts {
 		text := strings.TrimSpace(t.Text)
 		switch {
-		case strings.HasPrefix(text, "JSON.parse("):
+		case strings.HasPrefix(text, analysispacks.JSJSON+".parse("):
 			typ = ""
-		case strings.HasPrefix(text, "Number(") && native(t, "Number"), strings.HasPrefix(text, "parseInt(") && native(t, "parseInt"), strings.HasPrefix(text, "parseFloat(") && native(t, "parseFloat"):
+		case strings.HasPrefix(text, analysispacks.JSNumber+"(") && native(t, analysispacks.JSNumber), strings.HasPrefix(text, "parseInt(") && native(t, "parseInt"), strings.HasPrefix(text, "parseFloat(") && native(t, "parseFloat"):
 			typ = "number"
 		case strings.HasPrefix(text, "Boolean(") && native(t, "Boolean"):
 			typ = "boolean"
-		case t.Kind == "string_conversion", bareTemplate.MatchString(text), strings.HasPrefix(text, "String(") && native(t, "String"):
+		case t.Kind == "string_conversion", bareTemplate.MatchString(text), strings.HasPrefix(text, analysispacks.JSString+"(") && native(t, analysispacks.JSString):
 			typ = "string"
 		}
 	}

@@ -471,3 +471,17 @@ func TestJSUploadClientFields(t *testing.T) {
 		}
 	}
 }
+
+func TestJSBuiltinObjectLookup(t *testing.T) {
+	want := []string{"Array", "Date", "JSON", "Math", "Number", "Object", "String"}
+	if got := JSBuiltinObjects.Names(); !slices.Equal(got, want) {
+		t.Fatalf("builtin objects %q, want %q", got, want)
+	}
+	for _, name := range append(want, "Boolean", "Infinity", "NaN", "Promise", "date", "builtin:Date", "") {
+		var found bool
+		allocs := testing.AllocsPerRun(100, func() { _, found = JSBuiltinObjects.Get(name) })
+		if found != slices.Contains(want, name) || allocs != 0 {
+			t.Errorf("%q found %v, allocations %g", name, found, allocs)
+		}
+	}
+}

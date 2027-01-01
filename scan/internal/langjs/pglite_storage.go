@@ -155,7 +155,7 @@ func splitSQLList(s string) []string {
 // jsonRoundTrip reports JSON.parse(JSON.stringify(x)), a deep copy of x.
 func jsonRoundTrip(m *sourceModule, call *sitter.Node) *sitter.Node {
 	fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
-	if fn == nil || args == nil || args.NamedChildCount() != 1 || fn.Utf8Text(m.src) != "JSON.parse" || shadowed(call, "JSON", m.src) || topLevelBinding(m, "JSON") {
+	if fn == nil || args == nil || args.NamedChildCount() != 1 || fn.Utf8Text(m.src) != analysispacks.JSJSON+".parse" || shadowed(call, analysispacks.JSJSON, m.src) || topLevelBinding(m, analysispacks.JSJSON) {
 		return nil
 	}
 	inner := unwrapTS(args.NamedChild(0))

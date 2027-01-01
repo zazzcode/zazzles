@@ -197,8 +197,8 @@ func (s *moduleSet) fileDocumentation(m *sourceModule, parser *sitter.Node) ([]a
 		return nil, false
 	}
 	root := fn.ChildByFieldName("object")
-	jsonParser := root != nil && root.Kind() == "identifier" && root.Utf8Text(m.src) == "JSON" &&
-		memberName(m, fn) == "parse" && topVariable(m, "JSON") == nil && !shadowed(parser, "JSON", m.src) && !bindingReassigned(m, "JSON")
+	jsonParser := root != nil && root.Kind() == "identifier" && root.Utf8Text(m.src) == analysispacks.JSJSON &&
+		memberName(m, fn) == "parse" && topVariable(m, analysispacks.JSJSON) == nil && !shadowed(parser, analysispacks.JSJSON, m.src) && !bindingReassigned(m, analysispacks.JSJSON)
 	yamlParser := libraryCall(m, parser, "js-yaml", "load") || libraryCall(m, parser, "js-yaml", "safeLoad") || libraryCall(m, parser, "yaml", "parse")
 	if !jsonParser && !yamlParser {
 		return nil, false

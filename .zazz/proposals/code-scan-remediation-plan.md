@@ -150,29 +150,44 @@ The page uses the words of the dependency page: "None expected", "Likely", "Not 
 
 ## 5. Counts and checking off
 
-The head of the page counts entry points, says what an entry point is, and names the kinds that the application has (owner, 2026-12-31: with "routes" alone it is not clear that a GraphQL resolver or a gRPC function counts too). Each one counts once, by its worst result, also through shared code.
+**Each part of the repository is counted alone** (owner, 2026-12-31): backend and frontend are not added together, and each service of a monorepo stands for itself.
 
-| | juice-shop | All 11 samples |
+juice-shop, as in the draft of the page:
+
+| | Backend | Frontend |
 |---|---:|---:|
-| Entry points with something Vulnerable or Exposed | 41 | 205 |
-| Entry points with only Poor practice | 1 | 15 |
-| Entry points with only Review items | 83 | 312 |
-| Entry points with nothing open in this scan | 72 | 205 |
-| **Entry points** | **197** | **737** |
-| of them HTTP routes | 183 | 694 |
-| of them places in browser pages | 14 | 43 |
-| Review items to investigate | 309 | 1,033 |
+| | **183 HTTP routes** | **14 places in browser pages** |
+| With something Vulnerable or Exposed | 36 | 5 |
+| With only Poor practice | 1 | 0 |
+| With only Review items | 78 | 5 |
+| With nothing open in this scan | 68 | 4 |
+| Review items to investigate | 295 | 14 |
 
-- The 11 samples have no GraphQL resolver and no gRPC method that the scan found. The boxes stay the same for an application that has them. Only the heading changes.
-- **One colored container** holds the four boxes (owner, 2026-12-31). Its heading names only the kinds that the application has, such as "197 entry points: 183 HTTP routes and 14 places in browser pages". The Review items stand outside it, because they are findings.
+- **One colored container for each part.** Its heading names the kinds of entry points that it has: HTTP routes, GraphQL resolvers, gRPC methods, places in browser pages.
+- Each entry point counts once, by its worst result, also through shared code. Review items are findings, so one entry point can have several.
+
+### Which parts are there?
+
+1. **A part is the nearest folder with a package file,** such as `package.json`, `pyproject.toml` or `go.mod`. This is one rule for every language. The scan knows this folder for some decisions, but its result does not save it yet.
+2. **Inside one folder the browser pages are apart from the server.** A Next.js application has both in one folder.
+3. **The name** is "Backend" or "Frontend" when there is only one of it, otherwise the folder.
+4. **In the plan** a phase can have items of several parts. They run at the same time, and each part is released alone. A pull request changes one part.
+5. **A package that several services use** is a part of its own. Its repair is merged first, and it counts for each service that runs through it.
+
+Checked on 2026-12-31 in the 7 of the 11 samples whose source was at hand: juice-shop and capital have a backend and a frontend, oss-oopssec-store has both in one folder, vulnapp-python has two services (13 and 59 HTTP routes), and 3 have one part. No finding starts in one project folder and ends in another. So rule 5 has no example yet.
+
+**What the rule does not see:** several services in folders without a package file of their own look like one part.
+
+### Checking off
+
 - **An item is checked off** when its fix is merged and the next scan no longer finds its problems.
 - **A route is checked off** when all items that it runs through are checked off, also the shared ones, and its Review items have an answer.
 - Until the next scan the page says "merged, not scanned again". So nothing looks repaired only because somebody merged something.
-- "Nothing open in this scan" does not say that a route is safe.
+- "With nothing open in this scan" does not say that a route is safe.
 
 **No repair:** the owner can mark an item so, with a reason, such as example code. It counts as answered, and the page lists it apart.
 
-Progress reads like this: "Shared code 2 of 5, entry points 9 of 41, Review items 30 of 309".
+Progress stands in the container of each part, such as "Backend: shared code 2 of 4, HTTP routes 9 of 36, Review items 30 of 295".
 
 ## 6. Independent or stacked
 
@@ -233,7 +248,7 @@ The Agent writes these links into its work file, and the page is drawn again fro
 
 ## 9. The page and its files
 
-The page follows the [standard of the dependency plan](../standards/remediation-plan-page.md): the same header, with "Code Remediation Plan" (owner, 2026-12-31), the same boxes, labels and colors. Both pages share one style sheet and template parts.
+The page follows the [standard of the dependency plan](../standards/remediation-plan-page.md): the same header, with "Code Scan Remediation Plan" (owner, 2026-12-31), the same boxes, labels and colors. Both pages share one style sheet and template parts.
 
 - **A box** has: checkbox, number, the route or function, phase, "independent" or "stacked", what is wrong, rework, files and lines, the Review items, and a link to each finding.
 - **Files:** the items of the scan and the page to choose from; the plan as JSON, made by Go from the phases, and its page; and a work file of the Agent with what became of each item. The Agent reads the plan through a query and never the HTML.
@@ -261,6 +276,7 @@ The page follows the [standard of the dependency plan](../standards/remediation-
 | 7 | How is the rework shown before the specification? | Open. Recommended: three words from the kind of repair, and the real answer in the specification |
 | 8 | How are kinds of weakness ranked? | The owner's direction: not by the page. Groups and filters help with the choice |
 | 9 | Where does the suggestion put things with only Review items? | Open. Recommended: last |
+| 10 | How are the parts of a repository separated? | The owner's direction: backend, frontend and each service alone. Recommended: the nearest folder with a package file, and browser pages apart from the server |
 
 ## What follows
 

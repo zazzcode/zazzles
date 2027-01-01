@@ -3,6 +3,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -25,13 +26,18 @@ func run(args []string, in io.Reader, out, diagnostics io.Writer) int {
 		result, err = readUsage(args[1], in)
 	case len(args) > 0 && args[0] == "collect":
 		result, err = collect(args[1:], in)
+	case len(args) > 0 && args[0] == "docs":
+		result, err = lookupDocs(args[1:])
 	default:
-		fmt.Fprintln(diagnostics, "usage: zazz-context doctor --json [--root PATH] | usage codex | usage claude | collect [options]")
+		fmt.Fprintln(diagnostics, "usage: zazz-context doctor --json [--root PATH] | usage codex | usage claude | collect [options] | docs COLLECTION QUERY [--expand]")
 		return 2
 	}
 	if err != nil {
 		// Diagnostics must never include client data or subprocess output.
 		fmt.Fprintln(diagnostics, err)
+		if errors.Is(err, errSearch) {
+			return 3
+		}
 		return 2
 	}
 	if json.NewEncoder(out).Encode(result) != nil {

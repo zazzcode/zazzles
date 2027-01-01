@@ -48,6 +48,7 @@ The owner, 2027-01-01: "The audit remediation agent skills should read the plan 
 - **When the work file of an older plan has an entry that is begun,** 00a leaves both files, writes the new plan as `remediation-plan.next.json`, says so in one line and exits 0. 00b replaces this.
 - **A saved plan is no change of the checkout and no use of a package.** Audit's look at the checkout and its usage scan leave out the files that `save` writes, and only those. Otherwise each audit after a `save` would say "changed", and a plan in a folder such as `docs/plans` would count as a use of each package that it names. Another file in that folder still counts, because a setting can name a folder with other files (corrected at the build, 2027-01-01: the whole folder was left out here).
 - **Limit:** the next audit finds the folder only through the settings. With `--plans` and another folder in the application it counts the files as a change and as a use. `save` says each time that `--plans` is given what the settings have to name. It does not guess which application is meant, because the caller may stand in another folder.
+- **The plan of another tool stays.** Both plans are called `remediation-plan.json`, and both settings can name one folder. So `save`, `draw` and `query plan` refuse a folder whose plan names the schema of another tool, and change nothing. A plan that names no schema, or is no JSON any more, can be an edited one of Audit, and `save` puts it back.
 - **A work file that cannot be read** can be somebody's work, so `save` refuses and changes nothing.
 - **The list in the page is not read here.** A page in the plans folder has a work file beside it, which decides.
 
@@ -102,6 +103,7 @@ All tests are new, unless the table names an existing one.
 | 2 | `audit run` writes nothing into the application, also after exit 0 | `TestRunLeavesTargetUnchanged`, as it is, and `TestRunWithAPlanLeavesTargetUnchanged` for exit 0 |
 | 3 | `save` writes the bytes of the run's plan, a page and a work file. The run folder keeps its bytes | `TestSavePlan` |
 | 4 | `save` refuses a run with `--scope prod`, a changed plan and a run in which every project failed, and leaves the folder as it was. It saves one whose only project became clean: an old work file that nobody began is gone, and the page is drawn | The same |
+| 4a | With the plan of another tool in the folder, from the settings or from `--plans`, `save`, `draw` and `query plan` exit 3 and change nothing | `TestPlanOfAnotherTool` |
 | 5 | With a begun entry of an older plan, 00a writes `remediation-plan.next.json` and changes no other file. The first run again puts its plan back, and the next one still waits | The same. `TestSaveLeavesTheWorkInPlace`, `TestInterruptedSave` |
 | 6 | `query plan` answers in a clone without `runs/`, and says that it did not prove the plan. It refuses a plan that was edited, and one with pull requests and no work file. It answers for a clean project | `TestQueryFromThePlansFolder` |
 | 7 | `draw` shows a state that was just written | `TestDrawAfterTheWork` |

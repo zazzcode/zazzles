@@ -101,6 +101,8 @@ plans:
 - **Older tools** stop at a setting that they do not know. Update all installed Zazzles tools first.
 
 `scan_folder` beside it is the folder for the plan of Code Scan. `remediate scan-plan make` writes there.
+Give each tool its own folder, because their plans have the same file name. When the plan of another tool lies in the folder, `save`, `draw` and
+`audit query plan` change nothing and say so.
 
 ## What the page is and is not
 

@@ -355,6 +355,43 @@ func TestInterruptedSave(t *testing.T) {
 }
 
 // The Agent reads the plan where the run is not, such as in a fresh clone.
+// Both tools can be set to one folder, and their plans have the same name. The plan of the other one stays, in the folder
+// of the settings and in that of --plans, and no command gives the advice to replace it.
+func TestPlanOfAnotherTool(t *testing.T) {
+	parallel(t)
+	target, run, env := plannedRun(t)
+	plan := get(t, filepath.Join(run, planName))
+	scan := []byte(`{"schema":"zazzles.scan.remediation-plan/v1","parts":[]}`)
+	put(t, filepath.Join(target, ".zazzles/settings.yaml"), []byte("version: 1\nplans:\n  audit_folder: docs/plans\n  scan_folder: docs/plans\n"))
+	private := filepath.Join(t.TempDir(), "private")
+	for folder, where := range map[string][]string{
+		filepath.Join(target, "docs/plans"): {"--target", target},
+		private:                             {"--plans", private},
+	} {
+		put(t, filepath.Join(folder, planName), scan)
+		save := append([]string{"plan", "save", "--bundle", run}, where...)
+		for _, args := range [][]string{save, append([]string{"plan", "draw"}, where...), append([]string{"query", "plan"}, where...)} {
+			got := expect(t, exitNotClean, env, args...)
+			if got.stdout != "" || !strings.Contains(got.stderr, "is the plan of another tool") || strings.Contains(got.stderr, "put the plan back") {
+				t.Errorf("%v: %s%s", args[:2], got.stdout, got.stderr)
+			}
+		}
+		if names := filesIn(t, folder); !slices.Equal(names, []string{planName}) || !bytes.Equal(get(t, filepath.Join(folder, planName)), scan) {
+			t.Errorf("the plan of the other tool was changed, and the folder has %v", names)
+		}
+		// A plan of Audit can be put back in each state: of another version, without its schema, and no JSON any more.
+		for _, old := range [][]byte{
+			swapped(t, plan, remediationplan.Schema, "zazzles.audit.remediation-plan/v9"), []byte("{}"), plan[:len(plan)/2], nil,
+		} {
+			put(t, filepath.Join(folder, planName), old)
+			expect(t, 0, env, save...)
+			if !bytes.Equal(get(t, filepath.Join(folder, planName)), plan) {
+				t.Errorf("the plan was not put back over %.60q", old)
+			}
+		}
+	}
+}
+
 func TestQueryFromThePlansFolder(t *testing.T) {
 	parallel(t)
 	target, run, env := plannedRun(t)

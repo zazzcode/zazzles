@@ -96,8 +96,8 @@ func drawPlansFolder(folder string) (string, error) {
 // never replaced, and its file not even moved. The new plan then waits beside it, and notice says so. A plan that waits
 // stays until it is the one that is saved.
 func savePlan(run, folder string, env Env) (written, notice string, err error) {
-	if !absent(folder, stageName) {
-		return "", "", errInterrupted
+	if err := workable(folder); err != nil {
+		return "", "", err
 	}
 	proven, err := planToSave(run, folder, runBuild(env))
 	if err != nil {

@@ -1,11 +1,13 @@
 package cli
 
 import (
+	"encoding/json"
 	"errors"
 	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 	"github.com/zazzcode/zazzles/internal/planpage"
@@ -30,6 +32,8 @@ var (
 	// What publish moved away is never needed again: save and draw make it again, and begun work is not moved.
 	errInterrupted = errors.New(stageName + " is there: another command is writing into the plans folder, or one was stopped. If none is running, delete " +
 		stageName + " and run that command again")
+	errOtherTool = errors.New(planName + " in the plans folder is the plan of another tool, so Audit leaves it as it is. Give Audit a folder of its own in " +
+		"plans.audit_folder of " + projectsettings.File + ", or with --plans")
 	errNoSavedWork = errors.New(planWorkName + " is missing. It names the plan that was saved, so without it nobody can say whether the plan was changed since")
 )
 
@@ -100,11 +104,32 @@ type followedPlan struct {
 	work *remediationplan.Work
 }
 
+// workable says why no command may work in folder: a save there was stopped, or the plan there is that of another tool. A plan
+// that names no schema is not known to be one: it can be a plan of Audit that somebody edited, and save puts that back.
+func workable(folder string) error {
+	if !absent(folder, stageName) {
+		return errInterrupted
+	}
+	if absent(folder, planName) {
+		return nil
+	}
+	data, err := savedPlanFile(folder, planName, remediationplan.FileLimit)
+	if err != nil {
+		return errors.New(planName + " in the plans folder cannot be read: " + err.Error())
+	}
+	var plan struct{ Schema string }
+	ours, _, _ := strings.Cut(remediationplan.Schema, "/")
+	if json.Unmarshal(data, &plan) == nil && plan.Schema != "" && !strings.HasPrefix(plan.Schema, ours+"/") {
+		return errOtherTool
+	}
+	return nil
+}
+
 // readPlansFolder reads the plan of the remediation and its progress. The run that the plan came from is not needed:
 // audit plan save proved the plan, and the work names the plan that it is about, so a plan that was changed since is refused.
 func readPlansFolder(folder string) (*followedPlan, error) {
-	if !absent(folder, stageName) {
-		return nil, errInterrupted
+	if err := workable(folder); err != nil {
+		return nil, err
 	}
 	if absent(folder, planName) {
 		return nil, errNoSavedPlan

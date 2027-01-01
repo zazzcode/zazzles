@@ -339,7 +339,7 @@ func TestSavedRepairRows(t *testing.T) {
 		below  = "invalid_schema: a saved repair row's worst outcome is below one of its records"
 		counts = "invalid_schema: a saved repair row has invalid entry counts"
 	)
-	one := func(work []string) []string { return work[:1] }
+	one := func([]string) []string { return []string{fresh[0]["work_ids"].([]any)[0].(string)} }
 	for _, tc := range []struct {
 		name     string
 		findings []byte

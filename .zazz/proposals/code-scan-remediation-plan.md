@@ -283,7 +283,9 @@ The owner, 2027-01-01: the plan spans several runs, so it gets a folder of its o
 | `.zazzles/plans/scan/` | Phases, plan as JSON and as a page, work file | Until the last phase is done |
 | `.zazzles/plans/audit/` | The same for the dependency plan | Until its last pull request is done |
 
-- **Git must ignore `.zazzles/plans/`.** The plan names weaknesses that are not repaired yet. Today the Agent's setup ignores `runs/` and not `plans/`. A team with a private repository can decide to commit it.
+- **Git keeps `.zazzles/plans/`** (owner, 2027-01-01). So the team and the Agents in other worktrees see the same plan, and its history stays. The setup of the Agent ignores `runs/` and not `plans/`, so nothing has to change there.
+- **Warning for a public repository:** the plan names weaknesses that are not repaired yet. The Agent says so before the first commit of a plan, and waits for a yes. Who does not want it in Git adds the line `.zazzles/plans/` to the `.gitignore` of the application.
+- **Saving is not committing.** The page writes the file, and the Agent commits it when the owner gives the phases to it. Only the Agent that leads the work writes the work file, never the pull request of an item. Otherwise each of them changes the same file, and they conflict.
 - **The phases must survive a new scan.** The saved id of a route changes when its file is edited, so ids alone are not enough. Go connects an item by what it is: method and path, or the function and its file, and the kind of weakness. What is gone is checked off. What Go cannot connect is shown to the owner and never dropped. The page in the draft cannot do this yet: it refuses phases of another scan.
 - **For Audit this is a change of its own.** Its plan lies beside its report today, and that is merged. Until then only Code Scan uses `.zazzles/plans/`.
 
@@ -311,7 +313,7 @@ The owner, 2027-01-01: the plan spans several runs, so it gets a folder of its o
 | 8 | How are kinds of weakness ranked? | The owner's direction: not by the page. Groups and filters help with the choice |
 | 9 | Where does the suggestion put things with only Review items? | Open. Recommended: last |
 | 10 | How are the parts of a repository separated? | The owner's direction: backend, frontend and each service alone. Recommended: the nearest folder with a package file, and browser pages apart from the server |
-| 11 | Where do the plans lie? | The owner's direction: `.zazzles/plans/`, for Code Scan and for Audit |
+| 11 | Where do the plans lie? | The owner's direction: `.zazzles/plans/`, for Code Scan and for Audit, and kept in Git |
 
 ## What follows
 

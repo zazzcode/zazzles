@@ -369,11 +369,11 @@ func (c *wsgiCallback) call(f *wsgiFrame, n *sitter.Node) wsgiMark {
 		method := pyText(m, fn.ChildByFieldName("attribute"))
 		c.environment = c.environment || base.environ
 		switch {
-		case base.environ && (method == "get" || method == "pop" || method == "setdefault") && len(nodes) > 0:
+		case base.environ && (method == "get" || method == analysispacks.PythonPop || method == analysispacks.PythonSetDefault) && len(nodes) > 0:
 			return c.environmentRead(f, nodes[0]).union(args[len(args)-1])
 		case base.path || method == "format" || method == "join":
 			return c.pathMethod(f, fn, method, nodes, base, all)
-		case (method == "get" || method == "pop") && len(args) > 0:
+		case (method == "get" || method == analysispacks.PythonPop) && len(args) > 0:
 			return c.item(base, args[0]).union(wsgiMark{unlisted: len(args) > 1 && args[1].unlisted})
 		case method == "keys" || method == "copy":
 			return base
@@ -418,7 +418,7 @@ func (c *wsgiCallback) pathMethod(f *wsgiFrame, fn *sitter.Node, method string, 
 	case "replace":
 		text, _ = f.literal(last)
 		v.cut = v.cut || len(nodes) > 1 && text == ""
-	case "pop":
+	case analysispacks.PythonPop:
 		v = v.part(pyText(f.module, first))
 		if object := pyText(f.module, fn.ChildByFieldName("object")); f.shadows(object) {
 			f.env[object] = f.env[object].part("1:")

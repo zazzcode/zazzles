@@ -561,7 +561,7 @@ func (c *sqlTextCollector) list(n *sitter.Node, depth int, seen map[string]bool)
 						return
 					}
 					obj, prop := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
-					if obj != nil && prop != nil && obj.Kind() == "identifier" && obj.Utf8Text(c.src) == name && prop.Utf8Text(c.src) == "push" {
+					if obj != nil && prop != nil && obj.Kind() == "identifier" && obj.Utf8Text(c.src) == name && prop.Utf8Text(c.src) == analysispacks.JSPush {
 						out = append(out, c.elements(args, depth, seen)...)
 					}
 				}

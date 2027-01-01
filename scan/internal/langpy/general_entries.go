@@ -146,7 +146,7 @@ func (f *pythonFlow) generalRequestCall(n *sitter.Node, receiver pythonValue, ob
 // request values know, as "from some_package import request" in an unknown framework.
 func packageRequest(q string) string {
 	before, after, found := strings.Cut(q+".", ".request.")
-	if root := strings.Split(before, ".")[0]; !found || languageModules[root] || clientModules[root] {
+	if root := strings.Split(before, ".")[0]; !found || languageModules[root] || isClientModule(root) {
 		return q
 	}
 	return strings.TrimSuffix("flask.request."+after, ".")

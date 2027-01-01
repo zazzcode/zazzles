@@ -64,6 +64,7 @@ langjava	values.go	valueWalk.combine	value	a value in the explanation of the inp
 langjava	values.go	valueWalk.step	value	a value in the explanation of the step limit
 langjava	values.go	valueWalk.union	value	a value in the explanation of an unread call
 langjs	account.go	digestChain	update	the update method in a digest chain
+langjs	account.go	moduleSet.credentialSite	set	the setter key in a Mongoose field declaration
 langjs	account.go	moduleSet.recordPasswordHash	has	a verb in the text of a report
 langjs	account.go	moduleSet.recordPasswordHash	http	the HTTP entry kind
 langjs	analysis.go	moduleSet.handler	has	a verb in the text of a report
@@ -86,17 +87,21 @@ langjs	automatic_queries.go	moduleSet.automaticQueries	query	a word in a message
 langjs	binding_index.go	buildBindingIndex	delete	the JavaScript delete operator
 langjs	callable_summary_scan.go	readOnlyUse	delete	the JavaScript delete operator
 langjs	callable_summary_scan.go	summaryWalker.walk	delete	the JavaScript delete operator
+langjs	check_chain_evidence.go	moduleSet.includeHelpers	set	the method that supplies the parameter of a context field setter
 langjs	checks.go	missingSQLSink	slice	extent of helper analysis
 langjs	checks.go	moduleSet.buildChecks	http	the HTTP entry kind
 langjs	claim_assembly.go	moduleSet.assembleClaims	at	source location in formatted evidence
 langjs	code_libraries.go	flow.metaNavigation	redirect	the family recorded for meta refresh
 langjs	code_libraries.go	sandboxInstanceBinding	run	a method for running code in a sandbox
 langjs	code_redirect.go	flow.interpreterCall	open	window.open of a browser
+langjs	code_redirect.go	flow.interpreterCall	push	the Next router method for navigation
 langjs	code_redirect.go	flow.interpreterCall	redirect	response methods, NextResponse and the family recorded for destinations
 langjs	code_redirect.go	flow.interpreterCall	replace	two navigation operations, location and Next router
+langjs	code_redirect.go	flow.interpreterCall	set	a response method that writes a header
 langjs	code_redirect.go	flow.recordInterpreter	redirect	the redirect family of the record
 langjs	code_redirect.go	moduleSet.assembleInterpreterClaims	query	the name of the query part of a request
 langjs	code_redirect.go	moduleSet.assembleInterpreterClaims	redirect	the family label in claim assembly
+langjs	code_stored_links.go	moduleSet.codeLinkableColumn	set	the name of a setter in a model field definition
 langjs	code_stored_links.go	moduleSet.codeLinkableColumn	type	a field in a model definition
 langjs	command_claims.go	jsRegexCall	exec	the method exec of a regular expression
 langjs	command_node.go	flow.commandCall	enabled	the recorded shell mode or a comparison with that mode
@@ -186,6 +191,7 @@ langjs	general_routes.go	moduleSet.readRouteShape	all	the routing method for all
 langjs	general_routes.go	resultUsed	all	the routing method for all HTTP verbs
 langjs	general_routes.go	resultUsed	use	a chain link whose result supplies another registration
 langjs	graphql_entries.go	graphqlLiteralObject	get	a property getter in a JavaScript object literal
+langjs	graphql_entries.go	graphqlLiteralObject	set	the prefix of a JavaScript setter in an object literal
 langjs	graphql_entries.go	graphqlResolverMapGaps	from	schema omission message
 langjs	graphql_entries.go	moduleSet.graphqlFieldEntry	map	resolver dictionary noun
 langjs	graphql_entries.go	moduleSet.graphqlFieldEntry	query	a GraphQL operation kind
@@ -220,11 +226,15 @@ langjs	log_classes.go	flow.classifyLogDeps	log	a word in the description of a lo
 langjs	log_writes.go	logSyntax.Runs	increment	the name of the increment field of a loop in the syntax tree
 langjs	log_writes.go	logSyntax.Writes	delete	the JavaScript delete operator
 langjs	mass_assignment.go	moduleSet.massAssignmentCandidates	http	the HTTP entry kind
+langjs	mass_assignment.go	moduleSet.massCall	set	a method that assigns fields on a model instance
 langjs	mass_assignment.go	moduleSet.wholeBag	query	the name of the query part of a request
 langjs	module_members.go	objectMember	get	a JavaScript getter token
+langjs	module_members.go	objectMember	set	the JavaScript setter modifier on an object method
 langjs	modules.go	objectMethod	get	a JavaScript getter token
+langjs	modules.go	objectMethod	set	the JavaScript setter modifier on an object method
 langjs	mongoose_path_id.go	requestParamsStableWith	delete	the JavaScript delete operator
 langjs	mongoose_query_context.go	mongooseSchemaBehaviorGaps	query	a word in a message about query casting
+langjs	mongoose_query_context.go	mongooseSchemaBehaviorGaps	set	the method that configures Mongoose
 langjs	next_actions.go	flow.actionParameters	type	the syntax field containing a type annotation
 langjs	next_actions.go	moduleSet.analyzeNextAction	POST	method and display text assigned to a server action
 langjs	next_actions.go	moduleSet.nextActionEntries	use	the first word in component and action directives
@@ -242,6 +252,7 @@ langjs	next_handlers.go	moduleSet.nextHandler	has	a verb in the text of a report
 langjs	next_pages.go	moduleSet.nextPageEntries	GET	request method assigned to an App Router page
 langjs	next_pages.go	moduleSet.nextPageEntries	use	the first word of the client component directive
 langjs	next_practice.go	moduleSet.nextPractice	use	the first word of the client component directive
+langjs	next_practice.go	moduleSet.practiceClientRequest	add	the verb in the explanation that a value can add parameters
 langjs	next_practice.go	moduleSet.practiceClientRequest	query	a word in a message about the query string of a URL
 langjs	next_practice.go	moduleSet.practiceEnvFiles	values	environment data in bundle description
 langjs	next_practice.go	moduleSet.practiceGatedRendering	from	origin of page access decision
@@ -254,6 +265,7 @@ langjs	next_practice_config.go	practiceImageConfig	hostname	a Next.js image patt
 langjs	next_practice_controls.go	practiceMessageUnenforced	http	a URL scheme
 langjs	next_practice_extended.go	moduleSet.practiceSensitiveResponses	every	validation scope quantifier
 langjs	next_practice_extended.go	moduleSet.practiceSensitiveResponses	use	the noun in the diagnostic about a server action argument
+langjs	next_practice_extended.go	moduleSet.verifiedCookieWrite	set	the method that stores a cookie
 langjs	next_practice_values.go	practiceCookieOptions	options	the word in messages about cookie settings
 langjs	next_practice_values.go	practiceObjectUnescaped	delete	the JavaScript delete operator
 langjs	next_routes.go	nextRouteInventory	error	prose about a syntax error
@@ -301,16 +313,17 @@ langjs	page_calls.go	nodeStandard	fs	a module of Node itself, in a list with ano
 langjs	page_calls.go	nodeStandard	http	a built-in Node module name
 langjs	path_component.go	moduleSet.pathComponentProof	join	path module composition, separate from array joining
 langjs	path_component_reducer.go	componentPureExpression	delete	the JavaScript delete operator
-langjs	path_modeled.go	jsMutatingCollectionMethods	delete	the delete method on a mutable JavaScript collection
 langjs	path_modeled.go	pathModuleOps	join	path module composition, separate from array joining
 langjs	path_modeled.go	responseMethods	redirect	a response method
 langjs	path_node.go	jsPathBuilder.operand	raw	a protection label
 langjs	path_render.go	flow.pathLayoutValue	options	the word in the diagnostic about layout overrides
 langjs	path_render.go	flow.pathRenderCall	hbs	the view engine of Express whose layout option names a file: the setting, the extension and the package, of a path record
+langjs	path_render.go	flow.pathRenderCall	set	an application setting for the view engine
 langjs	pollution.go	flow.pollutionKeyCapacity	http	the HTTP entry kind
 langjs	pollution.go	flow.recordPollution	raw	a protection label
 langjs	pollution_lodash.go	lodashMergeVersion	lodash	the same package, read for the family pollution: its names have not moved to a table yet
 langjs	pollution_lodash.go	lodashPollutionVersion	lodash	the same package, read for the family pollution: its names have not moved to a table yet
+langjs	pollution_lodash.go	lodashWrites	set	the Lodash function for assigning a value at a path
 langjs	pollution_lodash.go	pollutionImport	lodash	the same package, read for the family pollution: its names have not moved to a table yet
 langjs	pollution_map_guard.go	moduleSet.pollutionMapAllocation	get	a Map method checked for stable collection access
 langjs	pollution_map_guard.go	moduleSet.pollutionMapAllocation	has	a Map method checked for stable collection access
@@ -338,6 +351,7 @@ langjs	query_shape.go	flow.structureGaps	type	a type constraint in a message
 langjs	query_shape.go	flow.validationGap	query	a word in the message about query structure
 langjs	query_shape.go	flow.validationGap	use	the noun in a diagnostic about a missing validation call
 langjs	query_shape.go	requestFieldNode	query	the name of the query part of a request
+langjs	react_flow.go	flow.reactCall	push	the Next router method for navigation
 langjs	react_flow.go	flow.reactCall	replace	Next router navigation
 langjs	react_flow.go	flow.reactCall	use	the prefix of React hook names
 langjs	react_flow.go	reactClientModule	use	the first word of the client component directive
@@ -367,6 +381,7 @@ langjs	response_disclosure.go	moduleSet.finishResponseDisclosures	GET	method on 
 langjs	response_disclosure.go	moduleSet.finishResponseDisclosures	HEAD	method on the response entry used to set the safe method flag
 langjs	response_disclosure.go	moduleSet.finishResponseDisclosures	OPTIONS	method on the response entry used to set the safe method flag
 langjs	response_disclosure.go	moduleSet.finishResponseDisclosures	from	response scope wording
+langjs	response_disclosure_credentials.go	moduleSet.noteDisclosureDigest	set	the setter method of a model field
 langjs	response_disclosure_models.go	moduleSet.sequelizeDisclosureModel	toJSON	a serializer on a model or model value
 langjs	response_disclosure_mongoose.go	mongooseSerializer	toJSON	a serializer on a model or model value
 langjs	route_limits.go	stopped	has	a verb in the text of a report
@@ -392,6 +407,7 @@ langjs	template_tags.go	readTemplate	handlebars	the extension of a page file, wh
 langjs	template_tags.go	readTemplate	hbs	the extension of a page file, which selects the reader of its tags
 langjs	template_tags.go	readTemplate	pug	the extension of a page file, which selects the reader of its tags
 langjs	unread_calls.go	ownMethod	get	a JavaScript getter token
+langjs	unread_calls.go	ownMethod	set	the JavaScript setter modifier on a method
 langjs	upload_multer.go	moduleSet.recordUpload	raw	a protection label
 langjs	upload_served_directories.go	resolveDirectory	abs	the internal label of an absolute directory
 langjs	upload_served_directories.go	resolveDirectory	join	path module composition, separate from array joining
@@ -423,6 +439,7 @@ langjs	xss_cross_tier.go	moduleSet.linkCrossTierXSS	raw	a protection label
 langjs	xss_cross_tier.go	moduleSet.linkOwnAPIOrigins	GET	method named in the explanation of an unknown transfer
 langjs	xss_cross_tier.go	moduleSet.linkOwnAPIOrigins	has	a verb in the text of a report
 langjs	xss_cross_tier.go	moduleSet.ownAPIFieldOrigins	GET	method of a route serving fields to the application client
+langjs	xss_model_semantics.go	flow.applyModelSetter	set	the name of the setter on a model field
 langjs	xss_model_semantics.go	moduleSet.registerRESTWrites	POST	method in the text describing a request body transfer
 langjs	xss_model_semantics.go	moduleSet.registerRESTWrites	type	a field in a model definition
 langjs	xss_protection.go	flow.dependencyProtection	raw	a protection label
@@ -430,10 +447,12 @@ langjs	xss_protection.go	flow.xssPathProtection	marked	a word of the saved reaso
 langjs	xss_protection.go	flow.xssPathProtection	raw	a protection label and a word in the explanation of raw output
 langjs	xss_protection.go	flow.xssPathProtection	sanitize-html	a word of the saved reason of the protection "ineffective"
 langjs	xss_protection.go	neutralStringCall	toString	a string conversion by last name
+langjs	xss_response.go	flow.isResponse	set	a header method in a chain of response calls
 langjs	xss_response.go	flow.isResponse	type	a method for setting a response content type
 langjs	xss_response.go	flow.recordXSS	every	rendering context quantifier
 langjs	xss_response.go	flow.recordXSS	raw	a protection label
 langjs	xss_response.go	flow.responseCall	redirect	a method on a response
+langjs	xss_response.go	flow.responseCall	set	a response method that sets a header
 langjs	xss_response.go	flow.responseCall	type	a method for setting a response content type
 langjs	xss_response.go	subscriptReadsOnly	delete	the JavaScript delete operator
 langjs	xss_sql_storage.go	moduleSet.sqlCensus	open	the scanner's own word for a table whose writes are not all known
@@ -449,6 +468,7 @@ langjs	xss_storage_links.go	moduleSet.linkStoredXSS	has	a verb in the text of a 
 langjs	xss_storage_links.go	moduleSet.linkStoredXSS	raw	a protection label
 langjs	xss_template_flow.go	flow.templateCall	toString	conversion of template file content to text
 langjs	xss_templates.go	flow.renderFields	pug	the extension of a page file
+langjs	xss_templates.go	flow.renderSettings	set	an application method for configuring rendering
 langjs	xss_templates.go	flow.renderTemplate	ejs	the extension of a page file
 langjs	xss_templates.go	flow.renderTemplate	has	a verb in the text of a report
 langjs	xss_templates.go	flow.writeField	ejs	the extension of a page file
@@ -707,7 +727,6 @@ langpy	configured_logging.go	pythonFlow.configuredUnfollowed	log	the record desc
 langpy	constant_tables.go	pyLookupParts	get	Looks up a value in a constant table
 langpy	constant_tables.go	pyTableRead	get	Reads an item from a constant table
 langpy	deserialization.go	pythonFlow.isDeserializationTransfer	decode	A transfer of content from a stream or a buffer
-langpy	dynamic_mutations.go	pythonSet.indexStaticMutations	remove	Removal from a collection
 langpy	dynamic_registrations.go	pythonSet.dynamicRouteEntries	route	Operation label for generated route discovery
 langpy	dynamic_registrations.go	pythonStatic.registration	GET	Default method for a generated route or add_url_rule registration
 langpy	entry_adapters.go	pythonSet.adapterEntries	route	Operation label for route registration discovery
@@ -740,6 +759,7 @@ langpy	http_clients.go	standardModules	dataclasses	the Python standard library m
 langpy	http_clients.go	standardModules	enum	the Python standard library module used to distinguish HTTP clients
 langpy	http_clients.go	standardModules	trace	the Python standard library module
 langpy	http_clients.go	standardModules	typing	the Python standard library module used to distinguish HTTP clients
+langpy	http_clients.go	standardModules	urllib	the Python standard library module used to distinguish HTTP clients
 langpy	input_facts.go	pythonInputOrigin	GET	Request query collection
 langpy	input_facts.go	pythonInputOrigin	POST	Request form collection
 langpy	logging.go	pyWholeRequestPart	get	Request query collection
@@ -749,10 +769,11 @@ langpy	named_templates.go	pyWholeTags	load	A template tag
 langpy	path.go	pythonFlow.pathOperation	delete	Saved file operation for remove and unlink
 langpy	path.go	pythonFlow.recordTarFilter	filter	the keyword argument of a tar extraction call
 langpy	path.go	pythonFlow.sendRoot	send_from_directory	The text of a gap
-langpy	path_guards.go	pyMutatingCollectionMethods	remove	Removal from a collection
 langpy	routes.go	pythonSet.routeEntries	GET	Default method of a route decorator on a function
 langpy	routes.go	pythonSet.routeEntries	add_url_rule	Message for an unresolved Flask registration
 langpy	routes.go	pythonSet.routeEntries	route	Discovery label and messages for missing or nonliteral paths
+langpy	sql_text_follow.go	pythonFlow.sqlCollectListSteps	add	Label for a list step produced by +=
+langpy	sql_text_follow.go	pythonFlow.sqlListVariable	add	Label for a list step read from +=
 langpy	validation.go	pythonFlow.validationClaim	max	a form validation bound
 langpy	validation.go	pythonFlow.validationClaim	min	a form validation bound
 langpy	validation.go	pythonSet.formPolicies	GET	Default method of an HTML form

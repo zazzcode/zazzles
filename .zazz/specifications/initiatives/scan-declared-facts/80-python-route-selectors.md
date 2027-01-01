@@ -115,6 +115,12 @@ JavaScript and PHP keys do not confer Python membership.
 1. Independently verify the parent scope, the 41 existing test roots
    and 309 names. Add examples and benchmarks before production edits.
    Verify exact names and repetitions twice per build, without skips.
+   Use the `focus` expression in the Bash block of
+   [PR #1068](https://github.com/zazzcode/zazzles/pull/1068).
+   For the parent, omit the four new roots `TestPythonRouteSelectorNames`,
+   `TestPythonRouteSelectorMethods`, `TestPythonRouteSelectorRules` and
+   `TestPythonRouteSelectorPaths`. The full selection runs 325 names
+   under 45 roots.
 2. Check all nine selectors, case misses, receiver and path boundaries,
    defaults, explicit lists, direct handler position and joined results.
    Compare ordered IDs, methods, handlers, source spans and gaps.
@@ -176,3 +182,4 @@ None. The nine selectors fit the existing entry category.
 ## Change log
 
 - 2026-12-31 · Pin the nine lowercase registration selectors.
+- 2026-12-31 · Identify the parent and expanded test selections in step 1.

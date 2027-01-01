@@ -79,9 +79,16 @@ Compare straight table substitution with passing the method beside
 the successful registration to its immediate consumers. Share a
 lookup for the same question and key. Avoid a stale result when a
 chain replaces its verb. Keep separate traversals independent.
-Prefer the simpler approach at comparable cost. Keep the handoff
-to the [pipeline](../../../../scan/internal/pipeline/pipeline.go)
-and [assembly](../../../../scan/internal/parse/assemble.go) unchanged.
+Prefer the simpler approach at comparable cost.
+
+`langjs` owns the registration syntax. Keep both interfaces unchanged.
+
+- [`pipeline.Routes`](../../../../scan/internal/pipeline/routes.go)
+  passes a `parse.Inventory` to [`langjs.Routes`](../../../../scan/internal/langjs/routes.go).
+  The reader returns `[]analysis.Route`, `[]analysis.Gap` and an error.
+- The [pipeline](../../../../scan/internal/pipeline/pipeline.go) passes
+  the reader's `*analysis.AnalysisReport` to
+  [`parse.Assemble`](../../../../scan/internal/parse/assemble.go).
 
 ## Verification
 
@@ -170,3 +177,4 @@ None. Reuse the existing entry category.
 ## Change log
 
 - 2026-12-31 · Pin the ten registration names and their consumers.
+- 2026-12-31 · Name both reader interfaces after the first review.

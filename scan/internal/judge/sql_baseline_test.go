@@ -26,7 +26,8 @@ func TestSQLDiscoveryBaseline(t *testing.T) {
 				}
 			}
 			r.Uses = predecessors
-			r.Functions = nil // the function around an operation has its own tests
+			r.Functions = nil      // the function around an operation has its own tests
+			r.PackageFolders = nil // package folders have their own tests
 			for i := range r.Uses {
 				r.Uses[i].InputFacts = nil
 				r.Uses[i].Components = nil

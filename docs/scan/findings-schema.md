@@ -587,6 +587,18 @@ version, provider and model. Reject reuse chains, cycles and missing origins.
 A reused result adds no model usage. Unknown or absent evidence stays
 unqualified for comparison. See [interpreting results](interpreting-results.md).
 
+### Package folders
+
+The top-level `package_folders` array is optional. A report from a build before
+this field omits it; a fresh scan writes an array (empty when no package file is
+present) of sorted, unique, clean root-relative POSIX folder paths (`"."` for the
+scanned root itself). Each listed folder contains at least one regular file from
+the closed set `package.json`, `pyproject.toml`, `setup.py`, `requirements.txt`,
+`Pipfile`, `composer.json`, `pom.xml`, `build.gradle`, `build.gradle.kts` or
+`go.mod`, outside directories skipped by the scan walk. Both saved-report
+readers refuse `null`, unsorted or duplicate entries, and paths that are not
+clean relative folders.
+
 ## Run manifest
 
 [Run manifest JSON Schema](schema/zazzles.scan.run.v1.schema.json) describes

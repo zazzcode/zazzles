@@ -34,7 +34,8 @@
     "shared_code": {"$ref": "#/$defs/sharedCode"},
     "sensitive_fields": {"$ref": "#/$defs/sensitiveFields"},
     "applications": {"type": "array", "items": {"$ref": "#/$defs/application"}},
-    "functions": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/function"}}
+    "functions": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/function"}},
+    "package_folders": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
   },
   "if": {
     "required": ["uses"],

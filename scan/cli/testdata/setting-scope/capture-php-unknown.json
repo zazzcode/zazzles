@@ -9202,5 +9202,9 @@
         "ein"
       ]
     }
-  }
+  },
+  "package_folders": [
+    ".",
+    "blog"
+  ]
 }

@@ -82,6 +82,11 @@ func TestSavedReportSchema(t *testing.T) {
 		{name: "null entries of a log record", data: strings.Replace(row, `"id":"u"`, `"id":"u","sensitive_field_entries":null`, 1), rejectAt: "$.uses[0].sensitive_field_entries"},
 		{name: "invalid entry of a log record", data: strings.Replace(row, `"id":"u"`, `"id":"u","sensitive_field_entries":["a b"]`, 1), rejectAt: "$.uses[0].sensitive_field_entries[0]"},
 		{name: "bad discharge reference type", data: strings.Replace(row, `"status":"not_run"`, `"status":"not_run","resolutions":[{"question":"q","question_version":"v1","answer":"a","verified":true,"dependency":"zero"}]`, 1), rejectAt: "$.uses[0].assessment.resolutions[0].dependency"},
+		{name: "package folders", data: strings.Replace(empty, `"uses":[]`, `"uses":[],"package_folders":[".","frontend"]`, 1)},
+		{name: "empty package folders", data: strings.Replace(empty, `"uses":[]`, `"uses":[],"package_folders":[]`, 1)},
+		{name: "null package folders", data: strings.Replace(empty, `"uses":[]`, `"uses":[],"package_folders":null`, 1), rejectAt: "$.package_folders"},
+		{name: "empty package folder name", data: strings.Replace(empty, `"uses":[]`, `"uses":[],"package_folders":[""]`, 1), rejectAt: "$.package_folders[0]"},
+		{name: "duplicate package folders", data: strings.Replace(empty, `"uses":[]`, `"uses":[],"package_folders":[".","."]`, 1), rejectAt: "$.package_folders"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var value any

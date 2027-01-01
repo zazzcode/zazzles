@@ -24,11 +24,14 @@ type Inventory struct {
 	Unread          []string
 	// Truncated names each allow-list that passed its file limit.
 	Truncated []string
+	// PackageFolders are the relative folders that contain a package file,
+	// sorted and unique, with "." for Root itself.
+	PackageFolders []string
 }
 
 // WalkInventory preserves every inventory list from a single repository walk.
 func WalkInventory(result *walk.Result) Inventory {
-	return Inventory{Root: result.Root, Files: result.Files, Config: result.Config, Templates: result.Templates, Deploy: result.Deploy, Unread: result.Unread, Truncated: result.Truncated}
+	return Inventory{Root: result.Root, Files: result.Files, Config: result.Config, Templates: result.Templates, Deploy: result.Deploy, Unread: result.Unread, Truncated: result.Truncated, PackageFolders: result.PackageFolders}
 }
 
 // Options controls optional acquisition discovery without changing Python adapters.

@@ -233,7 +233,7 @@ func architectureSnapshot(t *testing.T, root, logicalRel string) baselineFixture
 		strategies[i], report.Findings[i].Strategy = report.Findings[i].Strategy, nil
 	}
 	shared := report.SharedCode
-	report.SharedCode, report.SensitiveFields = nil, nil
+	report.SharedCode, report.SensitiveFields, report.PackageFolders = nil, nil, nil
 	functions := struct {
 		Rows       []analysis.EnclosingFunction `json:"rows"`
 		References []string                     `json:"references"`

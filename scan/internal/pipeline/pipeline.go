@@ -162,6 +162,11 @@ func (st stages) analyze(root, entry string, checks []analysis.Check, opts Optio
 	out.RecordCheckMatches(checks)
 	fields := inv.SensitiveFields.Summary()
 	out.SensitiveFields = &fields
+	if inv.PackageFolders != nil {
+		out.PackageFolders = slices.Clone(inv.PackageFolders)
+	} else {
+		out.PackageFolders = []string{}
+	}
 	for i := range out.Uses {
 		analysispacks.Attach(&out.Uses[i])
 	}

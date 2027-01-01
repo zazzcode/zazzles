@@ -770,3 +770,41 @@ type PythonClientModule struct{}
 var PythonClientModules = declare(lang.Python, tagClientModule, map[string]PythonClientModule{
 	"requests": {}, "httpx": {}, "urllib": {}, "urllib3": {},
 })
+
+const (
+	// PythonAppend adds one element to a list.
+	PythonAppend = "append"
+	// PythonExtend adds the elements of an iterable.
+	PythonExtend = "extend"
+	// PythonInsert takes the position before the element.
+	PythonInsert = "insert"
+	// PythonPop also selects a part in the WSGI reader.
+	PythonPop = "pop"
+	// PythonClear also invalidates a static collection.
+	PythonClear = "clear"
+	// PythonUpdate also invalidates a static collection.
+	PythonUpdate = "update"
+	// PythonSetDefault can supply a missing dictionary value.
+	PythonSetDefault = "setdefault"
+	// PythonRemove names the collection method.
+	PythonRemove = "remove"
+)
+
+// PythonReceiverWrite marks a method that can change a constant collection.
+type PythonReceiverWrite struct{}
+
+// PythonReceiverWrites tests the method name after the reader matches the receiver.
+var PythonReceiverWrites = declare(lang.Python, tagReceiverWrite, map[string]PythonReceiverWrite{
+	"add": {}, PythonUpdate: {}, PythonAppend: {}, PythonExtend: {}, PythonInsert: {},
+	PythonPop: {}, PythonRemove: {}, "discard": {}, PythonClear: {}, PythonSetDefault: {},
+})
+
+// PythonStoredArgument identifies the value that a list method stores.
+type PythonStoredArgument struct {
+	Index int // Zero-based argument position. Zero is a valid result.
+}
+
+// PythonStoredArguments selects an argument independently of the constant collection check.
+var PythonStoredArguments = declare(lang.Python, tagReceiverWrite, map[string]PythonStoredArgument{
+	PythonAppend: {Index: 0}, PythonExtend: {Index: 0}, PythonInsert: {Index: 1},
+})

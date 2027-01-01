@@ -727,7 +727,6 @@ langpy	configured_logging.go	pythonFlow.configuredUnfollowed	log	the record desc
 langpy	constant_tables.go	pyLookupParts	get	Looks up a value in a constant table
 langpy	constant_tables.go	pyTableRead	get	Reads an item from a constant table
 langpy	deserialization.go	pythonFlow.isDeserializationTransfer	decode	A transfer of content from a stream or a buffer
-langpy	dynamic_mutations.go	pythonSet.indexStaticMutations	remove	Removal from a collection
 langpy	dynamic_registrations.go	pythonSet.dynamicRouteEntries	route	Operation label for generated route discovery
 langpy	dynamic_registrations.go	pythonStatic.registration	GET	Default method for a generated route or add_url_rule registration
 langpy	entry_adapters.go	pythonSet.adapterEntries	route	Operation label for route registration discovery
@@ -770,10 +769,11 @@ langpy	named_templates.go	pyWholeTags	load	A template tag
 langpy	path.go	pythonFlow.pathOperation	delete	Saved file operation for remove and unlink
 langpy	path.go	pythonFlow.recordTarFilter	filter	the keyword argument of a tar extraction call
 langpy	path.go	pythonFlow.sendRoot	send_from_directory	The text of a gap
-langpy	path_guards.go	pyMutatingCollectionMethods	remove	Removal from a collection
 langpy	routes.go	pythonSet.routeEntries	GET	Default method of a route decorator on a function
 langpy	routes.go	pythonSet.routeEntries	add_url_rule	Message for an unresolved Flask registration
 langpy	routes.go	pythonSet.routeEntries	route	Discovery label and messages for missing or nonliteral paths
+langpy	sql_text_follow.go	pythonFlow.sqlCollectListSteps	add	Label for a list step produced by +=
+langpy	sql_text_follow.go	pythonFlow.sqlListVariable	add	Label for a list step read from +=
 langpy	validation.go	pythonFlow.validationClaim	max	a form validation bound
 langpy	validation.go	pythonFlow.validationClaim	min	a form validation bound
 langpy	validation.go	pythonSet.formPolicies	GET	Default method of an HTML form

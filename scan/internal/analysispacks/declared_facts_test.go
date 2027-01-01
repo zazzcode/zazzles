@@ -116,6 +116,9 @@ func expectedDeclaredCounts() map[string]int {
 
 		"python/client_module/PythonClientModule": 4,
 
+		"python/receiver_write/PythonReceiverWrite":  10,
+		"python/receiver_write/PythonStoredArgument": 3,
+
 		"python/setting/PythonRegexFlag": 10,
 
 		"python/logging/PythonLogMethod": 12,

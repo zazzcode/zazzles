@@ -1,6 +1,6 @@
 # In which order do we repair all Code Scan findings?
 
-**Status** Draft · **Decision owner** the project owner · **Written** 2026-12-31, fifth version of the same day (model: Claude Opus 5.6)
+**Status** Accepted with its merge · **Decision owner** the project owner · **Written** 2026-12-31, last change 2027-01-01 (model: Claude Opus 5.6)
 **Origin** the owner, 2026-12-31, [in their words](#what-the-owner-said)
 
 [Why now](#why-decide-now) · [Workflow](#the-workflow) · [Items](#1-what-one-item-is) · [Phases](#2-the-phases) · [Choose](#choose-the-first-page) · [Plan](#the-plan-the-second-page) · [Production](#each-phase-goes-to-production-alone) · [Real examples](#3-real-examples) · [Rework](#4-how-much-rework) · [Counts](#5-counts-and-checking-off) ·
@@ -288,6 +288,7 @@ The owner, 2027-01-01: the plan spans several runs, so it gets a folder of its o
 - **Saving is not committing.** The page writes the file, and the Agent commits it when the owner gives the phases to it. Only the Agent that leads the work writes the work file, never the pull request of an item. Otherwise each of them changes the same file, and they conflict.
 - **The phases must survive a new scan.** The saved id of a route changes when its file is edited, so ids alone are not enough. Go connects an item by what it is: method and path, or the function and its file, and the kind of weakness. What is gone is checked off. What Go cannot connect is shown to the owner and never dropped. The page in the draft cannot do this yet: it refuses phases of another scan.
 - **For Audit this is a change of its own.** Its plan lies beside its report today, and that is merged. Until then only Code Scan uses `.zazzles/plans/`.
+- **One file for the progress, in both plans** (owner, 2027-01-01). For Audit it is there already: [`remediation-work.json`](../../docs/audit/guides/remediation-plan.md#two-files-behind-the-page) has the state, address and tests of each pull request, apart from `remediation-plan.json`. But the same states can also be written into the HTML page. That second way goes away: the Agent changes only the work file, and Go draws the page from it. The list in the page stays as a copy to read.
 
 ## The strongest objections
 
@@ -301,6 +302,8 @@ The owner, 2027-01-01: the plan spans several runs, so it gets a folder of its o
 
 ## Owner decision
 
+The owner, 2027-01-01: "I like what we have." So the last open points take the recommendation, unless the owner changes one before the merge.
+
 | # | Question | State |
 |---:|---|---|
 | 1 | What is one item? | The owner's direction: shared code first, then whole routes. Rules 1, 2 and 4 follow it |
@@ -308,10 +311,10 @@ The owner, 2027-01-01: the plan spans several runs, so it gets a folder of its o
 | 3 | How does the owner approve? | The owner's direction: put items into phases on the page. It saves them as JSON by itself, and Go draws the plan |
 | 4 | One pull request for specification and fix, or two? | **Decided: two,** stacked |
 | 5 | Does the code wait for a yes to the specification? | **Decided: yes** |
-| 6 | Who takes the Poor practice in a file of several routes? | Open. Recommended: rule 3, the first route with something confirmed in that file |
-| 7 | How is the rework shown before the specification? | Open. Recommended: three words from the kind of repair, and the real answer in the specification |
+| 6 | Who takes the Poor practice in a file of several routes? | Accepted with the merge of this proposal: rule 3, the first route with something confirmed in that file |
+| 7 | How is the rework shown before the specification? | Accepted with the merge of this proposal: three words from the kind of repair, and the real answer in the specification |
 | 8 | How are kinds of weakness ranked? | The owner's direction: not by the page. Groups and filters help with the choice |
-| 9 | Where does the suggestion put things with only Review items? | Open. Recommended: last |
+| 9 | Where does the suggestion put things with only Review items? | Accepted with the merge of this proposal: last |
 | 10 | How are the parts of a repository separated? | The owner's direction: backend, frontend and each service alone. Recommended: the nearest folder with a package file, and browser pages apart from the server |
 | 11 | Where do the plans lie? | The owner's direction: `.zazzles/plans/`, for Code Scan and for Audit, and kept in Git |
 

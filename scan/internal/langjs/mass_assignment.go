@@ -244,7 +244,7 @@ func (s *moduleSet) massCall(out *analysis.AnalysisReport, e analysis.EntryPoint
 	var bagArg *sitter.Node
 	var optionsArg *sitter.Node
 	switch {
-	case name == "Object" && method == "assign" && len(nodes) >= 2:
+	case name == analysispacks.JSObject && method == "assign" && len(nodes) >= 2:
 		model, ok := s.instanceModel(m, nodes[0])
 		if !ok {
 			return

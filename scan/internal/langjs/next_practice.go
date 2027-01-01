@@ -340,7 +340,7 @@ func (s *moduleSet) practiceRouteModule(ps *practiceSet, m *sourceModule) {
 			if param != nil && body != nil && param.Kind() == "identifier" {
 				name := param.Utf8Text(m.src)
 				text := body.Utf8Text(m.src)
-				if strings.Contains(text, "NextResponse.json") && (strings.Contains(text, name+".message") || strings.Contains(text, "String("+name+")") || strings.Contains(text, name+".stack")) {
+				if strings.Contains(text, "NextResponse.json") && (strings.Contains(text, name+".message") || strings.Contains(text, analysispacks.JSString+"("+name+")") || strings.Contains(text, name+".stack")) {
 					ps.add("NX-BP-06", "Error detail reflected in a response", "observed", "the catch block returns "+name+".message/stack text in a JSON response; database and internal errors reach the client", "", m.evidence("error_reflection", body))
 				}
 			}

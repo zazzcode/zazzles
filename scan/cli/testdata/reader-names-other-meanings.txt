@@ -136,10 +136,12 @@ langjs	document_operand_checks.go	operandProof.checkFacts	at	line number in oper
 langjs	document_operand_checks.go	operandProof.checkFacts	from	origin wording in operand trace
 langjs	document_operand_facts.go	expressionPositions	aggregate	a document database method in the pipeline reader
 langjs	document_operand_facts.go	expressionPositions	update	a word in the message describing an update pipeline
+langjs	document_operand_facts.go	ruleBodyJSON	JSON	the data format in the description of a request body
 langjs	document_operand_facts.go	ruleBranchContinues	run	a verb in the explanation of how execution continues
 langjs	document_operand_facts.go	ruleCatchContinues	run	a verb in the explanation of how execution continues
 langjs	document_operand_facts.go	ruleCatchWhenAllFalse	run	a verb in the explanation of how execution continues
 langjs	document_operand_facts.go	ruleCatchWhenFalse	run	a verb in the explanation of how execution continues
+langjs	document_operand_facts.go	ruleParseAny	JSON	the serialized data format in an explanation of parsed values
 langjs	document_operand_facts.go	ruleReviver	filter	query filter noun
 langjs	document_operand_facts.go	ruleReviver	query	a word in the explanation of a MongoDB query
 langjs	document_operand_proof.go	methodRead	delete	the JavaScript delete operator
@@ -256,6 +258,7 @@ langjs	next_practice.go	moduleSet.practiceClientRequest	add	the verb in the expl
 langjs	next_practice.go	moduleSet.practiceClientRequest	query	a word in a message about the query string of a URL
 langjs	next_practice.go	moduleSet.practiceEnvFiles	values	environment data in bundle description
 langjs	next_practice.go	moduleSet.practiceGatedRendering	from	origin of page access decision
+langjs	next_practice.go	moduleSet.practiceRouteModule	JSON	the response format in the explanation of a route
 langjs	next_practice.go	moduleSet.practiceRouteModule	catch	exception block description
 langjs	next_practice.go	moduleSet.practiceUse	redirect	a word in the practice title
 langjs	next_practice_cache.go	practiceCacheSources	get	a read from the Next.js request context
@@ -263,6 +266,7 @@ langjs	next_practice_config.go	practiceImageConfig	enabled	the state of an image
 langjs	next_practice_config.go	practiceImageConfig	has	a verb in the text of a report
 langjs	next_practice_config.go	practiceImageConfig	hostname	a Next.js image pattern field and related messages
 langjs	next_practice_controls.go	practiceMessageUnenforced	http	a URL scheme
+langjs	next_practice_extended.go	moduleSet.practiceSensitiveResponses	JSON	the response format in guidance about field selection
 langjs	next_practice_extended.go	moduleSet.practiceSensitiveResponses	every	validation scope quantifier
 langjs	next_practice_extended.go	moduleSet.practiceSensitiveResponses	use	the noun in the diagnostic about a server action argument
 langjs	next_practice_extended.go	moduleSet.verifiedCookieWrite	set	the method that stores a cookie
@@ -434,6 +438,7 @@ langjs	xss_client_http.go	flow.clientServiceCall	PUT	method supported by the Ang
 langjs	xss_client_http.go	flow.ownAPIHelperCall	GET	method required and reported by the client helper for the application API
 langjs	xss_client_http.go	responseProjection	map	RxJS import and operator projection
 langjs	xss_cross_tier.go	moduleSet.linkCrossTierXSS	GET	response method compared when linking a REST route
+langjs	xss_cross_tier.go	moduleSet.linkCrossTierXSS	JSON	the format of a server response described to the reader
 langjs	xss_cross_tier.go	moduleSet.linkCrossTierXSS	has	a verb in the text of a report
 langjs	xss_cross_tier.go	moduleSet.linkCrossTierXSS	raw	a protection label
 langjs	xss_cross_tier.go	moduleSet.linkOwnAPIOrigins	GET	method named in the explanation of an unknown transfer

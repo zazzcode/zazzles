@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // A keyed lookup `store[key]` on a server-held store returns what the server
@@ -43,7 +44,7 @@ func emptyStoreLiteral(m *sourceModule, n *sitter.Node) bool {
 		return n.NamedChildCount() == 0
 	case "call_expression":
 		fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
-		return fn != nil && args != nil && fn.Utf8Text(m.src) == "Object.create" &&
+		return fn != nil && args != nil && fn.Utf8Text(m.src) == analysispacks.JSObject+".create" &&
 			args.NamedChildCount() == 1 && args.NamedChild(0).Kind() == "null"
 	}
 	return false

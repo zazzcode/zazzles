@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // Owner direction, 2026-12-14: recall first. Operand facts only expose a
@@ -722,7 +723,7 @@ func builtinCall(m *sourceModule, fn *sitter.Node) bool {
 		return true
 	}
 	switch obj.Utf8Text(m.src) {
-	case "Object", "Array", "JSON", "Number", "String", "Math", "Reflect":
+	case analysispacks.JSObject, analysispacks.JSArray, analysispacks.JSJSON, analysispacks.JSNumber, analysispacks.JSString, analysispacks.JSMath, "Reflect":
 		_, imported := m.imports[obj.Utf8Text(m.src)]
 		return !imported && !declaredAtTop(m, obj.Utf8Text(m.src))
 	}

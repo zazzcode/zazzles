@@ -348,10 +348,10 @@ var pollutionKeyEnumerators = map[string]struct {
 	root, member string
 	entries      bool
 }{
-	"Object.keys":                {root: "Object", member: "keys"},
-	"Object.entries":             {root: "Object", member: "entries", entries: true},
-	"Object.getOwnPropertyNames": {root: "Object", member: "getOwnPropertyNames"},
-	"Reflect.ownKeys":            {root: "Reflect", member: "ownKeys"},
+	analysispacks.JSObject + ".keys":                {root: analysispacks.JSObject, member: "keys"},
+	analysispacks.JSObject + ".entries":             {root: analysispacks.JSObject, member: "entries", entries: true},
+	analysispacks.JSObject + ".getOwnPropertyNames": {root: analysispacks.JSObject, member: "getOwnPropertyNames"},
+	"Reflect.ownKeys":                               {root: "Reflect", member: "ownKeys"},
 }
 
 func pollutionObjectKeyLoop(m *sourceModule, iter, key, body *sitter.Node) pollutionLoop {

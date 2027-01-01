@@ -87,7 +87,7 @@ func (s *moduleSet) inputHelperGaps(m *sourceModule, body *sitter.Node, req stri
 			return
 		}
 		name := fn.Utf8Text(m.src)
-		if (name == "Number" || name == "String") && nativeStringOperation(m, call) {
+		if (name == analysispacks.JSNumber || name == analysispacks.JSString) && nativeStringOperation(m, call) {
 			return
 		}
 		if strings.HasSuffix(name, "."+analysispacks.JSSQLQuery) || collectionWrite(name) || s.verifiedSQLLibrarySink(m, call) || s.zodParseCall(m, call) {

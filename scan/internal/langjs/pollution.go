@@ -251,11 +251,11 @@ func (f *flow) pollutionHTTPKeyCapacity(source analysis.Evidence) string {
 }
 
 func pollutionJSONParse(m *sourceModule, n *sitter.Node) bool {
-	if n == nil || n.Kind() != "call_expression" || !pollutionBuiltin(m, n, "JSON", "parse") {
+	if n == nil || n.Kind() != "call_expression" || !pollutionBuiltin(m, n, analysispacks.JSJSON, "parse") {
 		return false
 	}
 	fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
-	return fn != nil && fn.Utf8Text(m.src) == "JSON.parse" && args != nil && args.NamedChildCount() == 1
+	return fn != nil && fn.Utf8Text(m.src) == analysispacks.JSJSON+".parse" && args != nil && args.NamedChildCount() == 1
 }
 
 func pollutionGlobal(m *sourceModule, n *sitter.Node, name string) bool {
@@ -400,7 +400,7 @@ func (s *moduleSet) pollutionParseGap(g analysis.Gap) bool {
 		return false
 	}
 	n := parse.NodeAt(m.tree.RootNode(), g.At.StartByte, g.At.EndByte)
-	if n != nil && n.Kind() == "identifier" && n.Utf8Text(m.src) == "JSON" {
+	if n != nil && n.Kind() == "identifier" && n.Utf8Text(m.src) == analysispacks.JSJSON {
 		if p := n.Parent(); p != nil && p.Kind() == "member_expression" {
 			n = p.Parent()
 		}

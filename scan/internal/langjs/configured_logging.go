@@ -133,7 +133,7 @@ func (f *flow) configuredContentCall(n, fn *sitter.Node) bool {
 		// the actual global binding for its namespace or function forms.
 		name := fn.Utf8Text(m.src)
 		switch name {
-		case "String", "JSON.stringify":
+		case analysispacks.JSString, analysispacks.JSJSON + ".stringify":
 			root := strings.Split(name, ".")[0]
 			return !moduleBinds(m, root) && !bindingReassigned(m, root)
 		}

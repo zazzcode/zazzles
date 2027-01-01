@@ -85,6 +85,8 @@ func expectedDeclaredCounts() map[string]int {
 		"javascript/authorization/JSModelRead":   4,
 		"javascript/sql/JSSequelizeFinderSuffix": 5,
 
+		"javascript/name_resolution/JSBuiltinObject": 7,
+
 		"javascript/independent_result/JSIndependentResult": 53,
 
 		"javascript/code/NodeTemplateEngine":   7,

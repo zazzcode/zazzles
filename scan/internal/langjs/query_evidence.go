@@ -102,7 +102,7 @@ func (s *moduleSet) refineQueryEvidence(use *analysis.CandidateUse) {
 			continue
 		}
 		fn := node.ChildByFieldName("function")
-		if fn != nil && fn.Utf8Text(module.src) == "Number" && nativeStringOperation(module, node) {
+		if fn != nil && fn.Utf8Text(module.src) == analysispacks.JSNumber && nativeStringOperation(module, node) {
 			c.ModelFacts = append(c.ModelFacts, "verified_number_call: "+e.Text+" at "+e.Span.File)
 		}
 	}
@@ -148,7 +148,7 @@ func nativeStringOperation(m *sourceModule, n *sitter.Node) bool {
 		return false
 	}
 	text := fn.Utf8Text(m.src)
-	if (text == "Number" || text == "String") && !shadowed(n, text, m.src) && m.funcs[text] == nil && topVariable(m, text) == nil {
+	if (text == analysispacks.JSNumber || text == analysispacks.JSString) && !shadowed(n, text, m.src) && m.funcs[text] == nil && topVariable(m, text) == nil {
 		if _, ok := m.imports[text]; !ok {
 			return true
 		}

@@ -192,4 +192,71 @@ func TestTheNextPlan(t *testing.T) {
 			t.Fatalf("MakeReplace with explicit --plans/--name failed on symlinked TargetDir: %v", err)
 		}
 	})
+
+	t.Run("carried supported_potential and cross-part shared function preserve Part, Kind, and Worst=review", func(t *testing.T) {
+		plansDir := t.TempDir()
+		oldPlan := scanplan.Plan{
+			Schema:      scanplan.PlanSchema,
+			Algorithm:   scanplan.PlanAlgorithm,
+			Application: "multi",
+			Scan:        scanplan.ScanInfo{FindingsSHA256: strings.Repeat("a", 64), PartsRecorded: true},
+			Parts: []scanplan.PlanPart{
+				{ID: ".", Folder: ".", Side: scanplan.SideServer, Name: "Backend (.)"},
+				{ID: "api", Folder: "api", Side: scanplan.SideServer, Name: "api"},
+			},
+			EntryPoints: []scanplan.PlanEntryPoint{
+				{Name: "Mutation.create", Kind: "graphql", Part: "api", Worst: scanplan.WorstReview, Items: []string{"function:.:shared/db.ts:run"}},
+			},
+			Items: []scanplan.PlanItem{
+				{
+					ID: "function:.:shared/db.ts:run", Number: 1, Kind: scanplan.KindFunction, Shared: true, Part: ".", Name: "run",
+					Findings: []scanplan.PlanFinding{{
+						ID: "R-1", ScanIDs: []string{"s1"}, Type: "sql-injection", Status: "supported_potential",
+						Strategy: "bind-values", File: "shared/db.ts", Line: 10, Function: "run",
+						CodeSHA256:  scanplan.CodeSHA256("db.exec(q)"),
+						EntryPoints: []scanplan.FindingEntryPoint{{Name: "Mutation.create", Status: "supported_potential"}},
+					}},
+					AlsoFor: []string{}, Covers: []string{}, StandsOn: []string{}, SameFunction: []string{},
+					SuggestedPhase: 4, Rework: scanplan.ReworkNotKnown,
+				},
+			},
+			Files: []scanplan.PlanFile{{Path: "shared/db.ts", SHA256: strings.Repeat("b", 64)}},
+		}
+		ob, err := scanplan.MarshalPlan(oldPlan)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(plansDir, scanplan.PlanFileName), ob, 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		if _, err := scanplan.MakeReplace(scanplan.MakeOptions{FindingsPath: otherSample, PlansDir: plansDir, Name: "multi"}, fixedNow); err != nil {
+			t.Fatalf("MakeReplace failed: %v", err)
+		}
+		next, _, err := scanplan.LoadPlan(plansDir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		hasAPIPart := false
+		for _, p := range next.Parts {
+			if p.ID == "api" {
+				hasAPIPart = true
+			}
+		}
+		if !hasAPIPart {
+			t.Errorf("expected part \"api\" preserved in plan.Parts, got %+v", next.Parts)
+		}
+		foundGQL := false
+		for _, ep := range next.EntryPoints {
+			if ep.Name == "Mutation.create" {
+				if ep.Part != "api" || ep.Kind != "graphql" || ep.Worst != scanplan.WorstReview {
+					t.Errorf("carried cross-part entry point = %+v, want part=api kind=graphql worst=review", ep)
+				}
+				foundGQL = true
+			}
+		}
+		if !foundGQL {
+			t.Errorf("carried entry point Mutation.create missing from plan.EntryPoints: %+v", next.EntryPoints)
+		}
+	})
 }

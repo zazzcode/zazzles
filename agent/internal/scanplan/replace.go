@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/zazzcode/zazzles/agent/internal/codescan"
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 )
 
 // MakeReplace replaces an existing plan with a new scan, archiving the previous
@@ -181,7 +182,6 @@ func carryMissingFindings(oldPlan Plan, phases *Phases, oldWork Work, newPlan Pl
 }
 
 func syncCarriedPartsAndEntries(oldPlan Plan, newPlan *Plan) {
-	// Ensure every part referenced by carried items exists in newPlan.Parts.
 	oldPartByID := map[string]PlanPart{}
 	for _, p := range oldPlan.Parts {
 		oldPartByID[p.ID] = p
@@ -190,30 +190,22 @@ func syncCarriedPartsAndEntries(oldPlan Plan, newPlan *Plan) {
 	for _, p := range newPlan.Parts {
 		partPresent[p.ID] = true
 	}
+	ensurePart := func(partID string) {
+		if partPresent[partID] {
+			return
+		}
+		if p, ok := oldPartByID[partID]; ok {
+			newPlan.Parts = append(newPlan.Parts, p)
+			partPresent[partID] = true
+		}
+	}
 	for _, it := range newPlan.Items {
-		if !partPresent[it.Part] {
-			if p, ok := oldPartByID[it.Part]; ok {
-				newPlan.Parts = append(newPlan.Parts, p)
-				partPresent[it.Part] = true
-			}
-		}
+		ensurePart(it.Part)
 	}
-	slices.SortFunc(newPlan.Parts, func(a, b PlanPart) int {
-		sideOrder := func(s string) int {
-			if s == SideServer {
-				return 0
-			}
-			return 1
-		}
-		return cmp.Or(cmp.Compare(sideOrder(a.Side), sideOrder(b.Side)), strings.Compare(a.Folder, b.Folder), strings.Compare(a.ID, b.ID))
-	})
 
-	// Update or add entry_points for every carried finding so entry_points matches items.
+	// Update or add entry_points for every carried finding using each entry point's
+	// own Part and Kind from oldPlan.EntryPoints (not it.Part, which differs for cross-part shared functions).
 	type epKey struct{ part, name string }
-	oldEPByKey := map[epKey]PlanEntryPoint{}
-	for _, ep := range oldPlan.EntryPoints {
-		oldEPByKey[epKey{part: ep.Part, name: ep.Name}] = ep
-	}
 	newEPIdx := map[epKey][]int{}
 	for i, ep := range newPlan.EntryPoints {
 		k := epKey{part: ep.Part, name: ep.Name}
@@ -228,51 +220,77 @@ func syncCarriedPartsAndEntries(oldPlan Plan, newPlan *Plan) {
 				continue
 			}
 			for _, fep := range f.EntryPoints {
-				k := epKey{part: it.Part, name: fep.Name}
 				worst := worstFromStatus(fep.Status)
-				indices := newEPIdx[k]
-				if len(indices) == 0 {
-					kind := "http"
-					if oldEP, ok := oldEPByKey[k]; ok {
-						kind = oldEP.Kind
+				targets := oldEntryPointsFor(oldPlan.EntryPoints, it.ID, it.Part, fep.Name)
+				for _, target := range targets {
+					ensurePart(target.Part)
+					k := epKey{part: target.Part, name: target.Name}
+					indices := newEPIdx[k]
+					if len(indices) == 0 {
+						newPlan.EntryPoints = append(newPlan.EntryPoints, PlanEntryPoint{
+							Name:  target.Name,
+							Kind:  target.Kind,
+							Part:  target.Part,
+							Worst: worst,
+							Items: []string{it.ID},
+						})
+						newEPIdx[k] = []int{len(newPlan.EntryPoints) - 1}
+						continue
 					}
-					newPlan.EntryPoints = append(newPlan.EntryPoints, PlanEntryPoint{
-						Name:  fep.Name,
-						Kind:  kind,
-						Part:  it.Part,
-						Worst: worst,
-						Items: []string{it.ID},
-					})
-					newEPIdx[k] = []int{len(newPlan.EntryPoints) - 1}
-					continue
-				}
-				for _, idx := range indices {
-					ep := &newPlan.EntryPoints[idx]
-					ep.Worst = worseLabel(ep.Worst, worst)
-					if !slices.Contains(ep.Items, it.ID) {
-						ep.Items = append(ep.Items, it.ID)
-						slices.Sort(ep.Items)
+					for _, idx := range indices {
+						ep := &newPlan.EntryPoints[idx]
+						ep.Worst = worseLabel(ep.Worst, worst)
+						if !slices.Contains(ep.Items, it.ID) {
+							ep.Items = append(ep.Items, it.ID)
+							slices.Sort(ep.Items)
+						}
 					}
 				}
 			}
 		}
 	}
+
+	slices.SortFunc(newPlan.Parts, func(a, b PlanPart) int {
+		sideOrder := func(s string) int {
+			if s == SideServer {
+				return 0
+			}
+			return 1
+		}
+		return cmp.Or(cmp.Compare(sideOrder(a.Side), sideOrder(b.Side)), strings.Compare(a.Folder, b.Folder), strings.Compare(a.ID, b.ID))
+	})
 	slices.SortFunc(newPlan.EntryPoints, func(a, b PlanEntryPoint) int {
 		return cmp.Or(strings.Compare(a.Part, b.Part), strings.Compare(a.Name, b.Name), strings.Compare(a.Kind, b.Kind))
 	})
 }
 
+func oldEntryPointsFor(oldEPs []PlanEntryPoint, itemID, fallbackPart, epName string) []PlanEntryPoint {
+	var matched []PlanEntryPoint
+	for _, ep := range oldEPs {
+		if ep.Name == epName && slices.Contains(ep.Items, itemID) {
+			matched = append(matched, ep)
+		}
+	}
+	if len(matched) > 0 {
+		return matched
+	}
+	for _, ep := range oldEPs {
+		if ep.Name == epName && ep.Part == fallbackPart {
+			matched = append(matched, ep)
+		}
+	}
+	if len(matched) > 0 {
+		return matched
+	}
+	return []PlanEntryPoint{{Name: epName, Kind: "http", Part: fallbackPart}}
+}
+
 func worstFromStatus(status string) string {
-	switch status {
-	case "confirmed_vulnerability", "confirmed_data_exposure":
-		return WorstConfirmed
-	case "poor_practice":
-		return WorstPoorPractice
-	case "needs_evidence", "needs_review":
-		return WorstReview
-	default:
+	o, _, ok := scanmeaning.FinalStatus(status)
+	if !ok {
 		return WorstNone
 	}
+	return worstLabel(o)
 }
 
 func worseLabel(a, b string) string {

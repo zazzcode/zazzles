@@ -436,10 +436,11 @@ with the Java reader. This addition can land independently.
 the seven JS/TS objects that can identify a builtin receiver.
 `language_global` identifies a name that the language or its runtime
 supplies without an import. Michael approved two independent tables
-under this category. One lists ten globals that a callable summary
-may read as constants. The other lists the 32 language and Node
-globals that the page reader recognizes. `Boolean` belongs to
-both of those lists. `Infinity` and `NaN` belong only to the first.
+under this category. [Contract 94](94-js-summary-globals.md) lists
+ten globals that a callable summary may read as constants.
+The other lists the 32 language and Node globals that the page
+reader recognizes. `Boolean` belongs to both of those lists.
+`Infinity` and `NaN` belong only to the first.
 Both global checks keep their binding rules. Only the summary
 lookup also checks writes.
 
@@ -1281,6 +1282,7 @@ the chosen base contains all separately delivered prerequisites.
 | 91 | T1-7 · JS/TS collection writes | [91](91-js-receiver-writes.md) | `scan-declared-facts-91-js-receiver-writes` | `scan-declared-facts-90-python-client-modules` | 15 and a scoped fixture | Category approved in [#1079](https://github.com/zazzcode/zazzles/pull/1079) | Keep both collection checks, seven narrower array spellings and all other roles separate |
 | 92 | T1-5 · Python collection writes | [92](92-python-receiver-writes.md) | `scan-declared-facts-92-python-receiver-writes` | `scan-declared-facts-91-js-receiver-writes` | 16 and a scoped fixture | Category approved in [#1079](https://github.com/zazzcode/zazzles/pull/1079) and added in [#1081](https://github.com/zazzcode/zazzles/pull/1081) | Keep the ten methods and three stored argument positions independent |
 | 93 | T1-9 · JS/TS builtin objects | [93](93-js-builtin-objects.md) | `scan-declared-facts-93-js-builtin-objects` | `stage` | 47 and a scoped fixture | Reviewed registry in [#1082](https://github.com/zazzcode/zazzles/pull/1082) | Keep direct and constructed receivers, the Date constructor check and the two other global lists distinct |
+| 94 | T1-9 · JS/TS summary globals | [94](94-js-summary-globals.md) | `scan-declared-facts-94-js-summary-globals` | `scan-declared-facts-93-js-builtin-objects` | 17 | Shared spellings in [#1086](https://github.com/zazzcode/zazzles/pull/1086) | Keep the summary, page and builtin receiver roles separate |
 | 52 | T1-5 · Python final names for function selection | [52](52-python-final-names.md) | `scan-declared-facts-52-python-final-names` | `scan-declared-facts-51-symfony-inputs` | 19 | Reviewed inventory and scoped fixture in #1009 | Same 104 final names, original consumer subsets, equal output and allocation checks |
 | 53 | T1-10 · Qualified Python framework calls | [53](53-python-framework-calls.md) | `scan-declared-facts-53-python-framework-calls` | `stage` | 18 | Merged Python inventory in #1010 | Same compiled comparisons, early returns, narrower uses and project reports |
 | 54 | T1-9 · Control flow and Python exit calls | [54](54-control-flow.md) | `scan-declared-facts-54-control-flow` | `scan-declared-facts-53-python-framework-calls` | 18 | Contract 53 reviewed, shared category chosen | Both readers agree on the four names and preserve every decision and declaration |

@@ -3,7 +3,7 @@
 **Status** Draft · **Decision owner** the project owner · **Written** 2026-12-31, third version of the same day (model: Claude Opus 5.6)
 **Origin** the owner, 2026-12-31, [in their words](#what-the-owner-said)
 
-[Why now](#why-decide-now) · [Workflow](#the-workflow) · [Items](#1-what-one-item-is) · [Phases](#2-the-phases) · [Severity](#severity) · [Real examples](#3-real-examples) · [Rework](#4-how-much-rework) · [Counts](#5-counts-and-checking-off) ·
+[Why now](#why-decide-now) · [Workflow](#the-workflow) · [Items](#1-what-one-item-is) · [Phases](#2-the-phases) · [Waves](#waves-the-owner-decides-what-comes-next) · [Real examples](#3-real-examples) · [Rework](#4-how-much-rework) · [Counts](#5-counts-and-checking-off) ·
 [Stacked](#6-independent-or-stacked) · [Approval](#7-how-the-owner-approves) · [Specification](#8-the-specification) · [Page](#9-the-page-and-its-files) · [Objections](#the-strongest-objections) · [Decisions](#owner-decision) · [What follows](#what-follows)
 
 ## Why decide now?
@@ -33,12 +33,12 @@ On 2026-12-31, with the spelling corrected:
 | # | Who | What |
 |---:|---|---|
 | 1 | Scan | Writes the findings, the plan and the page |
-| 2 | Owner | Clicks what comes next, a whole phase or single items, and gives the copied line to the Agent |
+| 2 | Owner | Puts items into a wave, a whole group or single ones, and gives the copied text to the Agent |
 | 3 | Agent | Looks into the Review items of each chosen item and opens a pull request with its specification |
 | 4 | Owner | Comments until the specification is right, then says yes |
 | 5 | Agent | Repairs, tests, and opens the fix on top of the specification |
 | 6 | Owner | Merges the specification, then the fix |
-| 7 | Scan | Runs again after each phase. What it no longer finds is checked off, and the page shows what is left. Back to 2, until nothing is left |
+| 7 | Owner, scan | The wave goes to production, and the scan runs again. What it no longer finds is checked off, and the page shows what is left. Back to 2, until nothing is left |
 
 "Route" stands for every way into the application that the scan knows: an HTTP route, a GraphQL resolver, a gRPC method, a page in the browser.
 
@@ -74,29 +74,40 @@ Counted on 2026-12-31 in the 11 published scans (`docs/samples/*/findings.json`)
 
 - **Why shared code first:** in the samples, 44 routes have all their confirmed findings there. 21 items repair them.
 - **Certainty is the result of the scan,** not the model's number. Our rule forbids that number to [reorder an item](../standards/scan-design.md#recall-first-confidence-informs), because wrong answers reached 0.98.
-- **Inside a phase** the most severe comes first, then what affects the most routes.
-- **The phases are the suggested order. A click pulls something forward,** because the owner finds it urgent. It means "do these next", and everything else stays on the list. One checkbox takes a whole phase.
-
-### Severity
-
-**Code Scan saves no severity today.** It says how certain a finding is, not how bad. For the choice the page needs both. Proposed is one table in the scanner, by the kind of weakness, the same for every language:
-
-| Severity | What an attacker can usually do | Kinds | Items in phases 1 and 2 |
-|---|---|---|---:|
-| **Critical** | Run code, or read and change the data | Code, command and template injection; SQL and NoSQL injection; unsafe deserialization; unrestricted upload | 103 |
-| **High** | Get at other people's data or accounts, files or the inner network | Path traversal, server-side request forgery, stored cross-site scripting, missing authorization, mass assignment, weak password hash or recovery, and similar | 48 |
-| **Medium** | Needs a victim or another weakness | Other cross-site scripting, open redirect, insecure configuration, data in logs or errors, account enumeration | 37 |
-
-- An item has the severity of its worst finding. Poor practice and Review items have none, because nothing is confirmed.
-- **The word is "usual severity".** The scan does not know what the data is worth. So the box also says how many routes are affected, and the owner's own view decides.
-- The page can be sorted and filtered by severity, across all phases.
+- **Inside a phase** what affects the most routes comes first.
+- **The phases are only the suggested order.** What the owner finds urgent goes into the next [wave](#waves-the-owner-decides-what-comes-next), from any phase.
 
 ### Why this order is efficient
 
 1. **Phase 1 reaches the most with the least.** Its 21 items finish the confirmed repairs of 44 routes, which need no item of their own.
 2. **Almost nothing waits.** Inside a phase the items are independent, so several Agents can work on them at the same time.
 3. **Fewer stacks.** When phase 1 is merged before phase 2 starts, a route starts from the repaired shared code and does not stack on it.
-4. **One full scan for each phase,** not for each item, because a full scan costs model requests. In between, only a route whose code changed is [scanned alone](../../docs/scan/running-scans.md#rescan-one-caller-during-a-repair).
+4. **One full scan for each wave,** not for each item, because a full scan costs model requests. In between, only a route whose code changed is [scanned alone](../../docs/scan/running-scans.md#rescan-one-caller-during-a-repair).
+
+### Waves: the owner decides what comes next
+
+**No ranking of weaknesses.** Code Scan saves no severity, and whether an SQL injection is worse than remote execution depends on the application. So the page ranks nothing. It gives the owner the tools to choose.
+[Try it with the data of juice-shop](code-scan-remediation-plan/page-draft-juice-shop.html): download the file and open it in a browser.
+
+| On the page | What it is for |
+|---|---|
+| **Group by** phase, kind of weakness or file | "All SQL injections", or "everything in this file", with one checkbox for each group |
+| **Filters** for kind and rework | "Everything without rework first" |
+| **Waves 1, 2, 3 …** | An item goes into the wave that is open. So the owner can plan several waves at once, and their order is the owner's ranking |
+| **"Take 2 into this wave too"** | Appears when a chosen route runs through shared code that also needs a repair |
+| **Text to copy** | "Wave 1: 2, 16. Wave 2: 21, 31." The Agent gets exactly this |
+
+An item has all findings of its route. When the owner picks it for the SQL injection, the rest of the route is repaired with it.
+
+### Each wave goes to production alone
+
+The owner, 2026-12-31: repaired routes and middleware "can move to production more incrementally and don't wait till all are fixed". This is why each item has its own specification and fix. It needs these rules:
+
+1. **Each fix can be released alone.** It passes all tests on the main branch of its day, and needs no other item that is not merged.
+2. **A wave is a release, not a big pull request.** Its items are merged one by one. When one is not ready, the others are released without it.
+3. **A wave is as small as what the owner can review, and watch after the release.** Phase 1 gives the best first waves. A shared function with many routes is best a wave of its own.
+4. **Some repairs need two releases,** such as new password hashes: first the code reads both forms, later the old form goes. The specification says so, and the second part is an item in a later wave.
+5. **After a wave** the scan runs again on the merged code. What is gone is checked off, and the plan shows what is left.
 
 ## 3. Real examples
 
@@ -210,7 +221,7 @@ The Agent writes these links into its work file, and the page is drawn again fro
 
 The page follows the [standard of the dependency plan](../standards/remediation-plan-page.md): the same header with "Code Scan Remediation Plan", the same boxes, labels and colors. Both pages share one style sheet and template parts.
 
-- **A box** has: checkbox, number, the route or function, severity, "independent" or "stacked", what is wrong, rework, files and lines, the Review items, and a link to each finding.
+- **A box** has: checkbox, number, the route or function, wave, "independent" or "stacked", what is wrong, rework, files and lines, the Review items, and a link to each finding.
 - **Files,** as for dependencies: the plan as JSON that never changes, the page drawn from it, and a work file of the Agent with what was chosen and what became of it. The Agent reads the plan through a query and never the HTML.
 
 ## The strongest objections
@@ -219,7 +230,7 @@ The page follows the [standard of the dependency plan](../standards/remediation-
 - **One doubtful repair holds back the route.** Separate commits make it easy to drop one, but somebody has to ask for it.
 - **Rule 3 changes code of another route earlier than its turn.** It is only Poor practice, the box names that route, and its tests run too.
 - **An item can be large.** When it goes over the [size limits](../../docs/agent/planning-review-units.md#advisory-limits), the Agent splits the fix into a stack and says why.
-- **A severity by kind is rough.** An SQL injection in an unused tool is not critical. The owner sees the route and can pick something else first.
+- **Without a ranking the owner has to think.** The suggested phases help whoever does not want to choose: take phase 1 as the first wave.
 - **The samples are weak on purpose.** A count on a real application is still missing, and it could change the phases.
 
 ## Owner decision
@@ -233,7 +244,7 @@ The page follows the [standard of the dependency plan](../standards/remediation-
 | 5 | Does the code wait for a yes to the specification? | **Decided: yes** |
 | 6 | Who takes the Poor practice in a file of several routes? | Open. Recommended: rule 3, the first route with something confirmed in that file |
 | 7 | How is the rework shown before the specification? | Open. Recommended: three words from the kind of repair, and the real answer in the specification |
-| 8 | Where does the severity come from? | Open. Recommended: one table by the kind of weakness, in three steps |
+| 8 | How are kinds of weakness ranked? | The owner's direction: not by the page. Recommended: groups, filters and waves, as in the draft of the page |
 | 9 | When do things with only Review items get their turn? | Open. Recommended: as phase 4, after everything confirmed and all Poor practice |
 
 ## What follows

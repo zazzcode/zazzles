@@ -9,6 +9,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -420,8 +421,8 @@ func (s *pythonSet) methodCalled(m *pythonModule, call *sitter.Node) *methodTarg
 	}
 	t := &methodTarget{star: star, callable: &pythonBoundCallable{module: method.module, fn: method.node, open: open || s.ownerOf(r.class).doubt != nil}}
 	switch marks := decoratorNames(method.module, method.node); {
-	case slices.Contains(marks, "staticmethod"):
-	case slices.Contains(marks, "classmethod"):
+	case slices.Contains(marks, analysispacks.PythonStaticMethod):
+	case slices.Contains(marks, analysispacks.PythonClassMethod):
 		t.bound = true
 	default:
 		t.bound = !r.isClass // Repo.find(repo, x) gives the object itself
@@ -496,7 +497,7 @@ func (s *pythonSet) receiverParameter(m *pythonModule, binding *sitter.Node, nam
 			return methodReceiver{}, false
 		}
 		marks := decoratorNames(m, fn)
-		return methodReceiver{class: pythonDefinition{m, class}, isClass: slices.Contains(marks, "classmethod"), below: true}, !slices.Contains(marks, "staticmethod")
+		return methodReceiver{class: pythonDefinition{m, class}, isClass: slices.Contains(marks, analysispacks.PythonClassMethod), below: true}, !slices.Contains(marks, analysispacks.PythonStaticMethod)
 	}
 	return methodReceiver{}, false
 }

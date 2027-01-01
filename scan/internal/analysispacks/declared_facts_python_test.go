@@ -254,3 +254,20 @@ func TestPythonLogOptions(t *testing.T) {
 		}
 	}
 }
+
+func TestPythonClassNames(t *testing.T) {
+	checkPythonFinalNames(t, PythonKeepingMarks, "classmethod staticmethod functools.cache functools.lru_cache functools.total_ordering")
+	checkPythonFinalNames(t, PythonKeepingModules, "contextlib dataclasses typing abc")
+	checkPythonFinalNames(t, PythonPlainBaseModules, "enum typing dataclasses abc")
+	for _, key := range []string{"ClassMethod", "cache", "functools.cached_property", "functools", "abc"} {
+		if _, ok := PythonKeepingMarks.Get(key); ok {
+			t.Errorf("unexpected decorator %q", key)
+		}
+	}
+	if _, ok := PythonKeepingModules.Get("enum"); ok {
+		t.Error("enum accepted for decorators")
+	}
+	if _, ok := PythonPlainBaseModules.Get("contextlib"); ok {
+		t.Error("contextlib accepted for bases")
+	}
+}

@@ -111,6 +111,10 @@ func expectedDeclaredCounts() map[string]int {
 		"python/logging/PythonLogMethod": 12,
 		"python/logging/PythonLogOption": 3,
 
+		"python/name_resolution/PythonKeepingMark":     5,
+		"python/name_resolution/PythonKeepingModule":   4,
+		"python/name_resolution/PythonPlainBaseModule": 4,
+
 		"python/entry/PythonHTTPVerb":      7,
 		"python/entry/PythonRouteSelector": 9,
 		"python/entry/PythonURLPattern":    3,

@@ -387,11 +387,11 @@ func (s *pythonSet) languageDecorator(m *pythonModule, d *sitter.Node) bool {
 	}
 	name := pyText(m, d)
 	switch name {
-	case "property", "staticmethod", "classmethod":
+	case "property", analysispacks.PythonStaticMethod, analysispacks.PythonClassMethod:
 		return true
 	}
 	switch strings.Split(s.qualified(m, name), ".")[0] {
-	case "functools", "contextlib", "abc", "typing", "atexit":
+	case "functools", analysispacks.PythonContextlib, analysispacks.PythonABC, analysispacks.PythonTyping, "atexit":
 		return true
 	}
 	return strings.HasSuffix(name, ".setter") || strings.HasSuffix(name, ".getter") || strings.HasSuffix(name, ".deleter")

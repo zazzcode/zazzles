@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // This file finds the method that an object of a project class has, for followed_methods.go: the
@@ -87,17 +88,21 @@ func declaresName(m *pythonModule, class *sitter.Node, name string) bool {
 	return false
 }
 
-// Decorators that run the code of what they mark: by name, and by the module they come from.
-var (
-	keepingMarks   = map[string]bool{"staticmethod": true, "classmethod": true, "functools.cache": true, "functools.lru_cache": true, "functools.total_ordering": true}
-	keepingModules = map[string]bool{"abc": true, "typing": true, "contextlib": true, "dataclasses": true}
-)
+func keepingMark(key string) bool {
+	_, ok := analysispacks.PythonKeepingMarks.Get(key)
+	return ok
+}
+
+func keepingModule(key string) bool {
+	_, ok := analysispacks.PythonKeepingModules.Get(key)
+	return ok
+}
 
 // keepsCode reports a function or class whose marks are all known to run its own code.
 func (s *pythonSet) keepsCode(d pythonDefinition) bool {
 	for _, mark := range decoratorNames(d.module, d.node) {
 		q := s.qualified(d.module, mark)
-		if !keepingMarks[mark] && !keepingMarks[q] && !keepingModules[strings.Split(q, ".")[0]] {
+		if !keepingMark(mark) && !keepingMark(q) && !keepingModule(strings.Split(q, ".")[0]) {
 			return false
 		}
 	}
@@ -148,9 +153,9 @@ func (s *pythonSet) baseOf(m *pythonModule, n *sitter.Node) classBase {
 	q := s.qualified(m, text)
 	b := classBase{kind: unknownBase, name: q[strings.LastIndexByte(q, '.')+1:]}
 	switch {
-	case !called && (text == "object" || plainBases[strings.Split(q, ".")[0]]):
+	case !called && (text == "object" || plainBaseModule(strings.Split(q, ".")[0])):
 		b.kind = harmlessBase
-	case q == "collections.namedtuple", called && plainBases[strings.Split(q, ".")[0]]:
+	case q == "collections.namedtuple", called && plainBaseModule(strings.Split(q, ".")[0]):
 		b.kind = packageBase
 	case !called && s.outsideBase(m, n, q != ""):
 		b.kind = packageBase

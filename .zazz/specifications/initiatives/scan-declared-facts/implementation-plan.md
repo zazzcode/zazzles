@@ -446,7 +446,7 @@ to both of those lists.
 Both global checks keep their binding rules. Only the summary
 lookup also checks writes.
 
-Michael approved `language_root` for the first component of a name
+Michael approved [`language_root`](96-python-language-roots.md) for the first component of a name
 that a reader treats as a builtin or standard library name when
 ruling out a framework interpretation. Use one Python table for
 `os`, `io`, `shutil`, `pathlib`, `posixpath`, `glob`, `subprocess`,
@@ -1344,6 +1344,7 @@ the chosen base contains all separately delivered prerequisites.
 | 93 | T1-9 · JS/TS builtin objects | [93](93-js-builtin-objects.md) | `scan-declared-facts-93-js-builtin-objects` | `stage` | 47 and a scoped fixture | Reviewed registry in [#1082](https://github.com/zazzcode/zazzles/pull/1082) | Keep direct and constructed receivers, the Date constructor check and the two other global lists distinct |
 | 94 | T1-9 · JS/TS summary globals | [94](94-js-summary-globals.md) | `scan-declared-facts-94-js-summary-globals` | `scan-declared-facts-93-js-builtin-objects` | 17 | Shared spellings in [#1086](https://github.com/zazzcode/zazzles/pull/1086) | Keep the summary, page and builtin receiver roles separate |
 | 95 | T1-9 · JS/TS page globals | [95](95-js-page-globals.md) | `scan-declared-facts-95-js-page-globals` | `scan-declared-facts-94-js-summary-globals` | 47 | Second global table after [#1087](https://github.com/zazzcode/zazzles/pull/1087) | Keep the summary, page and builtin receiver roles separate |
+| 96 | T1-10 · Python language roots | [96](96-python-language-roots.md) | `scan-declared-facts-96-python-language-roots` | `stage` | 27 and a scoped fixture | Category approved in [#1091](https://github.com/zazzcode/zazzles/pull/1091) | Preserve both root checks, the separate client cache and every qualified spelling |
 | 52 | T1-5 · Python final names for function selection | [52](52-python-final-names.md) | `scan-declared-facts-52-python-final-names` | `scan-declared-facts-51-symfony-inputs` | 19 | Reviewed inventory and scoped fixture in #1009 | Same 104 final names, original consumer subsets, equal output and allocation checks |
 | 53 | T1-10 · Qualified Python framework calls | [53](53-python-framework-calls.md) | `scan-declared-facts-53-python-framework-calls` | `stage` | 18 | Merged Python inventory in #1010 | Same compiled comparisons, early returns, narrower uses and project reports |
 | 54 | T1-9 · Control flow and Python exit calls | [54](54-control-flow.md) | `scan-declared-facts-54-control-flow` | `scan-declared-facts-53-python-framework-calls` | 18 | Contract 53 reviewed, shared category chosen | Both readers agree on the four names and preserve every decision and declaration |

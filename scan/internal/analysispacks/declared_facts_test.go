@@ -121,6 +121,8 @@ func expectedDeclaredCounts() map[string]int {
 
 		"python/client_module/PythonClientModule": 4,
 
+		"python/language_root/PythonLanguageRoot": 14,
+
 		"python/receiver_write/PythonReceiverWrite":  10,
 		"python/receiver_write/PythonStoredArgument": 3,
 
@@ -160,6 +162,7 @@ func expectedDeclaredCounts() map[string]int {
 var sharedCategories = map[Tag]bool{
 	tagCallback:          true,
 	tagClientModule:      true,
+	tagLanguageRoot:      true,
 	tagContentEffect:     true,
 	tagControlFlow:       true,
 	tagIndependentResult: true,
@@ -200,6 +203,8 @@ func TestDeclaredCategories(t *testing.T) {
 	}{
 		{lang.Python, tagClientModule, true, true},
 		{lang.Python, tagClientModule, false, false},
+		{lang.Python, tagLanguageRoot, true, true},
+		{lang.Python, tagLanguageRoot, false, false},
 		{lang.Python, tagControlFlow, true, true},
 		{lang.JavaScript, tagReceiverRead, true, true},
 		{lang.JavaScript, tagReceiverRead, false, false},

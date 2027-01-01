@@ -521,7 +521,14 @@ func verbTexts(m *pythonModule, items []*sitter.Node) []string {
 }
 
 // Calls on these modules can take a path and a function without registering a route.
-var languageModules = map[string]bool{"os": true, "io": true, "shutil": true, "pathlib": true, "posixpath": true, "glob": true, "subprocess": true, "re": true, "functools": true, "threading": true, "logging": true, "tempfile": true, analysispacks.PythonOpen: true, "print": true}
+var languageModules = func() map[string]bool {
+	names := analysispacks.PythonLanguageRoots.Names()
+	roots := make(map[string]bool, len(names))
+	for _, name := range names {
+		roots[name] = true
+	}
+	return roots
+}()
 
 func isClientModule(root string) bool {
 	_, ok := analysispacks.PythonClientModules.Get(root)

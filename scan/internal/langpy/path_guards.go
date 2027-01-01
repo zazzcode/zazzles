@@ -189,7 +189,7 @@ func (f *pythonFlow) pathParts(m *pythonModule, n *sitter.Node) ([]*sitter.Node,
 	case "binary_operator":
 		return []*sitter.Node{n.ChildByFieldName("left"), n.ChildByFieldName("right")}, true
 	case "attribute":
-		if f.importedAs(m, n) == "os.sep" {
+		if f.importedAs(m, n) == analysispacks.PythonOS+".sep" {
 			return nil, true
 		}
 		switch pyText(m, n.ChildByFieldName("attribute")) {

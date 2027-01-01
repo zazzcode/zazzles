@@ -229,10 +229,10 @@ func (c *pythonWitnessCompiler) expression(n *sitter.Node, depth int) *pythonWit
 		if target == nil || target.funcs[key] == nil {
 			q := c.set.qualified(m, name)
 			switch name {
-			case "print", analysispacks.PythonEval, analysispacks.PythonExec, analysispacks.PythonOpen:
+			case analysispacks.PythonPrint, analysispacks.PythonEval, analysispacks.PythonExec, analysispacks.PythonOpen:
 				e.effectful = true
 			}
-			if strings.HasPrefix(q, "os.") || strings.HasPrefix(q, "subprocess.") || strings.HasPrefix(q, "logging.") {
+			if strings.HasPrefix(q, analysispacks.PythonOS+".") || strings.HasPrefix(q, analysispacks.PythonSubprocess+".") || strings.HasPrefix(q, analysispacks.PythonLogging+".") {
 				e.effectful = true
 			}
 		}
@@ -276,7 +276,7 @@ func (c *pythonWitnessCompiler) nativeCall(n *sitter.Node) bool {
 		}
 		if m.imports[name].node == nil {
 			switch name {
-			case "str", "int", "float", "bool", "len", "print",
+			case "str", "int", "float", "bool", "len", analysispacks.PythonPrint,
 				analysispacks.PythonEval, analysispacks.PythonExec, analysispacks.PythonOpen:
 				return true
 			}
@@ -292,7 +292,7 @@ func (c *pythonWitnessCompiler) nativeCall(n *sitter.Node) bool {
 		"importlib.import_module":
 		return true
 	}
-	if strings.HasPrefix(q, "logging.") {
+	if strings.HasPrefix(q, analysispacks.PythonLogging+".") {
 		return true
 	}
 	if fn != nil && fn.Kind() == "attribute" {

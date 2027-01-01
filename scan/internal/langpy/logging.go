@@ -117,7 +117,7 @@ func offersLogger(q string) bool { return strings.HasSuffix(q, ".logger") }
 // example get_logger or getLogger. The module logging has its own binding.
 func makesPackageLogger(q string) bool {
 	name := strings.ToLower(strings.ReplaceAll(q[strings.LastIndex(q, ".")+1:], "_", ""))
-	return strings.Contains(q, ".") && !strings.HasPrefix(q, "logging.") && strings.HasSuffix(name, "logger")
+	return strings.Contains(q, ".") && !strings.HasPrefix(q, analysispacks.PythonLogging+".") && strings.HasSuffix(name, "logger")
 }
 
 // installed returns the full name of an imported name or attribute when its
@@ -233,14 +233,14 @@ func pyLogContainer(d pythonDep) string {
 }
 
 func (f *pythonFlow) logger(q, name string, v pythonValue, method string) bool {
-	if name == "print" && f.builtin("print") {
+	if name == analysispacks.PythonPrint && f.builtin(analysispacks.PythonPrint) {
 		return true
 	}
 	if v.binding == pyPackageLogger {
 		_, writes := analysispacks.PythonLogMethods.Get(method)
 		return writes
 	}
-	if strings.HasPrefix(q, "logging.") || v.binding == "logger" {
+	if strings.HasPrefix(q, analysispacks.PythonLogging+".") || v.binding == "logger" {
 		switch method {
 		case analysispacks.PythonLogDebug, analysispacks.PythonLogInfo, analysispacks.PythonLogWarning,
 			analysispacks.PythonLogWarn, analysispacks.PythonLogError, analysispacks.PythonLogException,
@@ -248,7 +248,7 @@ func (f *pythonFlow) logger(q, name string, v pythonValue, method string) bool {
 			return true
 		}
 		// The fallback accepts warning but omits warn.
-		switch strings.TrimPrefix(q, "logging.") {
+		switch strings.TrimPrefix(q, analysispacks.PythonLogging+".") {
 		case analysispacks.PythonLogDebug, analysispacks.PythonLogInfo, analysispacks.PythonLogWarning,
 			analysispacks.PythonLogError, analysispacks.PythonLogException, analysispacks.PythonLogCritical,
 			analysispacks.PythonLogAtLevel:

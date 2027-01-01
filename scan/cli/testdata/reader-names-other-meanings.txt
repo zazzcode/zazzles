@@ -778,6 +778,18 @@ langpy	http_clients.go	standardModules	contextlib	the Python standard library mo
 langpy	http_clients.go	standardModules	copy	The standard library module
 langpy	http_clients.go	standardModules	dataclasses	the Python standard library module used to distinguish HTTP clients
 langpy	http_clients.go	standardModules	enum	the Python standard library module used to distinguish HTTP clients
+langpy	http_clients.go	standardModules	functools	the Python standard library module used to distinguish HTTP clients
+langpy	http_clients.go	standardModules	glob	the Python standard library module used to distinguish HTTP clients
+langpy	http_clients.go	standardModules	io	the Python standard library module used to distinguish HTTP clients
+langpy	http_clients.go	standardModules	logging	the Python standard library module used to distinguish HTTP clients
+langpy	http_clients.go	standardModules	os	the Python standard library module used to distinguish HTTP clients
+langpy	http_clients.go	standardModules	pathlib	the Python standard library module used to distinguish HTTP clients
+langpy	http_clients.go	standardModules	posixpath	the Python standard library module used to distinguish HTTP clients
+langpy	http_clients.go	standardModules	re	the Python standard library module used to distinguish HTTP clients
+langpy	http_clients.go	standardModules	shutil	the Python standard library module used to distinguish HTTP clients
+langpy	http_clients.go	standardModules	subprocess	the Python standard library module used to distinguish HTTP clients
+langpy	http_clients.go	standardModules	tempfile	the Python standard library module used to distinguish HTTP clients
+langpy	http_clients.go	standardModules	threading	the Python standard library module used to distinguish HTTP clients
 langpy	http_clients.go	standardModules	trace	the Python standard library module
 langpy	http_clients.go	standardModules	typing	the Python standard library module used to distinguish HTTP clients
 langpy	http_clients.go	standardModules	urllib	the Python standard library module used to distinguish HTTP clients
@@ -857,6 +869,7 @@ parse	path_claims.go	guardDescription	values	path component wording
 parse	path_claims.go	pathOperationNames	join	path module receiver constraint
 parse	path_claims.go	pathReceivers	fs	the name of a variable that holds a path or file module, matched by its spelling in every language
 parse	path_claims.go	pathReceivers	path	a receiver in the shared path parser
+parse	path_claims.go	pathReceivers	posixpath	the receiver immediately before a path operation in any language
 parse	path_claims.go	pathScope	options	the word in the description of the path claim
 parse	path_claims.go	pathScope	path	a path in the description of the file operation check
 parse	path_claims.go	pathTransformKinds	join	path composition transform

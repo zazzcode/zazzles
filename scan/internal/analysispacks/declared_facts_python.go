@@ -771,6 +771,43 @@ var PythonClientModules = declare(lang.Python, tagClientModule, map[string]Pytho
 	"requests": {}, "httpx": {}, "urllib": {}, "urllib3": {},
 })
 
+// These roots also occur in qualified names and narrower checks in the Python reader.
+const (
+	// PythonOS names the module shared by environment and file operations.
+	PythonOS = "os"
+	// PythonIO names the module that provides io.open and stream constructors.
+	PythonIO = "io"
+	// PythonShutil names the module for file copies and moves.
+	PythonShutil = "shutil"
+	// PythonPathlib names the module that provides the Path class.
+	PythonPathlib = "pathlib"
+	// PythonPosixpath names the module used for POSIX path operations.
+	PythonPosixpath = "posixpath"
+	// PythonGlob names the module in glob.glob. The second glob is a member.
+	PythonGlob = "glob"
+	// PythonSubprocess names the module prefix checked in call summaries.
+	PythonSubprocess = "subprocess"
+	// PythonRE names the module that provides match, fullmatch and search.
+	PythonRE = "re"
+	// PythonFunctools names the module that provides the singledispatch decorator.
+	PythonFunctools = "functools"
+	// PythonLogging names the module checked separately from logger instances.
+	PythonLogging = "logging"
+	// PythonPrint names the builtin whose binding the reader checks separately.
+	PythonPrint = "print"
+)
+
+// PythonLanguageRoot names a builtin or standard library root excluded from framework matching.
+type PythonLanguageRoot struct{}
+
+// PythonLanguageRoots lists the first components used by the general route and request readers.
+var PythonLanguageRoots = declare(lang.Python, tagLanguageRoot, map[string]PythonLanguageRoot{
+	PythonOS: {}, PythonIO: {}, PythonShutil: {}, PythonPathlib: {},
+	PythonPosixpath: {}, PythonGlob: {}, PythonSubprocess: {}, PythonRE: {},
+	PythonFunctools: {}, "threading": {}, PythonLogging: {}, "tempfile": {},
+	PythonOpen: {}, PythonPrint: {},
+})
+
 const (
 	// PythonAppend adds one element to a list.
 	PythonAppend = "append"

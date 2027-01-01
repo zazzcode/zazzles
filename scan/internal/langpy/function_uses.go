@@ -391,7 +391,7 @@ func (s *pythonSet) languageDecorator(m *pythonModule, d *sitter.Node) bool {
 		return true
 	}
 	switch strings.Split(s.qualified(m, name), ".")[0] {
-	case "functools", analysispacks.PythonContextlib, analysispacks.PythonABC, analysispacks.PythonTyping, "atexit":
+	case analysispacks.PythonFunctools, analysispacks.PythonContextlib, analysispacks.PythonABC, analysispacks.PythonTyping, "atexit":
 		return true
 	}
 	return strings.HasSuffix(name, ".setter") || strings.HasSuffix(name, ".getter") || strings.HasSuffix(name, ".deleter")

@@ -69,6 +69,9 @@ const tagControlFlow Tag = "control_flow"
 // tagReceiverRead marks methods a reader ignores when counting writes to the receiver.
 const tagReceiverRead Tag = "receiver_read"
 
+// tagReceiverWrite marks methods a reader treats as changing a collection's contents.
+const tagReceiverWrite Tag = "receiver_write"
+
 // tagInput marks how a framework exposes request data to an application.
 const tagInput Tag = "input"
 

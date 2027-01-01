@@ -157,11 +157,6 @@ func constantPathValue(m *sourceModule, n *sitter.Node, depth int) bool {
 	return false
 }
 
-var jsMutatingCollectionMethods = map[string]bool{
-	"push": true, "unshift": true, "splice": true, "pop": true, "shift": true,
-	"fill": true, "copyWithin": true, "add": true, "set": true, "delete": true, "clear": true,
-}
-
 func jsCollectionMutated(m *sourceModule, name string) bool {
 	mutated := false
 	var walk func(*sitter.Node)
@@ -181,8 +176,8 @@ func jsCollectionMutated(m *sourceModule, name string) bool {
 			fn := n.ChildByFieldName("function")
 			if fn != nil && fn.Kind() == "member_expression" {
 				obj, prop := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
-				if obj != nil && prop != nil && obj.Kind() == "identifier" && obj.Utf8Text(m.src) == name && jsMutatingCollectionMethods[prop.Utf8Text(m.src)] {
-					mutated = true
+				if obj != nil && prop != nil && obj.Kind() == "identifier" && obj.Utf8Text(m.src) == name {
+					_, mutated = analysispacks.JSReceiverWrites.Get(prop.Utf8Text(m.src))
 				}
 			}
 			if fn != nil && fn.Utf8Text(m.src) == "Object.assign" {

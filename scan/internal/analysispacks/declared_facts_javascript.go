@@ -671,3 +671,35 @@ var JSCallbacks = declare(lang.JavaScript, tagCallback, map[string]JSCallback{
 	JSThen:           {},
 	"toSorted":       {},
 })
+
+// These six methods also occur in the narrower middleware name check.
+const (
+	JSLogDebug   = "debug"
+	JSLogError   = "error"
+	JSLogInfo    = "info"
+	JSLogSilly   = "silly"
+	JSLogVerbose = "verbose"
+	JSLogWarn    = "warn"
+)
+
+// JSLogMethod identifies which logger bindings to check for a method.
+type JSLogMethod struct {
+	Console bool
+	Winston bool
+	Pino    bool
+}
+
+// JSLogMethods keeps overlapping memberships independent. The reader
+// checks the receiver and keeps the evidence for the selected binding.
+var JSLogMethods = declare(lang.JavaScript, tagLogging, map[string]JSLogMethod{
+	JSLogDebug:   {Console: true, Winston: true, Pino: true},
+	JSLogError:   {Console: true, Winston: true, Pino: true},
+	"fatal":      {Pino: true},
+	"http":       {Winston: true},
+	JSLogInfo:    {Console: true, Winston: true, Pino: true},
+	"log":        {Console: true, Winston: true},
+	JSLogSilly:   {Winston: true},
+	"trace":      {Console: true, Pino: true},
+	JSLogVerbose: {Winston: true},
+	JSLogWarn:    {Console: true, Winston: true, Pino: true},
+})

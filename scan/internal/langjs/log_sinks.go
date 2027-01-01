@@ -5,15 +5,12 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-var consoleMethods = map[string]bool{"log": true, "info": true, "warn": true, "error": true, "debug": true, "trace": true}
-var winstonMethods = map[string]bool{"log": true, "info": true, "warn": true, "error": true, "debug": true, "verbose": true, "silly": true, "http": true}
-
-// logSink returns logger-binding evidence when the callee is a verified logging
-// method. Names alone never qualify: console must be the unshadowed global and a
-// winston logger must be created by winston's createLogger.
+// logSink checks the unshadowed global console separately. For a shared
+// method on another receiver, try Winston before falling back to Pino.
 func (f *flow) logSink(call, fn *sitter.Node) (analysis.Evidence, bool) {
 	if f.module == nil || fn == nil || fn.Kind() != "member_expression" {
 		return analysis.Evidence{}, false
@@ -28,27 +25,27 @@ func (f *flow) logSink(call, fn *sitter.Node) (analysis.Evidence, bool) {
 	if shadowed(call, name, m.src) {
 		return analysis.Evidence{}, false
 	}
-	if name == "console" {
-		if !consoleMethods[method] || moduleBinds(m, name) {
+	console := name == "console"
+	if !console && f.set == nil {
+		return analysis.Evidence{}, false
+	}
+	row, _ := analysispacks.JSLogMethods.Get(method)
+	if console {
+		if !row.Console || moduleBinds(m, name) {
 			return analysis.Evidence{}, false
 		}
 		return m.evidence("logger_binding", fn), true
 	}
-	if f.set == nil {
-		return analysis.Evidence{}, false
-	}
-	if winstonMethods[method] {
+	if row.Winston {
 		if e, ok := f.set.winstonLogger(m, name); ok {
 			return e, true
 		}
 	}
-	if pinoMethods[method] {
+	if row.Pino {
 		return f.set.pinoLogger(m, name, 0)
 	}
 	return analysis.Evidence{}, false
 }
-
-var pinoMethods = map[string]bool{"trace": true, "debug": true, "info": true, "warn": true, "error": true, "fatal": true}
 
 // pinoLogger verifies a binding created by pino(options?, destination?), or a
 // child of one, here or through one named/default import. The binding evidence

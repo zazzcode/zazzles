@@ -103,6 +103,8 @@ func expectedDeclaredCounts() map[string]int {
 
 		"python/control_flow/PythonExitCall": 4,
 
+		"python/logging/PythonLogMethod": 12,
+
 		"python/callback/PythonCallback":       23,
 		"python/callback/PythonCallbackMethod": 1,
 

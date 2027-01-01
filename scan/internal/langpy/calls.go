@@ -211,7 +211,7 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 		packaged := receiver.binding == pyPackageLogger
 		given := len(receiver.deps) > 0 || len(receiver.configuration) > 0
 		// A package logger can have a form of its own, and it can hold more values.
-		f.recordLoggingPrivacy(n, append(append([]*sitter.Node{}, nodes...), kwNodes...), append(append([]pythonValue{}, values...), kwValues...), packaged || given || len(kwNodes) != 0 || method == "log" || q == "logging.log")
+		f.recordLoggingPrivacy(n, append(append([]*sitter.Node{}, nodes...), kwNodes...), append(append([]pythonValue{}, values...), kwValues...), packaged || given || len(kwNodes) != 0 || method == analysispacks.PythonLogAtLevel || q == analysispacks.PythonLoggingLog)
 		written := values
 		if packaged {
 			all = pythonValue{}
@@ -222,7 +222,7 @@ func (f *pythonFlow) call(n *sitter.Node) (out pythonValue) {
 			bound.binding = ""
 			written = append(slices.Clone(written), bound)
 		}
-		f.configuredLogEmission(n, method == "log" || q == "logging.log", receiver, nodes, values, kwNodes, kwValues)
+		f.configuredLogEmission(n, method == analysispacks.PythonLogAtLevel || q == analysispacks.PythonLoggingLog, receiver, nodes, values, kwNodes, kwValues)
 		for _, v := range written {
 			all = pyCombine(all, f.logValue(n, v))
 		}

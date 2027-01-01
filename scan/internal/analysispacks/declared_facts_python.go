@@ -570,3 +570,40 @@ var PythonCallbacks = declare(lang.Python, tagCallback, map[string]PythonCallbac
 var PythonCallbackMethods = declare(lang.Python, tagCallback, map[string]PythonCallbackMethod{
 	PythonSort: {},
 })
+
+// These keys also serve the narrower comparisons in the Python reader.
+const (
+	PythonLogCritical  = "critical"
+	PythonLogDebug     = "debug"
+	PythonLogError     = "error"
+	PythonLogException = "exception"
+	PythonLogInfo      = "info"
+	PythonLogAtLevel   = "log"
+	PythonLogWarn      = "warn"
+	PythonLogWarning   = "warning"
+
+	PythonLoggingLog       = "logging." + PythonLogAtLevel
+	PythonLoggingException = "logging." + PythonLogException
+)
+
+// PythonLogMethod marks the package methods also accepted by the standard logger.
+type PythonLogMethod struct {
+	Standard bool
+}
+
+// PythonLogMethods contains every package logger write, including the four
+// methods outside the standard set. Other methods can continue a chain.
+var PythonLogMethods = declare(lang.Python, tagLogging, map[string]PythonLogMethod{
+	PythonLogCritical:  {Standard: true},
+	PythonLogDebug:     {Standard: true},
+	PythonLogError:     {Standard: true},
+	PythonLogException: {Standard: true},
+	"fatal":            {},
+	PythonLogInfo:      {Standard: true},
+	PythonLogAtLevel:   {Standard: true},
+	"notice":           {},
+	"success":          {},
+	"trace":            {},
+	PythonLogWarn:      {Standard: true},
+	PythonLogWarning:   {Standard: true},
+})

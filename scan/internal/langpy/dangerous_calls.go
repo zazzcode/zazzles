@@ -59,15 +59,16 @@ var clientCall = regexp.MustCompile(`^(requests|httpx)\.\w+$`)
 // statementWords start the text of a database statement. Which call gets it is not asked.
 var statementWords = regexp.MustCompile(`(?i)\b(select|insert|update|delete|replace|merge|create|alter|drop|truncate|call|exec|execute|with|grant|set|show)\s`)
 
-// logMethods are the methods with which a logger writes.
-var logMethods = map[string]bool{"debug": true, "info": true, "warning": true, "warn": true, "error": true, "exception": true, "critical": true, "log": true}
-
 // sensitiveLogCall reports a log call in a function that names a field of the project's
 // list of sensitive fields, or a whole part of a request: its log calls can write one, and
 // the log rule decides later whether one does. Most log calls are no dangerous call.
 func (s *pythonSet) sensitiveLogCall(m *pythonModule, n *sitter.Node) bool {
 	fn := calledFunction(n)
-	if fn == nil || fn.Kind() != "attribute" || !logMethods[pyText(m, fn.ChildByFieldName("attribute"))] {
+	if fn == nil || fn.Kind() != "attribute" {
+		return false
+	}
+	method, _ := analysispacks.PythonLogMethods.Get(pyText(m, fn.ChildByFieldName("attribute")))
+	if !method.Standard {
 		return false
 	}
 	var body *sitter.Node

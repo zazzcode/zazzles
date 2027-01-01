@@ -8,6 +8,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -45,11 +46,6 @@ func (f *pythonFlow) logValue(n *sitter.Node, v pythonValue) pythonValue {
 // logger of the standard module logging has the binding "logger".
 const pyPackageLogger = "package_logger"
 
-// pyPackageLogMethods are the methods with which such a logger writes. Any other
-// method gives a logger again.
-var pyPackageLogMethods = map[string]bool{"debug": true, "info": true, "warning": true, "warn": true, "error": true, "exception": true, "critical": true, "log": true,
-	"fatal": true, "trace": true, "success": true, "notice": true}
-
 // packageLogger reports whether a name or an attribute is a logger that an
 // installed package offers: its name in the package is logger, or it is the
 // attribute logger of an object that the package made. A name of the module
@@ -80,8 +76,13 @@ func (f *pythonFlow) packageLogger(n *sitter.Node, depth int) bool {
 		return offersLogger(f.installed(n)) || f.packageObject(n.ChildByFieldName("object"))
 	case "call":
 		fn := n.ChildByFieldName("function")
-		return makesPackageLogger(f.installed(fn)) ||
-			fn.Kind() == "attribute" && !pyPackageLogMethods[pyText(m, fn.ChildByFieldName("attribute"))] && f.packageLogger(fn.ChildByFieldName("object"), depth+1)
+		if makesPackageLogger(f.installed(fn)) {
+			return true
+		}
+		if fn.Kind() == "attribute" {
+			_, writes := analysispacks.PythonLogMethods.Get(pyText(m, fn.ChildByFieldName("attribute")))
+			return !writes && f.packageLogger(fn.ChildByFieldName("object"), depth+1)
+		}
 	}
 	return false
 }
@@ -236,15 +237,21 @@ func (f *pythonFlow) logger(q, name string, v pythonValue, method string) bool {
 		return true
 	}
 	if v.binding == pyPackageLogger {
-		return pyPackageLogMethods[method]
+		_, writes := analysispacks.PythonLogMethods.Get(method)
+		return writes
 	}
 	if strings.HasPrefix(q, "logging.") || v.binding == "logger" {
 		switch method {
-		case "debug", "info", "warning", "warn", "error", "exception", "critical", "log":
+		case analysispacks.PythonLogDebug, analysispacks.PythonLogInfo, analysispacks.PythonLogWarning,
+			analysispacks.PythonLogWarn, analysispacks.PythonLogError, analysispacks.PythonLogException,
+			analysispacks.PythonLogCritical, analysispacks.PythonLogAtLevel:
 			return true
 		}
+		// The fallback accepts warning but omits warn.
 		switch strings.TrimPrefix(q, "logging.") {
-		case "debug", "info", "warning", "error", "exception", "critical", "log":
+		case analysispacks.PythonLogDebug, analysispacks.PythonLogInfo, analysispacks.PythonLogWarning,
+			analysispacks.PythonLogError, analysispacks.PythonLogException, analysispacks.PythonLogCritical,
+			analysispacks.PythonLogAtLevel:
 			return true
 		}
 	}

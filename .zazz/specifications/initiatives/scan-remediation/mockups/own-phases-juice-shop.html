@@ -232,7 +232,7 @@ h2.part{margin:34px 0 0;font-size:25px}
 <p class="sub">To investigate here: <strong>14 Review items</strong>. These are findings, so one browser component or browser event can have several.</p></section>
 <div class="note"><p><strong>Everything on this page should be repaired or investigated.</strong> You decide the order. Put each shared function, HTTP route, browser component or browser event into a phase. Each phase is built, merged and released before the next one.</p>
 <p class="sub">This page does not rank one kind of weakness above another. That is your choice. If you have no preference, start from the suggestion: shared code first, because one repair there helps many places.</p><p><button type="button" id="suggest">Start from the suggestion</button></p></div>
-<div id="saving"><div class="row"><button type="button" id="save">Initialize plan</button> <button type="button" id="other" hidden>Save to another file</button> <button type="button" id="load">Open a saved file</button><input type="file" id="file" accept=".json,application/json" hidden> <button type="button" id="back" hidden></button> <p id="auto" role="status"></p></div>
+<div id="saving"><div class="row"><button type="button" id="save">Initialize plan</button> <button type="button" id="other" hidden>Save to another file</button> <button type="button" id="load">Open a saved file</button><input type="file" id="file" accept=".json,application/json" hidden> <button type="button" id="undo" hidden></button> <p id="auto" role="status"></p></div>
 <div class="row" id="ask" hidden><strong id="which"></strong> <button type="button" id="take"></button> <button type="button" id="mine"></button></div>
 <ol id="steps" hidden><li>Click "Initialize plan", only this one time. It copies the folder and opens the file dialog of the browser.</li><li id="where"></li><li>Keep the name <code>remediation-phases.json</code> and save. From then on every change is saved by itself.</li></ol>
 <p class="sub">Folder for the file, in the application: <code id="folder">.zazzles/plans/scan/</code> <button type="button" id="path">Copy the folder</button> Is the file there already? Then click "Open a saved file": a browser empties a file that is chosen for saving.</p></div>
@@ -342,7 +342,7 @@ D.append(path);const rest=items.filter(i=>!wave.has(i.n)),r4=rest.filter(i=>i.p=
 if(rest.length)D.append(el('div',{className:'note'},para(el('strong',{textContent:many(rest.length,'item has','items have')+' no phase yet.'}),' '+(r4?r4+' of them have only Review items. ':'')+'They stay on the list until you place them.')))}
 const turn=on=>{$('plan').hidden=!on;$('build').hidden=on;document.querySelector('.bottom').hidden=on;if(on)plan();scrollTo(0,0)};
 $('make').onclick=()=>turn(true);$('back').onclick=()=>turn(false);
-$('suggest').onclick=()=>{remember();wave.clear();for(const i of items)wave.set(i.n,i.p);count=4;active=1;draw()};
+$('suggest').onclick=()=>replacing(()=>{wave.clear();for(const i of items)wave.set(i.n,i.p);count=4;active=1;draw()});
 $('all').onclick=()=>put(visible(),true);$('clear').onclick=()=>put(items,false);
 $('reset').onclick=()=>{kinds.clear();rework.clear();part=-1;const first=document.querySelector('#parts input');if(first)first.checked=true;document.querySelectorAll('.tools input[type=checkbox]').forEach(i=>i.checked=false);draw()};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('text').value)}catch{$('text').select();document.execCommand('copy')}$('done').textContent='Copied. Give it to the Agent.'};
@@ -359,9 +359,9 @@ function shelf(mode,run){return new Promise((ok,no)=>{const q=indexedDB.open(KIN
 q.onsuccess=()=>{const x=q.result.transaction('files',mode),a=run(x.objectStore('files'));x.oncomplete=()=>{q.result.close();ok(a.result)};x.onerror=()=>no(x.error)}})}
 // "Plan initialized" stands there only after a write that worked. After a download nothing is open until the next change.
 const initialized=()=>!!handle&&written===handle,label=()=>{const now=!initialized()&&!asking&&wave.size>0&&downloaded!==json();$('save').className=now?'pulse':'';$('steps').hidden=!now||!canWrite||!!asleep;$('save').textContent=!canWrite?'Download my phases as a file':asleep?'Save to '+asleep.name+' again':initialized()?'Plan initialized':'Initialize plan';$('save').disabled=initialized();$('other').hidden=!canWrite||!asleep&&!initialized();
-const f=parse(recall(replaced)||'');$('back').hidden=!!f.bad||same(f);if(!f.bad)$('back').textContent='Bring back the phases from before ('+many(f.next.size,'item','items')+')'};
-// Whatever replaces all phases keeps the old ones, so that one click brings them back
-function remember(){if(wave.size)store(replaced,json())}
+const f=parse(recall(replaced)||'');$('undo').hidden=!!f.bad||same(f);if(!f.bad)$('undo').textContent='Bring back the phases from before ('+many(f.next.size,'item','items')+')'};
+// Whatever replaces all phases keeps the old ones, so that one click brings them back. The same phases again keep nothing.
+function replacing(run){const old=wave.size?json():'',said=run();if(old&&old!==json()){store(replaced,old);label()}return said}
 $('where').textContent=/Mac/.test(navigator.platform)?'In the dialog press Shift, Command and G, paste the folder and press Return. The Mac does not show a folder that starts with a dot.':'In the dialog paste the folder into the line for the address or the name, and press Enter.';
 function keep(){if(!ready)return;label();const ok=store(memory,json());if(asking)return;if(handle){write();return}
 if(wave.size&&downloaded===json()){note('Downloaded '+fileName+'. Put it into the folder below. Download it again after a change.',true);return}
@@ -384,7 +384,7 @@ const read=async h=>{try{const f=await h.getFile();return {text:await f.text(),w
 // The file wins nothing and loses nothing by itself. When somebody else changed it, the owner says which one counts.
 function ask(h,old,f){asking=h;handle=null;note('NOT saved: '+h.name+' has other phases than this page.');
 $('which').textContent='Which phases count?';$('take').textContent='The file: '+many(f.next.size,'item','items')+(old.when?', saved '+new Date(old.when).toLocaleString():'');$('mine').textContent='This page: '+many(wave.size,'item','items');
-$('take').onclick=()=>{done();remember();store(lastFile,old.text);$('done').textContent=restore(old.text);take(h);write()};$('mine').onclick=()=>{done();store(lastFile,old.text);take(h);write()};$('ask').hidden=false}
+$('take').onclick=()=>{done();store(lastFile,old.text);$('done').textContent=replacing(()=>restore(old.text));take(h);write()};$('mine').onclick=()=>{done();store(lastFile,old.text);take(h);write()};$('ask').hidden=false}
 function done(){asking=null;$('ask').hidden=true}
 function take(h){handle=h;asleep=null;label();shelf('readwrite',s=>s.put(h,memory)).catch(()=>{})}
 // Says whether this page may write: the file is empty, or still as this browser left it. A file that does not fit is never changed.
@@ -406,12 +406,12 @@ await choose()};
 async function choose(){try{navigator.clipboard.writeText($('folder').textContent).catch(()=>{})}catch{}
 try{await use(await showSaveFilePicker({suggestedName:fileName,types}))}catch(e){if(e.name!=='AbortError')note('The file could not be chosen.')}}
 $('other').onclick=choose;
-$('back').onclick=()=>{const old=recall(replaced);remember();$('done').textContent=restore(old).replace('Opened','Brought back')};
+$('undo').onclick=()=>{const old=recall(replaced);$('done').textContent=replacing(()=>restore(old)).replace('Opened','Brought back')};
 $('load').onclick=async()=>{if(!canWrite){$('file').click();return}
 try{const [h]=await showOpenFilePicker({types}),old=await read(h),f=parse(old.text);if(f.bad){$('done').textContent=f.bad+' Your phases did not change.';return}
 if(await h.requestPermission({mode:'readwrite'})!=='granted'){$('done').textContent='NOT opened: the browser did not allow writing to '+h.name+'. Your phases did not change.';return}
-done();handle=null;remember();store(lastFile,old.text);$('done').textContent=restore(old.text);take(h);await write()}catch(e){if(e.name!=='AbortError')note('The file could not be opened.')}};
-$('file').onchange=async()=>{const f=$('file').files[0];if(f){const s=await f.text();if(!parse(s).bad)remember();$('done').textContent=restore(s)}$('file').value=''};
+done();handle=null;store(lastFile,old.text);$('done').textContent=replacing(()=>restore(old.text));take(h);await write()}catch(e){if(e.name!=='AbortError')note('The file could not be opened.')}};
+$('file').onchange=async()=>{const f=$('file').files[0];if(f){const s=await f.text();$('done').textContent=replacing(()=>restore(s))}$('file').value=''};
 draw();
 const before=recall(memory);
 if(before){const m=restore(before);$('done').textContent=m.startsWith('Opened')&&wave.size?'Your phases from last time are here.':''}

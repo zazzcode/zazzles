@@ -17,6 +17,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 
 | First recorded | Area | Initiative or individual document | Recorded state |
 | --- | --- | --- | --- |
+| 2026-12-31 | Code Scan | **[Code Scan remediation](initiatives/scan-remediation/index.md)** · [Documents](#code-scan-remediation) | Plan and specifications 00 to 07 written, nothing built |
 | 2026-12-31 | Code Scan | [Poor practice in Code Scan HTML](standalone/scan-poor-practice-clarity.md) | In review ([#1056](https://github.com/zazzcode/zazzles/pull/1056)) |
 | 2026-12-30 | Audit | [Dependency Audit 39: a default folder for reports](audit/39-default-report-folder.md) | In review |
 | 2026-12-29 | Code Scan | [Look up a variable without copying the file's mentions](standalone/scan-page-mention-lookup.md) | Merged ([#955](https://github.com/zazzcode/zazzles/pull/955)) |
@@ -363,6 +364,18 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2026-11-17 · [Architecture phase 8 — npm library mode with existing analyzers](scan/architecture-phase-8-npm-library-mode.md) · Starts after phase 7 (waypoint W4)
 - 2026-11-17 · [Architecture phase 9 — Drupal registration resolver](scan/architecture-phase-9-drupal.md) · Planned
 - 2026-11-17 · [Plan · Architecture update plan](scan/architecture-update-plan.md) · Plan for phases 0 to 9
+
+### Code Scan remediation
+
+- 2027-01-01 · [00 — One folder for the plans of both tools](initiatives/scan-remediation/00-plans-folder.md)
+- 2026-12-31 · [Initiative](initiatives/scan-remediation/index.md) · [Implementation plan](initiatives/scan-remediation/implementation-plan.md) · [Mockups](initiatives/scan-remediation/mockups/README.md)
+- 2026-12-31 · [01 — The plan](initiatives/scan-remediation/01-plan-record.md)
+- 2026-12-31 · [02 — The work file and its commands](initiatives/scan-remediation/02-work-file-and-commands.md)
+- 2026-12-31 · [03 — The page](initiatives/scan-remediation/03-plan-page.md)
+- 2026-12-31 · [04 — Specification, yes, fix](initiatives/scan-remediation/04-specification-and-two-pull-requests.md)
+- 2026-12-31 · [05 — Phases, new scans and decisions](initiatives/scan-remediation/05-phases-scans-and-decisions.md)
+- 2026-12-31 · [06 — Strategy cards and starter files](initiatives/scan-remediation/06-strategy-cards-and-starter-files.md)
+- 2026-12-31 · [07 — Trials](initiatives/scan-remediation/07-trials.md)
 
 ### Common entry and dispatch
 

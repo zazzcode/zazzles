@@ -112,7 +112,7 @@ func TestEachFindingHasOneItem(t *testing.T) {
 						}
 						seenScanID[sid] = it.ID
 
-						// Verify item matches newHomeIndex home, allowing only D-2 Poor practice move.
+						// Verify item matches the home index, allowing only poor-practice moves.
 						hi, ok := homeByScanID[sid]
 						if !ok {
 							t.Errorf("scan finding %q missing from src.Homes", sid)
@@ -132,7 +132,7 @@ func TestEachFindingHasOneItem(t *testing.T) {
 								t.Errorf("route finding %q ended up in %s item %q", sid, it.Kind, it.ID)
 							}
 							if it.Kind == scanplan.KindEntry && it.Name != hi.entry {
-								// Only valid via D-2 Poor practice move into a confirmed entry with also_for.
+								// Only valid when a poor-practice-only entry moved into a confirmed entry.
 								if hi.worst != scanmeaning.OutcomePoorPractice {
 									t.Errorf("non-poor-practice route finding %q moved from %q to %q", sid, hi.entry, it.ID)
 								}
@@ -301,7 +301,7 @@ func TestPlanIsTheSame(t *testing.T) {
 		t.Fatal("same scan and application produced different plan bytes")
 	}
 
-	// Acceptance #6: a file without a digest in the scan stands in files with "".
+	// A file without a digest in the scan stands in files with an empty sha256.
 	filesByPath := map[string]string{}
 	for _, f := range p1.Files {
 		filesByPath[f.Path] = f.SHA256

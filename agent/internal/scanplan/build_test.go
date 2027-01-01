@@ -148,6 +148,39 @@ func TestPartsOfThePlan(t *testing.T) {
 			t.Errorf("setting in browser-only folder not placed in services/web@browser: %+v", plan.Items)
 		}
 	})
+
+	t.Run("shared card reached by a server entry through a non-open problem stays in server part", func(t *testing.T) {
+		src := baseSource()
+		src.Entries = []codescan.PlanEntry{
+			{ID: "e-srv", Kind: "http", Name: "GET /api", File: "server/api.ts", Line: 5},
+			{ID: "e-brw", Kind: "browser", BrowserCategory: "component", Name: "Widget", File: "client/widget.ts", Line: 5},
+		}
+		src.Homes = []codescan.PlanHome{
+			{
+				Kind: scanmeaning.HomeCard, ID: "card-mixed", FunctionID: "fn-mixed", FunctionName: "sharedUtil", FunctionFile: "shared/util.ts", FunctionLine: 1,
+				Entries: []string{"e-srv", "e-brw"},
+				Problems: []codescan.PlanProblem{
+					{
+						Type: "xss", Worst: scanmeaning.OutcomeProtected, Status: "protected_for_claim",
+						File: "shared/util.ts", Line: 3, SinkText: "safe(x)",
+						ScanIDs: []string{"f-prot"}, Callers: []codescan.PlanCaller{{EntryID: "e-srv", Outcome: scanmeaning.OutcomeProtected, Status: "protected_for_claim"}},
+					},
+					{
+						Type: "xss", Worst: scanmeaning.OutcomeConfirmed, Status: "confirmed_vulnerability",
+						Strategy: "encode-for-the-output", File: "shared/util.ts", Line: 9, SinkText: "el.innerHTML = x",
+						ScanIDs: []string{"f-open"}, Callers: []codescan.PlanCaller{{EntryID: "e-brw", Outcome: scanmeaning.OutcomeConfirmed, Status: "confirmed_vulnerability"}},
+					},
+				},
+			},
+		}
+		plan, err := scanplan.Build(src, "app")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(plan.Items) != 1 || plan.Items[0].Part != "." {
+			t.Fatalf("expected shared card reached by server entry to stay in server part '.', got %+v", plan.Items)
+		}
+	})
 }
 
 func TestPoorPracticeMoves(t *testing.T) {
@@ -258,6 +291,49 @@ func TestPoorPracticeMoves(t *testing.T) {
 			t.Errorf("POST /other should not receive poor practice from another file")
 		}
 	})
+
+	t.Run("poor practice never crosses between browser and server parts in the same file", func(t *testing.T) {
+		src := baseSource()
+		src.Entries = []codescan.PlanEntry{
+			{ID: "e-srv", Kind: "http", Name: "POST /submit", File: "shared/page.tsx", Line: 10},
+			{ID: "e-brw", Kind: "browser", BrowserCategory: "component", Name: "SubmitForm", File: "shared/page.tsx", Line: 30},
+		}
+		src.Homes = []codescan.PlanHome{
+			{
+				Kind: scanmeaning.HomeRoute, ID: "e-srv", EntryID: "e-srv",
+				Problems: []codescan.PlanProblem{{
+					Type: "sql-injection", Worst: scanmeaning.OutcomeConfirmed, Status: "confirmed_vulnerability",
+					Strategy: "bind-values", File: "shared/page.tsx", Line: 15, SinkText: "db.query(q)",
+					ScanIDs: []string{"f-srv"}, Callers: []codescan.PlanCaller{{EntryID: "e-srv", Outcome: scanmeaning.OutcomeConfirmed, Status: "confirmed_vulnerability"}},
+				}},
+			},
+			{
+				Kind: scanmeaning.HomeRoute, ID: "e-brw", EntryID: "e-brw",
+				Problems: []codescan.PlanProblem{{
+					Type: "weak-hash", Worst: scanmeaning.OutcomePoorPractice, Status: "poor_practice",
+					Strategy: "store-passwords-with-a-slow-hash", File: "shared/page.tsx", Line: 35, SinkText: "md5(x)",
+					ScanIDs: []string{"f-brw"}, Callers: []codescan.PlanCaller{{EntryID: "e-brw", Outcome: scanmeaning.OutcomePoorPractice, Status: "poor_practice"}},
+				}},
+			},
+		}
+
+		plan, err := scanplan.Build(src, "app")
+		if err != nil {
+			t.Fatal(err)
+		}
+		byID := map[string]scanplan.PlanItem{}
+		for _, it := range plan.Items {
+			byID[it.ID] = it
+		}
+		srv := byID["entry:.:POST /submit"]
+		brw := byID["entry:.@browser:SubmitForm"]
+		if len(srv.Findings) != 1 || len(srv.AlsoFor) != 0 {
+			t.Errorf("server item must not absorb browser poor practice: %+v", srv)
+		}
+		if len(brw.Findings) != 1 || brw.Part != ".@browser" {
+			t.Errorf("browser item must keep its own poor practice: %+v", brw)
+		}
+	})
 }
 
 func TestItemIDKeeps(t *testing.T) {
@@ -356,6 +432,7 @@ func TestWhatStandsOnWhat(t *testing.T) {
 		{ID: "e-a", Kind: "http", Name: "GET /a", File: "routes/samefile.ts", Line: 10},
 		{ID: "e-b", Kind: "http", Name: "GET /b", File: "routes/samefile.ts", Line: 40},
 		{ID: "e-rev", Kind: "http", Name: "GET /rev", File: "routes/rev.ts", Line: 10},
+		{ID: "e-brw", Kind: "browser", BrowserCategory: "component", Name: "Dashboard", File: "client/dash.ts", Line: 10},
 		{ID: "e-c1", Kind: "http", Name: "USE /one", File: "server.ts", Line: 100},
 		{ID: "e-c2", Kind: "http", Name: "USE /two", File: "server.ts", Line: 110},
 	}
@@ -386,14 +463,25 @@ func TestWhatStandsOnWhat(t *testing.T) {
 				ScanIDs: []string{"frev"}, Callers: []codescan.PlanCaller{{EntryID: "e-rev", Outcome: scanmeaning.OutcomeReview, Status: "needs_review"}},
 			}},
 		},
+		// Browser entry with its own open item that also reaches the server shared card.
+		{
+			Kind: scanmeaning.HomeRoute, ID: "e-brw", EntryID: "e-brw",
+			Problems: []codescan.PlanProblem{{
+				Type: "xss", Worst: scanmeaning.OutcomeConfirmed, Status: "confirmed_vulnerability",
+				Strategy: "encode-for-the-output", File: "client/dash.ts", Line: 15, FunctionID: "fn-brw", SinkText: "el.innerHTML = x",
+				ScanIDs: []string{"fbrw"}, Callers: []codescan.PlanCaller{{EntryID: "e-brw", Outcome: scanmeaning.OutcomeConfirmed, Status: "confirmed_vulnerability"}},
+			}},
+		},
 		{
 			Kind: scanmeaning.HomeCard, ID: "card-shared", FunctionID: "fn-shared", FunctionName: "sharedHelper", FunctionFile: "lib/shared.ts", FunctionLine: 1,
+			Entries: []string{"e-a", "e-rev", "e-brw"},
 			Problems: []codescan.PlanProblem{{
 				Type: "sql-injection", Worst: scanmeaning.OutcomeConfirmed, Status: "confirmed_vulnerability",
 				Strategy: "bind-values", File: "lib/shared.ts", Line: 5, FunctionID: "fn-shared", SinkText: "exec(x)",
-				ScanIDs: []string{"fs1", "fs2"}, Callers: []codescan.PlanCaller{
+				ScanIDs: []string{"fs1", "fs2", "fs3"}, Callers: []codescan.PlanCaller{
 					{EntryID: "e-a", Outcome: scanmeaning.OutcomeConfirmed, Status: "confirmed_vulnerability"},
 					{EntryID: "e-rev", Outcome: scanmeaning.OutcomeConfirmed, Status: "confirmed_vulnerability"},
+					{EntryID: "e-brw", Outcome: scanmeaning.OutcomeConfirmed, Status: "confirmed_vulnerability"},
 				},
 			}},
 		},
@@ -431,6 +519,10 @@ func TestWhatStandsOnWhat(t *testing.T) {
 	}
 	if !slices.Equal(byID["entry:.:GET /rev"].StandsOn, []string{sharedID}) {
 		t.Errorf("review-only GET /rev stands_on = %v, want [%s]", byID["entry:.:GET /rev"].StandsOn, sharedID)
+	}
+	// A browser item never stands on a server item.
+	if len(byID["entry:.@browser:Dashboard"].StandsOn) != 0 {
+		t.Errorf("browser item Dashboard must not stand on server card: %v", byID["entry:.@browser:Dashboard"].StandsOn)
 	}
 	// Two routes with own handlers in one file are independent.
 	if len(byID["entry:.:GET /a"].SameFunction) != 0 || len(byID["entry:.:GET /b"].SameFunction) != 0 || len(byID["entry:.:GET /b"].StandsOn) != 0 {

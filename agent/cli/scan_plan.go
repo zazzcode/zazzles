@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -15,8 +16,11 @@ const scanPlanUsage = `usage: remediate scan-plan <command> [flags]
   make --findings FILE [--target DIR] [--plans DIR] [--name APP]
 `
 
+const scanPlanMakeUsage = `usage: remediate scan-plan make --findings FILE [--target DIR] [--plans DIR] [--name APP]
+`
+
 func runScanPlan(args []string, out, diag io.Writer) int {
-	if len(args) == 0 || args[0] == "help" || args[0] == "--help" {
+	if len(args) == 0 || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
 		fmt.Fprint(out, scanPlanUsage)
 		return 0
 	}
@@ -31,13 +35,21 @@ func runScanPlan(args []string, out, diag io.Writer) int {
 
 func runScanPlanMake(args []string, out, diag io.Writer) int {
 	fs := flag.NewFlagSet("scan-plan make", flag.ContinueOnError)
-	fs.SetOutput(diag)
+	var flagDiag bytes.Buffer
+	fs.SetOutput(&flagDiag)
 	var opts scanplan.MakeOptions
 	fs.StringVar(&opts.FindingsPath, "findings", "", "path to saved findings.json")
 	fs.StringVar(&opts.TargetDir, "target", "", "target application directory (defaults to current directory)")
 	fs.StringVar(&opts.PlansDir, "plans", "", "override plans directory")
 	fs.StringVar(&opts.Name, "name", "", "override application name")
 	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			fmt.Fprint(out, scanPlanMakeUsage)
+			fs.SetOutput(out)
+			fs.PrintDefaults()
+			return 0
+		}
+		io.Copy(diag, &flagDiag)
 		return 1
 	}
 	if fs.NArg() != 0 {

@@ -3,13 +3,11 @@ package codescan
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io/fs"
 	"path/filepath"
 	"slices"
 	"strings"
 
-	"github.com/zazzcode/zazzles/internal/reportversion"
 	"github.com/zazzcode/zazzles/internal/scanmeaning"
 )
 
@@ -48,7 +46,7 @@ type PlanHome struct {
 	SettingAppID   string
 	SettingAppRoot string
 	SettingScope   string
-	SettingEntries []string
+	Entries        []string
 	FunctionID     string
 	FunctionName   string
 	FunctionFile   string
@@ -109,47 +107,9 @@ func LoadPlanSource(findingsPath string) (PlanSource, error) {
 	if err != nil {
 		return PlanSource{}, err
 	}
-	header := reportHeaderError(rawFindings)
-	if reportversion.IsRescan(header) {
-		return PlanSource{}, fmt.Errorf("invalid_schema: %w", header)
-	}
-	var c capture
-	if rawManifest != nil {
-		m, err := decodeManifest(rawManifest, b)
-		if err != nil {
-			return PlanSource{}, err
-		}
-		if m.Artifact.Bytes != int64(len(rawFindings)) || m.Artifact.Digest != digest(rawFindings) {
-			return PlanSource{}, errors.New("digest_mismatch: fixed artifact bytes differ")
-		}
-		c.manifest = &m
-		c.manifestDigest = digest(rawManifest)
-		c.findingsDigest = m.Artifact.Digest
-	} else {
-		c.findingsDigest = digest(rawFindings)
-	}
-	c.report, err = decodeCheckedReport(rawFindings, header, b)
+	c, err := decodeCaptureBytes(rawFindings, rawManifest, true, b)
 	if err != nil {
 		return PlanSource{}, err
-	}
-	if c.report.SharedCode == nil || c.report.SharedCode.Cards == nil {
-		return PlanSource{}, ErrScanNeedsCards
-	}
-	c.index, err = index(c.report)
-	if err != nil {
-		return PlanSource{}, err
-	}
-	if err := validateLoggingEvidence(c.manifest, c.report, c.index); err != nil {
-		return PlanSource{}, err
-	}
-	c.items, c.counts, err = project(c.report, c.index, c.manifest, c.findingsDigest, b)
-	if err != nil {
-		return PlanSource{}, err
-	}
-	if c.manifest != nil {
-		if err := validateManifest(*c.manifest, c.report, c.index, c.counts); err != nil {
-			return PlanSource{}, err
-		}
 	}
 	prose, err := decodePlanProse(rawFindings)
 	if err != nil {
@@ -174,9 +134,6 @@ func readPlanFiles(findingsPath string, b *budget) ([]byte, []byte, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	if err := checkSibling(root, name, f.info); err != nil {
-		return nil, nil, err
-	}
 	var manifestBytes []byte
 	if name == "findings.json" {
 		m, err := readSibling(root, "scan-run.json", maxManifest, b)
@@ -184,7 +141,7 @@ func readPlanFiles(findingsPath string, b *budget) ([]byte, []byte, error) {
 			return nil, nil, err
 		}
 		if err == nil {
-			if err := checkSibling(root, "scan-run.json", m.info); err != nil {
+			if err := checkSibling(root, name, f.info); err != nil {
 				return nil, nil, err
 			}
 			manifestBytes = m.data
@@ -270,10 +227,10 @@ func buildPlanSource(c capture, h *homeIndex) PlanSource {
 	for i := range h.repair {
 		it := &h.repair[i]
 		ph := PlanHome{
-			Kind:           it.kind,
-			ID:             it.id,
-			FunctionID:     it.functionID,
-			SettingEntries: slices.Clone(it.entries),
+			Kind:       it.kind,
+			ID:         it.id,
+			FunctionID: it.functionID,
+			Entries:    slices.Clone(it.entries),
 		}
 		switch it.kind {
 		case repairSetting:

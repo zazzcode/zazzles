@@ -26,6 +26,10 @@ func TestScanPlanMakeCLI(t *testing.T) {
 		if code != 0 || stderr != "" || stdout == "" {
 			t.Fatalf("help: code=%d stdout=%q stderr=%q", code, stdout, stderr)
 		}
+		code, stdout, stderr = runScanPlanCLI(t, "make", "--help")
+		if code != 0 || stderr != "" || stdout == "" {
+			t.Fatalf("make --help: code=%d stdout=%q stderr=%q", code, stdout, stderr)
+		}
 	})
 
 	t.Run("makes valid plan matching schema and refuses overwrite with exit 3", func(t *testing.T) {
@@ -47,7 +51,11 @@ func TestScanPlanMakeCLI(t *testing.T) {
 		if err := json.Unmarshal([]byte(stdout), &res); err != nil {
 			t.Fatalf("decode stdout %q: %v", stdout, err)
 		}
-		wantPath := filepath.Join(target, ".zazzles", "plans", "scan", "remediation-plan.json")
+		canonTarget, err := filepath.EvalSymlinks(target)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantPath := filepath.Join(canonTarget, ".zazzles", "plans", "scan", "remediation-plan.json")
 		if res.Path != wantPath || res.Application != "juice-shop" || res.Items == 0 {
 			t.Fatalf("unexpected MakeResult: %+v", res)
 		}

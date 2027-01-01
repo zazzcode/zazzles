@@ -1,9 +1,9 @@
 # In which order do we repair all Code Scan findings?
 
-**Status** Draft · **Decision owner** the project owner · **Written** 2026-12-31, third version of the same day (model: Claude Opus 5.6)
+**Status** Draft · **Decision owner** the project owner · **Written** 2026-12-31, fifth version of the same day (model: Claude Opus 5.6)
 **Origin** the owner, 2026-12-31, [in their words](#what-the-owner-said)
 
-[Why now](#why-decide-now) · [Workflow](#the-workflow) · [Items](#1-what-one-item-is) · [Phases](#2-the-phases) · [Waves](#waves-the-owner-decides-what-comes-next) · [Real examples](#3-real-examples) · [Rework](#4-how-much-rework) · [Counts](#5-counts-and-checking-off) ·
+[Why now](#why-decide-now) · [Workflow](#the-workflow) · [Items](#1-what-one-item-is) · [Phases](#2-the-phases) · [Choose](#choose-the-first-page) · [Plan](#the-plan-the-second-page) · [Production](#each-phase-goes-to-production-alone) · [Real examples](#3-real-examples) · [Rework](#4-how-much-rework) · [Counts](#5-counts-and-checking-off) ·
 [Stacked](#6-independent-or-stacked) · [Approval](#7-how-the-owner-approves) · [Specification](#8-the-specification) · [Page](#9-the-page-and-its-files) · [Objections](#the-strongest-objections) · [Decisions](#owner-decision) · [What follows](#what-follows)
 
 ## Why decide now?
@@ -27,18 +27,20 @@ On 2026-12-31, with the spelling corrected:
 - "We would have an agent generate the spec, and then we could view the spec MD (a link in the plan), and then when the PR is up we link to that. There should be one PR for the spec and one PR for the fix, stacked?" And: "Separate PRs are fine, because there may be iteration on the spec."
 - "I do like the idea of fixing multiple findings in a single file, but I also want to structure around middleware and route. Group by middleware, and then fix all findings along a route. Poor practice in the files the route touches is reasonable. Prioritize the phases by middleware and the certainty of the vulnerability. We may also need to show how much refactor or redesign is required. This way we can check off a route or middleware as remediated, and have metrics: routes with a vulnerability, routes with poor practice, and review items that need investigation."
 - "The reality is we will fix all findings. It is just a matter of efficiently sequencing the work." And: "I think the selecting is more about the perceived urgency or severity of the vulnerability."
+- "We could have a way to create phases 1, 2, 3 or more, and then bucket the middleware or route, with its associated vulnerabilities, into a phase. Then the Go code could formalize a plan visual, and we would go to the agents creating specs. Some can go in parallel."
 
 ## The workflow
 
 | # | Who | What |
 |---:|---|---|
-| 1 | Scan | Writes the findings, the plan and the page |
-| 2 | Owner | Puts items into a wave, a whole group or single ones, and gives the copied text to the Agent |
-| 3 | Agent | Looks into the Review items of each chosen item and opens a pull request with its specification |
-| 4 | Owner | Comments until the specification is right, then says yes |
-| 5 | Agent | Repairs, tests, and opens the fix on top of the specification |
-| 6 | Owner | Merges the specification, then the fix |
-| 7 | Owner, scan | The wave goes to production, and the scan runs again. What it no longer finds is checked off, and the page shows what is left. Back to 2, until nothing is left |
+| 1 | Scan | Writes the findings, the items and the page to choose from |
+| 2 | Owner | Makes phases 1, 2, 3 or more, puts shared functions and routes into them, and gives the copied text to the Agent |
+| 3 | Go program | Checks the phases and draws the plan: what runs at the same time, and what waits for what. No model is asked |
+| 4 | Agents | Write the specifications of phase 1 at the same time, and look into the Review items. Each specification is a pull request |
+| 5 | Owner | Comments until a specification is right, then says yes |
+| 6 | Agents | Repair, test, and open the fix on top of the specification. Independent fixes run at the same time |
+| 7 | Owner | Merges the specification, then the fix. The phase goes to production |
+| 8 | Scan | Runs again. What it no longer finds is checked off. Back to 4 with the next phase, until nothing is left |
 
 "Route" stands for every way into the application that the scan knows: an HTTP route, a GraphQL resolver, a gRPC method, a page in the browser.
 
@@ -63,6 +65,23 @@ An item is one box on the page, with a specification and a fix. **Each finding b
 
 ## 2. The phases
 
+**The phases are the owner's.** The page ranks no kind of weakness above another: Code Scan saves no severity, and whether an SQL injection is worse than remote execution depends on the application.
+
+### Choose: the first page
+
+[Try it with the data of juice-shop](code-scan-remediation-plan/page-draft-own-phases-juice-shop.html): download the file and open it in a browser.
+
+| On the page | What it is for |
+|---|---|
+| **Phases 1, 2, 3 or more** | An item goes into the phase that is open. A route brings all its findings with it |
+| **Group by** place, kind of weakness or file | "All SQL injections", or "everything in this file", with one checkbox for each group |
+| **Filters** for kind and rework | "Everything without rework first" |
+| **Start from the suggestion** | Fills the phases as in the table below. The owner then moves what they want |
+| **"Take 2 into this phase too"** | Appears when a chosen route runs through shared code that also needs a repair |
+| **Text to copy** | "Phase 1: 1, 2, 16. Phase 2: 10, 26, 35." |
+
+### The suggestion
+
 Counted on 2026-12-31 in the 11 published scans (`docs/samples/*/findings.json`): 291 findings to repair, 737 routes.
 
 | Phase | What | Items |
@@ -72,57 +91,48 @@ Counted on 2026-12-31 in the 11 published scans (`docs/samples/*/findings.json`)
 | **3. Poor practice only** | Shared code 1, routes 7, code without a known route 1 | 9 |
 | **4. Look closer** | Only Review items. Each gets an answer. The Agent repairs what turns out to be real | 339 |
 
-- **Why shared code first:** in the samples, 44 routes have all their confirmed findings there. 21 items repair them.
+- **Why shared code first:** its 21 items finish the confirmed repairs of 44 routes, which need no item of their own. And when it is merged first, a route starts from the repaired code and does not stack on it.
 - **Certainty is the result of the scan,** not the model's number. Our rule forbids that number to [reorder an item](../standards/scan-design.md#recall-first-confidence-informs), because wrong answers reached 0.98.
-- **Inside a phase** what affects the most routes comes first.
-- **The phases are only the suggested order.** What the owner finds urgent goes into the next [wave](#waves-the-owner-decides-what-comes-next), from any phase.
+- The second phase is large. The owner can cut it into as many as they like.
 
-### Why this order is efficient
+### The plan: the second page
 
-1. **Phase 1 reaches the most with the least.** Its 21 items finish the confirmed repairs of 44 routes, which need no item of their own.
-2. **Almost nothing waits.** Inside a phase the items are independent, so several Agents can work on them at the same time.
-3. **Fewer stacks.** When phase 1 is merged before phase 2 starts, a route starts from the repaired shared code and does not stack on it.
-4. **One full scan for each wave,** not for each item, because a full scan costs model requests. In between, only a route whose code changed is [scanned alone](../../docs/scan/running-scans.md#rescan-one-caller-during-a-repair).
+Go draws it from the phases and the saved scan, in the form of the dependency plan. The draft above shows it with "Show the plan". For each phase:
 
-### Waves: the owner decides what comes next
+1. **Specifications:** all at the same time, because a specification changes no code.
+2. **Fixes that stand alone:** at the same time. Each starts when its own specification has the owner's yes.
+3. **Fixes on top of shared code** of the same phase. Each waits for the fix that it names.
+4. **Release and scan again,** with the number of routes that are left.
 
-**No ranking of weaknesses.** Code Scan saves no severity, and whether an SQL injection is worse than remote execution depends on the application. So the page ranks nothing. It gives the owner the tools to choose.
-[Try it with the data of juice-shop](code-scan-remediation-plan/page-draft-juice-shop.html): download the file and open it in a browser.
+What Go checks: each item is in one phase at most, and an item without a phase is listed, never lost. When a route comes before its shared code, the plan says that the route is not finished before that. The owner may still want it so.
 
-| On the page | What it is for |
-|---|---|
-| **Group by** phase, kind of weakness or file | "All SQL injections", or "everything in this file", with one checkbox for each group |
-| **Filters** for kind and rework | "Everything without rework first" |
-| **Waves 1, 2, 3 …** | An item goes into the wave that is open. So the owner can plan several waves at once, and their order is the owner's ranking |
-| **"Take 2 into this wave too"** | Appears when a chosen route runs through shared code that also needs a repair |
-| **Text to copy** | "Wave 1: 2, 16. Wave 2: 21, 31." The Agent gets exactly this |
+**How many at the same time** depends on the owner, not on the Agents: each specification waits for a person. Recommended: at most as many as the owner can read in a day.
 
-An item has all findings of its route. When the owner picks it for the SQL injection, the rest of the route is repaired with it.
-
-### Each wave goes to production alone
+### Each phase goes to production alone
 
 The owner, 2026-12-31: repaired routes and middleware "can move to production more incrementally and don't wait till all are fixed". This is why each item has its own specification and fix. It needs these rules:
 
 1. **Each fix can be released alone.** It passes all tests on the main branch of its day, and needs no other item that is not merged.
-2. **A wave is a release, not a big pull request.** Its items are merged one by one. When one is not ready, the others are released without it.
-3. **A wave is as small as what the owner can review, and watch after the release.** Phase 1 gives the best first waves. A shared function with many routes is best a wave of its own.
-4. **Some repairs need two releases,** such as new password hashes: first the code reads both forms, later the old form goes. The specification says so, and the second part is an item in a later wave.
-5. **After a wave** the scan runs again on the merged code. What is gone is checked off, and the plan shows what is left.
+2. **A phase is a release, not a big pull request.** Its items are merged one by one. When one is not ready, the others are released without it, and it moves to the next phase.
+3. **A phase is as small as what the owner can review, and watch after the release.** A shared function with many routes is best a phase of its own.
+4. **Some repairs need two releases,** such as new password hashes: first the code reads both forms, later the old form goes. The specification says so, and the second part is an item in a later phase.
+5. **One full scan for each phase,** not for each item, because a full scan costs model requests. In between, only a route whose code changed is [scanned alone](../../docs/scan/running-scans.md#rescan-one-caller-during-a-repair).
+6. **The owner can change later phases at any time.** Go draws the plan again. Items that are merged stay where they are.
 
 ## 3. Real examples
 
 | Sample | Item | What is in it |
 |---|---|---|
-| vuln-symfony | Phase 1, shared: `UserPref::getFromCookie` | It reads a cookie in an unsafe way. 12 routes run through it, and 11 have the confirmed finding. One item repairs all of them |
-| juice-shop | Phase 1, shared: `configureApp` in `server.ts` | It sets up 25 routes. Mass assignment on 6, missing authorization on 5, sensitive data in a log, error details shown |
-| nodejs-goof | Phase 2, route: `POST /login` | NoSQL injection, open redirect, sensitive data in a log, and one Review item on input validation |
-| vuln-symfony | Phase 2, route: `/reset` | Account enumeration, weak password recovery, missing authorization. Rework is likely |
-| vulnapp-python | Phase 2 | Six routes have only Poor practice, in files where another route has something confirmed. They go with that route |
-| capital | Phase 2, no route: two functions of a database migration | SQL injection. This is not middleware, and the scan knows no route to it |
+| vuln-symfony | Shared: `UserPref::getFromCookie` | It reads a cookie in an unsafe way. 12 routes run through it, and 11 have the confirmed finding. One item repairs all of them |
+| juice-shop | Shared: `configureApp` in `server.ts` | It sets up 25 routes. Mass assignment on 6, missing authorization on 5, sensitive data in a log, error details shown |
+| nodejs-goof | Route: `POST /login` | NoSQL injection, open redirect, sensitive data in a log, and one Review item on input validation |
+| vuln-symfony | Route: `/reset` | Account enumeration, weak password recovery, missing authorization. Rework is likely |
+| vulnapp-python | Routes | Six routes have only Poor practice, in files where another route has something confirmed. They go with that route |
+| capital | No route: two functions of a database migration | SQL injection. This is not middleware, and the scan knows no route to it |
 
-**One plan as a whole,** juice-shop: 197 routes and 36 items. Phase 1 has 4 items, phase 2 has 26 routes and 4 items without a route, and phase 3 has 2. The 4 without a route are example snippets for a training, and the owner would mark them "no repair", with the reason.
+**One plan as a whole,** juice-shop: 197 routes and 36 items. In the suggestion phase 1 has 4 items, phase 2 has 26 routes and 4 items without a route, and phase 3 has 2. The 4 without a route are example snippets for a training, and the owner would mark them "no repair", with the reason.
 
-**What the scan does not know:** it does not always find the routes of middleware. Such a function is then "code without a known route". When a line such as `app.use(...)` names it, it goes into phase 1. In the samples none of the 7 is middleware.
+**What the scan does not know:** it does not always find the routes of middleware. Such a function is then "code without a known route". When a line such as `app.use(...)` names it, it counts as middleware. In the samples none of the 7 is middleware.
 
 ## 4. How much rework
 
@@ -178,10 +188,10 @@ Progress reads like this: "Shared code 2 of 5, routes 9 of 41, Review items 30 o
 |---|---|---|
 | **The Agent opens everything at once,** as for dependencies | Nothing waits | 67 items in vuln-nextjs at the same time. Nobody can review that, and the later ones grow old |
 | **The owner names numbers in the chat** | Nothing to build on the page | The page and the chat are two places |
-| **The owner clicks on the page, and gives the text to the Agent** | The choice is made where the facts are | One step of copying |
+| **The owner makes phases on the page, and gives the text to the Agent** | The choice is made where the facts are | One step of copying |
 | **A button that starts the Agent** | One click | It needs a server that runs on the owner's machine. A saved page cannot know who clicked |
 
-**Recommended: click and copy.** Numbers in the chat work too, because the text is only a sentence. The text names the exact plan, so a choice from an old page is refused. If the code of a chosen place changed since the scan, the Agent scans again
+**Recommended: choose on the page and copy.** Numbers in the chat work too, because the text is only a sentence. The text names the exact plan, so a choice from an old page is refused. If the code of a chosen place changed since the scan, the Agent scans again
 first and shows the new plan.
 
 This is a difference on purpose: for dependencies the [work does not wait for a decision](../standards/remediation-plan-page.md#a-decision). That rule stays there.
@@ -221,8 +231,8 @@ The Agent writes these links into its work file, and the page is drawn again fro
 
 The page follows the [standard of the dependency plan](../standards/remediation-plan-page.md): the same header with "Code Scan Remediation Plan", the same boxes, labels and colors. Both pages share one style sheet and template parts.
 
-- **A box** has: checkbox, number, the route or function, wave, "independent" or "stacked", what is wrong, rework, files and lines, the Review items, and a link to each finding.
-- **Files,** as for dependencies: the plan as JSON that never changes, the page drawn from it, and a work file of the Agent with what was chosen and what became of it. The Agent reads the plan through a query and never the HTML.
+- **A box** has: checkbox, number, the route or function, phase, "independent" or "stacked", what is wrong, rework, files and lines, the Review items, and a link to each finding.
+- **Files:** the items of the scan and the page to choose from; the plan as JSON, made by Go from the phases, and its page; and a work file of the Agent with what became of each item. The Agent reads the plan through a query and never the HTML.
 
 ## The strongest objections
 
@@ -230,7 +240,8 @@ The page follows the [standard of the dependency plan](../standards/remediation-
 - **One doubtful repair holds back the route.** Separate commits make it easy to drop one, but somebody has to ask for it.
 - **Rule 3 changes code of another route earlier than its turn.** It is only Poor practice, the box names that route, and its tests run too.
 - **An item can be large.** When it goes over the [size limits](../../docs/agent/planning-review-units.md#advisory-limits), the Agent splits the fix into a stack and says why.
-- **Without a ranking the owner has to think.** The suggested phases help whoever does not want to choose: take phase 1 as the first wave.
+- **Without a ranking the owner has to think.** "Start from the suggestion" helps whoever does not want to choose.
+- **Two pages instead of one.** The first is for choosing and the second for working. One page for both would change under the owner while Agents work from it.
 - **The samples are weak on purpose.** A count on a real application is still missing, and it could change the phases.
 
 ## Owner decision
@@ -238,14 +249,14 @@ The page follows the [standard of the dependency plan](../standards/remediation-
 | # | Question | State |
 |---:|---|---|
 | 1 | What is one item? | The owner's direction: shared code first, then whole routes. Rules 1, 2 and 4 follow it |
-| 2 | How are the phases ordered? | The owner's direction: everything is repaired, middleware first, then by certainty. A click pulls something urgent forward |
-| 3 | How does the owner approve? | The owner's direction: click on the page, copy the text to the Agent |
+| 2 | How are the phases ordered? | The owner's direction: the owner makes them. Everything is repaired. The suggestion starts with middleware, then goes by certainty |
+| 3 | How does the owner approve? | The owner's direction: put items into phases on the page, and copy the text to the Agent. Go draws the plan |
 | 4 | One pull request for specification and fix, or two? | **Decided: two,** stacked |
 | 5 | Does the code wait for a yes to the specification? | **Decided: yes** |
 | 6 | Who takes the Poor practice in a file of several routes? | Open. Recommended: rule 3, the first route with something confirmed in that file |
 | 7 | How is the rework shown before the specification? | Open. Recommended: three words from the kind of repair, and the real answer in the specification |
-| 8 | How are kinds of weakness ranked? | The owner's direction: not by the page. Recommended: groups, filters and waves, as in the draft of the page |
-| 9 | When do things with only Review items get their turn? | Open. Recommended: as phase 4, after everything confirmed and all Poor practice |
+| 8 | How are kinds of weakness ranked? | The owner's direction: not by the page. Groups and filters help with the choice |
+| 9 | Where does the suggestion put things with only Review items? | Open. Recommended: last |
 
 ## What follows
 

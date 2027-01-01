@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -102,7 +103,7 @@ func (f *pythonStatic) adapterCall(n *sitter.Node, q string, fn *sitter.Node, ar
 			return &pythonStaticValue{known: true, route: &staticRoute{m, n, args[1], args[0].text, []string{verb}, "aiohttp", "", nil, nil, ""}}, true
 		}
 		return staticUnknown(), true
-	case "django.urls.re_path", "django.conf.urls.url", "django.urls.path":
+	case analysispacks.PythonDjangoRePath, analysispacks.PythonDjangoURL, analysispacks.PythonDjangoPath:
 		if len(args) >= 2 && args[0].known && args[1].fn != nil && args[1].module == m {
 			path, ok := djangoPath(args[0].text)
 			if ok {

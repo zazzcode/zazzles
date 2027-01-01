@@ -4,15 +4,8 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
-)
-
-// relativePaths names the calls whose path has no slash at the start, and mounts the
-// calls that read the routes of another file below a path. A path is told from another
-// text by its slash, so the general rule cannot know these.
-var (
-	relativePaths = map[string]bool{"django.urls.path": true, "django.urls.re_path": true, "django.conf.urls.url": true}
-	mounts        = map[string]bool{"django.urls.include": true, "django.conf.urls.include": true}
 )
 
 // paths returns the paths among the operands of a registration.
@@ -92,7 +85,11 @@ func (m *pythonModule) pathUsesLocal(n *sitter.Node) bool {
 // relativeCall reports path('a/', f): its path has no slash at the start, and it is always
 // a route.
 func (g *generalReader) relativeCall(m *pythonModule, n *sitter.Node) bool {
-	return n.Kind() == "call" && relativePaths[g.set.qualified(m, pyText(m, n.ChildByFieldName("function")))]
+	if n.Kind() != "call" {
+		return false
+	}
+	_, ok := analysispacks.PythonURLPatterns.Get(g.set.qualified(m, pyText(m, n.ChildByFieldName("function"))))
+	return ok
 }
 
 func isPath(text string) bool {
@@ -147,7 +144,11 @@ type pathMount struct {
 }
 
 func (g *generalReader) mountCall(m *pythonModule, n *sitter.Node) bool {
-	return n != nil && n.Kind() == "call" && mounts[g.set.qualified(m, pyText(m, n.ChildByFieldName("function")))]
+	if n == nil || n.Kind() != "call" {
+		return false
+	}
+	_, ok := analysispacks.PythonURLIncludes.Get(g.set.qualified(m, pyText(m, n.ChildByFieldName("function"))))
+	return ok
 }
 
 // findMounts reads the mounts of the whole project once.

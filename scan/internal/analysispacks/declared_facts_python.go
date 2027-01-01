@@ -653,3 +653,31 @@ var pythonRouteSelectors = declare(lang.Python, tagEntry, map[string]PythonRoute
 	PythonRoutePatch: {}, PythonRouteDelete: {}, PythonRouteOptions: {}, PythonRouteHead: {},
 	PythonRouteDecorator: {}, PythonRouteAddURLRule: {},
 })
+
+// PythonURLPattern names a call whose first argument is a URL pattern.
+type PythonURLPattern struct{}
+
+const (
+	// PythonDjangoPath identifies a route built from a path expression.
+	PythonDjangoPath = "django.urls.path"
+	// PythonDjangoRePath identifies a route built from a regular expression.
+	PythonDjangoRePath = "django.urls.re_path"
+	// PythonDjangoURL identifies the older regular expression constructor.
+	PythonDjangoURL = "django.conf.urls.url"
+)
+
+// PythonURLPatterns identifies calls that can take a relative path.
+var PythonURLPatterns = declare(lang.Python, tagEntry, map[string]PythonURLPattern{
+	PythonDjangoPath:   {},
+	PythonDjangoRePath: {},
+	PythonDjangoURL:    {},
+})
+
+// PythonURLInclude names a call that mounts a collection of URL patterns.
+type PythonURLInclude struct{}
+
+// PythonURLIncludes identifies included route lists and modules.
+var PythonURLIncludes = declare(lang.Python, tagEntry, map[string]PythonURLInclude{
+	"django.urls.include":      {},
+	"django.conf.urls.include": {},
+})

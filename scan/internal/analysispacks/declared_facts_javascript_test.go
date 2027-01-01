@@ -437,3 +437,20 @@ func TestJSWebAwaitables(t *testing.T) {
 		}
 	}
 }
+
+func TestJSUploadClientFields(t *testing.T) {
+	names := []string{"mimetype", "originalname"}
+	if got := []string{JSUploadMIMEType, JSUploadOriginalName}; !slices.Equal(got, names) {
+		t.Errorf("field spellings = %q, want %q", got, names)
+	}
+	if got := jsUploadClientFields.Names(); !slices.Equal(got, names) {
+		t.Errorf("registered fields = %q, want %q", got, names)
+	}
+	for _, key := range append(names, "", "originalName", "mimeType", "name", "filename", "file.originalname", "mimetype ") {
+		var found bool
+		allocs := testing.AllocsPerRun(100, func() { _, found = jsUploadClientFields.Get(key) })
+		if found != slices.Contains(names, key) || allocs != 0 {
+			t.Errorf("%q found %t, allocations %v", key, found, allocs)
+		}
+	}
+}

@@ -511,6 +511,10 @@ the written names in order and appends one letter per match.
 request collection methods in T1-10. Receiver checks, keys,
 binding and source records stay in the reader.
 
+[Contract 88](88-js-web-awaitables.md) keeps the nine qualified
+names for awaited request reads in a separate JS/TS `input`
+role in T1-10. Both callers keep their own transfer rules.
+
 Each reader gets its own inventory and tests before any moves.
 
 | Reader | Next application | What stays in the reader |
@@ -1228,6 +1232,7 @@ the chosen base contains all separately delivered prerequisites.
 | 85 | T1-9 · Python class names | [85](85-python-class-names.md) | `scan-declared-facts-85-python-class-names` | `scan-declared-facts-84-morgan-formats` | 14 and a scoped fixture | Inventory in [#1073](https://github.com/zazzcode/zazzles/pull/1073) | Preserve method and base selection |
 | 86 | T1-10 · Python regular expression flags | [86](86-python-regex-flags.md) | `scan-declared-facts-86-python-regex-flags` | `scan-declared-facts-85-python-class-names` | 10 | Inventory in [#1074](https://github.com/zazzcode/zazzles/pull/1074) | Keep exact option letters in source order |
 | 87 | T1-10 · JS/TS request collection methods | [87](87-js-web-collection-methods.md) | `scan-declared-facts-87-js-web-collection-methods` | `scan-declared-facts-86-python-regex-flags` | 10 and a scoped fixture | Inventory in [#1075](https://github.com/zazzcode/zazzles/pull/1075) | Keep receiver, field and source decisions |
+| 88 | T1-10 · JS/TS awaited request reads | [88](88-js-web-awaitables.md) | `scan-declared-facts-88-js-web-awaitables` | `scan-declared-facts-87-js-web-collection-methods` | 10 | Inventory in [#1076](https://github.com/zazzcode/zazzles/pull/1076) | Preserve earlier receiver handling and both await paths |
 | 52 | T1-5 · Python final names for function selection | [52](52-python-final-names.md) | `scan-declared-facts-52-python-final-names` | `scan-declared-facts-51-symfony-inputs` | 19 | Reviewed inventory and scoped fixture in #1009 | Same 104 final names, original consumer subsets, equal output and allocation checks |
 | 53 | T1-10 · Qualified Python framework calls | [53](53-python-framework-calls.md) | `scan-declared-facts-53-python-framework-calls` | `stage` | 18 | Merged Python inventory in #1010 | Same compiled comparisons, early returns, narrower uses and project reports |
 | 54 | T1-9 · Control flow and Python exit calls | [54](54-control-flow.md) | `scan-declared-facts-54-control-flow` | `scan-declared-facts-53-python-framework-calls` | 18 | Contract 53 reviewed, shared category chosen | Both readers agree on the four names and preserve every decision and declaration |

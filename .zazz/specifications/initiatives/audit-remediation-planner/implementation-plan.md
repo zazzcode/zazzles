@@ -1,8 +1,8 @@
 # Audit remediation planner · Implementation plan
 
 [Initiative](index.md) · 2026-12-28 · Dependency Audit and the remediation Agent · By the planner (model: Opus).
-**A plan, not a contract. Nothing here is built.** Specifications 01, 02 and 03 are written and not approved. The plan was
-brought into agreement with them on 2026-12-28 ([what changed](#what-the-first-three-specifications-changed-here)). The
+**A plan, not a contract.** What is built and merged stands in the [index](index.md#specifications), which has the only
+list of states. The plan was brought into agreement with specifications 01, 02 and 03 on 2026-12-28 ([what changed](#what-the-first-three-specifications-changed-here)). The
 others are written later, one at a time. Review passes 1 and 2 of 2026-12-28 are [taken in](#review-record).
 
 **For the owner, first:** with the recommended answers to A, E and F together, **no measured project gets two option
@@ -159,7 +159,7 @@ fixtures under `audit/testdata/agent-intake/` hold a saved `raw/run.json` that a
 Audit's evaluation ──> rows or plan actions ──> steps ──> [one function] ──> remediation-plan.json
                                                                                 │
                                       remediation-plan.html <── drawn from it ──┤
-                                      remediate inspect / coverage <── reads ───┤
+                                      audit query plan, for the Agent <── reads ┤
                                       report.html: one summary line and a link ─┘
 ```
 
@@ -171,8 +171,8 @@ Audit's evaluation ──> rows or plan actions ──> steps ──> [one funct
    and the others keep their plans.
 3. **The page is drawn from the decoded record only.** The function that draws takes the record as its one argument.
    What the page needs, the record holds. No script, no network.
-4. **The Agent reads the same record.** It builds the record again from the saved evidence and plans from its own. It
-   refuses a saved one that differs although the same build, algorithm and evidence made it.
+4. **The Agent reads the same record.** It asks `audit query plan` ([04a](04a-plan-query.md)), which proves the saved file and
+   prints one planned pull request at a time. A file that is not proven is refused.
 5. **The report points to the page.** It keeps the counts of affected, covered and open copies, and a link.
 6. **Open stays open.** Each value is known, or has a reason from a closed set and a place to look.
 
@@ -240,8 +240,9 @@ and actions into steps, stays under `audit/`.
 |---|---|
 | `remediation-plan.html` | Drawn from it |
 | `audit query validate` | Schema and identity, then built again and compared. Silent when equal, as for `evidence.json` |
-| `remediate inspect` and `coverage` | Built again in the private replay and returned for each project. The saved bytes are compared with it |
-| The Agent's guidance | Steps, units and order come from it |
+| `audit query plan` ([04a](04a-plan-query.md)) | Proven as in `validate`, then its units, or one of them with its steps. Nothing is printed when it is not proven |
+| `remediate inspect` and `coverage` | Not a reader (draft 04 of 2026-12-31). The old list `recommendation_evidence.plan` leaves their output in 04 |
+| The Agent's guidance | Steps, units and order come from it, through `audit query plan` |
 | `report.html`, `digest.md`, `summary.md`, the console line | After the move: a summary and a link, with numbers from the same record |
 | `dependencies.jsonl`, `audit query deps` | Not a reader. It stays the evidence for one dependency. Each step names its row |
 | `audit compare` | Not a reader. It judges the state after the work, not the plan |
@@ -250,35 +251,39 @@ The order in which a reader checks a record stands once, in
 [02, D-4](02-record-in-the-bundle.md#d-4--how-validate-proves-it): it compares first, and asks for the build only when the
 bytes differ.
 
+The column "The Agent" follows 04a, which is merged, and 04, which is specified and not built. **"Refused: the way on"** means: the query
+prints no plan, the Agent runs `audit report` once, and if that does not help it makes a new audit in a new folder.
+
 | State of the bundle | Audit | The Agent |
 |---|---|---|
-| Written before this series | `audit report` writes the record from the saved rows and `remediation.json`. The record names the evaluator that made them | Builds it in the replay. An older evaluator is refused as today (`candidate_evaluator_outdated`) |
+| Written before this series | `audit report` writes the record from the saved rows and `remediation.json`. The record names the evaluator that made them | `plan_absent`: the way on. An older evaluator is refused as today (`candidate_evaluator_outdated`) |
 | Run without `--remediation-facts` | The record says `recommendations_not_computed`. The page says how to ask for recommendations | "Missing", as today |
 | Run with it, for a project that Audit cannot evaluate | The record says `evaluation_unsupported`, from the saved status and not from a name | No plan for that project |
 | `audit report` without `raw/` | An older record and its page stay as they are, "not checked against the evidence" | Refused, as today |
 | Digest not written (`digest_unbalanced`) | No ordered plan for the rows' projects, with that reason. The smaller plan is not shown in its place | Planning held |
 | One project cannot be placed | Its part says `plan_not_placed`, with the failed check. The other projects keep their plans. One line on standard error; the exit code stays | No plan for that project |
-| The whole record, or the page, could not be written | It is missing. Everything else is published. One line on standard error, and exit 3 | Record: builds it in the replay, and fails with the same error. Page: not a reader |
-| The record names another audit run | `validate` fails: `plan_other_run`. `audit report` writes it new | Slice 04 decides |
-| Same build, algorithm and evidence, other bytes | `validate` fails: `plan_mismatch`, "differs from what this build writes from the same evidence" | Refused: `plan_record_mismatch` |
-| The record was written by another build, and its bytes are equal but for the build's name | Valid, no line | Uses the record that it built |
-| The record was written by another build, and its bytes differ | Valid with the notice `plan_other_build`, which names that build. `audit report` writes it new | Uses the record that it built, and names the difference |
+| The whole record, or the page, could not be written | It is missing. Everything else is published. One line on standard error, and exit 3 | Record: `plan_absent`, the way on. Page: not a reader |
+| The record names another audit run | `validate` fails: `plan_other_run`. `audit report` writes it new | Refused: the way on |
+| Same build, algorithm and evidence, other bytes | `validate` fails: `plan_mismatch`, "differs from what this build writes from the same evidence" | Refused: the way on |
+| The record was written by another build, and its bytes are equal but for the build's name | Valid, no line | Uses it: equal bytes are the proof |
+| The record was written by another build, and its bytes differ | Valid with the notice `plan_other_build`, which names that build. `audit report` writes it new | Refused: the way on |
 | The replay of the evidence is refused, because a reader of Audit was repaired since | `audit report` and `validate` work on the saved files | Refused as today, before it looks at the record. Decision R does not change this |
-| The record names other evidence: the folder was refreshed by an older build, or the record was changed **with its identity** | Valid with the notice `plan_stale`. The record is not proven. `audit report` writes it new | Uses the record that it built, and names the difference |
-| Another algorithm of the same schema | Valid with the notice `plan_algorithm_differs`. `audit report` writes it new | Uses the record that it built |
-| A future schema version | Not read; the message names both versions | Refused, with "capture again with this build" |
+| The record names other evidence: the folder was refreshed by an older build, or the record was changed **with its identity** | Valid with the notice `plan_stale`. The record is not proven. `audit report` writes it new | Refused: the way on |
+| Another algorithm of the same schema | Valid with the notice `plan_algorithm_differs`. `audit report` writes it new, but not when the work has begun | Refused: the way on |
+| A future schema version | Not read; the message names both versions | Refused: the way on |
 | Too large, not JSON, unknown field | Invalid, with the place | Refused |
 
-**A reader that plans uses the record that it built itself, never the saved one.** A notice does not fail `validate`,
-because another build of Audit leaves such a folder in ordinary use. It means that the record was not proven.
+**A reader that plans uses the saved record, and only when it is proven** (2026-12-31, 04a). So the page and the Agent have one plan.
+A notice does not fail `validate`, because another build of Audit leaves such a folder in ordinary use. It means that the
+record was not proven, so the query refuses it.
 
 **`algorithm` goes up whenever the same saved evidence gives other bytes, also for a new optional field.** The schema stays
 `v1` for a new optional field. `TestPlanBytesChangeOnlyWithAlgorithm` (02) guards the sentence: it compares the bytes of
 evidence that no other test regenerates with saved ones and fails with "the bytes changed: raise `algorithm`".
 
-**The check that consumers agree** (planned, specification 04, extended in 05 and 07): one bundle, and the same steps,
-order and totals in the record, the page, the output of `inspect` and the summary line of the report. Then one target is
-changed in the saved record, with its identity kept: `validate` and `inspect` must both refuse it.
+**The check that consumers agree:** page and query read the same saved file. `TestPlanPageFromRecordAlone` draws the page from the file alone, and
+`TestQueryPlanAsSaved` compares the query with its bytes. `TestQueryPlanRefuses` changes one target in the saved record: the query, which uses the check of `validate`, must refuse it.
+05 and 07 add what they change.
 
 **Where meaning can be lost:** `minor` is a move inside the line for `next` 15.0.4 → 15.5.31 and across it for
 `fastapi` 0.79.0 → 0.109.1. The record saves the answer "leaves its line", not only `change_size`.
@@ -310,7 +315,7 @@ A checkpoint is a state of `stage` after its slices merged. The build can pause 
 |---:|---|---|---|---|---|
 | 1 | **The record** | Every run writes `remediation-plan.json` for all shipped ecosystems. A script can read one plan | Report, digest and Agent unchanged. One line of one existing test changed, with the owner's approval | 01, 02 | `TestPlanRecordReplays`: a run and its replay give equal bytes; `validate` refuses a changed record of the same build |
 | 2 | **The plan stands in both places** (the one allowed intermediate state) | The owner opens `remediation-plan.html` for npm, pnpm, Yarn, Python and PHP | The plan is in the audit report **and** on the page. Both come from the same saved run | 03 | `TestPlanPageFromRecordAlone`, and a rendered look at one page for each ecosystem |
-| 3 | **The Agent works from the record** | `inspect` and `coverage` give steps, units and order. The guidance uses them | The report still has the plan. Nothing in the Agent needs it any more | 04 | `TestPlanConsumersAgree`, and one round with a fresh agent on a scratch copy |
+| 3 | **The Agent works from the record** | `audit query plan` gives units, steps and order from the proven file. The guidance uses it | The report still has the plan. Nothing in the Agent needs it any more | 04a, 04 | `TestQueryPlanAsSaved`: the query prints the bytes of the file. `TestPlanPageFromRecordAlone`: the page is drawn from the same file. One round with a fresh agent on scratch copies |
 | 4 | **Two documents** | The audit report says what is wrong and links the page. The page says what to do | **The double state ends** | 05a, 05b, 05c | `TestReportHoldsNoPlan` over `report.html`, `digest.md` and `summary.md`; the guide walked through on real output |
 | 5 | **Option A is evaluated** | The count after each part is known. A fork is drawn where there is one, and the Agent prepares both stacks | The record says `evaluated` | 06, 07 | The replayed samples give the counts of step 0, or the difference is explained |
 | 6 | **Held decisions, notes and the plan's pull request** | The page shows what only the owner can answer, with the line to add, and what the Agent found | The plan is a pull request of its own in the target repository | Build of `owner-decisions.md`, 08, 09, 10, 11 | The acceptance criteria of `owner-decisions.md`; a second run updates the same pull request |
@@ -366,7 +371,8 @@ text just before the slice starts. "Rows" are those of the
 | 03d | `03d-audit-data.md` | The page can only say what Audit saved, and today it leaves out or blurs facts that the owner needs | The [data that the page is missing](#the-data-that-the-page-is-missing) | 03b; **the owner's go for each existing test and saved output that changes** | — | On the saved samples, each of the five facts stands in the record, or the record says why not |
 | 03e | [`03e-audit-run-identity.md`](03e-audit-run-identity.md) | Nobody can say which audit run a plan is from, or prove it | A UUIDv7 for each run, its time, the target repository and one hash of the audit data: in the saved data, the report and the plan, and compared by `query validate` | 03b; **the owner's go for each existing test and saved output that changes** | — | A plan of another run and a plan of changed data are each reported as that |
 | 03f | [`03f-runtime-sources.md`](03f-runtime-sources.md) | The plan says "not known" although a Dockerfile names the version, and it raises a runtime that needs no raise | One order of places for the runtime version. The plan raises a runtime when a step needs it or its support ends within `runtime.upgrade_months_before_eol`, 6 by default for every language. It is a normal step right after the updates | 03d-2; **the owner's go for each existing test and saved output that changes** | — | capital has no step that is not known; juice-shop has no Node step |
-| 04 | `04-agent-reads-the-record.md` | The Agent's text and its Go code see two plans | `inspect` and `coverage` return the record's steps and units. The cards name the record as the plan. The answer to issue 478's first part | 02, 03; approval of the card texts; the decisions that [block it](#the-list) | 4, 5, 6 at the Agent | The consumers agree on one bundle, and a changed record is refused |
+| 04a | [`04a-plan-query.md`](04a-plan-query.md). Merged, [#1060](https://github.com/zazzcode/zazzles/pull/1060) | The Agent would have to read a file of over 100 KB, and could not prove it (owner, 2026-12-31: a query tool, in Go, in the `audit` program) | `audit query plan`: proves the saved record, then prints its planned pull requests, or one of them with its steps. No text under `agent/` changes | 02, 03 | — | Each step of the file is printed once with the bytes of the file, and a record that is not proven prints nothing |
+| 04 | [`04-agent-reads-the-record.md`](04-agent-reads-the-record.md). In a new shape since 2026-12-31. The owner approved the texts and the test changes on that day, and the 14 passages that changed since on 2027-01-01 | The Agent's text and its Go code see two plans | The cards name the record as the plan and take it from `audit query plan`. The old list leaves the output of `inspect` and `coverage`. The answer to issue 478's first part | 02, 03, 04a; approval of the card texts and of the tests that change; the decisions that [block it](#the-list) | 4, 5, 6 at the Agent | The acceptance of the specification. A fresh Agent names the same pull requests as the plan |
 | 04b | [`04b-plan-and-work-files.md`](04b-plan-and-work-files.md) | The Agent makes pull requests, and the page cannot show them, because nothing writes `remediation-work.json`. The list in the page has a second format for the same facts | 04b-1: the list takes the format of the work file ([O8](#two-files-each-with-one-job)). 04b-2: the Agent writes the work file after each pull request and draws the page again. Taken out of 09, which keeps the notes | 04b-1: 09a, 09b. 04b-2: 04 and the card texts; approval of each changed test | — | After a run on a sample, the work file, the list and the page name the same pull requests with the same states and tests |
 | 05 | [`05-two-documents.md`](05-two-documents.md) | One plan in two places will differ one day | The plan leaves `report.html`, `digest.md` and `summary.md`. Summary and link stay. Samples made again | 04; approval of each changed test; the decisions that [block it](#the-list) | — | No plan row in the three files; every number of the summary equals the record |
 | 06 | `06-agent-prepares-two-options.md` | An option that nobody prepares is no choice | The stack check knows place and option. Titles such as "OPTION A, 2 of 3 (merge only one stack)". The rule of two options stated once | 04; approval of the card texts; the decisions that [block it](#the-list) | 1 at the Agent | From F1 and F2 the check accepts two stacks from one base and refuses a mixed one |
@@ -430,7 +436,8 @@ on it](../../../standards/pr-process.md#review-before-stacking).
 | 03d-2 | `planner-audit-data-evaluator` | 03b | 13 | 03b; the owner's go: given. Built first | Fact 5 for npm, pnpm and Yarn; replays of the samples | Checkpoint 2 |
 | 03f-0 to 03f-6 | [six branches](03f-runtime-sources.md#the-slices) | the branch before each | 10 to 38 | 03d-2; for the page 03c; the owner's go | A new run replays to its own bytes. An old run that differs is refused with a clear message | Checkpoint 2 |
 | 03e | `planner-audit-run-identity` | the branch before it | 41, 1 fixture, 3 mirrors | 03b, the owner's go | A replay keeps ID and hash; old folders stay valid | Checkpoint 2 |
-| 04 | `planner-04-agent-reads` | `stage` | 30 | 03, card texts approved, the decisions that [block it](#the-list) | Consumers agree | Checkpoint 3 |
+| 04a | `planner-04a-plan-query` | `stage` | 11 | 03 | The query prints what the file has, and refuses what is not proven. No existing test changes | A command that the Agent's cards do not name yet |
+| 04 | `planner-04-agent-reads` | `stage` | 32 | 04a, card texts and changed tests approved, the decisions that [block it](#the-list) | Consumers agree | Checkpoint 3 |
 | 04b-1 | `planner-one-work-format` | `stage` | 28 | 09a, 09b, tests approved | The list can be saved as the work file and gives the same page | One form for the work |
 | 04b-2 | `planner-04b-agent-writes` | `stage` | Not estimated | 04, card texts approved | The work file, the list and the page agree | The page follows the work of the Agent |
 | 05a | `planner-report-one-plan` | the branch before it | [counted in the contract](05-two-documents.md#files) | Tests approved. Built before 04, because no Agent reads `report.html` | No plan section in `report.html` for a project that has steps on the page | The report links the page; `digest.md` still has rows |
@@ -472,7 +479,7 @@ on it](../../../standards/pr-process.md#review-before-stacking).
 | **The schema of the record** | **01 writes it, 02 publishes it** | Add optional fields only, each owned by the specification that adds it, and raise `algorithm`. 03 adds `run` and `beside`. A change of meaning needs a new schema version and a change of 01's contract. Fields for notes (09) go into the notes record |
 | Whether copies were computed, and what a project has today | 02 (`digest.AffectedCopies`), which fills the input that 01 defines | — |
 | Places, shape, units, order | 01 | No later slice works out a place |
-| Building the record again, its notices and its refusals | 02 | 04 uses the same function through the replay |
+| Building the record again, its notices and its refusals | 02 | 04a uses the same function |
 | The saved bytes for each `algorithm` | 02 (`audit/testdata/remediation-plan/expected/`) | A slice that raises the number adds a folder and changes none |
 | What a failure costs, and exit 3 | 02 for the record, 03 for the page | — |
 | The labels and the text of the page | 03 | 08 and 09 fill places that 03 names |
@@ -487,7 +494,8 @@ A guide changes with the behavior that it describes, and not before.
 |---|---|---|
 | 02 | Ten pages. `docs/automation.md` (exit 3), and nine under `docs/audit/`: `reference/records.md`, `findings-schema.md`, `query.md` (validate, schema), `how-it-works.md` (list of files), `reference/manifest.md`, `reference/commands.md`, `reference/rules/evidence.md`, `guides/troubleshooting.md`, `guides/ci.md` (exit 3) | What is this file, and can I trust a copy of it? What does a difference mean? |
 | 03 | New `docs/audit/guides/remediation-plan.md`; a pointer in `guides/results.md`, `guides/recommendations.md`, `docs/audit/README.md`; `docs/remediation/README.md`; the new fields in `docs/audit/reference/records.md`; and the six guides that name the files of a run or exit 3 | How do I read the plan, what does each warning mean, where can I stop? It says that the report has the plan too, for now |
-| 04 | `docs/audit/agents/README.md`, `docs/agent/how-it-works.md`, `docs/agent/running-a-remediation.md` | What does the Agent take from the plan? |
+| 04a | `docs/audit/query.md`, `docs/audit/reference/records.md`, `docs/audit/agents/README.md` | How does a program read the plan, and what does a refusal mean? |
+| 04 | The ten pages in its table ["Files"](04-agent-reads-the-record.md#files), such as `docs/agent/how-it-works.md` and `docs/agent/running-a-remediation.md` | What does the Agent take from the plan? |
 | 05a, 05b | `guides/results.md` ("Read the first screen", "Read the digest", the worked example), `guides/recommendations.md`, `guides/saved-audits.md`, `guides/ci.md`, `query.md`, `reference/records.md`, `reference/rules/planning.md`, `docs/dependency-remediation-flow.md`, `docs/remediation/audit/choosing-an-upgrade.md`, the root `README.md` where it names `digest.md` | Which document answers which question? |
 | 05c | `docs/samples/README.md`, `docs/samples/dependency-audit/README.md` | Where is a real example of each? |
 | 06, 07 | The plan guide; `docs/remediation/audit/choosing-an-upgrade.md`; `docs/agent/planning-review-units.md`; `reference/candidate-data.md` | How do I choose between two options? |
@@ -512,7 +520,7 @@ The owner asked for this piece on 2026-12-29, to be built after the page. What P
 **Which run it is.** The owner added on 2026-12-29 that a plan must be tied to one audit run: a UUIDv7, the time, the target
 repository and a hash. That is [03e](03e-audit-run-identity.md). It does not depend on the facts above.
 
-**The order of building** (owner, 2026-12-29: "prioritized the audit data bundle since the rememdation plan builds on that"). First what
+**The order of building** (owner, 2026-12-29: "prioritize the audit data bundle, since the remediation plan builds on that"). First what
 the bundle saves: 03e, 03d-1, 03f-0, 03f-1 (built, [waits for the owner](03f-runtime-sources.md#existing-tests-and-saved-outputs)), 03f-4 and 03f-6 (built, wait for the same). Then [13](13-python-version-set.md) (owner, 2026-12-29: "do spec 13 right after the
 two runtime slices"). Then the plan and its page: 03c-1 (built, waits for the same), 03f-2, 03f-5, 03c-3. Last 03f-3.
 
@@ -574,7 +582,7 @@ correct each fact that they change. This task writes what goes across them: the 
 | [Running a remediation](../../../../docs/agent/running-a-remediation.md) | Does not say how to work through the pull requests of a plan | How to review them in order, and which later ones to close with a closed one |
 | The indexes of `docs/`, Audit and the Agent, and the README | No link to the workflow with a plan | One link each |
 
-- **Independent or stacked** (owner, 2026-12-29: "make sure gets documented in "how it works" and user facing docs"). The pull
+- **Independent or stacked** (owner, 2026-12-29: "make sure it gets documented in 'How it works' and the user-facing docs"). The pull
   request of 03c MUST bring [How Audit works](../../../../docs/audit/how-it-works.md#the-dependency-remediation-plan) and the owner's
   guide up to date: the two labels, why some must be stacked, how to merge a stack on GitHub with `gh-stack` and by hand on a host
   without stacks, such as Azure DevOps, and what to do when one in the middle is closed.
@@ -608,7 +616,7 @@ model.
 | 01 | **None.** Three existing Go files are edited and give the same output | Read. Shown by the full test run in 01, criterion 19 |
 | 02 | **One existing test:** the list of schemas in `TestSchemaKeywordSubset` (`audit/internal/schema/schema_test.go`) gets one name, and the assertion stays exact. No saved output changes: the record is a new file at the top level, and `run.json`, `report.html`, `digest.md` and `summary.md` keep their bytes | The test was read. The author of 02 ran the tests of `audit`, `agent`, `internal` and `tools` with a placeholder file |
 | 03 | No existing test and no output of Audit. **Files that 01 adds under `testdata/`:** the draft schema gets the new optional fields, and five hand records get another `algorithm` unless [decision M](#decisions-for-the-owner) avoids it. The record's saved bytes of 02 stay; those of algorithm 2 stand beside them | Read in the three specifications |
-| 04 | Guidance tests in `agent/install/` can change if a pinned sentence changes. `recommendation_guidance_test.go` and `skill_index_guidance_test.go` pin sentences that name `digest.md`. Specification 04 keeps those sentences if it can | Read. Not verified for every guidance test |
+| 04 | Five guidance tests in `agent/install/` pin sentences with the old order. [04 lists them](04-agent-reads-the-record.md#existing-tests-that-change) with the proposed phrases | Tried in a copy, and approved by the owner on 2026-12-31 |
 | 05a | `audit/testdata/golden/vuln-nextjs.report.html`, `audit/testdata/enrich/vuln-nextjs.enriched.report.html`; tests in `report_decisions_test.go`, `audit_views_test.go` and `audit/internal/report/`, among them `scope_note_test.go`, which looks for the plan line and "Actions in order" | Found by text search |
 | 05b | `golden/*.digest.md` and `*.summary.md` with rows; `enrich/vuln-nextjs.enriched.summary.md`; the seven folders of `audit/testdata/digest/`; `digest.md` and `raw/run.json` of `agent-intake/`, because the manifest names the digest; tests in `audit/internal/digest/`; the two guidance tests. **Read these too:** `audit/cli/saved_vendored_test.go` and `audit/cli/unsupported_projects_test.go` name sections. They and the six files of `audit/testdata/maven/golden/` stay when "Left open" stays, as [proposed](#which-sections-leave-in-05) | Found by text search |
 | 05c | `docs/samples/dependency-audit/` | Generated |
@@ -729,7 +737,7 @@ it, sorted by the first slice that waits. If the two differ, the column holds.
 | 01 | A to F, I, M (1), P, R, U, X, Q1. One "confirm all" is enough |
 | 02 | G, L. Not needed for 02, but cheap to change only until it is merged: W, and the units of J in the record |
 | 03 | M (2), N, O, S, Q5, Q6, Q9, Q10 |
-| Later | J before 04, H before 05, T before 06, Q7 before 10 |
+| Later | H before 05, T before 06, Q7 before 10 |
 | Nothing waits | K, W; V is for information |
 
 ### The list
@@ -745,7 +753,7 @@ it, sorted by the first slice that waits. If the two differ, the column holds.
 | G | The record is not named in `run.json` and is proven by building it again (02, OQ-2) | Lead, checked by the author of 02: confirm | 02 | The run schema, two readers of the Agent and saved manifests change. 02 is specified again |
 | H | `summary.md` loses its action table too, and [these sections](#which-sections-leave-in-05) leave the three files. `dependencies.jsonl` stays as evidence for one dependency, and the guidance no longer takes an order from it | Lead: confirm | 05 | The plan stays in a second place |
 | I | A step waits only because the project does not say which runtime it uses (15 of 24 plan actions in capital). Does a runtime raise stand below it? | Lead: no. The page warns, and the Agent measures the runtime first. Today the Agent's code holds such a step until the runtime is verified | 01, 04 | Most of capital's plan stands on the raise |
-| J | How many marked draft pull requests does the Agent open for forced versions? (01, OQ-2) **(1) One for each:** 36 in NodeGoat, 20 in capital's `frontend`, 11 and 4 in juice-shop, 2 in vuln-nextjs, 1 in each vuln-yarn. **(2) One for the forced versions of a part:** at most 2 for a project, one on the common steps and one on Option B, and at most 3 once Option A is evaluated (07) | **The owner's choice.** Lead: keep one unit for each in the record, because it is the data, and decide in 04, which builds the Agent's side. `owner-decisions.md`, D-1, says literally "in a marked draft of its own", which is way 1 | 04. Not 01: the record is the same in both ways | Way 2 needs D-1 of `owner-decisions.md` changed with the owner's approval, and the owner's merge then answers for all versions in the draft at once. Joined units in the record itself would change R8 of 01 and, after 02 merged, raise `algorithm` |
+| J | **Settled: way 1, one for each.** The [page standard](../../../standards/remediation-plan-page.md#a-decision) and the page show it so, and 04 follows them. The question was: How many marked draft pull requests does the Agent open for forced versions? (01, OQ-2) **(1) One for each:** 36 in NodeGoat, 20 in capital's `frontend`, 11 and 4 in juice-shop, 2 in vuln-nextjs, 1 in each vuln-yarn. **(2) One for the forced versions of a part:** at most 2 for a project, one on the common steps and one on Option B, and at most 3 once Option A is evaluated (07) | **The owner's choice.** Lead: keep one unit for each in the record, because it is the data, and decide in 04, which builds the Agent's side. `owner-decisions.md`, D-1, says literally "in a marked draft of its own", which is way 1 | 04. Not 01: the record is the same in both ways | Way 2 needs D-1 of `owner-decisions.md` changed with the owner's approval, and the owner's merge then answers for all versions in the draft at once. Joined units in the record itself would change R8 of 01 and, after 02 merged, raise `algorithm` |
 | K | A forced version that crosses a line stands on Option B's trunk, also when it does not need the migration (01, OQ-3) | Author of 01: keep it until 07 judges the parts | Nothing | It stands on the common trunk with the same mark |
 | L | May 02 add one name to the list in the existing test `TestSchemaKeywordSubset`? (02, OQ-1) | Author of 02: approve | 02 | The schema cannot be published, and 02 cannot be built as specified |
 | M | May 03 change files that 01 adds under `testdata/`? (03, OQ-3) (1) `algorithm` in five hand records. (2) The draft schema, which must equal the published one, gets the optional fields | Author of 03 for (1): avoid it; 01's test compares `algorithm` with the constant. Editor of this list for (2): approve, as fields are only added | 01 for (1), 03 for (2) | (1) 03, and each later slice that raises `algorithm`, changes five saved files. (2) The draft must be kept outside `testdata/`, which changes 01 and 02 |
@@ -778,7 +786,7 @@ Question 2 is answered by
 | 04, 06, owner decisions, 09, 10 | The text of each changed card under `agent/assets/` and `agent/install/` |
 | 02 | One line of one existing test (decision L) |
 | 03 | The section of the HTML standard (decision O); files of 01 under `testdata/` (decision M) |
-| 05a, 05b, 07, perhaps 04 | Each changed existing test and saved output |
+| 05a, 05b, 07, 04 | Each changed existing test and saved output |
 
 ## Found on the way
 

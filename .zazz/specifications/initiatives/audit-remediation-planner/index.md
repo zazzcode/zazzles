@@ -2,15 +2,9 @@
 
 [Specification history](../../index.md#audit-remediation-planner) · Audit and Remediation · Started 2026-12-27
 
-**State:** started on 2026-12-27, scope changed on 2026-12-28. The [implementation plan](implementation-plan.md) and
-[01, 02 and 03](#specifications) are merged ([#874](https://github.com/zazzcode/zazzles/pull/874),
-[#879](https://github.com/zazzcode/zazzles/pull/879)) after four review passes. The owner confirmed the
-[decisions](implementation-plan.md#answer-before) that block 01, 02 and 03 on 2026-12-28. 01 is merged
-([#890](https://github.com/zazzcode/zazzles/pull/890), 2026-12-29). 02 is built, reviewed and marked ready on
-`planner-02-bundle-record` ([#903](https://github.com/zazzcode/zazzles/pull/903)); it is not merged. 03 is being built on
-`planner-03-page`, on top of 02: draft [#928](https://github.com/zazzcode/zazzles/pull/928).
-For the other slices the plan and the [proposals](#where-the-design-is-today) are the source.
-**Branch:** `planner-03-page`, from 02's reviewed head.
+**State:** started on 2026-12-27. What is built, merged or open stands in the [table](#specifications) alone. The owner confirmed the
+[decisions](implementation-plan.md#answer-before) that block 01, 02 and 03 on 2026-12-28.
+For slices without a specification the plan and the [proposals](#where-the-design-is-today) are the source.
 **Owner:** the project owner.
 
 ## What it is
@@ -106,20 +100,22 @@ proposal. A Python version states no line, so a Python project gets one stack.
 | # | Specification | State |
 |---:|---|---|
 | 01 | [The record of a plan, and its order](01-plan-record-and-order.md) | Built; merged with [#890](https://github.com/zazzcode/zazzles/pull/890) on 2026-12-29 |
-| 02 | [The record in the bundle](02-record-in-the-bundle.md) | Built and reviewed on `planner-02-bundle-record`; [#903](https://github.com/zazzcode/zazzles/pull/903) is marked ready and not merged |
-| 03 | [The plan's page, stage 1](03-page-stage-1.md) | Being built on `planner-03-page`, on top of 02; draft [#928](https://github.com/zazzcode/zazzles/pull/928) |
-| 03b | [The page in the owner's form](03b-page-form.md) | Being built on `planner-page-form`, on top of 03. It replaces the form that 03 describes |
-| 03c | [One upgrade, one pull request](03c-one-upgrade-one-request.md) | 03c-1 is built on `planner-one-upgrade`, not reviewed. 03c-3, the shared runtime, is a draft. The owner gave the go for the specification and approved the [mockup](mockups/runtime-near-eol-maple-shop.html) on 2026-12-29. The tests and saved outputs that change wait for the owner |
-| 03d | [The facts that the page is missing](03d-audit-data.md) | Built: 03d-2 on `planner-audit-data-evaluator`, 03d-1 on `planner-audit-data-record`. Both are reviewed |
-| 03e | [Which audit run a plan belongs to](03e-audit-run-identity.md) | Built on `planner-audit-run-identity`, not reviewed. The owner gave the go for the improvements of Audit's data and allowed Git, read-only, on 2026-12-29 |
-| 03f | [Where Audit looks for the runtime version](03f-runtime-sources.md) | 03f-0 is built on `planner-release-requirements`, and 03f-1 on `planner-runtime-sources`, repaired after its reviews. 03f-4 is built on `planner-runtime-eol` and repaired after its first review, and 03f-6 on the same branch, not reviewed. The rest is a draft, tried on nine saved runs. The owner decided the order of the places, one plan, and the limit of 6 months for every language on 2026-12-29. The tests and saved outputs that change wait for the owner |
-| 04b | [The plan file and the work file](04b-plan-and-work-files.md) | 04b-1 is built on `planner-one-work-format` and 04b-1b on `planner-work-sample`, both reviewed and repaired. 04b-2, the Agent, is not started. The owner asked for it on 2026-12-30 |
-| 05 | [Two documents, one plan](05-two-documents.md) | 05a, the report, is built on `planner-report-one-plan` and reviewed four times. 05b and 05c are not written |
-| 09a | [The page after the work](09a-page-after-the-work.md) | Built and reviewed once on `planner-page-after-work`; draft [#953](https://github.com/zazzcode/zazzles/pull/953). The owner approved the pages of the product on 2026-12-29 |
+| 02 | [The record in the bundle](02-record-in-the-bundle.md) | Merged with [#903](https://github.com/zazzcode/zazzles/pull/903) on 2026-12-29 |
+| 03 | [The plan's page, stage 1](03-page-stage-1.md) | Merged with [#928](https://github.com/zazzcode/zazzles/pull/928) on 2026-12-29. 03b replaced its form of the page |
+| 03b | [The page in the owner's form](03b-page-form.md) | Merged with [#951](https://github.com/zazzcode/zazzles/pull/951) on 2026-12-29 |
+| 03c | [One upgrade, one pull request](03c-one-upgrade-one-request.md) | 03c-1 and 03c-2 are merged with [#993](https://github.com/zazzcode/zazzles/pull/993), [#999](https://github.com/zazzcode/zazzles/pull/999) on 2026-12-30. 03c-3, the shared runtime, is a draft. The owner approved the [mockup](mockups/runtime-near-eol-maple-shop.html) on 2026-12-29 |
+| 03d | [The facts that the page is missing](03d-audit-data.md) | Merged with [#952](https://github.com/zazzcode/zazzles/pull/952), [#958](https://github.com/zazzcode/zazzles/pull/958) on 2026-12-29 |
+| 03e | [Which audit run a plan belongs to](03e-audit-run-identity.md) | Merged with [#954](https://github.com/zazzcode/zazzles/pull/954) on 2026-12-29 |
+| 03f | [Where Audit looks for the runtime version](03f-runtime-sources.md) | 03f-0, 03f-1, 03f-4 and 03f-6 are merged with [#960](https://github.com/zazzcode/zazzles/pull/960), [#972](https://github.com/zazzcode/zazzles/pull/972), [#990](https://github.com/zazzcode/zazzles/pull/990), [#991](https://github.com/zazzcode/zazzles/pull/991) on 2026-12-29 and 2026-12-30. The rest is a draft, tried on nine saved runs. The owner decided the order of the places, one plan, and the limit of 6 months for every language on 2026-12-29. The tests and saved outputs that change wait for the owner |
+| 04a | [A query for the plan](04a-plan-query.md) | Merged on 2026-12-31, [#1060](https://github.com/zazzcode/zazzles/pull/1060). The owner decided on 2026-12-31 that it is a part of the `audit` program, in Go |
+| 04 | [The Agent works from the plan](04-agent-reads-the-record.md), with the [texts for the Agent](04-card-texts.md) | Not built. The owner approved the texts and five tests that change on 2026-12-31. The owner approved the passages that review passes 5 and 6 changed on 2027-01-01. Needs 04a, which is merged |
+| 04b | [The plan file and the work file](04b-plan-and-work-files.md) | 04b-1 and 04b-1b are merged with [#1024](https://github.com/zazzcode/zazzles/pull/1024), [#1027](https://github.com/zazzcode/zazzles/pull/1027) on 2026-12-31. 04b-2, the Agent, is not started. The owner asked for it on 2026-12-30 |
+| 05 | [Two documents, one plan](05-two-documents.md) | 05a is merged with [#998](https://github.com/zazzcode/zazzles/pull/998) on 2026-12-30. 05b and 05c are not written |
+| 09a | [The page after the work](09a-page-after-the-work.md) | Merged with [#953](https://github.com/zazzcode/zazzles/pull/953) on 2026-12-29. The owner approved the pages of the product on that day |
 | 09b | [The list of pull requests in the page](09b-pull-request-list.md) | Built, reviewed twice and merged with [#1013](https://github.com/zazzcode/zazzles/pull/1013) on 2026-12-30. The owner asked for it on 2026-12-30 |
-| 13 | [Python: one set of versions that fit together](13-python-version-set.md) | 13-1 and 13-2 built, 13-3 not started |
+| 13 | [Python: one set of versions that fit together](13-python-version-set.md) | 13-1, 13-2, 13-4 and 13-5 are merged with [#992](https://github.com/zazzcode/zazzles/pull/992), [#994](https://github.com/zazzcode/zazzles/pull/994), [#1000](https://github.com/zazzcode/zazzles/pull/1000), [#1002](https://github.com/zazzcode/zazzles/pull/1002) on 2026-12-30. 13-3, lockfiles, is not started |
 | 14 | [Fixed releases that do not fit today](14-fixed-releases-that-do-not-fit.md) | Built, reviewed and merged with [#1011](https://github.com/zazzcode/zazzles/pull/1011) on 2026-12-30 |
-| 15 | [The audit report shows only findings](15-report-with-findings-only.md) | 15a is merged with [#1018](https://github.com/zazzcode/zazzles/pull/1018). 15b to 15e are built, reviewed and repaired. The owner asked for it on 2026-12-30 |
+| 15 | [The audit report shows only findings](15-report-with-findings-only.md) | Merged with [#1018](https://github.com/zazzcode/zazzles/pull/1018), [#1019](https://github.com/zazzcode/zazzles/pull/1019), [#1020](https://github.com/zazzcode/zazzles/pull/1020), [#1021](https://github.com/zazzcode/zazzles/pull/1021), [#1022](https://github.com/zazzcode/zazzles/pull/1022) on 2026-12-31. The owner asked for it on 2026-12-30 |
 
 The [implementation plan](implementation-plan.md#the-specifications) lists them in the order to write
 them, with seven checkpoints. It replaces the order and the numbers of the [earlier outline](series-outline.md). The
@@ -132,25 +128,30 @@ replace the mockup of 2026-12-28 with two places to stop.
 
 ## Documents by date
 
+This list has no states. They are in the [table](#specifications).
+
 | First recorded | Document |
 | --- | --- |
-| 2026-12-30 | [04b — The plan file and the work file](04b-plan-and-work-files.md) (04b-1 and 04b-1b built, reviewed and repaired) |
-| 2026-12-30 | [15 — The audit report shows only findings](15-report-with-findings-only.md) (built, reviewed and repaired) |
-| 2026-12-30 | [14 — Fixed releases that do not fit today](14-fixed-releases-that-do-not-fit.md) (merged with [#1011](https://github.com/zazzcode/zazzles/pull/1011) on 2026-12-30) |
-| 2026-12-30 | [09b — The list of pull requests in the page](09b-pull-request-list.md) (merged with [#1013](https://github.com/zazzcode/zazzles/pull/1013) on 2026-12-30) |
-| 2026-12-30 | [05 — Two documents, one plan](05-two-documents.md) (05a built and reviewed four times) |
+| 2026-12-31 | [04a — A query for the plan](04a-plan-query.md) |
+| 2026-12-31 | [04 — The texts for the Agent](04-card-texts.md) |
+| 2026-12-30 | [04b — The plan file and the work file](04b-plan-and-work-files.md) |
+| 2026-12-30 | [15 — The audit report shows only findings](15-report-with-findings-only.md) |
+| 2026-12-30 | [14 — Fixed releases that do not fit today](14-fixed-releases-that-do-not-fit.md) |
+| 2026-12-30 | [09b — The list of pull requests in the page](09b-pull-request-list.md) |
+| 2026-12-30 | [05 — Two documents, one plan](05-two-documents.md) |
 | 2026-12-29 | [Mockups: the approved pages](mockups/README.md) |
-| 2026-12-29 | [13 — Python: one set of versions that fit together](13-python-version-set.md) (draft) |
-| 2026-12-29 | [03f — Where Audit looks for the runtime version](03f-runtime-sources.md) (draft) |
-| 2026-12-29 | [03c — One upgrade, one pull request](03c-one-upgrade-one-request.md) (03c-1 built, not reviewed) |
-| 2026-12-29 | [03d — The facts that the page is missing](03d-audit-data.md) (draft) |
-| 2026-12-29 | [03e — Which audit run a plan belongs to](03e-audit-run-identity.md) (built, not reviewed) |
-| 2026-12-29 | [09a — The page after the work](09a-page-after-the-work.md) (built, not reviewed) |
-| 2026-12-29 | [03b — The page in the owner's form](03b-page-form.md) (being built) |
-| 2026-12-28 | [01 — The record of a plan, and its order](01-plan-record-and-order.md) (merged with [#890](https://github.com/zazzcode/zazzles/pull/890) on 2026-12-29) |
-| 2026-12-28 | [02 — The record in the bundle](02-record-in-the-bundle.md) (built and reviewed; [#903](https://github.com/zazzcode/zazzles/pull/903) is marked ready and not merged) |
-| 2026-12-28 | [03 — The plan's page, stage 1](03-page-stage-1.md) (being built; draft [#928](https://github.com/zazzcode/zazzles/pull/928)) |
-| 2026-12-28 | [Implementation plan](implementation-plan.md) (a plan; four review passes taken in) |
-| 2026-12-28 | [What the plan must hold for Java](java-requirements.md) (requirements; no contract) |
-| 2026-12-28 | [Dependency remediation: use cases and objectives](use-cases-and-objectives.md) (requirements and use cases; no contract) |
-| 2026-12-27 | [Proposed outline of the series](series-outline.md) (an outline; its order is replaced by the plan) |
+| 2026-12-29 | [04 — The Agent works from the plan](04-agent-reads-the-record.md) |
+| 2026-12-29 | [13 — Python: one set of versions that fit together](13-python-version-set.md) |
+| 2026-12-29 | [03f — Where Audit looks for the runtime version](03f-runtime-sources.md) |
+| 2026-12-29 | [03c — One upgrade, one pull request](03c-one-upgrade-one-request.md) |
+| 2026-12-29 | [03d — The facts that the page is missing](03d-audit-data.md) |
+| 2026-12-29 | [03e — Which audit run a plan belongs to](03e-audit-run-identity.md) |
+| 2026-12-29 | [09a — The page after the work](09a-page-after-the-work.md) |
+| 2026-12-29 | [03b — The page in the owner's form](03b-page-form.md) |
+| 2026-12-28 | [01 — The record of a plan, and its order](01-plan-record-and-order.md) |
+| 2026-12-28 | [02 — The record in the bundle](02-record-in-the-bundle.md) |
+| 2026-12-28 | [03 — The plan's page, stage 1](03-page-stage-1.md) |
+| 2026-12-28 | [Implementation plan](implementation-plan.md) |
+| 2026-12-28 | [What the plan must hold for Java](java-requirements.md) |
+| 2026-12-28 | [Dependency remediation: use cases and objectives](use-cases-and-objectives.md) |
+| 2026-12-27 | [Proposed outline of the series](series-outline.md) |

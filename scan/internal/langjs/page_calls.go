@@ -649,7 +649,7 @@ var languageGlobals = func() map[string]bool {
 			analysispacks.JSNumber + " " + analysispacks.JSMath + " " + analysispacks.JSPromise +
 			" console process Buffer URL URLSearchParams " + analysispacks.JSDate +
 			" RegExp Map Set WeakMap Reflect Symbol Error Intl BigInt encodeURIComponent encodeURI escape require fetch " +
-			analysispacks.JSSetTimeout + " parseInt parseFloat Boolean structuredClone") {
+			analysispacks.JSSetTimeout + " parseInt parseFloat " + analysispacks.JSBoolean + " structuredClone") {
 		out[name] = true
 	}
 	return out

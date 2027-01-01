@@ -236,13 +236,14 @@ var NodeTemplateEngines = declare(lang.JavaScript, TagCode, map[string]NodeTempl
 // The call index, summary walker and page reader use the same spellings.
 // Each checks a different set of names.
 const (
-	JSJSON   = "JSON"
-	JSMath   = "Math"
-	JSDate   = "Date"
-	JSNumber = "Number"
-	JSString = "String"
-	JSObject = "Object"
-	JSArray  = "Array"
+	JSJSON    = "JSON"
+	JSMath    = "Math"
+	JSDate    = "Date"
+	JSNumber  = "Number"
+	JSString  = "String"
+	JSObject  = "Object"
+	JSArray   = "Array"
+	JSBoolean = "Boolean"
 )
 
 // JSBuiltinObject names a candidate global receiver for a method call.
@@ -253,6 +254,16 @@ type JSBuiltinObject struct{}
 var JSBuiltinObjects = declare(lang.JavaScript, tagNameResolution, map[string]JSBuiltinObject{
 	JSJSON: {}, JSMath: {}, JSDate: {}, JSNumber: {},
 	JSString: {}, JSObject: {}, JSArray: {},
+})
+
+// JSSummaryGlobal names a global a callable summary may read as a constant.
+type JSSummaryGlobal struct{}
+
+// JSSummaryGlobals supplies candidates. The reader checks bindings and
+// writes. A call on one of these objects still needs its own rule.
+var JSSummaryGlobals = declare(lang.JavaScript, tagLanguageGlobal, map[string]JSSummaryGlobal{
+	JSMath: {}, JSJSON: {}, JSNumber: {}, JSString: {}, JSBoolean: {},
+	JSArray: {}, JSObject: {}, JSDate: {}, "Infinity": {}, "NaN": {},
 })
 
 // These receiver labels must match the JavaScript call index exactly.

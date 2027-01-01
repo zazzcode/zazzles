@@ -84,6 +84,9 @@ const tagEntry Tag = "entry"
 // tagNameResolution marks names that affect which definition a reference can select.
 const tagNameResolution Tag = "name_resolution"
 
+// A language global is a name the language or runtime supplies without an import.
+const tagLanguageGlobal Tag = "language_global"
+
 // tagSetting marks a name that identifies a configuration option.
 const tagSetting Tag = "setting"
 

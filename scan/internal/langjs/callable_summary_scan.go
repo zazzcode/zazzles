@@ -266,16 +266,6 @@ func (w summaryWalker) call(n *sitter.Node) {
 	w.walk(n.ChildByFieldName("arguments"))
 }
 
-// summaryBuiltinConstants are global values a closed body may read as members
-// (Math.PI) when no module binding shadows them. Calls on them still need the
-// 1D effect table.
-var summaryBuiltinConstants = map[string]bool{
-	analysispacks.JSMath: true, analysispacks.JSJSON: true, analysispacks.JSNumber: true,
-	analysispacks.JSString: true, "Boolean": true, analysispacks.JSArray: true,
-	analysispacks.JSObject: true, analysispacks.JSDate: true, "Infinity": true,
-	"NaN": true,
-}
-
 // moduleBindingClass classifies a name that is not a callable local:
 // "constant" (a load-time value no request can reach), "imported" (an import
 // whose value may change), "mutable" (a module binding that is written,
@@ -293,7 +283,7 @@ func moduleBindingClass(s *moduleSet, m *sourceModule, at *sitter.Node, name str
 		}
 		return "mutable"
 	}
-	if summaryBuiltinConstants[name] && !shadowed(at, name, m.src) {
+	if _, listed := analysispacks.JSSummaryGlobals.Get(name); listed && !shadowed(at, name, m.src) {
 		writes := m.bindingWrites()
 		if !writes.assigned[name] && !writes.written[name] && m.funcs[name] == nil {
 			return "constant"

@@ -112,6 +112,8 @@ func expectedDeclaredCounts() map[string]int {
 
 		"python/control_flow/PythonExitCall": 4,
 
+		"python/client_module/PythonClientModule": 4,
+
 		"python/setting/PythonRegexFlag": 10,
 
 		"python/logging/PythonLogMethod": 12,
@@ -147,6 +149,7 @@ func expectedDeclaredCounts() map[string]int {
 // Only categories with a meaning across families belong here. The readers never consult this set.
 var sharedCategories = map[Tag]bool{
 	tagCallback:          true,
+	tagClientModule:      true,
 	tagContentEffect:     true,
 	tagControlFlow:       true,
 	tagIndependentResult: true,
@@ -183,6 +186,8 @@ func TestDeclaredCategories(t *testing.T) {
 		tag           Tag
 		shared, valid bool
 	}{
+		{lang.Python, tagClientModule, true, true},
+		{lang.Python, tagClientModule, false, false},
 		{lang.Python, tagControlFlow, true, true},
 		{lang.JavaScript, tagReceiverRead, true, true},
 		{lang.JavaScript, tagReceiverRead, false, false},

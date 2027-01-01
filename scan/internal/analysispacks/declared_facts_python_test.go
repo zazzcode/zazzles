@@ -287,3 +287,12 @@ func TestPythonRegexFlagRows(t *testing.T) {
 		}
 	}
 }
+
+func TestPythonClientModules(t *testing.T) {
+	checkPythonFinalNames(t, PythonClientModules, "requests httpx urllib urllib3")
+	for _, name := range []string{"Requests", "httpx2", "urllib.request", "kit.urllib", "os", "open"} {
+		if _, ok := PythonClientModules.Get(name); ok {
+			t.Errorf("accepted %q as a client module root", name)
+		}
+	}
+}

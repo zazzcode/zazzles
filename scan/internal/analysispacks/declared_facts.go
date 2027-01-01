@@ -72,6 +72,9 @@ const tagReceiverRead Tag = "receiver_read"
 // tagInput marks how a framework exposes request data to an application.
 const tagInput Tag = "input"
 
+// tagClientModule marks module roots treated as HTTP client libraries.
+const tagClientModule Tag = "client_module"
+
 // tagEntry marks names a framework uses to register or expose a handler.
 const tagEntry Tag = "entry"
 

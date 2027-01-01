@@ -99,7 +99,9 @@ langjs	code_redirect.go	moduleSet.assembleInterpreterClaims	query	the name of th
 langjs	code_redirect.go	moduleSet.assembleInterpreterClaims	redirect	the family label in claim assembly
 langjs	code_stored_links.go	moduleSet.codeLinkableColumn	type	a field in a model definition
 langjs	command_claims.go	jsRegexCall	exec	the method exec of a regular expression
+langjs	command_node.go	flow.commandCall	enabled	the recorded shell mode or a comparison with that mode
 langjs	command_node.go	flow.commandCall	options	the word in the diagnostic about the process options object
+langjs	command_node.go	flow.nodeShellOption	enabled	the shell mode returned for the option
 langjs	command_node.go	flow.nodeShellOption	exec	a word of the saved text of the gap command_shell_option_ignored
 langjs	command_node.go	jsCommandBuilder.operand	raw	a protection label
 langjs	conditional_flow.go	flow.conditional	type	the response content type in a message
@@ -149,6 +151,7 @@ langjs	document_operand_provenance.go	tracedSteps	from	origin wording in operand
 langjs	document_operand_shapes.go	operandProof.bodyValueFacts	from	origin wording in operand trace
 langjs	document_operand_shapes.go	operandProof.helperKeyFacts	at	line number in operand evidence
 langjs	document_operand_shapes.go	operandProof.helperKeyFacts	keys	object members in helper explanation
+langjs	document_operand_shapes.go	operandProof.helperKeyFacts	level	object depth in a description of the helper
 langjs	document_operand_shapes.go	operandProof.helperKeyFacts	values	object members in helper explanation
 langjs	document_operand_types.go	moduleSet.documentOperandTypes	at	call location in operand type detail
 langjs	document_operand_types.go	moduleSet.documentOperandTypes	from	equality and validation explanation
@@ -188,6 +191,7 @@ langjs	graphql_entries.go	moduleSet.graphqlFieldEntry	map	resolver dictionary no
 langjs	graphql_entries.go	moduleSet.graphqlFieldEntry	query	a GraphQL operation kind
 langjs	graphql_entries.go	moduleSet.graphqlServer	map	resolver dictionary noun
 langjs	graphql_entries.go	moduleSet.graphqlServer	options	the word in the Apollo configuration diagnostic
+langjs	graphql_entries.go	moduleSet.graphqlServer	transport	a limitation about GraphQL transport
 langjs	graphql_inputs.go	graphqlInputs	at	maximum parameter count
 langjs	graphql_inputs.go	graphqlInputs	info	the fourth resolver parameter role
 langjs	graphql_schema.go	graphqlSDL.lex	at	lexical error offset
@@ -244,6 +248,7 @@ langjs	next_practice.go	moduleSet.practiceGatedRendering	from	origin of page acc
 langjs	next_practice.go	moduleSet.practiceRouteModule	catch	exception block description
 langjs	next_practice.go	moduleSet.practiceUse	redirect	a word in the practice title
 langjs	next_practice_cache.go	practiceCacheSources	get	a read from the Next.js request context
+langjs	next_practice_config.go	practiceImageConfig	enabled	the state of an image setting in a message
 langjs	next_practice_config.go	practiceImageConfig	has	a verb in the text of a report
 langjs	next_practice_config.go	practiceImageConfig	hostname	a Next.js image pattern field and related messages
 langjs	next_practice_controls.go	practiceMessageUnenforced	http	a URL scheme
@@ -375,6 +380,7 @@ langjs	router_mounts.go	moduleSet.holdsRouters	all	the routing method for all HT
 langjs	router_mounts.go	moduleSet.readMount	all	the routing method for all HTTP verbs
 langjs	router_mounts.go	useMountCall	use	the middleware mount checked for routers
 langjs	router_objects.go	moduleSet.routeReceiver	all	the routing method for all HTTP verbs
+langjs	router_places.go	mountLimitDetail	levels	the depth of router nesting in a message
 langjs	router_places.go	mountPlace.noteOpen	at	router mount location text
 langjs	routes.go	extractFile	error	prose about a syntax error
 langjs	routes.go	routesForRegistration	HEAD	method skipped for an unverified Express receiver
@@ -444,6 +450,7 @@ langjs	xss_storage.go	flow.modelCallValue	map	storage model chain preserves rece
 langjs	xss_storage.go	flow.modelCallValue	sort	storage model chain preserves receiver model
 langjs	xss_storage.go	flow.modelCallValue	then	storage model chain preserves receiver model
 langjs	xss_storage.go	flow.modelCallValue	toJSON	a serializer on a model or model value
+langjs	xss_storage.go	flow.modelCallback	levels	the depth of callback nesting in a message
 langjs	xss_storage.go	flow.recordStorageWrite	update	the update field of a Prisma upsert
 langjs	xss_storage_links.go	moduleSet.linkStoredXSS	has	a verb in the text of a report
 langjs	xss_storage_links.go	moduleSet.linkStoredXSS	raw	a protection label

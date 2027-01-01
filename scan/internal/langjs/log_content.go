@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -189,16 +190,11 @@ func (m *sourceModule) boundOnce(n *sitter.Node) bool {
 	return len(m.nameBindings().All(n.Utf8Text(m.src))) == 1
 }
 
-// unwrittenLoggerOptions are the options of pino and winston that a line does not
-// write. Each other option has to be visibly harmless.
-var unwrittenLoggerOptions = map[string]bool{"level": true, "levels": true, "format": true, "transport": true, "transports": true, "timestamp": true,
-	"enabled": true, "silent": true, "exitOnError": true, "exceptionHandlers": true, "rejectionHandlers": true}
-
 func (m *sourceModule) harmlessLoggerOptions(n *sitter.Node) bool {
 	n = unwrapTS(n)
 	if n.Kind() == "call_expression" { // pino(pino.destination(1)) has no options
 		fn := n.ChildByFieldName("function")
-		return fn.Kind() == "member_expression" && (memberName(m, fn) == "destination" || memberName(m, fn) == "transport") &&
+		return fn.Kind() == "member_expression" && (memberName(m, fn) == "destination" || memberName(m, fn) == analysispacks.JSLogTransport) &&
 			m.imports[fn.ChildByFieldName("object").Utf8Text(m.src)].module == "pino"
 	}
 	if n.Kind() != "object" {
@@ -210,7 +206,10 @@ func (m *sourceModule) harmlessLoggerOptions(n *sitter.Node) bool {
 		if c.Kind() == "pair" {
 			name = strings.Trim(c.ChildByFieldName("key").Utf8Text(m.src), "'\"")
 		}
-		if c.Kind() != "comment" && !unwrittenLoggerOptions[name] && !m.visiblyHarmless(c, nil, 0) {
+		if c.Kind() == "comment" {
+			continue
+		}
+		if _, ok := analysispacks.JSLogOptions.Get(name); !ok && !m.visiblyHarmless(c, nil, 0) {
 			return false
 		}
 	}

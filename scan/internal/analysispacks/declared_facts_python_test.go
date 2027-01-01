@@ -232,3 +232,16 @@ func TestPythonRouteSelectors(t *testing.T) {
 		}
 	}
 }
+
+func TestPythonURLCalls(t *testing.T) {
+	checkPythonFinalNames(t, PythonURLPatterns, "django.urls.path django.urls.re_path django.conf.urls.url")
+	checkPythonFinalNames(t, PythonURLIncludes, "django.urls.include django.conf.urls.include")
+	for _, name := range []string{"path", "django.urls.Path", "django.urls.url", "django.conf.urls.path", "django.urls.path.extra", "other.urls.include", "django.urls.Include"} {
+		if _, ok := PythonURLPatterns.Get(name); ok {
+			t.Errorf("unexpected pattern %q", name)
+		}
+		if _, ok := PythonURLIncludes.Get(name); ok {
+			t.Errorf("unexpected include %q", name)
+		}
+	}
+}

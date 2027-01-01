@@ -110,6 +110,8 @@ func expectedDeclaredCounts() map[string]int {
 
 		"python/entry/PythonHTTPVerb":      7,
 		"python/entry/PythonRouteSelector": 9,
+		"python/entry/PythonURLPattern":    3,
+		"python/entry/PythonURLInclude":    2,
 
 		"python/callback/PythonCallback":       23,
 		"python/callback/PythonCallbackMethod": 1,

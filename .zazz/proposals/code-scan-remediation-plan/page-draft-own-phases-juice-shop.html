@@ -334,7 +334,7 @@ const KIND='zazzles-code-scan-phases',ref=i=>({number:i.n,kind:i.kind==='route'|
 function saved(){const phases=[];for(let n=1;n<=count;n++){const v=items.filter(i=>wave.get(i.n)===n);if(v.length)phases.push({phase:n,items:v.map(ref)})}
 return {document_type:KIND,schema_version:'draft-1',application:app,scan_sha256:scan,phases,items_without_phase:items.filter(i=>!wave.has(i.n)).length}}
 // The browser remembers every change. A file is written only after one click that chooses it.
-const fileName=app+'-phases.json',canWrite='showSaveFilePicker' in window,note=(m,ok)=>{$('auto').textContent=m;$('auto').className=ok?'saved':'unsaved'};
+const fileName='remediation-phases.json',canWrite='showSaveFilePicker' in window,note=(m,ok)=>{$('auto').textContent=m;$('auto').className=ok?'saved':'unsaved'};
 const memory=KIND+' '+app+' '+scan;let handle=null,asleep=null,asked=false,waiting=false,writing=false,ready=false;
 const json=()=>JSON.stringify(saved(),null,2)+'\n',clock=()=>new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
 function remember(){try{localStorage.setItem(memory,json());return true}catch{return false}}

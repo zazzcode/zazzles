@@ -4,7 +4,7 @@
 **Origin** the owner, 2026-12-31, [in their words](#what-the-owner-said)
 
 [Why now](#why-decide-now) · [Workflow](#the-workflow) · [Items](#1-what-one-item-is) · [Phases](#2-the-phases) · [Choose](#choose-the-first-page) · [Plan](#the-plan-the-second-page) · [Production](#each-phase-goes-to-production-alone) · [Real examples](#3-real-examples) · [Rework](#4-how-much-rework) · [Counts](#5-counts-and-checking-off) ·
-[Stacked](#6-independent-or-stacked) · [Approval](#7-how-the-owner-approves) · [Specification](#8-the-specification) · [Page](#9-the-page-and-its-files) · [Objections](#the-strongest-objections) · [Decisions](#owner-decision) · [What follows](#what-follows)
+[Stacked](#6-independent-or-stacked) · [Approval](#7-how-the-owner-approves) · [Specification](#8-the-specification) · [Page](#9-the-page-and-its-files) · [One design](#10-one-design-for-audit-and-code-scan) · [Objections](#the-strongest-objections) · [Decisions](#owner-decision) · [What follows](#what-follows)
 
 ## Why decide now?
 
@@ -213,7 +213,7 @@ Progress stands in the container of each part, such as "Backend: shared code 2 o
 
 **Recommended: choose on the page, and let it save.** The owner, 2027-01-01: no web server, and no save button either, because each change should save by itself.
 
-- **One click chooses the file,** such as `juice-shop-phases.json`. A browser does not let a page write a file before that. After it, each change in every phase is written at once. A green line says "Saved to … at …", and a yellow one says that a change is not in the file.
+- **One click chooses the file,** `remediation-phases.json`. A browser does not let a page write a file before that. After it, each change in every phase is written at once. A green line says "Saved to … at …", and a yellow one says that a change is not in the file.
 - **The browser remembers the phases and the chosen file,** so closing or reloading the page loses nothing. After a reload Chrome may ask once whether the page may write to the file again. Two tabs with the same plan follow each other.
 - **The place is `.zazzles/plans/scan/` in the target application** (owner, 2027-01-01), because a plan goes on through several runs. See [where the files lie](#where-the-files-lie).
 - **The owner chooses that folder once,** because a page cannot do it alone. The page shows the full path to copy.
@@ -287,8 +287,31 @@ The owner, 2027-01-01: the plan spans several runs, so it gets a folder of its o
 - **Warning for a public repository:** the plan names weaknesses that are not repaired yet. The Agent says so before the first commit of a plan, and waits for a yes. Who does not want it in Git adds the line `.zazzles/plans/` to the `.gitignore` of the application.
 - **Saving is not committing.** The page writes the file, and the Agent commits it when the owner gives the phases to it. Only the Agent that leads the work writes the work file, never the pull request of an item. Otherwise each of them changes the same file, and they conflict.
 - **The phases must survive a new scan.** The saved id of a route changes when its file is edited, so ids alone are not enough. Go connects an item by what it is: method and path, or the function and its file, and the kind of weakness. What is gone is checked off. What Go cannot connect is shown to the owner and never dropped. The page in the draft cannot do this yet: it refuses phases of another scan.
-- **For Audit this is a change of its own.** Its plan lies beside its report today, and that is merged. Until then only Code Scan uses `.zazzles/plans/`.
-- **One file for the progress, in both plans** (owner, 2027-01-01). For Audit it is there already: [`remediation-work.json`](../../docs/audit/guides/remediation-plan.md#two-files-behind-the-page) has the state, address and tests of each pull request, apart from `remediation-plan.json`. But the same states can also be written into the HTML page. That second way goes away: the Agent changes only the work file, and Go draws the page from it. The list in the page stays as a copy to read.
+- **For Audit the folder is a change of its own.** Its plan lies beside its report today, and that is merged.
+- **One file for the progress, in both plans** (owner, 2027-01-01). For Audit it is there already: [`remediation-work.json`](../../docs/audit/guides/remediation-plan.md#two-files-behind-the-page) has the state, address and tests of each pull request, apart from `remediation-plan.json`. But the same states can also be written into the HTML page. That second way goes away: the Agent changes only the work file, and Go draws the page from it. The list in the page stays as a copy to read. This replaces the decision of 2026-12-30 that a person can change the list in the page.
+
+## 10. One design for Audit and Code Scan
+
+The owner, 2027-01-01: plan data and progress should work in a similar way for both. So there is one design, and each tool fills it with its own facts. Audit has most of it today. Code Scan takes it over and does not build a second one.
+
+| File in the folder of the plan | Who writes it | Audit | Code Scan |
+|---|---|---|---|
+| `remediation-phases.json`: what the owner chose | The page | Not needed: the plan has its order, and a choice between two options is made by merging | The phases |
+| `remediation-plan.json`: what to do | Go | Exists | New, with the same frame |
+| `remediation-work.json`: what became of it | The Agent that leads the work | Format exists. The Agent does not write it yet | The same format |
+| `remediation-plan.html`: the view | Go, from the files above | Exists | New, from the same page parts |
+
+**The same for both:**
+
+1. **One direction.** Choice, then plan, then work, then page. Nobody edits the page, and nothing is read back from it, except the phases that it saves as their own file.
+2. **One format for the work.** Each planned pull request is one entry with the same states (planned, open, ready, merged, closed, not made), address, tests and note. An item of Code Scan has two entries: its specification and its fix.
+3. **One reader in Go** checks the work file for both, and one set of words and colors shows the states.
+4. **One way to ask.** The Agent gets the plan through a query with the same form of answer, and not from the file or the page.
+5. **One way to go on after a new run.** Today a work file belongs to exactly one plan file, by its SHA-256, and a new audit leaves it behind. A plan that spans several runs needs more: Go makes the new plan, names the plan before it, and carries over what is done. What it cannot connect is shown. The Agent never copies states by hand.
+
+**Different, because the facts are different:** what an item is (a package change, or a route with its findings), how the order comes about (from the lockfile, or from the owner), and how a result is proven (a new audit, or a new scan).
+
+**Order of the work:** first the Agent reads and writes the dependency plan. Then point 5 and the folder `.zazzles/plans/` are built once, for both. Then Code Scan adds its items and phases. A part is moved to shared code when the second tool needs it, and not before.
 
 ## The strongest objections
 
@@ -317,6 +340,7 @@ The owner, 2027-01-01: "I like what we have." So the last open points take the r
 | 9 | Where does the suggestion put things with only Review items? | Accepted with the merge of this proposal: last |
 | 10 | How are the parts of a repository separated? | The owner's direction: backend, frontend and each service alone. Recommended: the nearest folder with a package file, and browser pages apart from the server |
 | 11 | Where do the plans lie? | The owner's direction: `.zazzles/plans/`, for Code Scan and for Audit, and kept in Git |
+| 12 | Do Audit and Code Scan work the same way? | The owner's direction: yes. One design, one format for the work, one reader |
 
 ## What follows
 

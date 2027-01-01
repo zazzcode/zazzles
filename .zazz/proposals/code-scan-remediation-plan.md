@@ -51,7 +51,7 @@ On the same day the owner worked on this in two sessions. This text joins both d
 
 ## 1. What one item is
 
-An item is one box on the page, with a specification and a fix. **Each finding belongs to exactly one item.** Code Scan already gives each finding one home, for its report and for the work packets of the Agent. The plan takes the same homes, so the three never differ:
+An item is one box on the page, with a specification and a fix. **Each finding belongs to exactly one item.** Code Scan already gives each finding one home, for its report and for the work packets of the Agent. The plan takes the same homes, with one exception below:
 
 | The home of the finding | The item |
 |---|---|
@@ -62,10 +62,12 @@ An item is one box on the page, with a specification and a fix. **Each finding b
 
 **One exception:** a route has only Poor practice to repair, and another route repairs something confirmed in the same file. Then the Poor practice goes to the first such route, in the order of file and line, and it tests both. Review items never move. So the first route still has an item for its own Review items, if it has any.
 
+**One line that many routes reach is one finding.** In juice-shop one shared function has 116 records in the scan, one for each route, but only 3 places in the code. So the owner reads three rows and not 116.
+
 The items come from the scan alone. So moving a route to another phase never changes what is in an item.
 
-- **Every Review item gets an answer.** The Agent looks into the code. When the problem is real, it repairs it. When it is not, the specification says why with file and line, and a test holds that protection. When only the owner can know, it asks.
-- **The same protection is missing in many routes:** the plan can offer one protection for all of them, such as one check in front of `/admin`. It is an item without findings of its own, and the routes stand on it. The owner takes it by putting it into a phase. After the next scan, each route that it protects is checked off, and the others stay. So no finding ever changes its item. In the samples this comes up twice: 4 routes of juice-shop and 5 of vuln-symfony.
+- **Every Review item gets an answer.** The Agent looks into the code. When the problem is real, it repairs it. When it is not, the specification says why with file and line, and a test holds that protection. When nothing else of the item is repaired, that test comes into the pull request of the specification, after the owner's yes. When only the owner can know, it asks.
+- **The same protection is missing in many routes:** the plan can offer one protection for all of them, such as one check in front of `/admin`. It is an item without findings of its own, and the routes stand on it. The owner takes it by putting it into a phase. After the next scan, each route that it protects is checked off, and the others stay open in their own items. So no finding ever changes its item. The protection itself is checked off when its fix is merged and that scan has run. One that the owner does not take is an offer, and no open work. In the samples this comes up twice: 4 routes of juice-shop and 5 of vuln-symfony.
 - **One commit for each repair,** so the owner can ask to drop one. 25 of the 195 items in the samples need several kinds of repair.
 - **Nothing else changes.** No cleaning up beside the repairs.
 
@@ -94,7 +96,7 @@ The [first draft](../specifications/initiatives/scan-remediation/mockups/first-d
 
 ### The suggestion
 
-Counted on 2027-01-01 in the 11 published scans that have findings and are not compressed (`docs/samples/*/findings.json` at `cffd40a5f`): 290 findings to repair, 737 entry points.
+Counted on 2027-01-01 in the 11 published scans that have findings and are not compressed (`docs/samples/*/findings.json` at `cffd40a5f`): 290 findings to repair at 251 places, 737 entry points.
 
 | Phase | What | Items |
 |---|---|---:|
@@ -113,7 +115,7 @@ Go draws it from the plan and the phases, in the form of the dependency plan. Th
 
 1. **Specifications:** all at the same time, because a specification changes no code. A route on shared code of an earlier phase starts after the scan of that phase, which may have cleared it.
 2. **Fixes that stand alone:** at the same time. Each starts when its own specification has the owner's yes.
-3. **Fixes on top of shared code** of the same phase. Each waits for the fix that it names.
+3. **Fixes on top of another fix** of the same phase. Each waits for the one that it names.
 4. **Release and scan again,** with the number of routes that are left.
 
 What Go checks: each item is in one phase at most, and an item without a phase is listed, never lost. When a route comes before its shared code, the plan says that the route is not finished before that. The owner may still want it so.
@@ -127,7 +129,7 @@ The owner, 2026-12-31: repaired routes and middleware "can move to production mo
 1. **Each fix can be released alone.** It passes all tests on the main branch of its day, and needs no other item that is not merged.
 2. **A phase is a release, not a big pull request.** Its items are merged one by one. When one is not ready, the others are released without it, and the owner moves it to the next phase on the page. Its pull requests and answers go with it.
 3. **A phase is as small as what the owner can review, and watch after the release.** A shared function with many routes is best a phase of its own.
-4. **Some repairs need two releases,** such as new password hashes: first the code reads both forms, later the old form goes. The specification says so. The item then has a second fix, and is not checked off before that one is merged too. The page shows it in the next phase, so nobody forgets it.
+4. **Some repairs need two releases,** such as new password hashes: first the code reads both forms, later the old form goes. The specification says so. The item then has a second fix, and is not checked off before that one is merged too. The page shows it in the next phase, and after the last one in a list of its own. The plan is not finished, and no next plan is made, before it is merged or the owner drops it.
 5. **One full scan for each phase,** not for each item, because a full scan costs model requests. In between, only a route whose code changed is [scanned alone](../../docs/scan/running-scans.md#rescan-one-caller-during-a-repair).
 6. **The owner can change later phases at any time.** Go draws the page again. Only an item whose fix is merged stays where it is.
 7. **Browser work does not wait for server work.** Both run at the same time, unless a repair changes what goes between them, such as a cookie or the form of an answer. The specification then says so.
@@ -176,7 +178,7 @@ juice-shop, as in the draft of the page:
 | With only Poor practice | 1 | 0 |
 | With only Review items | 78 | 5 |
 | With no open finding | 68 | 4 |
-| Review items to investigate | 298 | 14 |
+| Review items to investigate | 166 | 14 |
 
 - **One colored container for each part.** Its heading names the kinds of entry points that it has: HTTP routes, GraphQL resolvers, gRPC methods, browser components, browser events.
 - Each entry point counts once, by its worst result, also through shared code. Review items are findings, so one entry point can have several.
@@ -199,29 +201,29 @@ Checked on 2026-12-31 in the 7 of the 11 samples whose source was at hand: juice
 
 | Settled as | When |
 |---|---|
-| **Repaired** | The fix is merged, and a later scan read that place and no longer finds it |
+| **Repaired** | The fix is merged, and a later scan read that place and no longer finds it. The fix can be that of a protection in front of the route |
 | **Cleared by another item** | Shared code or a protection that it runs through was repaired, and a later scan read the place and no longer finds it |
-| **Not real** | The specification says why, with file and line. The scan may still name it |
+| **Not real** | The specification says why, with file and line, and has the owner's yes. The scan may still name it |
 | **No repair** | The owner said so, with a reason, such as example code |
 
 - **"Left open" settles nothing.** The owner postponed it. So the item and its route stay open, and the page says "3 of 4 settled, 1 left open". The plan can end with such items, and the next plan begins with them.
 - **Go works this out** from the answers, the merged fixes and the scans. Nobody writes "done" by hand.
 - **A route is checked off** when all items that it runs through are checked off, also the shared ones.
-- **Missing is not repaired.** When a route or function is not there any more, perhaps renamed, the page says "not connected", and a person looks.
+- **Missing is not repaired.** When the weak line was edited, moved or reached by a renamed route, the page says "unclear". The Agent then looks and says what it is, with file and line.
 - Until the next scan the page says "merged, not scanned again". So nothing looks repaired only because somebody merged something.
 - "With no open finding" does not say that a route is safe.
 
-Progress stands in the container of each part, such as "Backend: shared code 2 of 3, HTTP routes 9 of 36, Review items 30 of 298".
+Progress stands in the container of each part, such as "Backend: shared code 2 of 3, HTTP routes 9 of 36, Review items 30 of 166".
 
 ## 6. Independent or stacked
 
 | Case | Label |
 |---|---|
 | Two items with their own code | **Independent** |
-| A route that has a finding in shared code which another item repairs | **Stacked** on that item |
-| Two items that change the same function | **Stacked** |
+| A route that has a finding in shared code which another item repairs | **Stacked** on that item. In another phase the route is not finished before it |
+| Two items that change the same function | **Stacked** when they are in the same phase, one after another, shared code first |
 
-- The owner's guess holds in the samples: when everything is done at once, **10 are stacked and the other 185 are independent.** In juice-shop, for example, four routes are written inside `configureApp`, which item 1 repairs. This is about different items. Inside an item the fix always stands on its specification.
+- The owner's guess holds in the samples: when everything is done at once, **10 are stacked and the other 185 are independent.** In juice-shop, for example, four routes are written inside `configureApp`, which item 1 repairs. They do not run through it, so none of them waits for it in another phase. This is about different items. Inside an item the fix always stands on its specification.
 - **The branches of a stacked item:** its specification is merged first, because it changes no code. Then its fix stands on one branch alone, the fix of the shared code.
 - Items in one file that change different functions are independent. The Agent merges the chosen ones in a trial, and stacks them only when they conflict.
 - An item that is not picked yet never blocks another. The specification of the route then says what stays open in the shared code.
@@ -248,7 +250,7 @@ Progress stands in the container of each part, such as "Backend: shared code 2 o
 - **Everything is checked, in the page and again in Go.** A file of another plan, an unknown item or an item in two phases is refused as a whole, and the file is not changed.
 - **Copying a text, or numbers in the chat, works too.**
 
-If the code of a chosen item changed since the last scan, the Agent first [scans that route alone](../../docs/scan/running-scans.md#rescan-one-caller-during-a-repair). The result goes into the work file, and the plan stays the same.
+If the code of a chosen item changed since the last scan, the Agent first [scans that route alone](../../docs/scan/running-scans.md#rescan-one-caller-during-a-repair). For shared code it scans a route that runs through it. The result goes into the work file, and the plan stays the same.
 
 This is a difference on purpose: for dependencies the [work does not wait for a decision](../standards/remediation-plan-page.md#a-decision). That rule stays there.
 
@@ -277,9 +279,9 @@ The Agent writes it before any code, as a Markdown file of at most one page, in 
 - **What it costs:** two merges for each item, 390 instead of 195 for the repairs in the samples, and one for each item with only Review items. A specification is at most one page.
 - **Rejected:** one pull request with the specification as its first commit. When the approach is wrong, the code was written for nothing.
 - **When the specification changes after the fix exists,** the Agent carries the change into the fix and tests it again.
-- **When nothing has to be repaired,** the specification says why, and there is no second pull request.
+- **When nothing has to be repaired,** the specification says why, and there is no second pull request. A test that is missing comes into the first one, after the owner's yes.
 
-**The code waits for the owner's yes** (owner, 2026-12-31: "Yes, wait"), for each route alone. The Agent writes the specifications of all chosen routes first, so the owner can read them in one go, and no route waits for another.
+**The code waits for the owner's yes** (owner, 2026-12-31: "Yes, wait"), for each route alone. The Agent writes the specifications of one phase first, so the owner can read them in one go, and no route waits for another.
 
 ### Links on the page
 
@@ -322,7 +324,7 @@ The owner, 2027-01-01: the plan spans several runs, so it gets a folder of its o
 - **Git keeps `.zazzles/plans/`** (owner, 2027-01-01). So the team and the Agents in other worktrees see the same plan, and its history stays. The setup of the Agent ignores `runs/` and not `plans/`, so nothing has to change there.
 - **Warning for a public repository:** the plan names weaknesses that are not repaired yet. So do the specifications. The Agent says so before the first commit of a plan, and waits for a yes. Who does not want the plan in Git adds the line `.zazzles/plans/` to the `.gitignore` of the application. A team can also [keep its designs in a private place](../../docs/remediation/shared/before-a-change.md#write-a-design-for-a-large-change).
 - **Saving is not committing.** The page writes the file, and the Agent commits it when the owner gives the phases to it. Only the Agent that leads the work writes the work file, never the pull request of an item. Otherwise each of them changes the same file, and they conflict.
-- **One plan for several scans.** The saved id of a route changes when its file is edited, so ids alone are not enough. Go connects a new scan with the plan by what an item is: method and path, or the function and its file, and the kind of weakness. Names repeat: in juice-shop 18 names stand for 46 entry points. What Go cannot connect is shown and never dropped. A finding that is new since the plan stands in a list of its own, and comes into the next plan. Several entry points with one name are looked at together: one counts as repaired only when none of that name still has such a finding.
+- **One plan for several scans.** The saved id of a route changes when its file is edited, so ids alone are not enough. Go looks for each finding of the plan in the new scan by its kind, its file, the weak code itself and the name of the route, and never by the line. What is missing counts as gone only when no new finding could be the same one. Everything else is called unclear and looked at. Tried with the 251 places of the samples: whatever was still weak was never called gone. A finding that is new since the plan stands in a list of its own, and comes into the next plan.
 - **The plan is merged before the work begins.** One small pull request has the plan and the phases. From then on every checkout has them.
 - **One pull request for each phase carries the progress.** The Agent that leads the work opens it when the phase starts, and writes each step there. So the pull requests of the items never change the same file. The index of the specifications goes the same way. During the phase the team reads the progress there, and an Agent in another worktree gets its item from the leading one.
 - **It is merged last,** after the release and the scan. So the result of the scan is in it, also for the last phase.
@@ -345,10 +347,10 @@ The owner, 2027-01-01: plan data and progress should work in a similar way for b
 **The same for both:**
 
 1. **One direction.** Choice, then plan, then work, then page. Nobody edits the page, and nothing is read back from it, except the phases that it saves as their own file.
-2. **One form for a pull request.** Each planned one is one entry with the same states (planned, open, ready, merged, closed, not made), address, tests and note. An item of Code Scan has two entries, its specification and its fix. Beside them stand the owner's yes, the answers and the decisions, which Audit does not need. So the file around the entries is one of its own. A specification has no tests, so it is never "ready": the yes stands in its place.
+2. **One form for a pull request.** Each planned one is one entry with the same states (planned, open, ready, merged, closed, not made), address, tests and note. An item of Code Scan has two entries, its specification and its fix, and a third one for a second release. Beside them stand the owner's yes, the answers and the decisions, which Audit does not need. So the file around the entries is one of its own. A specification has no tests, so it is never "ready": the yes stands in its place.
 3. **One reader in Go** checks these entries for both, and one set of words and colors shows the states.
 4. **One way to ask.** The Agent gets the plan through a query with the same form of answer, and not from the file or the page.
-5. **One way to connect a new run with the work so far.** Go connects by what an item is, and the Agent never copies states by hand. What cannot be connected is shown. What happens next differs:
+5. **One way to connect a new run with the work so far.** Go connects by what an item or a finding is, and the Agent never copies states by hand. What stays unclear is shown. What happens next differs:
    - **Audit makes a new plan with each run,** because versions and advisories change every day. Today the work file belongs to one plan file, by its SHA-256, and a new audit leaves it behind. Go must carry over what is done.
    - **Code Scan keeps its plan** until the last phase is done, and the new scan only adds to the work file. So the owner sees the progress on the page that they know.
 

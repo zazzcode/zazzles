@@ -45,6 +45,12 @@ Preserve that behavior even when a runtime library differs.
 | `has` | Handle the call without a source |
 | `keys`, `values`, `entries`, `toString`, `forEach`, `getSetCookie` | Read an iterable without a field |
 
+`scan/internal/langjs` owns the JS/TS syntax. The `value` and
+handled flag from `flow.webCall` stay in that package. The reader
+uses `analysis.Dependency`, `analysis.Evidence` and `analysis.Gap`
+for sources, transfers and gaps. The pipeline still passes the
+JS/TS report (`*analysis.AnalysisReport`) to `parse.Assemble`.
+
 - Extract the call branch of the 128-line `flow.webValue` as
   `flow.webCall` under the [function size rule](../../../standards/code-structure.md#2-file-size-thresholds).
   Preserve the guards, import and shadow checks, property text,

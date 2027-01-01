@@ -622,3 +622,34 @@ var PythonHTTPVerbs = declare(lang.Python, tagEntry, map[string]PythonHTTPVerb{
 	"HEAD":    5,
 	"OPTIONS": 6,
 })
+
+// PythonRouteSelector names a Python route registration attribute.
+// The static and generated walks decide which forms apply at each site.
+type PythonRouteSelector struct{}
+
+const (
+	// PythonRouteGet selects a GET handler.
+	PythonRouteGet = "get"
+	// PythonRoutePost selects a POST handler.
+	PythonRoutePost = "post"
+	// PythonRoutePut selects a PUT handler.
+	PythonRoutePut = "put"
+	// PythonRoutePatch selects a PATCH handler.
+	PythonRoutePatch = "patch"
+	// PythonRouteDelete selects a DELETE handler.
+	PythonRouteDelete = "delete"
+	// PythonRouteOptions selects an OPTIONS handler.
+	PythonRouteOptions = "options"
+	// PythonRouteHead selects a HEAD handler.
+	PythonRouteHead = "head"
+	// PythonRouteDecorator takes explicit methods or defaults to GET.
+	PythonRouteDecorator = "route"
+	// PythonRouteAddURLRule can register a handler in the third positional slot.
+	PythonRouteAddURLRule = "add_url_rule"
+)
+
+var pythonRouteSelectors = declare(lang.Python, tagEntry, map[string]PythonRouteSelector{
+	PythonRouteGet: {}, PythonRoutePost: {}, PythonRoutePut: {},
+	PythonRoutePatch: {}, PythonRouteDelete: {}, PythonRouteOptions: {}, PythonRouteHead: {},
+	PythonRouteDecorator: {}, PythonRouteAddURLRule: {},
+})

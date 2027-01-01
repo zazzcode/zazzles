@@ -698,29 +698,56 @@ langphp	values.go	phpFullGap	to	the limit on how many steps of a value can be ke
 langphp	xss.go	phpFlow.recordXSS	context	the output context in an explanation of a source transformation
 langphp	xss.go	phpFlow.recordXSS	server	the entry kind recorded for server rendering
 langphp	xss.go	phpFlow.recordXSS	text	the description of HTML text as a rendering position
+langpy	calls.go	pythonFlow.call	get	Reads the WSGI environment or a value from a mapping
+langpy	command.go	pythonFlow.commandCall	options	Message about positional process arguments
 langpy	command.go	pythonFlow.supportedCommandGap	decode	Conversion of subprocess output
 langpy	configured_logging.go	pythonFlow.configuredLimit	log	the record described in the work limit message
 langpy	configured_logging.go	pythonFlow.configuredRole	log	the record described in the message about the number of uses
 langpy	configured_logging.go	pythonFlow.configuredUnfollowed	log	the record described in the message about an unfollowed function
+langpy	constant_tables.go	pyLookupParts	get	Looks up a value in a constant table
+langpy	constant_tables.go	pyTableRead	get	Reads an item from a constant table
 langpy	deserialization.go	pythonFlow.isDeserializationTransfer	decode	A transfer of content from a stream or a buffer
 langpy	dynamic_mutations.go	pythonSet.indexStaticMutations	remove	Removal from a collection
+langpy	dynamic_registrations.go	pythonSet.dynamicRouteEntries	route	Operation label for generated route discovery
 langpy	dynamic_registrations.go	pythonStatic.registration	GET	Default method for a generated route or add_url_rule registration
+langpy	entry_adapters.go	pythonSet.adapterEntries	route	Operation label for route registration discovery
 langpy	entry_adapters.go	pythonStatic.adapterCall	DELETE	Falcon adapter selects the on_delete handler
 langpy	entry_adapters.go	pythonStatic.adapterCall	GET	aiohttp, Django and Pyramid route label, Bottle default and Falcon on_get handler
 langpy	entry_adapters.go	pythonStatic.adapterCall	PATCH	Falcon adapter selects the on_patch handler
 langpy	entry_adapters.go	pythonStatic.adapterCall	POST	aiohttp, Django and Pyramid route label and Falcon on_post handler
 langpy	entry_adapters.go	pythonStatic.adapterCall	PUT	Falcon adapter selects the on_put handler
+langpy	entry_adapters.go	pythonStatic.adapterCall	post	Suffix of the qualified aiohttp constructor selects the POST label
+langpy	entry_adapters.go	pythonStatic.adapterCall	route	Message about an unexpanded Django URL pattern
+langpy	general_routes.go	generalRoute	route	Messages about a route known only by shape or an inherited handler
+langpy	http_clients.go	clientMethods	delete	URL argument position on an HTTP client
+langpy	http_clients.go	clientMethods	get	URL argument position on an HTTP client
+langpy	http_clients.go	clientMethods	head	URL argument position on an HTTP client
 langpy	http_clients.go	clientMethods	open	the method of an HTTP client that takes a URL in its first argument
+langpy	http_clients.go	clientMethods	options	URL argument position on an HTTP client
+langpy	http_clients.go	clientMethods	patch	URL argument position on an HTTP client
+langpy	http_clients.go	clientMethods	post	URL argument position on an HTTP client
+langpy	http_clients.go	clientMethods	put	URL argument position on an HTTP client
+langpy	http_clients.go	pythonFlow.outbound	delete	Outgoing method on requests or httpx
+langpy	http_clients.go	pythonFlow.outbound	get	Outgoing method on requests or httpx
+langpy	http_clients.go	pythonFlow.outbound	head	Outgoing method on requests or httpx
+langpy	http_clients.go	pythonFlow.outbound	patch	Outgoing method on requests or httpx
+langpy	http_clients.go	pythonFlow.outbound	post	Outgoing method on requests or httpx
+langpy	http_clients.go	pythonFlow.outbound	put	Outgoing method on requests or httpx
 langpy	http_clients.go	standardModules	copy	The standard library module
 langpy	http_clients.go	standardModules	trace	the Python standard library module
 langpy	input_facts.go	pythonInputOrigin	GET	Request query collection
 langpy	input_facts.go	pythonInputOrigin	POST	Request form collection
+langpy	logging.go	pyWholeRequestPart	get	Request query collection
+langpy	logging.go	pyWholeRequestPart	post	Request body collection
 langpy	logging.go	pythonFlow.log	log	the record described in the dependency limit message
 langpy	named_templates.go	pyWholeTags	load	A template tag
+langpy	path.go	pythonFlow.pathOperation	delete	Saved file operation for remove and unlink
 langpy	path.go	pythonFlow.recordTarFilter	filter	the keyword argument of a tar extraction call
 langpy	path.go	pythonFlow.sendRoot	send_from_directory	The text of a gap
 langpy	path_guards.go	pyMutatingCollectionMethods	remove	Removal from a collection
 langpy	routes.go	pythonSet.routeEntries	GET	Default method of a route decorator on a function
+langpy	routes.go	pythonSet.routeEntries	add_url_rule	Message for an unresolved Flask registration
+langpy	routes.go	pythonSet.routeEntries	route	Discovery label and messages for missing or nonliteral paths
 langpy	validation.go	pythonFlow.validationClaim	max	a form validation bound
 langpy	validation.go	pythonFlow.validationClaim	min	a form validation bound
 langpy	validation.go	pythonSet.formPolicies	GET	Default method of an HTML form
@@ -734,6 +761,7 @@ langpy	wsgi_tables.go	wsgiCallback.compare	map	the WSGI table reference for the 
 langpy	wsgi_tables.go	wsgiCallback.item	map	the WSGI table reference for the mapping itself
 langpy	wsgi_tables.go	wsgiCallback.variable	map	the WSGI table reference for the mapping itself
 langpy	wsgi_walk.go	wsgiCallback.call	copy	A copy of an environment mapping
+langpy	wsgi_walk.go	wsgiCallback.call	get	Reads an environment value or a mapping item
 parse	command_completeness.go	FinishOperandPaths	path	a path in the explanation of unresolved transfers
 parse	command_completeness.go	FinishOperandPaths	raw	a protection label
 parse	command_completeness.go	commandScope	path	a path in the description of the command check

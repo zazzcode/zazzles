@@ -745,3 +745,20 @@ var PythonPlainBaseModules = declare(lang.Python, tagNameResolution, map[string]
 	"enum":            {},
 	pythonDataclasses: {},
 })
+
+// PythonRegexFlag is the letter the reader appends for one regular expression option.
+type PythonRegexFlag string
+
+// PythonRegexFlags maps each written flag name to its letter before any flags are combined.
+var PythonRegexFlags = declare(lang.Python, tagSetting, map[string]PythonRegexFlag{
+	"re.I":          "i",
+	"re.IGNORECASE": "i",
+	"re.X":          "x",
+	"re.VERBOSE":    "x",
+	"re.A":          "a",
+	"re.ASCII":      "a",
+	"re.S":          "s",
+	"re.DOTALL":     "s",
+	"re.M":          "m",
+	"re.MULTILINE":  "m",
+})

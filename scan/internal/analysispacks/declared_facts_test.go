@@ -108,6 +108,8 @@ func expectedDeclaredCounts() map[string]int {
 
 		"python/control_flow/PythonExitCall": 4,
 
+		"python/setting/PythonRegexFlag": 10,
+
 		"python/logging/PythonLogMethod": 12,
 		"python/logging/PythonLogOption": 3,
 

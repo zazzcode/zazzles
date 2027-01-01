@@ -3,6 +3,7 @@ package codescan
 import (
 	"encoding/json"
 	"errors"
+	"path"
 	"slices"
 	"strings"
 
@@ -79,6 +80,9 @@ func index(r report) (i reportIndex, err error) {
 		return i, err
 	}
 	if err := validateFunctions(r); err != nil {
+		return i, err
+	}
+	if err := validatePackageFolders(r.PackageFolders); err != nil {
 		return i, err
 	}
 	matches := map[[2]string]int{}
@@ -402,4 +406,16 @@ func formRoute(e entry) bool {
 func originChecked(u scanUse) bool {
 	return slices.ContainsFunc(u.Assessment.Resolutions, func(r savedResolution) bool { return r.Question == "resolve_function_origin" }) ||
 		strings.HasPrefix(u.Assessment.Reason, "Not reachable from outside")
+}
+
+func validatePackageFolders(folders []string) error {
+	for i, folder := range folders {
+		if !(folder == "." || safePath(folder) && path.Clean(folder) == folder) {
+			return errors.New("invalid_schema: package_folders must contain clean relative paths or \".\"")
+		}
+		if i > 0 && folders[i-1] >= folder {
+			return errors.New("invalid_schema: package_folders must be unique and sorted")
+		}
+	}
+	return nil
 }

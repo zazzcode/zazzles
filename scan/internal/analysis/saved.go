@@ -93,7 +93,22 @@ func ValidateSaved(r *AnalysisReport) error {
 	if err := ValidateFunctions(r); err != nil {
 		return err
 	}
+	if err := validatePackageFolders(r.PackageFolders); err != nil {
+		return err
+	}
 	return validateSavedSharedCode(r)
+}
+
+func validatePackageFolders(folders []string) error {
+	for i, folder := range folders {
+		if !ValidApplicationRoot(folder) {
+			return fmt.Errorf("package_folders[%d]: must be a clean relative path or \".\"", i)
+		}
+		if i > 0 && folders[i-1] >= folder {
+			return fmt.Errorf("package_folders[%d]: must be unique and sorted", i)
+		}
+	}
+	return nil
 }
 
 func validateSavedCatalog(c EntryCatalog) error {

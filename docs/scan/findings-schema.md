@@ -529,6 +529,18 @@ A use of a log call can have `sensitive_field_entries`: the entries of the list
 that found its fields, such as `*token`. It is absent when the place decided,
 such as the `Authorization` header, or when a whole request body is logged.
 
+### Package folders
+
+The top-level `package_folders` array is optional. A report from a build before
+this field omits it; a fresh scan writes an array (empty when no package file is
+present) of sorted, unique, clean root-relative POSIX folder paths (`"."` for the
+scanned root itself). Each listed folder contains at least one regular file from
+the closed set `package.json`, `pyproject.toml`, `setup.py`, `requirements.txt`,
+`Pipfile`, `composer.json`, `pom.xml`, `build.gradle`, `build.gradle.kts` or
+`go.mod`, outside directories skipped by the scan walk. Both saved-report
+readers refuse `null`, unsorted or duplicate entries, and paths that are not
+clean relative folders.
+
 An assessment outcome of `needs_evidence` can present as Review or as a
 source-backed `poor_practice`. Deterministic practice needs recorded support,
 such as an interpolated query construction, a credential-bearing logging

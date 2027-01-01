@@ -76,6 +76,10 @@ type Result struct {
 	Unsupported int
 	// SkippedDirs are the directories that were not descended into, sorted.
 	SkippedDirs []string
+	// PackageFolders are the relative folders under Root that contain a
+	// package file (such as package.json or go.mod), sorted and unique, with
+	// "." for Root itself. Always non-nil when produced by Walk.
+	PackageFolders []string
 }
 
 // Walk returns the supported source files under root.
@@ -91,9 +95,10 @@ func Walk(root string, opts Options) (*Result, error) {
 		skip[dir] = struct{}{}
 	}
 
-	result := &Result{Root: root, ByLanguage: map[lang.Language]int{}}
+	result := &Result{Root: root, ByLanguage: map[lang.Language]int{}, PackageFolders: []string{}}
 	var artifacts []string
 	composers := map[string]bool{}
+	packageFolders := map[string]bool{}
 
 	var observed *walkObservations
 	if opts.Inputs != nil {
@@ -146,6 +151,12 @@ func Walk(root string, opts Options) (*Result, error) {
 			}
 			return nil
 		}
+		if packageFileName(entry.Name()) {
+			dir := filepath.ToSlash(filepath.Dir(rel))
+			if analysis.ValidApplicationRoot(dir) {
+				packageFolders[dir] = true
+			}
+		}
 		result.Examined++
 		info, err := entry.Info()
 		if err != nil {
@@ -183,10 +194,14 @@ func Walk(root string, opts Options) (*Result, error) {
 		}
 	}
 
+	for dir := range packageFolders {
+		result.PackageFolders = append(result.PackageFolders, dir)
+	}
 	sort.Slice(result.Files, func(i, j int) bool { return result.Files[i].Path < result.Files[j].Path })
 	sort.Strings(result.SkippedDirs)
 	sort.Strings(result.Deploy)
 	sort.Strings(result.Unread)
+	sort.Strings(result.PackageFolders)
 	return result, nil
 }
 
@@ -325,6 +340,17 @@ func projectConfig(rel string) bool {
 func configFileName(base string) bool {
 	switch base {
 	case ".env", ".env.local", ".env.prod", ".env.prod.local", "framework.yaml", "web_profiler.yaml":
+		return true
+	}
+	return false
+}
+
+// packageFileName is the closed list of package manifest files across all
+// supported ecosystems that mark a folder as a package root.
+func packageFileName(base string) bool {
+	switch base {
+	case "package.json", "pyproject.toml", "setup.py", "requirements.txt", "Pipfile",
+		"composer.json", "pom.xml", "build.gradle", "build.gradle.kts", "go.mod":
 		return true
 	}
 	return false

@@ -70,7 +70,7 @@ func nativeNonNullIfPresent(t reflect.Type, key string) bool {
 	case reflect.TypeFor[loggingWitness](), reflect.TypeFor[loggingArgument](), reflect.TypeFor[loggingInput]():
 		return true
 	case reflect.TypeFor[report]():
-		return oneOf(key, "findings", "shared_code", "sensitive_fields", "applications", "functions")
+		return oneOf(key, "findings", "shared_code", "sensitive_fields", "applications", "functions", "package_folders")
 	case reflect.TypeFor[scanUse]():
 		return oneOf(key, "sensitive_field_entries", "setting_scope", "function_id")
 	case reflect.TypeFor[savedEnclosingFunction]():

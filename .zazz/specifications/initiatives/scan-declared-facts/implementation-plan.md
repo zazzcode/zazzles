@@ -457,6 +457,29 @@ The eight names also used in callback checks keep both roles.
 the JavaScript and TypeScript callback table. Membership leaves the
 earlier timer, browser and project binding checks in the reader.
 
+On 2027-01-01 Michael approved two more Track 1 categories.
+These decisions preserve the questions the readers already ask.
+
+- `client_module` identifies a module root the reader treats as an
+  HTTP client library. The approved Python roots are `requests`,
+  `httpx`, `urllib` and `urllib3`. The [route reader](../../../../scan/internal/langpy/general_routes.go)
+  excludes client calls from route registration and tracks names
+  assigned client objects, such as `session = requests.Session()`.
+  The [request reader](../../../../scan/internal/langpy/general_entries.go)
+  leaves `urllib.request` intact when interpreting framework request
+  names. Keep the language module list separate. The distinction
+  is independent of the model–view–controller (MVC) pattern.
+  Another language could reuse the category for the same question
+  with its own names and binding rules.
+- `receiver_write` identifies a method the reader treats as changing
+  a collection's contents. In `items.append(value)`, `items` is the
+  receiver. Keep the ten [Python methods](../../../../scan/internal/langpy/path_guards.go)
+  and eleven [JS/TS methods](../../../../scan/internal/langjs/path_modeled.go)
+  in separate sets. A miss in `receiver_read` does not establish a
+  write. Keep Python's [stored argument](../../../../scan/internal/langpy/call_effects.go)
+  lookup separate. It selects argument zero for `append` and `extend`
+  and argument one for `insert`.
+
 [Contract 75](75-js-logger-methods.md) keeps the T1-7 JavaScript
 logger memberships under `logging`. Only the six overlapping
 spellings are shared with the independent middleware set.
@@ -1033,6 +1056,10 @@ Plan the analyzer dependency separately in item 27. Neither
 The owner decision to plan the dependency leaves adoption and CI open.
 Retain the scoped checks. Include comparisons in an already exempt
 declaration among the tooling test cases.
+
+On 2027-01-01 Michael approved [two categories](#adding-roles-across-languages)
+for Python HTTP client modules and for collection writes in Python
+and JavaScript/TypeScript. Each reader keeps its own names.
 
 ### Needed now
 

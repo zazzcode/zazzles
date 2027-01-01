@@ -381,6 +381,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 - 2027-01-01 · [Declared facts 86 — Python regular expression flags](initiatives/scan-declared-facts/86-python-regex-flags.md) · In review ([#1075](https://github.com/zazzcode/zazzles/pull/1075))
 - 2027-01-01 · [Declared facts 87 — Request collection methods in JavaScript and TypeScript](initiatives/scan-declared-facts/87-js-web-collection-methods.md) · In review ([#1076](https://github.com/zazzcode/zazzles/pull/1076))
 - 2027-01-01 · [Declared facts 88 — Awaited request reads in JavaScript and TypeScript](initiatives/scan-declared-facts/88-js-web-awaitables.md) · In review ([#1077](https://github.com/zazzcode/zazzles/pull/1077))
+- 2027-01-01 · [Declared facts 89 — Upload field names in JavaScript and TypeScript](initiatives/scan-declared-facts/89-js-upload-fields.md) · In review
 - 2026-12-31 · [Declared facts 59 — JavaScript and TypeScript callbacks](initiatives/scan-declared-facts/59-js-callbacks.md) · In review ([#1053](https://github.com/zazzcode/zazzles/pull/1053))
 - 2026-12-31 · [Declared facts 60 — Java inherited method names](initiatives/scan-declared-facts/60-java-object-methods.md) · In review ([#1040](https://github.com/zazzcode/zazzles/pull/1040))
 - 2026-12-31 · [Declared facts 61 — Java HTTP entries and their parameters](initiatives/scan-declared-facts/61-java-http.md) · In review ([#1041](https://github.com/zazzcode/zazzles/pull/1041))

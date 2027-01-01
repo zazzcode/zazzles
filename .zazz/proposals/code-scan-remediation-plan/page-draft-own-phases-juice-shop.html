@@ -348,7 +348,7 @@ note((ok?'Not in a file yet. This browser remembers your phases.':'Not in a file
 async function wake(){asked=true;const h=asleep;try{if(await h.requestPermission({mode:'readwrite'})==='granted'){handle=h;asleep=null;label();await write()}}catch{}}
 // One write at a time. A change during a write is written right after it. After an error the file stays chosen, and the next change tries again.
 async function write(){waiting=true;if(writing)return;writing=true;const h=handle;try{while(waiting){waiting=false;const w=await h.createWritable();await w.write(json());await w.close()}note('Saved to '+h.name+' at '+clock()+'. Every change in every phase is saved.',true)}
-catch(e){if(e.name==='NotAllowedError'){handle=null;asleep=h;asked=false}note('NOT saved to '+h.name+' ('+e.name+'). The next change tries again.');label()}finally{writing=false}}
+catch(e){if(e.name==='NotAllowedError'){handle=null;asleep=h;asked=false}if(e.name==='NotFoundError'){handle=null;shelf('readwrite',s=>s.delete(memory)).catch(()=>{});note('NOT saved: '+h.name+' is gone. Choose the phases file again.')}else note('NOT saved to '+h.name+' ('+e.name+'). The next change tries again.');label()}finally{writing=false}}
 const types=[{description:'Phases',accept:{'application/json':['.json']}}];
 // A chosen file that already has phases is never replaced by an empty plan
 async function use(h){if(!wave.size){const old=await(await h.getFile()).text();if(old.trim()){const m=restore(old);if(!m.startsWith('Opened')){note(m+' The file was not changed.');return}$('done').textContent=m}}

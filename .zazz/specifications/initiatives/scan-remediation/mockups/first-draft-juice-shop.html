@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>juice-shop · Code Scan Remediation Plan (draft of the page)</title>
+<style>
+
+:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+header{background:white;border-bottom:1px solid var(--line);padding:20px max(4%,(100% - 1320px)/2)}
+main{width:92%;max-width:1320px;margin:auto;padding-bottom:60px}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.22;margin:12px 0}
+h1{font-size:clamp(24px,3vw,34px)}h2{font-size:22px}h3{font-size:17px}
+.logo,.view,.tools,.pager,.pane-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.logo{font-size:17px;color:var(--green);font-weight:750}
+.logo b{background:var(--green);color:white;border-radius:6px;font:bold italic 20px/26px system-ui;width:26px;text-align:center}
+button,input,select{font:inherit;max-width:100%;padding:7px 11px;border:1px solid #abc0c2;background:white;color:var(--green);border-radius:6px}
+button,summary{cursor:pointer;font-weight:650}
+button:disabled{cursor:default;color:var(--muted);background:var(--bg)}
+button:hover:enabled,summary:hover{background:#eaf4f1;color:#10473e}
+button[aria-pressed=true],button[aria-pressed=true]:hover{background:var(--green);color:white}
+:focus-visible{outline:3px solid #1570ad;outline-offset:2px}
+a,summary{color:var(--green)}a:hover{color:#0d473d}
+code,pre{font:13px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+pre{background:var(--ink);color:white;border-radius:6px;padding:12px}
+.disclosure>summary{font-size:17px;padding:8px}
+.disclosure>summary small{display:block;color:var(--muted);font-weight:400;margin:5px 0 0 18px}
+.pager,.pane-nav,.tools{margin:12px 0}
+.pane-nav strong{margin-right:auto}
+.split{display:grid;grid-template-columns:minmax(220px,32%) minmax(0,1fr);align-items:start;gap:16px}
+.choices{position:relative;max-height:65vh;overflow:auto;display:grid;gap:5px;padding:6px}
+.choices button{text-align:left;white-space:pre-line}
+.choices button[aria-current=true]{background:#e1f2ea;box-shadow:inset 4px 0 var(--green);border-color:var(--green)}
+@media(max-width:760px){.split{display:block}.choices{max-height:32vh}}
+@media print{
+ .tools,.view,.pager,.choices,.pane-nav,button,.no-print{display:none!important}
+ main{width:100%;padding:0}.split{display:block}
+ details::details-content{content-visibility:visible!important;display:block!important}
+ .scroll{overflow:visible}table{min-width:0!important;table-layout:fixed;font-size:10px}
+ td,th{white-space:normal!important;overflow-wrap:anywhere!important}
+}
+/* A rule that sets a text color also sets its background, or stands on one of the light grounds. A test reads that. */
+:root{--warn-bg:#fff6dc;--warn-line:#e2b93b;--a:#165f52;--a-bg:#eaf4f1;--b:#5b3f8f;--b-bg:#f1edf8;--head-bg:#f7faf9;--plain-bg:#e8eef0;--alarm-bg:#fdecea;
+ --s-critical:#0e3d7e;--s-high:#2272cf;--s-moderate:#84b9f3;--s-low:#c9e0fa;--s-unknown:#a9b4b8}
+body{font-size:15px}
+header{padding:18px max(4%,(100% - 1080px)/2)}
+main{max-width:1080px}
+.logo{font-size:18px}
+.logo span{border-left:2px solid var(--line);padding-left:10px;font-weight:650}
+h2{font-size:23px;margin-top:40px;padding-top:14px;border-top:3px solid var(--ink)}
+h2 small{display:block;font-size:14px;font-weight:400;letter-spacing:0;color:var(--muted)}
+h3{font-size:18px;margin-top:28px}
+h4{font-size:16px;line-height:1.3;margin:12px 0 8px}
+/* A folder in a heading keeps the heading's size. */
+:is(h2,h3,h4) code{font-size:.88em}
+:is(strong,th,h2,h3,h4) code{font-weight:inherit}
+p{margin:8px 0}
+ul,ol{margin:4px 0;padding-left:20px}
+details{margin:6px 0}
+summary{font-weight:650}
+.sub{color:var(--muted)}
+.lead{font-size:17px}
+.alarm{background:var(--alarm-bg);border:1px solid #d9685c;border-left-width:6px;border-radius:8px;padding:10px 16px}
+.note{background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--ink);border-radius:8px;padding:6px 16px;margin:16px 0}
+.cards,.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}
+.cards.one{grid-template-columns:minmax(0,1fr)}
+.card{background:var(--paper);border:1px solid var(--line);border-top:6px solid var(--a);border-radius:10px;padding:10px 18px 14px;height:100%}
+.card.b{border-top-color:var(--b)}
+.card.plain{border-top-color:var(--muted)}
+.card h3{font-size:15px;letter-spacing:0;margin:0;color:var(--a)}
+.card.b h3{color:var(--b)}
+.card.plain h3{color:var(--muted)}
+.big{font-size:25px;font-weight:750;line-height:1.2;margin:4px 0 12px}
+.under{color:var(--muted);margin:-8px 0 12px}
+dl{display:grid;grid-template-columns:104px minmax(0,1fr);gap:9px 12px;margin:0}
+dt{font-weight:700;font-size:13px;color:var(--muted);padding-top:2px}
+dd{margin:0}
+.bar+.bar{margin-top:6px}
+.bar{display:block;min-width:560px;width:100%;height:auto;border-radius:8px;font:600 14px system-ui,sans-serif}
+.fill-a{fill:var(--a)}
+.fill-b{fill:var(--b)}
+.fill-open{fill:var(--plain-bg)}
+.on-a,.on-b{fill:#fff}
+.on-open{fill:var(--ink)}
+.path{list-style:none;margin:0;padding:0}
+.path>li{position:relative;padding-bottom:20px}
+.path>li:not(:last-child)::after{content:"";position:absolute;left:30px;bottom:0;height:20px;border-left:2px solid var(--muted)}
+.path p,.path h4{margin:0}
+.dot{display:table;background:var(--ink);color:#fff;border-radius:18px;padding:5px 15px;font-weight:650}
+.dot.a{background:var(--a);color:#fff}
+.dot.b{background:var(--b);color:#fff}
+.phase{font-size:17px;padding-left:44px}
+.phase.a{color:var(--a)}
+.phase.b{color:var(--b)}
+.step{background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;padding:9px 14px 12px}
+.step.a{border-color:var(--a);background:var(--a-bg)}
+.step.b{border-color:var(--b);background:var(--b-bg)}
+.no{display:inline-block;background:var(--ink);color:#fff;border-radius:4px;padding:1px 7px;font-size:12px;font-weight:700}
+.requests{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;margin-top:8px}
+.request{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:14px}
+.order{margin:8px 0 5px}
+.order b{display:inline-block;border-radius:5px;padding:1px 9px;font-size:13px;white-space:nowrap}
+.order .ind{background:var(--a);color:#fff}
+.order .st{background:var(--paper);border:1.5px dashed var(--muted);color:var(--ink)}
+.order a{color:var(--ink)}
+.order:target{outline:3px solid var(--a);outline-offset:3px}
+.stack{background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--ink);border-radius:8px;padding:6px 16px;margin:12px 0}
+.ask summary{display:inline-block;background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn-line);border-radius:4px;padding:1px 7px;font-size:12px;font-weight:700}
+.ask summary::after{content:" ▸"}
+.ask [open]>summary::after{content:" ▾"}
+.ask details>div{background:var(--paper);border:1px solid var(--warn-line);border-radius:8px;padding:6px 14px;margin-top:6px}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:4px;padding:1px 7px;background:var(--plain-bg);color:var(--ink)}
+.tag.a{background:var(--a-bg);color:var(--a)}
+.tag.b{background:var(--b-bg);color:var(--b)}
+.tag.planned{background:var(--plain-bg);color:#475961}
+.tag.tests{background:var(--paper);color:var(--a);border:1px solid var(--a)}
+.tag.sev-critical{background:var(--s-critical);color:#fff}
+.tag.sev-high{background:var(--s-high);color:#fff}
+.tag.sev-moderate{background:var(--s-moderate);color:var(--ink)}
+.tag.sev-low{background:var(--s-low);color:var(--ink)}
+.tag.sev-unknown{background:var(--s-unknown);color:var(--ink)}
+.scroll{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;background:var(--paper);border:1px solid var(--line)}
+table.wide{min-width:760px}
+caption{text-align:left;padding:4px 0;font-weight:650}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+thead th{font-size:12px;background:var(--head-bg);color:var(--muted)}
+tbody th{font-weight:600}
+.w20{width:20%}
+.w12{width:12%}
+/* Neither a heading nor the name in the first column breaks inside a word. */
+.wide th,.wide tr>:first-child,.wide tr>:first-child code{overflow-wrap:break-word}
+.wide td .tag+details summary{white-space:nowrap}
+.steps>li{margin-bottom:8px}
+.warn{display:grid;grid-template-columns:170px minmax(0,1fr);gap:6px 14px;background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--warn-line);border-radius:8px;padding:10px 16px;margin:10px 0}
+.warn.info{border-left-color:#9fb4ba}
+.warn h4{margin:0;font-size:13px}
+.warn p:first-child,.warn ul:first-child{margin-top:0}
+footer{color:var(--muted);font-size:13px;margin-top:40px}
+@media(max-width:820px){.cards,.options,.warn,dl{grid-template-columns:minmax(0,1fr)}}
+@media print{
+ body{background:#fff}
+ .bar,table.wide{min-width:0}
+ .request,.card,.warn,.note,.dot{break-inside:avoid}
+}
+
+/* Only on this page */
+.counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:14px 0}
+.ways{background:var(--a-bg);border:2px solid var(--a);border-radius:12px;padding:14px 18px 6px;margin:16px 0 10px}
+.ways.browser{background:var(--b-bg);border-color:var(--b)}
+.ways h2{margin:0 0 4px;padding:0;border:0;font-size:21px}
+.count{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 14px}
+.count b{display:block;font-size:25px;line-height:1.2}
+.tools{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:16px 0}
+.tools fieldset{border:0;padding:0;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.tools fieldset{width:100%;clear:both;box-sizing:border-box}
+.tools legend{float:left;font-weight:700;font-size:13px;color:var(--muted);width:104px;padding:0}
+.tools .row{clear:both}
+.chip{position:relative;display:inline-flex;align-items:center}
+.chip input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.chip span{border:1px solid var(--line);border-radius:16px;padding:4px 12px;font-size:13px;background:var(--paper);color:var(--ink)}
+.chip input:checked+span{background:var(--a);border-color:var(--a);color:#fff}
+.chip input:focus-visible+span,button:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+button{font:600 14px system-ui,sans-serif;border:1px solid var(--a);background:var(--paper);color:var(--a);border-radius:8px;padding:6px 13px;cursor:pointer}
+button.main{background:var(--a);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.group{margin:22px 0 8px;display:flex;gap:10px;align-items:baseline;border-top:3px solid var(--ink);padding-top:12px}
+.group h3{margin:0;font-size:19px}
+input[type=checkbox].pick{width:18px;height:18px;accent-color:var(--a);flex:none;margin:2px 0 0}
+.box{display:flex;gap:10px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:14px}
+.box.in{border:2px solid var(--a);background:var(--a-bg);padding:8px 11px}
+.box>div{min-width:0;flex:1}
+.box p{margin:3px 0;overflow-wrap:anywhere}
+.boxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:10px;align-items:start}
+.tag.wave{background:var(--ink);color:#fff}
+.hint{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:6px;padding:4px 9px;margin-top:6px}
+main{padding-bottom:230px}
+.bottom{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:3px solid var(--a);box-shadow:0 -6px 20px #0002;padding:10px max(4%,(100% - 1080px)/2) 12px;max-height:45vh;overflow:auto}
+.bottom .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bottom textarea{width:100%;box-sizing:border-box;font:13px ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;padding:7px 10px;margin-top:8px;resize:vertical;background:var(--head-bg);color:var(--ink)}
+.waves button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+@media(max-width:620px){.tools legend{width:100%;float:none}main{padding-bottom:300px}}
+</style>
+</head>
+<body>
+<header>
+<div class="logo"><b aria-hidden="true">Z</b>Zazzles <span>Code Scan Remediation Plan</span></div>
+<h1>juice-shop</h1>
+<p class="sub">Draft of the page for the proposal. The findings are from the published scan of this sample. Nothing here starts any work.</p>
+</header>
+<main>
+<p class="sub">This is a plan: nothing has been repaired or tested, and no pull request exists yet.</p>
+<section class="ways server"><h2>Backend: 183 HTTP routes</h2>
+<p class="sub">In the top folder. Each one is counted once, by its worst result.</p>
+<div class="counts">
+<div class="count"><b>36</b>HTTP routes with something vulnerable or exposed</div>
+<div class="count"><b>1</b>HTTP route with only poor practice</div>
+<div class="count"><b>78</b>HTTP routes with only Review items</div>
+<div class="count"><b>68</b>HTTP routes with nothing open in this scan</div>
+</div>
+<p class="sub">To investigate here: <strong>295 Review items</strong>. These are findings. One HTTP route can have several.</p></section>
+<section class="ways browser"><h2>Frontend: 14 places in browser pages</h2>
+<p class="sub">In frontend/. Each one is counted once, by its worst result.</p>
+<div class="counts">
+<div class="count"><b>5</b>places in browser pages with something vulnerable or exposed</div>
+<div class="count"><b>0</b>places in browser pages with only poor practice</div>
+<div class="count"><b>5</b>places in browser pages with only Review items</div>
+<div class="count"><b>4</b>places in browser pages with nothing open in this scan</div>
+</div>
+<p class="sub">To investigate here: <strong>14 Review items</strong>. These are findings. One place in a browser page can have several.</p></section>
+<div class="note"><p><strong>Everything on this page should be repaired or investigated.</strong> You decide what comes next. Put items into a wave. Each wave is built, merged and released before the next one.</p>
+<p class="sub">The phases are only a suggestion: shared code first, because one repair there helps many entry points. An entry point is where a request or user input gets in: an HTTP route, a GraphQL resolver, a gRPC method or a place in a browser page. This page does not rank one kind of weakness above another. That is your choice.</p></div>
+<section class="tools" aria-label="Find items">
+<fieldset id="by"><legend>Group by</legend></fieldset>
+<fieldset id="kinds"><legend>Kind</legend></fieldset>
+<fieldset id="rework"><legend>Rework</legend></fieldset>
+<div class="row"><button type="button" id="all"></button> <button type="button" id="reset">Show everything</button> <span class="sub" id="shown" role="status"></span></div>
+</section>
+<div id="list"></div>
+</main>
+<section class="bottom" aria-label="Your waves">
+<div class="row waves" id="waves"></div>
+<p class="sub" id="sum" role="status"></p>
+<textarea id="text" rows="2" readonly aria-label="Text for the Agent"></textarea>
+<div class="row" style="margin-top:8px"><button type="button" class="main" id="copy">Copy for the Agent</button> <button type="button" id="clear">Empty this wave</button> <span class="sub" id="done" role="status"></span></div>
+</section>
+<script>
+const items=[{"part": 0, "n": 1, "p": 1, "kind": "shared", "name": "configureApp", "kinds": ["Sensitive Data Logging", "Information Exposure", "Mass Assignment", "Missing Authorization"], "files": ["server.ts:366", "server.ts:529", "server.ts:710"], "routes": ["DELETE /api/BasketItems/:id", "DELETE /api/Feedbacks/:id", "GET /rest/user/change-password", "POST /api/Complaints", "POST /api/Feedbacks", "POST /api/PrivacyRequests", "POST /api/Recycles", "POST /api/SecurityAnswers", "POST /api/Users", "PUT /api/BasketItems/:id", "PUT /api/Hints/:id", "PUT /api/Products/:id", "USE /"], "rw": "Not known", "review": 16, "on": []}, {"part": 0, "n": 2, "p": 1, "kind": "shared", "name": "hash", "kinds": ["Weak Password Hash"], "files": ["lib/insecurity.ts:41"], "routes": ["POST /api/Feedbacks", "POST /rest/user/login"], "rw": "Likely", "review": 0, "on": []}, {"part": 0, "n": 3, "p": 1, "kind": "shared", "name": "function returned by serveMetrics", "kinds": ["Information Exposure"], "files": ["routes/metrics.ts:92"], "routes": ["GET /metrics"], "rw": "None expected", "review": 0, "on": []}, {"part": 0, "n": 4, "p": 1, "kind": "shared", "name": "downloadToFile", "kinds": ["Path Traversal"], "files": ["lib/utils.ts:117"], "routes": [], "rw": "None expected", "review": 2, "on": []}, {"part": 1, "n": 5, "p": 2, "kind": "route", "name": "AboutComponent", "kinds": ["Client-side XSS"], "files": ["frontend/src/app/about/about.component.html:51"], "routes": ["AboutComponent"], "rw": "None expected", "review": 8, "on": []}, {"part": 1, "n": 6, "p": 2, "kind": "route", "name": "AdministrationComponent", "kinds": ["Client-side XSS"], "files": ["frontend/src/app/administration/administration.component.html:26", "frontend/src/app/administration/administration.component.html:60", "frontend/src/app/administration/administration.component.html:113"], "routes": ["AdministrationComponent"], "rw": "None expected", "review": 0, "on": []}, {"part": 1, "n": 7, "p": 2, "kind": "route", "name": "LastLoginIpComponent", "kinds": ["Client-side XSS"], "files": ["frontend/src/app/last-login-ip/last-login-ip.component.html:10"], "routes": ["LastLoginIpComponent"], "rw": "None expected", "review": 0, "on": []}, {"part": 1, "n": 8, "p": 2, "kind": "route", "name": "SearchResultComponent", "kinds": ["Client-side XSS"], "files": ["frontend/src/app/product-details/product-details.component.html:18", "frontend/src/app/search-result/search-result.component.html:11"], "routes": ["SearchResultComponent"], "rw": "None expected", "review": 0, "on": []}, {"part": 1, "n": 9, "p": 2, "kind": "route", "name": "TrackResultComponent", "kinds": ["Client-side XSS"], "files": ["frontend/src/app/track-result/track-result.component.html:9"], "routes": ["TrackResultComponent"], "rw": "None expected", "review": 0, "on": []}, {"part": 0, "n": 10, "p": 2, "kind": "route", "name": "POST /api/Feedbacks", "kinds": ["Weak Password Hash"], "files": ["lib/insecurity.ts:42"], "routes": ["POST /api/Feedbacks"], "rw": "Likely", "review": 2, "on": [2]}, {"part": 0, "n": 11, "p": 2, "kind": "route", "name": "GET /rest/basket/:id", "kinds": ["Missing Authorization"], "files": ["routes/basket.ts:19"], "routes": ["GET /rest/basket/:id"], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 12, "p": 2, "kind": "route", "name": "PUT /rest/basket/:id/coupon/:coupon", "kinds": ["Missing Authorization"], "files": ["routes/coupon.ts:24"], "routes": ["PUT /rest/basket/:id/coupon/:coupon"], "rw": "Not known", "review": 3, "on": []}, {"part": 0, "n": 13, "p": 2, "kind": "route", "name": "POST /dataerasure", "kinds": ["Path Traversal"], "files": ["routes/dataErasure.ts:107", "routes/dataErasure.ts:123"], "routes": ["POST /dataerasure"], "rw": "None expected", "review": 3, "on": []}, {"part": 0, "n": 14, "p": 2, "kind": "route", "name": "POST /file-upload", "kinds": ["Path Traversal"], "files": ["routes/fileUpload.ts:34"], "routes": ["POST /file-upload"], "rw": "None expected", "review": 0, "on": []}, {"part": 0, "n": 15, "p": 2, "kind": "route", "name": "POST /rest/products/reviews", "kinds": ["NoSQL Injection"], "files": ["routes/likeProductReviews.ts:25", "routes/likeProductReviews.ts:35", "routes/likeProductReviews.ts:43"], "routes": ["POST /rest/products/reviews"], "rw": "None expected", "review": 1, "on": []}, {"part": 0, "n": 16, "p": 2, "kind": "route", "name": "POST /rest/user/login", "kinds": ["SQL Injection"], "files": ["routes/login.ts:34"], "routes": ["POST /rest/user/login"], "rw": "None expected", "review": 1, "on": [2]}, {"part": 0, "n": 17, "p": 2, "kind": "route", "name": "GET /rest/memories", "kinds": ["Credential Response Disclosure"], "files": ["routes/memory.ts:25"], "routes": ["GET /rest/memories"], "rw": "None expected", "review": 0, "on": []}, {"part": 0, "n": 18, "p": 2, "kind": "route", "name": "POST /profile/image/url", "kinds": ["Server-Side Request Forgery"], "files": ["routes/profileImageUrlUpload.ts:24"], "routes": ["POST /profile/image/url"], "rw": "None expected", "review": 2, "on": []}, {"part": 0, "n": 19, "p": 2, "kind": "route", "name": "GET /api/Recycles/:id", "kinds": ["Missing Authorization"], "files": ["routes/recycles.ts:12"], "routes": ["GET /api/Recycles/:id"], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 20, "p": 2, "kind": "route", "name": "GET /redirect", "kinds": ["Open Redirect"], "files": ["routes/redirect.ts:18"], "routes": ["GET /redirect"], "rw": "None expected", "review": 1, "on": []}, {"part": 0, "n": 21, "p": 2, "kind": "route", "name": "GET /rest/products/search", "kinds": ["SQL Injection"], "files": ["routes/search.ts:23"], "routes": ["GET /rest/products/search"], "rw": "None expected", "review": 0, "on": []}, {"part": 0, "n": 22, "p": 2, "kind": "route", "name": "GET /rest/user/security-question", "kinds": ["Account Enumeration"], "files": ["routes/securityQuestion.ts:15"], "routes": ["GET /rest/user/security-question"], "rw": "None expected", "review": 1, "on": []}, {"part": 0, "n": 23, "p": 2, "kind": "route", "name": "GET /rest/products/:id/reviews", "kinds": ["NoSQL Injection"], "files": ["routes/showProductReviews.ts:36"], "routes": ["GET /rest/products/:id/reviews"], "rw": "Not known", "review": 0, "on": []}, {"part": 0, "n": 24, "p": 2, "kind": "route", "name": "GET /rest/track-order/:id", "kinds": ["NoSQL Injection"], "files": ["routes/trackOrder.ts:18"], "routes": ["GET /rest/track-order/:id"], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 25, "p": 2, "kind": "route", "name": "PATCH /rest/products/reviews", "kinds": ["NoSQL Injection", "Missing Authorization"], "files": ["routes/updateProductReviews.ts:17"], "routes": ["PATCH /rest/products/reviews"], "rw": "Not known", "review": 0, "on": []}, {"part": 0, "n": 26, "p": 2, "kind": "route", "name": "GET /profile", "kinds": ["Code Injection", "Stored XSS"], "files": ["routes/userProfile.ts:65", "routes/userProfile.ts:101"], "routes": ["GET /profile"], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 27, "p": 2, "kind": "route", "name": "USE /infrastructure", "kinds": ["Insecure Configuration"], "files": ["server.ts:269"], "routes": ["USE /infrastructure"], "rw": "None expected", "review": 0, "on": []}, {"part": 0, "n": 28, "p": 2, "kind": "route", "name": "USE /ftp", "kinds": ["Insecure Configuration"], "files": ["server.ts:290"], "routes": ["USE /ftp"], "rw": "None expected", "review": 0, "on": []}, {"part": 0, "n": 29, "p": 2, "kind": "route", "name": "USE /encryptionkeys", "kinds": ["Insecure Configuration"], "files": ["server.ts:298"], "routes": ["USE /encryptionkeys"], "rw": "None expected", "review": 0, "on": []}, {"part": 0, "n": 30, "p": 2, "kind": "route", "name": "USE /support/logs", "kinds": ["Insecure Configuration"], "files": ["server.ts:302"], "routes": ["USE /support/logs"], "rw": "None expected", "review": 0, "on": []}, {"part": 0, "n": 31, "p": 2, "kind": "function", "name": "code in data/static/codefixes/dbSchemaChallenge_1.ts:2", "kinds": ["SQL Injection"], "files": ["data/static/codefixes/dbSchemaChallenge_1.ts:5"], "routes": [], "rw": "None expected", "review": 1, "on": []}, {"part": 0, "n": 32, "p": 2, "kind": "function", "name": "code in data/static/codefixes/dbSchemaChallenge_3.ts:4", "kinds": ["SQL Injection"], "files": ["data/static/codefixes/dbSchemaChallenge_3.ts:11"], "routes": [], "rw": "None expected", "review": 0, "on": []}, {"part": 0, "n": 33, "p": 2, "kind": "function", "name": "code in data/static/codefixes/unionSqlInjectionChallenge_1.ts:2", "kinds": ["SQL Injection"], "files": ["data/static/codefixes/unionSqlInjectionChallenge_1.ts:6"], "routes": [], "rw": "None expected", "review": 0, "on": []}, {"part": 0, "n": 34, "p": 2, "kind": "function", "name": "code in data/static/codefixes/unionSqlInjectionChallenge_3.ts:2", "kinds": ["SQL Injection"], "files": ["data/static/codefixes/unionSqlInjectionChallenge_3.ts:10"], "routes": [], "rw": "None expected", "review": 0, "on": []}, {"part": 0, "n": 35, "p": 3, "kind": "route", "name": "POST /b2b/v2/orders", "kinds": ["Code Injection"], "files": ["routes/b2bOrder.ts:23"], "routes": ["POST /b2b/v2/orders"], "rw": "Not known", "review": 4, "on": []}, {"part": 0, "n": 36, "p": 3, "kind": "shared", "name": "execute", "kinds": ["NoSQL Injection"], "files": ["routes/chat.ts:149"], "routes": [], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 37, "p": 4, "kind": "shared", "name": "notify", "kinds": ["Outbound Request Safety", "Sensitive Data Logging", "Server-Side Request Forgery"], "files": ["lib/webhook.ts:18", "lib/webhook.ts:40"], "routes": ["GET /.well-known/security.txt", "GET /metrics", "GET /profile", "GET /redirect", "GET /rest/basket/:id", "GET /rest/saveLoginIp", "GET /rest/track-order/:id", "GET /rest/user/change-password", "GET /rest/user/whoami", "GET /security.txt", "GET /the/devs/are/so/funny/they/hid/an/easter/egg/within/the/easter/egg", "GET /this/page/is/hidden/behind/an/incredibly/high/paywall/that/could/only/be/unlocked/by/sending/1btc/to/us", "GET /we/may/also/instruct/you/to/refuse/all/reasonably/necessary/responsibility", "POST /api/BasketItems", "POST /api/Feedbacks", "POST /api/Users", "POST /b2b/v2/orders", "POST /file-upload", "POST /profile", "POST /rest/2fa/verify", "POST /rest/chat", "POST /rest/deluxe-membership", "POST /rest/products/reviews", "POST /rest/user/data-export", "POST /rest/web3/submitKey", "POST /rest/web3/walletNFTVerify", "PUT /api/BasketItems/:id", "PUT /rest/continue-code/apply/:continueCode", "PUT /rest/products/:id/reviews", "USE /assets/i18n", "USE /assets/public/images/padding", "USE /assets/public/images/products", "USE /assets/public/images/uploads", "USE /infrastructure", "USE /solve/challenges/server-side", "USE /support/logs"], "rw": "Not known", "review": 116, "on": []}, {"part": 0, "n": 38, "p": 4, "kind": "shared", "name": "storeVerdict", "kinds": ["Prototype Pollution"], "files": ["lib/accuracy.ts:71"], "routes": ["POST /snippets/fixes", "POST /snippets/verdict"], "rw": "Not known", "review": 4, "on": []}, {"part": 1, "n": 39, "p": 4, "kind": "route", "name": "DataExportComponent", "kinds": ["Client-side XSS"], "files": ["frontend/src/app/data-export/data-export.component.html:29"], "routes": ["DataExportComponent"], "rw": "Not known", "review": 1, "on": []}, {"part": 1, "n": 40, "p": 4, "kind": "route", "name": "NavbarComponent", "kinds": ["Client-side XSS"], "files": ["frontend/src/app/navbar/navbar.component.html:17"], "routes": ["NavbarComponent"], "rw": "Not known", "review": 1, "on": []}, {"part": 1, "n": 41, "p": 4, "kind": "route", "name": "OrderCompletionComponent", "kinds": ["Open Redirect"], "files": ["frontend/src/app/order-completion/order-completion.component.ts:99"], "routes": ["OrderCompletionComponent"], "rw": "Not known", "review": 1, "on": []}, {"part": 1, "n": 42, "p": 4, "kind": "route", "name": "RecycleComponent", "kinds": ["Client-side XSS"], "files": ["frontend/src/app/recycle/recycle.component.html:64", "frontend/src/app/recycle/recycle.component.html:76"], "routes": ["RecycleComponent"], "rw": "Not known", "review": 2, "on": []}, {"part": 1, "n": 43, "p": 4, "kind": "route", "name": "WelcomeBannerComponent", "kinds": ["Client-side XSS"], "files": ["frontend/src/app/welcome-banner/welcome-banner.component.html:7"], "routes": ["WelcomeBannerComponent"], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 44, "p": 4, "kind": "route", "name": "POST /rest/2fa/setup", "kinds": ["Input Validation"], "files": ["routes/2fa.ts:105"], "routes": ["POST /rest/2fa/setup"], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 45, "p": 4, "kind": "route", "name": "POST /rest/2fa/disable", "kinds": ["Input Validation"], "files": ["routes/2fa.ts:150"], "routes": ["POST /rest/2fa/disable"], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 46, "p": 4, "kind": "route", "name": "POST /rest/2fa/verify", "kinds": ["Rendering Flow Review", "Input Validation"], "files": ["routes/2fa.ts:17", "routes/2fa.ts:47"], "routes": ["POST /rest/2fa/verify"], "rw": "Not known", "review": 2, "on": []}, {"part": 0, "n": 47, "p": 4, "kind": "route", "name": "GET /api/Addresss", "kinds": ["Input Validation"], "files": ["routes/address.ts:11"], "routes": ["GET /api/Addresss"], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 48, "p": 4, "kind": "route", "name": "GET /api/Addresss/:id", "kinds": ["Input Validation"], "files": ["routes/address.ts:18"], "routes": ["GET /api/Addresss/:id"], "rw": "Not known", "review": 2, "on": []}, {"part": 0, "n": 49, "p": 4, "kind": "route", "name": "DELETE /api/Addresss/:id", "kinds": ["Input Validation"], "files": ["routes/address.ts:29"], "routes": ["DELETE /api/Addresss/:id"], "rw": "Not known", "review": 2, "on": []}, {"part": 0, "n": 50, "p": 4, "kind": "route", "name": "GET /rest/user/authentication-details", "kinds": ["Rendering Flow Review"], "files": ["routes/authenticatedUsers.ts:14"], "routes": ["GET /rest/user/authentication-details"], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 51, "p": 4, "kind": "route", "name": "POST /api/BasketItems", "kinds": ["Input Validation"], "files": ["routes/basketItems.ts:60"], "routes": ["POST /api/BasketItems"], "rw": "Not known", "review": 2, "on": []}, {"part": 0, "n": 52, "p": 4, "kind": "route", "name": "PUT /api/BasketItems/:id", "kinds": ["Input Validation"], "files": ["routes/basketItems.ts:68", "routes/basketItems.ts:71"], "routes": ["PUT /api/BasketItems/:id"], "rw": "Not known", "review": 2, "on": []}, {"part": 0, "n": 53, "p": 4, "kind": "route", "name": "GET /rest/user/change-password", "kinds": ["Input Validation"], "files": ["routes/changePassword.ts:14", "routes/changePassword.ts:15", "routes/changePassword.ts:17", "routes/changePassword.ts:27"], "routes": ["GET /rest/user/change-password"], "rw": "Not known", "review": 4, "on": [1]}, {"part": 0, "n": 54, "p": 4, "kind": "shared", "name": "execute", "kinds": ["SQL Injection"], "files": ["routes/chat.ts:123"], "routes": ["POST /rest/chat"], "rw": "Not known", "review": 2, "on": []}, {"part": 0, "n": 55, "p": 4, "kind": "route", "name": "POST /rest/chat", "kinds": ["Input Validation"], "files": ["routes/chat.ts:191"], "routes": ["POST /rest/chat"], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 56, "p": 4, "kind": "route", "name": "POST /rest/web3/submitKey", "kinds": ["Input Validation"], "files": ["routes/checkKeys.ts:18"], "routes": ["POST /rest/web3/submitKey"], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 57, "p": 4, "kind": "route", "name": "GET /rest/user/whoami", "kinds": ["Input Validation", "Rendering Flow Review"], "files": ["routes/currentUser.ts:17", "routes/currentUser.ts:22", "routes/currentUser.ts:54", "routes/currentUser.ts:55"], "routes": ["GET /rest/user/whoami"], "rw": "Not known", "review": 4, "on": []}, {"part": 0, "n": 58, "p": 4, "kind": "route", "name": "GET /dataerasure", "kinds": ["Stored XSS", "Input Validation"], "files": ["routes/dataErasure.ts:26", "views/dataErasureForm.hbs:38", "views/dataErasureForm.hbs:42"], "routes": ["GET /dataerasure"], "rw": "Not known", "review": 3, "on": []}, {"part": 0, "n": 59, "p": 4, "kind": "route", "name": "POST /rest/user/data-export", "kinds": ["Input Validation", "Rendering Flow Review"], "files": ["routes/dataExport.ts:18", "routes/dataExport.ts:26", "routes/dataExport.ts:108"], "routes": ["POST /rest/user/data-export"], "rw": "Not known", "review": 3, "on": []}, {"part": 0, "n": 60, "p": 4, "kind": "route", "name": "GET /api/Deliverys/:id", "kinds": ["Rendering Flow Review", "Input Validation"], "files": ["routes/delivery.ts:34", "routes/delivery.ts:43"], "routes": ["GET /api/Deliverys/:id"], "rw": "Not known", "review": 2, "on": []}, {"part": 0, "n": 61, "p": 4, "kind": "route", "name": "POST /rest/deluxe-membership", "kinds": ["Input Validation"], "files": ["routes/deluxe.ts:19", "routes/deluxe.ts:24", "routes/deluxe.ts:35"], "routes": ["POST /rest/deluxe-membership"], "rw": "Not known", "review": 3, "on": []}, {"part": 0, "n": 62, "p": 4, "kind": "route", "name": "USE /ftp(?!/quarantine)/:file", "kinds": ["Input Validation"], "files": ["routes/fileServer.ts:15"], "routes": ["USE /ftp(?!/quarantine)/:file"], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 63, "p": 4, "kind": "route", "name": "POST /rest/user/data-export", "kinds": ["Input Validation"], "files": ["routes/imageCaptcha.ts:52"], "routes": ["POST /rest/user/data-export"], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 64, "p": 4, "kind": "route", "name": "USE /encryptionkeys/:file", "kinds": ["Path Traversal", "Input Validation"], "files": ["routes/keyServer.ts:11", "routes/keyServer.ts:14"], "routes": ["USE /encryptionkeys/:file"], "rw": "Not known", "review": 2, "on": []}, {"part": 0, "n": 65, "p": 4, "kind": "route", "name": "USE /support/logs/:file", "kinds": ["Path Traversal", "Input Validation"], "files": ["routes/logfileServer.ts:11", "routes/logfileServer.ts:14"], "routes": ["USE /support/logs/:file"], "rw": "Not known", "review": 2, "on": []}, {"part": 0, "n": 66, "p": 4, "kind": "route", "name": "POST /rest/memories", "kinds": ["Input Validation"], "files": ["routes/memory.ts:13", "routes/memory.ts:14", "routes/memory.ts:15"], "routes": ["POST /rest/memories"], "rw": "Not known", "review": 3, "on": []}, {"part": 0, "n": 67, "p": 4, "kind": "route", "name": "POST /rest/web3/walletNFTVerify", "kinds": ["Input Validation"], "files": ["routes/nftMint.ts:41"], "routes": ["POST /rest/web3/walletNFTVerify"], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 68, "p": 4, "kind": "route", "name": "POST /rest/basket/:id/checkout", "kinds": ["Input Validation"], "files": ["routes/order.ts:34", "routes/order.ts:146", "routes/order.ts:195"], "routes": ["POST /rest/basket/:id/checkout"], "rw": "Not known", "review": 3, "on": []}, {"part": 0, "n": 69, "p": 4, "kind": "route", "name": "GET /rest/order-history", "kinds": ["Rendering Flow Review", "Input Validation"], "files": ["routes/orderHistory.ts:13", "routes/orderHistory.ts:18"], "routes": ["GET /rest/order-history"], "rw": "Not known", "review": 2, "on": []}, {"part": 0, "n": 70, "p": 4, "kind": "route", "name": "PUT /rest/order-history/:id/delivery-status", "kinds": ["Missing Authorization"], "files": ["routes/orderHistory.ts:36"], "routes": ["PUT /rest/order-history/:id/delivery-status"], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 71, "p": 4, "kind": "route", "name": "GET /api/Cards", "kinds": ["Input Validation"], "files": ["routes/payment.ts:21"], "routes": ["GET /api/Cards"], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 72, "p": 4, "kind": "route", "name": "GET /api/Cards/:id", "kinds": ["Input Validation", "Rendering Flow Review"], "files": ["routes/payment.ts:41", "routes/payment.ts:61"], "routes": ["GET /api/Cards/:id"], "rw": "Not known", "review": 3, "on": []}, {"part": 0, "n": 73, "p": 4, "kind": "route", "name": "DELETE /api/Cards/:id", "kinds": ["Input Validation"], "files": ["routes/payment.ts:70"], "routes": ["DELETE /api/Cards/:id"], "rw": "Not known", "review": 2, "on": []}, {"part": 0, "n": 74, "p": 4, "kind": "route", "name": "POST /profile/image/file", "kinds": ["Input Validation", "Path Traversal"], "files": ["routes/profileImageFileUpload.ts:16", "routes/profileImageFileUpload.ts:34", "routes/profileImageFileUpload.ts:42"], "routes": ["POST /profile/image/file"], "rw": "Not known", "review": 3, "on": []}, {"part": 0, "n": 75, "p": 4, "kind": "route", "name": "USE /ftp/quarantine/:file", "kinds": ["Path Traversal", "Input Validation"], "files": ["routes/quarantineServer.ts:11", "routes/quarantineServer.ts:14"], "routes": ["USE /ftp/quarantine/:file"], "rw": "Not known", "review": 2, "on": []}, {"part": 0, "n": 76, "p": 4, "kind": "route", "name": "GET /rest/repeat-notification", "kinds": ["Input Validation"], "files": ["routes/repeatNotification.ts:11"], "routes": ["GET /rest/repeat-notification"], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 77, "p": 4, "kind": "route", "name": "POST /rest/user/reset-password", "kinds": ["Input Validation"], "files": ["routes/resetPassword.ts:18", "routes/resetPassword.ts:19", "routes/resetPassword.ts:20", "routes/resetPassword.ts:21"], "routes": ["POST /rest/user/reset-password"], "rw": "Not known", "review": 4, "on": []}, {"part": 0, "n": 78, "p": 4, "kind": "route", "name": "PUT /rest/continue-code/apply/:continueCode", "kinds": ["Rendering Flow Review", "Input Validation"], "files": ["routes/restoreProgress.ts:19", "routes/restoreProgress.ts:33"], "routes": ["PUT /rest/continue-code/apply/:continueCode"], "rw": "Not known", "review": 2, "on": []}, {"part": 0, "n": 79, "p": 4, "kind": "route", "name": "PUT /rest/continue-code-findIt/apply/:continueCode", "kinds": ["Rendering Flow Review", "Input Validation"], "files": ["routes/restoreProgress.ts:43", "routes/restoreProgress.ts:54"], "routes": ["PUT /rest/continue-code-findIt/apply/:continueCode"], "rw": "Not known", "review": 2, "on": []}, {"part": 0, "n": 80, "p": 4, "kind": "route", "name": "PUT /rest/continue-code-fixIt/apply/:continueCode", "kinds": ["Rendering Flow Review", "Input Validation"], "files": ["routes/restoreProgress.ts:64", "routes/restoreProgress.ts:75"], "routes": ["PUT /rest/continue-code-fixIt/apply/:continueCode"], "rw": "Not known", "review": 2, "on": []}, {"part": 0, "n": 81, "p": 4, "kind": "route", "name": "GET /rest/saveLoginIp", "kinds": ["Input Validation"], "files": ["routes/saveLoginIp.ts:18"], "routes": ["GET /rest/saveLoginIp"], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 82, "p": 4, "kind": "route", "name": "POST /profile", "kinds": ["Input Validation"], "files": ["routes/updateUserProfile.ts:17", "routes/updateUserProfile.ts:38"], "routes": ["POST /profile"], "rw": "Not known", "review": 2, "on": []}, {"part": 0, "n": 83, "p": 4, "kind": "route", "name": "USE /solve/challenges/server-side", "kinds": ["Input Validation"], "files": ["routes/verify.ts:100"], "routes": ["USE /solve/challenges/server-side"], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 84, "p": 4, "kind": "route", "name": "GET /video", "kinds": ["Input Validation"], "files": ["routes/videoHandler.ts:23"], "routes": ["GET /video"], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 85, "p": 4, "kind": "route", "name": "GET /promotion", "kinds": ["Stored XSS"], "files": ["routes/videoHandler.ts:72"], "routes": ["GET /promotion"], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 86, "p": 4, "kind": "route", "name": "GET /snippets/fixes/:key", "kinds": ["Rendering Flow Review", "Input Validation"], "files": ["routes/vulnCodeFixes.ts:59", "routes/vulnCodeFixes.ts:67"], "routes": ["GET /snippets/fixes/:key"], "rw": "Not known", "review": 2, "on": []}, {"part": 0, "n": 87, "p": 4, "kind": "route", "name": "POST /snippets/fixes", "kinds": ["Rendering Flow Review", "Input Validation", "Path Traversal"], "files": ["routes/vulnCodeFixes.ts:73", "routes/vulnCodeFixes.ts:74", "routes/vulnCodeFixes.ts:83", "routes/vulnCodeFixes.ts:89", "routes/vulnCodeFixes.ts:95"], "routes": ["POST /snippets/fixes"], "rw": "Not known", "review": 5, "on": []}, {"part": 0, "n": 88, "p": 4, "kind": "route", "name": "GET /snippets/:challenge", "kinds": ["Rendering Flow Review", "Input Validation"], "files": ["routes/vulnCodeSnippet.ts:44", "routes/vulnCodeSnippet.ts:46", "routes/vulnCodeSnippet.ts:49"], "routes": ["GET /snippets/:challenge"], "rw": "Not known", "review": 3, "on": []}, {"part": 0, "n": 89, "p": 4, "kind": "route", "name": "POST /snippets/verdict", "kinds": ["Rendering Flow Review", "Path Traversal", "Input Validation"], "files": ["routes/vulnCodeSnippet.ts:71", "routes/vulnCodeSnippet.ts:76", "routes/vulnCodeSnippet.ts:86", "routes/vulnCodeSnippet.ts:89", "routes/vulnCodeSnippet.ts:90", "routes/vulnCodeSnippet.ts:111"], "routes": ["POST /snippets/verdict"], "rw": "Not known", "review": 6, "on": []}, {"part": 0, "n": 90, "p": 4, "kind": "route", "name": "GET /rest/wallet/balance", "kinds": ["Rendering Flow Review", "Input Validation"], "files": ["routes/wallet.ts:12", "routes/wallet.ts:14"], "routes": ["GET /rest/wallet/balance"], "rw": "Not known", "review": 2, "on": []}, {"part": 0, "n": 91, "p": 4, "kind": "route", "name": "PUT /rest/wallet/balance", "kinds": ["Input Validation", "Rendering Flow Review"], "files": ["routes/wallet.ts:23", "routes/wallet.ts:24", "routes/wallet.ts:27", "routes/wallet.ts:28"], "routes": ["PUT /rest/wallet/balance"], "rw": "Not known", "review": 4, "on": []}, {"part": 0, "n": 92, "p": 4, "kind": "route", "name": "POST /rest/web3/walletExploitAddress", "kinds": ["Input Validation"], "files": ["routes/web3Wallet.ts:15"], "routes": ["POST /rest/web3/walletExploitAddress"], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 93, "p": 4, "kind": "route", "name": "USE /infrastructure", "kinds": ["Path Traversal", "Input Validation"], "files": ["server.ts:272", "server.ts:277"], "routes": ["USE /infrastructure"], "rw": "Not known", "review": 2, "on": []}, {"part": 0, "n": 94, "p": 4, "kind": "route", "name": "USE /.well-known", "kinds": ["Insecure Configuration"], "files": ["server.ts:294"], "routes": ["USE /.well-known"], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 95, "p": 4, "kind": "route", "name": "POST /api/Users", "kinds": ["Input Validation"], "files": ["server.ts:437"], "routes": ["POST /api/Users"], "rw": "Not known", "review": 3, "on": []}, {"part": 0, "n": 96, "p": 4, "kind": "function", "name": "function execute (data/static/codefixes/chatbotGreedyInjectionChallenge_1.ts:38)", "kinds": ["SQL Injection"], "files": ["data/static/codefixes/chatbotGreedyInjectionChallenge_1.ts:39"], "routes": [], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 97, "p": 4, "kind": "function", "name": "function execute (data/static/codefixes/chatbotGreedyInjectionChallenge_1.ts:74)", "kinds": ["NoSQL Injection"], "files": ["data/static/codefixes/chatbotGreedyInjectionChallenge_1.ts:82"], "routes": [], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 98, "p": 4, "kind": "function", "name": "function execute (data/static/codefixes/chatbotGreedyInjectionChallenge_2_correct.ts:39)", "kinds": ["SQL Injection"], "files": ["data/static/codefixes/chatbotGreedyInjectionChallenge_2_correct.ts:40"], "routes": [], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 99, "p": 4, "kind": "function", "name": "function execute (data/static/codefixes/chatbotGreedyInjectionChallenge_2_correct.ts:75)", "kinds": ["NoSQL Injection"], "files": ["data/static/codefixes/chatbotGreedyInjectionChallenge_2_correct.ts:83"], "routes": [], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 100, "p": 4, "kind": "function", "name": "function execute (data/static/codefixes/chatbotGreedyInjectionChallenge_3.ts:39)", "kinds": ["SQL Injection"], "files": ["data/static/codefixes/chatbotGreedyInjectionChallenge_3.ts:40"], "routes": [], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 101, "p": 4, "kind": "function", "name": "function execute (data/static/codefixes/chatbotGreedyInjectionChallenge_3.ts:75)", "kinds": ["NoSQL Injection"], "files": ["data/static/codefixes/chatbotGreedyInjectionChallenge_3.ts:83"], "routes": [], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 102, "p": 4, "kind": "function", "name": "function execute (data/static/codefixes/chatbotGreedyInjectionChallenge_4.ts:39)", "kinds": ["SQL Injection"], "files": ["data/static/codefixes/chatbotGreedyInjectionChallenge_4.ts:40"], "routes": [], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 103, "p": 4, "kind": "function", "name": "function execute (data/static/codefixes/chatbotGreedyInjectionChallenge_4.ts:75)", "kinds": ["NoSQL Injection"], "files": ["data/static/codefixes/chatbotGreedyInjectionChallenge_4.ts:83"], "routes": [], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 104, "p": 4, "kind": "function", "name": "code in data/static/codefixes/dbSchemaChallenge_2_correct.ts:2", "kinds": ["SQL Injection"], "files": ["data/static/codefixes/dbSchemaChallenge_2_correct.ts:5"], "routes": [], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 105, "p": 4, "kind": "function", "name": "code in data/static/codefixes/forgedReviewChallenge_1.ts:2", "kinds": ["NoSQL Injection"], "files": ["data/static/codefixes/forgedReviewChallenge_1.ts:4"], "routes": [], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 106, "p": 4, "kind": "function", "name": "code in data/static/codefixes/forgedReviewChallenge_2_correct.ts:2", "kinds": ["NoSQL Injection"], "files": ["data/static/codefixes/forgedReviewChallenge_2_correct.ts:4"], "routes": [], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 107, "p": 4, "kind": "function", "name": "code in data/static/codefixes/forgedReviewChallenge_3.ts:2", "kinds": ["NoSQL Injection"], "files": ["data/static/codefixes/forgedReviewChallenge_3.ts:4"], "routes": [], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 108, "p": 4, "kind": "function", "name": "code in data/static/codefixes/noSqlReviewsChallenge_1.ts:2", "kinds": ["NoSQL Injection"], "files": ["data/static/codefixes/noSqlReviewsChallenge_1.ts:10"], "routes": [], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 109, "p": 4, "kind": "function", "name": "code in data/static/codefixes/noSqlReviewsChallenge_2.ts:2", "kinds": ["NoSQL Injection"], "files": ["data/static/codefixes/noSqlReviewsChallenge_2.ts:4"], "routes": [], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 110, "p": 4, "kind": "function", "name": "code in data/static/codefixes/noSqlReviewsChallenge_3_correct.ts:2", "kinds": ["NoSQL Injection"], "files": ["data/static/codefixes/noSqlReviewsChallenge_3_correct.ts:10"], "routes": [], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 111, "p": 4, "kind": "function", "name": "code in data/static/codefixes/unionSqlInjectionChallenge_2_correct.ts:2", "kinds": ["SQL Injection"], "files": ["data/static/codefixes/unionSqlInjectionChallenge_2_correct.ts:5"], "routes": [], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 112, "p": 4, "kind": "function", "name": "function loadSourceFile (lib/antiCheat.ts:193)", "kinds": ["Path Traversal"], "files": ["lib/antiCheat.ts:198"], "routes": [], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 113, "p": 4, "kind": "function", "name": "function checkIfDomainReachable (lib/startup/validatePreconditions.ts:163)", "kinds": ["Server-Side Request Forgery"], "files": ["lib/startup/validatePreconditions.ts:165"], "routes": [], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 114, "p": 4, "kind": "function", "name": "function checkIfLlmModelAvailable (lib/startup/validatePreconditions.ts:233)", "kinds": ["Server-Side Request Forgery"], "files": ["lib/startup/validatePreconditions.ts:236"], "routes": [], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 115, "p": 4, "kind": "function", "name": "function execute (routes/chat.ts:158)", "kinds": ["NoSQL Injection"], "files": ["routes/chat.ts:166"], "routes": [], "rw": "Not known", "review": 1, "on": []}, {"part": 0, "n": 116, "p": 4, "kind": "function", "name": "code in routes/languages.ts:30", "kinds": ["Path Traversal"], "files": ["routes/languages.ts:31", "routes/languages.ts:40"], "routes": [], "rw": "Not known", "review": 2, "on": []}, {"part": 0, "n": 117, "p": 4, "kind": "function", "name": "code in routes/order.ts:36", "kinds": ["Path Traversal"], "files": ["routes/order.ts:45"], "routes": [], "rw": "Not known", "review": 1, "on": []}];
+const phases={1:'Phase 1 · Shared code, middleware and settings',2:'Phase 2 · Entry points with something confirmed',3:'Phase 3 · Poor practice only',4:'Phase 4 · Look closer: only Review items'};
+const why={1:'One repair here helps several entry points.',2:'Each item repairs everything that the scan found in the entry point.',3:'Nothing confirmed, but worth improving.',4:'The Agent looks into each one and repairs what turns out to be real.'};
+const $=id=>document.getElementById(id), el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const wave=new Map();let active=1,count=1,by='phase';const kinds=new Set(),rework=new Set();
+const many=(n,a,b)=>n+' '+(n===1?a:b);
+function chip(box,type,name,label,on,change){const i=el('input',{type,name,checked:on});i.setAttribute('aria-label',label);i.onchange=()=>change(i.checked);box.append(el('label',{className:'chip'},i,el('span',{textContent:label})))}
+for(const [k,l] of [['phase','Phase'],['kind','Kind of weakness'],['file','File']])chip($('by'),'radio','by',l,k==='phase',()=>{by=k;draw()});
+const tally=new Map();for(const i of items)if(i.p<4)for(const k of i.kinds)tally.set(k,(tally.get(k)||0)+1);
+for(const [k,n] of [...tally].sort((a,b)=>a[0].localeCompare(b[0])))chip($('kinds'),'checkbox',k,k+' ('+n+')',false,on=>{on?kinds.add(k):kinds.delete(k);draw()});
+for(const k of ['None expected','Likely','Not known'])chip($('rework'),'checkbox',k,k,false,on=>{on?rework.add(k):rework.delete(k);draw()});
+const visible=()=>items.filter(i=>(!kinds.size||i.p<4&&i.kinds.some(k=>kinds.has(k)))&&(!rework.size||rework.has(i.rw)));
+function put(list,on){for(const i of list){if(on){if(!wave.has(i.n))wave.set(i.n,active)}else if(wave.get(i.n)===active)wave.delete(i.n)}draw()}
+function master(list){const c=el('input',{type:'checkbox',className:'pick'});const mine=list.filter(i=>wave.get(i.n)===active).length,free=list.filter(i=>!wave.has(i.n)).length;c.checked=mine>0&&free===0;c.indeterminate=mine>0&&free>0;c.disabled=!mine&&!free;c.onchange=()=>put(list,c.checked);return c}
+function box(i){const w=wave.get(i.n),c=el('input',{type:'checkbox',className:'pick',checked:w===active,disabled:!!w&&w!==active});c.dataset.n=i.n;c.setAttribute('aria-label','Put '+i.name+' into wave '+active);c.onchange=()=>{put([i],c.checked);const again=document.querySelector('.box input[data-n="'+i.n+'"]');if(again)again.focus()};
+const b=el('div',{},el('p',{},el('strong',{textContent:i.n+'. '+i.name}),' ',w?el('span',{className:'tag wave',textContent:'Wave '+w}):''));
+b.append(el('p',{},...i.kinds.flatMap(k=>[el('span',{className:'tag b',textContent:k}),' '])));
+const lower=i.on.filter(n=>!wave.has(n)||wave.get(n)>w);
+b.append(el('p',{className:'order'},i.on.length?el('b',{className:'st',textContent:'Stacked on '+i.on.join(', ')}):el('b',{className:'ind',textContent:'Independent'}),' ',el('span',{className:'tag',textContent:'Rework: '+i.rw.toLowerCase()})));
+b.append(el('p',{className:'sub',textContent:i.files.slice(0,3).join(', ')+(i.files.length>3?' and '+(i.files.length-3)+' more':'')}));
+if(i.kind!=='route'&&i.routes.length){const d=el('details',{},el('summary',{textContent:many(i.routes.length,'entry point','entry points')+' affected'}),el('p',{className:'sub',textContent:i.routes.join(', ')}));b.append(d)}
+if(i.kind==='function')b.append(el('p',{className:'sub',textContent:'The scan knows no entry point that reaches this code.'}));
+if(i.review&&i.p<4)b.append(el('p',{className:'sub',textContent:'Also to look into: '+many(i.review,'Review item','Review items')}));
+if(w===active&&i.on.length&&lower.length){const go=el('button',{type:'button',textContent:'Take '+lower.join(', ')+' into this wave too'});go.onclick=()=>{for(const n of lower)wave.set(n,active);draw()};b.append(el('div',{className:'hint'},'This entry point runs through shared code that also needs a repair. ',go))}
+return el('div',{className:'box'+(w===active?' in':'')},c,b)}
+function groups(list){const g=new Map(),add=(k,i)=>{g.has(k)||g.set(k,[]);g.get(k).push(i)};
+for(const i of list){if(by==='phase')add(i.p,i);else if(i.p===4)add('Look closer: only Review items',i);else if(by==='kind')for(const k of i.kinds){if(!kinds.size||kinds.has(k))add(k,i)}else for(const f of new Set(i.files.map(f=>f.replace(/:\d+$/,''))))add(f,i)}
+const k=[...g];return by==='phase'?k:k.sort((a,b)=>(a[0].startsWith('Look closer')-b[0].startsWith('Look closer'))||(by==='file'?b[1].length-a[1].length:0)||a[0].localeCompare(b[0]))}
+const open=new Set();
+function draw(){const list=visible(),L=$('list');L.textContent='';
+for(const [k,v] of groups(list)){const title=by==='phase'?phases[k]:k,m=master(v);m.setAttribute('aria-label','Put all of '+title+' into wave '+active);
+L.append(el('div',{className:'group'},m,el('div',{},el('h3',{textContent:title}),el('span',{className:'sub',textContent:many(v.length,'item','items')+(by==='phase'?'. '+why[k]:'')}))));
+const boxes=el('div',{className:'boxes'},...v.map(box));
+if(v[0].p===4){const d=el('details',{open:open.has(title)},el('summary',{textContent:'Show them'}),boxes);d.ontoggle=()=>d.open?open.add(title):open.delete(title);L.append(d)}else L.append(boxes)}
+if(!list.length)L.append(el('p',{textContent:'Nothing matches. Choose fewer filters.'}));
+const free=list.filter(i=>!wave.has(i.n));$('all').textContent='Put the '+free.length+' shown into wave '+active;$('all').disabled=!free.length;$('all').hidden=!kinds.size&&!rework.size;$('reset').hidden=!kinds.size&&!rework.size;
+$('shown').textContent=by==='kind'?'An item with several kinds stands under each of them. It is still one item.':by==='file'?'An item that changes several files stands under each of them. It is still one item.':'';
+const W=$('waves');W.textContent='';
+for(let n=1;n<=count;n++){const c=[...wave.values()].filter(x=>x===n).length,b=el('button',{type:'button',textContent:'Wave '+n+' · '+many(c,'item','items')});b.setAttribute('aria-pressed',n===active);b.onclick=()=>{active=n;draw()};W.append(b)}
+const plus=el('button',{type:'button',textContent:'+ Next wave'});plus.disabled=![...wave.values()].includes(count);plus.onclick=()=>{active=++count;draw()};W.append(plus);
+const mine=items.filter(i=>wave.get(i.n)===active),routes=new Set(mine.flatMap(i=>i.kind==='route'?[i.name]:i.routes));
+$('sum').textContent=mine.length?'Wave '+active+': '+many(mine.length*2,'pull request','pull requests')+', a specification and a fix for each item. They touch '+many(routes.size,'entry point','entry points')+'. Rework is likely or not known for '+mine.filter(i=>i.rw!=='None expected').length+'.':'Wave '+active+' is empty. Click items above, or a whole group.';
+const lines=[];for(let n=1;n<=count;n++){const v=items.filter(i=>wave.get(i.n)===n).map(i=>i.n);if(v.length)lines.push('Wave '+n+': '+v.join(', '))}
+$('text').value=lines.length?'Repair these items of the Code Scan remediation plan of juice-shop (plan 9f2c…).\n'+lines.join('\n'):'';$('text').rows=Math.min(6,Math.max(2,lines.length+1));$('text').hidden=!lines.length;$('copy').disabled=!lines.length;$('clear').disabled=!mine.length;$('done').textContent=''}
+$('all').onclick=()=>put(visible(),true);$('clear').onclick=()=>put(items,false);
+$('reset').onclick=()=>{kinds.clear();rework.clear();document.querySelectorAll('.tools input[type=checkbox]').forEach(i=>i.checked=false);draw()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('text').value)}catch{$('text').select();document.execCommand('copy')}$('done').textContent='Copied. Give it to the Agent.'};
+draw();
+</script>
+</body>
+</html>

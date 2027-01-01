@@ -762,3 +762,11 @@ var PythonRegexFlags = declare(lang.Python, tagSetting, map[string]PythonRegexFl
 	"re.M":          "m",
 	"re.MULTILINE":  "m",
 })
+
+// PythonClientModule names a Python module root treated as an HTTP client library.
+type PythonClientModule struct{}
+
+// PythonClientModules identifies client roots for route and request name resolution.
+var PythonClientModules = declare(lang.Python, tagClientModule, map[string]PythonClientModule{
+	"requests": {}, "httpx": {}, "urllib": {}, "urllib3": {},
+})

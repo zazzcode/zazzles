@@ -740,6 +740,7 @@ langpy	http_clients.go	standardModules	dataclasses	the Python standard library m
 langpy	http_clients.go	standardModules	enum	the Python standard library module used to distinguish HTTP clients
 langpy	http_clients.go	standardModules	trace	the Python standard library module
 langpy	http_clients.go	standardModules	typing	the Python standard library module used to distinguish HTTP clients
+langpy	http_clients.go	standardModules	urllib	the Python standard library module used to distinguish HTTP clients
 langpy	input_facts.go	pythonInputOrigin	GET	Request query collection
 langpy	input_facts.go	pythonInputOrigin	POST	Request form collection
 langpy	logging.go	pyWholeRequestPart	get	Request query collection

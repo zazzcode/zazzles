@@ -215,7 +215,7 @@ Progress stands in the container of each part, such as "Backend: shared code 2 o
 
 - **One click chooses the file,** such as `juice-shop-phases.json`. A browser does not let a page write a file before that. After it, each change in every phase is written at once. A green line says "Saved to … at …", and a yellow one says that a change is not in the file.
 - **The browser remembers the phases and the chosen file,** so closing or reloading the page loses nothing. After a reload Chrome may ask once whether the page may write to the file again. Two tabs with the same plan follow each other.
-- **The place is the folder of the plan page itself** (owner, 2027-01-01), below `.zazzles/runs/` in the target application. Page, plan, phases and work file lie together, so the Agent finds them without a question. Git already ignores `.zazzles/runs/`. Audit has its folder there, such as `.zazzles/runs/audit-before/`. Code Scan has its own, such as `.zazzles/runs/scan/`.
+- **The place is `.zazzles/plans/scan/` in the target application** (owner, 2027-01-01), because a plan goes on through several runs. See [where the files lie](#where-the-files-lie).
 - **The owner chooses that folder once,** because a page cannot do it alone. The page shows the full path to copy.
 - **Chrome can do this, and Edge should.** Firefox and Safari cannot write to a chosen file. There the page has a download button.
 - **The file has only the choice:** the name of the application, the checksum of the scan, and for each phase the items with their saved ids. The findings stay in the result of the scan, so nothing stands in two places.
@@ -273,6 +273,20 @@ The page follows the [standard of the dependency plan](../standards/remediation-
 
 The Agent reads the plan through a query and never the HTML. The drafts of the page are mockups: the findings are real, from the published scans, but a script made the pages. The Go code for it does not exist yet.
 
+### Where the files lie
+
+The owner, 2027-01-01: the plan spans several runs, so it gets a folder of its own, and both remediation plans can be stored there.
+
+| Folder in the target application | What is in it | How long |
+|---|---|---|
+| `.zazzles/runs/scan/` | Findings and report of one scan | Until nobody needs that scan |
+| `.zazzles/plans/scan/` | Phases, plan as JSON and as a page, work file | Until the last phase is done |
+| `.zazzles/plans/audit/` | The same for the dependency plan | Until its last pull request is done |
+
+- **Git must ignore `.zazzles/plans/`.** The plan names weaknesses that are not repaired yet. Today the Agent's setup ignores `runs/` and not `plans/`. A team with a private repository can decide to commit it.
+- **The phases must survive a new scan.** The saved id of a route changes when its file is edited, so ids alone are not enough. Go connects an item by what it is: method and path, or the function and its file, and the kind of weakness. What is gone is checked off. What Go cannot connect is shown to the owner and never dropped. The page in the draft cannot do this yet: it refuses phases of another scan.
+- **For Audit this is a change of its own.** Its plan lies beside its report today, and that is merged. Until then only Code Scan uses `.zazzles/plans/`.
+
 ## The strongest objections
 
 - **Shared code first is the riskiest first.** One wrong repair there affects many routes. So its specification lists every route, and its tests cover each.
@@ -297,6 +311,7 @@ The Agent reads the plan through a query and never the HTML. The drafts of the p
 | 8 | How are kinds of weakness ranked? | The owner's direction: not by the page. Groups and filters help with the choice |
 | 9 | Where does the suggestion put things with only Review items? | Open. Recommended: last |
 | 10 | How are the parts of a repository separated? | The owner's direction: backend, frontend and each service alone. Recommended: the nearest folder with a package file, and browser pages apart from the server |
+| 11 | Where do the plans lie? | The owner's direction: `.zazzles/plans/`, for Code Scan and for Audit |
 
 ## What follows
 

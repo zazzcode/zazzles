@@ -15,12 +15,14 @@ several routes share and an [order of repair](../../docs/scan/interpreting-resul
 
 ### What the owner said
 
-- "for hte scan remediaiton I suspect we willhave a PR for each finding and some of those may be stacked and some may not"
-- "the pan should look simialr tothe audit exceprt I suspect it will be more individual PRs instaed of a stack"
-- "styling and format should follow what we chreated for audit"
-- "I suspect we will want to approve the plan since code scan fixes are not expected to run every night.. I think it will be more interactive by clicking in the scan remediation plan html.. example do this one and do this one. and then the PR would generated with the code fixes... a codes scan remediaiton will probably require a spec"
-- "we would have an agent generate the spec and then we could view the spec md (a link in the plan) and then when PR is up we link to that... there should be one PR for the spec and one pr for the fix... stacked?" and "separate PR's are fine because there may be iteration on the spec..."
-- "in some cases we will wan tot fix input validatin and other vulns associated with a route... I would expects the PR would want to fix all findings and poor practice and look more closely are review item is in the route.. does this make sence to make the slaices (each pr) for a given ingress (route orr graphql reslover, etc)"
+On 2026-12-31, with the spelling corrected:
+
+- "For the scan remediation I suspect we will have a PR for each finding, and some of those may be stacked and some may not."
+- "The plan should look similar to the audit, except I suspect it will be more individual PRs instead of a stack."
+- "Styling and format should follow what we created for audit."
+- "I suspect we will want to approve the plan, since code scan fixes are not expected to run every night. I think it will be more interactive, by clicking in the scan remediation plan HTML. Example: do this one and do this one. And then the PR would be generated with the code fixes. A code scan remediation will probably require a spec."
+- "In some cases we will want to fix input validation and other vulnerabilities associated with a route. I would expect the PR would want to fix all findings and poor practice, and look more closely at review items in the route. Does this make sense, to make the slices (each PR) for a given ingress (route or GraphQL resolver, etc.)?"
+- "We would have an agent generate the spec, and then we could view the spec MD (a link in the plan), and then when the PR is up we link to that. There should be one PR for the spec and one PR for the fix, stacked?" And: "Separate PRs are fine, because there may be iteration on the spec."
 
 ## The idea, in one run
 
@@ -28,7 +30,7 @@ This is an example with a real sample, nodejs-goof, and an invented choice.
 
 1. The scan writes its findings, and beside them a plan with 8 routes to repair and a page.
 2. The owner opens the page and clicks two of them. One is `POST /login`.
-3. The page shows a line to copy: "Repair pull requests 1 and 4 of the Code Scan plan 9f2c…". The owner gives it to the Agent.
+3. The page shows a line to copy: "Repair routes 1 and 4 of the Code Scan plan 9f2c…". The owner gives it to the Agent.
 4. For `POST /login` the scan has a NoSQL injection, an open redirect and sensitive data in a log. It also has one Review item: the request fields are perhaps not validated.
 5. The Agent looks into the Review item and writes one short specification for the route. It opens a pull request with it, and the page links to it. After the owner's yes it repairs, tests the route as a whole, and opens the fix on top. The page links to that too.
 6. The owner reviews and merges. The other routes stay as they are.

@@ -71,8 +71,14 @@ langjs	analysis.go	moduleSet.javascriptReport	has	a verb in the text of a report
 langjs	analysis.go	moduleSet.javascriptReport	query	a word in the text about query documents
 langjs	authorization.go	moduleSet.authorizationCandidates	http	the HTTP entry kind
 langjs	authorization.go	moduleSet.authzSelectorOf	update	an operation label for a write after the method has been matched
+langjs	authorization.go	moduleSet.recordAuthorization	GET	method on the recorded operation used to set the safe method flag
+langjs	authorization.go	moduleSet.recordAuthorization	HEAD	method on the recorded operation used to set the safe method flag
+langjs	authorization.go	moduleSet.recordAuthorization	OPTIONS	method on the recorded operation used to set the safe method flag
 langjs	authorization.go	moduleSet.recordAuthorization	keys	record selector keys in scope description
 langjs	authorization.go	moduleSet.recordAuthorization	update	the operation label of a recorded write
+langjs	authorization_reads.go	moduleSet.recordAuthorizationRead	GET	method on the recorded read used to set the safe method flag
+langjs	authorization_reads.go	moduleSet.recordAuthorizationRead	HEAD	method on the recorded read used to set the safe method flag
+langjs	authorization_reads.go	moduleSet.recordAuthorizationRead	OPTIONS	method on the recorded read used to set the safe method flag
 langjs	authorization_reads.go	moduleSet.recordAuthorizationRead	has	a verb in the text of a report
 langjs	authorization_reads.go	moduleSet.recordAuthorizationRead	keys	record selector keys in scope description
 langjs	automatic_queries.go	moduleSet.automaticQueries	from	query construction instructions
@@ -216,10 +222,12 @@ langjs	modules.go	objectMethod	get	a JavaScript getter token
 langjs	mongoose_path_id.go	requestParamsStableWith	delete	the JavaScript delete operator
 langjs	mongoose_query_context.go	mongooseSchemaBehaviorGaps	query	a word in a message about query casting
 langjs	next_actions.go	flow.actionParameters	type	the syntax field containing a type annotation
+langjs	next_actions.go	moduleSet.analyzeNextAction	POST	method and display text assigned to a server action
 langjs	next_actions.go	moduleSet.nextActionEntries	use	the first word in component and action directives
 langjs	next_boundary.go	moduleSet.practiceBoundaries	every	validation scope quantifier
 langjs	next_class_pages.go	pageLimit	has	a verb in the text of a report
 langjs	next_config.go	moduleSet.nextMiddlewareFor	has	a Next.js matcher condition and the explanation for a skipped matcher
+langjs	next_gssp.go	moduleSet.pagesPageEntries	GET	request method assigned to a Pages Router page
 langjs	next_gssp.go	moduleSet.pagesPageEntries	at	build time description
 langjs	next_gssp.go	moduleSet.pagesPageEntries	has	a verb in the text of a report
 langjs	next_gssp.go	moduleSet.pagesPageEntries	query	the name of the query part of a request
@@ -227,6 +235,7 @@ langjs	next_handlers.go	moduleSet.analyzeNextHandler	has	a verb in the text of a
 langjs	next_handlers.go	moduleSet.analyzeNextHandler	http	the HTTP entry kind
 langjs	next_handlers.go	moduleSet.nextClaimFacts	at	source location in formatted evidence
 langjs	next_handlers.go	moduleSet.nextHandler	has	a verb in the text of a report
+langjs	next_pages.go	moduleSet.nextPageEntries	GET	request method assigned to an App Router page
 langjs	next_pages.go	moduleSet.nextPageEntries	use	the first word of the client component directive
 langjs	next_practice.go	moduleSet.nextPractice	use	the first word of the client component directive
 langjs	next_practice.go	moduleSet.practiceClientRequest	query	a word in a message about the query string of a URL
@@ -245,9 +254,20 @@ langjs	next_practice_values.go	practiceObjectUnescaped	delete	the JavaScript del
 langjs	next_routes.go	nextRouteInventory	error	prose about a syntax error
 langjs	next_stages.go	moduleSet.pageLayoutStages	use	the first word of the client component directive
 langjs	node_discovery.go	moduleSet.nodeDiscoveryAlternatives	has	a verb in the text of a report
+langjs	node_http.go	httpMethod	DELETE	generic HTTP method and the result of normalizing DEL
+langjs	node_http.go	httpMethod	GET	generic HTTP spelling after case conversion
+langjs	node_http.go	httpMethod	HEAD	generic HTTP spelling after case conversion
+langjs	node_http.go	httpMethod	OPTIONS	generic HTTP spelling after case conversion
+langjs	node_http.go	httpMethod	PATCH	generic HTTP spelling after case conversion
+langjs	node_http.go	httpMethod	POST	generic HTTP spelling after case conversion
+langjs	node_http.go	httpMethod	PUT	generic HTTP spelling after case conversion
 langjs	node_http_controls.go	moduleSet.nodeHTTPControls	from	hook origin message
 langjs	node_http_controls.go	moduleSet.nodeHTTPControls	has	a verb in the text of a report
 langjs	node_http_controls.go	moduleSet.nodeHTTPControls	options	the Hapi configuration property
+langjs	node_input_facts.go	flow.hapiPayload	GET	method that excludes a Hapi payload
+langjs	node_input_facts.go	flow.hapiPayload	HEAD	method that excludes a Hapi payload
+langjs	node_input_facts.go	flow.nodeFieldAvailable	GET	method used to decide whether a Fastify or Hapi field is available
+langjs	node_input_facts.go	flow.nodeFieldAvailable	HEAD	method used to decide whether a Fastify or Hapi field is available
 langjs	node_input_facts.go	moduleSet.nodeInputFacts	http	the acquisition label in HTTP input facts
 langjs	node_input_facts.go	moduleSet.nodeInputFacts	query	the name of the query part of a request
 langjs	node_input_facts.go	moduleSet.nodeInputFacts	replace	parameter replacement wording
@@ -328,13 +348,19 @@ langjs	rendered_document.go	moduleSet.renderedDocumentation	from	rendering sourc
 langjs	rendered_document_content.go	documentProfile.scalar	includes	document contents summary
 langjs	rendered_document_content.go	documentProfile.summary	values	document contents summary
 langjs	rendered_document_content.go	moduleSet.inlineDocumentation	info	a field in an inline OpenAPI or Swagger declaration and the text describing it
+langjs	resources.go	moduleSet.generatedResource	DELETE	method assigned to the generated resource deletion
+langjs	resources.go	moduleSet.generatedResource	POST	method assigned to the generated resource creation
 langjs	resources.go	moduleSet.generatedResource	delete	an action on a generated HTTP resource
 langjs	resources.go	moduleSet.generatedResource	options	the word in generated resource configuration diagnostics
 langjs	resources.go	moduleSet.generatedResource	update	an action on a generated HTTP resource
+langjs	resources.go	moduleSet.generatedResources	PUT	default update method for generated resources
 langjs	resources.go	moduleSet.recordGeneratedAuthorization	delete	an action on a generated HTTP resource
 langjs	resources.go	moduleSet.recordGeneratedAuthorization	keys	record selector keys in scope description
 langjs	resources.go	moduleSet.recordGeneratedAuthorization	update	an action on a generated HTTP resource
 langjs	response_disclosure.go	flow.useDisclosure	http	the HTTP entry kind
+langjs	response_disclosure.go	moduleSet.finishResponseDisclosures	GET	method on the response entry used to set the safe method flag
+langjs	response_disclosure.go	moduleSet.finishResponseDisclosures	HEAD	method on the response entry used to set the safe method flag
+langjs	response_disclosure.go	moduleSet.finishResponseDisclosures	OPTIONS	method on the response entry used to set the safe method flag
 langjs	response_disclosure.go	moduleSet.finishResponseDisclosures	from	response scope wording
 langjs	response_disclosure_models.go	moduleSet.sequelizeDisclosureModel	toJSON	a serializer on a model or model value
 langjs	response_disclosure_mongoose.go	mongooseSerializer	toJSON	a serializer on a model or model value
@@ -351,6 +377,8 @@ langjs	router_mounts.go	useMountCall	use	the middleware mount checked for router
 langjs	router_objects.go	moduleSet.routeReceiver	all	the routing method for all HTTP verbs
 langjs	router_places.go	mountPlace.noteOpen	at	router mount location text
 langjs	routes.go	extractFile	error	prose about a syntax error
+langjs	routes.go	routesForRegistration	HEAD	method skipped for an unverified Express receiver
+langjs	routes.go	routesForRegistration	OPTIONS	method skipped for an unverified Express receiver
 langjs	sql_text_record.go	flow.sqlTextBuild	query	a word in the message about executable query text
 langjs	ssrf_scheme_tests.go	moduleSet.urlSchemeOnlyTests	http	a scheme prefix and the corresponding bare scheme spelling
 langjs	template_tags.go	readTemplate	ejs	the extension of a page file, which selects the reader of its tags
@@ -379,12 +407,24 @@ langjs	xss_client.go	addClientUses	slice	client exposure or unlinked response wo
 langjs	xss_client.go	mergeXSSUse	at	client exposure or unlinked response wording
 langjs	xss_client.go	moduleSet.browser	use	the first word of the client component directive
 langjs	xss_client.go	xssRank	raw	a protection label
+langjs	xss_client_calls.go	flow.browserFetchMethod	GET	default method of a browser fetch
 langjs	xss_client_calls.go	flow.clientCall	find	a client-side selector method
 langjs	xss_client_calls.go	flow.clientCall	get	a client method for reading a browser parameter
+langjs	xss_client_http.go	fetchMethod	GET	default method of a fetch call
+langjs	xss_client_http.go	flow.clientServiceCall	DELETE	method supported by the Angular HTTP client
+langjs	xss_client_http.go	flow.clientServiceCall	GET	method supported by the Angular HTTP client
+langjs	xss_client_http.go	flow.clientServiceCall	PATCH	method supported by the Angular HTTP client
+langjs	xss_client_http.go	flow.clientServiceCall	POST	method supported by the Angular HTTP client
+langjs	xss_client_http.go	flow.clientServiceCall	PUT	method supported by the Angular HTTP client
+langjs	xss_client_http.go	flow.ownAPIHelperCall	GET	method required and reported by the client helper for the application API
 langjs	xss_client_http.go	responseProjection	map	RxJS import and operator projection
+langjs	xss_cross_tier.go	moduleSet.linkCrossTierXSS	GET	response method compared when linking a REST route
 langjs	xss_cross_tier.go	moduleSet.linkCrossTierXSS	has	a verb in the text of a report
 langjs	xss_cross_tier.go	moduleSet.linkCrossTierXSS	raw	a protection label
+langjs	xss_cross_tier.go	moduleSet.linkOwnAPIOrigins	GET	method named in the explanation of an unknown transfer
 langjs	xss_cross_tier.go	moduleSet.linkOwnAPIOrigins	has	a verb in the text of a report
+langjs	xss_cross_tier.go	moduleSet.ownAPIFieldOrigins	GET	method of a route serving fields to the application client
+langjs	xss_model_semantics.go	moduleSet.registerRESTWrites	POST	method in the text describing a request body transfer
 langjs	xss_model_semantics.go	moduleSet.registerRESTWrites	type	a field in a model definition
 langjs	xss_protection.go	flow.dependencyProtection	raw	a protection label
 langjs	xss_protection.go	flow.xssPathProtection	marked	a word of the saved reason of the protection "ineffective"
@@ -736,6 +776,7 @@ parse	path_claims.go	pathTransformKinds	slice	string shape transform
 parse	path_claims.go	pathTransformKinds	trim	the last part of a callee name in the shared path transformation table
 parse	regex_capture.go	ApplyCaptureRule	raw	a protection label
 parse	registrations_saved.go	DefinitionLabel	name	the grammar field for a name
+parse	sql_text.go	sqlTextRule	DELETE	SQL statement prefix
 parse	sql_text.go	sqlTextRule	values	SQL VALUES fragment kind
 parse	sql_text_source.go	AttachSQLTextSource	all	a word in the explanation of source excerpt limits
 parse	sql_text_source.go	AttachSQLTextSource	file	a word in the explanations of source file excerpts and their limits

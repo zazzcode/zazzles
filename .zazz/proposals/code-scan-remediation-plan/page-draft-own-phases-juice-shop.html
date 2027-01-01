@@ -172,6 +172,9 @@ button:disabled{opacity:.45;cursor:default}
 .group h3{margin:0;font-size:19px}
 input[type=checkbox].pick{width:18px;height:18px;accent-color:var(--a);flex:none;margin:2px 0 0}
 .box{display:flex;gap:10px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:14px}
+#auto{border-radius:6px;padding:5px 10px;margin:8px 0 0;font-weight:600}
+#auto.saved{background:var(--a-bg);color:var(--a)}
+#auto.unsaved{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--ink)}
 .box.gone{background:#e9edec;border-style:dashed;color:#5b6967}
 .box.gone .tag:not(.wave),.box.gone .order b{background:#dbe1df;color:#4a5755;border-color:#b9c3c0}
 .box.in{border:2px solid var(--a);background:var(--a-bg);padding:8px 11px}
@@ -331,21 +334,28 @@ const KIND='zazzles-code-scan-phases',ref=i=>({number:i.n,kind:i.kind==='route'|
 function saved(){const phases=[];for(let n=1;n<=count;n++){const v=items.filter(i=>wave.get(i.n)===n);if(v.length)phases.push({phase:n,items:v.map(ref)})}
 return {document_type:KIND,schema_version:'draft-1',application:app,scan_sha256:scan,phases,items_without_phase:items.filter(i=>!wave.has(i.n)).length}}
 // The browser remembers every change. A file is written only after one click that chooses it.
-const fileName=app+'-phases.json',canWrite='showSaveFilePicker' in window,note=m=>$('auto').textContent=m;
-const memory=KIND+' '+app+' '+scan;let handle=null,waiting=false,writing=false,ready=false;
+const fileName=app+'-phases.json',canWrite='showSaveFilePicker' in window,note=(m,ok)=>{$('auto').textContent=m;$('auto').className=ok?'saved':'unsaved'};
+const memory=KIND+' '+app+' '+scan;let handle=null,asleep=null,asked=false,waiting=false,writing=false,ready=false;
 const json=()=>JSON.stringify(saved(),null,2)+'\n',clock=()=>new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
 function remember(){try{localStorage.setItem(memory,json());return true}catch{return false}}
+// The chosen file is kept in the browser. After a reload the browser may ask once whether the page may write to it again.
+function shelf(mode,run){return new Promise((ok,no)=>{const q=indexedDB.open(KIND,1);q.onupgradeneeded=()=>q.result.createObjectStore('files');q.onerror=()=>no(q.error);
+q.onsuccess=()=>{const x=q.result.transaction('files',mode),a=run(x.objectStore('files'));x.oncomplete=()=>{q.result.close();ok(a.result)};x.onerror=()=>no(x.error)}})}
+const label=()=>$('save').textContent=!canWrite?'Download the phases file':asleep?'Save to '+asleep.name+' again':handle?'Choose another file':'Choose the phases file';
 function keep(){if(!ready)return;const ok=remember();if(handle){write();return}
-note((ok?'This browser remembers your phases.':'This browser cannot remember your phases.')+(canWrite?' Choose the phases file once, and every change is saved to it.':' Download the phases file for the Agent.'))}
-// One write at a time. A change during a write is written right after it.
-async function write(){waiting=true;if(writing)return;writing=true;try{while(waiting){waiting=false;const w=await handle.createWritable();await w.write(json());await w.close()}note('Saved to '+handle.name+' at '+clock()+'. Every change is saved.')}
-catch{const name=handle.name;handle=null;$('save').textContent='Choose the phases file';note('NOT saved to '+name+'. Choose the file again.')}finally{writing=false}}
+if(asleep){note('NOT in the file yet: '+asleep.name+'. Click "Save to '+asleep.name+' again".');if(!asked&&navigator.userActivation?.isActive)wake();return}
+note((ok?'Not in a file yet. This browser remembers your phases.':'Not in a file yet, and this browser cannot remember your phases.')+(canWrite?' Choose the phases file once, and every change is saved to it.':' Download the phases file for the Agent.'))}
+async function wake(){asked=true;const h=asleep;try{if(await h.requestPermission({mode:'readwrite'})==='granted'){handle=h;asleep=null;label();await write()}}catch{}}
+// One write at a time. A change during a write is written right after it. After an error the file stays chosen, and the next change tries again.
+async function write(){waiting=true;if(writing)return;writing=true;const h=handle;try{while(waiting){waiting=false;const w=await h.createWritable();await w.write(json());await w.close()}note('Saved to '+h.name+' at '+clock()+'. Every change in every phase is saved.',true)}
+catch(e){if(e.name==='NotAllowedError'){handle=null;asleep=h;asked=false}note('NOT saved to '+h.name+' ('+e.name+'). The next change tries again.');label()}finally{writing=false}}
 const types=[{description:'Phases',accept:{'application/json':['.json']}}];
 // A chosen file that already has phases is never replaced by an empty plan
 async function use(h){if(!wave.size){const old=await(await h.getFile()).text();if(old.trim()){const m=restore(old);if(!m.startsWith('Opened')){note(m+' The file was not changed.');return}$('done').textContent=m}}
-handle=h;$('save').textContent='Choose another file';await write()}
-$('save').textContent=canWrite?'Choose the phases file':'Download the phases file';
+handle=h;asleep=null;label();shelf('readwrite',s=>s.put(h,memory)).catch(()=>{});await write()}
+label();
 $('save').onclick=async()=>{if(!canWrite){const a=el('a',{href:URL.createObjectURL(new Blob([json()],{type:'application/json'})),download:fileName});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);note('Downloaded '+fileName+'. Download it again after a change.');return}
+if(asleep){await wake();return}
 try{await use(await showSaveFilePicker({suggestedName:fileName,types}))}catch(e){if(e.name!=='AbortError')note('The file could not be chosen.')}};
 // All or nothing: a file that does not fit this scan changes no phase
 function restore(s){let f;try{f=JSON.parse(s)}catch{return 'This is not a JSON file.'}
@@ -357,12 +367,15 @@ for(const r of p.items){const n=known.get(r?.kind+' '+r?.id);if(!n)return 'An it
 wave.clear();for(const [n,p] of next)wave.set(n,p);count=top;active=1;draw();return 'Opened: '+many(next.size,'item','items')+' in '+many(f.phases.length,'phase','phases')+'.'}
 $('load').onclick=async()=>{if(!canWrite){$('file').click();return}
 try{const [h]=await showOpenFilePicker({types}),m=restore(await(await h.getFile()).text());$('done').textContent=m;if(!m.startsWith('Opened'))return;
-if(await h.requestPermission({mode:'readwrite'})==='granted'){handle=h;$('save').textContent='Choose another file';await write()}}catch(e){if(e.name!=='AbortError')note('The file could not be opened.')}};
+if(await h.requestPermission({mode:'readwrite'})==='granted')await use(h)}catch(e){if(e.name!=='AbortError')note('The file could not be opened.')}};
 $('file').onchange=async()=>{const f=$('file').files[0];if(f){const m=restore(await f.text());$('done').textContent=m}$('file').value=''};
 draw();
 let before=null;try{before=localStorage.getItem(memory)}catch{}
 if(before){const m=restore(before);$('done').textContent=m.startsWith('Opened')&&wave.size?'Your phases from last time are here.':''}
 ready=true;keep();
+if(canWrite)shelf('readonly',s=>s.get(memory)).then(async h=>{if(!h||handle)return;if(await h.queryPermission({mode:'readwrite'})==='granted'){await use(h);return}asleep=h;label();keep()}).catch(()=>{});
+// The same plan in another tab: follow its change, so that an old tab never writes old phases
+addEventListener('storage',e=>{if(e.key===memory&&e.newValue&&e.newValue!==json()){const at=active;if(restore(e.newValue).startsWith('Opened')&&at<=count){active=at;draw()}}});
 </script>
 </body>
 </html>

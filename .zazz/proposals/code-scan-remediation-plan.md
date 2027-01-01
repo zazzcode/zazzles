@@ -213,8 +213,8 @@ Progress stands in the container of each part, such as "Backend: shared code 2 o
 
 **Recommended: choose on the page, and let it save.** The owner, 2027-01-01: no web server, and no save button either, because each change should save by itself.
 
-- **One click chooses the file,** such as `juice-shop-phases.json`. A browser does not let a page write a file before that. After it, each change is written at once, and the page says "Saved to … at …" or "NOT saved".
-- **The browser remembers the phases too,** so closing or reloading the page loses nothing.
+- **One click chooses the file,** such as `juice-shop-phases.json`. A browser does not let a page write a file before that. After it, each change in every phase is written at once. A green line says "Saved to … at …", and a yellow one says that a change is not in the file.
+- **The browser remembers the phases and the chosen file,** so closing or reloading the page loses nothing. After a reload Chrome may ask once whether the page may write to the file again. Two tabs with the same plan follow each other.
 - **Chrome can do this, and Edge should.** Firefox and Safari cannot write to a chosen file. There the page has a download button.
 - **The file has only the choice:** the name of the application, the checksum of the scan, and for each phase the items with their saved ids. The findings stay in the result of the scan, so nothing stands in two places.
 - **Everything is checked, in the page and again in Go.** A file of another scan, an unknown item or an item in two phases is refused as a whole.

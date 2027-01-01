@@ -368,6 +368,7 @@ See the [roadmap](../project/implementation-plan.md) for delivery targets and pr
 ### Code Scan remediation
 
 - 2027-01-01 · [00 — One folder for the plans of both tools](initiatives/scan-remediation/00-plans-folder.md)
+- 2027-01-01 · [Workflow guide](initiatives/scan-remediation/workflow.md)
 - 2026-12-31 · [Initiative](initiatives/scan-remediation/index.md) · [Implementation plan](initiatives/scan-remediation/implementation-plan.md) · [Mockups](initiatives/scan-remediation/mockups/README.md)
 - 2026-12-31 · [01 — The plan](initiatives/scan-remediation/01-plan-record.md)
 - 2026-12-31 · [02 — The work file and its commands](initiatives/scan-remediation/02-work-file-and-commands.md)

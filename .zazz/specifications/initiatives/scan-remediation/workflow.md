@@ -22,7 +22,7 @@ flowchart TD
     SC --> SP2["Spec PRs cut from base branch\n(no code touched; reviewed in parallel)"]
     SP2 --> FX2["Fix PRs built serially in the stack worktree\n(revisions propagate in one place)"]
 
-    FX1 --> RS["6. Rescan app (remediate scan-plan scanned)\nPlan checks off cleared items & flags anything remaining"]
+    FX1 --> RS["6. Rescan app (remediate scan-plan scanned)\nMissing findings go to 'To look at' -> Agent verifies (looked)"]
     FX2 --> RS
     RS --> MR["7. Merge Phase N PR\nRelease now or continue to Phase N+1 (owner's choice)"]
 ```
@@ -75,12 +75,13 @@ Every remediation card follows a strict two-PR gate inside its worktree (no code
 3. **Open Spec PR:** cut `spec/<item>` from the base branch containing **only** `.zazzles/specs/<item>.md`.
    - For stacked cards, each `spec/<item>` branch still cuts directly from the base branch so Spec PRs never stack on each other and can all be reviewed immediately.
    - Leading Agent updates `remediation-work.json` + page (`specification: open`, `answers`, `decision`, and `fix-1: planned` when a repair is needed).
-4. **Review & merge:** revise the spec with new commits if you leave comments. When satisfied, you merge (or approve) the Spec PR.
-   - Leading Agent updates the card's Spec PR status to `merged` (and records your answers + `approve`).
+4. **Review & approve/merge:** revise the spec with new commits if you leave comments.
+   - When you approve the spec (comment/approval on the PR or merge), the Leading Agent records your `decision` answers and runs `approve` (pinning the spec SHA-256).
+   - Once you merge the Spec PR, the Leading Agent updates the card's Spec PR status to `merged` (it never records `merged` while the PR is still open).
 
 ### PR 2 — Implementation (same worktree)
 
-1. **Sync & re-check before coding:** in the **same worktree**, fast-forward/pull the latest base branch (or the parent fix branch if part of an unmerged stack) and re-run `remediate scan-plan check --source` in case another card or teammate modified that file while the Spec PR was waiting for review. Then cut `fix/<item>`.
+1. **Sync & re-check before coding:** in the **same worktree**, fast-forward/pull the latest base branch if `spec/<item>` is already merged (or check out `spec/<item>` if approved but not yet merged, or the parent fix branch if part of an unmerged stack) and re-run `remediate scan-plan check --source` in case another card or teammate modified that file while the Spec PR was waiting for review. Then cut `fix/<item>`.
 2. **TDD + fix:** write a failing test first (commit 1), then the repair (commit 2), keeping each repair clean and verifiable.
 3. **Open Fix PR & review:** open the Implementation PR, run tests, complete independent review, and push any review revisions to this PR.
    - Leading Agent updates the card's Fix PR status (`open` -> `ready` with test evidence).
@@ -96,14 +97,21 @@ Every remediation card follows a strict two-PR gate inside its worktree (no code
 ## 5. Rescan and phase completion
 
 1. **Rescan anytime (mid-phase or at phase end):** when all items in the active phase are merged — or mid-phase if you have merged a subset of cards and want to verify or ship them early — scan the target application again. `remediate scan-plan scanned` handles partial progress cleanly without requiring every card in the phase to finish first.
-2. **Record scan results:** run `remediate scan-plan scanned` against the new `findings.json`:
-   - Findings that disappeared are checked off automatically on the plan page.
-   - Findings still present are flagged under **To look at**.
-3. **Complete the phase:** once the phase's cards are settled, you merge the **Phase N PR** (carrying the final `remediation-work.json`, `remediation-plan.html`, and `specs-index.md` for that phase).
-4. **Release cadence is yours:** you can release after each phase, mid-phase, or batch multiple phases before cutting a release.
+2. **Record scan results (`scanned`):** run `remediate scan-plan scanned --findings FILE --commit SHA`:
+   - **Missing is not yet gone:** a scan never settles a finding by itself (a weak line could have moved or become unread). Every item with missing findings is queued under **To look at** on the plan page.
+   - Findings still reported by the scan remain open.
+3. **Verify missing findings (`looked`):** the Agent inspects each item in **To look at** and runs `remediate scan-plan set` (`step: "looked"`), naming any weakness that is still present in `still_there`:
+   - Missing findings verified as gone become settled (`repaired` or `cleared`) and are checked off on the plan page.
+   - Findings still present (or named in `still_there`) keep the item in state `look` for a follow-up fix (`fix-2`).
+4. **Complete the phase:** once the phase's cards are settled, you merge the **Phase N PR** (carrying the final `remediation-work.json`, `remediation-plan.html`, and `specs-index.md` for that phase).
+5. **Release cadence is yours:** you can release after each phase, mid-phase, or batch multiple phases before cutting a release.
 
 ## Guardrails
 
 - **No code before spec approval:** a comment from someone else or silence never counts as approval.
 - **Human merge authority:** the Agent never merges pull requests and never force-pushes.
 - **Public repository safety:** before the first commit of a plan or specification, the Agent flags whether the repository is public because plans and specifications describe unfixed weaknesses, and waits for your go-ahead.
+
+## Owner workflow decisions recorded here
+
+This guide captures owner decisions confirmed on 2027-01-01 that supersede earlier per-phase release wording in [03](03-plan-page.md), [04](04-specification-and-two-pull-requests.md), [05](05-phases-scans-and-decisions.md), and [implementation-plan.md](implementation-plan.md): flexible release cadence (owner decides when to release), one worktree per independent card and one shared worktree per stack, optional Worktrunk tooling, post-merge worktree cleanup, pre-PR-2 sync + `check --source`, and mid-phase rescanning. Slice `03` is updated directly in this pull request; Slices `04` and `05` carry these workflow details into the Agent texts presented for owner approval.
